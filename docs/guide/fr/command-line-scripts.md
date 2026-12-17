@@ -126,7 +126,7 @@ commande qui échoue.
 | `settings` | `setting`, `setting_saved` |
 | `keys` | `key`, `key_saved`, `key_works`, `key_removed` |
 | `servers` | `server`, `server_found`, `found_model`, `model_tried`, `model_gone`, `model_left_out`, `server_saved`, `server_removed` |
-| `ollama` | `ollama_here`, `ollama_suggestion`, `pull_progress`, `pull_done`, `pull_stopped` |
+| `ollama` | `ollama_here`, `ollama_memory`, `ollama_suggestion`, `pull_progress`, `pull_done`, `pull_stopped` |
 | `offline` | `offline_engine`, `offline_model`, `offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`, `model_removed` |
 | `spending` | `spending`, `spending_total`, `written` |
 | `storage` | `storage`, `storage_part`, `storage_previous`, `storage_move_waiting`, `storage_move_failed`, `unused_results`, `unused_cleared`, `listening_cleared` |

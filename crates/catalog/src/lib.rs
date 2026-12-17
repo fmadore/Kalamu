@@ -29,14 +29,14 @@ pub use length::{CHARS_PER_TOKEN, CHARS_PER_WORD, TooLong};
 pub use lineage::ModelAlias;
 pub use own::here::OllamaHere;
 pub use own::suggested::{
-    OLLAMA_SUGGESTED, SuggestedModel, SuggestedTask, ollama_suggested, ollama_suggested_without,
-    ollama_suggestion,
+    OLLAMA_SUGGESTED, OllamaSuggestions, SuggestedModel, SuggestedTask, Suggestion, fits_memory,
+    ollama_suggested, ollama_suggested_without, ollama_suggestion, ollama_suggestions,
 };
 pub use own::{
     Apart, DEFAULT_IMAGE_SIDE, Dialect, DraftError, FoundServer, FoundServerModel, ID_PREFIX,
     IMAGE_SIDES, KeyFrom, MOST_AT_ONCE, ModelDraft, ModelTrial, OwnInfo, OwnModel, OwnServer,
-    OwnServers, OwnServersError, OwnTrial, Saved, ServerDraft, ServerProblem, TrialModel,
-    TrialReason, TrialServer, Trials, is_own_id,
+    OwnServers, OwnServersError, OwnTrial, SERVER_MEMORY_GB, Saved, ServerDraft, ServerProblem,
+    TrialModel, TrialReason, TrialServer, Trials, is_own_id,
 };
 pub use release::{Release, Version};
 

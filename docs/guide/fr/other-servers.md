@@ -157,6 +157,53 @@ puis quittez Ollama et rouvrez-le :
 accepter des connexions, autorisez-le, sur les réseaux privés seulement. Dans Kalamu,
 l’adresse est alors `http://<nom ou adresse de cet ordinateur>:11434`.
 
+### Ollama sur un autre ordinateur, par un tunnel SSH
+
+Si vous pouvez vous connecter à l’autre ordinateur par SSH (un serveur de votre établissement,
+un ordinateur joint par un VPN), il existe une voie plus sûre que d’ouvrir Ollama au réseau :
+laissez Ollama ne répondre qu’à son propre ordinateur, et amenez son port jusqu’au vôtre par SSH.
+Dans un terminal, sur votre ordinateur :
+
+```
+ssh -L 11435:127.0.0.1:11434 <serveur>
+```
+
+Tant que cette connexion reste ouverte, `http://localhost:11435` sur votre ordinateur mène à
+Ollama sur le serveur. Pour l’avoir à chaque connexion, ajoutez ces lignes à `~/.ssh/config`
+(dans le dossier `.ssh` de votre dossier utilisateur sous Windows) et connectez-vous avec
+`ssh <serveur>` :
+
+```
+Host <serveur>
+    LocalForward 11435 127.0.0.1:11434
+```
+
+Régler `OLLAMA_HOST` sur `0.0.0.0` (ci-dessus) ouvre Ollama à tout le réseau, sans identifiant :
+quiconque joint l’ordinateur peut se servir de ses modèles, ou en télécharger de nouveaux sur son
+disque. Par le tunnel, seule une personne qui peut se connecter au serveur y accède, et ce que
+vous envoyez circule chiffré. Kalamu n’ouvre jamais le tunnel lui-même et ne lance rien sur le
+serveur : la connexion est la vôtre.
+
+Dans Kalamu, choisissez **Ajouter un serveur**, donnez l’**Adresse** `http://localhost:11435`,
+et cochez **Cette adresse mène à un autre ordinateur (par exemple un tunnel SSH)**, qui ne
+s’affiche que pour une adresse de cet ordinateur. Kalamu ne distingue pas un tunnel d’Ollama sur
+votre propre ordinateur, et ne devine rien d’après le port : sans la case, il dit *sur cet
+ordinateur*, comme avant. Une fois la case cochée, Kalamu dit que le serveur est *sur un autre
+ordinateur*, et :
+
+- **il vous demande avant d’envoyer** vos fichiers (*Envoyer vos fichiers à un autre serveur ?*),
+  comme pour tout serveur du réseau, et redemande chaque fois que la case est cochée ou décochée ;
+- **un projet gardé sur cet ordinateur n’y est pas envoyé**, ni pour ses tâches ni pour la
+  recherche par le sens ;
+- **Télécharger un modèle** reste proposé : l’Ollama du serveur télécharge le modèle depuis
+  ollama.com et le garde sur le disque du serveur, où Kalamu ne voit pas la place qui reste. Si
+  le serveur ne peut pas joindre ollama.com, Kalamu le dit : *Le serveur n’a pas pu joindre
+  ollama.com : il n’a pas trouvé son adresse. Le problème vient du serveur.* ;
+- **sa mémoire** n’est pas connue : Ollama ne dit pas combien en a le serveur. Indiquez-la sous
+  **Mémoire du serveur**, en Go (sur un Mac, toute sa mémoire ; sur un PC avec une carte
+  graphique, la mémoire de la carte), et Kalamu signale les modèles proposés qui y tiennent ;
+  laissez-la vide et Kalamu n’en recommande aucun.
+
 ## Ajouter Ollama sur cet ordinateur
 
 Une fois Ollama installé et lancé (étape 1 ci-dessus) :
@@ -186,8 +233,9 @@ quelque chose ne fonctionne pas.
 
 ### Télécharger un modèle depuis Kalamu
 
-**Télécharger un modèle** n’apparaît que pour Ollama sur cet ordinateur, jamais pour un serveur
-du réseau. La liste reprend les modèles que Kalamu propose, moins ceux qu’Ollama a déjà, chacun
+**Télécharger un modèle** n’apparaît que pour Ollama à une adresse de cet ordinateur, jamais pour
+un serveur du réseau ; pour un serveur [joint par un tunnel SSH](#ollama-sur-un-autre-ordinateur-par-un-tunnel-ssh),
+le modèle va sur le disque du serveur. La liste reprend les modèles que Kalamu propose, moins ceux qu’Ollama a déjà, chacun
 avec ce pour quoi il est proposé, sa taille de téléchargement et la mémoire de l’ordinateur
 auquel il convient, indiquées avant que rien ne commence :
 
@@ -527,7 +575,8 @@ plus chargée de texte prend plus de temps.
 
 Sur un serveur de cet ordinateur, Kalamu demande à Ollama de garder le modèle chargé quinze
 minutes après chaque page, pour qu’une pause dans un traitement ne l’oblige pas à le charger de
-nouveau ; un serveur du réseau garde son propre réglage, puisque d’autres peuvent le partager.
+nouveau ; un serveur du réseau, ou un serveur dont vous avez dit qu’il mène à un autre ordinateur, garde son
+propre réglage, puisque d’autres peuvent le partager.
 Kalamu ne décharge jamais un modèle : Ollama le fait quand ce temps est écoulé. Un traitement
 qui compare deux modèles sur un même serveur lit toutes les pages avec le premier, puis toutes
 avec le second, plutôt que de changer de modèle à chaque page, ce qui obligerait Ollama à
@@ -535,7 +584,9 @@ charger chacun encore et encore.
 
 ## Ce qui est envoyé, et où {#ce-qui-est-envoye-et-ou}
 
-- **Sur cet ordinateur** (`localhost`), rien n’en sort, et Kalamu ne demande rien.
+- **Sur cet ordinateur** (`localhost`), rien n’en sort, et Kalamu ne demande rien, sauf si vous
+  avez coché **Cette adresse mène à un autre ordinateur (par exemple un tunnel SSH)** : le serveur
+  est alors sur le réseau, comme ci-dessous.
 - **Pour la recherche par le sens**, le texte corrigé d’un projet et chaque question ne vont au
   serveur qu’une fois l’un de ses modèles de plongements choisi pour ce projet, et, sur le
   réseau, votre accord donné pour ce projet ([plus haut](#pour-la-recherche-par-le-sens)).

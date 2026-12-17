@@ -64,6 +64,11 @@ pub const DEFAULT_IMAGE_SIDE: u32 = 2_048;
 /// prepares is made smaller (a photograph is kept up to 7,680 pixels).
 pub const IMAGE_SIDES: std::ops::RangeInclusive<u32> = 512..=7_680;
 
+/// The bounds of a server's memory, in GB, as the researcher may give it for a server on
+/// another computer ([`OwnServer::memory_gb`]): a figure outside them is a typing slip, not a
+/// computer's memory.
+pub const SERVER_MEMORY_GB: std::ops::RangeInclusive<u32> = 1..=4_096;
+
 /// The mime types a model that reads pages is sent: a page drawn as a picture, as the engine
 /// and media make them for every model that reads images.
 const PICTURES: [&str; 2] = ["image/png", "image/jpeg"];
@@ -103,6 +108,18 @@ pub struct OwnServer {
     /// The models ticked and tried, in the order they were added.
     #[serde(default)]
     pub models: Vec<OwnModel>,
+    /// *This address leads to another computer (for example an SSH tunnel)*: the researcher's
+    /// word that an address on this computer (`localhost`, an SSH tunnel's end) leads to
+    /// another one. Such a server is on the network for every rule that asks
+    /// ([`Self::on_this_computer`]). False for an entry saved before it existed.
+    #[serde(default)]
+    pub another_computer: bool,
+    /// The server's memory in GB, as the researcher typed it for a server on another computer,
+    /// which Ollama's API does not report: the models Kalamu suggests are chosen for it. Kept
+    /// only with [`Self::another_computer`] ([`Self::memory`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub memory_gb: Option<u32>,
 }
 
 fn one() -> u32 {
@@ -197,8 +214,13 @@ pub struct OwnInfo {
     pub address: String,
     /// The address's host, in lower case (`localhost`, `192.168.1.20`).
     pub host: String,
-    /// The address is this computer: nothing leaves it, no consent is asked.
+    /// The server is on this computer ([`OwnServer::on_this_computer`]): nothing leaves it, no
+    /// consent is asked.
     pub this_computer: bool,
+    /// Its address is on this computer and the researcher said it leads to another computer
+    /// (an SSH tunnel): the interface says "on another computer" rather than naming the host.
+    #[serde(default)]
+    pub another_computer: bool,
     /// A key is saved for it.
     pub key: bool,
     pub dialect: Dialect,
@@ -302,6 +324,19 @@ impl OwnServers {
 }
 
 impl OwnServer {
+    /// Whether the server is on this computer: its address is, and the researcher has not said
+    /// it leads to another computer (`kalamu_core::address::server_on_this_computer`, the one
+    /// rule).
+    pub fn on_this_computer(&self) -> bool {
+        kalamu_core::address::server_on_this_computer(&self.address, self.another_computer)
+    }
+
+    /// The server's memory as typed, for a server on another computer only: none otherwise,
+    /// whatever the file holds.
+    pub fn memory(&self) -> Option<u32> {
+        self.memory_gb.filter(|_| self.another_computer)
+    }
+
     /// The server as a catalogue's provider: its name, no key page, and where it is.
     pub fn provider_info(&self) -> ProviderInfo {
         ProviderInfo {
@@ -314,7 +349,9 @@ impl OwnServer {
             own: Some(OwnInfo {
                 address: self.address.clone(),
                 host: kalamu_core::address::host_of(&self.address),
-                this_computer: kalamu_core::address::on_this_computer(&self.address),
+                this_computer: self.on_this_computer(),
+                another_computer: self.another_computer
+                    && kalamu_core::address::on_this_computer(&self.address),
                 key: self.key,
                 dialect: self.dialect,
             }),

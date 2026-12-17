@@ -70,6 +70,7 @@ describe('model tiers', () => {
 				address: 'http://localhost:11434',
 				host: 'localhost',
 				this_computer: true,
+				another_computer: false,
 				key: false,
 				dialect: 'ollama' as const
 			}

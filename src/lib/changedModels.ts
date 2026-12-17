@@ -39,7 +39,13 @@ export async function changedModels(used: UsedModel[]): Promise<ChangedModel[]> 
 			);
 			if (models.length === 0) return [];
 			try {
-				const now = await api.findServer(server.address, null, server.id, server.key);
+				const now = await api.findServer(
+					server.address,
+					null,
+					server.id,
+					server.key,
+					server.another_computer
+				);
 				return models
 					.filter((o) =>
 						changedOnServer(

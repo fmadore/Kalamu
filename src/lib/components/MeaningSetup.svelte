@@ -126,7 +126,9 @@
 				{#if own}
 					{own.this_computer
 						? s.serverHere(providerName(model.provider))
-						: s.serverAway(providerName(model.provider), own.host)}
+						: own.another_computer
+							? s.serverElsewhere(providerName(model.provider))
+							: s.serverAway(providerName(model.provider), own.host)}
 				{:else}
 					{model.local ? s.local : s.cloud(providerName(model.provider))}
 					· {model.multilingual ? s.languages.many : s.languages.english}

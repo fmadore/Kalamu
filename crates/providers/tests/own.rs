@@ -52,6 +52,7 @@ fn config(address: &str, dialect: Dialect) -> ServerConfig {
             id: MODEL.into(),
             context: 16_384,
         }],
+        another_computer: false,
     }
 }
 
@@ -962,6 +963,27 @@ async fn requests_wait_for_the_server_s_turn() {
     assert!(first.is_ok());
     assert_eq!(waiting.err(), Some(ProviderError::Interrupted));
     assert_eq!(received.lock().unwrap_or_else(|p| p.into_inner()).len(), 3);
+}
+
+/// An SSH tunnel's end is `localhost`; only the researcher's box moves it onto the network
+/// (#502), for every rule that asks `reach()`, and the box changes nothing for a network address.
+#[test]
+fn a_server_said_to_lead_to_another_computer_is_on_the_network_whatever_its_address() {
+    for (address, ticked, reach) in [
+        ("http://localhost:11435", false, Reach::ThisComputer),
+        ("http://localhost:11435", true, Reach::Network),
+        ("http://127.0.0.1:11434", true, Reach::Network),
+        ("http://192.168.1.20:11434", false, Reach::Network),
+        ("http://192.168.1.20:11434", true, Reach::Network),
+    ] {
+        let config = ServerConfig {
+            another_computer: ticked,
+            ..config(address, Dialect::Ollama)
+        };
+        assert_eq!(config.on_this_computer(), reach == Reach::ThisComputer);
+        let server = OwnServer::new(kalamu_providers::client(), config);
+        assert_eq!(server.reach(), reach, "{address}, ticked: {ticked}");
+    }
 }
 
 #[tokio::test]

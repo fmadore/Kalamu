@@ -180,6 +180,8 @@ export const meaning = {
 		/** In the list of models, a server's model beside the server it is on (#418). */
 		onServer: (model: string, server: string) => `${model} (${server})`,
 		serverHere: (server: string) => `On this computer, through ${server}: nothing leaves it`,
+		/** A server whose address is on this computer, said to lead to another one (#502). */
+		serverElsewhere: (server: string) => `Sent to ${server}, a server on another computer`,
 		serverAway: (server: string, host: string) => `Sent to ${server}, a server at ${host}`,
 		price: (usd: string) => `${usd} per million tokens`,
 		languages: { many: 'many languages', english: 'mainly English' },

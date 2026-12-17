@@ -3,7 +3,8 @@
 //! found, a model tried, a server saved or removed, around the catalogue's checks
 //! ([`OwnServers::apply`]) and the providers' requests (`own::discover`, `own::try_model`): the
 //! key a request carries, a trial kept until the server is saved, the keychain kept in step and
-//! the consent withdrawn when the address changes. The app's Settings and `kalamu-cli servers`
+//! the consent withdrawn when the address changes or *This address leads to another computer*
+//! is ticked or unticked ([`Saved::consent_lapses`]). The app's Settings and `kalamu-cli servers`
 //! both go through here; each keeps only how it waits and words a refusal.
 
 use std::path::Path;
@@ -64,6 +65,7 @@ pub fn configs(servers: &OwnServers) -> Vec<ServerConfig> {
                     context: model.context,
                 })
                 .collect(),
+            another_computer: server.another_computer,
         })
         .collect()
 }
@@ -174,15 +176,17 @@ pub fn key_for(
 }
 
 /// The server at `address` (already checked) and the models it has, with the limits Kalamu
-/// fills; the models already added are marked by [`OwnServers::found`], which the caller asks
-/// of the list it holds.
+/// fills, said on another computer when the researcher ticked *This address leads to another
+/// computer* (`another_computer`); the models already added are marked by
+/// [`OwnServers::found`], which the caller asks of the list it holds.
 pub async fn find(
     http: &reqwest::Client,
     address: &str,
     key: Option<&ApiKey>,
+    another_computer: bool,
 ) -> Result<FoundServer, ServerRefused> {
     let found = own::discover(http, address, key).await?;
-    Ok(FoundServer::from_found(found, own::suggested_limits))
+    Ok(FoundServer::from_found(found, own::suggested_limits).leading_to(another_computer))
 }
 
 /// The provider a model is tried on, the draft as it stands, at `address` (already checked).
@@ -199,6 +203,9 @@ pub fn trial_config(server: &TrialServer, address: &str, keyed: bool) -> ServerC
         key: keyed,
         at_once: 1,
         models: Vec::new(),
+        // A trial keeps no model loaded and asks no consent: where the address leads changes
+        // nothing it sends.
+        another_computer: false,
     }
 }
 
@@ -432,8 +439,8 @@ pub fn prepare_remove(
     Ok((next, removed))
 }
 
-/// Withdraws the consent given to send to `provider`, a server whose address changed or that
-/// was removed: each project's consent to send its text there for the search by meaning
+/// Withdraws the consent given to send to `provider`, a server whose address changed, whose box
+/// *This address leads to another computer* was ticked or unticked, or that was removed: each project's consent to send its text there for the search by meaning
 /// (`withdraw_meaning`, the job database's `EmbeddingLog`), and the consent to send files
 /// there, saved in `settings` at `path`. It is asked again before anything more is sent there.
 pub fn forget_consent<E>(

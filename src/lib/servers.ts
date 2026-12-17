@@ -33,9 +33,25 @@ export const IMAGE_SIDES: {
 	readonly suggested: number;
 } = limits.image_sides;
 
-/** Where a server is, in words: on this computer, or on the network at its host. */
-export function whereWords(m: Messages, at: { this_computer: boolean; host: string }): string {
-	return at.this_computer ? m.servers.thisComputer : m.servers.network(at.host);
+/** The memory a server on another computer may be given, in GB: what the catalogue takes
+ *  (`SERVER_MEMORY_GB`), from `serverLimits.json`. */
+export const MEMORY_GB: { readonly least: number; readonly most: number } = limits.memory_gb;
+
+/** Whether a memory typed is one saving would take: a whole number within {@link MEMORY_GB}.
+ *  Empty is no memory, which is taken. The shell checks again on saving. */
+export function memoryProblem(typed: number | null | undefined): boolean {
+	if (typed === null || typed === undefined || Number.isNaN(typed)) return false;
+	return !Number.isInteger(typed) || typed < MEMORY_GB.least || typed > MEMORY_GB.most;
+}
+
+/** Where a server is, in words: on this computer, on another computer through an address on
+ *  this one (an SSH tunnel's end, #502), or on the network at its host. */
+export function whereWords(
+	m: Messages,
+	at: { this_computer: boolean; host: string; another_computer?: boolean }
+): string {
+	if (at.this_computer) return m.servers.thisComputer;
+	return at.another_computer ? m.servers.anotherComputerWhere : m.servers.network(at.host);
 }
 
 /** What a server found is, in one line: Ollama and its version, or an OpenAI-style server. */
@@ -49,7 +65,8 @@ export function foundWords(m: Messages, found: FoundServer): string {
 /** A server's model, in the model lists, which give it no description: what serves it, where. */
 export function serverSummary(
 	m: Messages,
-	own: Pick<OwnInfo, 'dialect' | 'this_computer' | 'host'>
+	own: Pick<OwnInfo, 'dialect' | 'this_computer' | 'host'> &
+		Partial<Pick<OwnInfo, 'another_computer'>>
 ): string {
 	return summaryOf(m, own.dialect, whereWords(m, own));
 }
@@ -58,9 +75,11 @@ function summaryOf(m: Messages, dialect: Dialect, where: string): string {
 	return dialect === 'ollama' ? m.servers.summaryOllama(where) : m.servers.summaryOpenAi(where);
 }
 
-/** Over plain `http://` to another computer: the files, and a key, travel unencrypted. */
-export function unencrypted(found: Pick<FoundServer, 'address' | 'this_computer'>): boolean {
-	return !found.this_computer && /^http:\/\//i.test(found.address);
+/** Over plain `http://` to another computer: the files, and a key, travel unencrypted. An
+ *  address on this computer is never that, even one said to lead elsewhere: an SSH tunnel
+ *  carries it encrypted. */
+export function unencrypted(found: Pick<FoundServer, 'address' | 'address_here'>): boolean {
+	return !found.address_here && /^http:\/\//i.test(found.address);
 }
 
 /**
@@ -72,18 +91,40 @@ export function unencrypted(found: Pick<FoundServer, 'address' | 'this_computer'
 export function typedUnencrypted(address: string): boolean {
 	const typed = address.trim();
 	if (!/^http:\/\//i.test(typed)) return false;
-	const authority = typed.slice('http://'.length).split(/[/?#\\]/)[0] ?? '';
+	const host = typedHost(typed);
+	if (host === '') return false;
+	return !hereHost(host);
+}
+
+/** The host of an address typed, in lower case, without brackets, a port or a final dot. */
+function typedHost(typed: string): string {
+	const authority = typed.replace(/^[a-z]+:\/\//i, '').split(/[/?#\\]/)[0] ?? '';
 	const hostPort = authority.split('@').pop() ?? '';
-	const host = (hostPort.startsWith('[') ? hostPort.slice(1).split(']')[0] : hostPort.split(':')[0])
+	return (hostPort.startsWith('[') ? hostPort.slice(1).split(']')[0] : hostPort.split(':')[0])
 		.toLowerCase()
 		.replace(/\.$/, '');
-	if (host === '') return false;
-	return !(
+}
+
+function hereHost(host: string): boolean {
+	return (
 		host === 'localhost' ||
 		/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
 		host === '::1' ||
 		host === '::ffff:127.0.0.1'
 	);
+}
+
+/**
+ * Whether an address typed names this computer by its host (`localhost`, `127.x.x.x`, `::1`),
+ * whatever its port: the only addresses for which *This address leads to another computer* means
+ * something, an SSH tunnel's end among them (#502). Only whether the box is shown: the shell
+ * decides where the server is, by its one rule.
+ */
+export function typedHere(address: string): boolean {
+	const typed = address.trim();
+	if (!/^https?:\/\//i.test(typed)) return false;
+	const host = typedHost(typed);
+	return host !== '' && hereHost(host);
 }
 
 /** Whether two addresses typed are the same, as the shell compares them for a saved key. */
@@ -354,7 +395,12 @@ export function serverDraft(o: {
 	asksKey: boolean;
 	atOnce: number;
 	models: ModelDraft[];
+	/** *This address leads to another computer*, and the memory typed beside it. */
+	anotherComputer?: boolean;
+	memoryGb?: number | null;
 }): ServerDraft {
+	const another = o.anotherComputer === true;
+	const memory = o.memoryGb;
 	return {
 		id: o.editing?.id ?? null,
 		name: o.name.trim(),
@@ -362,7 +408,10 @@ export function serverDraft(o: {
 		dialect: o.found.dialect,
 		asks_key: o.asksKey,
 		at_once: Math.min(MOST_AT_ONCE, Math.max(1, Math.round(Number(o.atOnce)) || 1)),
-		models: o.models
+		models: o.models,
+		another_computer: another,
+		// Sent only with the box: the shell drops it otherwise.
+		...(another && typeof memory === 'number' && !Number.isNaN(memory) ? { memory_gb: memory } : {})
 	};
 }
 
@@ -375,6 +424,9 @@ export function draftOfSaved(server: OwnServer, leaveOut: string[] = []): Server
 		dialect: server.dialect,
 		asks_key: server.key,
 		at_once: server.at_once,
+		// Where it leads and its memory stay as they are: trying a model again changes neither.
+		another_computer: server.another_computer,
+		...(server.memory_gb !== undefined ? { memory_gb: server.memory_gb } : {}),
 		models: server.models
 			.filter((model) => !leaveOut.includes(model.id))
 			.map((model) => ({

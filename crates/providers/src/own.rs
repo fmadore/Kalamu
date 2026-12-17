@@ -92,6 +92,19 @@ pub struct ServerConfig {
     /// Requests at the same time; at least 1.
     pub at_once: usize,
     pub models: Vec<ModelConfig>,
+    /// *This address leads to another computer*: the researcher's word that an address on this
+    /// computer (an SSH tunnel's end) leads to another one ([`Self::on_this_computer`]).
+    #[serde(default)]
+    pub another_computer: bool,
+}
+
+impl ServerConfig {
+    /// Whether the server is on this computer, by the one rule
+    /// (`kalamu_core::address::server_on_this_computer`): its address is, and the researcher has
+    /// not said it leads to another computer.
+    pub fn on_this_computer(&self) -> bool {
+        kalamu_core::address::server_on_this_computer(&self.address, self.another_computer)
+    }
 }
 
 /// A model of a server, as the researcher kept it.
@@ -346,7 +359,9 @@ impl Provider for OwnServer {
     }
 
     fn reach(&self) -> Reach {
-        if on_this_computer(&self.config.address) {
+        // The one rule, never the address alone: a tunnel's `localhost` the researcher said
+        // leads to another computer is the network, for consent and a kept project alike.
+        if self.config.on_this_computer() {
             Reach::ThisComputer
         } else {
             Reach::Network

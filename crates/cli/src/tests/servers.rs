@@ -323,3 +323,89 @@ async fn a_server_s_key_is_read_as_typed_and_goes_with_the_server() {
         "{refused:?}"
     );
 }
+
+/// `--another-computer` (#502): a stand-in on 127.0.0.1 is what an SSH tunnel's end looks like.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_said_to_lead_to_another_computer_is_saved_so_with_its_memory() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    let mock = ollama(true).await;
+    let mut asked = AddArgs::new(&mock.uri(), "Mac mini", false);
+    asked.another_computer = true;
+    asked.memory = Some(128);
+    run(&mut shell, Some(ServersAction::Add(asked)), None, "")
+        .await
+        .unwrap();
+    let server = saved(&f).servers.remove(0);
+    assert!(server.another_computer);
+    assert_eq!(server.memory(), Some(128));
+    assert!(!server.on_this_computer());
+    // Listed, in lines and JSON alike.
+    assert_eq!(run(&mut shell, None, None, "").await.unwrap(), Code::Done);
+
+    // A memory that is no computer's is refused, and nothing changes.
+    let mut asked = TryArgs::new("mac mini");
+    asked.memory = Some(0);
+    let refused = run(&mut shell, Some(ServersAction::Try(asked)), None, "").await;
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("memory")),
+        "{refused:?}"
+    );
+    assert_eq!(saved(&f).servers[0].memory(), Some(128));
+
+    // Changing the memory alone keeps the consent given.
+    let id = server.id.clone();
+    let agree = || {
+        let mut settings =
+            crate::headless::settings::Settings::load(&f.data().join("settings.json")).0;
+        settings.ai_consent.push(id.clone());
+        settings.save(&f.data().join("settings.json")).unwrap();
+    };
+    let consented = || {
+        crate::headless::settings::Settings::load(&f.data().join("settings.json"))
+            .0
+            .ai_consent
+            .contains(&id)
+    };
+    agree();
+    let mut shell = f.shell();
+    let mut asked = TryArgs::new("mac mini");
+    asked.memory = Some(64);
+    run(&mut shell, Some(ServersAction::Try(asked)), None, "")
+        .await
+        .unwrap();
+    assert_eq!(saved(&f).servers[0].memory(), Some(64));
+    assert!(consented(), "the memory changes nothing of where files go");
+
+    // Unticked, the server is this computer again: its memory is dropped and consent is asked
+    // again, as for a new address.
+    let mut asked = TryArgs::new("mac mini");
+    asked.this_computer = true;
+    run(&mut shell, Some(ServersAction::Try(asked)), None, "")
+        .await
+        .unwrap();
+    let server = saved(&f).servers.remove(0);
+    assert!(!server.another_computer && server.memory_gb.is_none());
+    assert!(server.on_this_computer());
+    assert!(!consented(), "asked again before sending there");
+
+    // A memory without the box is refused.
+    let mut asked = TryArgs::new("mac mini");
+    asked.memory = Some(32);
+    let refused = run(&mut shell, Some(ServersAction::Try(asked)), None, "").await;
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("--another-computer")),
+        "{refused:?}"
+    );
+
+    // Ticked again: consent withdrawn once more.
+    agree();
+    let mut shell = f.shell();
+    let mut asked = TryArgs::new("mac mini");
+    asked.another_computer = true;
+    run(&mut shell, Some(ServersAction::Try(asked)), None, "")
+        .await
+        .unwrap();
+    assert!(saved(&f).servers[0].another_computer);
+    assert!(!consented());
+}

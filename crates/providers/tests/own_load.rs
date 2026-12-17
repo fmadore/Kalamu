@@ -28,6 +28,7 @@ fn config(address: &str, dialect: Dialect) -> ServerConfig {
             id: MODEL.into(),
             context: 16_384,
         }],
+        another_computer: false,
     }
 }
 
@@ -148,6 +149,21 @@ fn a_server_on_the_network_keeps_its_own_setting() {
             "{address}"
         );
     }
+    // A server through a tunnel said to lead to another computer may be shared: it keeps its
+    // own setting too (#502).
+    let tunnel = OwnServer::new(
+        client(),
+        ServerConfig {
+            another_computer: true,
+            ..config("http://localhost:11435", Dialect::Ollama)
+        },
+    );
+    assert!(
+        !tunnel
+            .request_settings(Task::TextExtraction, MODEL, &tuning)
+            .iter()
+            .any(|s| s.name == "keep_alive")
+    );
     // An OpenAI-style server is never sent it: it is Ollama's word.
     let other = OwnServer::new(
         client(),

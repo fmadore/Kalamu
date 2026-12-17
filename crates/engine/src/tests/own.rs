@@ -137,6 +137,8 @@ pub(super) fn servers(address: &str) -> OwnServers {
                 own_model("pages-only", true, false),
                 own_model("forms-only", false, true),
             ],
+            another_computer: false,
+            memory_gb: None,
         }],
     }
 }

@@ -29,6 +29,8 @@ fn server(id: &str, name: &str, address: &str, models: Vec<OwnModel>) -> OwnServ
         key: false,
         at_once: 1,
         models,
+        another_computer: false,
+        memory_gb: None,
     }
 }
 
@@ -297,6 +299,7 @@ fn each_server_becomes_a_provider_that_says_where_it_is() {
             address: "http://localhost:11434".into(),
             host: "localhost".into(),
             this_computer: true,
+            another_computer: false,
             key: false,
             dialect: Dialect::Ollama,
         })
@@ -544,6 +547,10 @@ fn a_server_that_could_pass_for_another_provider_is_left_out() {
 fn export_limits_for_the_interface() -> Result<(), Box<dyn std::error::Error>> {
     let limits = serde_json::json!({
         "most_at_once": MOST_AT_ONCE,
+        "memory_gb": {
+            "least": SERVER_MEMORY_GB.start(),
+            "most": SERVER_MEMORY_GB.end(),
+        },
         "image_sides": {
             "least": IMAGE_SIDES.start(),
             "most": IMAGE_SIDES.end(),

@@ -1,0 +1,2 @@
+{"status":"pulling manifest"}
+{"error":"pull model manifest: Get \"https://registry.ollama.ai/v2/library/gemma4/manifests/e2b\": dial tcp: lookup registry.ollama.ai: no such host"}

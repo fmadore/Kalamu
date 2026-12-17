@@ -20,6 +20,18 @@ version: string | null,
  */
 host: string, 
 /**
- * The address is this computer: nothing leaves it, no consent is asked.
+ * The server is on this computer: its address is, and the researcher has not said it leads
+ * to another computer (`kalamu_core::address::server_on_this_computer`). Nothing leaves
+ * it, no consent is asked.
  */
-this_computer: boolean, models: Array<FoundServerModel>, };
+this_computer: boolean, 
+/**
+ * The address alone is this computer (`localhost`, `127.0.0.1`, `::1`): the connection is
+ * made here, so nothing travels the network unencrypted, and *This address leads to
+ * another computer* means something.
+ */
+address_here: boolean, 
+/**
+ * *This address leads to another computer*, as it was asked with.
+ */
+another_computer: boolean, models: Array<FoundServerModel>, };

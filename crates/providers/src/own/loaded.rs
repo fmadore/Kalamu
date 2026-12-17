@@ -40,9 +40,11 @@ pub struct ServerState {
 
 impl OwnServer {
     /// The `keep_alive` a job's request carries: [`KEEP_ALIVE`] to a server on this computer,
-    /// none to one on the network, whose owner sets it for everyone who uses it.
+    /// none to one on the network, whose owner sets it for everyone who uses it. Asked by the one
+    /// rule, not the address: a server through a tunnel the researcher said leads to another
+    /// computer may be shared, and keeping a model loaded there holds memory others may need.
     pub(super) fn keep_alive(&self) -> Option<&'static str> {
-        (self.keep_loaded && super::on_this_computer(&self.config.address)).then_some(KEEP_ALIVE)
+        (self.keep_loaded && self.config.on_this_computer()).then_some(KEEP_ALIVE)
     }
 
     /// The models the server holds in memory; `None` where it does not say (an OpenAI-style

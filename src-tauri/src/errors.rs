@@ -298,6 +298,14 @@ pub mod id {
     pub const OLLAMA_PULL_NOT_SUGGESTED: &str = "ollama.pull_not_suggested";
     /// A model download with Ollama asked while another is under way.
     pub const OLLAMA_PULL_BUSY: &str = "ollama.pull_busy";
+    /// A server on another computer (*This address leads to another computer*) whose Ollama
+    /// could not look up ollama.com by name: on the server's side; names `model`, Ollama's own
+    /// words the detail. On this computer, the providers' `ollama.pull_registry_lookup`.
+    pub const OLLAMA_PULL_SERVER_REGISTRY_LOOKUP: &str = "ollama.pull_server_registry_lookup";
+    /// Such a server's Ollama could not connect to ollama.com; names `model`. On this computer,
+    /// `ollama.pull_registry_unreachable`.
+    pub const OLLAMA_PULL_SERVER_REGISTRY_UNREACHABLE: &str =
+        "ollama.pull_server_registry_unreachable";
     /// A model list that could not be read.
     pub const CATALOG_INVALID: &str = "catalog.invalid";
     /// A destination for the data folder that the check refuses (the interface checks first).

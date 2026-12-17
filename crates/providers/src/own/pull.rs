@@ -5,8 +5,11 @@
 //! then `verifying sha256 digest`, `writing manifest`, `removing any unused layers` and
 //! `success`. A failure is an `{"error": …}` line, or an HTTP error before the stream starts.
 //!
-//! Only to Ollama on this computer, refused here for any other address: a server on the network
-//! is someone else's disk. The download is Ollama's, from ollama.com; Kalamu sends nothing but
+//! Only to an Ollama whose address is this computer, refused here for any other address: a
+//! server on the network is someone else's disk. The address alone is read, not the server's
+//! box *This address leads to another computer*: an SSH tunnel's `localhost` leads to the
+//! researcher's own account on the other computer, where the maintainer chose to let a model be
+//! downloaded (#502); the shell words it as the server's disk. The download is Ollama's, from ollama.com; Kalamu sends nothing but
 //! the model's name. A stop closes the connection, which ends Ollama's download; Ollama keeps
 //! what came down, and "cancelled pulls are resumed from where they left off" (Ollama's API
 //! documentation), so asking again goes on from there.
@@ -46,6 +49,13 @@ pub enum PullError {
     NothingAnswers { host: String },
     #[error("Ollama could not download {model}: {words}")]
     Refused { model: String, words: String },
+    /// Ollama could not look up ollama.com's registry by name (`dial tcp: lookup
+    /// registry.ollama.ai: no such host`): a fault on the side of the computer Ollama runs on.
+    #[error("Ollama could not reach ollama.com to download {model}: its name lookup failed")]
+    RegistryLookup { model: String, words: String },
+    /// Ollama found the registry's address but could not connect to it (`dial tcp …`).
+    #[error("Ollama could not reach ollama.com to download {model}")]
+    RegistryUnreachable { model: String, words: String },
     #[error("Ollama sent nothing for ten minutes while downloading {model}")]
     Silent { model: String },
     #[error("The download of {model} stopped before its end")]
@@ -59,6 +69,8 @@ impl PullError {
             Self::NotThisComputer { .. } => "ollama.pull_not_here",
             Self::NothingAnswers { .. } => "ollama.pull_nothing_answers",
             Self::Refused { .. } => "ollama.pull_refused",
+            Self::RegistryLookup { .. } => "ollama.pull_registry_lookup",
+            Self::RegistryUnreachable { .. } => "ollama.pull_registry_unreachable",
             Self::Silent { .. } => "ollama.pull_silent",
             Self::Unfinished { .. } => "ollama.pull_unfinished",
         }
@@ -70,7 +82,11 @@ impl PullError {
             Self::NotThisComputer { host } | Self::NothingAnswers { host } => {
                 vec![("host", host.clone())]
             }
-            Self::Refused { model, .. } | Self::Silent { model } | Self::Unfinished { model } => {
+            Self::Refused { model, .. }
+            | Self::RegistryLookup { model, .. }
+            | Self::RegistryUnreachable { model, .. }
+            | Self::Silent { model }
+            | Self::Unfinished { model } => {
                 vec![("model", model.clone())]
             }
         }
@@ -79,8 +95,39 @@ impl PullError {
     /// Ollama's own words, for the detail after the sentence.
     pub fn words(&self) -> Option<&str> {
         match self {
-            Self::Refused { words, .. } => Some(words),
+            Self::Refused { words, .. }
+            | Self::RegistryLookup { words, .. }
+            | Self::RegistryUnreachable { words, .. } => Some(words),
             _ => None,
+        }
+    }
+
+    /// Ollama could not reach ollama.com: the fault is on the side of the computer Ollama runs
+    /// on, which the shell names (this computer, or the server).
+    pub fn registry_unreachable(&self) -> bool {
+        matches!(
+            self,
+            Self::RegistryLookup { .. } | Self::RegistryUnreachable { .. }
+        )
+    }
+
+    /// A failure Ollama gave in its own `words`, told apart where it says Ollama could not
+    /// reach ollama.com's registry (Go's `dial tcp` before `registry.ollama.ai` or
+    /// `ollama.com`): its name lookup failed, or the connection did.
+    fn from_ollama(model: &str, words: String) -> Self {
+        let lower = words.to_lowercase();
+        // Its hosts as Go writes them in an address or a lookup, never a bare `"host.tld"`
+        // literal, which `errors.test.ts` would read as an error id.
+        let registry = ["registry.ollama.ai", "//ollama.com", "lookup ollama.com"]
+            .iter()
+            .any(|host| lower.contains(host));
+        let model = model.to_string();
+        if registry && lower.contains("dial tcp: lookup ") {
+            Self::RegistryLookup { model, words }
+        } else if registry && lower.contains("dial tcp") {
+            Self::RegistryUnreachable { model, words }
+        } else {
+            Self::Refused { model, words }
         }
     }
 }
@@ -97,7 +144,8 @@ pub fn ollama_models_folder(home: Option<&Path>, setting: Option<&OsStr>) -> Opt
     }
 }
 
-/// Asks Ollama at `address`, which must be this computer, to download `model`, telling
+/// Asks Ollama at `address`, which must be this computer by its address (an SSH tunnel's end
+/// included), to download `model`, telling
 /// `progress` how far it has come. Ends when Ollama says `success`, when `stop` is stopped
 /// (the connection closed: Ollama keeps what came down), or with the failure Ollama gave.
 pub async fn pull(
@@ -147,10 +195,7 @@ pub async fn pull(
                 });
             }
         };
-        return Err(PullError::Refused {
-            model: model.to_string(),
-            words,
-        });
+        return Err(PullError::from_ollama(model, words));
     }
     let mut body = Body { response };
     // Dropped on every ending: on a stop, that closes the connection and ends the download.
@@ -267,10 +312,7 @@ impl Tally {
             let words = error
                 .as_str()
                 .map_or_else(|| error.to_string(), str::to_string);
-            return Err(PullError::Refused {
-                model: self.model.clone(),
-                words: shortened(&words),
-            });
+            return Err(PullError::from_ollama(&self.model, shortened(&words)));
         }
         let status = value.get("status").and_then(Value::as_str).unwrap_or("");
         if let Some(stage) = PullStage::of(status) {
