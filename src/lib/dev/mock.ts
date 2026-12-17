@@ -46,6 +46,8 @@ import { sampleCommand } from './mockSample.js';
 import { installClose, windowCommand } from './mockWindow.js';
 import { diagnosticsCommand } from './mockDiagnostics.js';
 import { questionsCommand } from './mockQuestions.js';
+import { decisionCommand, decisionCost } from './mockDecisions.js';
+import decisionModelsJson from './decisionModels.json';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
 import { spendingCommand } from './mockSpending.js';
 import { storageCommand } from './mockStorage.js';
@@ -62,7 +64,16 @@ import {
 	withServers
 } from './mockServers.js';
 
-const catalog = catalogJson as unknown as Catalog;
+/** The bundled catalogue as the app hands it to the interface (`Catalog::for_interface`): its
+ * decision models among the others, written by `cargo test`. */
+const catalog = {
+	...(catalogJson as unknown as Catalog),
+	models: [
+		...(catalogJson as unknown as Catalog).models,
+		...(decisionModelsJson as unknown as Catalog['models'])
+	],
+	decision_models: []
+} as Catalog;
 /** The engine's rules for the bundled catalogue, written by `cargo test`. */
 const taskRules = taskRulesJson as TaskRules[];
 
@@ -193,6 +204,8 @@ export function installMock(): void {
 		if (started !== undefined) return started;
 		const questioned = questionsCommand(cmd, a);
 		if (questioned !== undefined) return questioned;
+		const decided = decisionCommand(cmd, a);
+		if (decided !== undefined) return decided;
 		const labelled = labelledJobCommand(cmd, a);
 		if (labelled !== undefined) return labelled;
 		const windowed = windowCommand(cmd, a);
@@ -468,7 +481,8 @@ export function installMock(): void {
 					pace: paceOf(s.provider, s.model),
 					...interviewLength(request, s, catalog),
 					...screeningLength(request, s),
-					...textLength(request, s)
+					...textLength(request, s),
+					...decisionCost(request, s)
 				}));
 				const total = (economy: boolean) =>
 					rows.reduce<number | null>((sum, r) => {

@@ -52,8 +52,11 @@
 	} = $props();
 	const m = messages();
 	/** The tasks whose results the model writes (an analysis's fields, a table of contents'
-	 *  entries) rather than a text: those `Task::yields_text` leaves out, from Rust. */
-	const GENERATED_TASKS = (lists.tasks as Task[]).filter((t) => !TEXT_TASKS.includes(t));
+	 *  entries) rather than a text: those `Task::yields_text` leaves out, from Rust. A quick
+	 *  decision's answers are probabilities, with nothing to search. */
+	const GENERATED_TASKS = (lists.tasks as Task[]).filter(
+		(t) => !TEXT_TASKS.includes(t) && t !== 'quick_decision'
+	);
 	const REVIEW: ReviewFilter[] = ['any', 'reviewed', 'not_reviewed'];
 	const MODES: MatchMode[] = ['phrase', 'all_words', 'near'];
 	const KINDS = ['words', 'meaning'] as const;

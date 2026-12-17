@@ -40,6 +40,7 @@ import { interviewPieces, interviewSummaries } from './mockInterview.js';
 import { openedJobs } from './mockProjectFile.js';
 import { labelledJobSummaries } from './mockLabelled.js';
 import { serverJobSummaries } from './mockServerJobs.js';
+import { decisionListed } from './mockDecisions.js';
 
 /** Jobs deleted while looking at the mock, left out of the list from then on. */
 const deletedJobs = new Set<string>();
@@ -236,6 +237,7 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 				...interviewSummaries(summaries[0]),
 				...archiveJobs.map(({ files: _, ...summary }) => summary),
 				...scanAnalysisListed(summaries[0]),
+				...decisionListed(summaries[0]),
 				...openedJobs
 			].filter((j) => !deletedJobs.has(j.id));
 		case 'job_sources':

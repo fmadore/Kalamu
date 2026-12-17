@@ -4,7 +4,7 @@
 // model is kept, runs until it is paused (slow enough to change the server under it), and is
 // refused, as `start_job` and `retry_failed` refuse it, while its server is not agreed to or
 // once the server is removed. Providers of the four companies count as agreed to, so the other
-// screens run unasked. Development builds only.
+// screens run unasked, unless `?ask-consent` asks about them too. Development builds only.
 
 import type { Job } from '../bindings/Job.js';
 import type { JobSummary } from '../bindings/JobSummary.js';
@@ -54,10 +54,14 @@ export function serverJobCommand(
 	server: (id: string) => OwnServer | undefined
 ): unknown {
 	const mine = jobs.find((j) => j.id === a.id);
+	// `?ask-consent`: the companies too are asked about once, as on a first launch.
+	const askCompanies =
+		typeof location !== 'undefined' && new URLSearchParams(location.search).has('ask-consent');
 	const unagreed = (providers: string[]) =>
 		providers.filter((p) => {
 			const s = server(p);
-			return s !== undefined && !thisComputer(s.address) && !agreed.has(p);
+			if (s === undefined) return askCompanies && !agreed.has(p);
+			return !thisComputer(s.address) && !agreed.has(p);
 		});
 	/** As the shell's `require_agreed`: a server removed, then consent. */
 	const refuseUnagreed = (j: Job) => {

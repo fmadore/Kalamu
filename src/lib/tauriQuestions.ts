@@ -1,8 +1,10 @@
 // The bridge's commands for a quick decision's question sets (Prompts › Question sets): the saved
 // sets, an edit made by the editor's rules in Rust, and sets shared in a file. Spread into `api`
-// in `tauri.ts`, which callers import.
+// in `tauri.ts`, which callers import. And a quick decision's answers on its job's page.
 
+import type { DecisionTable } from './bindings/DecisionTable.js';
 import type { EditedQuestions } from './bindings/EditedQuestions.js';
+import type { ExportFormat } from './bindings/ExportFormat.js';
 import type { QuestionEdit } from './bindings/QuestionEdit.js';
 import type { SavedQuestions } from './bindings/SavedQuestions.js';
 import { invoke } from './tauriCore.js';
@@ -27,5 +29,10 @@ export const questionsApi = {
 	exportQuestionSets: (ids: string[], path: string) =>
 		invoke<void>('export_question_sets', { ids, path }),
 	/** Adds the sets of a shared file, each under a name not yet taken. */
-	importQuestionSets: (path: string) => invoke<SavedQuestions[]>('import_question_sets', { path })
+	importQuestionSets: (path: string) => invoke<SavedQuestions[]>('import_question_sets', { path }),
+	/** A quick decision's answers, file by file and page by page, every number the engine's. */
+	decisionTable: (jobId: string) => invoke<DecisionTable>('decision_table', { jobId }),
+	/** The job's results written again in one format into a folder; the files written. */
+	exportJobTo: (jobId: string, format: ExportFormat, folder: string) =>
+		invoke<string[]>('export_job_to', { jobId, format, folder })
 };

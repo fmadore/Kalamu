@@ -12,6 +12,7 @@ package-lock.json
 *.md
 # Written by `cargo test`, as Rust serialises them.
 src/lib/dev/taskRules.json
+src/lib/dev/decisionModels.json
 src/lib/searchRules.json
 src/lib/coreLists.json
 src/lib/serverLimits.json
