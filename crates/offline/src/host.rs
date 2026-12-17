@@ -238,8 +238,8 @@ impl LlamaHost {
         }
     }
 
-    /// llama.cpp's build as its programs report it (`12110 (8c5a6f1)`), or `unknown`; asked
-    /// once, for provenance and the diagnostics file.
+    /// llama.cpp's build as its programs report it (`1.2.0 (build 13368, commit 7b923e6)`), or
+    /// `unknown`; asked once, for provenance and the diagnostics file.
     pub fn version(&self) -> &str {
         self.version.get_or_init(|| {
             self.llama

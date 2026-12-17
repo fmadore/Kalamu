@@ -15,7 +15,8 @@ the task's prefix the model was trained with, and prints their vectors as one JS
 (`crates/offline/src/embed/`). It takes turns with the other two.
 It is never linked into the app: whisper.cpp already links a copy of ggml, and llama.cpp's own
 copy would clash with it ([decision](decisions/2026-11-06-ocr-vision-models.md)). llama.cpp is
-MIT licensed; its licence and the exact build line are installed in the app's licences folder.
+MIT licensed; its licence, those of the libraries it builds in and the exact build line are
+installed in the app's licences folder.
 
 On Windows and Linux a second build, `llama-mtmd-cli-vulkan` with `llama-completion-vulkan`, runs on the
 graphics processor through Vulkan ([decision](decisions/2026-11-06-ocr-graphics-processor.md)), and on Windows ARM64 a
@@ -75,18 +76,39 @@ read as the program's own messages go to the log at `warn`; its answer never doe
 ## The builds
 
 `.github/workflows/llama.yml` builds the programs from the source archive of a pinned llama.cpp
-release (`LLAMA_TAG`, checked against `LLAMA_SHA256`):
+release (`LLAMA_TAG`, checked against `LLAMA_SHA256`), unpacked outside the repository's
+checkout, as a release build (`LLAMA_BUILD_IS_DEV` off) given llama.cpp's own build number and
+commit (`LLAMA_BUILD_NUMBER`, `LLAMA_BUILD_COMMIT`): the programs print them
+(`version: 1.2.0 (build 13368, commit 7b923e6)`) and each result's provenance records them, so
+they must be llama.cpp's and not, as the build would otherwise take from git, Kalamu's. The
+build number is the one in llama.cpp's own `b<number>` tag on the release's commit.
 
-- the processor build for Windows x64, Windows ARM64 and macOS on Apple Silicon, and the Vulkan
-  build for Windows x64 and ARM64, with LunarG's Vulkan SDK (`VULKAN_SDK_VERSION`, each
-  installer checked against the SHA-256 LunarG publishes);
+- the processor build for Windows x64, Windows ARM64, macOS on Apple Silicon and Linux x86-64,
+  and the Vulkan build for Windows x64 and ARM64 and Linux x86-64, with LunarG's Vulkan SDK
+  (`VULKAN_SDK_VERSION`, each installer checked against the SHA-256 LunarG publishes) for its
+  headers and the loader to link against;
+- in the Vulkan build, since llama.cpp 1.2.0, Shaderc, glslang and SPIRV-Tools, which llama.cpp's
+  build downloads at configure time (each archive pinned by SHA-256 in its
+  `ggml/src/ggml-vulkan/cmake/shaderc/sources.json`), builds and links in statically
+  (`GGML_VULKAN_SHADERC_SHARED` stays off). The program carries its shaders as source and
+  compiles each the first time a run needs it, kept in memory only: as Kalamu starts the
+  program for each page, every page pays for compiling the shaders it uses
+  ([decision](decisions/2026-12-17-llama-cpp-1-2-0.md)). Their licences go in the archive's
+  `licenses/Shaderc-glslang-SPIRV.txt`;
 - in the processor builds also the embedding program, built from llama.cpp's examples (the only
   target built from them, `LLAMA_BUILD_EXAMPLES` on for these builds alone), checked on each
   runner by embedding two passages and a question with the app's arguments;
 - each the multimodal and the text program, static executables, the C runtime included, with
   nothing shipped beside them; the workflow fails if one needs a library the system lacks. The Vulkan build needs only the Vulkan
   loader (`vulkan-1.dll`), which graphics drivers install;
-- no OpenMP, no networking (the app downloads the models), no server, tests or examples;
+- no OpenMP, no networking but plain HTTP on this computer for the server (`LLAMA_OPENSSL` off;
+  the app downloads the models), no programs started by the programs (`LLAMA_SUBPROCESS` off),
+  no tests or examples;
+- in the processor builds also llama.cpp's server, `llama-server`, without its chat page
+  (`LLAMA_BUILD_UI` and `LLAMA_USE_PREBUILT_UI` off, so nothing is built or downloaded for it),
+  checked on each runner by starting it with Gemma 4 E2B and asking its health. The app does not
+  use it yet: `npm run fetch:llama` leaves it out of `src-tauri/binaries/`, so no installer
+  carries it;
 - the processors Whisper is built for (`.cargo/config.toml`): AVX2 with FMA and F16C on x64,
   `armv8.2-a+dotprod+fp16` on ARM64, which `crates/offline/src/cpu.rs` checks before a page is
   read; the Vulkan build keeps them, so what it leaves to the processor runs the same;
@@ -99,13 +121,17 @@ loader built from Khronos's source is used for its import library and to start t
 the runner, and is not shipped.
 
 Each run then times both models on `samples/bulletin-page.jpg` with the processor builds and
-the arguments the app gives, and writes the seconds and the start of each answer to the job's
-summary. GitHub's runners have no graphics processor: the Vulkan and OpenCL builds list the
+the arguments the app gives (`scripts/measure-run.py`), and writes to the job's summary the
+seconds, the peak memory, the tokens read and the start of each answer, beside the same build of
+the release `scripts/llama.json` pins on `main` (its archive checked against that pin), and
+whether the two texts are the same. The processor builds also read a larger page
+(`samples/dodington-1755.jpg`) for one token with each, to show both give its image as many
+tokens. GitHub's runners have no graphics processor: the Vulkan and OpenCL builds list the
 devices they find and read the page once with GLM-OCR, on the processor, to show they work.
 The processor builds also ask Gemma 4 E2B for a short analysis through the text program, with
 the app's arguments, and fail if its answer is not the schema's JSON. The release's
-`scripts/llama.json` lists the programs its archives hold (`programs`); a pin without the text
-program is built again.
+`scripts/llama.json` lists the programs its archives hold (`programs`); a pin without one of
+them is built again.
 
 ## Updating it
 
@@ -117,7 +143,7 @@ program is built again.
    each repository (`git ls-remote https://github.com/KhronosGroup/<repo> <tag>`, the peeled
    `^{}` line for an annotated tag): the workflow fetches those commits, never the tag.
 2. When the builds and their timings pass, its `publish` job does the rest: it publishes the
-   three `llama-<tag>-<target>.zip`, the two `llama-vulkan-<tag>-<target>.zip` and the
+   four `llama-<tag>-<target>.zip`, the three `llama-vulkan-<tag>-<target>.zip` and the
    `llama-opencl-<tag>-aarch64-pc-windows-msvc.zip` archives as a
    GitHub pre-release named `llama-<tag>-<n>` (the next free number, never marked as the app's
    latest release), writes the release name, the tag and each archive's SHA-256 into
@@ -135,4 +161,10 @@ program is built again.
 
 A new llama.cpp may read a page differently. The cache keys results by model, not by engine
 build or device, so when an update changes what a model writes, give the model a new id in the
-catalogue and in `crates/offline/src/vision/mod.rs`, as for Tesseract.
+catalogue and in `crates/offline/src/vision/mod.rs`, as for Tesseract. Check in particular how
+the new release sizes a page image: Kalamu gives each OCR model the most image tokens it may
+take (`--image-max-tokens`, `image_max_tokens` in each recipe), because llama.cpp 1.2.0 began to
+cap images below what these models read at
+([decision](decisions/2026-12-17-llama-cpp-1-2-0.md)). `scripts/bench-ocr-devices.ps1` reads a
+page on this computer's devices with the pinned release, or with the one pinned at another
+commit (`-Ref`), to compare two.

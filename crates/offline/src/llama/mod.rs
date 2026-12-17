@@ -246,7 +246,9 @@ impl Llama {
         }
     }
 
-    /// The program's build, as it reports it (`version: 12110 (8c5a6f1)`), for provenance.
+    /// The program's build, as it reports it (`version: 1.2.0 (build 13368, commit 7b923e6)`:
+    /// llama.cpp's release, then its own build number and commit, which the workflow gives the
+    /// build), for provenance.
     /// Given [`VERSION_LIMIT`]: it is asked from an export, which must not wait on a program
     /// that hangs.
     pub fn version(&self) -> Option<String> {

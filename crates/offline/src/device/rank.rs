@@ -41,9 +41,9 @@ pub(super) fn in_use<'a>(usable: &'a [Device], preferred: Option<&str>) -> Optio
 
 /// Devices measured to read wrongly through Vulkan, by a part of their name. A wrong reading ends
 /// normally, so the fallback after a failure would not catch it: these never get a page.
-/// Snapdragon's Adreno (X1-85, driver 31.0.152.1, llama.cpp b12110): encoding the sample page
-/// took six times as long as on the processor, and both models then wrote nonsense
-/// (docs/decisions/2026-11-06-ocr-graphics-processor.md).
+/// Snapdragon's Adreno (X1-85, driver 31.0.152.1, measured with llama.cpp b12110, not yet with
+/// 1.2.0): encoding the sample page took six times as long as on the processor, and both models
+/// then wrote nonsense (docs/decisions/2026-11-06-ocr-graphics-processor.md).
 const READS_WRONGLY: [&str; 1] = ["adreno"];
 
 fn usable(device: &Device) -> bool {

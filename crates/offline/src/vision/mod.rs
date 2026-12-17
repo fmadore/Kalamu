@@ -110,6 +110,12 @@ struct Recipe {
     /// The longest side of the page image sent, in pixels. The engine resizes larger images to
     /// what the model's encoder takes anyway; sending them smaller saves the time.
     max_side: u32,
+    /// The most tokens the page image may take (`--image-max-tokens`): as many as a page of
+    /// `max_side` makes, so the engine never makes it smaller. llama.cpp 1.2.0 caps an image at
+    /// 2,116 tokens unless told otherwise, where b12110 let GLM-OCR take 4,096 and LightOnOCR-3
+    /// as many as its longest side gave; with this the page is read at the size it was
+    /// (docs/decisions/2026-12-17-llama-cpp-1-2-0.md).
+    image_max_tokens: u32,
     quantisation: &'static str,
     /// The graphics builds it reads correctly with, in the order tried. LightOnOCR-3's image
     /// encoder reads wrongly on the Adreno through OpenCL, GLM-OCR's correctly
@@ -118,20 +124,26 @@ struct Recipe {
 }
 
 const RECIPES: [Recipe; 2] = [
-    // LightOn's own advice: pages at about 1540 pixels on their longest side.
+    // LightOn's own advice: pages at about 1540 pixels on their longest side. Its encoder
+    // (`lightonocr`) makes a token of 28 pixels square (patches of 14, merged two by two), and
+    // its preprocessing keeps the longest side at 1540, so a page takes at most 55 × 55 tokens.
     Recipe {
         model: "lightonocr-3-1b",
         prompt: "grounding",
         reading: Reading::Grounded,
         max_side: 1540,
+        image_max_tokens: 55 * 55,
         quantisation: "Q8_0",
         graphics: &[Backend::Vulkan],
     },
+    // GLM-OCR's encoder (`glm4v`) also makes a token of 28 pixels square; a page of 1800 pixels
+    // takes up to 64 × 64 tokens, the 4,096 its preprocessing allowed in b12110.
     Recipe {
         model: "glm-ocr",
         prompt: "Text Recognition:",
         reading: Reading::Plain,
         max_side: 1800,
+        image_max_tokens: 64 * 64,
         quantisation: "Q8_0",
         graphics: &[Backend::Vulkan, Backend::OpenCl],
     },
@@ -144,7 +156,8 @@ fn recipe(model: &str) -> Option<&'static Recipe> {
 /// The most a page's answer may run to. A dense newspaper page in French is about 4,000 tokens;
 /// a page that reaches this is marked as cut short.
 const MAX_TOKENS: u32 = 6144;
-/// Room for the page image's tokens (up to about 3,000 for LightOnOCR's encoder) and the answer.
+/// Room for the page image's tokens (up to 3,025 for LightOnOCR's encoder, 4,096 for GLM-OCR's:
+/// `image_max_tokens`) and the answer.
 const CONTEXT: u32 = 10_240;
 /// The image's tokens are read in one batch: some encoders need the whole image at once, and
 /// llama.cpp would otherwise lower the image's resolution to fit its default batch of 512.
@@ -257,6 +270,8 @@ fn arguments(
         path(encoder),
         "--image".to_owned(),
         path(page),
+        "--image-max-tokens".to_owned(),
+        recipe.image_max_tokens.to_string(),
         "-p".to_owned(),
         prompt,
         "--jinja".to_owned(),
@@ -277,7 +292,9 @@ fn arguments(
         // build on the device `device.rs` names); ignored by the processor-only build.
         "-ngl".to_owned(),
         "99".to_owned(),
-        // The warm-up pass only helps a program that answers many requests.
+        // The warm-up pass only helps a program that answers many requests. Without it the
+        // image encoder's memory is set aside for this page when it is read, not for the
+        // largest image `--image-max-tokens` allows.
         "--no-warmup".to_owned(),
     ]
     .into()
@@ -324,6 +341,7 @@ impl Provider for Vision {
             RequestSetting::new("temperature", 0),
             RequestSetting::new("max_output_tokens", MAX_TOKENS),
             RequestSetting::new("image_max_side", recipe.max_side),
+            RequestSetting::new("image_max_tokens", recipe.image_max_tokens),
         ];
         if let Some(encoder) = file.pair {
             settings.push(RequestSetting::new("encoder_file", encoder.file));
@@ -483,6 +501,11 @@ mod tests {
     /// `scripts/llama.json`, would otherwise reuse pages read by the old one. When this fails,
     /// decide whether the new one reads differently; if it may, give the model a new id (here
     /// and in the catalogue) so earlier results stay theirs, then update the values below.
+    ///
+    /// The engines the ids were decided for: b12110, and 1.2.0, which reads a page at the size
+    /// b12110 did (`image_max_tokens`), so a page it read stays the model's
+    /// (docs/decisions/2026-12-17-llama-cpp-1-2-0.md). Both are listed because the workflow
+    /// pins the new one on the branch that moves to it, after its builds pass.
     #[test]
     fn a_new_engine_or_model_file_is_a_decision_about_the_model_id() {
         let pin: serde_json::Value = serde_json::from_str(
@@ -492,7 +515,8 @@ mod tests {
             .unwrap(),
         )
         .unwrap();
-        assert_eq!(pin["version"], "b12110");
+        let version = pin["version"].as_str().unwrap();
+        assert!(["b12110", "v1.2.0"].contains(&version), "{version}");
         let files: Vec<(&str, &str)> = VISION_MODELS
             .iter()
             .flat_map(|m| std::iter::once(m).chain(m.pair))
@@ -551,6 +575,21 @@ mod tests {
         assert_eq!(pair("-p"), "<__media__>grounding\n");
         assert_eq!(pair("--temp"), "0");
         assert_eq!(pair("-t"), "4");
+        assert_eq!(pair("--image-max-tokens"), "3025");
+        assert!(args.iter().any(|a| a == "--no-warmup"));
+    }
+
+    /// The page image's tokens are read in one batch, and leave the answer its room.
+    #[test]
+    fn a_page_image_fits_the_batch_and_the_context() {
+        for recipe in &RECIPES {
+            assert!(recipe.image_max_tokens <= BATCH, "{}", recipe.model);
+            assert!(
+                recipe.image_max_tokens + MAX_TOKENS <= CONTEXT,
+                "{}",
+                recipe.model
+            );
+        }
     }
 
     #[test]

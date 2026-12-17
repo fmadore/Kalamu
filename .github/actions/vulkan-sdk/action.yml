@@ -2,8 +2,9 @@ name: Vulkan SDK
 description: >-
   LunarG's Vulkan SDK for the runner's own system and architecture (Windows x64 and ARM64, Linux
   x86-64), checked against the SHA-256 LunarG publishes, for building the Whisper Vulkan helper
-  and llama.cpp's Vulkan programs (headers, the loader to link against and the shader compiler).
-  Nothing from it is shipped but the headers' licence.
+  (headers, the loader to link against and the shader compiler) and llama.cpp's Vulkan programs
+  (headers and the loader; llama.cpp 1.2.0 builds its own shader compiler). Nothing from it is
+  shipped but the headers' licence.
 
 runs:
   using: composite
