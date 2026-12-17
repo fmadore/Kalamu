@@ -241,6 +241,7 @@ impl Bench {
 
 fn setup(model: &str) -> SetupRequest {
     SetupRequest {
+        question_set: None,
         provider: ProviderId::new(SERVER),
         model: model.into(),
         preset_id: None,
@@ -362,6 +363,7 @@ async fn a_provider_that_does_not_say_is_sent_source_after_source() {
 async fn the_passes_follow_the_models_of_a_costly_provider_alone() {
     let b = bench(true, 1);
     let fake = |model: &str| SetupRequest {
+        question_set: None,
         provider: ProviderId::new("fake"),
         ..setup(model)
     };

@@ -16,10 +16,15 @@ use ts_rs::TS;
 mod answer;
 mod combine;
 mod keys;
+mod read;
 
 pub use answer::{Answer, Decision, Probabilities};
 pub use combine::{Combined, SourceAnswer, Weighted, combine, source_answer, weight};
 pub use keys::{is_key, key_from};
+pub use read::{
+    OptionLikely, PieceGiven, PieceRead, PieceStanding, QuestionRead, Said, SourceRead,
+    read_source, said,
+};
 
 /// The longest key, in characters.
 pub const MAX_KEY_CHARS: usize = 64;

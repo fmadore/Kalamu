@@ -17,7 +17,8 @@ import { canonicalId } from './newJobModels.js';
 /** Whether a job can be compared with another model: it is not running and has read something.
  * The job's page offers it then (a sample's in its banner), and so does the job's menu. */
 export function offersComparison(job: JobSummary): boolean {
-	return job.status !== 'running' && job.pieces_finished > 0;
+	// A quick decision has no text to correct, so no reference to measure another model by.
+	return job.status !== 'running' && job.pieces_finished > 0 && job.task !== 'quick_decision';
 }
 
 /** Which of the job's documents are compared: those with a reference, or every one. */

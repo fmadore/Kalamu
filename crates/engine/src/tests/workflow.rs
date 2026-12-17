@@ -13,6 +13,7 @@ fn pipeline(name: &str, task: Task, model: &str, preset: Option<&str>) -> Pipeli
         name: name.into(),
         task,
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: model.into(),
             preset_id: preset.map(Into::into),

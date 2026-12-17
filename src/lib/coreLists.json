@@ -149,7 +149,8 @@
     "translation",
     "analysis",
     "contents",
-    "audio_transcription"
+    "audio_transcription",
+    "quick_decision"
   ],
   "text_tasks": [
     "text_extraction",

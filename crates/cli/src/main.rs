@@ -92,7 +92,7 @@ enum Command {
     /// Delete jobs and their results from Kalamu; the files they wrote stay on the disk.
     Delete(jobs::DeleteArgs),
     /// Write a job's text on the standard output, corrections included: what its .txt files
-    /// hold.
+    /// hold. For a quick decision, each file's answers, as `run` said them when it ended.
     Text(jobs::TextArgs),
     /// List the jobs, newest first.
     Jobs,

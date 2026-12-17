@@ -119,6 +119,7 @@ fn priced() -> Priced {
 
 fn hydrogen(preset: &str, question: Option<&str>) -> SetupRequest {
     SetupRequest {
+        question_set: None,
         provider: ProviderId::new("gemini"),
         model: "gemini-4-hydrogen".into(),
         preset_id: Some(preset.into()),
@@ -158,6 +159,7 @@ impl Priced {
                     .flatten()
                     .collect(),
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("fake"),
                     model: "fake-model".into(),
                     preset_id: None,

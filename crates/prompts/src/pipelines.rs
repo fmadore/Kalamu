@@ -105,6 +105,7 @@ mod tests {
             name: name.into(),
             task: Task::Analysis,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: "gemini-3.8-flash".into(),
                 preset_id: Some("analysis.entities".into()),

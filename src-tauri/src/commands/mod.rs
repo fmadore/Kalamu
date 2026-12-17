@@ -3,6 +3,7 @@
 
 pub mod command_line;
 pub mod database;
+pub mod decisions;
 pub mod diagnostics;
 pub mod dictionary;
 pub mod interface_errors;

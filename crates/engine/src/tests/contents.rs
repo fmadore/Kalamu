@@ -249,6 +249,7 @@ impl Two {
                 task,
                 sources,
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("reader"),
                     model: "big".into(),
                     preset_id: Some(preset.into()),
@@ -557,6 +558,7 @@ impl Two {
             task: Task::Translation,
             sources,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("reader"),
                 model: "big".into(),
                 preset_id: Some("translation.research".into()),

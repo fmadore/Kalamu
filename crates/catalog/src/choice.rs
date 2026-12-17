@@ -59,6 +59,11 @@ pub struct SetupChoice {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub resolution: Option<String>,
+    /// For a quick decision, the name of the saved question set the questions came from, kept
+    /// for provenance; sent only with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub question_set: Option<String>,
 }
 
 /// What every chosen model must read, as the engine refuses a job otherwise (media's
@@ -243,6 +248,7 @@ impl Catalog {
             with_page: false,
             questions: None,
             resolution: None,
+            question_set: None,
         }
     }
 
@@ -272,6 +278,13 @@ impl Catalog {
             .filter(|q| asks_question && !q.is_empty());
         let label = choice.label.trim();
         SetupRequest {
+            // The saved set's name, for provenance alone: no cache key holds it.
+            question_set: choice
+                .question_set
+                .as_deref()
+                .map(str::trim)
+                .filter(|n| task == Task::QuickDecision && !n.is_empty())
+                .map(str::to_string),
             provider: choice.provider.clone(),
             model: choice.model.clone(),
             preset_id: choice.preset_id.clone().filter(|_| accepts_prompt),

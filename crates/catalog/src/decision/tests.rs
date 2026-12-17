@@ -313,3 +313,40 @@ fn a_decision_model_of_a_status_this_build_does_not_know_is_hidden() -> Result<(
     assert_eq!(ids, ["test-decision-2"]);
     Ok(())
 }
+
+#[test]
+fn the_interface_finds_the_decision_models_among_the_others() {
+    let catalog = Catalog::bundled();
+    let models = catalog.models.len();
+    let decided = catalog.decision_models().len();
+    assert!(decided > 0);
+    let shown = catalog.for_interface();
+    assert_eq!(shown.models.len(), models + decided);
+    assert!(shown.decision_models().is_empty());
+    let Some(model) = shown.models.iter().find(|m| m.id == "gemini-decision-2") else {
+        panic!("no decision model among the models");
+    };
+    assert_eq!(model.tasks, [Task::QuickDecision]);
+    assert_eq!(model.resolutions.len(), 3);
+    assert_eq!(model.image_detail.as_deref(), Some("medium"));
+    // Found by the lookups as before: nothing changes for the engine.
+    assert!(
+        shown
+            .model(&ProviderId::new("gemini"), "gemini-decision-2")
+            .is_some()
+    );
+}
+
+/// The bundled decision models as the interface is handed them among the others
+/// ([`Catalog::for_interface`]), written for its tests and sample data as ts-rs writes the
+/// types: `cargo test` keeps `src/lib/dev/decisionModels.json` current.
+#[test]
+fn export_decision_models_for_the_interface() -> Result<(), Box<dyn std::error::Error>> {
+    let shown = Catalog::bundled().for_interface();
+    let decided: Vec<_> = shown
+        .models
+        .iter()
+        .filter(|m| m.tasks.contains(&Task::QuickDecision))
+        .collect();
+    kalamu_core::test_support::write_interface_json("src/lib/dev/decisionModels.json", &decided)
+}

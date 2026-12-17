@@ -3,8 +3,8 @@ layout: guide
 title: What Kalamu can do
 nav: The tasks
 order: 3
-lede: Seven kinds of job, all started from New job and all checked the same way, side by side with their source.
-description: Text extraction, transcription of recordings and YouTube videos, analysis, tables of contents, correction and translation in Kalamu.
+lede: Eight kinds of job, all started from New job and all checked the same way, side by side with their source.
+description: Text extraction, transcription of recordings and YouTube videos, analysis, tables of contents, correction, translation and quick decisions in Kalamu.
 ---
 
 [Français](fr/tasks.md)
@@ -233,6 +233,14 @@ Tesseract misreads heavily, extract directly with LightOnOCR-3 (offline) or Mist
 Translate a text file, a PDF text layer, or your corrected output from an earlier job into your
 chosen language, page by page, without summarising or omitting content and keeping proper names
 as written. The review screen displays the translation beside its source.
+
+## Quick decision
+
+**Quick decision** asks the same few closed questions of every picture, PDF page or text file
+(is this page handwritten, which kind of document is it, how legible is it) and answers each with
+how sure the model is, to sort a box of scans before reading any of it closely. The questions are
+a question set you save in **Prompts** › **Question sets**. See
+[Quick decision](quick-decision.md).
 
 ## One job after another
 

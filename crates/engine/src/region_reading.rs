@@ -125,6 +125,7 @@ impl Engine {
             ..JobSettings::default()
         };
         let request = SetupRequest {
+            question_set: None,
             provider: ask.provider.clone(),
             model: ask.model.clone(),
             preset_id: ask.preset_id.clone(),

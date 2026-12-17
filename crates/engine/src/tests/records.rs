@@ -163,6 +163,7 @@ impl Records {
                 .iter()
                 .enumerate()
                 .map(|(i, preset)| SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("rows"),
                     model: format!("rows-{}", i + 1),
                     preset_id: Some((*preset).into()),
@@ -533,6 +534,7 @@ fn a_records_analysis_is_estimated_page_by_page() {
             task: Task::Analysis,
             sources: vec![source.clone()],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: "gemini-4-hydrogen".into(),
                 preset_id: Some(preset.into()),

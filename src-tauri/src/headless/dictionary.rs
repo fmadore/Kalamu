@@ -109,6 +109,7 @@ pub fn proposal_job(
             task: Task::Analysis,
             sources,
             setups: vec![SetupRequest {
+                question_set: None,
                 preset_id: Some(kalamu_prompts::DICTIONARY_MERGES.to_string()),
                 ..setup
             }],

@@ -259,6 +259,7 @@ fn job_into(f: &Fixture, sources: &[SourceFile], out: &Path) -> Job {
             task: Task::TextExtraction,
             sources: sources.to_vec(),
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: None,
@@ -387,6 +388,7 @@ async fn a_job_resumed_half_way_names_its_files_as_one_run_through() {
                 task: Task::TextExtraction,
                 sources: sources.clone(),
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("fake"),
                     model: "fake-model".into(),
                     preset_id: None,
@@ -490,6 +492,7 @@ async fn a_job_exported_into_a_chosen_folder_is_named_there_as_its_own_files_are
     let f = fixture();
     let sources = clashing(&f);
     let setup = |model: &str, label: &str| SetupRequest {
+        question_set: None,
         provider: ProviderId::new("fake"),
         model: model.into(),
         preset_id: None,

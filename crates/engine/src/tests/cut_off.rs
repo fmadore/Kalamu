@@ -148,6 +148,7 @@ impl Bench {
                 task: Task::TextExtraction,
                 sources: vec![source],
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new(CUTTER),
                     model: MODEL.into(),
                     preset_id: None,

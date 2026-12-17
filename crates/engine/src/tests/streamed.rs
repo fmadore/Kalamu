@@ -232,6 +232,7 @@ impl Bench {
                 task: Task::TextExtraction,
                 sources: vec![source],
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new(SERVER),
                     model: "pages-only".into(),
                     preset_id: None,

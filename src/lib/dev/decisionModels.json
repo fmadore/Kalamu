@@ -1,0 +1,77 @@
+[
+  {
+    "provider": "gemini",
+    "id": "gemini-decision-2",
+    "name": "Gemini Decision 2",
+    "description": "Google's decision model: it answers closed questions about each page, picture or text (yes or no, one option among several, a level on a scale) with probabilities, and writes no text. Billed for what it reads alone.",
+    "summary": "Closed questions answered with probabilities.",
+    "tasks": [
+      "quick_decision"
+    ],
+    "inputs": [
+      "application/pdf",
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+      "image/heic",
+      "image/heif",
+      "text/plain"
+    ],
+    "languages": "any",
+    "status": "stable",
+    "tier": "light",
+    "recommended_for": [
+      "quick_decision"
+    ],
+    "provider_default_for": [
+      "quick_decision"
+    ],
+    "accepts_prompt": false,
+    "speakers": false,
+    "timestamps": false,
+    "takes_language": false,
+    "detects_language": false,
+    "language_hints": "several",
+    "two_letter_codes": false,
+    "layout": false,
+    "vocabulary": false,
+    "translates": false,
+    "costly": false,
+    "pricing": {
+      "input_per_mtok": 0.1,
+      "output_per_mtok": 0.0,
+      "per_minute": null,
+      "per_page": null,
+      "note": null
+    },
+    "limits": {
+      "max_request_mb": 50,
+      "max_pages": null,
+      "max_audio_minutes": null,
+      "max_input_tokens": 262144,
+      "max_questions": 1000
+    },
+    "image_detail": "medium",
+    "image_page_tokens": 560,
+    "resolutions": [
+      {
+        "name": "low",
+        "page_tokens": 280
+      },
+      {
+        "name": "medium",
+        "page_tokens": 560
+      },
+      {
+        "name": "high",
+        "page_tokens": 1120
+      }
+    ],
+    "translations": {
+      "fr": {
+        "description": "Le modèle de décision de Google : il répond à des questions fermées sur chaque page, image ou texte (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et n'écrit aucun texte. Facturé seulement pour ce qu'il lit.",
+        "summary": "Questions fermées, réponses en probabilités."
+      }
+    }
+  }
+]

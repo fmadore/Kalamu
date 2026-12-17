@@ -228,7 +228,7 @@ macOS, the Mac App Store's Kalamu keeps its data inside its sandbox container ra
 - [Running and following jobs](command-line-jobs.md): `run` on files, folders, YouTube links, a
   project's documents, a library's volume or a finished job's text; following, resuming, retrying,
   renaming and deleting jobs; their text and exports; comparisons and samples; an interview
-  analysed; a table of contents' items; a file for QDA software.
+  analysed; a quick decision and its answers; a table of contents' items; a file for QDA software.
 - [Models, pipelines and workflows](command-line-pipelines.md): `models`, `pipelines`, `prompts`,
   `workflows` and their `runs`.
 - [Projects from the command line](command-line-projects.md): projects and their documents, a

@@ -29,7 +29,8 @@
 		onfilter,
 		progress,
 		paging,
-		scores
+		scores,
+		reviewable = true
 	}: {
 		jobId: string;
 		job: Job;
@@ -46,6 +47,9 @@
 		paging: Paging;
 		/** Error rates against the pages reviewed so far, for tasks that produce text. */
 		scores: JobScores | null;
+		/** The way into the review; a quick decision has no text to review, its answers shown
+		 * below the files instead. */
+		reviewable?: boolean;
 	} = $props();
 	const m = messages();
 
@@ -123,9 +127,11 @@
 						{#if score}<p class="doc-score">{score}</p>{/if}
 					{/each}
 				</div>
-				<button class="btn sm" onclick={() => go({ name: 'review', jobId, sourceId: source.id })}>
-					{m.jobs.review}
-				</button>
+				{#if reviewable}
+					<button class="btn sm" onclick={() => go({ name: 'review', jobId, sourceId: source.id })}>
+						{m.jobs.review}
+					</button>
+				{/if}
 			</div>
 		{/each}
 	</div>

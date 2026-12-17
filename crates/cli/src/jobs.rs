@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use kalamu_core::{Job, JobHold, JobId, JobStatus, JobSummary, Setup, SourceFile};
+use kalamu_core::{Job, JobHold, JobId, JobStatus, JobSummary, Setup, SourceFile, Task};
 use kalamu_engine::Engine;
 use serde_json::json;
 
@@ -229,6 +229,17 @@ pub fn text(shell: &Shell, asked: TextArgs, out: Out) -> Result<Code, CliError> 
     } else {
         Some(find_setup(&job, asked.setup.as_deref())?)
     };
+    // A quick decision has no text: its answers, file by file, as `run` said them when it ended.
+    if job.task == Task::QuickDecision
+        && let Some(setup) = setup
+    {
+        let only = asked.source.as_ref().and(sources.first().map(|s| s.id));
+        let named = asked.setup.as_ref().map(|_| setup.id);
+        for (human, machine) in crate::commands::decision_lines_of(shell, id, only, named)? {
+            out.say(human, machine);
+        }
+        return Ok(Code::Done);
+    }
     let headed = sources.len() > 1;
     for (n, source) in sources.iter().enumerate() {
         let text = match setup {

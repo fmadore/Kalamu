@@ -19,6 +19,7 @@ mod compare_with;
 mod contents;
 mod control;
 mod cross_interview;
+mod decisions;
 mod disk;
 mod document;
 mod error;
@@ -95,6 +96,7 @@ pub use cross_interview::{
     CrossInterviewEstimate, CrossPassage, NextInterviewBrief, NextInterviewRequest,
     ThemeSynthesisRequest, ThemeSynthesisResult,
 };
+pub use decisions::{DecisionTable, SetupDecisions, SourceDecisions};
 pub use error::EngineError;
 pub use estimate::{Estimate, EstimateRequest, EstimateRow, PageBeforeCost};
 pub use kalamu_core::SetupRequest;

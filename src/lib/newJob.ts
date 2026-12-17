@@ -85,7 +85,7 @@ export function youtubePreset(presets: Preset[], ask: YoutubeAsk): string | null
 
 /**
  * In the order New job shows them: reading pages, then working on texts that exist, then
- * spoken sources.
+ * spoken sources, and last closed questions asked of every file.
  */
 export const MODES: Mode[] = [
 	'text_extraction',
@@ -94,7 +94,8 @@ export const MODES: Mode[] = [
 	'analysis',
 	'contents',
 	'audio_transcription',
-	'youtube'
+	'youtube',
+	'quick_decision'
 ];
 
 export function taskOf(mode: Mode, ask: YoutubeAsk = 'transcript'): Task {
@@ -373,6 +374,7 @@ export function formPipeline(f: PipelineForm, toRun = false): Pipeline {
 		setups: f.drafts.map((d) => {
 			const r = toRequest(f.catalog, f.task, d);
 			return {
+				...(r.question_set ? { question_set: r.question_set } : {}),
 				provider: r.provider,
 				model: r.model,
 				preset_id: r.preset_id,
@@ -444,6 +446,9 @@ export function draftsOf(p: Pipeline, catalog?: Catalog): Draft[] {
 		...(s.options.page_before ? { pageBefore: true } : {}),
 		...(s.options.with_page ? { withPage: true } : {}),
 		...(s.options.question ? { question: s.options.question } : {}),
+		...(s.options.questions ? { questions: s.options.questions } : {}),
+		...(s.question_set ? { questionSet: s.question_set } : {}),
+		...(s.options.resolution ? { resolution: s.options.resolution } : {}),
 		mergeProvider: s.merge?.provider ?? s.provider,
 		mergeModel: id(s.merge?.provider ?? s.provider, s.merge?.model ?? s.model)
 	}));

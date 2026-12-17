@@ -37,6 +37,7 @@ impl Fixture {
                 task: Task::TextExtraction,
                 sources: vec![source],
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("fake"),
                     model: model.into(),
                     preset_id: Some("text_extraction.newspaper".into()),
@@ -94,6 +95,7 @@ async fn the_rest_of_a_sample_pays_only_for_the_pages_it_did_not_read() {
         task: Task::TextExtraction,
         sources: sample.sources.clone(),
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "priced-model".into(),
             preset_id: Some("text_extraction.newspaper".into()),
@@ -219,6 +221,7 @@ fn the_estimate_names_the_pages_a_sample_reads() {
         task: Task::TextExtraction,
         sources: vec![source.clone()],
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "priced-model".into(),
             preset_id: None,

@@ -10,6 +10,7 @@ const VIEWS = [
 	'new',
 	'jobs',
 	'jobs-analysis',
+	'jobs-decision',
 	'all-jobs',
 	'settings',
 	'glossary',

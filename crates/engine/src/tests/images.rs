@@ -164,6 +164,7 @@ async fn the_image_description_answers_jpeg_png_tiff_and_a_pdf_of_photographs() 
             task: Task::Analysis,
             sources: sources.clone(),
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("describer"),
                 model: "describer-1".into(),
                 preset_id: Some("analysis.image_description".into()),

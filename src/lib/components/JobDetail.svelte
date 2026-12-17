@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import CompareDialog from './CompareDialog.svelte';
+	import DecisionResults from './DecisionResults.svelte';
 	import Icon from './Icon.svelte';
 	import JobAgreement from './JobAgreement.svelte';
 	import JobFacts from './JobFacts.svelte';
@@ -486,13 +487,25 @@
 			{progress}
 			{paging}
 			{scores}
+			reviewable={job.task !== 'quick_decision'}
 		/>
+
+		{#if job.task === 'quick_decision'}
+			<!-- Read again as each page is answered, and when the job ends. -->
+			<DecisionResults
+				{jobId}
+				answered={summary.pieces_finished +
+					Object.values(live?.pieces ?? {}).filter((p) =>
+						['done', 'cached', 'failed'].includes(p.status)
+					).length}
+			/>
+		{/if}
 
 		{#if agreement && agreement.fields.length > 0}
 			<JobAgreement {agreement} setups={job.setups} />
 		{/if}
 
-		{#if latest}
+		{#if latest && job.task !== 'quick_decision'}
 			<section aria-labelledby="preview-head" class="files">
 				<h2 id="preview-head">{m.jobs.livePreview}</h2>
 				{#if latest.corrected}
