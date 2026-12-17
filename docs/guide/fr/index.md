@@ -58,8 +58,8 @@ complémentaires**, puis **Exécuter quand même**.
 Kalamu dans le dossier Applications. L’application est signée et vérifiée par Apple : macOS
 l’ouvre après sa question habituelle sur les applications téléchargées sur internet.
 
-Avec [Homebrew](https://brew.sh), une seule commande installe la même image disque et place
-`kalamu-cli` dans votre `PATH` ; `brew upgrade` suit ensuite chaque version :
+Avec [Homebrew](https://brew.sh), une seule commande installe la même image disque, et
+`brew upgrade` suit ensuite chaque version :
 
 ```sh
 brew install --cask fmadore/tap/kalamu

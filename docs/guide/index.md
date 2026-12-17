@@ -52,8 +52,8 @@ first time: choose **More info**, then **Run anyway**.
 Applications. The app is signed and notarised by Apple, so macOS opens it after its usual
 question about an app from the internet.
 
-With [Homebrew](https://brew.sh), one command installs the same disk image, puts `kalamu-cli`
-on your `PATH`, and `brew upgrade` follows each release:
+With [Homebrew](https://brew.sh), one command installs the same disk image, and
+`brew upgrade` follows each release:
 
 ```sh
 brew install --cask fmadore/tap/kalamu
