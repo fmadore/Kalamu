@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 16 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 17 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -169,7 +169,9 @@ or in a batch), this logging is on by default in projects created from 26 Octobe
 in older ones unless turned on in Google AI Studio. Every such request Kalamu sends, including
 each request of a batch and every transcription, sets `store` to `false`, which Google says
 takes precedence over the project's setting, so that it is not logged; Google says it does not
-log calls to its embedding models (the search by meaning), which take no such setting. Logs
+log calls to its embedding models (the search by meaning), which take no such setting. A quick
+decision's requests (see *Quick decisions* below) take no such setting either, and Google's logs
+policy does not say whether it logs them: Kalamu cannot promise that they are not. Logs
 Google kept from requests sent by earlier versions of Kalamu stay until their retention period
 ends or the project's owner deletes them in AI Studio. See Google's
 [logs policy](https://aistudio.google.com/docs/logs-policy).
@@ -294,6 +296,37 @@ confirmation. Scans and photographs are not sent. With a local model, nothing is
 passages are verified locally against the document text, and any unmatched passages are
 discarded. Your question, the model's answers, and the verified passages are saved in the job
 database; the *Kept* and *Set aside* tags stay on your computer with the project.
+
+### Quick decisions
+
+A quick decision asks a set of closed questions of each file (yes or no, one choice among
+several, a level on a scale) and keeps the probabilities a decision model answers with. With
+Google's Gemini Decision 2, after the same provider confirmation used for jobs, Kalamu sends one
+request per picture, per PDF page or per text file to Google's Decisions API, under your Gemini
+API key. Each request holds:
+
+- the picture, or the page as a PDF of that one page, or the file's whole text, without the
+  file's name. For a PDF page Kalamu asks Google to read the page's picture only, not its text
+  layer;
+- the level of detail chosen (*Low*, *Medium* or *High*);
+- your questions: each question's text, what you wrote that yes and no mean, each choice's name
+  and meaning, each level's description. The name a question has in exports is used as its
+  label in the request; Google says the model is not shown it.
+
+Nothing is uploaded to your Gemini file storage and no batch is made. Recordings, videos and
+YouTube links are not read by a quick decision. Google's answer (a probability for each
+question, and how much it read) is saved in the job database; Kalamu keeps the probabilities and
+works out the answer shown from them. A page Google's filters refuse is marked as refused and
+is not sent again.
+
+Two points differ from Kalamu's other Gemini requests. These requests cannot ask Google not to
+log them (see *Google's logs* above). And, as for every Gemini request, Google states that
+content sent under a free-tier key may be used to improve its products, whereas content sent
+under a paid key is not.
+
+Question sets themselves are made and kept on your computer (in the data folder, and in the
+files you export them to); making, changing or sharing one sends nothing. A project kept on
+this computer refuses a quick decision with a cloud model.
 
 ### Asking a project a question
 
@@ -853,6 +886,12 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **17 December 2026**: adds quick decisions: with Gemini Decision 2, each picture, PDF page
+  (as its picture, not its text layer) or text file is sent to Google's Decisions API with your
+  closed questions, one request each, after the usual confirmation; the probabilities Google
+  answers are kept in the job database. These requests cannot carry the setting that asks Google
+  not to log them, and Google does not document whether it logs them. Question sets are kept on
+  your computer.
 - **16 December 2026 (a server reached through a tunnel)**: a server of your own at an address of
   this computer can be marked *This address leads to another computer (for example an SSH
   tunnel)*, in Settings or with `kalamu-cli servers add --another-computer`. Kalamu then treats it

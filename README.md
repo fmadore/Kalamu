@@ -65,6 +65,11 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   interview*). Offline, Google's small language models (Gemma 4 E4B and E2B) can analyse texts and
   photographed pages, build tables of contents, correct text and translate locally; they are
   weaker than cloud models and slower on a CPU, so check their output carefully.
+- **Sort thousands of files with a quick decision**: ask each picture, PDF page or text your own
+  closed questions (*Is this page handwritten?*, *What kind of document is it?*, *How legible is
+  it?*) and Google's Gemini Decision 2 answers each with a probability, for a fraction of what
+  reading the pages costs. Sort the table of answers and export every probability to CSV or
+  Excel.
 - **Turn directories, registers and lists into tables**: an analysis with *One row per entry*
   extracts each page into structured rows using your own columns (such as surname, trade and
   address, or date, name and place), ready to verify beside the scan and export as a single

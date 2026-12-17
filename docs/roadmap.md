@@ -64,14 +64,17 @@ Windows or a Mac):
   search by meaning, by one rule; downloads stay offered, to the server's disk, with suggestions
   for the server's memory as typed; `servers --another-computer` and `ollama --server`. Not yet
   tried on a real tunnel or a Mac.
-- **Quick decision, the types** ([#494](https://github.com/fmadore/Kalamu/issues/494),
-  [decision](decisions/2026-12-16-quick-decision-types.md)): a task that asks each file the
-  same closed questions (yes or no, a choice, a scale) and keeps calibrated probabilities. Built
-  so far without anything a researcher can see: question sets and their checks, answers as
-  probabilities with the answer and confidence derived, pieces combined per file, a
-  `decision_models` list in the catalogue, saved question sets, the engine's path (cache,
-  resume, retries, cost, the kept-project check) and the CSV table. Google's Decisions API,
-  llama.cpp and Ollama, New job and the command line come next.
+- **Quick decision** ([#494](https://github.com/fmadore/Kalamu/issues/494),
+  [types](decisions/2026-12-16-quick-decision-types.md),
+  [Gemini](decisions/2026-12-17-quick-decision-gemini.md)): a task that asks each file the same
+  closed questions (yes or no, a choice, a scale) and keeps the probabilities a decision model
+  answers. Built: question sets made, saved and shared in **Prompts › Question sets** and with
+  `kalamu-cli questions`; New job's *Quick decision* and `kalamu-cli run` on pictures, PDFs and
+  text with Google's Gemini Decision 2, a level of detail, the estimate, consent, the ceiling and
+  the kept-project refusal; a sortable table of results; CSV, workbook and JSON exports. Not yet
+  tried against Google's live service, in a real window or on a Mac. Next: results laid out for
+  volume with a threshold and *Kept* / *Set aside*, a decision model offline (Liquid's d1-2B)
+  and on a server of the researcher's own, recordings and videos.
 
 **In 1.15.0 (release candidate):**
 
