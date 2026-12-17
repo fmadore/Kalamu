@@ -168,6 +168,38 @@ the sample, [`sample rest`](#samples-sample) reads the rest without paying for t
 kalamu-cli run -p Letters --sample 3 --spread scans
 ```
 
+### Quick decisions (`--questions-file`)
+
+A quick decision asks closed questions of each file (*Is this page handwritten?*, *What kind of
+document is it?*, *How legible is it?*) and keeps, for each picture or page, the probability of each
+answer rather than a text. It runs on Google's **Gemini Decision 2**, with a Gemini key.
+
+`--task quick_decision` (or `quick-decision`) takes its questions from a file of question sets as
+Kalamu exports it (`kalamu-questions`), given with `--questions-file <FILE>`: the file's first set,
+or the one `--question-set <NAME>` names, in any case, when it holds several. Pictures, PDFs and
+texts are read, files and folders as above, or a project's documents with `--project`.
+
+```bash
+kalamu-cli run --task quick_decision --questions-file pages.json --dry-run scans
+kalamu-cli run --task quick_decision --questions-file pages.json --question-set "Archive pages" --resolution low --out results scans
+```
+
+- Each picture and each page of a PDF is one request, a text one request whole. A PDF's page is
+  sent as its picture alone, without the text layer it may carry.
+- `--resolution <LEVEL>`: how finely pictures and pages are read, `low`, `medium` (the default) or
+  `high`. A higher resolution reads small writing better and costs more: the estimate counts 280,
+  560 or 1,120 tokens a page, plus the questions sent with each request, at $0.10 a million tokens;
+  nothing is billed for the answers.
+- At the end, each file's answer to each question is printed with its probability: for a yes or no,
+  the page most likely to say yes; for a choice, the likeliest option; for a scale, the likeliest
+  level and the mean level. With `--json`, a `decision` line per file carries the combined answers
+  and every page's probabilities.
+- The results are a table (`csv`, and `xlsx` for Excel), one row per file with a column per answer
+  and per probability, and the probabilities of every page (`json`); all three are written unless
+  `--format` names some.
+- `pipelines new` takes `--questions-file`, `--question-set` and `--resolution` too: the questions
+  are kept in the pipeline, and `run -p` asks them again.
+
 ### A finished job's text (`--text-of`)
 
 `--text-of <JOB>` reads a finished job's text as you corrected it instead of files, frozen as

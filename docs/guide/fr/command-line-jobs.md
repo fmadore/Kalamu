@@ -183,6 +183,41 @@ reste sans payer une seconde fois ces pages.
 kalamu-cli run -p Lettres --sample 3 --spread scans
 ```
 
+### Les décisions rapides (`--questions-file`) {#decisions-rapides}
+
+Une décision rapide pose des questions fermées à chaque fichier (*Cette page est-elle manuscrite ?*,
+*De quel type de document s’agit-il ?*, *Est-elle lisible ?*) et garde, pour chaque image ou page,
+la probabilité de chaque réponse plutôt qu’un texte. Elle passe par **Gemini Decision 2** de Google,
+avec une clé Gemini.
+
+`--task quick_decision` (ou `quick-decision`) prend ses questions dans un fichier de listes de
+questions tel que Kalamu l’exporte (`kalamu-questions`), donné avec `--questions-file <FILE>` : la
+première liste du fichier, ou celle que nomme `--question-set <NAME>`, en majuscules ou non, quand
+il en contient plusieurs. Images, PDF et textes sont lus, fichiers et dossiers comme plus haut, ou
+les documents d’un projet avec `--project`.
+
+```bash
+kalamu-cli run --task quick_decision --questions-file pages.json --dry-run scans
+kalamu-cli run --task quick_decision --questions-file pages.json --question-set "Pages d’archives" --resolution low --out resultats scans
+```
+
+- Chaque image et chaque page d’un PDF fait une requête, un texte une seule requête en entier. Une
+  page de PDF est envoyée comme image seule, sans la couche de texte qu’elle peut contenir.
+- `--resolution <LEVEL>` : la finesse avec laquelle images et pages sont lues, `low` (basse),
+  `medium` (moyenne, par défaut) ou `high` (haute). Plus elle est haute, mieux se lisent les petites
+  écritures, et plus cela coûte : l’estimation compte 280, 560 ou 1 120 jetons par page, plus les
+  questions envoyées avec chaque requête, à 0,10 $ le million de jetons ; les réponses ne sont pas
+  facturées.
+- À la fin, la réponse de chaque fichier à chaque question s’affiche avec sa probabilité : pour un
+  oui ou non, la page la plus susceptible de dire oui ; pour un choix, l’option la plus probable ;
+  pour une échelle, le niveau le plus probable et le niveau moyen. Avec `--json`, une ligne
+  `decision` par fichier donne les réponses combinées et les probabilités de chaque page.
+- Les résultats sont un tableau (`csv`, et `xlsx` pour Excel), une ligne par fichier avec une
+  colonne par réponse et par probabilité, et les probabilités de chaque page (`json`) ; les trois
+  sont écrits sauf si `--format` en nomme certains.
+- `pipelines new` prend aussi `--questions-file`, `--question-set` et `--resolution` : les questions
+  sont gardées dans la configuration, et `run -p` les pose de nouveau.
+
 ### Le texte d’un traitement terminé (`--text-of`) {#texte-dun-traitement-termine}
 
 `--text-of <JOB>` lit, au lieu de fichiers, le texte d’un traitement terminé tel que vous l’avez
