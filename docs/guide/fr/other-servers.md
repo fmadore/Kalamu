@@ -246,12 +246,17 @@ auquel il convient, indiquées avant que rien ne commence :
 | `gemma4:26b` | la lecture des pages ; les analyses, corrections et traductions | environ 18,7 Go | 32 Go de mémoire ou plus |
 | `qwen4:35b-a3b` | la lecture des pages ; les analyses, corrections et traductions | environ 37 Go | 64 Go de mémoire ou plus |
 | `qwen3:4b` | les analyses, corrections et traductions (il réfléchit avant de répondre, donc plus lentement) | environ 2,5 Go | 8 Go de mémoire ou plus |
-| `embeddinggemma:latest` | la recherche par le sens | environ 620 Mo | 8 Go de mémoire ou plus |
+| `embeddinggemma-2:270m` | la recherche par le sens | environ 304 Mo | 8 Go de mémoire ou plus |
 
 La mémoire est une suggestion, comme à l’étape 2, et non une mesure : les essais de Kalamu
-n’ont pas encore chronométré un modèle Gemma 4 ou Qwen 4 lisant des pages. `embeddinggemma:latest`
-est assez petit pour fonctionner sur le seul processeur, sans carte graphique, mais la
-préparation d’un grand projet pour la recherche par le sens est alors plus lente. Kalamu ne sait
+n’ont pas encore chronométré un modèle Gemma 4 ou Qwen 4 lisant des pages. `embeddinggemma-2:270m`
+est EmbeddingGemma 2, le modèle que Kalamu fait aussi tourner [hors ligne](offline.md) pour la
+recherche par le sens, tel qu’Ollama le fournit. Il est assez petit pour fonctionner sur le seul
+processeur, sans carte graphique, mais la préparation d’un grand projet pour la recherche par le
+sens est alors plus lente. Les versions précédentes de Kalamu proposaient le premier
+EmbeddingGemma (`embeddinggemma:latest`) : un projet déjà préparé avec lui le garde, car les
+vecteurs de deux modèles ne se comparent pas ; seul ce qui est proposé aux nouveaux
+téléchargements a changé. Kalamu ne sait
 pas combien de mémoire a votre ordinateur : elle est indiquée dans **Paramètres › Système ›
 Informations système** sous Windows, **menu Pomme › À propos de ce Mac** sur un Mac, ou
 **Paramètres › Système › À propos** sous Linux (ou `free -h` dans un terminal ; étape 2
@@ -317,7 +322,7 @@ jamais essayés.
 Sur un serveur de type OpenAI (`speaches`, `faster-whisper-server`, le serveur de `whisper.cpp`,
 vLLM ou une passerelle universitaire offrant `/v1/audio/transcriptions`), les modèles de parole ne
 sont pas mis à part : ils peuvent être cochés et essayés pour la transcription audio (plus bas).
-Avec Ollama, un modèle de plongements (`embeddinggemma` ou `nomic-embed-text`, par exemple) n’est
+Avec Ollama, un modèle de plongements (`embeddinggemma-2:270m` ou `nomic-embed-text`, par exemple) n’est
 pas mis à part : il peut être coché, pour la seule
 [recherche par le sens](#pour-la-recherche-par-le-sens). À côté de son nom, Kalamu dit ce
 qu’en dit le serveur : *Un modèle de plongements : il transforme les textes en 768 nombres, dit

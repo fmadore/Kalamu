@@ -997,6 +997,23 @@ Ollama should be able to add it and get a model from Kalamu. Decided:
   | `qwen3:4b` | analyses (it thinks) | 2,497,293,931 bytes | 8 GB or more | size: `ollama_tags.json`; memory: a recommendation from its 2.5 GB download, though it was seen running only on the 16 GB Windows PC on 9 December (above); its trial's form is not recorded, so *analyses* rests on its having answered, to be checked |
   | `embeddinggemma:latest` | the search by meaning | 621,875,917 bytes | 8 GB or more | size: the registry manifest, equal, to the byte, to `ollama_tags.json`'s; memory: the maintainer's statement of 10 December that this 0.62 GB model runs on the processor alone, without a graphics card, on 8 GB, not a run timed by Kalamu |
 
+  **On 17 December `embeddinggemma-2:270m` replaced `embeddinggemma:latest`**
+  ([#507](https://github.com/fmadore/Kalamu/issues/507)): Kalamu's offline model for the search
+  by meaning is EmbeddingGemma 2, and suggesting the first version to Ollama gave a researcher
+  the older model there. Its 303,957,280 bytes are the one GGUF layer of its registry manifest
+  (read on 17 December), the same layer `embeddinggemma-2:270m-q8_0-text` names: the text model
+  in 8 bits, as the offline model is, though not the same file as ggml-org's conversion. The tag
+  without a size (`latest`, the 740m model with an image encoder, 1.3 GB) and the 440m and 570m
+  models (images, audio) were not chosen: the search by meaning sends text. Its 8 GB is the
+  first version's, for a model half its size. Never run with Kalamu: its vectors, the context
+  Ollama reports (its tag list says 256K, its description 8,192 tokens; Settings suggests
+  what the server runs it with, else 16,384 at most, and chunks stay near 1,200 characters
+  whatever the context, so no text comes near either) and its trial
+  are to be checked by hand, and no answer of it is recorded. Names are compared, not what a
+  tag holds: `embeddinggemma:latest` on a server leaves version 2 offered, and another tag of
+  version 2 (`:570m`, `:latest`, even `:270m-q8_0-text`) is another model, as any other size
+  is. A project prepared with the first version keeps it.
+
   **The memory figures are recommendations, not measurements.** No run by hand has yet read a
   page with a Gemma 4 model: the runs of 6 and 9 December used `gemma3:4b`, `gemma3:270m` and
   `qwen3:4b`. `gemma4:e2b` is only listed by the real Ollama of 9 December, not tried, and

@@ -233,12 +233,16 @@ starts:
 | `gemma4:26b` | reading pages; analyses, corrections and translations | about 18.7 GB | 32 GB of memory or more |
 | `qwen4:35b-a3b` | reading pages; analyses, corrections and translations | about 37 GB | 64 GB of memory or more |
 | `qwen3:4b` | analyses, corrections and translations (it thinks before it answers, so it is slower) | about 2.5 GB | 8 GB of memory or more |
-| `embeddinggemma:latest` | the search by meaning | about 620 MB | 8 GB of memory or more |
+| `embeddinggemma-2:270m` | the search by meaning | about 304 MB | 8 GB of memory or more |
 
 The memory is a suggestion, as in step 2, not a measurement: Kalamu's own tests have not yet
-timed a Gemma 4 or Qwen 4 model reading pages. `embeddinggemma:latest` is small enough to run on
-the processor alone, without a graphics card, though preparing a large project for the search
-by meaning is then slower. Kalamu does not know how much memory your computer has: find it
+timed a Gemma 4 or Qwen 4 model reading pages. `embeddinggemma-2:270m` is EmbeddingGemma 2, the
+model Kalamu also runs [offline](offline.md) for the search by meaning, as Ollama serves it. It is
+small enough to run on the processor alone, without a graphics card, though preparing a large
+project for the search by meaning is then slower. Earlier versions of Kalamu suggested the first
+EmbeddingGemma (`embeddinggemma:latest`): a project already prepared with it keeps it, since
+vectors made by two models cannot be compared; only what is suggested for new downloads changed.
+Kalamu does not know how much memory your computer has: find it
 under **Settings › System › About** on Windows, **Apple menu › About This Mac** on a Mac, or
 **Settings › System › About** on Linux (or `free -h` in a terminal; step 2 above), and choose a model that leaves room to spare. For a model not on the list, use
 the terminal (step 3 above).
@@ -295,7 +299,7 @@ They can neither read a page nor fill a form, so they have no box to tick and ar
 
 On an OpenAI-style server (`speaches`, `faster-whisper-server`, `whisper.cpp`'s server, vLLM, or a
 university gateway that serves `/v1/audio/transcriptions`), speech models are not set apart: they
-can be ticked and tried for audio transcription (below). On Ollama, an embedding model (`embeddinggemma` or `nomic-embed-text`, for instance) is not set
+can be ticked and tried for audio transcription (below). On Ollama, an embedding model (`embeddinggemma-2:270m` or `nomic-embed-text`, for instance) is not set
 apart: it can be ticked, for the [search by meaning](#for-the-search-by-meaning) alone. Beside
 its name, Kalamu says what the server says of it: *An embedding model: it turns texts into 768
 numbers, the server says. Tried for the search by meaning only.*

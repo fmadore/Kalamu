@@ -31,7 +31,7 @@ pub enum SuggestedTask {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SuggestedModel {
-    /// Ollama's name for it, with its tag (`gemma4:e2b`, `embeddinggemma:latest`).
+    /// Ollama's name for it, with its tag (`gemma4:e2b`, `embeddinggemma-2:270m`).
     pub id: String,
     pub tasks: Vec<SuggestedTask>,
     /// What Ollama downloads, said before the download starts; none where unknown.
@@ -190,7 +190,7 @@ mod tests {
     fn a_model_on_the_server_is_not_offered_again_whatever_its_tag_or_case() {
         let all = ollama_suggested().len();
         assert_eq!(ollama_suggested_without(&[]).len(), all);
-        let left = ollama_suggested_without(&["embeddinggemma".into(), "Gemma4:E2B".into()]);
+        let left = ollama_suggested_without(&["EmbeddingGemma-2:270M".into(), "Gemma4:E2B".into()]);
         assert_eq!(left.len(), all - 2);
         assert!(left.iter().all(|s| s.id != "gemma4:e2b"));
         // Another size of the same family is another model.
@@ -198,11 +198,51 @@ mod tests {
     }
 
     #[test]
+    fn the_first_embeddinggemma_on_the_server_still_leaves_version_2_offered() {
+        // embeddinggemma and embeddinggemma-2 are two models: having the first, under any of
+        // its names, neither hides the second nor is taken for it.
+        for first in [
+            "embeddinggemma",
+            "embeddinggemma:latest",
+            "embeddinggemma:300m",
+        ] {
+            let left = ollama_suggested_without(&[first.into()]);
+            assert!(
+                left.iter().any(|s| s.id == "embeddinggemma-2:270m"),
+                "{first}"
+            );
+            assert_eq!(ollama_suggestion(first), None, "{first}");
+        }
+        // Having version 2 under the suggested tag counts as having it.
+        let left = ollama_suggested_without(&["embeddinggemma-2:270m".into()]);
+        assert!(left.iter().all(|s| s.id != "embeddinggemma-2:270m"));
+        // Another tag of version 2 is another model, as another size of any family is: 570m
+        // reads audio and is three times the download, and its latest (740m) reads images; even
+        // a tag naming the same weights (270m-q8_0-text) is not taken for the suggestion, since
+        // Kalamu compares names and never asks the registry what a tag holds.
+        for other in [
+            "embeddinggemma-2",
+            "embeddinggemma-2:latest",
+            "embeddinggemma-2:570m",
+            "embeddinggemma-2:270m-q8_0-text",
+        ] {
+            let left = ollama_suggested_without(&[other.into()]);
+            assert!(
+                left.iter().any(|s| s.id == "embeddinggemma-2:270m"),
+                "{other}"
+            );
+            assert_eq!(ollama_suggestion(other), None, "{other}");
+        }
+    }
+
+    #[test]
     fn only_a_model_on_the_list_is_found() {
         assert_eq!(
-            ollama_suggestion("embeddinggemma").map(|s| s.id),
-            Some("embeddinggemma:latest".into())
+            ollama_suggestion("EmbeddingGemma-2:270m").map(|s| s.id),
+            Some("embeddinggemma-2:270m".into())
         );
+        // The first EmbeddingGemma was suggested until #507: no longer.
+        assert_eq!(ollama_suggestion("embeddinggemma:latest"), None);
         assert!(ollama_suggestion("gemma4:12b").is_some());
         // A model of the earlier list is no longer suggested.
         assert_eq!(ollama_suggestion("gemma3:4b"), None);
@@ -254,6 +294,16 @@ mod tests {
     #[test]
     fn names_are_compared_with_their_tag() {
         assert!(same_model("embeddinggemma", "embeddinggemma:latest"));
+        // A name that begins another is not that model.
+        assert!(!same_model("embeddinggemma", "embeddinggemma-2"));
+        assert!(!same_model(
+            "embeddinggemma:latest",
+            "embeddinggemma-2:latest"
+        ));
+        assert!(!same_model(
+            "embeddinggemma-2:270m",
+            "embeddinggemma-2:570m"
+        ));
         assert!(same_model("hf.co/org/model", "hf.co/org/model:latest"));
         assert!(same_model(
             "hf.co/org/model:Q4_K_M",
