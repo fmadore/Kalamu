@@ -53,7 +53,7 @@ test('a quick decision asks a saved set in place of a prompt and offers both mod
 	await main
 		.getByRole('combobox', { name: 'Provider' })
 		.selectOption({ label: 'Language models (on this computer)' });
-	await expect(model).toHaveText(/d1-2B \(not downloaded\)/);
+	await expect(model).toHaveText(/d1-2B \(preview\) \(not downloaded\)/);
 });
 
 test('the level of detail waits under More options and the estimate follows it', async ({
