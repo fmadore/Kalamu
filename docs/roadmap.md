@@ -75,10 +75,14 @@ Windows or a Mac):
   and decide*
   ([decision](decisions/2026-12-17-quick-decision-sort.md)): thumbnails ordered by one question,
   two thresholds, a band to check by hand, and *Kept* / *Set aside* applied to the project's
-  documents with a memo of what was decided, also as `kalamu-cli decide`. Not yet tried against
-  Google's live service, in a real window or on a Mac. Next: llama.cpp moved to v1.2.0, a
-  decision model offline (Liquid's d1-2B) and on a server of the researcher's own, recordings
-  and videos.
+  documents with a memo of what was decided, also as `kalamu-cli decide`; llama.cpp moved to
+  1.2.0 ([decision](decisions/2026-12-17-llama-cpp-1-2-0.md)); and a quick decision offline
+  ([decision](decisions/2026-12-17-quick-decision-offline.md)): Liquid AI's d1-2B, downloaded on
+  request and run through the bundled llama.cpp server on this computer alone, texts, pictures
+  and pages, in the app and `kalamu-cli`, offered as a preview. Not yet tried against Google's
+  live service, with a real answer from d1-2B, in a real window or on a Mac; whether the Mac
+  App Store's sandbox lets the server listen is open. Next: a decision model on a server of the
+  researcher's own, recordings and videos.
 
 **In 1.15.0 (release candidate):**
 

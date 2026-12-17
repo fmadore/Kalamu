@@ -423,8 +423,38 @@ said so before applying. Applying sends nothing, so a project kept on this compu
 sorted. A job whose files are in no project shows the groups and their counts and says to add
 the job to a project first. The rule is written once, in `core` and `projects`, and
 `kalamu-cli decide` applies it with the same thresholds, `--dry-run` for the counts alone and
-`--list` for one group's files. Still to come: a decision model run offline and on a server of
-the researcher's own, recordings and videos, and thresholds calibrated on a labelled sample.
+`--list` for one group's files.
+
+**Offline** ([decision](decisions/2026-12-17-quick-decision-offline.md)). A quick decision also
+runs on this computer with Liquid AI's d1-2B, which the researcher downloads in Settings ›
+Offline models or with `kalamu-cli offline download d1-2b` (two files from Liquid AI's own
+repository on Hugging Face, pinned by revision and SHA-256, about 2.05 GB: the model and the
+encoder it reads pictures with). Kalamu runs it through llama.cpp's server, now shipped beside
+the app's other llama.cpp programs: started for a job on `127.0.0.1` alone, on a port the
+system chooses, with a key made for that start, `--offline`, and no chat page; asked at
+`POST /v1/systemone`; kept loaded while the job's pieces need it and ended after three minutes
+without a request, when the job is stopped, or when Kalamu ends, however it ends. It reads
+texts, pictures and PDF pages (a page drawn as a picture); recordings and videos are refused
+before anything starts. A text of more than about 4,000 words is refused when the job is made,
+since a request must fit the server's batch (8,192 tokens); a request takes up to 64 questions.
+The answers are probabilities alone, read by the rule every decision model's answers go through
+(`core::decision::system_one`); each result records the model file's SHA-256 as the exact
+model. It costs nothing and a project kept on this computer may use it. It is offered as a
+preview until its answers have been checked on real material.
+
+**d1-2B is the first model Kalamu offers that is not under a free licence.** Liquid AI
+publishes it under the LFM Open License v1.0: use is free for research, teaching and other
+non-commercial work; commercial use is licensed only to people and organisations whose annual
+revenue, affiliates included, is under 10 million US dollars; a qualified non-profit's
+non-commercial or research use has no such limit. Two rules follow. Kalamu never distributes
+the weights: no installer, package or release carries them, and they are downloaded by the
+researcher from Liquid AI's repository. And the download window and `kalamu-cli offline` name
+the licence, link to it, and say its limit in plain words before the download, for each
+researcher to judge their own case, whatever Kalamu's own standing. The licence rules of this
+specification otherwise stand: everything Kalamu ships is under a free licence.
+
+Still to come: a decision model on a server of the researcher's own, recordings and videos, and
+thresholds calibrated on a labelled sample.
 
 ## Choosing and starting a job
 

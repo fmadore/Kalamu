@@ -2660,7 +2660,7 @@
         "image/png",
         "image/jpeg"
       ],
-      "status": "stable",
+      "status": "preview",
       "tier": "light",
       "provider_default": true,
       "input_price": 0.0,

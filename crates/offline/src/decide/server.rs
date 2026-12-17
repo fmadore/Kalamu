@@ -247,7 +247,7 @@ fn listening_port(line: &str) -> Option<u16> {
 }
 
 /// A key for one start of the server, from the system's randomness as the standard library
-/// seeds its hash maps with it: 256 bits, in hexadecimal. Never written anywhere: it lives as
+/// seeds its hash maps with it (128 bits of it, spread over 64 hexadecimal digits). Never written anywhere: it lives as
 /// long as the server.
 fn key() -> String {
     use std::hash::{BuildHasher, Hasher};
