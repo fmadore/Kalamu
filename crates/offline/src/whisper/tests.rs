@@ -149,6 +149,7 @@ fn the_settings_sent_say_whether_voice_detection_was_on() {
     let sent = |whisper: &Whisper| {
         whisper.sent_settings(
             &ProcessRequest {
+                questions: None,
                 task: Task::AudioTranscription,
                 model: "whisper-large-v3-turbo",
                 prompt: "",
@@ -469,6 +470,7 @@ async fn turbo_refuses_translation_in_the_provider() {
     };
     let stop = StopSignal::default();
     let request = ProcessRequest {
+        questions: None,
         task: Task::AudioTranscription,
         model: "whisper-large-v3-turbo",
         prompt: "",

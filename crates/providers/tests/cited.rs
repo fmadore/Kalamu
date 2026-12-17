@@ -188,6 +188,7 @@ fn request<'a>(
     options: &'a SetupOptions,
 ) -> ProcessRequest<'a> {
     ProcessRequest {
+        questions: None,
         task: Task::Analysis,
         model,
         prompt: "Read the interview.",

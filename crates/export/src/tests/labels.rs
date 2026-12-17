@@ -139,6 +139,7 @@ fn on_disk(dir: &tempfile::TempDir, label: &str) -> ExportDocument {
     }
     let source = SourceFile::image_document("Pages", pages);
     let part = |n: u32| ExportPart {
+        decisions: Vec::new(),
         piece: kalamu_core::PieceRef::page(n),
         text: "Mot".into(),
         segments: vec![],

@@ -35,6 +35,22 @@ pub(crate) type Hidden = BTreeSet<(String, String)>;
 /// for the typed reading to refuse.
 pub(crate) fn hide_unknown(list: &mut Value) -> Hidden {
     let mut hidden = Hidden::new();
+    // A decision model has no task to leave out: one whose status or tier this build does not
+    // know is hidden alike.
+    if let Some(models) = list
+        .get_mut("decision_models")
+        .and_then(Value::as_array_mut)
+    {
+        models.retain(|model| {
+            let known =
+                known_name::<ModelStatus>(model, "status") && known_name::<Tier>(model, "tier");
+            if !known {
+                let name = |field: &str| model[field].as_str().unwrap_or_default().to_string();
+                hidden.insert((name("provider"), name("id")));
+            }
+            known
+        });
+    }
     let Some(models) = list.get_mut("models").and_then(Value::as_array_mut) else {
         return hidden;
     };
@@ -89,7 +105,11 @@ impl Catalog {
     pub(crate) fn forget_hidden(&mut self, hidden: &Hidden) {
         let is_hidden =
             |provider: &str, id: &str| hidden.contains(&(provider.to_string(), id.to_string()));
-        for model in &mut self.models {
+        for model in self
+            .models
+            .iter_mut()
+            .chain(self.decision_models.iter_mut().map(|d| &mut d.0))
+        {
             if model
                 .successor
                 .as_deref()
@@ -168,6 +188,20 @@ impl Catalog {
             }
             if model.tasks.is_empty() {
                 problem(format!("{at} has no task"));
+            }
+            // A decision model goes in `decision_models`, which older builds ignore; one listed
+            // here would lock releases 1.0.0 to 1.10.1 out of the list.
+            if [
+                &model.tasks,
+                &model.recommended_for,
+                &model.provider_default_for,
+            ]
+            .iter()
+            .any(|tasks| tasks.contains(&Task::QuickDecision))
+            {
+                problem(format!(
+                    "{at} lists quick_decision, which only decision_models may"
+                ));
             }
             if model.inputs.is_empty() || model.inputs.iter().any(|i| !i.contains('/')) {
                 problem(format!(
@@ -279,6 +313,12 @@ impl Catalog {
                 problem(format!("{at}: its line of successors loops"));
             }
         }
+        let decided = crate::decision::problems(self, &providers, &models);
+        for p in decided.problems {
+            problem(p);
+        }
+        let models = decided.models;
+
         let mut aliases = BTreeSet::new();
         for alias in &self.aliases {
             let (provider, id) = (alias.provider.as_str(), alias.id.as_str());
@@ -341,15 +381,14 @@ impl Catalog {
     }
 
     /// Whether following a model's successors reaches a model without one.
-    fn line_ends(&self, model: &crate::ModelInfo) -> bool {
+    pub(crate) fn line_ends(&self, model: &crate::ModelInfo) -> bool {
         let mut current = model;
-        for _ in 0..=self.models.len() {
+        for _ in 0..=self.models.len() + self.decision_models.len() {
             let Some(next) = current.successor.as_deref() else {
                 return true;
             };
             match self
-                .models
-                .iter()
+                .all_models()
                 .find(|m| m.provider == current.provider && m.id == next)
             {
                 Some(m) => current = m,

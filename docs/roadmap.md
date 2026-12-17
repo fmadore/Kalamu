@@ -64,6 +64,14 @@ Windows or a Mac):
   search by meaning, by one rule; downloads stay offered, to the server's disk, with suggestions
   for the server's memory as typed; `servers --another-computer` and `ollama --server`. Not yet
   tried on a real tunnel or a Mac.
+- **Quick decision, the types** ([#494](https://github.com/fmadore/Kalamu/issues/494),
+  [decision](decisions/2026-12-16-quick-decision-types.md)): a task that asks each file the
+  same closed questions (yes or no, a choice, a scale) and keeps calibrated probabilities. Built
+  so far without anything a researcher can see: question sets and their checks, answers as
+  probabilities with the answer and confidence derived, pieces combined per file, a
+  `decision_models` list in the catalogue, saved question sets, the engine's path (cache,
+  resume, retries, cost, the kept-project check) and the CSV table. Google's Decisions API,
+  llama.cpp and Ollama, New job and the command line come next.
 
 **In 1.15.0 (release candidate):**
 

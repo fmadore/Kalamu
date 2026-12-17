@@ -89,6 +89,7 @@ fn request<'a>(
     options: &'a SetupOptions,
 ) -> ProcessRequest<'a> {
     ProcessRequest {
+        questions: None,
         task,
         model,
         prompt: "Transcribe diplomatically.",

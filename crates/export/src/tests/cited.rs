@@ -170,6 +170,7 @@ fn cited_interview() -> ExportDocument {
         Task::Analysis,
         source,
         vec![ExportPart {
+            decisions: Vec::new(),
             piece: PieceRef::Whole,
             text: schema.render(&corrected),
             segments: vec![],

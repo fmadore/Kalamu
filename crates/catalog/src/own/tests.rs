@@ -353,7 +353,7 @@ fn a_model_is_offered_only_for_what_it_did_in_its_trial() {
     for task in Task::ALL {
         assert_eq!(
             both.does(task),
-            task != Task::AudioTranscription,
+            !matches!(task, Task::AudioTranscription | Task::QuickDecision),
             "{task:?}"
         );
     }

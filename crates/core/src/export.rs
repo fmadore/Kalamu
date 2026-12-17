@@ -137,6 +137,9 @@ pub struct ExportPart {
     /// An analysis's answers, corrected where the researcher corrected them.
     #[serde(default)]
     pub fields: Vec<crate::FieldAnswer>,
+    /// A quick decision's answers, as the model gave them: probabilities are never corrected.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub decisions: Vec<crate::Decision>,
     /// Text blocks placed on the page, for a searchable PDF.
     #[serde(default)]
     pub regions: Vec<crate::TextRegion>,

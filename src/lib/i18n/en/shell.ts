@@ -83,7 +83,10 @@ export const task = {
 		'Machine-read text from a digital library or a PDF, corrected page by page: TXT, Word, PDF',
 	translation: 'Translate a text',
 	translationHint:
-		'Text you already have, from a file, a PDF or an earlier result, put into another language page by page: TXT, Word, PDF'
+		'Text you already have, from a file, a PDF or an earlier result, put into another language page by page: TXT, Word, PDF',
+	quick_decision: 'Quick decision',
+	quick_decisionHint:
+		'The same short questions asked of every file, answered yes or no, with one choice or on a scale'
 };
 
 export const useText = {

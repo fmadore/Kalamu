@@ -121,6 +121,7 @@ pub(crate) fn output(
 ) -> ProcessOutput {
     let text = text::sentences(&segments);
     ProcessOutput {
+        decisions: Vec::new(),
         text,
         segments,
         detected_language,

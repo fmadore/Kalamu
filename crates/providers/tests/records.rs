@@ -184,6 +184,7 @@ async fn read_by_every_provider(schema: &AnalysisSchema, answer: &str) -> Vec<Ve
             "{model} reads a page's image"
         );
         let request = ProcessRequest {
+            questions: None,
             task: Task::Analysis,
             model,
             prompt: "List every entry on the page.",
@@ -257,6 +258,7 @@ async fn a_right_to_left_list_comes_back_as_written_from_every_provider() {
         .process(
             &ApiKey::new("k"),
             ProcessRequest {
+                questions: None,
                 task: Task::Analysis,
                 model: "gemini-3.8-flash",
                 prompt: "List every entry on the page.",
@@ -369,6 +371,7 @@ async fn a_page_read_with_the_page_before_comes_back_continued_and_completed_fro
             .process(
                 &ApiKey::new("k"),
                 ProcessRequest {
+                    questions: None,
                     task: Task::Analysis,
                     model,
                     prompt: "List every entry on the page.",

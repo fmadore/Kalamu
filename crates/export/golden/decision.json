@@ -1,0 +1,173 @@
+{
+  "parts": [
+    {
+      "corrected": false,
+      "decisions": [
+        {
+          "answer": {
+            "type": "yes_no",
+            "yes": 0.25
+          },
+          "key": "is_this_page_handwritten"
+        },
+        {
+          "answer": {
+            "options": {
+              "letter": 0.25,
+              "register": 0.75
+            },
+            "type": "choice"
+          },
+          "key": "kind"
+        },
+        {
+          "answer": {
+            "levels": [
+              0.0,
+              0.5,
+              0.5
+            ],
+            "type": "scale"
+          },
+          "key": "legible"
+        }
+      ],
+      "label": "1",
+      "piece": {
+        "kind": "page",
+        "number": 1
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": ""
+    },
+    {
+      "corrected": false,
+      "decisions": [
+        {
+          "answer": {
+            "type": "yes_no",
+            "yes": 0.875
+          },
+          "key": "is_this_page_handwritten"
+        },
+        {
+          "answer": {
+            "options": {
+              "letter": 0.5,
+              "register": 0.5
+            },
+            "type": "choice"
+          },
+          "key": "kind"
+        },
+        {
+          "answer": {
+            "levels": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "type": "scale"
+          },
+          "key": "legible"
+        }
+      ],
+      "label": "2",
+      "piece": {
+        "kind": "page",
+        "number": 2
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": ""
+    },
+    {
+      "corrected": false,
+      "failed": "The service did not answer",
+      "label": "3",
+      "piece": {
+        "kind": "page",
+        "number": 3
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": ""
+    }
+  ],
+  "provenance": {
+    "corrected": [
+      2
+    ],
+    "cost_usd": 0.002,
+    "created_at": 0,
+    "engine": "cloud",
+    "generator": {
+      "name": "Kalamu",
+      "version": "0.1.0"
+    },
+    "languages": {
+      "mode": "auto"
+    },
+    "model": "gemini-3.8-flash",
+    "options": {
+      "diarize": false,
+      "speakers": null,
+      "temperature": null,
+      "timestamps": false
+    },
+    "pieces": 3,
+    "prompt": {
+      "preset_id": "text_extraction.printed_diplomatic",
+      "preset_name": "Printed document, diplomatic",
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "text": "Transcribe.",
+      "user_prompt": "Transcribe this page."
+    },
+    "provider": "gemini",
+    "request": [
+      {
+        "name": "generationConfig.thinkingConfig.thinkingLevel",
+        "value": "low"
+      },
+      {
+        "name": "generationConfig.maxOutputTokens",
+        "value": "65535"
+      }
+    ],
+    "reviewed": [
+      1,
+      2
+    ],
+    "schema_version": 1,
+    "source": {
+      "file_name": "registre, 1932.pdf",
+      "sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "size_bytes": 1024
+    },
+    "task": "quick_decision",
+    "usage": {
+      "audio_seconds": 0.0,
+      "batch": false,
+      "cache_write_tokens": 0,
+      "cached_input_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "pages": 0
+    }
+  },
+  "schema": "kalamu-result",
+  "schema_version": 1,
+  "setup": {
+    "label": "gemini-flash",
+    "model": "gemini-3.8-flash",
+    "prompt": "Printed document, diplomatic",
+    "provider": "gemini"
+  },
+  "source": {
+    "file_name": "registre, 1932.pdf",
+    "sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "size_bytes": 1024
+  },
+  "task": "quick_decision"
+}

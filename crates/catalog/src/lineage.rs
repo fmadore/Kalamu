@@ -24,8 +24,7 @@ impl Catalog {
     /// A model by its id, or by an id the catalogue once gave it.
     pub fn model(&self, provider: &ProviderId, id: &str) -> Option<&ModelInfo> {
         let find = |id: &str| {
-            self.models
-                .iter()
+            self.all_models()
                 .find(|m| &m.provider == provider && m.id == id)
         };
         find(id).or_else(|| {
@@ -51,7 +50,7 @@ impl Catalog {
         }
         let mut current = model;
         // A chain longer than the catalogue has models is a loop; a test keeps it from shipping.
-        for _ in 0..self.models.len() {
+        for _ in 0..self.models.len() + self.decision_models.len() {
             let next = self.model(&current.provider, current.successor.as_deref()?)?;
             if next.is_offered() {
                 return Some(next);

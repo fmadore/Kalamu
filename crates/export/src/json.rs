@@ -39,6 +39,10 @@ impl Exporter for JsonExporter {
                 if let Some(reason) = &p.failed {
                     part["failed"] = json!(reason);
                 }
+                // A quick decision's answers, as probabilities; other documents keep their shape.
+                if !p.decisions.is_empty() {
+                    part["decisions"] = json!(p.decisions);
+                }
                 // Only analyses have fields: their answers by key, and the reasons given. Other
                 // documents keep their version 1 shape.
                 // A table of contents' entries, each an object of its fields' values.

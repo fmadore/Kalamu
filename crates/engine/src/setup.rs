@@ -226,6 +226,13 @@ impl Engine {
             // The page before is for records alone, whose pages it reads one after another:
             // dropped for any other set-up, so its requests and keys stay as they were.
             options.page_before &= crate::page_before::reads_with_page_before(task, &prompt);
+            // A quick decision's questions, keys given and checked, within what one request to
+            // its model takes; dropped for any other task, so its keys stay as they were.
+            options.questions = if task == Task::QuickDecision {
+                Some(questions_for(catalog, request, options.questions.take())?)
+            } else {
+                None
+            };
             let merge = if task == Task::Contents {
                 Some(self.merge_step(catalog, settings, request, preset.clone())?)
             } else {
@@ -364,14 +371,18 @@ impl Engine {
             let options = with_preset_question(task, options, &preset);
             prompt.user_prompt = options.with_question(&prompt.user_prompt);
         }
-        if !accepts_prompt {
-            // Dedicated OCR and speech models take no instructions; recording none keeps
-            // provenance and the cache honest.
+        if !accepts_prompt || task == Task::QuickDecision {
+            // Dedicated OCR and speech models take no instructions, and a quick decision sends
+            // its questions instead; recording none keeps provenance and the cache honest.
             prompt.text = String::new();
             prompt.user_prompt = String::new();
             prompt.template = String::new();
             prompt.preset_id = None;
-            prompt.preset_name = "None (this model takes no prompt)".into();
+            prompt.preset_name = if task == Task::QuickDecision {
+                "None (a quick decision sends its questions)".into()
+            } else {
+                "None (this model takes no prompt)".into()
+            };
         }
         Ok((prompt, preset))
     }
@@ -430,6 +441,27 @@ impl Engine {
             prompt,
         })
     }
+}
+
+/// A quick decision's questions as a set-up freezes them: each question given a key from its
+/// text where it has none, the set checked ([`kalamu_core::QuestionSet::validate`]), and held
+/// to the most questions one request to the model takes, as the catalogue says. A set-up with
+/// no questions is refused as a set without any.
+fn questions_for(
+    catalog: &Catalog,
+    request: &SetupRequest,
+    questions: Option<kalamu_core::QuestionSet>,
+) -> Result<kalamu_core::QuestionSet, EngineError> {
+    let mut questions = questions.unwrap_or_default();
+    questions.assign_keys();
+    questions.validate()?;
+    let limits = kalamu_core::DecisionLimits {
+        max_questions: catalog
+            .model(&request.provider, &request.model)
+            .and_then(|m| m.limits.max_questions),
+    };
+    questions.check_limits(limits)?;
+    Ok(questions)
 }
 
 /// Safe in a file name on Windows and macOS, and short in characters (Windows) and in UTF-8

@@ -16,6 +16,7 @@ use ts_rs::TS;
 mod checks;
 mod choice;
 mod cost;
+mod decision;
 mod length;
 mod lineage;
 mod own;
@@ -23,6 +24,7 @@ mod release;
 pub use checks::MAX_BYTES;
 pub use choice::{IMAGES, SetupChoice, needs_of, reads_input, vocabulary_of};
 pub use cost::{CostEstimate, Workload, embedding_cost};
+pub use decision::{DecisionEntry, DecisionModel};
 pub use length::{CHARS_PER_TOKEN, CHARS_PER_WORD, TooLong};
 pub use lineage::ModelAlias;
 pub use own::here::OllamaHere;
@@ -81,6 +83,15 @@ pub struct Catalog {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<EmbeddingModel>>")]
     pub embedding_models: Vec<EmbeddingModel>,
+    /// The models that answer a quick decision's closed questions with probabilities: a list
+    /// of their own, never among the job models above, which releases 1.0.0 to 1.10.1 would
+    /// refuse for a task they do not know. In memory each is a model that does
+    /// [`Task::QuickDecision`] and nothing else, found by the lookups that find job models
+    /// ([`Catalog::all_models`]). Absent from catalogues written before them, which read as
+    /// listing none; a build older than the list ignores it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<DecisionEntry>>")]
+    pub decision_models: Vec<DecisionModel>,
     /// Languages offered for models that accept any language, with English names for prompts.
     /// The interface shows names in its own language.
     pub languages: Vec<LanguageInfo>,
@@ -333,6 +344,11 @@ pub struct Limits {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub max_input_tokens: Option<u32>,
+    /// For a decision model, the most questions one request takes; written in the catalogue
+    /// file as its entry's `max_questions` ([`DecisionEntry`]). `None` for every other model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub max_questions: Option<u32>,
 }
 
 /// How much a model may think before it answers, in its provider's own words (`low`, `high`…).
@@ -378,7 +394,8 @@ impl Reasoning {
             Task::TextExtraction
             | Task::AudioTranscription
             | Task::TextCorrection
-            | Task::Translation => lowest,
+            | Task::Translation
+            | Task::QuickDecision => lowest,
             Task::Analysis | Task::Contents => self
                 .levels
                 .iter()
@@ -704,6 +721,7 @@ impl Catalog {
             models: Vec::new(),
             aliases: Vec::new(),
             embedding_models: Vec::new(),
+            decision_models: Vec::new(),
             languages: Vec::new(),
         }
     }
@@ -725,9 +743,10 @@ impl Catalog {
     /// Models that can do a task, in catalogue order (recommended first within a provider),
     /// those replaced or retired included: New job offers them only to a set-up that already
     /// names one. A table of contents, a correction and a translation are made of analyses, so
-    /// they take the analysis models that read their input: pages, or text.
+    /// they take the analysis models that read their input: pages, or text. A quick decision
+    /// takes the decision models alone.
     pub fn models_for(&self, task: Task) -> Vec<&ModelInfo> {
-        self.models.iter().filter(|m| m.does(task)).collect()
+        self.all_models().filter(|m| m.does(task)).collect()
     }
 
     /// Models that can combine a table of contents' pages: analysis models that read text.

@@ -332,9 +332,15 @@ impl Engine {
             let read = read_of(request.task, &sources, request.sample_pages);
             let all_pages = read.pages;
             let pages = all_pages.saturating_sub(cached);
-            let prompt_chars = preset
-                .as_ref()
-                .map_or(PROMPT_CHARS, |p| p.instructions.len());
+            // A quick decision sends its questions with each piece, and no prompt.
+            let prompt_chars = match (request.task, setup.options.questions.as_ref()) {
+                (Task::QuickDecision, Some(questions)) => {
+                    serde_json::to_string(questions).map_or(PROMPT_CHARS, |q| q.len())
+                }
+                _ => preset
+                    .as_ref()
+                    .map_or(PROMPT_CHARS, |p| p.instructions.len()),
+            };
             let reasoning = setup.options.reasoning.as_deref();
             // What the set-up reads, the pages already read taken from the cache left out.
             let cited_entries = cited_entries(preset.as_ref());
@@ -377,7 +383,8 @@ impl Engine {
             // source as the run decides it: the sources whose work is sent at once anyway.
             let batches = self
                 .provider(&setup.provider)
-                .is_ok_and(|p| p.batches(request.task, &setup.model));
+                .is_ok_and(|p| p.batches(request.task, &setup.model))
+                && request.task != Task::QuickDecision;
             let (in_batches, sent_at_once): (Vec<SourceFile>, Vec<SourceFile>) = sources
                 .iter()
                 .cloned()

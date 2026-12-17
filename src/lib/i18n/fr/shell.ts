@@ -78,7 +78,10 @@ export const task: Messages['task'] = {
 		'Texte issu d’une lecture automatique, d’une bibliothèque numérique ou d’un PDF, corrigé page par page : TXT, Word, PDF',
 	translation: 'Traduire un texte',
 	translationHint:
-		'Un texte que vous avez déjà, dans un fichier, un PDF ou un résultat antérieur, traduit dans une autre langue page par page : TXT, Word, PDF'
+		'Un texte que vous avez déjà, dans un fichier, un PDF ou un résultat antérieur, traduit dans une autre langue page par page : TXT, Word, PDF',
+	quick_decision: 'Décision rapide',
+	quick_decisionHint:
+		'Les mêmes questions courtes posées à chaque fichier, avec une réponse oui ou non, un choix ou une note sur une échelle'
 };
 
 export const useText: Messages['useText'] = {

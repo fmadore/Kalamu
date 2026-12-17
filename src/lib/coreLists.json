@@ -125,6 +125,11 @@
       "pdf",
       "image"
     ],
+    "quick_decision": [
+      "image",
+      "pdf",
+      "text"
+    ],
     "text_correction": [
       "text",
       "pdf"

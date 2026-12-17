@@ -14,6 +14,7 @@ use kalamu_core::{
 use super::*;
 
 mod cited;
+mod decisions;
 mod labels;
 mod page_xml;
 mod qdpx;
@@ -148,6 +149,7 @@ fn letter() -> ExportDocument {
         source("lettre.pdf", InputKind::Pdf),
         vec![
             ExportPart {
+                decisions: Vec::new(),
                 piece: kalamu_core::PieceRef::page(1),
                 text: "Bamako, le 3 mai 1957\n\nMonsieur le Gouverneur,\nj'ai l'honneur de vous "
                     .into(),
@@ -164,6 +166,7 @@ fn letter() -> ExportDocument {
                 researcher: Default::default(),
             },
             ExportPart {
+                decisions: Vec::new(),
                 piece: kalamu_core::PieceRef::page(2),
                 text: "rendre compte de la réunion tenue à la mosquée.\n\n[ILLEGIBLE]".into(),
                 segments: vec![],
@@ -180,6 +183,7 @@ fn letter() -> ExportDocument {
             },
             // Refused every time: the letter is still written, the page marked in its place.
             ExportPart {
+                decisions: Vec::new(),
                 piece: kalamu_core::PieceRef::page(3),
                 text: String::new(),
                 segments: vec![],
@@ -204,6 +208,7 @@ fn interview() -> ExportDocument {
         source("entretien.m4a", InputKind::Audio),
         vec![
             ExportPart {
+                decisions: Vec::new(),
                 piece: kalamu_core::PieceRef::Segment {
                     index: 0,
                     start_ms: 0,
@@ -236,6 +241,7 @@ fn interview() -> ExportDocument {
                 researcher: Default::default(),
             },
             ExportPart {
+                decisions: Vec::new(),
                 // A prompt-based model that wrote timestamps into its text.
                 piece: kalamu_core::PieceRef::Segment {
                     index: 1,
@@ -319,6 +325,7 @@ fn analysis() -> ExportDocument {
         Task::Analysis,
         source("bulletin.txt", InputKind::Text),
         vec![ExportPart {
+            decisions: Vec::new(),
             piece: kalamu_core::PieceRef::Whole,
             text: schema.render(&fields),
             segments: vec![],
@@ -419,6 +426,7 @@ fn contents() -> ExportDocument {
         Task::Contents,
         source("an-nasr-12.pdf", InputKind::Pdf),
         vec![ExportPart {
+            decisions: Vec::new(),
             piece: kalamu_core::PieceRef::Whole,
             text: String::new(),
             segments: vec![],
@@ -465,6 +473,7 @@ fn contents() -> ExportDocument {
 /// A long text file corrected in passages, which carry no markers.
 fn corrected() -> ExportDocument {
     let part = |number: u32, text: &str| ExportPart {
+        decisions: Vec::new(),
         piece: kalamu_core::PieceRef::Passage { number },
         text: text.into(),
         segments: vec![],
@@ -492,6 +501,7 @@ fn corrected() -> ExportDocument {
 /// An earlier result's text translated page by page, the second page corrected in review.
 fn translated() -> ExportDocument {
     let part = |number: u32, text: &str, corrected: bool| ExportPart {
+        decisions: Vec::new(),
         piece: kalamu_core::PieceRef::Page { number, half: None },
         text: text.into(),
         segments: vec![],
@@ -527,6 +537,7 @@ fn translated_interview() -> ExportDocument {
         text: text.into(),
     };
     let part = |number: u32, lines: Vec<Segment>, corrected: bool| ExportPart {
+        decisions: Vec::new(),
         piece: kalamu_core::PieceRef::Passage { number },
         text: kalamu_core::aligned::text(&lines),
         segments: lines,
@@ -839,6 +850,7 @@ fn subtitles_cut_a_line_into_even_cues_the_same_in_both_files() {
     ];
     let mut doc = translated_interview();
     doc.parts = vec![ExportPart {
+        decisions: Vec::new(),
         piece: kalamu_core::PieceRef::Passage { number: 1 },
         text: kalamu_core::aligned::text(&lines),
         segments: lines,
@@ -973,6 +985,7 @@ fn searchable_pdf_adds_an_invisible_text_layer_to_the_original() {
         Task::TextExtraction,
         src,
         vec![ExportPart {
+            decisions: Vec::new(),
             piece: kalamu_core::PieceRef::page(1),
             text: "Dakar, le 3 mai 1957".into(),
             segments: vec![],
@@ -1056,6 +1069,7 @@ fn alto_places_each_word_and_estimates_blocks_placed_whole() {
         Task::TextExtraction,
         src,
         vec![ExportPart {
+            decisions: Vec::new(),
             piece: kalamu_core::PieceRef::page(1),
             text: "Dakar, le 3 mai\n\nLe Gouverneur & les délégués\n<réunis>".into(),
             segments: vec![],
@@ -1106,6 +1120,7 @@ fn alto_wraps_a_paragraph_placed_whole_into_the_lines_its_block_holds() {
         Task::TextExtraction,
         src,
         vec![ExportPart {
+            decisions: Vec::new(),
             piece: kalamu_core::PieceRef::page(1),
             text,
             segments: vec![],
@@ -1141,6 +1156,7 @@ fn alto_measures_each_pdf_page_at_the_resolution_it_was_drawn_at() {
     let mut src = source("affiche.pdf", InputKind::Pdf);
     src.path = path.display().to_string();
     let page = |number: u32, text: &str, drawn_dpi: f32| ExportPart {
+        decisions: Vec::new(),
         piece: kalamu_core::PieceRef::page(number),
         text: text.into(),
         segments: vec![],
@@ -1208,6 +1224,7 @@ fn alto_of_a_document_of_images_measures_each_page_in_its_file() {
     }
     let source = SourceFile::image_document("Pages", pages);
     let part = |n: u32| ExportPart {
+        decisions: Vec::new(),
         piece: kalamu_core::PieceRef::page(n),
         text: "Mot".into(),
         segments: vec![],

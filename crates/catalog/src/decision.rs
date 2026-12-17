@@ -1,0 +1,281 @@
+//! The decision models: those that answer a quick decision's closed questions with
+//! probabilities ([`kalamu_core::decision`]).
+//!
+//! They are a list of their own in the catalogue file, `decision_models`, never entries of
+//! `models` with a new task: releases 1.0.0 to 1.10.1 refuse a list whose `models` name a task
+//! they do not know, and every release ignores a top-level list it does not know, as it ignores
+//! `embedding_models` ([decision](../../../docs/decisions/2026-12-16-quick-decision-types.md)).
+//! In memory each entry is a [`ModelInfo`] that does [`Task::QuickDecision`] and nothing else,
+//! so the catalogue's lookups and queries ([`Catalog::model`], [`Catalog::models_for`], prices)
+//! find it as they find a job model, and no other model answers for a quick decision.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use kalamu_core::{ProviderId, Task};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::{
+    Catalog, LanguageHints, LanguageSupport, Limits, ModelInfo, ModelStatus, Pricing, Tier,
+    Translation,
+};
+
+/// A decision model as the catalogue file writes it: what `models` entries say where it
+/// applies, and the most questions one request takes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DecisionEntry {
+    pub provider: ProviderId,
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub summary: Option<String>,
+    /// MIME types the model reads.
+    pub inputs: Vec<String>,
+    pub status: ModelStatus,
+    #[serde(default)]
+    pub tier: Tier,
+    /// The app's default choice for a quick decision.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub recommended: bool,
+    /// Chosen when the researcher switches to its provider for a quick decision.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub provider_default: bool,
+    /// US dollars per million input tokens; a decision model writes nothing to pay for. `None`
+    /// for a model not priced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub input_price: Option<f64>,
+    /// The most questions one request takes (Google's Decisions API 1,000, Ollama 64): a
+    /// question set longer than this is refused before the job starts.
+    pub max_questions: u32,
+    #[serde(default)]
+    pub limits: Limits,
+    /// The model its provider names as this one's replacement, another decision model of the
+    /// same provider, as `models` entries name one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub successor: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub retired: bool,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, Translation>>")]
+    pub translations: BTreeMap<String, Translation>,
+}
+
+/// A decision model in memory: the model as the catalogue's lookups know models, read from and
+/// written as a [`DecisionEntry`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(from = "DecisionEntry", into = "DecisionEntry")]
+#[ts(export, as = "DecisionEntry")]
+pub struct DecisionModel(pub ModelInfo);
+
+impl DecisionModel {
+    /// The most questions one request to it takes.
+    pub fn max_questions(&self) -> u32 {
+        self.0.limits.max_questions.unwrap_or_default()
+    }
+}
+
+fn only_decision(listed: bool) -> Vec<Task> {
+    if listed {
+        vec![Task::QuickDecision]
+    } else {
+        Vec::new()
+    }
+}
+
+impl From<DecisionEntry> for DecisionModel {
+    fn from(e: DecisionEntry) -> Self {
+        Self(ModelInfo {
+            provider: e.provider,
+            id: e.id,
+            name: e.name,
+            description: e.description,
+            summary: e.summary,
+            tasks: vec![Task::QuickDecision],
+            inputs: e.inputs,
+            languages: LanguageSupport::Any("any".into()),
+            status: e.status,
+            tier: e.tier,
+            recommended_for: only_decision(e.recommended),
+            provider_default_for: only_decision(e.provider_default),
+            // It reads the questions, never a prompt.
+            accepts_prompt: false,
+            speakers: false,
+            timestamps: false,
+            takes_language: false,
+            detects_language: false,
+            language_hints: LanguageHints::default(),
+            two_letter_codes: false,
+            language_codes: Vec::new(),
+            layout: false,
+            vocabulary: false,
+            translates: false,
+            costly: false,
+            refusal_fallback: false,
+            disable_cache_writes: false,
+            successor: e.successor,
+            retired: e.retired,
+            // Input only: a decision writes no text to pay for.
+            pricing: Pricing {
+                input_per_mtok: e.input_price,
+                output_per_mtok: e.input_price.map(|_| 0.0),
+                ..Pricing::default()
+            },
+            limits: Limits {
+                max_questions: Some(e.max_questions),
+                ..e.limits
+            },
+            reasoning: None,
+            page_thinking: None,
+            image_detail: None,
+            image_page_tokens: None,
+            think: None,
+            think_levels: false,
+            image_max_side: None,
+            translations: e.translations,
+        })
+    }
+}
+
+impl From<DecisionModel> for DecisionEntry {
+    fn from(DecisionModel(m): DecisionModel) -> Self {
+        let max_questions = m.limits.max_questions.unwrap_or_default();
+        Self {
+            provider: m.provider,
+            id: m.id,
+            name: m.name,
+            description: m.description,
+            summary: m.summary,
+            inputs: m.inputs,
+            status: m.status,
+            tier: m.tier,
+            recommended: m.recommended_for.contains(&Task::QuickDecision),
+            provider_default: m.provider_default_for.contains(&Task::QuickDecision),
+            input_price: m.pricing.input_per_mtok,
+            max_questions,
+            limits: Limits {
+                max_questions: None,
+                ..m.limits
+            },
+            successor: m.successor,
+            retired: m.retired,
+            translations: m.translations,
+        }
+    }
+}
+
+impl Catalog {
+    /// Every model the catalogue's lookups know: the job models, then the decision models.
+    pub fn all_models(&self) -> impl Iterator<Item = &ModelInfo> {
+        self.models
+            .iter()
+            .chain(self.decision_models.iter().map(|d| &d.0))
+    }
+
+    /// The decision models, in catalogue order.
+    pub fn decision_models(&self) -> &[DecisionModel] {
+        &self.decision_models
+    }
+
+    /// A decision model by its provider and id.
+    pub fn decision_model(&self, provider: &ProviderId, id: &str) -> Option<&DecisionModel> {
+        self.decision_models
+            .iter()
+            .find(|m| &m.0.provider == provider && m.0.id == id)
+    }
+}
+
+/// What the checks of sense found of the decision models ([`problems`]).
+pub(crate) struct Checked<'a> {
+    pub problems: Vec<String>,
+    /// The job models' and the decision models' ids, by provider: what an alias may name.
+    pub models: BTreeSet<(&'a str, &'a str)>,
+}
+
+/// The decision models' problems of sense, as [`Catalog::problems`] finds the job models':
+/// each names a provider the list knows; is listed once, under an id no job model has; has an
+/// id, a name and the files it reads; takes at least one question; has no negative price nor a
+/// limit of 0; names a successor among the decision models of its provider, in a line that
+/// ends; and is recommended only while offered. `models` are the job models' ids.
+pub(crate) fn problems<'a>(
+    catalog: &'a Catalog,
+    providers: &BTreeSet<&str>,
+    models: &BTreeSet<(&'a str, &'a str)>,
+) -> Checked<'a> {
+    let mut problems = Vec::new();
+    let mut all = models.clone();
+    let mut decided = BTreeSet::new();
+    for DecisionModel(model) in &catalog.decision_models {
+        let at = format!("decision model {}/{}", model.provider, model.id);
+        let id = (model.provider.as_str(), model.id.as_str());
+        if !providers.contains(id.0) {
+            problems.push(format!("{at} names an unknown provider"));
+        }
+        if !all.insert(id) {
+            problems.push(format!("{at} is listed twice, or is a job model's id"));
+        }
+        decided.insert(id);
+        if model.id.trim().is_empty() || model.name.trim().is_empty() {
+            problems.push(format!("{at} has no id or no name"));
+        }
+        if model.inputs.is_empty() || model.inputs.iter().any(|i| !i.contains('/')) {
+            problems.push(format!(
+                "{at} reads no type of file, or one written without a '/'"
+            ));
+        }
+        if model.limits.max_questions.is_none_or(|n| n == 0) {
+            problems.push(format!("{at}: max_questions is 0"));
+        }
+        if model
+            .pricing
+            .input_per_mtok
+            .is_some_and(|v| !v.is_finite() || v < 0.0)
+        {
+            problems.push(format!("{at}: input_price is negative or not a number"));
+        }
+        let l = &model.limits;
+        for (name, limit) in [
+            ("max_request_mb", l.max_request_mb),
+            ("max_pages", l.max_pages),
+            ("max_audio_minutes", l.max_audio_minutes),
+            ("max_input_tokens", l.max_input_tokens),
+        ] {
+            if limit == Some(0) {
+                problems.push(format!("{at}: {name} is 0"));
+            }
+        }
+        if !model.recommended_for.is_empty() && !model.is_offered() {
+            problems.push(format!("{at}: recommended while no longer offered"));
+        }
+    }
+    for DecisionModel(model) in &catalog.decision_models {
+        let Some(successor) = &model.successor else {
+            continue;
+        };
+        let at = format!("decision model {}/{}", model.provider, model.id);
+        if successor == &model.id
+            || !decided.contains(&(model.provider.as_str(), successor.as_str()))
+        {
+            problems.push(format!(
+                "{at}: successor {successor} is not another decision model it lists"
+            ));
+        } else if !catalog.line_ends(model) {
+            problems.push(format!("{at}: its line of successors loops"));
+        }
+    }
+    Checked {
+        problems,
+        models: all,
+    }
+}
+
+#[cfg(test)]
+mod tests;

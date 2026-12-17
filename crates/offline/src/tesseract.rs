@@ -474,6 +474,7 @@ impl Provider for Tesseract {
         .map_err(|e| ProviderError::Other(format!("Tesseract stopped unexpectedly: {e}")))??;
         let (text, regions) = layout(&tsv, width, height);
         Ok(ProcessOutput {
+            decisions: Vec::new(),
             text,
             segments: Vec::new(),
             detected_language: None,
@@ -603,6 +604,7 @@ mod tests {
         let stop = kalamu_core::StopSignal::default();
         tesseract.sent_settings(
             &ProcessRequest {
+                questions: None,
                 task: Task::TextExtraction,
                 model: MODEL,
                 prompt: "",
@@ -749,6 +751,7 @@ mod tests {
             .process(
                 &ApiKey::new(""),
                 ProcessRequest {
+                    questions: None,
                     task: Task::TextExtraction,
                     model: MODEL,
                     prompt: "",

@@ -28,6 +28,7 @@ mod compare_asked;
 mod compare_with;
 mod contents;
 mod cut_off;
+mod decisions;
 mod drawn;
 mod drawn_export;
 mod drawn_regions;
@@ -100,6 +101,8 @@ struct Fake {
     slow_ms: std::sync::atomic::AtomicU64,
     /// Transcriptions take recordings in Ogg too, as Gemini's do.
     takes_audio: std::sync::atomic::AtomicBool,
+    /// Quick decisions answer a scale with one level too few, as no question asked.
+    misfit: std::sync::atomic::AtomicBool,
 }
 
 impl Fake {
@@ -119,6 +122,7 @@ impl Fake {
             not_downloaded: std::sync::atomic::AtomicBool::new(false),
             slow_ms: std::sync::atomic::AtomicU64::new(0),
             takes_audio: std::sync::atomic::AtomicBool::new(false),
+            misfit: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -294,6 +298,21 @@ impl Provider for Fake {
         };
         if let Some(err) = next_error {
             return Err(err);
+        }
+        // A quick decision: probabilities for each question asked, and no text.
+        if let Some(questions) = request.questions {
+            return Ok(ProcessOutput {
+                decisions: decisions::answers(
+                    questions,
+                    *number,
+                    self.misfit.load(Ordering::SeqCst),
+                ),
+                usage: Usage {
+                    input_tokens: 1000,
+                    ..Usage::default()
+                },
+                ..ProcessOutput::default()
+            });
         }
         Ok(ProcessOutput {
             text: format!("{} page {number}", request.model),

@@ -138,6 +138,11 @@ impl Mistral {
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
                 "/v1/chat/completions"
             }
+            Task::QuickDecision => {
+                return Err(ProviderError::Unsupported(
+                    "quick decisions in a batch".into(),
+                ));
+            }
         };
         self.create(key, file_id, endpoint, first.model).await
     }
@@ -356,6 +361,9 @@ fn read(context: BatchContext<'_>, body: &Value) -> Result<ProcessOutput, Provid
         ),
         (Task::AudioTranscription, _) => Ok(transcribe::parse(body)),
         (Task::TextExtraction, _) => Mistral::parse_ocr(body),
+        (Task::QuickDecision, _) => Err(ProviderError::Unsupported(
+            "quick decisions in a batch".into(),
+        )),
     }
 }
 

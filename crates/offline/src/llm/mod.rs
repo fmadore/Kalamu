@@ -609,6 +609,7 @@ mod tests {
         stop: &'a kalamu_core::StopSignal,
     ) -> ProcessRequest<'a> {
         ProcessRequest {
+            questions: None,
             task: Task::Analysis,
             model: "gemma-4-e4b",
             prompt: "You analyse historical documents.",

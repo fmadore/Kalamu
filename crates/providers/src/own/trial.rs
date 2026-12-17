@@ -259,6 +259,7 @@ impl Trial<'_> {
             ..Tuning::default()
         };
         let request = ProcessRequest {
+            questions: None,
             task,
             model: self.model,
             prompt,

@@ -107,10 +107,10 @@ impl Catalog {
         model.does(task) && self.replacement(model).is_none() && !model.retired
     }
 
-    /// The models offered for new work in a task that read `needs`, in catalogue order.
+    /// The models offered for new work in a task that read `needs`, in catalogue order: the
+    /// decision models for a quick decision, and for no other task.
     pub fn offered_for(&self, task: Task, needs: &[String]) -> Vec<&ModelInfo> {
-        self.models
-            .iter()
+        self.all_models()
             .filter(|m| self.offers(task, m) && reads_input(m, needs))
             .collect()
     }
@@ -278,6 +278,9 @@ impl Catalog {
                 page_before: task == Task::Analysis && choice.page_before,
                 counter_reading: false,
                 with_page: task == Task::TextCorrection && choice.with_page && reads_images,
+                // A quick decision's questions are chosen apart from the model, and come with
+                // the interface that asks them.
+                questions: None,
             },
             merge: (task == Task::Contents && !choice.merge_model.is_empty()).then(|| MergeModel {
                 provider: choice.merge_provider.clone(),

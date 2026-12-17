@@ -81,6 +81,7 @@ impl Mistral {
             .and_then(Value::as_u64)
             .unwrap_or(pages.len() as u64);
         Ok(ProcessOutput {
+            decisions: Vec::new(),
             text,
             segments: Vec::new(),
             detected_language: None,
@@ -194,6 +195,8 @@ impl Provider for Mistral {
                 "audio/ogg",
                 "audio/webm",
             ],
+            // Mistral has no decision model.
+            Task::QuickDecision => &[],
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => &[
                 "text/plain",
                 "application/pdf",
@@ -217,6 +220,7 @@ impl Provider for Mistral {
             Task::AudioTranscription => {
                 vec![RequestSetting::new("timestamp_granularities", "segment")]
             }
+            Task::QuickDecision => Vec::new(),
         }
     }
 
@@ -244,6 +248,9 @@ impl Provider for Mistral {
                 Self::parse_ocr(&response)
             }
             Task::AudioTranscription => self.transcribe(key, &request).await,
+            Task::QuickDecision => Err(ProviderError::Unsupported(
+                "Mistral has no decision model for quick decisions".into(),
+            )),
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
                 let fields = analysis::fields(&request)?;
                 let response = send_json(
@@ -268,8 +275,8 @@ impl Provider for Mistral {
         Ok(ids(&response))
     }
 
-    fn batches(&self, _task: Task, _model: &str) -> bool {
-        true
+    fn batches(&self, task: Task, _model: &str) -> bool {
+        task != Task::QuickDecision
     }
 
     /// A batch file holds up to 100,000 requests and 512 MB; a batch is kept far below, to a

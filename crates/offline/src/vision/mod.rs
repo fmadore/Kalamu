@@ -435,6 +435,7 @@ impl Provider for Vision {
             Reading::Plain => (answer.trim().to_owned(), Vec::new()),
         };
         Ok(ProcessOutput {
+            decisions: Vec::new(),
             text,
             segments: Vec::new(),
             detected_language: None,
@@ -657,6 +658,7 @@ mod tests {
                 .process(
                     &ApiKey::new(""),
                     ProcessRequest {
+                        questions: None,
                         task: Task::TextExtraction,
                         model: model.id,
                         prompt: "",

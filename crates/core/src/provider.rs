@@ -162,6 +162,8 @@ pub struct ProcessRequest<'a> {
     pub tuning: &'a Tuning,
     /// For an analysis, the fields the answer must have.
     pub analysis: Option<&'a AnalysisSchema>,
+    /// For a quick decision, the questions to answer; `None` for every other task.
+    pub questions: Option<&'a crate::QuestionSet>,
     pub stop: &'a StopSignal,
 }
 

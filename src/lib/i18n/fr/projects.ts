@@ -210,7 +210,8 @@ export const projects: Messages['projects'] = {
 			translation: 'Traduction',
 			audio_transcription: 'Transcription',
 			analysis: 'Analyse',
-			contents: 'Table des matières'
+			contents: 'Table des matières',
+			quick_decision: 'Décision rapide'
 		},
 		resultValues: {
 			status: (task: string) => `${task} : où en est la relecture`,

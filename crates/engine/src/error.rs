@@ -130,6 +130,9 @@ pub enum EngineError {
     /// This month's spending reached the ceiling set in Settings › Spending.
     #[error("This month's spending has reached the ceiling set in Settings › Spending")]
     MonthCeiling,
+    /// A quick decision's questions that cannot be asked, or not of the model chosen.
+    #[error(transparent)]
+    Questions(#[from] kalamu_core::DecisionError),
 }
 
 impl EngineError {
@@ -207,6 +210,7 @@ impl EngineError {
             Self::KeptHere { .. } => "project.kept_here",
             Self::SameSetup(_) => "job.same_setup",
             Self::MonthCeiling => "spending.month_ceiling",
+            Self::Questions(_) => "questions.invalid",
         }
     }
 }

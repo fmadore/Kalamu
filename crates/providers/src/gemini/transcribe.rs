@@ -404,6 +404,7 @@ mod tests {
         };
         let stop = kalamu_core::StopSignal::default();
         let req = ProcessRequest {
+            questions: None,
             task: kalamu_core::Task::AudioTranscription,
             model: "gemini-transcribe-1",
             prompt: "",

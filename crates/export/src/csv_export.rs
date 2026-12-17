@@ -5,8 +5,9 @@ use kalamu_core::{
 use crate::timeline::timeline;
 use crate::{table_csv, table_xlsx};
 
-/// One row per page (text extraction), per segment (transcription), per document (analysis)
-/// or per entry (records, a table of contents), as CSV for R, Python and other tools.
+/// One row per page (text extraction), per segment (transcription), per document (analysis, a
+/// quick decision) or per entry (records, a table of contents), as CSV for R, Python and other
+/// tools.
 pub struct CsvExporter;
 
 /// The same table as [`CsvExporter`]'s, as an Excel workbook, which opens by double-click in a
@@ -176,6 +177,8 @@ fn table(doc: &ExportDocument) -> Table {
                 cells: CsvCells::Guarded,
             }
         }
+        // One row for the file: each question's answer and its probabilities.
+        Task::QuickDecision => crate::decisions::table(doc),
         Task::AudioTranscription => Table {
             cells: CsvCells::Guarded,
             headings: strings(["start", "end", "speaker", "text"]),
