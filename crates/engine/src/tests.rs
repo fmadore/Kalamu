@@ -415,6 +415,7 @@ impl Fixture {
         let setups = models
             .iter()
             .map(|m| SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: (*m).into(),
                 preset_id: None,
@@ -801,6 +802,7 @@ async fn provenance_lists_only_the_fixes_that_were_made() {
             task: Task::TextExtraction,
             sources: vec![flat, open],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: None,
@@ -1089,6 +1091,7 @@ async fn sources_of_the_same_name_keep_their_files_apart() {
             task: Task::TextExtraction,
             sources,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: None,
@@ -1241,6 +1244,7 @@ async fn sample_runs_only_the_first_pages() {
         task: Task::TextExtraction,
         sources: vec![source],
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "fake-model".into(),
             preset_id: Some("text_extraction.newspaper".into()),
@@ -1274,6 +1278,7 @@ async fn a_youtube_video_is_read_from_its_link_once_and_its_address_recorded() {
             .flatten()
             .collect(),
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "fake-model".into(),
             preset_id: None,
@@ -1407,6 +1412,7 @@ async fn an_analysis_reads_each_document_once_and_corrections_replace_its_answer
             task: Task::Analysis,
             sources: vec![source.clone()],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: Some("analysis.entities".into()),
@@ -1487,6 +1493,7 @@ async fn every_field_empty_for_a_long_text_fails_the_piece_and_a_short_text_pass
                 task: Task::Analysis,
                 sources: vec![source],
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("fake"),
                     model: "fake-model".into(),
                     preset_id: Some("analysis.entities".into()),
@@ -1552,6 +1559,7 @@ fn names_of_issue(f: &Fixture, words: usize) -> Job {
             task: Task::Analysis,
             sources: vec![source],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: Some("analysis.entities".into()),
@@ -1655,6 +1663,7 @@ async fn an_answer_left_empty_at_every_level_fails_saying_which_were_tried() {
 fn screening_is_priced_document_by_document_and_newspaper_pages_as_dense() {
     let f = fixture();
     let hydrogen = |preset: &str| SetupRequest {
+        question_set: None,
         provider: ProviderId::new("gemini"),
         model: "gemini-4-hydrogen".into(),
         preset_id: Some(preset.into()),
@@ -1725,6 +1734,7 @@ fn screening_is_priced_document_by_document_and_newspaper_pages_as_dense() {
 fn pages_whose_text_layer_is_small_print_are_priced_as_dense_whatever_the_prompt() {
     let f = fixture();
     let hydrogen = |preset: &str| SetupRequest {
+        question_set: None,
         provider: ProviderId::new("gemini"),
         model: "gemini-4-hydrogen".into(),
         preset_id: Some(preset.into()),
@@ -1788,6 +1798,7 @@ fn an_interview_analysis_is_priced_with_its_longer_answer() {
                 task: Task::Analysis,
                 sources: vec![source.clone()],
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("gemini"),
                     model: "gemini-4-hydrogen".into(),
                     preset_id: Some(preset.into()),
@@ -1845,6 +1856,7 @@ fn a_recording_whose_length_is_unknown_has_no_price_never_nothing() {
                 task: Task::AudioTranscription,
                 sources: sources.to_vec(),
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("gemini"),
                     model: "gemini-4-hydrogen".into(),
                     preset_id: None,
@@ -1981,6 +1993,7 @@ async fn a_text_only_model_is_not_sent_the_formats_its_provider_takes() {
         task: Task::Analysis,
         sources: vec![source],
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "fake-text".into(),
             preset_id: Some("analysis.entities".into()),
@@ -2013,6 +2026,7 @@ fn a_pipeline_record_carries_the_prompt_a_job_would_send() {
         name: "Places".into(),
         task: Task::Analysis,
         setups: vec![kalamu_core::SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "fake-model".into(),
             preset_id: Some("analysis.entities".into()),
@@ -2036,6 +2050,7 @@ fn a_pipeline_record_carries_the_prompt_a_job_would_send() {
             task: Task::Analysis,
             sources: vec![f.pdf("a.pdf", 1)],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: Some("analysis.entities".into()),
@@ -2197,6 +2212,7 @@ fn a_job_is_refused_a_source_its_task_does_not_read() {
         task: Task::AudioTranscription,
         sources: vec![source],
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "fake-model".into(),
             preset_id: None,
@@ -2221,6 +2237,7 @@ fn a_job_keeps_only_the_formats_its_task_writes() {
             task: Task::TextExtraction,
             sources: vec![source],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: None,
@@ -2296,6 +2313,7 @@ async fn a_set_up_s_reasoning_level_is_settled_and_sent_with_the_model_s_output_
             task: Task::TextExtraction,
             sources: job.sources.clone(),
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: None,
@@ -2327,6 +2345,7 @@ async fn a_set_up_s_reasoning_level_is_settled_and_sent_with_the_model_s_output_
             task: Task::TextExtraction,
             sources: job.sources.clone(),
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: None,
@@ -2412,6 +2431,7 @@ async fn gemini_transcribe_is_costed_from_its_tokens_through_a_whole_job() {
             task: Task::AudioTranscription,
             sources: vec![source],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: "gemini-3.5-transcribe".into(),
                 preset_id: None,
@@ -2565,6 +2585,7 @@ async fn a_chosen_format_that_cannot_be_written_is_reported() {
             sources: vec![f.pdf("bulletin.pdf", 1)],
             setups: ["positional-model", "plain-model"]
                 .map(|model| SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("fake"),
                     model: model.into(),
                     preset_id: None,

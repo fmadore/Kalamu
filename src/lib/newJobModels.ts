@@ -4,6 +4,7 @@
 
 import type { Catalog } from './bindings/Catalog.js';
 import type { ModelInfo } from './bindings/ModelInfo.js';
+import type { QuestionSet } from './bindings/QuestionSet.js';
 import type { SetupRequest } from './bindings/SetupRequest.js';
 import type { Task } from './bindings/Task.js';
 import type { TaskRules } from './bindings/TaskRules.js';
@@ -50,6 +51,13 @@ export interface Draft {
 	question?: string;
 	/** For text correction, send each page's image alongside its OCR text (#262). */
 	withPage?: boolean;
+	/** For a quick decision, the questions asked of each file; sent only with it. */
+	questions?: QuestionSet;
+	/** For a quick decision, the name of the saved set they came from, for provenance. */
+	questionSet?: string;
+	/** For a quick decision, how finely pictures and pages are read; the model's usual when
+	 * none. */
+	resolution?: string;
 }
 
 /** The engine's entry for a model in a task's rules. */
@@ -109,6 +117,12 @@ export function modelsFor(
 	input?: Needs
 ): ModelInfo[] {
 	return forTask(catalog, rule, input).filter((m) => m.provider === provider);
+}
+
+/** How many models are offered for the task and `input`: with one, New job shows the model a
+ * quick decision is answered by rather than asking for it. */
+export function offeredCount(catalog: Catalog, rule: TaskRules, input?: Needs): number {
+	return forTask(catalog, rule, input).length;
 }
 
 /** Models offered for new work that can do a task and read `input`: a model replaced by a newer
@@ -394,6 +408,9 @@ export function toRequest(catalog: Catalog, task: Task, d: Draft): SetupRequest 
 	const model = modelInfo(catalog, d);
 	const vocabulary = takesVocabulary(model, task) ? vocabularyOf(d.vocabulary) : '';
 	return {
+		...(task === 'quick_decision' && d.questionSet?.trim()
+			? { question_set: d.questionSet.trim() }
+			: {}),
 		provider: d.provider,
 		model: d.model,
 		preset_id: acceptsPrompt(modelInfo(catalog, d)) ? d.presetId : null,
@@ -413,7 +430,12 @@ export function toRequest(catalog: Catalog, task: Task, d: Draft): SetupRequest 
 				: {}),
 			...(asksQuestion(catalog, task, d) && d.question?.trim()
 				? { question: d.question.trim() }
-				: {})
+				: {}),
+			// A plain copy: the form's draft is reactive state, which cannot be cloned as it is.
+			...(task === 'quick_decision' && d.questions
+				? { questions: JSON.parse(JSON.stringify(d.questions)) as QuestionSet }
+				: {}),
+			...(task === 'quick_decision' && d.resolution ? { resolution: d.resolution } : {})
 		},
 		merge:
 			task === 'contents' && d.mergeModel

@@ -27,6 +27,8 @@ use crate::shell::{Shell, Wiring};
 mod catalog;
 mod compare;
 mod copies;
+mod decisions;
+mod decisions_saved;
 mod diagnostics;
 mod dictionary;
 mod exports;
@@ -40,6 +42,7 @@ mod ollama;
 mod project_search;
 mod project_sources;
 mod projects;
+mod questions;
 mod records;
 mod servers;
 mod settings;
@@ -130,6 +133,7 @@ impl Folder {
                 name: "Letters".into(),
                 task: Task::TextExtraction,
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("gemini"),
                     model: MODEL.into(),
                     preset_id: None,
@@ -528,6 +532,7 @@ fn diaries(f: &Folder, shell: &mut Shell, reasoning: Option<String>) -> Result<C
                 languages: vec!["fr".into()],
                 pace: None,
                 formats: vec!["txt".into()],
+                ..Choices::default()
             },
             out: Some(f.results()),
             replace: false,

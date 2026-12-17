@@ -62,6 +62,7 @@ fn cloud_job(task: Task, sources: Vec<SourceFile>) -> NewJob {
         task,
         sources,
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "fake-model".into(),
             preset_id: None,
@@ -577,6 +578,7 @@ fn with_provider(server: Arc<dyn kalamu_core::Provider>, own: Arc<Own>, address:
 fn on_the_server(sources: Vec<SourceFile>) -> NewJob {
     NewJob {
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new(SERVER),
             model: "pages-only".into(),
             preset_id: None,

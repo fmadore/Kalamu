@@ -40,7 +40,7 @@
 				"gemini-3.5-transcribe-live": "transcription of a live stream on the Live API; Kalamu transcribes recordings (Gemini Transcribe 1 is catalogued) (seen 2026-12-11)",
 				"gemini-3.6-flash": "an earlier Gemini Flash model: Gemini 3.8 Flash and Gemini 4 Hydrogen are catalogued (Google: previous-generation Flash) (seen 2026-12-11)",
 				"gemini-3.7-flash": "an earlier Gemini Flash model: Gemini 3.8 Flash and Gemini 4 Hydrogen are catalogued (seen 2026-12-11)",
-				"gemini-decision-1": "yes/no, choice and score decisions on Google's Decisions API, not a task Kalamu has (seen 2026-12-11)",
+				"gemini-decision-1": "the earlier decision model on Google's Decisions API: Gemini Decision 2 is in the catalogue's decision models (seen 2026-12-11)",
 				"gemini-embedding-001": "an older embedding model: Gemini Embedding 2 is in the catalogue's embedding models (seen 2026-12-11)",
 				"gemini-embedding-2-preview": "the preview of Gemini Embedding 2, which the catalogue's embedding models list (seen 2026-12-11)",
 				"gemini-flash-latest": "an alias that moves to Google's newest Flash: a job names a fixed model, so it reproduces (seen 2026-12-11)",

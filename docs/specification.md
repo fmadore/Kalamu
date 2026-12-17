@@ -51,6 +51,7 @@ Where Kalamu departs from these projects, the reason is written down in
 | **Detailed table of contents** | A long PDF, a multi-page image or several images read as one document: a newspaper or magazine issue, an archival file scanned in one piece, a book or report | One entry per article or item, with its title, its pages and the researcher's fields |
 | **Correct existing text** | A PDF's text layer, or a text or Word file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
 | **Translate a text** | A PDF's text layer, a text or Word file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
+| **Quick decision** | Pictures, PDFs and text files, by the thousand | For each file, the answer to each of the researcher's closed questions (yes or no, one choice among several, a level on a scale) with its probability; no text |
 
 **OCR and HTR are one task.** Current vision models read print and handwriting with the same
 call, so the app has a single **Extract text** task and the difference lies in the prompt:
@@ -373,6 +374,37 @@ one that joins or splits lines loses them, and subtitles are then refused with t
 rather than written with shifted times. A translation of any other text, or one made before
 lines were kept, has no times and is offered no subtitles. Economy mode sends these passages at
 once, not in a batch, since a batch's answers are not checked line by line.
+
+**A quick decision sorts files before anyone reads them**
+([#494](https://github.com/fmadore/Kalamu/issues/494),
+[types](decisions/2026-12-16-quick-decision-types.md),
+[Gemini](decisions/2026-12-17-quick-decision-gemini.md)). A researcher with a box of several
+thousand scans asks each one the same few closed questions (*Is this page handwritten?*, *What
+kind of document is it?*, *How legible is it?*) and a decision model answers with probabilities
+rather than text, for a small fraction of what reading the pages costs. The questions are a
+**question set**, made and saved under **Prompts › Question sets** or with `kalamu-cli
+questions`: a yes or no (with what each means, where the question does not say), one choice
+among 2 to 255 named options, or a scale of 2 to 10 described levels, ten being the most every
+decision model takes. Each question has a name for exports, given from its text and kept when
+the text is reworded, which the model never sees. New job's *Quick decision* asks for the files,
+a saved set and, among its further options, a level of detail (low, medium, high: the tokens a
+page costs double at each step); the command line's `run` takes the same, from a saved set or a
+file. The first model is Google's Gemini Decision 2, through its Decisions API: one request per
+picture, per PDF page (its picture alone, not its text layer, which Google would otherwise read
+and bill too) or per text, never in a batch, billed for what it reads and nothing for its
+answer. What is stored is the probabilities alone; the answer shown and how sure it is are
+worked out by Kalamu the same way for every model, since providers' own confidence figures do
+not mean the same thing. A file of several pages is combined when read: for a yes or no, the
+page most likely to say yes, named beside the answer and never presented as a probability for
+the whole file; for a choice or a scale, the mean of its pages. The results are a table, one row
+per file, sorted by any answer or probability, each row opening the file's pages; they export
+as CSV, an Excel workbook and JSON with every probability. Adding or removing a question
+shifts the other answers slightly, so a threshold belongs to a set as it stood and to the
+model's version. There is no text to correct, so the review's corrections do not apply; the
+cache, resuming, the spending ceiling, the consent before sending and the refusal for a project
+kept on this computer are those of every job. Still to come: the results laid out for volume
+with a threshold and *Kept* / *Set aside*, a decision model run offline and on a server of the
+researcher's own, recordings and videos.
 
 ## Choosing and starting a job
 

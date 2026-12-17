@@ -130,7 +130,7 @@ Tout se trouve dans la barre latérale, à gauche :
 | **Projets** | Vos documents regroupés par projet de recherche, avec tout ce qui en a été lu, une recherche, un dictionnaire des noms et la liste de ce qui reste à vérifier. |
 | **Chaînes de traitement** | Plusieurs étapes à la suite : lire le texte, le vérifier, puis l’analyser. |
 | **Traitements** | Tous les traitements que vous avez lancés, pour les retrouver, les trier, les renommer ou les supprimer. |
-| **Prompts** | Les consignes données aux modèles : celles que fournit Kalamu et les vôtres. |
+| **Prompts** | Les consignes données aux modèles : celles que fournit Kalamu et les vôtres. Son onglet **Jeux de questions** contient les questions d’une [décision rapide](quick-decision.md). |
 | **Paramètres** | Les clés d’API, les modèles hors ligne, les autres serveurs, les dépenses, le stockage, la langue, l’apparence et la taille du texte. |
 | **Glossaire** | Des explications simples des mots qu’emploient ces outils, de l’OCR à l’hallucination. |
 

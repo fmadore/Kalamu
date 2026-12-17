@@ -138,6 +138,7 @@ pub fn propose(ctx: &Ctx, d: &Opened, args: ProposeArgs, out: Out) -> Result<Cod
     let catalog = shell.engine.catalog();
     let model = crate::choose::model(&catalog, &args.model)?;
     let setup = SetupRequest {
+        question_set: None,
         provider: model.provider.clone(),
         model: model.id.clone(),
         preset_id: Some(kalamu_prompts::DICTIONARY_MERGES.to_string()),

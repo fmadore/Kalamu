@@ -10,6 +10,7 @@
 	import PageOrder from './PageOrder.svelte';
 	import PipelineList from './PipelineList.svelte';
 	import PromptStep from './PromptStep.svelte';
+	import QuestionSetStep from './QuestionSetStep.svelte';
 	import ReadingOptions from './ReadingOptions.svelte';
 	import SampleOffer from './SampleOffer.svelte';
 	import SetAsideNotice from './SetAsideNotice.svelte';
@@ -38,6 +39,7 @@
 		dictionaryNames,
 		findModel,
 		modelInfo,
+		offeredCount,
 		readsInput,
 		toRequest
 	} from '#lib/newJobModels.js';
@@ -144,6 +146,11 @@
 		return diarisationMissing ? m.settings.diarisationName : null;
 	});
 
+	/** A quick decision: its question set in place of the prompt, its model named when it is the
+	 * only one. */
+	const deciding = $derived(task === 'quick_decision');
+	const oneModel = $derived(deciding && offeredCount(catalog, rule, choices.input) <= 1);
+
 	/** *Does it speak of my question?* chosen with no question written under it (#51). */
 	const questionMissing = $derived(
 		choices.drafts.some((d) => asksQuestion(catalog, task, d) && !d.question?.trim())
@@ -162,7 +169,8 @@
 			choices.formats.length > 0 &&
 			!diarisationMissing &&
 			tooLong === null &&
-			!questionMissing
+			!questionMissing &&
+			!choices.needsQuestions
 	);
 
 	followEstimate(
@@ -203,7 +211,11 @@
 						? m.newJob.needFolder
 						: sources.length > 0
 							? (choices.languageBlocker ??
-								(questionMissing ? m.newJob.promptStep.questionNeeded : null))
+								(questionMissing
+									? m.newJob.promptStep.questionNeeded
+									: choices.needsQuestions
+										? m.decisions.chooseSet
+										: null))
 							: null)
 	);
 
@@ -464,27 +476,43 @@
 			/>
 		{/if}
 
-		<SetupList
-			bind:drafts={choices.drafts}
-			{catalog}
-			{task}
-			presets={choices.presets}
-			input={choices.input}
-			projectNames={from.project
-				? () =>
-						api.dictionaryView(from.project!.id, null).then((view) => dictionaryNames(view.rows))
-				: undefined}
-		/>
+		{#if !oneModel}<SetupList
+				bind:drafts={choices.drafts}
+				{catalog}
+				{task}
+				presets={choices.presets}
+				input={choices.input}
+				projectNames={from.project
+					? () =>
+							api.dictionaryView(from.project!.id, null).then((view) => dictionaryNames(view.rows))
+					: undefined}
+			/>{/if}
 
-		<PromptStep bind:drafts={choices.drafts} {catalog} {task} presets={choices.presets} />
+		{#if deciding}
+			<QuestionSetStep
+				{catalog}
+				sets={choices.questionSets}
+				chosen={choices.drafts[0]?.questionSet}
+				model={choices.models[0]}
+				single={oneModel}
+				resolution={choices.drafts[0]?.resolution}
+				onchoose={(set) => choices.askQuestions(set)}
+				onresolution={(level) => choices.readAt(level)}
+			/>
+		{:else}
+			<PromptStep bind:drafts={choices.drafts} {catalog} {task} presets={choices.presets} />
+		{/if}
 
-		<LanguageStep
-			bind:mode={choices.languageMode}
-			bind:languages={choices.languages}
-			{task}
-			models={choices.models}
-			ignored={choices.languageIgnored}
-		/>
+		<!-- A quick decision's questions are answered whatever the files' language. -->
+		{#if !deciding}
+			<LanguageStep
+				bind:mode={choices.languageMode}
+				bind:languages={choices.languages}
+				{task}
+				models={choices.models}
+				ignored={choices.languageIgnored}
+			/>
+		{/if}
 
 		<ReadingOptions
 			bind:lineBreaks={choices.lineBreaks}

@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use super::Probabilities;
+use super::{Decision, Probabilities, Question};
+use crate::PieceRef;
 
 /// One piece's answer to a question, with the weight the caller gives it: a window's duration,
 /// 1 for a page.
@@ -109,5 +110,66 @@ fn usable(weight: f64) -> f64 {
         weight
     } else {
         0.0
+    }
+}
+
+/// A source's answer to one question: [`combine`] of its pieces' answers that fit the question,
+/// and those pieces, in the order combined, so that [`Combined::piece`] names one of them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourceAnswer<'a> {
+    pub combined: Option<Combined>,
+    pub pieces: Vec<&'a PieceRef>,
+}
+
+impl SourceAnswer<'_> {
+    /// The piece a yes or no is, by its label (a page's number, a window's start).
+    pub fn piece(&self) -> Option<&PieceRef> {
+        self.combined
+            .as_ref()
+            .and_then(|c| c.piece)
+            .and_then(|i| self.pieces.get(i).copied())
+    }
+}
+
+/// What `question` is answered for a whole source, from its pieces read (each with what it
+/// answered; a failed piece left out by the caller): the answers that fit the question, each
+/// weighted by [`weight`], combined. The one reading of a source's answer, for every file and
+/// screen that shows it.
+pub fn source_answer<'a>(
+    question: &Question,
+    pieces: impl IntoIterator<Item = (&'a PieceRef, &'a [Decision])>,
+) -> SourceAnswer<'a> {
+    let fitting: Vec<(&PieceRef, &Probabilities)> = pieces
+        .into_iter()
+        .filter_map(|(piece, decisions)| {
+            let answer = &decisions.iter().find(|d| d.key == question.key)?.answer;
+            answer.fits(question).ok()?;
+            Some((piece, answer))
+        })
+        .collect();
+    let weighted: Vec<Weighted<'_>> = fitting
+        .iter()
+        .map(|(piece, answer)| Weighted {
+            answer,
+            weight: weight(piece),
+        })
+        .collect();
+    SourceAnswer {
+        combined: combine(&weighted),
+        pieces: fitting.into_iter().map(|(piece, _)| piece).collect(),
+    }
+}
+
+/// What a piece counts for in a choice's or a scale's mean: a window by its length in seconds,
+/// a page or a whole document as one.
+pub fn weight(piece: &PieceRef) -> f64 {
+    match piece {
+        PieceRef::Segment {
+            start_ms, end_ms, ..
+        } => end_ms.saturating_sub(*start_ms) as f64 / 1000.0,
+        PieceRef::Page { .. }
+        | PieceRef::Whole
+        | PieceRef::Passage { .. }
+        | PieceRef::Turns { .. } => 1.0,
     }
 }

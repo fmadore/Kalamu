@@ -127,8 +127,8 @@ struct InParts {
 struct Read {
     /// Pages as New job counts them: a text's pages of [`TEXT_PAGE_CHARS`].
     pages: u32,
-    /// For an analysis, the pages read as pictures, and the characters of the texts read as
-    /// text; for any other task, every page, a text's included.
+    /// For an analysis or a quick decision, the pages read as pictures, and the characters of
+    /// the texts read as text; for any other task, every page, a text's included.
     picture_pages: u32,
     /// Of the pages read as pictures, those of small print as their text layer says
     /// ([`SourceFile::dense_pages`]).
@@ -190,8 +190,14 @@ fn read_of(task: Task, sources: &[SourceFile], sample_pages: Option<u32>) -> Rea
         };
         let n = sample_pages.map_or(n, |cap| n.min(cap));
         read.pages += n;
-        read.documents += 1;
-        if task == Task::Analysis && s.kind == InputKind::Text {
+        // A quick decision asks a text whole, in one call with its questions, and each of the
+        // other sources' pages in a call of its own: its documents are its texts.
+        if task != Task::QuickDecision || s.kind == InputKind::Text {
+            read.documents += 1;
+        }
+        if task == Task::QuickDecision && s.kind == InputKind::Text {
+            read.text_chars += s.size_bytes;
+        } else if task == Task::Analysis && s.kind == InputKind::Text {
             let cap = sample_pages.map_or(u64::MAX, |cap| u64::from(cap) * TEXT_PAGE_CHARS);
             read.text_chars += s.size_bytes.min(cap);
         } else {
@@ -377,6 +383,7 @@ impl Engine {
                     region: None,
                     cited_entries,
                     reasoning,
+                    resolution: setup.options.resolution.as_deref(),
                 }
             };
             // Economy mode only where Kalamu sends this model's work as a batch, source by

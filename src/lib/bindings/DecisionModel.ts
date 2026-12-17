@@ -2,6 +2,7 @@
 import type { Limits } from "./Limits";
 import type { ModelStatus } from "./ModelStatus";
 import type { ProviderId } from "./ProviderId";
+import type { Resolution } from "./Resolution";
 import type { Tier } from "./Tier";
 import type { Translation } from "./Translation";
 
@@ -32,6 +33,15 @@ input_price?: number,
  * question set longer than this is refused before the job starts.
  */
 max_questions: number, limits: Limits, 
+/**
+ * The resolutions a researcher may choose for its pictures and PDF pages, the coarsest
+ * first, each with what a page is billed at it; none for a model that offers no choice.
+ */
+resolutions?: Array<Resolution>, 
+/**
+ * The resolution a set-up starts at, one of `resolutions`.
+ */
+resolution?: string, 
 /**
  * The model its provider names as this one's replacement, another decision model of the
  * same provider, as `models` entries name one.

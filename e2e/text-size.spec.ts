@@ -17,6 +17,7 @@ const SCREENS = [
 	'new',
 	'jobs',
 	'jobs-analysis',
+	'jobs-decision',
 	'all-jobs',
 	'review',
 	'review-audio',

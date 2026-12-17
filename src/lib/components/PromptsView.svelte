@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import FieldsEditor from './FieldsEditor.svelte';
 	import Icon from './Icon.svelte';
+	import QuestionSets from './QuestionSets.svelte';
 	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { Action } from '#lib/action.svelte.js';
@@ -19,7 +20,11 @@
 		toast
 	} from '#lib/state.svelte.js';
 
-	let { presetId }: { presetId?: string } = $props();
+	let {
+		presetId,
+		tab: opening,
+		questionSetId
+	}: { presetId?: string; tab?: 'prompts' | 'questions'; questionSetId?: string } = $props();
 
 	const m = messages();
 	/** The dictionary's prompt: listed apart, its answer's fields fixed. */
@@ -31,6 +36,36 @@
 	/** The draft as it was opened, to tell whether leaving it would lose anything. */
 	let openedAs = 'null';
 	const action = new Action();
+	/** Prompts, or the question sets kept beside them (a quick decision's), each its own tab. */
+	type Tab = 'prompts' | 'questions';
+	const TABS: Tab[] = ['prompts', 'questions'];
+	// The tab the screen was opened at; the researcher's own choice afterwards.
+	// svelte-ignore state_referenced_locally
+	let tab = $state<Tab>(opening ?? 'prompts');
+
+	/** Another tab, once a draft that would be lost is asked about. */
+	function chooseTab(next: Tab, focus = false) {
+		if (next === tab) return;
+		leaveThen(() => {
+			tab = next;
+			if (focus) document.getElementById(`prompts-tab-${next}`)?.focus();
+		});
+	}
+
+	function onTabKey(event: KeyboardEvent) {
+		const i = TABS.indexOf(tab);
+		const next =
+			event.key === 'ArrowRight' || event.key === 'ArrowLeft'
+				? TABS[(i + 1) % TABS.length]
+				: event.key === 'Home'
+					? TABS[0]
+					: event.key === 'End'
+						? TABS[TABS.length - 1]
+						: null;
+		if (!next) return;
+		event.preventDefault();
+		chooseTab(next, true);
+	}
 	/** The original English shown in place of a default's translation, until asked again. */
 	let showOriginal = $state(false);
 
@@ -135,332 +170,396 @@
 			</button>
 		{/if}
 		<h1 id="prompts-title">{m.prompts.title}</h1>
-		<p class="lede">{m.prompts.hint}</p>
+		{#if tab === 'prompts'}<p class="lede">{m.prompts.hint}</p>{/if}
 	</div>
 </header>
 
-<div class="layout">
-	<section class="list" aria-labelledby="prompts-title">
-		<div class="row">
-			<button class="btn sm primary" onclick={() => leaveThen(create)}>
-				<Icon name="plus" size={14} />{m.prompts.newPrompt}
-			</button>
-			<button
-				class="btn sm"
-				onclick={() =>
-					run(async () => {
-						const path = await pickPresetFile();
-						if (!path) return;
-						const imported = await api.importPresets(path);
-						toast(m.prompts.imported(imported.length));
-						return imported[0]?.id;
-					})}
-			>
-				{m.prompts.import}
-			</button>
-			<button
-				class="btn sm"
-				disabled={!selected}
-				onclick={() =>
-					run(async () => {
-						if (!selected) return;
-						const path = await pickJsonSave(selected.name);
-						if (path) await api.exportPresets([selected.id], path);
-					})}
-			>
-				{m.prompts.export}
-			</button>
-		</div>
-		<!-- The prompts could not be read: said here, where the list would be. -->
-		{#if action.error && !draft}<p class="chip danger" role="alert">{action.error}</p>{/if}
-		{#each tasks as task (task)}
-			<h2 class="label group">{m.task[task]}</h2>
-			{#if task === 'analysis'}<p class="muted small">{m.prompts.analysisHint}</p>{/if}
-			{#if task === 'contents'}<p class="muted small">{m.prompts.contentsHint}</p>{/if}
-			<ul>
-				{#each presets.filter((p) => p.task === task && p.id !== DICTIONARY) as p (p.id)}
-					<li>
-						<button
-							class="item"
-							class:active={p.id === selectedId}
-							onclick={() => leaveThen(() => select(p.id))}
-						>
-							<span>{p.name}</span>
-							<span class="chip">
-								{p.modified ? m.prompts.modified : p.builtin ? m.prompts.builtin : m.prompts.own}
-							</span>
-						</button>
-					</li>
-				{/each}
-			</ul>
-		{/each}
-		{#each presets.filter((p) => p.id === DICTIONARY) as p (p.id)}
-			<h2 class="label group">{m.prompts.dictionary}</h2>
-			<p class="muted small">{m.prompts.dictionaryHint}</p>
-			<ul>
-				<li>
-					<button
-						class="item"
-						class:active={p.id === selectedId}
-						onclick={() => leaveThen(() => select(p.id))}
-					>
-						<span>{p.name}</span>
-						<span class="chip">{p.modified ? m.prompts.modified : m.prompts.builtin}</span>
-					</button>
-				</li>
-			</ul>
-		{/each}
-	</section>
+<!-- The question sets sit beside the prompts, one tab away: someone who never uses them sees
+     Prompts as it always was. -->
+<div
+	class="tabs"
+	role="tablist"
+	aria-label={m.questions.tabsLabel}
+	tabindex="-1"
+	onkeydown={onTabKey}
+>
+	{#each TABS as t (t)}
+		<button
+			id="prompts-tab-{t}"
+			class="tab"
+			role="tab"
+			aria-selected={tab === t}
+			aria-controls="prompts-panel"
+			tabindex={tab === t ? 0 : -1}
+			onclick={() => chooseTab(t)}
+		>
+			{t === 'prompts' ? m.questions.promptsTab : m.questions.tab}
+		</button>
+	{/each}
+</div>
 
-	{#if draft && (selected || isNew)}
-		<section class="editor card" aria-label={draft.name}>
-			{#if draft.id !== DICTIONARY}
-				<!-- The task a prompt belongs to, which New job offers it for: chosen while it is new. -->
-				<div class="field">
-					{#if isNew}
-						<label class="label" for="prompt-task">{m.prompts.task}</label>
-						<select
-							id="prompt-task"
-							value={draft.task}
-							onchange={(e) => (draft = blank(e.currentTarget.value as Task))}
-						>
-							{#each tasks as task (task)}
-								<option value={task}>{m.task[task]}</option>
-							{/each}
-						</select>
-						<p class="muted small">{m.prompts.newHint}</p>
-					{:else}
-						<span>{m.prompts.task}</span>
-						<p class="task-of"><Icon name={draft.task} size={14} />{m.task[draft.task]}</p>
-					{/if}
-					<p class="muted small">{m.prompts.taskHint}</p>
+<div id="prompts-panel" role="tabpanel" aria-labelledby="prompts-tab-{tab}">
+	{#if tab === 'questions'}
+		<QuestionSets setId={questionSetId} />
+	{:else}
+		<div class="layout">
+			<section class="list" aria-labelledby="prompts-title">
+				<div class="row">
+					<button class="btn sm primary" onclick={() => leaveThen(create)}>
+						<Icon name="plus" size={14} />{m.prompts.newPrompt}
+					</button>
+					<button
+						class="btn sm"
+						onclick={() =>
+							run(async () => {
+								const path = await pickPresetFile();
+								if (!path) return;
+								const imported = await api.importPresets(path);
+								toast(m.prompts.imported(imported.length));
+								return imported[0]?.id;
+							})}
+					>
+						{m.prompts.import}
+					</button>
+					<button
+						class="btn sm"
+						disabled={!selected}
+						onclick={() =>
+							run(async () => {
+								if (!selected) return;
+								const path = await pickJsonSave(selected.name);
+								if (path) await api.exportPresets([selected.id], path);
+							})}
+					>
+						{m.prompts.export}
+					</button>
 				</div>
-			{/if}
-			<label class="field">
-				<span>{m.prompts.name}</span>
-				<input type="text" bind:value={draft.name} />
-			</label>
-			<label class="field">
-				<span>{m.prompts.description}</span>
-				<input type="text" bind:value={draft.description} />
-			</label>
-			{#if translation}
-				<!-- A default's text in the interface language, for reading; the English is what is
-				     sent, edited and saved, one click away (#435). -->
-				<div class="translated" role="note">
-					<p>
-						<Icon name="translation" size={14} />
-						<span>{m.prompts.translated} {m.prompts.translatedMarks}</span>
-					</p>
-					<div class="row">
-						<button
-							class="btn sm"
-							aria-pressed={showOriginal}
-							onclick={() => (showOriginal = !showOriginal)}
-						>
-							{showOriginal ? m.prompts.showTranslation : m.prompts.showOriginal}
-						</button>
-						{#if selected && selected.id !== DICTIONARY}
+				<!-- The prompts could not be read: said here, where the list would be. -->
+				{#if action.error && !draft}<p class="chip danger" role="alert">{action.error}</p>{/if}
+				{#each tasks as task (task)}
+					<h2 class="label group">{m.task[task]}</h2>
+					{#if task === 'analysis'}<p class="muted small">{m.prompts.analysisHint}</p>{/if}
+					{#if task === 'contents'}<p class="muted small">{m.prompts.contentsHint}</p>{/if}
+					<ul>
+						{#each presets.filter((p) => p.task === task && p.id !== DICTIONARY) as p (p.id)}
+							<li>
+								<button
+									class="item"
+									class:active={p.id === selectedId}
+									onclick={() => leaveThen(() => select(p.id))}
+								>
+									<span>{p.name}</span>
+									<span class="chip">
+										{p.modified
+											? m.prompts.modified
+											: p.builtin
+												? m.prompts.builtin
+												: m.prompts.own}
+									</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/each}
+				{#each presets.filter((p) => p.id === DICTIONARY) as p (p.id)}
+					<h2 class="label group">{m.prompts.dictionary}</h2>
+					<p class="muted small">{m.prompts.dictionaryHint}</p>
+					<ul>
+						<li>
 							<button
-								class="btn sm"
-								aria-describedby="prompt-translated-copy"
-								onclick={() =>
-									run(async () => {
-										const copy = translatedCopy(
-											$state.snapshot(selected),
-											m.prompts.copyName(selected.name)
-										);
-										return copy ? (await api.savePreset(copy)).id : selected.id;
-									})}
+								class="item"
+								class:active={p.id === selectedId}
+								onclick={() => leaveThen(() => select(p.id))}
 							>
-								{m.prompts.duplicateTranslated}
+								<span>{p.name}</span>
+								<span class="chip">{p.modified ? m.prompts.modified : m.prompts.builtin}</span>
+							</button>
+						</li>
+					</ul>
+				{/each}
+			</section>
+
+			{#if draft && (selected || isNew)}
+				<section class="editor card" aria-label={draft.name}>
+					{#if draft.id !== DICTIONARY}
+						<!-- The task a prompt belongs to, which New job offers it for: chosen while it is new. -->
+						<div class="field">
+							{#if isNew}
+								<label class="label" for="prompt-task">{m.prompts.task}</label>
+								<select
+									id="prompt-task"
+									value={draft.task}
+									onchange={(e) => (draft = blank(e.currentTarget.value as Task))}
+								>
+									{#each tasks as task (task)}
+										<option value={task}>{m.task[task]}</option>
+									{/each}
+								</select>
+								<p class="muted small">{m.prompts.newHint}</p>
+							{:else}
+								<span>{m.prompts.task}</span>
+								<p class="task-of"><Icon name={draft.task} size={14} />{m.task[draft.task]}</p>
+							{/if}
+							<p class="muted small">{m.prompts.taskHint}</p>
+						</div>
+					{/if}
+					<label class="field">
+						<span>{m.prompts.name}</span>
+						<input type="text" bind:value={draft.name} />
+					</label>
+					<label class="field">
+						<span>{m.prompts.description}</span>
+						<input type="text" bind:value={draft.description} />
+					</label>
+					{#if translation}
+						<!-- A default's text in the interface language, for reading; the English is what is
+				     sent, edited and saved, one click away (#435). -->
+						<div class="translated" role="note">
+							<p>
+								<Icon name="translation" size={14} />
+								<span>{m.prompts.translated} {m.prompts.translatedMarks}</span>
+							</p>
+							<div class="row">
+								<button
+									class="btn sm"
+									aria-pressed={showOriginal}
+									onclick={() => (showOriginal = !showOriginal)}
+								>
+									{showOriginal ? m.prompts.showTranslation : m.prompts.showOriginal}
+								</button>
+								{#if selected && selected.id !== DICTIONARY}
+									<button
+										class="btn sm"
+										aria-describedby="prompt-translated-copy"
+										onclick={() =>
+											run(async () => {
+												const copy = translatedCopy(
+													$state.snapshot(selected),
+													m.prompts.copyName(selected.name)
+												);
+												return copy ? (await api.savePreset(copy)).id : selected.id;
+											})}
+									>
+										{m.prompts.duplicateTranslated}
+									</button>
+								{/if}
+							</div>
+							{#if selected && selected.id !== DICTIONARY}
+								<small class="muted" id="prompt-translated-copy">
+									{m.prompts.duplicateTranslatedHint}
+								</small>
+							{/if}
+						</div>
+					{/if}
+					<label class="field" class:grow={!draft.schema}>
+						<span>{m.prompts.instructions}</span>
+						{#if reading}
+							<textarea
+								class="mono"
+								class:tall={!!draft.schema}
+								readonly
+								lang={m.locale.tag}
+								value={reading.instructions}></textarea>
+						{:else}
+							<textarea
+								class="mono"
+								class:tall={!!draft.schema}
+								lang={translation ? 'en' : undefined}
+								bind:value={draft.instructions}
+								placeholder={isNew ? m.prompts.instructionsPlaceholder : undefined}></textarea>
+						{/if}
+					</label>
+					<label class="field">
+						<span>
+							{draft.schema && draft.task === 'analysis'
+								? m.prompts.userPromptDocument
+								: m.prompts.userPrompt}
+						</span>
+						{#if reading}
+							<textarea class="short mono" readonly lang={m.locale.tag} value={reading.request}
+							></textarea>
+						{:else}
+							<textarea
+								class="short mono"
+								lang={translation ? 'en' : undefined}
+								bind:value={draft.user_prompt}></textarea>
+						{/if}
+					</label>
+					{#if draft.task === 'analysis' && quotesText(draft.schema)}
+						<!-- What the research is about, sent with each document as "Analyse this interview"
+				     sends the description typed there; kept here for many interviews. -->
+						<label class="field">
+							<span>{m.prompts.question}</span>
+							<textarea
+								class="short"
+								value={draft.question ?? ''}
+								aria-describedby="prompt-question-hint"
+								oninput={(e) => {
+									if (draft) draft.question = e.currentTarget.value;
+								}}></textarea>
+							<small class="muted" id="prompt-question-hint">{m.prompts.questionHint}</small>
+						</label>
+						<label class="field">
+							<span>{m.prompts.themes}</span>
+							<textarea
+								class="short"
+								value={draft.themes ?? ''}
+								aria-describedby="prompt-themes-hint"
+								oninput={(e) => {
+									if (draft) draft.themes = e.currentTarget.value;
+								}}></textarea>
+							<small class="muted" id="prompt-themes-hint">{m.prompts.themesHint}</small>
+						</label>
+					{/if}
+					{#if draft.task === 'text_extraction'}
+						<!-- How much text a page carries, which sizes the pages sent together in one call. -->
+						<div class="field">
+							<label class="inline">
+								<input
+									type="checkbox"
+									checked={!!draft.dense}
+									aria-describedby="prompt-dense-hint"
+									onchange={(e) => {
+										if (draft) draft.dense = e.currentTarget.checked;
+									}}
+								/>
+								{m.prompts.dense}
+							</label>
+							<p class="muted small" id="prompt-dense-hint">{m.prompts.denseHint}</p>
+						</div>
+					{/if}
+					{#if draft.task === 'contents'}
+						<!-- The second step: how the pages' readings are combined into entries. -->
+						<label class="field">
+							<span>{m.prompts.mergeInstructions}</span>
+							{#if reading?.merge}
+								<textarea class="mono tall" readonly lang={m.locale.tag} value={reading.merge}
+								></textarea>
+							{:else}
+								<textarea
+									class="mono tall"
+									lang={translation ? 'en' : undefined}
+									value={draft.merge_instructions ?? ''}
+									oninput={(e) => {
+										if (draft) draft.merge_instructions = e.currentTarget.value;
+									}}></textarea>
+							{/if}
+						</label>
+					{/if}
+					{#if draft.id === DICTIONARY}
+						<p class="muted small">{m.prompts.dictionaryFields}</p>
+					{:else if draft.schema}
+						<FieldsEditor bind:schema={draft.schema} groups={draft.task === 'analysis'} />
+					{/if}
+					{#if action.error}<p class="chip danger">{action.error}</p>{/if}
+					<div class="actions">
+						<button
+							class="btn primary"
+							disabled={!dirty}
+							onclick={() => run(async () => (await api.savePreset($state.snapshot(draft)!)).id)}
+						>
+							{m.prompts.save}
+						</button>
+						{#if isNew || !selected}
+							<button class="btn ghost" onclick={() => select(presets[0]?.id ?? null)}>
+								{m.prompts.discard}
+							</button>
+						{:else if selected.id !== DICTIONARY}
+							<button
+								class="btn"
+								onclick={() =>
+									run(
+										async () =>
+											(await api.duplicatePreset(selected.id, m.prompts.copyName(selected.name))).id
+									)}
+							>
+								{m.prompts.duplicate}
 							</button>
 						{/if}
+						{#if selected?.modified}
+							<button
+								class="btn"
+								onclick={() =>
+									run(async () => {
+										if (
+											!(await ask(m.prompts.resetConfirm(selected.name), {
+												ok: m.prompts.reset,
+												cancel: m.common.cancel
+											}))
+										)
+											return selected.id;
+										await api.deletePreset(selected.id);
+										return selected.id;
+									})}
+							>
+								{m.prompts.reset}
+							</button>
+						{:else if selected && !selected.builtin}
+							<button
+								class="btn danger"
+								onclick={() =>
+									run(async () => {
+										if (
+											!(await ask(m.prompts.deleteConfirm(selected.name), {
+												ok: m.prompts.delete,
+												cancel: m.common.cancel
+											}))
+										)
+											return selected.id;
+										await api.deletePreset(selected.id);
+										selectedId = null;
+										return undefined;
+									})}
+							>
+								{m.prompts.delete}
+							</button>
+						{/if}
+						{#if dirty && !isNew}<span class="muted small">{m.prompts.unsaved}</span>{/if}
 					</div>
-					{#if selected && selected.id !== DICTIONARY}
-						<small class="muted" id="prompt-translated-copy">
-							{m.prompts.duplicateTranslatedHint}
-						</small>
-					{/if}
-				</div>
+				</section>
 			{/if}
-			<label class="field" class:grow={!draft.schema}>
-				<span>{m.prompts.instructions}</span>
-				{#if reading}
-					<textarea
-						class="mono"
-						class:tall={!!draft.schema}
-						readonly
-						lang={m.locale.tag}
-						value={reading.instructions}></textarea>
-				{:else}
-					<textarea
-						class="mono"
-						class:tall={!!draft.schema}
-						lang={translation ? 'en' : undefined}
-						bind:value={draft.instructions}
-						placeholder={isNew ? m.prompts.instructionsPlaceholder : undefined}></textarea>
-				{/if}
-			</label>
-			<label class="field">
-				<span>
-					{draft.schema && draft.task === 'analysis'
-						? m.prompts.userPromptDocument
-						: m.prompts.userPrompt}
-				</span>
-				{#if reading}
-					<textarea class="short mono" readonly lang={m.locale.tag} value={reading.request}
-					></textarea>
-				{:else}
-					<textarea
-						class="short mono"
-						lang={translation ? 'en' : undefined}
-						bind:value={draft.user_prompt}></textarea>
-				{/if}
-			</label>
-			{#if draft.task === 'analysis' && quotesText(draft.schema)}
-				<!-- What the research is about, sent with each document as "Analyse this interview"
-				     sends the description typed there; kept here for many interviews. -->
-				<label class="field">
-					<span>{m.prompts.question}</span>
-					<textarea
-						class="short"
-						value={draft.question ?? ''}
-						aria-describedby="prompt-question-hint"
-						oninput={(e) => {
-							if (draft) draft.question = e.currentTarget.value;
-						}}></textarea>
-					<small class="muted" id="prompt-question-hint">{m.prompts.questionHint}</small>
-				</label>
-				<label class="field">
-					<span>{m.prompts.themes}</span>
-					<textarea
-						class="short"
-						value={draft.themes ?? ''}
-						aria-describedby="prompt-themes-hint"
-						oninput={(e) => {
-							if (draft) draft.themes = e.currentTarget.value;
-						}}></textarea>
-					<small class="muted" id="prompt-themes-hint">{m.prompts.themesHint}</small>
-				</label>
-			{/if}
-			{#if draft.task === 'text_extraction'}
-				<!-- How much text a page carries, which sizes the pages sent together in one call. -->
-				<div class="field">
-					<label class="inline">
-						<input
-							type="checkbox"
-							checked={!!draft.dense}
-							aria-describedby="prompt-dense-hint"
-							onchange={(e) => {
-								if (draft) draft.dense = e.currentTarget.checked;
-							}}
-						/>
-						{m.prompts.dense}
-					</label>
-					<p class="muted small" id="prompt-dense-hint">{m.prompts.denseHint}</p>
-				</div>
-			{/if}
-			{#if draft.task === 'contents'}
-				<!-- The second step: how the pages' readings are combined into entries. -->
-				<label class="field">
-					<span>{m.prompts.mergeInstructions}</span>
-					{#if reading?.merge}
-						<textarea class="mono tall" readonly lang={m.locale.tag} value={reading.merge}
-						></textarea>
-					{:else}
-						<textarea
-							class="mono tall"
-							lang={translation ? 'en' : undefined}
-							value={draft.merge_instructions ?? ''}
-							oninput={(e) => {
-								if (draft) draft.merge_instructions = e.currentTarget.value;
-							}}></textarea>
-					{/if}
-				</label>
-			{/if}
-			{#if draft.id === DICTIONARY}
-				<p class="muted small">{m.prompts.dictionaryFields}</p>
-			{:else if draft.schema}
-				<FieldsEditor bind:schema={draft.schema} groups={draft.task === 'analysis'} />
-			{/if}
-			{#if action.error}<p class="chip danger">{action.error}</p>{/if}
-			<div class="actions">
-				<button
-					class="btn primary"
-					disabled={!dirty}
-					onclick={() => run(async () => (await api.savePreset($state.snapshot(draft)!)).id)}
-				>
-					{m.prompts.save}
-				</button>
-				{#if isNew || !selected}
-					<button class="btn ghost" onclick={() => select(presets[0]?.id ?? null)}>
-						{m.prompts.discard}
-					</button>
-				{:else if selected.id !== DICTIONARY}
-					<button
-						class="btn"
-						onclick={() =>
-							run(
-								async () =>
-									(await api.duplicatePreset(selected.id, m.prompts.copyName(selected.name))).id
-							)}
-					>
-						{m.prompts.duplicate}
-					</button>
-				{/if}
-				{#if selected?.modified}
-					<button
-						class="btn"
-						onclick={() =>
-							run(async () => {
-								if (
-									!(await ask(m.prompts.resetConfirm(selected.name), {
-										ok: m.prompts.reset,
-										cancel: m.common.cancel
-									}))
-								)
-									return selected.id;
-								await api.deletePreset(selected.id);
-								return selected.id;
-							})}
-					>
-						{m.prompts.reset}
-					</button>
-				{:else if selected && !selected.builtin}
-					<button
-						class="btn danger"
-						onclick={() =>
-							run(async () => {
-								if (
-									!(await ask(m.prompts.deleteConfirm(selected.name), {
-										ok: m.prompts.delete,
-										cancel: m.common.cancel
-									}))
-								)
-									return selected.id;
-								await api.deletePreset(selected.id);
-								selectedId = null;
-								return undefined;
-							})}
-					>
-						{m.prompts.delete}
-					</button>
-				{/if}
-				{#if dirty && !isNew}<span class="muted small">{m.prompts.unsaved}</span>{/if}
-			</div>
-		</section>
+		</div>
 	{/if}
 </div>
 
 <style>
+	.tabs {
+		display: flex;
+		gap: 0.125rem;
+		border-bottom: 1px solid var(--line);
+		padding: 0 var(--space-5);
+	}
+	.tab {
+		padding: var(--space-2) 0.625rem;
+		border: 0;
+		border-bottom: 2px solid transparent;
+		margin-bottom: -1px;
+		background: none;
+		color: var(--text-muted);
+		font: inherit;
+		font-size: var(--type-sm);
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.tab:hover {
+		color: var(--text-bright);
+	}
+	.tab[aria-selected='true'] {
+		color: var(--text-bright);
+		border-bottom-color: var(--ink);
+		font-weight: 600;
+	}
+	.tab:focus-visible {
+		outline: var(--focus-width) solid var(--focus);
+		outline-offset: -2px;
+	}
 	.layout {
 		display: grid;
 		grid-template-columns: minmax(16rem, 22rem) 1fr;
 		gap: var(--space-6);
 		align-items: start;
 		padding: var(--space-5) var(--space-5) 0;
-		height: calc(100vh - 3.5rem);
+		height: calc(100vh - 6rem);
 	}
 	.list {
 		display: grid;

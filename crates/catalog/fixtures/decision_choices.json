@@ -1,0 +1,177 @@
+{
+  "about": "A quick decision's set-up as New job sends it, checked against both copies of the rules: Rust's `Catalog::request` and `Catalog::new_choice` (tests/setup_choices.rs) and the interface's `toRequest` and `newDraft` (src/lib/newJobDecision.test.ts), on the bundled catalogue as the interface is handed it (`Catalog::for_interface`, its decision models in src/lib/dev/decisionModels.json). Written by hand: a change to either copy that the other lacks fails one of the two tests.",
+  "drafts": [
+    {
+      "needs": [
+        "image/*"
+      ],
+      "model": [
+        "gemini",
+        "gemini-decision-2"
+      ]
+    },
+    {
+      "needs": [],
+      "model": [
+        "gemini",
+        "gemini-decision-2"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "choice": {
+        "provider": "gemini",
+        "model": "gemini-decision-2",
+        "presetId": null,
+        "label": " Pages ",
+        "diarize": true,
+        "timestamps": true,
+        "vocabulary": "",
+        "translate": false,
+        "reasoning": null,
+        "mergeProvider": "gemini",
+        "mergeModel": "",
+        "questions": {
+          "questions": [
+            {
+              "key": "handwritten",
+              "instructions": "Is this page handwritten?",
+              "kind": {
+                "type": "yes_no"
+              }
+            },
+            {
+              "key": "legible",
+              "instructions": "How legible is this page?",
+              "kind": {
+                "type": "scale",
+                "levels": [
+                  "Illegible",
+                  "Hard to read",
+                  "Easy to read"
+                ]
+              }
+            }
+          ]
+        },
+        "questionSet": "  Archive pages ",
+        "resolution": "high"
+      },
+      "request": {
+        "question_set": "Archive pages",
+        "provider": "gemini",
+        "model": "gemini-decision-2",
+        "preset_id": null,
+        "label": "Pages",
+        "options": {
+          "temperature": null,
+          "diarize": false,
+          "timestamps": false,
+          "speakers": null,
+          "questions": {
+            "questions": [
+              {
+                "key": "handwritten",
+                "instructions": "Is this page handwritten?",
+                "kind": {
+                  "type": "yes_no"
+                }
+              },
+              {
+                "key": "legible",
+                "instructions": "How legible is this page?",
+                "kind": {
+                  "type": "scale",
+                  "levels": [
+                    "Illegible",
+                    "Hard to read",
+                    "Easy to read"
+                  ]
+                }
+              }
+            ]
+          },
+          "resolution": "high"
+        }
+      }
+    },
+    {
+      "choice": {
+        "provider": "gemini",
+        "model": "gemini-decision-2",
+        "presetId": null,
+        "label": "",
+        "diarize": true,
+        "timestamps": true,
+        "vocabulary": "",
+        "translate": false,
+        "reasoning": null,
+        "mergeProvider": "gemini",
+        "mergeModel": "",
+        "questionSet": "   "
+      },
+      "request": {
+        "provider": "gemini",
+        "model": "gemini-decision-2",
+        "preset_id": null,
+        "label": null,
+        "options": {
+          "temperature": null,
+          "diarize": false,
+          "timestamps": false,
+          "speakers": null
+        }
+      }
+    },
+    {
+      "choice": {
+        "provider": "gemini",
+        "model": "gemini-decision-2",
+        "presetId": "p",
+        "label": "",
+        "diarize": true,
+        "timestamps": true,
+        "vocabulary": "",
+        "translate": false,
+        "reasoning": null,
+        "mergeProvider": "gemini",
+        "mergeModel": "",
+        "questions": {
+          "questions": [
+            {
+              "key": "handwritten",
+              "instructions": "Is this page handwritten?",
+              "kind": {
+                "type": "yes_no"
+              }
+            }
+          ]
+        }
+      },
+      "request": {
+        "provider": "gemini",
+        "model": "gemini-decision-2",
+        "preset_id": null,
+        "label": null,
+        "options": {
+          "temperature": null,
+          "diarize": false,
+          "timestamps": false,
+          "speakers": null,
+          "questions": {
+            "questions": [
+              {
+                "key": "handwritten",
+                "instructions": "Is this page handwritten?",
+                "kind": {
+                  "type": "yes_no"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

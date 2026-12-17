@@ -4,8 +4,8 @@ lang: fr
 title: Ce que Kalamu sait faire
 nav: Les tâches
 order: 3
-lede: "Sept sortes de traitements, tous lancés depuis Nouveau traitement et tous vérifiés de la même façon, à côté de leur source."
-description: "Extraction de texte, transcription d’enregistrements et de vidéos YouTube, analyse, tables des matières, correction et traduction dans Kalamu."
+lede: "Huit sortes de traitements, tous lancés depuis Nouveau traitement et tous vérifiés de la même façon, à côté de leur source."
+description: "Extraction de texte, transcription d’enregistrements et de vidéos YouTube, analyse, tables des matières, correction, traduction et décisions rapides dans Kalamu."
 ---
 
 [English](../tasks.md)
@@ -261,6 +261,15 @@ Un fichier texte, la couche texte d’un PDF, ou le texte d’un traitement pré
 l’avez corrigé, traduit dans la langue de votre choix, page par page, sans rien résumer ni
 omettre, et en gardant les noms tels qu’ils sont écrits. La relecture montre la traduction à
 côté du texte.
+
+## Décision rapide
+
+**Décision rapide** pose les mêmes quelques questions fermées à chaque image, page de PDF ou
+fichier texte (cette page est-elle manuscrite, de quelle sorte de document s’agit-il, est-elle
+lisible) et répond à chacune en disant à quel point le modèle en est sûr, pour trier une boîte de
+numérisations avant d’en lire une seule de près. Les questions forment un jeu de questions que
+vous enregistrez dans **Prompts** › **Jeux de questions**. Voir
+[Décision rapide](quick-decision.md).
 
 ## Un traitement après l’autre
 

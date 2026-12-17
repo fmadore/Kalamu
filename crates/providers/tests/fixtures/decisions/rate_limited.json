@@ -1,0 +1,8 @@
+{
+  "_note": "Written in the shape of the Gemini API's other 429 answers, not captured from the Decisions API.",
+  "error": {
+    "code": 429,
+    "message": "Resource has been exhausted (e.g. check quota). Please retry in 7s.",
+    "status": "RESOURCE_EXHAUSTED"
+  }
+}

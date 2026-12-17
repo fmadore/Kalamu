@@ -20,4 +20,11 @@ label: string | null, options: SetupOptions,
  * For a table of contents, the model that combines the pages; the same model as the
  * pages' when absent.
  */
-merge?: MergeModel, };
+merge?: MergeModel, 
+/**
+ * For a quick decision, the name of the saved question set its questions came from, for
+ * provenance: frozen as the prompt's name ([`PromptSnapshot::preset_name`]), which no cache
+ * key holds, so the same questions under another name are read from the cache. `None` for
+ * questions that came unnamed, and for every other task.
+ */
+question_set?: string, };

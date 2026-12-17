@@ -42,12 +42,57 @@ fn gemini() -> ProviderId {
 }
 
 #[test]
-fn the_bundled_list_and_a_list_without_decision_models_read_as_listing_none()
--> Result<(), CatalogError> {
+fn the_bundled_list_brings_gemini_decision_2_and_no_job_model_decides() -> Result<(), CatalogError>
+{
     let bundled = Catalog::bundled();
-    assert!(bundled.decision_models().is_empty());
-    assert!(bundled.models_for(Task::QuickDecision).is_empty());
-    assert!(bundled.recommended(Task::QuickDecision, &[]).is_none());
+    let ids: Vec<&str> = bundled
+        .decision_models()
+        .iter()
+        .map(|m| m.0.id.as_str())
+        .collect();
+    assert_eq!(ids, ["gemini-decision-2"]);
+    let model = bundled.model(&gemini(), "gemini-decision-2");
+    // As Google's documentation gives it: 262,144 tokens, 1,000 questions, $0.10 a million
+    // input tokens and nothing for output, pictures and pages read at medium by default.
+    assert_eq!(model.and_then(|m| m.limits.max_input_tokens), Some(262_144));
+    assert_eq!(model.and_then(|m| m.limits.max_questions), Some(1000));
+    assert_eq!(model.and_then(|m| m.pricing.input_per_mtok), Some(0.1));
+    assert_eq!(model.and_then(|m| m.pricing.output_per_mtok), Some(0.0));
+    assert_eq!(
+        model.and_then(|m| m.resolution(None)).as_deref(),
+        Some("medium")
+    );
+    assert_eq!(
+        model.and_then(|m| m.resolution(Some("low"))).as_deref(),
+        Some("low")
+    );
+    assert_eq!(
+        model
+            .and_then(|m| m.resolution(Some("ultra_high")))
+            .as_deref(),
+        Some("medium"),
+        "a resolution it does not offer for pages falls back to its default"
+    );
+    assert_eq!(
+        model.and_then(|m| m.page_tokens_at(Some("high"))),
+        Some(1120)
+    );
+    assert_eq!(model.and_then(|m| m.page_tokens_at(None)), Some(560));
+    assert_eq!(
+        bundled
+            .recommended(Task::QuickDecision, &[])
+            .map(|m| m.id.as_str()),
+        Some("gemini-decision-2")
+    );
+    // A list without decision models reads as listing none.
+    let mut list = parse(BUNDLED)?;
+    if let Some(top) = list.as_object_mut() {
+        top.remove("decision_models");
+    }
+    let none = read(&list)?;
+    assert!(none.decision_models().is_empty());
+    assert!(none.models_for(Task::QuickDecision).is_empty());
+    assert!(none.recommended(Task::QuickDecision, &[]).is_none());
     // No job model answers for a quick decision, nor lists a question limit.
     assert!(bundled.models.iter().all(|m| !m.does(Task::QuickDecision)));
     assert!(
@@ -190,6 +235,25 @@ fn a_decision_model_that_makes_no_sense_refuses_the_list() -> Result<(), Catalog
     assert!(refused(&|m| m["input_price"] = (-1.0).into())?.contains("input_price"));
     assert!(refused(&|m| m["inputs"] = json!([]))?.contains("reads no type"));
     assert!(refused(&|m| m["successor"] = "gemini-4-neon".into())?.contains("successor"));
+    let resolutions = json!([
+        { "name": "low", "page_tokens": 280 },
+        { "name": "medium", "page_tokens": 560 }
+    ]);
+    assert!(
+        refused(&|m| {
+            m["resolutions"] = resolutions.clone();
+            m["resolution"] = "high".into();
+        })?
+        .contains("not among its resolutions")
+    );
+    assert!(refused(&|m| m["resolutions"] = resolutions.clone())?.contains("without a default"));
+    assert!(
+        refused(&|m| {
+            m["resolutions"] = json!([{ "name": "low", "page_tokens": 0 }]);
+            m["resolution"] = "low".into();
+        })?
+        .contains("bills no tokens")
+    );
     assert!(
         refused(&|m| {
             m["retired"] = true.into();
@@ -248,4 +312,41 @@ fn a_decision_model_of_a_status_this_build_does_not_know_is_hidden() -> Result<(
         .collect();
     assert_eq!(ids, ["test-decision-2"]);
     Ok(())
+}
+
+#[test]
+fn the_interface_finds_the_decision_models_among_the_others() {
+    let catalog = Catalog::bundled();
+    let models = catalog.models.len();
+    let decided = catalog.decision_models().len();
+    assert!(decided > 0);
+    let shown = catalog.for_interface();
+    assert_eq!(shown.models.len(), models + decided);
+    assert!(shown.decision_models().is_empty());
+    let Some(model) = shown.models.iter().find(|m| m.id == "gemini-decision-2") else {
+        panic!("no decision model among the models");
+    };
+    assert_eq!(model.tasks, [Task::QuickDecision]);
+    assert_eq!(model.resolutions.len(), 3);
+    assert_eq!(model.image_detail.as_deref(), Some("medium"));
+    // Found by the lookups as before: nothing changes for the engine.
+    assert!(
+        shown
+            .model(&ProviderId::new("gemini"), "gemini-decision-2")
+            .is_some()
+    );
+}
+
+/// The bundled decision models as the interface is handed them among the others
+/// ([`Catalog::for_interface`]), written for its tests and sample data as ts-rs writes the
+/// types: `cargo test` keeps `src/lib/dev/decisionModels.json` current.
+#[test]
+fn export_decision_models_for_the_interface() -> Result<(), Box<dyn std::error::Error>> {
+    let shown = Catalog::bundled().for_interface();
+    let decided: Vec<_> = shown
+        .models
+        .iter()
+        .filter(|m| m.tasks.contains(&Task::QuickDecision))
+        .collect();
+    kalamu_core::test_support::write_interface_json("src/lib/dev/decisionModels.json", &decided)
 }

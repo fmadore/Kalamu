@@ -1,0 +1,154 @@
+---
+layout: guide
+lang: fr
+title: Décision rapide
+order: 3.5
+lede: "Quelques questions fermées posées à chaque fichier, par exemple « Cette page est-elle manuscrite ? », avec pour chaque réponse le degré de certitude du modèle. Utile pour trier des milliers de fichiers avant d’en lire un seul de près."
+description: "Faire un jeu de questions pour une décision rapide dans Kalamu, chaque sorte de question avec un exemple, et ce qu’il faut garder en tête en les écrivant."
+---
+
+[English](../quick-decision.md)
+
+Une décision rapide pose la même courte liste de questions fermées à chaque fichier : cette page
+est-elle manuscrite, de quelle sorte de document s’agit-il, est-elle lisible. Un modèle de
+décision répond à chaque question pour chaque fichier par des probabilités plutôt que par un
+texte : vous pouvez ainsi trier une boîte de numérisations avant d’en lire quoi que ce soit de
+près.
+
+Les questions sont gardées dans un **jeu de questions**, enregistré sous un nom et réutilisé d’un
+traitement à l’autre.
+
+## Lancer une décision rapide
+
+Ouvrez **Nouveau traitement** et choisissez **Décision rapide**, la dernière des tâches. Ajoutez
+vos fichiers : images (JPEG, PNG, WebP, HEIC), PDF et fichiers texte. Un enregistrement ou une
+vidéo déposé ici est mis de côté, comme pour toute tâche qui ne le lit pas.
+
+À la place d’un prompt, le formulaire montre vos jeux de questions enregistrés sous **Jeu de
+questions**, chacun avec son nombre de questions : choisissez celui à poser. S’il n’y en a qu’un,
+il est déjà choisi. **Créer ou modifier des jeux de questions** ouvre **Prompts** › **Jeux de
+questions** ; le formulaire garde vos choix pendant ce temps. Tant qu’aucun jeu n’est enregistré,
+le formulaire dit ce qu’est un jeu de questions et propose **Créer un jeu de questions**.
+
+Les questions sont posées au modèle de décision de Google, *Gemini Decision 2* : comme il n’y a
+qu’un modèle, le formulaire le nomme (*Réponses données par Gemini Decision 2.*) au lieu de le
+demander. Il faut une clé Gemini dans **Paramètres**.
+
+Sous **Plus d’options**, **Niveau de détail** dit avec quelle finesse chaque image ou page de PDF
+est lue : **Bas**, **Moyen (habituel)** ou **Élevé**. Un niveau plus élevé lit les petits détails
+et coûte plus cher, et l’estimation à côté de **Lancer** suit ce choix.
+
+**Ce qui est envoyé, et ce que cela coûte.** Chaque fichier part chez Google avec les questions.
+Une page de PDF est envoyée comme image, jamais comme couche texte. Google facture seulement ce
+que le modèle lit : 0,10 $ par million de jetons, et une page fait environ 560 jetons au niveau
+de détail habituel, soit environ 0,06 $ pour mille pages, plus les questions elles-mêmes. Comme
+pour toute tâche en ligne, Kalamu demande une fois avant d’envoyer vos fichiers à Google, un
+plafond de dépenses arrête le traitement au montant fixé, et un projet gardé sur cet ordinateur
+n’est jamais envoyé. Avec l’offre gratuite de Google, Google peut utiliser ce que vous envoyez
+pour améliorer ses produits : prenez une clé payante pour ce qui doit rester privé.
+
+## Lire les réponses
+
+Pendant le traitement et une fois qu’il est fini, sa page montre **Réponses** : un tableau avec
+une ligne par fichier et une colonne par question. Chaque case donne la réponse et à quel point
+le modèle en est sûr, de 0 à 1 :
+
+- pour une question oui ou non, *Oui* ou *Non* et la probabilité de cette réponse ; pour un
+  fichier de plusieurs pages, la page d’où elle vient : celle qui a le plus de chances de dire
+  oui ;
+- pour un choix, le choix le plus probable et sa probabilité ;
+- pour une échelle, le niveau le plus probable, sa probabilité et le niveau moyen.
+
+Deux mises en garde, rappelées au-dessus du tableau. Une probabilité est l’avis du modèle, pas
+une certitude. Et pour un fichier de plusieurs pages, un oui ou non montre la page qui a le plus
+de chances de dire oui : ce n’est pas une probabilité pour le fichier entier.
+
+Cliquez sur l’en-tête d’une colonne pour trier les lignes (par nom de fichier, ou par la réponse
+et à quel point le modèle en est sûr), une fois de plus pour inverser l’ordre ; les en-têtes sont
+des boutons, atteints avec Tab et actionnés avec Entrée ou Espace. Cliquez sur le nom d’un
+fichier pour voir chacune de ses pages avec ses propres réponses et la probabilité de chaque
+choix ou niveau. Une page que Google a refusé de lire est signalée dans sa ligne (*1 page
+refusée par le fournisseur*), et sur la page elle-même par *Refusé par le fournisseur*, au lieu
+d’une réponse vide ; une page en échec est signalée aussi.
+
+**Exporter les réponses** écrit de nouveau tout le tableau dans un dossier de votre choix, en
+tableau CSV, en classeur Excel ou en JSON : choisissez le **Format**, puis **Exporter…**. Le
+traitement écrit aussi, à sa fin, les formats choisis dans Nouveau traitement à côté de vos
+fichiers. Une décision rapide n’a pas de texte à relire ni à corriger : ses fichiers n’ont donc
+pas de bouton **Relire**.
+
+## Jeux de questions
+
+Les jeux de questions sont rangés à côté des prompts : ouvrez **Prompts** dans la barre latérale,
+puis l’onglet **Jeux de questions**. La liste de gauche contient vos jeux enregistrés ; celui que
+vous choisissez s’ouvre à droite. Faire, modifier et partager des jeux de questions n’envoie rien
+nulle part : ils restent sur cet ordinateur jusqu’à ce qu’un traitement les pose.
+
+### Faire un jeu de questions
+
+1. Cliquez sur **Nouveau jeu de questions**. Il commence avec une question et le nom *Mes
+   questions* : donnez-lui un **Nom** que vous reconnaîtrez et, si vous le souhaitez, une
+   **Description**.
+2. Écrivez la première **Question** telle que le modèle doit la lire, par exemple *Cette page
+   est-elle manuscrite ?*.
+3. Choisissez sa **Réponse** : **Oui ou non**, **Un choix parmi plusieurs** ou **Une échelle**
+   (chacune est décrite plus bas).
+4. Cliquez sur **Ajouter une question** pour chaque question suivante. **Monter la question 2**,
+   **Descendre la question 2** et **Retirer la question 2** (les flèches et la croix à côté de
+   chaque question) les mettent dans l’ordre ou en retirent une.
+5. Cliquez sur **Enregistrer**. Si quelque chose empêche d’enregistrer le jeu, la phrase qui dit
+   quoi apparaît à côté, et le curseur s’y place.
+
+**Dupliquer** fait une copie du jeu à modifier sans toucher au premier, et **Supprimer** l’efface
+une fois que vous avez confirmé. Les traitements déjà faits gardent les questions qu’ils ont
+posées.
+
+### Les trois sortes de questions
+
+**Oui ou non.** *Cette page est-elle manuscrite ?* Deux champs facultatifs, **Ce que veut dire
+« oui » (facultatif)** et **Ce que veut dire « non » (facultatif)**, disent ce que signifie chaque
+réponse quand la question ne le dit pas d’elle-même : par exemple *La plus grande partie du texte
+est écrite à la main*. La réponse est la probabilité d’un oui.
+
+**Un choix parmi plusieurs.** *De quelle sorte de document s’agit-il ?*, avec des **Choix** comme
+*lettre*, *rapport* et *formulaire imprimé*. Chaque choix a un nom et, au besoin, ce qu’il veut
+dire (*Un formulaire imprimé, puis rempli à la main*). Une question prend de 2 à 255 choix ;
+**Ajouter un choix** en ajoute un, et les flèches et la croix à côté de chacun le déplacent ou le
+retirent. La réponse donne une probabilité pour chaque choix.
+
+**Une échelle.** *Cette page est-elle lisible ?*, avec des **Niveaux, du plus bas au plus haut**
+comme *Illisible*, *Difficile à lire* et *Facile à lire*. Une échelle a de 2 à 10 niveaux, chacun
+décrit en quelques mots ; **Ajouter un niveau** en ajoute un. Dix est le maximum pour qu’un jeu
+fonctionne avec tous les modèles de décision, dont certains n’en prennent pas plus. La réponse
+donne une probabilité pour chaque niveau.
+
+### Bien écrire ses questions
+
+- **Demandez ce que le fichier seul permet de dire.** Le modèle voit la page, l’image ou le texte,
+  rien d’autre à son sujet.
+- **Nommez les choix avec des mots simples.** Le modèle lit le nom de chaque choix et ce qu’il
+  veut dire : *formulaire imprimé* fonctionne mieux que *FI*.
+- **Gardez le jeu tel quel une fois que vous vous fiez à ses réponses.** Ajouter ou retirer une
+  question modifie un peu les autres réponses : un seuil que vous avez choisi (garder les pages
+  au-dessus de 0,8, par exemple) vaut pour le jeu tel qu’il était quand vous l’avez choisi. Pour
+  essayer une variante, **Dupliquez** le jeu et modifiez la copie.
+
+### Le nom dans les exports
+
+Sous **Options avancées**, chaque question a un **Nom dans les exports** : la colonne qui contient
+ses réponses dans les tableaux exportés, par exemple `cette_page_est_elle_manuscrite`. Laissez-le
+vide et Kalamu en donne un à partir du texte de la question quand le jeu est enregistré. Le modèle
+ne le voit jamais. Une fois donné, il reste le même si vous reformulez la question, si bien que les
+exports faits avant et après correspondent toujours ; ne le changez que si vous voulez un autre nom
+de colonne. Il peut contenir des lettres, des chiffres, `-` et `_`, jusqu’à 64, sans espace ni
+accent.
+
+### Partager un jeu de questions
+
+**Exporter…** écrit le jeu choisi dans un fichier à envoyer à un collègue ou à garder avec vos
+données. **Importer…** ajoute les jeux d’un tel fichier comme jeux à vous, sous un nouveau nom
+quand l’un des vôtres porte déjà le sien : un import ne remplace jamais les vôtres. Un fichier de
+prompts est refusé ici, et un fichier de jeux de questions est refusé par **Importer…** des prompts.
+
+En ligne de commande, `kalamu-cli questions` fait tout cela :
+voir [Modèles, configurations et chaînes de traitement](command-line-pipelines.md#jeux-de-questions).

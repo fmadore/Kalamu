@@ -116,6 +116,9 @@ fn choice(model: &[String; 2]) -> SetupChoice {
         page_before: false,
         question: None,
         with_page: false,
+        questions: None,
+        resolution: None,
+        question_set: None,
     }
 }
 
@@ -220,5 +223,49 @@ fn names_to_spell_are_read_as_new_job_read_them() {
     let (_, f) = fixture();
     for case in &f.vocabulary {
         assert_eq!(vocabulary_of(&case.text), case.vocabulary);
+    }
+}
+
+/// A quick decision's set-up, checked here and by the interface's own test
+/// (`src/lib/newJobDecision.test.ts`) against one fixture, so New job's copy of these rules
+/// (#498) cannot drift from this one.
+#[derive(Deserialize)]
+struct DecisionFixture {
+    drafts: Vec<DecisionDraft>,
+    requests: Vec<DecisionRequest>,
+}
+
+#[derive(Deserialize)]
+struct DecisionDraft {
+    needs: Vec<String>,
+    model: [String; 2],
+}
+
+#[derive(Deserialize)]
+struct DecisionRequest {
+    choice: SetupChoice,
+    request: SetupRequest,
+}
+
+#[test]
+fn a_quick_decision_starts_and_sends_as_new_job_does() {
+    let catalog = Catalog::bundled();
+    let f: DecisionFixture =
+        serde_json::from_str(include_str!("../fixtures/decision_choices.json"))
+            .unwrap_or_else(|e| panic!("fixture unreadable: {e}"));
+    for case in &f.drafts {
+        let draft = catalog.new_choice(Task::QuickDecision, None, &case.needs, &|_| true, &[]);
+        assert_eq!(
+            [draft.provider.as_str().to_string(), draft.model],
+            case.model,
+            "{:?}",
+            case.needs
+        );
+    }
+    for case in &f.requests {
+        assert_eq!(
+            catalog.request(Task::QuickDecision, &case.choice),
+            case.request
+        );
     }
 }

@@ -228,7 +228,7 @@ mod interface_lists {
             "description_fields": crate::DescriptionField::ALL,
             "description_fields_archival": crate::DescriptionField::ARCHIVAL,
             "description_fields_fieldwork": crate::DescriptionField::FIELDWORK,
-            "tasks": Task::ALL.iter().filter(|t| t.offered()).collect::<Vec<_>>(),
+            "tasks": Task::ALL,
             "text_tasks": Task::ALL
                 .iter()
                 .filter(|t| t.yields_text())

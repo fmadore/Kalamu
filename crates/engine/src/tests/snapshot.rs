@@ -12,6 +12,7 @@ fn analysis_of(f: &Fixture, sources: Vec<SourceFile>) -> Job {
             task: Task::Analysis,
             sources,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: Some("analysis.entities".into()),
@@ -269,6 +270,7 @@ async fn texts_kalamu_wrote_are_read_as_any_source_under_the_dictionarys_own_pro
             task: Task::Analysis,
             sources,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: Some(kalamu_prompts::DICTIONARY_MERGES.into()),

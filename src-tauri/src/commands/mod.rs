@@ -3,6 +3,7 @@
 
 pub mod command_line;
 pub mod database;
+pub mod decisions;
 pub mod diagnostics;
 pub mod dictionary;
 pub mod interface_errors;
@@ -22,6 +23,7 @@ pub mod profiles;
 pub mod project_file;
 pub mod projects;
 pub mod pseudonyms;
+pub mod questions;
 pub mod references;
 pub mod region_reading;
 pub mod review;
@@ -134,6 +136,8 @@ pub struct AppState {
     pub workflows: Arc<Mutex<kalamu_prompts::WorkflowLibrary>>,
     /// Saved export profiles for project descriptions.
     pub profiles: Arc<Mutex<kalamu_prompts::ProfileLibrary>>,
+    /// Saved question sets for a quick decision.
+    pub questions: Arc<Mutex<kalamu_prompts::QuestionLibrary>>,
     /// Set once quitting has begun: asked to quit again, the app stops waiting.
     pub quitting: std::sync::atomic::AtomicBool,
     /// Whether the interface holds changes not saved (a correction, a prompt, a workflow), as

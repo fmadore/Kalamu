@@ -95,6 +95,15 @@ pub struct SetupOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub questions: Option<crate::QuestionSet>,
+    /// For a quick decision, how finely a picture or a PDF's page is read, in its provider's
+    /// words (`low`, `medium`, `high`), among the resolutions its model's catalogue entry
+    /// offers: the finer, the more tokens a page is billed. Settled when the job is created
+    /// (the choice, or the model's default), so the job, its cache keys and provenance hold the
+    /// one sent; left out for every other task and for a model that offers none, so cache keys
+    /// made before it existed stay valid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub resolution: Option<String>,
 }
 
 /// The ready-made prompt that reads a document against the researcher's question (#51): a
@@ -195,6 +204,13 @@ pub struct SetupRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub merge: Option<MergeModel>,
+    /// For a quick decision, the name of the saved question set its questions came from, for
+    /// provenance: frozen as the prompt's name ([`PromptSnapshot::preset_name`]), which no cache
+    /// key holds, so the same questions under another name are read from the cache. `None` for
+    /// questions that came unnamed, and for every other task.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub question_set: Option<String>,
 }
 
 /// A provider, model and prompt combination. A normal job has one; comparison mode has several.

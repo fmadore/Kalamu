@@ -106,8 +106,11 @@
 		return `${name} (${old.retired ? m.common.retired : m.common.replaced})`;
 	}
 
-	/** The tasks, in New job's order. */
-	const tasks: Task[] = [...new Set(MODES.map((mode) => taskOf(mode)))];
+	/** The tasks, in New job's order; a quick decision asks its questions of files alone, and
+	 * is no step of a workflow. */
+	const tasks: Task[] = [
+		...new Set(MODES.map((mode) => taskOf(mode)).filter((t) => t !== 'quick_decision'))
+	];
 	const presetsOf = (task: Task) => presets.filter((p) => p.task === task);
 
 	/** The researcher's usual formats for each task, as New job offers them. */

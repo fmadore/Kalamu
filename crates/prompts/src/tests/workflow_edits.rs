@@ -76,6 +76,7 @@ fn pipeline(name: &str, task: Task) -> Pipeline {
         name: name.into(),
         task,
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("gemini"),
             model: "gemini-3.8-flash".into(),
             preset_id: None,

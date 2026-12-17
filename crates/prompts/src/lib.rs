@@ -12,6 +12,7 @@ mod file_kind;
 mod folder;
 mod pipelines;
 mod profiles;
+mod question_edit;
 mod questions;
 mod record;
 mod render;
@@ -25,7 +26,12 @@ pub use consolidation::CONSOLIDATION_REQUEST;
 pub use dictionary::DICTIONARY_MERGES;
 pub use pipelines::{Pipeline, PipelineLibrary};
 pub use profiles::{ProfileFile, ProfileLibrary};
-pub use questions::{QuestionLibrary, SavedQuestions};
+pub use question_edit::{
+    EditedQuestions, KindName, ProblemReason, QuestionEdit, QuestionEditError, QuestionProblem,
+};
+pub use questions::{
+    QuestionLibrary, SavedQuestions, questions_in, read_file as read_questions_file,
+};
 pub use record::{PipelineFile, SetupRecord};
 pub use render::{RenderContext, describe, render};
 pub use snapshot::MERGE_REQUEST;
@@ -133,6 +139,9 @@ pub enum PromptError {
     IncompleteQuestions,
     #[error("This is not a Kalamu question sets file: {0}")]
     NotQuestions(String),
+    /// An edit of a question set the editor would not offer.
+    #[error(transparent)]
+    QuestionEdit(#[from] QuestionEditError),
 }
 
 impl PromptError {
@@ -153,7 +162,7 @@ impl PromptError {
             Self::Workflow(e) => e.code(),
             Self::Profile(e) => e.code(),
             Self::InvalidImport(_) => "prompt.invalid_file",
-            Self::Decision(_) => "questions.invalid",
+            Self::Decision(_) | Self::QuestionEdit(_) => "questions.invalid",
             Self::IncompleteQuestions => "questions.unnamed",
             Self::NotQuestions(_) => "questions.invalid_file",
             _ => "prompt.invalid",

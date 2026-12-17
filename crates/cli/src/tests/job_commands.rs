@@ -337,6 +337,7 @@ async fn a_new_job_reads_a_finished_ones_corrected_text_frozen() {
             name: "Corrections".into(),
             task: Task::TextCorrection,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: MODEL.into(),
                 preset_id: None,

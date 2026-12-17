@@ -131,6 +131,10 @@ impl Engine {
 /// table of contents with the model that combines its pages.
 pub(crate) fn request_of(task: kalamu_core::Task, setup: &Setup) -> SetupRequest {
     SetupRequest {
+        // A quick decision's set keeps the name it was frozen under.
+        question_set: (task == kalamu_core::Task::QuickDecision
+            && setup.prompt.preset_name != crate::setup::UNNAMED_QUESTIONS)
+            .then(|| setup.prompt.preset_name.clone()),
         provider: setup.provider.clone(),
         model: setup.model.clone(),
         preset_id: setup.prompt.preset_id.clone(),

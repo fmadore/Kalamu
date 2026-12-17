@@ -28,6 +28,7 @@ mod output;
 mod pipelines;
 mod projects;
 mod prompts;
+mod questions;
 mod sample;
 mod servers;
 mod settings;
@@ -91,7 +92,7 @@ enum Command {
     /// Delete jobs and their results from Kalamu; the files they wrote stay on the disk.
     Delete(jobs::DeleteArgs),
     /// Write a job's text on the standard output, corrections included: what its .txt files
-    /// hold.
+    /// hold. For a quick decision, each file's answers, as `run` said them when it ended.
     Text(jobs::TextArgs),
     /// List the jobs, newest first.
     Jobs,
@@ -136,6 +137,12 @@ enum Command {
         /// Only those for this task.
         #[arg(long)]
         task: Option<String>,
+    },
+    /// List the saved question sets for a quick decision, or show, make, edit question by
+    /// question, rename, copy, delete, export or import one.
+    Questions {
+        #[command(subcommand)]
+        action: Option<questions::QuestionsAction>,
     },
     /// List the saved workflows, or show, save from a file, copy, delete, export or import one.
     Workflows {
@@ -320,6 +327,7 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Prompts { action, task } => {
             prompts::dispatch(&shell, action, task.as_deref(), out)
         }
+        Command::Questions { action } => questions::dispatch(&shell, action, out),
         Command::Workflows { action } => workflows::dispatch(&shell, action, out),
         Command::Runs(asked) => workflows::runs::dispatch(&shell, asked, out).await,
         Command::Projects(asked) => projects::dispatch(&shell, asked, out),

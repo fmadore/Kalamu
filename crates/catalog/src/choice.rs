@@ -5,8 +5,8 @@
 //! recommended and provider defaults); this module only picks among them.
 
 use kalamu_core::{
-    ExportFormat, InputKind, MergeModel, ProviderId, SCREENING_PRESET, SetupOptions, SetupRequest,
-    SourceFile, Task, YOUTUBE_LINK,
+    ExportFormat, InputKind, MergeModel, ProviderId, QuestionSet, SCREENING_PRESET, SetupOptions,
+    SetupRequest, SourceFile, Task, YOUTUBE_LINK,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -50,6 +50,20 @@ pub struct SetupChoice {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub with_page: bool,
+    /// For a quick decision, the questions asked of each file; sent only with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub questions: Option<QuestionSet>,
+    /// For a quick decision, how finely pictures and PDF pages are read, among the resolutions
+    /// its model offers; `None` for the model's default. Sent only with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub resolution: Option<String>,
+    /// For a quick decision, the name of the saved question set the questions came from, kept
+    /// for provenance; sent only with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub question_set: Option<String>,
 }
 
 /// What every chosen model must read, as the engine refuses a job otherwise (media's
@@ -232,6 +246,9 @@ impl Catalog {
             page_before: false,
             question: None,
             with_page: false,
+            questions: None,
+            resolution: None,
+            question_set: None,
         }
     }
 
@@ -261,6 +278,13 @@ impl Catalog {
             .filter(|q| asks_question && !q.is_empty());
         let label = choice.label.trim();
         SetupRequest {
+            // The saved set's name, for provenance alone: no cache key holds it.
+            question_set: choice
+                .question_set
+                .as_deref()
+                .map(str::trim)
+                .filter(|n| task == Task::QuickDecision && !n.is_empty())
+                .map(str::to_string),
             provider: choice.provider.clone(),
             model: choice.model.clone(),
             preset_id: choice.preset_id.clone().filter(|_| accepts_prompt),
@@ -278,9 +302,16 @@ impl Catalog {
                 page_before: task == Task::Analysis && choice.page_before,
                 counter_reading: false,
                 with_page: task == Task::TextCorrection && choice.with_page && reads_images,
-                // A quick decision's questions are chosen apart from the model, and come with
-                // the interface that asks them.
-                questions: None,
+                // A quick decision's questions and the resolution its pages are read at; the
+                // engine checks the questions and settles the resolution when the job is made.
+                questions: choice
+                    .questions
+                    .clone()
+                    .filter(|_| task == Task::QuickDecision),
+                resolution: choice
+                    .resolution
+                    .clone()
+                    .filter(|_| task == Task::QuickDecision),
             },
             merge: (task == Task::Contents && !choice.merge_model.is_empty()).then(|| MergeModel {
                 provider: choice.merge_provider.clone(),

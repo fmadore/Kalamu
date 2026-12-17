@@ -183,6 +183,50 @@ reste sans payer une seconde fois ces pages.
 kalamu-cli run -p Lettres --sample 3 --spread scans
 ```
 
+### Les décisions rapides (`--questions`, `--questions-file`) {#decisions-rapides}
+
+Une décision rapide pose des questions fermées à chaque fichier (*Cette page est-elle manuscrite ?*,
+*De quel type de document s’agit-il ?*, *Est-elle lisible ?*) et garde, pour chaque image ou page,
+la probabilité de chaque réponse plutôt qu’un texte. Elle passe par **Gemini Decision 2** de Google,
+avec une clé Gemini.
+
+`--task quick_decision` (ou `quick-decision`) pose un jeu de questions enregistré dans Kalamu (dans
+**Prompts** › **Jeux de questions** de l’application, ou avec `kalamu-cli questions`), nommé avec
+`--questions <SET>` : son nom, en majuscules ou non, ou son identifiant. Ou bien il prend ses
+questions dans un fichier de listes de questions tel que Kalamu l’exporte (`kalamu-questions`),
+donné avec `--questions-file <FILE>` : la première liste du fichier, ou celle que nomme
+`--question-set <NAME>`, en majuscules ou non, quand il en contient plusieurs. Donnez l’un ou
+l’autre, pas les deux. Images, PDF et textes sont lus, fichiers et dossiers comme plus haut, ou les
+documents d’un projet avec `--project`.
+
+```bash
+kalamu-cli run --task quick_decision --questions "Pages d’archives" scans
+kalamu-cli run --task quick_decision --questions-file pages.json --dry-run scans
+kalamu-cli run --task quick_decision --questions-file pages.json --question-set "Pages d’archives" --resolution low --out resultats scans
+```
+
+- Chaque image et chaque page d’un PDF fait une requête, un texte une seule requête en entier. Une
+  page de PDF est envoyée comme image seule, sans la couche de texte qu’elle peut contenir.
+- `--resolution <LEVEL>` : la finesse avec laquelle images et pages sont lues, `low` (basse),
+  `medium` (moyenne, par défaut) ou `high` (haute). Plus elle est haute, mieux se lisent les petites
+  écritures, et plus cela coûte : l’estimation compte 280, 560 ou 1 120 jetons par page, plus les
+  questions envoyées avec chaque requête, à 0,10 $ le million de jetons ; les réponses ne sont pas
+  facturées.
+- À la fin, la réponse de chaque fichier à chaque question s’affiche avec sa probabilité : pour un
+  oui ou non, la page la plus susceptible de dire oui ; pour un choix, l’option la plus probable ;
+  pour une échelle, le niveau le plus probable et le niveau moyen. Avec `--json`, une ligne
+  `decision` par fichier donne les réponses combinées et les probabilités de chaque page.
+  `kalamu-cli text <JOB>` affiche de nouveau les mêmes lignes pour un traitement terminé (`--source` pour
+  un seul fichier).
+- La fiche du traitement nomme le jeu de questions d’où viennent ses questions. Poser les mêmes
+  questions sous un autre nom relit les réponses déjà payées : le nom ne fait pas partie de ce que
+  le cache compare.
+- Les résultats sont un tableau (`csv`, et `xlsx` pour Excel), une ligne par fichier avec une
+  colonne par réponse et par probabilité, et les probabilités de chaque page (`json`) ; les trois
+  sont écrits sauf si `--format` en nomme certains.
+- `pipelines new` prend aussi `--questions`, `--questions-file`, `--question-set` et `--resolution` : les questions
+  sont gardées dans la configuration, et `run -p` les pose de nouveau.
+
 ### Le texte d’un traitement terminé (`--text-of`) {#texte-dun-traitement-termine}
 
 `--text-of <JOB>` lit, au lieu de fichiers, le texte d’un traitement terminé tel que vous l’avez

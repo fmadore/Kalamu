@@ -1,0 +1,5 @@
+{
+  "_note": "Written from the google-genai 3.11.0 response type (prompt_feedback.block_reason), not captured from the live service.",
+  "prompt_feedback": { "block_reason": "image_safety", "block_reason_message": "The input was blocked." },
+  "usage": { "total_input_tokens": 0, "total_output_tokens": 0, "total_tokens": 0 }
+}

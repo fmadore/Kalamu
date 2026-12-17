@@ -5,6 +5,7 @@
 //! made of, checked, is `make.rs`'s, which `run` also uses when no pipeline is named.
 
 mod make;
+mod questions;
 
 pub use make::{Choices, NewPipeline, NewPipelineArgs, made, new, task_of};
 
@@ -257,6 +258,23 @@ pub(crate) fn describe(shell: &Shell, pipeline: &Pipeline) -> Vec<String> {
             setup.provider.as_str(),
             setup.model
         ));
+        if pipeline.task == Task::QuickDecision {
+            // A quick decision sends its questions, frozen in the pipeline, and no prompt.
+            let count = setup
+                .options
+                .questions
+                .as_ref()
+                .map_or(0, |q| q.questions.len());
+            lines.push(format!(
+                "  questions  {} ({count} question{})",
+                setup.question_set.as_deref().unwrap_or("unnamed"),
+                if count == 1 { "" } else { "s" }
+            ));
+            if let Some(resolution) = &setup.options.resolution {
+                lines.push(format!("  resolution {resolution}"));
+            }
+            continue;
+        }
         lines.push(format!("  prompt     {} ({})", prompt.name, prompt.id));
         lines.push(format!(
             "  reasoning  {}",

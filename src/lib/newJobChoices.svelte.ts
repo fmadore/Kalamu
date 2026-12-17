@@ -12,6 +12,7 @@ import type { OutputDestination } from './bindings/OutputDestination.js';
 import type { Pace } from './bindings/Pace.js';
 import type { Pipeline } from './bindings/Pipeline.js';
 import type { Preset } from './bindings/Preset.js';
+import type { SavedQuestions } from './bindings/SavedQuestions.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
 import { messages } from './i18n/index.js';
@@ -52,6 +53,7 @@ import {
 	readsInput,
 	withinCatalog
 } from './newJobModels.js';
+import { asking, askingAsFirst, startingFormats } from './newJobQuestions.js';
 import { SAMPLE_PAGES } from './newJobSample.js';
 import { allRecords, readingRule } from './records.js';
 import {
@@ -103,6 +105,18 @@ export class JobChoices {
 	pace = $state<Pace>('fast');
 	drafts = $state<Draft[]>([]);
 	presets = $state<Preset[]>([]);
+	/** For a quick decision, the question sets saved in Prompts › Question sets. */
+	questionSets = $state<SavedQuestions[]>([]);
+	/** The saved set the set-ups ask, found by its name; none when they ask none, or questions
+	 * no saved set holds now (a pipeline's, since changed). */
+	readonly questionSet = $derived.by(() => {
+		const name = this.drafts[0]?.questionSet;
+		return name === undefined ? undefined : this.questionSets.find((q) => q.name === name);
+	});
+	/** A quick decision without questions: Start waits for a set to be chosen. */
+	readonly needsQuestions = $derived(
+		this.task === 'quick_decision' && this.drafts.some((d) => !d.questions)
+	);
 	/** The chosen analyses' fields, one for each set-up. */
 	readonly schemas = $derived(
 		this.drafts.map((d) => this.presets.find((p) => p.id === d.presetId)?.schema)
@@ -303,13 +317,15 @@ export class JobChoices {
 		// last started would be taken for one not downloaded (1.13.0-rc2, I12) or without its key,
 		// which an offline model is given as needing none (rc3, I12), and the recommended model
 		// chosen instead. Every provider is listed among the keys, so none listed is none read.
-		const [listed] = await Promise.all([
+		const [listed, sets] = await Promise.all([
 			api.listPresets(this.task),
+			this.task === 'quick_decision' ? api.listQuestionSets().catch(() => []) : [],
 			app.offline ? undefined : refreshOffline().catch(() => undefined),
 			app.keys.length > 0 ? undefined : refreshKeys().catch(() => undefined)
 		]);
 		if (ticket !== this.#taskTicket) return;
 		this.presets = listed;
+		this.questionSets = sets;
 		this.#autoPreset = this.#presetFor(files);
 		const fresh = newDraft(this.catalog, this.rule, this.#autoPreset, canRun, [], this.input);
 		// The offline model last started for the task, while it is downloaded, and the languages
@@ -317,6 +333,9 @@ export class JobChoices {
 		const before = lastOffline(this.task);
 		const draft = onLastOffline(this.catalog, this.rule, fresh, before, canRun, this.input);
 		this.drafts = [draft];
+		// A single saved set is the one asked; among several, the researcher chooses.
+		const only = this.questionSets.length === 1 ? this.questionSets[0] : undefined;
+		if (only) this.askQuestions(only);
 		if (draft !== fresh && before && this.languages.length === 0) {
 			const ready = before.languages.filter((code) => missingLanguageData([code]).length === 0);
 			if (ready.length > 0) {
@@ -324,15 +343,7 @@ export class JobChoices {
 				this.languages = ready;
 			}
 		}
-		// A table of contents reads best as a document and a spreadsheet for Excel.
-		this.formats =
-			this.task === 'contents'
-				? ['markdown', 'xlsx']
-				: [
-						...(this.task === 'audio_transcription'
-							? app.settings!.audio_formats
-							: app.settings!.text_formats)
-					].filter((f) => this.rule.formats.includes(f));
+		this.formats = startingFormats(this.task, this.rule, app.settings!);
 		// The usual formats, before any records: the prompt chosen with them may tick the
 		// spreadsheet.
 		this.#recordsBefore = false;
@@ -391,12 +402,22 @@ export class JobChoices {
 		toast(this.#m.newJob.pipelineApplied(p.name));
 	}
 
+	/** Asks a saved set's questions in every set-up, kept with its name for the job's record. */
+	askQuestions(saved: SavedQuestions) {
+		this.drafts = asking(this.drafts, saved);
+	}
+
+	/** Reads every picture and page at `resolution`, a level the model lists. */
+	readAt(resolution: string) {
+		this.drafts = this.drafts.map((d) => ({ ...d, resolution }));
+	}
+
 	/** A second set-up to compare with: another model with a key, or on this computer, asked
 	 * what the others are; none when no other model can be used. */
 	secondDraft(): Draft | null {
 		const used = this.drafts.map((d) => `${d.provider}/${d.model}`);
 		const shared = this.drafts.find((d) => this.presets.some((p) => p.id === d.presetId))?.presetId;
-		const next = newDraft(
+		let next = newDraft(
 			this.catalog,
 			this.rule,
 			shared ?? this.presets[0]?.id ?? null,
@@ -405,6 +426,8 @@ export class JobChoices {
 			this.input
 		);
 		if (this.drafts.some((d) => d.withPage)) next.withPage = true;
+		// Compared on the same questions.
+		next = askingAsFirst(next, this.drafts[0]);
 		const fresh = next.model && canRun(next.provider, next.model);
 		return fresh && !used.includes(`${next.provider}/${next.model}`) ? next : null;
 	}

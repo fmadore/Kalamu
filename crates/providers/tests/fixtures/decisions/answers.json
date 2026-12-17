@@ -1,0 +1,28 @@
+{
+  "_note": "Written from Google's Decisions API documentation and the google-genai 3.11.0 types (December 2026), not captured from the live service.",
+  "answers": {
+    "handwritten": { "type": "noul", "noul": 0.93, "confidence": 0.93 },
+    "kind": {
+      "type": "choice",
+      "choice": "letter",
+      "probabilities": { "letter": 0.81, "register": 0.04, "report": 0.15 },
+      "confidence": 0.81
+    },
+    "legible": {
+      "type": "score",
+      "score": 1.62,
+      "legend": { "0": "Barely", "1": "In part", "2": "Fully" },
+      "probabilities": { "2": 0.7, "0": 0.08, "1": 0.22 },
+      "confidence": 0.58
+    }
+  },
+  "usage": {
+    "total_input_tokens": 742,
+    "input_tokens_by_modality": [
+      { "modality": "image", "tokens": 560 },
+      { "modality": "text", "tokens": 182 }
+    ],
+    "total_output_tokens": 0,
+    "total_tokens": 742
+  }
+}

@@ -307,6 +307,7 @@ async fn page_xml_is_written_and_listed_one_file_per_page() {
             task: Task::TextExtraction,
             sources: vec![source.clone()],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: "fake-model".into(),
                 preset_id: None,

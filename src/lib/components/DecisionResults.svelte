@@ -1,0 +1,87 @@
+<script lang="ts">
+	// A quick decision job's answers, where other jobs show their text: the engine's table, read
+	// again as pages are answered, one table per model compared; and the answers exported again
+	// in one of the task's formats into a folder chosen, as `kalamu-cli export` writes them.
+	import DecisionTable from './DecisionTable.svelte';
+	import type { DecisionTable as Table } from '#lib/bindings/DecisionTable.js';
+	import type { ExportFormat } from '#lib/bindings/ExportFormat.js';
+	import { pickFolder } from '#lib/dialogs.js';
+	import { messages } from '#lib/i18n/index.js';
+	import { rulesFor } from '#lib/newJob.js';
+	import { app } from '#lib/state.svelte.js';
+	import { api } from '#lib/tauri.js';
+	import { Action } from '#lib/action.svelte.js';
+
+	let { jobId, answered }: { jobId: string; answered: number } = $props();
+	const m = messages();
+	const t = m.decisions;
+
+	let table = $state<Table | null>(null);
+	const formats = $derived(rulesFor(app.rules, 'quick_decision').formats);
+	let format = $state<ExportFormat | null>(null);
+	const chosen = $derived(format ?? formats[0] ?? null);
+	let written = $state<number | null>(null);
+	const action = new Action();
+
+	$effect(() => {
+		// Read again each time a page is answered.
+		void answered;
+		const id = jobId;
+		void api.decisionTable(id).then(
+			(read) => {
+				if (id === jobId) table = read;
+			},
+			(e) => action.fail(e)
+		);
+	});
+
+	async function exportTo() {
+		if (!chosen) return;
+		const folder = await pickFolder();
+		if (!folder) return;
+		written = null;
+		await action.run(async () => {
+			written = (await api.exportJobTo(jobId, chosen, folder)).length;
+		});
+	}
+</script>
+
+{#if table}
+	{#each table.setups as setup (setup.setup_id)}
+		<DecisionTable {setup} several={table.setups.length > 1} />
+	{/each}
+	{#if answered > 0 && formats.length > 0}
+		<section class="export" aria-labelledby="decisions-export">
+			<h2 id="decisions-export">{t.exportTitle}</h2>
+			<div class="row">
+				<label class="field">
+					<span>{t.exportFormat}</span>
+					<select value={chosen} onchange={(e) => (format = e.currentTarget.value as ExportFormat)}>
+						{#each formats as f (f)}
+							<option value={f}>{m.format[f]}</option>
+						{/each}
+					</select>
+				</label>
+				<button class="btn" disabled={action.busy} onclick={exportTo}>{t.exportButton}</button>
+			</div>
+			{#if written !== null}<p class="muted small" role="status">{t.exported(written)}</p>{/if}
+		</section>
+	{/if}
+{/if}
+{#if action.error}<p class="chip danger">{action.error}</p>{/if}
+
+<style>
+	.export {
+		display: grid;
+		gap: var(--space-2);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: end;
+	}
+	.small {
+		font-size: var(--type-xs);
+	}
+</style>

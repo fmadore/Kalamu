@@ -6,6 +6,7 @@ use super::*;
 async fn two_readings(f: &Fixture) -> (Job, SourceFile) {
     let source = f.pdf("bulletin.pdf", 1);
     let setup = |model: &str| SetupRequest {
+        question_set: None,
         provider: ProviderId::new("fake"),
         model: model.into(),
         preset_id: Some("analysis.entities".into()),

@@ -56,6 +56,22 @@ pub struct Choices {
     /// those New job ticks for the task otherwise.
     #[arg(long = "format", value_name = "FORMAT", value_delimiter = ',')]
     pub formats: Vec<String>,
+    /// For quick_decision: the questions to ask of each file, a question set saved in Kalamu
+    /// (Prompts › Question sets, or `kalamu-cli questions`), by its name (any case) or id.
+    #[arg(long, value_name = "SET", conflicts_with = "questions_file")]
+    pub questions: Option<String>,
+    /// For quick_decision: the questions to ask of each file, from a file of question sets as
+    /// Kalamu exports it; its first set unless --question-set names another.
+    #[arg(long, value_name = "FILE")]
+    pub questions_file: Option<PathBuf>,
+    /// With --questions-file: the set to ask, by its name (any case), when the file holds
+    /// several.
+    #[arg(long, value_name = "NAME", requires = "questions_file")]
+    pub question_set: Option<String>,
+    /// For quick_decision: how finely pictures and PDF pages are read (low, medium or high, as
+    /// `models --task quick_decision` lists them); the model's default otherwise.
+    #[arg(long, value_name = "LEVEL")]
+    pub resolution: Option<String>,
 }
 
 impl Choices {
@@ -69,6 +85,9 @@ impl Choices {
             || !self.languages.is_empty()
             || self.pace.is_some()
             || !self.formats.is_empty()
+            || self.questions.is_some()
+            || self.questions_file.is_some()
+            || self.resolution.is_some()
     }
 }
 
@@ -198,6 +217,7 @@ pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline
     for model in &models {
         check_languages(model, &languages)?;
     }
+    let questions = super::questions::asked(&shell.data, asked, task)?;
     let formats = if asked.formats.is_empty() {
         default_formats(shell, task, &rules.formats)
     } else {
@@ -246,6 +266,9 @@ pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline
         let reasoning = asked.reasoning.get(i).or_else(|| asked.reasoning.first());
         let mut choice = catalog.choice_of(task, &model.provider, &model.id, Some(&prompt.id));
         choice.reasoning = choose::reasoning(model, reasoning.map(String::as_str))?;
+        choice.questions = questions.as_ref().map(|q| q.set.clone());
+        choice.question_set = questions.as_ref().map(|q| q.name.clone());
+        choice.resolution = super::questions::resolution(model, task, asked.resolution.as_deref())?;
         let setup = catalog.request(task, &choice);
         if setups.contains(&setup) {
             return Err(CliError::Usage(format!(
@@ -366,6 +389,11 @@ fn check_languages(
     model: &ModelInfo,
     languages: &kalamu_core::LanguageChoice,
 ) -> Result<(), CliError> {
+    // A model that takes no language (a decision model) is never asked one, as New job asks
+    // none of it.
+    if !model.takes_language {
+        return Ok(());
+    }
     if !model.detects_language && languages.codes().is_empty() {
         return Err(CliError::Usage(format!(
             "{} does not detect the language: name the document's language with --language (such as fr or en)",
@@ -431,6 +459,8 @@ fn default_formats(shell: &Shell, task: Task, writes: &[ExportFormat]) -> Vec<Ex
     let usual = match task {
         Task::Contents => vec![ExportFormat::Markdown, ExportFormat::Xlsx],
         Task::AudioTranscription => shell.settings.audio_formats.clone(),
+        // Its table as CSV and as a workbook, and each piece's probabilities as JSON.
+        Task::QuickDecision => writes.to_vec(),
         _ => shell.settings.text_formats.clone(),
     };
     usual.into_iter().filter(|f| writes.contains(f)).collect()

@@ -13,6 +13,10 @@ use ts_rs::TS;
 
 use crate::{Engine, EngineError};
 
+/// What a quick decision's record gives as its prompt's name when its questions came from no
+/// saved set.
+pub(crate) const UNNAMED_QUESTIONS: &str = "None (a quick decision sends its questions)";
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct NewJob {
@@ -199,6 +203,7 @@ impl Engine {
                 &request.model,
                 request.preset_id.as_deref(),
                 &request.options,
+                request.question_set.as_deref(),
             )?;
             let mut label = request
                 .label
@@ -233,6 +238,13 @@ impl Engine {
             } else {
                 None
             };
+            // The resolution its pictures and pages are read at, settled as the reasoning level
+            // is: the choice when its model offers it, else the model's default; none for a
+            // model that offers no choice, and for every other task.
+            options.resolution = catalog
+                .model(&request.provider, &request.model)
+                .filter(|_| task == Task::QuickDecision)
+                .and_then(|m| m.resolution(options.resolution.as_deref()));
             let merge = if task == Task::Contents {
                 Some(self.merge_step(catalog, settings, request, preset.clone())?)
             } else {
@@ -355,6 +367,7 @@ impl Engine {
         model: &str,
         preset_id: Option<&str>,
         options: &SetupOptions,
+        question_set: Option<&str>,
     ) -> Result<(PromptSnapshot, Preset), EngineError> {
         let accepts_prompt = catalog
             .model(provider, model)
@@ -378,8 +391,12 @@ impl Engine {
             prompt.user_prompt = String::new();
             prompt.template = String::new();
             prompt.preset_id = None;
+            // A quick decision's record names the saved set its questions came from: the
+            // prompt's name is in no cache key, so the same questions named otherwise are not
+            // asked again.
+            let named = question_set.map(str::trim).filter(|n| !n.is_empty());
             prompt.preset_name = if task == Task::QuickDecision {
-                "None (a quick decision sends its questions)".into()
+                named.unwrap_or(UNNAMED_QUESTIONS).to_string()
             } else {
                 "None (this model takes no prompt)".into()
             };

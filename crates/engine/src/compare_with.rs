@@ -106,6 +106,7 @@ impl Engine {
             .map(|s| s.options.clone())
             .unwrap_or_default();
         SetupRequest {
+            question_set: None,
             provider: request.provider.clone(),
             model: request.model.clone(),
             // The prompt a set-up that takes one was given: a model that takes no prompt

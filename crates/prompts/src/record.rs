@@ -433,6 +433,7 @@ mod tests {
             name: "Literature review".into(),
             task: Task::Analysis,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("mistral"),
                 model: "mistral-small-2603".into(),
                 preset_id: Some(preset.id.clone()),

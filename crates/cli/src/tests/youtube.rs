@@ -16,6 +16,7 @@ fn lectures(f: &Folder) {
             name: "Lectures".into(),
             task: Task::AudioTranscription,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: MODEL.into(),
                 preset_id: Some("audio_transcription.video_visual_notes".into()),

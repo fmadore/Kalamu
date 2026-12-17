@@ -3,7 +3,7 @@
 
 use kalamu_catalog::Catalog;
 use kalamu_core::provenance::ProvenancePrompt;
-use kalamu_core::{ProviderId, Task};
+use kalamu_core::{ProviderId, SetupOptions, Task};
 use kalamu_prompts::{Pipeline, PipelineFile, Preset, SetupRecord, Workflow, WorkflowFile};
 
 use crate::{Engine, EngineError, SetupRequest};
@@ -32,6 +32,7 @@ impl Engine {
                 &setup.model,
                 setup.preset_id.as_deref(),
                 &setup.options,
+                setup.question_set.as_deref(),
             )?;
             let takes_prompt = prompt.preset_id.is_some();
             let mut record = self.record(
@@ -39,12 +40,13 @@ impl Engine {
                 pipeline.task,
                 &setup.provider,
                 &setup.model,
-                setup.options.reasoning.as_deref(),
+                &setup.options,
                 takes_prompt.then(|| ProvenancePrompt::from_snapshot(&prompt)),
             )?;
             // A table of contents' second step, frozen as the job would freeze it.
             if pipeline.task == Task::Contents {
                 let request = SetupRequest {
+                    question_set: None,
                     provider: setup.provider.clone(),
                     model: setup.model.clone(),
                     preset_id: setup.preset_id.clone(),
@@ -59,7 +61,10 @@ impl Engine {
                     Task::Contents,
                     &merge.provider,
                     &merge.model,
-                    setup.options.reasoning.as_deref(),
+                    &SetupOptions {
+                        reasoning: setup.options.reasoning.clone(),
+                        ..SetupOptions::default()
+                    },
                     Some(ProvenancePrompt::from_snapshot(&merge.prompt)),
                 )?));
             }
@@ -84,10 +89,10 @@ impl Engine {
         task: Task,
         provider: &ProviderId,
         model: &str,
-        reasoning: Option<&str>,
+        options: &SetupOptions,
         prompt: Option<ProvenancePrompt>,
     ) -> Result<SetupRecord, EngineError> {
-        let tuning = self.tuning(task, provider, model, reasoning);
+        let tuning = self.tuning_of(task, provider, model, options);
         Ok(SetupRecord {
             provider_name: catalog
                 .provider(provider)

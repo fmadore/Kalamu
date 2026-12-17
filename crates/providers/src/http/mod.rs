@@ -106,6 +106,27 @@ pub(crate) async fn send_json(request: RequestBuilder) -> Result<Value, Provider
     serde_json::from_str(&body).map_err(|e| ProviderError::Other(format!("invalid JSON: {e}")))
 }
 
+/// [`send_json`] for a provider that words some failures itself: `own` reads a failed answer's
+/// status and body first, and any failure it does not claim (`None`) is handled as
+/// [`send_json`] handles it, a proxy's answer included, which never reaches `own`.
+pub(crate) async fn send_json_reading(
+    request: RequestBuilder,
+    own: impl FnOnce(StatusCode, &str) -> Option<ProviderError>,
+) -> Result<Value, ProviderError> {
+    let (response, answered) = Answered::send(request).await?;
+    let body = whole(response).await?;
+    if answered.succeeded() {
+        return serde_json::from_str(&body)
+            .map_err(|e| ProviderError::Other(format!("invalid JSON: {e}")));
+    }
+    if !answered.proxied
+        && let Some(err) = own(answered.status, &body)
+    {
+        return Err(err);
+    }
+    Err(answered.failure(&body))
+}
+
 /// Logs metadata of an HTTP response (never URLs with query strings, keys, prompts, or bodies)
 /// so exported diagnostics can trace latency, status codes, headroom, and provider request ids.
 fn log_response(who: &str, status: StatusCode, heard: &Heard, started: Instant) {

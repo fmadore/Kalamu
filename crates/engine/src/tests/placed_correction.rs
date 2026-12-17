@@ -257,6 +257,7 @@ async fn a_corrected_tesseract_page_keeps_word_boxes_in_alto_page_xml_and_search
             task: Task::TextExtraction,
             sources: vec![pdf_source],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("tesseract"),
                 model: "tesseract-5".into(),
                 preset_id: None,
@@ -296,6 +297,7 @@ async fn a_corrected_tesseract_page_keeps_word_boxes_in_alto_page_xml_and_search
             task: Task::TextCorrection,
             sources: frozen,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: "gemini-4-hydrogen".into(),
                 preset_id: Some(kalamu_core::placed::KEEP_LAYOUT_PRESET.into()),
@@ -443,6 +445,7 @@ async fn a_corrected_block_placed_extraction_keeps_block_boxes_and_falls_back_wh
             task: Task::TextExtraction,
             sources: vec![pdf_source],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("mistral"),
                 model: "mistral-ocr-4-1".into(),
                 preset_id: None,
@@ -469,6 +472,7 @@ async fn a_corrected_block_placed_extraction_keeps_block_boxes_and_falls_back_wh
             task: Task::TextCorrection,
             sources: frozen,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: "gemini-4-hydrogen".into(),
                 preset_id: Some("text_correction.general".into()),
@@ -548,6 +552,7 @@ async fn with_page_correction_prices_images_and_resumes_skipping_cached_pages() 
             task: Task::TextExtraction,
             sources: vec![pdf_source],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("tesseract"),
                 model: "tesseract-5".into(),
                 preset_id: None,
@@ -572,6 +577,7 @@ async fn with_page_correction_prices_images_and_resumes_skipping_cached_pages() 
         task: Task::TextCorrection,
         sources: frozen.clone(),
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("gemini"),
             model: "gemini-4-hydrogen".into(),
             preset_id: Some("text_correction.general".into()),
@@ -590,6 +596,7 @@ async fn with_page_correction_prices_images_and_resumes_skipping_cached_pages() 
         task: Task::TextCorrection,
         sources: frozen.clone(),
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("gemini"),
             model: "gemini-4-hydrogen".into(),
             preset_id: Some("text_correction.general".into()),
@@ -613,6 +620,7 @@ async fn with_page_correction_prices_images_and_resumes_skipping_cached_pages() 
             task: Task::TextCorrection,
             sources: frozen,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: "gemini-4-hydrogen".into(),
                 preset_id: Some("text_correction.general".into()),
@@ -694,6 +702,7 @@ async fn vision_correction_recovers_empty_page_keeps_page_count_and_chains_origi
             task: Task::TextExtraction,
             sources: vec![pdf_source],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("tesseract"),
                 model: "tesseract-5".into(),
                 preset_id: None,
@@ -726,6 +735,7 @@ async fn vision_correction_recovers_empty_page_keeps_page_count_and_chains_origi
             task: Task::TextCorrection,
             sources: frozen,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: "gemini-4-hydrogen".into(),
                 preset_id: Some("text_correction.general".into()),
