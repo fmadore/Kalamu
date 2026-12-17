@@ -786,3 +786,17 @@ date,tag,asset,downloads
 2026-12-16,v1.16.0,Kalamu_1.16.0.msixbundle,1
 2026-12-16,v1.16.0,kalamu-samples.zip,2
 2026-12-16,v1.16.0,SHA256SUMS,0
+2026-12-17,ffmpeg-9.0.2-2,ffmpeg-9.0.2-aarch64-apple-darwin.zip,74
+2026-12-17,ffmpeg-9.0.2-2,ffmpeg-9.0.2-aarch64-pc-windows-msvc.zip,85
+2026-12-17,ffmpeg-9.0.2-2,ffmpeg-9.0.2-x86_64-pc-windows-msvc.zip,181
+2026-12-17,ffmpeg-9.0.2-2,ffmpeg-9.0.2-x86_64-unknown-linux-gnu.zip,72
+2026-12-17,llama-b12110-5,llama-b12110-aarch64-apple-darwin.zip,24
+2026-12-17,llama-b12110-5,llama-b12110-aarch64-pc-windows-msvc.zip,31
+2026-12-17,llama-b12110-5,llama-b12110-x86_64-pc-windows-msvc.zip,68
+2026-12-17,llama-b12110-5,llama-b12110-x86_64-unknown-linux-gnu.zip,69
+2026-12-17,llama-b12110-5,llama-opencl-b12110-aarch64-pc-windows-msvc.zip,32
+2026-12-17,llama-b12110-5,llama-vulkan-b12110-aarch64-pc-windows-msvc.zip,31
+2026-12-17,llama-b12110-5,llama-vulkan-b12110-x86_64-pc-windows-msvc.zip,65
+2026-12-17,llama-b12110-5,llama-vulkan-b12110-x86_64-unknown-linux-gnu.zip,66
+2026-12-17,v1.16.0,Kalamu_1.16.0_aarch64.dmg,6
+2026-12-17,v1.16.0,SHA256SUMS,2
