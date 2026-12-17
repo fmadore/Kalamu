@@ -502,10 +502,11 @@ mod tests {
     /// decide whether the new one reads differently; if it may, give the model a new id (here
     /// and in the catalogue) so earlier results stay theirs, then update the values below.
     ///
-    /// The engines the ids were decided for: b12110, and 1.2.0, which reads a page at the size
-    /// b12110 did (`image_max_tokens`), so a page it read stays the model's
-    /// (docs/decisions/2026-12-17-llama-cpp-1-2-0.md). Both are listed because the workflow
-    /// pins the new one on the branch that moves to it, after its builds pass.
+    /// The engine the ids were decided for: 1.2.0, which reads a page at the size b12110 did
+    /// (`image_max_tokens`) and wrote the same text in the workflow's comparison, so a page
+    /// b12110 read stays the model's (docs/decisions/2026-12-17-llama-cpp-1-2-0.md). A branch
+    /// that moves to a newer one lists both until the workflow has pinned it there, after its
+    /// builds pass.
     #[test]
     fn a_new_engine_or_model_file_is_a_decision_about_the_model_id() {
         let pin: serde_json::Value = serde_json::from_str(
@@ -516,7 +517,7 @@ mod tests {
         )
         .unwrap();
         let version = pin["version"].as_str().unwrap();
-        assert!(["b12110", "v1.2.0"].contains(&version), "{version}");
+        assert!(["v1.2.0"].contains(&version), "{version}");
         let files: Vec<(&str, &str)> = VISION_MODELS
             .iter()
             .flat_map(|m| std::iter::once(m).chain(m.pair))
