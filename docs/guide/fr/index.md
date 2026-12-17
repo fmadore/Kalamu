@@ -58,6 +58,13 @@ complémentaires**, puis **Exécuter quand même**.
 Kalamu dans le dossier Applications. L’application est signée et vérifiée par Apple : macOS
 l’ouvre après sa question habituelle sur les applications téléchargées sur internet.
 
+Avec [Homebrew](https://brew.sh), une seule commande installe la même image disque et place
+`kalamu-cli` dans votre `PATH` ; `brew upgrade` suit ensuite chaque version :
+
+```sh
+brew install --cask fmadore/tap/kalamu
+```
+
 **Linux.** Sous Ubuntu 24.04 ou plus récent, Debian 13 ou un système qui en dérive, téléchargez
 `Kalamu_<version>_amd64.deb` sur la [page des versions](https://github.com/fmadore/Kalamu/releases),
 vérifiez-le avec `SHA256SUMS`, puis installez-le avec
