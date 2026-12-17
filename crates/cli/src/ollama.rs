@@ -31,7 +31,7 @@ pub enum OllamaAction {
     /// Ask Ollama on this computer to download a model Kalamu suggests, from ollama.com. Ctrl+C
     /// stops it; Ollama keeps what came down, and asking again goes on from there.
     Pull {
-        /// The model, as `ollama` lists the suggestions (gemma4:e2b, embeddinggemma…).
+        /// The model, as `ollama` lists the suggestions (gemma4:e2b, embeddinggemma-2:270m…).
         model: String,
     },
 }

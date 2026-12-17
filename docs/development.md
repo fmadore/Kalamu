@@ -260,7 +260,7 @@ written from the first run's `/api/show` answers alone. On the next run, also:
   its requests carry `think: false` and its answers come without reasoning; a thinking-only
   model (`qwen3:4b`, `values: [true]`) is sent `think: true` since #371 (below). Keep both
   answers as fixtures;
-- **an embedding model** (`embeddinggemma`) offered for the search by meaning alone (below);
+- **an embedding model** (`embeddinggemma-2:270m`, the one suggested) offered for the search by meaning alone (below);
 - **a server with many models**: Connect answers within a few seconds.
 
 The context and picture size a server's model is suggested
@@ -386,9 +386,17 @@ no server saved at `http://localhost:11434`:
   the time and the memory a page takes, and what
   `curl http://localhost:11434/api/show -d '{"model":"qwen4:35b-a3b"}'` says of its thinking
   (keep it as a fixture; its `thinks` is false only because it is not known);
-- **`embeddinggemma` on the processor alone**: the time a preparation for the search by meaning
-  takes with `embeddinggemma:latest` on a computer without a graphics card (its 8 GB and "on the
-  processor alone" are the maintainer's statement, not a run timed by Kalamu).
+- **`embeddinggemma-2:270m` on the processor alone**: the time a preparation for the search by
+  meaning takes with it on a computer without a graphics card (its 8 GB and "on the processor
+  alone" are the maintainer's statement for `embeddinggemma:latest`, suggested before it, not a
+  run timed by Kalamu);
+- **EmbeddingGemma 2 on Ollama** ([#507](https://github.com/fmadore/Kalamu/issues/507)), never
+  run with Kalamu: after `ollama pull embeddinggemma-2:270m`, its trial passes and the length of
+  its vectors (768 by Ollama's page) and the context `/api/show` reports (Ollama's tag list says
+  256K, its description 8,192 tokens) are what Settings shows; keep `/api/tags`, `/api/show` and
+  `/api/embed` as `ollama_tags_embeddinggemma_2.json`, `ollama_show_embeddinggemma_2.json` and
+  `ollama_embed_embeddinggemma_2.json` beside the first version's fixtures in
+  `crates/providers/tests/fixtures/own/`.
 
 Why a model is slow, how long a page takes, and a model kept loaded
 ([#375](https://github.com/fmadore/Kalamu/issues/375),

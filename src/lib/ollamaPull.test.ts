@@ -18,14 +18,14 @@ describe('a model suggested for Ollama on this computer', () => {
 
 	it('says the memory of a computer an embedding model is suggested for', () => {
 		const words = suggestionWords(en, {
-			id: 'embeddinggemma:latest',
+			id: 'embeddinggemma-2:270m',
 			tasks: ['search_by_meaning'],
-			download_bytes: 621_875_917,
+			download_bytes: 303_957_280,
 			for_memory_gb: 8,
 			thinks: false
 		});
 		expect(words).toBe(
-			`Suggested for the search by meaning · ${en.settings.size(621_875_917)} to download · for a computer with 8 GB of memory or more`
+			`Suggested for the search by meaning · ${en.settings.size(303_957_280)} to download · for a computer with 8 GB of memory or more`
 		);
 	});
 

@@ -52,9 +52,9 @@ const SUGGESTED: SuggestedModel[] = [
 		thinks: true
 	},
 	{
-		id: 'embeddinggemma:latest',
+		id: 'embeddinggemma-2:270m',
 		tasks: ['search_by_meaning'],
-		download_bytes: 621_875_917,
+		download_bytes: 303_957_280,
 		for_memory_gb: 8,
 		thinks: false
 	}

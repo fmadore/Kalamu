@@ -6,7 +6,7 @@ import type { SuggestedTask } from "./SuggestedTask";
  */
 export type SuggestedModel = { 
 /**
- * Ollama's name for it, with its tag (`gemma4:e2b`, `embeddinggemma:latest`).
+ * Ollama's name for it, with its tag (`gemma4:e2b`, `embeddinggemma-2:270m`).
  */
 id: string, tasks: Array<SuggestedTask>, 
 /**

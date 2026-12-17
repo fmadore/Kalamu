@@ -51,8 +51,9 @@ test('a suggested model is downloaded by Ollama on this computer, then tried and
 		main.getByText(/Ollama downloads the model from ollama\.com, not Kalamu/)
 	).toBeVisible();
 
-	// Each model says what it is for and its size before anything starts; one already on the
-	// server (embeddinggemma) is not offered again.
+	// Each model says what it is for and its size before anything starts; the first
+	// EmbeddingGemma on the server (embeddinggemma:latest) is another model, so version 2 is
+	// still offered.
 	await expect(
 		main.getByText(
 			'Suggested for reading pages and analyses, corrections and translations · 4.6 GB to download · for a computer with 8 GB of memory or more'
@@ -65,6 +66,12 @@ test('a suggested model is downloaded by Ollama on this computer, then tried and
 		)
 	).toBeVisible();
 	await expect(main.getByRole('button', { name: 'Download embeddinggemma:latest' })).toHaveCount(0);
+	await expect(main.getByRole('button', { name: 'Download embeddinggemma-2:270m' })).toBeVisible();
+	await expect(
+		main.getByText(
+			'Suggested for the search by meaning · 304 MB to download · for a computer with 8 GB of memory or more'
+		)
+	).toBeVisible();
 
 	await main.getByRole('button', { name: 'Download gemma4:e2b' }).click();
 	await expect(main.getByText(/^Downloading… .* of 4\.6 GB$/)).toBeVisible();
