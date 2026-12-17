@@ -309,6 +309,66 @@ export function keptModel(
 	return editing?.models.find((o) => o.id === id);
 }
 
+/**
+ * What the form holds for a server's models: what was found, what is ticked, each model's *More
+ * choices* and the trials made in the form (`T`, as the form shows one).
+ */
+export interface FormModels<T> {
+	found: FoundServer;
+	ticked: Record<string, boolean>;
+	choices: Record<string, ModelChoices>;
+	trials: Record<string, T>;
+}
+
+/**
+ * What the form keeps when the server answers Connect again (the box *This address leads to
+ * another computer* changed, or the address was typed again): for each model still listed that
+ * may be ticked, its tick and its *More choices* as the researcher left them; a model listed for
+ * the first time is ticked when it is already added, as on the first connect, and filled by
+ * `fill`. A trial stays only at the same address (the shell keeps one by address and model) and
+ * for a model still there under the same digest. `before` is none on the first connect.
+ */
+export function keptOnConnect<T>(
+	before: FormModels<T> | null,
+	answer: FoundServer,
+	fill: (x: FoundServerModel) => ModelChoices
+): FormModels<T> {
+	const was = new Map(before?.found.models.map((x) => [x.id, x]) ?? []);
+	const sameServer = before !== null && sameAddress(before.found.address, answer.address);
+	const ticked: Record<string, boolean> = {};
+	const choices: Record<string, ModelChoices> = {};
+	const trials: Record<string, T> = {};
+	for (const x of answer.models) {
+		const earlier = was.get(x.id);
+		const listed = earlier !== undefined && forWork(earlier) && forWork(x);
+		const kept = listed ? before?.choices[x.id] : undefined;
+		choices[x.id] = kept ?? fill(x);
+		if (forWork(x) && (listed ? before?.ticked[x.id] === true : x.added)) ticked[x.id] = true;
+		const trial = before?.trials[x.id];
+		if (sameServer && trial !== undefined && (earlier?.digest ?? null) === (x.digest ?? null))
+			trials[x.id] = trial;
+	}
+	return { found: answer, ticked, choices, trials };
+}
+
+/** Every model that may be ticked ticked, or, when all already are, none (*Select all the
+ *  models*). */
+export function tickAll(
+	models: Pick<FoundServerModel, 'id' | 'elsewhere' | 'apart'>[],
+	ticked: Record<string, boolean>
+): Record<string, boolean> {
+	const tickable = models.filter(forWork);
+	const all = tickable.length > 0 && tickable.every((x) => ticked[x.id] === true);
+	return Object.fromEntries(tickable.map((x) => [x.id, !all]));
+}
+
+/** Whether `name` is already another saved server's, as the shell compares names (trimmed, in
+ *  any case): saving would be refused (`server.same_name`). */
+export function nameTaken(name: string, others: string[]): boolean {
+	const plain = name.trim().toLowerCase();
+	return plain !== '' && others.some((other) => other.trim().toLowerCase() === plain);
+}
+
 /** What *More choices* holds for a model, as typed. */
 export interface ModelChoices {
 	context: number;

@@ -193,6 +193,9 @@
 		void api.cancelServerTrial(trial).catch(() => undefined);
 	}
 
+	/** The names of the servers saved, but the one being changed: a server may not take one. */
+	const namesBut = (id: string | null) => servers.filter((x) => x.id !== id).map((x) => x.name);
+
 	const busy = (server: OwnServer) =>
 		server.models.some((model) => again[againKey(server, model)]?.stage === 'trying');
 </script>
@@ -228,6 +231,7 @@
 					<li>
 						<ServerForm
 							editing={server}
+							others={namesBut(server.id)}
 							onsaved={() => void changed()}
 							onclose={() => (form = null)}
 						/>
@@ -321,6 +325,7 @@
 	{#if form === 'new'}
 		<ServerForm
 			{prefill}
+			others={namesBut(null)}
 			onsaved={() => void changed()}
 			onclose={() => {
 				form = null;

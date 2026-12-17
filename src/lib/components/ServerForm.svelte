@@ -16,6 +16,9 @@
 	// its host, one box says it leads to another computer (an SSH tunnel's end), with the server's
 	// memory beside it once ticked; the shell then says the server is on another computer and
 	// asks consent for it, and the default path is unchanged for whoever never ticks it (#502).
+	// Connecting again (the box changed, the address typed again) keeps what was ticked and chosen
+	// for the models still listed (`keptOnConnect`); *Select all the models* ticks every model that
+	// may be ticked; a name another server has is refused at the name field before any trial.
 	import type { FoundServer } from '#lib/bindings/FoundServer.js';
 	import type { FoundServerModel } from '#lib/bindings/FoundServerModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
@@ -39,12 +42,15 @@
 		sizeWords,
 		hostOf,
 		keptModel,
+		keptOnConnect,
 		limitsProblem,
 		modelDraft,
 		MOST_AT_ONCE,
+		nameTaken,
 		sameAddress,
 		serverDraft,
 		sideProblem,
+		tickAll,
 		trialModel,
 		typedUnencrypted,
 		unencrypted,
@@ -58,6 +64,7 @@
 	let {
 		editing = null,
 		prefill = null,
+		others = [],
 		onsaved,
 		onclose
 	}: {
@@ -66,6 +73,8 @@
 		/** A server added with its name and address filled, and connected at once: Ollama found
 		 *  on this computer (#374). */
 		prefill?: { name: string; address: string } | null;
+		/** The names of the other servers saved, which this one may not take (`server.same_name`). */
+		others?: string[];
 		onsaved: (server: OwnServer) => void;
 		onclose: () => void;
 	} = $props();
@@ -92,6 +101,9 @@
 	/** The key asked for and left empty, said at the field (#388); the shell refuses it too. */
 	let keyError = $state<string | null>(null);
 	let keyField = $state<HTMLInputElement | null>(null);
+	/** The name left empty or another server's, said at the field; the shell refuses both too. */
+	let nameError = $state<string | null>(null);
+	let nameField = $state<HTMLInputElement | null>(null);
 	let ticked = $state<Record<string, boolean>>({});
 	let choices = $state<Record<string, ModelChoices>>({});
 	let atOnce = $state(start?.at_once ?? 1);
@@ -124,6 +136,10 @@
 	/** Models ticked that must be tried: those without a stored trial that still holds. */
 	const toTry = $derived(found ? chosen.filter((x) => !keptModel(start, found!, x.id)) : []);
 
+	/** What the server answered last, kept while typing in the address hides it: connecting again
+	 *  keeps the ticks, choices and trials that still hold (`keptOnConnect`). */
+	let lastFound: FoundServer | null = null;
+
 	/** What Kalamu fills for a model found, and what the researcher gave a model added before. */
 	function choiceOf(x: FoundServerModel): ModelChoices {
 		const own = start?.models.find((o) => o.id === x.id);
@@ -146,8 +162,8 @@
 			return;
 		}
 		connecting = true;
+		const before = lastFound ? { found: lastFound, ticked, choices, trials } : null;
 		found = null;
-		trials = {};
 		try {
 			const answer = await api.findServer(
 				address,
@@ -156,11 +172,12 @@
 				asksKey,
 				leadsElsewhere
 			);
-			ticked = Object.fromEntries(
-				answer.models.filter((x) => x.added && forWork(x)).map((x) => [x.id, true])
-			);
-			choices = Object.fromEntries(answer.models.map((x) => [x.id, choiceOf(x)]));
+			const kept = keptOnConnect(before, answer, choiceOf);
+			ticked = kept.ticked;
+			choices = kept.choices;
+			trials = kept.trials;
 			found = answer;
+			lastFound = answer;
 		} catch (e) {
 			if (isAppError(e) && e.id === 'server.key_empty') keyError = describeError(e, m);
 			else connectError = describeError(e, m);
@@ -205,6 +222,7 @@
 			}
 			for (const x of answer.models) choices[x.id] ??= choiceOf(x);
 			found = answer;
+			lastFound = answer;
 			const x = answer.models.find((y) => y.id === model);
 			if (!x) return;
 			ticked[model] = true;
@@ -223,15 +241,16 @@
 		}
 	}
 
-	/** The box changed: where the server is, as found, no longer stands; asked again. */
+	/** The box changed: where the server is, as found, no longer stands; asked again, what was
+	 *  ticked and chosen kept. */
 	function boxChanged() {
 		if (found !== null && !busy) void connect();
 	}
 
-	/** The address changed: what was found there no longer stands. */
+	/** The address changed: what was found there no longer stands. What was ticked and chosen is
+	 *  kept for the next Connect, which keeps what still holds there. */
 	function addressChanged() {
 		found = null;
-		trials = {};
 		connectError = null;
 	}
 
@@ -291,8 +310,14 @@
 		const at = found;
 		if (!at) return;
 		error = null;
+		nameError = null;
 		if (!name.trim()) {
-			error = describeError({ id: 'server.no_name' }, m);
+			refuseName({ id: 'server.no_name' });
+			return;
+		}
+		// Before any trial, which can take minutes: the shell would refuse it on saving.
+		if (nameTaken(name, others)) {
+			refuseName({ id: 'server.same_name', params: { name: name.trim() } });
 			return;
 		}
 		if (await limitsRefused()) return;
@@ -355,10 +380,18 @@
 			);
 			onsaved(saved);
 		} catch (e) {
-			error = describeError(e, m);
+			if (isAppError(e) && (e.id === 'server.same_name' || e.id === 'server.no_name'))
+				refuseName(e);
+			else error = describeError(e, m);
 		} finally {
 			running = false;
 		}
+	}
+
+	/** A name saving refuses, said at the name field, which is focused. */
+	function refuseName(e: unknown) {
+		nameError = describeError(e, m);
+		nameField?.focus();
 	}
 
 	function stop(trial: string) {
@@ -369,6 +402,9 @@
 	const offered = $derived(found?.models.filter((x) => x.apart === null) ?? []);
 	const apart = $derived(found?.models.filter((x) => x.apart !== null) ?? []);
 	const locked = $derived(busy || saved !== null);
+	/** The models that may be ticked, and how many are: for *Select all the models*. */
+	const tickable = $derived(offered.filter(forWork));
+	const tickedCount = $derived(tickable.filter((x) => ticked[x.id]).length);
 </script>
 
 <section class="form" aria-labelledby="{id}-title">
@@ -384,7 +420,19 @@
 		>
 			<label class="field">
 				<span>{s.name}</span>
-				<input type="text" bind:value={name} autocomplete="off" disabled={locked} />
+				<input
+					type="text"
+					bind:value={name}
+					bind:this={nameField}
+					autocomplete="off"
+					disabled={locked}
+					aria-invalid={nameError !== null || undefined}
+					aria-describedby={nameError ? `${id}-name-error` : undefined}
+					oninput={() => (nameError = null)}
+				/>
+				{#if nameError}
+					<small class="err" id="{id}-name-error" role="alert">{nameError}</small>
+				{/if}
 				<small>{s.nameHint}</small>
 			</label>
 			<label class="field">
@@ -504,7 +552,21 @@
 			{#if offered.length === 0}
 				<p class="muted small">{s.noModels}</p>
 			{:else}
-				{#if !saved}<p class="muted small">{s.modelsHint}</p>{/if}
+				{#if !saved}
+					<p class="muted small">{s.modelsHint}</p>
+					{#if tickable.length > 1}
+						<label class="inline">
+							<input
+								type="checkbox"
+								checked={tickedCount === tickable.length}
+								indeterminate={tickedCount > 0 && tickedCount < tickable.length}
+								disabled={locked}
+								onchange={() => (ticked = tickAll(offered, ticked))}
+							/>
+							{s.selectAll}
+						</label>
+					{/if}
+				{/if}
 				<ul class="models">
 					{#each saved ? offered.filter((x) => trials[x.id]) : offered as x (x.id)}
 						{@const changed = changedModel(start, at, x.id)}

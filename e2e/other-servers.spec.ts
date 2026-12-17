@@ -558,3 +558,83 @@ test('an embedding model is tried for the search by meaning alone, and saved on 
 	).toBeVisible();
 	await expect(embedding.getByText('Reads pages')).toHaveCount(0);
 });
+
+test('what is ticked and chosen stays when the box says the address leads to another computer', async ({
+	page
+}) => {
+	const main = await open(page);
+	await connect(main, 'Mac mini', 'http://localhost:11435');
+	await expect(main.getByText('Ollama 0.40.18, on this computer.')).toBeVisible();
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
+	const gemma = main.getByRole('listitem').filter({ hasText: 'gemma3:12b' });
+	await gemma.getByText('More choices').click();
+	await gemma.getByRole('spinbutton', { name: /^Reads up to/ }).fill('16384');
+
+	await main
+		.getByRole('checkbox', {
+			name: 'This address leads to another computer (for example an SSH tunnel)'
+		})
+		.check();
+	await expect(main.getByText('Ollama 0.40.18, on another computer.')).toBeVisible();
+	await expect(main.getByRole('checkbox', { name: /gemma3:12b/ })).toBeChecked();
+	await expect(main.getByRole('checkbox', { name: /llama3\.1:8b/ })).toBeChecked();
+	await expect(main.getByRole('checkbox', { name: /embeddinggemma/ })).not.toBeChecked();
+	// Its *More choices* stay open, as the researcher left them, with the limit typed.
+	await expect(gemma.getByRole('spinbutton', { name: /^Reads up to/ })).toHaveValue('16384');
+
+	// The address typed again hides what was found; connected again, the ticks are still there.
+	const address = main.getByRole('textbox', { name: 'Address' });
+	await address.fill('http://localhost:1143');
+	await expect(main.getByRole('checkbox', { name: /gemma3:12b/ })).toHaveCount(0);
+	await address.fill('http://localhost:11435');
+	await main.getByRole('button', { name: 'Connect' }).click();
+	await expect(main.getByRole('checkbox', { name: /gemma3:12b/ })).toBeChecked();
+	await expect(main.getByRole('checkbox', { name: /llama3\.1:8b/ })).toBeChecked();
+});
+
+test('every model that may be ticked is selected at once, and unselected again', async ({
+	page
+}) => {
+	const main = await open(page);
+	await connect(main, 'Lab', 'http://192.168.1.20:11434');
+	const all = main.getByRole('checkbox', { name: 'Select all the models' });
+	const gemma = main.getByRole('checkbox', { name: /gemma3:12b/ });
+	await expect(all).not.toBeChecked();
+	await gemma.check();
+	await all.check();
+	for (const name of [/gemma3:12b/, /llama3\.1:8b/, /Qwen2\.5-VL/, /embeddinggemma/])
+		await expect(main.getByRole('checkbox', { name })).toBeChecked();
+	// A model run at ollama.com is never ticked.
+	await expect(main.getByRole('checkbox', { name: /gpt-oss:120b-cloud/ })).not.toBeChecked();
+	await expect(all).toBeChecked();
+	await all.uncheck();
+	await expect(gemma).not.toBeChecked();
+	await expect(main.getByRole('checkbox', { name: /embeddinggemma/ })).not.toBeChecked();
+});
+
+test('a name another server has is refused at the name field, before any trial', async ({
+	page
+}) => {
+	const main = await open(page);
+	await connect(main, 'Lab', 'http://192.168.1.20:11434');
+	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
+	await main.getByRole('button', { name: 'Done' }).click();
+
+	await connect(main, ' lab ', 'http://localhost:11434');
+	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	const name = main.getByRole('textbox', { name: 'Name' });
+	const taken = 'A server is already called “lab”. Choose another name.';
+	await expect(name).toBeFocused();
+	await expect(name).toHaveAttribute('aria-invalid', 'true');
+	await expect(name).toHaveAccessibleDescription(taken);
+	await expect(main.getByText(/^Trying…/)).toHaveCount(0);
+	// Another name, and it is added.
+	await name.fill('Desk');
+	await expect(name).not.toHaveAttribute('aria-invalid');
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(main.getByText('“Desk” is saved.', { exact: false })).toBeVisible();
+});

@@ -44,6 +44,7 @@ export const servers: Messages['servers'] = {
 		'Cette adresse commence par http:// : vos fichiers et la clé circulent sur le réseau sans chiffrement. Ne l’utilisez que sur un réseau de confiance, ou demandez une adresse en https:// à la personne qui gère le serveur.',
 	modelsTitle: 'Modèles de ce serveur',
 	modelsHint: 'Cochez les modèles à utiliser. Kalamu essaie chacun avant de le proposer.',
+	selectAll: 'Sélectionner tous les modèles',
 	noModels:
 		'Ce serveur n’a encore aucun modèle. Ajoutez-en un sur le serveur, puis connectez-vous de nouveau.',
 	readsImages: 'lit les images, selon le serveur',
