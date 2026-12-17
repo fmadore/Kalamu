@@ -446,7 +446,8 @@ jobs:
       # page once with GLM-OCR, to show they work. Each reading is done again by the same build
       # of the release pinned on main (its archive checked against that pin), for its seconds,
       # its peak memory and whether its text is the same; and both read a larger page
-      # (`dodington-1755.jpg`) for one token, to show they give its image as many tokens.
+      # (`dodington-1755.jpg`) for one token, for the seconds its image takes to encode: an
+      # image made smaller takes fewer.
       - name: Time the models on the sample page
         run: |
           # As the app (crates/offline/src/cpu.rs): half the logical processors on x64, all but
@@ -479,29 +480,28 @@ jobs:
             echo "::warning::No build of the release pinned on main to compare with."
           fi
           # One reading: prints its seconds and peak memory; its answer and log in $2.txt, $2.log.
-          # Arguments after the fourth are given to the program too.
           read_page() {
             local program=$1 out=$2 page=$3 limit=$4
             "$py" scripts/measure-run.py "$out.txt" "$out.log" "$program" -m "models/$model" \
               --mmproj "models/$encoder" --image "$page" --image-max-tokens "$tokens" \
               -p "<__media__>${prompt}"$'\n' --jinja --temp 0 -n "$limit" -c 10240 -b 4096 \
-              -ub 4096 -t "$threads" -ngl 99 --no-warmup "${@:5}"
+              -ub 4096 -t "$threads" -ngl 99 --no-warmup
           }
-          # The page image's tokens, as the program says them when it logs its steps
-          # (`decoding image batch 1/1, n_tokens_batch = 2116`), wherever it wrote that.
-          image_tokens() {
-            cat "$1.log" "$1.txt" | sed -n 's/.*n_tokens_batch = \([0-9]*\).*/\1/p' |
-              awk '{ n += $1 } END { if (NR) print n }'
+          # The seconds the page image took to encode, from the program's log
+          # (`mtmd batch encoding done in 92999 ms`): it says no count of the image's tokens.
+          encode_seconds() {
+            sed -n 's/.*mtmd batch encoding done in \([0-9]*\) ms.*/\1/p' "$1.log" |
+              awk 'END { if (NR) printf "%.1f", $1 / 1000 }'
           }
           # A row of the table: the sample page, and on the processor builds a page larger than
-          # either model's largest image, read for one token, to show the image tokens it gets.
+          # either model's largest image, read for one token, for the seconds its image takes
+          # to encode.
           row() {
             local label=$1 program=$2 out=$3 measured large=""
             measured=$(read_page "$program" "$out" samples/bulletin-page.jpg 6144) || return 1
             if [ "$variant" = cpu ]; then
-              # With its steps logged (`-lv 3`): this reading's text is not compared.
-              read_page "$program" "$out-large" samples/dodington-1755.jpg 1 -lv 3 > /dev/null || true
-              large=$(image_tokens "$out-large")
+              read_page "$program" "$out-large" samples/dodington-1755.jpg 1 > /dev/null || true
+              large=$(encode_seconds "$out-large")
             fi
             echo "| $label | ${measured% *} | ${measured#* } | $large |"
           }
@@ -512,7 +512,7 @@ jobs:
             {
               echo "### $name on ${{ matrix.triple }}, $variant build ($threads threads)"
               echo
-              echo "| llama.cpp | seconds | peak memory (MiB) | larger page's image tokens |"
+              echo "| llama.cpp | seconds | peak memory (MiB) | larger page: seconds to encode |"
               echo "| --- | --- | --- | --- |"
               echo "$now"
               if [ -n "$before" ]; then

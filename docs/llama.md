@@ -125,8 +125,8 @@ the arguments the app gives (`scripts/measure-run.py`), and writes to the job's 
 seconds, the peak memory and the start of each answer, beside the same build of
 the release `scripts/llama.json` pins on `main` (its archive checked against that pin), and
 whether the two texts are the same. The processor builds also read a larger page
-(`samples/dodington-1755.jpg`) for one token with each, to show both give its image as many
-tokens. GitHub's runners have no graphics processor: the Vulkan and OpenCL builds list the
+(`samples/dodington-1755.jpg`) for one token with each, for the seconds its image takes to
+encode: an image made smaller would take fewer. GitHub's runners have no graphics processor: the Vulkan and OpenCL builds list the
 devices they find and read the page once with GLM-OCR, on the processor, to show they work.
 The processor builds also ask Gemma 4 E2B for a short analysis through the text program, with
 the app's arguments, and fail if its answer is not the schema's JSON. The release's
