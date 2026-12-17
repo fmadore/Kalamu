@@ -57,6 +57,11 @@ pub struct FoundModel {
     /// Whether the server says the model is currently loaded in memory; `None` where the server
     /// does not say.
     pub loaded: Option<bool>,
+    /// A decision model, as the server says (Ollama's `decision` among its `capabilities`,
+    /// llama.cpp's `decisions` among `architecture.output_modalities`): such a model is given a
+    /// quick decision's trial, which alone decides whether it is offered for one.
+    #[serde(default)]
+    pub decides: bool,
 }
 
 impl FoundModel {
@@ -96,6 +101,7 @@ mod tests {
             size_bytes: None,
             digest: None,
             loaded: None,
+            decides: false,
         }
     }
 

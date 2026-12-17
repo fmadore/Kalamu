@@ -122,6 +122,8 @@ fn model(id: &str) -> OwnModel {
         // As drawn: making each page smaller takes seconds in a debug build.
         image_max_side: *IMAGE_SIDES.end(),
         embeds: None,
+        decides: false,
+        decides_pictures: false,
     }
 }
 

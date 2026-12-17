@@ -447,6 +447,16 @@ inventée ou vide, avec la même assurance.
   768 nombres : proposé pour la recherche par le sens, les voisins des documents et leur carte,
   et pour rien d’autre*. Un serveur dont les seuls modèles font des plongements peut être
   enregistré.
+- **Un modèle de décision** (que `llama-server` 1.2.0 ou plus récent, ou Ollama 0.35.0 ou plus
+  récent, présente comme tel) reçoit aussi les questions d’une décision rapide sur une courte
+  lettre inventée, dont Kalamu connaît les réponses, puis, quand son serveur dit qu’il lit les
+  images, sur l’image de l’essai. Aucun de vos fichiers n’est envoyé. Sa ligne indique
+  **Répond aux décisions rapides** **Oui**, *proposé pour les décisions rapides sur des textes*,
+  ou *proposé pour les décisions rapides sur des textes, des images et des pages de PDF*. Ce que
+  le serveur dit d’un modèle choisit seulement les modèles qui passent cet essai : seules les
+  réponses décident. Un serveur ajouté avant que cet essai existe n’est proposé pour aucune
+  décision rapide tant que vous n’avez pas choisi **Essayer de nouveau** à côté de son modèle de
+  décision. Voir [Décision rapide](quick-decision.md#sur-un-serveur-a-vous).
 - **« Non » pour Lit les pages** signifie le plus souvent un modèle qui ne lit que du
   texte : choisissez-en un qui lit les images. **« Non » pour le formulaire** signifie le plus
   souvent un modèle trop petit pour s’en tenir à un formulaire : choisissez-en un plus grand.
@@ -462,7 +472,9 @@ audio sont proposés sous **Transcription audio** (avec indication de langue, *N
 `speaker_id` dans ses segments `verbose_json`, par exemple une passerelle universitaire WhisperX ou
 `speaches`) ; Ollama n’a pas de
 point de terminaison de transcription, et pour transcrire en local sans serveur vous disposez de
-Whisper et Cohere Transcribe 2 dans [Modèles hors ligne](offline.md).
+Whisper et Cohere Transcribe 2 dans [Modèles hors ligne](offline.md). Un modèle de décision qui a
+réussi son essai est proposé sous **Décision rapide**, à côté de celui de Google
+([Décision rapide](quick-decision.md#sur-un-serveur-a-vous)).
 
 ### Pour la recherche par le sens {#pour-la-recherche-par-le-sens}
 

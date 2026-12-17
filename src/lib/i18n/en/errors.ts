@@ -412,7 +412,7 @@ export const error = {
 	'server.not_tried': (p: Record<string, string>) =>
 		`${p.model} has not been tried at this address. Try it first.`,
 	'server.did_nothing': (p: Record<string, string>) =>
-		`${p.model} neither read the trial’s picture, filled its form, transcribed its recording nor turned its text into numbers, so it is left out.`,
+		`${p.model} neither read the trial’s picture, filled its form, transcribed its recording, turned its text into numbers nor answered its quick decision, so it is left out.`,
 	'server.key_empty': 'Type the key this server asks for, or untick “This server asks for a key”.',
 	'server.key_missing': (p: Record<string, string>) =>
 		`“${p.server}” asks for a key: type it, or untick “This server asks for a key”.`,

@@ -33,10 +33,10 @@ pub use own::suggested::{
     ollama_suggested, ollama_suggested_without, ollama_suggestion, ollama_suggestions,
 };
 pub use own::{
-    Apart, DEFAULT_IMAGE_SIDE, Dialect, DraftError, FoundServer, FoundServerModel, ID_PREFIX,
-    IMAGE_SIDES, KeyFrom, MOST_AT_ONCE, ModelDraft, ModelTrial, OwnInfo, OwnModel, OwnServer,
-    OwnServers, OwnServersError, OwnTrial, SERVER_MEMORY_GB, Saved, ServerDraft, ServerProblem,
-    TrialModel, TrialReason, TrialServer, Trials, is_own_id,
+    Apart, DECISION_QUESTIONS, DEFAULT_IMAGE_SIDE, Dialect, DraftError, FoundServer,
+    FoundServerModel, ID_PREFIX, IMAGE_SIDES, KeyFrom, MOST_AT_ONCE, ModelDraft, ModelTrial,
+    OwnInfo, OwnModel, OwnServer, OwnServers, OwnServersError, OwnTrial, SERVER_MEMORY_GB, Saved,
+    ServerDraft, ServerProblem, TrialModel, TrialReason, TrialServer, Trials, is_own_id,
 };
 pub use release::{Release, Version};
 

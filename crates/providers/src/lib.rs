@@ -14,6 +14,7 @@ mod analysis;
 mod anthropic;
 mod batch;
 mod chat_completions;
+mod decisions;
 mod embed;
 mod frames;
 mod gemini;

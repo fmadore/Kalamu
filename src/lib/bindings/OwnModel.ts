@@ -66,4 +66,14 @@ image_max_side: number,
  * The length of the vector it gave in its trial, an embedding model's: offered for the
  * search by meaning, at that length (#373). None for a model that does not embed.
  */
-embeds?: number, };
+embeds?: number, 
+/**
+ * It answered its quick decision's trial as known (System One, on llama.cpp's server or
+ * Ollama): offered for quick decisions on texts. False for an entry tried before the trial
+ * existed, until it is tried again.
+ */
+decides?: boolean, 
+/**
+ * …and it answered the trial's picture as known too: offered for pictures and PDF pages.
+ */
+decides_pictures?: boolean, };

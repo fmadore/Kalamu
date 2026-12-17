@@ -10,6 +10,8 @@ fn trial(reads_pages: bool, fills_forms: bool) -> OwnTrial {
         fills_forms,
         transcribes_audio: false,
         embeds: None,
+        decides: false,
+        decides_pictures: false,
         digest: Some("sha256:abc".into()),
         think: None,
         think_values: None,
@@ -314,6 +316,7 @@ fn a_server_found_shows_the_models_already_added_with_their_limits() {
         quantisation: Some("Q4_K_M".into()),
         apart: None,
         embeds: false,
+        decides: false,
         vector_length: None,
         context: 32_768,
         max_output: 8_192,
@@ -555,30 +558,41 @@ fn a_thinking_model_s_levels_come_from_its_trial_and_survive_a_save_without_one(
 
 #[test]
 fn a_model_that_writes_no_answer_is_shown_apart_with_what_it_is() {
-    assert_eq!(Apart::of(Dialect::Ollama, Some(true), None, None), None);
+    assert_eq!(
+        Apart::of(Dialect::Ollama, Some(true), None, None, false),
+        None
+    );
     // The server does not say: its trial decides.
-    assert_eq!(Apart::of(Dialect::Ollama, None, Some(true), None), None);
+    assert_eq!(
+        Apart::of(Dialect::Ollama, None, Some(true), None, false),
+        None
+    );
     // An embedding model is tried for the search by meaning on Ollama (#373), and shown apart on OpenAI-style servers.
     assert_eq!(
-        Apart::of(Dialect::Ollama, Some(false), Some(true), None),
+        Apart::of(Dialect::Ollama, Some(false), Some(true), None, false),
         None
     );
     assert_eq!(
-        Apart::of(Dialect::OpenAi, Some(false), Some(true), None),
+        Apart::of(Dialect::OpenAi, Some(false), Some(true), None, false),
         Some(Apart::Embeddings)
     );
     assert_eq!(
-        Apart::of(Dialect::Ollama, Some(false), None, Some(true)),
+        Apart::of(Dialect::Ollama, Some(false), None, Some(true), false),
         Some(Apart::Speech)
     );
     // Speech models on OpenAI-style servers are tried on `/audio/transcriptions` (#283 / #466).
     assert_eq!(
-        Apart::of(Dialect::OpenAi, Some(false), None, Some(true)),
+        Apart::of(Dialect::OpenAi, Some(false), None, Some(true), false),
         None
     );
     assert_eq!(
-        Apart::of(Dialect::Ollama, Some(false), None, None),
+        Apart::of(Dialect::Ollama, Some(false), None, None, false),
         Some(Apart::Other)
+    );
+    // A decision model writes no answer, and is tried for quick decisions.
+    assert_eq!(
+        Apart::of(Dialect::Ollama, Some(false), None, None, true),
+        None
     );
 }
 

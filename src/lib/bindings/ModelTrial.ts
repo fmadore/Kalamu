@@ -16,6 +16,14 @@ transcribes_audio: boolean,
  */
 embeds: number | null, 
 /**
+ * It answered a quick decision's trial as known: offered for quick decisions on texts.
+ */
+decides: boolean, 
+/**
+ * …and on pictures and PDF pages too.
+ */
+decides_pictures: boolean, 
+/**
  * When it did not answer at all: the failure's id (`provider.invalid_request`,
  * `provider.transient`…, as for every provider)…
  */

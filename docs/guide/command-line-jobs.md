@@ -172,7 +172,12 @@ kalamu-cli run -p Letters --sample 3 --spread scans
 
 A quick decision asks closed questions of each file (*Is this page handwritten?*, *What kind of
 document is it?*, *How legible is it?*) and keeps, for each picture or page, the probability of each
-answer rather than a text. It runs on Google's **Gemini Decision 2**, with a Gemini key.
+answer rather than a text. It runs on Google's **Gemini Decision 2**, with a Gemini key, or on a
+decision model of a server of your own that passed its trial
+([Quick decision](quick-decision.md#on-a-server-of-your-own)), named with `--model
+<SERVER-ID>/<MODEL>` as `kalamu-cli servers` and `models` list it: nothing to pay, no
+`--resolution`, at most 64 questions, and pictures and PDF pages only for a model whose trial
+read the picture.
 
 `--task quick_decision` (or `quick-decision`) asks a question set saved in Kalamu (in the app's
 **Prompts** › **Question sets**, or with `kalamu-cli questions`), named with `--questions <SET>`:
@@ -186,12 +191,13 @@ both. Pictures, PDFs and texts are read, files and folders as above, or a projec
 kalamu-cli run --task quick_decision --questions "Archive pages" scans
 kalamu-cli run --task quick_decision --questions-file pages.json --dry-run scans
 kalamu-cli run --task quick_decision --questions-file pages.json --question-set "Archive pages" --resolution low --out results scans
+kalamu-cli run --task quick_decision --questions "Archive pages" --model own-1a2b3c4d/d1-2b scans
 ```
 
 - Each picture and each page of a PDF is one request, a text one request whole. A PDF's page is
   sent as its picture alone, without the text layer it may carry.
-- `--resolution <LEVEL>`: how finely pictures and pages are read, `low`, `medium` (the default) or
-  `high`. A higher resolution reads small writing better and costs more: the estimate counts 280,
+- `--resolution <LEVEL>`: how finely Gemini reads pictures and pages, `low`, `medium` (the default) or
+  `high`; a server's decision model has no such levels. A higher resolution reads small writing better and costs more: the estimate counts 280,
   560 or 1,120 tokens a page, plus the questions sent with each request, at $0.10 a million tokens;
   nothing is billed for the answers.
 - At the end, each file's answer to each question is printed with its probability: for a yes or no,

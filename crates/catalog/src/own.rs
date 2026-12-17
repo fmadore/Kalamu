@@ -196,7 +196,22 @@ pub struct OwnModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub embeds: Option<u32>,
+    /// It answered its quick decision's trial as known (System One, on llama.cpp's server or
+    /// Ollama): offered for quick decisions on texts. False for an entry tried before the trial
+    /// existed, until it is tried again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub decides: bool,
+    /// …and it answered the trial's picture as known too: offered for pictures and PDF pages.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub decides_pictures: bool,
 }
+
+/// The most questions one System One request to a server's decision model is sent: Ollama's
+/// documented limit, and Kalamu's for llama.cpp's server, which names none, so a question set
+/// runs on both.
+pub const DECISION_QUESTIONS: u32 = 64;
 
 /// What `servers.json` holds.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
@@ -360,16 +375,32 @@ impl OwnServer {
 }
 
 impl OwnModel {
-    /// It only transcribes recordings: it neither reads pages, fills forms nor embeds, and writes
-    /// no text-generation answer.
+    /// It only transcribes recordings: it neither reads pages, fills forms, embeds nor decides,
+    /// and writes no text-generation answer.
     pub fn audio_only(&self) -> bool {
-        self.transcribes_audio && !self.reads_pages && !self.fills_forms && self.embeds.is_none()
+        self.transcribes_audio
+            && !self.reads_pages
+            && !self.fills_forms
+            && self.embeds.is_none()
+            && !self.decides
+    }
+
+    /// It only answers quick decisions: it neither reads pages, fills forms, transcribes nor
+    /// embeds, and writes no answer, so it has no *Longest answer*.
+    pub fn decides_only(&self) -> bool {
+        self.decides
+            && !self.reads_pages
+            && !self.fills_forms
+            && !self.transcribes_audio
+            && self.embeds.is_none()
     }
 
     /// The model as a catalogue's model of `server`, offered for what it did in its trial:
-    /// reading pages (a picture, one a call), filling an analysis's form (text), or transcribing
-    /// recordings (`/audio/transcriptions`). `None` for a model that did none, or whose limits
-    /// leave it nothing to read.
+    /// reading pages (a picture, one a call), filling an analysis's form (text), transcribing
+    /// recordings (`/audio/transcriptions`), or answering quick decisions (System One: texts,
+    /// and pictures and PDF pages where it read the trial's picture, at most
+    /// [`DECISION_QUESTIONS`] questions a request, no resolution to choose). `None` for a model
+    /// that did none, or whose limits leave it nothing to read.
     pub fn model_info(&self, server: &ProviderId) -> Option<ModelInfo> {
         let mut tasks = Vec::new();
         let mut inputs = Vec::new();
@@ -389,12 +420,35 @@ impl OwnModel {
             tasks.push(Task::AudioTranscription);
             inputs.extend(AUDIO.iter().map(|m| m.to_string()));
         }
+        if self.decides {
+            tasks.push(Task::QuickDecision);
+            let mut decided = vec!["text/plain".to_string()];
+            if self.decides_pictures {
+                decided.extend(PICTURES.iter().map(|m| m.to_string()));
+            }
+            for mime in decided {
+                if !inputs.contains(&mime) {
+                    inputs.push(mime);
+                }
+            }
+        }
         let audio_only = self.audio_only();
-        let reads = self.context.checked_sub(self.max_output).filter(|t| *t > 0);
-        if tasks.is_empty() || (!audio_only && (self.max_output == 0 || reads.is_none())) {
+        let decides_only = self.decides_only();
+        // A model that writes no answer reads its whole context; one that does, what its
+        // longest answer leaves.
+        let reads = if decides_only {
+            Some(self.context).filter(|t| *t > 0)
+        } else {
+            self.context.checked_sub(self.max_output).filter(|t| *t > 0)
+        };
+        if tasks.is_empty()
+            || (!audio_only && reads.is_none())
+            || (!audio_only && !decides_only && self.max_output == 0)
+        {
             return None;
         }
-        let thinks = if audio_only {
+        let answers = !audio_only && !decides_only;
+        let thinks = if !answers {
             None
         } else {
             thinking::reasoning(self.think_values.as_deref(), self.think)
@@ -413,7 +467,7 @@ impl OwnModel {
             tier: Tier::Balanced,
             recommended_for: Vec::new(),
             provider_default_for: Vec::new(),
-            accepts_prompt: !audio_only,
+            accepts_prompt: answers,
             speakers: false,
             timestamps: self.transcribes_audio,
             takes_language: true,
@@ -443,12 +497,12 @@ impl OwnModel {
                 max_pages: (!audio_only).then_some(1),
                 max_audio_minutes: self.transcribes_audio.then_some(20),
                 max_audio_minutes_without_speakers: None,
-                max_output_tokens: (!audio_only).then_some(self.max_output),
+                max_output_tokens: answers.then_some(self.max_output),
                 max_input_tokens: if audio_only { None } else { reads },
-                max_questions: None,
+                max_questions: self.decides.then_some(DECISION_QUESTIONS),
             },
             // A model with levels is sent the one chosen, never the fixed `think`.
-            think: if audio_only || thinks.is_some() {
+            think: if !answers || thinks.is_some() {
                 None
             } else {
                 self.think
@@ -460,7 +514,8 @@ impl OwnModel {
             image_page_tokens: None,
             resolutions: Vec::new(),
             // Only a model that reads pictures is sent one.
-            image_max_side: self.reads_pages.then_some(self.image_max_side),
+            image_max_side: (self.reads_pages || self.decides_pictures)
+                .then_some(self.image_max_side),
             translations: Default::default(),
         })
     }
@@ -510,5 +565,7 @@ impl Catalog {
     }
 }
 
+#[cfg(test)]
+mod decision_tests;
 #[cfg(test)]
 mod tests;

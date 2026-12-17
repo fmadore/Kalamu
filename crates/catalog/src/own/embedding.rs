@@ -12,13 +12,14 @@ use super::{OwnModel, OwnServer};
 const TOKENS_PER_CHAR: u32 = 2;
 
 impl OwnModel {
-    /// It only embeds: it neither reads pages, fills forms nor transcribes audio, and writes no
-    /// answer.
+    /// It only embeds: it neither reads pages, fills forms, transcribes audio nor decides, and
+    /// writes no answer.
     pub fn embeds_only(&self) -> bool {
         self.embeds.is_some_and(|d| d > 0)
             && !self.reads_pages
             && !self.fills_forms
             && !self.transcribes_audio
+            && !self.decides
     }
 
     /// The model as a catalogue's embedding model of `server`: offered for the search by

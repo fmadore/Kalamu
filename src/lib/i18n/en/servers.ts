@@ -121,6 +121,12 @@ export const servers = {
 	/** The result of an audio transcription trial on an OpenAI-style server (#283 / #466). */
 	transcribesAudio: 'Transcribes recordings',
 	transcribesAudioYes: 'offered for audio transcription',
+	/** The result of a decision model's trial: a quick decision of known answers. */
+	decides: 'Answers quick decisions',
+	decidesYes: 'offered for quick decisions on texts',
+	decidesPicturesYes: 'offered for quick decisions on texts, pictures and PDF pages',
+	/** Beside a model's name, before its trial, when its server says it is a decision model. */
+	decidesAbout: 'A decision model, the server says: tried for quick decisions too.',
 	/** The result of an embedding model's trial (#373). */
 	embeds: 'For the search by meaning',
 	embedsYes: (n: number) =>
@@ -137,7 +143,7 @@ export const servers = {
 	said: 'The server said:',
 	kept: (day: string) => `Tried on ${day} at this address: kept as it was.`,
 	notSaved:
-		'The server is not saved: none of its models read the trial’s picture, filled its form, transcribed its recording or turned its text into numbers. Tick other models, or check them on the server, then try again.',
+		'The server is not saved: none of its models read the trial’s picture, filled its form, transcribed its recording, turned its text into numbers or answered its quick decision. Tick other models, or check them on the server, then try again.',
 	saved: (name: string) =>
 		`“${name}” is saved. Its models are offered in New job for what they did in their trial.`,
 	done: 'Done',
@@ -152,7 +158,8 @@ export const servers = {
 		forms: 'analyses, corrections and translations',
 		both: 'text extraction, analyses, tables of contents, corrections and translations',
 		audio: 'audio transcription',
-		meaning: 'the search by meaning'
+		meaning: 'the search by meaning',
+		decisions: 'quick decisions'
 	},
 	offeredFor: (what: string) => `Offered for ${what}`,
 	triedOn: (day: string) => `tried on ${day}`,
@@ -182,7 +189,16 @@ export const servers = {
 		form_wrong: (words: string) => `It did not fill the form right; it answered: “${words}”`,
 		form_failed: (words: string) => `It could not fill the form: ${words}`,
 		text_failed: (words: string) =>
-			`It did not answer the text question (${words}), but read the picture.`
+			`It did not answer the text question (${words}), but read the picture.`,
+		decision_failed: (words: string) => `It did not answer the quick decision: ${words}`,
+		decision_wrong: (words: string) =>
+			`It did not answer the quick decision’s questions as expected; it answered: “${words}”`,
+		decision_no_pictures: () =>
+			'Its server does not say it reads pictures, so it is offered quick decisions on texts only.',
+		decision_picture_wrong: (words: string) =>
+			`It did not answer the questions on the trial’s picture as expected; it answered: “${words}”. Offered quick decisions on texts only.`,
+		decision_picture_failed: (words: string) =>
+			`It could not answer the questions on the trial’s picture: ${words}. Offered quick decisions on texts only.`
 	},
 	/** Where a model was in the list, once Try again has left it out. */
 	removedAfterTrial: (model: string) =>
