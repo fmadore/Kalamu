@@ -7,6 +7,7 @@
       "binaries/llama-mtmd-cli",
       "binaries/llama-completion",
       "binaries/llama-embedding",
+      "binaries/llama-server",
       "binaries/transcribe-helper"
     ],
     "resources": {

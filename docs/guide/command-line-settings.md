@@ -154,8 +154,8 @@ check. When the server cannot reach ollama.com, `kalamu-cli` says so, with Ollam
 
 `offline` lists the files of each offline engine, as **Settings › Offline models** does: Whisper and
 Cohere Transcribe for speech, speaker detection, Tesseract and the OCR models for pages, the small
-language models and the search by meaning's model, each downloaded or not, with its size
-([Working offline](offline.md)).
+language models, the quick decisions' model and the search by meaning's model, each downloaded or
+not, with its size ([Working offline](offline.md)).
 
 ```bash
 kalamu-cli offline
@@ -168,6 +168,12 @@ or GitHub), checks its size and SHA-256 before it is used, and shows its progres
 <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it; what came down is kept, and the next `offline download` goes
 on from there. `offline remove <MODEL>` removes a downloaded model, and what an unfinished download
 of it kept; it asks first, or takes `--yes`.
+
+The quick decisions' model, Liquid AI's `d1-2b`, is not under a free licence. `offline` names its
+licence, the *LFM Open License v1.0*, with its address, and says its limit in plain words (anyone
+for non-commercial work; commercial use only under 10 million US dollars of annual revenue, a
+registered non-profit's non-commercial or research use excepted), and `offline download d1-2b`
+says it again before it starts; with `--json`, an `offline_licence` line carries the same.
 
 ## Spending (`spending`)
 

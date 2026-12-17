@@ -100,6 +100,8 @@ pub struct AppState {
     pub vision: Arc<kalamu_offline::Vision>,
     /// The offline language models, each with its encoder.
     pub llm: Arc<kalamu_offline::LocalLlm>,
+    /// The offline decision models' files, which `llm` runs for quick decisions.
+    pub decisions: kalamu_offline::ModelManager,
     /// The offline embedding model of the search by meaning.
     pub embedder: Arc<kalamu_offline::LocalEmbedder>,
     pub keys: Arc<CredentialKeys>,

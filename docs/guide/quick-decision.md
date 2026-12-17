@@ -28,15 +28,27 @@ chosen. **Make or change question sets** opens **Prompts** › **Question sets**
 what you chose while you are there. Before you have saved any set, the form says what a question
 set is and offers **Make a question set**.
 
-The questions are answered by Google's decision model, *Gemini Decision 2*: with only one model
-to choose from, the form names it (*Answered by Gemini Decision 2.*) instead of asking. It needs
-a Gemini key in **Settings**.
+Two models answer the questions, and the form's model list offers both:
 
-Under **More options**, **Level of detail** says how finely each picture or PDF page is read:
-**Low**, **Medium (usual)** or **High**. A higher level reads finer detail and costs more, and
-the estimate beside **Start** changes with it.
+- Google's decision model, *Gemini Decision 2*, in the cloud. It needs a Gemini key in
+  **Settings**.
+- Liquid AI's *d1-2B*, on this computer: nothing is sent anywhere and nothing is paid, and a
+  project kept on this computer may use it. Download it first in **Settings** › **Offline
+  models** › **Quick decisions** (about 2 GB); until then the list marks it *not downloaded*. It
+  reads texts, pictures and PDF pages, up to about 4,000 words of a text at once: a longer text
+  is refused before the job is made, so split it or choose Gemini Decision 2. It is a small
+  model, weaker than Google's on questions that need knowledge of the world. Its licence is not
+  a free one: see [Offline models](offline.md#quick-decisions-on-this-computer).
 
-**What is sent, and what it costs.** Each file goes to Google with the questions. A PDF page is
+When only one of them can read what you added, the form names it (*Answered by Gemini
+Decision 2.*) instead of asking.
+
+Under **More options**, **Level of detail** says how finely each picture or PDF page is read by
+Gemini Decision 2: **Low**, **Medium (usual)** or **High**. A higher level reads finer detail and
+costs more, and the estimate beside **Start** changes with it.
+
+**What is sent, and what it costs.** With d1-2B, nothing leaves this computer and nothing is
+paid. With Gemini Decision 2, each file goes to Google with the questions. A PDF page is
 sent as its picture, never as its text layer. Google bills what the model reads alone:
 $0.10 per million tokens, and a page is about 560 tokens at the usual level of detail, so about
 $0.06 for a thousand pages, plus the questions themselves. As for every cloud task, Kalamu asks

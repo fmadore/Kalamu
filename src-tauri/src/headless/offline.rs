@@ -9,7 +9,7 @@ use super::providers::Offline;
 
 /// Each engine's files, in the order Settings lists them, by the name the command line gives
 /// each engine.
-pub fn engines(offline: &Offline) -> [(&'static str, &ModelManager); 7] {
+pub fn engines(offline: &Offline) -> [(&'static str, &ModelManager); 8] {
     [
         ("whisper", &offline.models),
         ("cohere", offline.cohere.models()),
@@ -17,12 +17,13 @@ pub fn engines(offline: &Offline) -> [(&'static str, &ModelManager); 7] {
         ("tesseract", &offline.tessdata),
         ("ocr", offline.vision.models()),
         ("language", offline.llm.models()),
+        ("decision", &offline.decisions),
         ("embedding", offline.embedder.models()),
     ]
 }
 
 /// The engine whose file `id` is: Tesseract's language data, Cohere Transcribe 2's or the
-/// diarisation's, an OCR, language or embedding model or, failing those, Whisper's models,
+/// diarisation's, an OCR, language, decision or embedding model or, failing those, Whisper's models,
 /// which report an unknown id.
 pub fn manager<'a>(offline: &'a Offline, id: &str) -> &'a ModelManager {
     engines(offline)

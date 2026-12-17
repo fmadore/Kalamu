@@ -129,3 +129,32 @@ async fn a_model_is_removed_only_when_asked() {
         "{refused:?}"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_decision_model_is_one_of_the_offline_models_with_its_licence_named() {
+    let f = Folder::new();
+    let offline = engines(&f);
+    // Found among the engines' files, in its own folder, as the app's Settings finds it.
+    let models = crate::headless::offline::manager(&offline, "d1-2b");
+    assert!(models.find("d1-2b").is_some());
+    assert!(offline.decisions.find("d1-2b").is_some());
+    assert!(offline.models.find("d1-2b").is_none());
+    // Its licence, named and linked where the download is asked.
+    assert_eq!(kalamu_offline::DECISION_LICENCE, "LFM Open License v1.0");
+    assert!(kalamu_offline::DECISION_LICENCE_URL.starts_with("https://huggingface.co/LiquidAI/"));
+    // The list says it with the others.
+    assert_eq!(
+        offline::dispatch(&f.shell(), None, OUT).await.unwrap(),
+        Code::Done
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn run_finds_the_offline_decision_model_by_its_id() {
+    let f = Folder::new();
+    let shell = f.shell();
+    let catalog = shell.engine.catalog();
+    let model = crate::choose::model(&catalog, "d1-2b").unwrap();
+    assert_eq!(model.provider.as_str(), "local-llm");
+    assert!(model.does(kalamu_core::Task::QuickDecision));
+}

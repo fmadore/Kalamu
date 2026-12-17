@@ -15,6 +15,10 @@
 //! them for (QAT), downloaded together and checked against their SHA-256 before use. They are far
 //! weaker than the cloud models: the catalogue's descriptions say so, and what they can read at
 //! once is limited (`MAX_CHARS`).
+//!
+//! The same provider answers quick decisions on this computer, with a decision model run in
+//! llama.cpp's server (`decide/`), once the shell gives it the decision models' folder
+//! ([`LocalLlm::with_decisions`]): the catalogue lists them under this provider.
 
 mod command;
 
@@ -22,11 +26,12 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, LanguageChoice, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId,
-    RequestSetting, Task, Tuning, Usage, structured,
+    ApiKey, LanguageChoice, ModelIdentity, ProcessOutput, ProcessRequest, Provider, ProviderError,
+    ProviderId, RequestSetting, Task, Tuning, Usage, structured,
 };
 
 use crate::cpu::{self, threads};
+use crate::decide::{self, Decider};
 use crate::device::{Backend, Placement};
 use crate::host::{Checked, LlamaHost, Work, fingerprint};
 use crate::llama::{Run, RunError, Scratch, page_image};
@@ -152,6 +157,8 @@ const IMAGE_MAX_SIDE: u32 = 1536;
 
 pub struct LocalLlm {
     inner: Arc<Inner>,
+    /// The decision models, once given.
+    decider: Option<Decider>,
 }
 
 struct Inner {
@@ -168,11 +175,37 @@ impl LocalLlm {
                 host,
                 checked: Checked::default(),
             }),
+            decider: None,
         }
+    }
+
+    /// The same provider, answering quick decisions too with the decision models kept by
+    /// `models`, run in the host's server.
+    #[must_use]
+    pub fn with_decisions(mut self, models: ModelManager) -> Self {
+        self.decider = Some(Decider::new(models, self.inner.host.clone()));
+        self
     }
 
     pub fn models(&self) -> &ModelManager {
         &self.inner.models
+    }
+
+    /// The decision models' files, when this provider answers quick decisions.
+    pub fn decision_models(&self) -> Option<&ModelManager> {
+        self.decider.as_ref().map(Decider::models)
+    }
+
+    /// Whether this copy of the app carries the server the decision models run in.
+    pub fn decides(&self) -> bool {
+        self.decider.as_ref().is_some_and(Decider::available)
+    }
+
+    /// The decision models' part, for a quick decision's model.
+    fn decider(&self, model: &str) -> Result<&Decider, ProviderError> {
+        self.decider.as_ref().ok_or_else(|| {
+            ProviderError::Unsupported(format!("Unknown offline language model {model}"))
+        })
     }
 
     /// Whether this copy of the app carries both programs the models run in.
@@ -280,6 +313,9 @@ impl Provider for LocalLlm {
     }
 
     fn check_ready(&self, model: &str, _languages: &LanguageChoice) -> Result<(), ProviderError> {
+        if Decider::knows(model) {
+            return self.decider(model)?.check_ready(model);
+        }
         self.inner.host.llama()?;
         if !self.inner.host.reads_text() {
             return Err(ProviderError::Unsupported(
@@ -299,11 +335,18 @@ impl Provider for LocalLlm {
         // A table of contents, a correction and a translation are answers in fields too.
         match task.request_task() {
             Task::Analysis => &["text/plain", "image/png", "image/jpeg"],
+            Task::QuickDecision => decide::INPUTS,
             _ => &[],
         }
     }
 
     fn request_settings(&self, task: Task, model: &str, tuning: &Tuning) -> Vec<RequestSetting> {
+        if task == Task::QuickDecision {
+            return self
+                .decider
+                .as_ref()
+                .map_or_else(Vec::new, |d| d.request_settings(model));
+        }
         let (Task::Analysis, Ok((file, recipe))) = (task.request_task(), find(model)) else {
             return Vec::new();
         };
@@ -328,6 +371,12 @@ impl Provider for LocalLlm {
     /// computer: `process` runs it there or, if that changed meanwhile, asks for it to be sent
     /// again.
     fn sent_settings(&self, request: &ProcessRequest<'_>, _batched: bool) -> Vec<RequestSetting> {
+        if request.task == Task::QuickDecision {
+            return self
+                .decider
+                .as_ref()
+                .map_or_else(Vec::new, |d| d.sent_settings(request));
+        }
         let mut settings = self.request_settings(request.task, request.model, request.tuning);
         if let (false, Ok((_, recipe))) = (settings.is_empty(), find(request.model)) {
             if request.input.mime.starts_with("image/") {
@@ -348,6 +397,9 @@ impl Provider for LocalLlm {
         _key: &ApiKey,
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
+        if request.task == Task::QuickDecision {
+            return self.decider(request.model)?.decide(&request).await;
+        }
         if request.task.request_task() != Task::Analysis {
             return Err(ProviderError::Unsupported(
                 "Offline language models answer in fields; they do not read pages or recordings"
@@ -491,11 +543,21 @@ impl Provider for LocalLlm {
     }
 
     async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
-        Ok(LLM_MODELS
+        let mut models: Vec<String> = LLM_MODELS
             .iter()
             .filter(|m| self.inner.models.is_ready(m))
             .map(|m| m.id.to_owned())
-            .collect())
+            .collect();
+        if let Some(decider) = &self.decider {
+            models.extend(decider.list_models());
+        }
+        Ok(models)
+    }
+
+    /// A decision model's file, pinned by its SHA-256, and the engine's build; nothing for the
+    /// language models, whose provenance names their files in their settings.
+    async fn identity(&self, _key: &ApiKey, model: &str) -> Option<ModelIdentity> {
+        self.decider.as_ref()?.identity(model)
     }
 }
 

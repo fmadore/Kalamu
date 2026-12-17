@@ -24,3 +24,67 @@ async fn a_quick_decision_on_a_kept_project_is_refused_with_a_cloud_set_up() {
             .is_ok()
     );
 }
+
+/// The bench with the offline language models' provider, which runs the decision models too,
+/// in place of a server of the researcher's own; nothing downloaded.
+fn offline_bench() -> (Own2, tempfile::TempDir) {
+    use super::super::own::Own;
+
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let offline = kalamu_offline::LocalLlm::new(
+        kalamu_offline::ModelManager::new(dir.path().join("language-models"), &kalamu_offline::LLM),
+        Arc::new(kalamu_offline::LlamaHost::none()),
+    )
+    .with_decisions(kalamu_offline::ModelManager::new(
+        dir.path().join("decision-models"),
+        &kalamu_offline::DECISION,
+    ));
+    assert_eq!(kalamu_core::Provider::reach(&offline), Reach::ThisComputer);
+    let s = with_provider(
+        Arc::new(offline),
+        Own::new(Reach::ThisComputer, "http://localhost:11434", false),
+        "http://localhost:11434",
+    );
+    (s, dir)
+}
+
+/// A quick decision of `sources` with the offline decision model.
+fn offline_decision(sources: Vec<SourceFile>) -> NewJob {
+    let mut job = decision_job(sources, page_questions());
+    job.setups[0].provider = ProviderId::new(kalamu_offline::LLM_ID);
+    job.setups[0].model = "d1-2b".into();
+    job
+}
+
+/// The offline decision model runs on this computer: a kept project's pages may be decided
+/// with it, as with any engine inside Kalamu, while the company's service is refused them.
+#[tokio::test]
+async fn a_quick_decision_on_a_kept_project_may_use_the_offline_decision_model() {
+    let (s, _dir) = offline_bench();
+    let made = s.engine.create_job(offline_decision(vec![s.scan.clone()]));
+    if let Err(e) = &made {
+        assert_ne!(e.code(), "project.kept_here", "{e}");
+    }
+    let said = refused(
+        s.engine
+            .create_job(decision_job(vec![s.scan.clone()], page_questions())),
+    );
+    assert!(said.contains("Choose an engine on this computer"), "{said}");
+}
+
+/// A quick decision sends a text whole: one longer than the offline model reads at once is
+/// refused before the job is made, by the catalogue's measure, as an analysis's is.
+#[tokio::test]
+async fn a_text_too_long_for_the_offline_decision_model_is_refused_before_the_job_is_made() {
+    let (s, _dir) = offline_bench();
+    let path = s.dir.path().join("long.txt");
+    std::fs::write(&path, "mot ".repeat(8_000)).unwrap_or_else(|e| panic!("{e}"));
+    let long = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    let refused = s
+        .engine
+        .create_job(offline_decision(vec![long]))
+        .err()
+        .unwrap_or_else(|| panic!("a text too long was accepted"));
+    assert_eq!(refused.code(), "job.text_too_long", "{refused}");
+    assert!(refused.to_string().contains("d1-2B"), "{refused}");
+}

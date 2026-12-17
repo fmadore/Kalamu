@@ -38,10 +38,12 @@ Kalamu does not own these components.
   extraction. Tesseract's language data is downloaded on request from GitHub (Apache License
   2.0).
 - **llama.cpp** (MIT licence), run as separate bundled executables (`llama-mtmd-cli`,
-  `llama-completion` and `llama-embedding`) for offline OCR vision models (LightOnOCR-3, GLM-OCR),
-  offline small language models (Gemma 4 E4B and E2B) and the offline embedding model
-  (EmbeddingGemma 2). Those models are downloaded on request from Hugging Face under their own
-  licences.
+  `llama-completion`, `llama-embedding` and `llama-server`) for offline OCR vision models
+  (LightOnOCR-3, GLM-OCR), offline small language models (Gemma 4 E4B and E2B), the offline
+  embedding model (EmbeddingGemma 2) and the offline decision model (Liquid AI's d1-2B). Those
+  models are downloaded on request from Hugging Face under their own licences; d1-2B's, the LFM
+  Open License v1.0, is not a free licence and limits commercial use to entities under
+  US$10 million in annual revenue.
 - **hayro** (MIT or Apache License 2.0), which draws PDF pages for offline text extraction.
 - **PDF.js** (Apache License 2.0), © Mozilla Foundation and contributors, for page previews.
 - Other open-source libraries under permissive licences (MIT, Apache 2.0, BSD and similar),

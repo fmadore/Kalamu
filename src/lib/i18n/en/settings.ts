@@ -125,6 +125,17 @@ export const settings = {
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
 		'Google’s model that places texts of like meaning close together, in more than a hundred languages. It also reads images, video and sound, but Kalamu downloads and uses its text part alone.',
+	decisionTitle: 'Quick decisions',
+	decisionHint:
+		'Liquid AI’s d1-2B answers a quick decision’s closed questions about texts, pictures and PDF pages with probabilities, on this computer: nothing is sent anywhere. It reads up to about 4,000 words of a text at once. It runs on the processor, or with Metal on a Mac, and keeps its model loaded while a job runs.',
+	decisionNoEngine:
+		'This copy of Kalamu was built without the engine that runs the offline decision model: the installers and the Store’s version carry it.',
+	decisionCpu: (missing: string) =>
+		`This processor lacks ${missing}, which the offline decision model needs. Use Gemini Decision 2 instead.`,
+	/** Beside the decision model's Download button: its licence is not a free one. */
+	decisionLicence: (name: string) =>
+		`Not under a free licence: Liquid AI publishes d1-2B under the ${name}. Anyone may use it for research, teaching or other non-commercial work. Commercial use is allowed only to people and organisations, counted with their affiliates, whose annual revenue is under 10 million US dollars; a registered non-profit’s non-commercial or research use has no such limit. Kalamu does not distribute the model: it is downloaded from Liquid AI’s own repository, under this licence.`,
+	decisionLicenceLink: 'Read the licence',
 	addLanguageData: 'Download a language for Tesseract',
 	/** Beside a language New job asked for whose data is not downloaded. */
 	askedByNewJob: 'New job needs this language. Download it here.',

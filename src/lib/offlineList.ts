@@ -19,6 +19,7 @@ export function allOf(status: OfflineStatus): OfflineModel[] {
 		...status.language_data,
 		...status.ocr_models,
 		...status.llm_models,
+		...status.decision_models,
 		...status.embedding_models
 	];
 }

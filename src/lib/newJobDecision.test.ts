@@ -35,12 +35,14 @@ const plain = (value: unknown) =>
 	JSON.parse(JSON.stringify(value, (_, v: unknown) => (v === null ? undefined : v))) as unknown;
 
 describe('a quick decision in New job', () => {
-	it('starts on the decision model, the only one offered', () => {
+	it('starts on the model Rust starts on, Gemini Decision 2 and d1-2B both offered', () => {
 		for (const c of fixture.drafts) {
 			const draft = newDraft(catalog, rule, null, () => true, [], c.needs);
 			expect([draft.provider, draft.model]).toEqual(c.model);
 		}
-		expect(offeredCount(catalog, rule, ['image/*'])).toBe(1);
+		// Pictures and texts: Google's model and the one run on this computer.
+		expect(offeredCount(catalog, rule, ['image/*'])).toBe(2);
+		expect(offeredCount(catalog, rule, ['text/plain'])).toBe(2);
 	});
 
 	it('sends what Rust sends for the same choice', () => {

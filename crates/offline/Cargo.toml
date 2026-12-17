@@ -8,6 +8,8 @@ license.workspace = true
 
 [dependencies]
 async-trait.workspace = true
+# A picture sent to the offline decision model's server, as a data URL.
+base64.workspace = true
 fs4.workspace = true
 hex.workspace = true
 image.workspace = true

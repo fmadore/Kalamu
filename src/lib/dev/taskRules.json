@@ -1489,6 +1489,12 @@
         "model": "gemini-decision-2",
         "recommended": true,
         "provider_default": true
+      },
+      {
+        "provider": "local-llm",
+        "model": "d1-2b",
+        "recommended": false,
+        "provider_default": true
       }
     ],
     "merge_models": [],

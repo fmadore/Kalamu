@@ -921,6 +921,11 @@ folders (its earlier data and logs, `Caches`, `HTTPStorages`, `WebKit`, `Prefere
 `Saved Application State`). A data folder moved elsewhere, the keys in the Keychain and the
 `/usr/local/bin/kalamu-cli` link Settings makes are not removed. When Kalamu writes somewhere
 new, add it there.
+The offline decision model (d1-2B, its model and image encoder) goes in the data folder's
+`decision-models`, beside `language-models` and `embedding-models`, so the cask's `zap` already
+covers it. The `llama-server` Kalamu starts for it writes no file of its own: it listens on
+`127.0.0.1` alone, on a port the system gives, its messages go to Kalamu's log, and it reads the
+model with `--offline`, so it never downloads or caches anything.
 
 Once the repository meets the policy, submit the same cask to `Homebrew/homebrew-cask`, drop
 the `homebrew` job and retire the tap; Homebrew's own collection then follows releases itself.

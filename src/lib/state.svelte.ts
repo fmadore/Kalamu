@@ -474,8 +474,8 @@ export async function refreshOffline(): Promise<void> {
 
 /**
  * Whether something installed on this computer can run a job without a key: a Whisper model
- * this processor can run, Tesseract's language data, or an OCR vision or language model with the
- * program that runs it. The search by meaning's model alone does not count: it runs no job.
+ * this processor can run, Tesseract's language data, or an OCR vision, language or decision
+ * model with the program that runs it. The search by meaning's model alone does not count: it runs no job.
  */
 export function canWorkOffline(): boolean {
 	const o = app.offline;
@@ -486,7 +486,8 @@ export function canWorkOffline(): boolean {
 		(o.missing_cpu.length === 0 && o.cohere_engine && any(o.cohere_models)) ||
 		any(o.language_data) ||
 		(o.ocr_engine && any(o.ocr_models)) ||
-		(o.llm_engine && any(o.llm_models))
+		(o.llm_engine && any(o.llm_models)) ||
+		(o.decision_engine && any(o.decision_models))
 	);
 }
 
@@ -515,6 +516,7 @@ export function isInstalled(provider: string, model: string): boolean {
 		...(app.offline?.cohere_models ?? []),
 		...(app.offline?.ocr_models ?? []),
 		...(app.offline?.llm_models ?? []),
+		...(app.offline?.decision_models ?? []),
 		...(app.offline?.embedding_models ?? [])
 	].find((m) => m.id === model);
 	return status ? status.installed : app.offline !== null;

@@ -5,9 +5,9 @@
 // Windows), on Windows and Linux also llama-mtmd-cli-vulkan-<target> and
 // llama-completion-vulkan-<target>, which use the graphics processor, and on Windows ARM64 llama-mtmd-cli-opencl-<target>.exe, for Snapdragon's
 // Adreno, plus their licences. The processor build also brings llama-embedding-<target>, which
-// runs the offline search by meaning's model. Downloads only the archives pinned in scripts/llama.json and
-// checks their SHA-256 first. The processor archives also hold llama.cpp's server
-// (`llama-server`), which the app does not use yet: it is left out, so no installer carries it.
+// runs the offline search by meaning's model, and llama-server-<target>, llama.cpp's server, which
+// runs the offline decision model for quick decisions on this computer. Downloads only the
+// archives pinned in scripts/llama.json and checks their SHA-256 first.
 //
 //   node scripts/fetch-llama.mjs [target-triple]    (default: this machine's system and architecture)
 
@@ -36,12 +36,14 @@ const exe = windows ? '.exe' : '';
 // uses the graphics processor through Metal); the OpenCL build on Windows ARM64 only.
 // `text`: the build's text program, for the language models; the OpenCL build has none.
 // `embedding`: the embedding program, for the search by meaning; the processor build's only.
+// `server`: llama.cpp's server, for quick decisions on this computer; the processor build's only.
 const builds = [
 	{
 		archive: 'llama',
 		program: 'llama-mtmd-cli',
 		text: 'llama-completion',
 		embedding: 'llama-embedding',
+		server: 'llama-server',
 		pins: pin.archives,
 		build: ''
 	}
@@ -65,7 +67,7 @@ if (target === 'aarch64-pc-windows-msvc') {
 }
 
 mkdirSync('src-tauri/binaries/licenses', { recursive: true });
-for (const { archive, program, text, embedding, pins, build } of builds) {
+for (const { archive, program, text, embedding, server, pins, build } of builds) {
 	const expected = pins[target]?.sha256;
 	if (!expected) {
 		console.error(
@@ -79,7 +81,7 @@ for (const { archive, program, text, embedding, pins, build } of builds) {
 	if (actual !== expected) throw new Error(`${name}: SHA-256 ${actual}, expected ${expected}`);
 
 	const work = mkdtempSync(join(tmpdir(), 'kalamu-llama-'));
-	const programs = [program, text, embedding].filter(Boolean);
+	const programs = [program, text, embedding, server].filter(Boolean);
 	try {
 		writeFileSync(join(work, name), bytes);
 		unzip(join(work, name), work);

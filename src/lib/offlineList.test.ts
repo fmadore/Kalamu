@@ -32,6 +32,9 @@ const status = (over: Partial<OfflineStatus> = {}): OfflineStatus => ({
 	llm_models: [],
 	llm_engine: true,
 	llm_devices: {},
+	decision_models: [],
+	decision_engine: true,
+	decision_licence: { name: 'LFM Open License v1.0', url: 'https://huggingface.co/' },
 	embedding_models: [],
 	embedding_engine: true,
 	missing_cpu: [],
@@ -64,9 +67,10 @@ describe('Settings › Offline models, installed first', () => {
 			models: [file('whisper-base', { installed: true }), file('whisper-small')],
 			ocr_models: [file('glm-ocr', { downloaded_bytes: 5 })],
 			llm_models: [file('gemma-4-e2b', { downloading: true })],
+			decision_models: [file('d1-2b', { installed: true })],
 			language_data: [file('fra', { installed: true })]
 		});
-		expect([...keptIds(s)].sort()).toEqual(['gemma-4-e2b', 'glm-ocr', 'whisper-base']);
+		expect([...keptIds(s)].sort()).toEqual(['d1-2b', 'gemma-4-e2b', 'glm-ocr', 'whisper-base']);
 		expect(allOf(s).map((f) => f.id)).toContain('fra');
 	});
 });

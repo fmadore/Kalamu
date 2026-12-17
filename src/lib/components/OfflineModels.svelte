@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Offline engines' downloads: Whisper's models, as in Live Translation's settings, the
 	// language data of an engine built into the app (Tesseract), one file per language, the
-	// OCR vision models, each with how long a page took on this computer, and the language
-	// models for analyses, and the search by meaning's embedding model. Of the hundred-odd
+	// OCR vision models, each with how long a page took on this computer, the language models
+	// for analyses, the decision model for quick decisions, named with its licence, which is not
+	// a free one, and the search by meaning's embedding model. Of the hundred-odd
 	// languages only those downloaded are listed; the others are found by name in a search box.
 	// What every engine shares is said once at the top, with what is downloaded and the graphics
 	// processor; within an engine the models downloaded come first; Ollama closes the page.
@@ -11,6 +12,7 @@
 	// whose data is missing (`wanted`) is listed among the rows with its Download button, in view
 	// and focused, rather than left to be typed again.
 	import { onMount, tick } from 'svelte';
+	import ExternalLink from './ExternalLink.svelte';
 	import TermLink from './TermLink.svelte';
 	import { modelDescription } from '#lib/catalogText.js';
 	import type { OfflineModel } from '#lib/bindings/OfflineModel.js';
@@ -68,6 +70,7 @@
 	const cohereStatus = (id: string) => app.offline?.cohere_models.find((s) => s.id === id);
 	const ocrStatus = (id: string) => app.offline?.ocr_models.find((s) => s.id === id);
 	const llmStatus = (id: string) => app.offline?.llm_models.find((s) => s.id === id);
+	const decisionStatus = (id: string) => app.offline?.decision_models.find((s) => s.id === id);
 	/** The ids listed first in each engine, read again only while nothing downloads, so that a
 	 *  row does not move under the pointer as its download starts; it moves up once it ends. */
 	let first = $state<Set<string>>(new Set());
@@ -104,6 +107,14 @@
 			byId
 		)
 	);
+	/** Decision models for quick decisions, each with its image encoder. */
+	const decision = $derived(
+		keptFirst(
+			local.filter((mod) => decisionStatus(mod.id)),
+			first,
+			byId
+		)
+	);
 	/** Engines built into the app, which need language data only (Tesseract). */
 	const builtIn = $derived(local.filter((mod) => mod.provider === 'tesseract'));
 	/** The model whose Download was just clicked, until the shell says it is downloading or the
@@ -115,6 +126,7 @@
 	const noCohereEngine = $derived(app.offline !== null && !app.offline.cohere_engine);
 	const noOcrEngine = $derived(app.offline !== null && !app.offline.ocr_engine);
 	const noLlmEngine = $derived(app.offline !== null && !app.offline.llm_engine);
+	const noDecisionEngine = $derived(app.offline !== null && !app.offline.decision_engine);
 	/** Offline speaker labelling shared by Whisper and Cohere Transcribe 2. */
 	const diarisation = $derived(keptFirst(app.offline?.diarisation_models ?? [], first, byId));
 	/** The search by meaning's model, listed by the app rather than the model list. */
@@ -158,6 +170,7 @@
 					...diarisation,
 					...ocr.map((mod) => ocrStatus(mod.id)),
 					...llm.map((mod) => llmStatus(mod.id)),
+					...decision.map((mod) => decisionStatus(mod.id)),
 					...embedding
 				],
 				builtIn.length > 0 ? app.offline.language_data : []
@@ -416,6 +429,35 @@
 			)}
 		{/each}
 	{/if}
+	{#if decision.length > 0}
+		<h3>{m.settings.decisionTitle}</h3>
+		<p class="muted small">{m.settings.decisionHint}</p>
+		{#if noDecisionEngine}
+			<p class="warning small">{m.settings.decisionNoEngine}</p>
+		{:else if missingCpu}
+			<p class="warning small">
+				{m.settings.decisionCpu(app.offline?.missing_cpu.join(', ') ?? '')}
+			</p>
+		{/if}
+		{#if app.offline}
+			<!-- Not a free licence: said before the download, with the licence itself. -->
+			<p class="notice small" data-testid="decision-licence">
+				{m.settings.decisionLicence(app.offline.decision_licence.name)}
+				<ExternalLink href={app.offline.decision_licence.url}>
+					{m.settings.decisionLicenceLink}
+				</ExternalLink>
+			</p>
+		{/if}
+		{#each decision as mod (mod.id)}
+			{@render row(
+				decisionStatus(mod.id),
+				mod.id,
+				mod.name,
+				modelDescription(mod),
+				missingCpu || noDecisionEngine
+			)}
+		{/each}
+	{/if}
 	{#if embedding.length > 0}
 		<h3>{m.settings.embeddingTitle}</h3>
 		<p class="muted small">{m.settings.embeddingHint}</p>
@@ -492,6 +534,11 @@
 	}
 	.ok {
 		color: var(--ok);
+	}
+	.notice {
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-control);
 	}
 	.warning {
 		padding: var(--space-2) var(--space-3);

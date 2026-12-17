@@ -7,7 +7,9 @@
 //! probabilities only ([`Decision`]); the winning option, a scale's mean and the confidence are
 //! derived when read ([`Probabilities::answer`], [`Probabilities::confidence`]), the same way
 //! whichever provider answered, and so is the answer for a whole source read in several pieces
-//! ([`combine`]). This module performs no I/O, and the dialects' JSON belongs to each provider.
+//! ([`combine`]). This module performs no I/O. The dialects' JSON belongs to each provider,
+//! except llama.cpp's System One ([`system_one`]), which Kalamu's own decision model and a
+//! server of the researcher's own both speak.
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -18,6 +20,7 @@ mod combine;
 mod keys;
 mod read;
 mod sort;
+pub mod system_one;
 
 pub use answer::{Answer, Decision, Probabilities};
 pub use combine::{Combined, SourceAnswer, Weighted, combine, source_answer, weight};

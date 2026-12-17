@@ -14,6 +14,10 @@
 //! offline embedding model for the search by meaning runs in (`embed/`): it reads several texts
 //! from one file, separated by a marker, and prints their vectors, the model loaded once.
 //!
+//! Beside the processor build sits last llama.cpp's server (`llama-server`), which the offline
+//! decision model for quick decisions runs in (`decide/`): it answers System One's questions
+//! with probabilities, a thing only the server does, and stays loaded for a job's pieces.
+//!
 //! The program is built for the same processors as Whisper (`.cargo/config.toml`), on the
 //! processor on Windows and Linux and on the graphics processor with Metal on a Mac, by
 //! `.github/workflows/llama.yml`, and pinned in `scripts/llama.json`. On Windows and Linux a
@@ -44,6 +48,9 @@ pub const TEXT_PROGRAM: &str = "llama-completion";
 
 /// The embedding program's name; only the processor build (Metal on a Mac) has one.
 pub const EMBEDDING_PROGRAM: &str = "llama-embedding";
+
+/// The server's name; only the processor build (Metal on a Mac) has one.
+pub const SERVER_PROGRAM: &str = "llama-server";
 
 /// The Windows and Linux build that uses the graphics processor through Vulkan.
 pub const VULKAN_PROGRAM: &str = "llama-mtmd-cli-vulkan";
@@ -89,6 +96,8 @@ pub struct Llama {
     text: Option<PathBuf>,
     /// The same build's embedding program, when it was shipped.
     embedding: Option<PathBuf>,
+    /// The same build's server, when it was shipped.
+    server: Option<PathBuf>,
     /// Given before a run's own arguments: empty but in tests, where the program is the test
     /// executable started again and these choose the test that plays it.
     prefix: Vec<String>,
@@ -190,6 +199,18 @@ impl Llama {
         self.embedding.is_some()
     }
 
+    /// Whether this build also has its server.
+    pub fn serves(&self) -> bool {
+        self.server.is_some()
+    }
+
+    /// The command that starts the server, with this build's environment and no console, its
+    /// own arguments still to give; `None` when this build has no server.
+    pub(crate) fn server_command(&self) -> Option<(PathBuf, Command)> {
+        let server = self.server.as_ref()?;
+        Some((server.clone(), self.command_for(server)))
+    }
+
     fn command(&self) -> Command {
         self.command_for(&self.program)
     }
@@ -215,6 +236,7 @@ impl Llama {
                 program.is_file().then(|| Self {
                     text: beside(TEXT_PROGRAM),
                     embedding: beside(EMBEDDING_PROGRAM),
+                    server: beside(SERVER_PROGRAM),
                     program,
                     env: Vec::new(),
                     prefix: Vec::new(),
@@ -228,6 +250,7 @@ impl Llama {
             program,
             text: None,
             embedding: None,
+            server: None,
             env: Vec::new(),
             prefix: Vec::new(),
         }
@@ -241,6 +264,21 @@ impl Llama {
             program: program.clone(),
             text: None,
             embedding: Some(program),
+            server: None,
+            env: Vec::new(),
+            prefix,
+        }
+    }
+
+    /// A build whose server is `program`, started with `prefix` before its arguments: the test
+    /// executable itself, playing the server.
+    #[cfg(test)]
+    pub(crate) fn server_at(program: PathBuf, prefix: Vec<String>) -> Self {
+        Self {
+            program: program.clone(),
+            text: None,
+            embedding: None,
+            server: Some(program),
             env: Vec::new(),
             prefix,
         }
@@ -400,7 +438,7 @@ const OUT_OF_MEMORY: [&str; 6] = [
 /// The last line of a failed run's standard error that says memory ran out, or `None` when none
 /// does. Only lines shaped like a diagnostic are read, cut short, as for the log
 /// ([`diagnostics::tail`]), so no text of the request can reach it.
-fn out_of_memory(stderr: &str) -> Option<String> {
+pub(crate) fn out_of_memory(stderr: &str) -> Option<String> {
     diagnostics::tail(stderr)
         .lines()
         .rev()
@@ -412,7 +450,7 @@ fn out_of_memory(stderr: &str) -> Option<String> {
 }
 
 /// The last line that reads as an error, or the last line at all.
-fn last_error(diagnostics: &str) -> String {
+pub(crate) fn last_error(diagnostics: &str) -> String {
     let lines: Vec<&str> = diagnostics
         .lines()
         .map(str::trim)

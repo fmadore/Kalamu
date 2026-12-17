@@ -30,15 +30,28 @@ il est déjà choisi. **Créer ou modifier des jeux de questions** ouvre **Promp
 questions** ; le formulaire garde vos choix pendant ce temps. Tant qu’aucun jeu n’est enregistré,
 le formulaire dit ce qu’est un jeu de questions et propose **Créer un jeu de questions**.
 
-Les questions sont posées au modèle de décision de Google, *Gemini Decision 2* : comme il n’y a
-qu’un modèle, le formulaire le nomme (*Réponses données par Gemini Decision 2.*) au lieu de le
-demander. Il faut une clé Gemini dans **Paramètres**.
+Deux modèles répondent aux questions, et la liste des modèles du formulaire propose les deux :
 
-Sous **Plus d’options**, **Niveau de détail** dit avec quelle finesse chaque image ou page de PDF
-est lue : **Bas**, **Moyen (habituel)** ou **Élevé**. Un niveau plus élevé lit les petits détails
-et coûte plus cher, et l’estimation à côté de **Lancer** suit ce choix.
+- le modèle de décision de Google, *Gemini Decision 2*, en ligne. Il faut une clé Gemini dans
+  **Paramètres** ;
+- *d1-2B* de Liquid AI, sur cet ordinateur : rien n’est envoyé nulle part, rien n’est payé, et un
+  projet gardé sur cet ordinateur peut s’en servir. Téléchargez-le d’abord dans **Paramètres** ›
+  **Modèles hors ligne** › **Décisions rapides** (environ 2 Go) ; jusque-là, la liste le marque
+  *pas téléchargé*. Il lit les textes, les images et les pages de PDF, jusqu’à environ 4 000 mots
+  d’un texte à la fois : un texte plus long est refusé avant que le traitement soit créé, alors
+  coupez-le ou choisissez Gemini Decision 2. C’est un petit modèle, moins bon que celui de Google
+  pour les questions qui demandent des connaissances sur le monde. Sa licence n’est pas libre :
+  voir [Modèles hors ligne](offline.md#decisions-rapides-sur-cet-ordinateur).
 
-**Ce qui est envoyé, et ce que cela coûte.** Chaque fichier part chez Google avec les questions.
+Quand un seul des deux peut lire ce que vous avez ajouté, le formulaire le nomme (*Réponses
+données par Gemini Decision 2.*) au lieu de le demander.
+
+Sous **Plus d’options**, **Niveau de détail** dit avec quelle finesse Gemini Decision 2 lit chaque
+image ou page de PDF : **Bas**, **Moyen (habituel)** ou **Élevé**. Un niveau plus élevé lit les
+petits détails et coûte plus cher, et l’estimation à côté de **Lancer** suit ce choix.
+
+**Ce qui est envoyé, et ce que cela coûte.** Avec d1-2B, rien ne quitte cet ordinateur et rien
+n’est payé. Avec Gemini Decision 2, chaque fichier part chez Google avec les questions.
 Une page de PDF est envoyée comme image, jamais comme couche texte. Google facture seulement ce
 que le modèle lit : 0,10 $ par million de jetons, et une page fait environ 560 jetons au niveau
 de détail habituel, soit environ 0,06 $ pour mille pages, plus les questions elles-mêmes. Comme

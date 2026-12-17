@@ -120,6 +120,17 @@ export const settings: Messages['settings'] = {
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
 		'Le modèle de Google qui rapproche les textes de sens voisin, dans plus d’une centaine de langues. Il lit aussi les images, la vidéo et le son, mais Kalamu ne télécharge et n’utilise que sa partie texte.',
+	decisionTitle: 'Décisions rapides',
+	decisionHint:
+		'Le modèle d1-2B de Liquid AI répond par des probabilités aux questions fermées d’une décision rapide sur des textes, des images et des pages de PDF, sur cet ordinateur : rien n’est envoyé nulle part. Il lit au plus environ 4 000 mots d’un texte à la fois. Il tourne sur le processeur, ou avec Metal sur un Mac, et garde son modèle chargé pendant qu’un traitement tourne.',
+	decisionNoEngine:
+		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner le modèle de décision hors ligne : les installateurs et la version du Store le contiennent.',
+	decisionCpu: (missing: string) =>
+		`Il manque à ce processeur ${missing}, dont le modèle de décision hors ligne a besoin. Utilisez plutôt Gemini Decision 2.`,
+	/** Beside the decision model's Download button: its licence is not a free one. */
+	decisionLicence: (name: string) =>
+		`Sa licence n’est pas libre : Liquid AI publie d1-2B sous la ${name}. Tout le monde peut s’en servir pour la recherche, l’enseignement ou tout autre travail non commercial. L’usage commercial n’est permis qu’aux personnes et aux organisations dont le chiffre d’affaires annuel, filiales comprises, est inférieur à 10 millions de dollars américains ; une association à but non lucratif reconnue n’a pas cette limite pour un usage non commercial ou de recherche. Kalamu ne distribue pas le modèle : il est téléchargé depuis le dépôt de Liquid AI, sous cette licence.`,
+	decisionLicenceLink: 'Lire la licence',
 	addLanguageData: 'Télécharger une langue pour Tesseract',
 	askedByNewJob: 'Nouveau traitement a besoin de cette langue. Téléchargez-la ici.',
 	findLanguageData: 'Chercher une langue par son nom',

@@ -21,7 +21,11 @@ pub struct Offline {
     /// llama.cpp, shared by the OCR, language and embedding models, which take turns.
     pub llama: Arc<LlamaHost>,
     pub vision: Arc<Vision>,
+    /// The language models, and the decision models for quick decisions, which the same
+    /// provider runs.
     pub llm: Arc<LocalLlm>,
+    /// The decision models' files, run by `llm` in llama.cpp's server.
+    pub decisions: ModelManager,
     /// The search by meaning's model on this computer.
     pub embedder: Arc<LocalEmbedder>,
     pub whisper: Arc<Whisper>,
@@ -49,6 +53,9 @@ pub fn offline(
         tracing::warn!(
             "llama.cpp's text program not found: offline language models are unavailable"
         );
+    }
+    if llama.is_some() && !llama.as_ref().is_some_and(Llama::serves) {
+        tracing::warn!("llama.cpp's server not found: the offline decision model is unavailable");
     }
     if llama.is_some() && !llama.as_ref().is_some_and(Llama::embeds) {
         tracing::warn!(
@@ -79,10 +86,14 @@ pub fn offline(
         ModelManager::new(data.join("ocr-models"), &VISION),
         llama.clone(),
     ));
-    let llm = Arc::new(LocalLlm::new(
-        ModelManager::new(data.join("language-models"), &LLM),
-        llama.clone(),
-    ));
+    let decisions = ModelManager::new(data.join("decision-models"), &kalamu_offline::DECISION);
+    let llm = Arc::new(
+        LocalLlm::new(
+            ModelManager::new(data.join("language-models"), &LLM),
+            llama.clone(),
+        )
+        .with_decisions(decisions.clone()),
+    );
     let embedder = Arc::new(LocalEmbedder::new(
         ModelManager::new(data.join("embedding-models"), &kalamu_offline::EMBEDDING),
         llama.clone(),
@@ -117,6 +128,7 @@ pub fn offline(
         llama,
         vision,
         llm,
+        decisions,
         embedder,
         whisper,
         cohere,
