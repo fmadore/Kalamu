@@ -469,7 +469,7 @@ jobs:
           before=""
           if curl -fsSL --retry 5 --retry-all-errors -o main-llama.json \
               "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/scripts/llama.json" &&
-            read -r release version sha < <("$py" -c "import json, sys; p = json.load(open(sys.argv[1])); print(p['release'], p['version'], p['$key']['${{ matrix.triple }}']['sha256'])" main-llama.json) &&
+            read -r release version sha < <("$py" -c "import json, sys; p = json.load(open(sys.argv[1])); print(p['release'], p['version'], p['$key']['${{ matrix.triple }}']['sha256'])" main-llama.json | tr -d '\r') &&
             zip="${{ matrix.archive }}-${version}-${{ matrix.triple }}.zip" &&
             curl -fsSL --retry 5 --retry-all-errors -o before.zip "https://github.com/${GITHUB_REPOSITORY}/releases/download/${release}/${zip}" &&
             echo "${sha}  before.zip" | $SHA256 -c - && "$py" -m zipfile -e before.zip before; then
@@ -479,16 +479,19 @@ jobs:
             echo "::warning::No build of the release pinned on main to compare with."
           fi
           # One reading: prints its seconds and peak memory; its answer and log in $2.txt, $2.log.
+          # Arguments after the fourth are given to the program too.
           read_page() {
             local program=$1 out=$2 page=$3 limit=$4
             "$py" scripts/measure-run.py "$out.txt" "$out.log" "$program" -m "models/$model" \
               --mmproj "models/$encoder" --image "$page" --image-max-tokens "$tokens" \
               -p "<__media__>${prompt}"$'\n' --jinja --temp 0 -n "$limit" -c 10240 -b 4096 \
-              -ub 4096 -t "$threads" -ngl 99 --no-warmup
+              -ub 4096 -t "$threads" -ngl 99 --no-warmup "${@:5}"
           }
-          # The tokens read before the answer, the page image's among them.
-          read_tokens() {
-            sed -n 's/.*prompt eval time = .* \/ *\([0-9]*\) tokens.*/\1/p' "$1.log" | tail -1
+          # The page image's tokens, as the program says them when it logs its steps
+          # (`decoding image batch 1/1, n_tokens_batch = 2116`), wherever it wrote that.
+          image_tokens() {
+            cat "$1.log" "$1.txt" | sed -n 's/.*n_tokens_batch = \([0-9]*\).*/\1/p' |
+              awk '{ n += $1 } END { if (NR) print n }'
           }
           # A row of the table: the sample page, and on the processor builds a page larger than
           # either model's largest image, read for one token, to show the image tokens it gets.
@@ -496,10 +499,11 @@ jobs:
             local label=$1 program=$2 out=$3 measured large=""
             measured=$(read_page "$program" "$out" samples/bulletin-page.jpg 6144) || return 1
             if [ "$variant" = cpu ]; then
-              read_page "$program" "$out-large" samples/dodington-1755.jpg 1 > /dev/null
-              large=$(read_tokens "$out-large")
+              # With its steps logged (`-lv 3`): this reading's text is not compared.
+              read_page "$program" "$out-large" samples/dodington-1755.jpg 1 -lv 3 > /dev/null || true
+              large=$(image_tokens "$out-large")
             fi
-            echo "| $label | ${measured% *} | ${measured#* } | $(read_tokens "$out") | $large |"
+            echo "| $label | ${measured% *} | ${measured#* } | $large |"
           }
           run() {
             local name=$1 model=$2 encoder=$3 tokens=$4 prompt=$5 now
@@ -508,16 +512,20 @@ jobs:
             {
               echo "### $name on ${{ matrix.triple }}, $variant build ($threads threads)"
               echo
-              echo "| llama.cpp | seconds | peak memory (MiB) | tokens read | larger page's tokens |"
-              echo "| --- | --- | --- | --- | --- |"
+              echo "| llama.cpp | seconds | peak memory (MiB) | larger page's image tokens |"
+              echo "| --- | --- | --- | --- |"
               echo "$now"
               if [ -n "$before" ]; then
-                row "${version} (${release})" "$before" "before-$variant-$name" || echo "| ${version} (${release}) | failed | | | |"
+                row "${version} (${release})" "$before" "before-$variant-$name" || echo "| ${version} (${release}) | failed | | |"
                 echo
                 if cmp -s "$variant-$name.txt" "before-$variant-$name.txt"; then
                   echo "The text is the same as ${version}'s."
                 else
-                  echo "The text differs from ${version}'s in $(diff "before-$variant-$name.txt" "$variant-$name.txt" | grep -c '^[<>]') lines."
+                  echo "The text differs from ${version}'s in $(diff "before-$variant-$name.txt" "$variant-$name.txt" | grep -c '^[<>]') lines (\`<\` ${version}, \`>\` ${LLAMA_TAG}):"
+                  echo
+                  echo '```'
+                  diff "before-$variant-$name.txt" "$variant-$name.txt" | head -40 || true
+                  echo '```'
                 fi
               fi
               echo
@@ -720,6 +728,9 @@ jobs:
             llama*.zip
             llama*.zip.sha256
             ${{ matrix.variant }}-*.txt
+            ${{ matrix.variant }}-*.log
+            before-*.txt
+            before-*.log
             gemma-*.txt
 
   # Once every build and its timing pass: the processor, Vulkan and OpenCL archives published as

@@ -122,7 +122,7 @@ the runner, and is not shipped.
 
 Each run then times both models on `samples/bulletin-page.jpg` with the processor builds and
 the arguments the app gives (`scripts/measure-run.py`), and writes to the job's summary the
-seconds, the peak memory, the tokens read and the start of each answer, beside the same build of
+seconds, the peak memory and the start of each answer, beside the same build of
 the release `scripts/llama.json` pins on `main` (its archive checked against that pin), and
 whether the two texts are the same. The processor builds also read a larger page
 (`samples/dodington-1755.jpg`) for one token with each, to show both give its image as many
