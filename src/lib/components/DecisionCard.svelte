@@ -142,20 +142,9 @@
 		gap: var(--space-2) var(--space-3);
 		padding: var(--space-3);
 		border: 1px solid var(--line);
-		border-left-width: 4px;
 		border-radius: var(--radius-card);
 		background: var(--surface-2);
 		list-style: none;
-	}
-	/* The group is said in words and by an icon; the edge's colour only repeats it. */
-	.card[data-group='kept'] {
-		border-left-color: var(--ok);
-	}
-	.card[data-group='check'] {
-		border-left-color: var(--warn);
-	}
-	.card[data-group='set_aside'] {
-		border-left-color: var(--line-strong);
 	}
 	.picture {
 		grid-row: span 2;
