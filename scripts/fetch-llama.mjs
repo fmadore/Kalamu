@@ -6,7 +6,8 @@
 // llama-completion-vulkan-<target>, which use the graphics processor, and on Windows ARM64 llama-mtmd-cli-opencl-<target>.exe, for Snapdragon's
 // Adreno, plus their licences. The processor build also brings llama-embedding-<target>, which
 // runs the offline search by meaning's model. Downloads only the archives pinned in scripts/llama.json and
-// checks their SHA-256 first.
+// checks their SHA-256 first. The processor archives also hold llama.cpp's server
+// (`llama-server`), which the app does not use yet: it is left out, so no installer carries it.
 //
 //   node scripts/fetch-llama.mjs [target-triple]    (default: this machine's system and architecture)
 
@@ -101,8 +102,15 @@ for (const { archive, program, text, embedding, pins, build } of builds) {
 			join(work, 'BUILD.txt'),
 			`src-tauri/binaries/licenses/llama.cpp${build}-BUILD.txt`
 		);
-		// The headers compiled into the graphics-processor builds.
-		for (const licence of ['Vulkan-Headers-MIT.txt', 'OpenCL-Headers-Apache-2.0.txt']) {
+		// What llama.cpp compiles in from its vendor folder (since 1.2.0's archives), the headers
+		// compiled into the graphics-processor builds, and the Vulkan build's Shaderc, glslang and
+		// SPIRV-Tools, linked in.
+		for (const licence of [
+			'llama.cpp-vendored.txt',
+			'Vulkan-Headers-MIT.txt',
+			'OpenCL-Headers-Apache-2.0.txt',
+			'Shaderc-glslang-SPIRV.txt'
+		]) {
 			const path = join(work, 'licenses', licence);
 			if (existsSync(path)) copyFileSync(path, `src-tauri/binaries/licenses/${licence}`);
 		}

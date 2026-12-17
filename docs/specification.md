@@ -2260,9 +2260,13 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
 Licences matter for an MIT app in the Store. hayro is MIT or Apache 2.0; Tesseract (Apache 2.0)
 and Leptonica (BSD-2-Clause) are compiled into the app, their licences in the third-party
 notices, and Tesseract's language data is Apache 2.0. llama.cpp (MIT) is our own build of its
-multimodal program, shipped beside the app with its licence (on Windows and Linux also its Vulkan build,
-with Vulkan's headers, MIT, compiled in, and on Windows ARM64 its OpenCL build, with Khronos's
-OpenCL headers, Apache 2.0; the loaders come with the graphics driver);
+multimodal program, shipped beside the app with its licence and those of the libraries it builds
+in (cpp-httplib, nlohmann/json and rotate-bits, MIT; xxHash, BSD-2-Clause; Wuffs, MIT or Apache
+2.0); on Windows and Linux also its
+Vulkan build, with Vulkan's headers, MIT, compiled in and Shaderc, glslang and SPIRV-Tools
+linked in (Apache 2.0, glslang under BSD, MIT and similar permissive terms), and on Windows ARM64
+its OpenCL build, with Khronos's OpenCL headers, Apache 2.0; the loaders come with the graphics
+driver;
 LightOnOCR-3 (Apache 2.0) and
 GLM-OCR (MIT) are downloaded at the researcher's request. FFmpeg is our own
 audio-only build, LGPL v2.1 or later, run as separate programs rather than linked; its source is

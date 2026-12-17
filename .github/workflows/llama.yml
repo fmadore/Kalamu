@@ -9,14 +9,19 @@ name: llama.cpp
 # OpenCL archive the multimodal program only. The processor archives also hold the embedding
 # program (`llama-embedding`), which the offline search by meaning runs EmbeddingGemma 2 in
 # (crates/offline/src/embed/): a model this small needs no Vulkan build, and on a Mac the
-# processor build already uses Metal.
+# processor build already uses Metal. They also hold llama.cpp's server (`llama-server`), which
+# the app does not use yet: `fetch-llama.mjs` leaves it out, so no installer carries it
+# (docs/decisions/2026-12-17-llama-cpp-1-2-0.md).
 #
 # - The processor build, one self-contained executable each for Windows x64 and ARM64, and for
 #   macOS on Apple Silicon, where it uses the graphics processor through Metal.
 # - The graphics-processor build for Windows x64 and ARM64 and for Linux x86-64
 #   (`llama-mtmd-cli-vulkan`), through Vulkan, which the app runs instead when it finds a usable
 #   graphics processor. It needs the Vulkan loader that graphics drivers install (vulkan-1.dll on
-#   Windows, libvulkan.so.1 on Linux), nothing else.
+#   Windows, libvulkan.so.1 on Linux), nothing else. Since llama.cpp 1.2.0 it carries its
+#   shaders as source and compiles each with Shaderc, linked in, the first time a run needs it;
+#   llama.cpp's build downloads Shaderc, glslang, SPIRV-Tools and SPIRV-Headers at configure
+#   time, each archive pinned by SHA-256 in its ggml/src/ggml-vulkan/cmake/shaderc/sources.json.
 # - The build for Snapdragon's Adreno graphics processor through OpenCL
 #   (`llama-mtmd-cli-opencl`, Windows ARM64), with Qualcomm's own kernels. Vulkan reads wrongly
 #   on the Adreno; through OpenCL, GLM-OCR's image encoder reads correctly in less than half the
@@ -24,8 +29,10 @@ name: llama.cpp
 #   Qualcomm's driver installs (OpenCL.dll), nothing else.
 #
 # Each run then times the models on the sample page on its own runner, for the record of how
-# fast they read on each kind of processor (the job's summary), and the processor builds check
-# that Gemma 4 E2B answers a short analysis in its schema through the text program. GitHub's runners have no
+# fast they read on each kind of processor and how much memory they take (the job's summary),
+# beside the same build of the release pinned on main, whose text it compares; the processor
+# builds check that Gemma 4 E2B answers a short analysis in its schema through the text
+# program, and that the server starts and stops. GitHub's runners have no
 # graphics processor, so the Vulkan and OpenCL builds list the devices they find and read the
 # page on the processor; their speed is measured on real machines.
 #
@@ -46,12 +53,19 @@ permissions:
   contents: read
 
 env:
-  # The release llama.cpp names v0.9.0 (4 November 2026), and the SHA-256 of its source archive.
-  LLAMA_TAG: "b12110"
-  LLAMA_SHA256: "442a8ec2c5e8b8895175abfcede851964572370f0a56b33166c94905260da008"
+  # llama.cpp's release 1.2.0 (16 December 2026), and the SHA-256 of its source archive.
+  LLAMA_TAG: "v1.2.0"
+  LLAMA_SHA256: "37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895"
+  # Its own build number and commit, which the programs print (`--version`) and provenance
+  # records: the source archive has no git history, and inside this repository's checkout the
+  # build would ask git for Kalamu's. The tag's commit is the one llama.cpp's build tag b13368
+  # names (`git ls-remote https://github.com/ggml-org/llama.cpp`), and 13368 its count of commits.
+  LLAMA_BUILD_NUMBER: "13368"
+  LLAMA_BUILD_COMMIT: "7b923e6" # 7b923e60af99239b876f33c192b736623ab573cf
   # LunarG's Vulkan SDK, installed by .github/actions/vulkan-sdk (which pins the same version
-  # and LunarG's published SHA-256), for the headers, the loader to link against and the shader
-  # compiler; nothing from it is shipped but the headers' licence.
+  # and LunarG's published SHA-256), for the headers and the loader to link against: llama.cpp
+  # compiles its shaders with its own Shaderc, so it no longer uses the SDK's shader compiler
+  # (Whisper's helper still does). Nothing from it is shipped but the headers' licence.
   VULKAN_SDK_VERSION: "1.4.363.1"
   VULKAN_HEADERS_TAG: "vulkan-sdk-1.4.363.0"
   # The commit that tag names (`git ls-remote`), which the headers' licence is fetched from.
@@ -74,6 +88,7 @@ jobs:
             program: llama-mtmd-cli
             text: llama-completion
             embedding: llama-embedding
+            server: llama-server
             archive: llama
             # AVX2 with FMA and F16C, as Whisper (`crates/offline/src/cpu.rs` checks them).
             flags: >-
@@ -85,6 +100,7 @@ jobs:
             program: llama-mtmd-cli
             text: llama-completion
             embedding: llama-embedding
+            server: llama-server
             archive: llama
             flags: -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
           # Linux x86-64 (#87), on the Ubuntu the app's Linux packages are built on, so the
@@ -96,6 +112,7 @@ jobs:
             program: llama-mtmd-cli
             text: llama-completion
             embedding: llama-embedding
+            server: llama-server
             archive: llama
             flags: >-
               -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON
@@ -106,6 +123,7 @@ jobs:
             program: llama-mtmd-cli
             text: llama-completion
             embedding: llama-embedding
+            server: llama-server
             archive: llama
             # Metal, its shaders built into the program; macOS 13 and later, as the app.
             flags: >-
@@ -149,7 +167,8 @@ jobs:
               -DGGML_OPENCL_USE_ADRENO_KERNELS=ON
     name: build (${{ matrix.variant }}, ${{ matrix.triple }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
+    # The Vulkan builds also build Shaderc, glslang and SPIRV-Tools.
+    timeout-minutes: ${{ matrix.variant == 'vulkan' && 180 || 120 }}
     defaults:
       run:
         shell: bash
@@ -163,15 +182,22 @@ jobs:
         run: |
           if command -v sha256sum > /dev/null; then echo "SHA256=sha256sum"; else echo "SHA256=shasum -a 256"; fi >> "$GITHUB_ENV"
 
+      # Unpacked outside this repository's checkout, so nothing in the build can take Kalamu's
+      # git history for llama.cpp's (LLAMA_BUILD_NUMBER, LLAMA_BUILD_COMMIT).
       - name: Source
         run: |
           curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "llama.cpp-${LLAMA_TAG}.tar.gz" \
             "https://github.com/ggml-org/llama.cpp/archive/refs/tags/${LLAMA_TAG}.tar.gz"
           echo "${LLAMA_SHA256}  llama.cpp-${LLAMA_TAG}.tar.gz" | $SHA256 -c -
-          tar -xzf "llama.cpp-${LLAMA_TAG}.tar.gz"
+          src="$RUNNER_TEMP/llama.cpp"
+          command -v cygpath > /dev/null && src=$(cygpath -m "$src")
+          mkdir unpacked
+          tar -xzf "llama.cpp-${LLAMA_TAG}.tar.gz" -C unpacked
+          mv unpacked/* "$src"
+          echo "LLAMA_SRC=$src" >> "$GITHUB_ENV"
 
-      # The SDK for this runner's own system and architecture, so its shader compiler runs
-      # natively while ggml builds its shaders.
+      # The SDK for this runner's own system and architecture: its headers and the loader to
+      # link against.
       - name: Vulkan SDK
         if: matrix.variant == 'vulkan'
         uses: ./.github/actions/vulkan-sdk
@@ -228,14 +254,21 @@ jobs:
           arch: ${{ matrix.triple == 'aarch64-pc-windows-msvc' && 'arm64' || 'x64' }}
 
       # Static throughout: llama.cpp, ggml and the C runtime inside the one executable, so
-      # nothing is shipped beside it but what the system or its graphics driver provides. No
-      # OpenMP (its runtime is a library of its own), no network (the models are downloaded by
-      # the app), no server or tests, and no examples but for the embedding program, which
+      # nothing is shipped beside it but what the system or its graphics driver provides
+      # (Shaderc too, which the Vulkan build compiles and links in: GGML_VULKAN_SHADERC_SHARED
+      # stays off). No OpenMP (its runtime is a library of its own), no network (the models are
+      # downloaded by the app; the server speaks plain HTTP on this computer), no programs
+      # started by the programs (LLAMA_SUBPROCESS: video through FFmpeg, the server's tools), no
+      # chat page in the server, neither built nor downloaded (LLAMA_BUILD_UI,
+      # LLAMA_USE_PREBUILT_UI), no tests, and no examples but for the embedding program, which
       # llama.cpp keeps among them: the processor builds turn them on to build that one target.
+      # A release build (LLAMA_BUILD_IS_DEV off), with llama.cpp's own build number and commit.
       - name: Build
         run: |
           examples=OFF
           [ -n "${{ matrix.embedding }}" ] && examples=ON
+          server=OFF
+          [ -n "${{ matrix.server }}" ] && server=ON
           BUILD=(
             -DCMAKE_BUILD_TYPE=Release
             -DBUILD_SHARED_LIBS=OFF
@@ -244,21 +277,28 @@ jobs:
             -DGGML_OPENMP=OFF
             -DGGML_BACKEND_DL=OFF
             -DLLAMA_OPENSSL=OFF
+            -DLLAMA_SUBPROCESS=OFF
             -DLLAMA_BUILD_TESTS=OFF
             -DLLAMA_BUILD_EXAMPLES=${examples}
-            -DLLAMA_BUILD_SERVER=OFF
+            -DLLAMA_BUILD_SERVER=${server}
+            -DLLAMA_BUILD_UI=OFF
+            -DLLAMA_USE_PREBUILT_UI=OFF
             -DLLAMA_BUILD_APP=OFF
             -DLLAMA_BUILD_TOOLS=ON
+            -DLLAMA_BUILD_IS_DEV=OFF
+            -DLLAMA_BUILD_NUMBER=${LLAMA_BUILD_NUMBER}
+            -DLLAMA_BUILD_COMMIT=${LLAMA_BUILD_COMMIT}
             ${{ matrix.flags }}
           )
           [ -n "${OPENCL_PREFIX:-}" ] && BUILD+=("-DCMAKE_PREFIX_PATH=${OPENCL_PREFIX}")
-          cmake -S "llama.cpp-${LLAMA_TAG}" -B build "${BUILD[@]}"
+          cmake -S "$LLAMA_SRC" -B build "${BUILD[@]}"
           targets=(llama-mtmd-cli)
           [ -n "${{ matrix.text }}" ] && targets+=(llama-completion)
           [ -n "${{ matrix.embedding }}" ] && targets+=(llama-embedding)
+          [ -n "${{ matrix.server }}" ] && targets+=(llama-server)
           cmake --build build --config Release --target "${targets[@]}" -j 4
           {
-            echo "llama.cpp ${LLAMA_TAG}, built by .github/workflows/llama.yml in ${GITHUB_REPOSITORY}, run ${GITHUB_RUN_ID}."
+            echo "llama.cpp ${LLAMA_TAG} (build ${LLAMA_BUILD_NUMBER}, commit ${LLAMA_BUILD_COMMIT}), built by .github/workflows/llama.yml in ${GITHUB_REPOSITORY}, run ${GITHUB_RUN_ID}."
             [ "${{ matrix.variant }}" = vulkan ] && echo "Vulkan SDK ${VULKAN_SDK_VERSION}."
             [ "${{ matrix.variant }}" = opencl ] && echo "OpenCL headers and loader ${OPENCL_TAG}."
             echo "cmake ${BUILD[*]}"
@@ -285,12 +325,30 @@ jobs:
             cp "$embedding" "$dir/${{ matrix.embedding }}${exe}"
             names+=("${{ matrix.embedding }}${exe}")
           fi
-          cp "llama.cpp-${LLAMA_TAG}/LICENSE" "$dir/licenses/llama.cpp-MIT.txt"
+          if [ -n "${{ matrix.server }}" ]; then
+            server=$(find build -name "llama-server${exe}" -type f | head -1)
+            cp "$server" "$dir/${{ matrix.server }}${exe}"
+            names+=("${{ matrix.server }}${exe}")
+          fi
+          cp "$LLAMA_SRC/LICENSE" "$dir/licenses/llama.cpp-MIT.txt"
+          # What llama.cpp compiles in from its vendor folder under terms that ask for their
+          # notice: cpp-httplib, nlohmann/json and rotate-bits (MIT), xxHash (BSD-2-Clause) and
+          # Wuffs (MIT or Apache 2.0, taken under MIT), which reads the page images. The rest
+          # (miniaudio, SHA-1, SHA-256, subprocess.h) is in the public domain or under MIT-0.
+          for licence in vendor/cpp-httplib/LICENSE licenses/LICENSE-jsonhpp vendor/wuffs/LICENSE \
+            vendor/hash/xxhash/LICENSE vendor/hash/rotate-bits/LICENSE.md; do
+            echo "== ${licence} =="
+            cat "$LLAMA_SRC/$licence"
+            echo
+          done > "$dir/licenses/llama.cpp-vendored.txt"
           cp BUILD.txt "$dir/"
           if [ "${{ matrix.variant }}" = vulkan ]; then
             # Vulkan's headers (Apache-2.0 OR MIT; taken under MIT) are compiled into the program.
             curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "$dir/licenses/Vulkan-Headers-MIT.txt" \
               "https://raw.githubusercontent.com/KhronosGroup/Vulkan-Headers/${VULKAN_HEADERS_COMMIT}/LICENSES/MIT.txt"
+            # Shaderc and SPIRV-Tools (Apache 2.0), glslang (BSD, MIT and NVIDIA's preprocessor
+            # licence) and SPIRV-Headers (Khronos, MIT-style), linked in: llama.cpp's own notice.
+            cp "$LLAMA_SRC/licenses/LICENSE-shaderc" "$dir/licenses/Shaderc-glslang-SPIRV.txt"
           fi
           if [ "${{ matrix.variant }}" = opencl ]; then
             # Khronos's OpenCL headers (Apache 2.0) are compiled into the program.
@@ -337,7 +395,13 @@ jobs:
             (cd "$dir" && zip -r "../$dir.zip" .)
           fi
           $SHA256 "$dir.zip" | tee "$dir.zip.sha256"
-          ls -l "$dir"
+          {
+            echo "### $dir.zip: $(( $(wc -c < "$dir.zip") / 1024 )) KiB"
+            echo
+            echo '```'
+            ls -l "$dir"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           echo "DIR=$dir" >> "$GITHUB_ENV"
           echo "PROGRAM=$name" >> "$GITHUB_ENV"
           echo "TEXT_PROGRAM=${{ matrix.text }}${exe}" >> "$GITHUB_ENV"
@@ -376,9 +440,14 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # The arguments the app gives (vision/mod.rs, `arguments`), on the sample page, which is
-      # smaller than either model's largest image and is sent as it is. The processor builds
-      # time both models; the others read the page once with GLM-OCR, to show they work.
+      # The arguments the app gives (vision/mod.rs, `arguments`, with each model's
+      # `image_max_tokens`), on the sample page, which is smaller than either model's largest
+      # image and is sent as it is. The processor builds time both models; the others read the
+      # page once with GLM-OCR, to show they work. Each reading is done again by the same build
+      # of the release pinned on main (its archive checked against that pin), for its seconds,
+      # its peak memory and whether its text is the same; and both read a larger page
+      # (`dodington-1755.jpg`) for one token, for the seconds its image takes to encode: an
+      # image made smaller takes fewer.
       - name: Time the models on the sample page
         run: |
           # As the app (crates/offline/src/cpu.rs): half the logical processors on x64, all but
@@ -391,17 +460,76 @@ jobs:
           [ "$threads" -lt 1 ] && threads=1
           [ "$threads" -gt 8 ] && threads=8
           variant="${{ matrix.variant }}"
+          if [ "$RUNNER_OS" = Windows ]; then py=python; else py=python3; fi
+          # The same build of the release pinned on main, checked against that pin.
+          case "${{ matrix.archive }}" in
+            llama) key=archives ;;
+            llama-vulkan) key=vulkan ;;
+            *) key=opencl ;;
+          esac
+          before=""
+          if curl -fsSL --retry 5 --retry-all-errors -o main-llama.json \
+              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/scripts/llama.json" &&
+            read -r release version sha < <("$py" -c "import json, sys; p = json.load(open(sys.argv[1])); print(p['release'], p['version'], p['$key']['${{ matrix.triple }}']['sha256'])" main-llama.json | tr -d '\r') &&
+            zip="${{ matrix.archive }}-${version}-${{ matrix.triple }}.zip" &&
+            curl -fsSL --retry 5 --retry-all-errors -o before.zip "https://github.com/${GITHUB_REPOSITORY}/releases/download/${release}/${zip}" &&
+            echo "${sha}  before.zip" | $SHA256 -c - && "$py" -m zipfile -e before.zip before; then
+            before="before/$PROGRAM"
+            chmod +x "$before"
+          else
+            echo "::warning::No build of the release pinned on main to compare with."
+          fi
+          # One reading: prints its seconds and peak memory; its answer and log in $2.txt, $2.log.
+          read_page() {
+            local program=$1 out=$2 page=$3 limit=$4
+            "$py" scripts/measure-run.py "$out.txt" "$out.log" "$program" -m "models/$model" \
+              --mmproj "models/$encoder" --image "$page" --image-max-tokens "$tokens" \
+              -p "<__media__>${prompt}"$'\n' --jinja --temp 0 -n "$limit" -c 10240 -b 4096 \
+              -ub 4096 -t "$threads" -ngl 99 --no-warmup
+          }
+          # The seconds the page image took to encode, from the program's log
+          # (`mtmd batch encoding done in 92999 ms`): it says no count of the image's tokens.
+          encode_seconds() {
+            sed -n 's/.*mtmd batch encoding done in \([0-9]*\) ms.*/\1/p' "$1.log" |
+              awk 'END { if (NR) printf "%.1f", $1 / 1000 }'
+          }
+          # A row of the table: the sample page, and on the processor builds a page larger than
+          # either model's largest image, read for one token, for the seconds its image takes
+          # to encode.
+          row() {
+            local label=$1 program=$2 out=$3 measured large=""
+            measured=$(read_page "$program" "$out" samples/bulletin-page.jpg 6144) || return 1
+            # Not on macOS: there the page is read on the runner's virtual graphics processor,
+            # which hung on an image this large and failed the readings after it.
+            if [ "$variant" = cpu ] && [ "$RUNNER_OS" != macOS ]; then
+              read_page "$program" "$out-large" samples/dodington-1755.jpg 1 > /dev/null || true
+              large=$(encode_seconds "$out-large")
+            fi
+            echo "| $label | ${measured% *} | ${measured#* } | $large |"
+          }
           run() {
-            local name=$1 model=$2 encoder=$3 prompt=$4
-            local start end
-            start=$(date +%s)
-            "$DIR/$PROGRAM" -m "models/$model" --mmproj "models/$encoder" \
-              --image samples/bulletin-page.jpg -p "<__media__>${prompt}"$'\n' --jinja --temp 0 \
-              -n 6144 -c 10240 -b 4096 -ub 4096 -t "$threads" -ngl 99 --no-warmup \
-              > "$variant-$name.txt" 2> "$variant-$name.log" || { tail -30 "$variant-$name.log"; failed=1; return; }
-            end=$(date +%s)
+            local name=$1 model=$2 encoder=$3 tokens=$4 prompt=$5 now
+            now=$(row "${LLAMA_TAG}" "$DIR/$PROGRAM" "$variant-$name") \
+              || { tail -30 "$variant-$name.log"; failed=1; return; }
             {
-              echo "### $name: $((end - start)) s on ${{ matrix.triple }}, $variant build ($threads threads)"
+              echo "### $name on ${{ matrix.triple }}, $variant build ($threads threads)"
+              echo
+              echo "| llama.cpp | seconds | peak memory (MiB) | larger page: seconds to encode |"
+              echo "| --- | --- | --- | --- |"
+              echo "$now"
+              if [ -n "$before" ]; then
+                row "${version} (${release})" "$before" "before-$variant-$name" || echo "| ${version} (${release}) | failed | | |"
+                echo
+                if cmp -s "$variant-$name.txt" "before-$variant-$name.txt"; then
+                  echo "The text is the same as ${version}'s."
+                else
+                  echo "The text differs from ${version}'s in $(diff "before-$variant-$name.txt" "$variant-$name.txt" | grep -c '^[<>]') lines (\`<\` ${version}, \`>\` ${LLAMA_TAG}):"
+                  echo
+                  echo '```'
+                  diff "before-$variant-$name.txt" "$variant-$name.txt" | head -40 || true
+                  echo '```'
+                fi
+              fi
               echo
               echo '```'
               head -c 1500 "$variant-$name.txt"
@@ -422,9 +550,9 @@ jobs:
           }
           failed=0
           if [ "$variant" = cpu ]; then
-            run lightonocr-3-1b LightOnOCR-3-1B.Q8_0.gguf LightOnOCR-3-1B.mmproj-q8_0.gguf grounding
+            run lightonocr-3-1b LightOnOCR-3-1B.Q8_0.gguf LightOnOCR-3-1B.mmproj-q8_0.gguf 3025 grounding
           fi
-          run glm-ocr GLM-OCR-Q8_0.gguf mmproj-GLM-OCR-Q8_0.gguf "Text Recognition:"
+          run glm-ocr GLM-OCR-Q8_0.gguf mmproj-GLM-OCR-Q8_0.gguf 4096 "Text Recognition:"
           exit "$failed"
 
       # Gemma 4 E2B's language model, pinned as in crates/offline/src/llm/mod.rs; the text program
@@ -487,6 +615,39 @@ jobs:
           if ! echo "$answer" | "$py" -c "$check"; then
             echo "::error::Gemma 4 E2B's answer is not the schema's JSON."
             tail -40 gemma-e2b.log
+            exit 1
+          fi
+
+      # llama.cpp's server, built for a later use and not used by the app yet: it starts on this
+      # computer's address with Gemma 4 E2B, answers its health check, and is stopped.
+      - name: Start the server
+        if: matrix.server != ''
+        run: |
+          exe=""
+          [ "$RUNNER_OS" = Windows ] && exe=".exe"
+          "$DIR/${{ matrix.server }}${exe}" -m gemma/gemma-4-E2B_q4_0-it.gguf --host 127.0.0.1 \
+            --port 18089 -c 4096 -ngl 0 --no-warmup > server.log 2>&1 &
+          server=$!
+          health=""
+          for _ in $(seq 120); do
+            health=$(curl -fs http://127.0.0.1:18089/health) && break
+            sleep 1
+          done
+          kill "$server" 2> /dev/null || true
+          if [ "$RUNNER_OS" = Windows ]; then
+            taskkill //IM "${{ matrix.server }}${exe}" //F > /dev/null 2>&1 || true
+          fi
+          {
+            echo "### ${{ matrix.server }} on ${{ matrix.triple }}"
+            echo
+            echo '```'
+            "$DIR/${{ matrix.server }}${exe}" --version 2>&1
+            echo "GET /health: ${health:-no answer}"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -z "$health" ]; then
+            echo "::error::${{ matrix.server }} did not answer its health check."
+            tail -40 server.log
             exit 1
           fi
 
@@ -569,6 +730,9 @@ jobs:
             llama*.zip
             llama*.zip.sha256
             ${{ matrix.variant }}-*.txt
+            ${{ matrix.variant }}-*.log
+            before-*.txt
+            before-*.log
             gemma-*.txt
 
   # Once every build and its timing pass: the processor, Vulkan and OpenCL archives published as
@@ -608,7 +772,7 @@ jobs:
         run: |
           if jq -e --arg tag "$LLAMA_TAG" \
             '.version == $tag
-              and .programs == ["llama-mtmd-cli", "llama-completion", "llama-embedding"]
+              and .programs == ["llama-mtmd-cli", "llama-completion", "llama-embedding", "llama-server"]
               and ([.archives[].sha256] | all(length == 64))
               and (.archives | has("x86_64-unknown-linux-gnu"))
               and ((.vulkan // {}) | has("x86_64-pc-windows-msvc") and has("aarch64-pc-windows-msvc") and has("x86_64-unknown-linux-gnu"))
@@ -639,9 +803,9 @@ jobs:
           for t in $VULKAN_TRIPLES; do files+=("dist/llama-vulkan-${LLAMA_TAG}-${t}.zip"); done
           for t in $OPENCL_TRIPLES; do files+=("dist/llama-opencl-${LLAMA_TAG}-${t}.zip"); done
           {
-            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG}, static executables for Windows x64, Windows ARM64, macOS on Apple Silicon (Metal) and Linux x86-64, and for Windows x64 and ARM64 and Linux x86-64 a second pair that uses the graphics processor through Vulkan (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
+            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG} (build ${LLAMA_BUILD_NUMBER}, commit ${LLAMA_BUILD_COMMIT}), static executables for Windows x64, Windows ARM64, macOS on Apple Silicon (Metal) and Linux x86-64, with llama.cpp's server (\`llama-server\`, plain HTTP, no chat page), which Kalamu does not use yet, and for Windows x64 and ARM64 and Linux x86-64 a second pair that uses the graphics processor through Vulkan (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
             echo
-            echo "- **Licence**: MIT (\`licenses/llama.cpp-MIT.txt\` in each archive; the Vulkan and OpenCL builds add their headers' licences). llama.cpp is not modified."
+            echo "- **Licence**: MIT (\`licenses/llama.cpp-MIT.txt\` in each archive, with \`licenses/llama.cpp-vendored.txt\` for what llama.cpp compiles in from its vendor folder; the Vulkan and OpenCL builds add their headers' licences, and the Vulkan build Shaderc's, glslang's and SPIRV-Tools', linked in: \`licenses/Shaderc-glslang-SPIRV.txt\`). llama.cpp is not modified."
             echo "- **Source**: [${LLAMA_TAG}](https://github.com/ggml-org/llama.cpp/releases/tag/${LLAMA_TAG}), source archive SHA-256 \`${LLAMA_SHA256}\`; each archive's \`BUILD.txt\` gives the build line."
             echo "- **Built by** [.github/workflows/llama.yml](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${HEAD_SHA}/.github/workflows/llama.yml), [run ${GITHUB_RUN_ID}](${run_url}), whose summaries give each model's time on the sample page. How it is used: [docs/llama.md](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/docs/llama.md)."
             echo
@@ -668,7 +832,7 @@ jobs:
           opencl=$(pins llama-opencl $OPENCL_TRIPLES)
           jq --tab --arg release "$release" --arg version "$LLAMA_TAG" \
             --argjson archives "$archives" --argjson vulkan "$vulkan" --argjson opencl "$opencl" \
-            '.release = $release | .version = $version | .programs = ["llama-mtmd-cli", "llama-completion", "llama-embedding"] | .archives = $archives | .vulkan = $vulkan | .opencl = $opencl' \
+            '.release = $release | .version = $version | .programs = ["llama-mtmd-cli", "llama-completion", "llama-embedding", "llama-server"] | .archives = $archives | .vulkan = $vulkan | .opencl = $opencl' \
             scripts/llama.json > llama.json
           mv llama.json scripts/llama.json
           # As the repository's Prettier writes it, so CI's format check passes on the pin commit;

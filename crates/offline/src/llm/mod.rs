@@ -145,7 +145,8 @@ pub const CHARS_PER_WORD: usize = 6;
 /// Read in batches this large: fewer passes over a long text.
 const BATCH: u32 = 2048;
 /// A page image's tokens, the largest of Gemma 4's budgets, which its makers advise for reading
-/// text, and the size the image is sent at.
+/// text, and the size the image is sent at. Always given: without it llama.cpp 1.2.0 reads an
+/// image at 280 tokens, the budget its makers' own processor starts from.
 const IMAGE_TOKENS: u32 = 1120;
 const IMAGE_MAX_SIDE: u32 = 1536;
 
