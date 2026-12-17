@@ -41,6 +41,7 @@ mod ollama;
 mod project_search;
 mod project_sources;
 mod projects;
+mod questions;
 mod records;
 mod servers;
 mod settings;

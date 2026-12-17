@@ -205,6 +205,91 @@ kalamu-cli prompts import my-prompts.json
 - `prompts import <FILE>` is **Import…**: each prompt of the file added as one of yours, never
   replacing one you have.
 
+## Question sets (`questions`)
+
+These do what **Prompts › Question sets** does in the app: the closed questions a
+[quick decision](quick-decision.md) asks of each file, saved under a name. `questions` lists the
+saved sets, and `questions show <SET>` prints one, its questions numbered from 1, each with its
+kind, its key (its name in exports) and its choices or levels.
+
+```bash
+kalamu-cli questions
+kalamu-cli questions show "Sorting pages"
+kalamu-cli questions show "Sorting pages" --json   # the set as the app saves it
+```
+
+### Making a question set
+
+`questions new` saves a set with its first question; `questions add` adds the others, each after
+the last. A question is yes or no unless you give its choices or its levels.
+
+```bash
+kalamu-cli questions new --name "Sorting pages" --text "Is this page handwritten?" \
+  --yes-means "Most of the text is written by hand"
+kalamu-cli questions add "Sorting pages" --text "What kind of document is this page?" --key kind \
+  --option letter --option report --option "printed form=A form printed, then filled in"
+kalamu-cli questions add "Sorting pages" --text "How legible is this page?" \
+  --level Illegible --level "Hard to read" --level "Easy to read"
+```
+
+- `--name <NAME>`: the set's name; `--description <TEXT>`: a line saying what it is for.
+- `--text <TEXT>`: the question as the model reads it.
+- `--option <OPTION>`, once per choice, 2 to 255 of them: a one-choice question. Write a choice as
+  its name, or as `name=what it means`; the model reads both.
+- `--level <LEVEL>`, once per level, lowest first, 2 to 10 of them: a scale.
+- `--yes-means <TEXT>`, `--no-means <TEXT>`: for a yes or no question, what each answer means
+  where the question alone does not say.
+- `--key <KEY>`: the question's name in exported tables (letters, digits, `-` and `_`, up to 64).
+  Without it, one is made from the text (`is_this_page_handwritten`) and kept afterwards.
+- `--from <FILE>` (for `new`, instead of `--text`): every question from a file, either one that
+  **Export…** or `questions export` wrote holding one set, or JSON with a `questions` list, as
+  `questions show --json` writes it inside `question_set`.
+- `--replace` (for `new`): replace your set of that name.
+
+Each change is saved at once and checked as the app's **Save** checks it: a choice of one option,
+a scale of eleven levels or a key with a space is refused in words, and nothing is saved (exit
+`2`).
+
+### Changing a question set
+
+A question is named by its number, as `questions show` lists it, or by its key.
+
+```bash
+kalamu-cli questions change "Sorting pages" 1 --text "Is most of this page written by hand?"
+kalamu-cli questions change "Sorting pages" kind --option letter --option report --option form
+kalamu-cli questions move "Sorting pages" kind --to 1
+kalamu-cli questions remove "Sorting pages" 3
+```
+
+- `questions change <SET> <QUESTION>` changes what you name and keeps the rest: `--text`, `--key`,
+  `--option` or `--level` (all the choices or levels at once), `--yes-no` to make it a yes or no
+  question, `--yes-means` and `--no-means`. A reworded question keeps its key, so earlier exports
+  still match; `--key` gives it another.
+- `questions move <SET> <QUESTION> --to <N>` puts it at place `N`, from 1.
+- `questions remove <SET> <QUESTION>` takes it out.
+
+Adding or removing a question changes the other answers slightly: to try a variation of a set you
+rely on, copy it first.
+
+### Copying, deleting and sharing question sets
+
+```bash
+kalamu-cli questions rename "Sorting pages" "Sorting the 1950s box"
+kalamu-cli questions duplicate "Sorting the 1950s box" --name "Sorting, second try"
+kalamu-cli questions delete "Sorting, second try"
+kalamu-cli questions export "Sorting the 1950s box" --to sorting.json
+kalamu-cli questions import sorting.json
+```
+
+- `questions rename <SET> <NAME>`: another name, `name (2)` when yours is taken.
+- `questions duplicate <SET> --name <NAME>` is **Duplicate**.
+- `questions delete <SET>` is **Delete**. It asks first, or takes `--yes`; jobs already run keep
+  the questions they asked.
+- `questions export <SET>... --to <FILE>` is **Export…** (`--replace` replaces a file already
+  there), and `questions import <FILE>` is **Import…**: each set of the file added as one of yours,
+  under a new name when one of yours has it. A file of prompts is refused, and `prompts import`
+  refuses a file of question sets.
+
 ## Workflows (`workflows`)
 
 A workflow runs pipelines one after another on the same files, as **Workflows** does in the app:

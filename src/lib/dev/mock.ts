@@ -45,6 +45,7 @@ import { libraryCommand } from './mockLibrary.js';
 import { sampleCommand } from './mockSample.js';
 import { installClose, windowCommand } from './mockWindow.js';
 import { diagnosticsCommand } from './mockDiagnostics.js';
+import { questionsCommand } from './mockQuestions.js';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
 import { spendingCommand } from './mockSpending.js';
 import { storageCommand } from './mockStorage.js';
@@ -73,6 +74,8 @@ declare global {
 		__kalamuJobAsked?: NewJob;
 		/** Every prompt Prompts saved, as sent, for the end-to-end tests. */
 		__kalamuPresetsSaved?: Preset[];
+		/** The question sets Prompts › Question sets exported, and where, for the end-to-end tests. */
+		__kalamuQuestionsExported?: { ids: string[]; path: string };
 	}
 }
 
@@ -188,6 +191,8 @@ export function installMock(): void {
 			() => presetCommand('get_settings', {}) as Settings
 		);
 		if (started !== undefined) return started;
+		const questioned = questionsCommand(cmd, a);
+		if (questioned !== undefined) return questioned;
 		const labelled = labelledJobCommand(cmd, a);
 		if (labelled !== undefined) return labelled;
 		const windowed = windowCommand(cmd, a);

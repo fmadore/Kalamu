@@ -109,7 +109,7 @@ The sidebar on the left holds everything:
 | **Projects** | Your documents grouped by research project, with every reading made of them, a search, a dictionary of names and a list of what still needs checking. |
 | **Workflows** | Several steps run one after another: read the text, check it, then analyse it. |
 | **Jobs** | Every job you ran, to search, sort, rename or delete. |
-| **Prompts** | The instructions models are given: the ones Kalamu ships and your own. |
+| **Prompts** | The instructions models are given: the ones Kalamu ships and your own. Its **Question sets** tab holds the questions of a [quick decision](quick-decision.md). |
 | **Settings** | API keys, offline models, other servers, spending, storage, language, theme and text size. |
 | **Glossary** | Plain explanations of the words these tools use, from OCR to hallucination. |
 

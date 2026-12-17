@@ -229,6 +229,94 @@ kalamu-cli prompts import mes-prompts.json
 - `prompts import <FILE>` fait ce que fait **Importer…** : chaque prompt du fichier ajouté comme
   l’un des vôtres, sans jamais en remplacer un que vous avez.
 
+## Les jeux de questions (`questions`) {#jeux-de-questions}
+
+Ces commandes font ce que fait **Prompts › Jeux de questions** dans l’application : les questions
+fermées qu’une [décision rapide](quick-decision.md) pose à chaque fichier, enregistrées sous un
+nom. `questions` liste les jeux enregistrés, et `questions show <SET>` en affiche un, ses questions
+numérotées à partir de 1, chacune avec sa sorte, sa clé (son nom dans les exports) et ses choix ou
+ses niveaux.
+
+```bash
+kalamu-cli questions
+kalamu-cli questions show "Trier les pages"
+kalamu-cli questions show "Trier les pages" --json   # le jeu tel que l’application l’enregistre
+```
+
+### Faire un jeu de questions {#faire-un-jeu-de-questions}
+
+`questions new` enregistre un jeu avec sa première question ; `questions add` ajoute les autres,
+chacune après la dernière. Une question est oui ou non, sauf si vous donnez ses choix ou ses
+niveaux.
+
+```bash
+kalamu-cli questions new --name "Trier les pages" --text "Cette page est-elle manuscrite ?" \
+  --yes-means "La plus grande partie du texte est écrite à la main"
+kalamu-cli questions add "Trier les pages" --text "De quelle sorte de document s’agit-il ?" --key sorte \
+  --option lettre --option rapport --option "formulaire imprimé=Un formulaire imprimé, puis rempli à la main"
+kalamu-cli questions add "Trier les pages" --text "Cette page est-elle lisible ?" \
+  --level Illisible --level "Difficile à lire" --level "Facile à lire"
+```
+
+- `--name <NAME>` : le nom du jeu ; `--description <TEXT>` : une ligne qui dit à quoi il sert.
+- `--text <TEXT>` : la question telle que le modèle la lit.
+- `--option <OPTION>`, une fois par choix, de 2 à 255 : une question à un choix parmi plusieurs.
+  Écrivez un choix par son nom, ou sous la forme `nom=ce qu’il veut dire` ; le modèle lit les deux.
+- `--level <LEVEL>`, une fois par niveau, du plus bas au plus haut, de 2 à 10 : une échelle.
+- `--yes-means <TEXT>`, `--no-means <TEXT>` : pour une question oui ou non, ce que veut dire
+  chaque réponse quand la question ne le dit pas d’elle-même.
+- `--key <KEY>` : le nom de la question dans les tableaux exportés (lettres, chiffres, `-` et `_`,
+  jusqu’à 64). Sans lui, un nom est fait à partir du texte (`cette_page_est_elle_manuscrite`) et
+  gardé ensuite.
+- `--from <FILE>` (pour `new`, à la place de `--text`) : toutes les questions d’un fichier, soit un
+  fichier écrit par **Exporter…** ou `questions export` qui contient un seul jeu, soit du JSON avec
+  une liste `questions`, comme `questions show --json` l’écrit dans `question_set`.
+- `--replace` (pour `new`) : remplace votre jeu de ce nom.
+
+Chaque modification est enregistrée aussitôt et vérifiée comme le fait **Enregistrer** dans
+l’application : un choix d’une seule option, une échelle de onze niveaux ou une clé avec une espace
+sont refusés avec une phrase qui dit pourquoi, et rien n’est enregistré (code de sortie `2`).
+
+### Modifier un jeu de questions {#modifier-un-jeu-de-questions}
+
+Une question se désigne par son numéro, tel que `questions show` le donne, ou par sa clé.
+
+```bash
+kalamu-cli questions change "Trier les pages" 1 --text "La plus grande partie de cette page est-elle manuscrite ?"
+kalamu-cli questions change "Trier les pages" sorte --option lettre --option rapport --option formulaire
+kalamu-cli questions move "Trier les pages" sorte --to 1
+kalamu-cli questions remove "Trier les pages" 3
+```
+
+- `questions change <SET> <QUESTION>` modifie ce que vous nommez et garde le reste : `--text`,
+  `--key`, `--option` ou `--level` (tous les choix ou tous les niveaux d’un coup), `--yes-no` pour
+  en faire une question oui ou non, `--yes-means` et `--no-means`. Une question reformulée garde sa
+  clé, si bien que les exports précédents correspondent toujours ; `--key` lui en donne une autre.
+- `questions move <SET> <QUESTION> --to <N>` la place au rang `N`, à partir de 1.
+- `questions remove <SET> <QUESTION>` la retire.
+
+Ajouter ou retirer une question modifie un peu les autres réponses : pour essayer une variante d’un
+jeu auquel vous vous fiez, copiez-le d’abord.
+
+### Copier, supprimer et partager des jeux de questions {#copier-supprimer-partager-questions}
+
+```bash
+kalamu-cli questions rename "Trier les pages" "Trier la boîte des années 1950"
+kalamu-cli questions duplicate "Trier la boîte des années 1950" --name "Tri, second essai"
+kalamu-cli questions delete "Tri, second essai"
+kalamu-cli questions export "Trier la boîte des années 1950" --to tri.json
+kalamu-cli questions import tri.json
+```
+
+- `questions rename <SET> <NAME>` : un autre nom, `nom (2)` quand le vôtre est pris.
+- `questions duplicate <SET> --name <NAME>` fait ce que fait **Dupliquer**.
+- `questions delete <SET>` fait ce que fait **Supprimer**. La commande demande d’abord, ou prend
+  `--yes` ; les traitements déjà faits gardent les questions qu’ils ont posées.
+- `questions export <SET>... --to <FILE>` fait ce que fait **Exporter…** (`--replace` remplace un
+  fichier déjà présent), et `questions import <FILE>` ce que fait **Importer…** : chaque jeu du
+  fichier ajouté comme l’un des vôtres, sous un nouveau nom quand l’un des vôtres porte déjà le
+  sien. Un fichier de prompts est refusé, et `prompts import` refuse un fichier de jeux de questions.
+
 ## Les chaînes de traitement (`workflows`) {#chaines}
 
 Une chaîne de traitement fait tourner des configurations l’une après l’autre sur les mêmes fichiers,

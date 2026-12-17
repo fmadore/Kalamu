@@ -9,7 +9,8 @@
 //! document's pseudonymised copy (`pseudonyms`), a bibliography file read against a project's
 //! documents and its descriptions filled and undone (`references`); a project or an analysis
 //! written for qualitative analysis software (`qda`); export profiles kept, shared and imported
-//! (`profiles`); a server of the researcher's own found, tried, saved and removed (`servers`),
+//! (`profiles`); a quick decision's question sets kept, found, shared and imported
+//! (`questions`); a server of the researcher's own found, tried, saved and removed (`servers`),
 //! the offline engines' model files (`offline`), Ollama on this computer and a suggested model
 //! downloaded (`ollama`), the second place of the safety copies (`second_place`); an interview's
 //! analysis and a screening made into jobs with Settings' usual formats, and a project's
@@ -40,6 +41,7 @@ pub mod projects;
 pub mod providers;
 pub mod pseudonyms;
 pub mod qda;
+pub mod questions;
 pub mod references;
 pub mod search;
 pub mod second_place;

@@ -1,9 +1,9 @@
 // The one bridge to the Rust side, as in Live Translation: typed commands and events, and a
 // graceful failure outside the desktop app (a plain `npm run dev` in a browser). Every type
 // comes from `src/lib/bindings`, generated from the Rust definitions by `cargo test`.
-// The commands of projects, servers and storage are kept beside it (`tauriProjects.ts`,
-// `tauriServers.ts`, `tauriStorage.ts`) and spread into `api`; an interview's themes and memos
-// are `citedApi` (`tauriCited.ts`).
+// The commands of projects, question sets, servers and storage are kept beside it
+// (`tauriProjects.ts`, `tauriQuestions.ts`, `tauriServers.ts`, `tauriStorage.ts`) and spread into
+// `api`; an interview's themes and memos are `citedApi` (`tauriCited.ts`).
 
 import type { AnswerField } from './bindings/AnswerField.js';
 import type { AppInfo } from './bindings/AppInfo.js';
@@ -93,6 +93,7 @@ import { localisePreset } from './i18n/index.js';
 import { invoke, isTauri, listen, type Unlisten } from './tauriCore.js';
 import { projectsApi } from './tauriProjects.js';
 import { commandLineApi } from './tauriCommandLine.js';
+import { questionsApi } from './tauriQuestions.js';
 import { serversApi } from './tauriServers.js';
 import { storageApi } from './tauriStorage.js';
 
@@ -120,6 +121,7 @@ export const api = {
 	...storageApi,
 	...commandLineApi,
 	...serversApi,
+	...questionsApi,
 	...projectsApi,
 	appInfo: () => invoke<AppInfo>('app_info'),
 	getSettings: () => invoke<Settings>('get_settings'),
