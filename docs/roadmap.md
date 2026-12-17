@@ -71,10 +71,14 @@ Windows or a Mac):
   answers. Built: question sets made, saved and shared in **Prompts › Question sets** and with
   `kalamu-cli questions`; New job's *Quick decision* and `kalamu-cli run` on pictures, PDFs and
   text with Google's Gemini Decision 2, a level of detail, the estimate, consent, the ceiling and
-  the kept-project refusal; a sortable table of results; CSV, workbook and JSON exports. Not yet
-  tried against Google's live service, in a real window or on a Mac. Next: results laid out for
-  volume with a threshold and *Kept* / *Set aside*, a decision model offline (Liquid's d1-2B)
-  and on a server of the researcher's own, recordings and videos.
+  the kept-project refusal; a sortable table of results; CSV, workbook and JSON exports; *Sort
+  and decide*
+  ([decision](decisions/2026-12-17-quick-decision-sort.md)): thumbnails ordered by one question,
+  two thresholds, a band to check by hand, and *Kept* / *Set aside* applied to the project's
+  documents with a memo of what was decided, also as `kalamu-cli decide`. Not yet tried against
+  Google's live service, in a real window or on a Mac. Next: llama.cpp moved to v1.2.0, a
+  decision model offline (Liquid's d1-2B) and on a server of the researcher's own, recordings
+  and videos.
 
 **In 1.15.0 (release candidate):**
 

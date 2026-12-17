@@ -324,6 +324,13 @@ log them (see *Google's logs* above). And, as for every Gemini request, Google s
 content sent under a free-tier key may be used to improve its products, whereas content sent
 under a paid key is not.
 
+**Sorting the answers.** *Sort and decide* on a quick decision's job, `kalamu-cli decide`, and
+*Keep* or *Set aside* given by hand send nothing and cost nothing. They keep on your computer
+the *Kept* and *Set aside* tags on the project's documents and, when you apply a sort, a memo in
+the job database that records it: the job, the question and the choice measured, the two
+thresholds, how many files fell in each group, the date, the model the answers came from, and
+the name of each document decided. A project kept on this computer can be sorted this way.
+
 Question sets themselves are made and kept on your computer (in the data folder, and in the
 files you export them to); making, changing or sharing one sends nothing. A project kept on
 this computer refuses a quick decision with a cloud model.
@@ -886,6 +893,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **17 December 2026 (sorting a quick decision's answers)**: keeping and setting aside a quick
+  decision's files at a threshold, or by hand, sends nothing; the *Kept* and *Set aside* tags and
+  a memo recording each sort applied (question, thresholds, counts, date, model, the documents
+  decided) are kept in the job database on your computer.
 - **17 December 2026**: adds quick decisions: with Gemini Decision 2, each picture, PDF page
   (as its picture, not its text layer) or text file is sent to Google's Decisions API with your
   closed questions, one request each, after the usual confirmation; the probabilities Google
