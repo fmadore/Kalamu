@@ -52,6 +52,13 @@ first time: choose **More info**, then **Run anyway**.
 Applications. The app is signed and notarised by Apple, so macOS opens it after its usual
 question about an app from the internet.
 
+With [Homebrew](https://brew.sh), one command installs the same disk image, and
+`brew upgrade` follows each release:
+
+```sh
+brew install --cask fmadore/tap/kalamu
+```
+
 **Linux.** On Ubuntu 24.04 or later, Debian 13 or a system built on them, download
 `Kalamu_<version>_amd64.deb` from the [releases page](https://github.com/fmadore/Kalamu/releases),
 check it against `SHA256SUMS`, and install it with `sudo apt install ./Kalamu_<version>_amd64.deb`

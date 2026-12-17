@@ -28,7 +28,8 @@ name: Release
 # asset's SHA-256, `attest` attests them and `upload` attaches them all; `publish` waits for the
 # `release` environment's approval, then makes the release public with
 # docs/release-<version>.md from the tagged commit (and docs/checking-downloads.md after it) as
-# its body, as a pre-release while the version starts with 0. Until that last step nothing is
+# its body, as a pre-release while the version starts with 0, and `homebrew` then points the
+# cask in fmadore/homebrew-tap at the new disk image. Until `publish` nothing is
 # public, so a failed job leaves a draft to re-run rather than a spent version. A hyphenated tag
 # (v0.3.0-rc1) is a validation build: the same assets in a draft that stays unpublished, with no
 # gate and no approval.
@@ -38,6 +39,8 @@ name: Release
 # secrets, and it runs no package's install script and compiles nothing: it signs the app
 # `macos` built, with Tauri's bundler, as app-store.yml does. Only `prepare`, `upload` and
 # `publish` can write to the repository, and they run nothing but `gh`, `zip` and the shell.
+# Only `homebrew` sees HOMEBREW_TAP_TOKEN, which writes to the tap alone, and it too runs
+# nothing but `gh` and the shell.
 #
 # Rebuild a tag: run this workflow manually (Actions tab -> Run workflow) with an existing tag.
 # A release that is already published keeps its title, body and state; only its assets are
@@ -718,3 +721,81 @@ jobs:
           if [[ "$VERSION" == 0.* ]]; then latest=false; fi
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest="$latest" \
             --title "Kalamu $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+
+  # Points the Homebrew cask (fmadore/homebrew-tap, Casks/kalamu.rb) at this release's disk
+  # image: its version and the image's SHA-256 from SHA256SUMS, written through GitHub's
+  # contents API, so `brew upgrade` finds the new version. It runs once the release is public:
+  # after `publish`, or after a rebuild of a published release, whose image has a new SHA-256.
+  # A rebuild of an older version leaves a newer cask alone, and a 0.x pre-release is never
+  # offered. HOMEBREW_TAP_TOKEN is a fine-grained token with *Contents: read and write* on the
+  # tap alone (docs/development.md#kalamu-through-winget-and-homebrew); without it the job says
+  # so and the release is not held. The tap's own workflow then runs brew style and audit.
+  homebrew:
+    name: Homebrew cask
+    needs: [prepare, upload, publish]
+    if: ${{ !cancelled() && !contains(inputs.tag || github.ref_name, '-') && needs.upload.result == 'success' && (needs.publish.result == 'success' || needs.prepare.outputs.release_state == 'published') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAP: fmadore/homebrew-tap
+      CASK: Casks/kalamu.rb
+    steps:
+      - name: Point the cask at the new disk image
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::warning::The secret HOMEBREW_TAP_TOKEN is not set: $TAP's cask still names the previous version."
+            exit 0
+          fi
+          if [[ "$VERSION" == 0.* ]]; then
+            echo "::notice::$VERSION is a pre-release; the cask is left alone."
+            exit 0
+          fi
+
+          # The disk image's line in the published SHA256SUMS, which `attest` attested.
+          dmg="Kalamu_${VERSION}_aarch64.dmg"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS -D "$RUNNER_TEMP" --clobber
+          sha=$(awk -v f="$dmg" '$2 == f { print $1 }' "$RUNNER_TEMP/SHA256SUMS")
+          if ! [[ "$sha" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::SHA256SUMS of $TAG has no line for $dmg."
+            exit 1
+          fi
+
+          # The cask as the tap holds it, with the blob's id the update must name.
+          GH_TOKEN=$TAP_TOKEN gh api "repos/$TAP/contents/$CASK" > "$RUNNER_TEMP/cask.json"
+          blob=$(jq -r .sha "$RUNNER_TEMP/cask.json")
+          jq -r .content "$RUNNER_TEMP/cask.json" | base64 -d > "$RUNNER_TEMP/kalamu.rb"
+          cp "$RUNNER_TEMP/kalamu.rb" "$RUNNER_TEMP/kalamu.before.rb"
+          current=$(sed -nE 's/^  version "([^"]+)"$/\1/p' "$RUNNER_TEMP/kalamu.rb")
+          if [ -z "$current" ]; then
+            echo "::error::$TAP/$CASK has no version line that this job can read."
+            exit 1
+          fi
+          newest=$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)
+          if [ "$newest" != "$VERSION" ]; then
+            echo "::notice::The cask names $current, newer than $VERSION; it is left alone."
+            exit 0
+          fi
+
+          sed -E -i \
+            -e "s/^  version \"[^\"]+\"$/  version \"$VERSION\"/" \
+            -e "s/^  sha256 \"[0-9a-f]{64}\"$/  sha256 \"$sha\"/" \
+            "$RUNNER_TEMP/kalamu.rb"
+          if ! grep -Fqx "  version \"$VERSION\"" "$RUNNER_TEMP/kalamu.rb" ||
+            ! grep -Fqx "  sha256 \"$sha\"" "$RUNNER_TEMP/kalamu.rb"; then
+            echo "::error::$TAP/$CASK has no sha256 line that this job can set."
+            exit 1
+          fi
+          if cmp -s "$RUNNER_TEMP/kalamu.before.rb" "$RUNNER_TEMP/kalamu.rb"; then
+            echo "::notice::The cask already names $VERSION with this disk image."
+            exit 0
+          fi
+
+          GH_TOKEN=$TAP_TOKEN gh api -X PUT "repos/$TAP/contents/$CASK" \
+            -f message="kalamu $VERSION" \
+            -f content="$(base64 -w 0 "$RUNNER_TEMP/kalamu.rb")" \
+            -f sha="$blob" --jq .commit.html_url

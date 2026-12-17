@@ -169,7 +169,7 @@ while being wrong, so always check a sample against the original source before r
 | --- | --- | --- |
 | **Windows 11 (x64, Intel/AMD)** | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) (signed, auto-updates; or `winget install 9MXT5555BZ1H -s msstore`) | [`Kalamu_<version>_x64-setup.exe`](https://github.com/fmadore/Kalamu/releases) (unsigned; verify with `SHA256SUMS`) |
 | **Windows 11 (ARM64, Snapdragon)** | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) (signed, auto-updates; or `winget install 9MXT5555BZ1H -s msstore`) | [`Kalamu_<version>_arm64-setup.exe`](https://github.com/fmadore/Kalamu/releases) (unsigned; verify with `SHA256SUMS`) |
-| **macOS 14+ (Apple Silicon)** | [`Kalamu_<version>_aarch64.dmg`](https://github.com/fmadore/Kalamu/releases) (Developer ID signed and notarised; Mac App Store in review) | Same `.dmg` on [GitHub Releases](https://github.com/fmadore/Kalamu/releases) |
+| **macOS 14+ (Apple Silicon)** | [`Kalamu_<version>_aarch64.dmg`](https://github.com/fmadore/Kalamu/releases) (Developer ID signed and notarised; or `brew install --cask fmadore/tap/kalamu`; Mac App Store in review) | Same `.dmg` on [GitHub Releases](https://github.com/fmadore/Kalamu/releases) |
 | **Linux x86-64 (Ubuntu 24.04+)** | [`Kalamu_<version>_amd64.deb`](https://github.com/fmadore/Kalamu/releases) (Ubuntu, Debian and their derivatives; unsigned; verify with `SHA256SUMS`) | [`Kalamu_<version>_amd64.AppImage`](https://github.com/fmadore/Kalamu/releases) (other distributions) |
 | **Sample material** | [`kalamu-samples.zip`](https://github.com/fmadore/Kalamu/releases): short recording, scanned pages, newspaper issue and text to try the app | Included on every release |
 
@@ -196,7 +196,12 @@ app is signed with an Apple Developer ID and notarised by Apple, so macOS opens 
 standard downloaded-app prompt. If you are upgrading from version 1.3.0 or earlier (which were not
 Developer ID signed), macOS will ask once for permission to access your saved Keychain items:
 choose **Always Allow**. Shortcuts use ⌘ in place of Ctrl; closing the window leaves Kalamu in the
-Dock, and ⌘Q prompts before quitting while jobs are running.
+Dock, and ⌘Q prompts before quitting while jobs are running. With [Homebrew](https://brew.sh),
+the same disk image installs with one command, and `brew upgrade` follows each release:
+
+```
+brew install --cask fmadore/tap/kalamu
+```
 
 **Linux x86-64:** on Ubuntu 24.04 or later, Debian 13 or a distribution built on them, download
 `Kalamu_<version>_amd64.deb` from the [releases page](https://github.com/fmadore/Kalamu/releases),
