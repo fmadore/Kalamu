@@ -28,6 +28,7 @@ mod output;
 mod pipelines;
 mod projects;
 mod prompts;
+mod questions;
 mod sample;
 mod servers;
 mod settings;
@@ -136,6 +137,12 @@ enum Command {
         /// Only those for this task.
         #[arg(long)]
         task: Option<String>,
+    },
+    /// List the saved question sets for a quick decision, or show, make, edit question by
+    /// question, rename, copy, delete, export or import one.
+    Questions {
+        #[command(subcommand)]
+        action: Option<questions::QuestionsAction>,
     },
     /// List the saved workflows, or show, save from a file, copy, delete, export or import one.
     Workflows {
@@ -320,6 +327,7 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Prompts { action, task } => {
             prompts::dispatch(&shell, action, task.as_deref(), out)
         }
+        Command::Questions { action } => questions::dispatch(&shell, action, out),
         Command::Workflows { action } => workflows::dispatch(&shell, action, out),
         Command::Runs(asked) => workflows::runs::dispatch(&shell, asked, out).await,
         Command::Projects(asked) => projects::dispatch(&shell, asked, out),
