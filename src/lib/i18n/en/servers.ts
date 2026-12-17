@@ -19,6 +19,15 @@ export const servers = {
 	address: 'Address',
 	addressHint:
 		'Where the server answers. Ollama on this computer answers at http://localhost:11434.',
+	/** Shown only for an address on this computer by its host (#502). */
+	anotherComputer: 'This address leads to another computer (for example an SSH tunnel)',
+	anotherComputerHint:
+		'Tick it when this address reaches Ollama on another computer, for example through an SSH tunnel. Kalamu then treats the server as on the network: it asks before sending your files there, and a project kept on this computer is not sent there.',
+	/** Beside the box, once ticked: the figure Ollama does not give. */
+	memory: 'The server’s memory',
+	memoryHint:
+		'In GB, if you know it: Kalamu suggests models for it, since Ollama does not say. On a Mac, give all of its memory; on a PC with a graphics card, the card’s memory.',
+	memoryOut: (least: string, most: string) => `From ${least} to ${most} GB.`,
 	asksKey: 'This server asks for a key',
 	key: 'Key',
 	keyHint: (keychain: string) => `Kept in ${keychain} and sent only to this server.`,
@@ -30,6 +39,8 @@ export const servers = {
 	foundOllama: (version: string, where: string) => `Ollama ${version}, ${where}.`,
 	foundOpenAi: (where: string) => `An OpenAI-style server, ${where}.`,
 	thisComputer: 'on this computer',
+	/** A server whose address is on this computer, said to lead to another one. */
+	anotherComputerWhere: 'on another computer',
 	network: (host: string) => `on the network at ${host}`,
 	unencrypted:
 		'This address starts with http://: your files travel over the network unencrypted. Use it only on a network you trust, or ask whoever runs the server for an https:// address.',
@@ -132,6 +143,7 @@ export const servers = {
 	listTitle: 'Your servers',
 	onThisComputer: 'On this computer',
 	onNetwork: 'On the network',
+	onAnotherComputer: 'On another computer',
 	keySaved: 'Key saved',
 	offered: {
 		pages: 'text extraction',
@@ -210,6 +222,19 @@ export const ollamaHere = {
 	memory: (about: string) =>
 		`Kalamu does not know how much memory this computer has: ${about}. Choose a model that leaves room to spare.`,
 	allThere: 'Every model Kalamu suggests is already on this computer.',
+	/** The same, for a server on another computer (#502). */
+	downloadIntroServer:
+		'Models Kalamu suggests. The server’s Ollama downloads the model from ollama.com, not Kalamu, and keeps it on the server’s own disk; Kalamu cannot see how much room is left there. Kalamu then tries it, as any model.',
+	serverMemory: (gb: number) =>
+		`Chosen for the server’s ${gb} GB of memory, as you gave it above. Choose a model that leaves room to spare.`,
+	serverMemoryUnknown:
+		'Ollama does not say how much memory the server has, so Kalamu recommends none: give the server’s memory above, or choose a model that leaves room to spare.',
+	fits: 'fits the server’s memory',
+	tooBig: 'needs more memory than the server has',
+	allThereServer: 'Every model Kalamu suggests is already on the server.',
+	pulledServer: (model: string) => `${model} is on the server. Kalamu tries it now.`,
+	pulledTriedServer: (model: string) =>
+		`${model} is on the server and was tried: the list above says what it does.`,
 	/** What a model is suggested for; `list` joins the tasks below. */
 	forTasks: (list: string) => `Suggested for ${list}`,
 	tasks: {

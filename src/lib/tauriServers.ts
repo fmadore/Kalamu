@@ -8,7 +8,7 @@ import type { OllamaHere } from './bindings/OllamaHere.js';
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { PullEnd } from './bindings/PullEnd.js';
 import type { ServerDraft } from './bindings/ServerDraft.js';
-import type { SuggestedModel } from './bindings/SuggestedModel.js';
+import type { OllamaSuggestions } from './bindings/OllamaSuggestions.js';
 import type { TrialModel } from './bindings/TrialModel.js';
 import type { TrialServer } from './bindings/TrialServer.js';
 import { invoke } from './tauriCore.js';
@@ -17,9 +17,15 @@ export const serversApi = {
 	/** The researcher's servers (Settings › Ollama and other servers), in the order they were added. */
 	listServers: () => invoke<OwnServer[]>('list_servers'),
 	/** Asks the server at `address` what it is and what models it has, with the key typed, or
-	 *  the one saved for the server `id` when it is being changed. */
-	findServer: (address: string, key: string | null, id: string | null, asksKey: boolean) =>
-		invoke<FoundServer>('find_server', { address, key, id, asksKey }),
+	 *  the one saved for the server `id` when it is being changed; said on another computer when
+	 *  `anotherComputer` (*This address leads to another computer*). */
+	findServer: (
+		address: string,
+		key: string | null,
+		id: string | null,
+		asksKey: boolean,
+		anotherComputer: boolean
+	) => invoke<FoundServer>('find_server', { address, key, id, asksKey, anotherComputer }),
 	/** Tries a model on a server as the draft stands, saved or not; may take minutes while the
 	 *  server loads it. `trial` names it for `cancelServerTrial`. */
 	tryServerModel: (trial: string, server: TrialServer, model: TrialModel, key: string | null) =>
@@ -34,14 +40,15 @@ export const serversApi = {
 	/** Ollama answering at its usual address on this computer and not added yet, asked once and
 	 *  briefly; none otherwise (#374). */
 	ollamaHere: () => invoke<OllamaHere | null>('ollama_here'),
-	/** The models Kalamu suggests downloading to Ollama on this computer, less `models`, those
-	 *  it lists now (#374). */
-	ollamaSuggestions: (models: string[]) =>
-		invoke<SuggestedModel[]>('ollama_suggestions', { models }),
-	/** Asks Ollama at `address`, on this computer only, to download the suggested `model`;
-	 *  progress comes as `ollamaPull` events. Ends once Ollama has it, or stopped. */
-	pullOllamaModel: (address: string, model: string) =>
-		invoke<PullEnd>('pull_ollama_model', { address, model }),
+	/** The models Kalamu suggests downloading, less `models`, those the server lists now (#374):
+	 *  for a server on another computer, chosen for `memoryGb` when it is typed (#502). */
+	ollamaSuggestions: (models: string[], anotherComputer: boolean, memoryGb: number | null) =>
+		invoke<OllamaSuggestions>('ollama_suggestions', { models, anotherComputer, memoryGb }),
+	/** Asks Ollama at `address`, this computer's only (an SSH tunnel's end included), to download
+	 *  the suggested `model`; progress comes as `ollamaPull` events. Ends once Ollama has it, or
+	 *  stopped. */
+	pullOllamaModel: (address: string, model: string, anotherComputer: boolean) =>
+		invoke<PullEnd>('pull_ollama_model', { address, model, anotherComputer }),
 	/** Stops the download under way; Ollama keeps what came down. */
 	stopOllamaPull: () => invoke<void>('stop_ollama_pull')
 };

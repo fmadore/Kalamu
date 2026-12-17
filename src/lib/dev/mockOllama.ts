@@ -8,6 +8,7 @@ import { emit } from '@tauri-apps/api/event';
 import type { OllamaHere } from '../bindings/OllamaHere.js';
 import type { PullEnd } from '../bindings/PullEnd.js';
 import type { PullProgress } from '../bindings/PullProgress.js';
+import type { OllamaSuggestions } from '../bindings/OllamaSuggestions.js';
 import type { SuggestedModel } from '../bindings/SuggestedModel.js';
 import type { OwnServer } from '../bindings/OwnServer.js';
 
@@ -78,6 +79,16 @@ const sameModel = (a: string, b: string) => {
 const has = (flag: string) =>
 	typeof location !== 'undefined' && new URLSearchParams(location.search).has(flag);
 
+/** Whether an address's host is this computer, whatever its port. */
+function onThisComputer(address: string): boolean {
+	try {
+		const host = new URL(address).hostname.replace(/^\[|\]$/g, '');
+		return host === 'localhost' || host.startsWith('127.') || host === '::1';
+	} catch {
+		return false;
+	}
+}
+
 /** Whether an address is Ollama's usual one on this computer, however it names this computer. */
 function isHere(address: string): boolean {
 	try {
@@ -93,7 +104,8 @@ function isHere(address: string): boolean {
 function pull(address: string, model: string): Promise<PullEnd> {
 	const suggested = SUGGESTED.find((x) => sameModel(x.id, model));
 	if (!suggested) return Promise.reject({ id: 'ollama.pull_not_suggested', params: { model } });
-	if (!isHere(address)) {
+	// As the shell: refused for an address that is not this computer's (a tunnel's end is).
+	if (!onThisComputer(address)) {
 		const host = (() => {
 			try {
 				return new URL(address).host;
@@ -147,8 +159,24 @@ export function ollamaCommand(
 			return found;
 		}
 		case 'ollama_suggestions': {
+			// As the shell (`kalamu_catalog::ollama_suggestions`): a server on another computer is
+			// chosen for the memory typed, what fits first; this computer's memory is never read.
 			const present = (a.models as string[] | undefined) ?? [];
-			return SUGGESTED.filter((x) => !pulled.has(x.id) && !present.some((p) => sameModel(p, x.id)));
+			const another = a.anotherComputer === true;
+			const typed = typeof a.memoryGb === 'number' ? a.memoryGb : null;
+			const memory = another && typed !== null && typed >= 1 && typed <= 4096 ? typed : null;
+			const rank = (fits: boolean | null) => (fits === true ? 0 : fits === null ? 1 : 2);
+			const models = SUGGESTED.filter(
+				(x) => !pulled.has(x.id) && !present.some((p) => sameModel(p, x.id))
+			)
+				.map((model) => ({
+					model,
+					fits:
+						memory === null || model.for_memory_gb === null ? null : model.for_memory_gb <= memory
+				}))
+				.sort((x, y) => rank(x.fits) - rank(y.fits));
+			const answer: OllamaSuggestions = { another_computer: another, memory_gb: memory, models };
+			return answer;
 		}
 		case 'pull_ollama_model':
 			return pull(String(a.address ?? ''), String(a.model ?? ''));

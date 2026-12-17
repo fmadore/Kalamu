@@ -180,6 +180,7 @@ export const meaning: Messages['meaning'] = {
 		cloud: (provider: string) => `Envoyé à ${provider}`,
 		onServer: (model: string, server: string) => `${model} (${server})`,
 		serverHere: (server: string) => `Sur cet ordinateur, par ${server} : rien n’en sort`,
+		serverElsewhere: (server: string) => `Envoyé à ${server}, un serveur sur un autre ordinateur`,
 		serverAway: (server: string, host: string) =>
 			`Envoyé à ${server}, un serveur à l’adresse ${host}`,
 		price: (usd: string) => `${usd} par million de jetons`,

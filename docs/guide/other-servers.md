@@ -146,6 +146,51 @@ has the details. If that computer's firewall asks whether Ollama may accept conn
 it, on private networks only. In Kalamu, the address is then
 `http://<that computer's name or address>:11434`.
 
+### Ollama on another computer, through an SSH tunnel
+
+If you can sign in to the other computer with SSH (a server at your institution, a computer
+reached through a VPN), there is a safer way than opening Ollama to the network: leave Ollama
+answering only its own computer, and carry its port to yours through SSH. In a terminal on your
+computer:
+
+```
+ssh -L 11435:127.0.0.1:11434 <server>
+```
+
+While that connection stays open, `http://localhost:11435` on your computer reaches Ollama on
+the server. To have it each time you connect, add these lines to `~/.ssh/config` (in your user
+folder's `.ssh` folder on Windows) and connect with `ssh <server>`:
+
+```
+Host <server>
+    LocalForward 11435 127.0.0.1:11434
+```
+
+Setting `OLLAMA_HOST` to `0.0.0.0` (above) opens Ollama to everyone on that network, with no
+login: anyone who reaches the computer can use its models, or download new ones to its disk.
+Through the tunnel, only someone who can sign in to the server reaches it, and what you send
+travels encrypted. Kalamu never opens the tunnel itself and never runs anything on the server:
+the connection is yours.
+
+In Kalamu, choose **Add a server**, give the **Address** `http://localhost:11435`, and tick
+**This address leads to another computer (for example an SSH tunnel)**, which shows only for an
+address on this computer. Kalamu cannot tell a tunnel from Ollama on your own computer, and does
+not guess from the port: untick, it says *on this computer*, as before. Ticked, Kalamu says the
+server is *on another computer*, and:
+
+- **it asks before sending** your files there (*Send your files to another server?*), as for any
+  server on the network, and asks again whenever the box is ticked or unticked;
+- **a project kept on this computer is not sent there**, for its jobs or for the search by
+  meaning;
+- **Download a model** stays offered: the server's Ollama downloads the model from ollama.com
+  and keeps it on the server's own disk, where Kalamu cannot see how much room is left. If the
+  server cannot reach ollama.com, Kalamu says so: *The server could not reach ollama.com: its
+  name lookup failed. This is on the server's side.*;
+- **its memory** is not known: Ollama does not say how much the server has. Give it under **The
+  server's memory**, in GB (on a Mac, all of its memory; on a PC with a graphics card, the card's
+  memory), and Kalamu marks which suggested models fit it; leave it empty and Kalamu recommends
+  none.
+
 ## Add Ollama on this computer
 
 Once Ollama is installed and running (step 1 above):
@@ -174,7 +219,9 @@ not work.
 
 ### Download a model from Kalamu
 
-**Download a model** shows only for Ollama on this computer, never for a server on the network.
+**Download a model** shows only for Ollama at an address on this computer, never for a server on
+the network; for a server [reached through an SSH tunnel](#ollama-on-another-computer-through-an-ssh-tunnel),
+the model goes to the server's disk.
 It lists the models Kalamu suggests, less those Ollama already has, each with what it is
 suggested for, its download size and the memory of a computer it suits, said before anything
 starts:
@@ -475,14 +522,17 @@ happened, not a promise: a page with more text takes longer.
 
 On a server on this computer, Kalamu asks Ollama to keep the model loaded for fifteen minutes
 after each page, so a pause in a job does not make it load the model again; a server on the
-network keeps its own setting, since others may share it. Kalamu never unloads a model: Ollama
+network, or one said to lead to another computer, keeps its own setting, since others may share
+it. Kalamu never unloads a model: Ollama
 does when that time runs out. A job that compares two models on one server reads every page
 with the first, then every page with the second, rather than changing model at every page,
 which would make Ollama load each again and again.
 
 ## What is sent, and where
 
-- **On this computer** (`localhost`), nothing leaves it, and Kalamu asks nothing.
+- **On this computer** (`localhost`), nothing leaves it, and Kalamu asks nothing, unless you
+  ticked **This address leads to another computer (for example an SSH tunnel)**: the server is
+  then on the network, as below.
 - **For the search by meaning**, a project's corrected text and each question go to the server
   only once you choose one of its embedding models for that project, and, on the network,
   agree for that project ([above](#for-the-search-by-meaning)).

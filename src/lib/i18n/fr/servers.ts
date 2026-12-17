@@ -17,6 +17,13 @@ export const servers: Messages['servers'] = {
 	address: 'Adresse',
 	addressHint:
 		'Là où le serveur répond. Ollama sur cet ordinateur répond à http://localhost:11434.',
+	anotherComputer: 'Cette adresse mène à un autre ordinateur (par exemple un tunnel SSH)',
+	anotherComputerHint:
+		'Cochez-la quand cette adresse mène à Ollama sur un autre ordinateur, par exemple par un tunnel SSH. Kalamu traite alors le serveur comme sur le réseau : il vous demande avant d’y envoyer vos fichiers, et un projet gardé sur cet ordinateur n’y est pas envoyé.',
+	memory: 'Mémoire du serveur',
+	memoryHint:
+		'En Go, si vous la connaissez : Kalamu propose des modèles à sa mesure, car Ollama ne la donne pas. Sur un Mac, indiquez toute sa mémoire ; sur un PC avec une carte graphique, la mémoire de la carte.',
+	memoryOut: (least: string, most: string) => `De ${least} à ${most} Go.`,
 	asksKey: 'Ce serveur demande une clé',
 	key: 'Clé',
 	keyHint: (keychain: string) => `Conservée dans ${keychain} et envoyée seulement à ce serveur.`,
@@ -29,6 +36,7 @@ export const servers: Messages['servers'] = {
 	foundOllama: (version: string, where: string) => `Ollama ${version}, ${where}.`,
 	foundOpenAi: (where: string) => `Un serveur de type OpenAI, ${where}.`,
 	thisComputer: 'sur cet ordinateur',
+	anotherComputerWhere: 'sur un autre ordinateur',
 	network: (host: string) => `sur le réseau, à l’adresse ${host}`,
 	unencrypted:
 		'Cette adresse commence par http:// : vos fichiers circulent sur le réseau sans chiffrement. Ne l’utilisez que sur un réseau de confiance, ou demandez une adresse en https:// à la personne qui gère le serveur.',
@@ -119,6 +127,7 @@ export const servers: Messages['servers'] = {
 	listTitle: 'Vos serveurs',
 	onThisComputer: 'Sur cet ordinateur',
 	onNetwork: 'Sur le réseau',
+	onAnotherComputer: 'Sur un autre ordinateur',
 	keySaved: 'Clé enregistrée',
 	offered: {
 		pages: 'l’extraction de texte',
@@ -183,6 +192,18 @@ export const ollamaHere: Messages['ollamaHere'] = {
 	memory: (about: string) =>
 		`Kalamu ne sait pas combien de mémoire a cet ordinateur : ${about}. Choisissez un modèle qui laisse de la marge.`,
 	allThere: 'Tous les modèles que Kalamu propose sont déjà sur cet ordinateur.',
+	downloadIntroServer:
+		'Des modèles que Kalamu propose. L’Ollama du serveur télécharge le modèle depuis ollama.com, pas Kalamu, et le garde sur le disque du serveur ; Kalamu ne voit pas la place qui y reste. Kalamu l’essaie ensuite, comme tout modèle.',
+	serverMemory: (gb: number) =>
+		`Choisis pour les ${gb} Go de mémoire du serveur, comme vous les avez indiqués plus haut. Choisissez un modèle qui laisse de la marge.`,
+	serverMemoryUnknown:
+		'Ollama ne dit pas combien de mémoire a le serveur : Kalamu n’en recommande donc aucun. Indiquez la mémoire du serveur plus haut, ou choisissez un modèle qui laisse de la marge.',
+	fits: 'tient dans la mémoire du serveur',
+	tooBig: 'demande plus de mémoire que le serveur n’en a',
+	allThereServer: 'Tous les modèles que Kalamu propose sont déjà sur le serveur.',
+	pulledServer: (model: string) => `${model} est sur le serveur. Kalamu l’essaie maintenant.`,
+	pulledTriedServer: (model: string) =>
+		`${model} est sur le serveur et a été essayé : la liste ci-dessus dit ce qu’il fait.`,
 	forTasks: (list: string) => `Proposé pour ${list}`,
 	tasks: {
 		read_pages: 'la lecture des pages',

@@ -51,14 +51,18 @@ withdraws your confirmation, so Kalamu asks again before sending to the new addr
 made before the change included when it is resumed or retried; while a job that uses the server
 is running, its address cannot be changed and the server cannot be removed. Offline
 engines, and a server of your own at an address of this computer (`localhost`, `127.0.0.1` to
-`127.255.255.255`, or `::1`), never ask because nothing leaves the computer.
+`127.255.255.255`, or `::1`), never ask because nothing leaves the computer, unless you tick
+*This address leads to another computer (for example an SSH tunnel)* for that server: Kalamu
+cannot see where a tunnel leads, so such a server counts as one on a network, its confirmation is
+asked as above, and asked again whenever the box is ticked or unticked.
 
 **A project kept on this computer.** When you choose *Keep on this computer* for a project,
 Kalamu sends none of its documents, nor any text read from them (including pseudonymised copies),
 to a cloud provider or to a server of your own on a network, whether or not you confirmed that
 provider before: it refuses every such job, workflow, dictionary proposal, passage or region asked
 again, cross-interview synthesis, next-interview preparation brief, and search by meaning, and
-offers only the engines on this computer. It recognises the project's documents by their links to
+offers only the engines on this computer. A server at an address of this computer that you said
+leads to another computer counts as on a network here too. It recognises the project's documents by their links to
 the project and by their files' content. What was sent before the project was kept is not recalled
 from the provider. Keeping or lifting it sends nothing. The setting and the day it was set are
 kept in the job database, written into each result's `provenance.json`, and carried in a project
@@ -665,7 +669,8 @@ on this computer*. `servers find`, `add` and `try` contact the server whose addr
 with its key if it has one, and send it Kalamu's own short trial texts and bundled picture,
 never your documents. `offline download` downloads a model from the same pinned sources as the
 app (Hugging Face, GitHub), checked by size and SHA-256. `ollama pull` asks Ollama on this
-computer to download a model from ollama.com, sending only the model's name. `copies
+computer, or with `--server` a saved Ollama server at an address of this computer, to download a
+model from ollama.com, sending only the model's name. `copies
 second-place` copies the job database, which holds every project, into the folder you name; a
 cloud service that syncs that folder will upload it, and the command is refused while a project
 is marked *Keep on this computer*. Workflow runs (`runs`) send what the same workflow sends
@@ -704,7 +709,7 @@ Besides the provider the user chooses, the app connects to:
   each run of a job after its first page, and when a diagnostics file is saved; what it says is
   shown, and kept only in the diagnostics file the user saves. A job's requests to a server on this
   computer ask it to keep the model loaded fifteen minutes after each (`keep_alive`); a server on a
-  network is never asked, and Kalamu never unloads a model. These requests carry none of the user's
+  network, or one the user said leads to another computer, is never asked, and Kalamu never unloads a model. These requests carry none of the user's
   material.
 
 - **Ollama on this computer** (`http://localhost:11434`), once each time Settings › Ollama and
@@ -716,7 +721,12 @@ Besides the provider the user chooses, the app connects to:
   from ollama.com, not Kalamu**: what Ollama sends to ollama.com and what ollama.com records is
   governed by Ollama's own terms and privacy policy. Kalamu sends Ollama only the model's name,
   receives the download's progress, and keeps nothing of it but what the logs say (the model's
-  name and how the download ended). The model is kept by Ollama, in Ollama's own folder.
+  name and how the download ended). The model is kept by Ollama, in Ollama's own folder. For a
+  server at an address of this computer that the user said leads to another computer (an SSH
+  tunnel's end), *Download* asks that server's Ollama in the same way: the download is the
+  server's, from ollama.com, and the model is kept on the server's disk; Kalamu checks no room
+  there and learns nothing of the server but the download's progress. The memory the user may type
+  for such a server is kept in `servers.json` on this computer, and sent nowhere.
 
 - **GitHub** (`raw.githubusercontent.com`), at startup, to check for a newer catalogue of
   models and prices. It downloads a public file and sends nothing about the user. The same
@@ -843,6 +853,14 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **16 December 2026 (a server reached through a tunnel)**: a server of your own at an address of
+  this computer can be marked *This address leads to another computer (for example an SSH
+  tunnel)*, in Settings or with `kalamu-cli servers add --another-computer`. Kalamu then treats it
+  as a server on a network: it asks before sending your files there, asks again when the mark
+  changes, and refuses it a project kept on this computer, for jobs and the search by meaning
+  alike. *Download a model* stays offered for it, the download being made by the server's Ollama
+  onto the server's disk. An optional memory figure for such a server is kept in `servers.json`
+  and sent nowhere.
 - **15 December 2026 (choice of graphics processor)**: on Windows and Linux, when the computer has
   more than one graphics processor the offline models can use, Settings › Offline models lets the
   user choose which one; the choice is kept in the settings by the name its driver gives it. The

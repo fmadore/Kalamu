@@ -48,10 +48,21 @@ async fn run(
     here: &str,
     home: &Path,
 ) -> Result<Code, CliError> {
+    run_on(shell, action, None, here, home).await
+}
+
+async fn run_on(
+    shell: &Shell,
+    action: Option<OllamaAction>,
+    server: Option<&str>,
+    here: &str,
+    home: &Path,
+) -> Result<Code, CliError> {
     let http = kalamu_providers::client();
     ollama::dispatch(
         shell,
         action,
+        server,
         &http,
         here,
         Some(home),
@@ -130,5 +141,126 @@ async fn a_model_not_suggested_or_another_computer_is_refused_before_asking() {
             .iter()
             .all(|r| r.url.path() != "/api/pull"),
         "nothing asked"
+    );
+}
+
+/// Saves a server at `address` as `servers.json` holds it, its box and memory as given.
+fn save_server(f: &Folder, address: &str, another_computer: bool, memory_gb: Option<u32>) {
+    std::fs::create_dir_all(f.data()).unwrap();
+    let servers = kalamu_catalog::OwnServers {
+        servers: vec![kalamu_catalog::OwnServer {
+            id: ProviderId::new("own-0000abcd"),
+            name: "Mac mini".into(),
+            address: address.into(),
+            dialect: kalamu_core::Dialect::Ollama,
+            key: false,
+            at_once: 1,
+            models: Vec::new(),
+            another_computer,
+            memory_gb,
+        }],
+    };
+    crate::headless::servers::write(&f.data().join("servers.json"), &servers).unwrap();
+}
+
+/// A server through an SSH tunnel's end (#502), the stand-in on 127.0.0.1 standing for it: its
+/// suggestions chosen for its memory, a model downloaded to its own disk, which nothing here
+/// checks.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_on_another_computer_is_offered_models_for_its_memory_and_downloads_one() {
+    let f = Folder::new();
+    let shell = f.shell();
+    let mock = ollama_here().await;
+    save_server(&f, &mock.uri(), true, Some(16));
+    // `here` is nowhere: the saved server is asked, not Ollama's usual address.
+    let nowhere = "http://127.0.0.1:9";
+    let home = f.dir.path();
+    assert_eq!(
+        run_on(&shell, None, Some("mac mini"), nowhere, home)
+            .await
+            .unwrap(),
+        Code::Done
+    );
+    let pull = Some(OllamaAction::Pull { model: smallest() });
+    assert_eq!(
+        run_on(&shell, pull, Some("mac mini"), nowhere, home)
+            .await
+            .unwrap(),
+        Code::Done
+    );
+    assert!(
+        mock.received_requests()
+            .await
+            .unwrap_or_default()
+            .iter()
+            .any(|r| r.url.path() == "/api/pull")
+    );
+    // The one rule chooses for the memory saved.
+    let saved = crate::headless::servers::load(&f.data().join("servers.json")).servers;
+    let offered = crate::headless::ollama::suggestions_for(&saved[0], &[]);
+    assert_eq!(offered.memory_gb, Some(16));
+    assert!(offered.models.iter().any(|s| s.fits == Some(false)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_on_the_network_is_refused_a_download_as_before() {
+    let f = Folder::new();
+    let shell = f.shell();
+    save_server(&f, "http://192.168.1.20:11434", true, None);
+    let refused = run_on(
+        &shell,
+        Some(OllamaAction::Pull { model: smallest() }),
+        Some("mac mini"),
+        "http://127.0.0.1:9",
+        f.dir.path(),
+    )
+    .await;
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("on the network")),
+        "{refused:?}"
+    );
+}
+
+/// Ollama's own failure when the computer it runs on cannot look up ollama.com, worded for
+/// that computer: the server's side for a server on another computer.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_name_lookup_is_said_to_be_on_the_servers_side() {
+    let f = Folder::new();
+    let shell = f.shell();
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/pull"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(
+            include_str!("../../../providers/tests/fixtures/own/ollama_pull_no_registry.ndjson"),
+            "application/x-ndjson",
+        ))
+        .mount(&mock)
+        .await;
+    save_server(&f, &mock.uri(), true, None);
+    let failed = run_on(
+        &shell,
+        Some(OllamaAction::Pull { model: smallest() }),
+        Some("mac mini"),
+        "http://127.0.0.1:9",
+        f.dir.path(),
+    )
+    .await;
+    assert!(
+        matches!(&failed, Err(CliError::Other(why))
+            if why.starts_with("The server could not reach ollama.com: its name lookup failed.")
+                && why.contains("no such host")),
+        "{failed:?}"
+    );
+    // Ollama on this computer: this computer's side, never a server's.
+    let failed = run(
+        &shell,
+        Some(OllamaAction::Pull { model: smallest() }),
+        &mock.uri(),
+        f.dir.path(),
+    )
+    .await;
+    assert!(
+        matches!(&failed, Err(CliError::Other(why)) if why.starts_with("This computer could not reach ollama.com")),
+        "{failed:?}"
     );
 }

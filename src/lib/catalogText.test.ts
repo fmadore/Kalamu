@@ -18,6 +18,7 @@ function server(id: string, here: boolean): ProviderInfo {
 			address: `http://${host}:11434`,
 			host,
 			this_computer: here,
+			another_computer: false,
 			key: false,
 			dialect: 'ollama'
 		}

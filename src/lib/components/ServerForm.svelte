@@ -12,7 +12,10 @@
 	// server gives about it (its size, parameters, quantisation, whether it reads images); a model
 	// the server says writes no answer (a speech model) is listed apart, with what it is, and never
 	// ticked. An embedding model is ticked like the others and tried for the search by meaning
-	// only: its *More choices* hold *Reads up to* alone (#373).
+	// only: its *More choices* hold *Reads up to* alone (#373). For an address on this computer by
+	// its host, one box says it leads to another computer (an SSH tunnel's end), with the server's
+	// memory beside it once ticked; the shell then says the server is on another computer and
+	// asks consent for it, and the default path is unchanged for whoever never ticks it (#502).
 	import type { FoundServer } from '#lib/bindings/FoundServer.js';
 	import type { FoundServerModel } from '#lib/bindings/FoundServerModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
@@ -29,6 +32,9 @@
 		embedContextProblem,
 		embedsOnly,
 		forWork,
+		MEMORY_GB,
+		memoryProblem,
+		typedHere,
 		foundWords,
 		sizeWords,
 		hostOf,
@@ -75,6 +81,9 @@
 	let name = $state(start?.name ?? filled?.name ?? '');
 	let address = $state(start?.address ?? filled?.address ?? '');
 	let asksKey = $state(start?.key ?? false);
+	let anotherComputer = $state(start?.another_computer ?? false);
+	let memoryGb = $state<number | null>(start?.memory_gb ?? null);
+	let memoryField = $state<HTMLInputElement | null>(null);
 	let key = $state('');
 
 	let found = $state<FoundServer | null>(null);
@@ -99,6 +108,15 @@
 	const keyKept = $derived(start?.key === true && sameAddress(start.address, address));
 	/** Before connecting: an address that sends the files, and a key, unencrypted. */
 	const plainHttp = $derived(typedUnencrypted(address));
+	/** An address on this computer by its host: only there does the box mean something. */
+	const here = $derived(typedHere(address));
+	/** The box as the shell is told it: never for an address on the network. */
+	const leadsElsewhere = $derived(here && anotherComputer);
+	/** The memory typed, as saving would take it; none while it is refused. */
+	const memoryTyped = $derived(
+		leadsElsewhere && typeof memoryGb === 'number' && !memoryProblem(memoryGb) ? memoryGb : null
+	);
+	const memoryRefused = $derived(leadsElsewhere && memoryProblem(memoryGb));
 
 	/** The key typed, sent only while the server is said to ask for one. */
 	const typedKey = () => (asksKey && key.trim() ? key.trim() : null);
@@ -131,7 +149,13 @@
 		found = null;
 		trials = {};
 		try {
-			const answer = await api.findServer(address, typedKey(), start?.id ?? null, asksKey);
+			const answer = await api.findServer(
+				address,
+				typedKey(),
+				start?.id ?? null,
+				asksKey,
+				leadsElsewhere
+			);
 			ticked = Object.fromEntries(
 				answer.models.filter((x) => x.added && forWork(x)).map((x) => [x.id, true])
 			);
@@ -168,7 +192,13 @@
 		try {
 			let answer: FoundServer;
 			try {
-				answer = await api.findServer(address, typedKey(), start?.id ?? null, asksKey);
+				answer = await api.findServer(
+					address,
+					typedKey(),
+					start?.id ?? null,
+					asksKey,
+					leadsElsewhere
+				);
 			} catch (e) {
 				connectError = describeError(e, m);
 				return;
@@ -191,6 +221,11 @@
 		} finally {
 			running = false;
 		}
+	}
+
+	/** The box changed: where the server is, as found, no longer stands; asked again. */
+	function boxChanged() {
+		if (found !== null && !busy) void connect();
 	}
 
 	/** The address changed: what was found there no longer stands. */
@@ -261,6 +296,10 @@
 			return;
 		}
 		if (await limitsRefused()) return;
+		if (memoryRefused) {
+			memoryField?.focus();
+			return;
+		}
 		running = true;
 		const models = chosen;
 		const server: TrialServer = {
@@ -308,6 +347,8 @@
 					found: at,
 					asksKey,
 					atOnce,
+					anotherComputer: leadsElsewhere,
+					memoryGb: memoryTyped,
 					models: keep.map((x) => modelDraft(x.id, choices[x.id]))
 				}),
 				typedKey()
@@ -360,6 +401,41 @@
 				/>
 				<small>{s.addressHint}</small>
 			</label>
+			{#if here}
+				<label class="inline">
+					<input
+						type="checkbox"
+						bind:checked={anotherComputer}
+						disabled={locked}
+						aria-describedby="{id}-elsewhere-hint"
+						onchange={boxChanged}
+					/>
+					{s.anotherComputer}
+				</label>
+				<small class="muted small hint" id="{id}-elsewhere-hint">{s.anotherComputerHint}</small>
+				{#if anotherComputer}
+					<label class="field narrow">
+						<span>{s.memory}</span>
+						<input
+							type="number"
+							min={MEMORY_GB.least}
+							max={MEMORY_GB.most}
+							step="1"
+							bind:value={memoryGb}
+							bind:this={memoryField}
+							disabled={locked}
+							aria-invalid={memoryRefused || undefined}
+							aria-describedby="{id}-memory-hint"
+						/>
+						{#if memoryRefused}
+							<small class="err" role="alert">
+								{s.memoryOut(String(MEMORY_GB.least), String(MEMORY_GB.most))}
+							</small>
+						{/if}
+						<small id="{id}-memory-hint">{s.memoryHint}</small>
+					</label>
+				{/if}
+			{/if}
 			<label class="inline">
 				<input
 					type="checkbox"
@@ -488,9 +564,11 @@
 					</details>
 				{/if}
 			{/if}
-			{#if at.dialect === 'ollama' && at.this_computer && !saved}
+			{#if at.dialect === 'ollama' && at.address_here && !saved}
 				<OllamaDownload
 					address={at.address}
+					anotherComputer={at.another_computer}
+					memoryGb={memoryTyped}
 					present={at.models.map((x) => x.id)}
 					disabled={running}
 					onpulled={pulled}
@@ -651,5 +729,9 @@
 	}
 	.narrow {
 		max-width: 18rem;
+	}
+	.hint {
+		margin-top: calc(-1 * var(--space-2));
+		padding-left: calc(1rem + var(--space-2));
 	}
 </style>

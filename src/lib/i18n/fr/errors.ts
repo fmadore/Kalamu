@@ -346,6 +346,14 @@ export const error: Messages['error'] = {
 		`${p.model} n’est pas parmi les modèles que Kalamu propose : téléchargez-le avec Ollama lui-même.`,
 	'ollama.pull_busy':
 		'Un modèle est déjà en cours de téléchargement : attendez la fin, ou arrêtez-le.',
+	'ollama.pull_registry_lookup': (p: Record<string, string>) =>
+		`Cet ordinateur n’a pas pu joindre ollama.com pour télécharger ${p.model} : il n’a pas trouvé son adresse. Vérifiez la connexion à Internet de cet ordinateur, puis réessayez.`,
+	'ollama.pull_registry_unreachable': (p: Record<string, string>) =>
+		`Cet ordinateur n’a pas pu joindre ollama.com pour télécharger ${p.model}. Vérifiez la connexion à Internet de cet ordinateur, puis réessayez.`,
+	'ollama.pull_server_registry_lookup':
+		'Le serveur n’a pas pu joindre ollama.com : il n’a pas trouvé son adresse. Le problème vient du serveur.',
+	'ollama.pull_server_registry_unreachable':
+		'Le serveur n’a pas pu joindre ollama.com. Le problème vient du serveur.',
 	'storage.refused':
 		'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
 	'storage.busy': 'Un déplacement du dossier des données est déjà en cours.',
@@ -444,6 +452,8 @@ export const error: Messages['error'] = {
 		`Un prix de ${p.model} sur « ${p.server} » n’est pas un nombre égal ou supérieur à 0.`,
 	'server.trial_day': (p: Record<string, string>) =>
 		`Le jour où ${p.model} a été essayé sur « ${p.server} » est illisible. Essayez-le de nouveau.`,
+	'server.memory': (p: Record<string, string>) =>
+		`La mémoire de « ${p.server} » doit aller de ${p.least} à ${p.most} Go.`,
 	'server.picture_side': (p: Record<string, string>) =>
 		`Le plus grand côté d’une image envoyée à ${p.model} sur « ${p.server} » doit être de ${p.least} à ${p.most} pixels.`,
 	'server.write': 'La liste de vos serveurs n’a pas pu être enregistrée.',

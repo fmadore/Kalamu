@@ -67,6 +67,7 @@ async fn live_llama_server_single_model_and_router() {
             id: model.id.clone(),
             context: 4_096,
         }],
+        another_computer: false,
     };
     let own = kalamu_providers::own::OwnServer::new(http.clone(), cfg.clone());
     let identity = own

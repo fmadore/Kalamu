@@ -523,12 +523,18 @@ struct Own2 {
 }
 
 fn with_server(reach: Reach, address: &str) -> Own2 {
+    let own = Own::new(reach, address, false);
+    with_provider(own.clone(), own, address)
+}
+
+/// The kept project's bench with `server` as the engine's provider of the researcher's server;
+/// `own` counts the calls of the stand-in, when it is the one.
+fn with_provider(server: Arc<dyn kalamu_core::Provider>, own: Arc<Own>, address: &str) -> Own2 {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let own = Own::new(reach, address, false);
     let engine = Engine::new(
         store.clone(),
-        vec![Fake::new(), own.clone()],
+        vec![Fake::new(), server],
         Catalog::bundled().with_servers(&servers(address)),
         PromptLibrary::in_memory(),
         Arc::new(Keys),
@@ -675,6 +681,123 @@ async fn a_server_elsewhere_on_the_network_is_refused_for_a_kept_project() {
         "named as the researcher named it: {said}"
     );
     assert_eq!(s.own.calls.load(Ordering::SeqCst), 0);
+}
+
+/// The researcher's server as the shell builds it (`headless::servers::configs`): Ollama at an
+/// SSH tunnel's end on this computer, with *This address leads to another computer* ticked or
+/// not (#502).
+fn tunnel(ticked: bool) -> kalamu_providers::own::ServerConfig {
+    kalamu_providers::own::ServerConfig {
+        id: ProviderId::new(SERVER),
+        name: "Office Mac".into(),
+        address: "http://localhost:11435".into(),
+        dialect: kalamu_core::Dialect::Ollama,
+        key: false,
+        at_once: 1,
+        models: vec![kalamu_providers::own::ModelConfig {
+            id: "embeddinggemma:latest".into(),
+            context: 2_048,
+        }],
+        another_computer: ticked,
+    }
+}
+
+#[tokio::test]
+async fn a_server_through_a_tunnel_said_to_lead_to_another_computer_is_refused_a_kept_project() {
+    // The real provider, never asked: the job is refused before anything is sent.
+    let ticked = Arc::new(kalamu_providers::own::OwnServer::new(
+        kalamu_providers::client(),
+        tunnel(true),
+    ));
+    assert_eq!(
+        kalamu_core::Provider::reach(ticked.as_ref()),
+        Reach::Network
+    );
+    let s = with_provider(
+        ticked,
+        Own::new(Reach::Network, "http://localhost:11435", false),
+        "http://localhost:11435",
+    );
+    let said = refused(s.engine.create_job(on_the_server(vec![s.scan.clone()])));
+    assert!(said.contains("Office Mac"), "{said}");
+
+    // Unticked, the same address is this computer, and the kept project's job is made.
+    let unticked = Arc::new(kalamu_providers::own::OwnServer::new(
+        kalamu_providers::client(),
+        tunnel(false),
+    ));
+    let s = with_provider(
+        unticked,
+        Own::new(Reach::ThisComputer, "http://localhost:11435", false),
+        "http://localhost:11435",
+    );
+    assert!(
+        s.engine
+            .create_job(on_the_server(vec![s.scan.clone()]))
+            .is_ok()
+    );
+}
+
+#[tokio::test]
+async fn a_tunnels_embedding_model_said_to_lead_elsewhere_is_refused_a_kept_projects_text() {
+    use crate::meaning::tests::{ask, fixture};
+
+    let f = fixture(2);
+    let projects = Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    projects
+        .set_kept_here(f.project, true)
+        .unwrap_or_else(|e| panic!("{e}"));
+    for ticked in [true, false] {
+        // The embedder and the catalogue's model, as the shell hands them in.
+        f.meaning
+            .set_server_embedders(kalamu_providers::own::embedders(
+                kalamu_providers::client(),
+                &[tunnel(ticked)],
+            ));
+        let mut list = super::own::servers("http://localhost:11435");
+        list.servers[0].another_computer = ticked;
+        list.servers[0].models = vec![kalamu_catalog::OwnModel {
+            embeds: Some(64),
+            max_output: 0,
+            context: 2_048,
+            ..list.servers[0].models[0].clone()
+        }];
+        list.servers[0].models[0].id = "embeddinggemma:latest".into();
+        list.servers[0].models[0].reads_pages = false;
+        list.servers[0].models[0].fills_forms = false;
+        let catalog = Catalog::bundled().with_servers(&list);
+        let model = catalog
+            .embedding_model(&ProviderId::new(SERVER), "embeddinggemma:latest")
+            .unwrap_or_else(|| panic!("listed"))
+            .clone();
+        assert_eq!(model.local, !ticked);
+        let mut models = f.meaning.models();
+        models.retain(|m| m.provider != ProviderId::new(SERVER));
+        models.push(model);
+        f.meaning.set_models(models);
+        f.meaning
+            .choose(f.project, &ProviderId::new(SERVER), "embeddinggemma:latest")
+            .unwrap_or_else(|e| panic!("{e}"));
+        if ticked {
+            // Consent or not, refused before anything is sent.
+            f.meaning
+                .consent(f.project)
+                .unwrap_or_else(|e| panic!("{e}"));
+            let refused = f.meaning.check(f.project).err().unwrap_or_else(|| panic!());
+            assert_eq!(refused.code(), "project.kept_here");
+            assert!(matches!(
+                f.meaning.search(f.project, ask("mosque")).await,
+                Err(crate::meaning::MeaningError::KeptHere { .. })
+            ));
+        } else {
+            // This computer: the kept project's text may go to it (nothing is sent here).
+            let ready = f.meaning.check(f.project);
+            assert!(ready.is_ok(), "{:?}", ready.err());
+        }
+    }
 }
 
 #[tokio::test]

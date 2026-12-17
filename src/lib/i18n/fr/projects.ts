@@ -32,7 +32,7 @@ export const projects: Messages['projects'] = {
 	lift: 'Lever le verrou',
 	keptBadge: 'Sur cet ordinateur seulement',
 	keptNotice: (date: string) =>
-		`Gardé sur cet ordinateur depuis le ${date}. Ses documents ne sont lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les modèles de vision et d’analyse que Kalamu télécharge, et un serveur à vous à une adresse de cet ordinateur. Nouveau traitement, les chaînes de traitement, les propositions du dictionnaire, la relecture et la recherche par le sens ne proposent rien d’autre, et Kalamu refuse tout autre moteur.`,
+		`Gardé sur cet ordinateur depuis le ${date}. Ses documents ne sont lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les modèles de vision et d’analyse que Kalamu télécharge, et un serveur à vous à une adresse de cet ordinateur, sauf si vous avez dit que cette adresse mène à un autre ordinateur. Nouveau traitement, les chaînes de traitement, les propositions du dictionnaire, la relecture et la recherche par le sens ne proposent rien d’autre, et Kalamu refuse tout autre moteur.`,
 	liftConfirm: (name: string) =>
 		`Lever le verrou de « ${name} » ? Ses documents pourraient alors être envoyés au service d’une entreprise ou à un serveur du réseau, par vous ou par quiconque utilise cet ordinateur, dès qu’un modèle y est choisi. Ce qui a été lu sur cet ordinateur reste tel quel. Vous pouvez le garder de nouveau sur cet ordinateur à tout moment.`,
 	keptChoices:

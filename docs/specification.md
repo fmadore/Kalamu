@@ -1847,9 +1847,16 @@ workflows and every dialog, under its name, usable at once without a restart.
   anything is sent, and provenance records the side. A model saved before the setting takes
   2,048. A page already read at its full size is served from the cache as it was read, and
   records no side.
-- **On this computer, or on the network**, decided by the address alone. `localhost`, any
+- **On this computer, or on the network**, decided by the address and one box. `localhost`, any
   address of `127.0.0.0/8` and `::1` are this computer: nothing leaves it and no consent is
-  asked. Any other address, a doubtful one included, is the network: consent is asked once,
+  asked, unless the researcher ticked *This address leads to another computer (for example an
+  SSH tunnel)*, offered only for such an address: Kalamu cannot see where a tunnel leads and
+  does not guess from the port, so the box alone moves the server onto the network, for every
+  rule that asks where its files go (consent, asked again when the box changes; a project kept
+  on this computer refused; the search by meaning's consent; Ollama asked to keep a model
+  loaded). One function answers it, `kalamu_core::address::server_on_this_computer`
+  ([decision](decisions/2026-12-16-a-server-reached-through-a-tunnel.md)).
+  The connection itself is still made to this computer, without a proxy. Any other address, a doubtful one included, is the network: consent is asked once,
   naming the server by the researcher's name for it and its host, and saying that the files go
   to a machine someone runs, under that person's rules, not to a company under the
   researcher's account; it is asked again when the address changes, and a job made before the
@@ -1919,7 +1926,8 @@ workflows and every dialog, under its name, usable at once without a restart.
   computer, and one button fills the form's name and address and connects, the server then
   added as any other. If it does not answer, the tab shows only a link to the guide.
 - **A suggested model downloaded by Ollama on this computer.** For Ollama at an address of this
-  computer only, never a server on the network (refused in Rust, not only hidden), the form
+  computer only, ticked as leading to another computer or not, never a server on the network
+  (refused in Rust, not only hidden), the form
   lists a short set of models shipped with the app, beside the catalogue and never in the
   downloaded list: what each is suggested for (reading pages, analyses, the search by meaning),
   its download size and the memory of a computer it is suggested for (a recommendation, not a
@@ -1935,7 +1943,13 @@ workflows and every dialog, under its name, usable at once without a restart.
   connection, Ollama keeping what came down and going on from there when asked again. Ollama
   makes the download, from ollama.com, not Kalamu, and the form says so. Once downloaded, the
   model is ticked and tried by the usual trial: what it is offered for is still earned there.
-  Removing a model is left to Ollama.
+  Removing a model is left to Ollama. For a server said to lead to another computer, the form
+  says the model is downloaded by the server and kept on its disk, no room is checked on this
+  computer (the room is the server's, and unknown), and the suggestions are marked as fitting or
+  not the memory the researcher typed for the server (Ollama's API does not report it), by one
+  rule (`kalamu_catalog::fits_memory`), or recommended none when it is left empty. When Ollama
+  says it could not look up or reach ollama.com, the failure is worded as the server's side, or
+  this computer's for Ollama on it, with Ollama's own words kept under the details.
 - **Audio transcription on OpenAI-style servers:** speech models served through
   `/audio/transcriptions` (`speaches`, `faster-whisper-server`, `whisper.cpp` server, vLLM,
   university gateways) earn `AudioTranscription` in their trial via a short synthetic WAV clip and

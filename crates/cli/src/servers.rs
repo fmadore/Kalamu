@@ -78,6 +78,14 @@ pub struct AddArgs {
     /// Requests sent to it at the same time, from 1 to 8.
     #[arg(long, default_value_t = 1)]
     pub at_once: u32,
+    /// The address leads to another computer, for example through an SSH tunnel: the server
+    /// counts as on the network.
+    #[arg(long)]
+    pub another_computer: bool,
+    /// The server's memory, in GB, for a server on another computer: `ollama --server` suggests
+    /// models for it.
+    #[arg(long, value_name = "GB", requires = "another_computer")]
+    pub memory: Option<u32>,
 }
 
 #[derive(Args)]
@@ -111,6 +119,19 @@ pub struct TryArgs {
     /// The server no longer asks for a key: the one saved is removed.
     #[arg(long)]
     pub no_key: bool,
+    /// The address leads to another computer, for example through an SSH tunnel: the consent
+    /// given to the server is asked again.
+    #[arg(long, conflicts_with = "this_computer")]
+    pub another_computer: bool,
+    /// The address leads to this computer: the consent given to the server is asked again.
+    #[arg(long)]
+    pub this_computer: bool,
+    /// The server's memory, in GB, for a server on another computer.
+    #[arg(long, value_name = "GB", conflicts_with_all = ["no_memory", "this_computer"])]
+    pub memory: Option<u32>,
+    /// Forget the server's memory.
+    #[arg(long)]
+    pub no_memory: bool,
 }
 
 #[cfg(test)]
@@ -132,6 +153,8 @@ impl AddArgs {
             models: Vec::new(),
             asks_key,
             at_once: 1,
+            another_computer: false,
+            memory: None,
         }
     }
 }
@@ -149,6 +172,10 @@ impl TryArgs {
             asks_key: false,
             new_key: false,
             no_key: false,
+            another_computer: false,
+            this_computer: false,
+            memory: None,
+            no_memory: false,
         }
     }
 }
@@ -256,11 +283,26 @@ fn abilities(reads: bool, fills: bool, hears: bool, embeds: Option<u32>) -> Stri
     }
 }
 
+/// Where a saved server is, in words: on this computer, on another computer through an address
+/// on this one (with its memory, where typed), or on the network.
+fn where_words(server: &OwnServer) -> String {
+    if server.on_this_computer() {
+        ", on this computer".into()
+    } else if server.another_computer && kalamu_core::address::on_this_computer(&server.address) {
+        match server.memory() {
+            Some(gb) => format!(", on another computer with {gb} GB of memory"),
+            None => ", on another computer".into(),
+        }
+    } else {
+        ", on the network".into()
+    }
+}
+
 fn say_server(server: &OwnServer, event: &str, out: Out) {
-    let this_computer = kalamu_core::address::on_this_computer(&server.address);
+    let this_computer = server.on_this_computer();
     out.say(
         format!(
-            "{}  {}  {} ({}{}, {} at once)",
+            "{}  {}  {} ({}{}{}, {} at once)",
             crate::output::short(server.id.as_str().trim_start_matches("own-")),
             server.name,
             server.address,
@@ -268,6 +310,7 @@ fn say_server(server: &OwnServer, event: &str, out: Out) {
                 kalamu_core::Dialect::Ollama => "Ollama",
                 kalamu_core::Dialect::OpenAi => "OpenAI-style",
             },
+            where_words(server),
             if server.key { ", key saved" } else { "" },
             server.at_once
         ),
@@ -280,6 +323,8 @@ fn say_server(server: &OwnServer, event: &str, out: Out) {
             "key": server.key,
             "at_once": server.at_once,
             "this_computer": this_computer,
+            "another_computer": server.another_computer,
+            "memory_gb": server.memory(),
             "models": server.models,
         }),
     );
@@ -304,7 +349,7 @@ fn say_server(server: &OwnServer, event: &str, out: Out) {
 }
 
 /// A saved server, by its id, the end of its id, or its name in any case.
-fn saved<'a>(servers: &'a OwnServers, asked: &str) -> Result<&'a OwnServer, CliError> {
+pub(crate) fn saved<'a>(servers: &'a OwnServers, asked: &str) -> Result<&'a OwnServer, CliError> {
     let asked = asked.trim();
     let matches: Vec<&OwnServer> = servers
         .servers
@@ -334,15 +379,17 @@ fn read_key(reach: &Reach<'_>, name: &str) -> Result<String, CliError> {
     Ok(key.to_string())
 }
 
-/// The server at `address`, the models already added marked, with the key it was given.
+/// The server at `address`, the models already added marked, with the key it was given, said
+/// on another computer when `another_computer`.
 async fn found_at(
     servers: &OwnServers,
     editing: Option<&ProviderId>,
     address: &str,
     key: Option<&ApiKey>,
+    another_computer: bool,
     reach: &Reach<'_>,
 ) -> Result<FoundServer, CliError> {
-    let found = shared::find(reach.http, address, key)
+    let found = shared::find(reach.http, address, key, another_computer)
         .await
         .map_err(refused)?;
     Ok(servers.found(editing, found))
@@ -363,6 +410,8 @@ fn say_found(found: &FoundServer, out: Out) {
                 .map_or_else(String::new, |v| format!(" (version {v})")),
             if found.this_computer {
                 ", on this computer"
+            } else if found.another_computer && found.address_here {
+                ", on another computer"
             } else {
                 ""
             }
@@ -374,6 +423,7 @@ fn say_found(found: &FoundServer, out: Out) {
             "version": found.version,
             "host": found.host,
             "this_computer": found.this_computer,
+            "another_computer": found.another_computer,
         }),
     );
     for model in &found.models {
@@ -447,7 +497,20 @@ async fn find(
         |p| reach.places.keys.key(p),
     )
     .map_err(refused)?;
-    let found = found_at(&servers, editing.as_ref(), &address, key.as_ref(), reach).await?;
+    // Where a server saved at this address leads, as its box says.
+    let another_computer = editing
+        .as_ref()
+        .and_then(|id| servers.server(id))
+        .is_some_and(|s| s.another_computer);
+    let found = found_at(
+        &servers,
+        editing.as_ref(),
+        &address,
+        key.as_ref(),
+        another_computer,
+        reach,
+    )
+    .await?;
     say_found(&found, out);
     Ok(Code::Done)
 }
@@ -605,7 +668,15 @@ async fn add(
         |_| None,
     )
     .map_err(refused)?;
-    let found = found_at(&servers, None, &address, key.as_ref(), reach).await?;
+    let found = found_at(
+        &servers,
+        None,
+        &address,
+        key.as_ref(),
+        args.another_computer,
+        reach,
+    )
+    .await?;
     say_found(&found, out);
     let chosen = chosen(&found, &args.models)?;
     let server = TrialServer {
@@ -635,6 +706,8 @@ async fn add(
         asks_key: args.asks_key,
         at_once: args.at_once,
         models,
+        another_computer: args.another_computer,
+        memory_gb: args.memory,
     };
     save(shell, &servers, draft, typed, &trials, reach, out)
 }
@@ -717,7 +790,32 @@ async fn try_again(
         |p| reach.places.keys.key(p),
     )
     .map_err(refused)?;
-    let found = found_at(&servers, Some(&current.id), &address, key.as_ref(), reach).await?;
+    let another_computer = if args.another_computer {
+        true
+    } else if args.this_computer {
+        false
+    } else {
+        current.another_computer
+    };
+    let memory_gb = if args.no_memory {
+        None
+    } else {
+        args.memory.or(current.memory_gb)
+    };
+    if args.memory.is_some() && !another_computer {
+        return Err(CliError::Usage(
+            "--memory is the memory of a server on another computer: add --another-computer".into(),
+        ));
+    }
+    let found = found_at(
+        &servers,
+        Some(&current.id),
+        &address,
+        key.as_ref(),
+        another_computer,
+        reach,
+    )
+    .await?;
     say_found(&found, out);
     let dropped: BTreeSet<&str> = args.drop.iter().map(|m| m.trim()).collect();
     let kept: Vec<&OwnModel> = current
@@ -806,6 +904,8 @@ async fn try_again(
         asks_key,
         at_once: args.at_once.unwrap_or(current.at_once),
         models,
+        another_computer,
+        memory_gb,
     };
     save(shell, &servers, draft, typed, &trials, reach, out)
 }
@@ -818,7 +918,7 @@ fn in_use(shell: &Shell, provider: &ProviderId) -> Result<Vec<String>, CliError>
 
 /// Saves `draft` as Settings' *Save* does ([`shared::prepare_save`]): the key saved first,
 /// then `servers.json`, a key no longer asked for removed, and the consent withdrawn when the
-/// address changed.
+/// address changed or the server was said to lead to another computer, or no longer.
 fn save(
     shell: &mut Shell,
     current: &OwnServers,
@@ -857,9 +957,13 @@ fn save(
     if prepared.key == KeyStep::Clear {
         clear_key(&provider, reach, out);
     }
-    if prepared.saved.address_changed() {
+    if prepared.saved.consent_lapses() {
         forget_consent(shell, &provider)?;
-        out.note("The address changed: Kalamu asks again before sending anything there.");
+        out.note(if prepared.saved.address_changed() {
+            "The address changed: Kalamu asks again before sending anything there."
+        } else {
+            "Where the address leads changed: Kalamu asks again before sending anything there."
+        });
     }
     tracing::info!(server = %provider, "a server of the researcher's own saved");
     say_server(&prepared.saved.server, "server_saved", out);

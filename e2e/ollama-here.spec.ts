@@ -125,3 +125,31 @@ test('nothing answering on this computer leaves only a link to the guide', async
 	await expect(main.getByText('Ollama is running on this computer.')).toHaveCount(0);
 	await expect(main.getByRole('button', { name: 'Add it' })).toHaveCount(0);
 });
+
+test('a server through an SSH tunnel is said to be on another computer, its download kept on its disk', async ({
+	page
+}) => {
+	const main = await open(page);
+	await main.getByRole('button', { name: 'Add a server' }).click();
+	await main.getByRole('textbox', { name: 'Name' }).fill('Mac mini');
+	const box = main.getByRole('checkbox', {
+		name: 'This address leads to another computer (for example an SSH tunnel)'
+	});
+	// Only for an address on this computer: for one on the network it would mean nothing.
+	await main.getByRole('textbox', { name: 'Address' }).fill('http://192.168.1.20:11434');
+	await expect(box).toHaveCount(0);
+	await main.getByRole('textbox', { name: 'Address' }).fill('http://localhost:11435');
+	await expect(box).not.toBeChecked();
+	await box.check();
+	await main.getByRole('spinbutton', { name: 'The server’s memory' }).fill('16');
+	await main.getByRole('button', { name: 'Connect' }).click();
+
+	await expect(main.getByText('Ollama 0.40.18, on another computer.')).toBeVisible();
+	await expect(main.getByRole('heading', { name: 'Download a model' })).toBeVisible();
+	await expect(
+		main.getByText(/keeps it on the server’s own disk; Kalamu cannot see how much room/)
+	).toBeVisible();
+	await expect(main.getByText(/^Chosen for the server’s 16 GB of memory/)).toBeVisible();
+	await expect(main.getByText(/fits the server’s memory/).first()).toBeVisible();
+	await expect(main.getByText(/needs more memory than the server has/).first()).toBeVisible();
+});

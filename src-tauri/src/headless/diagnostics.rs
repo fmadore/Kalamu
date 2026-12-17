@@ -126,13 +126,14 @@ fn own_servers(servers: &OwnServers) -> Value {
         .servers
         .iter()
         .map(|server| {
-            let this_computer = kalamu_core::address::on_this_computer(&server.address);
+            let this_computer = server.on_this_computer();
             let reading_pages = server.models.iter().filter(|m| m.reads_pages).count();
             let filling_forms = server.models.iter().filter(|m| m.fills_forms).count();
             let transcribing_audio = server.models.iter().filter(|m| m.transcribes_audio).count();
             serde_json::json!({
                 "dialect": server.dialect,
                 "this_computer": this_computer,
+                "another_computer": server.another_computer,
                 "key": server.key,
                 "at_once": server.at_once,
                 "models": server.models.len(),

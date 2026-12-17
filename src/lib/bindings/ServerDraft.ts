@@ -22,4 +22,13 @@ at_once: number,
 /**
  * The models ticked, each tried.
  */
-models: Array<ModelDraft>, };
+models: Array<ModelDraft>, 
+/**
+ * *This address leads to another computer* ([`OwnServer::another_computer`]).
+ */
+another_computer: boolean, 
+/**
+ * *The server's memory*, in GB, for a server on another computer; dropped when the box is
+ * not ticked ([`OwnServer::memory_gb`]).
+ */
+memory_gb?: number, };

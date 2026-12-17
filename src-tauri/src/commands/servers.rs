@@ -141,7 +141,8 @@ pub fn list_servers(state: State<'_, AppState>) -> Vec<OwnServer> {
 /// one saved for the server `id` when it is being changed and its address is the same; with no
 /// key when `asks_key` (*This server asks for a key*) is off. Each model comes with the limits
 /// Kalamu fills, and those already added with the researcher's; one that writes no answer (an
-/// embedding or speech model) with what it is, to be shown apart.
+/// embedding or speech model) with what it is, to be shown apart. With `another_computer`
+/// (*This address leads to another computer*), it is said not to be on this computer.
 #[tauri::command]
 pub async fn find_server(
     state: State<'_, AppState>,
@@ -149,10 +150,11 @@ pub async fn find_server(
     key: Option<String>,
     id: Option<ProviderId>,
     asks_key: bool,
+    another_computer: bool,
 ) -> CmdResult<FoundServer> {
     let address = checked_address(&address)?;
     let key = key_for(&state, asks_key, key, id.as_ref(), &address).await?;
-    let found = shared::find(&state.http, &address, key.as_ref()).await?;
+    let found = shared::find(&state.http, &address, key.as_ref(), another_computer).await?;
     Ok(lock(&state.servers).found(id.as_ref(), found))
 }
 
@@ -208,8 +210,9 @@ pub fn cancel_server_trial(state: State<'_, AppState>, trial: String) {
 
 /// Saves a server: a new one under a new id, or the server of the draft's id changed. Each
 /// model does what its trial showed. A key typed is saved in the system's keychain; *This
-/// server asks for a key* left off removes a key saved before. A server whose address changed
-/// is asked consent for again. Refused while running work sends to the server, when its
+/// server asks for a key* left off removes a key saved before. A server whose address changed,
+/// or whose *This address leads to another computer* was ticked or unticked, is asked consent
+/// for again. Refused while running work sends to the server, when its
 /// address or way of speaking changes or a model that work uses is unticked
 /// ([`kalamu_catalog::Saved::changes_under`]). The engine is handed the server at once, and
 /// every open screen told.
@@ -249,7 +252,7 @@ pub async fn save_server(
             tracing::warn!(server = %provider, error = %e, "an old server key was left in the keychain");
         }
     }
-    let consent = if prepared.saved.address_changed() {
+    let consent = if prepared.saved.consent_lapses() {
         forget_consent(&state, &provider)
     } else {
         Ok(())
@@ -328,6 +331,7 @@ mod tests {
                     id: "gemma3:12b".into(),
                     context: 16_384,
                 }],
+                another_computer: false,
             }]
         );
         let all = providers(&[], &kalamu_providers::client(), &servers());

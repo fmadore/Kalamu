@@ -11,9 +11,15 @@ export type OwnInfo = { address: string,
  */
 host: string, 
 /**
- * The address is this computer: nothing leaves it, no consent is asked.
+ * The server is on this computer ([`OwnServer::on_this_computer`]): nothing leaves it, no
+ * consent is asked.
  */
 this_computer: boolean, 
+/**
+ * Its address is on this computer and the researcher said it leads to another computer
+ * (an SSH tunnel): the interface says "on another computer" rather than naming the host.
+ */
+another_computer: boolean, 
 /**
  * A key is saved for it.
  */

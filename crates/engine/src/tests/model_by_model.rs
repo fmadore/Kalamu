@@ -145,6 +145,8 @@ fn bench(costly: bool, concurrency: usize) -> Bench {
             key: false,
             at_once: 1,
             models: vec![model("small"), model("large")],
+            another_computer: false,
+            memory_gb: None,
         }],
     };
     let engine = Engine::new(

@@ -155,7 +155,7 @@ export const glossary = {
 		},
 		ownServer: {
 			word: 'Server of your own (Ollama)',
-			text: 'A computer that runs models for you or your institution rather than for a company: Ollama on this computer or another in your office, or a service your university or computing centre offers its members, at an address that speaks like OpenAI’s. Add one in Settings › Ollama and other servers. Kalamu tries each of its models with three small requests (an answer, a picture read, a form filled) and offers it only for what it did. Your files go only to that server, and no provider bills the work; a key, when the server asks for one, is kept in the system’s keychain. A server elsewhere on the network is not this computer: a project kept on this computer uses only one at an address on this computer.'
+			text: 'A computer that runs models for you or your institution rather than for a company: Ollama on this computer or another in your office, or a service your university or computing centre offers its members, at an address that speaks like OpenAI’s. Add one in Settings › Ollama and other servers. Kalamu tries each of its models with three small requests (an answer, a picture read, a form filled) and offers it only for what it did. Your files go only to that server, and no provider bills the work; a key, when the server asks for one, is kept in the system’s keychain. A server elsewhere on the network is not this computer: a project kept on this computer uses only one at an address on this computer, never one you said leads to another computer.'
 		},
 		iiif: {
 			word: 'IIIF (digital libraries)',
@@ -171,7 +171,7 @@ export const glossary = {
 		},
 		keptHere: {
 			word: 'Kept on this computer',
-			text: 'A project locked so that its documents are read only by engines on this computer: Tesseract, Whisper, the models Kalamu downloads, and a server of your own at an address on this computer. Set it with Keep on this computer, on the project’s page. New job, workflows, the dictionary’s proposals, the review and the search by meaning then offer nothing else, and Kalamu refuses any other, so a cloud model cannot be chosen by mistake. Lift the lock to let the documents be sent again once a model elsewhere is chosen.'
+			text: 'A project locked so that its documents are read only by engines on this computer: Tesseract, Whisper, the models Kalamu downloads, and a server of your own at an address on this computer, unless you said that address leads to another computer. Set it with Keep on this computer, on the project’s page. New job, workflows, the dictionary’s proposals, the review and the search by meaning then offer nothing else, and Kalamu refuses any other, so a cloud model cannot be chosen by mistake. Lift the lock to let the documents be sent again once a model elsewhere is chosen.'
 		}
 	},
 	formats: {

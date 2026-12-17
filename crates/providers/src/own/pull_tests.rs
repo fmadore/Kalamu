@@ -148,6 +148,38 @@ async fn an_error_line_is_the_failure_it_names() {
     assert_eq!(err.params(), vec![("model", MODEL.to_string())]);
 }
 
+/// The error a server with a broken name lookup gave through an SSH tunnel on 16 December 2026
+/// (#502), copied from what Kalamu showed: Ollama could not find ollama.com's registry.
+#[tokio::test(start_paused = true)]
+async fn ollama_unable_to_reach_ollama_com_is_told_apart_with_its_own_words_kept() {
+    let stop = StopSignal::default();
+    let mut script = Script::chunks(&fixture("ollama_pull_no_registry.ndjson"), 9, &stop);
+    let (end, _) = read_all(&mut script, &stop).await;
+    let err = end
+        .err()
+        .unwrap_or_else(|| panic!("the download should have failed"));
+    assert_eq!(err.code(), "ollama.pull_registry_lookup");
+    assert!(err.registry_unreachable());
+    assert!(
+        err.words()
+            .is_some_and(|w| w.contains("lookup registry.ollama.ai: no such host")),
+        "{err:?}"
+    );
+    assert_eq!(err.params(), vec![("model", MODEL.to_string())]);
+
+    let refused = PullError::from_ollama(
+        MODEL,
+        "pull model manifest: Get \"https://registry.ollama.ai/v2/x\": dial tcp 104.21.75.227:443: \
+         i/o timeout"
+            .into(),
+    );
+    assert_eq!(refused.code(), "ollama.pull_registry_unreachable");
+    // Another failure, even one naming ollama.com, stays Ollama's refusal.
+    let other = PullError::from_ollama(MODEL, "pull model manifest: file does not exist".into());
+    assert_eq!(other.code(), "ollama.pull_refused");
+    assert!(!other.registry_unreachable());
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_stop_ends_the_download_between_two_lines_or_while_nothing_comes() {
     let lines: Vec<String> = fixture("ollama_pull.ndjson")

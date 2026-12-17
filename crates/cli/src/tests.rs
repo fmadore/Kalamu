@@ -307,6 +307,59 @@ async fn a_project_kept_on_this_computer_is_refused_whatever_the_consent() {
     assert_eq!(f.calls(), 0);
 }
 
+/// Ollama reached through an SSH tunnel's end on this computer, said to lead to another computer
+/// (#502): a kept project's pages are refused it before anything is sent, consent or not.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_project_kept_on_this_computer_is_refused_a_server_said_to_lead_to_another_computer() {
+    let f = Folder::new();
+    std::fs::create_dir_all(f.data()).unwrap();
+    let servers = kalamu_catalog::OwnServers::from_json(
+        r#"{"servers": [{"id": "own-0000abcd", "name": "Mac mini",
+            "address": "http://localhost:11435", "dialect": "ollama",
+            "another_computer": true, "memory_gb": 128,
+            "models": [{"id": "gemma3:12b", "reads_pages": true, "fills_forms": true,
+                        "context": 16384, "max_output": 4096, "tried_at": "2026-12-16"}]}]}"#,
+    )
+    .unwrap();
+    crate::headless::servers::write(&f.data().join("servers.json"), &servers).unwrap();
+    // The server's provider as the command line builds it, beside the stand-in.
+    let http = kalamu_providers::client();
+    let stand_in: Arc<dyn Provider> = f.stand_in.clone();
+    let shell = Shell::assemble(
+        f.data(),
+        None,
+        Wiring {
+            providers: Some(crate::headless::servers::providers(
+                &[stand_in],
+                &http,
+                &servers,
+            )),
+            keys: Arc::new(CliKeys::given(&[("gemini", "test-key")])),
+        },
+    )
+    .unwrap();
+    let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
+    let project = projects.create("Entretiens", "").unwrap().id;
+    let (source, _) = shell.engine.inspect(&[f.letter()]).pop().unwrap().unwrap();
+    projects.add_documents(project, vec![source], None).unwrap();
+    projects.set_kept_here(project, true).unwrap();
+
+    let mut asked = RunAsked {
+        files: vec![f.letter()],
+        out: Some(f.results()),
+        allow_send: true,
+        ..RunAsked::default()
+    };
+    asked.choices.task = Some("text_extraction".into());
+    asked.choices.models = vec!["own-0000abcd/gemma3:12b".into()];
+    let refused = commands::run(&shell, asked, OUT).await;
+    let Err(e) = refused else {
+        panic!("not refused");
+    };
+    assert_eq!(e.code(), Code::KeptHere, "{e}");
+    assert!(shell.engine.jobs().unwrap().is_empty());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_paused_job_whose_project_is_now_kept_here_is_not_resumed() {
     let f = Folder::new();

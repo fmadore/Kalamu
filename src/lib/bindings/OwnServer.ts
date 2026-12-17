@@ -32,4 +32,17 @@ at_once: number,
 /**
  * The models ticked and tried, in the order they were added.
  */
-models: Array<OwnModel>, };
+models: Array<OwnModel>, 
+/**
+ * *This address leads to another computer (for example an SSH tunnel)*: the researcher's
+ * word that an address on this computer (`localhost`, an SSH tunnel's end) leads to
+ * another one. Such a server is on the network for every rule that asks
+ * ([`Self::on_this_computer`]). False for an entry saved before it existed.
+ */
+another_computer: boolean, 
+/**
+ * The server's memory in GB, as the researcher typed it for a server on another computer,
+ * which Ollama's API does not report: the models Kalamu suggests are chosen for it. Kept
+ * only with [`Self::another_computer`] ([`Self::memory`]).
+ */
+memory_gb?: number, };

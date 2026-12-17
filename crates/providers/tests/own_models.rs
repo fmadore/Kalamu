@@ -27,6 +27,7 @@ fn config(address: &str) -> ServerConfig {
             id: MODEL.into(),
             context: 16_384,
         }],
+        another_computer: false,
     }
 }
 

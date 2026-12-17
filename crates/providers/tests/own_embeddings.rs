@@ -40,6 +40,7 @@ fn config(address: &str) -> ServerConfig {
             id: MODEL.into(),
             context: 2_048,
         }],
+        another_computer: false,
     }
 }
 

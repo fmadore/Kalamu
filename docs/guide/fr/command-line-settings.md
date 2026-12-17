@@ -84,6 +84,7 @@ kalamu-cli servers add http://192.168.1.20:11434 --name "Labo"  # trouver, essay
 kalamu-cli servers add http://localhost:11434 --name Ollama --model glm-ocr
 kalamu-cli servers try Labo                                    # réessayer ses modèles
 kalamu-cli servers try Labo --address http://192.168.1.30:11434 # une nouvelle adresse, réessayée
+kalamu-cli servers add http://localhost:11435 --name "Mac mini" --another-computer --memory 64
 kalamu-cli servers remove Labo
 ```
 
@@ -97,6 +98,14 @@ kalamu-cli servers remove Labo
 - `servers try <SERVER>` réessaie les modèles d’un serveur enregistré (`--model` pour certains, ou un
   nouveau, `--drop` pour en retirer un), et change son nom (`--name`), son adresse (`--address`) ou
   le nombre de requêtes qu’il reçoit à la fois (`--at-once`).
+- `--another-computer` (à `add` ou `try`) dit qu’une adresse de cet ordinateur mène à un
+  autre ordinateur, comme le bout d’un tunnel SSH, ce que fait dans l’application la case **Cette
+  adresse mène à un autre ordinateur (par exemple un tunnel SSH)**
+  ([Ollama sur un autre ordinateur, par un tunnel SSH](other-servers.md#ollama-sur-un-autre-ordinateur-par-un-tunnel-ssh)) :
+  le serveur compte alors comme sur le réseau, son consentement est demandé, et un projet gardé sur
+  cet ordinateur lui est refusé. `--memory <GB>` donne la mémoire de ce serveur, qu’Ollama ne dit
+  pas ; `try --no-memory` l’oublie, et `try --this-computer` décoche la case. `servers` dit où est
+  chaque serveur (*on this computer*, *on another computer*, *on the network*) et sa mémoire.
 - `servers remove <SERVER>` retire le serveur et sa clé ; ses traitements et ses résultats restent.
   La commande demande d’abord, ou prend `--yes`.
 
@@ -106,7 +115,7 @@ sans un tel modèle ne l’est pas du tout. Un essai ne dure que le temps de la 
 essayer et enregistrer sont donc une seule commande ; <kbd>Ctrl</kbd>+<kbd>C</kbd> l’arrête, et rien
 n’est enregistré.
 
-**Une nouvelle adresse, ou un serveur retiré,** retire le consentement que vous aviez donné à la
+**Une nouvelle adresse, la case cochée ou décochée, ou un serveur retiré,** retire le consentement que vous aviez donné à la
 recherche par le sens d’un projet pour envoyer son texte à ce serveur, comme dans l’application. Les
 limites et les prix d’un modèle, sous **Plus de choix**, se règlent dans l’application.
 
@@ -134,6 +143,21 @@ où Ollama garde ses modèles a la place, et montre l’avancement. Le télécha
 d’Ollama, depuis ollama.com : Kalamu n’envoie à Ollama que le nom du modèle.
 <kbd>Ctrl</kbd>+<kbd>C</kbd> l’arrête ; Ollama garde ce qui est arrivé, et relancer `pull` reprend
 de là. Ajoutez ensuite le modèle avec `servers add`, ou avec `servers try` si Ollama est déjà ajouté.
+
+`--server <SERVER>` interroge plutôt un serveur Ollama enregistré, par son nom ou son identifiant,
+dont l’adresse est sur cet ordinateur, comme le bout d’un tunnel SSH (un serveur du réseau est
+refusé, comme dans l’application) :
+
+```bash
+kalamu-cli ollama --server "Mac mini"
+kalamu-cli ollama pull gemma4:26b --server "Mac mini"
+```
+
+Pour un serveur dont vous avez dit qu’il mène à un autre ordinateur, les modèles proposés sont
+signalés comme tenant ou non dans sa mémoire quand vous l’avez donnée (`servers add --memory`), et
+aucun n’est recommandé sinon ; le modèle est téléchargé par l’Ollama du serveur et gardé sur le
+disque du serveur, dont Kalamu ne vérifie pas la place. Quand le serveur ne peut pas joindre
+ollama.com, `kalamu-cli` le dit, avec les mots d’Ollama.
 
 ## Les modèles hors ligne (`offline`) {#hors-ligne}
 
