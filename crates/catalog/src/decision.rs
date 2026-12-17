@@ -231,6 +231,17 @@ impl Catalog {
             .chain(self.decision_models.iter().map(|d| &d.0))
     }
 
+    /// The catalogue as the interface is handed it: the decision models among the job models,
+    /// each as the lookups know it (a model that does [`Task::QuickDecision`] alone), so New
+    /// job's model choice, prices and names find them as they find every other model, and no
+    /// list of its own left to read. Never written to a file: a list written so would be
+    /// refused by releases 1.0.0 to 1.10.1.
+    pub fn for_interface(mut self) -> Self {
+        let decided = std::mem::take(&mut self.decision_models);
+        self.models.extend(decided.into_iter().map(|d| d.0));
+        self
+    }
+
     /// The decision models, in catalogue order.
     pub fn decision_models(&self) -> &[DecisionModel] {
         &self.decision_models

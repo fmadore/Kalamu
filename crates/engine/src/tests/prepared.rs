@@ -220,6 +220,7 @@ async fn a_photograph_left_alone_beside_one_changed_is_not_read_again() {
                 task: Task::TextExtraction,
                 sources,
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("eye"),
                     model: "eye-1".into(),
                     preset_id: None,

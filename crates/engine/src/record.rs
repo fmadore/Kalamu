@@ -32,6 +32,7 @@ impl Engine {
                 &setup.model,
                 setup.preset_id.as_deref(),
                 &setup.options,
+                setup.question_set.as_deref(),
             )?;
             let takes_prompt = prompt.preset_id.is_some();
             let mut record = self.record(
@@ -45,6 +46,7 @@ impl Engine {
             // A table of contents' second step, frozen as the job would freeze it.
             if pipeline.task == Task::Contents {
                 let request = SetupRequest {
+                    question_set: None,
                     provider: setup.provider.clone(),
                     model: setup.model.clone(),
                     preset_id: setup.preset_id.clone(),

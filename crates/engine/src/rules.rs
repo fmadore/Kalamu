@@ -284,6 +284,7 @@ mod tests {
     fn a_searchable_pdf_is_written_only_by_a_model_that_reports_layout() {
         let catalog = Catalog::bundled();
         let setup = |provider: &str, model: &str| crate::SetupRequest {
+            question_set: None,
             provider: ProviderId::new(provider),
             model: model.into(),
             preset_id: None,
@@ -329,6 +330,7 @@ mod tests {
             task: Task::TextExtraction,
             sources: Vec::new(),
             setups: vec![crate::SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("whisper"),
                 model: whisper.clone(),
                 preset_id: None,
@@ -357,6 +359,7 @@ mod tests {
             task: Task::Analysis,
             sources: Vec::new(),
             setups: vec![crate::SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("anthropic"),
                 model: "claude-fable-5-1".into(),
                 preset_id: None,

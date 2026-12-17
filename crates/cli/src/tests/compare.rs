@@ -79,6 +79,7 @@ async fn a_saved_pipeline_of_two_set_ups_runs_both_with_one_consent_and_one_esti
     let f = Folder::new();
     let mut pipelines = PipelineLibrary::open(&f.data().join("pipelines")).unwrap();
     let setup = |model: &str| SetupRequest {
+        question_set: None,
         provider: ProviderId::new("gemini"),
         model: model.into(),
         preset_id: None,

@@ -48,6 +48,7 @@ fn job(task: Task, model: &str, sources: Vec<SourceFile>) -> NewJob {
         task,
         sources,
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("mistral"),
             model: model.into(),
             preset_id: None,

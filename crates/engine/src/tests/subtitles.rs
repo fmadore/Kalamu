@@ -167,6 +167,7 @@ impl Subtitles {
                     .flatten()
                     .collect(),
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("fake"),
                     model: "fake-model".into(),
                     preset_id: None,
@@ -193,6 +194,7 @@ impl Subtitles {
                 task: Task::Translation,
                 sources,
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("translator"),
                     model: "translator-1".into(),
                     preset_id: Some("translation.research".into()),
@@ -433,6 +435,7 @@ async fn an_answer_that_loses_a_line_is_asked_again_and_a_passage_that_never_kee
             task: Task::Translation,
             sources: other,
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("translator"),
                 model: "translator-2".into(),
                 preset_id: Some("translation.research".into()),

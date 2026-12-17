@@ -224,6 +224,8 @@ pub const COMMANDS: &[&str] = &[
     "delete_question_set",
     "export_question_sets",
     "import_question_sets",
+    "decision_table",
+    "export_job_to",
     "merge_documents",
     "document_detail",
     "set_preferred",

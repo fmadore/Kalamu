@@ -23,6 +23,7 @@ fn video_job(f: &Fixture, task: Task, preset: &str) -> NewJob {
             .flatten()
             .collect(),
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "fake-model".into(),
             preset_id: Some(preset.into()),
@@ -124,6 +125,7 @@ fn a_video_is_never_sent_in_a_batch() {
         task: Task::Analysis,
         sources: vec![video],
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("gemini"),
             model: "gemini-4-hydrogen".into(),
             preset_id: Some("analysis.video_summary".into()),

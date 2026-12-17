@@ -121,6 +121,7 @@ impl Pages {
                 task: Task::TextExtraction,
                 sources: vec![document],
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("eye"),
                     model: "eye-1".into(),
                     preset_id: None,
@@ -411,6 +412,7 @@ fn an_analysis_of_a_document_of_images_is_refused() {
         task: Task::Analysis,
         sources: vec![made.source],
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("eye"),
             model: "eye-1".into(),
             preset_id: None,
@@ -441,6 +443,7 @@ async fn records_read_a_document_of_images_page_by_page() {
             task: Task::Analysis,
             sources: vec![made.source],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("eye"),
                 model: "eye-1".into(),
                 preset_id: Some("analysis.register".into()),
@@ -532,6 +535,7 @@ async fn a_volume_from_a_library_keeps_the_manifests_order_and_names_each_canvas
         task: Task::TextExtraction,
         sources: vec![made.source.clone()],
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("eye"),
             model: "eye-1".into(),
             preset_id: None,
@@ -555,6 +559,7 @@ async fn a_volume_from_a_library_keeps_the_manifests_order_and_names_each_canvas
             task: Task::TextExtraction,
             sources: vec![made.source.clone()],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("eye"),
                 model: "eye-1".into(),
                 preset_id: None,

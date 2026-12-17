@@ -23,7 +23,7 @@ use crate::shell::{Shell, Wiring};
 /// Google's Decisions API, standing in: each piece is counted, a page 1 or a picture is likely
 /// handwritten and every other page not, a letter is the likeliest kind, and the scale leans to
 /// its last level.
-struct Decides {
+pub(super) struct Decides {
     calls: AtomicU32,
     /// The input tokens each call reports.
     tokens: AtomicU32,
@@ -109,12 +109,12 @@ impl Provider for Decides {
 
 /// Two pictures and the harness's PDF of three pages, a questions file of two sets, and the
 /// stand-in.
-struct Desk {
-    f: Folder,
-    decides: Arc<Decides>,
+pub(super) struct Desk {
+    pub(super) f: Folder,
+    pub(super) decides: Arc<Decides>,
 }
 
-const QUESTIONS: &str = r#"{
+pub(super) const QUESTIONS: &str = r#"{
   "format": "kalamu-questions",
   "version": 1,
   "question_sets": [
@@ -139,7 +139,7 @@ const QUESTIONS: &str = r#"{
 }"#;
 
 impl Desk {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let f = Folder::new();
         // Two different pictures: the same one twice would be answered once, from the cache.
         for (name, width) in [("one.png", 800), ("two.png", 820)] {
@@ -159,7 +159,7 @@ impl Desk {
         }
     }
 
-    fn shell(&self) -> Shell {
+    pub(super) fn shell(&self) -> Shell {
         Shell::assemble(
             self.f.data(),
             None,
@@ -171,7 +171,7 @@ impl Desk {
         .unwrap()
     }
 
-    fn files(&self) -> Vec<PathBuf> {
+    pub(super) fn files(&self) -> Vec<PathBuf> {
         vec![
             self.f.dir.path().join("one.png"),
             self.f.dir.path().join("two.png"),
@@ -179,12 +179,12 @@ impl Desk {
         ]
     }
 
-    fn questions(&self) -> PathBuf {
+    pub(super) fn questions(&self) -> PathBuf {
         self.f.dir.path().join("questions.json")
     }
 
     /// `run --task quick-decision --questions-file questions.json` on the three files.
-    fn run(&self) -> RunAsked {
+    pub(super) fn run(&self) -> RunAsked {
         let mut asked = RunAsked {
             files: self.files(),
             out: Some(self.f.results()),
@@ -196,7 +196,7 @@ impl Desk {
         asked
     }
 
-    fn calls(&self) -> u32 {
+    pub(super) fn calls(&self) -> u32 {
         self.decides.calls.load(Ordering::SeqCst)
     }
 }

@@ -330,6 +330,7 @@ pub(super) fn setup(
     question: Option<&str>,
 ) -> SetupRequest {
     SetupRequest {
+        question_set: None,
         provider: ProviderId::new(provider),
         model: model.into(),
         preset_id: preset.map(String::from),

@@ -129,10 +129,11 @@ pub async fn save_settings(state: State<'_, AppState>, settings: Settings) -> Cm
     .await
 }
 
-/// The catalogue in use: the model list with the researcher's servers merged in.
+/// The catalogue in use: the model list with the researcher's servers merged in, and the
+/// decision models among the others (`Catalog::for_interface`).
 #[tauri::command]
 pub fn get_catalog(state: State<'_, AppState>) -> Catalog {
-    state.engine.catalog()
+    state.engine.catalog().for_interface()
 }
 
 /// Which sources, models and formats suit each task, against the catalogue in use; fetched
@@ -204,9 +205,9 @@ pub async fn refresh_catalog(state: State<'_, AppState>) -> CmdResult<Catalog> {
         // servers merged in, which no list on disk ever holds. One that cannot be written is
         // fetched again at the next launch.
         catalog::keep(&state.paths.catalog_cache, &text);
-        return Ok(super::servers::use_catalog(&state, &downloaded));
+        return Ok(super::servers::use_catalog(&state, &downloaded).for_interface());
     }
-    Ok(current)
+    Ok(current.for_interface())
 }
 
 /// The folder a destination names, if it names one.

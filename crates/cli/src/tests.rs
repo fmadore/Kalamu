@@ -28,6 +28,7 @@ mod catalog;
 mod compare;
 mod copies;
 mod decisions;
+mod decisions_saved;
 mod diagnostics;
 mod dictionary;
 mod exports;
@@ -132,6 +133,7 @@ impl Folder {
                 name: "Letters".into(),
                 task: Task::TextExtraction,
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("gemini"),
                     model: MODEL.into(),
                     preset_id: None,

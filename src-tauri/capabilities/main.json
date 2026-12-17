@@ -231,6 +231,8 @@
     "allow-delete-question-set",
     "allow-export-question-sets",
     "allow-import-question-sets",
+    "allow-decision-table",
+    "allow-export-job-to",
     "allow-merge-documents",
     "allow-document-detail",
     "allow-set-preferred",

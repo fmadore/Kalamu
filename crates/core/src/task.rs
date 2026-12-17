@@ -34,8 +34,7 @@ pub enum Task {
 }
 
 impl Task {
-    /// Every task, in the order New job offers them. Quick decision is last and not offered
-    /// yet ([`Task::offered`]): nothing serves it until its first provider.
+    /// Every task, in the order New job offers them: Quick decision last.
     pub const ALL: [Task; 7] = [
         Self::TextExtraction,
         Self::TextCorrection,
@@ -45,12 +44,6 @@ impl Task {
         Self::AudioTranscription,
         Self::QuickDecision,
     ];
-
-    /// Whether New job and the lists a researcher picks a task from offer it: every task but
-    /// Quick decision, which no provider serves yet.
-    pub fn offered(self) -> bool {
-        self != Self::QuickDecision
-    }
 
     pub fn as_str(self) -> &'static str {
         match self {

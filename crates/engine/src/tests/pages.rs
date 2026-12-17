@@ -49,6 +49,7 @@ impl Fixture {
                 task: Task::TextExtraction,
                 sources: vec![source],
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("fake"),
                     model: "fake-model".into(),
                     preset_id: preset.map(str::to_string),

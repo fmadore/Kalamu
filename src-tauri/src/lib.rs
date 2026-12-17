@@ -361,6 +361,8 @@ pub fn run() {
             commands::questions::delete_question_set,
             commands::questions::export_question_sets,
             commands::questions::import_question_sets,
+            commands::decisions::decision_table,
+            commands::decisions::export_job_to,
             commands::projects::merge_documents,
             commands::projects::document_detail,
             commands::projects::set_preferred,

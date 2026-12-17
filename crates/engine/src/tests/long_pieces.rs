@@ -126,6 +126,7 @@ fn new_job_counts_a_recording_s_pieces_with_the_models_chosen() {
         let setups = models
             .iter()
             .map(|m| SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("fake"),
                 model: (*m).into(),
                 preset_id: None,

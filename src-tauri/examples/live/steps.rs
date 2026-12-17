@@ -70,6 +70,7 @@ pub fn setup(
     options: SetupOptions,
 ) -> SetupRequest {
     SetupRequest {
+        question_set: None,
         provider: ProviderId::new(provider),
         model: model.into(),
         preset_id: preset.map(Into::into),

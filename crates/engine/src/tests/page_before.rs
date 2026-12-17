@@ -230,6 +230,7 @@ impl Fixture {
                 task: Task::Analysis,
                 sources,
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("register"),
                     model: "register-1".into(),
                     preset_id: Some(preset.into()),
@@ -572,6 +573,7 @@ fn the_estimate_prices_the_page_before_and_economy_sends_it_at_once() {
             task: Task::Analysis,
             sources: vec![source.clone()],
             setups: vec![SetupRequest {
+                question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: "gemini-4-hydrogen".into(),
                 preset_id: Some("analysis.register".into()),

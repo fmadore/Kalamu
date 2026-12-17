@@ -88,6 +88,7 @@ pub(super) fn decision_job(sources: Vec<SourceFile>, questions: QuestionSet) -> 
         task: Task::QuickDecision,
         sources,
         setups: vec![SetupRequest {
+            question_set: None,
             provider: ProviderId::new("fake"),
             model: "fake-model".into(),
             preset_id: None,

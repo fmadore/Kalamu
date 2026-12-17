@@ -43,4 +43,9 @@ questions?: QuestionSet,
  * For a quick decision, how finely pictures and PDF pages are read, among the resolutions
  * its model offers; `None` for the model's default. Sent only with it.
  */
-resolution?: string, };
+resolution?: string, 
+/**
+ * For a quick decision, the name of the saved question set the questions came from, kept
+ * for provenance; sent only with it.
+ */
+questionSet?: string, };

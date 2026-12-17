@@ -391,6 +391,7 @@ impl Economy {
                 task: Task::TextExtraction,
                 sources: vec![source],
                 setups: vec![SetupRequest {
+                    question_set: None,
                     provider: ProviderId::new("batchy"),
                     model: "batchy-model".into(),
                     preset_id: None,

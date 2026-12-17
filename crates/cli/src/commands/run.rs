@@ -20,7 +20,7 @@ use crate::shell::Shell;
 pub struct RunArgs {
     /// The saved pipeline, by name (any case) or id. Without it, the set-up is made of
     /// --task, --model, --prompt and the rest, as `pipelines new` takes them.
-    #[arg(long, short, conflicts_with_all = ["task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions_file", "resolution"])]
+    #[arg(long, short, conflicts_with_all = ["task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "resolution"])]
     pipeline: Option<String>,
     #[command(flatten)]
     choices: crate::pipelines::Choices,
