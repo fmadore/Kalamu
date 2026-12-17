@@ -499,7 +499,9 @@ jobs:
           row() {
             local label=$1 program=$2 out=$3 measured large=""
             measured=$(read_page "$program" "$out" samples/bulletin-page.jpg 6144) || return 1
-            if [ "$variant" = cpu ]; then
+            # Not on macOS: there the page is read on the runner's virtual graphics processor,
+            # which hung on an image this large and failed the readings after it.
+            if [ "$variant" = cpu ] && [ "$RUNNER_OS" != macOS ]; then
               read_page "$program" "$out-large" samples/dodington-1755.jpg 1 > /dev/null || true
               large=$(encode_seconds "$out-large")
             fi
