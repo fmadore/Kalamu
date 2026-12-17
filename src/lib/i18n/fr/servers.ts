@@ -108,6 +108,12 @@ export const servers: Messages['servers'] = {
 	neither: 'Non proposé : il n’a fait ni l’un ni l’autre.',
 	transcribesAudio: 'Transcrit les enregistrements',
 	transcribesAudioYes: 'proposé pour la transcription audio',
+	decides: 'Répond aux décisions rapides',
+	decidesYes: 'proposé pour les décisions rapides sur des textes',
+	decidesPicturesYes:
+		'proposé pour les décisions rapides sur des textes, des images et des pages de PDF',
+	decidesAbout:
+		'Un modèle de décision, selon le serveur : essayé aussi pour les décisions rapides.',
 	embeds: 'Pour la recherche par le sens',
 	embedsYes: (n: number) =>
 		`a transformé le texte de l’essai en ${n} nombres : proposé pour la recherche par le sens, les voisins des documents et leur carte, et pour rien d’autre`,
@@ -121,7 +127,7 @@ export const servers: Messages['servers'] = {
 	said: 'Le serveur a répondu :',
 	kept: (day: string) => `Essayé le ${day} à cette adresse : gardé tel quel.`,
 	notSaved:
-		'Le serveur n’est pas enregistré : aucun de ses modèles n’a lu l’image de l’essai, rempli son formulaire, transcrit son enregistrement ni transformé son texte en nombres. Cochez d’autres modèles, ou vérifiez-les sur le serveur, puis essayez de nouveau.',
+		'Le serveur n’est pas enregistré : aucun de ses modèles n’a lu l’image de l’essai, rempli son formulaire, transcrit son enregistrement, transformé son texte en nombres ni répondu à sa décision rapide. Cochez d’autres modèles, ou vérifiez-les sur le serveur, puis essayez de nouveau.',
 	saved: (name: string) =>
 		`« ${name} » est enregistré. Ses modèles sont proposés dans Nouveau traitement pour ce qu’ils ont fait lors de leur essai.`,
 	done: 'Terminé',
@@ -135,7 +141,8 @@ export const servers: Messages['servers'] = {
 		forms: 'les analyses, les corrections et les traductions',
 		both: 'l’extraction de texte, les analyses, les tables des matières, les corrections et les traductions',
 		audio: 'la transcription audio',
-		meaning: 'la recherche par le sens'
+		meaning: 'la recherche par le sens',
+		decisions: 'les décisions rapides'
 	},
 	offeredFor: (what: string) => `Proposé pour ${what}`,
 	triedOn: (day: string) => `essayé le ${day}`,
@@ -162,7 +169,16 @@ export const servers: Messages['servers'] = {
 			`Il n’a pas rempli le formulaire correctement ; il a répondu : « ${words} »`,
 		form_failed: (words: string) => `Il n’a pas pu remplir le formulaire : ${words}`,
 		text_failed: (words: string) =>
-			`Il n’a pas répondu à la question de texte (${words}), mais il a lu l’image.`
+			`Il n’a pas répondu à la question de texte (${words}), mais il a lu l’image.`,
+		decision_failed: (words: string) => `Il n’a pas répondu à la décision rapide : ${words}`,
+		decision_wrong: (words: string) =>
+			`Il n’a pas répondu aux questions de la décision rapide comme attendu ; il a répondu : « ${words} »`,
+		decision_no_pictures: () =>
+			'Son serveur ne dit pas qu’il lit les images : il est proposé pour les décisions rapides sur des textes seulement.',
+		decision_picture_wrong: (words: string) =>
+			`Il n’a pas répondu comme attendu aux questions sur l’image de l’essai ; il a répondu : « ${words} ». Proposé pour les décisions rapides sur des textes seulement.`,
+		decision_picture_failed: (words: string) =>
+			`Il n’a pas pu répondre aux questions sur l’image de l’essai : ${words}. Proposé pour les décisions rapides sur des textes seulement.`
 	},
 	removedAfterTrial: (model: string) =>
 		`${model} a été retiré de la liste de ce serveur après ce nouvel essai. Ce que l’essai a montré :`,

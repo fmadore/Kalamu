@@ -65,7 +65,7 @@ pub struct TrialReason {
 }
 
 impl TrialReason {
-    fn new(code: &str, words: Option<String>) -> Self {
+    pub(super) fn new(code: &str, words: Option<String>) -> Self {
         Self {
             code: code.to_string(),
             words,

@@ -30,9 +30,12 @@ il est déjà choisi. **Créer ou modifier des jeux de questions** ouvre **Promp
 questions** ; le formulaire garde vos choix pendant ce temps. Tant qu’aucun jeu n’est enregistré,
 le formulaire dit ce qu’est un jeu de questions et propose **Créer un jeu de questions**.
 
-Les questions sont posées au modèle de décision de Google, *Gemini Decision 2* : comme il n’y a
-qu’un modèle, le formulaire le nomme (*Réponses données par Gemini Decision 2.*) au lieu de le
-demander. Il faut une clé Gemini dans **Paramètres**.
+Les questions sont posées au modèle de décision de Google, *Gemini Decision 2*, ou à un modèle
+de décision d’un serveur à vous ([plus bas](#sur-un-serveur-a-vous)). Quand seul celui de Google
+est proposé, le formulaire le nomme (*Réponses données par Gemini Decision 2.*) au lieu de le
+demander ; il faut alors une clé Gemini dans **Paramètres**. Dès qu’un de vos serveurs a un
+modèle de décision, le formulaire propose un modèle comme pour toute tâche, ceux du serveur sous
+**Autres serveurs**.
 
 Sous **Plus d’options**, **Niveau de détail** dit avec quelle finesse chaque image ou page de PDF
 est lue : **Bas**, **Moyen (habituel)** ou **Élevé**. Un niveau plus élevé lit les petits détails
@@ -46,6 +49,41 @@ pour toute tâche en ligne, Kalamu demande une fois avant d’envoyer vos fichie
 plafond de dépenses arrête le traitement au montant fixé, et un projet gardé sur cet ordinateur
 n’est jamais envoyé. Avec l’offre gratuite de Google, Google peut utiliser ce que vous envoyez
 pour améliorer ses produits : prenez une clé payante pour ce qui doit rester privé.
+
+### Sur un serveur à vous {#sur-un-serveur-a-vous}
+
+Une décision rapide peut aussi passer par un modèle de décision de votre propre serveur, ajouté
+dans **Paramètres** › **Ollama et autres serveurs** ([Ollama et autres serveurs](other-servers.md)) :
+
+- **Le serveur de `llama.cpp`** (`llama-server`) à partir de la version 1.2.0, ou **Ollama** à
+  partir de la version 0.35.0, avec un modèle de décision chargé ou téléchargé. Les deux
+  répondent au même genre de demande ; Kalamu reconnaît lequel il interroge quand vous ajoutez le
+  serveur.
+- **D’abord un essai.** Quand le serveur dit qu’un modèle est un modèle de décision, Kalamu lui
+  pose des questions sur une courte lettre inventée, dont il connaît les réponses ; un modèle dont
+  le serveur dit qu’il lit les images voit ensuite une petite image qui porte un nombre. Seul un
+  modèle qui répond comme attendu est proposé : sa ligne indique **Répond aux décisions
+  rapides**, **Oui**, *proposé pour les décisions rapides sur des textes*, ou *proposé pour les
+  décisions rapides sur des textes, des images et des pages de PDF*. Pour un serveur ajouté avant
+  que Kalamu sache faire cet essai, choisissez **Essayer de nouveau** à côté de lui dans **Vos
+  serveurs**.
+- **Ce qu’il lit.** Les fichiers texte et, s’il a lu l’image de l’essai, les images et les pages
+  de PDF. Une page de PDF part comme une image dessinée par Kalamu, pas plus grande que le **Plus
+  grand côté d’une image** du modèle, jamais comme couche texte. Les enregistrements et les
+  vidéos ne sont pas envoyés. Au plus 64 questions sont posées à chaque fichier en une demande.
+  Il n’y a pas de **Niveau de détail** à choisir.
+- **Ce qui est envoyé, et à qui.** Chaque fichier et les questions vont à votre serveur seul,
+  comme pour ses autres travaux : un serveur sur cet ordinateur garde tout sur cet ordinateur ;
+  pour un serveur sur le réseau, Kalamu demande une fois avant d’y envoyer vos fichiers, en le
+  nommant.
+- **Ce que cela coûte.** Rien à payer, sauf si vous avez indiqué un prix pour le modèle :
+  l’estimation et le coût du traitement le disent comme pour les autres travaux du serveur.
+- **Un projet gardé sur cet ordinateur** ne peut recevoir de réponses que d’un serveur sur cet
+  ordinateur. Un serveur sur le réseau, ou dont vous avez dit que l’adresse mène à un autre
+  ordinateur (un tunnel SSH), se voit refuser ses documents avant tout envoi.
+- Les réponses sont lues comme des probabilités seulement, comme celles de Google : Kalamu
+  calcule lui-même la réponse et à quel point le modèle en est sûr, de la même façon pour les
+  deux.
 
 ## Lire les réponses
 

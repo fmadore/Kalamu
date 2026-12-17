@@ -35,7 +35,14 @@ impl FoundServerModel {
         let (context, max_output) = limits(model.context, model.serving_context);
         Self {
             think: model.think(),
-            apart: Apart::of(dialect, model.completion, model.embedding, model.audio),
+            apart: Apart::of(
+                dialect,
+                model.completion,
+                model.embedding,
+                model.audio,
+                model.decides,
+            ),
+            decides: model.decides,
             embeds: embeds(dialect, &model),
             think_values: model.think_values,
             vector_length: model.vector_length,
@@ -85,6 +92,7 @@ mod tests {
             size_bytes: Some(3_300_000_000),
             digest: Some("sha256:abc".into()),
             loaded: Some(true),
+            decides: false,
         }
     }
 
@@ -180,5 +188,20 @@ mod tests {
         let server = found(Dialect::Ollama, vec![speech, other]);
         let apart: Vec<_> = server.models.iter().map(|m| m.apart).collect();
         assert_eq!(apart, [Some(Apart::Speech), Some(Apart::Other)]);
+    }
+
+    #[test]
+    fn a_decision_model_is_tried_rather_than_set_apart() {
+        // Ollama lists a decision model with no `completion`: tried for quick decisions.
+        let decider = FoundModel {
+            completion: Some(false),
+            decides: true,
+            ..model("nimble")
+        };
+        let server = found(Dialect::Ollama, vec![decider.clone()]);
+        assert_eq!(server.models[0].apart, None);
+        assert!(server.models[0].decides);
+        let server = found(Dialect::OpenAi, vec![decider]);
+        assert_eq!(server.models[0].apart, None);
     }
 }

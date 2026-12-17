@@ -36,6 +36,11 @@ impl Own {
             release: Semaphore::new(0),
         })
     }
+
+    /// The types of file it was sent, in order.
+    pub(super) fn sent(&self) -> Vec<String> {
+        self.sent.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
 }
 
 #[async_trait]
@@ -86,6 +91,18 @@ impl Provider for Own {
             kalamu_core::PieceRef::Page { number, .. } => *number,
             _ => 0,
         };
+        // A quick decision: answered as the decisions tests stand-in answers.
+        if let Some(questions) = request.questions {
+            return Ok(ProcessOutput {
+                decisions: super::decisions::answers(questions, number, false),
+                usage: Usage {
+                    input_tokens: 300,
+                    output_tokens: 0,
+                    ..Usage::default()
+                },
+                ..ProcessOutput::default()
+            });
+        }
         Ok(ProcessOutput {
             text: format!("{} page {number}", request.model),
             usage: Usage {
@@ -121,6 +138,18 @@ fn own_model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         // machine. `streamed.rs` shows a page made smaller.
         image_max_side: *IMAGE_SIDES.end(),
         embeds: None,
+        decides: false,
+        decides_pictures: false,
+    }
+}
+
+/// A model that answered a quick decision's trial, on texts and pictures, and nothing else.
+fn decision_model(id: &str) -> OwnModel {
+    OwnModel {
+        decides: true,
+        decides_pictures: true,
+        max_output: 0,
+        ..own_model(id, false, false)
     }
 }
 
@@ -136,6 +165,7 @@ pub(super) fn servers(address: &str) -> OwnServers {
             models: vec![
                 own_model("pages-only", true, false),
                 own_model("forms-only", false, true),
+                decision_model("decides-only"),
             ],
             another_computer: false,
             memory_gb: None,

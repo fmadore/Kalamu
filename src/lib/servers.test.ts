@@ -233,6 +233,7 @@ describe('a server saved', () => {
 		};
 		const model = (id: string, digest: string | null): FoundServer['models'][number] => ({
 			id,
+			decides: false,
 			vision: null,
 			audio: null,
 			trained_context: null,
@@ -375,6 +376,7 @@ describe('a server saved', () => {
 			quantisation: 'BF16',
 			apart: null,
 			embeds: true,
+			decides: false,
 			vector_length: 768,
 			context: 2048,
 			max_output: 512,
@@ -393,7 +395,8 @@ describe('a server saved', () => {
 			think_values: [],
 			embeds: true,
 			vector_length: 768,
-			context: 2048
+			context: 2048,
+			decides: false
 		});
 		expect(aboutWords(en, gemma)).toBe(
 			'622 MB · 307.58M parameters · BF16 · An embedding model: it turns texts into 768 numbers, the server says. Tried for the search by meaning only.'
@@ -403,6 +406,8 @@ describe('a server saved', () => {
 			fills_forms: false,
 			transcribes_audio: false,
 			embeds: 768,
+			decides: false,
+			decides_pictures: false,
 			failure: null,
 			words: null,
 			tried_at: '2026-12-10'
@@ -410,6 +415,12 @@ describe('a server saved', () => {
 		expect(didSomething(trial)).toBe(true);
 		expect(didSomething({ ...trial, embeds: null })).toBe(false);
 		expect(didSomething({ ...trial, embeds: null, transcribes_audio: true })).toBe(true);
+		// A decision model that answered its quick decision can be saved, for that alone.
+		expect(didSomething({ ...trial, embeds: null, decides: true })).toBe(true);
+		expect(offeredFor(en, { ...trial, embeds: null, decides: true })).toBe('quick decisions');
+		expect(offeredFor(en, { ...trial, embeds: null, reads_pages: true, decides: true })).toBe(
+			`${en.servers.offered.pages}, quick decisions`
+		);
 	});
 
 	it('says what the server gives about a model, leaving out what it does not say', () => {
@@ -513,6 +524,7 @@ describe('a server saved', () => {
 describe('the form connected again', () => {
 	const model = (id: string, more: Partial<FoundServerModel> = {}): FoundServerModel => ({
 		id,
+		decides: false,
 		vision: null,
 		audio: null,
 		trained_context: null,

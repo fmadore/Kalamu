@@ -38,4 +38,8 @@ context?: number,
 /**
  * [`FoundServerModel::think_values`], kept with the trial: the model's reasoning levels.
  */
-think_values?: Array<string>, };
+think_values?: Array<string>, 
+/**
+ * [`FoundServerModel::decides`]: tried for quick decisions too.
+ */
+decides?: boolean, };

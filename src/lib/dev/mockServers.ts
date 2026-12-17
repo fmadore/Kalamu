@@ -132,6 +132,7 @@ function found(
 		quantisation: null,
 		apart: null,
 		embeds: false,
+		decides: false,
 		vector_length: null,
 		// As the shell suggests them: the trained context capped at 16,384, a quarter of it.
 		context: 16_384,
@@ -226,10 +227,20 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				const embeds = model.embeds ? (model.vector_length ?? 768) : undefined;
 				const transcribes_audio =
 					!model.embeds && !neither && server.dialect === 'open_ai' && model.audio === true;
+				// A decision model answers the quick decision's trial, and pictures where it reads them.
+				const decides = model.decides === true && !neither;
+				const decidesOnly = decides && !model.embeds;
 				const result = {
-					reads_pages: !model.embeds && !transcribes_audio && !neither && model.vision !== false,
-					fills_forms: !model.embeds && !transcribes_audio && !neither,
+					reads_pages:
+						!decidesOnly &&
+						!model.embeds &&
+						!transcribes_audio &&
+						!neither &&
+						model.vision !== false,
+					fills_forms: !decidesOnly && !model.embeds && !transcribes_audio && !neither,
 					transcribes_audio,
+					decides,
+					decides_pictures: decides && model.vision === true,
 					tried_at,
 					think: model.think,
 					think_values: [...(model.think_values ?? [])],
@@ -244,6 +255,8 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 					fills_forms: result.fills_forms,
 					transcribes_audio: result.transcribes_audio,
 					embeds: embeds ?? null,
+					decides: result.decides,
+					decides_pictures: result.decides_pictures,
 					tried_at,
 					// What the server said of a model that read the page, once loaded (#375).
 					...(result.reads_pages ? { load: loadOf(model.id) } : {}),

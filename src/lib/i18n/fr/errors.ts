@@ -434,7 +434,7 @@ export const error: Messages['error'] = {
 	'server.not_tried': (p: Record<string, string>) =>
 		`${p.model} n’a pas été essayé à cette adresse. Essayez-le d’abord.`,
 	'server.did_nothing': (p: Record<string, string>) =>
-		`${p.model} n’a ni lu l’image de l’essai, ni rempli son formulaire, ni transcrit son enregistrement, ni transformé son texte en nombres : il est laissé de côté.`,
+		`${p.model} n’a ni lu l’image de l’essai, ni rempli son formulaire, ni transcrit son enregistrement, ni transformé son texte en nombres, ni répondu à sa décision rapide : il est laissé de côté.`,
 	'server.key_empty':
 		'Saisissez la clé que ce serveur demande, ou décochez « Ce serveur demande une clé ».',
 	'server.key_missing': (p: Record<string, string>) =>

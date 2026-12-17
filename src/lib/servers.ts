@@ -159,7 +159,7 @@ export function visionWords(m: Messages, vision: boolean | null): string {
 export function aboutWords(
 	m: Messages,
 	x: Pick<FoundServerModel, 'size_bytes' | 'parameter_size' | 'quantisation' | 'vision'> &
-		Partial<Pick<FoundServerModel, 'embeds' | 'vector_length' | 'loaded' | 'audio'>>
+		Partial<Pick<FoundServerModel, 'embeds' | 'vector_length' | 'loaded' | 'audio' | 'decides'>>
 ): string {
 	const loaded =
 		x.loaded === true ? m.servers.loaded : x.loaded === false ? m.servers.notLoaded : null;
@@ -169,7 +169,14 @@ export function aboutWords(
 			.filter(Boolean)
 			.join(' · ');
 	}
-	return [loaded, sizeWords(m, x), visionWords(m, x.vision)].filter(Boolean).join(' · ');
+	return [
+		loaded,
+		sizeWords(m, x),
+		visionWords(m, x.vision),
+		x.decides ? m.servers.decidesAbout : null
+	]
+		.filter(Boolean)
+		.join(' · ');
 }
 
 /** A model the server says turns texts into vectors: tried, and offered, for the search by
@@ -190,7 +197,8 @@ export function trialModel(x: FoundServerModel): TrialModel {
 		think_values: [...x.think_values],
 		embeds: x.embeds,
 		vector_length: x.vector_length,
-		context: x.context
+		context: x.context,
+		decides: x.decides
 	};
 }
 
@@ -219,7 +227,7 @@ export function forWork(x: Pick<FoundServerModel, 'elsewhere' | 'apart'>): boole
 	return x.elsewhere === null && x.apart === null;
 }
 
-/** What a model is offered for, from what its trial showed; empty when it did neither. */
+/** What a model is offered for, from what its trial showed; empty when it did nothing. */
 export function offeredFor(
 	m: Messages,
 	does: {
@@ -227,18 +235,24 @@ export function offeredFor(
 		fills_forms: boolean;
 		transcribes_audio?: boolean;
 		embeds?: number | null;
+		decides?: boolean;
 	}
 ): string {
 	const o = m.servers.offered;
-	if (!does.reads_pages && !does.fills_forms && (does.embeds ?? null) !== null) return o.meaning;
-	if (!does.reads_pages && !does.fills_forms && does.transcribes_audio) return o.audio;
-	return does.reads_pages && does.fills_forms
-		? o.both
-		: does.reads_pages
-			? o.pages
-			: does.fills_forms
-				? o.forms
-				: '';
+	const work =
+		!does.reads_pages && !does.fills_forms && (does.embeds ?? null) !== null
+			? o.meaning
+			: !does.reads_pages && !does.fills_forms && does.transcribes_audio
+				? o.audio
+				: does.reads_pages && does.fills_forms
+					? o.both
+					: does.reads_pages
+						? o.pages
+						: does.fills_forms
+							? o.forms
+							: '';
+	// A decision model's quick decisions, after what else it does.
+	return does.decides ? [work, o.decisions].filter(Boolean).join(', ') : work;
 }
 
 /** Why a trial found a model did not do something, in the interface's words (#372); none for a
@@ -253,12 +267,16 @@ export function trialReasons(m: Messages, trial: Pick<ModelTrial, 'reasons'>): s
 	return (trial.reasons ?? []).flatMap((r) => trialReason(m, r) ?? []);
 }
 
-/** A trial answered, and the model read the picture, filled the form, transcribed audio or gave a
- *  vector: it can be saved. */
+/** A trial answered, and the model read the picture, filled the form, transcribed audio, gave a
+ *  vector or answered the quick decision: it can be saved. */
 export function didSomething(trial: ModelTrial): boolean {
 	return (
 		trial.failure === null &&
-		(trial.reads_pages || trial.fills_forms || trial.transcribes_audio || trial.embeds !== null)
+		(trial.reads_pages ||
+			trial.fills_forms ||
+			trial.transcribes_audio ||
+			trial.embeds !== null ||
+			trial.decides)
 	);
 }
 

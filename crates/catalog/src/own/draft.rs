@@ -94,6 +94,11 @@ pub struct FoundServerModel {
     /// does not say).
     #[serde(default)]
     pub loaded: Option<bool>,
+    /// The server says it is a decision model (Ollama's `decision`, llama.cpp's `decisions`):
+    /// it is given a quick decision's trial too, which alone decides whether it is offered for
+    /// one.
+    #[serde(default)]
+    pub decides: bool,
 }
 
 /// A model its server says writes no answer, so neither reads a page nor fills a form: shown
@@ -121,8 +126,10 @@ impl Apart {
         completion: Option<bool>,
         embedding: Option<bool>,
         audio: Option<bool>,
+        decides: bool,
     ) -> Option<Self> {
-        if completion != Some(false) {
+        // A decision model writes no answer, and is tried for quick decisions.
+        if completion != Some(false) || decides {
             return None;
         }
         if embedding == Some(true) {
@@ -220,6 +227,10 @@ pub struct TrialModel {
     #[serde(default)]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub think_values: Vec<String>,
+    /// [`FoundServerModel::decides`]: tried for quick decisions too.
+    #[serde(default)]
+    #[ts(optional, as = "Option<bool>")]
+    pub decides: bool,
 }
 
 /// What a model did in its trial, for Settings: *Reads pages* and *Fills an analysis's form*.
@@ -235,6 +246,12 @@ pub struct ModelTrial {
     /// meaning (#373).
     #[serde(default)]
     pub embeds: Option<u32>,
+    /// It answered a quick decision's trial as known: offered for quick decisions on texts.
+    #[serde(default)]
+    pub decides: bool,
+    /// …and on pictures and PDF pages too.
+    #[serde(default)]
+    pub decides_pictures: bool,
     /// When it did not answer at all: the failure's id (`provider.invalid_request`,
     /// `provider.transient`…, as for every provider)…
     pub failure: Option<String>,
@@ -273,6 +290,9 @@ pub struct OwnTrial {
     pub transcribes_audio: bool,
     /// [`ModelTrial::embeds`].
     pub embeds: Option<u32>,
+    /// [`ModelTrial::decides`] and [`ModelTrial::decides_pictures`].
+    pub decides: bool,
+    pub decides_pictures: bool,
     pub digest: Option<String>,
     /// The `think` the trial was sent, which the model's requests then carry.
     pub think: Option<bool>,
@@ -355,8 +375,8 @@ pub enum DraftError {
     NotFound { id: String },
     /// A model without a trial at this address.
     NotTried { model: String },
-    /// A model whose trial showed it neither reads pages, fills a form nor embeds: it is not
-    /// listed.
+    /// A model whose trial showed it neither reads pages, fills a form, transcribes, embeds nor
+    /// decides: it is not listed.
     DidNothing { model: String },
     /// The list, with the draft in it, would have this problem.
     Problem(ServerProblem),
@@ -390,8 +410,8 @@ impl std::fmt::Display for DraftError {
             Self::NotTried { model } => write!(f, "“{model}” has not been tried at this address"),
             Self::DidNothing { model } => write!(
                 f,
-                "“{model}” neither read the picture, filled the form, transcribed audio nor \
-                 embedded a text in its trial"
+                "“{model}” neither read the picture, filled the form, transcribed audio, \
+                 embedded a text nor answered a quick decision in its trial"
             ),
             Self::Problem(problem) => problem.fmt(f),
         }
@@ -474,6 +494,8 @@ impl OwnModel {
             think_values: None,
             image_max_side: super::DEFAULT_IMAGE_SIDE,
             embeds: None,
+            decides: false,
+            decides_pictures: false,
         }
     }
 
@@ -483,6 +505,8 @@ impl OwnModel {
             fills_forms: self.fills_forms,
             transcribes_audio: self.transcribes_audio,
             embeds: self.embeds,
+            decides: self.decides,
+            decides_pictures: self.decides_pictures,
             digest: self.digest.clone(),
             think: self.think,
             think_values: self.think_values.clone(),
@@ -561,6 +585,7 @@ impl OwnServers {
                 && !trial.fills_forms
                 && !trial.transcribes_audio
                 && trial.embeds.is_none()
+                && !trial.decides
             {
                 return Err(DraftError::DidNothing {
                     model: id.to_string(),
@@ -575,6 +600,8 @@ impl OwnServers {
                 think_values: trial.think_values,
                 image_max_side: model.image_max_side.unwrap_or(super::DEFAULT_IMAGE_SIDE),
                 embeds: trial.embeds,
+                decides: trial.decides,
+                decides_pictures: trial.decides && trial.decides_pictures,
                 ..OwnModel::tried(
                     id,
                     trial.reads_pages,

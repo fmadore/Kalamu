@@ -17,6 +17,8 @@ fn model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         think_values: None,
         image_max_side: DEFAULT_IMAGE_SIDE,
         embeds: None,
+        decides: false,
+        decides_pictures: false,
     }
 }
 
