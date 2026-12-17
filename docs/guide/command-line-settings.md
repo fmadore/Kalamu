@@ -91,7 +91,11 @@ kalamu-cli servers remove Lab
   `--at-once` is how many requests it is sent at the same time, from 1 to 8 (1 by default).
 - `servers try <SERVER>` tries a saved server's models again (`--model` for some, or a new one,
   `--drop` to take one off), and changes its name (`--name`), its address (`--address`) or how many
-  requests it is sent at once (`--at-once`).
+  requests it is sent at once (`--at-once`). A decision model that `servers find` says *says it is
+  a decision model* is given a quick decision's trial too, and once it passes, the server's line
+  says *answers quick decisions on texts* (or *on texts, pictures and pages*); a server added
+  before that trial existed earns it with `servers try`
+  ([Quick decision](quick-decision.md#on-a-server-of-your-own)).
 - `--another-computer` (to `add` or `try`) says that an address on this computer leads to
   another computer, such as an SSH tunnel's end, as the box **This address leads to another
   computer (for example an SSH tunnel)** does in the app

@@ -80,4 +80,10 @@ added: boolean,
  * Whether the server says the model is currently loaded in memory (`None` where the server
  * does not say).
  */
-loaded: boolean | null, };
+loaded: boolean | null, 
+/**
+ * The server says it is a decision model (Ollama's `decision`, llama.cpp's `decisions`):
+ * it is given a quick decision's trial too, which alone decides whether it is offered for
+ * one.
+ */
+decides: boolean, };

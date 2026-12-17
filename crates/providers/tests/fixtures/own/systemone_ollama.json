@@ -1,0 +1,27 @@
+{
+  "_written_from": "Ollama's docs.ollama.com/api/systemone: the 200 example for `label`; `angry` and `urgency` written from its SystemOneNoulAnswer and SystemOneScoreAnswer schemas (not recorded from a server)",
+  "model": "nimble",
+  "answers": {
+    "label": {
+      "type": "choice",
+      "choice": "bug",
+      "probabilities": {"billing": 0.0125, "bug": 0.9781, "account": 0.0093},
+      "confidence": 0.8906
+    },
+    "angry": {
+      "type": "noul",
+      "noul": 0.2210
+    },
+    "urgency": {
+      "type": "score",
+      "score": 1.1,
+      "legend": {"0": "can wait", "1": "this week", "2": "today"},
+      "probabilities": {"0": 0.1, "1": 0.7, "2": 0.2},
+      "confidence": 0.5
+    }
+  },
+  "usage": {
+    "input_tokens": 174,
+    "output_tokens": 1
+  }
+}

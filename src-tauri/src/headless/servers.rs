@@ -209,16 +209,18 @@ pub fn trial_config(server: &TrialServer, address: &str, keyed: bool) -> ServerC
     }
 }
 
-/// What a trial did: a model that writes answers, or one that embeds.
+/// What a trial did: a model that writes answers, with its quick decision's trial where its
+/// server says it is a decision model; or one that embeds.
 pub enum Tried {
-    Answers(own::TrialResult),
+    Answers(own::TrialResult, Option<Box<own::DecisionTrial>>),
     Embeds(Result<u32, own::TrialFailure>),
 }
 
 /// Tries `model` on the server `config` says, as Settings' *Try and add* does: an answer at
-/// all, the bundled picture read, the form filled; an embedding model, one vector (#373). Tried
-/// at the trial's own context, whatever *Reads up to* will be. May take minutes while the
-/// server loads the model: each shell decides how it is stopped.
+/// all, the bundled picture read, the form filled, and for a model its server says decides, a
+/// quick decision of known answers; an embedding model, one vector (#373). Tried at the trial's
+/// own context, whatever *Reads up to* will be. May take minutes while the server loads the
+/// model: each shell decides how it is stopped.
 pub async fn run_trial(
     http: reqwest::Client,
     config: ServerConfig,
@@ -238,18 +240,26 @@ pub async fn run_trial(
         .await;
         return Tried::Embeds(trial.embeds);
     }
-    Tried::Answers(
-        own::try_model(
-            &http,
-            &config,
-            &tried,
-            model.vision,
-            model.audio,
-            model.think,
-            key.as_ref(),
-        )
-        .await,
+    // A decision model is tried for quick decisions first: one that writes no answer then
+    // fails the questions below at once, which takes nothing from what it decided.
+    let decided = if model.decides {
+        Some(Box::new(
+            own::try_decision(&http, &config, &tried, model.vision, key.as_ref()).await,
+        ))
+    } else {
+        None
+    };
+    let answers = own::try_model(
+        &http,
+        &config,
+        &tried,
+        model.vision,
+        model.audio,
+        model.think,
+        key.as_ref(),
     )
+    .await;
+    Tried::Answers(answers, decided)
 }
 
 /// What a trial showed, for the screen, kept in `trials` until the server is saved: what it
@@ -262,8 +272,8 @@ pub fn trial_outcome(
     tried: Tried,
 ) -> ModelTrial {
     let tried_at = Timestamp::now().utc_date();
-    let result = match tried {
-        Tried::Answers(result) => result,
+    let (result, decided) = match tried {
+        Tried::Answers(result, decided) => (result, decided),
         Tried::Embeds(embeds) => {
             return embedding_outcome(trials, address, model, embeds, tried_at);
         }
@@ -273,43 +283,69 @@ pub fn trial_outcome(
     if let Some(note) = &result.note {
         tracing::info!(model = %model.id, "model trial: {note}");
     }
-    let (failure, words) = match result.answers {
-        Ok(()) => {
-            trials.record(
-                address,
-                &model.id,
-                OwnTrial {
-                    reads_pages: result.reads_pages,
-                    fills_forms: result.fills_forms,
-                    transcribes_audio: result.transcribes_audio,
-                    embeds: None,
-                    digest: model.digest.clone(),
-                    think: model.think,
-                    think_values: Some(model.think_values.clone()),
-                    tried_at: tried_at.clone(),
-                },
-            );
-            (None, None)
+    let decides = decided.as_ref().is_some_and(|d| d.decides);
+    let decides_pictures = decides && decided.as_ref().is_some_and(|d| d.pictures);
+    let mut reasons: Vec<TrialReason> = Vec::new();
+    // A model that decided needs no word on the questions it could not answer: a decision
+    // model writes no answer.
+    let answered = result.answers.is_ok();
+    if answered {
+        reasons.extend(result.reasons.into_iter().map(|r| TrialReason {
+            code: r.code,
+            words: r.words,
+        }));
+    }
+    if let Some(decided) = decided {
+        if let Some(failed) = &decided.failure {
+            tracing::info!(model = %model.id, "decision trial: {}", failed.words);
+            reasons.push(TrialReason {
+                code: "decision_failed".into(),
+                words: Some(failed.words.clone()),
+            });
         }
+        reasons.extend(decided.reasons.into_iter().map(|r| TrialReason {
+            code: r.code,
+            words: r.words,
+        }));
+    }
+    let (failure, words) = match result.answers {
+        Ok(()) => (None, None),
+        Err(_) if decides => (None, None),
         Err(failed) => (Some(failed.code), Some(failed.words)),
     };
+    let reads_pages = answered && result.reads_pages;
+    let fills_forms = answered && result.fills_forms;
+    let transcribes_audio = answered && result.transcribes_audio;
+    if answered || decides {
+        trials.record(
+            address,
+            &model.id,
+            OwnTrial {
+                reads_pages,
+                fills_forms,
+                transcribes_audio,
+                embeds: None,
+                decides,
+                decides_pictures,
+                digest: model.digest.clone(),
+                think: model.think,
+                think_values: Some(model.think_values.clone()),
+                tried_at: tried_at.clone(),
+            },
+        );
+    }
     ModelTrial {
         load: result.load,
-        reads_pages: result.reads_pages,
-        fills_forms: result.fills_forms,
-        transcribes_audio: result.transcribes_audio,
+        reads_pages,
+        fills_forms,
+        transcribes_audio,
         embeds: None,
+        decides,
+        decides_pictures,
         failure,
         words,
         tried_at,
-        reasons: result
-            .reasons
-            .into_iter()
-            .map(|r| TrialReason {
-                code: r.code,
-                words: r.words,
-            })
-            .collect(),
+        reasons,
     }
 }
 
@@ -332,6 +368,8 @@ fn embedding_outcome(
                     fills_forms: false,
                     transcribes_audio: false,
                     embeds: Some(length),
+                    decides: false,
+                    decides_pictures: false,
                     digest: model.digest.clone(),
                     // An embedding model has no reasoning to choose: none sent, none kept.
                     think: None,
@@ -349,6 +387,8 @@ fn embedding_outcome(
         fills_forms: false,
         transcribes_audio: false,
         embeds,
+        decides: false,
+        decides_pictures: false,
         failure,
         words,
         tried_at,

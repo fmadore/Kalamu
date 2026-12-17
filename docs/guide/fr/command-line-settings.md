@@ -97,7 +97,12 @@ kalamu-cli servers remove Labo
   nombre de requêtes qui lui sont envoyées en même temps, de 1 à 8 (1 par défaut).
 - `servers try <SERVER>` réessaie les modèles d’un serveur enregistré (`--model` pour certains, ou un
   nouveau, `--drop` pour en retirer un), et change son nom (`--name`), son adresse (`--address`) ou
-  le nombre de requêtes qu’il reçoit à la fois (`--at-once`).
+  le nombre de requêtes qu’il reçoit à la fois (`--at-once`). Un modèle dont `servers find` dit
+  *says it is a decision model* (le serveur le présente comme modèle de décision) passe aussi
+  l’essai d’une décision rapide ; s’il le réussit, la ligne du serveur indique *answers quick
+  decisions on texts* (ou *on texts, pictures and pages*). Un serveur ajouté avant que cet essai
+  existe le passe avec `servers try`
+  ([Décision rapide](quick-decision.md#sur-un-serveur-a-vous)).
 - `--another-computer` (à `add` ou `try`) dit qu’une adresse de cet ordinateur mène à un
   autre ordinateur, comme le bout d’un tunnel SSH, ce que fait dans l’application la case **Cette
   adresse mène à un autre ordinateur (par exemple un tunnel SSH)**

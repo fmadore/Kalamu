@@ -278,13 +278,16 @@ impl OwnServers {
                 let audio_ok = server.dialect == Dialect::OpenAi && model.transcribes_audio;
                 let embeds_only = model.embeds_only() && embeds_ok;
                 let audio_only = model.audio_only() && audio_ok;
-                let answers = !embeds_only && !audio_only;
+                // A model that only answers quick decisions writes no answer either: its
+                // context alone must be positive.
+                let decides_only = model.decides_only();
+                let answers = !embeds_only && !audio_only && !decides_only;
                 if answers && model.max_output == 0 {
                     let (server, model) = of();
                     problems.push(ServerProblem::NoAnswer { server, model });
                 }
                 if (answers && model.context <= model.max_output)
-                    || (embeds_only && model.context == 0)
+                    || ((embeds_only || decides_only) && model.context == 0)
                 {
                     let (server, model) = of();
                     problems.push(ServerProblem::ContextTooSmall { server, model });

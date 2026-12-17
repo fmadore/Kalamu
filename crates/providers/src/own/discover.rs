@@ -324,6 +324,7 @@ fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
             .and_then(Value::as_str)
             .map(str::to_string),
         loaded: None,
+        decides: can("decision") == Some(true),
     }
 }
 
@@ -394,6 +395,12 @@ fn openai_model(model: &Value) -> Option<FoundModel> {
         .pointer("/architecture/input_modalities")
         .and_then(Value::as_array);
     let takes = |what: &str| modalities.map(|m| m.iter().any(|v| v.as_str() == Some(what)));
+    // llama.cpp's server says a native decision model by `decisions` among what it produces,
+    // even for a model not loaded (its README, v1.2.0): only what is tried in its trial counts.
+    let decides = model
+        .pointer("/architecture/output_modalities")
+        .and_then(Value::as_array)
+        .is_some_and(|m| m.iter().any(|v| v.as_str() == Some("decisions")));
     let quantisation = ["/meta/ftype", "/quant"]
         .iter()
         .find_map(|at| non_empty_str(model.pointer(at)));
@@ -414,6 +421,7 @@ fn openai_model(model: &Value) -> Option<FoundModel> {
         size_bytes: positive_u64("/meta/size"),
         digest: None,
         loaded,
+        decides,
     })
 }
 

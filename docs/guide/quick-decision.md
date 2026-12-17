@@ -28,7 +28,7 @@ chosen. **Make or change question sets** opens **Prompts** › **Question sets**
 what you chose while you are there. Before you have saved any set, the form says what a question
 set is and offers **Make a question set**.
 
-Two models answer the questions, and the form's model list offers both:
+The form's model list offers the models that can answer the questions:
 
 - Google's decision model, *Gemini Decision 2*, in the cloud. It needs a Gemini key in
   **Settings**.
@@ -39,6 +39,8 @@ Two models answer the questions, and the form's model list offers both:
   is refused before the job is made, so split it or choose Gemini Decision 2. It is a small
   model, weaker than Google's on questions that need knowledge of the world. Its licence is not
   a free one: see [Offline models](offline.md#quick-decisions-on-this-computer).
+- A decision model on a server of your own, listed under **Other servers** once it has passed
+  its trial ([below](#on-a-server-of-your-own)).
 
 When only one of them can read what you added, the form names it (*Answered by Gemini
 Decision 2.*) instead of asking.
@@ -55,6 +57,35 @@ $0.06 for a thousand pages, plus the questions themselves. As for every cloud ta
 once before it sends your files to Google, a spending ceiling stops the job at the amount you
 set, and a project kept on this computer is never sent. On Google's free tier, Google may use
 what you send to improve its products: use a paid key for material that must stay private.
+
+### On a server of your own
+
+A quick decision can also run on a decision model of your own server, added in **Settings** ›
+**Ollama and other servers** ([Ollama and other servers](other-servers.md)):
+
+- **`llama.cpp`'s server** (`llama-server`) from version 1.2.0, or **Ollama** from version 0.35.0,
+  with a decision model loaded or downloaded. Both answer the same kind of request; Kalamu finds
+  which one it is speaking to when you add the server.
+- **A trial first.** When the server says a model is a decision model, Kalamu asks it a short
+  invented letter's questions, whose answers it knows; a model whose server says it reads
+  pictures is then shown a small picture holding a number. Only a model that answers as expected
+  is offered: its line reads **Answers quick decisions**, **Yes**, *offered for quick decisions on
+  texts*, or *offered for quick decisions on texts, pictures and PDF pages*. A server added
+  before Kalamu could try this: choose **Try again** beside it in **Your servers**.
+- **What it reads.** Text files, and, when it read the trial's picture, pictures and PDF pages.
+  A PDF page goes as a picture drawn by Kalamu, no larger than the model's **Largest side of a
+  picture**, never as its text layer. Recordings and videos are not sent. At most 64 questions
+  are asked of each file in one request. There is no **Level of detail** to choose.
+- **What is sent, and to whom.** Each file and the questions go to your server alone, as for its
+  other work: a server on this computer keeps everything on it; for a server on the network,
+  Kalamu asks once before it sends your files there, naming it.
+- **What it costs.** Nothing to pay, unless you typed a price for the model: the estimate and
+  the job's cost say so as for the server's other work.
+- **A project kept on this computer** may be answered by a server on this computer only. A
+  server on the network, or one whose address you said leads to another computer (an SSH
+  tunnel), is refused its documents before anything is sent.
+- The answers are read as probabilities alone, as Google's are: Kalamu works out the answer and
+  how sure the model is itself, the same way for both.
 
 ## Reading the answers
 

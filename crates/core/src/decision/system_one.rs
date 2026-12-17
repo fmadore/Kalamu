@@ -87,10 +87,20 @@ pub fn read_answers(response: &Value, set: &QuestionSet) -> Result<Vec<Decision>
         .get("answers")
         .and_then(Value::as_object)
         .ok_or(None)?;
+    read_answer_map(answers, set).map_err(Some)
+}
+
+/// The same reading of `answers` themselves, for a caller that has taken them out of its
+/// response: Google's Decisions API answers in this shape too. `Err` with the key of the first
+/// answer that cannot be read.
+pub fn read_answer_map(
+    answers: &Map<String, Value>,
+    set: &QuestionSet,
+) -> Result<Vec<Decision>, String> {
     let mut decisions = Vec::new();
     for q in &set.questions {
         if let Some(answer) = answers.get(&q.key) {
-            let read = probabilities(answer, Some(q)).ok_or_else(|| Some(q.key.clone()))?;
+            let read = probabilities(answer, Some(q)).ok_or_else(|| q.key.clone())?;
             decisions.push(Decision {
                 key: q.key.clone(),
                 answer: read,
@@ -99,7 +109,7 @@ pub fn read_answers(response: &Value, set: &QuestionSet) -> Result<Vec<Decision>
     }
     for (key, answer) in answers {
         if set.question(key).is_none() {
-            let read = probabilities(answer, None).ok_or_else(|| Some(key.clone()))?;
+            let read = probabilities(answer, None).ok_or_else(|| key.clone())?;
             decisions.push(Decision {
                 key: key.clone(),
                 answer: read,

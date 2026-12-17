@@ -19,6 +19,10 @@
 //! a text too long refused, each model tried before it is offered ([`embed_trial`]), and the
 //! model's digest asked before each preparation and question.
 //!
+//! A quick decision is asked through System One ([`decide`]), which llama.cpp's server and
+//! Ollama answer, each model tried with a decision of known answer before it is offered
+//! ([`decide_trial`]).
+//!
 //! Ollama on this computer is found without a terminal ([`here`], #374), and a model is
 //! downloaded there from Kalamu, never to a server on the network ([`pull`]).
 //!
@@ -26,6 +30,8 @@
 
 mod address;
 mod chat;
+mod decide;
+mod decide_trial;
 mod discover;
 mod embed;
 mod embed_trial;
@@ -61,6 +67,7 @@ use address::host_is;
 use limits::Limits;
 
 pub use address::{AddressError, checked_address, host_of, on_this_computer};
+pub use decide_trial::{DecisionTrial, try_decision};
 pub use discover::{DiscoverError, Found, FoundModel, discover};
 pub use embed::{TEXTS_PER_CALL, embedders};
 pub use embed_trial::{EmbeddingTrial, try_embedding};
@@ -268,13 +275,10 @@ impl OwnServer {
                     ))),
                 };
             }
-            // A server of the researcher's own earns a quick decision in a trial of its own,
-            // which comes later.
+            // Through System One, which llama.cpp's server and Ollama answer alike.
             Task::QuickDecision => {
-                return Err(ProviderError::Unsupported(format!(
-                    "{} does not answer quick decisions yet",
-                    self.config.name
-                )));
+                let _turn = self.turn(request.stop).await?;
+                return self.decide(key, request).await;
             }
             Task::TextExtraction => None,
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
@@ -398,7 +402,7 @@ impl Provider for OwnServer {
                 Dialect::OpenAi => &transcribe::AUDIO_INPUTS,
                 Dialect::Ollama => &[],
             },
-            Task::QuickDecision => &[],
+            Task::QuickDecision => &decide::INPUTS,
             Task::TextExtraction
             | Task::Analysis
             | Task::Contents
@@ -420,6 +424,9 @@ impl Provider for OwnServer {
             request.input.mime.starts_with("image/"),
         ) {
             settings.push(RequestSetting::new("image_max_side", side));
+        }
+        if request.task == Task::QuickDecision {
+            settings.extend(decide::settings(&request.input.mime));
         }
         // The temperature sent, or left to the server, and the seed never sent ([`sampling`]).
         if !matches!(request.task, Task::AudioTranscription | Task::QuickDecision) {

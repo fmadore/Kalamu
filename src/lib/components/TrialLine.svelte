@@ -17,7 +17,8 @@
 <script lang="ts">
 	// One model's trial as it goes: waiting its turn, trying (with a Stop, since a model can take
 	// minutes to load), then its two results, *Reads pages* and *Fills an analysis's form*, each
-	// yes or no with what follows from it; or why there was no answer, with the server's own words.
+	// yes or no with what follows from it, and for a decision model *Answers quick decisions*; or
+	// why there was no answer, with the server's own words.
 	import ModelLoadLine from './ModelLoadLine.svelte';
 	import { describeError } from '#lib/errors.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
@@ -38,13 +39,31 @@
 	const s = m.servers;
 </script>
 
+{#snippet decision(pictures: boolean)}
+	<!-- A decision model's result: a quick decision of known answers. -->
+	<dl class="results">
+		<div>
+			<dt>{s.decides}</dt>
+			<dd>
+				<span class="chip ok">{s.yes}</span>
+				<span class="muted">{pictures ? s.decidesPicturesYes : s.decidesYes}</span>
+			</dd>
+		</div>
+	</dl>
+{/snippet}
+
 {#snippet results(does: {
 	reads_pages: boolean;
 	fills_forms: boolean;
 	transcribes_audio?: boolean;
 	embeds?: number | null;
+	decides?: boolean;
+	decides_pictures?: boolean;
 })}
-	{#if (does.embeds ?? null) !== null && !does.reads_pages && !does.fills_forms}
+	{#if does.decides && !does.reads_pages && !does.fills_forms && !does.transcribes_audio}
+		<!-- A model that only decides: its one result. -->
+		{@render decision(does.decides_pictures ?? false)}
+	{:else if (does.embeds ?? null) !== null && !does.reads_pages && !does.fills_forms}
 		<!-- An embedding model's one result: the vector it gave (#373). -->
 		<dl class="results">
 			<div>
@@ -68,10 +87,11 @@
 		</dl>
 	{:else}
 		{@render work(does)}
+		{#if does.decides}{@render decision(does.decides_pictures ?? false)}{/if}
 	{/if}
 {/snippet}
 
-{#snippet work(does: { reads_pages: boolean; fills_forms: boolean })}
+{#snippet work(does: { reads_pages: boolean; fills_forms: boolean; decides?: boolean })}
 	<dl class="results">
 		<div>
 			<dt>{s.readsPages}</dt>
@@ -90,7 +110,7 @@
 	</dl>
 	{#if does.reads_pages && does.fills_forms}
 		<p class="muted small">{s.both}</p>
-	{:else if !does.reads_pages && !does.fills_forms}
+	{:else if !does.reads_pages && !does.fills_forms && !does.decides}
 		<p class="warning small">
 			{s.neither}
 			{describeError({ id: 'server.did_nothing', params: { model } }, m)}

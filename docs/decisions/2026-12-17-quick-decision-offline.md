@@ -71,7 +71,8 @@ downloaded, and every answer in the tests comes from a stand-in.
 - The key is passed as an argument, which other programs of the same user can read in the
   process list; they can already read Kalamu's data. The server also takes it from the
   environment (`LLAMA_API_KEY`), a possible refinement.
-- [#513](https://github.com/fmadore/Kalamu/pull/513) builds the same request in `providers`;
-  whichever merges second moves to `core::decision::system_one`. One difference to settle
-  there: a picture is sent here with no state, as the model's page does, and there with a short
-  sentence.
+- [#513](https://github.com/fmadore/Kalamu/pull/513), merged first, built the same questions
+  and reading in `providers`; this change moves both to `core::decision::system_one`, so
+  Google's answers, a server's and the offline model's are read by one function. One difference
+  stays: a picture is sent here with no state, as the model's page does, and to a server of the
+  researcher's own with a short sentence.

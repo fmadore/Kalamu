@@ -425,6 +425,31 @@ the job to a project first. The rule is written once, in `core` and `projects`, 
 `kalamu-cli decide` applies it with the same thresholds, `--dry-run` for the counts alone and
 `--list` for one group's files.
 
+**On a server of the researcher's own**
+([decision](decisions/2026-12-17-quick-decision-own-server.md)). A quick decision also runs on
+a decision model of a server the researcher added, through `POST /v1/systemone`: llama.cpp's
+server from 1.2.0 and Ollama from 0.35.0, which speak one schema and differ only in how a
+picture is given (a data URL for llama.cpp, bare base64 for Ollama). The model earns the task
+in a trial, as every task of such a server is earned: when the server's listing marks a model
+as a decision model, Kalamu asks it about a short invented letter (is it a letter, what kind)
+and, if it reads pictures, about a bundled picture of a number, and offers it for quick
+decisions on texts, or on texts, pictures and pages, only for what it answered correctly. The
+listing chooses which models are tried and grants nothing. A server saved before this is
+offered nothing until its model is tried again (*Try again*, `kalamu-cli servers try`). Texts,
+pictures and PDF pages are read; a PDF page is drawn as a picture at the model's *Largest side
+of a picture*, never sent as a PDF nor with its text layer; recordings and videos are refused
+before anything is sent. A request takes up to 64 questions (Ollama's limit, which Kalamu also
+keeps for llama.cpp, whose server states none); a longer set is refused when the job is made.
+There are no levels of detail and no price unless the researcher gave the server one. The
+answers are read as probabilities alone, by the reader Gemini's answers go through; a server's
+own chosen label, score and confidence are never kept, since the two servers do not measure
+confidence the same way. The engine runs it through the `Provider` trait like any other, with
+its retries, pace, cache, resume and the exact model where the server gives a digest. A project
+kept on this computer may use a server on this computer and is refused one on the network or
+behind *This address leads to another computer*. Both shells offer it by the same code: New job
+lists the server's decision models beside Gemini Decision 2, and `kalamu-cli run` takes them by
+the same flags.
+
 **Offline** ([decision](decisions/2026-12-17-quick-decision-offline.md)). A quick decision also
 runs on this computer with Liquid AI's d1-2B, which the researcher downloads in Settings ›
 Offline models or with `kalamu-cli offline download d1-2b` (two files from Liquid AI's own
@@ -453,7 +478,7 @@ the licence, link to it, and say its limit in plain words before the download, f
 researcher to judge their own case, whatever Kalamu's own standing. The licence rules of this
 specification otherwise stand: everything Kalamu ships is under a free licence.
 
-Still to come: a decision model on a server of the researcher's own, recordings and videos, and
+Still to come: recordings and videos, and
 thresholds calibrated on a labelled sample.
 
 ## Choosing and starting a job

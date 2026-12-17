@@ -409,6 +409,15 @@ just as confident doing it.
   **For the search by meaning** **Yes**, *turned the trial's text into 768 numbers: offered for
   the search by meaning, the documents' neighbours and their map, and for nothing else*. A
   server whose only models embed can be saved.
+- **A decision model** (one that `llama-server` 1.2.0 or later, or Ollama 0.35.0 or later, lists
+  as such) is also asked a quick decision's questions about a short invented letter, whose
+  answers Kalamu knows, and, when its server says it reads pictures, about the trial's picture.
+  None of your files is sent. Its line reads **Answers quick decisions** **Yes**, *offered for
+  quick decisions on texts*, or *offered for quick decisions on texts, pictures and PDF pages*.
+  The server's word that a model decides only chooses which models get this trial: the answers
+  alone decide. A server added before this trial existed is offered nothing for quick decisions
+  until you choose **Try again** beside its decision model. See
+  [Quick decision](quick-decision.md#on-a-server-of-your-own).
 - **"No" for Reads pages** usually means a model that reads only text; choose one that reads
   images. **"No" for the form** usually means a model too small to keep to a form; choose a
   larger one.
@@ -423,7 +432,9 @@ passed their audio trial are offered under **Audio transcription** (supporting l
 `speaker` or `speaker_id` in its `verbose_json` segments, such as a university WhisperX or
 `speaches` gateway);
 Ollama has no transcription endpoint, so for local transcription without a server use Whisper or
-Cohere Transcribe 2 under [Offline models](offline.md).
+Cohere Transcribe 2 under [Offline models](offline.md). A decision model that passed its trial
+is offered under **Quick decision**, beside Google's
+([Quick decision](quick-decision.md#on-a-server-of-your-own)).
 
 ### For the search by meaning
 

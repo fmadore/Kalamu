@@ -261,8 +261,24 @@ fn list(shell: &Shell, out: Out) -> Result<Code, CliError> {
     Ok(Code::Done)
 }
 
-/// What a model was found to do, in words.
-fn abilities(reads: bool, fills: bool, hears: bool, embeds: Option<u32>) -> String {
+/// What a model was found to do, in words: its trial's results.
+struct Does {
+    reads: bool,
+    fills: bool,
+    hears: bool,
+    embeds: Option<u32>,
+    /// Quick decisions: none, on texts, or on texts and pictures.
+    decides: Option<bool>,
+}
+
+fn abilities(does_: Does) -> String {
+    let Does {
+        reads,
+        fills,
+        hears,
+        embeds,
+        decides,
+    } = does_;
     let mut does = Vec::new();
     if reads {
         does.push("reads pages".to_string());
@@ -275,6 +291,11 @@ fn abilities(reads: bool, fills: bool, hears: bool, embeds: Option<u32>) -> Stri
     }
     if let Some(length) = embeds {
         does.push(format!("embeds texts ({length} numbers)"));
+    }
+    match decides {
+        Some(true) => does.push("answers quick decisions on texts, pictures and pages".into()),
+        Some(false) => does.push("answers quick decisions on texts".into()),
+        None => {}
     }
     if does.is_empty() {
         "does nothing Kalamu offers".into()
@@ -332,12 +353,13 @@ fn say_server(server: &OwnServer, event: &str, out: Out) {
         out.note(format!(
             "    {}: {}; reads up to {} tokens, answers up to {}{}",
             model.id,
-            abilities(
-                model.reads_pages,
-                model.fills_forms,
-                model.transcribes_audio,
-                model.embeds
-            ),
+            abilities(Does {
+                reads: model.reads_pages,
+                fills: model.fills_forms,
+                hears: model.transcribes_audio,
+                embeds: model.embeds,
+                decides: model.decides.then_some(model.decides_pictures),
+            }),
             model.context,
             model.max_output,
             model
@@ -434,6 +456,9 @@ fn say_found(found: &FoundServer, out: Out) {
         if model.vision == Some(true) {
             words.push("says it reads pictures".to_string());
         }
+        if model.decides {
+            words.push("says it is a decision model".to_string());
+        }
         if let Some(apart) = model.apart {
             words.push(format!("cannot be tried ({apart:?})").to_lowercase());
         }
@@ -527,10 +552,12 @@ fn trial_model(model: &FoundServerModel) -> TrialModel {
         vector_length: model.vector_length,
         context: Some(model.context),
         think_values: model.think_values.clone(),
+        decides: model.decides,
     }
 }
 
-/// Whether a model may be tried: one that writes answers or embeds, run on this server.
+/// Whether a model may be tried: one that writes answers, embeds or decides, run on this
+/// server.
 fn triable(model: &FoundServerModel) -> bool {
     model.apart.is_none() && model.elsewhere.is_none()
 }
@@ -582,12 +609,13 @@ fn say_trial(model: &str, trial: &ModelTrial, out: Out) {
                 .collect();
             format!(
                 "  {model}: {}{}",
-                abilities(
-                    trial.reads_pages,
-                    trial.fills_forms,
-                    trial.transcribes_audio,
-                    trial.embeds
-                ),
+                abilities(Does {
+                    reads: trial.reads_pages,
+                    fills: trial.fills_forms,
+                    hears: trial.transcribes_audio,
+                    embeds: trial.embeds,
+                    decides: trial.decides.then_some(trial.decides_pictures),
+                }),
                 if reasons.is_empty() {
                     String::new()
                 } else {
@@ -608,10 +636,16 @@ fn say_trial(model: &str, trial: &ModelTrial, out: Out) {
 /// Whether what a trial kept (this run's or the one stored) earns the model a task.
 fn earned(trials: &Trials, address: &str, id: &str, stored: Option<&OwnModel>) -> bool {
     match trials.get(address, id) {
-        Some(t) => t.reads_pages || t.fills_forms || t.transcribes_audio || t.embeds.is_some(),
+        Some(t) => {
+            t.reads_pages || t.fills_forms || t.transcribes_audio || t.embeds.is_some() || t.decides
+        }
         None => stored.is_some_and(|m| {
             m.tried_at.is_some()
-                && (m.reads_pages || m.fills_forms || m.transcribes_audio || m.embeds.is_some())
+                && (m.reads_pages
+                    || m.fills_forms
+                    || m.transcribes_audio
+                    || m.embeds.is_some()
+                    || m.decides)
         }),
     }
 }
