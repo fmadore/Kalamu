@@ -5,7 +5,10 @@
 
 use kalamu_core::decision::{PieceGiven, PieceStanding, Question, SourceRead, read_source};
 use kalamu_core::{JobId, PieceState, PieceStatus, SetupId, SourceId, StoredResult, Task};
+
+mod sorted;
 use serde::{Deserialize, Serialize};
+pub use sorted::{DecisionSort, SortedFile};
 use ts_rs::TS;
 
 use crate::{Engine, EngineError};
@@ -36,6 +39,12 @@ pub struct SetupDecisions {
     pub resolution: Option<String>,
     pub questions: Vec<Question>,
     pub sources: Vec<SourceDecisions>,
+    /// The exact models its answers came from, as each result's record names them
+    /// ([`exact_model`]), the first met first. More than one when the job was resumed after
+    /// its provider changed the model behind the name: a threshold set on one does not carry
+    /// to the other.
+    #[serde(default)]
+    pub models: Vec<String>,
 }
 
 /// One file's answers.
@@ -94,7 +103,19 @@ impl Engine {
                         }
                     })
                     .collect();
+                let mut models: Vec<String> = Vec::new();
+                for (state, result) in states.iter().zip(&results) {
+                    if state.setup_id != setup.id {
+                        continue;
+                    }
+                    if let Some(model) = result.as_ref().map(exact_model)
+                        && !models.contains(&model)
+                    {
+                        models.push(model);
+                    }
+                }
                 SetupDecisions {
+                    models,
                     setup_id: setup.id,
                     label: setup.label.clone(),
                     question_set: setup.prompt.preset_name.clone(),
@@ -105,6 +126,28 @@ impl Engine {
             })
             .collect();
         Ok(DecisionTable { job_id, setups })
+    }
+}
+
+/// The exact model a result came from: the version its provider named in the answer, else
+/// the model's name with the digest its server gave (`name@digest`), else its name alone.
+pub fn exact_model(result: &StoredResult) -> String {
+    if let Some(version) = result
+        .output
+        .model_version
+        .as_deref()
+        .filter(|v| !v.trim().is_empty())
+    {
+        return version.to_string();
+    }
+    let digest = result
+        .read_on
+        .as_ref()
+        .and_then(|r| r.model.as_ref())
+        .and_then(|m| m.digest.as_deref());
+    match digest {
+        Some(d) => format!("{}@{d}", result.model),
+        None => result.model.clone(),
     }
 }
 

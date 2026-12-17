@@ -2,10 +2,12 @@
 // (`Engine::decision_table`, which `kalamu-cli text` prints too); this only sorts the rows and
 // writes the numbers as the interface's language writes them.
 
+import type { PieceRef } from './bindings/PieceRef.js';
 import type { QuestionRead } from './bindings/QuestionRead.js';
 import type { Said } from './bindings/Said.js';
 import type { SourceDecisions } from './bindings/SourceDecisions.js';
 import type { Question } from './bindings/Question.js';
+import type { Messages } from './i18n/index.js';
 
 /** What the rows are sorted by: the file's name, or one question's answer. */
 export type SortKey = { by: 'file' } | { by: 'question'; key: string };
@@ -132,4 +134,59 @@ export function unreadPieces(row: SourceDecisions): { blocked: number; failed: n
 /** Whether a file has more than one piece: a yes or no then names the page it is. */
 export function severalPieces(row: SourceDecisions): boolean {
 	return row.read.pieces.length > 1;
+}
+
+/** A piece of a file in words: `page 3`, `page 2 (left)`, `passage 4`, `whole file`. */
+export function pieceName(piece: PieceRef, t: Messages['decisions']): string {
+	switch (piece.kind) {
+		case 'page':
+			return piece.half ? t.pageHalf(piece.number, t.halves[piece.half]) : t.page(piece.number);
+		case 'passage':
+			return t.passage(piece.number);
+		case 'segment':
+			return t.passage(piece.index + 1);
+		case 'turns':
+			return t.passage(piece.number);
+		case 'whole':
+			return t.whole;
+	}
+}
+
+/** An answer in words: the answer itself, then how sure, and a scale's mean level. */
+export function saidWords(
+	s: Said,
+	t: Messages['decisions'],
+	locale: string
+): { answer: string; sure: string; more?: string } {
+	switch (s.type) {
+		case 'yes_no':
+			return { answer: s.answer ? t.yes : t.no, sure: probability(s.sure, locale) };
+		case 'choice':
+			return { answer: s.option, sure: probability(s.probability, locale) };
+		case 'scale':
+			return {
+				answer: s.description,
+				sure: probability(s.probability, locale),
+				more: t.meanLevel(meanLevel(s.mean, locale))
+			};
+	}
+}
+
+/** Every option's or level's probability, for a page's own answer. */
+export function spread(
+	s: Said,
+	q: Question | undefined,
+	t: Messages['decisions'],
+	locale: string
+): string {
+	switch (s.type) {
+		case 'yes_no':
+			return `${t.yes} ${probability(s.yes, locale)} · ${t.no} ${probability(1 - s.yes, locale)}`;
+		case 'choice':
+			return s.options.map((o) => `${o.option} ${probability(o.probability, locale)}`).join(' · ');
+		case 'scale': {
+			const levels = q?.kind.type === 'scale' ? q.kind.levels : [];
+			return s.levels.map((p, i) => `${levels[i] ?? i + 1} ${probability(p, locale)}`).join(' · ');
+		}
+	}
 }

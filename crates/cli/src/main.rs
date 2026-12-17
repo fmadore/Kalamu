@@ -17,6 +17,7 @@ mod choose;
 mod commands;
 mod compare;
 mod copies;
+mod decide;
 mod diagnostics;
 mod exit;
 mod jobs;
@@ -94,6 +95,10 @@ enum Command {
     /// Write a job's text on the standard output, corrections included: what its .txt files
     /// hold. For a quick decision, each file's answers, as `run` said them when it ended.
     Text(jobs::TextArgs),
+    /// Keep, set aside or leave to check a finished quick decision's files at two thresholds of
+    /// one question, and give the project's documents Keep or Set aside; or, with --dry-run,
+    /// only count them, with --list, print one group's files.
+    Decide(Box<decide::DecideArgs>),
     /// List the jobs, newest first.
     Jobs,
     /// Say where one job stands.
@@ -309,6 +314,7 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Rename { job, name } => jobs::rename(&shell, &job, &name, out),
         Command::Delete(args) => jobs::delete(&shell, args, out).await,
         Command::Text(args) => jobs::text(&shell, args, out),
+        Command::Decide(asked) => decide::decide(&shell, *asked, out),
         Command::Jobs => jobs::jobs(&shell, out),
         Command::Status { job } => jobs::status(&shell, &job, out),
         Command::Export {

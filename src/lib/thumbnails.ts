@@ -14,11 +14,14 @@ export interface ThumbPage {
 	jobId: string;
 	sourceId: string;
 	index: number;
+	/** A size other than the review strip's, in CSS pixels: *Sort and decide*'s cards. */
+	width?: number;
 }
 
-/** The key a page's thumbnail is kept under. */
+/** The key a page's thumbnail is kept under, each size apart. */
 export function thumbKey(page: ThumbPage): string {
-	return `${page.jobId}/${page.sourceId}/${page.index}`;
+	const key = `${page.jobId}/${page.sourceId}/${page.index}`;
+	return page.width ? `${key}@${page.width}` : key;
 }
 
 /** The thumbnails drawn, as `data:` addresses, by `thumbKey`. */

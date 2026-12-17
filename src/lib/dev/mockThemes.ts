@@ -153,6 +153,7 @@ function sameTarget(a: MemoTarget, b: MemoTarget): boolean {
 			a.anchor.end === b.anchor.end
 		);
 	}
+	if (a.kind === 'job' && b.kind === 'job') return a.job_id === b.job_id;
 	return false;
 }
 

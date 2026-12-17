@@ -30,17 +30,28 @@
 	import { api } from '#lib/tauri.js';
 	import { drawThumbnail, thumbKey, thumbnails, type ThumbPage } from '#lib/thumbnails.js';
 
-	let { jobId, sourceId, index }: { jobId: string; sourceId: string; index: number } = $props();
-
-	/** The thumbnail's width in CSS pixels (2.5rem), drawn at twice that or the screen's density. */
-	const WIDTH = 40;
-	const key = $derived(thumbKey({ jobId, sourceId, index }));
+	let {
+		jobId,
+		sourceId,
+		index,
+		width = 40
+	}: {
+		jobId: string;
+		sourceId: string;
+		index: number;
+		/** The thumbnail's width in CSS pixels (2.5rem in the review's strip), drawn at twice that
+		 * or the screen's density. */
+		width?: number;
+	} = $props();
+	/** The strip's own size keeps its key, so the thumbnails kept stay the review's. */
+	const sized = $derived(width === 40 ? undefined : width);
+	const key = $derived(thumbKey({ jobId, sourceId, index, width: sized }));
 	let src = $state<string | null>(null);
 	let box = $state<HTMLElement | null>(null);
 
 	/** Draws the page asked for, kept under its own key; shown only if it is still this one's. */
 	async function draw(page: ThumbPage, k: string) {
-		const pixels = Math.round(WIDTH * Math.max(2, window.devicePixelRatio || 1));
+		const pixels = Math.round(width * Math.max(2, window.devicePixelRatio || 1));
 		const url = await drawThumbnail(page, (p) =>
 			api.pieceThumbnail(p.jobId, p.sourceId, p.index, pixels)
 		);
@@ -48,7 +59,7 @@
 	}
 
 	$effect(() => {
-		const page = { jobId, sourceId, index };
+		const page = { jobId, sourceId, index, width: sized };
 		const k = key;
 		src = thumbnails.get(k) ?? null;
 		if (src || !box) return;
@@ -62,7 +73,7 @@
 	});
 </script>
 
-<span class="thumb" bind:this={box} aria-hidden="true">
+<span class="thumb" bind:this={box} aria-hidden="true" style:width="{width / 16}rem">
 	{#if src}<img {src} alt="" />{/if}
 </span>
 

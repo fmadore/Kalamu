@@ -1,0 +1,289 @@
+//! Keep and Set aside, for both shells (#51, #494): the tags' words in every interface language,
+//! a document's decision given by hand, and a quick decision applied at a threshold. The rules
+//! are the library crates': where a file falls is `core::decision`'s, measured by the engine
+//! (`Engine::decision_sort`); the tags and the record are `kalamu_projects`'. This finds the
+//! documents a job's files are, in every project, and hands each project its own.
+//!
+//! Applying sends nothing anywhere: the answers are already stored. A project kept on this
+//! computer may do it.
+
+use kalamu_core::decision::{QuestionKind, SortAsked};
+use kalamu_core::{DocumentId, JobId, ProjectError, ProjectId, SetupId, SourceId};
+use kalamu_engine::{DecisionSort, Engine, EngineError};
+use kalamu_projects::{DecisionWords, FilePlaced, Projects, SortApplied, SortRecord, TagDecision};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// Keep and Set aside in each interface language, as its catalog writes them
+/// (`screening.keptTag`, `screening.setAsideTag` in `src/lib/i18n/<language>/analysis.ts`; a
+/// test holds them together): the language, then the two words.
+pub const DECISION_TAGS: [(&str, &str, &str); 2] =
+    [("en", "Kept", "Set aside"), ("fr", "Gardé", "Écarté")];
+
+/// The words decisions are given in, in `language` (English for one Kalamu does not have), and
+/// read in, in every language.
+pub fn words(language: &str) -> DecisionWords {
+    let every: Vec<(&str, &str)> = DECISION_TAGS.iter().map(|(_, k, a)| (*k, *a)).collect();
+    let given = DECISION_TAGS
+        .iter()
+        .find(|(l, _, _)| *l == language)
+        .map_or(every[0], |(_, k, a)| (*k, *a));
+    DecisionWords::new(given, &every)
+}
+
+/// The words a shell without a window gives decisions in: the interface language its
+/// `settings.language` gives on this computer, as the app would show it.
+pub fn words_for_setting(setting: &str) -> DecisionWords {
+    words(super::settings::interface_language_in(
+        setting,
+        &super::settings::system_languages(),
+    ))
+}
+
+/// A project, as the sort names it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProjectNamed {
+    pub id: ProjectId,
+    pub name: String,
+}
+
+/// A document a job's file is, in a project.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DocumentAt {
+    pub project_id: ProjectId,
+    pub document_id: DocumentId,
+}
+
+/// A file's documents and the decision they carry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct FileDecision {
+    /// None when the file is no project's document.
+    pub documents: Vec<DocumentAt>,
+    /// The decision its first document carries.
+    pub decision: Option<TagDecision>,
+    /// That decision was given by hand, not by an earlier application: applying leaves it
+    /// unless asked to overwrite it.
+    pub by_hand: bool,
+}
+
+/// A quick decision's files sorted at a threshold, with the documents they are and the
+/// decisions those carry: what *Sort and decide* shows and `kalamu-cli decide` prints.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DecisionView {
+    pub sort: DecisionSort,
+    /// One per file of `sort.files`, in its order.
+    pub decisions: Vec<FileDecision>,
+    /// The projects the job's files are documents of; none, and there is nothing to tag.
+    pub projects: Vec<ProjectNamed>,
+}
+
+/// Why files could not be sorted or decided.
+#[derive(Debug)]
+pub enum NotDecided {
+    Engine(EngineError),
+    Project(ProjectError),
+    /// None of the job's files is a project's document: keeping and setting aside need one.
+    NoProject,
+}
+
+impl From<EngineError> for NotDecided {
+    fn from(e: EngineError) -> Self {
+        Self::Engine(e)
+    }
+}
+
+impl From<ProjectError> for NotDecided {
+    fn from(e: ProjectError) -> Self {
+        Self::Project(e)
+    }
+}
+
+impl From<kalamu_core::StoreError> for NotDecided {
+    fn from(e: kalamu_core::StoreError) -> Self {
+        Self::Engine(e.into())
+    }
+}
+
+/// A project and the documents a job's files are in it, by source.
+type JobDocuments = (ProjectNamed, Vec<(SourceId, DocumentId)>);
+
+/// The documents `job`'s files are, project by project: every project, archived ones too.
+fn documents_of(projects: &Projects, job: JobId) -> Result<Vec<JobDocuments>, NotDecided> {
+    let mut found = Vec::new();
+    for summary in projects.list()? {
+        let documents = projects.documents_of_job(summary.project.id, job)?;
+        if !documents.is_empty() {
+            found.push((
+                ProjectNamed {
+                    id: summary.project.id,
+                    name: summary.project.name,
+                },
+                documents,
+            ));
+        }
+    }
+    Ok(found)
+}
+
+/// `job`'s files sorted by `asked`, with their documents' decisions.
+pub fn view(
+    engine: &Engine,
+    projects: &Projects,
+    job: JobId,
+    setup: Option<SetupId>,
+    asked: &SortAsked,
+    words: &DecisionWords,
+) -> Result<DecisionView, NotDecided> {
+    let sort = engine.decision_sort(job, setup, asked)?;
+    let found = documents_of(projects, job)?;
+    let mut by_hand = std::collections::HashSet::new();
+    let mut decided = std::collections::HashMap::new();
+    for (project, _) in &found {
+        by_hand.extend(projects.decided_by_hand(project.id, words)?);
+        decided.extend(projects.document_decisions(project.id, words)?);
+    }
+    let decisions = sort
+        .files
+        .iter()
+        .map(|file| {
+            let documents: Vec<DocumentAt> = found
+                .iter()
+                .flat_map(|(project, docs)| {
+                    docs.iter()
+                        .filter(|(s, _)| *s == file.source_id)
+                        .map(|(_, d)| DocumentAt {
+                            project_id: project.id,
+                            document_id: *d,
+                        })
+                })
+                .collect();
+            let first = documents.first().map(|d| d.document_id);
+            FileDecision {
+                decision: first.and_then(|d| decided.get(&d).copied()),
+                by_hand: first.is_some_and(|d| by_hand.contains(&d)),
+                documents,
+            }
+        })
+        .collect();
+    Ok(DecisionView {
+        sort,
+        decisions,
+        projects: found.into_iter().map(|(p, _)| p).collect(),
+    })
+}
+
+/// What applying asks besides the sort.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ApplyChoices {
+    /// Also overwrite decisions given by hand.
+    pub overwrite_by_hand: bool,
+    /// Take the decision off the files to check.
+    pub clear_check: bool,
+}
+
+/// Gives `job`'s files kept and set aside their decision in every project they are documents
+/// of, and records how in each; refused when none is. What each project did.
+pub fn apply(
+    engine: &Engine,
+    projects: &Projects,
+    job: JobId,
+    setup: Option<SetupId>,
+    asked: &SortAsked,
+    choices: ApplyChoices,
+    words: &DecisionWords,
+) -> Result<Vec<SortApplied>, NotDecided> {
+    let sort = engine.decision_sort(job, setup, asked)?;
+    let found = documents_of(projects, job)?;
+    if found.is_empty() {
+        return Err(NotDecided::NoProject);
+    }
+    let name = engine.job(job)?.name;
+    let record = SortRecord {
+        job_id: job,
+        job_name: name,
+        question_set: sort.question_set.clone(),
+        question_key: sort.question.key.clone(),
+        question_text: sort.question.instructions.clone(),
+        option: sort.option.clone(),
+        levels: match &sort.question.kind {
+            QuestionKind::Scale { levels } => Some(levels.len()),
+            _ => None,
+        },
+        keep_at: sort.keep_at,
+        set_aside_below: sort.set_aside_below,
+        counts: sort.counts,
+        models: sort.models.clone(),
+        overwrite_by_hand: choices.overwrite_by_hand,
+        clear_check: choices.clear_check,
+    };
+    let mut applied = Vec::new();
+    for (project, documents) in found {
+        let files: Vec<FilePlaced> = sort
+            .files
+            .iter()
+            .flat_map(|file| {
+                documents
+                    .iter()
+                    .filter(|(s, _)| *s == file.source_id)
+                    .map(|(_, d)| FilePlaced {
+                        document: *d,
+                        file_name: file.file_name.clone(),
+                        group: file.placed.group,
+                    })
+            })
+            .collect();
+        applied.push(projects.apply_sort(project.id, &record, &files, words)?);
+    }
+    Ok(applied)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kalamu_projects::decision_of;
+
+    /// Each language's words are its catalog's, which gave decisions before Rust did.
+    #[test]
+    fn the_decision_tags_are_the_catalogs() {
+        assert_eq!(
+            DECISION_TAGS.map(|(l, _, _)| l),
+            super::super::settings::INTERFACE_LANGUAGES
+        );
+        for ((code, kept, aside), catalog) in DECISION_TAGS.iter().zip([
+            include_str!("../../../src/lib/i18n/en/analysis.ts"),
+            include_str!("../../../src/lib/i18n/fr/analysis.ts"),
+        ]) {
+            for line in [
+                format!("keptTag: '{kept}',"),
+                format!("setAsideTag: '{aside}',"),
+            ] {
+                assert!(catalog.contains(&line), "{line} not in {code}/analysis.ts");
+            }
+        }
+    }
+
+    /// Keep in one language is never Set aside in another.
+    #[test]
+    fn no_word_means_both() {
+        let w = words("fr");
+        assert_eq!((w.keep.as_str(), w.set_aside.as_str()), ("Gardé", "Écarté"));
+        for (_, kept, _) in DECISION_TAGS {
+            assert_eq!(
+                decision_of(&[kept.to_string()], &w),
+                Some(TagDecision::Keep)
+            );
+        }
+        for (_, _, aside) in DECISION_TAGS {
+            assert_eq!(
+                decision_of(&[aside.to_string()], &w),
+                Some(TagDecision::SetAside)
+            );
+        }
+        assert_eq!(words("de").keep, "Kept");
+    }
+}

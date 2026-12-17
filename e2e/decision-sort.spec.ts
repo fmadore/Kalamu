@@ -1,0 +1,165 @@
+// *Sort and decide* (#494) on a quick decision's job page, against the sample data
+// (`?decision`: three files asked three questions; `&decisionProject` makes them documents of
+// the project *Box 1932*; `&decisionModels` gives the answers from two exact models). The table
+// stays the first way to look; the other sorts the files by one question, splits them at two
+// thresholds moved by the keyboard, filters the files to check, takes Keep or Set aside by hand,
+// and applies the rest after a confirmation, a decision given by hand left unless asked.
+
+import { expect, test, type Page } from '@playwright/test';
+
+test.describe.configure({ timeout: 60_000 });
+
+async function sortView(page: Page, extra = ''): Promise<void> {
+	await page.goto(`/?mock&view=jobs-decision${extra}`);
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('heading', { name: 'Answers', exact: true })).toBeVisible();
+	await page.getByRole('radio', { name: /Sort and decide/ }).check();
+	await expect(page.getByRole('heading', { name: 'Sort and decide' })).toBeVisible();
+}
+
+const counts = (page: Page) => page.locator('.counts');
+const cards = (page: Page) =>
+	page.getByRole('list', { name: 'Files, highest first' }).locator('> li');
+
+test('the table stays the first way to look, the other named beside it', async ({ page }) => {
+	await page.goto('/?mock&view=jobs-decision');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('radio', { name: /Table/ })).toBeChecked();
+	await expect(page.getByRole('radio', { name: /Sort and decide/ })).not.toBeChecked();
+	await expect(page.getByRole('heading', { name: 'Answers', exact: true })).toBeVisible();
+});
+
+test('the files are sorted by the question chosen, their groups counted and said in words', async ({
+	page
+}) => {
+	await sortView(page);
+	await expect(counts(page)).toHaveText('Kept: 2 · To check: 0 · Set aside: 1');
+	await expect(cards(page).locator('.name')).toHaveText([
+		'letter-04.jpg',
+		'register-1932.pdf',
+		'circular-12.jpg'
+	]);
+	await expect(cards(page).first()).toContainText('Yes: 0.97');
+	await expect(cards(page).last()).toContainText('Set aside');
+	// A choice, by an option chosen.
+	await page.getByLabel('Sort by').selectOption({ label: 'What kind of document is this page?' });
+	await page.getByLabel('Option').selectOption('report');
+	await expect(cards(page).first()).toContainText('report: 0.70');
+	// The register has a page Google refused: never kept on a choice by the pages it has.
+	await expect(counts(page)).toHaveText('Kept: 0 · To check: 1 · Set aside: 2');
+	await expect(cards(page).first()).toContainText('Some pages not read');
+	// A scale, its thresholds in levels.
+	await page.getByLabel('Sort by').selectOption({ label: 'How legible is this page?' });
+	await expect(page.getByText('the thresholds are mean levels', { exact: false })).toBeVisible();
+	await expect(page.getByRole('slider', { name: 'Keep at or above' })).toHaveAttribute(
+		'aria-valuetext',
+		'2.4'
+	);
+});
+
+test('the thresholds move by the keyboard, the counts following, and the band is filtered', async ({
+	page
+}) => {
+	await sortView(page);
+	const keep = page.getByRole('slider', { name: 'Keep at or above' });
+	await expect(keep).toHaveAttribute('aria-valuetext', '0.70');
+	await keep.focus();
+	await page.keyboard.press('PageUp');
+	await page.keyboard.press('PageUp');
+	await expect(keep).toHaveAttribute('aria-valuetext', '0.90');
+	await expect(counts(page)).toHaveText('Kept: 1 · To check: 1 · Set aside: 1');
+	await page.keyboard.press('ArrowLeft');
+	await expect(keep).toHaveAttribute('aria-valuetext', '0.89');
+	// The lower threshold never passes the upper one.
+	const aside = page.getByRole('spinbutton', { name: 'Set aside below' });
+	await aside.fill('0.95');
+	await aside.press('Enter');
+	await expect(page.getByRole('slider', { name: 'Set aside below' })).toHaveAttribute(
+		'aria-valuetext',
+		'0.89'
+	);
+	await aside.fill('0.3');
+	await aside.press('Enter');
+	await expect(counts(page)).toHaveText('Kept: 1 · To check: 1 · Set aside: 1');
+	// The files to check, alone; one opens on its pages.
+	await page
+		.getByRole('combobox', { name: 'Show', exact: true })
+		.selectOption({ label: 'To check only' });
+	await expect(cards(page)).toHaveCount(1);
+	await expect(cards(page).first()).toContainText('register-1932.pdf');
+	await expect(cards(page).first()).toContainText('To check');
+	await page.getByRole('button', { name: 'Pages and probabilities of register-1932.pdf' }).click();
+	await expect(page.getByRole('table', { name: 'Each page of register-1932.pdf' })).toBeVisible();
+});
+
+test('a job outside a project says so and offers nothing to tag', async ({ page }) => {
+	await sortView(page);
+	await expect(
+		page.getByText('Keeping and setting aside need the files in a project', { exact: false })
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Apply…' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Keep letter-04.jpg' })).toHaveCount(0);
+});
+
+test('answers from two exact models are said before applying', async ({ page }) => {
+	await sortView(page, '&decisionModels');
+	await expect(
+		page.getByText('These answers came from more than one exact model', { exact: false })
+	).toBeVisible();
+	await expect(page.getByText('gemini-decision-2-002', { exact: false })).toBeVisible();
+});
+
+test('a decision given by hand is kept by Apply unless asked, after a confirmation', async ({
+	page
+}) => {
+	await sortView(page, '&decisionProject');
+	await expect(page.getByText('The decisions go to the documents of Box 1932.')).toBeVisible();
+	// By hand: the letter set aside.
+	await page.getByRole('button', { name: 'Set aside letter-04.jpg' }).click();
+	const letter = cards(page).filter({ hasText: 'letter-04.jpg' });
+	await expect(letter.locator('.now')).toHaveText(/Set aside\s+\(by hand\)/);
+	await expect(page.getByRole('button', { name: 'Set aside letter-04.jpg' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+
+	// Apply, confirmed.
+	await page.getByRole('button', { name: 'Apply…' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Keep and set aside these documents?' });
+	await expect(dialog).toContainText(
+		'In Box 1932, 2 documents will be tagged Kept and 1 Set aside.'
+	);
+	await expect(dialog).toContainText('You can change any of these tags afterwards');
+	await expect(dialog).toContainText('Nothing is sent');
+	await expect(dialog.getByLabel('Also replace the decisions I gave by hand')).not.toBeChecked();
+	await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(
+		page.getByText('1 kept and 1 set aside. One decision you gave by hand was left as it was.')
+	).toBeVisible();
+	await expect(letter.locator('.now')).toHaveText(/Set aside\s+\(by hand\)/);
+	await expect(cards(page).filter({ hasText: 'register-1932.pdf' }).locator('.now')).toHaveText(
+		'Kept'
+	);
+
+	// Again, the hand decision replaced as asked.
+	await page.getByRole('button', { name: 'Apply…' }).click();
+	await dialog.getByLabel('Also replace the decisions I gave by hand').check();
+	await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+	await expect(letter.locator('.now')).toHaveText('Kept');
+	const applied = await page.evaluate(() => window.__kalamuDecisionsApplied);
+	expect(applied?.overwrite).toBe(true);
+	expect(applied?.asked).toMatchObject({
+		question: 'handwritten',
+		keep_at: 0.7,
+		set_aside_below: 0.3
+	});
+});
+
+test('Escape closes the confirmation and applies nothing', async ({ page }) => {
+	await sortView(page, '&decisionProject');
+	await page.getByRole('button', { name: 'Apply…' }).click();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	expect(await page.evaluate(() => window.__kalamuDecisionsApplied)).toBeUndefined();
+});

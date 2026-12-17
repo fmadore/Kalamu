@@ -16,6 +16,7 @@
 	import type { ChoiceAnswers } from '#lib/bindings/ChoiceAnswers.js';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
+	import type { TagDecision } from '#lib/bindings/TagDecision.js';
 	import type { TagView } from '#lib/bindings/TagView.js';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Action } from '#lib/action.svelte.js';
@@ -27,13 +28,7 @@
 		sortDocuments,
 		type DocumentSort
 	} from '#lib/projects.js';
-	import {
-		answeredDocuments,
-		decisionOf,
-		decisionTags,
-		decisionTagsOf,
-		rowAnswers
-	} from '#lib/screening.js';
+	import { answeredDocuments, rowAnswers } from '#lib/screening.js';
 	import { Selection } from '#lib/selection.svelte.js';
 	import { go, toast } from '#lib/state.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
@@ -145,20 +140,26 @@
 		);
 	}
 
-	/** Keep or Set aside one document from its row, in whatever language its decision was given:
-	 *  the same again takes it off; the other, or either on a conflict, leaves one decision tag. */
-	async function decide(id: string, tags: string[], keep: boolean) {
-		const again = decisionOf(tags) === (keep ? 'keep' : 'aside');
-		const off = decisionTagsOf(tags);
-		const { add, remove } = decisionTags(keep, tags, m);
+	/** Keep or Set aside one document from its row, in whatever language its decision was given
+	 *  (Rust reads and gives it): the same again takes it off; the other, or either on a
+	 *  conflict, leaves one decision tag. */
+	async function decide(id: string, decision: TagDecision | null, keep: boolean) {
+		const again = decision === (keep ? 'keep' : 'set_aside');
 		await deciding.run(
-			async () => {
-				for (const tag of again ? off : remove) await api.untagDocuments(projectId, [id], tag);
-				if (!again) await api.tagDocuments(projectId, [id], add);
-			},
-			async () => {
+			() =>
+				api.decideDocuments(
+					projectId,
+					[id],
+					again ? 'clear' : keep ? 'keep' : 'set_aside',
+					m.locale.tag
+				),
+			async (decided) => {
 				await onchange();
-				toast(again ? m.screening.decisionTakenOff(listNames(off)) : m.screening.decided(add, 1));
+				toast(
+					decided.given
+						? m.screening.decided(decided.given, 1)
+						: m.screening.decisionTakenOff(listNames(decided.taken_off))
+				);
 			}
 		);
 	}
@@ -378,9 +379,9 @@
 								<DocumentAnswer
 									title={doc.title}
 									answer={said}
-									decision={decisionOf(doc.tags)}
+									decision={row.decision}
 									busy={deciding.busy}
-									ondecide={(keep) => decide(doc.id, doc.tags, keep)}
+									ondecide={(keep) => decide(doc.id, row.decision, keep)}
 								/>
 							</td>
 						</tr>

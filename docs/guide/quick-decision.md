@@ -72,6 +72,63 @@ than left as an empty answer; a page that failed is said so too.
 in New job beside your files when it ends. A quick decision has no text to review or correct, so
 its files have no **Review** button.
 
+## Sorting and deciding
+
+Above the answers, two choices change how they are shown: **Table**, the table above, chosen
+first, and **Sort and decide**, which sorts the files by one question so you can keep or set
+aside many of them at once.
+
+Choose the question in **Sort by** (and, for a choice, the **Option** whose probability counts).
+The files appear as cards, highest first: each with its page (for a file of several pages, the
+page its yes comes from; a text file shows its first line), its name, the number it was sorted by
+(*Yes: 0.93*, *letter: 0.81*, or *Mean level 2.4* for a scale) and its group, written out and
+marked by an icon: *Kept*, *To check* or *Set aside*. A long job shows its first cards, and
+**Show … more** the next ones.
+
+Two **Thresholds** split the files:
+
+- **Keep at or above**: a file whose number is at or above it is kept;
+- **Set aside below**: a file whose number is below it is set aside;
+- between the two, a file is left for you to check by hand. With both thresholds at the same
+  value, nothing is left to check.
+
+For a yes or no and a choice the thresholds are probabilities, from 0 to 1; for a scale they are
+mean levels, from 1 to the number of levels. Move each with its slider (the arrow keys move it a
+step, Page Up and Page Down a tenth) or type it in its box. The counts under them follow as you
+move: *Kept: 812 · To check: 97 · Set aside: 3,104*. Moving a threshold decides nothing until you
+apply it. A file whose every page Google refused or that failed has no answer and is always left
+to check, never decided for you; so is a file with a page not read, unless its yes already reaches
+the upper threshold.
+
+**Show** › **To check only** lists the files between the thresholds. On each card, **Keep** or
+**Set aside** decides that file yourself, and **Pages** opens its pages and their probabilities,
+as a row of the table does. Clicking the same button again takes your decision off.
+
+**Apply…** gives the tag *Kept* to the kept files and *Set aside* to those set aside, the tags a
+[screening](projects.md#documents-and-collections) gives, after a confirmation that says how many
+and in which project. The files to check keep whatever decision they had, unless you tick **Take
+Keep or Set aside off the files to check**. A decision you gave by hand, on a card or on the
+project's page, is not replaced by a later **Apply**, unless you tick **Also replace the decisions
+I gave by hand**. Applying again with other thresholds updates the tags. Each application is kept
+as a memo on the job in the project (*Quick decision: …*), with the question, the option, the two
+thresholds, the counts, the date and the exact model the answers came from, so a methods section
+can say how the sort was made. The memos are shown under the cards, where you can add your own,
+and **Export memos (.md)…** on a document's page writes them with the project's others.
+
+Keeping and setting aside need the job's files to be a project's documents: a job run on a
+project's documents is, and one run on files is added to a project from the project's page with
+**Add an existing job**. Without one, the view says so, and the counts stay yours to read.
+
+The tags then work as after a screening: on the project's page, the **Kept** tag's filter shows
+the kept documents, and you can [start a job on that selection](projects.md#documents-and-collections),
+to transcribe only the kept pages for example. You can change any tag afterwards there.
+
+A threshold belongs to the question set and the model as they stood: a threshold that sorted one
+box well may not suit another question or another version of the model. When a job's answers came
+from more than one exact model (a job resumed after Google changed the model behind its name), the
+view says so before you apply. Sorting and applying send nothing anywhere and cost nothing: the
+answers are already on this computer, and a project kept on this computer may do it too.
+
 ## Question sets
 
 Question sets are kept beside the prompts: open **Prompts** in the sidebar, then the **Question

@@ -62,5 +62,86 @@ export const decisions = {
 	exportTitle: 'Export the answers',
 	exportFormat: 'Format',
 	exportButton: 'Export…',
-	exported: (n: number) => (n === 1 ? '1 file written.' : `${n} files written.`)
+	exported: (n: number) => (n === 1 ? '1 file written.' : `${n} files written.`),
+
+	/** The two ways to look at the answers; the table first. */
+	lookTitle: 'Show the answers',
+	looks: {
+		table: { label: 'Table', hint: 'One row per file, every answer in its own column.' },
+		sort: {
+			label: 'Sort and decide',
+			hint: 'Sort the files by one question, then keep or set aside many at once.'
+		}
+	},
+	/** Sort and decide. */
+	sortTitle: 'Sort and decide',
+	sortSetup: 'Answers of',
+	sortQuestion: 'Sort by',
+	sortOption: 'Option',
+	sortHelp:
+		'Files at or above the upper threshold are kept, files below the lower one are set aside, and those in between are left for you to check. Moving a threshold only changes these counts until you apply them. Each probability is the model’s own estimate, not a certainty.',
+	sortHelpScale:
+		'For a scale, the thresholds are mean levels, from 1 (the first level) up. Files at or above the upper threshold are kept, files below the lower one are set aside, and those in between are left for you to check. Each probability is the model’s own estimate, not a certainty.',
+	keepAt: 'Keep at or above',
+	setAsideBelow: 'Set aside below',
+	thresholds: 'Thresholds',
+	counts: (kept: string, check: string, aside: string) =>
+		`Kept: ${kept} · To check: ${check} · Set aside: ${aside}`,
+	groups: { kept: 'Kept', check: 'To check', set_aside: 'Set aside' } as Record<string, string>,
+	why: {
+		uncertain: 'Between the thresholds',
+		no_answer: 'No answer',
+		unread: 'Some pages not read'
+	} as Record<string, string>,
+	filterTitle: 'Show',
+	filters: {
+		all: 'All files',
+		check: 'To check only',
+		kept: 'Kept only',
+		set_aside: 'Set aside only'
+	} as Record<string, string>,
+	files: 'Files, highest first',
+	none_in_group: 'No file here at these thresholds.',
+	/** What a card's number measures. */
+	valueYes: (p: string) => `Yes: ${p}`,
+	valueOption: (option: string, p: string) => `${option}: ${p}`,
+	valueLevel: (mean: string) => `Mean level ${mean}`,
+	valueNone: 'No answer',
+	/** The decision a document carries now. */
+	decisionNow: {
+		keep: 'Kept',
+		set_aside: 'Set aside',
+		both: 'Kept and set aside: choose one'
+	} as Record<string, string>,
+	byHand: 'by hand',
+	keep: 'Keep',
+	setAside: 'Set aside',
+	keepThis: (file: string) => `Keep ${file}`,
+	setAsideThis: (file: string) => `Set aside ${file}`,
+	showPages: (file: string) => `Pages and probabilities of ${file}`,
+	pagesButton: 'Pages',
+	textFile: 'Text file',
+	/** No project to tag. */
+	noProject:
+		'Keeping and setting aside need the files in a project. Add this job to one from the project’s page (Add an existing job); the counts here stay yours meanwhile.',
+	inProjects: (names: string) => `The decisions go to the documents of ${names}.`,
+	modelsMixed: (models: string) =>
+		`These answers came from more than one exact model (${models}). A threshold set on one does not carry to the other.`,
+	apply: 'Apply…',
+	applyTitle: 'Keep and set aside these documents?',
+	applyBody: (kept: number, aside: number, names: string, count: (n: number) => string) =>
+		`In ${names}, ${kept === 1 ? '1 document' : `${count(kept)} documents`} will be tagged Kept and ${aside === 1 ? '1' : count(aside)} Set aside. The files to check keep the decision they have.`,
+	applyAfter:
+		'You can change any of these tags afterwards on the project’s page. Nothing is sent: the answers are already on this computer. What you decided is kept as a memo on this job in the project.',
+	overwriteByHand: 'Also replace the decisions I gave by hand',
+	clearCheck: 'Take Keep or Set aside off the files to check',
+	applyConfirm: 'Apply',
+	cancel: 'Cancel',
+	applied: (kept: number, aside: number, left: number) =>
+		`${kept} kept and ${aside} set aside.` +
+		(left === 1
+			? ' One decision you gave by hand was left as it was.'
+			: left > 1
+				? ` ${left} decisions you gave by hand were left as they were.`
+				: '')
 };

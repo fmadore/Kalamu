@@ -8,4 +8,4 @@ import type { SourceId } from "./SourceId";
 /**
  * What an analytic memo belongs to.
  */
-export type MemoTarget = { "kind": "document", document_id: DocumentId, } | { "kind": "theme", theme: string, } | { "kind": "quotation", job_id: JobId, setup_id: SetupId, source_id: SourceId, anchor: Anchor, };
+export type MemoTarget = { "kind": "document", document_id: DocumentId, } | { "kind": "theme", theme: string, } | { "kind": "quotation", job_id: JobId, setup_id: SetupId, source_id: SourceId, anchor: Anchor, } | { "kind": "job", job_id: JobId, };

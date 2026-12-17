@@ -207,6 +207,41 @@ kalamu-cli run --task quick_decision --questions-file pages.json --question-set 
 - `pipelines new` takes `--questions`, `--questions-file`, `--question-set` and `--resolution` too: the questions
   are kept in the pipeline, and `run -p` asks them again.
 
+### Keeping and setting aside at a threshold (`decide`)
+
+`decide <JOB>` is **Sort and decide** on a finished quick decision's page
+([Quick decision](quick-decision.md#sorting-and-deciding)): the files sorted by one question, kept
+at or above one threshold, set aside below another, the rest left to check.
+
+```bash
+kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3 --dry-run
+kalamu-cli decide 3f2a91c0 --question kind --option letter --keep-at 0.8 --set-aside-below 0.3
+kalamu-cli decide 3f2a91c0 --question legible --keep-at 2.5 --set-aside-below 1.5 --list check
+kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.8 --list kept > kept.txt
+```
+
+- `--question <KEY>` names the question by its key, as the question set writes it; `--option <ID>`
+  the option of a choice whose probability counts. For a yes or no, a file of several pages is
+  measured by its page most likely to say yes; for a scale, the thresholds are mean levels, from 1
+  to the number of levels. Thresholds out of range or crossed are refused, with exit code 2.
+- A file with no answer, every page refused or failed, is always left to check; so is a file with a
+  page not read, unless its yes already reaches `--keep-at`.
+- `--dry-run` prints the three counts (*Kept: 812 · To check: 97 · Set aside: 3,104*) and tags
+  nothing; with `--json`, a `file` line for each file with its value, its group and the decision
+  its document carries, then a `counts` line.
+- `--list kept`, `check` or `set-aside` prints one group's files, one path a line, and tags
+  nothing: pipe the kept files into another `run`, or use `run --project … --tag Kept` once they
+  are tagged.
+- Without them, the kept files' documents are tagged *Kept* and the set-aside ones *Set aside*, in
+  the interface language of `settings` (the tags a screening gives), and the sort is recorded as a
+  memo on the job in each project (question, option, thresholds, counts, date, the exact model).
+  The job's files must be a project's documents (`run --project`, or
+  [`projects link`](command-line-projects.md#jobs-tied-to-documents)); otherwise `decide` says so,
+  with exit code 2. A decision given by hand is left as it was unless `--overwrite-by-hand`;
+  the files to check keep theirs unless `--clear-to-check`. When the answers came from more than
+  one exact model, a note says so first.
+- Nothing is sent and nothing is spent.
+
 ### A finished job's text (`--text-of`)
 
 `--text-of <JOB>` reads a finished job's text as you corrected it instead of files, frozen as

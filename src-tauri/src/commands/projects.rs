@@ -160,6 +160,8 @@ pub async fn project_view(state: State<'_, AppState>, id: ProjectId) -> CmdResul
     let places = crate::headless::projects::places(&state.paths.data);
     super::off_thread(move || {
         let mut view = projects.view(id)?;
+        // Read in every language's words; which one decisions are given in does not matter.
+        view.read_decisions(&crate::headless::decided::words("en"));
         view.copied_originals =
             crate::headless::projects::copied_originals(archive.as_ref(), id, &places);
         Ok(view)

@@ -1,7 +1,8 @@
 // A quick decision job for the browser preview (`?mock&decision`, then the job): three files
 // asked three questions, one of them a register of three pages, one of whose pages Google
 // refused; its table as the engine reads it (`decision_table`, the numbers written here as
-// Rust would give them) and its answers exported again. Development builds only.
+// Rust would give them) and its answers exported again; sorted and decided in
+// `mockDecisionSort.ts`. Development builds only.
 
 import type { DecisionTable } from '../bindings/DecisionTable.js';
 import type { Job } from '../bindings/Job.js';
@@ -12,6 +13,7 @@ import type { Question } from '../bindings/Question.js';
 import type { QuestionRead } from '../bindings/QuestionRead.js';
 import type { Said } from '../bindings/Said.js';
 import decisionModels from './decisionModels.json';
+import { decisionSortCommand, modelsOf } from './mockDecisionSort.js';
 
 const QUESTIONS: Question[] = [
 	{
@@ -189,6 +191,7 @@ export function decisionTable(): DecisionTable {
 				label: 'gemini-decision-2',
 				question_set: 'Sorting pages',
 				resolution: 'medium',
+				models: modelsOf(),
 				questions: QUESTIONS,
 				sources: [
 					{
@@ -262,7 +265,7 @@ export function decisionCommand(cmd: string, a: Record<string, unknown>): unknow
 			return [`${stem}.${a.format === 'xlsx' ? 'xlsx' : a.format === 'json' ? 'json' : 'csv'}`];
 		}
 		default:
-			return undefined;
+			return decisionSortCommand(cmd, a, decisionTable);
 	}
 }
 

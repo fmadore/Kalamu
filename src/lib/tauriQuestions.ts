@@ -1,12 +1,17 @@
 // The bridge's commands for a quick decision's question sets (Prompts › Question sets): the saved
 // sets, an edit made by the editor's rules in Rust, and sets shared in a file. Spread into `api`
-// in `tauri.ts`, which callers import. And a quick decision's answers on its job's page.
+// in `tauri.ts`, which callers import. And a quick decision's answers on its job's page, its
+// files sorted at a threshold and the decisions given.
 
+import type { ApplyChoices } from './bindings/ApplyChoices.js';
 import type { DecisionTable } from './bindings/DecisionTable.js';
+import type { DecisionView } from './bindings/DecisionView.js';
 import type { EditedQuestions } from './bindings/EditedQuestions.js';
 import type { ExportFormat } from './bindings/ExportFormat.js';
 import type { QuestionEdit } from './bindings/QuestionEdit.js';
 import type { SavedQuestions } from './bindings/SavedQuestions.js';
+import type { SortApplied } from './bindings/SortApplied.js';
+import type { SortAsked } from './bindings/SortAsked.js';
 import { invoke } from './tauriCore.js';
 
 export const questionsApi = {
@@ -32,6 +37,19 @@ export const questionsApi = {
 	importQuestionSets: (path: string) => invoke<SavedQuestions[]>('import_question_sets', { path }),
 	/** A quick decision's answers, file by file and page by page, every number the engine's. */
 	decisionTable: (jobId: string) => invoke<DecisionTable>('decision_table', { jobId }),
+	/** The job's files sorted by one question at two thresholds, each with its group (Rust's
+	 * rule), the documents it is and their decision, read in every language's words. */
+	decisionSort: (jobId: string, setupId: string | null, asked: SortAsked, language: string) =>
+		invoke<DecisionView>('decision_sort', { jobId, setupId, asked, language }),
+	/** Keep and Set aside given to the job's documents at those thresholds, recorded as a memo
+	 * on the job in each project; nothing is sent. */
+	applyDecisions: (
+		jobId: string,
+		setupId: string | null,
+		asked: SortAsked,
+		choices: ApplyChoices,
+		language: string
+	) => invoke<SortApplied[]>('apply_decisions', { jobId, setupId, asked, choices, language }),
 	/** The job's results written again in one format into a folder; the files written. */
 	exportJobTo: (jobId: string, format: ExportFormat, folder: string) =>
 		invoke<string[]>('export_job_to', { jobId, format, folder })

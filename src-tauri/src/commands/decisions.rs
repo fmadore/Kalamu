@@ -1,13 +1,99 @@
 //! A quick decision's results on its job's page: the table of answers, every number read by the
 //! engine (`Engine::decision_table`, which `kalamu-cli` prints too), and the job's results
-//! written again in one format into a folder chosen, as `kalamu-cli export` writes them.
+//! written again in one format into a folder chosen, as `kalamu-cli export` writes them. Its
+//! files sorted at a threshold and the decisions given to the project's documents, by
+//! `headless/decided.rs` as `kalamu-cli decide` gives them; and Keep or Set aside given by hand
+//! to documents, from a file to check or a screening's table. Nothing here sends anything.
 
-use kalamu_core::{ExportFormat, JobId};
+use kalamu_core::decision::SortAsked;
+use kalamu_core::{DocumentId, ExportFormat, JobId, ProjectId, SetupId};
 use kalamu_engine::DecisionTable;
+use kalamu_projects::{Decide, Decided, SortApplied};
 use tauri::State;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
+use crate::headless::decided::{self, ApplyChoices, DecisionView, NotDecided};
+
+/// A refusal to sort or decide, for the interface to word.
+fn not_decided(e: NotDecided) -> AppError {
+    match e {
+        NotDecided::Engine(e) => e.into(),
+        NotDecided::Project(e) => e.into(),
+        NotDecided::NoProject => AppError::with(id::DECISIONS_NO_PROJECT, []),
+    }
+}
+
+/// The job's files sorted by one question at two thresholds, each with the documents it is
+/// and their decision; `language` is the interface's, the words decisions are read in.
+#[tauri::command]
+pub async fn decision_sort(
+    state: State<'_, AppState>,
+    job_id: JobId,
+    setup_id: Option<SetupId>,
+    asked: SortAsked,
+    language: String,
+) -> CmdResult<DecisionView> {
+    let engine = state.engine.clone();
+    let projects = state.projects.clone();
+    super::off_thread(move || {
+        decided::view(
+            &engine,
+            &projects,
+            job_id,
+            setup_id,
+            &asked,
+            &decided::words(&language),
+        )
+        .map_err(not_decided)
+    })
+    .await
+}
+
+/// Keep and Set aside given to the job's files at the thresholds asked, in every project they
+/// are documents of, each recording how; refused when none is.
+#[tauri::command]
+pub async fn apply_decisions(
+    state: State<'_, AppState>,
+    job_id: JobId,
+    setup_id: Option<SetupId>,
+    asked: SortAsked,
+    choices: ApplyChoices,
+    language: String,
+) -> CmdResult<Vec<SortApplied>> {
+    let engine = state.engine.clone();
+    let projects = state.projects.clone();
+    super::off_thread(move || {
+        decided::apply(
+            &engine,
+            &projects,
+            job_id,
+            setup_id,
+            &asked,
+            choices,
+            &decided::words(&language),
+        )
+        .map_err(not_decided)
+    })
+    .await
+}
+
+/// Keep, Set aside or neither given by hand to documents, in the interface's `language`: one
+/// decision tag left on each, whatever language the others were given in.
+#[tauri::command]
+pub async fn decide_documents(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    ids: Vec<DocumentId>,
+    decision: Decide,
+    language: String,
+) -> CmdResult<Decided> {
+    let projects = state.projects.clone();
+    super::off_thread(move || {
+        Ok(projects.decide(project, &ids, decision, &decided::words(&language))?)
+    })
+    .await
+}
 
 /// The job's answers, file by file and piece by piece, as far as it has read; no set-up for a
 /// job of another task.

@@ -236,6 +236,17 @@ enum Action {
         #[arg(required = true, value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
+    /// Keep or Set aside documents by hand, as the app's Keep and Set aside buttons do: one
+    /// decision tag left on each, in the interface's language; or clear takes it off.
+    Decide {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// keep, set-aside or clear.
+        decision: Decision,
+        /// The documents, by title or file name (any case) or the first characters of their ids.
+        #[arg(required = true, value_name = "DOCUMENT")]
+        documents: Vec<String>,
+    },
     /// Rename a tag on every document of a project.
     RenameTag {
         /// The project, by name (any case) or the first characters of its id.
@@ -351,6 +362,24 @@ enum Action {
     /// Which of the project's documents speak of your question: one analysis of their texts,
     /// each answered relevant, not relevant or unsure, with the passages that show it.
     Screen(Box<screen::ScreenArgs>),
+}
+
+/// A decision `projects decide` gives.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum Decision {
+    Keep,
+    SetAside,
+    Clear,
+}
+
+impl From<Decision> for kalamu_projects::Decide {
+    fn from(d: Decision) -> Self {
+        match d {
+            Decision::Keep => Self::Keep,
+            Decision::SetAside => Self::SetAside,
+            Decision::Clear => Self::Clear,
+        }
+    }
 }
 
 #[derive(Subcommand)]
@@ -582,6 +611,11 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
             tag,
             documents,
         } => organise::tag(c, &project, &tag, &documents, false, out),
+        Action::Decide {
+            project,
+            decision,
+            documents,
+        } => organise::decide(c, &project, decision.into(), &documents, out),
         Action::RenameTag { project, from, to } => {
             organise::rename_tag(c, &project, &from, &to, out)
         }

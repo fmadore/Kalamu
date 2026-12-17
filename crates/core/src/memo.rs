@@ -23,6 +23,10 @@ pub enum MemoTarget {
         source_id: SourceId,
         anchor: Anchor,
     },
+    /// Attached to a job whose files are the project's documents: how a quick decision's files
+    /// were kept and set aside, written by Kalamu when the researcher applies it, so a methods
+    /// section can say how the sort was made.
+    Job { job_id: JobId },
 }
 
 /// One researcher memo or fieldnote, never altered or read by a model unless chosen.

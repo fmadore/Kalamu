@@ -227,6 +227,43 @@ kalamu-cli run --task quick_decision --questions-file pages.json --question-set 
 - `pipelines new` prend aussi `--questions`, `--questions-file`, `--question-set` et `--resolution` : les questions
   sont gardées dans la configuration, et `run -p` les pose de nouveau.
 
+### Garder et écarter selon un seuil (`decide`) {#garder-et-ecarter}
+
+`decide <JOB>` fait ce que fait **Trier et décider** sur la page d’une décision rapide terminée
+([Décision rapide](quick-decision.md#trier-et-decider)) : les fichiers triés selon une question,
+gardés à partir d’un seuil, écartés en dessous d’un autre, les autres laissés à vérifier.
+
+```bash
+kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3 --dry-run
+kalamu-cli decide 3f2a91c0 --question kind --option letter --keep-at 0.8 --set-aside-below 0.3
+kalamu-cli decide 3f2a91c0 --question legible --keep-at 2.5 --set-aside-below 1.5 --list check
+kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.8 --list kept > gardes.txt
+```
+
+- `--question <KEY>` nomme la question par sa clé, telle que le jeu de questions l’écrit ;
+  `--option <ID>` l’option d’un choix dont la probabilité compte. Pour un oui ou non, un fichier de
+  plusieurs pages compte par sa page qui a le plus de chances de dire oui ; pour une échelle, les
+  seuils sont des niveaux moyens, de 1 au nombre de niveaux. Des seuils hors des bornes ou croisés
+  sont refusés, avec le code de sortie 2.
+- Un fichier sans réponse, toutes ses pages refusées ou en échec, reste toujours à vérifier ; de
+  même pour un fichier dont une page n’a pas été lue, sauf si son oui atteint déjà `--keep-at`.
+- `--dry-run` affiche les trois nombres (*Kept: 812 · To check: 97 · Set aside: 3,104*) et ne pose
+  aucune étiquette ; avec `--json`, une ligne `file` par fichier avec sa valeur, son groupe et la
+  décision que porte son document, puis une ligne `counts`.
+- `--list kept`, `check` ou `set-aside` affiche les fichiers d’un groupe, un chemin par ligne, et ne
+  pose aucune étiquette : passez les fichiers gardés à un autre `run`, ou utilisez
+  `run --project … --tag Gardé` une fois qu’ils sont étiquetés.
+- Sans eux, les documents des fichiers gardés reçoivent l’étiquette *Gardé* et ceux des fichiers
+  écartés *Écarté*, dans la langue d’interface de `settings` (les étiquettes d’un tri des
+  documents), et le tri est gardé comme mémo sur le traitement dans chaque projet (question,
+  option, seuils, nombres, date, modèle exact). Les fichiers du traitement doivent être des
+  documents d’un projet (`run --project`, ou
+  [`projects link`](command-line-projects.md#traitements-lies)) ; sinon `decide` le dit, avec le
+  code de sortie 2. Une décision prise à la main reste telle quelle sauf avec
+  `--overwrite-by-hand` ; les fichiers à vérifier gardent la leur sauf avec `--clear-to-check`.
+  Quand les réponses viennent de plus d’un modèle exact, une note le dit d’abord.
+- Rien n’est envoyé et rien n’est dépensé.
+
 ### Le texte d’un traitement terminé (`--text-of`) {#texte-dun-traitement-termine}
 
 `--text-of <JOB>` lit, au lieu de fichiers, le texte d’un traitement terminé tel que vous l’avez

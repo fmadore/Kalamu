@@ -260,6 +260,10 @@ export const error = {
 	'prompt.invalid_file':
 		'This is not a file of Kalamu prompts, a pipeline or a workflow, or it comes from a newer version of Kalamu.',
 	'questions.invalid': 'These questions cannot be asked as they are.',
+	'decisions.sort':
+		'The files cannot be sorted this way: check the question, the option and the two thresholds.',
+	'decisions.no_project':
+		'Keeping and setting aside need the files in a project: add this job to one from the project’s page (Add an existing job).',
 	'questions.unnamed': 'A question set needs a name.',
 	'questions.invalid_file':
 		'This is not a file of Kalamu question sets, or it comes from a newer version of Kalamu.',
