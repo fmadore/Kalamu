@@ -16,6 +16,62 @@ before reading any of it closely.
 The questions are kept as a **question set**, saved under a name and used again from one job to
 the next.
 
+## Running a quick decision
+
+Open **New job** and choose **Quick decision**, the last of the tasks. Add your files: pictures
+(JPEG, PNG, WebP, HEIC), PDFs and text files. A recording or a video dropped here is set aside,
+as for any task that does not read it.
+
+In place of a prompt, the form shows your saved question sets under **Question set**, each with
+the number of questions it holds: choose the one to ask. With a single saved set, it is already
+chosen. **Make or change question sets** opens **Prompts** › **Question sets**; the form keeps
+what you chose while you are there. Before you have saved any set, the form says what a question
+set is and offers **Make a question set**.
+
+The questions are answered by Google's decision model, *Gemini Decision 2*: with only one model
+to choose from, the form names it (*Answered by Gemini Decision 2.*) instead of asking. It needs
+a Gemini key in **Settings**.
+
+Under **More options**, **Level of detail** says how finely each picture or PDF page is read:
+**Low**, **Medium (usual)** or **High**. A higher level reads finer detail and costs more, and
+the estimate beside **Start** changes with it.
+
+**What is sent, and what it costs.** Each file goes to Google with the questions. A PDF page is
+sent as its picture, never as its text layer. Google bills what the model reads alone:
+$0.10 per million tokens, and a page is about 560 tokens at the usual level of detail, so about
+$0.06 for a thousand pages, plus the questions themselves. As for every cloud task, Kalamu asks
+once before it sends your files to Google, a spending ceiling stops the job at the amount you
+set, and a project kept on this computer is never sent. On Google's free tier, Google may use
+what you send to improve its products: use a paid key for material that must stay private.
+
+## Reading the answers
+
+When the job runs and once it has finished, its page shows **Answers**: a table with one row per
+file and a column per question. Each cell gives the answer and how sure the model is of it, from
+0 to 1:
+
+- for a yes or no question, *Yes* or *No* and the probability of that answer; for a file of
+  several pages, the page it comes from: the page most likely to say yes;
+- for a choice, the most likely choice and its probability;
+- for a scale, the most likely level, its probability, and the mean level.
+
+Two cautions, said above the table too. A probability is the model's own estimate, not a
+certainty. And for a file of several pages, a yes or no shows the page most likely to say yes: it
+is not a probability for the whole file.
+
+Click a column's heading to sort the rows by it (by the file's name, or by the answer and how
+sure the model is), once more to reverse the order; the headings are buttons, reached with Tab
+and pressed with Enter or Space. Click a file's name to see each of its pages with its own
+answers and the probability of every choice or level. A page Google refused to read is said so in
+its row (*1 page refused by the provider*), and on its page as *Refused by the provider*, rather
+than left as an empty answer; a page that failed is said so too.
+
+**Export the answers** writes the whole table again into a folder you choose, as a CSV table
+(*Table for other tools: R, Python… (.csv)*), an Excel workbook (*Spreadsheet for Excel
+(.xlsx)*) or JSON: choose the **Format**, then **Export…**. The job also writes the formats chosen
+in New job beside your files when it ends. A quick decision has no text to review or correct, so
+its files have no **Review** button.
+
 ## Question sets
 
 Question sets are kept beside the prompts: open **Prompts** in the sidebar, then the **Question

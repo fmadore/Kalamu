@@ -18,6 +18,65 @@ près.
 Les questions sont gardées dans un **jeu de questions**, enregistré sous un nom et réutilisé d’un
 traitement à l’autre.
 
+## Lancer une décision rapide
+
+Ouvrez **Nouveau traitement** et choisissez **Décision rapide**, la dernière des tâches. Ajoutez
+vos fichiers : images (JPEG, PNG, WebP, HEIC), PDF et fichiers texte. Un enregistrement ou une
+vidéo déposé ici est mis de côté, comme pour toute tâche qui ne le lit pas.
+
+À la place d’un prompt, le formulaire montre vos jeux de questions enregistrés sous **Jeu de
+questions**, chacun avec son nombre de questions : choisissez celui à poser. S’il n’y en a qu’un,
+il est déjà choisi. **Créer ou modifier des jeux de questions** ouvre **Prompts** › **Jeux de
+questions** ; le formulaire garde vos choix pendant ce temps. Tant qu’aucun jeu n’est enregistré,
+le formulaire dit ce qu’est un jeu de questions et propose **Créer un jeu de questions**.
+
+Les questions sont posées au modèle de décision de Google, *Gemini Decision 2* : comme il n’y a
+qu’un modèle, le formulaire le nomme (*Réponses données par Gemini Decision 2.*) au lieu de le
+demander. Il faut une clé Gemini dans **Paramètres**.
+
+Sous **Plus d’options**, **Niveau de détail** dit avec quelle finesse chaque image ou page de PDF
+est lue : **Bas**, **Moyen (habituel)** ou **Élevé**. Un niveau plus élevé lit les petits détails
+et coûte plus cher, et l’estimation à côté de **Lancer** suit ce choix.
+
+**Ce qui est envoyé, et ce que cela coûte.** Chaque fichier part chez Google avec les questions.
+Une page de PDF est envoyée comme image, jamais comme couche texte. Google facture seulement ce
+que le modèle lit : 0,10 $ par million de jetons, et une page fait environ 560 jetons au niveau
+de détail habituel, soit environ 0,06 $ pour mille pages, plus les questions elles-mêmes. Comme
+pour toute tâche en ligne, Kalamu demande une fois avant d’envoyer vos fichiers à Google, un
+plafond de dépenses arrête le traitement au montant fixé, et un projet gardé sur cet ordinateur
+n’est jamais envoyé. Avec l’offre gratuite de Google, Google peut utiliser ce que vous envoyez
+pour améliorer ses produits : prenez une clé payante pour ce qui doit rester privé.
+
+## Lire les réponses
+
+Pendant le traitement et une fois qu’il est fini, sa page montre **Réponses** : un tableau avec
+une ligne par fichier et une colonne par question. Chaque case donne la réponse et à quel point
+le modèle en est sûr, de 0 à 1 :
+
+- pour une question oui ou non, *Oui* ou *Non* et la probabilité de cette réponse ; pour un
+  fichier de plusieurs pages, la page d’où elle vient : celle qui a le plus de chances de dire
+  oui ;
+- pour un choix, le choix le plus probable et sa probabilité ;
+- pour une échelle, le niveau le plus probable, sa probabilité et le niveau moyen.
+
+Deux mises en garde, rappelées au-dessus du tableau. Une probabilité est l’avis du modèle, pas
+une certitude. Et pour un fichier de plusieurs pages, un oui ou non montre la page qui a le plus
+de chances de dire oui : ce n’est pas une probabilité pour le fichier entier.
+
+Cliquez sur l’en-tête d’une colonne pour trier les lignes (par nom de fichier, ou par la réponse
+et à quel point le modèle en est sûr), une fois de plus pour inverser l’ordre ; les en-têtes sont
+des boutons, atteints avec Tab et actionnés avec Entrée ou Espace. Cliquez sur le nom d’un
+fichier pour voir chacune de ses pages avec ses propres réponses et la probabilité de chaque
+choix ou niveau. Une page que Google a refusé de lire est signalée dans sa ligne (*1 page
+refusée par le fournisseur*), et sur la page elle-même par *Refusé par le fournisseur*, au lieu
+d’une réponse vide ; une page en échec est signalée aussi.
+
+**Exporter les réponses** écrit de nouveau tout le tableau dans un dossier de votre choix, en
+tableau CSV, en classeur Excel ou en JSON : choisissez le **Format**, puis **Exporter…**. Le
+traitement écrit aussi, à sa fin, les formats choisis dans Nouveau traitement à côté de vos
+fichiers. Une décision rapide n’a pas de texte à relire ni à corriger : ses fichiers n’ont donc
+pas de bouton **Relire**.
+
 ## Jeux de questions
 
 Les jeux de questions sont rangés à côté des prompts : ouvrez **Prompts** dans la barre latérale,
