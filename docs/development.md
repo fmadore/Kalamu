@@ -721,6 +721,9 @@ git tag v1.0.0 && git push origin v1.0.0
    their next refresh and say that the new version is out, with a link to its page here
    ([decision](decisions/2026-11-10-shell.md)). Only a plain version (`1.6.0`) is read; the
    app never names one before its release is public, since the link is made from the number.
+   The run's *Homebrew cask* job has already pointed the Homebrew cask at the new disk image
+   ([winget and Homebrew](#kalamu-through-winget-and-homebrew)); check that the tap's *Tests*
+   run passed.
 
 Keep the candidate tags once the version is out: the gate reads them, and a rebuild of the
 final tag finds them again. Their drafts can be deleted.
@@ -876,56 +879,43 @@ names the version they used; the Zenodo page of the concept DOI lists every vers
 repository waits until they are signed
 ([decision](decisions/2026-11-28-windows-signing.md)).
 
-**Homebrew.** A cask installs the notarised disk image. Homebrew's own collection
-(`homebrew/cask`) does not accept it yet: a repository less than 30 days old is normally not
-eligible, and one submitted by its own author needs at least 90 forks, 90 watchers or 225 stars
+**Homebrew.** A cask installs the notarised disk image. Homebrew's own collection (`homebrew/cask`) does not accept it yet: a
+repository less than 30 days old is normally not eligible, and one submitted by its own author
+needs at least 90 forks, 90 watchers or 225 stars
 ([Homebrew's acceptance policy](https://docs.brew.sh/Package-Acceptance-Policy)). Kalamu's
-repository dates from 23 October 2026. Until then, a tap of the maintainer's own, which anyone
-can add:
+repository dates from 23 October 2026. Until then the cask lives in the maintainer's own tap,
+[`fmadore/homebrew-tap`](https://github.com/fmadore/homebrew-tap) (`Casks/kalamu.rb`; the
+`homebrew-` prefix is what makes `brew tap fmadore/tap` find it), and researchers install it
+with `brew install --cask fmadore/tap/kalamu`.
 
-1. Create the public repository `fmadore/homebrew-kalamu` on GitHub (the `homebrew-` prefix is
-   what makes `brew tap fmadore/kalamu` find it), with `Casks/kalamu.rb`:
+The release workflow keeps it current: once a final release is published, its `homebrew` job
+sets the cask's `version` and `sha256` (the disk image's line in the release's `SHA256SUMS`)
+through GitHub's contents API. It does the same after a rebuild of a published release, whose
+disk image has a new SHA-256, and leaves a newer cask alone. The tap's own *Tests* workflow then
+runs `brew style`, `brew audit --cask --new` and an install and `--zap` uninstall on a Mac.
 
-```ruby
-cask "kalamu" do
-  version "1.11.0"
-  sha256 "eeb6d5285e407ec1ed7f1810097462d5015bca7e06c6f0031695d4ef75c60540"
+The job needs the repository secret `HOMEBREW_TAP_TOKEN`, a fine-grained personal access token
+(GitHub → Settings → Developer settings → Fine-grained tokens) with *Repository access* set to
+`fmadore/homebrew-tap` alone and *Contents: Read and write*, its expiry noted in the calendar.
+Without it the job only warns, and the cask is set by hand: `version` and `sha256`, then push;
+`brew livecheck --cask fmadore/tap/kalamu` says when it is behind.
 
-  url "https://github.com/fmadore/Kalamu/releases/download/v#{version}/Kalamu_#{version}_aarch64.dmg"
-  name "Kalamu"
-  desc "Read scans, transcribe interviews and analyse texts with AI models or offline"
-  homepage "https://kalamu.frederickmadore.com/"
+The first release whose disk image carries `kalamu-cli` (1.16.0's does not) can add
+`binary "#{appdir}/Kalamu.app/Contents/MacOS/kalamu-cli"` after the cask's `app` line, which puts
+the command line in Homebrew's `bin` (`/opt/homebrew/bin`, apart from the
+`/usr/local/bin/kalamu-cli` link Settings makes). Add it in the tap once that release is
+published and the job has bumped the cask: the tap's *Tests* run fails while the file is
+missing.
 
-  livecheck do
-    url :url
-    strategy :github_latest
-  end
+The cask's `zap` lists what Kalamu writes under `~/Library`: the data folder and its pointer
+(`Application Support/Kalamu`, `Kalamu location.json`), the logs, and the bundle identifier's
+folders (its earlier data and logs, `Caches`, `HTTPStorages`, `WebKit`, `Preferences`,
+`Saved Application State`). A data folder moved elsewhere, the keys in the Keychain and the
+`/usr/local/bin/kalamu-cli` link Settings makes are not removed. When Kalamu writes somewhere
+new, add it there.
 
-  depends_on arch: :arm64
-  depends_on macos: :sonoma
-
-  app "Kalamu.app"
-
-  zap trash: [
-    "~/Library/Application Support/Kalamu",
-    "~/Library/Caches/io.github.fmadore.kalamu",
-    "~/Library/Logs/Kalamu",
-    "~/Library/WebKit/io.github.fmadore.kalamu",
-  ]
-end
-```
-
-2. On a Mac, check it before pushing: `brew style --fix Casks/kalamu.rb`, then
-   `brew install --cask ./Casks/kalamu.rb`, open Kalamu, and `brew uninstall --cask kalamu`.
-   Compare the `zap` paths with what Kalamu wrote under `~/Library` on that Mac first, and keep
-   only those that exist.
-3. Researchers then install it with `brew install --cask fmadore/kalamu/kalamu`.
-4. At each release, set `version` and `sha256` to the new disk image's (its line in the
-   release's `SHA256SUMS`), and push. `brew livecheck --cask fmadore/kalamu/kalamu` says when the
-   cask is behind.
-
-Once the repository meets the policy, submit the same cask to `Homebrew/homebrew-cask` and
-retire the tap; Homebrew's own collection then follows releases itself.
+Once the repository meets the policy, submit the same cask to `Homebrew/homebrew-cask`, drop
+the `homebrew` job and retire the tap; Homebrew's own collection then follows releases itself.
 
 ### Building an installer locally
 
