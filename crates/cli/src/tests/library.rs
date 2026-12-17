@@ -25,9 +25,13 @@ async fn cli(shell: &Shell, library: &Library, words: &[&str]) -> Result<Code, C
     }
 }
 
-fn png() -> Vec<u8> {
+/// A folio's picture, each one its own: two pages alike would be one piece to the cache, and
+/// the second read from the first's answer whenever it started after it.
+fn png(folio: u8) -> Vec<u8> {
+    let mut picture = image::RgbImage::new(1200, 1600);
+    picture.put_pixel(0, 0, image::Rgb([folio, 0, 0]));
     let mut png = Vec::new();
-    image::DynamicImage::ImageRgb8(image::RgbImage::new(1200, 1600))
+    image::DynamicImage::ImageRgb8(picture)
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
     png
@@ -88,7 +92,7 @@ async fn library_of_two(asked: u64) -> MockServer {
     for n in 1..=2 {
         Mock::given(method("GET"))
             .and(path(format!("/img/{n}.png")))
-            .respond_with(ResponseTemplate::new(200).set_body_raw(png(), "image/png"))
+            .respond_with(ResponseTemplate::new(200).set_body_raw(png(n), "image/png"))
             .expect(0..=asked)
             .mount(&server)
             .await;
