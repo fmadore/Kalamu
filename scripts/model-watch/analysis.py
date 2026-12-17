@@ -118,10 +118,11 @@ def cloud_embeddings(catalog: dict) -> list[dict]:
 
 
 def catalogued_ids(catalog: dict, provider: str) -> dict[str, dict]:
-    """Every id the catalogue gives a provider's models and embedding models, to its entry."""
+    """Every id the catalogue gives a provider's models, embedding models and decision models,
+    to its entry."""
     ids = {m["id"]: m for m in cloud_models(catalog) if m["provider"] == provider}
-    for e in cloud_embeddings(catalog):
-        if e["provider"] == provider:
+    for e in cloud_embeddings(catalog) + catalog.get("decision_models", []):
+        if e.get("provider") == provider:
             ids[e["id"]] = e
     return ids
 

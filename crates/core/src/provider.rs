@@ -93,7 +93,9 @@ pub struct Tuning {
     #[serde(default)]
     pub no_prompt: bool,
     /// How finely a page sent as a picture is read, in the provider's words (OpenAI's
-    /// `original`): the catalogue's `image_detail`. `None`: the provider's own setting.
+    /// `original`): the catalogue's `image_detail`; for a decision model, the resolution the
+    /// set-up settled ([`crate::SetupOptions::resolution`]), else its default. `None`: the
+    /// provider's own setting.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub image_detail: Option<String>,

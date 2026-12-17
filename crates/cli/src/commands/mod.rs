@@ -5,6 +5,7 @@
 
 mod again;
 mod consent;
+mod decided;
 mod estimate;
 mod follow;
 mod models;
@@ -13,6 +14,9 @@ mod sources;
 
 pub use again::{ResumeArgs, ResumeAsked, resume, retry};
 pub(crate) use consent::{agree, confirmed};
+#[cfg(test)]
+pub(crate) use decided::lines as decision_lines;
+pub(crate) use decided::say as say_decisions;
 pub(crate) use estimate::{estimate, estimate_only, estimate_usd};
 pub(crate) use follow::{Begin, follow};
 pub use models::models;

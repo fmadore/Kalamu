@@ -259,6 +259,10 @@ export const error = {
 	'profile.bad_value': 'A column asks for a value Kalamu cannot give.',
 	'prompt.invalid_file':
 		'This is not a file of Kalamu prompts, a pipeline or a workflow, or it comes from a newer version of Kalamu.',
+	'questions.invalid': 'These questions cannot be asked as they are.',
+	'questions.unnamed': 'A question set needs a name.',
+	'questions.invalid_file':
+		'This is not a file of Kalamu question sets, or it comes from a newer version of Kalamu.',
 	'provider.unknown': 'Unknown provider.',
 	'provider.missing_key': 'No API key is saved for this provider. Add one in Settings.',
 	'provider.consent':

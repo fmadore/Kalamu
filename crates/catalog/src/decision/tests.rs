@@ -42,12 +42,57 @@ fn gemini() -> ProviderId {
 }
 
 #[test]
-fn the_bundled_list_and_a_list_without_decision_models_read_as_listing_none()
--> Result<(), CatalogError> {
+fn the_bundled_list_brings_gemini_decision_2_and_no_job_model_decides() -> Result<(), CatalogError>
+{
     let bundled = Catalog::bundled();
-    assert!(bundled.decision_models().is_empty());
-    assert!(bundled.models_for(Task::QuickDecision).is_empty());
-    assert!(bundled.recommended(Task::QuickDecision, &[]).is_none());
+    let ids: Vec<&str> = bundled
+        .decision_models()
+        .iter()
+        .map(|m| m.0.id.as_str())
+        .collect();
+    assert_eq!(ids, ["gemini-decision-2"]);
+    let model = bundled.model(&gemini(), "gemini-decision-2");
+    // As Google's documentation gives it: 262,144 tokens, 1,000 questions, $0.10 a million
+    // input tokens and nothing for output, pictures and pages read at medium by default.
+    assert_eq!(model.and_then(|m| m.limits.max_input_tokens), Some(262_144));
+    assert_eq!(model.and_then(|m| m.limits.max_questions), Some(1000));
+    assert_eq!(model.and_then(|m| m.pricing.input_per_mtok), Some(0.1));
+    assert_eq!(model.and_then(|m| m.pricing.output_per_mtok), Some(0.0));
+    assert_eq!(
+        model.and_then(|m| m.resolution(None)).as_deref(),
+        Some("medium")
+    );
+    assert_eq!(
+        model.and_then(|m| m.resolution(Some("low"))).as_deref(),
+        Some("low")
+    );
+    assert_eq!(
+        model
+            .and_then(|m| m.resolution(Some("ultra_high")))
+            .as_deref(),
+        Some("medium"),
+        "a resolution it does not offer for pages falls back to its default"
+    );
+    assert_eq!(
+        model.and_then(|m| m.page_tokens_at(Some("high"))),
+        Some(1120)
+    );
+    assert_eq!(model.and_then(|m| m.page_tokens_at(None)), Some(560));
+    assert_eq!(
+        bundled
+            .recommended(Task::QuickDecision, &[])
+            .map(|m| m.id.as_str()),
+        Some("gemini-decision-2")
+    );
+    // A list without decision models reads as listing none.
+    let mut list = parse(BUNDLED)?;
+    if let Some(top) = list.as_object_mut() {
+        top.remove("decision_models");
+    }
+    let none = read(&list)?;
+    assert!(none.decision_models().is_empty());
+    assert!(none.models_for(Task::QuickDecision).is_empty());
+    assert!(none.recommended(Task::QuickDecision, &[]).is_none());
     // No job model answers for a quick decision, nor lists a question limit.
     assert!(bundled.models.iter().all(|m| !m.does(Task::QuickDecision)));
     assert!(
@@ -190,6 +235,25 @@ fn a_decision_model_that_makes_no_sense_refuses_the_list() -> Result<(), Catalog
     assert!(refused(&|m| m["input_price"] = (-1.0).into())?.contains("input_price"));
     assert!(refused(&|m| m["inputs"] = json!([]))?.contains("reads no type"));
     assert!(refused(&|m| m["successor"] = "gemini-4-neon".into())?.contains("successor"));
+    let resolutions = json!([
+        { "name": "low", "page_tokens": 280 },
+        { "name": "medium", "page_tokens": 560 }
+    ]);
+    assert!(
+        refused(&|m| {
+            m["resolutions"] = resolutions.clone();
+            m["resolution"] = "high".into();
+        })?
+        .contains("not among its resolutions")
+    );
+    assert!(refused(&|m| m["resolutions"] = resolutions.clone())?.contains("without a default"));
+    assert!(
+        refused(&|m| {
+            m["resolutions"] = json!([{ "name": "low", "page_tokens": 0 }]);
+            m["resolution"] = "low".into();
+        })?
+        .contains("bills no tokens")
+    );
     assert!(
         refused(&|m| {
             m["retired"] = true.into();

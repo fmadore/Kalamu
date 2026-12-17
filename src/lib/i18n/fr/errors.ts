@@ -277,6 +277,10 @@ export const error: Messages['error'] = {
 	'profile.bad_value': 'Une colonne demande une valeur que Kalamu ne peut pas donner.',
 	'prompt.invalid_file':
 		'Ce n’est pas un fichier de prompts, de configuration ou de chaîne de traitement Kalamu, ou il provient d’une version plus récente de Kalamu.',
+	'questions.invalid': 'Ces questions ne peuvent pas être posées telles quelles.',
+	'questions.unnamed': 'Une liste de questions demande un nom.',
+	'questions.invalid_file':
+		'Ce n’est pas un fichier de listes de questions Kalamu, ou il provient d’une version plus récente de Kalamu.',
 	'provider.unknown': 'Fournisseur inconnu.',
 	'provider.missing_key':
 		'Aucune clé d’API n’est enregistrée pour ce fournisseur. Ajoutez-en une dans Paramètres.',

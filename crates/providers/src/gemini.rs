@@ -37,8 +37,11 @@
 //! Speakers and word timings come back beside the text, one part per utterance.
 //!
 //! Texts are embedded for the search by meaning through `batchEmbedContents` ([`embed`]).
+//!
+//! A quick decision goes to the Decisions API instead, a request of its own ([`decide`]).
 
 mod batch;
+mod decide;
 mod embed;
 mod stream;
 mod transcribe;
@@ -298,15 +301,18 @@ impl Provider for Gemini {
                 "image/heic",
                 "image/heif",
             ],
-            // Google's Decisions API comes with its own call; not yet.
-            Task::QuickDecision => &[],
+            Task::QuickDecision => decide::INPUTS,
         }
     }
 
     fn request_settings(&self, task: Task, _model: &str, tuning: &Tuning) -> Vec<RequestSetting> {
+        // A quick decision sends the resolution of its pictures and pages, as for a page.
+        if task == Task::QuickDecision {
+            return decide::settings("application/pdf", tuning);
+        }
         // Its speakers and word timings are the set-up's own options, which the record states
         // apart; it sends nothing else a pipeline could set.
-        if transcribe::transcriber(tuning) || task == Task::QuickDecision {
+        if transcribe::transcriber(tuning) {
             return Vec::new();
         }
         // As for a page, which every task but a transcription, a correction or a translation
@@ -319,6 +325,9 @@ impl Provider for Gemini {
     }
 
     fn sent_settings(&self, request: &ProcessRequest<'_>, _batched: bool) -> Vec<RequestSetting> {
+        if request.task == Task::QuickDecision {
+            return decide::settings(&request.input.mime, request.tuning);
+        }
         if transcribe::transcriber(request.tuning) {
             return transcribe::settings(request.options);
         }
@@ -330,11 +339,6 @@ impl Provider for Gemini {
         key: &ApiKey,
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
-        if request.task == Task::QuickDecision {
-            return Err(ProviderError::Unsupported(
-                "Gemini does not answer quick decisions yet".into(),
-            ));
-        }
         let limit = inline_limit(&request.input.mime);
         if request.input.bytes.len() > limit {
             let what = if request.input.mime == "application/pdf" {
@@ -347,6 +351,9 @@ impl Provider for Gemini {
                 request.input.bytes.len().div_ceil(1_000_000),
                 limit / 1_000_000,
             )));
+        }
+        if request.task == Task::QuickDecision {
+            return self.decide(key, &request).await;
         }
         if transcribe::transcriber(request.tuning) {
             if request.task != Task::AudioTranscription || request.input.mime == YOUTUBE_LINK {
@@ -515,15 +522,31 @@ fn service_url(base_url: &str, service: &str) -> String {
 fn refusal(reason: &str) -> String {
     let what = match reason {
         "OTHER" => "Gemini gave no reason (OTHER), and no setting changes this".to_string(),
-        "PROHIBITED_CONTENT" | "BLOCKLIST" | "SPII" => {
-            format!("Gemini's terms rule out this content ({reason})")
-        }
-        "SAFETY" | "IMAGE_SAFETY" => {
-            format!("Gemini's own safety check stopped it ({reason})")
-        }
-        other => format!("Gemini returned no text ({other})"),
+        other => refused_for(other).unwrap_or_else(|| format!("Gemini returned no text ({other})")),
     };
     format!("{what}. Try another model, such as Claude or Mistral")
+}
+
+/// Why Google refused content, for the reasons it names: its terms, or its own safety check.
+fn refused_for(reason: &str) -> Option<String> {
+    match reason {
+        "PROHIBITED_CONTENT" | "BLOCKLIST" | "SPII" => {
+            Some(format!("Gemini's terms rule out this content ({reason})"))
+        }
+        "SAFETY" | "IMAGE_SAFETY" | "CONTENT_BLOCKED" => {
+            Some(format!("Gemini's own safety check stopped it ({reason})"))
+        }
+        _ => None,
+    }
+}
+
+/// Why Google's Decisions API refused a piece, in the words of [`refusal`]: the Decisions API
+/// has no safety setting at all, so nothing in Kalamu changes it, and no other model answers a
+/// quick decision yet.
+fn decision_refusal(reason: &str) -> String {
+    let what = refused_for(reason)
+        .unwrap_or_else(|| format!("Gemini refused to decide on this content ({reason})"));
+    format!("{what}. No setting changes this, so this part is left without answers")
 }
 
 /// The most a piece of this type may weigh, sent inline.

@@ -5,6 +5,7 @@
 //! made of, checked, is `make.rs`'s, which `run` also uses when no pipeline is named.
 
 mod make;
+mod questions;
 
 pub use make::{Choices, NewPipeline, NewPipelineArgs, made, new, task_of};
 

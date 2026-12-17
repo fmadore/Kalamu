@@ -122,6 +122,8 @@ fn register() -> ExportDocument {
 fn a_quick_decision_matches_golden_files() {
     check("decision.csv", &run(ExportFormat::Csv, &register()));
     check("decision.json", &run(ExportFormat::Json, &register()));
+    // The workbook holds the CSV's table, every cell text.
+    check_workbook("decision.xlsx.json", &run(ExportFormat::Xlsx, &register()));
 }
 
 /// Windows of a recording count by their length: three minutes outweigh one.

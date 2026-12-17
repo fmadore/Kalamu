@@ -56,6 +56,15 @@ pub struct DecisionEntry {
     pub max_questions: u32,
     #[serde(default)]
     pub limits: Limits,
+    /// The resolutions a researcher may choose for its pictures and PDF pages, the coarsest
+    /// first, each with what a page is billed at it; none for a model that offers no choice.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<Resolution>>")]
+    pub resolutions: Vec<Resolution>,
+    /// The resolution a set-up starts at, one of `resolutions`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub resolution: Option<String>,
     /// The model its provider names as this one's replacement, another decision model of the
     /// same provider, as `models` entries name one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -67,6 +76,15 @@ pub struct DecisionEntry {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Translation>>")]
     pub translations: BTreeMap<String, Translation>,
+}
+
+/// A resolution a decision model's pictures and PDF pages may be read at, in its provider's
+/// words, and what one page is billed at it, in input tokens, as its provider documents it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Resolution {
+    pub name: String,
+    pub page_tokens: u32,
 }
 
 /// A decision model in memory: the model as the catalogue's lookups know models, read from and
@@ -135,8 +153,14 @@ impl From<DecisionEntry> for DecisionModel {
             },
             reasoning: None,
             page_thinking: None,
-            image_detail: None,
-            image_page_tokens: None,
+            // The default resolution, and what a page is billed at it.
+            image_page_tokens: e
+                .resolutions
+                .iter()
+                .find(|r| e.resolution.as_ref() == Some(&r.name))
+                .map(|r| r.page_tokens),
+            image_detail: e.resolution,
+            resolutions: e.resolutions,
             think: None,
             think_levels: false,
             image_max_side: None,
@@ -165,10 +189,37 @@ impl From<DecisionModel> for DecisionEntry {
                 max_questions: None,
                 ..m.limits
             },
+            resolutions: m.resolutions,
+            resolution: m.image_detail,
             successor: m.successor,
             retired: m.retired,
             translations: m.translations,
         }
+    }
+}
+
+impl ModelInfo {
+    /// The resolution a set-up of this model sends: `chosen` when the model offers it, else its
+    /// default; `None` for a model that offers no choice.
+    pub fn resolution(&self, chosen: Option<&str>) -> Option<String> {
+        chosen
+            .filter(|c| self.resolutions.iter().any(|r| r.name == *c))
+            .map(str::to_string)
+            .or_else(|| {
+                self.image_detail
+                    .clone()
+                    .filter(|_| !self.resolutions.is_empty())
+            })
+    }
+
+    /// What one picture or PDF page is billed at `resolution`, in input tokens, where the
+    /// catalogue says; the default's for a resolution it does not offer.
+    pub fn page_tokens_at(&self, resolution: Option<&str>) -> Option<u32> {
+        self.resolutions
+            .iter()
+            .find(|r| Some(r.name.as_str()) == resolution)
+            .map(|r| r.page_tokens)
+            .or(self.image_page_tokens)
     }
 }
 
@@ -255,6 +306,7 @@ pub(crate) fn problems<'a>(
         if !model.recommended_for.is_empty() && !model.is_offered() {
             problems.push(format!("{at}: recommended while no longer offered"));
         }
+        problems.extend(resolution_problems(&at, model));
     }
     for DecisionModel(model) in &catalog.decision_models {
         let Some(successor) = &model.successor else {
@@ -275,6 +327,35 @@ pub(crate) fn problems<'a>(
         problems,
         models: all,
     }
+}
+
+/// A decision model's resolutions that cannot be used: each named once and billed something,
+/// and its default one of them; a default with nothing to choose from.
+fn resolution_problems(at: &str, model: &ModelInfo) -> Vec<String> {
+    let mut problems = Vec::new();
+    let resolutions = &model.resolutions;
+    for (i, r) in resolutions.iter().enumerate() {
+        if r.name.trim().is_empty() || resolutions[..i].iter().any(|o| o.name == r.name) {
+            problems.push(format!(
+                "{at}: a resolution has no name, or one named twice"
+            ));
+        }
+        if r.page_tokens == 0 {
+            problems.push(format!("{at}: resolution {} bills no tokens", r.name));
+        }
+    }
+    match &model.image_detail {
+        Some(default) if !resolutions.iter().any(|r| &r.name == default) => {
+            problems.push(format!(
+                "{at}: resolution {default} is not among its resolutions"
+            ));
+        }
+        None if !resolutions.is_empty() => {
+            problems.push(format!("{at}: resolutions without a default resolution"));
+        }
+        _ => {}
+    }
+    problems
 }
 
 #[cfg(test)]

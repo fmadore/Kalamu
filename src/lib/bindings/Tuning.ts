@@ -34,7 +34,9 @@ speakers: boolean,
 no_prompt: boolean, 
 /**
  * How finely a page sent as a picture is read, in the provider's words (OpenAI's
- * `original`): the catalogue's `image_detail`. `None`: the provider's own setting.
+ * `original`): the catalogue's `image_detail`; for a decision model, the resolution the
+ * set-up settled ([`crate::SetupOptions::resolution`]), else its default. `None`: the
+ * provider's own setting.
  */
 image_detail?: string, 
 /**

@@ -89,7 +89,8 @@ pub struct Workload<'a> {
     /// text), all documents together.
     pub text_chars: u64,
     /// For an analysis, the documents answered, each in a call of its own with the
-    /// instructions; at least one.
+    /// instructions; at least one. For a quick decision, the texts asked, each in a call of its
+    /// own with the questions, as each of `pages` is.
     pub documents: u32,
     pub audio_minutes: f64,
     /// The instructions, sent with every page or document.
@@ -116,6 +117,10 @@ pub struct Workload<'a> {
     /// The reasoning level the set-up chose, in the provider's words; `None` for the level
     /// Kalamu suggests for the task.
     pub reasoning: Option<&'a str>,
+    /// For a quick decision, the resolution its pictures and pages are read at
+    /// ([`kalamu_core::SetupOptions::resolution`]): a page is priced at what the model's
+    /// catalogue entry says it is billed at that resolution. `None`: its default.
+    pub resolution: Option<&'a str>,
 }
 
 impl ModelInfo {
@@ -274,12 +279,17 @@ impl Catalog {
                     None
                 }
             }
-            // A quick decision reads each page, picture or text with its questions, and writes
-            // nothing to pay for: input tokens alone.
+            // A quick decision asks each page, picture or text in a call of its own, the
+            // questions sent with each, and writes nothing to pay for: input tokens alone. A
+            // page is billed what the model's entry says at the resolution chosen.
             Task::QuickDecision => {
-                let tokens_in = f64::from(work.pages) * INPUT_TOKENS_PER_PAGE
+                let per_page = model
+                    .page_tokens_at(work.resolution)
+                    .map_or(INPUT_TOKENS_PER_PAGE, f64::from);
+                let calls = f64::from(work.pages) + f64::from(work.documents);
+                let tokens_in = f64::from(work.pages) * per_page
                     + work.text_chars as f64 / CHARS_PER_TOKEN as f64
-                    + f64::from(work.documents.max(1)) * prompt_tokens;
+                    + calls.max(1.0) * prompt_tokens;
                 p.input_per_mtok
                     .map(|input| tokens_in * input / 1_000_000.0)
             }

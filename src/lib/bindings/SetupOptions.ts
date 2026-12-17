@@ -77,4 +77,13 @@ with_page?: boolean,
  * the job, its cache keys and provenance hold the ones asked: a question changed is asked
  * again. Left out for every other task, so cache keys made before it existed stay valid.
  */
-questions?: QuestionSet, };
+questions?: QuestionSet, 
+/**
+ * For a quick decision, how finely a picture or a PDF's page is read, in its provider's
+ * words (`low`, `medium`, `high`), among the resolutions its model's catalogue entry
+ * offers: the finer, the more tokens a page is billed. Settled when the job is created
+ * (the choice, or the model's default), so the job, its cache keys and provenance hold the
+ * one sent; left out for every other task and for a model that offers none, so cache keys
+ * made before it existed stay valid.
+ */
+resolution?: string, };

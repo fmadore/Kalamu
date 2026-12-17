@@ -27,6 +27,7 @@ use crate::shell::{Shell, Wiring};
 mod catalog;
 mod compare;
 mod copies;
+mod decisions;
 mod diagnostics;
 mod dictionary;
 mod exports;
@@ -528,6 +529,7 @@ fn diaries(f: &Folder, shell: &mut Shell, reasoning: Option<String>) -> Result<C
                 languages: vec!["fr".into()],
                 pace: None,
                 formats: vec!["txt".into()],
+                ..Choices::default()
             },
             out: Some(f.results()),
             replace: false,

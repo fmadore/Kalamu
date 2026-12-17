@@ -25,7 +25,7 @@ pub use consolidation::CONSOLIDATION_REQUEST;
 pub use dictionary::DICTIONARY_MERGES;
 pub use pipelines::{Pipeline, PipelineLibrary};
 pub use profiles::{ProfileFile, ProfileLibrary};
-pub use questions::{QuestionLibrary, SavedQuestions};
+pub use questions::{QuestionLibrary, SavedQuestions, read_file as read_questions_file};
 pub use record::{PipelineFile, SetupRecord};
 pub use render::{RenderContext, describe, render};
 pub use snapshot::MERGE_REQUEST;

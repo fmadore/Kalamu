@@ -20,7 +20,7 @@ use crate::shell::Shell;
 pub struct RunArgs {
     /// The saved pipeline, by name (any case) or id. Without it, the set-up is made of
     /// --task, --model, --prompt and the rest, as `pipelines new` takes them.
-    #[arg(long, short, conflicts_with_all = ["task", "models", "prompts", "reasoning", "languages", "pace", "formats"])]
+    #[arg(long, short, conflicts_with_all = ["task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions_file", "resolution"])]
     pipeline: Option<String>,
     #[command(flatten)]
     choices: crate::pipelines::Choices,
@@ -259,7 +259,10 @@ pub async fn run_with(
     if let Some(chosen) = &chosen {
         crate::projects::chosen::tie(shell, chosen, job.id, out);
     }
-    follow(shell, &job, Begin::Start, out).await
+    let code = follow(shell, &job, Begin::Start, out).await?;
+    // A quick decision's answers, file by file, once it has ended.
+    super::say_decisions(shell, job.id, out)?;
+    Ok(code)
 }
 
 /// What a job runs with, in words: a saved pipeline's name, or its models.

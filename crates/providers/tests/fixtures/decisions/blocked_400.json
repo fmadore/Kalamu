@@ -1,0 +1,7 @@
+{
+  "_note": "Written from Google's Decisions API documentation (an input blocked by its safety filters), not captured from the live service.",
+  "error": {
+    "code": "safety",
+    "message": "Request blocked due to safety violations (harmful content). Please modify your input and retry."
+  }
+}

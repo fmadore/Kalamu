@@ -458,6 +458,7 @@ impl OwnModel {
             page_thinking: None,
             image_detail: None,
             image_page_tokens: None,
+            resolutions: Vec::new(),
             // Only a model that reads pictures is sent one.
             image_max_side: self.reads_pages.then_some(self.image_max_side),
             translations: Default::default(),

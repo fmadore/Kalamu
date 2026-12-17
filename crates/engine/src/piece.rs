@@ -160,6 +160,22 @@ impl Engine {
             })
     }
 
+    /// [`Engine::tuning`] for a set-up's options: its reasoning level, and a quick decision's
+    /// resolution as the set-up settled it, sent in place of its model's default.
+    pub(crate) fn tuning_of(
+        &self,
+        task: Task,
+        provider: &ProviderId,
+        model: &str,
+        options: &kalamu_core::SetupOptions,
+    ) -> Tuning {
+        let mut tuning = self.tuning(task, provider, model, options.reasoning.as_deref());
+        if let Some(resolution) = &options.resolution {
+            tuning.image_detail = Some(resolution.clone());
+        }
+        tuning
+    }
+
     /// The failure of a piece asked of a model the catalogue marks as no longer served by its
     /// provider; `None` for any other model.
     pub(crate) fn retired(&self, provider: &ProviderId, model: &str) -> Option<ProviderError> {
@@ -488,12 +504,7 @@ impl Engine {
             }
             None => user_prompt,
         };
-        let mut tuning = self.tuning(
-            job.task,
-            step.provider,
-            step.model,
-            options.reasoning.as_deref(),
-        );
+        let mut tuning = self.tuning_of(job.task, step.provider, step.model, options);
         // The higher levels asked again at, in order, after answers left every field empty.
         let mut more: Vec<String> = Vec::new();
         let mut last_empty = false;

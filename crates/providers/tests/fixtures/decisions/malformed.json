@@ -1,0 +1,7 @@
+{
+  "_note": "An answer broken on purpose, in the documented shape: a probability that is not a number.",
+  "answers": {
+    "handwritten": { "type": "noul", "noul": "likely", "confidence": 0.9 }
+  },
+  "usage": { "total_input_tokens": 600, "total_output_tokens": 0, "total_tokens": 600 }
+}

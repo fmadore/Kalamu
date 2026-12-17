@@ -18,7 +18,7 @@ mod combine;
 mod keys;
 
 pub use answer::{Answer, Decision, Probabilities};
-pub use combine::{Combined, Weighted, combine};
+pub use combine::{Combined, SourceAnswer, Weighted, combine, source_answer, weight};
 pub use keys::{is_key, key_from};
 
 /// The longest key, in characters.

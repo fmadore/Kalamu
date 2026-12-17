@@ -137,34 +137,43 @@ impl QuestionLibrary {
     /// the researcher's own; nothing is added when one of them fails its checks. A file of
     /// prompts, or of anything else, is refused saying what it is.
     pub fn import(&mut self, json: &str) -> Result<Vec<SavedQuestions>, PromptError> {
-        let format = file_format(json).map_err(|e| PromptError::NotQuestions(e.to_string()))?;
-        if format != FILE_FORMAT {
-            return Err(PromptError::NotQuestions(what_file(&format)));
-        }
-        let file: QuestionsFile =
-            serde_json::from_str(json).map_err(|e| PromptError::NotQuestions(e.to_string()))?;
-        if file.version > 1 {
-            return Err(PromptError::NotQuestions(format!(
-                "version {} comes from a newer version of Kalamu",
-                file.version
-            )));
-        }
-        let mut checked = Vec::new();
-        for mut saved in file.question_sets {
-            saved.set.assign_keys();
-            saved.set.validate()?;
-            if saved.name.trim().is_empty() {
-                return Err(PromptError::IncompleteQuestions);
-            }
-            checked.push(saved);
-        }
+        let checked = read_file(json)?;
         checked
             .into_iter()
             .map(|mut saved| {
-                saved.id = String::new();
                 saved.name = self.0.free_name(&saved.name);
                 self.save(saved)
             })
             .collect()
     }
+}
+
+/// The sets of a shared file of question sets, each checked and given its keys, in the file's
+/// order and with the ids it carries cleared; nothing when one of them fails its checks. A file
+/// of prompts, or of anything else, is refused saying what it is. Read without saving, as the
+/// command line's `run --questions-file` asks the questions of a file directly.
+pub fn read_file(json: &str) -> Result<Vec<SavedQuestions>, PromptError> {
+    let format = file_format(json).map_err(|e| PromptError::NotQuestions(e.to_string()))?;
+    if format != FILE_FORMAT {
+        return Err(PromptError::NotQuestions(what_file(&format)));
+    }
+    let file: QuestionsFile =
+        serde_json::from_str(json).map_err(|e| PromptError::NotQuestions(e.to_string()))?;
+    if file.version > 1 {
+        return Err(PromptError::NotQuestions(format!(
+            "version {} comes from a newer version of Kalamu",
+            file.version
+        )));
+    }
+    let mut checked = Vec::new();
+    for mut saved in file.question_sets {
+        saved.set.assign_keys();
+        saved.set.validate()?;
+        if saved.name.trim().is_empty() {
+            return Err(PromptError::IncompleteQuestions);
+        }
+        saved.id = String::new();
+        checked.push(saved);
+    }
+    Ok(checked)
 }

@@ -116,6 +116,8 @@ fn choice(model: &[String; 2]) -> SetupChoice {
         page_before: false,
         question: None,
         with_page: false,
+        questions: None,
+        resolution: None,
     }
 }
 

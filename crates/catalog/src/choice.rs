@@ -5,8 +5,8 @@
 //! recommended and provider defaults); this module only picks among them.
 
 use kalamu_core::{
-    ExportFormat, InputKind, MergeModel, ProviderId, SCREENING_PRESET, SetupOptions, SetupRequest,
-    SourceFile, Task, YOUTUBE_LINK,
+    ExportFormat, InputKind, MergeModel, ProviderId, QuestionSet, SCREENING_PRESET, SetupOptions,
+    SetupRequest, SourceFile, Task, YOUTUBE_LINK,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -50,6 +50,15 @@ pub struct SetupChoice {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub with_page: bool,
+    /// For a quick decision, the questions asked of each file; sent only with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub questions: Option<QuestionSet>,
+    /// For a quick decision, how finely pictures and PDF pages are read, among the resolutions
+    /// its model offers; `None` for the model's default. Sent only with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub resolution: Option<String>,
 }
 
 /// What every chosen model must read, as the engine refuses a job otherwise (media's
@@ -232,6 +241,8 @@ impl Catalog {
             page_before: false,
             question: None,
             with_page: false,
+            questions: None,
+            resolution: None,
         }
     }
 
@@ -278,9 +289,16 @@ impl Catalog {
                 page_before: task == Task::Analysis && choice.page_before,
                 counter_reading: false,
                 with_page: task == Task::TextCorrection && choice.with_page && reads_images,
-                // A quick decision's questions are chosen apart from the model, and come with
-                // the interface that asks them.
-                questions: None,
+                // A quick decision's questions and the resolution its pages are read at; the
+                // engine checks the questions and settles the resolution when the job is made.
+                questions: choice
+                    .questions
+                    .clone()
+                    .filter(|_| task == Task::QuickDecision),
+                resolution: choice
+                    .resolution
+                    .clone()
+                    .filter(|_| task == Task::QuickDecision),
             },
             merge: (task == Task::Contents && !choice.merge_model.is_empty()).then(|| MergeModel {
                 provider: choice.merge_provider.clone(),

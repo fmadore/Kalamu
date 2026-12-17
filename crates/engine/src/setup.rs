@@ -233,6 +233,13 @@ impl Engine {
             } else {
                 None
             };
+            // The resolution its pictures and pages are read at, settled as the reasoning level
+            // is: the choice when its model offers it, else the model's default; none for a
+            // model that offers no choice, and for every other task.
+            options.resolution = catalog
+                .model(&request.provider, &request.model)
+                .filter(|_| task == Task::QuickDecision)
+                .and_then(|m| m.resolution(options.resolution.as_deref()));
             let merge = if task == Task::Contents {
                 Some(self.merge_step(catalog, settings, request, preset.clone())?)
             } else {

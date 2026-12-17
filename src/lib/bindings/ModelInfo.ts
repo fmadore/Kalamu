@@ -6,6 +6,7 @@ import type { ModelStatus } from "./ModelStatus";
 import type { Pricing } from "./Pricing";
 import type { ProviderId } from "./ProviderId";
 import type { Reasoning } from "./Reasoning";
+import type { Resolution } from "./Resolution";
 import type { Task } from "./Task";
 import type { Tier } from "./Tier";
 import type { Translation } from "./Translation";
@@ -140,6 +141,14 @@ image_detail?: string,
  * ignore the field.
  */
 image_page_tokens?: number, 
+/**
+ * The resolutions a researcher may choose for a decision model's pictures and PDF pages,
+ * the coarsest first, each with what a page is billed at it; `image_detail` is the default
+ * and `image_page_tokens` its count. Written in the catalogue file on a decision model's
+ * entry ([`DecisionEntry`]); empty for every other model, and for a model that offers no
+ * choice. Older builds ignore the field.
+ */
+resolutions?: Array<Resolution>, 
 /**
  * The value of `think` sent with each request, written for a model of a server of the
  * researcher's own from what its server said (`false` for a model that thinks and takes

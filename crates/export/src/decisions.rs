@@ -1,9 +1,9 @@
 //! A quick decision's table: one row for the source, its pieces' answers combined as
-//! [`kalamu_core::decision::combine`] combines them, and for each question a column of the
+//! [`kalamu_core::decision::source_answer`] combines them, and for each question a column of the
 //! derived answer and one of each probability, named by the question's key so that the files
 //! of one job's sources line up. Nothing derived is stored: it is computed here, when written.
 
-use kalamu_core::decision::{Answer, Probabilities, QuestionKind, Weighted, combine};
+use kalamu_core::decision::{Answer, Probabilities, QuestionKind, source_answer};
 use kalamu_core::{CsvCells, ExportDocument, PieceRef, Table};
 
 /// The table of a quick decision's document: `file`; then, question by question, the answer
@@ -23,24 +23,14 @@ pub(crate) fn table(doc: &ExportDocument) -> Table {
     let mut row = vec![doc.source.file_name.clone()];
     for question in questions {
         let key = &question.key;
-        let answers: Vec<(&PieceRef, Weighted<'_>)> = doc
-            .parts
-            .iter()
-            .filter(|p| p.failed.is_none())
-            .filter_map(|p| {
-                let answer = &p.decisions.iter().find(|d| &d.key == key)?.answer;
-                answer.fits(question).ok()?;
-                Some((
-                    &p.piece,
-                    Weighted {
-                        answer,
-                        weight: weight(&p.piece),
-                    },
-                ))
-            })
-            .collect();
-        let weighted: Vec<Weighted<'_>> = answers.iter().map(|(_, w)| *w).collect();
-        let combined = combine(&weighted);
+        let source = source_answer(
+            question,
+            doc.parts
+                .iter()
+                .filter(|p| p.failed.is_none())
+                .map(|p| (&p.piece, p.decisions.as_slice())),
+        );
+        let combined = &source.combined;
         let derived = combined.as_ref().and_then(|c| c.answer.answer(question));
         headings.push(key.clone());
         row.push(match derived {
@@ -59,12 +49,7 @@ pub(crate) fn table(doc: &ExportDocument) -> Table {
                     _ => None,
                 };
                 row.push(probability(yes));
-                let piece = combined
-                    .as_ref()
-                    .and_then(|c| c.piece)
-                    .and_then(|i| answers.get(i))
-                    .map(|(piece, _)| piece.label())
-                    .unwrap_or_default();
+                let piece = source.piece().map(PieceRef::label).unwrap_or_default();
                 row.push(piece);
             }
             QuestionKind::Choice { options } => {
@@ -94,19 +79,5 @@ pub(crate) fn table(doc: &ExportDocument) -> Table {
         rows: vec![row],
         // Option ids and the file's name are the researcher's or the file's own words.
         cells: CsvCells::Guarded,
-    }
-}
-
-/// What a piece counts for in a choice's or a scale's mean: a window by its length in seconds,
-/// a page or a whole document as one.
-fn weight(piece: &PieceRef) -> f64 {
-    match piece {
-        PieceRef::Segment {
-            start_ms, end_ms, ..
-        } => end_ms.saturating_sub(*start_ms) as f64 / 1000.0,
-        PieceRef::Page { .. }
-        | PieceRef::Whole
-        | PieceRef::Passage { .. }
-        | PieceRef::Turns { .. } => 1.0,
     }
 }

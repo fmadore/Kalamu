@@ -159,8 +159,9 @@ impl Task {
                 PageXml,
             ],
             Self::Contents => &[Markdown, Docx, Xlsx, Csv, Txt, Json],
-            // A table of every probability; the other formats come with the interface.
-            Self::QuickDecision => &[Csv, Json],
+            // A table of every probability, as CSV and as a workbook, and every piece's
+            // probabilities as JSON.
+            Self::QuickDecision => &[Csv, Xlsx, Json],
         }
     }
 

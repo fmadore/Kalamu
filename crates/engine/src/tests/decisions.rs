@@ -260,3 +260,53 @@ async fn another_task_drops_the_questions() {
     let job = f.engine.create_job(new).unwrap_or_else(|e| panic!("{e}"));
     assert!(job.setups[0].options.questions.is_none());
 }
+
+/// A decision model's resolution is settled when the job is made: the one chosen when the
+/// model offers it, its default otherwise; sent as the request's detail, and none for another
+/// task.
+#[tokio::test]
+async fn the_resolution_is_settled_when_the_job_is_made_and_sent() {
+    let f = fixture();
+    // Another task's set-up has none.
+    let mut new = decision_job(vec![f.pdf("text.pdf", 1)], page_questions());
+    new.task = Task::TextExtraction;
+    new.output.formats = vec![ExportFormat::Txt];
+    new.setups[0].options.resolution = Some("low".into());
+    let job = f.engine.create_job(new).unwrap_or_else(|e| panic!("{e}"));
+    assert!(job.setups[0].options.resolution.is_none());
+
+    // The bundled Gemini Decision 2, as the stand-in's model.
+    let mut catalog = kalamu_catalog::Catalog::bundled();
+    let mut model = catalog.decision_models()[0].clone();
+    model.0.provider = ProviderId::new("fake");
+    model.0.id = "fake-model".into();
+    catalog.decision_models.push(model);
+    f.engine.set_catalog(catalog);
+    for (asked, settled) in [
+        (Some("low"), Some("low")),
+        (Some("ultra_high"), Some("medium")),
+        (None, Some("medium")),
+    ] {
+        let mut new = decision_job(vec![f.pdf("page.pdf", 1)], page_questions());
+        new.setups[0].options.resolution = asked.map(String::from);
+        let job = f.engine.create_job(new).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            job.setups[0].options.resolution.as_deref(),
+            settled,
+            "{asked:?}"
+        );
+    }
+    let mut new = decision_job(vec![f.pdf("low.pdf", 1)], page_questions());
+    new.setups[0].options.resolution = Some("low".into());
+    let job = f.engine.create_job(new).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let sent: Vec<Option<String>> = f
+        .fake
+        .tunings
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .iter()
+        .map(|t| t.image_detail.clone())
+        .collect();
+    assert_eq!(sent, [Some("low".to_string())]);
+}

@@ -1478,11 +1478,19 @@
     ],
     "formats": [
       "csv",
+      "xlsx",
       "json"
     ],
     "answers_in_language": false,
     "needs_language": false,
-    "models": [],
+    "models": [
+      {
+        "provider": "gemini",
+        "model": "gemini-decision-2",
+        "recommended": true,
+        "provider_default": true
+      }
+    ],
     "merge_models": [],
     "yields_text": false,
     "line_breaks": false,
