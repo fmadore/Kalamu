@@ -14,4 +14,11 @@ question_set: string,
 /**
  * The level of detail its pictures and pages were read at, in its provider's words.
  */
-resolution?: string, questions: Array<Question>, sources: Array<SourceDecisions>, };
+resolution?: string, questions: Array<Question>, sources: Array<SourceDecisions>, 
+/**
+ * The exact models its answers came from, as each result's record names them
+ * ([`exact_model`]), the first met first. More than one when the job was resumed after
+ * its provider changed the model behind the name: a threshold set on one does not carry
+ * to the other.
+ */
+models: Array<string>, };

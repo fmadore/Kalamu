@@ -19,6 +19,7 @@ use ts_rs::TS;
 
 mod answered;
 mod attach;
+mod decided;
 mod described;
 mod documents;
 mod filled;
@@ -30,6 +31,7 @@ mod profiled;
 mod qda;
 mod queue;
 mod resulted;
+mod sorted;
 mod tabled;
 mod texts;
 mod themes;
@@ -37,6 +39,10 @@ mod views;
 
 pub use answered::{ChoiceAnswers, DocumentAnswer};
 pub use attach::{AttachChoice, SourceMatch};
+pub use decided::{
+    Decide, Decided, DecisionWords, TagChange, TagDecision, decision_of, decision_tags,
+    decision_tags_of,
+};
 pub use described::{Described, TagRenamed, described};
 pub use filled::{Fill, Filled, Planned, PlannedPart, TitleChange};
 pub use kalamu_core::DescribedBy;
@@ -44,6 +50,7 @@ pub use manifest::{ManifestRow, ReviewManifest, SetAsideRow};
 pub use memos::memos_markdown;
 pub use queue::{QueueItemKey, QueuePlan, QueueSelection, ResultChoice, ResultKey};
 pub use resulted::AnswerField;
+pub use sorted::{FilePlaced, SortApplied, SortRecord};
 pub use tabled::{Analysed, AnalysedDocument};
 pub use texts::{DocumentText, SelectionComparison, TEXT_TASKS, TextOf};
 pub use themes::{

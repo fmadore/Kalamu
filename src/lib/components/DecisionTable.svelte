@@ -3,25 +3,23 @@
 	// sorted by a click (or Enter, Space) on a header. A row opens each page's own answers, with
 	// every option's or level's probability. Every number is the engine's (`decision_table`);
 	// this sorts the rows and writes the numbers in the interface's language.
+	import DecisionPieces from './DecisionPieces.svelte';
 	import Icon from './Icon.svelte';
-	import type { PieceRef } from '#lib/bindings/PieceRef.js';
 	import type { Question } from '#lib/bindings/Question.js';
-	import type { Said } from '#lib/bindings/Said.js';
 	import type { SetupDecisions } from '#lib/bindings/SetupDecisions.js';
 	import type { SourceDecisions } from '#lib/bindings/SourceDecisions.js';
 	import {
 		answerOf,
 		ariaSort,
-		meanLevel,
 		nextSorting,
-		probability,
+		pieceName,
+		saidWords,
 		severalPieces,
 		sortRows,
 		unreadPieces,
 		type SortKey,
 		type Sorting
 	} from '#lib/decisionTable.js';
-	import { failureText } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 
 	let { setup, several }: { setup: SetupDecisions; several: boolean } = $props();
@@ -43,52 +41,6 @@
 		open = next;
 	}
 
-	function pieceName(piece: PieceRef): string {
-		switch (piece.kind) {
-			case 'page':
-				return piece.half ? t.pageHalf(piece.number, t.halves[piece.half]) : t.page(piece.number);
-			case 'passage':
-				return t.passage(piece.number);
-			case 'segment':
-				return t.passage(piece.index + 1);
-			case 'turns':
-				return t.passage(piece.number);
-			case 'whole':
-				return t.whole;
-		}
-	}
-
-	/** The answer in words: the answer itself, then how sure. */
-	function said(s: Said): { answer: string; sure: string; more?: string } {
-		switch (s.type) {
-			case 'yes_no':
-				return { answer: s.answer ? t.yes : t.no, sure: probability(s.sure, tag) };
-			case 'choice':
-				return { answer: s.option, sure: probability(s.probability, tag) };
-			case 'scale':
-				return {
-					answer: s.description,
-					sure: probability(s.probability, tag),
-					more: t.meanLevel(meanLevel(s.mean, tag))
-				};
-		}
-	}
-
-	/** Every option's or level's probability, for a page's own answer. */
-	function spread(s: Said, q: Question | undefined): string {
-		switch (s.type) {
-			case 'yes_no':
-				return `${t.yes} ${probability(s.yes, tag)} · ${t.no} ${probability(1 - s.yes, tag)}`;
-			case 'choice':
-				return s.options.map((o) => `${o.option} ${probability(o.probability, tag)}`).join(' · ');
-			case 'scale': {
-				const levels = q?.kind.type === 'scale' ? q.kind.levels : [];
-				return s.levels.map((p, i) => `${levels[i] ?? i + 1} ${probability(p, tag)}`).join(' · ');
-			}
-		}
-	}
-
-	const questionOf = (key: string) => setup.questions.find((q) => q.key === key);
 	/** A question's heading: the question as it was asked. */
 	const heading = (q: Question) => q.instructions;
 	const rowId = (row: SourceDecisions) => `${setup.setup_id}-${row.source_id}`;
@@ -151,11 +103,11 @@
 								{@const read = answerOf(row, q.key)}
 								<td>
 									{#if read?.said}
-										{@const w = said(read.said)}
+										{@const w = saidWords(read.said, t, tag)}
 										<span class="answer">{w.answer}</span>
 										<span class="sure mono">{w.sure}</span>
 										{#if read.piece && severalPieces(row)}
-											<span class="where">({pieceName(read.piece)})</span>
+											<span class="where">({pieceName(read.piece, t)})</span>
 										{/if}
 										{#if w.more}<span class="where">{w.more}</span>{/if}
 									{:else}
@@ -167,44 +119,7 @@
 						{#if isOpen}
 							<tr class="pieces" id="pieces-{id}">
 								<td colspan={setup.questions.length + 1}>
-									<table aria-label={t.pieces(row.file_name)}>
-										<thead>
-											<tr>
-												<th scope="col">{t.piece}</th>
-												{#each setup.questions as q (q.key)}
-													<th scope="col">{heading(q)}</th>
-												{/each}
-											</tr>
-										</thead>
-										<tbody>
-											{#each row.read.pieces as p (p.index)}
-												<tr>
-													<th scope="row">
-														{pieceName(p.piece)}
-														{#if p.standing !== 'read'}
-															<span class="chip" class:danger={p.standing !== 'waiting'}>
-																{t.standing[p.standing]}
-															</span>
-														{/if}
-														{#if p.error || p.reason}
-															<p class="err">{failureText(p.error, p.reason, m)}</p>
-														{/if}
-													</th>
-													{#each setup.questions as q (q.key)}
-														{@const own = p.answers.find((a) => a.key === q.key)?.said}
-														<td>
-															{#if own}
-																{@const w = said(own)}
-																<span class="answer">{w.answer}</span>
-																<span class="sure mono">{w.sure}</span>
-																<span class="spread">{spread(own, questionOf(q.key))}</span>
-															{/if}
-														</td>
-													{/each}
-												</tr>
-											{/each}
-										</tbody>
-									</table>
+									<DecisionPieces {row} questions={setup.questions} />
 								</td>
 							</tr>
 						{/if}
@@ -280,8 +195,7 @@
 	.sure {
 		margin-left: var(--space-1);
 	}
-	.where,
-	.spread {
+	.where {
 		display: block;
 		font-size: var(--type-xs);
 		color: var(--text-muted);
@@ -292,10 +206,5 @@
 	.pieces > td {
 		padding: 0 var(--space-3) var(--space-3) var(--space-6);
 		background: var(--surface-2);
-	}
-	.err {
-		margin: var(--space-1) 0 0;
-		font-size: var(--type-xs);
-		color: var(--text-secondary);
 	}
 </style>

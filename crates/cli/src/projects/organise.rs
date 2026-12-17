@@ -478,6 +478,39 @@ pub fn tag(
     Ok(Code::Done)
 }
 
+/// Keep, Set aside or neither given by hand to documents, as the app's buttons give them.
+pub fn decide(
+    ctx: &Ctx,
+    asked: &str,
+    decision: kalamu_projects::Decide,
+    docs: &[String],
+    out: Out,
+) -> Result<Code, CliError> {
+    let view = find::view(ctx, asked)?;
+    let ids = find::documents(&view, docs)?;
+    let words = crate::headless::decided::words_for_setting(&ctx.shell.settings.language);
+    let decided = ctx
+        .projects
+        .decide(view.project.id, &ids, decision, &words)
+        .map_err(refused)?;
+    let human = match &decided.given {
+        Some(tag) => format!("{} documents tagged “{tag}”", ids.len()),
+        None => format!("decision taken off {} documents", decided.changed),
+    };
+    out.say(
+        human,
+        json!({
+            "event": "decided",
+            "decision": decision,
+            "given": decided.given,
+            "taken_off": decided.taken_off,
+            "documents": ids,
+            "changed": decided.changed,
+        }),
+    );
+    Ok(Code::Done)
+}
+
 pub fn rename_tag(
     ctx: &Ctx,
     asked: &str,

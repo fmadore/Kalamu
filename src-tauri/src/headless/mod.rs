@@ -15,7 +15,9 @@
 //! downloaded (`ollama`), the second place of the safety copies (`second_place`); an interview's
 //! analysis and a screening made into jobs with Settings' usual formats, and a project's
 //! documents frozen for a screening (`starts`); a volume's pages fetched from a library's IIIF
-//! manifest and made one document (`library`).
+//! manifest and made one document (`library`); Keep and Set aside given to a project's
+//! documents by hand or by a quick decision at a threshold, in every interface language's words
+//! (`decided`).
 //! Compiled into the app and, by path, into `kalamu-cli` (`crates/cli`), as
 //! `helpers/whisper-vulkan` includes `offline`'s engine file, so that the two shells cannot
 //! drift ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
@@ -26,6 +28,7 @@
 #![allow(dead_code, reason = "each shell uses its own part of what is shared")]
 
 pub mod catalog;
+pub mod decided;
 pub mod diagnostics;
 pub mod dictionary;
 pub mod disk;

@@ -402,9 +402,29 @@ as CSV, an Excel workbook and JSON with every probability. Adding or removing a 
 shifts the other answers slightly, so a threshold belongs to a set as it stood and to the
 model's version. There is no text to correct, so the review's corrections do not apply; the
 cache, resuming, the spending ceiling, the consent before sending and the refusal for a project
-kept on this computer are those of every job. Still to come: the results laid out for volume
-with a threshold and *Kept* / *Set aside*, a decision model run offline and on a server of the
-researcher's own, recordings and videos.
+kept on this computer are those of every job.
+
+**Its answers sort the files** ([decision](decisions/2026-12-17-quick-decision-sort.md)). Beside
+the table, *Sort and decide* lays a job's files out as thumbnails ordered by one question's
+answer: a yes or no by its probability of yes (for a file of several pages, the page most likely
+to say yes), a choice by the probability of one option the researcher picks, a scale by its mean
+level. Two thresholds put each file in one of three groups: kept at or above the upper one, set
+aside below the lower one, and between them to check by hand, with the count of each group
+following the thresholds as they move. A file with no answer is always to check, and so is one
+with pages not yet read unless what was read already keeps it. The researcher can decide any
+file themself, then **Apply**: after a confirmation that gives the counts, the kept and set-aside
+files that are documents of a project receive the *Kept* and *Set aside* tags a screening uses,
+so *Filtered by an answer*, the exports and a follow-up job on the kept files work as after a
+screening. A decision given by hand is not overwritten by a later application unless asked. Each
+application writes a memo on the job: the question, the option, the thresholds, the counts, the
+date, the model and the documents decided, for a methods section. A threshold belongs to the
+question set and the model as they stood; answers from more than one exact model in a job are
+said so before applying. Applying sends nothing, so a project kept on this computer can be
+sorted. A job whose files are in no project shows the groups and their counts and says to add
+the job to a project first. The rule is written once, in `core` and `projects`, and
+`kalamu-cli decide` applies it with the same thresholds, `--dry-run` for the counts alone and
+`--list` for one group's files. Still to come: a decision model run offline and on a server of
+the researcher's own, recordings and videos, and thresholds calibrated on a labelled sample.
 
 ## Choosing and starting a job
 

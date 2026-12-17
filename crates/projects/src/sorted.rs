@@ -1,0 +1,402 @@
+//! A quick decision applied to a project's documents at a threshold (#494): the files kept and
+//! set aside given the decision's tag by the rule of [`crate::decided`], those to check left as
+//! they were (or cleared, when asked), and what was decided written as a memo on the job, so a
+//! methods section can say how the sort was made. The memo also names each document decided, by
+//! which a later application tells a decision given by hand (on a screening's table, a file to
+//! check) from one an application gave: a decision given by hand is never overwritten unless
+//! the researcher asks.
+//!
+//! Where each file falls is `core::decision`'s rule, measured by the engine; this only tags and
+//! records.
+
+use std::collections::{HashMap, HashSet};
+use std::fmt::Write as _;
+
+use kalamu_core::decision::{Group, GroupCounts};
+use kalamu_core::{
+    Document, DocumentId, JobId, MemoTarget, ProjectError, ProjectId, SourceId, Timestamp, tag_name,
+};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::decided::{key, spelled_in};
+use crate::{Decide, DecisionWords, Projects, TagDecision, decision_of, decision_tags};
+
+/// The line that opens a record's list of documents.
+const FILES_HEADING: &str = "Documents decided:";
+const KEPT_LINE: &str = "- kept: ";
+const SET_ASIDE_LINE: &str = "- set aside: ";
+const CLEARED_LINE: &str = "- cleared: ";
+const LEFT_LINE: &str = "- left as decided by hand: ";
+
+/// What a quick decision's sort was, for its record.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SortRecord {
+    pub job_id: JobId,
+    pub job_name: String,
+    pub question_set: String,
+    pub question_key: String,
+    pub question_text: String,
+    /// The option measured, for a choice.
+    pub option: Option<String>,
+    /// For a scale, its number of levels: the thresholds are then levels, not probabilities.
+    pub levels: Option<usize>,
+    pub keep_at: f64,
+    pub set_aside_below: f64,
+    /// Every file of the job, in each group.
+    pub counts: GroupCounts,
+    /// The exact models the answers came from.
+    pub models: Vec<String>,
+    pub overwrite_by_hand: bool,
+    pub clear_check: bool,
+}
+
+/// One of the job's files that is a document of the project, and where it falls.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilePlaced {
+    pub document: DocumentId,
+    pub file_name: String,
+    pub group: Group,
+}
+
+/// What applying did in one project.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SortApplied {
+    pub project_id: ProjectId,
+    pub project_name: String,
+    /// Documents given Keep, and Set aside (whether they carried it already or not).
+    pub kept: u32,
+    pub set_aside: u32,
+    /// Documents to check whose decision was taken off, when asked.
+    pub cleared: u32,
+    /// Documents whose decision, given by hand, was left as it was.
+    pub left_by_hand: u32,
+    /// Documents whose decision, given by hand, was overwritten, when asked.
+    pub overwritten: u32,
+    /// The memo that records it.
+    pub memo: Option<kalamu_core::MemoId>,
+}
+
+/// The decision an earlier record gave each document it names, by the latest record.
+fn recorded(body: &str) -> Vec<(DocumentId, Option<TagDecision>)> {
+    let Some((_, files)) = body.split_once(FILES_HEADING) else {
+        return Vec::new();
+    };
+    files
+        .lines()
+        .filter_map(|line| {
+            let decision = if line.starts_with(KEPT_LINE) {
+                Some(TagDecision::Keep)
+            } else if line.starts_with(SET_ASIDE_LINE) {
+                Some(TagDecision::SetAside)
+            } else if line.starts_with(CLEARED_LINE) {
+                None
+            } else {
+                return None;
+            };
+            let id = line
+                .trim_end()
+                .strip_suffix(')')?
+                .rsplit_once("(document ")?
+                .1
+                .parse()
+                .ok()?;
+            Some((id, decision))
+        })
+        .collect()
+}
+
+/// A threshold as the record writes it: a probability to two decimals, a level to one.
+fn threshold(value: f64, levels: Option<usize>) -> String {
+    match levels {
+        Some(n) => format!("level {value:.1} of {n}"),
+        None => format!("{value:.2}"),
+    }
+}
+
+impl SortRecord {
+    /// The memo's text: what was decided and how, then each document decided.
+    fn body(&self, applied: &SortApplied, lines: &str, now: Timestamp) -> String {
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "Sorted by Kalamu's quick decision on {} (UTC).\n",
+            now.utc_date_time()
+        );
+        let _ = writeln!(out, "Job: {} ({})", self.job_name, self.job_id);
+        if !self.question_set.trim().is_empty() {
+            let _ = writeln!(out, "Question set: {}", self.question_set);
+        }
+        let _ = writeln!(
+            out,
+            "Question: {} ({})",
+            self.question_text, self.question_key
+        );
+        if let Some(option) = &self.option {
+            let _ = writeln!(out, "Option measured: {option}");
+        }
+        let measure = match (self.levels, &self.option) {
+            (Some(_), _) => "the mean level",
+            (None, Some(_)) => "the probability of the option",
+            (None, None) => {
+                "the probability of yes (for a file of several pages, its page most likely to \
+                 say yes)"
+            }
+        };
+        let _ = writeln!(out, "Measured by: {measure}");
+        let _ = writeln!(
+            out,
+            "Kept at or above: {}",
+            threshold(self.keep_at, self.levels)
+        );
+        let _ = writeln!(
+            out,
+            "Set aside below: {}",
+            threshold(self.set_aside_below, self.levels)
+        );
+        let _ = writeln!(out, "Every file of the job: {}", self.counts.words());
+        let _ = writeln!(
+            out,
+            "Answers from: {}",
+            if self.models.is_empty() {
+                "no answer yet".to_string()
+            } else {
+                self.models.join(", ")
+            }
+        );
+        if self.models.len() > 1 {
+            let _ = writeln!(
+                out,
+                "The answers came from more than one exact model: a threshold set on one does \
+                 not carry to the other."
+            );
+        }
+        let _ = writeln!(
+            out,
+            "In this project: {} kept, {} set aside, {} cleared; {} decisions given by hand {}.",
+            applied.kept,
+            applied.set_aside,
+            applied.cleared,
+            if self.overwrite_by_hand {
+                applied.overwritten
+            } else {
+                applied.left_by_hand
+            },
+            if self.overwrite_by_hand {
+                "overwritten"
+            } else {
+                "left as they were"
+            }
+        );
+        let _ = writeln!(
+            out,
+            "Each probability is the model's estimate, not a certainty. Nothing was sent: the \
+             answers were already stored."
+        );
+        let _ = write!(out, "\n{FILES_HEADING}\n{lines}");
+        out
+    }
+}
+
+impl Projects {
+    /// The documents of `job` in this project, by the job's file each one is.
+    pub fn documents_of_job(
+        &self,
+        project: ProjectId,
+        job: JobId,
+    ) -> Result<Vec<(SourceId, DocumentId)>, ProjectError> {
+        Ok(self
+            .store
+            .links(project)?
+            .into_iter()
+            .filter(|l| l.job_id == job)
+            .map(|l| (l.source_id, l.document_id))
+            .collect())
+    }
+
+    /// The project's documents whose decision was given by hand: carried now, and not what the
+    /// latest application that named the document gave it. A conflict (both) is always the
+    /// researcher's to settle.
+    pub fn decided_by_hand(
+        &self,
+        project: ProjectId,
+        words: &DecisionWords,
+    ) -> Result<HashSet<DocumentId>, ProjectError> {
+        let documents = self.store.documents(project)?;
+        Ok(by_hand(
+            &documents,
+            &self.applied_decisions(project)?,
+            words,
+        ))
+    }
+
+    /// What the latest application naming each document gave it.
+    fn applied_decisions(
+        &self,
+        project: ProjectId,
+    ) -> Result<HashMap<DocumentId, Option<TagDecision>>, ProjectError> {
+        let mut records: Vec<_> = self
+            .store
+            .memos(project)?
+            .into_iter()
+            .filter(|m| matches!(m.target, MemoTarget::Job { .. }))
+            .collect();
+        records.sort_by_key(|m| m.created_at);
+        let mut given = HashMap::new();
+        for memo in records {
+            for (document, decision) in recorded(&memo.body) {
+                given.insert(document, decision);
+            }
+        }
+        Ok(given)
+    }
+
+    /// Gives the files kept and set aside their decision, leaves those to check as they were
+    /// (or takes their decision off with `record.clear_check`), never overwrites a decision
+    /// given by hand unless `record.overwrite_by_hand`, and writes the record as a memo on the
+    /// job. One read of the documents and one write per document changed.
+    pub fn apply_sort(
+        &self,
+        project: ProjectId,
+        record: &SortRecord,
+        files: &[FilePlaced],
+        words: &DecisionWords,
+    ) -> Result<SortApplied, ProjectError> {
+        let name = self.store.project(project).map_err(crate::missing)?.name;
+        let documents = self.store.documents(project)?;
+        let hand = by_hand(&documents, &self.applied_decisions(project)?, words);
+        let mut by_id: HashMap<DocumentId, Document> =
+            documents.iter().map(|d| (d.id, d.clone())).collect();
+        let spell = |word: &str| -> Result<String, ProjectError> {
+            let word = tag_name(word).ok_or(ProjectError::NoTag)?;
+            Ok(spelled_in(&documents, &word).unwrap_or(word))
+        };
+        let (keep, aside) = (spell(&words.keep)?, spell(&words.set_aside)?);
+        let mut applied = SortApplied {
+            project_id: project,
+            project_name: name,
+            ..SortApplied::default()
+        };
+        let mut lines = String::new();
+        let mut changed: Vec<DocumentId> = Vec::new();
+        for file in files {
+            let Some(document) = by_id.get_mut(&file.document) else {
+                return Err(ProjectError::Elsewhere("The document".into()));
+            };
+            let decision = decision_of(&document.tags, words);
+            let decide = match file.group {
+                Group::Kept => Decide::Keep,
+                Group::SetAside => Decide::SetAside,
+                Group::Check if record.clear_check && decision.is_some() => Decide::Clear,
+                Group::Check => continue,
+            };
+            let name = file.file_name.replace(['\r', '\n'], " ");
+            if hand.contains(&file.document) {
+                if !record.overwrite_by_hand {
+                    applied.left_by_hand += 1;
+                    let _ = writeln!(lines, "{LEFT_LINE}{name} (by hand {})", document.id);
+                    continue;
+                }
+                applied.overwritten += 1;
+            }
+            let change = decision_tags(decide, &document.tags, words);
+            let mut touched = false;
+            for tag in &change.remove {
+                touched |= document.untag(tag);
+            }
+            let (line, given) = match decide {
+                Decide::Keep => {
+                    applied.kept += 1;
+                    (KEPT_LINE, Some(&keep))
+                }
+                Decide::SetAside => {
+                    applied.set_aside += 1;
+                    (SET_ASIDE_LINE, Some(&aside))
+                }
+                Decide::Clear => {
+                    applied.cleared += 1;
+                    (CLEARED_LINE, None)
+                }
+            };
+            if let Some(tag) = given
+                && !document.tags.iter().any(|t| key(t) == key(tag))
+            {
+                touched |= document.tag(tag);
+            }
+            if touched && !changed.contains(&document.id) {
+                changed.push(document.id);
+            }
+            let _ = writeln!(lines, "{line}{name} (document {})", document.id);
+        }
+        for id in &changed {
+            if let Some(document) = by_id.get(id) {
+                self.store.put_document(document)?;
+            }
+        }
+        let now = Timestamp::now();
+        let memo = self.save_memo(
+            project,
+            MemoTarget::Job {
+                job_id: record.job_id,
+            },
+            &format!("Quick decision: {}", record.question_text),
+            &record.body(&applied, &lines, now),
+            None,
+        )?;
+        applied.memo = Some(memo.id);
+        Ok(applied)
+    }
+}
+
+/// [`Projects::decided_by_hand`] over documents and applications already read.
+fn by_hand(
+    documents: &[Document],
+    applied: &HashMap<DocumentId, Option<TagDecision>>,
+    words: &DecisionWords,
+) -> HashSet<DocumentId> {
+    documents
+        .iter()
+        .filter(|d| match decision_of(&d.tags, words) {
+            None => false,
+            Some(TagDecision::Both) => true,
+            Some(now) => applied.get(&d.id) != Some(&Some(now)),
+        })
+        .map(|d| d.id)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_record_names_the_documents_it_decided_and_is_read_back() {
+        let (a, b, c, d) = (
+            DocumentId::new(),
+            DocumentId::new(),
+            DocumentId::new(),
+            DocumentId::new(),
+        );
+        let body = format!(
+            "Sorted.\n\n{FILES_HEADING}\n{KEPT_LINE}one (1).png (document {a})\n\
+             {SET_ASIDE_LINE}two.png (document {b})\n{CLEARED_LINE}three.png (document {c})\n\
+             {LEFT_LINE}four.png (by hand {d})\n"
+        );
+        assert_eq!(
+            recorded(&body),
+            [
+                (a, Some(TagDecision::Keep)),
+                (b, Some(TagDecision::SetAside)),
+                (c, None)
+            ]
+        );
+        assert!(recorded("A memo of the researcher's own.").is_empty());
+    }
+
+    #[test]
+    fn a_threshold_is_written_as_a_probability_or_a_level() {
+        assert_eq!(threshold(0.8, None), "0.80");
+        assert_eq!(threshold(2.5, Some(3)), "level 2.5 of 3");
+    }
+}

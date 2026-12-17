@@ -48,7 +48,8 @@ function row(
 		tasks: [],
 		missing: options.missing ?? false,
 		same_content: 0,
-		last_run: options.run ?? null
+		last_run: options.run ?? null,
+		decision: null
 	};
 }
 

@@ -27,6 +27,7 @@ use crate::shell::{Shell, Wiring};
 mod catalog;
 mod compare;
 mod copies;
+mod decide;
 mod decisions;
 mod decisions_saved;
 mod diagnostics;

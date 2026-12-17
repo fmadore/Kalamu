@@ -7,6 +7,8 @@ import type { AnswerAsk } from './bindings/AnswerAsk.js';
 import type { AnswerEstimate } from './bindings/AnswerEstimate.js';
 import type { AttachChoice } from './bindings/AttachChoice.js';
 import type { Collection } from './bindings/Collection.js';
+import type { Decide } from './bindings/Decide.js';
+import type { Decided } from './bindings/Decided.js';
 import type { DictionaryView } from './bindings/DictionaryView.js';
 import type { DocumentDetail } from './bindings/DocumentDetail.js';
 import type { DocumentSources } from './bindings/DocumentSources.js';
@@ -95,6 +97,10 @@ export const projectsApi = {
 		invoke<void>('tag_documents', { project, ids, tag }),
 	untagDocuments: (project: string, ids: string[], tag: string) =>
 		invoke<void>('untag_documents', { project, ids, tag }),
+	/** Keep, Set aside or neither given by hand to documents, in `language`'s words: one
+	 * decision tag left on each, whatever language the others were given in. */
+	decideDocuments: (project: string, ids: string[], decision: Decide, language: string) =>
+		invoke<Decided>('decide_documents', { project, ids, decision, language }),
 	renameTag: (project: string, from: string, to: string) =>
 		invoke<TagRenamed>('rename_tag', { project, from, to }),
 	describeDocument: (project: string, id: string, description: Draft) =>

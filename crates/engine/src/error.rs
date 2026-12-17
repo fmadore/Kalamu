@@ -133,6 +133,10 @@ pub enum EngineError {
     /// A quick decision's questions that cannot be asked, or not of the model chosen.
     #[error(transparent)]
     Questions(#[from] kalamu_core::DecisionError),
+    /// A quick decision's files that cannot be sorted as asked: a question or an option it does
+    /// not have, thresholds out of their range or crossed.
+    #[error(transparent)]
+    Sort(#[from] kalamu_core::decision::SortError),
 }
 
 impl EngineError {
@@ -211,6 +215,7 @@ impl EngineError {
             Self::SameSetup(_) => "job.same_setup",
             Self::MonthCeiling => "spending.month_ceiling",
             Self::Questions(_) => "questions.invalid",
+            Self::Sort(_) => "decisions.sort",
         }
     }
 }

@@ -277,6 +277,7 @@ impl Engine {
                         };
                     }
                     MemoTarget::Quotation { .. } => "Quotation memo",
+                    MemoTarget::Job { .. } => "Job memo",
                 };
                 QdaNote {
                     key: m.id.to_string(),

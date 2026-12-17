@@ -260,6 +260,8 @@ pub mod id {
     pub const INTERNAL: &str = "app.internal";
     /// Work that would send a project kept on this computer elsewhere (#282).
     pub const KEPT_HERE: &str = "project.kept_here";
+    /// A quick decision applied to a job none of whose files is a project's document.
+    pub const DECISIONS_NO_PROJECT: &str = "decisions.no_project";
     /// A YouTube video that is private, so no one outside its owner can read it.
     pub const SOURCE_PRIVATE: &str = "source.private";
     /// A YouTube video that was removed, or a link to none.

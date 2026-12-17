@@ -90,6 +90,12 @@ fn engine_code(error: &EngineError) -> Code {
         EngineError::KeptHere { .. } => Code::KeptHere,
         EngineError::MonthCeiling => Code::Paused,
         EngineError::Step { source, .. } => engine_code(source),
+        // A quick decision sorted by a question it lacks, or at thresholds that cannot be.
+        EngineError::Sort(
+            kalamu_core::decision::SortError::NoSuchQuestion(_)
+            | kalamu_core::decision::SortError::NoSuchOption { .. },
+        ) => Code::NotFound,
+        EngineError::Sort(_) => Code::Usage,
         _ => Code::Error,
     }
 }

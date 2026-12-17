@@ -51,11 +51,17 @@ kalamu-cli projects collections interviews add "First visit" "Interview 3" "Inte
 kalamu-cli projects tag interviews Kankan "Interview 3" "Interview 4"
 kalamu-cli projects untag interviews Kankan "Interview 4"
 kalamu-cli projects rename-tag interviews kankan "Kankan (Guinea)"
+kalamu-cli projects decide interviews keep "Interview 3"      # Kept, or set-aside, or clear
 ```
 
 - `merge-documents <PROJECT> <FROM> <INTO>` merges the first document into the second, with its
   results and ties.
 - `delete-documents` takes documents out of the project; their jobs, results and files stay.
+- `decide <PROJECT> keep|set-aside|clear <DOCUMENTS…>` is **Keep** and **Set aside** on the
+  project's page: one decision tag left on each document, *Kept* or *Set aside* in the interface
+  language of `settings` (*Gardé* or *Écarté* in French), whatever language an earlier one was
+  given in; `clear` takes it off. A quick decision's files are decided many at once by
+  [`decide`](command-line-jobs.md#keeping-and-setting-aside-at-a-threshold-decide).
 - `collections <PROJECT>` lists the collections; `new`, `rename`, `delete` (its documents stay in
   the project), `add` and `remove` (they stay in the project) change them.
 

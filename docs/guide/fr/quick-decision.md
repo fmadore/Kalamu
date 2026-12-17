@@ -77,6 +77,71 @@ traitement écrit aussi, à sa fin, les formats choisis dans Nouveau traitement 
 fichiers. Une décision rapide n’a pas de texte à relire ni à corriger : ses fichiers n’ont donc
 pas de bouton **Relire**.
 
+## Trier et décider {#trier-et-decider}
+
+Au-dessus des réponses, deux choix changent leur affichage : **Tableau**, le tableau ci-dessus,
+choisi d’abord, et **Trier et décider**, qui trie les fichiers selon une question pour que vous
+puissiez en garder ou en écarter beaucoup d’un coup.
+
+Choisissez la question dans **Trier selon** (et, pour un choix, l’**Option** dont la probabilité
+compte). Les fichiers apparaissent en cartes, du plus probable au moins probable : chacune avec sa
+page (pour un fichier de plusieurs pages, celle d’où vient son oui ; un fichier texte montre sa
+première ligne), son nom, le nombre selon lequel il est trié (*Oui : 0,93*, *letter : 0,81*, ou
+*Niveau moyen 2,4* pour une échelle) et son groupe, écrit en toutes lettres et marqué d’une
+icône : *Gardé*, *À vérifier* ou *Écarté*. Un long traitement montre ses premières cartes, et
+**Afficher … de plus** les suivantes.
+
+Deux **Seuils** répartissent les fichiers :
+
+- **Garder à partir de** : un fichier dont le nombre l’atteint ou le dépasse est gardé ;
+- **Écarter en dessous de** : un fichier dont le nombre est plus bas est écarté ;
+- entre les deux, un fichier reste à vérifier à la main. Avec les deux seuils à la même valeur,
+  rien ne reste à vérifier.
+
+Pour un oui ou non et un choix, les seuils sont des probabilités, de 0 à 1 ; pour une échelle, des
+niveaux moyens, de 1 au nombre de niveaux. Déplacez chacun avec son curseur (les flèches le
+déplacent d’un pas, Page précédente et Page suivante d’un dixième) ou tapez-le dans sa case. Les
+nombres en dessous suivent : *Gardés : 812 · À vérifier : 97 · Écartés : 3 104*. Déplacer un seuil
+ne décide rien tant que vous n’appliquez pas. Un fichier dont toutes les pages ont été refusées
+par Google ou sont en échec n’a pas de réponse et reste toujours à vérifier, jamais décidé à votre
+place ; de même pour un fichier dont une page n’a pas été lue, sauf si son oui atteint déjà le
+seuil du haut.
+
+**Afficher** › **Seulement à vérifier** liste les fichiers entre les deux seuils. Sur chaque
+carte, **Garder** ou **Écarter** décide de ce fichier vous-même, et **Pages** ouvre ses pages et
+leurs probabilités, comme une ligne du tableau. Cliquer de nouveau sur le même bouton retire
+votre décision.
+
+**Appliquer…** donne l’étiquette *Gardé* aux fichiers gardés et *Écarté* aux fichiers écartés,
+les étiquettes que donne un [tri des documents](projects.md#documents-et-collections), après une
+confirmation qui dit combien et dans quel projet. Les fichiers à vérifier gardent la décision
+qu’ils avaient, sauf si vous cochez **Retirer Gardé ou Écarté des fichiers à vérifier**. Une
+décision que vous avez prise à la main, sur une carte ou sur la page du projet, n’est pas
+remplacée par un **Appliquer** suivant, sauf si vous cochez **Remplacer aussi les décisions que
+j’ai prises à la main**. Appliquer de nouveau avec d’autres seuils met les étiquettes à jour.
+Chaque application est gardée comme mémo sur le traitement dans le projet (*Quick decision: …*),
+avec la question, l’option, les deux seuils, les nombres, la date et le modèle exact d’où viennent
+les réponses, pour qu’une section de méthode puisse dire comment le tri a été fait. Les mémos
+s’affichent sous les cartes, où vous pouvez ajouter les vôtres, et **Exporter les mémos (.md)…**, sur la page d’un
+document, les écrit avec les autres mémos du projet.
+
+Pour garder et écarter, les fichiers du traitement doivent être des documents d’un projet : c’est
+le cas d’un traitement lancé sur les documents d’un projet, et un traitement lancé sur des
+fichiers s’ajoute à un projet depuis la page du projet avec **Ajouter un traitement existant**.
+Sans projet, la vue le dit, et les nombres restent à lire.
+
+Les étiquettes servent ensuite comme après un tri des documents : sur la page du projet, le filtre
+de l’étiquette **Gardé** montre les documents gardés, et vous pouvez
+[lancer un traitement sur cette sélection](projects.md#documents-et-collections), par exemple
+pour ne transcrire que les pages gardées. Vous pouvez y changer chaque étiquette ensuite.
+
+Un seuil vaut pour le jeu de questions et le modèle tels qu’ils étaient : un seuil qui a bien trié
+une boîte peut ne pas convenir à une autre question ni à une autre version du modèle. Quand les
+réponses d’un traitement viennent de plus d’un modèle exact (un traitement repris après que
+Google a changé le modèle derrière son nom), la vue le dit avant que vous appliquiez. Trier et
+appliquer n’envoient rien et ne coûtent rien : les réponses sont déjà sur cet ordinateur, et un
+projet gardé sur cet ordinateur peut le faire aussi.
+
 ## Jeux de questions
 
 Les jeux de questions sont rangés à côté des prompts : ouvrez **Prompts** dans la barre latérale,

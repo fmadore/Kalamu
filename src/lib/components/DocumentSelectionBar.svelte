@@ -17,7 +17,6 @@
 	import { selectionWhyNot } from '#lib/compareWith.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { selectionPaths, tagsOf, taskFor } from '#lib/projects.js';
-	import { decisionTags } from '#lib/screening.js';
 	import { go, toast } from '#lib/state.svelte.js';
 	import { ask } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
@@ -75,19 +74,16 @@
 		await action.run(() => api.untagDocuments(projectId, of, name));
 	}
 
-	/** Keep or Set aside: one tag given, every other decision tag taken off, in any language. */
+	/** Keep or Set aside: one tag given, every other decision tag taken off, in any language
+	 * (Rust's rule, `decide_documents`). */
 	async function decide(keep: boolean) {
 		const of = ids();
-		const { add, remove } = decisionTags(keep, chosenTags, m);
 		await action.run(
-			async () => {
-				for (const tag of remove) await api.untagDocuments(projectId, of, tag);
-				await api.tagDocuments(projectId, of, add);
-			},
-			async () => {
+			() => api.decideDocuments(projectId, of, keep ? 'keep' : 'set_aside', m.locale.tag),
+			async (decided) => {
 				onclear();
 				await onchange();
-				toast(m.screening.decided(add, of.length));
+				toast(m.screening.decided(decided.given ?? '', of.length));
 			}
 		);
 	}

@@ -1,21 +1,15 @@
 // Which of a project's documents speak of the researcher's question (#51): the documents' filter
 // by what an analysis answered (any analysis with a choice, never one known by its prompt's
-// name), and the researcher's own decision, kept as one of two tags so the model's answer is
-// never changed. Pure, so it is tested without the app.
+// name). The researcher's own decision, kept as one of two tags so the model's answer is never
+// changed, is Rust's (`decide_documents`, `kalamu_projects::decided`), read in every language's
+// words; this only formats. Pure, so it is tested without the app.
 
 import type { ChoiceAnswers } from './bindings/ChoiceAnswers.js';
 import type { CitedEvidence } from './bindings/CitedEvidence.js';
 import type { Estimate } from './bindings/Estimate.js';
 import type { Catalog } from './bindings/Catalog.js';
 import { modelNameOf } from './catalogText.js';
-import {
-	choiceLabel,
-	everyCatalog,
-	fieldLabel,
-	listNames,
-	localiseFields,
-	type Messages
-} from './i18n/index.js';
+import { choiceLabel, fieldLabel, listNames, localiseFields, type Messages } from './i18n/index.js';
 import { raiseContext, withRaise } from './servers.js';
 
 /** The ready-made prompt that reads a document against the researcher's question. */
@@ -121,47 +115,6 @@ export function tableName(project: string, group: ChoiceAnswers): string {
 		.replace(/[\s.]+$/, '');
 }
 
-/** Two tags are one when they differ only in capitals and spaces, as the projects crate
- * compares them (`same_tag`, after `tag_name`). */
-function tagKey(tag: string): string {
-	return tag.trim().split(/\s+/).join(' ').toLowerCase();
-}
-
-/** Keep and Set aside as tags in every language the interface ships, so a decision given in
- * one is read in all: a project file passes between colleagues, the language changes. */
-function decisionWords(): { keep: Set<string>; aside: Set<string> } {
-	const catalogs = everyCatalog();
-	return {
-		keep: new Set(catalogs.map((c) => tagKey(c.screening.keptTag))),
-		aside: new Set(catalogs.map((c) => tagKey(c.screening.setAsideTag)))
-	};
-}
-
-/** The researcher's decision on a document, read from its tags in any language: kept, set
- * aside, both (a conflict to settle, read the same in every language), or none yet. */
-export type Decision = 'keep' | 'aside' | 'both';
-
-/** The decision tags a document carries, in whatever language they were given. */
-export function decisionTagsOf(tags: string[]): string[] {
-	const { keep, aside } = decisionWords();
-	return tags.filter((t) => keep.has(tagKey(t)) || aside.has(tagKey(t)));
-}
-
-/**
- * The researcher's decision on documents carrying `carried` tags, as tags: the one given, in the
- * interface's language; taken off, every other decision tag carried, the opposite in any
- * language and the same given in another, so one decision tag is left.
- */
-export function decisionTags(
-	keep: boolean,
-	carried: string[],
-	m: Messages
-): { add: string; remove: string[] } {
-	const add = keep ? m.screening.keptTag : m.screening.setAsideTag;
-	const remove = [...new Set(decisionTagsOf(carried))].filter((t) => tagKey(t) !== tagKey(add));
-	return { add, remove };
-}
-
 /** What a row of the table shows under a document's title while it is filtered by an answer:
  * the answer in the interface's words, its reason, and the passages quoted with where each
  * stands. */
@@ -189,14 +142,4 @@ export function rowAnswers(groups: ChoiceAnswers[], key: string): Map<string, Ro
 			}
 		])
 	);
-}
-
-/** The researcher's decision on a document, read from its tags in every language the interface
- * ships, the same whichever is in use. */
-export function decisionOf(tags: string[]): Decision | null {
-	const { keep, aside } = decisionWords();
-	const kept = tags.some((t) => keep.has(tagKey(t)));
-	const setAside = tags.some((t) => aside.has(tagKey(t)));
-	if (kept && setAside) return 'both';
-	return kept ? 'keep' : setAside ? 'aside' : null;
 }

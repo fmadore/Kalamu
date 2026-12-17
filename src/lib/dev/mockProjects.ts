@@ -15,6 +15,7 @@ import type { ProjectView } from '../bindings/ProjectView.js';
 import type { QueueView } from '../bindings/QueueView.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import { FIELDS, kept, type Draft } from '../described.js';
+import { decideTags, decisionOfTags } from './mockDecided.js';
 import { dictionaryCommand } from './mockDictionary.js';
 import { screeningChoices, screeningCommand } from './mockScreening.js';
 
@@ -243,7 +244,8 @@ function view(id: string): ProjectView {
 					document.source.file_name.startsWith('lettre-1912') &&
 					!relinkedPaths.has(document.source.path),
 				same_content: 0,
-				last_run: rs.length > 0 ? Math.max(...rs.map((r) => r.created_at)) : null
+				last_run: rs.length > 0 ? Math.max(...rs.map((r) => r.created_at)) : null,
+				decision: decisionOfTags(document.tags)
 			};
 		}),
 		tags: tagsOf(mine),
@@ -402,6 +404,25 @@ export function projectCommand(cmd: string, a: Record<string, unknown>): unknown
 					: d
 			);
 			return null;
+		case 'decide_documents': {
+			const ids = a.ids as string[];
+			const spelled = (word: string) =>
+				documents.flatMap((d) => d.tags).find((t) => t.toLowerCase() === word.toLowerCase()) ??
+				word;
+			let given: string | null = null;
+			const off: string[] = [];
+			let changed = 0;
+			documents = documents.map((d) => {
+				if (!ids.includes(d.id)) return d;
+				const after = decideTags(d.tags, a.decision as never, String(a.language), spelled);
+				given = after.given;
+				for (const t of after.off) if (!off.includes(t)) off.push(t);
+				if (after.tags.join('\n') === d.tags.join('\n')) return d;
+				changed++;
+				return { ...d, tags: after.tags };
+			});
+			return { given, taken_off: off, changed };
+		}
 		case 'delete_documents':
 			documents = documents.filter((d) => !(a.ids as string[]).includes(d.id));
 			return null;

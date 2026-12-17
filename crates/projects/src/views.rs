@@ -80,6 +80,11 @@ pub struct DocumentRow {
     pub same_content: u32,
     /// When a job that read it was last started.
     pub last_run: Option<Timestamp>,
+    /// The researcher's decision, Keep or Set aside, read from its tags in every interface
+    /// language by the shell, which knows the words ([`ProjectView::read_decisions`]); none
+    /// until then, and for a document not decided.
+    #[serde(default)]
+    pub decision: Option<crate::TagDecision>,
 }
 
 impl DocumentRow {
@@ -303,6 +308,7 @@ impl Projects {
                         })
                         .count() as u32,
                     last_run,
+                    decision: None,
                     document: document.clone(),
                 }
             })

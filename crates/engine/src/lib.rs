@@ -96,7 +96,9 @@ pub use cross_interview::{
     CrossInterviewEstimate, CrossPassage, NextInterviewBrief, NextInterviewRequest,
     ThemeSynthesisRequest, ThemeSynthesisResult,
 };
-pub use decisions::{DecisionTable, SetupDecisions, SourceDecisions};
+pub use decisions::{
+    DecisionSort, DecisionTable, SetupDecisions, SortedFile, SourceDecisions, exact_model,
+};
 pub use error::EngineError;
 pub use estimate::{Estimate, EstimateRequest, EstimateRow, PageBeforeCost};
 pub use kalamu_core::SetupRequest;

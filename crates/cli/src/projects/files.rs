@@ -239,6 +239,7 @@ fn target_words(target: &MemoTarget, titles: &dyn Fn(kalamu_core::DocumentId) ->
         MemoTarget::Document { document_id } => format!("on “{}”", titles(*document_id)),
         MemoTarget::Theme { theme } => format!("on the theme “{theme}”"),
         MemoTarget::Quotation { .. } => "on a quotation".into(),
+        MemoTarget::Job { job_id } => format!("on the job {}", &job_id.to_string()[..8]),
     }
 }
 

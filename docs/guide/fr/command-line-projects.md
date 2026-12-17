@@ -53,12 +53,18 @@ kalamu-cli projects collections entretiens add "Première visite" "Entretien 3" 
 kalamu-cli projects tag entretiens Kankan "Entretien 3" "Entretien 4"
 kalamu-cli projects untag entretiens Kankan "Entretien 4"
 kalamu-cli projects rename-tag entretiens kankan "Kankan (Guinée)"
+kalamu-cli projects decide entretiens keep "Entretien 3"    # Gardé, ou set-aside, ou clear
 ```
 
 - `merge-documents <PROJECT> <FROM> <INTO>` fond le premier document dans le second, avec ses
   résultats et ses liens.
 - `delete-documents` retire des documents du projet ; leurs traitements, résultats et fichiers
   restent.
+- `decide <PROJECT> keep|set-aside|clear <DOCUMENTS…>` fait ce que font **Garder** et **Écarter**
+  sur la page du projet : une seule étiquette de décision sur chaque document, *Gardé* ou *Écarté*
+  dans la langue d’interface de `settings` (*Kept* ou *Set aside* en anglais), quelle que soit la
+  langue d’une décision précédente ; `clear` la retire. Les fichiers d’une décision rapide se
+  décident en nombre avec [`decide`](command-line-jobs.md#garder-et-ecarter).
 - `collections <PROJECT>` liste les collections ; `new`, `rename`, `delete` (ses documents restent
   dans le projet), `add` et `remove` (ils restent dans le projet) les changent.
 

@@ -114,6 +114,7 @@ pub fn memos_markdown(
                     anchor.part, anchor.start, anchor.end
                 )
             }
+            MemoTarget::Job { .. } => "Job".to_string(),
         };
         if memo.title.is_empty() {
             let _ = writeln!(out, "## {heading}\n");

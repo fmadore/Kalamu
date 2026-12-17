@@ -278,6 +278,10 @@ export const error: Messages['error'] = {
 	'prompt.invalid_file':
 		'Ce n’est pas un fichier de prompts, de configuration ou de chaîne de traitement Kalamu, ou il provient d’une version plus récente de Kalamu.',
 	'questions.invalid': 'Ces questions ne peuvent pas être posées telles quelles.',
+	'decisions.sort':
+		'Les fichiers ne peuvent pas être triés ainsi : vérifiez la question, l’option et les deux seuils.',
+	'decisions.no_project':
+		'Pour garder et écarter, les fichiers doivent être dans un projet : ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant).',
 	'questions.unnamed': 'Une liste de questions demande un nom.',
 	'questions.invalid_file':
 		'Ce n’est pas un fichier de listes de questions Kalamu, ou il provient d’une version plus récente de Kalamu.',

@@ -56,5 +56,81 @@ export const decisions: Messages['decisions'] = {
 	exportTitle: 'Exporter les réponses',
 	exportFormat: 'Format',
 	exportButton: 'Exporter…',
-	exported: (n: number) => (n === 1 ? '1 fichier écrit.' : `${n} fichiers écrits.`)
+	exported: (n: number) => (n === 1 ? '1 fichier écrit.' : `${n} fichiers écrits.`),
+
+	lookTitle: 'Afficher les réponses',
+	looks: {
+		table: { label: 'Tableau', hint: 'Une ligne par fichier, chaque réponse dans sa colonne.' },
+		sort: {
+			label: 'Trier et décider',
+			hint: 'Triez les fichiers selon une question, puis gardez ou écartez-en beaucoup d’un coup.'
+		}
+	},
+	sortTitle: 'Trier et décider',
+	sortSetup: 'Réponses de',
+	sortQuestion: 'Trier selon',
+	sortOption: 'Option',
+	sortHelp:
+		'Les fichiers au seuil du haut ou au-dessus sont gardés, ceux sous le seuil du bas sont écartés, et ceux entre les deux restent à vérifier par vous. Déplacer un seuil ne change que ces nombres, tant que vous n’appliquez pas. Chaque probabilité est l’avis du modèle, pas une certitude.',
+	sortHelpScale:
+		'Pour une échelle, les seuils sont des niveaux moyens, à partir de 1 (le premier niveau). Les fichiers au seuil du haut ou au-dessus sont gardés, ceux sous le seuil du bas sont écartés, et ceux entre les deux restent à vérifier par vous. Chaque probabilité est l’avis du modèle, pas une certitude.',
+	keepAt: 'Garder à partir de',
+	setAsideBelow: 'Écarter en dessous de',
+	thresholds: 'Seuils',
+	counts: (kept: string, check: string, aside: string) =>
+		`Gardés : ${kept} · À vérifier : ${check} · Écartés : ${aside}`,
+	groups: { kept: 'Gardé', check: 'À vérifier', set_aside: 'Écarté' },
+	why: {
+		uncertain: 'Entre les deux seuils',
+		no_answer: 'Pas de réponse',
+		unread: 'Des pages non lues'
+	},
+	filterTitle: 'Afficher',
+	filters: {
+		all: 'Tous les fichiers',
+		check: 'Seulement à vérifier',
+		kept: 'Seulement gardés',
+		set_aside: 'Seulement écartés'
+	},
+	files: 'Fichiers, du plus probable au moins probable',
+	none_in_group: 'Aucun fichier ici avec ces seuils.',
+	valueYes: (p: string) => `Oui : ${p}`,
+	valueOption: (option: string, p: string) => `${option} : ${p}`,
+	valueLevel: (mean: string) => `Niveau moyen ${mean}`,
+	valueNone: 'Pas de réponse',
+	decisionNow: {
+		keep: 'Gardé',
+		set_aside: 'Écarté',
+		both: 'Gardé et écarté : choisissez'
+	},
+	byHand: 'à la main',
+	keep: 'Garder',
+	setAside: 'Écarter',
+	keepThis: (file: string) => `Garder ${file}`,
+	setAsideThis: (file: string) => `Écarter ${file}`,
+	showPages: (file: string) => `Pages et probabilités de ${file}`,
+	pagesButton: 'Pages',
+	textFile: 'Fichier texte',
+	noProject:
+		'Pour garder et écarter, les fichiers doivent être dans un projet. Ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant) ; les nombres affichés ici restent à vous en attendant.',
+	inProjects: (names: string) => `Les décisions vont aux documents de ${names}.`,
+	modelsMixed: (models: string) =>
+		`Ces réponses viennent de plus d’un modèle exact (${models}). Un seuil choisi pour l’un ne vaut pas pour l’autre.`,
+	apply: 'Appliquer…',
+	applyTitle: 'Garder et écarter ces documents ?',
+	applyBody: (kept: number, aside: number, names: string, count: (n: number) => string) =>
+		`Dans ${names}, ${kept === 1 ? '1 document recevra' : `${count(kept)} documents recevront`} l’étiquette Gardé et ${aside === 1 ? '1 l’étiquette' : `${count(aside)} l’étiquette`} Écarté. Les fichiers à vérifier gardent la décision qu’ils ont.`,
+	applyAfter:
+		'Vous pourrez changer chacune de ces étiquettes ensuite, sur la page du projet. Rien n’est envoyé : les réponses sont déjà sur cet ordinateur. Ce que vous avez décidé est gardé comme mémo sur ce traitement dans le projet.',
+	overwriteByHand: 'Remplacer aussi les décisions que j’ai prises à la main',
+	clearCheck: 'Retirer Gardé ou Écarté des fichiers à vérifier',
+	applyConfirm: 'Appliquer',
+	cancel: 'Annuler',
+	applied: (kept: number, aside: number, left: number) =>
+		`${kept} gardés et ${aside} écartés.` +
+		(left === 1
+			? ' Une décision prise à la main est restée telle quelle.'
+			: left > 1
+				? ` ${left} décisions prises à la main sont restées telles quelles.`
+				: '')
 };

@@ -7,7 +7,8 @@
 	// either button settles it.
 	import { saidBy } from '#lib/cited.js';
 	import { messages } from '#lib/i18n/index.js';
-	import type { Decision, RowAnswer } from '#lib/screening.js';
+	import type { TagDecision } from '#lib/bindings/TagDecision.js';
+	import type { RowAnswer } from '#lib/screening.js';
 
 	let {
 		title,
@@ -19,7 +20,7 @@
 		/** The document's title, naming the buttons for a screen reader. */
 		title: string;
 		answer: RowAnswer;
-		decision: Decision | null;
+		decision: TagDecision | null;
 		busy: boolean;
 		/** Keep (true) or Set aside (false); the same again takes it off. */
 		ondecide: (keep: boolean) => void;
@@ -57,8 +58,8 @@
 		</button>
 		<button
 			class="btn sm"
-			class:on={decision === 'aside'}
-			aria-pressed={decision === 'aside'}
+			class:on={decision === 'set_aside'}
+			aria-pressed={decision === 'set_aside'}
 			aria-label={t.setAsideThis(title)}
 			disabled={busy}
 			onclick={() => ondecide(false)}
