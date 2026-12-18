@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-19",
-  "revision": 24,
+  "revision": 25,
   "latest_version": "2.0.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -2646,6 +2646,53 @@
       }
     },
     {
+      "provider": "local-ocr",
+      "id": "soma-1x-lite",
+      "name": "Soma-1X Lite 2B",
+      "description": "Amini's 2B document-parsing model, trained for African languages (Swahili, Yoruba, Hausa, Wolof, Lingala, Xhosa, Afrikaans, Kinyarwanda, Chichewa, Sango) as well as English, French and Spanish, historical archival scans, handwriting and tables; places each block of text on the page (ALTO, PAGE XML, searchable PDF, by block). Larger and slower than LightOnOCR-3; needs about 4–5 GB of free memory. Can write text that is not on the page.",
+      "summary": "Offline. African languages, handwriting, archives and layout; slower. 2.7 GB.",
+      "tasks": [
+        "text_extraction"
+      ],
+      "inputs": [
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "es",
+        "sw",
+        "yo",
+        "ha",
+        "wo",
+        "ln",
+        "xh",
+        "af",
+        "rw",
+        "ny",
+        "sg"
+      ],
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "takes_language": false,
+      "layout": true,
+      "pricing": {
+        "per_page": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Modèle d’analyse de documents 2B d’Amini, entraîné pour les langues africaines (swahili, yoruba, haoussa, wolof, lingala, xhosa, afrikaans, kinyarwanda, chichewa, sango) ainsi que le français, l’anglais et l’espagnol, les archives, les manuscrits et les tableaux ; place chaque bloc de texte sur la page (ALTO, PAGE XML, PDF interrogeable, par bloc). Plus volumineux et plus lent que LightOnOCR-3 ; demande environ 4 à 5 Go de mémoire libre. Peut écrire du texte qui n’est pas sur la page.",
+          "summary": "Hors ligne. Langues africaines, manuscrits, archives et mise en page ; plus lent. 2,7 Go."
+        }
+      }
+    },
+    {
       "provider": "local-llm",
       "id": "gemma-4-e4b",
       "name": "Gemma 4 E4B",
@@ -2947,6 +2994,18 @@
     {
       "code": "af",
       "name": "Afrikaans"
+    },
+    {
+      "code": "rw",
+      "name": "Kinyarwanda"
+    },
+    {
+      "code": "ny",
+      "name": "Chichewa"
+    },
+    {
+      "code": "sg",
+      "name": "Sango"
     },
     {
       "code": "mg",

@@ -184,7 +184,7 @@ export const settings: Messages['settings'] = {
 	version: (v: string) => `Version ${v}`,
 	dataFolder: 'Dossier des données',
 	credits:
-		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT) et {gemma} (Apache 2.0). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
+		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0) et {gemma} (Apache 2.0). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'code source',
@@ -199,6 +199,7 @@ export const settings: Messages['settings'] = {
 		llama: 'llama.cpp',
 		lighton: 'LightOnOCR-3',
 		glm: 'GLM-OCR',
+		soma: 'Soma-1X Lite',
 		gemma: 'Gemma 4'
 	},
 	privacy:

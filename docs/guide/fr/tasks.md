@@ -249,7 +249,7 @@ seul (l’estimation inclut les jetons d’image), et **Nouveau traitement** l�
 **Lancer**.
 
 **Garder la position des mots (ALTO, PAGE XML, PDF interrogeable).** Si le texte vient d’une
-extraction qui place le texte (Tesseract, LightOnOCR-3 ou Mistral OCR), **Résultats** propose
+extraction qui place le texte (Tesseract, LightOnOCR-3, Soma-1X Lite ou Mistral OCR), **Résultats** propose
 aussi **ALTO XML**, **PAGE XML** et **PDF interrogeable** (pour les PDF) sur le traitement de
 correction, en replaçant le texte corrigé dans les boîtes figées (ou dans un bloc estimé sur la
 page entière si la page a été profondément réécrite). Dans **Chaînes de traitement**, l’exemple

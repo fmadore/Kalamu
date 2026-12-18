@@ -16,6 +16,7 @@ export const CREDIT_URLS: Record<string, string> = {
 	llama: 'https://github.com/ggml-org/llama.cpp',
 	lighton: 'https://huggingface.co/lightonai/LightOnOCR-3-1B',
 	glm: 'https://huggingface.co/zai-org/GLM-OCR',
+	soma: 'https://huggingface.co/AminiTech/Soma-1X-lite',
 	gemma: 'https://huggingface.co/google/gemma-4-E4B-it'
 };
 

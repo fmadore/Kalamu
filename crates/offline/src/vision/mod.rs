@@ -31,7 +31,7 @@ use crate::host::{Checked, LlamaHost, Work, fingerprint, lock};
 use crate::llama::{PageFile, page_image};
 use crate::models::{ModelFile, ModelManager, ModelSet};
 
-use answer::{grounded, without_runaway};
+use answer::{blocks, grounded, without_runaway};
 
 pub const VISION_ID: &str = "local-ocr";
 
@@ -42,6 +42,22 @@ const LIGHTON: &str = "https://huggingface.co/prithivMLmods/LightOnOCR-3-1B-GGUF
 /// GLM-OCR (MIT), converted by llama.cpp's own maintainers (ggml-org).
 const GLM: &str =
     "https://huggingface.co/ggml-org/GLM-OCR-GGUF/resolve/65a42de1148dbed2297e922b5dbc7d9b70c36578";
+/// Soma-1X Lite 2B (Apache 2.0), Amini's own Q8_0 GGUF conversion (Amini advises against 4-bit
+/// quantisation because layout detection degrades).
+const SOMA: &str = "https://huggingface.co/AminiTech/Soma-1X-lite-GGUF/resolve/1f69046c9f5e9cd3c5004cbcfe233ac845274812";
+
+/// Soma-1X Lite's trained system prompt, verbatim from `AminiTech/Soma-1X-lite-GGUF`.
+const SOMA_SYSTEM_PROMPT: &str = include_str!("soma_system_prompt.txt");
+/// Minimal Qwen3.5 non-thinking Jinja template for `llama-mtmd-cli`. Soma's embedded GGUF template
+/// both enables `<think>` by default and raises `No user query found in messages.` when
+/// `llama-mtmd-cli` formats `-sys` ahead of `-p`; this template passes `-sys` cleanly and
+/// prefills an empty `<think>` block, matching Amini's `enable_thinking: false` setting.
+const SOMA_CHAT_TEMPLATE: &str = concat!(
+    "{%- for m in messages %}<|im_start|>{{ m.role }}\n",
+    "{{ m.content }}<|im_end|>\n",
+    "{%- endfor %}{%- if add_generation_prompt %}<|im_start|>assistant\n",
+    "<think>\n\n</think>\n\n{%- endif %}",
+);
 
 static LIGHTON_ENCODER: ModelFile = ModelFile {
     id: "lightonocr-3-1b-encoder",
@@ -63,8 +79,18 @@ static GLM_ENCODER: ModelFile = ModelFile {
     pair: None,
 };
 
+static SOMA_ENCODER: ModelFile = ModelFile {
+    id: "soma-1x-lite-encoder",
+    file: "mmproj-Soma-1X-lite-F16.gguf",
+    bytes: 668_227_104,
+    sha256: "396820816a231080b34e53f85ceee02728f393c1bc5cdf627205234591004a38",
+    source: SOMA,
+    languages: &[],
+    pair: None,
+};
+
 /// The models, each with its image encoder. `id` is the model id in the catalogue.
-pub static VISION_MODELS: [ModelFile; 2] = [
+pub static VISION_MODELS: [ModelFile; 3] = [
     ModelFile {
         id: "lightonocr-3-1b",
         file: "LightOnOCR-3-1B.Q8_0.gguf",
@@ -83,6 +109,15 @@ pub static VISION_MODELS: [ModelFile; 2] = [
         languages: &[],
         pair: Some(&GLM_ENCODER),
     },
+    ModelFile {
+        id: "soma-1x-lite",
+        file: "Soma-1X-lite-Q8_0.gguf",
+        bytes: 2_012_011_264,
+        sha256: "389ee2aa6aa08f22b701f8fe7c208d5de94e44950a0ce6c6ef95e175de8cb901",
+        source: SOMA,
+        languages: &[],
+        pair: Some(&SOMA_ENCODER),
+    },
 ];
 
 pub static VISION: ModelSet = ModelSet {
@@ -96,6 +131,9 @@ enum Reading {
     /// Blocks of Markdown, each after a placeholder giving its kind and its box on the page,
     /// in thousandths: `![text](80,175,920,225)`.
     Grounded,
+    /// XML layout blocks in reading order: `<block label="..." box="x0 y0 x1 y1">…</block>` on a
+    /// 0–1000 grid (Soma-1X Lite).
+    Blocks,
     /// Markdown for the whole page.
     Plain,
 }
@@ -106,6 +144,10 @@ enum Reading {
 struct Recipe {
     model: &'static str,
     prompt: &'static str,
+    /// Optional fixed system prompt passed through `-sys`.
+    system_prompt: Option<&'static str>,
+    /// Optional Jinja chat template passed through `--chat-template`.
+    chat_template: Option<&'static str>,
     reading: Reading,
     /// The longest side of the page image sent, in pixels. The engine resizes larger images to
     /// what the model's encoder takes anyway; sending them smaller saves the time.
@@ -116,6 +158,10 @@ struct Recipe {
     /// as many as its longest side gave; with this the page is read at the size it was
     /// (docs/decisions/2026-12-17-llama-cpp-1-2-0.md).
     image_max_tokens: u32,
+    /// The most tokens this model's answer may run to (`-n`).
+    max_tokens: u32,
+    /// Context window (`-c`): room for any system prompt, the page image's tokens and `max_tokens`.
+    context: u32,
     quantisation: &'static str,
     /// The graphics builds it reads correctly with, in the order tried. LightOnOCR-3's image
     /// encoder reads wrongly on the Adreno through OpenCL, GLM-OCR's correctly
@@ -123,16 +169,20 @@ struct Recipe {
     graphics: &'static [Backend],
 }
 
-const RECIPES: [Recipe; 2] = [
+const RECIPES: [Recipe; 3] = [
     // LightOn's own advice: pages at about 1540 pixels on their longest side. Its encoder
     // (`lightonocr`) makes a token of 28 pixels square (patches of 14, merged two by two), and
     // its preprocessing keeps the longest side at 1540, so a page takes at most 55 × 55 tokens.
     Recipe {
         model: "lightonocr-3-1b",
         prompt: "grounding",
+        system_prompt: None,
+        chat_template: None,
         reading: Reading::Grounded,
         max_side: 1540,
         image_max_tokens: 55 * 55,
+        max_tokens: MAX_TOKENS,
+        context: CONTEXT,
         quantisation: "Q8_0",
         graphics: &[Backend::Vulkan],
     },
@@ -141,11 +191,32 @@ const RECIPES: [Recipe; 2] = [
     Recipe {
         model: "glm-ocr",
         prompt: "Text Recognition:",
+        system_prompt: None,
+        chat_template: None,
         reading: Reading::Plain,
         max_side: 1800,
         image_max_tokens: 64 * 64,
+        max_tokens: MAX_TOKENS,
+        context: CONTEXT,
         quantisation: "Q8_0",
         graphics: &[Backend::Vulkan, Backend::OpenCl],
+    },
+    // Soma-1X Lite (Qwen3.5-2B): 16×16 patches with 2×2 merge = 32 px square per token. At
+    // Amini's recommended 1792 px long edge, a page takes at most 56 × 56 = 3,136 visual tokens;
+    // the 4.9 KB system prompt takes ~1,200 tokens, so a 12,288 context leaves full room for
+    // MAX_TOKENS (6,144) of <block> markup.
+    Recipe {
+        model: "soma-1x-lite",
+        prompt: "Parse the page into layout blocks with their text.",
+        system_prompt: Some(SOMA_SYSTEM_PROMPT),
+        chat_template: Some(SOMA_CHAT_TEMPLATE),
+        reading: Reading::Blocks,
+        max_side: 1792,
+        image_max_tokens: 56 * 56,
+        max_tokens: MAX_TOKENS,
+        context: 12_288,
+        quantisation: "Q8_0",
+        graphics: &[Backend::Vulkan],
     },
 ];
 
@@ -263,7 +334,7 @@ fn arguments(
     // models' own chat templates do (`<|image_pad|>grounding\n<|im_end|>`): without it
     // LightOnOCR ignored `grounding` and wrote no block positions.
     let prompt = format!("<__media__>{}\n", recipe.prompt);
-    [
+    let mut args = vec![
         "-m".to_owned(),
         path(model),
         "--mmproj".to_owned(),
@@ -279,9 +350,9 @@ fn arguments(
         "--temp".to_owned(),
         "0".to_owned(),
         "-n".to_owned(),
-        MAX_TOKENS.to_string(),
+        recipe.max_tokens.to_string(),
         "-c".to_owned(),
-        CONTEXT.to_string(),
+        recipe.context.to_string(),
         "-b".to_owned(),
         BATCH.to_string(),
         "-ub".to_owned(),
@@ -296,8 +367,16 @@ fn arguments(
         // image encoder's memory is set aside for this page when it is read, not for the
         // largest image `--image-max-tokens` allows.
         "--no-warmup".to_owned(),
-    ]
-    .into()
+    ];
+    if let Some(sys) = recipe.system_prompt {
+        args.push("-sys".to_owned());
+        args.push(sys.to_owned());
+    }
+    if let Some(template) = recipe.chat_template {
+        args.push("--chat-template".to_owned());
+        args.push(template.to_owned());
+    }
+    args
 }
 
 #[async_trait]
@@ -339,7 +418,7 @@ impl Provider for Vision {
             RequestSetting::new("quantisation", recipe.quantisation),
             RequestSetting::new("instruction", recipe.prompt),
             RequestSetting::new("temperature", 0),
-            RequestSetting::new("max_output_tokens", MAX_TOKENS),
+            RequestSetting::new("max_output_tokens", recipe.max_tokens),
             RequestSetting::new("image_max_side", recipe.max_side),
             RequestSetting::new("image_max_tokens", recipe.image_max_tokens),
         ];
@@ -442,7 +521,7 @@ impl Provider for Vision {
         .map_err(|e| {
             ProviderError::Other(format!("The offline OCR model stopped unexpectedly: {e}"))
         })??;
-        let truncated = run.generated.is_some_and(|n| n >= MAX_TOKENS);
+        let truncated = run.generated.is_some_and(|n| n >= recipe.max_tokens);
         let answer = if truncated {
             without_runaway(&run.text)
         } else {
@@ -450,6 +529,7 @@ impl Provider for Vision {
         };
         let (text, regions) = match recipe.reading {
             Reading::Grounded => grounded(&answer),
+            Reading::Blocks => blocks(&answer),
             Reading::Plain => (answer.trim().to_owned(), Vec::new()),
         };
         Ok(ProcessOutput {
@@ -530,6 +610,8 @@ mod tests {
                 ("lightonocr-3-1b-encoder", "7bbf40e6"),
                 ("glm-ocr", "45bc244a"),
                 ("glm-ocr-encoder", "9c4b58e3"),
+                ("soma-1x-lite", "389ee2aa"),
+                ("soma-1x-lite-encoder", "39682081"),
             ]
         );
     }
@@ -558,12 +640,12 @@ mod tests {
 
     #[test]
     fn the_arguments_name_the_files_and_the_fixed_settings() {
-        let recipe = recipe("lightonocr-3-1b").unwrap();
+        let lighton = recipe("lightonocr-3-1b").unwrap();
         let args = arguments(
             std::path::Path::new("m.gguf"),
             std::path::Path::new("e.gguf"),
             std::path::Path::new("p.png"),
-            recipe,
+            lighton,
             4,
         );
         let pair = |flag: &str| {
@@ -578,6 +660,24 @@ mod tests {
         assert_eq!(pair("-t"), "4");
         assert_eq!(pair("--image-max-tokens"), "3025");
         assert!(args.iter().any(|a| a == "--no-warmup"));
+        assert!(!args.iter().any(|a| a == "-sys" || a == "--chat-template"));
+
+        let soma = recipe("soma-1x-lite").unwrap();
+        let soma_args = arguments(
+            std::path::Path::new("s.gguf"),
+            std::path::Path::new("se.gguf"),
+            std::path::Path::new("p.png"),
+            soma,
+            4,
+        );
+        let spair = |flag: &str| {
+            let i = soma_args.iter().position(|a| a == flag).unwrap();
+            soma_args[i + 1].clone()
+        };
+        assert_eq!(spair("--image-max-tokens"), "3136");
+        assert_eq!(spair("-c"), "12288");
+        assert!(spair("-sys").contains("<block label="));
+        assert!(spair("--chat-template").contains("<think>\n\n</think>"));
     }
 
     /// The page image's tokens are read in one batch, and leave the answer its room.
@@ -585,8 +685,11 @@ mod tests {
     fn a_page_image_fits_the_batch_and_the_context() {
         for recipe in &RECIPES {
             assert!(recipe.image_max_tokens <= BATCH, "{}", recipe.model);
+            let sys_tokens = recipe
+                .system_prompt
+                .map_or(0, |s| (s.len() as u32).div_ceil(3));
             assert!(
-                recipe.image_max_tokens + MAX_TOKENS <= CONTEXT,
+                recipe.image_max_tokens + sys_tokens + recipe.max_tokens <= recipe.context,
                 "{}",
                 recipe.model
             );
@@ -603,7 +706,7 @@ mod tests {
             assert!(!model.accepts_prompt && !model.takes_language);
             assert_eq!(
                 model.layout,
-                recipe.reading == Reading::Grounded,
+                matches!(recipe.reading, Reading::Grounded | Reading::Blocks),
                 "{}",
                 model.id
             );

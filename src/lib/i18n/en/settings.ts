@@ -190,7 +190,7 @@ export const settings = {
 	dataFolder: 'Data folder',
 	/** `{name}` marks a link; the names it shows are in `creditNames`. */
 	credits:
-		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT) and {gemma} (Apache 2.0). The full licences are in the licences folder installed with the app.',
+		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0) and {gemma} (Apache 2.0). The full licences are in the licences folder installed with the app.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'source',
@@ -205,6 +205,7 @@ export const settings = {
 		llama: 'llama.cpp',
 		lighton: 'LightOnOCR-3',
 		glm: 'GLM-OCR',
+		soma: 'Soma-1X Lite',
 		gemma: 'Gemma 4'
 	},
 	privacy:
