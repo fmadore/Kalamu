@@ -9,7 +9,7 @@ members = ["crates/*", "src-tauri", "helpers/whisper-vulkan", "helpers/transcrib
 default-members = ["crates/*"]
 
 [workspace.package]
-version = "1.16.0"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.100.1"
 license = "MIT"
