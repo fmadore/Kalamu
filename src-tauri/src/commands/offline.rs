@@ -1,6 +1,7 @@
 //! Offline engines' downloads: Whisper's models, as in Live Translation, Tesseract's language
-//! data, one file per language, the OCR and language models, each with its encoder, and the
-//! search by meaning's embedding model. Which engine a file is, and every download stopped, are
+//! data, one file per language, the OCR and language models, each with its encoder, the
+//! decision model for quick decisions on this computer, with its image encoder, and the search
+//! by meaning's embedding model. Which engine a file is, and every download stopped, are
 //! `headless::offline`'s, which `kalamu-cli offline` runs too.
 
 use kalamu_offline::ModelStatus;
@@ -52,12 +53,27 @@ pub struct OfflineStatus {
     pub llm_engine: bool,
     /// Where each language model's next request goes: `cpu`, `metal` or `vulkan`.
     pub llm_devices: std::collections::BTreeMap<String, String>,
+    /// The decision models for quick decisions on this computer, each counted with its image
+    /// encoder.
+    pub decision_models: Vec<ModelStatus>,
+    /// Whether this copy of the app carries the server that runs them (`llama-server`).
+    pub decision_engine: bool,
+    /// The decision models' licence, which the download names: its name and where it is read.
+    pub decision_licence: Licence,
     /// The embedding models of the search by meaning on this computer.
     pub embedding_models: Vec<ModelStatus>,
     /// Whether this copy of the app carries the program that runs them.
     pub embedding_engine: bool,
     /// Instruction-set extensions this processor lacks; empty when Whisper can run here.
     pub missing_cpu: Vec<String>,
+}
+
+/// A model's licence as Settings names it beside its download.
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct Licence {
+    pub name: String,
+    pub url: String,
 }
 
 #[tauri::command]
@@ -83,6 +99,7 @@ impl Engines {
             tessdata: state.tessdata.clone(),
             vision: state.vision.clone(),
             llm: state.llm.clone(),
+            decisions: state.decisions.clone(),
             embedder: state.embedder.clone(),
             llama: state.llama.clone(),
             whisper: state.whisper.clone(),
@@ -129,6 +146,12 @@ impl Engines {
                 .into_iter()
                 .map(|(model, placement)| (model, placement.kind().to_owned()))
                 .collect(),
+            decision_models: self.0.decisions.list(),
+            decision_engine: self.0.llm.decides(),
+            decision_licence: Licence {
+                name: kalamu_offline::DECISION_LICENCE.to_owned(),
+                url: kalamu_offline::DECISION_LICENCE_URL.to_owned(),
+            },
             embedding_models: self.0.embedder.models().list(),
             embedding_engine: self.0.embedder.available(),
             missing_cpu: kalamu_offline::missing_features().to_vec(),

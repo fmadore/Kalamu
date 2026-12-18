@@ -12,7 +12,7 @@
 //! goes as a `text` block, without its file's name. No Files API: a piece is sent inline or not
 //! at all, refused above Google's inline limit as every Gemini request is.
 //!
-//! What is read: `answers` by key, as every decision dialect writes them ([`crate::decisions`]):
+//! What is read: `answers` by key, as every decision dialect writes them ([`kalamu_core::decision::system_one`]):
 //! probabilities alone, Google's `confidence`, `choice` and `score` never kept.
 //! `usage.total_input_tokens` is what is billed; a decision writes no output.
 //!
@@ -239,7 +239,7 @@ pub(super) fn parse(
         .get("answers")
         .and_then(Value::as_object)
         .ok_or_else(|| broken("Gemini's answer holds no answers".into()))?;
-    let decisions = crate::decisions::read_answers(answers, questions)
+    let decisions = kalamu_core::decision::system_one::read_answer_map(answers, questions)
         .map_err(|key| broken(format!("Gemini's answer to {key:?} cannot be read")))?;
     Ok(ProcessOutput {
         decisions,

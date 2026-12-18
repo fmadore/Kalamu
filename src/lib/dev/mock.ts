@@ -424,6 +424,23 @@ export function installMock(): void {
 						}
 					],
 					embedding_engine: true,
+					// The decision model for quick decisions, not downloaded.
+					decision_models: [
+						{
+							id: 'd1-2b',
+							bytes: 2_049_273_920,
+							installed: installedOffline(false),
+							downloading: false,
+							downloaded_bytes: 0,
+							in_use: false,
+							languages: []
+						}
+					],
+					decision_engine: true,
+					decision_licence: {
+						name: 'LFM Open License v1.0',
+						url: 'https://huggingface.co/LiquidAI/d1-2B-GGUF/blob/929bede74eacc1f46df9785207e979717818c639/LICENSE'
+					},
 					missing_cpu: []
 				};
 			case 'download_model':

@@ -1,7 +1,7 @@
 //! A quick decision on a server of the researcher's own, through the System One endpoint
 //! (`POST /v1/systemone`) of llama.cpp's server (from v1.2.0, `tools/server/server-decision.cpp`)
 //! and Ollama (from v0.35.0, `docs.ollama.com/api/systemone`): one piece and the job's questions
-//! in one request, the answer read as probabilities alone ([`crate::decisions`]).
+//! in one request, the answer read as probabilities alone ([`kalamu_core::decision::system_one`]).
 //!
 //! Both speak one schema, written once here: `model`; `state`, the text read, or for a picture
 //! [`PICTURE_STATE`], since both refuse a request without one (llama.cpp takes `null` for a few
@@ -27,10 +27,10 @@
 use std::time::Duration;
 
 use kalamu_core::{
-    ApiKey, ProcessOutput, ProcessRequest, ProviderError, Question, QuestionKind, QuestionSet,
-    RequestSetting, Usage, structured,
+    ApiKey, ProcessOutput, ProcessRequest, ProviderError, QuestionSet, RequestSetting, Usage,
+    structured,
 };
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::{Dialect, OwnServer};
 use crate::http::{base64, upload_timeout};
@@ -96,11 +96,7 @@ pub(super) fn body(
     keep_alive: Option<&str>,
 ) -> Value {
     let input = request.input;
-    let asked: Map<String, Value> = questions
-        .questions
-        .iter()
-        .map(|q| (q.key.clone(), question(q)))
-        .collect();
+    let asked = kalamu_core::decision::system_one::questions(questions);
     let mut body = json!({ "model": request.model, "questions": asked });
     if input.mime == "text/plain" {
         body["state"] = json!(structured::document_text(input));
@@ -128,53 +124,6 @@ pub(super) fn settings(mime: &str) -> Vec<RequestSetting> {
     }
 }
 
-/// One question as both servers take it.
-fn question(q: &Question) -> Value {
-    match &q.kind {
-        QuestionKind::YesNo { yes, no } => {
-            let mut asked = json!({ "type": "noul", "instructions": q.instructions });
-            let described = |text: &Option<String>| {
-                text.as_deref()
-                    .map(str::trim)
-                    .filter(|t| !t.is_empty())
-                    .map(str::to_string)
-            };
-            let mut criteria = Map::new();
-            if let Some(yes) = described(yes) {
-                criteria.insert("true".into(), yes.into());
-            }
-            if let Some(no) = described(no) {
-                criteria.insert("false".into(), no.into());
-            }
-            if !criteria.is_empty() {
-                asked["criteria"] = Value::Object(criteria);
-            }
-            asked
-        }
-        QuestionKind::Choice { options } => json!({
-            "type": "choice",
-            "instructions": q.instructions,
-            "criteria": options
-                .iter()
-                .map(|o| {
-                    let description = o.description.trim();
-                    let described = if description.is_empty() {
-                        Value::Null
-                    } else {
-                        Value::from(description)
-                    };
-                    (o.id.clone(), described)
-                })
-                .collect::<Map<String, Value>>(),
-        }),
-        QuestionKind::Scale { levels } => json!({
-            "type": "score",
-            "instructions": q.instructions,
-            "criteria": levels,
-        }),
-    }
-}
-
 /// The answers to `questions` as probabilities. An answer that cannot be read is refused as a
 /// broken one and asked again; one left out, or one that does not fit its question, is the
 /// engine's check to refuse.
@@ -197,7 +146,7 @@ pub(super) fn parse(
         .get("answers")
         .and_then(Value::as_object)
         .ok_or_else(|| broken(format!("{name}'s answer holds no answers")))?;
-    let decisions = crate::decisions::read_answers(answers, questions)
+    let decisions = kalamu_core::decision::system_one::read_answer_map(answers, questions)
         .map_err(|key| broken(format!("{name}'s answer to {key:?} cannot be read")))?;
     Ok(ProcessOutput {
         decisions,

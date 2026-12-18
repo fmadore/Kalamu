@@ -22,6 +22,7 @@ description: Offline transcription, OCR and analysis in Kalamu with Whisper, Coh
 | Degraded print, columns, tables | **LightOnOCR-3**, **GLM-OCR** | Small vision models. Much better than Tesseract on hard pages, much slower on a processor. Like any language model, they can write text that is not on the page. |
 | Search by meaning | **EmbeddingGemma 2** | A small model (310 MB) that prepares a project's text for the [search by meaning and the map](projects.md#search-by-meaning-and-the-map). |
 | Analyses, tables of contents, correction, translation | **Gemma 4** (E4B and E2B) | Small language models. Far weaker than the cloud models: check their answers. |
+| Quick decisions | **d1-2B** (Liquid AI, 2 GB) | Answers a [quick decision](quick-decision.md)'s closed questions about texts, pictures and PDF pages, with probabilities. Not under a free licence: see [below](#quick-decisions-on-this-computer). |
 
 Nothing is sent anywhere and nothing is billed. The price is time, and for the language models,
 quality.
@@ -53,6 +54,28 @@ downloaded, **Start** stays off and says why under it.
 
 From a terminal, `kalamu-cli offline download` fetches the same files from the same sources: see
 [Offline models](command-line-settings.md#offline-models-offline).
+
+## Quick decisions on this computer
+
+Under **Quick decisions**, Liquid AI's **d1-2B** answers a [quick decision](quick-decision.md)'s
+questions without sending anything: about 2 GB to download, the model and the part that reads
+pictures together. It reads texts of up to about 4,000 words at once, pictures, and PDF pages
+as pictures; recordings and videos are not read. Kalamu runs it in llama.cpp's server, which it
+starts on this computer when a job begins, reachable from this computer only, keeps while the
+job runs so the model is loaded once, and stops three minutes after the last file, when you
+remove the model, or when you quit.
+
+**Its licence is not a free one**, unlike every other model on this page. Liquid AI publishes
+d1-2B under the *LFM Open License v1.0*, which the section says above **Download**, with **Read
+the licence**:
+
+- anyone may use it for research, teaching or other non-commercial work;
+- commercial use is allowed only to people and organisations, counted with their affiliates,
+  whose annual revenue is under 10 million US dollars;
+- a registered non-profit's non-commercial or research use has no such limit.
+
+Kalamu does not distribute the model: **Download** fetches it from Liquid AI's own repository on
+Hugging Face, under that licence, and it is for you to check that your use is allowed.
 
 ## How fast?
 

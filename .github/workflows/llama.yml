@@ -10,8 +10,8 @@ name: llama.cpp
 # program (`llama-embedding`), which the offline search by meaning runs EmbeddingGemma 2 in
 # (crates/offline/src/embed/): a model this small needs no Vulkan build, and on a Mac the
 # processor build already uses Metal. They also hold llama.cpp's server (`llama-server`), which
-# the app does not use yet: `fetch-llama.mjs` leaves it out, so no installer carries it
-# (docs/decisions/2026-12-17-llama-cpp-1-2-0.md).
+# runs the offline decision model for quick decisions (crates/offline/src/decide/), installed by
+# `fetch-llama.mjs` and carried by every installer (docs/decisions/2026-12-17-llama-cpp-1-2-0.md).
 #
 # - The processor build, one self-contained executable each for Windows x64 and ARM64, and for
 #   macOS on Apple Silicon, where it uses the graphics processor through Metal.
@@ -618,8 +618,8 @@ jobs:
             exit 1
           fi
 
-      # llama.cpp's server, built for a later use and not used by the app yet: it starts on this
-      # computer's address with Gemma 4 E2B, answers its health check, and is stopped.
+      # llama.cpp's server, which runs the offline decision model: it starts on this computer's
+      # address with Gemma 4 E2B, answers its health check, and is stopped.
       - name: Start the server
         if: matrix.server != ''
         run: |
@@ -803,7 +803,7 @@ jobs:
           for t in $VULKAN_TRIPLES; do files+=("dist/llama-vulkan-${LLAMA_TAG}-${t}.zip"); done
           for t in $OPENCL_TRIPLES; do files+=("dist/llama-opencl-${LLAMA_TAG}-${t}.zip"); done
           {
-            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG} (build ${LLAMA_BUILD_NUMBER}, commit ${LLAMA_BUILD_COMMIT}), static executables for Windows x64, Windows ARM64, macOS on Apple Silicon (Metal) and Linux x86-64, with llama.cpp's server (\`llama-server\`, plain HTTP, no chat page), which Kalamu does not use yet, and for Windows x64 and ARM64 and Linux x86-64 a second pair that uses the graphics processor through Vulkan (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
+            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG} (build ${LLAMA_BUILD_NUMBER}, commit ${LLAMA_BUILD_COMMIT}), static executables for Windows x64, Windows ARM64, macOS on Apple Silicon (Metal) and Linux x86-64, with llama.cpp's server (\`llama-server\`, plain HTTP, no chat page), which runs the offline decision model for quick decisions, and for Windows x64 and ARM64 and Linux x86-64 a second pair that uses the graphics processor through Vulkan (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
             echo
             echo "- **Licence**: MIT (\`licenses/llama.cpp-MIT.txt\` in each archive, with \`licenses/llama.cpp-vendored.txt\` for what llama.cpp compiles in from its vendor folder; the Vulkan and OpenCL builds add their headers' licences, and the Vulkan build Shaderc's, glslang's and SPIRV-Tools', linked in: \`licenses/Shaderc-glslang-SPIRV.txt\`). llama.cpp is not modified."
             echo "- **Source**: [${LLAMA_TAG}](https://github.com/ggml-org/llama.cpp/releases/tag/${LLAMA_TAG}), source archive SHA-256 \`${LLAMA_SHA256}\`; each archive's \`BUILD.txt\` gives the build line."

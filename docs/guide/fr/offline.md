@@ -23,6 +23,7 @@ description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper
 | L’imprimé abîmé, les colonnes, les tableaux | **LightOnOCR-3**, **GLM-OCR** | De petits modèles de vision. Bien meilleurs que Tesseract sur les pages difficiles, mais bien plus lents sur le processeur. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page. |
 | La recherche par le sens | **EmbeddingGemma 2** | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte). |
 | Les analyses, les tables des matières, la correction, la traduction | **Gemma 4** (E4B et E2B) | De petits modèles de langue. Bien moins bons que les modèles en ligne : vérifiez leurs réponses. |
+| Les décisions rapides | **d1-2B** (Liquid AI, 2 Go) | Répond par des probabilités aux questions fermées d’une [décision rapide](quick-decision.md) sur des textes, des images et des pages de PDF. Sa licence n’est pas libre : voir [plus bas](#decisions-rapides-sur-cet-ordinateur). |
 
 Rien n’est envoyé nulle part et rien n’est facturé. Le prix à payer, c’est le temps, et pour les
 modèles de langue, la qualité.
@@ -59,6 +60,31 @@ pourquoi juste en dessous.
 
 Depuis un terminal, `kalamu-cli offline download` télécharge les mêmes fichiers depuis les mêmes
 sources : voyez [Les modèles hors ligne](command-line-settings.md#hors-ligne).
+
+## Décisions rapides sur cet ordinateur {#decisions-rapides-sur-cet-ordinateur}
+
+Sous **Décisions rapides**, le modèle **d1-2B** de Liquid AI répond aux questions d’une
+[décision rapide](quick-decision.md) sans rien envoyer : environ 2 Go à télécharger, le modèle et
+la partie qui lit les images ensemble. Il lit des textes d’environ 4 000 mots au plus à la fois,
+des images, et les pages de PDF comme des images ; il ne lit ni les enregistrements ni les
+vidéos. Kalamu le fait tourner dans le serveur de llama.cpp, qu’il démarre sur cet ordinateur au
+début d’un traitement, joignable depuis cet ordinateur seulement, qu’il garde pendant le
+traitement pour ne charger le modèle qu’une fois, et qu’il arrête trois minutes après le dernier
+fichier, quand vous retirez le modèle ou quand vous quittez Kalamu.
+
+**Sa licence n’est pas libre**, contrairement à tous les autres modèles de cette page. Liquid AI
+publie d1-2B sous la *LFM Open License v1.0*, que la section rappelle au-dessus de
+**Télécharger**, avec **Lire la licence** :
+
+- tout le monde peut s’en servir pour la recherche, l’enseignement ou tout autre travail non
+  commercial ;
+- l’usage commercial n’est permis qu’aux personnes et aux organisations dont le chiffre
+  d’affaires annuel, filiales comprises, est inférieur à 10 millions de dollars américains ;
+- une association à but non lucratif reconnue n’a pas cette limite pour un usage non commercial
+  ou de recherche.
+
+Kalamu ne distribue pas le modèle : **Télécharger** le récupère depuis le dépôt de Liquid AI sur
+Hugging Face, sous cette licence, et c’est à vous de vérifier que votre usage est permis.
 
 ## À quelle vitesse ? {#a-quelle-vitesse}
 

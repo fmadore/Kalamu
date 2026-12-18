@@ -1,7 +1,8 @@
 //! A text an analysis's model surely cannot read, refused when the job is made, before anything
 //! is sent or recorded, and named by the estimate before Start: a cited analysis's text one
 //! passage of which is too long even read in parts ([`Engine::too_long_at`]), and any other
-//! analysis's text longer than its model reads at once, since that text is sent whole. Measured
+//! analysis's text longer than its model reads at once, since that text is sent whole. A quick
+//! decision sends its texts whole too, and is held to its model's limit the same way. Measured
 //! as the catalogue measures it ([`kalamu_catalog::ModelInfo::too_long`]), never by a provider's
 //! or a model's name; a model the catalogue gives no limit, and a text that cannot be read now,
 //! are left to the provider and the run.
@@ -16,7 +17,7 @@ impl Engine {
     /// Refuses a new analysis holding a text one of its set-ups' models cannot read
     /// ([`Engine::unreadable_texts`]), with the first such text and the model's name.
     pub(crate) fn check_length(&self, catalog: &Catalog, new: &NewJob) -> Result<(), EngineError> {
-        if new.task != Task::Analysis {
+        if !matches!(new.task, Task::Analysis | Task::QuickDecision) {
             return Ok(());
         }
         for request in &new.setups {
@@ -42,7 +43,8 @@ impl Engine {
 
     /// The texts an analysis's set-up cannot read, each with its place among the sources, in the
     /// order given: for a set-up that cites the text (`cites`), those it cannot read even in
-    /// parts; for any other, those longer than its model reads at once. None for another task.
+    /// parts; for any other, and for a quick decision's, those longer than its model reads at
+    /// once. None for another task.
     pub(crate) fn unreadable_texts(
         &self,
         catalog: &Catalog,
@@ -53,7 +55,9 @@ impl Engine {
     ) -> Vec<(usize, TextTooLong)> {
         match (task, cites) {
             (Task::Analysis, true) => self.too_long_at(catalog, request, sources),
-            (Task::Analysis, false) => too_long_whole(catalog, request, sources),
+            (Task::Analysis, false) | (Task::QuickDecision, _) => {
+                too_long_whole(catalog, request, sources)
+            }
             _ => Vec::new(),
         }
     }

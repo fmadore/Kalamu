@@ -73,5 +73,58 @@
         "summary": "Questions fermées, réponses en probabilités."
       }
     }
+  },
+  {
+    "provider": "local-llm",
+    "id": "d1-2b",
+    "name": "d1-2B",
+    "description": "Liquid AI's decision model, run on this computer: it answers closed questions about each text, picture or PDF page (yes or no, one option among several, a level on a scale) with probabilities, and nothing is sent anywhere. Smaller than Gemini Decision 2 and less sure on questions that call for knowledge of the world; reads at most about 4,000 words of a text at once. Not under a free licence: Liquid AI's LFM Open License v1.0 licenses commercial use only to organisations with less than 10 million US dollars of annual revenue. Needs about 3 GB of free memory.",
+    "summary": "Offline. Closed questions answered with probabilities. 2.0 GB.",
+    "tasks": [
+      "quick_decision"
+    ],
+    "inputs": [
+      "text/plain",
+      "image/png",
+      "image/jpeg"
+    ],
+    "languages": "any",
+    "status": "preview",
+    "tier": "light",
+    "recommended_for": [],
+    "provider_default_for": [
+      "quick_decision"
+    ],
+    "accepts_prompt": false,
+    "speakers": false,
+    "timestamps": false,
+    "takes_language": false,
+    "detects_language": false,
+    "language_hints": "several",
+    "two_letter_codes": false,
+    "layout": false,
+    "vocabulary": false,
+    "translates": false,
+    "costly": false,
+    "pricing": {
+      "input_per_mtok": 0.0,
+      "output_per_mtok": 0.0,
+      "per_minute": null,
+      "per_page": null,
+      "note": null
+    },
+    "limits": {
+      "max_request_mb": null,
+      "max_pages": null,
+      "max_audio_minutes": null,
+      "max_input_tokens": 6000,
+      "max_questions": 64
+    },
+    "translations": {
+      "fr": {
+        "description": "Le modèle de décision de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n'est envoyé nulle part. Plus petit que Gemini Decision 2 et moins sûr sur les questions qui demandent des connaissances générales ; lit au plus environ 4 000 mots d'un texte à la fois. Sa licence n'est pas libre : la LFM Open License v1.0 de Liquid AI n'autorise l'usage commercial qu'aux organisations dont le chiffre d'affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3 Go de mémoire libre.",
+        "summary": "Hors ligne. Questions fermées, réponses en probabilités. 2,0 Go."
+      }
+    }
   }
 ]

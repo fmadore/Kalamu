@@ -4,10 +4,12 @@
 //! core's `Embedder`). They implement the same [`kalamu_core::Provider`] trait as the cloud
 //! providers, so the engine treats them alike; they need no key, and their models and language
 //! data are downloaded from the app. The OCR and language models run in llama.cpp's programs,
-//! which they share ([`LlamaHost`]).
+//! which they share ([`LlamaHost`]), and so does the decision model for quick decisions, in
+//! llama.cpp's server, through the language models' provider ([`LocalLlm::with_decisions`]).
 
 mod cohere;
 mod cpu;
+mod decide;
 mod device;
 mod diagnostics;
 mod diarize;
@@ -33,6 +35,10 @@ use thiserror::Error;
 
 pub use cohere::{COHERE, COHERE_ID, COHERE_LANGUAGES, COHERE_MODELS, CohereTranscribe};
 pub use cpu::missing_features;
+pub use decide::{
+    DECISION, DECISION_MODELS, LICENCE_NAME as DECISION_LICENCE,
+    LICENCE_URL as DECISION_LICENCE_URL,
+};
 pub use device::{Backend, Placement};
 pub use diarize::{DIARISATION, DIARISATION_MODELS, DIARISER_ID, Diarizer};
 pub use embed::{

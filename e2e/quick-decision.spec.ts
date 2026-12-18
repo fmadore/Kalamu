@@ -1,6 +1,6 @@
 // A quick decision (#494) in New job and on its job's page, against the sample data (`?mock`: one
 // saved question set, *Sorting pages*; `?decision` lists a finished quick decision job). New job
-// asks a saved set in place of a prompt, names the only decision model, and keeps the level of
+// asks a saved set in place of a prompt, offers Gemini Decision 2 and d1-2B, and keeps the level of
 // detail under More options, the estimate following it; Start asks consent to send the files to
 // Google as for other tasks. The job's page shows the engine's table of answers, sorted by a click
 // or a key on a header, a row opened on each page's answers, a page Google refused said so.
@@ -28,7 +28,7 @@ async function lastEstimate(page: Page): Promise<string | undefined> {
 	});
 }
 
-test('a quick decision asks a saved set in place of a prompt and names its one model', async ({
+test('a quick decision asks a saved set in place of a prompt and offers both models', async ({
 	page
 }) => {
 	await newJob(page);
@@ -43,8 +43,17 @@ test('a quick decision asks a saved set in place of a prompt and names its one m
 	await expect(page.getByText('2 questions')).toBeVisible();
 	// The only saved set is the one asked.
 	await expect(set).toBeChecked();
-	await expect(page.getByText('Answered by Gemini Decision 2.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Make or change question sets' })).toBeVisible();
+	// Two models read pictures and PDF pages: Google's, chosen first, and d1-2B on this computer,
+	// marked until it is downloaded. Neither is named alone.
+	await expect(page.getByText(/^Answered by /)).toHaveCount(0);
+	const main = page.getByRole('main');
+	const model = main.getByRole('combobox', { name: 'Model' });
+	await expect(model).toHaveText(/Gemini Decision 2/);
+	await main
+		.getByRole('combobox', { name: 'Provider' })
+		.selectOption({ label: 'Language models (on this computer)' });
+	await expect(model).toHaveText(/d1-2B \(preview\) \(not downloaded\)/);
 });
 
 test('the level of detail waits under More options and the estimate follows it', async ({

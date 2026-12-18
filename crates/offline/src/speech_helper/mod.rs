@@ -94,6 +94,15 @@ fn command(program: &Path) -> Command {
 /// is not UTF-8 (a driver's message in the system's own code page, a path) is kept with its
 /// unreadable bytes replaced, and the lines after it still are.
 fn keep_last_lines<R: Read + Send + 'static>(pipe: R) -> Arc<Mutex<VecDeque<String>>> {
+    keep_last_lines_watching(pipe, |_| {})
+}
+
+/// [`keep_last_lines`], with each line shown to `watch` as it is read: the offline decision
+/// model's server (`decide/`) learns its port so.
+pub(crate) fn keep_last_lines_watching<R: Read + Send + 'static>(
+    pipe: R,
+    mut watch: impl FnMut(&str) + Send + 'static,
+) -> Arc<Mutex<VecDeque<String>>> {
     let kept = Arc::new(Mutex::new(VecDeque::with_capacity(STDERR_LINES)));
     let lines = kept.clone();
     std::thread::spawn(move || {
@@ -108,6 +117,7 @@ fn keep_last_lines<R: Read + Send + 'static>(pipe: R) -> Arc<Mutex<VecDeque<Stri
             let line = bytes.strip_suffix(b"\n").unwrap_or(&bytes);
             let line = line.strip_suffix(b"\r").unwrap_or(line);
             let line = String::from_utf8_lossy(line).into_owned();
+            watch(&line);
             let mut lines = lock(&lines);
             if lines.len() == STDERR_LINES {
                 lines.pop_front();
@@ -119,7 +129,7 @@ fn keep_last_lines<R: Read + Send + 'static>(pipe: R) -> Arc<Mutex<VecDeque<Stri
 }
 
 /// Logs the end of the helper's standard error after it failed.
-fn log_stderr(program: &Path, during: &str, kept: &Mutex<VecDeque<String>>) {
+pub(crate) fn log_stderr(program: &Path, during: &str, kept: &Mutex<VecDeque<String>>) {
     let text = lock(kept).iter().fold(String::new(), |mut text, line| {
         text.push_str(line);
         text.push('\n');

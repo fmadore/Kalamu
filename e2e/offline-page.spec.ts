@@ -63,3 +63,19 @@ test('the closing block opens the servers, where Ollama is added', async ({ page
 		'true'
 	);
 });
+
+test('the decision model names its licence, which is not a free one, before its download', async ({
+	page
+}) => {
+	const main = await offline(page);
+	await expect(main.getByRole('heading', { name: 'Quick decisions', level: 3 })).toBeVisible();
+	const licence = main.getByTestId('decision-licence');
+	await expect(licence).toContainText('Not under a free licence');
+	await expect(licence).toContainText('LFM Open License v1.0');
+	await expect(licence).toContainText('under 10 million US dollars');
+	await expect(licence.getByRole('link', { name: /Read the licence/ })).toHaveAttribute(
+		'href',
+		/^https:\/\/huggingface\.co\/LiquidAI\/d1-2B-GGUF\/blob\/[0-9a-f]{40}\/LICENSE$/
+	);
+	await expect(main.getByText('d1-2B', { exact: true })).toBeVisible();
+});

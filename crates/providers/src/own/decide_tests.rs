@@ -6,7 +6,8 @@
 
 use kalamu_core::decision::{ChoiceOption, Probabilities};
 use kalamu_core::{
-    LanguageChoice, PieceRef, PreparedInput, SetupOptions, StopSignal, Task, Tuning,
+    LanguageChoice, PieceRef, PreparedInput, Question, QuestionKind, SetupOptions, StopSignal,
+    Task, Tuning,
 };
 
 use super::*;

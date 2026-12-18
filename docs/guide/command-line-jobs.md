@@ -172,8 +172,11 @@ kalamu-cli run -p Letters --sample 3 --spread scans
 
 A quick decision asks closed questions of each file (*Is this page handwritten?*, *What kind of
 document is it?*, *How legible is it?*) and keeps, for each picture or page, the probability of each
-answer rather than a text. It runs on Google's **Gemini Decision 2**, with a Gemini key, or on a
-decision model of a server of your own that passed its trial
+answer rather than a text. It runs on Google's **Gemini Decision 2**, with a Gemini key; or with
+`--model d1-2b` on Liquid AI's **d1-2B** on this computer, once `kalamu-cli offline download d1-2b`
+has fetched it: nothing is sent or paid, it reads texts of up to about 4,000 words and pictures,
+and `--resolution` does not apply to it ([Working offline](offline.md#quick-decisions-on-this-computer));
+or on a decision model of a server of your own that passed its trial
 ([Quick decision](quick-decision.md#on-a-server-of-your-own)), named with `--model
 <SERVER-ID>/<MODEL>` as `kalamu-cli servers` and `models` list it: nothing to pay, no
 `--resolution`, at most 64 questions, and pictures and PDF pages only for a model whose trial
@@ -191,6 +194,7 @@ both. Pictures, PDFs and texts are read, files and folders as above, or a projec
 kalamu-cli run --task quick_decision --questions "Archive pages" scans
 kalamu-cli run --task quick_decision --questions-file pages.json --dry-run scans
 kalamu-cli run --task quick_decision --questions-file pages.json --question-set "Archive pages" --resolution low --out results scans
+kalamu-cli run --task quick_decision --model d1-2b --questions "Archive pages" scans
 kalamu-cli run --task quick_decision --questions "Archive pages" --model own-1a2b3c4d/d1-2b scans
 ```
 

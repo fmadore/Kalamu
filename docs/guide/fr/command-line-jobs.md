@@ -188,9 +188,13 @@ kalamu-cli run -p Lettres --sample 3 --spread scans
 Une décision rapide pose des questions fermées à chaque fichier (*Cette page est-elle manuscrite ?*,
 *De quel type de document s’agit-il ?*, *Est-elle lisible ?*) et garde, pour chaque image ou page,
 la probabilité de chaque réponse plutôt qu’un texte. Elle passe par **Gemini Decision 2** de Google,
-avec une clé Gemini, ou par un modèle de décision d’un serveur à vous qui a réussi son essai
+avec une clé Gemini ; ou, avec `--model d1-2b`, par **d1-2B** de Liquid AI sur cet ordinateur, une
+fois que `kalamu-cli offline download d1-2b` l’a téléchargé : rien n’est envoyé ni payé, il lit des
+textes d’environ 4 000 mots au plus et des images, et `--resolution` ne s’applique pas à lui
+([Travailler hors ligne](offline.md#decisions-rapides-sur-cet-ordinateur)) ; ou par un modèle de
+décision d’un serveur à vous qui a réussi son essai
 ([Décision rapide](quick-decision.md#sur-un-serveur-a-vous)), nommé avec `--model
-<SERVER-ID>/<MODEL>` comme `kalamu-cli servers` et `models` l’affichent : rien à payer, pas de
+<SERVER-ID>/<MODEL>` comme `kalamu-cli servers` et `models` l’affichent : rien à payer, pas de
 `--resolution`, au plus 64 questions, et des images et pages de PDF seulement pour un modèle dont
 l’essai a lu l’image.
 
@@ -207,6 +211,7 @@ documents d’un projet avec `--project`.
 kalamu-cli run --task quick_decision --questions "Pages d’archives" scans
 kalamu-cli run --task quick_decision --questions-file pages.json --dry-run scans
 kalamu-cli run --task quick_decision --questions-file pages.json --question-set "Pages d’archives" --resolution low --out resultats scans
+kalamu-cli run --task quick_decision --model d1-2b --questions "Archive pages" scans
 kalamu-cli run --task quick_decision --questions "Pages d’archives" --model own-1a2b3c4d/d1-2b scans
 ```
 

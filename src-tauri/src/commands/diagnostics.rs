@@ -109,6 +109,8 @@ impl Gathered {
                 "language_model_engine": offline.llm_engine,
                 "language_models": installed(&offline.llm_models),
                 "language_model_devices": offline.llm_devices,
+                "decision_engine": offline.decision_engine,
+                "decision_models": installed(&offline.decision_models),
                 "embedding_engine": offline.embedding_engine,
                 "embedding_models": installed(&offline.embedding_models),
                 "missing_processor_features": offline.missing_cpu,

@@ -186,6 +186,11 @@ impl LlamaHost {
         self.llama.as_ref().is_some_and(Llama::embeds)
     }
 
+    /// Whether it also carries the server the offline decision model runs in.
+    pub fn decides(&self) -> bool {
+        self.llama.as_ref().is_some_and(Llama::serves)
+    }
+
     /// The graphics processor a graphics build would read on (the one chosen in Settings when
     /// it can, else the best it found), whether or not it is used; `None` when there is none,
     /// no graphics build, or it is still being asked.

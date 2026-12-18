@@ -50,7 +50,13 @@ fn the_bundled_list_brings_gemini_decision_2_and_no_job_model_decides() -> Resul
         .iter()
         .map(|m| m.0.id.as_str())
         .collect();
-    assert_eq!(ids, ["gemini-decision-2"]);
+    assert_eq!(ids, ["gemini-decision-2", "d1-2b"]);
+    // d1-2B, run on this computer by llama.cpp's server: nothing billed, texts and pictures only
+    // (no PDF: its pages reach it as pictures), and no resolution to choose.
+    let local = bundled.model(&ProviderId::new("local-llm"), "d1-2b");
+    assert_eq!(local.and_then(|m| m.pricing.input_per_mtok), Some(0.0));
+    assert!(local.is_some_and(|m| m.does(Task::QuickDecision)));
+    assert!(local.is_some_and(|m| m.resolutions.is_empty()));
     let model = bundled.model(&gemini(), "gemini-decision-2");
     // As Google's documentation gives it: 262,144 tokens, 1,000 questions, $0.10 a million
     // input tokens and nothing for output, pictures and pages read at medium by default.

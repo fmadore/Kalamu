@@ -335,6 +335,15 @@ whether the model is offered for quick decisions sends it only a short invented 
 small picture of a number that ship with Kalamu, never anything of yours. What the server
 keeps or logs is for whoever runs it to say. Recordings and videos are not sent.
 
+**With the decision model on your computer** (Liquid AI's d1-2B, downloaded on request in
+Settings › Offline models), nothing is sent: each text, picture or PDF page is read on your
+computer. To run it, Kalamu starts a program of its own (llama.cpp's server) that answers only
+on this computer's own address (`127.0.0.1`), on a port chosen for that run and with a key made
+for that run, so no other computer can reach it; it is stopped when the job ends or Kalamu
+closes, and it is told not to use the network. Downloading the model asks Hugging Face
+(`huggingface.co`) for two files, as for the other offline models. The model is not under a
+free licence: Settings says what Liquid AI's licence allows before you download it.
+
 **Sorting the answers.** *Sort and decide* on a quick decision's job, `kalamu-cli decide`, and
 *Keep* or *Set aside* given by hand send nothing and cost nothing. They keep on your computer
 the *Kept* and *Set aside* tags on the project's documents and, when you apply a sort, a memo in
@@ -345,7 +354,8 @@ the name of each document decided. A project kept on this computer can be sorted
 Question sets themselves are made and kept on your computer (in the data folder, and in the
 files you export them to); making, changing or sharing one sends nothing. A project kept on
 this computer refuses a quick decision with a cloud model or with a server on another computer,
-and allows it with a server of your own on this computer.
+and allows it with the decision model on your computer or a server of your own on this
+computer.
 
 ### Asking a project a question
 
@@ -905,6 +915,9 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **17 December 2026 (a decision model on your computer)**: a quick decision can run on Liquid
+  AI's d1-2B, downloaded on request from Hugging Face: nothing is sent; Kalamu runs it through a
+  program of its own that answers on this computer's own address only.
 - **17 December 2026 (quick decisions on a server of your own)**: a quick decision can run on a
   decision model of a server you added (llama.cpp's server or Ollama): each text, picture or PDF
   page drawn as a picture goes to that server with your questions, and to no one else; the trial

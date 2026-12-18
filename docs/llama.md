@@ -12,7 +12,14 @@ runs Google's EmbeddingGemma 2 (its text model, Q8_0) in llama.cpp's embedding p
 `llama-embedding`, shipped beside the processor build only: it reads every text of a call from
 one file, split at a marker of Kalamu's (`<#kalamu-text#>`) rather than at line ends, each with
 the task's prefix the model was trained with, and prints their vectors as one JSON array
-(`crates/offline/src/embed/`). It takes turns with the other two.
+(`crates/offline/src/embed/`). It takes turns with the other two. Quick decisions on this
+computer run Liquid AI's d1-2B (Q8_0, with its image encoder) in llama.cpp's server,
+`llama-server`, also shipped beside the processor build only: the only one of llama.cpp's
+programs that answers System One's questions (`POST /v1/systemone`) with probabilities. It is
+started for a job's first piece and kept with its model loaded for the pieces after it, on
+`127.0.0.1` alone, on a port the system chooses and with a key made for each start, and ends
+when nothing has asked it for three minutes, when its model is removed, and with Kalamu
+(`crates/offline/src/decide/`). Each request takes its turn with the other programs.
 It is never linked into the app: whisper.cpp already links a copy of ggml, and llama.cpp's own
 copy would clash with it ([decision](decisions/2026-11-06-ocr-vision-models.md)). llama.cpp is
 MIT licensed; its licence, those of the libraries it builds in and the exact build line are
@@ -106,9 +113,9 @@ build number is the one in llama.cpp's own `b<number>` tag on the release's comm
   no tests or examples;
 - in the processor builds also llama.cpp's server, `llama-server`, without its chat page
   (`LLAMA_BUILD_UI` and `LLAMA_USE_PREBUILT_UI` off, so nothing is built or downloaded for it),
-  checked on each runner by starting it with Gemma 4 E2B and asking its health. The app does not
-  use it yet: `npm run fetch:llama` leaves it out of `src-tauri/binaries/`, so no installer
-  carries it;
+  checked on each runner by starting it with Gemma 4 E2B and asking its health. The app runs
+  the offline decision model in it: `npm run fetch:llama` installs it in `src-tauri/binaries/`
+  and every package carries it, signed as the other programs are;
 - the processors Whisper is built for (`.cargo/config.toml`): AVX2 with FMA and F16C on x64,
   `armv8.2-a+dotprod+fp16` on ARM64, which `crates/offline/src/cpu.rs` checks before a page is
   read; the Vulkan build keeps them, so what it leaves to the processor runs the same;

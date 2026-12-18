@@ -1,0 +1,462 @@
+//! A quick decision on this computer: Liquid AI's d1-2B, a decision model that answers closed
+//! questions about a text or a picture with probabilities, in one pass and without writing
+//! anything, with nothing sent anywhere and no key.
+//!
+//! It runs in llama.cpp's server (`llama-server`), the only one of llama.cpp's programs that
+//! answers System One's questions (`POST /v1/systemone`), shipped beside the processor build of
+//! the other offline models' programs (Metal on a Mac) and sharing their host, so a request takes
+//! its turn with them (`host.rs`). The server is started for the first piece that needs it and
+//! kept, with its model loaded, for the pieces after it: loading two gigabytes for each page
+//! would take longer than deciding it. It ends once nothing has asked it for a while
+//! ([`IDLE_UNLOAD`]), when its model is removed in Settings, when a job is stopped in the middle
+//! of a request, and with Kalamu (`server.rs`).
+//!
+//! The questions and answers are llama.cpp's System One dialect, shared with a server of the
+//! researcher's own ([`kalamu_core::decision::system_one`]): a text is the request's state, a
+//! picture (a photograph, or a PDF's page the engine drew) goes as an image with no state, sized
+//! as the model's image encoder reads it. Only the probabilities are kept.
+//!
+//! The model is two files from Liquid AI's own repository on Hugging Face at a pinned revision,
+//! the model and its image encoder, at 8-bit quantisation, downloaded together and checked
+//! against their SHA-256 before use. Kalamu never distributes them: the researcher downloads
+//! them under Liquid AI's licence (the LFM Open License v1.0), which Settings and the command
+//! line name before the download.
+
+mod http;
+mod server;
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use base64::Engine as _;
+use kalamu_core::decision::system_one;
+use kalamu_core::{
+    ModelIdentity, ProcessOutput, ProcessRequest, ProviderError, QuestionSet, RequestSetting,
+    Usage, structured,
+};
+use serde_json::{Value, json};
+
+use crate::cpu::{self, threads};
+use crate::device::Placement;
+use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, lock};
+use crate::llama::{SILENCE, page_image};
+use crate::models::{ModelFile, ModelManager, ModelSet, Release};
+
+use server::Server;
+
+/// Liquid AI's GGUF conversion of d1-2B, reconverted on 17 December 2026 with the calibration
+/// tables the model's answers are scaled by. Under the LFM Open License v1.0, not a free licence:
+/// commercial use is licensed only below an annual revenue of 10 million US dollars.
+const D1_2B: &str =
+    "https://huggingface.co/LiquidAI/d1-2B-GGUF/resolve/929bede74eacc1f46df9785207e979717818c639";
+
+/// The model's licence, as the download names it.
+pub const LICENCE_NAME: &str = "LFM Open License v1.0";
+/// Where the licence is read, at the revision the files are pinned to.
+pub const LICENCE_URL: &str = "https://huggingface.co/LiquidAI/d1-2B-GGUF/blob/929bede74eacc1f46df9785207e979717818c639/LICENSE";
+
+static D1_2B_ENCODER: ModelFile = ModelFile {
+    id: "d1-2b-encoder",
+    file: "mmproj-d1-2B-Q8_0.gguf",
+    bytes: 203_031_872,
+    sha256: "577bf3ff355e0d68c3c6e06897e4aa3554b371114e063aabc8c8839fc2f3eecc",
+    source: D1_2B,
+    languages: &[],
+    pair: None,
+};
+
+/// The models, each with its image encoder. `id` is the decision model's id in the catalogue.
+/// Q8_0, as the model's card runs it: 1.8 GB, where the full BF16 is 3.5 GB.
+pub static DECISION_MODELS: [ModelFile; 1] = [ModelFile {
+    id: "d1-2b",
+    file: "d1-2B-Q8_0.gguf",
+    bytes: 1_846_242_048,
+    sha256: "21ae6d9eb6cbb9f5817786b95f3b08f9ea307abef91acc7726ce852c4d7fa687",
+    source: D1_2B,
+    languages: &[],
+    pair: Some(&D1_2B_ENCODER),
+}];
+
+pub static DECISION: ModelSet = ModelSet {
+    files: &DECISION_MODELS,
+    companion: None,
+};
+
+/// How a model is run and described.
+struct Recipe {
+    model: &'static str,
+    quantisation: &'static str,
+    parameters: &'static str,
+}
+
+const RECIPES: [Recipe; 1] = [Recipe {
+    model: "d1-2b",
+    quantisation: "Q8_0",
+    parameters: "2B",
+}];
+
+/// The tokens one pass reads, the state, the pictures and up to sixteen questions together,
+/// which the model reads at once: its whole prompt must fit one batch (`-b`, `-ub`), and a
+/// picture may take half of it. 8,192, as the model's card starts the server: a picture keeps its
+/// full budget of 4,096 tokens. The catalogue's `max_input_tokens` leaves room in it for the
+/// questions, so a text too long is refused before its job starts.
+const BATCH: u32 = 8192;
+/// The longest side a picture is sent at: a page of A4's proportions then holds just under the
+/// 1,638,400 pixels the image encoder reads, so it is not shrunk a second time.
+const IMAGE_MAX_SIDE: u32 = 1520;
+/// How long the server may take to load its model: two gigabytes from a slow disk.
+const START_LIMIT: Duration = SILENCE;
+/// How long one request may take: a long text with many questions on a slow processor.
+const ASK_LIMIT: Duration = SILENCE;
+/// What a picture is read as, without a state of its own: the picture is the whole state.
+const NO_STATE: Value = Value::Null;
+
+fn recipe(model: &str) -> Option<&'static Recipe> {
+    RECIPES.iter().find(|r| r.model == model)
+}
+
+impl Inner {
+    /// The model's files, as the manager's set pins them, and how it runs.
+    fn find(&self, model: &str) -> Result<(&'static ModelFile, &'static Recipe), ProviderError> {
+        self.models.find(model).zip(recipe(model)).ok_or_else(|| {
+            ProviderError::Unsupported(format!("Unknown offline decision model {model}"))
+        })
+    }
+}
+
+/// What a quick decision reads on this computer: texts, and pictures, among them a PDF's pages,
+/// which the engine draws. No recording nor video: the model reads video, but Kalamu does not
+/// send it one yet.
+pub(crate) const INPUTS: &[&str] = &["text/plain", "image/png", "image/jpeg"];
+
+/// The decision models' part of the offline language models' provider.
+pub(crate) struct Decider {
+    inner: Arc<Inner>,
+}
+
+struct Inner {
+    models: ModelManager,
+    host: Arc<LlamaHost>,
+    checked: Checked,
+    /// The server, while one runs.
+    server: Mutex<Option<Server>>,
+    janitor: Mutex<bool>,
+}
+
+impl Decider {
+    pub fn new(models: ModelManager, host: Arc<LlamaHost>) -> Self {
+        let inner = Arc::new(Inner {
+            models,
+            host,
+            checked: Checked::default(),
+            server: Mutex::new(None),
+            janitor: Mutex::new(false),
+        });
+        let releaser: std::sync::Weak<dyn Release> = Arc::downgrade(&inner) as _;
+        inner.models.on_remove(releaser);
+        Self { inner }
+    }
+
+    pub fn models(&self) -> &ModelManager {
+        &self.inner.models
+    }
+
+    /// Whether this copy of the app carries the server the models run in.
+    pub fn available(&self) -> bool {
+        self.inner.host.decides()
+    }
+
+    /// Whether `model` is one of the decision models.
+    pub fn knows(model: &str) -> bool {
+        recipe(model).is_some()
+    }
+
+    pub fn check_ready(&self, model: &str) -> Result<(), ProviderError> {
+        self.inner.host.llama()?;
+        if !self.available() {
+            return Err(ProviderError::Unsupported(
+                "This copy of Kalamu has no engine for the offline decision model".into(),
+            ));
+        }
+        ensure_cpu()?;
+        let (file, _) = self.inner.find(model)?;
+        if self.inner.models.is_ready(file) {
+            Ok(())
+        } else {
+            Err(ProviderError::NotInstalled(model.to_owned()))
+        }
+    }
+
+    /// What every request to `model` is sent with, for provenance: the engine, the files and
+    /// how the server reads.
+    pub fn request_settings(&self, model: &str) -> Vec<RequestSetting> {
+        let Ok((file, recipe)) = self.inner.find(model) else {
+            return Vec::new();
+        };
+        let mut settings = vec![
+            RequestSetting::new(
+                "engine",
+                format!("llama.cpp {} (llama-server)", self.inner.host.version()),
+            ),
+            RequestSetting::new("model_file", file.file),
+            RequestSetting::new("model_sha256", file.sha256),
+            RequestSetting::new("quantisation", recipe.quantisation),
+            RequestSetting::new("batch_tokens", BATCH),
+        ];
+        if let Some(encoder) = file.pair {
+            settings.push(RequestSetting::new("encoder_file", encoder.file));
+            settings.push(RequestSetting::new("encoder_sha256", encoder.sha256));
+        }
+        settings
+    }
+
+    /// The settings, the picture's size for a picture, and where the model runs.
+    pub fn sent_settings(&self, request: &ProcessRequest<'_>) -> Vec<RequestSetting> {
+        let mut settings = self.request_settings(request.model);
+        if !settings.is_empty() {
+            if request.input.mime.starts_with("image/") {
+                settings.push(RequestSetting::new("image_max_side", IMAGE_MAX_SIDE));
+            }
+            settings.push(RequestSetting::new("device", Placement::built_in().kind()));
+        }
+        settings
+    }
+
+    /// The exact model behind `model`: its file's SHA-256, pinned, and the engine's build.
+    pub fn identity(&self, model: &str) -> Option<ModelIdentity> {
+        let (file, recipe) = self.inner.find(model).ok()?;
+        Some(ModelIdentity {
+            digest: Some(format!("sha256:{}", file.sha256)),
+            quantisation: Some(recipe.quantisation.to_owned()),
+            parameter_size: Some(recipe.parameters.to_owned()),
+            server_version: Some(format!("llama.cpp {}", self.inner.host.version())),
+            ..ModelIdentity::default()
+        })
+    }
+
+    pub fn list_models(&self) -> Vec<String> {
+        self.inner
+            .models
+            .set
+            .files
+            .iter()
+            .filter(|m| recipe(m.id).is_some() && self.inner.models.is_ready(m))
+            .map(|m| m.id.to_owned())
+            .collect()
+    }
+
+    /// One piece's answers to its questions.
+    pub async fn decide(
+        &self,
+        request: &ProcessRequest<'_>,
+    ) -> Result<ProcessOutput, ProviderError> {
+        let questions = request.questions.ok_or_else(|| {
+            ProviderError::InvalidRequest("a quick decision was sent without its questions".into())
+        })?;
+        ensure_cpu()?;
+        let (model, _) = self.inner.find(request.model)?;
+        let body = serde_json::to_vec(&body(request, questions)?)
+            .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
+        host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
+        let inner = self.inner.clone();
+        let stop = request.stop.clone();
+        let (reply, version) = tokio::task::spawn_blocking(move || {
+            let _turn = inner.host.turn();
+            if stop.is_stopped() {
+                return Err(ProviderError::Interrupted);
+            }
+            // Under way from here: a pause lets it finish, only a stop at once ends it.
+            let stop = stop.in_flight();
+            let leases = inner.checked.leases(&inner.models, model)?;
+            let mut slot = lock(&inner.server);
+            if slot.as_ref().is_some_and(|s| s.model != model.id) {
+                // Another model's server: ended, its memory given back first.
+                drop(slot.take());
+            }
+            if slot.is_none() {
+                let llama = inner.host.llama()?;
+                let (program, mut command) = llama.server_command().ok_or_else(|| {
+                    ProviderError::Unsupported(
+                        "This copy of Kalamu has no engine for the offline decision model".into(),
+                    )
+                })?;
+                let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                command.args(arguments(&path(leases[0].path()), &path(leases[1].path())));
+                *slot = Some(Server::start(
+                    program,
+                    command,
+                    model.id,
+                    &stop,
+                    START_LIMIT,
+                )?);
+            }
+            let Some(server) = slot.as_mut() else {
+                return Err(ProviderError::Other(
+                    "The offline decision model did not start".into(),
+                ));
+            };
+            let asked = server.ask(&body, &stop, ASK_LIMIT);
+            if asked.is_err() {
+                // Ended, or not to be asked again.
+                drop(slot.take());
+            }
+            Ok((asked?, inner.host.version().to_owned()))
+        })
+        .await
+        .map_err(|e| {
+            ProviderError::Other(format!(
+                "The offline decision model stopped unexpectedly: {e}"
+            ))
+        })??;
+        let answer = read(reply, questions)?;
+        Ok(ProcessOutput {
+            model_version: Some(format!(
+                "{} llama.cpp {version}",
+                model.file.trim_end_matches(".gguf")
+            )),
+            ..answer
+        })
+    }
+}
+
+impl Inner {
+    /// Ends the server once nothing has asked it for [`IDLE_UNLOAD`], to give its memory back.
+    fn sweep(&self) {
+        let mut slot = lock(&self.server);
+        if slot
+            .as_ref()
+            .is_some_and(|s| s.last_used.elapsed() >= IDLE_UNLOAD)
+        {
+            drop(slot.take());
+            tracing::info!("offline decision model's engine stopped after it was left unused");
+        }
+    }
+}
+
+impl Release for Inner {
+    /// A model removed in Settings: the server that holds it open ends first, so its file can
+    /// go (Windows refuses to delete a file open elsewhere).
+    fn release(&self, id: &'static str) {
+        let mut slot = lock(&self.server);
+        let holds = slot.as_ref().is_some_and(|s| {
+            self.find(s.model)
+                .is_ok_and(|(file, _)| file.id == id || file.pair.is_some_and(|p| p.id == id))
+        });
+        if holds {
+            drop(slot.take());
+        }
+    }
+}
+
+fn ensure_cpu() -> Result<(), ProviderError> {
+    cpu::ensure("the offline decision model", "use a cloud model")
+}
+
+/// The server's arguments: its model and image encoder, the batch every pass must fit in, one
+/// request at a time, and no network, chat page or logs of each request.
+fn arguments(model: &str, encoder: &str) -> Vec<String> {
+    let logical = std::thread::available_parallelism().map_or(2, usize::from);
+    let batch = BATCH.to_string();
+    [
+        "-m",
+        model,
+        "--mmproj",
+        encoder,
+        "-c",
+        &batch,
+        "-b",
+        &batch,
+        "-ub",
+        &batch,
+        "-np",
+        "1",
+        "-t",
+        &threads(logical).to_string(),
+        "--offline",
+        "--no-webui",
+        "--no-slots",
+    ]
+    .iter()
+    .map(|a| (*a).to_owned())
+    .collect()
+}
+
+/// The request for one piece: a text as its state, a picture as an image with no state; the
+/// questions by their keys.
+fn body(request: &ProcessRequest<'_>, questions: &QuestionSet) -> Result<Value, ProviderError> {
+    let input = request.input;
+    let asked = Value::Object(system_one::questions(questions));
+    if input.mime == "text/plain" {
+        let state = structured::document_text(input);
+        return Ok(json!({ "state": state, "questions": asked }));
+    }
+    if !input.mime.starts_with("image/") {
+        return Err(ProviderError::Unsupported(format!(
+            "The offline decision model reads texts and pictures, not {}",
+            input.mime
+        )));
+    }
+    let (picture, extension) = page_image(&input.bytes, &input.mime, IMAGE_MAX_SIDE)?;
+    let mime = if extension == "png" {
+        "image/png"
+    } else {
+        "image/jpeg"
+    };
+    let data = base64::engine::general_purpose::STANDARD.encode(picture);
+    Ok(json!({
+        "state": NO_STATE,
+        "images": [format!("data:{mime};base64,{data}")],
+        "questions": asked,
+    }))
+}
+
+/// The server's reply read: the answers as probabilities, and the tokens it read; a refusal in
+/// words a researcher can act on.
+fn read(reply: http::Reply, questions: &QuestionSet) -> Result<ProcessOutput, ProviderError> {
+    let parsed: Option<Value> = serde_json::from_slice(&reply.body).ok();
+    if reply.status != 200 {
+        let message = parsed
+            .as_ref()
+            .and_then(|v| v.pointer("/error/message"))
+            .and_then(Value::as_str)
+            .map_or_else(|| format!("status {}", reply.status), str::to_owned);
+        if message.contains("too large to process") || message.contains("exceeds the model limit") {
+            return Err(ProviderError::InvalidRequest(
+                "This file is too long for the offline decision model: it reads about 4,000 words \
+                 at once, with the questions. Split it into shorter documents, or choose a cloud \
+                 model."
+                    .into(),
+            ));
+        }
+        return Err(if reply.status < 500 {
+            ProviderError::InvalidRequest(format!(
+                "The offline decision model refused the request: {message}"
+            ))
+        } else {
+            ProviderError::Other(format!("The offline decision model failed: {message}"))
+        });
+    }
+    let usage = Usage {
+        input_tokens: parsed.as_ref().map_or(0, system_one::input_tokens),
+        ..Usage::default()
+    };
+    let unreadable = |reason: String| ProviderError::InvalidAnswer {
+        reason,
+        usage: usage.clone(),
+    };
+    let parsed = parsed.ok_or_else(|| unreadable("the answer is not JSON".into()))?;
+    let decisions = system_one::read_answers(&parsed, questions).map_err(|key| {
+        unreadable(match key {
+            Some(key) => format!("the answer to {key} cannot be read"),
+            None => "the answer has no answers".into(),
+        })
+    })?;
+    Ok(ProcessOutput {
+        decisions,
+        usage,
+        ..ProcessOutput::default()
+    })
+}
+
+#[cfg(test)]
+mod tests;

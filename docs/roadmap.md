@@ -75,13 +75,17 @@ Windows or a Mac):
   and decide*
   ([decision](decisions/2026-12-17-quick-decision-sort.md)): thumbnails ordered by one question,
   two thresholds, a band to check by hand, and *Kept* / *Set aside* applied to the project's
-  documents with a memo of what was decided, also as `kalamu-cli decide`; and a quick
-  decision on a server of the researcher's own
+  documents with a memo of what was decided, also as `kalamu-cli decide`; a quick decision on
+  a server of the researcher's own
   ([decision](decisions/2026-12-17-quick-decision-own-server.md)): llama.cpp's server and
-  Ollama through `/v1/systemone`, the task earned in a trial, texts, pictures and pages, in the
-  app and `kalamu-cli`. Not yet tried against Google's live service, a real llama.cpp server or
-  Ollama, in a real window or on a Mac. Next: llama.cpp moved to v1.2.0, a decision model
-  offline (Liquid's d1-2B), recordings and videos.
+  Ollama through `/v1/systemone`, the task earned in a trial, texts, pictures and pages;
+  llama.cpp moved to 1.2.0 ([decision](decisions/2026-12-17-llama-cpp-1-2-0.md)); and a quick
+  decision offline ([decision](decisions/2026-12-17-quick-decision-offline.md)): Liquid AI's
+  d1-2B, downloaded on request and run through the bundled llama.cpp server on this computer
+  alone, texts, pictures and pages, offered as a preview; all in the app and `kalamu-cli`. Not
+  yet tried against Google's live service, a real llama.cpp server or Ollama, with a real
+  answer from d1-2B, in a real window or on a Mac; whether the Mac App Store's sandbox lets the
+  bundled server listen is open. Next: recordings and videos.
 
 **In 1.15.0 (release candidate):**
 

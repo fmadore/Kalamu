@@ -268,7 +268,7 @@ runs:
           'whisper-vulkan.exe', 'transcribe-helper.exe',
           'llama-mtmd-cli.exe', 'llama-mtmd-cli-vulkan.exe',
           'llama-completion.exe', 'llama-completion-vulkan.exe',
-          'llama-embedding.exe'
+          'llama-embedding.exe', 'llama-server.exe'
         )
         if ($env:ARCH -eq 'arm64') { $required += 'llama-mtmd-cli-opencl.exe' }
         $missing = $required | Where-Object { $_ -notin $entries }

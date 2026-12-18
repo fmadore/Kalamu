@@ -25,7 +25,7 @@ OpenAPI file); no real server was called.
 - **A picture is sent with the state "The attached picture."** Both servers refuse a request
   without a state; the questions are about the picture.
 - **The answer is read as probabilities alone**, by one reader shared with Gemini
-  (`providers/src/decisions.rs`): a yes or no is the probability of yes, a choice a probability
+  (`providers/src/decisions.rs`, since moved to `core`'s `decision::system_one`, which the offline decision model shares): a yes or no is the probability of yes, a choice a probability
   per option, a scale a probability per level (both servers give the whole distribution). A
   server's own chosen label, `score` and `confidence` are never kept. They are not comparable:
   llama.cpp's `score` is the median level for one model family where its README says the mean,

@@ -168,8 +168,9 @@ ollama.com, `kalamu-cli` le dit, avec les mots d’Ollama.
 
 `offline` liste les fichiers de chaque moteur hors ligne, comme **Paramètres › Modèles hors
 ligne** : Whisper et Cohere Transcribe pour la parole, la détection des locuteurs, Tesseract et les
-modèles d’OCR pour les pages, les petits modèles de langue et le modèle de la recherche par le sens,
-chacun téléchargé ou non, avec sa taille ([Travailler hors ligne](offline.md)).
+modèles d’OCR pour les pages, les petits modèles de langue, le modèle des décisions rapides et celui
+de la recherche par le sens, chacun téléchargé ou non, avec sa taille ([Travailler hors
+ligne](offline.md)).
 
 ```bash
 kalamu-cli offline
@@ -182,6 +183,13 @@ kalamu-cli offline remove whisper-large-v3-turbo
 l’avancement. <kbd>Ctrl</kbd>+<kbd>C</kbd> l’arrête ; ce qui est arrivé est gardé, et le
 `offline download` suivant reprend de là. `offline remove <MODEL>` retire un modèle téléchargé, et ce
 qu’un téléchargement inachevé en avait gardé ; la commande demande d’abord, ou prend `--yes`.
+
+Le modèle des décisions rapides, `d1-2b` de Liquid AI, n’est pas sous une licence libre. `offline`
+nomme sa licence, la *LFM Open License v1.0*, avec son adresse, et dit sa limite en mots simples
+(tout le monde pour un travail non commercial ; l’usage commercial seulement sous 10 millions de
+dollars américains de chiffre d’affaires annuel, sauf pour l’usage non commercial ou de recherche
+d’une association à but non lucratif reconnue), et `offline download d1-2b` le redit avant de
+commencer ; avec `--json`, une ligne `offline_licence` porte la même chose.
 
 ## Les dépenses (`spending`) {#depenses}
 

@@ -4,7 +4,9 @@
 //! installed, by the app's own code (`kalamu_offline`'s `ModelManager`, the engine found by
 //! `headless::offline`); one removed (`offline remove`). A machine without a screen can make
 //! its offline engines ready this way. Ctrl+C stops a download, and what came down is kept for
-//! the next one to continue.
+//! the next one to continue. The decision model for quick decisions is not under a free licence:
+//! its licence is named, linked and said in plain words wherever it is listed or downloaded, as
+//! Settings says it beside its Download button.
 
 use std::future::Future;
 use std::time::{Duration, Instant};
@@ -26,7 +28,7 @@ pub enum OfflineAction {
     /// is used. Ctrl+C stops it; what came down is kept, and the next download goes on from
     /// there.
     Download {
-        /// The model, as `offline` lists it (whisper-large-v3-turbo, fra, …).
+        /// The model, as `offline` lists it (whisper-large-v3-turbo, fra, d1-2b, …).
         model: String,
     },
     /// Remove a downloaded model, and what an unfinished download of it kept.
@@ -74,6 +76,7 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
         ("cohere", offline.cohere.available()),
         ("ocr", offline.vision.available()),
         ("language", offline.llm.available()),
+        ("decision", offline.llm.decides()),
         ("embedding", offline.embedder.available()),
     ];
     for (engine, models) in engines(offline) {
@@ -114,6 +117,9 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
                 }),
             );
         }
+        if engine == DECISION {
+            licence(out);
+        }
     }
     let missing = kalamu_offline::missing_features();
     if !missing.is_empty() {
@@ -126,6 +132,35 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
         );
     }
     Ok(Code::Done)
+}
+
+/// The decision models' engine, as `offline` names it.
+const DECISION: &str = "decision";
+
+/// The decision models' licence, named, linked and said in plain words: not a free licence, so
+/// each researcher reads its limit before downloading, not only that Kalamu is non-profit.
+fn licence(out: Out) {
+    let name = kalamu_offline::DECISION_LICENCE;
+    let url = kalamu_offline::DECISION_LICENCE_URL;
+    out.say(
+        format!(
+            "decision models: Liquid AI's d1-2B is under the {name} ({url}), which is not a free \
+             licence. Anyone may use it for research, teaching or other non-commercial work. Use \
+             for commercial advantage or payment is licensed only to a person or organisation \
+             (with its affiliates) whose annual revenue is under 10 million US dollars; a \
+             registered non-profit's non-commercial or research use is never limited by its \
+             revenue. Kalamu does not distribute the model: it is downloaded from Liquid AI's own \
+             repository, under that licence."
+        ),
+        json!({
+            "event": "offline_licence",
+            "engine": DECISION,
+            "licence": name,
+            "url": url,
+            "free": false,
+            "commercial_revenue_limit_usd": 10_000_000,
+        }),
+    );
 }
 
 /// The engine's files `id` is one of, or not found.
@@ -148,6 +183,9 @@ pub async fn download(
 ) -> Result<Code, CliError> {
     let id = id.trim();
     let models = engine_of(offline, id)?.clone();
+    if offline.decisions.find(id).is_some() {
+        licence(out);
+    }
     if models.list().iter().any(|m| m.id == id && m.installed) {
         out.say(
             format!("{id} is already downloaded"),
