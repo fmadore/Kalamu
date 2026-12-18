@@ -168,7 +168,7 @@ fn a_default_for_a_task_it_cannot_do_or_no_longer_offered_is_refused() {
     refused(
         "provider_default_for names a model no longer offered",
         |l| {
-            model(l, "gemini-4-hydrogen")["retired"] = true.into();
+            model(l, "gemini-helium")["retired"] = true.into();
         },
     );
 }
@@ -287,7 +287,7 @@ fn a_value_of_the_wrong_kind_is_unreadable() {
 #[test]
 fn an_unknown_task_is_left_out_and_a_model_with_none_known_is_hidden() {
     let list = changed(|l| {
-        let m = model(l, "gemini-4-hydrogen");
+        let m = model(l, "gemini-helium");
         for list in ["tasks", "recommended_for", "provider_default_for"] {
             if let Some(tasks) = m[list].as_array_mut() {
                 tasks.push("illustration".into());
@@ -297,13 +297,13 @@ fn an_unknown_task_is_left_out_and_a_model_with_none_known_is_hidden() {
     });
     let catalog = Catalog::from_json(&list).unwrap_or_else(|e| panic!("{e}"));
     let bundled = Catalog::bundled();
-    let hydrogen = |c: &Catalog| {
+    let helium = |c: &Catalog| {
         c.models
             .iter()
-            .find(|m| m.id == "gemini-4-hydrogen")
+            .find(|m| m.id == "gemini-helium")
             .map(|m| (m.tasks.clone(), m.recommended_for.clone()))
     };
-    assert_eq!(hydrogen(&catalog), hydrogen(&bundled));
+    assert_eq!(helium(&catalog), helium(&bundled));
     assert!(catalog.models.iter().all(|m| m.id != "gpt-6-luna"));
 }
 

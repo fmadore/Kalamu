@@ -70,8 +70,8 @@ const lettersJob: Job = {
 		{
 			...setupA,
 			id: '00000000-0000-0000-0000-0000000000la',
-			label: 'gemini-4-hydrogen',
-			model: 'gemini-4-hydrogen'
+			label: 'gemini-helium',
+			model: 'gemini-helium'
 		}
 	]
 };
@@ -361,7 +361,7 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 				},
 				cached_pieces: pages * (from?.setups.length ?? 1) - again,
 				read_again_pieces: again,
-				retired: params.has('retired') ? ['Gemini 4 Hydrogen'] : []
+				retired: params.has('retired') ? ['Gemini Helium'] : []
 			};
 		}
 		case 'reviewed_sources':

@@ -42,7 +42,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
     };
     let ocr = |preset: Option<&'static str>| {
         vec![
-            setup("gemini", "gemini-4-hydrogen", preset, plain()),
+            setup("gemini", "gemini-helium", preset, plain()),
             setup("openai", "gpt-6-luna", preset, plain()),
             setup("anthropic", "claude-haiku-5-5", preset, plain()),
             setup("mistral", "mistral-ocr-4-1", None, plain()),
@@ -50,7 +50,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
     };
     let analysis = |preset: &'static str| {
         vec![
-            setup("gemini", "gemini-4-hydrogen", Some(preset), plain()),
+            setup("gemini", "gemini-helium", Some(preset), plain()),
             setup("openai", "gpt-6-luna", Some(preset), plain()),
             setup("anthropic", "claude-haiku-5-5", Some(preset), plain()),
             setup("mistral", "mistral-5-nano", Some(preset), plain()),
@@ -104,7 +104,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             vec![
                 setup(
                     "gemini",
-                    "gemini-4-hydrogen",
+                    "gemini-helium",
                     Some("text_extraction.newspaper"),
                     plain(),
                 ),
@@ -126,7 +126,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             Task::AudioTranscription,
             &["interview.wav"],
             vec![
-                setup("gemini", "gemini-4-hydrogen", None, interview()),
+                setup("gemini", "gemini-helium", None, interview()),
                 setup("openai", "gpt-4o-transcribe-diarize", None, interview()),
                 setup("mistral", "voxtral-mini-transcribe-3-0", None, interview()),
             ],
@@ -244,7 +244,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             Task::TextExtraction,
             &["page-10.jpg", "page-1.jpg", "page-2.jpg"],
             vec![
-                setup("gemini", "gemini-4-hydrogen", None, plain()),
+                setup("gemini", "gemini-helium", None, plain()),
                 setup("anthropic", "claude-haiku-5-5", None, plain()),
             ],
             JobSettings::default(),
@@ -383,7 +383,7 @@ pub fn roadmap(whisper: bool, offline_ocr: bool) -> Vec<Step> {
             vec![{
                 let mut s = setup(
                     "gemini",
-                    "gemini-4-hydrogen",
+                    "gemini-helium",
                     Some("contents.periodical"),
                     plain(),
                 );
@@ -404,7 +404,7 @@ pub fn roadmap(whisper: bool, offline_ocr: bool) -> Vec<Step> {
             vec![
                 setup(
                     "gemini",
-                    "gemini-4-hydrogen",
+                    "gemini-helium",
                     Some("text_correction.general"),
                     plain(),
                 ),
