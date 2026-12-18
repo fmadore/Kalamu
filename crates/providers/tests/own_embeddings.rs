@@ -372,12 +372,126 @@ async fn discovery_reads_the_length_of_an_embedding_model_s_vectors() {
     assert_eq!(gemma.vector_length, Some(768), "gemma3.embedding_length");
     assert_eq!(gemma.context, Some(2_048));
     assert_eq!(gemma.serving_context, Some(2_048));
-    // A model whose details were not read has no length said.
-    assert!(
-        found
-            .models
-            .iter()
-            .filter(|m| m.id != MODEL)
-            .all(|m| m.vector_length.is_none())
+    // Models listed with `details.embedding_length` in `/api/tags` still carry it even when
+    // `/api/show` is not read; a model without it in `/api/tags` or `/api/show` has none.
+    let without_details = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/version"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("ollama_version.json")))
+        .mount(&without_details)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "models": [{ "name": "bare-embed:latest", "capabilities": ["embedding"] }]
+        })))
+        .mount(&without_details)
+        .await;
+    let bare = discover(&client(), &without_details.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(bare.models[0].vector_length, None);
+}
+
+#[tokio::test]
+async fn embeddinggemma_2_prefers_projected_output_length_over_backbone_width() {
+    // Recorded from Ollama 0.40.23 (Apple Silicon MLX): `/api/show` reports the 512-dim backbone
+    // width (`embedding_gemma2.embedding_length`), while `/api/tags` (`details.embedding_length`)
+    // and `/api/embed` report the projected 768-dim output vector.
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/version"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("ollama_version.json")))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("ollama_tags_embeddinggemma_2.json")),
+        )
+        .mount(&mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/show"))
+        .and(body_partial_json(
+            json!({ "model": "embeddinggemma-2:270m" }),
+        ))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("ollama_show_embeddinggemma_2.json")),
+        )
+        .mount(&mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/embed"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("ollama_embed_embeddinggemma_2.json")),
+        )
+        .mount(&mock)
+        .await;
+
+    let found = discover(&client(), &mock.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    let eg2 = found
+        .models
+        .iter()
+        .find(|m| m.id == "embeddinggemma-2:270m")
+        .unwrap_or_else(|| panic!("{:?}", found.models));
+    assert_eq!(eg2.embedding, Some(true));
+    assert_eq!(eg2.completion, Some(false));
+    assert_eq!(
+        eg2.vector_length,
+        Some(768),
+        "projected output length from details.embedding_length, not 512 backbone width"
     );
+    assert_eq!(eg2.context, Some(262_144));
+
+    let tried = try_embedding(
+        &client(),
+        &config(&mock.uri()),
+        "embeddinggemma-2:270m",
+        eg2.vector_length,
+        eg2.context,
+        None,
+    )
+    .await;
+    assert_eq!(tried.embeds, Ok(768));
+
+    // GGUF builds expose `<arch>.embedding_length_out` (768) beside `<arch>.embedding_length` (512)
+    // in `/api/show`'s `model_info`; prefer `embedding_length_out` even when `/api/tags` omits
+    // `details.embedding_length`.
+    let gguf_mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/version"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("ollama_version.json")))
+        .mount(&gguf_mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "models": [{
+                "name": "embeddinggemma-2:270m",
+                "details": { "format": "gguf" },
+                "capabilities": ["embedding"]
+            }]
+        })))
+        .mount(&gguf_mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/show"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "capabilities": ["embedding"],
+            "model_info": {
+                "general.architecture": "gemma-embedding2",
+                "gemma-embedding2.context_length": 262_144,
+                "gemma-embedding2.embedding_length": 512,
+                "gemma-embedding2.embedding_length_out": 768
+            }
+        })))
+        .mount(&gguf_mock)
+        .await;
+    let found_gguf = discover(&client(), &gguf_mock.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found_gguf.models[0].vector_length, Some(768));
 }

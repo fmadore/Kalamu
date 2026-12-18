@@ -300,7 +300,7 @@ fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
         vision: can("vision"),
         audio: can("audio"),
         embedding: can("embedding"),
-        vector_length: super::embed_trial::vector_length(shown),
+        vector_length: super::embed_trial::vector_length(tag, shown),
         thinking: can("thinking"),
         think_values,
         context: trained.map(tokens),

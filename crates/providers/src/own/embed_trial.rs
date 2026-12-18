@@ -78,11 +78,22 @@ pub async fn try_embedding(
     }
 }
 
-/// The length of the vectors a model gives, as `/api/show` says it:
-/// `<architecture>.embedding_length` among its `model_info` (`gemma3.embedding_length: 768`
-/// for the recorded embedding model). Read for every model; only an embedding model's is used.
-pub(super) fn vector_length(shown: Option<&Value>) -> Option<u32> {
-    super::discover::arch_info_u64(shown, "embedding_length")
+/// The length of the vectors a model gives, as Ollama reports it:
+/// `<architecture>.embedding_length_out` in `/api/show`'s `model_info` (the projected output
+/// dimension of GGUF models whose backbone width differs, such as `embeddinggemma-2:270m`: 512
+/// hidden, 768 output), then `details.embedding_length` in `/api/show` or `/api/tags` (which
+/// Ollama's MLX runner sets to 768 even when `model_info` carries only the 512 backbone width),
+/// and finally `<architecture>.embedding_length` in `model_info` (`gemma3.embedding_length: 768`
+/// for the first version). Read for every model; only an embedding model's is used.
+pub(super) fn vector_length(tag: &Value, shown: Option<&Value>) -> Option<u32> {
+    super::discover::arch_info_u64(shown, "embedding_length_out")
+        .or_else(|| {
+            shown
+                .and_then(|s| s.pointer("/details/embedding_length"))
+                .or_else(|| tag.pointer("/details/embedding_length"))
+                .and_then(Value::as_u64)
+        })
+        .or_else(|| super::discover::arch_info_u64(shown, "embedding_length"))
         .and_then(|n| u32::try_from(n).ok())
         .filter(|n| *n > 0)
 }

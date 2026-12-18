@@ -1,0 +1,25 @@
+{
+  "models": [
+    {
+      "name": "embeddinggemma-2:270m",
+      "model": "embeddinggemma-2:270m",
+      "modified_at": "2026-12-17T09:00:37.872615464+01:00",
+      "size": 378346995,
+      "digest": "3963be2b16735897054a438b91f1bc64bf454df624967280be2a2d41874131aa",
+      "details": {
+        "parent_model": "",
+        "format": "safetensors",
+        "family": "",
+        "families": null,
+        "parameter_size": "",
+        "quantization_level": "nvfp4",
+        "context_length": 262144,
+        "embedding_length": 768,
+        "runner": "mlx"
+      },
+      "capabilities": [
+        "embedding"
+      ]
+    }
+  ]
+}

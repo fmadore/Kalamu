@@ -390,13 +390,14 @@ no server saved at `http://localhost:11434`:
   meaning takes with it on a computer without a graphics card (its 8 GB and "on the processor
   alone" are the maintainer's statement for `embeddinggemma:latest`, suggested before it, not a
   run timed by Kalamu);
-- **EmbeddingGemma 2 on Ollama** ([#507](https://github.com/fmadore/Kalamu/issues/507)), never
-  run with Kalamu: after `ollama pull embeddinggemma-2:270m`, its trial passes and the length of
-  its vectors (768 by Ollama's page) and the context `/api/show` reports (Ollama's tag list says
-  256K, its description 8,192 tokens) are what Settings shows; keep `/api/tags`, `/api/show` and
-  `/api/embed` as `ollama_tags_embeddinggemma_2.json`, `ollama_show_embeddinggemma_2.json` and
-  `ollama_embed_embeddinggemma_2.json` beside the first version's fixtures in
-  `crates/providers/tests/fixtures/own/`.
+- **EmbeddingGemma 2 on Ollama** ([#507](https://github.com/fmadore/Kalamu/issues/507)): run on
+  18 December 2026 against Ollama 0.40.23 (Apple Silicon MLX) — `/api/show` reports the 512-dim
+  backbone width (`embedding_gemma2.embedding_length: 512`) and `262,144` context while
+  `/api/tags` (`details.embedding_length: 768`) and `/api/embed` return 768-dim vectors. Fixed
+  `vector_length` to prefer `<arch>.embedding_length_out` and `details.embedding_length` over
+  `<arch>.embedding_length`, and recorded `ollama_tags_embeddinggemma_2.json`,
+  `ollama_show_embeddinggemma_2.json` and `ollama_embed_embeddinggemma_2.json` in
+  `crates/providers/tests/fixtures/own/`. Still to check on a GGUF Ollama build on Windows/Linux.
 
 Why a model is slow, how long a page takes, and a model kept loaded
 ([#375](https://github.com/fmadore/Kalamu/issues/375),
