@@ -209,3 +209,46 @@ fn applying_tags_the_kept_and_set_aside_and_records_how() {
             .is_empty()
     );
 }
+
+/// Sorts applied one straight after another, as a script does, are still read in the order
+/// they were applied: each record is later than the one before, so the decision the last one
+/// gave a document is never taken for one given by hand.
+#[test]
+fn sorts_applied_within_the_same_millisecond_keep_their_order() {
+    let f = fixture();
+    let p = f.projects.create("Archives", "").unwrap().id;
+    let docs = f
+        .projects
+        .add_documents(p, vec![f.file("a.pdf", "a"), f.file("b.pdf", "b")], None)
+        .unwrap();
+    let job = JobId::new();
+    for round in 0..40 {
+        let groups = if round % 2 == 0 {
+            [Group::Kept, Group::SetAside]
+        } else {
+            [Group::SetAside, Group::Kept]
+        };
+        let applied = f
+            .projects
+            .apply_sort(p, &record(job), &placed(&docs, &groups), &words(true))
+            .unwrap();
+        assert_eq!(applied.left_by_hand, 0, "round {round}");
+        assert!(
+            f.projects
+                .decided_by_hand(p, &words(true))
+                .unwrap()
+                .is_empty(),
+            "round {round}"
+        );
+    }
+    let mut times: Vec<_> = f
+        .projects
+        .memos(p, None)
+        .unwrap()
+        .into_iter()
+        .map(|m| m.created_at)
+        .collect();
+    times.sort();
+    assert_eq!(times.len(), 40);
+    assert!(times.windows(2).all(|pair| pair[0] < pair[1]));
+}
