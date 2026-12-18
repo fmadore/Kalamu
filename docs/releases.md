@@ -12,6 +12,55 @@ a safety copy of the job database before changing its layout. Download installer
 Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H). What each
 feature sends and keeps is documented in the [privacy policy](privacy.html).
 
+## 2.0.0
+
+18 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v2.0.0)
+
+Adds **quick decisions** (cloud, own server and offline), bundles **`kalamu-cli`** with
+near-complete **command-line parity**, adds **Gemini Helium** and **Mistral 5 Flash / Nano**,
+brings **YouTube video visual analysis**, adds **Ollama over an SSH tunnel** and a **Homebrew
+cask** for macOS, and upgrades **llama.cpp to 1.2.0**.
+
+### What is new
+
+- **Quick decisions (cloud, own server and offline):** screen large batches of texts, PDFs and
+  images with yes/no, single-choice or ordered-scale questions returning calibrated probabilities;
+  manage reusable sets in **Prompts › Question sets** (and `kalamu-cli questions`); run on
+  **Gemini Decision 2**, on **your own server** (Ollama or `llama-server` via `/v1/systemone`), or
+  **offline** with Liquid AI's **`d1-2B` (preview)**; sort documents at two thresholds into *Keep*,
+  *To check* and *Set aside*, apply tags and a sort memo, and export CSV, Excel workbook or JSON.
+- **Bundled `kalamu-cli` and command-line parity:** shipped inside the Windows installers, macOS
+  disk image and Linux `.deb` package, with **Settings › General › Command line** on Windows and
+  macOS to manage `PATH`; full CLI coverage for projects, search and search by meaning, themes and
+  REFI-QDA, dictionary and pseudonyms, Zotero references, IIIF library volumes, pipelines, prompts,
+  workflows, quick decisions, settings, keys, spending, storage, backups, diagnostics, offline
+  models and own servers, documented in a six-page English and French guide.
+- **Gemini Helium, Mistral 5 Flash & Nano, and EmbeddingGemma 2:** `gemini-helium` replaces
+  `gemini-4-hydrogen` at the same price with `minimal` thinking; `mistral-5-flash` and
+  `mistral-5-nano` replace `mistral-small-2603` and support prompted PDF/image text extraction;
+  `embeddinggemma-2:270m` is now suggested for Ollama search by meaning.
+- **Read a YouTube video for its visuals too:** ready-made visual notes, description and summary
+  presets in New job (keeping visual notes out of subtitles), plus YouTube URL support in
+  `kalamu-cli run`.
+- **Ollama over an SSH tunnel & Homebrew cask:** mark a tunnelled local address as *leads to
+  another computer* (`--another-computer`), and install Kalamu on Apple Silicon Macs with
+  `brew install --cask fmadore/tap/kalamu`.
+- **llama.cpp 1.2.0:** upgrades bundled offline engines to `1.2.0` (`build 13368`), bundles
+  `llama-server`, preserves full OCR image token budgets (`3,025` for LightOnOCR-3, `4,096` for
+  GLM-OCR), and links Vulkan shaders statically.
+
+### Fixed
+
+- **Ollama embedding dimension detection:** reads `<arch>.embedding_length_out` and
+  `details.embedding_length` before `<arch>.embedding_length` so projected models like
+  `embeddinggemma-2:270m` pass their trial on Ollama 0.40+.
+- **Pre-release hardening:** desktop app acquires `kalamu.lock` before opening SQLite; atomic
+  server address/key rotation with consent revocation; Windows `PATH` preserves `REG_SZ` /
+  `REG_EXPAND_SZ` types and literal `%` entries; CLI resolves relative `--data-dir` for frozen
+  workflow inputs; quick-decision probability validation, stale preview dismissal and
+  same-millisecond sort ordering; server form tick preservation; and offline helper reaping, idle
+  unload, VAD pause mapping and Linux keep-awake fixes.
+
 ## 1.16.0
 
 15 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.16.0)
