@@ -100,6 +100,8 @@ mod tests {
         ("mistral", "voxtral-mini-transcribe-3-0"),
         ("mistral", "mistral-large-4-0"),
         ("mistral", "mistral-medium-3-5"),
+        ("mistral", "mistral-5-flash"),
+        ("mistral", "mistral-5-nano"),
         ("mistral", "mistral-small-2603"),
         ("mistral", "zai-glm-5-4"),
         ("mistral", "zai-glm-5-3"),
@@ -199,6 +201,14 @@ mod tests {
         assert!(opus.is_some_and(|m| catalog.replacement(m).is_none()));
         let analysis = catalog.recommended(Task::Analysis, &[id("mistral")]);
         assert_eq!(analysis.map(|m| m.id.as_str()), Some("mistral-large-4-0"));
+        let small = catalog.model(&id("mistral"), "mistral-small-2603");
+        assert!(small.is_some_and(|m| !m.is_offered()));
+        assert_eq!(
+            small
+                .and_then(|m| catalog.replacement(m))
+                .map(|m| m.id.as_str()),
+            Some("mistral-5-nano")
+        );
     }
 
     #[test]

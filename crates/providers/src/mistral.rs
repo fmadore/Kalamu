@@ -1,8 +1,10 @@
-//! Mistral: the OCR endpoint for text extraction (no prompt; returns Markdown) and Voxtral for
-//! transcription, as in iwac-ai-pipelines (`common/mistral_ocr.py`,
-//! `02b_AI_transcribe_audio_voxtral.py`), and the chat models for analyses ([`chat`]). Pages go
-//! inline as data URLs rather than through the file upload the Python code uses, since each
-//! request carries a single page.
+//! Mistral: the OCR endpoint (`/v1/ocr`) for dedicated OCR models (no prompt; returns Markdown
+//! with layout blocks), Voxtral for transcription, as in iwac-ai-pipelines (`common/mistral_ocr.py`,
+//! `02b_AI_transcribe_audio_voxtral.py`), and the chat models ([`chat`]) for analyses and for
+//! prompted text extraction (where PDF pages are rendered to images so the vision encoder reads
+//! handwriting and degraded scans directly instead of Document QnA's OCR). Pages go inline as
+//! data URLs rather than through the file upload the Python code uses, since each request carries
+//! a single page.
 //!
 //! Economy mode sends OCR and analysis requests as one batch job of an uploaded file
 //! ([`batch`]), at half price; recordings too, each uploaded first and named by its id, at the
@@ -207,16 +209,29 @@ impl Provider for Mistral {
         }
     }
 
+    fn accepted_inputs_for(&self, task: Task, tuning: &Tuning) -> &'static [&'static str] {
+        // Dedicated OCR (`no_prompt`) reads PDF pages directly at `/v1/ocr`; multimodal chat
+        // models receive rendered page images for text extraction so their vision encoder sees
+        // handwriting and degraded scans instead of Document QnA's OCR text.
+        if task == Task::TextExtraction && !tuning.no_prompt {
+            &["image/png", "image/jpeg", "image/webp"]
+        } else {
+            self.accepted_inputs(task)
+        }
+    }
+
     fn request_settings(&self, task: Task, _model: &str, tuning: &Tuning) -> Vec<RequestSetting> {
         match task {
-            Task::TextExtraction => vec![
+            Task::TextExtraction if tuning.no_prompt => vec![
                 RequestSetting::new("include_image_base64", false),
                 RequestSetting::new("table_format", OCR_TABLE_FORMAT),
                 RequestSetting::new("include_blocks", true),
             ],
-            Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
-                chat::request_settings(tuning)
-            }
+            Task::TextExtraction
+            | Task::Analysis
+            | Task::Contents
+            | Task::TextCorrection
+            | Task::Translation => chat::request_settings(tuning),
             Task::AudioTranscription => {
                 vec![RequestSetting::new("timestamp_granularities", "segment")]
             }
@@ -237,7 +252,7 @@ impl Provider for Mistral {
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         match request.task {
-            Task::TextExtraction => {
+            Task::TextExtraction if request.tuning.no_prompt => {
                 let response = send_json(
                     self.client
                         .post(format!("{}/ocr", self.base_url))
@@ -246,6 +261,16 @@ impl Provider for Mistral {
                 )
                 .await?;
                 Self::parse_ocr(&response)
+            }
+            Task::TextExtraction => {
+                let response = send_json(
+                    self.client
+                        .post(format!("{}/chat/completions", self.base_url))
+                        .bearer_auth(key.expose())
+                        .json(&chat::extraction_body(&request)),
+                )
+                .await?;
+                chat::parse(&response)
             }
             Task::AudioTranscription => self.transcribe(key, &request).await,
             Task::QuickDecision => Err(ProviderError::Unsupported(

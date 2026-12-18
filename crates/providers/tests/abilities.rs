@@ -363,3 +363,72 @@ async fn mistral_sends_the_catalogue_s_level_and_guesses_none_from_a_name() {
             .all(|s| s.name != "reasoning_effort")
     );
 }
+
+#[tokio::test]
+async fn mistral_routes_text_extraction_by_catalogue_ability_not_name() {
+    let server = server().await;
+    let mistral = Mistral::with_base_url(client(), &server.uri());
+    let ocr_tuning = Tuning {
+        no_prompt: true,
+        ..Tuning::default()
+    };
+    let req = sent(
+        &mistral,
+        &server,
+        Task::TextExtraction,
+        "any-dedicated-ocr",
+        &page(),
+        &ocr_tuning,
+    )
+    .await;
+    assert_eq!(req.url.path(), "/ocr");
+    assert!(
+        mistral
+            .accepted_inputs_for(Task::TextExtraction, &ocr_tuning)
+            .contains(&"application/pdf")
+    );
+    assert!(
+        mistral
+            .request_settings(Task::TextExtraction, "any-dedicated-ocr", &ocr_tuning)
+            .iter()
+            .any(|s| s.name == "include_blocks")
+    );
+
+    // Named like an OCR model, without `no_prompt`: routed to Chat Completions with the
+    // researcher's prompt, no analysis schema, and rendered page images rather than PDFs.
+    let picture = PreparedInput {
+        mime: "image/png".into(),
+        bytes: vec![0x89, 0x50, 0x4E, 0x47],
+        file_name: "lettre-p1.png".into(),
+        ..page()
+    };
+    let chat_tuning = Tuning {
+        reasoning: Some("low".into()),
+        ..Tuning::default()
+    };
+    let req = sent(
+        &mistral,
+        &server,
+        Task::TextExtraction,
+        "mistral-ocr-9",
+        &picture,
+        &chat_tuning,
+    )
+    .await;
+    assert_eq!(req.url.path(), "/chat/completions");
+    let body = json(&req);
+    assert!(body.get("response_format").is_none(), "{body}");
+    assert_eq!(body["reasoning_effort"], "low");
+    assert!(
+        !mistral
+            .accepted_inputs_for(Task::TextExtraction, &chat_tuning)
+            .contains(&"application/pdf")
+    );
+    let named = mistral.request_settings(Task::TextExtraction, "mistral-ocr-9", &chat_tuning);
+    assert!(
+        named
+            .iter()
+            .any(|s| s.name == "reasoning_effort" && s.value == "low")
+    );
+    assert!(named.iter().all(|s| s.name != "include_blocks"));
+}

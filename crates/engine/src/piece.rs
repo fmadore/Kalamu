@@ -110,8 +110,9 @@ pub(crate) fn accepted_inputs(
     model: Option<&kalamu_catalog::ModelInfo>,
     task: Task,
 ) -> Vec<&'static str> {
+    let tuning = model.map(|m| m.tuning(task, None)).unwrap_or_default();
     provider
-        .accepted_inputs(task)
+        .accepted_inputs_for(task, &tuning)
         .iter()
         .copied()
         .filter(|mime| model.is_none_or(|m| m.inputs.iter().any(|i| i == mime)))

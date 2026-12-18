@@ -1,13 +1,14 @@
-//! Mistral's chat models (Large, Medium, Small) and the Z.ai GLM and DeepSeek models Mistral
-//! hosts, for analyses, through Chat Completions with a strict JSON schema. Text extraction stays with
-//! Mistral OCR, which Mistral's documentation points to for document parsing. A PDF sent here as
-//! `document_url` is read by that OCR before the model sees it (Mistral's "Document QnA").
+//! Mistral's chat models (Mistral 5, Large, Medium, Small) and the Z.ai GLM and DeepSeek models
+//! Mistral hosts, through Chat Completions: with a strict JSON schema for analyses, and without
+//! one for prompted text extraction (where PDF pages are rendered to images so the vision encoder
+//! reads handwriting and degraded scans directly). A PDF sent here as `document_url` (whole-PDF
+//! analyses) is read by Mistral's OCR before the model sees it ("Document QnA").
 //!
 //! `reasoning_effort` is the level set for the job, from the levels the catalogue lists for the
-//! model, whose lowest is the suggestion: `none` for Mistral's own models, whose answer then
-//! comes back as one string, and `low` for GLM and DeepSeek, which offer only `low`, `high` and
-//! `max` and may answer in thinking and text chunks. A model the catalogue lacks is sent none,
-//! and thinks as much as Mistral's default for it: no level is accepted by every model.
+//! model, whose lowest is the suggestion: `none` for Mistral Small 4, whose answer then comes
+//! back as one string, and `low` for Mistral 5, Large 4, GLM and DeepSeek, which may answer in
+//! thinking and text chunks. A model the catalogue lacks is sent none, and thinks as much as
+//! Mistral's default for it: no level is accepted by every model.
 //! `max_tokens` is the model's documented output limit, and is left out where Mistral documents
 //! none, so the model writes until it is done.
 //!
@@ -36,6 +37,17 @@ pub(super) fn request_settings(tuning: &Tuning) -> Vec<RequestSetting> {
 }
 
 pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Value {
+    request_body(request, Some(analysis::schema(fields)))
+}
+
+/// Prompted text extraction through Chat Completions: the page image (or document) with the
+/// researcher's system and user prompts, no analysis `response_format`, and the same cache key,
+/// reasoning level and output limit as analyses.
+pub(super) fn extraction_body(request: &ProcessRequest<'_>) -> Value {
+    request_body(request, None)
+}
+
+fn request_body(request: &ProcessRequest<'_>, schema: Option<Value>) -> Value {
     let input = request.input;
     let media = if input.mime == "text/plain" {
         json!({ "type": "text", "text": analysis::tagged_document(input) })
@@ -48,8 +60,7 @@ pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Val
     } else {
         json!({ "type": "image_url", "image_url": data_url(&input.mime, &input.bytes) })
     };
-    let schema = analysis::schema(fields);
-    let key = cache_key(request.model, request.prompt, &schema);
+    let key = cache_key(request.model, request.prompt, schema.as_ref());
     let mut body = json!({
         "model": request.model,
         "prompt_cache_key": key,
@@ -60,8 +71,10 @@ pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Val
                 "content": [media, { "type": "text", "text": request.user_prompt }],
             },
         ],
-        "response_format": chat_completions::response_format(schema),
     });
+    if let Some(schema) = schema {
+        body["response_format"] = chat_completions::response_format(schema);
+    }
     if let Some(effort) = &request.tuning.reasoning {
         body["reasoning_effort"] = json!(effort);
     }
@@ -75,8 +88,8 @@ pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Val
 /// prompt and answer's form, the same for every document of a job and for its batches, and the
 /// same again when the job is run later. A hash, so it carries none of the prompt's words and
 /// nothing of the researcher's (Mistral asks for no sensitive data in it).
-fn cache_key(model: &str, prompt: &str, schema: &Value) -> String {
-    analysis::prompt_cache_key(model, prompt, Some(schema))
+fn cache_key(model: &str, prompt: &str, schema: Option<&Value>) -> String {
+    analysis::prompt_cache_key(model, prompt, schema)
 }
 
 /// The answer, read as every Chat Completions answer is ([`chat_completions`]). With reasoning
@@ -155,7 +168,7 @@ mod tests {
         let key = cache_key(
             "mistral-small-2603",
             "Résumez la lettre de Samory.",
-            &schema,
+            Some(&schema),
         );
         assert_eq!(key.len(), "kalamu-".len() + 32);
         assert!(!key.contains("Samory"));
@@ -164,16 +177,71 @@ mod tests {
             cache_key(
                 "mistral-small-2603",
                 "Résumez la lettre de Samory.",
-                &schema
+                Some(&schema),
             )
         );
         assert_ne!(
             key,
-            cache_key("mistral-large-4-0", "Résumez la lettre de Samory.", &schema)
+            cache_key(
+                "mistral-large-4-0",
+                "Résumez la lettre de Samory.",
+                Some(&schema),
+            )
         );
         assert_ne!(
             key,
-            cache_key("mistral-small-2603", "Autre consigne.", &schema)
+            cache_key("mistral-small-2603", "Autre consigne.", Some(&schema))
+        );
+        assert_ne!(
+            key,
+            cache_key("mistral-small-2603", "Résumez la lettre de Samory.", None)
+        );
+    }
+
+    #[test]
+    fn extraction_body_sends_prompts_and_image_without_analysis_schema() {
+        let input = kalamu_core::PreparedInput {
+            piece: kalamu_core::PieceRef::page(1),
+            mime: "image/png".into(),
+            bytes: vec![0x89, 0x50, 0x4E, 0x47],
+            file_name: "page-1.png".into(),
+        };
+        let languages = kalamu_core::LanguageChoice::Auto;
+        let options = kalamu_core::SetupOptions::default();
+        let tuning = Tuning {
+            reasoning: Some("low".into()),
+            max_output_tokens: Some(256_000),
+            ..Tuning::default()
+        };
+        let stop = kalamu_core::StopSignal::default();
+        let request = ProcessRequest {
+            task: kalamu_core::Task::TextExtraction,
+            model: "mistral-5-flash",
+            prompt: "Transcribe diplomatically.",
+            user_prompt: "Transcribe this page.",
+            input: &input,
+            languages: &languages,
+            options: &options,
+            tuning: &tuning,
+            analysis: None,
+            questions: None,
+            stop: &stop,
+        };
+        let body = extraction_body(&request);
+        assert_eq!(body["model"], "mistral-5-flash");
+        assert_eq!(body["reasoning_effort"], "low");
+        assert_eq!(body["max_tokens"], 256_000);
+        assert!(body.get("response_format").is_none());
+        assert_eq!(
+            body["prompt_cache_key"],
+            cache_key("mistral-5-flash", "Transcribe diplomatically.", None)
+        );
+        assert_eq!(body["messages"][0]["role"], "system");
+        assert_eq!(body["messages"][0]["content"], "Transcribe diplomatically.");
+        assert_eq!(body["messages"][1]["content"][0]["type"], "image_url");
+        assert_eq!(
+            body["messages"][1]["content"][1]["text"],
+            "Transcribe this page."
         );
     }
 

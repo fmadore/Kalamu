@@ -498,6 +498,16 @@ pub trait Provider: Send + Sync {
     /// converts each piece into the first one it can produce.
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str];
 
+    /// MIME types this provider accepts for a task with `tuning`, in order of preference.
+    /// Defaults to [`Self::accepted_inputs`]; a provider whose models take different formats for
+    /// the same task (Mistral's `/v1/ocr` takes PDFs directly while its multimodal chat models
+    /// read rendered page images for text extraction rather than Document QnA's OCR text)
+    /// overrides it.
+    fn accepted_inputs_for(&self, task: Task, tuning: &Tuning) -> &'static [&'static str] {
+        let _ = tuning;
+        self.accepted_inputs(task)
+    }
+
     /// The settings sent with a request for `task` and `model` with `tuning` (reasoning effort,
     /// output limit, media resolution) when it reads a page, for the record of a pipeline.
     /// Neither the prompt nor the researcher's own options, which the record states apart.

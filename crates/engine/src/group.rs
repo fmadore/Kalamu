@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 
 use kalamu_core::{
     CacheKey, InputKind, Job, JobLimits, Pace, PieceRef, PieceState, PieceStatus, ProcessOutput,
-    RequestSetting, Setup, SourceFile, StopSignal, pages,
+    Provider, RequestSetting, Setup, SourceFile, StopSignal, Task, pages,
 };
 use kalamu_media::OpenSource;
 
@@ -60,11 +60,17 @@ pub(crate) enum Unit {
 /// The most pages `setup`'s model reads in one call: as many as its answer has room for, within
 /// the provider's own limit on pages; one for a model that takes no instructions or no PDF.
 /// `dense` is the preset's hint that its pages carry much text (a newspaper's).
-pub(crate) fn pages_cap(catalog: &kalamu_catalog::Catalog, setup: &Setup, dense: bool) -> u32 {
+pub(crate) fn pages_cap(
+    catalog: &kalamu_catalog::Catalog,
+    provider: &dyn Provider,
+    setup: &Setup,
+    dense: bool,
+) -> u32 {
     let Some(model) = catalog.model(&setup.provider, &setup.model) else {
         return 1;
     };
-    if !model.accepts_prompt || !model.inputs.iter().any(|i| i == "application/pdf") {
+    let accepted = crate::piece::accepted_inputs(provider, Some(model), Task::TextExtraction);
+    if !model.accepts_prompt || !accepted.contains(&"application/pdf") {
         return 1;
     }
     let per_page = if dense {
@@ -104,11 +110,14 @@ impl Engine {
         // Settled when the job was created; worked out again only for a job made before, with
         // the density of the preset it names as it is now.
         let cap = setup.pages_cap.unwrap_or_else(|| {
+            let Ok(provider) = self.provider(&setup.provider) else {
+                return 1;
+            };
             let dense = setup.prompt.preset_id.as_deref().is_some_and(|id| {
                 self.with_prompts(|p| p.get(id))
                     .is_ok_and(|preset| preset.is_dense())
             });
-            pages_cap(&self.current_catalog(), setup, dense)
+            pages_cap(&self.current_catalog(), provider.as_ref(), setup, dense)
         });
         let pages = source.page_count.unwrap_or(1);
         asked.asked(pages).min(cap).min(pages).max(1)

@@ -166,6 +166,20 @@
         "provider_default": true
       },
       {
+        "provider": "mistral",
+        "model": "mistral-5-flash",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "mistral-5-nano",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
         "provider": "tesseract",
         "model": "tesseract-5",
         "recommended": false,
@@ -370,10 +384,25 @@
       },
       {
         "provider": "mistral",
+        "model": "mistral-5-flash",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "mistral-5-nano",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
         "model": "mistral-small-2603",
         "suggested_reasoning": "none",
         "recommended": false,
-        "provider_default": false
+        "provider_default": false,
+        "replaced_by": "mistral-5-nano"
       },
       {
         "provider": "mistral",
@@ -602,10 +631,25 @@
       },
       {
         "provider": "mistral",
+        "model": "mistral-5-flash",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "mistral-5-nano",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
         "model": "mistral-small-2603",
         "suggested_reasoning": "none",
         "recommended": false,
-        "provider_default": false
+        "provider_default": false,
+        "replaced_by": "mistral-5-nano"
       },
       {
         "provider": "mistral",
@@ -834,10 +878,25 @@
       },
       {
         "provider": "mistral",
+        "model": "mistral-5-flash",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "mistral-5-nano",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
         "model": "mistral-small-2603",
         "suggested_reasoning": "none",
         "recommended": false,
-        "provider_default": false
+        "provider_default": false,
+        "replaced_by": "mistral-5-nano"
       },
       {
         "provider": "mistral",
@@ -1069,10 +1128,25 @@
       },
       {
         "provider": "mistral",
+        "model": "mistral-5-flash",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "mistral-5-nano",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
         "model": "mistral-small-2603",
         "suggested_reasoning": "none",
         "recommended": false,
-        "provider_default": false
+        "provider_default": false,
+        "replaced_by": "mistral-5-nano"
       },
       {
         "provider": "mistral",
@@ -1266,10 +1340,25 @@
       },
       {
         "provider": "mistral",
+        "model": "mistral-5-flash",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "mistral-5-nano",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
         "model": "mistral-small-2603",
         "suggested_reasoning": "none",
         "recommended": false,
-        "provider_default": false
+        "provider_default": false,
+        "replaced_by": "mistral-5-nano"
       },
       {
         "provider": "mistral",

@@ -15,6 +15,11 @@ For printed and handwritten documents as PDFs or images. Lines can be kept as on
 joined into running text. Pages are read one at a time or several together, and always
 reviewed page by page.
 
+With Mistral, **Mistral OCR 4.1** is the default for fast, unprompted OCR that returns layout
+blocks (needed for searchable PDFs, ALTO and PAGE XML), while **Mistral 5 Nano** and **Mistral 5
+Flash** take your prompt and read each page as an image (PDF pages are rendered to images before
+sending) so the model reads handwriting and degraded scans directly.
+
 Offline, **Tesseract** reads clean print for free and gives each word its place on the page.
 For degraded print, old newspapers in columns and tables, two small OCR vision models also run
 offline. See [Working offline](offline.md).

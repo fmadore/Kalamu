@@ -35,11 +35,27 @@ static STOP: std::sync::LazyLock<StopSignal> = std::sync::LazyLock::new(StopSign
 /// A model the catalogue lacks: each provider's own settings.
 static TUNING: std::sync::LazyLock<Tuning> = std::sync::LazyLock::new(Tuning::default);
 
+/// Dedicated OCR (`accepts_prompt: false` in the catalogue).
+static OCR_TUNING: std::sync::LazyLock<Tuning> = std::sync::LazyLock::new(|| Tuning {
+    no_prompt: true,
+    ..Tuning::default()
+});
+
 fn requests<'a>(
     model: &'a str,
     pages: &'a [PreparedInput],
     languages: &'a LanguageChoice,
     options: &'a SetupOptions,
+) -> Vec<(String, ProcessRequest<'a>)> {
+    requests_with_tuning(model, pages, languages, options, &TUNING)
+}
+
+fn requests_with_tuning<'a>(
+    model: &'a str,
+    pages: &'a [PreparedInput],
+    languages: &'a LanguageChoice,
+    options: &'a SetupOptions,
+    tuning: &'a Tuning,
 ) -> Vec<(String, ProcessRequest<'a>)> {
     pages
         .iter()
@@ -56,7 +72,7 @@ fn requests<'a>(
                     input,
                     languages,
                     options,
-                    tuning: &TUNING,
+                    tuning,
                     analysis: None,
                     stop: &STOP,
                 },
@@ -386,7 +402,10 @@ async fn mistral_uploads_its_requests_as_a_file_the_job_names() {
     );
     let mistral = Mistral::with_base_url(client(), &server.uri());
     let sent = mistral
-        .submit_batch(&key, &requests("mistral-ocr-4-1", &pages, &langs, &opts))
+        .submit_batch(
+            &key,
+            &requests_with_tuning("mistral-ocr-4-1", &pages, &langs, &opts, &OCR_TUNING),
+        )
         .await;
     assert_eq!(sent.as_deref(), Ok("job_1"));
 
@@ -459,7 +478,7 @@ async fn mistral_deletes_the_uploaded_file_when_the_job_is_not_made() {
     let sent = mistral
         .submit_batch(
             &ApiKey::new("k"),
-            &requests("mistral-ocr-4-1", &pages, &langs, &opts),
+            &requests_with_tuning("mistral-ocr-4-1", &pages, &langs, &opts, &OCR_TUNING),
         )
         .await;
     assert_eq!(
@@ -475,6 +494,118 @@ async fn mistral_deletes_the_uploaded_file_when_the_job_is_not_made() {
             .any(|r| r.method.as_str() == "DELETE" && r.url.path() == "/files/file-in"),
         "{received:?}"
     );
+}
+
+#[tokio::test]
+async fn mistral_batches_chat_text_extraction_through_chat_completions() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/files"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "file-chat-in", "object": "file", "bytes": 1024, "purpose": "batch",
+            "filename": "batch.jsonl" })))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/batch/jobs"))
+        .and(body_partial_json(serde_json::json!({
+            "input_files": ["file-chat-in"],
+            "endpoint": "/v1/chat/completions",
+            "model": "mistral-5-nano",
+            "timeout_hours": 24,
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "job_chat_1", "object": "batch", "endpoint": "/v1/chat/completions",
+            "model": "mistral-5-nano", "input_files": ["file-chat-in"], "errors": [],
+            "status": "QUEUED", "created_at": 1, "total_requests": 1,
+            "completed_requests": 0, "succeeded_requests": 0, "failed_requests": 0 })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/batch/jobs/job_chat_1"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "job_chat_1",
+            "object": "batch",
+            "endpoint": "/v1/chat/completions",
+            "model": "mistral-5-nano",
+            "status": "SUCCESS",
+            "outputs": [{
+                "custom_id": "p0",
+                "response": {
+                    "status_code": 200,
+                    "body": {
+                        "model": "mistral-5-nano",
+                        "choices": [{
+                            "index": 0,
+                            "finish_reason": "stop",
+                            "message": {
+                                "role": "assistant",
+                                "content": [
+                                    { "type": "thinking", "thinking": [{ "type": "text", "text": "Reading." }] },
+                                    { "type": "text", "text": "Page one text." }
+                                ]
+                            }
+                        }],
+                        "usage": { "prompt_tokens": 900, "completion_tokens": 30, "total_tokens": 930 }
+                    }
+                }
+            }]
+        })))
+        .mount(&server)
+        .await;
+
+    let key = ApiKey::new("k");
+    let pages = [PreparedInput {
+        piece: PieceRef::page(1),
+        mime: "image/png".into(),
+        bytes: vec![0x89, 0x50, 0x4E, 0x47],
+        file_name: "page-1.png".into(),
+    }];
+    let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
+    let chat_tuning = Tuning {
+        reasoning: Some("low".into()),
+        ..Tuning::default()
+    };
+    let mistral = Mistral::with_base_url(client(), &server.uri());
+    let job_id = mistral
+        .submit_batch(
+            &key,
+            &requests_with_tuning("mistral-5-nano", &pages, &langs, &opts, &chat_tuning),
+        )
+        .await
+        .unwrap_or_default();
+    assert_eq!(job_id, "job_chat_1");
+
+    let received = server.received_requests().await.unwrap_or_default();
+    let lines = uploaded_lines(&received[0].body);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0]["body"]["model"], "mistral-5-nano");
+    assert_eq!(lines[0]["body"]["reasoning_effort"], "low");
+    assert!(lines[0]["body"].get("response_format").is_none());
+    assert_eq!(
+        lines[0]["body"]["messages"][1]["content"][0]["type"],
+        "image_url"
+    );
+
+    let polled = mistral
+        .poll_batch(
+            &key,
+            "job_chat_1",
+            context("mistral-5-nano"),
+            &["p0".into()],
+        )
+        .await
+        .unwrap_or_else(|e| panic!("poll failed: {e}"));
+    match polled {
+        BatchProgress::Ended(answers) => {
+            assert_eq!(answers.len(), 1);
+            let out = answers[0].1.as_ref().unwrap_or_else(|e| panic!("{e}"));
+            assert_eq!(out.text, "Page one text.");
+            assert_eq!(out.usage.input_tokens, 900);
+            assert_eq!(out.usage.output_tokens, 30);
+        }
+        other => panic!("expected Ended, got {other:?}"),
+    }
 }
 
 /// What a settled OpenAI batch left is named from the batch, by its id, and deleted file by

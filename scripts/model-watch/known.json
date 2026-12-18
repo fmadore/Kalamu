@@ -146,12 +146,12 @@
 				{ "pattern": ".*-tts(-.*)?", "why": "speech synthesis" }
 			],
 			"ids": {
-				"ministral-14b-2512": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
-				"ministral-14b-latest": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
-				"ministral-3b-2512": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
-				"ministral-3b-latest": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
-				"ministral-8b-2512": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
-				"ministral-8b-latest": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
+				"ministral-14b-2512": "Ministral 3, a small general model: Mistral 5 Nano and Flash are catalogued for low-cost analyses and prompted text extraction, and Mistral OCR for dedicated OCR (seen 2026-12-11)",
+				"ministral-14b-latest": "Ministral 3, a small general model: Mistral 5 Nano and Flash are catalogued for low-cost analyses and prompted text extraction, and Mistral OCR for dedicated OCR (seen 2026-12-11)",
+				"ministral-3b-2512": "Ministral 3, a small general model: Mistral 5 Nano and Flash are catalogued for low-cost analyses and prompted text extraction, and Mistral OCR for dedicated OCR (seen 2026-12-11)",
+				"ministral-3b-latest": "Ministral 3, a small general model: Mistral 5 Nano and Flash are catalogued for low-cost analyses and prompted text extraction, and Mistral OCR for dedicated OCR (seen 2026-12-11)",
+				"ministral-8b-2512": "Ministral 3, a small general model: Mistral 5 Nano and Flash are catalogued for low-cost analyses and prompted text extraction, and Mistral OCR for dedicated OCR (seen 2026-12-11)",
+				"ministral-8b-latest": "Ministral 3, a small general model: Mistral 5 Nano and Flash are catalogued for low-cost analyses and prompted text extraction, and Mistral OCR for dedicated OCR (seen 2026-12-11)",
 				"mistral-large-2512": "Mistral Large 3, deprecated by Mistral, retired on 2027-04-30 (replacement: Mistral Large 4, catalogued) (seen 2026-12-11)",
 				"mistral-ocr-2512": "Mistral OCR 3, an earlier OCR model: Mistral OCR 4.1 is catalogued (seen 2026-12-11)",
 				"mistral-ocr-3": "Mistral OCR 3, an earlier OCR model: Mistral OCR 4.1 is catalogued (seen 2026-12-11)",

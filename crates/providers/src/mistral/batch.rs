@@ -41,6 +41,8 @@ use crate::http::{send_json, upload_timeout};
 
 /// The endpoint a transcription job names, as its status gives it back.
 const TRANSCRIPTIONS: &str = "/v1/audio/transcriptions";
+const CHAT_COMPLETIONS: &str = "/v1/chat/completions";
+const OCR: &str = "/v1/ocr";
 
 impl Mistral {
     /// A batch sent in one step: its files uploaded, then the job made from them. The engine
@@ -94,7 +96,8 @@ impl Mistral {
         };
         for (id, request) in requests {
             let item = match first.task {
-                Task::TextExtraction => Self::ocr_body(request),
+                Task::TextExtraction if request.tuning.no_prompt => Self::ocr_body(request),
+                Task::TextExtraction => chat::extraction_body(request),
                 Task::AudioTranscription => {
                     let input = request.input;
                     let file = self
@@ -133,11 +136,13 @@ impl Mistral {
             return Err(ProviderError::InvalidRequest("an empty batch".into()));
         };
         let endpoint = match first.task {
-            Task::TextExtraction => "/v1/ocr",
+            Task::TextExtraction if first.tuning.no_prompt => OCR,
             Task::AudioTranscription => TRANSCRIPTIONS,
-            Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
-                "/v1/chat/completions"
-            }
+            Task::TextExtraction
+            | Task::Analysis
+            | Task::Contents
+            | Task::TextCorrection
+            | Task::Translation => CHAT_COMPLETIONS,
             Task::QuickDecision => {
                 return Err(ProviderError::Unsupported(
                     "quick decisions in a batch".into(),
@@ -310,9 +315,10 @@ impl Mistral {
                 );
             }
         }
+        let endpoint = status.get("endpoint").and_then(Value::as_str);
         let answers: Vec<Answer> = results
             .iter()
-            .filter_map(|line| answer(context, line))
+            .filter_map(|line| answer(context, endpoint, line))
             .collect();
         // A job that timed out keeps what it finished; one that failed or was cancelled with
         // nothing to show is abandoned as a whole.
@@ -327,7 +333,7 @@ impl Mistral {
 }
 
 /// One result: `{custom_id, response: {status_code, body}}`, a bare body, or an error.
-fn answer(context: BatchContext<'_>, line: &Value) -> Option<Answer> {
+fn answer(context: BatchContext<'_>, endpoint: Option<&str>, line: &Value) -> Option<Answer> {
     let id = line.get("custom_id")?.as_str()?.to_string();
     let status = line
         .pointer("/response/status_code")
@@ -344,13 +350,17 @@ fn answer(context: BatchContext<'_>, line: &Value) -> Option<Answer> {
     } else {
         body.map_or_else(
             || Err(ProviderError::Other("Mistral returned no answer".into())),
-            |body| read(context, body),
+            |body| read(context, endpoint, body),
         )
     };
     Some((id, answer))
 }
 
-fn read(context: BatchContext<'_>, body: &Value) -> Result<ProcessOutput, ProviderError> {
+fn read(
+    context: BatchContext<'_>,
+    endpoint: Option<&str>,
+    body: &Value,
+) -> Result<ProcessOutput, ProviderError> {
     match (context.task, context.analysis) {
         (
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation,
@@ -360,7 +370,15 @@ fn read(context: BatchContext<'_>, body: &Value) -> Result<ProcessOutput, Provid
             ProviderError::InvalidRequest("an analysis needs fields".into()),
         ),
         (Task::AudioTranscription, _) => Ok(transcribe::parse(body)),
-        (Task::TextExtraction, _) => Mistral::parse_ocr(body),
+        (Task::TextExtraction, _) => {
+            if endpoint == Some(CHAT_COMPLETIONS)
+                || (endpoint.is_none() && body.get("choices").is_some())
+            {
+                chat::parse(body)
+            } else {
+                Mistral::parse_ocr(body)
+            }
+        }
         (Task::QuickDecision, _) => Err(ProviderError::Unsupported(
             "quick decisions in a batch".into(),
         )),
@@ -384,20 +402,58 @@ mod tests {
         let page = json!({ "pages": [{ "markdown": "Page one" }], "usage_info": { "pages_processed": 1 } });
         let wrapped =
             json!({ "custom_id": "p0", "response": { "status_code": 200, "body": page } });
-        let (id, text) = answer(context, &wrapped).unwrap();
+        let (id, text) = answer(context, Some(OCR), &wrapped).unwrap();
         assert_eq!(
             (id.as_str(), text.unwrap().text.as_str()),
             ("p0", "Page one")
         );
 
         let bare = json!({ "custom_id": "p1", "body": page });
-        assert!(answer(context, &bare).unwrap().1.is_ok());
+        assert!(answer(context, None, &bare).unwrap().1.is_ok());
 
         let failed = json!({ "custom_id": "p2", "response": { "status_code": 422,
             "body": { "message": "unreadable document" } } });
         assert_eq!(
-            answer(context, &failed).unwrap().1,
+            answer(context, Some(OCR), &failed).unwrap().1,
             Err(ProviderError::InvalidRequest("unreadable document".into()))
         );
+    }
+
+    #[test]
+    fn reads_chat_text_extraction_results() {
+        let context = BatchContext {
+            task: Task::TextExtraction,
+            model: "mistral-5-nano",
+            analysis: None,
+        };
+        let chat_body = json!({
+            "model": "mistral-5-nano",
+            "choices": [{
+                "index": 0,
+                "finish_reason": "stop",
+                "message": {
+                    "role": "assistant",
+                    "content": [
+                        { "type": "thinking", "thinking": [{ "type": "text", "text": "Reading page." }] },
+                        { "type": "text", "text": "BULLETIN DE L'AFRIQUE" }
+                    ]
+                }
+            }],
+            "usage": { "prompt_tokens": 1900, "completion_tokens": 80, "total_tokens": 1980 }
+        });
+        let wrapped = json!({
+            "custom_id": "p0",
+            "response": { "status_code": 200, "body": chat_body }
+        });
+        let (id, out) = answer(context, Some(CHAT_COMPLETIONS), &wrapped).unwrap();
+        let out = out.unwrap();
+        assert_eq!(id, "p0");
+        assert_eq!(out.text, "BULLETIN DE L'AFRIQUE");
+        assert_eq!(out.usage.input_tokens, 1900);
+        assert_eq!(out.usage.output_tokens, 80);
+
+        // Without an endpoint header, the choices shape still parses as chat.
+        let (_, bare_out) = answer(context, None, &wrapped).unwrap();
+        assert_eq!(bare_out.unwrap().text, "BULLETIN DE L'AFRIQUE");
     }
 }
