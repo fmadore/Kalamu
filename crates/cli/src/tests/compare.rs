@@ -55,7 +55,7 @@ fn correct_first_page(shell: &Shell, job: &kalamu_core::Job) {
             setup_id: job.setups[0].id,
             source_id: job.sources[0].id,
             index: 0,
-            text: Some("gemini-4-hydrogen read the page".into()),
+            text: Some("gemini-helium read the page".into()),
             fields: None,
             reviewed: true,
             updated_at: Timestamp::now(),

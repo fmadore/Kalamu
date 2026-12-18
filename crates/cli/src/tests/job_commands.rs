@@ -282,7 +282,7 @@ async fn a_job_is_renamed_its_text_read_one_file_exported_and_deleted_when_asked
             .engine
             .plain_text(job.id, job.setups[0].id, a.id, None)
             .unwrap(),
-        "--- Page 1 ---\n\ngemini-4-hydrogen read a page\n\n--- Page 2 ---\n\ngemini-4-hydrogen read a page\n\n--- Page 3 ---\n\ngemini-4-hydrogen read a page"
+        "--- Page 1 ---\n\ngemini-helium read a page\n\n--- Page 2 ---\n\ngemini-helium read a page\n\n--- Page 3 ---\n\ngemini-helium read a page"
     );
 
     // One file of the job exported alone.

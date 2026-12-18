@@ -56,7 +56,7 @@ mod workflows;
 mod youtube;
 
 /// The model the stand-in answers as: a priced one, so that a ceiling can be reached.
-const MODEL: &str = "gemini-4-hydrogen";
+const MODEL: &str = "gemini-helium";
 /// A script reads JSON lines, and a test is never asked at a terminal.
 const OUT: Out = Out { json: true };
 
