@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-17",
-  "revision": 21,
+  "updated": "2026-12-18",
+  "revision": 22,
   "latest_version": "1.15.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -1743,10 +1743,105 @@
     },
     {
       "provider": "mistral",
+      "id": "mistral-5-flash",
+      "name": "Mistral 5 Flash",
+      "description": "Mistral's fast reasoning model (December 2026, preview), reading text, images and PDFs up to a million tokens: analyses and prompted text extraction of scans and handwriting.",
+      "summary": "Fast reasoning model (preview): analyses and prompted text extraction.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "preview",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.21,
+        "output_per_mtok": 0.6,
+        "cached_input_per_mtok": 0.025,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000,
+        "max_output_tokens": 256000,
+        "max_input_tokens": 1048576
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle de raisonnement rapide de Mistral (décembre 2026, préversion), qui lit textes, images et PDF jusqu’à un million de jetons : analyses et extraction de texte guidée par prompt sur numérisations et manuscrits.",
+          "summary": "Modèle de raisonnement rapide (préversion) : analyses et extraction de texte avec prompt."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-5-nano",
+      "name": "Mistral 5 Nano",
+      "description": "Mistral's lightweight reasoning model (December 2026, preview), which replaces Mistral Small 4 at a lower price with a million-token context: analyses and prompted text extraction over large collections.",
+      "summary": "Inexpensive reasoning model (preview), replacing Mistral Small 4.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "preview",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.105,
+        "output_per_mtok": 0.3,
+        "cached_input_per_mtok": 0.0125,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000,
+        "max_input_tokens": 1048576
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle léger de raisonnement de Mistral (décembre 2026, préversion), qui remplace Mistral Small 4 à moindre prix avec un contexte d’un million de jetons : analyses et extraction de texte guidée par prompt sur de grandes collections.",
+          "summary": "Modèle de raisonnement peu coûteux (préversion), qui remplace Mistral Small 4."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
       "id": "mistral-small-2603",
       "name": "Mistral Small 4",
-      "description": "Fast and inexpensive, for analyses over large collections.",
-      "summary": "Fast and inexpensive, for analyses over large collections.",
+      "description": "Replaced by Mistral 5 Nano, which costs less and reads four times as much at once; Mistral still serves it.",
+      "summary": "Replaced by Mistral 5 Nano.",
       "tasks": [
         "analysis"
       ],
@@ -1760,6 +1855,7 @@
       "languages": "any",
       "status": "stable",
       "tier": "light",
+      "successor": "mistral-5-nano",
       "recommended_for": [],
       "provider_default_for": [],
       "pricing": {
@@ -1781,8 +1877,8 @@
       },
       "translations": {
         "fr": {
-          "description": "Rapide et peu coûteux, pour analyser de grandes collections.",
-          "summary": "Rapide et peu coûteux, pour analyser de grandes collections."
+          "description": "Remplacé par Mistral 5 Nano, moins cher et au contexte quatre fois plus grand ; Mistral le sert toujours.",
+          "summary": "Remplacé par Mistral 5 Nano."
         }
       }
     },

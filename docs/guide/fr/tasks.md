@@ -16,6 +16,12 @@ Pour les documents imprimés et manuscrits, en PDF ou en images. Les lignes peuv
 comme sur la page ou réunies en un texte continu. Les pages sont lues une par une ou plusieurs à
 la fois, et toujours relues page par page.
 
+Avec Mistral, **Mistral OCR 4.1** reste le choix par défaut pour une reconnaissance rapide sans
+prompt avec les blocs de mise en page (nécessaires pour les PDF interrogeables, ALTO et PAGE
+XML), tandis que **Mistral 5 Nano** et **Mistral 5 Flash** suivent votre prompt et lisent chaque
+page en image (les pages d’un PDF sont converties en images avant l’envoi) afin de lire
+directement l’écriture manuscrite et les numérisations abîmées.
+
 Hors ligne, **Tesseract** lit gratuitement l’imprimé net et donne à chaque mot sa place sur la
 page. Pour l’imprimé abîmé, les vieux journaux en colonnes et les tableaux, deux petits modèles
 de vision faits pour l’OCR fonctionnent aussi hors ligne. Voir

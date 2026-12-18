@@ -1081,6 +1081,67 @@ async fn mistral_ocr_returns_markdown_without_image_links() {
 }
 
 #[tokio::test]
+async fn mistral_chat_models_extract_text_with_prompt_and_read_text_chunks() {
+    let picture = PreparedInput {
+        mime: "image/jpeg".into(),
+        bytes: vec![0xff, 0xd8, 0xff],
+        file_name: "bulletin-page.jpg".into(),
+        ..page()
+    };
+    let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
+    for model in ["mistral-5-nano", "mistral-5-flash"] {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .and(body_partial_json(serde_json::json!({
+                "model": model,
+                "reasoning_effort": "low",
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "model": model,
+                "choices": [{
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            { "type": "thinking", "thinking": [{ "type": "text", "text": "Reading scan." }] },
+                            { "type": "text", "text": "BULLETIN DE L'AFRIQUE\nOCCIDENTALE FRANÇAISE" },
+                        ]
+                    }
+                }],
+                "usage": {
+                    "prompt_tokens": 1934,
+                    "completion_tokens": 64,
+                    "total_tokens": 1998,
+                    "prompt_tokens_details": { "cached_tokens": 100 }
+                }
+            })))
+            .mount(&server)
+            .await;
+        let mistral = Mistral::with_base_url(client(), &server.uri());
+        let out = mistral
+            .process(
+                &ApiKey::new("k"),
+                request(Task::TextExtraction, model, &picture, &langs, &opts),
+            )
+            .await
+            .unwrap_or_default();
+        assert_eq!(out.text, "BULLETIN DE L'AFRIQUE\nOCCIDENTALE FRANÇAISE");
+        assert_eq!(out.model_version.as_deref(), Some(model));
+        assert_eq!(out.usage.input_tokens, 1934);
+        assert_eq!(out.usage.output_tokens, 64);
+        assert_eq!(out.usage.cached_input_tokens, 100);
+        let sent = server.received_requests().await.unwrap_or_default();
+        assert_eq!(sent.len(), 1);
+        let body: serde_json::Value = serde_json::from_slice(&sent[0].body).unwrap_or_default();
+        assert!(body.get("response_format").is_none(), "{body}");
+        assert_eq!(body["messages"][0]["content"], "Transcribe diplomatically.");
+        assert_eq!(body["messages"][1]["content"][0]["type"], "image_url");
+    }
+}
+
+#[tokio::test]
 async fn voxtral_returns_segments_with_speakers_and_language() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
@@ -1518,6 +1579,8 @@ async fn the_settings_a_provider_reports_are_the_ones_it_sends() {
             Box::new(Mistral::with_base_url(client(), &server.uri())),
             &[
                 "mistral-ocr-4-1",
+                "mistral-5-nano",
+                "mistral-5-flash",
                 "mistral-small-2603",
                 "zai-glm-5-3",
                 "deepseek-v4-1-flash-1017",
@@ -1549,7 +1612,7 @@ async fn the_settings_a_provider_reports_are_the_ones_it_sends() {
                 (Task::Analysis, youtube()),
             ] {
                 if !provider
-                    .accepted_inputs(task)
+                    .accepted_inputs_for(task, tuning(task, model))
                     .contains(&input.mime.as_str())
                 {
                     continue;

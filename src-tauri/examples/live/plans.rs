@@ -53,7 +53,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             setup("gemini", "gemini-4-hydrogen", Some(preset), plain()),
             setup("openai", "gpt-6-luna", Some(preset), plain()),
             setup("anthropic", "claude-haiku-5-5", Some(preset), plain()),
-            setup("mistral", "mistral-small-2603", Some(preset), plain()),
+            setup("mistral", "mistral-5-nano", Some(preset), plain()),
         ]
     };
     let mut steps = Vec::new();
@@ -200,6 +200,12 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
                 setup(
                     "mistral",
                     "mistral-large-4-0",
+                    Some("analysis.entities"),
+                    plain(),
+                ),
+                setup(
+                    "mistral",
+                    "mistral-5-flash",
                     Some("analysis.entities"),
                     plain(),
                 ),
