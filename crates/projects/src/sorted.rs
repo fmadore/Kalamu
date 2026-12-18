@@ -231,6 +231,32 @@ impl Projects {
         ))
     }
 
+    /// The time now, once it is later than every record already written for `project`. The
+    /// records are read in the order of their times, to the millisecond, and the latest one
+    /// naming a document says what was applied to it: two written in the same millisecond would
+    /// have no order, and the decisions the earlier one gave would be taken for decisions given
+    /// by hand. A person never applies two sorts that fast; a script or a test can. Waits a
+    /// millisecond at a time, and no longer than [`RECORD_WAITS`] of them, should the clock have
+    /// been set back.
+    fn after_earlier_records(&self, project: ProjectId) -> Result<Timestamp, ProjectError> {
+        let latest = self
+            .store
+            .memos(project)?
+            .into_iter()
+            .filter(|m| matches!(m.target, MemoTarget::Job { .. }))
+            .map(|m| m.created_at)
+            .max();
+        let mut now = Timestamp::now();
+        for _ in 0..RECORD_WAITS {
+            if latest.is_none_or(|latest| now > latest) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+            now = Timestamp::now();
+        }
+        Ok(now)
+    }
+
     /// What the latest application naming each document gave it.
     fn applied_decisions(
         &self,
@@ -334,7 +360,7 @@ impl Projects {
                 self.store.put_document(document)?;
             }
         }
-        let now = Timestamp::now();
+        let now = self.after_earlier_records(project)?;
         let memo = self.save_memo(
             project,
             MemoTarget::Job {
@@ -348,6 +374,9 @@ impl Projects {
         Ok(applied)
     }
 }
+
+/// The most milliseconds an application waits for the clock to pass the record before it.
+const RECORD_WAITS: u32 = 50;
 
 /// [`Projects::decided_by_hand`] over documents and applications already read.
 fn by_hand(
