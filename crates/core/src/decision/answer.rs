@@ -68,7 +68,7 @@ impl Probabilities {
                 {
                     return Err(DecisionError::WrongOptions(key()));
                 }
-                if options.values().any(|p| !valid(*p)) {
+                if options.values().any(|p| !valid(*p)) || options.values().all(|p| *p == 0.0) {
                     return Err(DecisionError::BadProbability(key()));
                 }
             }
@@ -80,7 +80,7 @@ impl Probabilities {
                         got: levels.len(),
                     });
                 }
-                if levels.iter().any(|p| !valid(*p)) {
+                if levels.iter().any(|p| !valid(*p)) || levels.iter().all(|p| *p == 0.0) {
                     return Err(DecisionError::BadProbability(key()));
                 }
             }

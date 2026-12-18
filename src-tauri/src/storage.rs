@@ -60,7 +60,7 @@ const LOCK_WAIT: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// Takes the system's lock on `folder`'s lock file and keeps it, letting go of one held on
 /// another folder; false when another process holds it, or it cannot be made.
-fn hold(folder: &Path) -> bool {
+pub(crate) fn hold(folder: &Path) -> bool {
     let mut held = crate::lock(&HELD);
     if held.as_ref().is_some_and(|(f, _)| f == folder) {
         return true;

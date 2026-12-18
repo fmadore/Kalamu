@@ -19,7 +19,7 @@
 	const m = messages();
 	const t = m.decisions;
 
-	let table = $state<Table | null>(null);
+	let table = $state.raw<Table | null>(null);
 	const formats = $derived(rulesFor(app.rules, 'quick_decision').formats);
 	let format = $state<ExportFormat | null>(null);
 	const chosen = $derived(format ?? formats[0] ?? null);
@@ -35,12 +35,18 @@
 		// Read again each time a page is answered.
 		void answered;
 		const id = jobId;
+		let current = true;
 		void api.decisionTable(id).then(
 			(read) => {
-				if (id === jobId) table = read;
+				if (current) table = read;
 			},
-			(e) => action.fail(e)
+			(e) => {
+				if (current) action.fail(e);
+			}
 		);
+		return () => {
+			current = false;
+		};
 	});
 
 	async function exportTo() {
@@ -54,7 +60,7 @@
 	}
 </script>
 
-{#if table}
+{#if table && table.job_id === jobId}
 	{#if answered > 0}
 		<div class="look" role="radiogroup" aria-label={t.lookTitle}>
 			<ChoiceStrip options={looks} bind:value={look} />

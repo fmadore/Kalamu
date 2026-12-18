@@ -56,7 +56,10 @@
 	let lower = $state(0.3);
 	let upper = $state(0.7);
 	let shown = $state<Shown>('all');
-	let view = $state<DecisionView | null>(null);
+	let view = $state.raw<DecisionView | null>(null);
+	let currentPreview = $state(false);
+	let memoProjects = $state.raw<DecisionView['projects']>([]);
+	const memoTarget = $derived({ kind: 'job' as const, job_id: jobId });
 	/** Bumped after a decision is given, to read the view again. */
 	let given = $state(0);
 	const action = new Action();
@@ -92,24 +95,44 @@
 			: null
 	);
 
+	$effect.pre(() => {
+		// Changing a threshold must leave an unfinished memo in place.
+		void jobId;
+		void setup?.setup_id;
+		void asked;
+		view = null;
+	});
+
 	$effect(() => {
 		void answered;
 		void given;
+		// Invalidate the confirmation immediately, including during the debounce.
+		currentPreview = false;
+		asking = false;
+		let current = true;
+		const id = jobId;
 		const want = asked;
 		const setupNow = setup?.setup_id ?? null;
 		if (!want) return;
 		const timer = setTimeout(() => {
-			void api.decisionSort(jobId, setupNow, want, tag).then(
+			void api.decisionSort(id, setupNow, want, tag).then(
 				(read) => {
-					if (want === asked) {
+					if (current) {
 						view = read;
+						memoProjects = read.projects;
+						currentPreview = true;
 						action.error = null;
 					}
 				},
-				(e) => action.fail(e)
+				(e) => {
+					if (current) action.fail(e);
+				}
 			);
 		}, SETTLE_MS);
-		return () => clearTimeout(timer);
+		return () => {
+			current = false;
+			clearTimeout(timer);
+		};
 	});
 
 	const counts = $derived(view?.sort.counts ?? null);
@@ -128,7 +151,7 @@
 	/** Keep or Set aside a file's documents by hand, in each project; the same again takes it
 	 * off, as on the project's page. */
 	async function decide(place: number, keep: boolean) {
-		if (!view) return;
+		if (!view || !currentPreview) return;
 		const decided = view.decisions[place];
 		const again = decided.decision === (keep ? 'keep' : 'set_aside');
 		const byProject = new Map<string, string[]>();
@@ -151,7 +174,7 @@
 	}
 
 	async function apply() {
-		if (!asked) return;
+		if (!currentPreview || !view || !asked || !asking) return;
 		const want = asked;
 		await deciding.run(
 			() =>
@@ -248,7 +271,11 @@
 		{:else}
 			<div class="apply">
 				<p class="note">{t.inProjects(projectNames)}</p>
-				<button class="btn primary" disabled={deciding.busy} onclick={() => (asking = true)}>
+				<button
+					class="btn primary"
+					disabled={deciding.busy || !currentPreview}
+					onclick={() => (asking = true)}
+				>
 					{t.apply}
 				</button>
 			</div>
@@ -284,7 +311,7 @@
 						{option}
 						questions={setup?.questions ?? []}
 						row={rowOf(file.source_id)}
-						busy={deciding.busy}
+						busy={deciding.busy || !currentPreview}
 						ondecide={view.decisions[place].documents.length > 0
 							? (keep) => decide(place, keep)
 							: null}
@@ -294,19 +321,9 @@
 			<MoreRows {paging} total={places.length} table={grid} />
 		{/if}
 	{/if}
-	{#if view}
-		<!-- Each application's record, a memo on the job in its project, read again after one. -->
-		{#key given}
-			{#each view.projects as p (p.id)}
-				<MemoPanel
-					projectId={p.id}
-					projectName={p.name}
-					target={{ kind: 'job', job_id: jobId }}
-					compact
-				/>
-			{/each}
-		{/key}
-	{/if}
+	{#each memoProjects as p (p.id)}
+		<MemoPanel projectId={p.id} projectName={p.name} target={memoTarget} refresh={given} compact />
+	{/each}
 	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
 	{#if deciding.error}<p class="chip danger" role="alert">{deciding.error}</p>{/if}
 </section>

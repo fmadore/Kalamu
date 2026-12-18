@@ -8,9 +8,9 @@
 //! `kalamu-cli` follows it: starting a run, approving a step and resuming all follow the run
 //! until it finishes or waits for the researcher. A run left by a closed terminal is gone on
 //! with by `runs resume`, which does what the app does at launch (the jobs of steps whose input
-//! became ready made, [`Engine::resume_runs`]) and then starts the run's unfinished jobs.
+//! became ready made, [`Engine::resume_run`]) and then starts the run's unfinished jobs.
 //!
-//! [`Engine::resume_runs`]: kalamu_engine::Engine::resume_runs
+//! [`Engine::resume_run`]: kalamu_engine::Engine::resume_run
 
 use clap::{Args, Subcommand};
 use kalamu_core::{JobId, JobStatus, ProviderId, RunId, StepState};
@@ -25,7 +25,8 @@ mod follow;
 mod start;
 mod words;
 
-use follow::{ended, follow};
+use follow::ended;
+pub(crate) use follow::follow;
 #[cfg(test)]
 pub use start::StartAsked;
 pub use start::{StartArgs, start};
@@ -271,7 +272,7 @@ pub async fn resume(
     }
     // Subscribed first, so that a step whose job this makes is tied to the run's project.
     let events = shell.engine.subscribe();
-    shell.engine.resume_runs()?;
+    shell.engine.resume_run(id)?;
     let view = shell.engine.run_view(id)?;
     let to_start: Vec<JobId> = view
         .steps

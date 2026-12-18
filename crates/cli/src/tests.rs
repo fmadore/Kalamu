@@ -118,6 +118,12 @@ impl Provider for StandIn {
     }
 }
 
+#[test]
+fn an_explicit_relative_data_folder_is_resolved_for_future_runs() {
+    let path = crate::shell::data_folder(Some(std::path::Path::new("."))).unwrap();
+    assert!(path.is_absolute());
+}
+
 /// A data folder with one saved pipeline (*Letters*: text from the pages, by the stand-in), a
 /// PDF of three pages to read, and a folder for the results.
 struct Folder {

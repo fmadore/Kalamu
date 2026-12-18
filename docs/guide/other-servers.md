@@ -566,7 +566,8 @@ which would make Ollama load each again and again.
   keyring, and sent only to
   that server. Change the server's address and the saved key is not sent to the new one:
   Settings says *The saved key was given for the address as it was: type it again for this
-  address.*
+  address.* If the keychain is locked, the new address may be saved without its key.
+  Check the saved address before entering the key again.
 
 An export's `provenance.json` names the server and its address. The
 [privacy policy](../privacy.md) says the same in full.

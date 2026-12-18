@@ -119,7 +119,9 @@ choices**, are set in the app.
 **A server that asks for a key.** Add `--asks-key` (to `find`, `add` or `try`), and `kalamu-cli`
 reads the key as `keys save` does, typed unseen or from the standard input, never as an argument.
 It goes with that server only, saved in the system keychain. `servers try --new-key` replaces it,
-and `--no-key` removes it.
+and `--no-key` removes it. If saving fails while changing the address, check the address with
+`kalamu-cli servers` before entering the key again. A new address can be saved without its
+key if the keychain is locked.
 
 ## Ollama on this computer (`ollama`)
 

@@ -347,6 +347,42 @@ async fn running_again_pays_only_for_the_steps_that_changed() {
 }
 
 #[tokio::test]
+async fn recovering_one_run_leaves_other_ready_runs_alone() {
+    let f = fixture();
+    let mut ids = Vec::new();
+    for name in ["first.pdf", "second.pdf"] {
+        let view = f
+            .run_workflow(
+                extract_then_analyse(true, "fake-model"),
+                vec![f.pdf(name, 2)],
+            )
+            .await;
+        let mut progress = view.run.steps[0].progress.clone();
+        progress.approval = Some(kalamu_core::Approval {
+            at: Timestamp::now(),
+            partial: false,
+        });
+        f.store
+            .set_step_progress(view.run.id, 0, &progress)
+            .unwrap_or_else(|e| panic!("{e}"));
+        ids.push(view.run.id);
+    }
+    f.engine
+        .resume_run(ids[0])
+        .unwrap_or_else(|e| panic!("{e}"));
+    let made = |id| {
+        f.engine
+            .run_view(id)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .steps[1]
+            .job
+            .is_some()
+    };
+    assert!(made(ids[0]));
+    assert!(!made(ids[1]));
+}
+
+#[tokio::test]
 async fn at_launch_a_step_made_ready_is_not_started_without_the_researcher() {
     let f = fixture();
     let scan = f.pdf("registre.pdf", 2);

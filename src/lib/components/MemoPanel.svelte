@@ -14,12 +14,14 @@
 		projectId,
 		projectName = '',
 		target,
+		refresh = 0,
 		compact = false,
 		showExport = false
 	}: {
 		projectId: string;
 		projectName?: string;
 		target: MemoTarget;
+		refresh?: number;
 		compact?: boolean;
 		showExport?: boolean;
 	} = $props();
@@ -33,11 +35,18 @@
 		memos = await citedApi.listMemos(projectId, target);
 	}
 
+	// A refreshed list for the same target must not discard an unfinished note.
+	const destination = $derived(JSON.stringify([projectId, target]));
 	$effect(() => {
+		void destination;
+		editing = null;
+	});
+
+	$effect(() => {
+		void refresh;
 		const pId = projectId;
 		const currentTarget = target;
 		void JSON.stringify(currentTarget);
-		editing = null;
 		let stale = false;
 		void action.run(async () => {
 			const list = await citedApi.listMemos(pId, currentTarget);

@@ -331,6 +331,19 @@ fn the_answer_and_its_confidence_are_derived_the_same_way_for_every_provider() {
     );
     // An answer that does not fit says nothing.
     assert_eq!(low.answer(ch), None);
+    let empty = options(&[("typed", 0.0), ("printed", 0.0), ("handwritten", 0.0)]);
+    assert_eq!(empty.answer(ch), None);
+    assert_eq!(
+        Probabilities::Scale {
+            levels: vec![0.0; 5]
+        }
+        .answer(sc),
+        None
+    );
+    assert_eq!(
+        Probabilities::YesNo { yes: 0.0 }.answer(yn),
+        Some(Answer::YesNo(false))
+    );
 }
 
 #[test]

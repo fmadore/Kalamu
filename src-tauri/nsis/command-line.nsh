@@ -17,31 +17,56 @@
 
 !define KALAMU_CLI_NOTE "CommandLineOnPath"
 
+; Read the raw value and its registry type together. RRF_NOEXPAND plus
+; RRF_RT_REG_SZ and RRF_RT_REG_EXPAND_SZ. The Unicode buffer holds 1,024
+; characters including the terminator. Skip missing, oversized or non-string values.
+!macro KalamuReadPath
+  System::Call 'advapi32::RegGetValueW(p 0x80000001, w "Environment", w "Path", i 0x10000006, *i .R3, w .R1, *i 2048) i.R0'
+!macroend
+
+!macro KalamuWritePath
+  ClearErrors
+  ${If} $R3 = 1
+    WriteRegStr HKCU "Environment" "Path" $R2
+  ${ElseIf} $R3 = 2
+    WriteRegExpandStr HKCU "Environment" "Path" $R2
+  ${Else}
+    SetErrors
+  ${EndIf}
+!macroend
+
 ; Puts the entry back after an update that uninstalled first, when the old uninstaller noted it.
 !macro NSIS_HOOK_POSTINSTALL
   Push $R0
   Push $R1
   Push $R2
+  Push $R3
   ClearErrors
   ReadRegDWORD $R0 HKCU "${MANUPRODUCTKEY}" "${KALAMU_CLI_NOTE}"
   ${IfNot} ${Errors}
     DeleteRegValue HKCU "${MANUPRODUCTKEY}" "${KALAMU_CLI_NOTE}"
     ${If} $R0 = 1
-      ClearErrors
-      ReadRegStr $R1 HKCU "Environment" "Path"
-      StrLen $R2 $R1
+      !insertmacro KalamuReadPath
       ; A PATH that could not be read (longer than NSIS holds, or gone) is never written: the
       ; researcher adds the entry again in Settings. Otherwise, room for the entry and its
       ; separator within what NSIS holds.
-      ${IfNot} ${Errors}
-      ${AndIf} $R2 < 900
-        ; "+": added at the end only when it is not there already.
-        ${WordAdd} "$R1" ";" "+$INSTDIR\cli" $R2
-        WriteRegExpandStr HKCU "Environment" "Path" $R2
-        SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
+      ${If} $R0 = 0
+        StrLen $R2 $R1
+        StrLen $R0 "$INSTDIR"
+        IntOp $R2 $R2 + $R0
+        ; Reserve five characters for the separator and "\cli".
+        ${If} $R2 <= 1018
+          ; "+": added at the end only when it is not there already.
+          ${WordAdd} "$R1" ";" "+$INSTDIR\cli" $R2
+          !insertmacro KalamuWritePath
+          ${IfNot} ${Errors}
+            SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
+          ${EndIf}
+        ${EndIf}
       ${EndIf}
     ${EndIf}
   ${EndIf}
+  Pop $R3
   Pop $R2
   Pop $R1
   Pop $R0
@@ -54,23 +79,21 @@
     Push $R0
     Push $R1
     Push $R2
-    ClearErrors
-    ReadRegStr $R0 HKCU "Environment" "Path"
-    StrLen $R1 $R0
-    ${IfNot} ${Errors}
-    ${AndIf} $R1 < 1023
+    Push $R3
+    !insertmacro KalamuReadPath
+    ${If} $R0 = 0
       ; "-": every entry equal to the folder, in any case, taken out; the others kept.
-      ${WordAdd} "$R0" ";" "-$INSTDIR\cli" $R2
-      ${If} $R2 != $R0
-        ${If} $R2 == ""
-          DeleteRegValue HKCU "Environment" "Path"
-        ${Else}
-          WriteRegExpandStr HKCU "Environment" "Path" $R2
+      ${WordAdd} "$R1" ";" "-$INSTDIR\cli" $R2
+      ${If} $R2 != $R1
+        ; Keep the type even when this was the only entry, as Settings does.
+        !insertmacro KalamuWritePath
+        ${IfNot} ${Errors}
+          WriteRegDWORD HKCU "${MANUPRODUCTKEY}" "${KALAMU_CLI_NOTE}" 1
+          SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
         ${EndIf}
-        WriteRegDWORD HKCU "${MANUPRODUCTKEY}" "${KALAMU_CLI_NOTE}" 1
-        SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
       ${EndIf}
     ${EndIf}
+    Pop $R3
     Pop $R2
     Pop $R1
     Pop $R0

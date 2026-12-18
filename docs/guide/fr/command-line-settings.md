@@ -127,7 +127,10 @@ limites et les prix d’un modèle, sous **Plus de choix**, se règlent dans l�
 **Un serveur qui demande une clé.** Ajoutez `--asks-key` (à `find`, `add` ou `try`), et
 `kalamu-cli` lit la clé comme `keys save`, tapée sans s’afficher ou sur l’entrée standard, jamais en
 argument. Elle ne va qu’à ce serveur, enregistrée dans le trousseau du système.
-`servers try --new-key` la remplace, et `--no-key` la retire.
+`servers try --new-key` la remplace, et `--no-key` la retire. Si l’enregistrement échoue
+lors d’un changement d’adresse, vérifiez l’adresse avec `kalamu-cli servers` avant de saisir
+à nouveau la clé. Si le trousseau est verrouillé, la nouvelle adresse peut être enregistrée
+sans sa clé.
 
 ## Ollama sur cet ordinateur (`ollama`) {#ollama}
 

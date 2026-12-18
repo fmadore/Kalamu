@@ -91,10 +91,12 @@ impl Engine {
         let mut files: Vec<(usize, SortedFile)> = setup
             .sources
             .iter()
+            // decision_table preserves the order of the job's sources.
+            .zip(&job.sources)
             .zip(placed)
             .enumerate()
-            .map(|(i, (source, placed))| {
-                let from = job.sources.iter().find(|s| s.id == source.source_id);
+            .map(|(i, ((source, from), placed))| {
+                debug_assert_eq!(source.source_id, from.id);
                 let piece = source
                     .read
                     .answers
@@ -108,8 +110,8 @@ impl Engine {
                     SortedFile {
                         source_id: source.source_id,
                         file_name: source.file_name.clone(),
-                        path: from.map(|s| s.path.clone()).unwrap_or_default(),
-                        kind: from.map_or(InputKind::Image, |s| s.kind),
+                        path: from.path.clone(),
+                        kind: from.kind,
                         placed,
                         piece,
                     },

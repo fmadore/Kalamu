@@ -71,6 +71,11 @@ does; `compare diff` writes one line with the differences:
 {"event":"diff","job":"9b1c22e4-…","file":"letter.pdf","setup":"Gemini 4 Hydrogen","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
 ```
 
+When you use `resume` or `retry` on a workflow step, the CLI reports `job_finished` for that
+job and follows the run until it finishes or needs you. Later steps can send files to the
+providers you agreed to and incur their usual charges. The final `run_ended` line and exit
+code describe the run.
+
 `runs start`, `runs approve` and `runs resume` say each step's start, its job's `progress` with the
 run and the step, and end with one `run_ended` line:
 
@@ -93,7 +98,8 @@ a job, `written` from every command that writes a file, and `error` from any com
 
 | Command | Events |
 | --- | --- |
-| `run`, `resume`, `retry` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`; with `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library` |
+| `resume`, `retry` | `progress`, `job_finished`, plus `step_started` and `run_ended` when following a workflow |
 | `library` | `library_volume`, `library_collection`, `warning` |
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |

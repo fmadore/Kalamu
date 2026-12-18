@@ -115,6 +115,9 @@ than left as an empty answer; a page that failed is said so too.
 in New job beside your files when it ends. A quick decision has no text to review or correct, so
 its files have no **Review** button.
 
+In CSV and Excel the first column is `file`. If a question has the key `file`, the first
+column becomes `.file` so a script can read both the file name and the answer.
+
 ## Sorting and deciding
 
 Above the answers, two choices change how they are shown: **Table**, the table above, chosen

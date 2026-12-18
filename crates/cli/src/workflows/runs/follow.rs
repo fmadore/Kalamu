@@ -22,7 +22,7 @@ const LOOK: Duration = Duration::from_millis(300);
 /// Ctrl+C), or the run stopped. Each step's job is started by the engine as the step before it
 /// ends, so the program stays while they run. Ctrl+C pauses the run's running jobs, as it pauses
 /// a job `run` follows (Ctrl+C again stops them at once).
-pub(super) async fn follow(
+pub(crate) async fn follow(
     shell: &Shell,
     id: RunId,
     mut events: Receiver<ProgressEvent>,

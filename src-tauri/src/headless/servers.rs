@@ -417,6 +417,40 @@ pub struct ToSave {
     pub key: KeyStep,
 }
 
+impl ToSave {
+    /// An address change reuses the provider id, hence the same keychain entry. Leave
+    /// that entry empty across the switch, including if the process stops mid-save.
+    /// On a failed file write the old destination is still authoritative. Only there
+    /// may its key be restored. Once published, a failed key save leaves the new
+    /// destination asking for a key, never using the old one.
+    pub fn publish<E>(
+        &self,
+        read: impl FnOnce() -> Result<Option<String>, E>,
+        clear: impl FnOnce() -> Result<(), E>,
+        set: impl Fn(&str) -> Result<(), E>,
+        publish: impl FnOnce(&OwnServers) -> Result<(), E>,
+    ) -> Result<(), E> {
+        let KeyStep::Save(typed) = &self.key else {
+            return publish(&self.next);
+        };
+        if !self.saved.address_changed() {
+            set(typed)?;
+            return publish(&self.next);
+        }
+
+        // Even a previously keyless server may have an orphaned entry if removal failed.
+        let previous = read()?;
+        clear()?;
+        if let Err(error) = publish(&self.next) {
+            if let Some(old) = previous {
+                set(&old)?;
+            }
+            return Err(error);
+        }
+        set(typed)
+    }
+}
+
 /// Applies `draft` to `current` as Settings' *Save* does: each model takes what it does from a
 /// trial in `trials` or the one stored ([`OwnServers::apply`]). Refused while running work
 /// sends to the server (`in_use`, the models of the server it uses: the engine's and the
@@ -491,8 +525,11 @@ pub fn forget_consent<E>(
 ) -> Result<(), ConsentKept<E>> {
     withdraw_meaning(provider).map_err(ConsentKept::Meaning)?;
     if settings.ai_consent.contains(provider) {
-        settings.ai_consent.retain(|p| p != provider);
-        settings.save(path).map_err(ConsentKept::Settings)?;
+        // A failed write must leave the next attempt aware of the consent still on disk.
+        let mut next = settings.clone();
+        next.ai_consent.retain(|p| p != provider);
+        next.save(path).map_err(ConsentKept::Settings)?;
+        *settings = next;
     }
     Ok(())
 }

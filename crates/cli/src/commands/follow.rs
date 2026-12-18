@@ -30,18 +30,19 @@ pub(crate) async fn follow(
     out: Out,
 ) -> Result<Code, CliError> {
     let engine = &shell.engine;
+    // A resumed or retried step can start more jobs after its own JobFinished event.
+    let step = engine.job_step(job.id)?;
+    let mut events = engine.subscribe();
+    match begin {
+        Begin::Start => engine.start(job.id)?,
+        Begin::Retry => engine.retry_failed(job.id)?,
+    }
     let files: HashMap<_, _> = job
         .sources
         .iter()
         .map(|s| (s.id, s.file_name.clone()))
         .collect();
     let labels: HashMap<_, _> = job.setups.iter().map(|s| (s.id, s.label.clone())).collect();
-    // Subscribed before the start, so that no event is missed.
-    let mut events = engine.subscribe();
-    match begin {
-        Begin::Start => engine.start(job.id)?,
-        Begin::Retry => engine.retry_failed(job.id)?,
-    }
     let mut interrupted = false;
     let (mut total, mut finished) = (0u32, 0u32);
     let status = loop {
@@ -151,6 +152,13 @@ pub(crate) async fn follow(
         ),
         json!({ "event": "job_finished", "job": summary }),
     );
+    // Keep the job's progress and job_finished contract, then follow any dependent steps.
+    if let Some(step) = step
+        && !step.view.run.cancelled
+        && !interrupted
+    {
+        return crate::workflows::runs::follow(shell, step.view.run.id, events, out).await;
+    }
     Ok(match status {
         JobStatus::Completed => Code::Done,
         JobStatus::Paused if interrupted => Code::Interrupted,

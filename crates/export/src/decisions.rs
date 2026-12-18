@@ -19,7 +19,13 @@ pub(crate) fn table(doc: &ExportDocument) -> Table {
         .as_ref()
         .map(|q| q.questions.as_slice())
         .unwrap_or_default();
-    let mut headings = vec!["file".to_string()];
+    // No question key can start with a dot.
+    let filename = if questions.iter().any(|q| q.key == "file") {
+        ".file"
+    } else {
+        "file"
+    };
+    let mut headings = vec![filename.to_string()];
     let mut row = vec![doc.source.file_name.clone()];
     for question in questions {
         let key = &question.key;

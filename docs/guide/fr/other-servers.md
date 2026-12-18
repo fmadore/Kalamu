@@ -622,7 +622,9 @@ charger chacun encore et encore.
 - **La clé** est gardée dans le Gestionnaire d’identification de Windows, dans le Trousseau
   de macOS ou dans le trousseau de votre bureau Linux, et n’est envoyée qu’à ce serveur. Si vous changez l’adresse du serveur, la clé
   enregistrée n’est pas envoyée à la nouvelle : les Paramètres indiquent *La clé enregistrée
-  valait pour l’ancienne adresse : saisissez-la de nouveau pour celle-ci.*
+  valait pour l’ancienne adresse : saisissez-la de nouveau pour celle-ci.* Si le trousseau
+  est verrouillé, la nouvelle adresse peut être enregistrée sans sa clé. Vérifiez l’adresse
+  enregistrée avant de saisir à nouveau la clé.
 
 Le fichier `provenance.json` d’un export nomme le serveur et son adresse. La
 [politique de confidentialité](../../privacy.md) (en anglais) dit la même chose en détail.
