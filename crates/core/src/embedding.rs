@@ -37,6 +37,29 @@ pub struct EmbedRequest<'a> {
     pub stop: &'a StopSignal,
 }
 
+/// One non-text item to embed with a multimodal embedding model: an image (JPEG or PNG bytes),
+/// an audio clip (16 kHz mono WAV bytes) or a sequence of sampled video frames (JPEG or PNG bytes).
+#[derive(Debug, Clone)]
+pub enum MediaEmbedItem {
+    /// One image (JPEG or PNG bytes).
+    Image { bytes: Vec<u8> },
+    /// One audio clip as WAV bytes (16 kHz mono PCM, as produced by bundled FFmpeg).
+    Audio { wav_bytes: Vec<u8> },
+    /// Sampled frames of one video segment (each JPEG or PNG bytes).
+    Frames(Vec<Vec<u8>>),
+}
+
+/// One multimodal embedding call: images, audio clips or video frame sequences embedded with one
+/// model into the same vector space as [`EmbedRequest`].
+#[derive(Debug)]
+pub struct MediaEmbedRequest<'a> {
+    pub model: &'a str,
+    pub items: &'a [MediaEmbedItem],
+    /// The length of the vectors asked for, where the model offers several; none for its own.
+    pub dimensions: Option<u32>,
+    pub stop: &'a StopSignal,
+}
+
 /// What one call may hold, for one model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EmbedLimits {
@@ -118,6 +141,33 @@ pub trait Embedder: Send + Sync {
         key: Option<&ApiKey>,
         request: EmbedRequest<'_>,
     ) -> Result<Embedded, ProviderError>;
+
+    /// Whether `model` can also embed non-text media (images, audio or video frames) into the
+    /// same vector space as text.
+    fn supports_media(&self, _model: &str) -> bool {
+        false
+    }
+
+    /// Whether `model` is ready to embed media now (for a local model, that both its text weights
+    /// and its optional multimodal projector are installed and its server engine is bundled).
+    fn check_media_ready(&self, model: &str) -> Result<(), ProviderError> {
+        Err(ProviderError::Unsupported(format!(
+            "Model {model} does not embed images or audio"
+        )))
+    }
+
+    /// Embeds images, audio clips or video frame sequences into the same normalised vector space
+    /// as [`embed`](Self::embed).
+    async fn embed_media(
+        &self,
+        _key: Option<&ApiKey>,
+        request: MediaEmbedRequest<'_>,
+    ) -> Result<Embedded, ProviderError> {
+        Err(ProviderError::Unsupported(format!(
+            "Model {} does not embed images or audio",
+            request.model
+        )))
+    }
 }
 
 /// One embedding model, as the catalogue lists it: what the engine and the interface need to

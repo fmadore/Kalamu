@@ -124,7 +124,10 @@ export const settings = {
 		`This processor lacks ${missing}, which the offline search by meaning needs. Choose a cloud model for it instead.`,
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
-		'Google’s model that places texts of like meaning close together, in more than a hundred languages. It also reads images, video and sound, but Kalamu downloads and uses its text part alone.',
+		'Google’s model that places texts of like meaning close together, in more than a hundred languages. Add the multimodal projector below to embed images, audio and video into the same space.',
+	embeddingMediaName: 'EmbeddingGemma 2 — images, audio & video',
+	embeddingMediaDescription:
+		'Optional vision and audio encoders for EmbeddingGemma 2 (needs EmbeddingGemma 2 above). Embeds images, recordings and video frames on this computer into the same vector space as text; needs about 1.5 GB of free memory while running.',
 	decisionTitle: 'Quick decisions',
 	decisionHint:
 		'Liquid AI’s d1-2B answers a quick decision’s closed questions about texts, pictures and PDF pages with probabilities, on this computer: nothing is sent anywhere. It reads up to about 4,000 words of a text at once. It runs on the processor, or with Metal on a Mac, and keeps its model loaded while a job runs.',

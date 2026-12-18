@@ -805,7 +805,8 @@ Besides the provider the user chooses, the app connects to:
   OCR models, `prithivMLmods/LightOnOCR-3-1B-GGUF`, `ggml-org/GLM-OCR-GGUF` and
   `AminiTech/Soma-1X-lite-GGUF`; for the language
   models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf` and `google/gemma-4-E2B-it-qat-q4_0-gguf`;
-  for search by meaning, `ggml-org/embeddinggemma-2-GGUF`). The download is checked against its
+  for search by meaning, `ggml-org/embeddinggemma-2-GGUF`, including its optional multimodal
+  vision and audio projector `mmproj-embeddinggemma-2-Q8_0.gguf`). The download is checked against its
   size and SHA-256 before use, and nothing about the user is sent.
 - **GitHub** (`raw.githubusercontent.com`), only when the user downloads Tesseract's data for a
   language, from the Tesseract project's own repository at a fixed version. The download is
@@ -916,6 +917,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **19 December 2026 (EmbeddingGemma 2 multimodal projector)**: adds the optional 555 MB vision
+  and audio projector (`mmproj-embeddinggemma-2-Q8_0.gguf`) from the same pinned
+  `ggml-org/embeddinggemma-2-GGUF` repository on Hugging Face, run locally through Kalamu's bundled
+  `llama-server` on `127.0.0.1` only. Nothing is sent off the computer.
 - **19 December 2026 (Soma-1X Lite offline OCR)**: adds Amini's Soma-1X Lite (2B, Apache 2.0,
   about 2.7 GB, downloaded on request from `AminiTech/Soma-1X-lite-GGUF` on Hugging Face at a
   pinned revision and verified by size and SHA-256) beside LightOnOCR-3 and GLM-OCR. Nothing is

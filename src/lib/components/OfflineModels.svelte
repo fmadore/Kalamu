@@ -469,12 +469,13 @@
 			</p>
 		{/if}
 		{#each embedding as s (s.id)}
+			{@const isMedia = s.id === 'embeddinggemma-2-media'}
 			{@render row(
 				s,
 				s.id,
-				m.settings.embeddingName,
-				m.settings.embeddingDescription,
-				missingCpu || noEmbeddingEngine
+				isMedia ? m.settings.embeddingMediaName : m.settings.embeddingName,
+				isMedia ? m.settings.embeddingMediaDescription : m.settings.embeddingDescription,
+				missingCpu || (isMedia ? noDecisionEngine : noEmbeddingEngine)
 			)}
 		{/each}
 	{/if}

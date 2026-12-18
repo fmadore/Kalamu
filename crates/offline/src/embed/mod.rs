@@ -15,41 +15,59 @@
 //! 8-bit quantisation, downloaded and checked against its SHA-256 before use.
 
 mod command;
+mod media;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, EmbedLimits, EmbedRequest, Embedded, Embedder, ProviderError, ProviderId,
+    ApiKey, EmbedLimits, EmbedRequest, Embedded, Embedder, MediaEmbedRequest, ProviderError,
+    ProviderId,
 };
 
 use crate::cpu::{self, threads};
-use crate::host::{Checked, LlamaHost};
+use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, lock};
 use crate::llama::{RunError, Scratch};
-use crate::models::{ModelFile, ModelManager, ModelSet};
+use crate::models::{ModelFile, ModelManager, ModelSet, Release};
 
 use command::{arguments, finish, prompt, texts_file, vectors};
+use media::MediaServer;
 
 /// The provider's id in the catalogue.
 pub const EMBEDDING_ID: &str = "local-llm";
+/// Optional multimodal projector id (`mmproj-embeddinggemma-2-Q8_0.gguf`), downloaded separately
+/// from Settings › Offline models or `kalamu-cli offline download embeddinggemma-2-media`.
+pub const EMBEDDING_MEDIA_ID: &str = "embeddinggemma-2-media";
 
 /// ggml-org's GGUF conversion of Google's model (Apache 2.0), made with llama.cpp on 1 November
-/// 2026. Its text model only: the image and audio encoders (`mmproj-…`) are not downloaded.
+/// 2026: both the text weights (`embeddinggemma-2`) and the optional vision + audio projector
+/// (`embeddinggemma-2-media`).
 const EMBEDDINGGEMMA_2: &str = "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/6ea3e3a309d12a4779cfda98b8c19800d2d5da71";
 
-/// The models. `id` is the model id in the catalogue. Q8_0 rather than the full BF16 (558 MB):
-/// 8 bits keep an embedding's ranking all but unchanged at a little over half the size, and a
+/// The embedding model and its optional multimodal projector (vision + audio encoders). Q8_0
+/// rather than BF16: 8 bits keep rankings all but unchanged at roughly half the size, and a
 /// processor without bfloat16 reads it faster.
-pub static EMBEDDING_MODELS: [ModelFile; 1] = [ModelFile {
-    id: "embeddinggemma-2",
-    file: "embeddinggemma-2-Q8_0.gguf",
-    bytes: 309_855_456,
-    sha256: "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135",
-    source: EMBEDDINGGEMMA_2,
-    languages: &[],
-    pair: None,
-}];
+pub static EMBEDDING_MODELS: [ModelFile; 2] = [
+    ModelFile {
+        id: "embeddinggemma-2",
+        file: "embeddinggemma-2-Q8_0.gguf",
+        bytes: 309_855_456,
+        sha256: "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135",
+        source: EMBEDDINGGEMMA_2,
+        languages: &[],
+        pair: None,
+    },
+    ModelFile {
+        id: EMBEDDING_MEDIA_ID,
+        file: "mmproj-embeddinggemma-2-Q8_0.gguf",
+        bytes: 554_821_056,
+        sha256: "0531309472a6bc6f4b146c3736eee7795ec9db1903c25490d3c937490cef6dd8",
+        source: EMBEDDINGGEMMA_2,
+        languages: &[],
+        pair: None,
+    },
+];
 
 pub static EMBEDDING: ModelSet = ModelSet {
     files: &EMBEDDING_MODELS,
@@ -80,19 +98,25 @@ struct Inner {
     models: ModelManager,
     host: Arc<LlamaHost>,
     checked: Checked,
+    /// Warm multimodal `llama-server`, while images/audio/video are being embedded.
+    media_server: Mutex<Option<MediaServer>>,
+    janitor: Mutex<bool>,
 }
 
 impl LocalEmbedder {
     /// The embedding model in `models` (made with [`EMBEDDING`]), run in `host`'s programs,
     /// which the OCR and language models share.
     pub fn new(models: ModelManager, host: Arc<LlamaHost>) -> Self {
-        Self {
-            inner: Arc::new(Inner {
-                models,
-                host,
-                checked: Checked::default(),
-            }),
-        }
+        let inner = Arc::new(Inner {
+            models,
+            host,
+            checked: Checked::default(),
+            media_server: Mutex::new(None),
+            janitor: Mutex::new(false),
+        });
+        let releaser: std::sync::Weak<dyn Release> = Arc::downgrade(&inner) as _;
+        inner.models.on_remove(releaser);
+        Self { inner }
     }
 
     pub fn models(&self) -> &ModelManager {
@@ -103,9 +127,32 @@ impl LocalEmbedder {
     pub fn available(&self) -> bool {
         self.inner.host.embeds()
     }
+
+    /// Whether this copy of the app carries `llama-server` for multimodal embeddings.
+    pub fn media_available(&self) -> bool {
+        self.inner.host.decides()
+    }
+}
+
+impl Release for Inner {
+    fn release(&self, _id: &'static str) {
+        // Removing either the base text weights or the multimodal projector stops the warm server
+        // before the file is unlinked (required on Windows and frees memory immediately).
+        drop(lock(&self.media_server).take());
+    }
 }
 
 impl Inner {
+    fn sweep(&self) {
+        let mut slot = lock(&self.media_server);
+        if slot
+            .as_ref()
+            .is_some_and(|s| s.server.last_used.elapsed() >= IDLE_UNLOAD)
+        {
+            tracing::info!("releasing idle offline multimodal embedding engine");
+            drop(slot.take());
+        }
+    }
     /// The model's file, from this manager's list (which tests replace).
     fn find(&self, model: &str) -> Result<&'static ModelFile, ProviderError> {
         self.models.find(model).ok_or_else(|| {
@@ -247,6 +294,120 @@ impl Embedder for LocalEmbedder {
             input_tokens: 0,
         })
     }
+
+    fn supports_media(&self, model: &str) -> bool {
+        model == "embeddinggemma-2"
+    }
+
+    fn check_media_ready(&self, model: &str) -> Result<(), ProviderError> {
+        if !self.supports_media(model) {
+            return Err(ProviderError::Unsupported(format!(
+                "Unknown offline multimodal embedding model {model}"
+            )));
+        }
+        if !self.inner.host.decides() {
+            return Err(ProviderError::Unsupported(
+                "This copy of Kalamu has no engine for offline multimodal search by meaning".into(),
+            ));
+        }
+        ensure_cpu()?;
+        let base = self.inner.find(model)?;
+        if !self.inner.models.is_ready(base) {
+            return Err(ProviderError::NotInstalled(model.to_owned()));
+        }
+        let media = self.inner.find(EMBEDDING_MEDIA_ID)?;
+        if !self.inner.models.is_ready(media) {
+            return Err(ProviderError::NotInstalled(EMBEDDING_MEDIA_ID.to_owned()));
+        }
+        Ok(())
+    }
+
+    async fn embed_media(
+        &self,
+        _key: Option<&ApiKey>,
+        request: MediaEmbedRequest<'_>,
+    ) -> Result<Embedded, ProviderError> {
+        self.check_media_ready(request.model)?;
+        let dimensions = dimensions(request.dimensions)?;
+        let count = request.items.len();
+        if count == 0 {
+            return Ok(Embedded {
+                vectors: Vec::new(),
+                input_tokens: 0,
+            });
+        }
+        let base = self.inner.find(request.model)?;
+        let projector = self.inner.find(EMBEDDING_MEDIA_ID)?;
+        let items = request.items.to_vec();
+        let stop = request.stop.clone();
+        let inner = self.inner.clone();
+        host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
+        let raw = tokio::task::spawn_blocking(move || {
+            let _turn = inner.host.turn();
+            if stop.is_stopped() {
+                return Err(ProviderError::Interrupted);
+            }
+            let base_leases = inner.checked.leases(&inner.models, base)?;
+            let proj_leases = inner.checked.leases(&inner.models, projector)?;
+            let mut slot = lock(&inner.media_server);
+            if slot.is_none() {
+                let llama = inner.host.llama()?;
+                let (program, command) = llama.server_command().ok_or_else(|| {
+                    ProviderError::Unsupported(
+                        "This copy of Kalamu has no engine for offline multimodal search by meaning"
+                            .into(),
+                    )
+                })?;
+                let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                let logical = std::thread::available_parallelism().map_or(2, usize::from);
+                *slot = Some(MediaServer::start(
+                    program,
+                    command,
+                    base.id,
+                    &path(base_leases[0].path()),
+                    &path(proj_leases[0].path()),
+                    threads(logical),
+                    &stop,
+                )?);
+            }
+            let Some(server) = slot.as_mut() else {
+                return Err(ProviderError::Other(
+                    "The offline multimodal embedding engine did not start".into(),
+                ));
+            };
+            let started = Instant::now();
+            let mut raw = Vec::with_capacity(items.len());
+            for item in &items {
+                if stop.is_stopped() {
+                    return Err(ProviderError::Interrupted);
+                }
+                match server.embed_one(item, &stop) {
+                    Ok(vec) => raw.push(vec),
+                    Err(e) => {
+                        drop(slot.take());
+                        return Err(e);
+                    }
+                }
+            }
+            tracing::debug!(
+                items = raw.len(),
+                seconds = started.elapsed().as_secs_f32(),
+                "offline multimodal embedding run"
+            );
+            Ok(raw)
+        })
+        .await
+        .map_err(|e| {
+            ProviderError::Other(format!(
+                "The offline multimodal embedding model stopped unexpectedly: {e}"
+            ))
+        })??;
+        let vectors = finish(raw, count, DIMENSIONS[0] as usize, dimensions)?;
+        Ok(Embedded {
+            vectors,
+            input_tokens: 0,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -269,7 +430,13 @@ mod tests {
             .iter()
             .map(|f| (f.id, &f.sha256[..8]))
             .collect();
-        assert_eq!(files, [("embeddinggemma-2", "2188ac1d")]);
+        assert_eq!(
+            files,
+            [
+                ("embeddinggemma-2", "2188ac1d"),
+                ("embeddinggemma-2-media", "05313094"),
+            ]
+        );
     }
 
     /// Set in the environment of this test program started again as the embedding program: the
@@ -611,6 +778,47 @@ mod tests {
                 embedder.check_ready("embeddinggemma-2"),
                 Err(ProviderError::Unsupported(m)) if m.contains("no engine")
             ));
+        }
+    }
+
+    #[test]
+    fn media_needs_server_and_both_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let fake_server = dir.path().join("llama-server");
+        std::fs::write(&fake_server, b"").unwrap();
+        let llama = Llama::at(dir.path().join("llama-mtmd-cli"));
+        // Without llama-server beside llama-mtmd-cli (no executable), media is unsupported unless
+        // server_command succeeds; test both missing engine and missing model files.
+        let host_no_server = Arc::new(LlamaHost::none());
+        let models = ModelManager::new(dir.path().to_owned(), &EMBEDDING);
+        let no_server = LocalEmbedder::new(models.clone(), host_no_server);
+        assert!(no_server.supports_media("embeddinggemma-2"));
+        assert!(!no_server.supports_media("other"));
+        assert!(!no_server.media_available());
+        assert!(matches!(
+            no_server.check_media_ready("embeddinggemma-2"),
+            Err(ProviderError::Unsupported(m)) if m.contains("no engine")
+        ));
+
+        let host_with_server = Arc::new(LlamaHost::new(
+            Some(llama),
+            Vec::new(),
+            false,
+            None,
+            PathBuf::new(),
+            dir.path().join("scratch"),
+        ));
+        let embedder = LocalEmbedder::new(models, host_with_server);
+        if embedder.media_available() && cpu::missing_features().is_empty() {
+            assert_eq!(
+                embedder.check_media_ready("embeddinggemma-2"),
+                Err(ProviderError::NotInstalled("embeddinggemma-2".into()))
+            );
+            std::fs::write(dir.path().join("embeddinggemma-2-Q8_0.gguf"), b"base").unwrap();
+            assert_eq!(
+                embedder.check_media_ready("embeddinggemma-2"),
+                Err(ProviderError::NotInstalled(EMBEDDING_MEDIA_ID.into()))
+            );
         }
     }
 

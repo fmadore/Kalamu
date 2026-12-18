@@ -13,9 +13,17 @@ test('the search by meaning model is listed apart and its download runs', async 
 	const heading = main.getByRole('heading', { name: 'Search by meaning', level: 3 });
 	await heading.scrollIntoViewIfNeeded();
 	await expect(heading).toBeVisible();
-	const row = main.locator('.model', { hasText: 'EmbeddingGemma 2' });
+	const row = main
+		.locator('.model')
+		.filter({ has: page.locator('strong', { hasText: /^EmbeddingGemma 2$/ }) });
 	await expect(row).toContainText('Not downloaded');
 	await expect(row).toContainText('310 MB');
+
+	const mediaRow = main.locator('.model').filter({
+		has: page.locator('strong', { hasText: /^EmbeddingGemma 2 — images, audio & video$/ })
+	});
+	await expect(mediaRow).toContainText('Not downloaded');
+	await expect(mediaRow).toContainText('555 MB');
 
 	await row.getByRole('button', { name: 'Download', exact: true }).click();
 	await expect(row).toContainText('Downloading…');

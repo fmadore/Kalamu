@@ -17,6 +17,7 @@ mod download;
 mod embed;
 mod host;
 mod llama;
+mod llama_server;
 mod llm;
 mod models;
 mod speech_helper;
@@ -42,8 +43,8 @@ pub use decide::{
 pub use device::{Backend, Placement};
 pub use diarize::{DIARISATION, DIARISATION_MODELS, DIARISER_ID, Diarizer};
 pub use embed::{
-    DIMENSIONS as EMBEDDING_DIMENSIONS, EMBEDDING, EMBEDDING_ID, EMBEDDING_MODELS, LocalEmbedder,
-    MAX_CHARS as EMBEDDING_MAX_CHARS,
+    DIMENSIONS as EMBEDDING_DIMENSIONS, EMBEDDING, EMBEDDING_ID, EMBEDDING_MEDIA_ID,
+    EMBEDDING_MODELS, LocalEmbedder, MAX_CHARS as EMBEDDING_MAX_CHARS,
 };
 pub use host::LlamaHost;
 pub use llama::{Device, Llama};

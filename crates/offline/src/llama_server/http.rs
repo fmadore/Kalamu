@@ -27,6 +27,7 @@ pub(crate) struct Reply {
 /// (the job's stop signal, the server still running); after `limit` without an answer the
 /// request is given up as hung.
 pub(crate) fn exchange(
+    label: &str,
     port: u16,
     path: &str,
     key: &str,
@@ -35,11 +36,7 @@ pub(crate) fn exchange(
     between: &mut dyn FnMut() -> Result<(), RunError>,
 ) -> Result<Reply, RunError> {
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
-    let lost = |e: std::io::Error| {
-        RunError::Failed(format!(
-            "The offline decision model's engine stopped answering: {e}"
-        ))
-    };
+    let lost = |e: std::io::Error| RunError::Failed(format!("The {label} stopped answering: {e}"));
     let mut stream = TcpStream::connect_timeout(&address, CONNECT).map_err(lost)?;
     stream.set_read_timeout(Some(POLL)).map_err(lost)?;
     stream.set_write_timeout(Some(limit)).map_err(lost)?;
@@ -77,11 +74,8 @@ pub(crate) fn exchange(
             Err(e) => return Err(lost(e)),
         }
     }
-    parse(&received).ok_or_else(|| {
-        RunError::Failed(
-            "The offline decision model's engine sent an answer that cannot be read".into(),
-        )
-    })
+    parse(&received)
+        .ok_or_else(|| RunError::Failed(format!("The {label} sent an answer that cannot be read")))
 }
 
 /// A whole HTTP/1.1 response: its status and its body, read by its `Content-Length`, in chunks,
