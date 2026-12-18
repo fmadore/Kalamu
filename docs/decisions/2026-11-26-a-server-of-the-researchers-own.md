@@ -1272,3 +1272,16 @@ search by meaning lists a server's model with the server's name; the server's ow
 *Try and save*; *Thinking* says *More thinking takes longer.* for a model with nothing to pay;
 `/api/show` waits 30 s, the server's first answers still 10; and an error rate past 100 % reads
 *more than 100%*.
+
+## EmbeddingGemma 2 on Ollama, 18 December 2026
+
+On the `v2.0.0-rc1` test against Ollama 0.40.23 (Apple Silicon MLX), `embeddinggemma-2:270m`
+failed its embedding trial (`it gave a vector of 768 numbers where 512 were said`): `/api/show`'s
+`model_info` carries only the backbone hidden width (`embedding_gemma2.embedding_length: 512`),
+whereas `/api/tags`'s `details.embedding_length` reports the projected output dimension (`768`),
+which matches `/api/embed` (and GGUF builds expose `<arch>.embedding_length_out: 768` beside
+`<arch>.embedding_length: 512`). `vector_length` now reads `<arch>.embedding_length_out` first,
+then `details.embedding_length` from `/api/show` or `/api/tags`, and falls back to
+`<arch>.embedding_length`. Real answers from Ollama 0.40.23 are recorded as
+`ollama_tags_embeddinggemma_2.json`, `ollama_show_embeddinggemma_2.json` and
+`ollama_embed_embeddinggemma_2.json` in `crates/providers/tests/fixtures/own/`.

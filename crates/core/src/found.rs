@@ -31,8 +31,9 @@ pub struct FoundModel {
     pub audio: Option<bool>,
     /// Turns texts into vectors (Ollama's `embedding`).
     pub embedding: Option<bool>,
-    /// The length of the vectors it gives, as the server says (`*.embedding_length` among
-    /// `/api/show`'s `model_info`), for an embedding model's trial (#373).
+    /// The length of the vectors it gives, as the server says (`*.embedding_length_out`,
+    /// `details.embedding_length`, or `*.embedding_length` in Ollama's `/api/show` and `/api/tags`),
+    /// for an embedding model's trial (#373).
     pub vector_length: Option<u32>,
     /// Thinks before it answers (Ollama's `thinking`).
     pub thinking: Option<bool>,
