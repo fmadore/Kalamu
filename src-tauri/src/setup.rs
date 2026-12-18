@@ -147,6 +147,11 @@ fn find_graphics_processor(app: &tauri::AppHandle) {
 fn folders(app: &mut tauri::App, moved: platform::Moved) -> SetupResult<(PathBuf, PathBuf)> {
     platform::init(app)?;
     let data = app.path().app_local_data_dir()?;
+    // The single-instance plugin has admitted this launch. The CLI may have exited
+    // between our first lock attempt and the probe of its own lock in storage::settle.
+    if !crate::storage::hold(&data) {
+        return Err(std::io::Error::other(format!("cannot lock {}", data.display())).into());
+    }
     let logs = app.path().app_log_dir()?;
     std::fs::create_dir_all(&data)?;
     std::fs::create_dir_all(&logs)?;

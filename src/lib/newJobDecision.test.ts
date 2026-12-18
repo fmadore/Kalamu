@@ -1,6 +1,6 @@
 // A quick decision's set-up in New job's copy of the rules (#498), checked against the fixture
 // Rust's `Catalog::new_choice` and `Catalog::request` are checked against too
-// (crates/catalog/tests/setup_choices.rs), on the bundled catalogue as the app hands it to the
+// (crates/catalog/tests/choice_contract.rs), on the bundled catalogue as the app hands it to the
 // interface (`Catalog::for_interface`: its decision models, src/lib/dev/decisionModels.json, among
 // the others). And a saved pipeline's quick decision read back into the form as it was.
 

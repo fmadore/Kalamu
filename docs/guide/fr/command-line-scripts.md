@@ -73,6 +73,11 @@ comme `run` ; `compare diff` écrit une ligne avec les différences :
 {"event":"diff","job":"9b1c22e4-…","file":"lettre.pdf","setup":"Gemini 4 Hydrogen","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
 ```
 
+Si vous utilisez `resume` ou `retry` pour une étape, la commande signale `job_finished` pour
+ce traitement puis suit l’exécution jusqu’à la fin ou jusqu’à ce qu’elle vous attende. Les
+étapes suivantes peuvent envoyer des fichiers aux fournisseurs que vous avez autorisés, à
+leurs tarifs habituels. La dernière ligne `run_ended` et le code de sortie décrivent l’exécution.
+
 `runs start`, `runs approve` et `runs resume` disent le démarrage de chaque étape, le `progress` de
 son traitement avec l’exécution et l’étape, et finissent par une ligne `run_ended` :
 
@@ -96,7 +101,8 @@ commande qui échoue.
 
 | Commande | Événements |
 | --- | --- |
-| `run`, `resume`, `retry` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished` ; avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` |
+| `resume`, `retry` | `progress`, `job_finished`, ainsi que `step_started` et `run_ended` pour une exécution de workflow |
 | `library` | `library_volume`, `library_collection`, `warning` |
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |

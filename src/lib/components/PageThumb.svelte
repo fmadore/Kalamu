@@ -28,7 +28,7 @@
 	// One page of a source, small, in the review's strip of pages: drawn by the app at the
 	// thumbnail's size, so a few kilobytes cross over rather than the whole page.
 	import { api } from '#lib/tauri.js';
-	import { drawThumbnail, thumbKey, thumbnails, type ThumbPage } from '#lib/thumbnails.js';
+	import { drawThumbnail, thumbKey, thumbnails } from '#lib/thumbnails.js';
 
 	let {
 		jobId,
@@ -45,31 +45,34 @@
 	} = $props();
 	/** The strip's own size keeps its key, so the thumbnails kept stay the review's. */
 	const sized = $derived(width === 40 ? undefined : width);
-	const key = $derived(thumbKey({ jobId, sourceId, index, width: sized }));
 	let src = $state<string | null>(null);
 	let box = $state<HTMLElement | null>(null);
 
-	/** Draws the page asked for, kept under its own key; shown only if it is still this one's. */
-	async function draw(page: ThumbPage, k: string) {
-		const pixels = Math.round(width * Math.max(2, window.devicePixelRatio || 1));
-		const url = await drawThumbnail(page, (p) =>
-			api.pieceThumbnail(p.jobId, p.sourceId, p.index, pixels)
-		);
-		if (k === key) src = url;
-	}
-
 	$effect(() => {
 		const page = { jobId, sourceId, index, width: sized };
-		const k = key;
-		src = thumbnails.get(k) ?? null;
-		if (src || !box) return;
+		const cached = thumbnails.get(thumbKey(page));
+		src = cached ?? null;
+		if (cached || !box) return;
+		const pixels = Math.round(width * Math.max(2, window.devicePixelRatio || 1));
+		let current = true;
+		async function draw() {
+			// A sort or filter may have removed the card while it waited in the queue.
+			if (!current) return;
+			const url = await drawThumbnail(page, (p) =>
+				api.pieceThumbnail(p.jobId, p.sourceId, p.index, pixels)
+			);
+			if (current) src = url;
+		}
 		const observer = new IntersectionObserver((entries) => {
 			if (!entries.some((e) => e.isIntersecting)) return;
 			observer.disconnect();
-			enqueue(() => draw(page, k).catch(() => {}));
+			enqueue(() => draw().catch(() => {}));
 		});
 		observer.observe(box);
-		return () => observer.disconnect();
+		return () => {
+			current = false;
+			observer.disconnect();
+		};
 	});
 </script>
 

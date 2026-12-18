@@ -119,6 +119,16 @@ fn register() -> ExportDocument {
 }
 
 #[test]
+fn a_question_called_file_keeps_both_columns_distinct() {
+    let mut doc = register();
+    let mut set = questions();
+    set.questions[0].key = "file".into();
+    doc.setup.options.questions = Some(set);
+    let table = crate::decisions::table(&doc);
+    assert_eq!(&table.headings[..3], [".file", "file", "file.yes"]);
+}
+
+#[test]
 fn a_quick_decision_matches_golden_files() {
     check("decision.csv", &run(ExportFormat::Csv, &register()));
     check("decision.json", &run(ExportFormat::Json, &register()));

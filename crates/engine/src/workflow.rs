@@ -406,12 +406,17 @@ impl Engine {
         Ok(self.store.delete_run(id)?)
     }
 
+    /// Recover only the requested workflow, leaving every other run untouched.
+    pub fn resume_run(self: &Arc<Self>, id: RunId) -> Result<(), EngineError> {
+        self.advance_run(id, false)
+    }
+
     /// At launch: makes the jobs of steps whose input became ready while the app was closing,
     /// without starting them.
     pub fn resume_runs(self: &Arc<Self>) -> Result<(), EngineError> {
         for run in self.store.runs()? {
             if !run.cancelled {
-                self.advance_run(run.id, false)?;
+                self.resume_run(run.id)?;
             }
         }
         Ok(())

@@ -73,6 +73,15 @@ impl CredentialKeys {
         Ok(None)
     }
 
+    /// A failed read must abort replacement before the previous entry is removed.
+    pub fn before_replacement(&self, provider: &ProviderId) -> Result<Option<String>, AppError> {
+        if KEYCHAIN {
+            Self::read(provider).map_err(keychain_error)
+        } else {
+            Ok(self.lock().get(provider).cloned().flatten())
+        }
+    }
+
     pub fn set(&self, provider: &ProviderId, key: &str) -> Result<(), AppError> {
         // Checked and saved as `kalamu-cli keys save` checks and saves it.
         let key =
@@ -117,8 +126,12 @@ impl KeySource for CredentialKeys {
         // or slow read never stalls callers reading other providers' cached keys.
         match Self::read(provider) {
             Ok(key) => {
-                self.lock().insert(provider.clone(), key.clone());
-                key.map(ApiKey::new)
+                // A concurrent clear or replacement wins over a slow keychain read.
+                self.lock()
+                    .entry(provider.clone())
+                    .or_insert(key)
+                    .clone()
+                    .map(ApiKey::new)
             }
             Err(e) => {
                 tracing::warn!(provider = %provider, error = %e, "the keychain could not be read");

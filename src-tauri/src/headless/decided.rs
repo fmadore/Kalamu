@@ -109,7 +109,10 @@ impl From<kalamu_core::StoreError> for NotDecided {
 }
 
 /// A project and the documents a job's files are in it, by source.
-type JobDocuments = (ProjectNamed, Vec<(SourceId, DocumentId)>);
+type JobDocuments = (
+    ProjectNamed,
+    std::collections::HashMap<SourceId, Vec<DocumentId>>,
+);
 
 /// The documents `job`'s files are, project by project: every project, archived ones too.
 fn documents_of(projects: &Projects, job: JobId) -> Result<Vec<JobDocuments>, NotDecided> {
@@ -117,12 +120,19 @@ fn documents_of(projects: &Projects, job: JobId) -> Result<Vec<JobDocuments>, No
     for summary in projects.list()? {
         let documents = projects.documents_of_job(summary.project.id, job)?;
         if !documents.is_empty() {
+            let mut by_source = std::collections::HashMap::new();
+            for (source, document) in documents {
+                by_source
+                    .entry(source)
+                    .or_insert_with(Vec::new)
+                    .push(document);
+            }
             found.push((
                 ProjectNamed {
                     id: summary.project.id,
                     name: summary.project.name,
                 },
-                documents,
+                by_source,
             ));
         }
     }
@@ -153,9 +163,10 @@ pub fn view(
             let documents: Vec<DocumentAt> = found
                 .iter()
                 .flat_map(|(project, docs)| {
-                    docs.iter()
-                        .filter(|(s, _)| *s == file.source_id)
-                        .map(|(_, d)| DocumentAt {
+                    docs.get(&file.source_id)
+                        .into_iter()
+                        .flatten()
+                        .map(|d| DocumentAt {
                             project_id: project.id,
                             document_id: *d,
                         })
@@ -228,9 +239,10 @@ pub fn apply(
             .iter()
             .flat_map(|file| {
                 documents
-                    .iter()
-                    .filter(|(s, _)| *s == file.source_id)
-                    .map(|(_, d)| FilePlaced {
+                    .get(&file.source_id)
+                    .into_iter()
+                    .flatten()
+                    .map(|d| FilePlaced {
                         document: *d,
                         file_name: file.file_name.clone(),
                         group: file.placed.group,

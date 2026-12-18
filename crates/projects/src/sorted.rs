@@ -107,11 +107,18 @@ fn recorded(body: &str) -> Vec<(DocumentId, Option<TagDecision>)> {
         .collect()
 }
 
-/// A threshold as the record writes it: a probability to two decimals, a level to one.
+/// A threshold as the record writes it: keep the usual precision unless it changes the value.
 fn threshold(value: f64, levels: Option<usize>) -> String {
+    let places = if levels.is_some() { 1 } else { 2 };
+    let rounded = format!("{value:.places$}");
+    let exact = if rounded.parse::<f64>() == Ok(value) {
+        rounded
+    } else {
+        value.to_string()
+    };
     match levels {
-        Some(n) => format!("level {value:.1} of {n}"),
-        None => format!("{value:.2}"),
+        Some(n) => format!("level {exact} of {n}"),
+        None => exact,
     }
 }
 
@@ -425,6 +432,8 @@ mod tests {
 
     #[test]
     fn a_threshold_is_written_as_a_probability_or_a_level() {
+        assert_eq!(threshold(0.704, None), "0.704");
+        assert_eq!(threshold(2.57, Some(3)), "level 2.57 of 3");
         assert_eq!(threshold(0.8, None), "0.80");
         assert_eq!(threshold(2.5, Some(3)), "level 2.5 of 3");
     }

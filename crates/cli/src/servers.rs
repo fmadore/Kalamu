@@ -950,9 +950,7 @@ fn in_use(shell: &Shell, provider: &ProviderId) -> Result<Vec<String>, CliError>
     Ok(shell.engine.models_in_use(provider)?)
 }
 
-/// Saves `draft` as Settings' *Save* does ([`shared::prepare_save`]): the key saved first,
-/// then `servers.json`, a key no longer asked for removed, and the consent withdrawn when the
-/// address changed or the server was said to lead to another computer, or no longer.
+/// Withdraw any lapsed consent before saving the key and publishing the change in `servers.json`.
 fn save(
     shell: &mut Shell,
     current: &OwnServers,
@@ -970,29 +968,38 @@ fn save(
     busy?;
     let prepared = prepared.map_err(refused)?;
     let provider = prepared.saved.server.id.clone();
-    if let KeyStep::Save(key) = &prepared.key {
-        let Some(keychain) = reach.places.keychain else {
-            return Err(CliError::Usage(
+    if prepared.saved.consent_lapses() {
+        forget_consent(shell, &provider)?;
+    }
+    let keys = || {
+        reach.places.keychain.ok_or_else(|| {
+            CliError::Usage(
                 "--no-keychain never touches the system keychain, where a server's key is saved"
                     .into(),
-            ));
-        };
-        keychain.save(&provider, key).map_err(|e| {
-            CliError::Other(format!(
-                "the server's key could not be saved in the keychain: {e}"
-            ))
-        })?;
-    }
-    shared::write(&shell.data.join("servers.json"), &prepared.next).map_err(|e| {
+            )
+        })
+    };
+    let failed = |e: String| {
         CliError::Other(format!(
-            "the list of your servers could not be written: {e}"
+            "the server's keychain entry could not be updated: {e}"
         ))
-    })?;
+    };
+    prepared.publish(
+        || keys()?.read(&provider).map_err(failed),
+        || keys()?.remove(&provider).map_err(failed),
+        |key| keys()?.save(&provider, key).map_err(failed),
+        |next| {
+            shared::write(&shell.data.join("servers.json"), next).map_err(|e| {
+                CliError::Other(format!(
+                    "the list of your servers could not be written: {e}"
+                ))
+            })
+        },
+    )?;
     if prepared.key == KeyStep::Clear {
         clear_key(&provider, reach, out);
     }
     if prepared.saved.consent_lapses() {
-        forget_consent(shell, &provider)?;
         out.note(if prepared.saved.address_changed() {
             "The address changed: Kalamu asks again before sending anything there."
         } else {
@@ -1068,6 +1075,7 @@ fn remove(
     });
     busy?;
     let (next, removed) = removed.map_err(refused)?;
+    forget_consent(shell, &removed.id)?;
     shared::write(&shell.data.join("servers.json"), &next).map_err(|e| {
         CliError::Other(format!(
             "the list of your servers could not be written: {e}"
@@ -1076,7 +1084,6 @@ fn remove(
     if removed.key {
         clear_key(&removed.id, reach, out);
     }
-    forget_consent(shell, &removed.id)?;
     tracing::info!(server = %removed.id, "a server of the researcher's own removed");
     out.say(
         format!("Removed “{}”; its jobs and results stay", removed.name),

@@ -127,6 +127,9 @@ traitement écrit aussi, à sa fin, les formats choisis dans Nouveau traitement 
 fichiers. Une décision rapide n’a pas de texte à relire ni à corriger : ses fichiers n’ont donc
 pas de bouton **Relire**.
 
+Dans les fichiers CSV et Excel, la première colonne se nomme `file`. Si une question porte la
+clé `file`, cette colonne devient `.file` pour qu’un script puisse lire le nom du fichier et la réponse.
+
 ## Trier et décider {#trier-et-decider}
 
 Au-dessus des réponses, deux choix changent leur affichage : **Tableau**, le tableau ci-dessus,

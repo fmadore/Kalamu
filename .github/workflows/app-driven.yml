@@ -144,7 +144,18 @@ jobs:
       # A debug build of the app with the overrides, bundled as the app and the disk image
       # (unsigned: neither is the notarised release, which never carries the overrides).
       - name: Bundle the test build
-        run: npx tauri build --debug --ci --bundles app,dmg --features test-overrides
+        shell: bash
+        run: |
+          # A busy disk-image service can refuse creation before either launch check.
+          # Retry that failure once, leaving every other build failure visible.
+          set -o pipefail
+          bundle=(npx tauri build --debug --ci --bundles app,dmg --features test-overrides)
+          log="$RUNNER_TEMP/kalamu-bundle.log"
+          if "${bundle[@]}" 2>&1 | tee "$log"; then exit 0; fi
+          grep -Fq 'hdiutil: create failed - Resource busy' "$log" || exit 1
+          echo "::warning::Disk image service busy. Retrying once in 10 seconds."
+          sleep 10
+          "${bundle[@]}"
       - name: The app starts, opens its database and ends
         run: scripts/app-driven/launch-check.sh target/debug/bundle/macos/Kalamu.app
       - name: The app from the disk image starts, opens its database and ends

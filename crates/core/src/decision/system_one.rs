@@ -172,6 +172,11 @@ fn score_levels(answer: &Value, asked: Option<&[String]>) -> Option<Vec<f64>> {
     let (Some(asked), Some(legend)) = (asked, legend) else {
         return Some(by_index);
     };
+    // Never hide extra probabilities from the length check or count an index twice.
+    if by_index.len() != asked.len() || legend.len() != asked.len() {
+        return Some(by_index);
+    }
+    let mut used = std::collections::HashSet::new();
     let through_legend: Option<Vec<f64>> = asked
         .iter()
         .map(|level| {
@@ -179,7 +184,13 @@ fn score_levels(answer: &Value, asked: Option<&[String]>) -> Option<Vec<f64>> {
                 .iter()
                 .filter(|(_, d)| d.as_str().map(str::trim) == Some(level.trim()));
             match (named.next(), named.next()) {
-                (Some((index, _)), None) => by_index.get(index.parse::<usize>().ok()?).copied(),
+                (Some((index, _)), None) => {
+                    let i = index.parse::<usize>().ok()?;
+                    if !used.insert(i) {
+                        return None;
+                    }
+                    by_index.get(i).copied()
+                }
                 _ => None,
             }
         })
@@ -353,6 +364,15 @@ mod tests {
         assert_eq!(
             score_levels(&answer, Some(&asked)),
             Some(vec![0.1, 0.2, 0.7])
+        );
+        assert_eq!(
+            score_levels(&answer, Some(&asked[..2])),
+            Some(vec![0.7, 0.2, 0.1])
+        );
+        let repeated = ["Fully".to_string(), "Fully".into(), "Barely".into()];
+        assert_eq!(
+            score_levels(&answer, Some(&repeated)),
+            Some(vec![0.7, 0.2, 0.1])
         );
         let answer = json!({
             "type": "score",

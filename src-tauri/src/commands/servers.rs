@@ -18,7 +18,7 @@ use kalamu_core::ApiKey;
 use kalamu_core::ProviderId;
 use kalamu_core::address::checked_address;
 use kalamu_engine::KeySource;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
@@ -238,29 +238,36 @@ pub async fn save_server(
     in_use?;
     let prepared = prepared?;
     let provider = prepared.saved.server.id.clone();
-    if let KeyStep::Save(typed) = &prepared.key {
-        let keys = state.keys.clone();
-        let (provider, typed) = (provider.clone(), typed.clone());
-        super::off_thread(move || keys.set(&provider, &typed)).await?;
+    // A changed destination must never inherit consent, even across a crash.
+    if prepared.saved.consent_lapses() {
+        forget_consent(&state, &provider)?;
     }
-    write(&state, &prepared.next)?;
-    *lock(&state.servers) = prepared.next;
-    if prepared.key == KeyStep::Clear {
-        let keys = state.keys.clone();
-        let target = provider.clone();
-        if let Err(e) = super::off_thread(move || keys.clear(&target)).await {
+    let saved = super::off_thread(move || {
+        let state = app.state::<AppState>();
+        let provider = &prepared.saved.server.id;
+        let keys = &state.keys;
+        if let KeyStep::Save(typed) = &prepared.key {
+            crate::headless::keychain::checked(typed)
+                .map_err(|e| AppError::new(id::KEY_FORMAT, e))?;
+        }
+        prepared.publish(
+            || keys.before_replacement(provider),
+            || keys.clear(provider),
+            |key| keys.set(provider, key),
+            |next| {
+                write(&state, next)?;
+                *lock(&state.servers) = next.clone();
+                hand_over(&app, &state);
+                Ok(())
+            },
+        )?;
+        if prepared.key == KeyStep::Clear && let Err(e) = keys.clear(provider) {
             tracing::warn!(server = %provider, error = %e, "an old server key was left in the keychain");
         }
-    }
-    let consent = if prepared.saved.consent_lapses() {
-        forget_consent(&state, &provider)
-    } else {
-        Ok(())
-    };
-    hand_over(&app, &state);
-    consent?;
+        Ok(prepared.saved.server)
+    }).await?;
     tracing::info!(server = %provider, "a server of the researcher's own saved");
-    Ok(prepared.saved.server)
+    Ok(saved)
 }
 
 /// Removes a server, its key and the consent given to it; refused while a job or workflow run
@@ -281,6 +288,7 @@ pub async fn remove_server(
     });
     in_use?;
     let (next, removed) = removed?;
+    forget_consent(&state, &id)?;
     write(&state, &next)?;
     *lock(&state.servers) = next;
     if removed.key {
@@ -290,9 +298,7 @@ pub async fn remove_server(
             tracing::warn!(server = %id, error = %e, "a removed server's key left in the keychain");
         }
     }
-    let consent = forget_consent(&state, &id);
     hand_over(&app, &state);
-    consent?;
     tracing::info!(server = %id, "a server of the researcher's own removed");
     Ok(())
 }

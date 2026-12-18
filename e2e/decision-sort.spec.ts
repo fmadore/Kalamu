@@ -156,6 +156,22 @@ test('a decision given by hand is kept by Apply unless asked, after a confirmati
 	});
 });
 
+test('a changed threshold cannot apply the previous preview', async ({ page }) => {
+	await page.clock.install();
+	await sortView(page, '&decisionProject');
+	const apply = page.getByRole('button', { name: 'Apply…' });
+	await expect(apply).toBeVisible();
+	await page.getByRole('button', { name: 'New memo' }).click();
+	const draft = page.locator('.sort textarea');
+	await draft.fill('Check the register');
+	await page.clock.pauseAt(new Date(Date.now() + 60_000));
+	await page.getByRole('slider', { name: 'Keep at or above' }).press('PageUp');
+	await expect(apply).toHaveCount(0);
+	await page.clock.runFor(500);
+	await expect(apply).toBeVisible();
+	await expect(draft).toHaveValue('Check the register');
+});
+
 test('Escape closes the confirmation and applies nothing', async ({ page }) => {
 	await sortView(page, '&decisionProject');
 	await page.getByRole('button', { name: 'Apply…' }).click();

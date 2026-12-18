@@ -187,7 +187,13 @@ pub fn data_folder(asked: Option<&Path>) -> Result<PathBuf, CliError> {
                 folder.display()
             ))
         })?;
-        return Ok(folder.to_path_buf());
+        // Frozen workflow inputs must survive a resume from another working directory.
+        return std::path::absolute(folder).map_err(|e| {
+            CliError::Other(format!(
+                "the data folder {} cannot be resolved: {e}",
+                folder.display()
+            ))
+        });
     }
     let usual = headless::folders::usual().ok_or_else(|| {
         CliError::InUse(

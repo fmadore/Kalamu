@@ -1,5 +1,5 @@
 {
-  "about": "A quick decision's set-up as New job sends it, checked against both copies of the rules: Rust's `Catalog::request` and `Catalog::new_choice` (tests/setup_choices.rs) and the interface's `toRequest` and `newDraft` (src/lib/newJobDecision.test.ts), on the bundled catalogue as the interface is handed it (`Catalog::for_interface`, its decision models in src/lib/dev/decisionModels.json). Written by hand: a change to either copy that the other lacks fails one of the two tests.",
+  "about": "A quick decision's set-up as New job sends it, checked against both copies of the rules: Rust's `Catalog::request` and `Catalog::new_choice` (tests/choice_contract.rs) and the interface's `toRequest` and `newDraft` (src/lib/newJobDecision.test.ts), on the bundled catalogue as the interface is handed it (`Catalog::for_interface`, its decision models in src/lib/dev/decisionModels.json). Written by hand: a change to either copy that the other lacks fails one of the two tests.",
   "drafts": [
     {
       "needs": [

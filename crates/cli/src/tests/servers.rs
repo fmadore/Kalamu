@@ -19,6 +19,7 @@ const READER: &str = "glm-ocr:latest";
 #[derive(Default)]
 struct InMemory {
     keys: Mutex<HashMap<ProviderId, String>>,
+    refuse_save: std::sync::atomic::AtomicBool,
 }
 
 impl Keychain for InMemory {
@@ -27,6 +28,9 @@ impl Keychain for InMemory {
     }
 
     fn save(&self, provider: &ProviderId, key: &str) -> Result<(), String> {
+        if self.refuse_save.load(Ordering::SeqCst) {
+            return Err("keychain locked".into());
+        }
         self.keys
             .lock()
             .unwrap()
@@ -218,6 +222,24 @@ async fn a_new_address_is_tried_again_and_withdraws_the_consent_given() {
     let mut shell = f.shell();
 
     let second = ollama(true).await;
+    // Make settings persistence fail after discovery. A retry must still revoke consent.
+    let path = f.data().join("settings.json");
+    let backup = f.data().join("old-settings.json");
+    std::fs::rename(&path, &backup).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    let mut blocked = TryArgs::new("office mac");
+    blocked.address = Some(second.uri());
+    let before = saved(&f).servers[0].address.clone();
+    assert!(
+        run(&mut shell, Some(ServersAction::Try(blocked)), None, "")
+            .await
+            .is_err()
+    );
+    assert_eq!(saved(&f).servers[0].address, before);
+    assert!(shell.settings.ai_consent.contains(&id));
+    std::fs::remove_dir(&path).unwrap();
+    std::fs::rename(&backup, &path).unwrap();
+
     let mut asked = TryArgs::new("office mac");
     asked.address = Some(second.uri());
     asked.name = Some("Office Mac Studio".into());
@@ -246,6 +268,61 @@ async fn a_new_address_is_tried_again_and_withdraws_the_consent_given() {
         !settings.ai_consent.contains(&id),
         "asked again before sending there"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn replacing_a_server_never_pairs_either_address_with_the_other_key() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    let keys = InMemory::default();
+    let first = ollama(true).await;
+    let second = ollama(true).await;
+    run(
+        &mut shell,
+        add(&first.uri(), true),
+        Some(&keys),
+        "first-key",
+    )
+    .await
+    .unwrap();
+    let old = saved(&f).servers.remove(0);
+    let change = || {
+        let mut asked = TryArgs::new("office mac");
+        asked.address = Some(second.uri());
+        asked.new_key = true;
+        Some(ServersAction::Try(asked))
+    };
+
+    // Fail the temporary file write. The original endpoint and key must still work.
+    let pending = f.data().join("servers.json.pending");
+    std::fs::create_dir(&pending).unwrap();
+    assert!(
+        run(&mut shell, change(), Some(&keys), "second-key")
+            .await
+            .is_err()
+    );
+    assert_eq!(saved(&f).servers[0].address, old.address);
+    assert_eq!(keys.read(&old.id).unwrap().as_deref(), Some("first-key"));
+    std::fs::remove_dir(&pending).unwrap();
+
+    // Once the new address is published, a failed key save must leave no fallback.
+    keys.refuse_save.store(true, Ordering::SeqCst);
+    assert!(
+        run(&mut shell, change(), Some(&keys), "second-key")
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        saved(&f).servers[0].address,
+        kalamu_core::address::checked_address(&second.uri()).unwrap()
+    );
+    assert!(keys.read(&old.id).unwrap().is_none());
+    keys.refuse_save.store(false, Ordering::SeqCst);
+    run(&mut shell, change(), Some(&keys), "second-key")
+        .await
+        .unwrap();
+    assert_eq!(keys.read(&old.id).unwrap().as_deref(), Some("second-key"));
+    assert!(!read_all(&f.data()).contains("second-key"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

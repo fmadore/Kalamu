@@ -4,20 +4,22 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (14 December 2026)
+## Status (18 December 2026)
 
-**Version 1.15.0** ([notes](release-1.15.0.md)) is tagged on 14 December 2026 after
-`v1.15.0-rc1` to `v1.15.0-rc3` passed on Windows 11 ARM64
-([results](windows-test-pass.md#results)) and across CI and `App driven` on all platforms.
+**Version 1.16.0** ([notes](release-1.16.0.md)) was tagged on 15 December 2026.
+It already included a command line for pipelines, prompts and batch jobs. The next
+release packages it with the app and extends its coverage.
 
 | Where | Version | Since |
 | --- | --- | --- |
-| GitHub releases (Windows x64/ARM64 installers, signed & notarised macOS `.dmg`, Linux x86-64 `.deb` & AppImage) | [1.15.0](https://github.com/fmadore/Kalamu/releases/tag/v1.15.0) | 14 December 2026 |
+| GitHub releases (Windows x64/ARM64 installers, signed & notarised macOS `.dmg`, Linux x86-64 `.deb` & AppImage) | [1.16.0](https://github.com/fmadore/Kalamu/releases/tag/v1.16.0) | 15 December 2026 |
 | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.15.0 to follow | 8 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review | 24 November 2026 |
 
-**In progress for 1.17.0** (on a branch, 15 December 2026; not yet built by CI or tried on
-Windows or a Mac):
+**Since 1.16.0**
+
+- [Architecture checkpoint before the next candidate](decisions/2026-12-18-release-checkpoint.md).
+  The release number is still open.
 
 - **Local transcription faults**: a line's end no longer stretched across removed silence
   ([#488](https://github.com/fmadore/Kalamu/issues/488)); idle models released off the async
@@ -87,7 +89,7 @@ Windows or a Mac):
   answer from d1-2B, in a real window or on a Mac; whether the Mac App Store's sandbox lets the
   bundled server listen is open. Next: recordings and videos.
 
-**In 1.15.0 (release candidate):**
+**In 1.15.0**
 
 - **Anthropological interview analysis workflow**
   ([decision](decisions/2026-12-13-anthropological-interview-analysis.md)): five additional

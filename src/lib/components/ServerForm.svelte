@@ -401,7 +401,7 @@
 	/** The models that may be tried, and those the server says write no answer, shown apart. */
 	const offered = $derived(found?.models.filter((x) => x.apart === null) ?? []);
 	const apart = $derived(found?.models.filter((x) => x.apart !== null) ?? []);
-	const locked = $derived(busy || saved !== null);
+	const locked = $derived(connecting || busy || saved !== null);
 	/** The models that may be ticked, and how many are: for *Select all the models*. */
 	const tickable = $derived(offered.filter(forWork));
 	const tickedCount = $derived(tickable.filter((x) => ticked[x.id]).length);

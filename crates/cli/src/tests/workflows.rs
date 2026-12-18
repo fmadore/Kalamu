@@ -291,6 +291,34 @@ async fn a_run_waits_for_a_review_then_goes_on_once_approved() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn resuming_one_job_follows_the_step_that_reads_it() {
+    let b = Bench::new();
+    b.settings(r#", "default_ceiling_usd": 0.001"#);
+    let shell = b.shell();
+    b.save(true, false);
+    assert_eq!(
+        runs::start(&shell, b.start(false), OUT).await.unwrap(),
+        Code::Paused
+    );
+    let asked = crate::commands::ResumeAsked {
+        job: the_run(&shell).steps[0]
+            .job
+            .as_ref()
+            .unwrap()
+            .id
+            .to_string(),
+        ceiling: Some(1.0),
+        allow_send: false,
+    };
+    assert_eq!(
+        crate::commands::resume(&shell, asked, OUT).await.unwrap(),
+        Code::Done
+    );
+    assert_eq!(states(&the_run(&shell)), [StepState::Done, StepState::Done]);
+    assert_eq!(b.calls(), 4);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_step_paused_at_its_ceiling_is_resumed_without_sending_again() {
     let b = Bench::new();
     // Each page costs about a fifth of a cent: the first passes a ceiling of a tenth of one.

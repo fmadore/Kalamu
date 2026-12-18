@@ -76,6 +76,14 @@ impl Engine {
                 None
             });
         }
+        // Preserve piece order without scanning the entire job once per file.
+        let mut pieces = std::collections::HashMap::new();
+        for (state, result) in states.iter().zip(&results) {
+            pieces
+                .entry((state.setup_id, state.source_id))
+                .or_insert_with(Vec::new)
+                .push(given(state, result.as_ref()));
+        }
         let setups = job
             .setups
             .iter()
@@ -90,16 +98,14 @@ impl Engine {
                     .sources
                     .iter()
                     .map(|source| {
-                        let given: Vec<PieceGiven<'_>> = states
-                            .iter()
-                            .zip(&results)
-                            .filter(|(s, _)| s.setup_id == setup.id && s.source_id == source.id)
-                            .map(|(state, result)| given(state, result.as_ref()))
-                            .collect();
+                        let given = pieces
+                            .get(&(setup.id, source.id))
+                            .map(Vec::as_slice)
+                            .unwrap_or_default();
                         SourceDecisions {
                             source_id: source.id,
                             file_name: source.file_name.clone(),
-                            read: read_source(&questions, &given),
+                            read: read_source(&questions, given),
                         }
                     })
                     .collect();
