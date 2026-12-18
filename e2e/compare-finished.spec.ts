@@ -46,7 +46,7 @@ test('from a finished job, the corrected documents are compared and the scores s
 	);
 	await expect(dialog.getByText(/^About \$\d+\.\d+ for /)).toBeVisible();
 	await expect(dialog).toContainText(
-		'The results of Gemini 4 Hydrogen cost nothing: they come from what Kalamu kept.'
+		'The results of Gemini Helium cost nothing: they come from what Kalamu kept.'
 	);
 	const priced = (await asked(page)).filter((a) => a.cmd === 'compare_estimate').at(-1);
 	expect((priced?.args.asked as { documents: unknown }).documents).toEqual({ kind: 'reviewed' });
@@ -67,7 +67,7 @@ test('from a finished job, the corrected documents are compared and the scores s
 	const made = (await asked(page)).find((a) => a.cmd === 'compare_job');
 	const chosen = made?.args.asked as { job: string; model: string; documents: unknown };
 	expect(chosen.job).toBe('00000000-0000-0000-0000-0000000000l1');
-	expect(chosen.model).not.toBe('gemini-4-hydrogen');
+	expect(chosen.model).not.toBe('gemini-helium');
 	expect(chosen.documents).toEqual({ kind: 'reviewed' });
 
 	// Its scores, against the corrections frozen from the letters, the earlier job a link.
@@ -96,7 +96,7 @@ test('the same model asked the same is refused, and asked otherwise is compared'
 	}
 	await provider.selectOption({ label: 'Google Gemini' });
 	await dialog.getByRole('combobox', { name: 'Model' }).click();
-	await page.getByRole('option', { name: /^Gemini 4 Hydrogen/ }).click();
+	await page.getByRole('option', { name: /^Gemini Helium/ }).click();
 	await expect(dialog).toContainText(
 		'This model has read these documents already. To compare it with itself, change its prompt or thinking under Other settings.'
 	);
@@ -117,7 +117,7 @@ test('the same model asked the same is refused, and asked otherwise is compared'
 	await expect(dialog).toHaveCount(0);
 	const made = (await asked(page)).filter((a) => a.cmd === 'compare_job').at(-1);
 	const chosen = made?.args.asked as { model: string; reasoning: string | null };
-	expect(chosen.model).toBe('gemini-4-hydrogen');
+	expect(chosen.model).toBe('gemini-helium');
 	expect(chosen.reasoning).toBeTruthy();
 });
 
@@ -128,7 +128,7 @@ test('pages no longer kept and a model no longer served are said before Start', 
 	await page.getByRole('button', { name: 'Compare with another model' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
 	await expect(dialog).toContainText(
-		'Gemini 4 Hydrogen is no longer served by its provider: its results come only from what Kalamu kept.'
+		'Gemini Helium is no longer served by its provider: its results come only from what Kalamu kept.'
 	);
 	await expect(dialog).toContainText(
 		'2 pages read before are no longer kept: a model still served reads them again'

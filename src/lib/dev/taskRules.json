@@ -25,12 +25,20 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-hydrogen"
+        "replaced_by": "gemini-helium"
       },
       {
         "provider": "gemini",
         "model": "gemini-4-hydrogen",
         "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "gemini-helium"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-helium",
+        "suggested_reasoning": "minimal",
         "recommended": true,
         "provider_default": true
       },
@@ -233,12 +241,20 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-hydrogen"
+        "replaced_by": "gemini-helium"
       },
       {
         "provider": "gemini",
         "model": "gemini-4-hydrogen",
         "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "gemini-helium"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-helium",
+        "suggested_reasoning": "minimal",
         "recommended": true,
         "provider_default": true
       },
@@ -480,12 +496,20 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-hydrogen"
+        "replaced_by": "gemini-helium"
       },
       {
         "provider": "gemini",
         "model": "gemini-4-hydrogen",
         "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "gemini-helium"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-helium",
+        "suggested_reasoning": "minimal",
         "recommended": true,
         "provider_default": true
       },
@@ -727,11 +751,19 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-hydrogen"
+        "replaced_by": "gemini-helium"
       },
       {
         "provider": "gemini",
         "model": "gemini-4-hydrogen",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "gemini-helium"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-helium",
         "suggested_reasoning": "low",
         "recommended": true,
         "provider_default": true
@@ -977,11 +1009,19 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-hydrogen"
+        "replaced_by": "gemini-helium"
       },
       {
         "provider": "gemini",
         "model": "gemini-4-hydrogen",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "gemini-helium"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-helium",
         "suggested_reasoning": "low",
         "recommended": true,
         "provider_default": true
@@ -1189,11 +1229,19 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-hydrogen"
+        "replaced_by": "gemini-helium"
       },
       {
         "provider": "gemini",
         "model": "gemini-4-hydrogen",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "gemini-helium"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-helium",
         "suggested_reasoning": "low",
         "recommended": true,
         "provider_default": true
@@ -1436,12 +1484,20 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-hydrogen"
+        "replaced_by": "gemini-helium"
       },
       {
         "provider": "gemini",
         "model": "gemini-4-hydrogen",
         "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "gemini-helium"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-helium",
+        "suggested_reasoning": "minimal",
         "recommended": false,
         "provider_default": false
       },

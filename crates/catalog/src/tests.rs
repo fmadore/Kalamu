@@ -934,7 +934,7 @@ fn abilities_are_what_providers_once_read_from_names() -> Result<(), CatalogErro
                 assert_eq!(tuning.no_prompt, id.contains("transcribe"), "{id}");
                 assert_eq!(
                     tuning.disable_cache_writes,
-                    id.starts_with("gemini-4-"),
+                    id.starts_with("gemini-4-") || id == "gemini-helium",
                     "{id}"
                 );
             }

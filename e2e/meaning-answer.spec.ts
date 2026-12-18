@@ -59,7 +59,7 @@ test('passages that do not answer are said not to, and asked again cost nothing'
 	await panel.getByRole('button', { name: 'Write the answer' }).click();
 	// The model's own judgement, named as such (#388), not Kalamu's check.
 	await expect(panel.getByTestId('answer-outcome')).toContainText(
-		'Gemini 4 Hydrogen said the passages found do not answer this question.'
+		'Gemini Helium said the passages found do not answer this question.'
 	);
 	await expect(panel).not.toContainText('word for word in the passages, so none');
 	await expect(panel).toContainText('Which of these speak of my question?');

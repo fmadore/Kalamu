@@ -258,10 +258,11 @@ test('New job lists models by tier across providers, and remembers it', async ({
 	await model.click();
 	const list = page.getByRole('listbox', { name: 'Model' });
 	await expect(list.getByRole('group').first()).toHaveAccessibleName('Most capable');
-	await expect(list.getByRole('option', { name: /^Gemini 4 Hydrogen/ })).toContainText(
+	await expect(list.getByRole('option', { name: /^Gemini Helium/ })).toContainText(
 		'reads print and handwriting well'
 	);
 	// A model replaced by a newer one is not offered.
+	await expect(list.getByRole('option', { name: /^Gemini 4 Hydrogen/ })).toHaveCount(0);
 	await expect(list.getByRole('option', { name: /^Gemini 3\.8 Flash/ })).toHaveCount(0);
 	// Opening puts the focus in the list's search field, on the chosen model, once the browser has
 	// told the list it is open: a key pressed before then reaches the button, not the list.
@@ -269,7 +270,7 @@ test('New job lists models by tier across providers, and remembers it', async ({
 	await expect(find).toBeFocused();
 	await expect(find).toHaveAttribute(
 		'aria-activedescendant',
-		(await list.getByRole('option', { name: /^Gemini 4 Hydrogen/ }).getAttribute('id')) ?? ''
+		(await list.getByRole('option', { name: /^Gemini Helium/ }).getAttribute('id')) ?? ''
 	);
 	// The keys move through the list, Enter chooses, and the focus goes back to the field.
 	await page.keyboard.press('ArrowDown');

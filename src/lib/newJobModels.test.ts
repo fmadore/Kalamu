@@ -35,7 +35,7 @@ const rule = (task: Task) => rulesFor(rules, task);
 describe('new job form', () => {
 	it('starts with the recommended model the user has a key for', () => {
 		const d = newDraft(catalog, rule('text_extraction'), 'p', () => true);
-		expect(d.model).toBe('gemini-4-hydrogen');
+		expect(d.model).toBe('gemini-helium');
 		const claudeOnly = newDraft(catalog, rule('text_extraction'), 'p', (p) => p === 'anthropic');
 		expect(claudeOnly.provider).toBe('anthropic');
 		// Each provider's everyday model, not its first or costliest.
@@ -114,12 +114,13 @@ describe('new job form', () => {
 		const claude = modelsFor(catalog, analysis, 'anthropic').map((m) => m.id);
 		expect(claude).toContain('claude-fable-5-2');
 		expect(claude).not.toContain('claude-fable-5-1');
-		// Carbon, Neon and Hydrogen are three lines of Gemini 4, all offered; Hydrogen replaces
-		// 3.8 Flash, Carbon replaces Argon, and Neon replaces 3.1 Pro.
+		// Carbon, Neon and Helium are three lines of Gemini, all offered; Helium replaces
+		// Hydrogen (and 3.8 Flash), Carbon replaces Argon, and Neon replaces 3.1 Pro.
 		const gemini = modelsFor(catalog, analysis, 'gemini').map((m) => m.id);
 		expect(gemini).toEqual(
-			expect.arrayContaining(['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon'])
+			expect.arrayContaining(['gemini-4-carbon', 'gemini-helium', 'gemini-4-neon'])
 		);
+		expect(gemini).not.toContain('gemini-4-hydrogen');
 		expect(gemini).not.toContain('gemini-3.8-flash');
 		expect(gemini).not.toContain('gemini-4-argon');
 		expect(gemini).not.toContain('gemini-3.1-pro-preview');
@@ -233,7 +234,7 @@ describe('new job form', () => {
 
 	it('summarises texts and PDFs with the recommended model', () => {
 		const d = newDraft(catalog, rule('analysis'), 'analysis.summary_research', () => true);
-		expect(d.model).toBe('gemini-4-hydrogen');
+		expect(d.model).toBe('gemini-helium');
 		expect(readsKind(rules, 'analysis', 'text')).toBe(true);
 		expect(readsKind(rules, 'analysis', 'pdf')).toBe(true);
 		// A photographed page is read as one document, as the engine allows.
@@ -335,7 +336,7 @@ describe('new job form', () => {
 			0
 		);
 		expect(providerDefault(catalog, rule('audio_transcription'), 'gemini', input)).toBe(
-			'gemini-4-hydrogen'
+			'gemini-helium'
 		);
 	});
 
@@ -398,7 +399,7 @@ describe('tables of contents and corrections', () => {
 			'deepseek-v4-1-flash-1017'
 		);
 		const d = newDraft(catalog, rule('contents'), 'contents.periodical', () => true);
-		expect(d.model).toBe('gemini-4-hydrogen');
+		expect(d.model).toBe('gemini-helium');
 		expect(d.mergeProvider).toBe('gemini');
 		expect(mergeModelsFor(catalog, rule('contents'), 'gemini').map((m) => m.id)).toContain(
 			d.mergeModel

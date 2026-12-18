@@ -39,7 +39,7 @@ const OPTIONS = { temperature: null, diarize: false, timestamps: false, speakers
 const SETTINGS = { languages: { mode: 'auto' }, sample_pages: null, pace: 'fast' };
 const gemini = (preset: string) => ({
 	provider: 'gemini',
-	model: 'gemini-4-hydrogen',
+	model: 'gemini-helium',
 	preset_id: preset,
 	label: null,
 	options: OPTIONS
@@ -234,7 +234,7 @@ test('a comparison chooses the prompt once, or for each model', async ({ page })
 	await page.keyboard.press('Enter');
 	const join = step.getByRole('button', { name: 'Choose once for every model' });
 	await expect(join).toBeFocused();
-	const a = step.getByRole('combobox', { name: 'A · Gemini 4 Hydrogen' });
+	const a = step.getByRole('combobox', { name: 'A · Gemini Helium' });
 	const b = step.getByRole('combobox', { name: 'B · Claude Sonnet 5.5' });
 	await expect(a.locator('option:checked')).toHaveText('Newspaper or magazine');
 	await expect(b.locator('option:checked')).toHaveText('Newspaper or magazine');

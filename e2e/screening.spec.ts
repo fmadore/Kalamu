@@ -80,10 +80,10 @@ test('the estimate prices the model the dialog names, and again when it is chang
 	});
 	const estimated = () =>
 		page.evaluate(() => (window.__kalamuEstimates ?? []).map((r) => r.setups[0]?.model));
-	await expect(dialog.getByText(/^Model: Gemini 4 Hydrogen/)).toBeVisible();
+	await expect(dialog.getByText(/^Model: Gemini Helium/)).toBeVisible();
 	await expect.poll(estimated).not.toEqual([]);
 	// Every estimate asked for so far is the named model's: none for another default first.
-	expect(new Set(await estimated())).toEqual(new Set(['gemini-4-hydrogen']));
+	expect(new Set(await estimated())).toEqual(new Set(['gemini-helium']));
 
 	await dialog.locator('details.more summary').click();
 	await dialog.getByRole('combobox', { name: /^Model/ }).click();

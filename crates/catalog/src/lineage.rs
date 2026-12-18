@@ -74,6 +74,7 @@ mod tests {
     const SHIPPED: &[(&str, &str)] = &[
         ("gemini", "gemini-3.8-flash"),
         ("gemini", "gemini-4-hydrogen"),
+        ("gemini", "gemini-helium"),
         ("gemini", "gemini-4-neon"),
         ("gemini", "gemini-3.5-transcribe"),
         ("gemini", "gemini-transcribe-1"),
@@ -209,6 +210,16 @@ mod tests {
                 .map(|m| m.id.as_str()),
             Some("mistral-5-nano")
         );
+        for older in ["gemini-4-hydrogen", "gemini-3.8-flash"] {
+            let model = catalog.model(&id("gemini"), older);
+            assert!(model.is_some_and(|m| !m.is_offered()));
+            assert_eq!(
+                model
+                    .and_then(|m| catalog.replacement(m))
+                    .map(|m| m.id.as_str()),
+                Some("gemini-helium")
+            );
+        }
     }
 
     #[test]

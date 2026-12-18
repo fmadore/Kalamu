@@ -203,7 +203,7 @@ test('a transcript too long to be read at once is read in parts, said beside the
 	await expect(dialog.getByRole('alert')).toHaveCount(0);
 	await expect(start).toBeEnabled();
 	// A model that reads it all at once reads it whole, with its cloud estimate.
-	await chooseModel(dialog, 'Model', /^Gemini 4 Hydrogen/);
+	await chooseModel(dialog, 'Model', /^Gemini Helium/);
 	await expect(dialog.getByText(/^This interview is long/)).toHaveCount(0);
 	await expect(dialog.getByText(/^Estimated cost: /)).toBeVisible();
 });
@@ -261,7 +261,7 @@ test('a transcript too long for the model chosen even in parts is said in place 
 	await expect(start).toBeDisabled();
 
 	// Another model clears it.
-	await chooseModel(dialog, 'Model', /^Gemini 4 Hydrogen/);
+	await chooseModel(dialog, 'Model', /^Gemini Helium/);
 	await expect(dialog.getByRole('alert')).toHaveCount(0);
 	await expect(dialog.getByText(/^Estimated cost: /)).toBeVisible();
 	await expect(start).toBeEnabled();
