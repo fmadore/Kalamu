@@ -1,36 +1,37 @@
 {
 	"comment": "The llama.cpp program bundled with the app to run the offline OCR models: archives produced by .github/workflows/llama.yml and published as assets of the GitHub release named in `release`. Fill `sha256` from the run's .zip.sha256 files; fetch-llama refuses an archive whose hash differs.",
-	"release": "llama-v1.2.0-1",
+	"release": "llama-v1.2.0-2",
 	"version": "v1.2.0",
 	"archives": {
 		"x86_64-pc-windows-msvc": {
-			"sha256": "de0060330e99f1c52bbf7a001ed8819f90876c5e49996f774178ba7114408ef8"
+			"sha256": "314b32f4bcf3969c76b16e609cbcfa0059f6147bb2d5a6abf9edf191e314e649"
 		},
 		"aarch64-pc-windows-msvc": {
-			"sha256": "1ca5d08316d000b1b7c7d01c138593f9cd0fd710dcc900cee711d99588259a48"
+			"sha256": "b29dc62c81d43489b5fc9dd810d8227cb91887b80c26ac2c0180021ba3bf738b"
 		},
 		"aarch64-apple-darwin": {
-			"sha256": "b059c6f1ad3f558b2d9d09530136b04a8c764df268f7ef9f14071f2f73725fb2"
+			"sha256": "faa8f67bc0b922cbb42518ea74dde372e2250512f5b9323a96aaecda80a6249a"
 		},
 		"x86_64-unknown-linux-gnu": {
-			"sha256": "82843f5a4c898226b257507a6b5afe588a8cd373b9e9227ab2d710048f51682f"
+			"sha256": "28b47a996173fcb2b54b68aa974c6a490f45caf2e69134c8f0d9d0b135d9879a"
 		}
 	},
 	"vulkan": {
 		"x86_64-pc-windows-msvc": {
-			"sha256": "2d9ed4df7a492bd87d9d9f74e9516127bd41e550fc3780b75107eeb1b3ee060b"
+			"sha256": "ba759a2a04ac561d02a267a0f2bd0f8f1029d93933e6088682a2f4e7ccf110f6"
 		},
 		"aarch64-pc-windows-msvc": {
-			"sha256": "d00b335e14b306de5501e4a848a1cfe8d28dce08ad03544d213ee9de52ec6195"
+			"sha256": "030fe2ff3e9f406fd6c647886e584750ea10a563f77aa46d8503428667f072a5"
 		},
 		"x86_64-unknown-linux-gnu": {
-			"sha256": "37cb3ea570e5195b4bc4de940097a88b2a2fbd264d27930e2342df338b1a9fa5"
+			"sha256": "d02ba95bf1a6105f256bf88518d50d366af9589e695ee86ba3001434bcf4836c"
 		}
 	},
 	"opencl": {
 		"aarch64-pc-windows-msvc": {
-			"sha256": "8ae9f4fd8c6f653530522cbb6ec5fd1aba37994e18a99fcb46f34850ef330f11"
+			"sha256": "5e6f18ff54d9fb68fa2ee03c89657dce0cb032dc8a05b66de9b787c30f014c2f"
 		}
 	},
-	"programs": ["llama-mtmd-cli", "llama-completion", "llama-embedding", "llama-server"]
+	"programs": ["llama-mtmd-cli", "llama-completion", "llama-embedding", "llama-server"],
+	"vulkan_programs": ["llama-mtmd-cli-vulkan", "llama-completion-vulkan", "llama-server-vulkan"]
 }
