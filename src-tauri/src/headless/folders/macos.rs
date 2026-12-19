@@ -69,6 +69,12 @@ pub fn maybe_synced() -> Vec<(PathBuf, String)> {
         .collect()
 }
 
+/// Whether the Mac App Store keeps this copy up to date: the sandboxed build sets
+/// `APP_SANDBOX_CONTAINER_ID`.
+pub fn updated_by_store() -> bool {
+    std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some()
+}
+
 /// Folders the data folder may not be moved into, nor the safety copies sent to: none. The Mac
 /// App Store's build, whose container the sandbox keeps, does not move it at all.
 pub fn redirected() -> Vec<PathBuf> {

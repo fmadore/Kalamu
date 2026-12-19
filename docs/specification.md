@@ -2152,20 +2152,24 @@ same engine, never a second way of doing the work:
   failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file
   not found, 9 a workflow run waiting for the researcher to approve a step, 130 interrupted.
 - **Not in this version:** the review itself (correcting beside the source, regions drawn on a
-  page, the player); a photograph prepared; several images of one's own read as one document
-  with their page labels; a table of contents' items read in a new job; a pipeline or a workflow
-  run straight from an exported file; a workflow step made from a prompt alone; a set-up's own
-  label and New job's other options; a daemon or a socket. Consent to send is never saved from
-  the command line, and the data folder is never moved by it. The app's own launch duties (the
-  day's copy of the database, batches collected, the catalogue refreshed) stay the app's.
+  page, the player); a photograph prepared; a workflow step made from a prompt alone (pending
+  `#498`'s shared model-choice rules); running a workflow straight from an exported file without
+  importing its prompts first; a background daemon. Consent to send is never saved from the
+  command line, and the data folder is never moved by it. The app's own launch duties (the day's
+  copy of the database, batches collected, the catalogue refreshed) stay the app's.
 - **Settings › General › Command line** says where the program is and copies its path, and makes
-  it reachable from a terminal, then undoes it: on Windows its folder added to or removed from the
-  user's `Path` (never the machine's, no administrator), on macOS one symbolic link,
-  `/usr/local/bin/kalamu-cli` (macOS asks for an administrator's password when that folder is not
-  writable), on Linux nothing to do, the `.deb` having put it on the PATH. Nothing else outside
-  Kalamu's folders is changed, never a shell's profile, and the Windows uninstaller removes the
-  `Path` entry. Where the program is not carried (a Store build, the AppImage, a development
-  build) the section says so and offers nothing
+  it reachable from a terminal, then undoes it: on Windows (installer) its folder added to or
+  removed from the user's `Path` (never the machine's, no administrator); on Windows (Microsoft
+  Store MSIX) nothing to do, the package registering `cli\kalamu-cli.exe` as a console
+  `uap5:AppExecutionAlias` (`%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe`, hidden from
+  Start via `AppListEntry="none"` and sharing the package's data folder and local IPC channel); on
+  macOS (`.dmg` / Homebrew) one symbolic link, `/usr/local/bin/kalamu-cli` (macOS asks for an
+  administrator's password when that folder is not writable); on Linux (`.deb`) nothing to do, the
+  package having put `/usr/bin/kalamu-cli` on the `PATH`. Nothing else outside Kalamu's folders is
+  changed, never a shell's profile, and the Windows uninstaller removes the `Path` entry. Where
+  the program is not carried (the Mac App Store build, whose App Sandbox forbids shipping a
+  standalone CLI executable that reads arbitrary files outside its container; the Linux AppImage;
+  a development build) the section says so and offers nothing
   ([decision](decisions/2026-12-15-the-command-line-in-the-app.md)).
 - **What the app does, the command line does,** or the list in
   [command-line-parity.md](command-line-parity.md) says why not; what is missing today is listed

@@ -511,7 +511,7 @@ export const storage: Messages['storage'] = {
 export const commandLine = {
 	title: 'Ligne de commande',
 	intro:
-		'kalamu-cli lance des chaînes enregistrées sur des fichiers, suit les tâches et exporte les résultats depuis un terminal, sans la fenêtre. Il utilise ce dossier des données, mais jamais pendant que Kalamu est ouvert.',
+		'kalamu-cli lance des configurations enregistrées sur des fichiers, suit les traitements et exporte les résultats depuis un terminal, sans la fenêtre. Il utilise ce dossier des données et fonctionne aussi pendant que Kalamu est ouvert.',
 	guide: 'La ligne de commande, dans le guide',
 	program: 'Programme',
 	copyPath: 'Copier son chemin',
@@ -519,9 +519,9 @@ export const commandLine = {
 	absent: {
 		store: {
 			windows:
-				'Le Kalamu du Microsoft Store ne comprend pas encore la ligne de commande. Elle vient avec le programme d’installation du site de Kalamu.',
+				'Cette copie de Kalamu issue du Microsoft Store ne comprend pas la ligne de commande. Mettez Kalamu à jour dans le Microsoft Store, ou installez-le depuis le site de Kalamu.',
 			macos:
-				'Le Kalamu du Mac App Store ne comprend pas encore la ligne de commande. Elle vient avec l’image disque du site de Kalamu.',
+				'Le bac à sable du Mac App Store ne permet pas d’inclure un outil en ligne de commande à côté de l’application. Installez Kalamu depuis l’image disque du site de Kalamu ou par Homebrew pour disposer de kalamu-cli.',
 			linux: 'Cette copie de Kalamu ne comprend pas la ligne de commande.'
 		},
 		app_image:

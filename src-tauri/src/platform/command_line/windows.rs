@@ -1,10 +1,12 @@
-//! Windows: the installer puts `kalamu-cli.exe` in a folder of its own, `cli` in the app's
-//! folder, and Settings adds that folder to the researcher's own `PATH`
-//! (`HKEY_CURRENT_USER\Environment`), never the machine's, with no elevation; taking it out
-//! removes that entry alone. Windows is then told the environment changed, so terminals opened
-//! afterwards find the program.
+//! Windows: both the NSIS installer and the Microsoft Store's MSIX package put `kalamu-cli.exe`
+//! in a folder of its own, `cli` in the app's folder. In the Store's package, Windows exposes it
+//! automatically through its App Execution Alias (`%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe`),
+//! already on the user's `PATH`, so Kalamu changes nothing in the registry. In the installer's copy,
+//! Settings adds `cli` to the researcher's own `PATH` (`HKEY_CURRENT_USER\Environment`), never the
+//! machine's, with no elevation; taking it out removes that entry alone. Windows is then told the
+//! environment changed, so terminals opened afterwards find the program.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_SUCCESS};
 use windows_sys::Win32::System::Registry::{
@@ -26,25 +28,47 @@ fn folder() -> Option<PathBuf> {
     folder.join(PROGRAM).is_file().then_some(folder)
 }
 
-/// The command line in this copy, and whether its folder is on the researcher's `PATH`.
-pub fn state() -> CommandLine {
-    // The Store's package carries no command line: an execution alias would be its way to a
-    // terminal, which it does not have yet.
-    if crate::platform::updated_by_store() {
+/// The App Execution Alias path Windows creates for the Microsoft Store package, on the user's
+/// `PATH` and carrying the package's identity; falls back to the bundled binary's path if
+/// `%LOCALAPPDATA%` is unset.
+fn store_alias(folder: &Path) -> PathBuf {
+    std::env::var_os("LOCALAPPDATA")
+        .map(|local| {
+            PathBuf::from(local)
+                .join("Microsoft")
+                .join("WindowsApps")
+                .join(PROGRAM)
+        })
+        .unwrap_or_else(|| folder.join(PROGRAM))
+}
+
+/// Pure classification of this Windows copy's command-line state, separated for unit testing.
+fn classify_state(
+    in_store: bool,
+    folder: Option<&Path>,
+    alias: Option<&Path>,
+    user_path_text: Option<&str>,
+) -> CommandLine {
+    let Some(folder) = folder else {
         return CommandLine::Absent {
-            why: CommandLineAbsent::Store,
-        };
-    }
-    let Some(folder) = folder() else {
-        return CommandLine::Absent {
-            why: CommandLineAbsent::Development,
+            why: if in_store {
+                CommandLineAbsent::Store
+            } else {
+                CommandLineAbsent::Development
+            },
         };
     };
+    if in_store {
+        let program = alias
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| folder.join(PROGRAM));
+        return CommandLine::Here {
+            program: program.display().to_string(),
+            reach: CommandLineReach::OnPath,
+        };
+    }
     let at = folder.display().to_string();
-    let added = user_path()
-        .ok()
-        .flatten()
-        .is_some_and(|path| path_list::holds(&path.text, &folder));
+    let added = user_path_text.is_some_and(|text| path_list::holds(text, folder));
     CommandLine::Here {
         program: folder.join(PROGRAM).display().to_string(),
         reach: if added {
@@ -59,6 +83,24 @@ pub fn state() -> CommandLine {
             }
         },
     }
+}
+
+/// The command line in this copy, and whether its folder is on the researcher's `PATH`.
+pub fn state() -> CommandLine {
+    let in_store = crate::platform::updated_by_store();
+    let folder = folder();
+    let alias = folder.as_deref().filter(|_| in_store).map(store_alias);
+    let path_text = if in_store || folder.is_none() {
+        None
+    } else {
+        user_path().ok().flatten().map(|p| p.text)
+    };
+    classify_state(
+        in_store,
+        folder.as_deref(),
+        alias.as_deref(),
+        path_text.as_deref(),
+    )
 }
 
 /// Adds the command line's folder at the end of the researcher's `PATH`. `_prompt` is macOS's.
@@ -79,6 +121,9 @@ pub fn put(_prompt: &str) -> Result<(), Refused> {
 /// Takes the command line's folder out of the researcher's `PATH`, every other entry kept.
 pub fn take(_prompt: &str) -> Result<(), Refused> {
     let folder = folder().ok_or(Refused::Unavailable)?;
+    if crate::platform::updated_by_store() {
+        return Err(Refused::Unavailable);
+    }
     let Some(found) = user_path().map_err(system)? else {
         return Ok(());
     };
@@ -246,6 +291,68 @@ fn announce() {
             SMTO_ABORTIFHUNG,
             5_000,
             &raw mut answer,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::{CommandLine, CommandLineAbsent, CommandLineReach, classify_state};
+
+    #[test]
+    fn store_copy_with_cli_reports_on_path_via_alias() {
+        let folder = Path::new(
+            r"C:\Program Files\WindowsApps\49346FMadore.Kalamu_2.0.0.0_x64__6yxybgjxsxtpc\cli",
+        );
+        let alias = Path::new(r"C:\Users\ada\AppData\Local\Microsoft\WindowsApps\kalamu-cli.exe");
+        assert_eq!(
+            classify_state(true, Some(folder), Some(alias), None),
+            CommandLine::Here {
+                program: alias.display().to_string(),
+                reach: CommandLineReach::OnPath,
+            }
+        );
+    }
+
+    #[test]
+    fn store_copy_without_cli_reports_store_absent() {
+        assert_eq!(
+            classify_state(true, None, None, None),
+            CommandLine::Absent {
+                why: CommandLineAbsent::Store,
+            }
+        );
+    }
+
+    #[test]
+    fn installer_copy_tracks_user_path() {
+        let folder = Path::new(r"C:\Users\ada\AppData\Local\Kalamu\cli");
+        assert_eq!(
+            classify_state(false, Some(folder), None, Some(r"C:\Tools")),
+            CommandLine::Here {
+                program: r"C:\Users\ada\AppData\Local\Kalamu\cli\kalamu-cli.exe".to_string(),
+                reach: CommandLineReach::Addable {
+                    at: folder.display().to_string(),
+                    password: false,
+                },
+            }
+        );
+        assert_eq!(
+            classify_state(
+                false,
+                Some(folder),
+                None,
+                Some(r"C:\Tools;C:\Users\ada\AppData\Local\Kalamu\cli")
+            ),
+            CommandLine::Here {
+                program: r"C:\Users\ada\AppData\Local\Kalamu\cli\kalamu-cli.exe".to_string(),
+                reach: CommandLineReach::Added {
+                    at: folder.display().to_string(),
+                    password: false,
+                },
+            }
         );
     }
 }

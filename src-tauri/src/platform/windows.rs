@@ -107,10 +107,7 @@ pub fn shown_path(path: &Path) -> PathBuf {
 /// Whether a store keeps this copy up to date: the Microsoft Store's package, known by where it
 /// runs. It must not offer updates of its own; the installer's copy is told of a new release.
 pub fn updated_by_store() -> bool {
-    std::env::current_exe()
-        .ok()
-        .and_then(|exe| folders::package_family(&exe))
-        .is_some()
+    folders::updated_by_store()
 }
 
 /// Where this copy came from, in the bug form's words, for the diagnostics file.

@@ -68,6 +68,11 @@ pub fn maybe_synced() -> Vec<(PathBuf, String)> {
     Vec::new()
 }
 
+/// No store keeps the Linux packages up to date.
+pub fn updated_by_store() -> bool {
+    false
+}
+
 /// Folders the data folder may not be moved into, nor the safety copies sent to: none.
 pub fn redirected() -> Vec<PathBuf> {
     Vec::new()

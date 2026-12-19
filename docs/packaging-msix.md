@@ -15,7 +15,7 @@ Windows SDK's `MakeAppx`.
 | Path | What it is |
 | --- | --- |
 | `src-tauri/gen/windows/bundle.config.json` | Publisher, capabilities (`internetClient`; the bundler adds `runFullTrust`), resource index |
-| `src-tauri/gen/windows/AppxManifest.xml.template` | The manifest, with the reserved identity written out and `{{PLACEHOLDER}}`s the bundler fills per architecture |
+| `src-tauri/gen/windows/AppxManifest.xml.template` | The manifest, with the reserved identity written out, the `Cli` console application entry (`uap5:AppExecutionAlias` for `kalamu-cli.exe`, hidden from Start via `AppListEntry="none"`), and `{{PLACEHOLDER}}`s the bundler fills per architecture |
 | `src-tauri/gen/windows/Assets/*.png` | Store logo, tiles and the 42 taskbar sizes, rendered by `scripts/msix-assets.py` |
 | `scripts/bundle-msix.mjs` | `npm run bundle:msix:{x64,arm64}`: checks FFmpeg is fetched, then runs the bundler with FFmpeg's configuration; `--prebuilt` packages an app already built |
 | `scripts/third-party-notices.mjs` | Writes `licenses/THIRD-PARTY-NOTICES.txt`, which every installer and package carries |
@@ -34,16 +34,16 @@ Things that are not what they look like:
   `tauri.conf.json`'s `identifier` and `productName`, which are not what Partner Center
   assigned: `49346FMadore.Kalamu` and `Kalamu` ([Store identity](microsoft-store.md#store-identity)).
   Ingestion fails if they differ by a character.
-- **FFmpeg and llama.cpp are laid in for the build only.** The bundler reads
+- **FFmpeg, llama.cpp and `kalamu-cli` are laid in for the build only.** The bundler reads
   `tauri.conf.json` and `tauri.windows.conf.json` and nothing else; Kalamu keeps the bundled
   programs in `tauri.ffmpeg.windows-x64.conf.json` and `windows-arm64` (which adds
-  `llama-mtmd-cli-opencl.exe`) so that a plain build or `tauri dev` does not
-  need them fetched. The script copies it to `src-tauri/tauri.windows.conf.json` (ignored) for
-  the length of the build, so the bundler stages `ffmpeg.exe`, `ffprobe.exe`,
-  `llama-mtmd-cli.exe`, `llama-mtmd-cli-vulkan.exe` and Whisper's `whisper-vulkan.exe` (built
-  first with `npm run build:whisper-vulkan -- <target>`, which needs LunarG's Vulkan SDK) beside
-  `kalamu.exe` and the `licenses/`
-  folder with them, then removes it.
+  `llama-mtmd-cli-opencl.exe`) and the command line in `tauri.cli.windows.conf.json` so that a
+  plain build or `tauri dev` does not need them fetched or built. The script merges them into
+  `src-tauri/tauri.windows.conf.json` (ignored) for the length of the build, so the bundler stages
+  `ffmpeg.exe`, `ffprobe.exe`, `llama-mtmd-cli.exe`, `llama-mtmd-cli-vulkan.exe`, Whisper's
+  `whisper-vulkan.exe` (built first with `npm run build:whisper-vulkan -- <target>`, which needs
+  LunarG's Vulkan SDK) beside `kalamu.exe`, `cli\kalamu-cli.exe` and the `licenses/` folder with
+  them, then removes it.
 - **No microphone.** Live Translation declares it; Kalamu reads recordings from files and never
   records, so its package asks for nothing beyond the network.
 
@@ -74,13 +74,14 @@ whisper.cpp and Tesseract ([development.md](development.md)). Then, for this PC'
 ```powershell
 npm run fetch:ffmpeg
 npm run fetch:llama
+npm run build:kalamu-cli -- aarch64-pc-windows-msvc
 node scripts/third-party-notices.mjs
 npm run bundle:msix:arm64
 ```
 
 The package lands in `target/msix/`, named after the manifest's display name, with the payload
 staged in `target/appx/arm64/` (the workspace's target folder: the script points the bundler
-there with `CARGO_TARGET_DIR`). Check that it holds `kalamu.exe`,
+there with `CARGO_TARGET_DIR`). Check that it holds `kalamu.exe`, `cli\kalamu-cli.exe`,
 `ffmpeg.exe`, `ffprobe.exe`, `licenses\` (FFmpeg, Opus and the third-party notices),
 `AppxManifest.xml`, `resources.pri` and `Assets\`.
 

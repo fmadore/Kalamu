@@ -67,10 +67,18 @@ In priority order: keeping shipped workflows reliable comes before new features.
   - **Video audio-track extraction fallback** ([#536](https://github.com/fmadore/Kalamu/pull/536)):
     bundled FFmpeg fallback for audio extraction plus `.mov`, `.webm`, `.mkv`, `.avi`, `.mpeg`
     and `.mpg` support;
-  - **Cloud audio transcription hardening** ([#466](https://github.com/fmadore/Kalamu/issues/466)):
+  - **Cloud audio transcription hardening** ([#466](https://github.com/fmadore/Kalamu/issues/466),
+    [#538](https://github.com/fmadore/Kalamu/pull/538)):
     repetition-loop rejection, missing-speaker / empty-transcript / bad-timestamp quality
     warnings in Review and `kalamu-cli`, all regional BCP-47 language variants and Files API
-    upload (+ immediate delete) for > 15-minute Gemini Transcribe 1 pieces.
+    upload (+ immediate delete) for > 15-minute Gemini Transcribe 1 pieces;
+  - **`kalamu-cli` completion** ([#345](https://github.com/fmadore/Kalamu/issues/345),
+    [#539](https://github.com/fmadore/Kalamu/pull/539),
+    [#540](https://github.com/fmadore/Kalamu/pull/540)):
+    concurrent desktop app + CLI over a local authenticated loopback channel (`kalamu-ipc.json`),
+    remaining parity gaps (`run --pipeline-file`, `run --units`, `run --as-one-document` with
+    page labels, remaining New job set-up options), and Microsoft Store MSIX packaging via
+    `uap5:AppExecutionAlias` (`kalamu-cli.exe`).
 - **Near-term fixes and unification**:
   - Move New job's model-choice rules from TypeScript into Rust ([#498](https://github.com/fmadore/Kalamu/issues/498));
   - Quick decisions on recordings and videos ([#494](https://github.com/fmadore/Kalamu/issues/494),
@@ -107,14 +115,14 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 3. Command line and distribution
 
-- **`kalamu-cli`** ([#345](https://github.com/fmadore/Kalamu/issues/345)): carried in the direct
-  installers with Settings › General › *Command line* (see above, to try on a real Windows PC
-  and Mac). Still open: the gaps left in
-  [command-line-parity.md](command-line-parity.md) after three waves (several images of one's own read as one document with
-  page labels, a table of contents' items read in a new job, a run straight from an exported
-  file, a photograph's checks), New job's form asking Rust for its model choice (#498), the AppImage, the handoff to the app when it
-  is open on the same data folder, and the store packages last (an MSIX execution alias; a
-  sandboxed program for the Mac App Store).
+- **`kalamu-cli`** ([#345](https://github.com/fmadore/Kalamu/issues/345)): complete — carried in
+  the Windows NSIS installer, the Microsoft Store MSIX package (console `uap5:AppExecutionAlias`),
+  the macOS `.dmg` / Homebrew cask and the Linux `.deb`, working both standalone and alongside the
+  open desktop app over a local authenticated loopback channel (`kalamu-ipc.json`). The Mac App
+  Store build excludes it by design because Apple's App Sandbox forbids a standalone CLI accessing
+  arbitrary files outside its container; the Linux AppImage excludes it because its mount path is
+  temporary. Remaining shared-logic unification (New job's model-choice rules) is tracked in
+  [#498](https://github.com/fmadore/Kalamu/issues/498).
 - **Windows signing, winget and Homebrew** ([#290](https://github.com/fmadore/Kalamu/issues/290),
   [decision](decisions/2026-11-28-windows-signing.md)): apply to SignPath Foundation for signed
   GitHub installers and publish the Homebrew cask tap.

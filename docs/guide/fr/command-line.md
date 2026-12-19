@@ -32,16 +32,25 @@ messages de `kalamu-cli` sont en anglais.
 
 ## Où la trouver {#ou-la-trouver}
 
-L’installateur Windows, l’image disque macOS et le paquet `.deb` pour Linux contiennent
-`kalamu-cli`, à côté de l’application. Les versions du Microsoft Store et du Mac App Store et
-l’AppImage ne la contiennent pas encore : installez Kalamu depuis son site pour l’avoir, ou
-compilez-la depuis le code source.
+L’installateur Windows, le paquet du Microsoft Store, l’image disque macOS (et le cask Homebrew)
+ainsi que le paquet `.deb` pour Linux contiennent `kalamu-cli`, à côté de l’application. La version
+du Mac App Store et l’AppImage pour Linux ne la contiennent pas : le bac à sable (App Sandbox)
+d’Apple n’autorise pas d’outil en ligne de commande autonome qui lise des fichiers arbitraires hors
+du conteneur de l’application, et une AppImage se monte à un chemin temporaire à chaque lancement.
+Sous macOS, installez Kalamu depuis l’image disque notariée du site de Kalamu (ou avec
+`brew install --cask kalamu`) pour disposer de `kalamu-cli` ; sur tout système, vous pouvez aussi
+la compiler depuis le code source.
 
 `kalamu-cli` s’installe avec Kalamu et se retire avec lui. Dans l’application, **Paramètres ›
 Général › Ligne de commande** indique où elle se trouve (**Copier son chemin** place le chemin dans le
 presse-papiers) et comment un terminal la trouve. Rien ne change sur votre ordinateur avant que vous
 appuyiez sur son bouton, et la même section défait ce qu’elle a fait.
 
+- **Windows (Microsoft Store) :** le paquet enregistre `kalamu-cli.exe` comme alias d’exécution
+  d’application (`%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe`), déjà dans votre `PATH`, et
+  le retire à la désinstallation de Kalamu. Rien à faire dans les Paramètres. Il tourne avec
+  l’identité du paquet Store, partage donc le même dossier des données et fonctionne automatiquement
+  pendant que l’application est ouverte.
 - **Windows (installateur) :** le programme est `kalamu-cli.exe`, dans un dossier à lui,
   `%LOCALAPPDATA%\Kalamu\cli`. **Ajouter au PATH** ajoute ce dossier à la fin du `PATH` de votre
   propre compte (pas de celui de l’ordinateur : aucun administrateur n’est nécessaire), et rien
@@ -49,7 +58,7 @@ appuyiez sur son bouton, et la même section défait ce qu’elle a fait.
   ouverts ensuite trouvent `kalamu-cli` ; un terminal déjà ouvert, non : ouvrez-en un nouveau.
   **Retirer du PATH** retire ce dossier, et la désinstallation de Kalamu aussi (une mise à jour le
   garde).
-- **macOS (image disque) :** le programme est dans l’application, à
+- **macOS (image disque ou Homebrew) :** le programme est dans l’application, à
   `Kalamu.app/Contents/MacOS/kalamu-cli`, signé et notarié avec elle. **Créer le lien** crée un
   lien, `/usr/local/bin/kalamu-cli`, que le `PATH` de tout terminal comprend. Sur la plupart des Mac
   ce dossier appartient au système : macOS demande alors le nom et le mot de passe d’un
@@ -58,7 +67,7 @@ appuyiez sur son bouton, et la même section défait ce qu’elle a fait.
   avec `sudo rm /usr/local/bin/kalamu-cli`. Si un autre programme porte déjà ce nom à cet endroit,
   Kalamu n’y touche pas et le dit. La première fois que `kalamu-cli` lit une clé enregistrée par
   Kalamu, macOS peut demander s’il peut utiliser l’élément du Trousseau : choisissez **Toujours
-  autoriser**.
+  autoriser**. (La version du Mac App Store, soumise au bac à sable, ne comprend pas `kalamu-cli`.)
 - **Linux (`.deb`) :** le paquet installe `/usr/bin/kalamu-cli`, déjà dans le `PATH`, et le retirer
   le retire. Rien à faire dans les Paramètres. L’AppImage ne le contient pas.
 - **Depuis le code source** (tout système, ou à côté d’une version des stores) :
