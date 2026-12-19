@@ -703,8 +703,12 @@ export function installMock(): void {
 				// A folder of photographs when the picker asks for a folder.
 				if (JSON.stringify(a).includes('"directory":true'))
 					return params.has('photos') ? READING_ROOM : PHOTO_FOLDER;
-				// Recordings when the picker asks for recordings alone, documents otherwise.
-				if (JSON.stringify(a).includes('"m4a"') && !JSON.stringify(a).includes('"pdf"'))
+				// Recordings for transcription and project pickers; documents for quick_decision
+				// (whose filter starts with images) and document tasks.
+				if (
+					JSON.stringify(a).includes('"m4a"') &&
+					!JSON.stringify(a).includes('"extensions":["png"')
+				)
 					return [
 						'C:\\Archives\\Entretiens\\imam-2024-03.m4a',
 						'C:\\Archives\\Entretiens\\marche-2024-04.m4a'

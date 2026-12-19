@@ -107,7 +107,10 @@ fn a_prompt_that_cites_the_text_or_a_task_that_reads_pages_is_refused_a_video() 
         .filter(|r| r.sources.contains(&InputKind::YouTube))
         .map(|r| r.task)
         .collect();
-    assert_eq!(reads_links, [Task::Analysis, Task::AudioTranscription]);
+    assert_eq!(
+        reads_links,
+        [Task::Analysis, Task::AudioTranscription, Task::QuickDecision]
+    );
 }
 
 #[test]
