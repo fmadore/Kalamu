@@ -7,8 +7,13 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-# A program beside the app, not a library: never goes to crates.io.
+# A program beside the app, and its shared runner for the live app's IPC channel: never goes to
+# crates.io.
 publish = false
+
+[lib]
+name = "kalamu_cli"
+path = "src/lib.rs"
 
 [[bin]]
 name = "kalamu-cli"
@@ -56,8 +61,11 @@ serde_json.workspace = true
 # asked, as the app reads them (`src-tauri/src/headless/settings.rs`; MIT OR Apache-2.0).
 sys-locale = "0.3.2"
 thiserror.workspace = true
-# Ctrl+C pauses the job before the program ends (`signal`).
-tokio = { workspace = true, features = ["signal"] }
+# Ctrl+C pauses the job before the program ends (`signal`); the app-CLI channel runs over
+# loopback TCP (`net`, `io-util`).
+tokio = { workspace = true, features = ["signal", "net", "io-util"] }
+# Random 256-bit session tokens for the local app-CLI channel (`ipc.rs`).
+uuid.workspace = true
 # A table export written whole through a temporary file beside it, as the app writes it
 # (`src-tauri/src/headless/exports.rs`).
 tempfile.workspace = true

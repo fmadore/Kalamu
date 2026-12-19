@@ -2848,6 +2848,7 @@ dependencies = [
  "base64 0.23.1",
  "fs4",
  "kalamu-catalog",
+ "kalamu-cli",
  "kalamu-core",
  "kalamu-diagnostics",
  "kalamu-dictionary",
@@ -2935,6 +2936,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "ts-rs",
+ "uuid",
  "wiremock",
 ]
 

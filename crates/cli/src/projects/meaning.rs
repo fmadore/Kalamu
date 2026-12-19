@@ -93,6 +93,9 @@ pub enum MeaningAction {
 /// The search by meaning made as the app makes it at launch, runs left running by a crash
 /// marked interrupted first.
 fn open(shell: &Shell) -> Result<Arc<Meaning>, CliError> {
+    if let Some(meaning) = &shell.meaning {
+        return Ok(meaning.clone());
+    }
     let opened = open_search(shell)?;
     let models = shell.engine.catalog().embedding_models().to_vec();
     let meaning = Meaning::new(
@@ -388,10 +391,11 @@ async fn follow(
     };
     let unit = if media { "items" } else { "chunks" };
     let mut stops = 0;
+    let mut cancel = crate::session::cancel_handle();
     let ended = loop {
         tokio::select! {
             ended = &mut running => break ended,
-            _ = tokio::signal::ctrl_c() => {
+            _ = cancel.next() => {
                 stops += 1;
                 if stops == 1 {
                     out.note("Pausing after the batch in flight; what was embedded is kept. \

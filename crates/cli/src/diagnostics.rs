@@ -55,6 +55,7 @@ pub fn dispatch(
     let entries = match action {
         None => kalamu_diagnostics::prepare(&inputs).entries(),
         Some(DiagnosticsAction::Save { file, replace }) => {
+            let file = crate::session::resolve(&file);
             if file.exists() && !replace {
                 return Err(CliError::Usage(format!(
                     "{} is already there: run again with --replace to replace it",

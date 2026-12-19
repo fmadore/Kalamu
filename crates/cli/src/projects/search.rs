@@ -132,6 +132,13 @@ pub(super) struct Opened {
     pub vectors: Arc<dyn VectorIndex>,
 }
 
+pub(super) fn open_search(shell: &Shell) -> Result<Arc<Search>, CliError> {
+    if let Some(search) = &shell.search {
+        return Ok(search.clone());
+    }
+    Ok(open(shell)?.search)
+}
+
 pub(super) fn open(shell: &Shell) -> Result<Opened, CliError> {
     let index = headless::search::index(&shell.data)?;
     let vectors = headless::search::vectors(&shell.data)?;
@@ -152,9 +159,18 @@ pub(super) fn refused(e: SearchError) -> CliError {
 }
 
 /// Waits for the engine's asynchronous work from the projects' synchronous dispatch, on the
-/// program's runtime (several threads, as `#[tokio::main]` and the tests make it).
+/// program's runtime (several threads, as `#[tokio::main]` and the tests make it). Preserves an
+/// active IPC session across the nested `block_on`.
 pub(super) fn wait<F: Future>(work: F) -> F::Output {
-    tokio::task::block_in_place(|| tokio::runtime::Handle::current().block_on(work))
+    let sess = crate::session::current();
+    tokio::task::block_in_place(|| {
+        tokio::runtime::Handle::current().block_on(async move {
+            match sess {
+                Some(s) => crate::session::scope(s, work).await,
+                None => work.await,
+            }
+        })
+    })
 }
 
 /// Searches a project's text and lists every match, document by document.
@@ -176,9 +192,8 @@ pub fn search(ctx: &Ctx, args: SearchArgs, out: Out) -> Result<Code, CliError> {
         results: filters.results,
         generated: args.generated,
     };
-    let opened = open(ctx.shell)?;
-    let mut found = opened
-        .search
+    let search = open_search(ctx.shell)?;
+    let mut found = search
         .search(view.project.id, &request, &|| false, &|_, _| {})
         .map_err(refused)?;
     headless::search::mark_stale(&ctx.shell.engine, &mut found);
@@ -259,9 +274,8 @@ pub fn search(ctx: &Ctx, args: SearchArgs, out: Out) -> Result<Code, CliError> {
 /// Prepares the text of every result of a project ahead of its first search.
 pub fn prepare(ctx: &Ctx, project: &str, out: Out) -> Result<Code, CliError> {
     let project = find::project(ctx, project)?;
-    let opened = open(ctx.shell)?;
-    let prepared = opened
-        .search
+    let search = open_search(ctx.shell)?;
+    let prepared = search
         .prepare(project.id, &|| false, &|_, _| {})
         .map_err(refused)?;
     out.say(
@@ -276,7 +290,7 @@ pub fn prepare(ctx: &Ctx, project: &str, out: Out) -> Result<Code, CliError> {
 
 /// Empties the search index; the next search makes again what it needs from the results.
 pub fn rebuild(ctx: &Ctx, out: Out) -> Result<Code, CliError> {
-    open(ctx.shell)?.search.rebuild().map_err(refused)?;
+    open_search(ctx.shell)?.rebuild().map_err(refused)?;
     out.say(
         "The search index is emptied: the next search makes again what it needs",
         json!({ "event": "search_index_rebuilt" }),

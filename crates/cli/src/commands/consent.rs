@@ -1,24 +1,22 @@
 //! Consent to send, asked for one run, and a question asked at a terminal.
 
-use std::io::{BufRead, IsTerminal, Write};
-
 use kalamu_core::ProviderId;
 use kalamu_engine::Engine;
 
 use crate::exit::CliError;
 use crate::output::Out;
+use crate::session;
 use crate::shell::Shell;
 
 /// Whether the researcher, asked `question` at a terminal, says yes; never asked of a script
 /// (`--json`, or no terminal), which says so with a flag instead.
 pub(crate) fn confirmed(out: Out, question: &str) -> bool {
-    if out.json || !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+    if out.json || !session::stdin_is_tty() || !session::stderr_is_tty() {
         return false;
     }
-    eprint!("{question}");
-    let _ = std::io::stderr().flush();
-    let mut answer = String::new();
-    let _ = std::io::stdin().lock().read_line(&mut answer);
+    let Some(answer) = session::prompt_line(question, false) else {
+        return false;
+    };
     matches!(answer.trim(), "y" | "Y" | "yes" | "Yes")
 }
 

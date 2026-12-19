@@ -224,7 +224,7 @@ pub fn dispatch(shell: &Shell, asked: UnitsArgs, out: Out) -> Result<Code, CliEr
                     .map(|u| one(&view, u).map(|v| v.unit.id))
                     .collect::<Result<_, _>>()?
             };
-            let folder = std::path::absolute(&folder).unwrap_or(folder);
+            let folder = crate::session::resolve(&folder);
             let written = engine.export_units(&ids, &folder).map_err(refused)?;
             for file in written {
                 out.say(

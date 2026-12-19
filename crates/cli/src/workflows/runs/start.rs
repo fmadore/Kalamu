@@ -74,7 +74,7 @@ impl From<StartArgs> for StartAsked {
 pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, CliError> {
     let mut workflow = crate::workflows::find(&crate::workflows::library(shell)?, &asked.workflow)?;
     if let Some(folder) = &asked.out {
-        let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.clone());
+        let folder = crate::session::resolve(folder);
         for step in &mut workflow.steps {
             step.pipeline.destination = OutputDestination::Folder(folder.display().to_string());
         }

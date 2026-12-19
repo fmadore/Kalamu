@@ -90,7 +90,7 @@ pub(crate) fn inspect(
     // working directory, `BesideSources`, and the desktop app always find the files.
     let mut named = Vec::new();
     for path in files {
-        let path = std::path::absolute(path).unwrap_or_else(|_| path.clone());
+        let path = crate::session::resolve(path);
         if !path.exists() {
             return Err(CliError::NotFound(format!(
                 "{} cannot be found",

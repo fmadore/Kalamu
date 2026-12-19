@@ -107,7 +107,8 @@ fn home() -> Option<std::path::PathBuf> {
 }
 
 async fn interrupted() {
-    if tokio::signal::ctrl_c().await.is_err() {
+    let mut cancel = crate::session::cancel_handle();
+    if !cancel.next().await {
         std::future::pending::<()>().await;
     }
 }

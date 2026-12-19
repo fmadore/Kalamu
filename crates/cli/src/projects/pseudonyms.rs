@@ -335,7 +335,7 @@ pub fn dispatch(
                 made_with.as_deref().unwrap_or(&copy.made_with),
             )
             .map_err(not_read)?;
-            let file = std::path::absolute(&file).unwrap_or(file);
+            let file = crate::session::resolve(&file);
             write_whole(&file, text.as_bytes()).map_err(|e| {
                 CliError::Other(format!("{} cannot be written: {e}", file.display()))
             })?;

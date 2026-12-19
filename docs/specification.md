@@ -2134,9 +2134,13 @@ same engine, never a second way of doing the work:
   beside the recorded one and records nothing.
 - **Keys** from `KALAMU_<PROVIDER>_API_KEY` (for example `KALAMU_GEMINI_API_KEY`), then the
   keychain's entry Settings saved; never printed, logged or written.
-- **One Kalamu at a time on a data folder.** The command line refuses to start while the app or
-  another command line holds the folder, and the app refuses to open while the command line holds
-  it, each saying why; a job is never run by two programs at once.
+- **One engine per data folder, shared with the open app.** When the desktop app is closed,
+  `kalamu-cli` holds `kalamu-cli.lock` and `kalamu.lock` and runs standalone (another `kalamu-cli`
+  or an app launch waits or refuses with exit 3). When the desktop app is already open on the data
+  folder, it listens on `127.0.0.1:0` with a per-launch random token in `kalamu-ipc.json`
+  ([decision](decisions/2026-12-19-app-and-command-line-together.md)): `kalamu-cli` hands its
+  command, working directory, piped input and `Ctrl+C` over that local channel to the running app's
+  live engine so jobs appear live in the window and cache, rate gates and ceilings stay unified.
 - **Provenance** records `"interface": "command line"` in the generator of the files it writes.
 - **`export` writes through the engine** (`Engine::export_to`): one format of a job's stored
   results into the chosen folder, named as the job's own files are (the task's ending, a

@@ -69,7 +69,8 @@ pub fn from_library(data: &Path, name: &str) -> Result<Asked, CliError> {
 
 /// The set of a file of question sets named `name` (any case), else its first.
 pub fn from_file(path: &Path, name: Option<&str>) -> Result<Asked, CliError> {
-    let text = std::fs::read_to_string(path)
+    let path = crate::session::resolve(path);
+    let text = std::fs::read_to_string(&path)
         .map_err(|e| CliError::NotFound(format!("{} cannot be read: {e}", path.display())))?;
     let sets = kalamu_prompts::read_questions_file(&text).map_err(|e| {
         CliError::Usage(format!(

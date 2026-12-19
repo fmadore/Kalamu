@@ -9,6 +9,7 @@ mod database;
 mod errors;
 mod grants;
 mod headless;
+mod ipc;
 mod platform;
 mod secrets;
 mod setup;
@@ -452,6 +453,7 @@ pub fn run() {
                 // written before the process ends, and Whisper's model is released before the
                 // process's own clean-up would find it loaded.
                 if matches!(event, tauri::RunEvent::Exit) {
+                    ipc::stop(app);
                     commands::window::write_before_exit(app);
                     commands::window::release_before_exit(app);
                     tracing::info!("the app ends");

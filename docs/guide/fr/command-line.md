@@ -93,8 +93,10 @@ chacune ; une commande qui a des sous-commandes prend `--help` après n’impor
    l’application ou avec [`kalamu-cli keys save`](command-line-settings.md#cles), ou donnée dans une
    variable d’environnement ([plus bas](#envoyer-vos-fichiers)). Un modèle hors ligne n’en demande
    aucune.
-3. **Fermer Kalamu.** L’application et la ligne de commande n’utilisent jamais le même dossier des
-   données en même temps ([Un seul Kalamu à la fois](#un-seul-kalamu-a-la-fois)).
+3. **Lancer avec Kalamu ouvert ou fermé.** Si Kalamu est ouvert sur le même dossier des données,
+   `kalamu-cli` transmet la commande à l’application en cours sur un canal local pour que les
+   traitements s’affichent en direct dans **Traitements** ; si Kalamu est fermé, `kalamu-cli`
+   tourne seul ([Travailler à côté de l’application ouverte](#un-seul-kalamu-a-la-fois)).
 
 ## Un premier traitement, du début à la fin {#un-premier-traitement}
 
@@ -233,24 +235,32 @@ reprenez-le avec un plafond plus élevé (`kalamu-cli resume 3f2a91c0 --ceiling 
 elles-mêmes se changent avec [`settings set`](command-line-settings.md#parametres-settings), et ce
 qui a été dépensé s’additionne avec [`spending`](command-line-settings.md#depenses).
 
-## Un seul Kalamu à la fois {#un-seul-kalamu-a-la-fois}
+## Travailler à côté de l’application ouverte {#un-seul-kalamu-a-la-fois}
 
-L’application de bureau et `kalamu-cli` n’ouvrent jamais le même dossier des données en même
-temps :
+Un seul moteur tourne sur un dossier des données à la fois, afin que le cache, les plafonds de
+dépenses, la cadence des fournisseurs et la mémoire des modèles hors ligne restent unifiés :
 
-- Tant que Kalamu est ouvert, `kalamu-cli` le signale et s’arrête avec le code `3`.
-- Tant que `kalamu-cli` tourne, ouvrir Kalamu le signale et vous invite à laisser la commande se
-  terminer.
+- **Tant que Kalamu est ouvert**, `kalamu-cli` confie sa commande à l’application en cours par un
+  canal local (`127.0.0.1`, authentifié par un jeton propre à chaque lancement dans
+  `kalamu-ipc.json` à l’intérieur du dossier des données). Les chemins relatifs sont résolus depuis
+  le dossier courant de votre terminal, `Ctrl+C` met en pause ou arrête le traitement, et les
+  traitements lancés depuis le terminal apparaissent en direct dans **Traitements**.
+  (`--no-keychain` est refusé tant que l’application est ouverte, car elle utilise son propre
+  trousseau : fermez Kalamu ou passez `--data-dir` pour n’utiliser que les variables
+  d’environnement.)
+- **Tant qu’un `kalamu-cli` autonome tourne**, ouvrir Kalamu (ou un second `kalamu-cli` autonome)
+  le signale et vous invite à laisser la commande se terminer (code `3` pour un second
+  `kalamu-cli`).
 - Si un déplacement du dossier des données attend le prochain lancement de Kalamu, ou si le disque
   d’un dossier déplacé n’est pas branché, `kalamu-cli` s’arrête avec le code `3` plutôt que de
   déplacer des dossiers lui-même.
 - Si la base des traitements est illisible, `kalamu-cli` n’y touche pas : ouvrez Kalamu pour la
   restaurer depuis ses copies de sécurité.
 
-`--data-dir <FOLDER>` fait tourner `kalamu-cli` sur un autre dossier des données pendant que
-l’application reste ouverte. Sous macOS, le Kalamu du Mac App Store garde ses données dans son
-conteneur sandbox plutôt que dans `~/Library/Application Support/Kalamu` : indiquez ce conteneur à
-`--data-dir` pour partager des traitements avec lui.
+`--data-dir <FOLDER>` fait tourner `kalamu-cli` sur un autre dossier des données. Sous macOS, le
+Kalamu du Mac App Store garde ses données dans son conteneur sandbox plutôt que dans
+`~/Library/Application Support/Kalamu` : indiquez ce conteneur à `--data-dir` pour partager des
+traitements avec lui.
 
 ## Les autres pages {#les-autres-pages}
 

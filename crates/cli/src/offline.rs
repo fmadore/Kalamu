@@ -62,9 +62,10 @@ pub async fn dispatch(
     }
 }
 
-/// Ctrl+C pressed; never, where the signal cannot be listened to.
+/// Ctrl+C pressed (or IPC cancel); never, where the signal cannot be listened to.
 async fn interrupted() {
-    if tokio::signal::ctrl_c().await.is_err() {
+    let mut cancel = crate::session::cancel_handle();
+    if !cancel.next().await {
         std::future::pending::<()>().await;
     }
 }

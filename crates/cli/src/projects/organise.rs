@@ -223,10 +223,7 @@ pub fn add(
     let view = find::view(ctx, asked)?;
     let collection = collection.map(|c| find::collection(&view, c)).transpose()?;
     // Absolute, as `run` stores them, so that the app and a later command find them.
-    let absolute: Vec<PathBuf> = files
-        .iter()
-        .map(|p| std::path::absolute(p).unwrap_or_else(|_| p.clone()))
-        .collect();
+    let absolute: Vec<PathBuf> = files.iter().map(|p| crate::session::resolve(p)).collect();
     let mut sources = Vec::new();
     for (path, inspected) in absolute.iter().zip(ctx.shell.engine.inspect(&absolute)) {
         let (source, warnings) = inspected

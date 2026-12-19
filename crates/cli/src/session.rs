@@ -1,0 +1,258 @@
+//! Per-invocation I/O, working directory and cancellation channel for `kalamu-cli`.
+//!
+//! When `kalamu-cli` runs standalone (the desktop app is closed), every helper talks straight to
+//! the process's own stdout, stderr, stdin, working directory and `Ctrl+C` signal. When a command
+//! runs inside the open desktop app on behalf of a connected `kalamu-cli` over the local IPC
+//! channel ([`crate::ipc`]), a task-local [`Session`] redirects those exact same calls onto that
+//! connection so parallel CLI invocations and tests never interfere with each other or with the
+//! app's own process state.
+
+use std::io::{BufRead, IsTerminal, Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, mpsc};
+
+use serde::{Deserialize, Serialize};
+use tokio::sync::{mpsc as tokio_mpsc, watch};
+
+/// Current IPC wire protocol version.
+pub const PROTOCOL_VERSION: u32 = 1;
+
+/// Messages sent from the running app (server) to the connected `kalamu-cli` (client).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ServerMsg {
+    /// One line written to the client's standard output (with trailing newline added by client).
+    Stdout { line: String },
+    /// Raw text written to the client's standard error (exact bytes, with or without newline).
+    Stderr { text: String },
+    /// Interactive prompt on the client's terminal; client replies with [`ClientMsg::PromptReply`].
+    Prompt { text: String, secret: bool },
+    /// The command finished with this process exit code.
+    Done { exit_code: u8 },
+}
+
+/// Messages sent from the connected `kalamu-cli` (client) to the running app (server).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ClientMsg {
+    /// First line of a connection: authenticates with the per-launch token and asks to run `args`.
+    Run {
+        version: u32,
+        token: String,
+        /// Arguments after `argv[0]`.
+        args: Vec<String>,
+        /// Working directory of the terminal where `kalamu-cli` was invoked.
+        cwd: PathBuf,
+        stdin_is_tty: bool,
+        stderr_is_tty: bool,
+        /// Piped stdin when `!stdin_is_tty` and the command reads `-` or stdin (bounded).
+        #[serde(default)]
+        stdin_data: Option<String>,
+    },
+    /// Answer to [`ServerMsg::Prompt`].
+    PromptReply { line: Option<String> },
+    /// The user pressed `Ctrl+C` in the terminal (first: graceful pause; second: stop now).
+    Cancel,
+}
+
+/// Active IPC session bound via [`SESSION`] while the running app executes a CLI command.
+pub struct Session {
+    tx: tokio_mpsc::UnboundedSender<ServerMsg>,
+    prompt_rx: Mutex<mpsc::Receiver<Option<String>>>,
+    cancel: watch::Receiver<u32>,
+    cwd: PathBuf,
+    stdin_is_tty: bool,
+    stderr_is_tty: bool,
+    stdin_data: Mutex<Option<String>>,
+}
+
+impl Session {
+    pub fn new(
+        tx: tokio_mpsc::UnboundedSender<ServerMsg>,
+        prompt_rx: mpsc::Receiver<Option<String>>,
+        cancel: watch::Receiver<u32>,
+        cwd: PathBuf,
+        stdin_is_tty: bool,
+        stderr_is_tty: bool,
+        stdin_data: Option<String>,
+    ) -> Self {
+        Self {
+            tx,
+            prompt_rx: Mutex::new(prompt_rx),
+            cancel,
+            cwd,
+            stdin_is_tty,
+            stderr_is_tty,
+            stdin_data: Mutex::new(stdin_data),
+        }
+    }
+}
+
+tokio::task_local! {
+    pub(crate) static SESSION: Arc<Session>;
+}
+
+/// Runs `fut` with `session` active on this task.
+pub async fn scope<F: std::future::Future>(session: Arc<Session>, fut: F) -> F::Output {
+    SESSION.scope(session, fut).await
+}
+
+/// Captures the active IPC session on this task, if any, so nested `block_on` or spawned tasks can
+/// keep writing to the same client.
+pub fn current() -> Option<Arc<Session>> {
+    SESSION.try_with(Arc::clone).ok()
+}
+
+/// Writes one line (without trailing newline) to stdout, or over the active IPC channel.
+pub fn write_stdout_line(line: &str) {
+    let sent = SESSION
+        .try_with(|s| {
+            let _ = s.tx.send(ServerMsg::Stdout {
+                line: line.to_string(),
+            });
+        })
+        .is_ok();
+    if !sent {
+        let _ = writeln!(std::io::stdout().lock(), "{line}");
+    }
+}
+
+/// Writes text (as-is, with or without newline) to stderr, or over the active IPC channel.
+pub fn write_stderr(text: &str) {
+    let sent = SESSION
+        .try_with(|s| {
+            let _ = s.tx.send(ServerMsg::Stderr {
+                text: text.to_string(),
+            });
+        })
+        .is_ok();
+    if !sent {
+        let mut err = std::io::stderr().lock();
+        let _ = write!(err, "{text}");
+        let _ = err.flush();
+    }
+}
+
+/// Writes one error line (`kalamu-cli: ...`) to stderr, or over the active IPC channel.
+pub fn write_stderr_line(line: &str) {
+    write_stderr(&format!("{line}\n"));
+}
+
+/// Working directory of the invoking terminal (IPC client's `cwd`, or the process's own).
+pub fn cwd() -> PathBuf {
+    SESSION
+        .try_with(|s| s.cwd.clone())
+        .unwrap_or_else(|_| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
+}
+
+/// Resolves `path` against [`cwd`] when relative, leaving absolute paths untouched.
+pub fn resolve(path: &Path) -> PathBuf {
+    if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        let joined = cwd().join(path);
+        std::path::absolute(&joined).unwrap_or(joined)
+    }
+}
+
+/// Whether the invoking terminal's stdin is interactive.
+pub fn stdin_is_tty() -> bool {
+    SESSION
+        .try_with(|s| s.stdin_is_tty)
+        .unwrap_or_else(|_| std::io::stdin().is_terminal())
+}
+
+/// Whether the invoking terminal's stderr is interactive.
+pub fn stderr_is_tty() -> bool {
+    SESSION
+        .try_with(|s| s.stderr_is_tty)
+        .unwrap_or_else(|_| std::io::stderr().is_terminal())
+}
+
+/// Prompts the user interactively on stderr/TTY and returns their line, or `None` when not
+/// interactive or disconnected. Works both standalone and over the IPC channel.
+pub fn prompt_line(question: &str, secret: bool) -> Option<String> {
+    if let Ok(session) = SESSION.try_with(Arc::clone) {
+        if !session.stdin_is_tty {
+            return None;
+        }
+        session
+            .tx
+            .send(ServerMsg::Prompt {
+                text: question.to_string(),
+                secret,
+            })
+            .ok()?;
+        let recv = || {
+            let guard = session
+                .prompt_rx
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            guard.recv().ok().flatten()
+        };
+        if tokio::runtime::Handle::try_current()
+            .is_ok_and(|h| h.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread)
+        {
+            tokio::task::block_in_place(recv)
+        } else {
+            recv()
+        }
+    } else if secret {
+        rpassword::prompt_password(question).ok()
+    } else {
+        write_stderr(question);
+        let mut line = String::new();
+        std::io::stdin()
+            .lock()
+            .read_line(&mut line)
+            .ok()
+            .map(|_| line)
+    }
+}
+
+/// Reads all piped standard input as UTF-8, either from the IPC request buffer or from the
+/// process's own stdin.
+pub fn read_stdin_to_string() -> std::io::Result<String> {
+    if let Ok(session) = SESSION.try_with(Arc::clone) {
+        let mut guard = session
+            .stdin_data
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        return Ok(guard.take().unwrap_or_default());
+    }
+    let mut text = String::new();
+    std::io::stdin().read_to_string(&mut text)?;
+    Ok(text)
+}
+
+/// A handle that can be moved into spawned tasks to await `Ctrl+C` (standalone) or an IPC
+/// [`ClientMsg::Cancel`] signal (connected).
+#[derive(Clone)]
+pub struct CancelHandle {
+    rx: Option<watch::Receiver<u32>>,
+}
+
+impl CancelHandle {
+    /// Waits for the next cancellation signal (`Ctrl+C` or IPC `Cancel`). Returns `false` if the
+    /// channel closed without a cancellation (e.g. client disconnected abnormally — treated as
+    /// cancel by callers that stop on disconnect).
+    pub async fn next(&mut self) -> bool {
+        match &mut self.rx {
+            Some(rx) => rx.changed().await.is_ok(),
+            None => tokio::signal::ctrl_c().await.is_ok(),
+        }
+    }
+}
+
+/// Captures the current task's cancellation source so it can be awaited directly or moved into a
+/// spawned task.
+pub fn cancel_handle() -> CancelHandle {
+    let rx = SESSION.try_with(|s| s.cancel.clone()).ok();
+    CancelHandle { rx }
+}
+
+/// Waits once for `Ctrl+C` (standalone) or the next IPC `Cancel` message (connected).
+pub async fn cancelled() {
+    let mut handle = cancel_handle();
+    let _ = handle.next().await;
+}

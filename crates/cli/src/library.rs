@@ -250,10 +250,11 @@ pub async fn sources(
         );
     });
     tokio::pin!(fetching);
+    let mut cancel = crate::session::cancel_handle();
     let report = loop {
         tokio::select! {
             report = &mut fetching => break report.map_err(refused)?,
-            _ = tokio::signal::ctrl_c() => {
+            _ = cancel.next() => {
                 out.note("Stopping: the pages being fetched finish, and every page that came is kept…");
                 stop.stop();
             }

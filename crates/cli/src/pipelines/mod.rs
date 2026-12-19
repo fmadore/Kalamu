@@ -186,6 +186,7 @@ pub(crate) fn write_record(
     markdown: &str,
 ) -> Result<(PathBuf, PathBuf), CliError> {
     use crate::headless::exports::RecordNotWritten;
+    let file = crate::session::resolve(file);
     let json_path = file.with_extension("json");
     if json_path.exists() && !replace {
         return Err(CliError::Usage(format!(
@@ -193,7 +194,7 @@ pub(crate) fn write_record(
             json_path.display()
         )));
     }
-    crate::headless::exports::write_record(file, json, markdown).map_err(|e| match e {
+    crate::headless::exports::write_record(&file, json, markdown).map_err(|e| match e {
         RecordNotWritten::NoName(path) => CliError::Other(format!(
             "no free name is left beside {} for the Markdown",
             path.display()
@@ -206,7 +207,8 @@ pub(crate) fn write_record(
 
 /// A file's text, for an import.
 pub(crate) fn read_file(file: &Path) -> Result<String, CliError> {
-    std::fs::read_to_string(file).map_err(|e| match e.kind() {
+    let file = crate::session::resolve(file);
+    std::fs::read_to_string(&file).map_err(|e| match e.kind() {
         std::io::ErrorKind::NotFound => {
             CliError::NotFound(format!("{} cannot be found", file.display()))
         }

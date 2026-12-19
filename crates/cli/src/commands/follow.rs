@@ -44,11 +44,12 @@ pub(crate) async fn follow(
         .collect();
     let labels: HashMap<_, _> = job.setups.iter().map(|s| (s.id, s.label.clone())).collect();
     let mut interrupted = false;
+    let mut cancel = crate::session::cancel_handle();
     let (mut total, mut finished) = (0u32, 0u32);
     let status = loop {
         let event = tokio::select! {
             event = events.recv() => event,
-            _ = tokio::signal::ctrl_c() => {
+            _ = cancel.next() => {
                 // The engine's own rule (#388): a first pause lets the pieces in flight finish
                 // and keeps them, a second stops work on this computer at once.
                 out.note(if interrupted {

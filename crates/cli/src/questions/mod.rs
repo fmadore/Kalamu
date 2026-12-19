@@ -314,13 +314,14 @@ fn export(
             ids.push(id);
         }
     }
+    let to = crate::session::resolve(to);
     if to.exists() && !replace {
         return Err(CliError::Usage(format!(
             "{} is already there: add --replace to replace it",
             to.display()
         )));
     }
-    shared::export(library, &ids, to).map_err(|e| CliError::Other(e.to_string()))?;
+    shared::export(library, &ids, &to).map_err(|e| CliError::Other(e.to_string()))?;
     out.say(
         format!(
             "Exported {} question set(s) to {}.",
@@ -334,7 +335,8 @@ fn export(
 
 /// The sets of a shared file added as the researcher's own, never replacing one already here.
 fn import(library: &mut QuestionLibrary, file: &Path, out: Out) -> Result<Code, CliError> {
-    let added = shared::import(library, file).map_err(|e| file_error(file, e))?;
+    let file = crate::session::resolve(file);
+    let added = shared::import(library, &file).map_err(|e| file_error(&file, e))?;
     if added.is_empty() {
         out.note("The file holds no question sets.");
     }

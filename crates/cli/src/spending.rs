@@ -121,12 +121,12 @@ fn export(
     replace: bool,
     out: Out,
 ) -> Result<Code, CliError> {
-    let file = file.unwrap_or_else(|| {
+    let file = crate::session::resolve(&file.unwrap_or_else(|| {
         PathBuf::from(match year {
             Some(y) => format!("Kalamu spending {y}.xlsx"),
             None => "Kalamu spending.xlsx".into(),
         })
-    });
+    }));
     let workbook = file.with_extension("xlsx");
     if workbook.exists() && !replace {
         return Err(CliError::Usage(format!(

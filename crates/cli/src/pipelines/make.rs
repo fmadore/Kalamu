@@ -150,7 +150,7 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
     pipeline.id = existing.map(|p| p.id).unwrap_or_default();
     pipeline.name = name;
     if let Some(folder) = &asked.out {
-        let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.clone());
+        let folder = crate::session::resolve(folder);
         pipeline.destination = OutputDestination::Folder(folder.display().to_string());
     }
     let saved = shell

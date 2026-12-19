@@ -85,6 +85,7 @@ pub fn dispatch(shell: &Shell, action: Option<CopiesAction>, out: Out) -> Result
             Ok(Code::Done)
         }
         Some(CopiesAction::BringIn { file }) => {
+            let file = crate::session::resolve(&file);
             let refused = |why: String| Err(CliError::Usage(why));
             match protection
                 .bring_in(&file)
@@ -144,7 +145,7 @@ fn second(
     yes: bool,
     out: Out,
 ) -> Result<Code, CliError> {
-    let chosen = std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf());
+    let chosen = crate::session::resolve(folder);
     let synced = second_place::checked(&shell.data, &chosen).map_err(|r| {
         CliError::Usage(format!(
             "not a second place: {}",

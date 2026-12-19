@@ -4,7 +4,6 @@
 //! folder, so the app offers it too, and a pipeline names it; every change goes through the
 //! app's prompt library, which checks it as the editor's *Save* does.
 
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
@@ -15,6 +14,7 @@ use serde_json::json;
 use crate::choose;
 use crate::exit::{CliError, Code};
 use crate::output::Out;
+use crate::session;
 use crate::shell::Shell;
 
 #[derive(Subcommand)]
@@ -298,7 +298,7 @@ fn show_as(
         let text = serde_json::to_string_pretty(schema)
             .map_err(|e| CliError::Other(format!("the fields cannot be written: {e}")))?;
         // The file itself in both forms: what `--fields` reads back.
-        let _ = writeln!(std::io::stdout().lock(), "{text}");
+        session::write_stdout_line(&text);
         return Ok(Code::Done);
     }
     if out.json {
@@ -629,6 +629,7 @@ pub fn export(
             ids.push(id);
         }
     }
+    let to = session::resolve(to);
     if to.exists() && !replace {
         return Err(CliError::Usage(format!(
             "{} is already there: add --replace to replace it",
@@ -639,7 +640,7 @@ pub fn export(
         .engine
         .with_prompts(|l| l.export(&ids))
         .map_err(|e| CliError::Other(format!("the prompts cannot be exported: {e}")))?;
-    crate::headless::exports::write_whole(to, text.as_bytes())
+    crate::headless::exports::write_whole(&to, text.as_bytes())
         .map_err(|e| CliError::Other(format!("{} cannot be written: {e}", to.display())))?;
     out.say(
         format!("Exported {} prompt(s) to {}.", ids.len(), to.display()),
@@ -747,13 +748,11 @@ fn kind(p: &Preset) -> &'static str {
 /// A file's text, or the standard input's for `-`.
 fn read_text(path: &Path) -> Result<String, CliError> {
     if path.as_os_str() == "-" {
-        let mut text = String::new();
-        std::io::stdin()
-            .read_to_string(&mut text)
-            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?;
-        return Ok(text);
+        return session::read_stdin_to_string()
+            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")));
     }
-    std::fs::read_to_string(path)
+    let path = session::resolve(path);
+    std::fs::read_to_string(&path)
         .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", path.display())))
 }
 

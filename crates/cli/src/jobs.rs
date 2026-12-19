@@ -211,7 +211,7 @@ pub fn export(
     }
     let only = source.map(|s| find_source(&job, s)).transpose()?;
     // Absolute, as `run --out` makes it, so that a file is never written over its source.
-    let to = std::path::absolute(to).unwrap_or_else(|_| to.to_path_buf());
+    let to = crate::session::resolve(to);
     let exported = shell
         .engine
         .export_to(id, format, &to, only.map(|s| s.id))?;

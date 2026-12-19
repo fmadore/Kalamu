@@ -122,7 +122,8 @@ pub fn new(library: &mut QuestionLibrary, asked: NewArgs, out: Out) -> Result<Co
                     "--from brings every question: its kinds come from the file".into(),
                 ));
             }
-            shared::questions_in(file).map_err(|e| file_error(file, e))?
+            let file = crate::session::resolve(file);
+            shared::questions_in(&file).map_err(|e| file_error(&file, e))?
         }
         (None, Some(text)) => QuestionSet {
             questions: vec![question(text, asked.key, &asked.kind, None)?],

@@ -44,7 +44,12 @@ pub struct Shell {
     /// The search by meaning's embedders: the cloud providers', Kalamu's own, then the
     /// servers'; none in tests, which give their stand-ins.
     pub embedders: Vec<Arc<dyn Embedder>>,
-    /// Kept for as long as the command runs; `None` in tests that hold nothing.
+    /// Shared search index when running inside the open app over IPC; `None` standalone.
+    pub search: Option<Arc<kalamu_search::Search>>,
+    /// Shared search-by-meaning runner when running inside the open app over IPC; `None`
+    /// standalone.
+    pub meaning: Option<Arc<kalamu_engine::Meaning>>,
+    /// Kept for as long as the command runs; `None` in tests or when running inside the open app.
     _held: Option<Held>,
 }
 
@@ -62,13 +67,33 @@ pub struct Wiring {
     pub keys: Arc<dyn KeySource>,
 }
 
+/// Result of opening the data folder for `kalamu-cli`: either the CLI acquired the locks and
+/// built its own standalone [`Shell`], or the desktop app holds `kalamu.lock` on the returned
+/// data folder so the CLI can delegate over the local IPC channel (#345).
+pub enum OpenedShell {
+    Local(Box<Shell>),
+    AppRunning(PathBuf),
+}
+
 impl Shell {
-    /// The shell on the folder asked for, or the app's: refused while Kalamu or another
-    /// `kalamu-cli` uses it.
-    pub fn open(choices: &Choices) -> Result<Self, CliError> {
+    /// Opens a standalone shell, or reports that the desktop app currently holds `kalamu.lock`
+    /// on this data folder so the caller can hand the command to it over [`crate::ipc`].
+    pub fn open_or_delegate(choices: &Choices) -> Result<OpenedShell, CliError> {
         let data = data_folder(choices.data_dir.as_deref())?;
-        let held = kalamu_storage::lock::hold_for_command_line(&data, LOCK_TRIES, LOCK_WAIT)
-            .map_err(in_use)?;
+        // When `kalamu-ipc.json` is already present, check the lock once with zero wait so
+        // delegating to the open app starts immediately instead of waiting 2 s.
+        let (tries, wait) = if crate::ipc::read_endpoint(&data).is_some() {
+            (1, Duration::ZERO)
+        } else {
+            (LOCK_TRIES, LOCK_WAIT)
+        };
+        let held = match kalamu_storage::lock::hold_for_command_line(&data, tries, wait) {
+            Ok(held) => held,
+            Err(InUse::App(folder)) => return Ok(OpenedShell::AppRunning(folder)),
+            Err(other) => return Err(in_use(other)),
+        };
+        // No desktop app holds the lock: remove any stale IPC file a crash may have left.
+        crate::ipc::remove_endpoint(&data);
         let keys = Arc::new(crate::keys::CliKeys::new(choices.keychain));
         let mut shell = Self::assemble(
             data,
@@ -83,7 +108,17 @@ impl Shell {
             .is_none()
             .then(headless::folders::logs)
             .flatten();
-        Ok(shell)
+        Ok(OpenedShell::Local(Box::new(shell)))
+    }
+
+    /// The shell on the folder asked for, or the app's: refused while Kalamu or another
+    /// `kalamu-cli` uses it.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn open(choices: &Choices) -> Result<Self, CliError> {
+        match Self::open_or_delegate(choices)? {
+            OpenedShell::Local(shell) => Ok(*shell),
+            OpenedShell::AppRunning(folder) => Err(in_use(InUse::App(folder))),
+        }
     }
 
     /// The shell on `data`, its locks already held (or none, in tests).
@@ -165,7 +200,29 @@ impl Shell {
             data,
             logs: None,
             embedders,
+            search: None,
+            meaning: None,
             _held: held,
+        })
+    }
+
+    /// A shell attached to the already-open desktop app's engine, store, search and meaning
+    /// indices (#345); takes no folder lock because the app holds `kalamu.lock`.
+    pub fn from_live(live: &crate::ipc::LiveApp) -> Result<Self, CliError> {
+        let (settings, _) = Settings::load(&live.data.join("settings.json"));
+        let pipelines = PipelineLibrary::open(&live.data.join("pipelines"))
+            .map_err(|e| CliError::Other(format!("the saved pipelines cannot be opened: {e}")))?;
+        Ok(Self {
+            engine: live.engine.clone(),
+            store: live.store.clone(),
+            settings,
+            pipelines,
+            data: live.data.clone(),
+            logs: Some(live.logs.clone()),
+            embedders: live.embedders.clone(),
+            search: Some(live.search.clone()),
+            meaning: Some(live.meaning.clone()),
+            _held: None,
         })
     }
 }
