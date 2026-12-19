@@ -83,7 +83,10 @@ le manifeste indique.
 
 Avant d’envoyer quoi que ce soit, Kalamu examine les fichiers et vous signale ce qui pourrait
 gêner la lecture : deux pages photographiées ensemble en double page, une résolution très
-faible, une page penchée. Chaque avertissement propose une correction, que vous pouvez accepter.
+faible, une page penchée ou, lors d’une correction ou d’une traduction de PDF, une couche de texte
+illisible (mauvais encodage, OCR défectueux ou lettres tracées comme des formes). Chaque
+avertissement propose une correction, que vous pouvez accepter (par exemple passer directement à
+**Extraire le texte**).
 Vos fichiers d’origine ne sont jamais modifiés. Une photo tournée ou recadrée est examinée
 telle qu’elle sera lue : une double page scindée là où ses deux pages se rejoignent n’est plus
 signalée, et un recadrage qui garde trop peu de pixels est signalé comme une résolution faible,

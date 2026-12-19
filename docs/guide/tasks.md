@@ -209,7 +209,10 @@ an item of its own, whose pages are extracted, analysed or exported apart from t
 ## Correct existing text
 
 For text that a machine already read badly: the text layer of a PDF, a text file from a digital
-library, or a text frozen from an earlier extraction. A model corrects it page by page, keeping
+library, or a text frozen from an earlier extraction. Before sending anything, Kalamu checks the
+first pages of a PDF locally and warns if a page’s text layer cannot be read (wrong encoding,
+garbled OCR, or letters drawn as shapes), naming the affected pages and offering **Extract text**
+instead. A model corrects it page by page, keeping
 the spelling and wording of the time, and every change is shown against the original so you can
 inspect each one before accepting it. Choose **Printed document or newspaper** for printed text,
 **Handwritten document or manuscript** for a transcription of handwriting, or **OCR correction
@@ -237,7 +240,9 @@ Tesseract misreads heavily, extract directly with LightOnOCR-3 (offline) or Mist
 
 Translate a text file, a PDF text layer, or your corrected output from an earlier job into your
 chosen language, page by page, without summarising or omitting content and keeping proper names
-as written. The review screen displays the translation beside its source.
+as written. As with **Correct existing text**, Kalamu checks a PDF’s first pages locally before
+sending and warns if the text layer cannot be read, offering **Extract text** instead. The review
+screen displays the translation beside its source.
 
 ## Quick decision
 

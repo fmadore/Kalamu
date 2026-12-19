@@ -197,6 +197,32 @@ impl PdfSource {
             .is_ok_and(|t| t.chars().filter(|c| c.is_alphanumeric()).count() > 40)
     }
 
+    /// Whether the page draws many vector paths (typical of fonts converted to outlines / letters
+    /// drawn as shapes rather than a text layer, #480). A plain border or simple table grid stays
+    /// well below these counts.
+    pub(crate) fn has_drawn_text_shapes(&self, number: u32) -> bool {
+        let Ok(page_id) = self.page_id(number) else {
+            return false;
+        };
+        let bytes = self.doc.get_page_content(page_id);
+        let Ok(content) = lopdf::content::Content::decode(&bytes) else {
+            return false;
+        };
+        let mut path_ops = 0usize;
+        let mut paint_ops = 0usize;
+        for op in &content.operations {
+            match op.operator.as_str() {
+                "m" | "l" | "c" | "v" | "y" => path_ops += 1,
+                "f" | "f*" | "F" | "B" | "B*" | "S" | "s" => paint_ops += 1,
+                _ => {}
+            }
+            if path_ops >= 120 && paint_ops >= 15 {
+                return true;
+            }
+        }
+        false
+    }
+
     /// How many pages carry a text layer of small print in columns (more than
     /// [`kalamu_core::DENSE_PAGE_WORDS`] words, a newspaper's), counted on the first pages, as
     /// the input checks sample them, and scaled to the whole document.

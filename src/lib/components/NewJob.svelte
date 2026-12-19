@@ -441,6 +441,12 @@
 				photos={files.photos}
 				onleaveout={(id) => files.leaveOut(id)}
 				onlibrary={rule.page_documents ? () => (libraryOpen = true) : undefined}
+				onextracttext={rule.reads_text_layer
+					? () => {
+							picked++;
+							void choices.loadTask('text_extraction');
+						}
+					: undefined}
 				recordings={estimate?.recording_pieces ?? []}
 			/>
 			{#if files.oneOffered}

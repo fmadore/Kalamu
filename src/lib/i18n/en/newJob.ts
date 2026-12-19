@@ -544,6 +544,9 @@ export const warning = {
 		`Two pages side by side as turned or cropped (page ${pages}): models may read across both. In Turn or crop…, tick Two pages side by side.`,
 	has_text_layer: (n: number) =>
 		`This PDF already contains text on ${n} of the first pages. Extraction may not be needed, or the existing text can serve for comparison.`,
+	unreadable_text_layer: (pages: string) =>
+		`Text layer cannot be read (page ${pages}): wrong encoding, garbled OCR, or letters drawn as shapes. Correcting or translating it would spend on nonsense — use Extract text instead.`,
+	useExtractText: 'Extract text',
 	unsupported_image: (detail: string) => detail,
 	large_file: 'This file is large; it will be split before sending.',
 	tool_missing:

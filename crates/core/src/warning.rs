@@ -14,6 +14,10 @@ pub enum WarningKind {
     LowResolution { pages: Vec<u32>, dpi: u32 },
     /// A PDF that already has a text layer.
     HasTextLayer { pages_with_text: u32 },
+    /// Pages whose PDF text layer cannot be read (wrong encoding, garbled earlier OCR, or letters
+    /// drawn as vector shapes): correcting or translating them would waste money on nonsense;
+    /// extract text instead (#480).
+    UnreadableTextLayer { pages: Vec<u32> },
     /// An image file the app cannot decode or convert yet.
     UnsupportedImage { detail: String },
     /// A file larger than the provider accepts in one request, before splitting.

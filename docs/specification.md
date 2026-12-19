@@ -810,6 +810,7 @@ with short tips where they are relevant, and checks each file before a job start
 | **Auto-detect on short or mixed recordings** | Detection is unreliable on little speech | Choose the language(s) explicitly |
 | **Several documents in one file, or one document over several files** (analyses) | An analysis reads each file whole, however many pages, and gives it one set of answers, so keywords and names mix or split | One file per document; a tip says so, as it cannot be checked. A file that holds many documents (an issue, an archival file) suits a detailed table of contents |
 | **A scan without a text layer** (correction, translation) | There is no text to correct or translate | Extract text instead; the page is reported with that advice |
+| **A text layer that cannot be read** (correction, translation) | Wrong font encoding, garbled earlier OCR, or letters drawn as vector shapes would be paid for and turned into fluent nonsense | Checked locally per page (replacement or private-use characters, unusual symbols, non-word token share, or dense vector paths without text, script-neutral across Latin, Arabic, Fraktur and tables); names the pages and offers **Extract text** instead |
 
 Checks never block a job: users can dismiss a warning. Fixes are applied to working copies,
 never to the originals, and recorded in `provenance.json`. A photograph turned or cropped with

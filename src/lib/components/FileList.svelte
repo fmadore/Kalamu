@@ -29,6 +29,7 @@
 		photos = null,
 		onleaveout,
 		onlibrary,
+		onextracttext,
 		recordings = []
 	}: {
 		files: InspectedFile[];
@@ -42,6 +43,8 @@
 		/** Opens *Add from a digital library (IIIF)*, beside the other ways of adding sources,
 		 * for a task that reads documents of pages; absent, the button is not offered. */
 		onlibrary?: () => void;
+		/** Switches to *Extract text* when a PDF's text layer cannot be read (#480). */
+		onextracttext?: () => void;
 		/** Each recording's pieces with the models chosen, from the estimate: a long
 		 * recording's note counts them, not the twenty minutes assumed when it was added. */
 		recordings?: RecordingPieces[];
@@ -104,6 +107,7 @@
 				return [plain, done].filter((pages) => pages.length > 0).map((pages) => ({ ...w, pages }));
 			}
 			if (w.kind === 'has_text_layer' && rule.reads_text_layer) return [];
+			if (w.kind === 'unreadable_text_layer' && !rule.reads_text_layer) return [];
 			return [w];
 		});
 	}
@@ -250,6 +254,11 @@
 									/>
 									{m.newJob.evenOut}
 								</label>
+							{/if}
+							{#if w.kind === 'unreadable_text_layer' && onextracttext}
+								<button type="button" class="btn sm" onclick={onextracttext}>
+									{m.warning.useExtractText}
+								</button>
 							{/if}
 						</div>
 					{/each}

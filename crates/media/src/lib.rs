@@ -23,6 +23,7 @@ mod readable;
 mod reason;
 mod region;
 mod render;
+mod text_quality;
 mod text_source;
 mod wav;
 

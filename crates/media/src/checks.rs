@@ -27,17 +27,29 @@ pub(crate) fn pdf_warnings(pdf: &PdfSource) -> Vec<WarningKind> {
     }
 
     let sampled: Vec<u32> = (1..=pages.min(SAMPLE)).collect();
-    let text_pages: Vec<u32> = sampled
-        .iter()
-        .copied()
-        .filter(|&n| pdf.has_text(n))
-        .collect();
+    let mut readable_text_pages: Vec<u32> = Vec::new();
+    let mut unreadable_pages: Vec<u32> = Vec::new();
+    for &n in &sampled {
+        let text = pdf.page_text(n).unwrap_or_default();
+        let has_alnum = text.chars().filter(|c| c.is_alphanumeric()).count() > 40;
+        let non_ws = text.chars().filter(|c| !c.is_whitespace()).count();
+        let unreadable = if non_ws >= crate::text_quality::MIN_NON_WS_CHARS {
+            crate::text_quality::is_unreadable_text(&text)
+        } else {
+            !has_alnum && pdf.image_dpi(n).is_none() && pdf.has_drawn_text_shapes(n)
+        };
+        if unreadable {
+            unreadable_pages.push(n);
+        } else if has_alnum {
+            readable_text_pages.push(n);
+        }
+    }
     // Only scanned pages: a born-digital page's images are logos and figures. An image narrower
     // than a 50 dpi page is a figure, not a scan.
     let low: Vec<(u32, u32)> = sampled
         .iter()
         .copied()
-        .filter(|n| !text_pages.contains(n))
+        .filter(|n| !readable_text_pages.contains(n))
         .filter_map(|n| pdf.image_dpi(n).map(|dpi| (n, dpi)))
         .filter(|&(_, dpi)| (MIN_SCAN_DPI..MIN_DPI).contains(&dpi))
         .collect();
@@ -48,9 +60,14 @@ pub(crate) fn pdf_warnings(pdf: &PdfSource) -> Vec<WarningKind> {
         });
     }
 
-    if !text_pages.is_empty() {
+    if !readable_text_pages.is_empty() {
         out.push(WarningKind::HasTextLayer {
-            pages_with_text: text_pages.len() as u32,
+            pages_with_text: readable_text_pages.len() as u32,
+        });
+    }
+    if !unreadable_pages.is_empty() {
+        out.push(WarningKind::UnreadableTextLayer {
+            pages: unreadable_pages,
         });
     }
     out

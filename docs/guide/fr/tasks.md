@@ -233,7 +233,10 @@ extraites, analysées ou exportées séparément du reste.
 ## Corriger un texte existant
 
 Pour un texte qu’une machine a déjà mal lu : la couche texte d’un PDF, un fichier texte venu
-d’une bibliothèque numérique ou le texte figé d’une extraction précédente. Un modèle le corrige
+d’une bibliothèque numérique ou le texte figé d’une extraction précédente. Avant d’envoyer quoi que
+ce soit, Kalamu vérifie localement les premières pages d’un PDF et signale toute couche de texte
+illisible (mauvais encodage, OCR défectueux ou lettres tracées comme des formes), en indiquant les
+pages concernées et en proposant **Extraire le texte**. Un modèle le corrige
 page par page en gardant l’orthographe et la formulation de l’époque, et chaque modification est
 montrée face à l’original : vous l’acceptez en connaissance de cause. Choisissez **Document
 imprimé ou journal** pour un texte imprimé, **Document manuscrit** pour la transcription d’un
@@ -265,7 +268,9 @@ tableaux ou des manuscrits que Tesseract lit mal, extrayez plutôt directement a
 
 Un fichier texte, la couche texte d’un PDF, ou le texte d’un traitement précédent tel que vous
 l’avez corrigé, traduit dans la langue de votre choix, page par page, sans rien résumer ni
-omettre, et en gardant les noms tels qu’ils sont écrits. La relecture montre la traduction à
+omettre, et en gardant les noms tels qu’ils sont écrits. Comme pour **Corriger un texte
+existant**, Kalamu vérifie localement les premières pages d’un PDF avant l’envoi et signale toute
+couche de texte illisible en proposant **Extraire le texte**. La relecture montre la traduction à
 côté du texte.
 
 ## Décision rapide
