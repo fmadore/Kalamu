@@ -81,7 +81,13 @@
       "avi",
       "webm",
       "wmv",
-      "m4v"
+      "m4v",
+      "mts",
+      "m2ts",
+      "ts",
+      "flv",
+      "3gp",
+      "ogv"
     ]
   },
   "layout_formats": [

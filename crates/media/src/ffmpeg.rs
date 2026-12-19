@@ -34,10 +34,25 @@ pub struct Ffmpeg {
     ffprobe: PathBuf,
     /// Whether this build has the Opus encoder; without it pieces fall back to FLAC.
     opus: bool,
+    /// Whether this build can sample JPEG video frames (`mjpeg` encoder plus `fps` and `scale`
+    /// filters). Kalamu's bundled audio-only LGPL build sets this to `false`, so video search
+    /// falls back to the video's audio track without failing.
+    video_frames: bool,
 }
 
 fn exe(name: &str) -> String {
     format!("{name}{}", std::env::consts::EXE_SUFFIX)
+}
+
+fn has_video_filters(ffmpeg: &Path) -> bool {
+    let mut command = Command::new(ffmpeg);
+    command.args(["-hide_banner", "-filters"]);
+    quiet(&mut command);
+    let Ok(filters) = program::run(command, &StopSignal::default(), SILENCE) else {
+        return false;
+    };
+    let out = String::from_utf8_lossy(&filters.stdout);
+    out.contains(" fps ") && out.contains(" scale ")
 }
 
 impl Ffmpeg {
@@ -60,12 +75,21 @@ impl Ffmpeg {
         command.args(["-hide_banner", "-encoders"]);
         quiet(&mut command);
         let encoders = program::run(command, &StopSignal::default(), SILENCE).ok()?;
-        let opus = String::from_utf8_lossy(&encoders.stdout).contains("libopus");
+        let encoders_out = String::from_utf8_lossy(&encoders.stdout);
+        let opus = encoders_out.contains("libopus");
+        let video_frames = encoders_out.contains(" mjpeg ") && has_video_filters(&ffmpeg);
         Some(Self {
             ffmpeg,
             ffprobe,
             opus,
+            video_frames,
         })
+    }
+
+    /// Whether this FFmpeg build has the encoder and filters needed by
+    /// [`Self::extract_video_frames`]. False for Kalamu's bundled audio-only LGPL build.
+    pub fn supports_video_frames(&self) -> bool {
+        self.video_frames
     }
 
     /// Runs one of the two programs to its end, unless `stop` is raised ([`MediaError::Stopped`])
@@ -589,6 +613,7 @@ mod tests {
             ffmpeg: PathBuf::new(),
             ffprobe: PathBuf::new(),
             opus: true,
+            video_frames: false,
         };
         let without = Ffmpeg {
             opus: false,

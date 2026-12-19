@@ -2,7 +2,8 @@
 //!
 //! It listens on `127.0.0.1` alone, on a port the system chooses (`--port 0`), which it names in
 //! its diagnostics (`listening on http://127.0.0.1:…`) once the model is loaded; every request
-//! carries a key made for this start (`--api-key`), so another program on this computer that
+//! carries a key made for this start (passed through `LLAMA_API_KEY` rather than on the command
+//! line so process listings never expose it), so another program on this computer that
 //! finds the port cannot ask it anything. `--offline` keeps it from reaching the network, and
 //! `--no-webui` from serving its chat page.
 //!
@@ -32,6 +33,8 @@ use crate::speech_helper::{keep_last_lines_watching, log_stderr};
 
 /// What makes llama.cpp's server a router's child, watching its standard input.
 const ROUTER_PORT: &str = "LLAMA_SERVER_ROUTER_PORT";
+/// The per-start bearer secret read by llama.cpp's server from its environment.
+const API_KEY: &str = "LLAMA_API_KEY";
 /// The line the server writes once it listens, before its address.
 const LISTENING: &str = "listening on http://127.0.0.1:";
 /// How often a start looks at the stop signal and the server.
@@ -73,7 +76,8 @@ impl Server {
     ) -> Result<Self, RunError> {
         let key = key();
         command
-            .args(["--host", "127.0.0.1", "--port", "0", "--api-key", &key])
+            .args(["--host", "127.0.0.1", "--port", "0"])
+            .env(API_KEY, &key)
             .env(ROUTER_PORT, "0")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
