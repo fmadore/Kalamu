@@ -198,9 +198,13 @@ kalamu-cli run -p Lettres --sample 3 --spread scans
 Une décision rapide pose des questions fermées à chaque fichier (*Cette page est-elle manuscrite ?*,
 *De quel type de document s’agit-il ?*, *Est-elle lisible ?*) et garde, pour chaque image ou page,
 la probabilité de chaque réponse plutôt qu’un texte. Elle passe par **Gemini Decision 2** de Google,
-avec une clé Gemini ; ou, avec `--model d1-2b`, par **d1-2B** de Liquid AI sur cet ordinateur, une
-fois que `kalamu-cli offline download d1-2b` l’a téléchargé : rien n’est envoyé ni payé, il lit des
-textes d’environ 4 000 mots au plus et des images, et `--resolution` ne s’applique pas à lui
+avec une clé Gemini (images, pages de PDF, textes, enregistrements audio en morceaux de 20 minutes
+au plus, fichiers vidéo jusqu’à 50 Mo en entier, et liens YouTube publics) ; ou, avec `--model
+d1-2b`, par **d1-2B** de Liquid AI sur cet ordinateur (textes et images) ou `--model d1-omni-2b`
+par **d1-Omni-2B** (qui ajoute les enregistrements audio en morceaux de 4 minutes au plus — fiable
+sur les événements sonores et la langue parlée, moins sûr sur de longs passages parlés), une fois
+que `kalamu-cli offline download d1-2b` ou `d1-omni-2b` l’a téléchargé : rien n’est envoyé ni payé,
+et `--resolution` ne s’applique pas à eux
 ([Travailler hors ligne](offline.md#decisions-rapides-sur-cet-ordinateur)) ; ou par un modèle de
 décision d’un serveur à vous qui a réussi son essai
 ([Décision rapide](quick-decision.md#sur-un-serveur-a-vous)), nommé avec `--model
@@ -214,8 +218,8 @@ l’essai a lu l’image.
 questions dans un fichier de listes de questions tel que Kalamu l’exporte (`kalamu-questions`),
 donné avec `--questions-file <FILE>` : la première liste du fichier, ou celle que nomme
 `--question-set <NAME>`, en majuscules ou non, quand il en contient plusieurs. Donnez l’un ou
-l’autre, pas les deux. Images, PDF et textes sont lus, fichiers et dossiers comme plus haut, ou les
-documents d’un projet avec `--project`.
+l’autre, pas les deux. Images, PDF, textes, enregistrements audio, fichiers vidéo et liens YouTube
+sont lus, fichiers et dossiers comme plus haut, ou les documents d’un projet avec `--project`.
 
 ```bash
 kalamu-cli run --task quick_decision --questions "Pages d’archives" scans

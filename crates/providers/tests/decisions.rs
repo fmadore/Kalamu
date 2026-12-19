@@ -8,6 +8,7 @@ use kalamu_core::decision::ChoiceOption;
 use kalamu_core::{
     ApiKey, LanguageChoice, PieceRef, PreparedInput, Probabilities, ProcessRequest, Provider,
     ProviderError, Question, QuestionKind, QuestionSet, SetupOptions, StopSignal, Task, Tuning,
+    YOUTUBE_LINK,
 };
 use kalamu_providers::{Gemini, client};
 use serde_json::{Value, json};
@@ -383,6 +384,97 @@ async fn a_rate_limit_is_waited_out_and_a_broken_answer_asked_again() {
     assert!(set.check_answers(&out.decisions).is_err());
 }
 
+#[tokio::test]
+async fn audio_video_and_youtube_links_are_sent_as_documented() {
+    let set = questions();
+    let tuned = tuning(Some("low"));
+
+    // Audio recording: inline base64, no resolution setting.
+    let server = server_answering(200, fixture("answers.json")).await;
+    let gemini = Gemini::with_base_url(client(), &server.uri());
+    let audio = PreparedInput {
+        piece: PieceRef::Segment {
+            index: 0,
+            start_ms: 0,
+            end_ms: 15_000,
+        },
+        mime: "audio/ogg".into(),
+        bytes: b"OggS".to_vec(),
+        file_name: "interview-01.ogg".into(),
+    };
+    assert!(
+        gemini
+            .process(&ApiKey::new("k"), request(MODEL, &audio, &set, &tuned))
+            .await
+            .is_ok()
+    );
+    let body = sent(&server).await;
+    assert_eq!(
+        body["input"],
+        json!([{ "type": "audio", "data": "T2dnUw==", "mime_type": "audio/ogg" }])
+    );
+    assert!(
+        gemini
+            .sent_settings(&request(MODEL, &audio, &set, &tuned), false)
+            .is_empty()
+    );
+
+    // Video file: inline base64 with resolution.
+    let server = server_answering(200, fixture("answers.json")).await;
+    let gemini = Gemini::with_base_url(client(), &server.uri());
+    let video = PreparedInput {
+        piece: PieceRef::Whole,
+        mime: "video/mp4".into(),
+        bytes: b"ftyp".to_vec(),
+        file_name: "clip.mp4".into(),
+    };
+    assert!(
+        gemini
+            .process(&ApiKey::new("k"), request(MODEL, &video, &set, &tuned))
+            .await
+            .is_ok()
+    );
+    let body = sent(&server).await;
+    assert_eq!(
+        body["input"],
+        json!([{ "type": "video", "data": "ZnR5cA==", "mime_type": "video/mp4", "resolution": "low" }])
+    );
+    assert_eq!(
+        gemini.sent_settings(&request(MODEL, &video, &set, &tuned), false),
+        [kalamu_core::RequestSetting::new("input.resolution", "low")]
+    );
+
+    // YouTube link: URI video block with resolution.
+    let server = server_answering(200, fixture("answers.json")).await;
+    let gemini = Gemini::with_base_url(client(), &server.uri());
+    let yt = PreparedInput {
+        piece: PieceRef::Whole,
+        mime: YOUTUBE_LINK.into(),
+        bytes: b"https://www.youtube.com/watch?v=dQw4w9WgXcQ".to_vec(),
+        file_name: "video".into(),
+    };
+    assert!(
+        gemini
+            .process(&ApiKey::new("k"), request(MODEL, &yt, &set, &tuned))
+            .await
+            .is_ok()
+    );
+    let body = sent(&server).await;
+    assert_eq!(
+        body["input"],
+        json!([{
+            "type": "video",
+            "uri": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "mime_type": "video/mp4",
+            "resolution": "low"
+        }])
+    );
+    assert_eq!(
+        gemini.sent_settings(&request(MODEL, &yt, &set, &tuned), false),
+        [kalamu_core::RequestSetting::new("input.resolution", "low")]
+    );
+}
+
 #[test]
 fn gemini_reads_what_the_catalogue_says_its_decision_models_read_and_never_batches_them() {
     let gemini = Gemini::new(client());
@@ -396,9 +488,11 @@ fn gemini_reads_what_the_catalogue_says_its_decision_models_read_and_never_batch
             assert!(!gemini.batches(Task::QuickDecision, &model.0.id));
         }
     }
+    assert!(accepted.iter().any(|m| m.starts_with("audio/")));
     assert!(
-        !accepted
+        accepted
             .iter()
-            .any(|m| m.starts_with("audio/") || m.starts_with("video/"))
+            .any(|m| m.starts_with("video/") && *m != YOUTUBE_LINK)
     );
+    assert!(accepted.contains(&YOUTUBE_LINK));
 }

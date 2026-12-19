@@ -268,11 +268,15 @@ impl Engine {
                 continue;
             }
             let opened = {
-                let (source, stop, ffmpeg) =
-                    (source.clone(), stop.clone(), self.config.ffmpeg.clone());
+                let (task, source, stop, ffmpeg) = (
+                    job.task,
+                    source.clone(),
+                    stop.clone(),
+                    self.config.ffmpeg.clone(),
+                );
                 tokio::task::spawn_blocking(move || {
                     kalamu_media::check_unchanged(&source)?;
-                    kalamu_media::OpenSource::open_with_stop(&source, ffmpeg.as_ref(), &stop)
+                    kalamu_media::OpenSource::open_for_task(task, &source, ffmpeg.as_ref(), &stop)
                 })
                 .await
                 .map_err(|e| EngineError::Output(e.to_string()))?

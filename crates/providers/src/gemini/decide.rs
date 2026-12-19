@@ -27,7 +27,7 @@ use std::time::Duration;
 
 use kalamu_core::{
     ApiKey, ProcessOutput, ProcessRequest, ProviderError, Question, QuestionKind, QuestionSet,
-    RequestSetting, Tuning, Usage, structured,
+    RequestSetting, Tuning, Usage, YOUTUBE_LINK, structured,
 };
 use reqwest::StatusCode;
 use serde_json::{Map, Value, json};
@@ -39,9 +39,9 @@ use crate::http::{base64, send_json_reading, upload_timeout};
 /// for pictures and PDF pages, as its documentation gives it.
 const RESOLUTION: &str = "medium";
 
-/// What a quick decision reads: PDFs, the pictures every other Gemini request takes (the engine
-/// converts any other picture to one of them), and texts. Google's page lists GIF, BMP and TIFF
-/// too; Kalamu sends those as PNG, as it does to Gemini's other models.
+/// What a quick decision reads: PDFs, pictures, texts, recordings, videos and YouTube links.
+/// Google's page lists GIF, BMP and TIFF too; Kalamu sends those as PNG, as it does to Gemini's
+/// other models.
 pub(super) const INPUTS: &[&str] = &[
     "application/pdf",
     "image/png",
@@ -50,6 +50,20 @@ pub(super) const INPUTS: &[&str] = &[
     "image/heic",
     "image/heif",
     "text/plain",
+    "audio/mpeg",
+    "audio/wav",
+    "audio/mp4",
+    "audio/aac",
+    "audio/flac",
+    "audio/ogg",
+    "audio/webm",
+    "video/mp4",
+    "video/webm",
+    "video/quicktime",
+    "video/mpeg",
+    "video/x-msvideo",
+    "video/x-ms-wmv",
+    YOUTUBE_LINK,
 ];
 
 /// The codes with which a 400 says Google's filters blocked the input.
@@ -74,6 +88,21 @@ impl Gemini {
         let questions = request.questions.ok_or_else(|| {
             ProviderError::InvalidRequest("a quick decision was sent without its questions".into())
         })?;
+        if request.input.mime != "text/plain" && request.input.mime != YOUTUBE_LINK {
+            let limit = super::inline_limit(&request.input.mime);
+            if request.input.bytes.len() > limit {
+                let what = if request.input.mime == "application/pdf" {
+                    "a PDF"
+                } else {
+                    "a file"
+                };
+                return Err(ProviderError::InvalidRequest(format!(
+                    "this piece is {} MB; Gemini accepts {what} of up to {} MB in one request",
+                    request.input.bytes.len().div_ceil(1_000_000),
+                    limit / 1_000_000,
+                )));
+            }
+        }
         let payload = serde_json::to_vec(&body(request, questions))
             .map_err(|e| ProviderError::Other(e.to_string()))?;
         let timeout = upload_timeout(payload.len()).max(Duration::from_secs(900));
@@ -112,6 +141,26 @@ pub(super) fn body(request: &ProcessRequest<'_>, questions: &QuestionSet) -> Val
                 "type": "static",
                 "page_options": { "content_layers": [PAGE_LAYERS] },
             },
+        })
+    } else if input.mime == YOUTUBE_LINK {
+        json!({
+            "type": "video",
+            "uri": String::from_utf8_lossy(&input.bytes),
+            "mime_type": "video/mp4",
+            "resolution": detail,
+        })
+    } else if input.mime.starts_with("video/") {
+        json!({
+            "type": "video",
+            "data": base64(&input.bytes),
+            "mime_type": input.mime,
+            "resolution": detail,
+        })
+    } else if input.mime.starts_with("audio/") {
+        json!({
+            "type": "audio",
+            "data": base64(&input.bytes),
+            "mime_type": input.mime,
         })
     } else {
         json!({
@@ -171,9 +220,9 @@ fn question(q: &Question) -> Value {
 }
 
 /// What a request for an input of this type carries besides the piece and the questions, as
-/// [`body`] decides it: the resolution of a picture or a page, and a page's layer.
+/// [`body`] decides it: the resolution of a picture, page or video, and a page's layer.
 pub(super) fn settings(mime: &str, tuning: &Tuning) -> Vec<RequestSetting> {
-    if mime == "text/plain" {
+    if mime == "text/plain" || mime.starts_with("audio/") {
         return Vec::new();
     }
     let mut settings = vec![RequestSetting::new("input.resolution", resolution(tuning))];

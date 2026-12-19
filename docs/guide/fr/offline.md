@@ -23,7 +23,7 @@ description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper
 | L’imprimé abîmé, les colonnes, les tableaux, les langues africaines et les archives | **LightOnOCR-3**, **GLM-OCR**, **Soma-1X Lite** | De petits modèles de vision. Bien meilleurs que Tesseract sur les pages difficiles, mais bien plus lents sur le processeur. **LightOnOCR-3** (1,1 Go) et **Soma-1X Lite** (2,7 Go, entraîné pour dix langues africaines, les manuscrits et les archives) placent chaque bloc sur la page (ALTO, PAGE XML, PDF interrogeable) ; **GLM-OCR** (1,4 Go) excelle sur les langues CJK, les tableaux et les formules sans boîtes de mise en page. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page. |
 | La recherche par le sens | **EmbeddingGemma 2** (+ projecteur multimodal facultatif, 555 Mo) | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte), avec un projecteur vision et audio facultatif pour vectoriser localement images, audio et vidéo dans le même espace. |
 | Les analyses, les tables des matières, la correction, la traduction | **Gemma 4** (E4B et E2B) | De petits modèles de langue. Bien moins bons que les modèles en ligne : vérifiez leurs réponses. |
-| Les décisions rapides | **d1-2B** (Liquid AI, 2 Go) | Répond par des probabilités aux questions fermées d’une [décision rapide](quick-decision.md) sur des textes, des images et des pages de PDF. Sa licence n’est pas libre : voir [plus bas](#decisions-rapides-sur-cet-ordinateur). |
+| Les décisions rapides | **d1-2B** (2,0 Go) et **d1-Omni-2B** (2,2 Go, Liquid AI) | Répondent par des probabilités aux questions fermées d’une [décision rapide](quick-decision.md) : **d1-2B** pour les textes, images et pages de PDF ; **d1-Omni-2B** ajoute les enregistrements audio (fiable sur les événements sonores et la langue parlée, moins sûr sur de longs passages parlés). Licence non libre : voir [plus bas](#decisions-rapides-sur-cet-ordinateur). |
 
 Rien n’est envoyé nulle part et rien n’est facturé. Le prix à payer, c’est le temps, et pour les
 modèles de langue, la qualité.
@@ -63,14 +63,18 @@ sources : voyez [Les modèles hors ligne](command-line-settings.md#hors-ligne).
 
 ## Décisions rapides sur cet ordinateur {#decisions-rapides-sur-cet-ordinateur}
 
-Sous **Décisions rapides**, le modèle **d1-2B** de Liquid AI répond aux questions d’une
-[décision rapide](quick-decision.md) sans rien envoyer : environ 2 Go à télécharger, le modèle et
-la partie qui lit les images ensemble. Il lit des textes d’environ 4 000 mots au plus à la fois,
-des images, et les pages de PDF comme des images ; il ne lit ni les enregistrements ni les
-vidéos. Kalamu le fait tourner dans le serveur de llama.cpp, qu’il démarre sur cet ordinateur au
-début d’un traitement, joignable depuis cet ordinateur seulement, qu’il garde pendant le
-traitement pour ne charger le modèle qu’une fois, et qu’il arrête trois minutes après le dernier
-fichier, quand vous retirez le modèle ou quand vous quittez Kalamu.
+Sous **Décisions rapides**, **d1-2B** (environ 2,0 Go) et **d1-Omni-2B** (environ 2,2 Go) de
+Liquid AI répondent aux questions d’une [décision rapide](quick-decision.md) sans rien envoyer.
+**d1-2B** lit des textes d’environ 4 000 mots au plus à la fois, des images, et les pages de PDF
+comme des images. **d1-Omni-2B** ajoute les enregistrements audio (coupés aux pauses en morceaux de
+4 minutes au plus) : il est fiable sur les événements sonores et l’identification de la langue
+parlée, mais bien moins sûr sur de longs passages parlés (surtout hors langues à écriture latine) —
+préférez **d1-2B** pour les textes et images seuls, et **Gemini Decision 2** pour le contenu parlé,
+les fichiers vidéo ou les liens YouTube. Kalamu fait tourner les deux modèles dans le serveur de
+llama.cpp, qu’il démarre sur cet ordinateur au début d’un traitement, joignable depuis cet
+ordinateur seulement, qu’il garde pendant le traitement pour ne charger le modèle qu’une fois, et
+qu’il arrête trois minutes après le dernier fichier, quand vous retirez le modèle ou quand vous
+quittez Kalamu.
 
 **Sa licence n’est pas libre**, contrairement à tous les autres modèles de cette page. Liquid AI
 publie d1-2B sous la *LFM Open License v1.0*, que la section rappelle au-dessus de

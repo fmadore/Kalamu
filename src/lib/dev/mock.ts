@@ -444,11 +444,20 @@ export function installMock(): void {
 						}
 					],
 					embedding_engine: true,
-					// The decision model for quick decisions, not downloaded.
+					// The decision models for quick decisions, not downloaded.
 					decision_models: [
 						{
 							id: 'd1-2b',
 							bytes: 2_049_273_920,
+							installed: installedOffline(false),
+							downloading: false,
+							downloaded_bytes: 0,
+							in_use: false,
+							languages: []
+						},
+						{
+							id: 'd1-omni-2b',
+							bytes: 2_172_347_072,
 							installed: installedOffline(false),
 							downloading: false,
 							downloaded_bytes: 0,
@@ -694,8 +703,8 @@ export function installMock(): void {
 				// A folder of photographs when the picker asks for a folder.
 				if (JSON.stringify(a).includes('"directory":true'))
 					return params.has('photos') ? READING_ROOM : PHOTO_FOLDER;
-				// Recordings when the picker asks for them, documents otherwise.
-				if (JSON.stringify(a).includes('m4a'))
+				// Recordings when the picker asks for recordings alone, documents otherwise.
+				if (JSON.stringify(a).includes('"m4a"') && !JSON.stringify(a).includes('"pdf"'))
 					return [
 						'C:\\Archives\\Entretiens\\imam-2024-03.m4a',
 						'C:\\Archives\\Entretiens\\marche-2024-04.m4a'

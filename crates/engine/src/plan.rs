@@ -110,10 +110,9 @@ impl Engine {
                 Ok(pieces) => SourcePlan::Shared(pieces),
                 Err(e) => return Ok(Err(Failure::media(&e, source))),
             }
-        } else if matches!(
-            source.kind,
-            kalamu_core::InputKind::Audio | kalamu_core::InputKind::Video
-        ) {
+        } else if source.kind == kalamu_core::InputKind::Audio
+            || (source.kind == kalamu_core::InputKind::Video && job.task != Task::QuickDecision)
+        {
             // A recording resumed or compared keeps each set-up's stored segments so cached
             // answers are never invalidated when a new set-up uses a different piece length.
             let mut by_setup: HashMap<SetupId, Vec<PieceRef>> = HashMap::new();

@@ -181,10 +181,13 @@ kalamu-cli run -p Letters --sample 3 --spread scans
 
 A quick decision asks closed questions of each file (*Is this page handwritten?*, *What kind of
 document is it?*, *How legible is it?*) and keeps, for each picture or page, the probability of each
-answer rather than a text. It runs on Google's **Gemini Decision 2**, with a Gemini key; or with
-`--model d1-2b` on Liquid AI's **d1-2B** on this computer, once `kalamu-cli offline download d1-2b`
-has fetched it: nothing is sent or paid, it reads texts of up to about 4,000 words and pictures,
-and `--resolution` does not apply to it ([Working offline](offline.md#quick-decisions-on-this-computer));
+answer rather than a text. It runs on Google's **Gemini Decision 2**, with a Gemini key (reading
+pictures, PDF pages, texts, audio recordings in pieces of up to 20 minutes, video files up to 50 MB
+whole, and public YouTube links); or with `--model d1-2b` on Liquid AI's **d1-2B** on this computer
+(texts and pictures) or `--model d1-omni-2b` on **d1-Omni-2B** (adding audio recordings in pieces of
+up to 4 minutes — strong on sound events and spoken-language ID, weaker on long spoken passages),
+once `kalamu-cli offline download d1-2b` or `d1-omni-2b` has fetched it: nothing is sent or paid,
+and `--resolution` does not apply to them ([Working offline](offline.md#quick-decisions-on-this-computer));
 or on a decision model of a server of your own that passed its trial
 ([Quick decision](quick-decision.md#on-a-server-of-your-own)), named with `--model
 <SERVER-ID>/<MODEL>` as `kalamu-cli servers` and `models` list it: nothing to pay, no
@@ -196,8 +199,8 @@ read the picture.
 its name, in any case, or its id. Or it takes its questions from a file of question sets as Kalamu
 exports it (`kalamu-questions`), given with `--questions-file <FILE>`: the file's first set, or the
 one `--question-set <NAME>` names, in any case, when it holds several. Give one or the other, not
-both. Pictures, PDFs and texts are read, files and folders as above, or a project's documents with
-`--project`.
+both. Pictures, PDFs, texts, audio recordings, video files and YouTube links are read, files and
+folders as above, or a project's documents with `--project`.
 
 ```bash
 kalamu-cli run --task quick_decision --questions "Archive pages" scans

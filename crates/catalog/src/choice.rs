@@ -19,6 +19,14 @@ use crate::{Catalog, ModelInfo, ProviderInfo};
 /// model reads.
 pub const IMAGES: &str = "image/*";
 
+/// Any audio format, as [`needs_of`] asks for one for a quick decision: the engine converts a
+/// recording into one the model reads.
+pub const AUDIOS: &str = "audio/*";
+
+/// Any video file format (not a YouTube link), as [`needs_of`] asks for one for a quick decision:
+/// video files go whole to a model that reads video, never split by Kalamu's audio-only FFmpeg.
+pub const VIDEOS: &str = "video/*";
+
 /// One model set-up as the researcher chose it (New job's `Draft`): before it is turned into
 /// what is sent ([`Catalog::request`]), which keeps of it only what the model takes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -84,17 +92,31 @@ pub fn needs_of(task: Task, sources: &[SourceFile]) -> Vec<String> {
     if has(InputKind::Image) {
         needs.push(IMAGES.to_string());
     }
+    if task == Task::QuickDecision && has(InputKind::Audio) {
+        needs.push(AUDIOS.to_string());
+    }
+    if task == Task::QuickDecision && has(InputKind::Video) {
+        needs.push(VIDEOS.to_string());
+    }
     if task == Task::Analysis && has(InputKind::Pdf) {
         needs.push("application/pdf".to_string());
     }
     needs
 }
 
-/// Whether a model reads every input in `needs`: a format it lists, or any image for [`IMAGES`].
+/// Whether a model reads every input in `needs`: a format it lists, or any image/audio/video file
+/// for [`IMAGES`], [`AUDIOS`] and [`VIDEOS`] (excluding YouTube links from [`VIDEOS`]).
 pub fn reads_input(model: &ModelInfo, needs: &[String]) -> bool {
     needs.iter().all(|input| {
         if input == IMAGES {
             model.inputs.iter().any(|i| i.starts_with("image/"))
+        } else if input == AUDIOS {
+            model.inputs.iter().any(|i| i.starts_with("audio/"))
+        } else if input == VIDEOS {
+            model
+                .inputs
+                .iter()
+                .any(|i| i.starts_with("video/") && i != YOUTUBE_LINK)
         } else {
             model.inputs.iter().any(|i| i == input)
         }

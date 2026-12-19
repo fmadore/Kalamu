@@ -19,8 +19,10 @@ the next.
 ## Running a quick decision
 
 Open **New job** and choose **Quick decision**, the last of the tasks. Add your files: pictures
-(JPEG, PNG, WebP, HEIC), PDFs and text files. A recording or a video dropped here is set aside,
-as for any task that does not read it.
+(JPEG, PNG, WebP, HEIC), PDFs, text files, audio recordings (MP3, WAV, M4A, FLAC, OGG, Opus,
+AAC, WebM) or video files (MP4, WebM, MOV, MPEG, AVI, WMV). To ask closed questions of public
+YouTube videos without downloading them, open **Read a YouTube video**, paste your links, and
+choose **Closed questions** under **What to ask of the video**.
 
 In place of a prompt, the form shows your saved question sets under **Question set**, each with
 the number of questions it holds: choose the one to ask. With a single saved set, it is already
@@ -31,14 +33,21 @@ set is and offers **Make a question set**.
 The form's model list offers the models that can answer the questions:
 
 - Google's decision model, *Gemini Decision 2*, in the cloud. It needs a Gemini key in
-  **Settings**.
+  **Settings**. It reads pictures, PDF pages, text files, audio recordings (split at pauses into
+  pieces of up to 20 minutes), video files (sent whole, up to 50 MB) and YouTube links.
 - Liquid AI's *d1-2B*, on this computer: nothing is sent anywhere and nothing is paid, and a
   project kept on this computer may use it. Download it first in **Settings** › **Offline
-  models** › **Quick decisions** (about 2 GB); until then the list marks it *not downloaded*. It
+  models** › **Quick decisions** (about 2.0 GB); until then the list marks it *not downloaded*. It
   reads texts, pictures and PDF pages, up to about 4,000 words of a text at once: a longer text
   is refused before the job is made, so split it or choose Gemini Decision 2. It is a small
   model, weaker than Google's on questions that need knowledge of the world. Its licence is not
   a free one: see [Offline models](offline.md#quick-decisions-on-this-computer).
+- Liquid AI's *d1-Omni-2B*, on this computer (about 2.2 GB, same licence as *d1-2B*): adds audio
+  recordings (split at pauses into pieces of up to 4 minutes) beside texts, pictures and PDF pages,
+  with nothing sent anywhere. Strong on sound events and spoken-language identification, but far
+  less sure on long spoken passages (and most of all outside Latin-script languages): use *d1-2B*
+  when deciding texts and pictures alone, and *Gemini Decision 2* for spoken content, video files
+  or YouTube links.
 - A decision model on a server of your own, listed under **Other servers** once it has passed
   its trial ([below](#on-a-server-of-your-own)).
 
@@ -49,13 +58,15 @@ Under **More options**, **Level of detail** says how finely each picture or PDF 
 Gemini Decision 2: **Low**, **Medium (usual)** or **High**. A higher level reads finer detail and
 costs more, and the estimate beside **Start** changes with it.
 
-**What is sent, and what it costs.** With d1-2B, nothing leaves this computer and nothing is
-paid. With Gemini Decision 2, each file goes to Google with the questions. A PDF page is
-sent as its picture, never as its text layer. Google bills what the model reads alone:
-$0.10 per million tokens, and a page is about 560 tokens at the usual level of detail, so about
-$0.06 for a thousand pages, plus the questions themselves. As for every cloud task, Kalamu asks
-once before it sends your files to Google, a spending ceiling stops the job at the amount you
-set, and a project kept on this computer is never sent. On Google's free tier, Google may use
+**What is sent, and what it costs.** With *d1-2B* and *d1-Omni-2B*, nothing leaves this computer
+and nothing is paid. With *Gemini Decision 2*, each file (or audio piece, or public YouTube link)
+goes to Google with the questions. A PDF page is sent as its picture, never as its text layer; a
+video file goes whole (up to 50 MB). Google bills what the model reads alone: $0.10 per million
+tokens, and a page is about 560 tokens at the usual level of detail, so about $0.06 for a
+thousand pages (or roughly $0.0002 per minute of audio, and $0.0006–$0.0019 per minute of video
+depending on the level of detail), plus the questions themselves. As for every cloud task, Kalamu
+asks once before it sends your files to Google, a spending ceiling stops the job at the amount
+you set, and a project kept on this computer is never sent. On Google's free tier, Google may use
 what you send to improve its products: use a paid key for material that must stay private.
 
 ### On a server of your own

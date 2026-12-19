@@ -50,13 +50,18 @@ fn the_bundled_list_brings_gemini_decision_2_and_no_job_model_decides() -> Resul
         .iter()
         .map(|m| m.0.id.as_str())
         .collect();
-    assert_eq!(ids, ["gemini-decision-2", "d1-2b"]);
+    assert_eq!(ids, ["gemini-decision-2", "d1-2b", "d1-omni-2b"]);
     // d1-2B, run on this computer by llama.cpp's server: nothing billed, texts and pictures only
     // (no PDF: its pages reach it as pictures), and no resolution to choose.
     let local = bundled.model(&ProviderId::new("local-llm"), "d1-2b");
     assert_eq!(local.and_then(|m| m.pricing.input_per_mtok), Some(0.0));
     assert!(local.is_some_and(|m| m.does(Task::QuickDecision)));
     assert!(local.is_some_and(|m| m.resolutions.is_empty()));
+    // d1-Omni-2B adds audio (WAV, MP3, FLAC) at 5-minute pieces, still offline and free.
+    let omni = bundled.model(&ProviderId::new("local-llm"), "d1-omni-2b");
+    assert_eq!(omni.and_then(|m| m.pricing.input_per_mtok), Some(0.0));
+    assert_eq!(omni.and_then(|m| m.limits.max_audio_minutes), Some(5));
+    assert!(omni.is_some_and(|m| m.inputs.iter().any(|i| i == "audio/wav")));
     let model = bundled.model(&gemini(), "gemini-decision-2");
     // As Google's documentation gives it: 262,144 tokens, 1,000 questions, $0.10 a million
     // input tokens and nothing for output, pictures and pages read at medium by default.

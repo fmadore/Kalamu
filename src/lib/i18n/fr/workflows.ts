@@ -220,7 +220,8 @@ export const pipeline: Messages['pipeline'] = {
 		transcript: 'Une transcription horodatée',
 		visual_notes: 'Une transcription horodatée, avec des notes de ce qui se voit',
 		description: 'Une description scène par scène, horodatée',
-		summary: 'Un résumé, ses grandes parties horodatées'
+		summary: 'Un résumé, ses grandes parties horodatées',
+		quick_decision: 'Un tableau de probabilités pour vos questions fermées'
 	},
 	thisPc: 'Cet ordinateur',
 	google: 'Google',

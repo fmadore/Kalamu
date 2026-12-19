@@ -78,11 +78,20 @@ In priority order: keeping shipped workflows reliable comes before new features.
     concurrent desktop app + CLI over a local authenticated loopback channel (`kalamu-ipc.json`),
     remaining parity gaps (`run --pipeline-file`, `run --units`, `run --as-one-document` with
     page labels, remaining New job set-up options), and Microsoft Store MSIX packaging via
-    `uap5:AppExecutionAlias` (`kalamu-cli.exe`).
+    `uap5:AppExecutionAlias` (`kalamu-cli.exe`);
+  - **Unified Rust model-choice & workflow-starter rules**
+    ([#498](https://github.com/fmadore/Kalamu/issues/498),
+    [#544](https://github.com/fmadore/Kalamu/pull/544)):
+    single source of truth in `kalamu_catalog::choice` and `kalamu_engine::starts` shared by New
+    job, dialogs, and `kalamu-cli`;
+  - **Quick decisions on recordings, video files and YouTube links**
+    ([#494](https://github.com/fmadore/Kalamu/issues/494), Step 6):
+    Gemini Decision 2 audio windows (up to 20 min), whole inline video files (up to 50 MB) and
+    YouTube links (*Read a YouTube video* › *Closed questions*), plus offline `d1-Omni-2B` for
+    local audio decisions (4-minute pieces).
 - **Near-term fixes and unification**:
-  - Move New job's model-choice rules from TypeScript into Rust ([#498](https://github.com/fmadore/Kalamu/issues/498));
-  - Quick decisions on recordings and videos ([#494](https://github.com/fmadore/Kalamu/issues/494),
-    Step 6) and per-task own-server inputs (`#513`).
+  - Per-task own-server inputs ([#513](https://github.com/fmadore/Kalamu/issues/513)) and
+    calibrated decision thresholds ([#494](https://github.com/fmadore/Kalamu/issues/494)).
 - **Store rollouts**: submit `2.0.0` to the Microsoft Store and follow up on Mac App Store review.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): review automated
   reports of provider model additions, retirements (including `gemini-3.8-flash` on 1 January 2027)

@@ -215,6 +215,8 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let reading = if new.task == Task::Analysis && !by_page {
             Reading::Whole
+        } else if new.task == Task::QuickDecision {
+            Reading::Decision
         } else {
             Reading::Pieces
         };

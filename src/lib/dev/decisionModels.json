@@ -3,8 +3,8 @@
     "provider": "gemini",
     "id": "gemini-decision-2",
     "name": "Gemini Decision 2",
-    "description": "Google's decision model: it answers closed questions about each page, picture or text (yes or no, one option among several, a level on a scale) with probabilities, and writes no text. Billed for what it reads alone.",
-    "summary": "Closed questions answered with probabilities.",
+    "description": "Google's decision model: it answers closed questions about each page, picture, text, recording, video or YouTube link (yes or no, one option among several, a level on a scale) with probabilities, and writes no text. Billed for what it reads alone.",
+    "summary": "Closed questions on documents, audio and video, answered with probabilities.",
     "tasks": [
       "quick_decision"
     ],
@@ -15,7 +15,21 @@
       "image/webp",
       "image/heic",
       "image/heif",
-      "text/plain"
+      "text/plain",
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/aac",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "video/mp4",
+      "video/webm",
+      "video/quicktime",
+      "video/mpeg",
+      "video/x-msvideo",
+      "video/x-ms-wmv",
+      "video/x-youtube"
     ],
     "languages": "any",
     "status": "stable",
@@ -47,7 +61,7 @@
     "limits": {
       "max_request_mb": 50,
       "max_pages": null,
-      "max_audio_minutes": null,
+      "max_audio_minutes": 60,
       "max_input_tokens": 262144,
       "max_questions": 1000
     },
@@ -69,8 +83,8 @@
     ],
     "translations": {
       "fr": {
-        "description": "Le modèle de décision de Google : il répond à des questions fermées sur chaque page, image ou texte (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et n'écrit aucun texte. Facturé seulement pour ce qu'il lit.",
-        "summary": "Questions fermées, réponses en probabilités."
+        "description": "Le modèle de décision de Google : il répond à des questions fermées sur chaque page, image, texte, enregistrement, vidéo ou lien YouTube (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et n’écrit aucun texte. Facturé seulement pour ce qu’il lit.",
+        "summary": "Questions fermées sur documents, audio et vidéo, réponses en probabilités."
       }
     }
   },
@@ -124,6 +138,60 @@
       "fr": {
         "description": "Le modèle de décision de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n'est envoyé nulle part. Plus petit que Gemini Decision 2 et moins sûr sur les questions qui demandent des connaissances générales ; lit au plus environ 4 000 mots d'un texte à la fois. Sa licence n'est pas libre : la LFM Open License v1.0 de Liquid AI n'autorise l'usage commercial qu'aux organisations dont le chiffre d'affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3 Go de mémoire libre.",
         "summary": "Hors ligne. Questions fermées, réponses en probabilités. 2,0 Go."
+      }
+    }
+  },
+  {
+    "provider": "local-llm",
+    "id": "d1-omni-2b",
+    "name": "d1-Omni-2B",
+    "description": "Liquid AI's multimodal decision model, run on this computer: it answers closed questions about each recording, text, picture or PDF page (yes or no, one option among several, a level on a scale) with probabilities, and nothing is sent anywhere. Strong on sound events and spoken-language identification, but far less sure on long spoken passages (and most of all outside Latin-script languages); use d1-2B for texts and pictures alone, or Gemini Decision 2 for spoken content and video. Reads at most about 4,000 words of a text or 4 minutes of audio per piece. Not under a free licence: Liquid AI's LFM Open License v1.0 licenses commercial use only to organisations with less than 10 million US dollars of annual revenue. Needs about 3.5 GB of free memory.",
+    "summary": "Offline. Closed questions on audio, texts and pictures. 2.2 GB.",
+    "tasks": [
+      "quick_decision"
+    ],
+    "inputs": [
+      "text/plain",
+      "image/png",
+      "image/jpeg",
+      "audio/wav",
+      "audio/mpeg",
+      "audio/flac"
+    ],
+    "languages": "any",
+    "status": "preview",
+    "tier": "light",
+    "recommended_for": [],
+    "provider_default_for": [],
+    "accepts_prompt": false,
+    "speakers": false,
+    "timestamps": false,
+    "takes_language": false,
+    "detects_language": false,
+    "language_hints": "several",
+    "two_letter_codes": false,
+    "layout": false,
+    "vocabulary": false,
+    "translates": false,
+    "costly": false,
+    "pricing": {
+      "input_per_mtok": 0.0,
+      "output_per_mtok": 0.0,
+      "per_minute": null,
+      "per_page": null,
+      "note": null
+    },
+    "limits": {
+      "max_request_mb": null,
+      "max_pages": null,
+      "max_audio_minutes": 5,
+      "max_input_tokens": 6000,
+      "max_questions": 64
+    },
+    "translations": {
+      "fr": {
+        "description": "Le modèle de décision multimodal de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque enregistrement, texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n’est envoyé nulle part. Fiable sur les événements sonores et la langue parlée, mais bien moins sûr sur de longs passages parlés (surtout hors langues à écriture latine) ; préférez d1-2B pour les textes et images seuls, ou Gemini Decision 2 pour le contenu parlé et la vidéo. Lit au plus environ 4 000 mots d’un texte ou 4 minutes d’audio par morceau. Sa licence n’est pas libre : la LFM Open License v1.0 de Liquid AI n’autorise l’usage commercial qu’aux organisations dont le chiffre d’affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3,5 Go de mémoire libre.",
+        "summary": "Hors ligne. Questions fermées sur audio, textes et images. 2,2 Go."
       }
     }
   }

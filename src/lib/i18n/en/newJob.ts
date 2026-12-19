@@ -375,7 +375,9 @@ export const newJob = {
 		description: 'Visual description',
 		descriptionHint: 'What the video shows, scene by scene, with timestamps',
 		summary: 'Summary',
-		summaryHint: 'What is said and shown, its main parts with timestamps'
+		summaryHint: 'What is said and shown, its main parts with timestamps',
+		quick_decision: 'Closed questions',
+		quick_decisionHint: 'Yes/no, choice or scale questions answered with probabilities'
 	},
 	videoAskOneCall:
 		'Google reads the video itself from its link, sound and picture, in one call, whatever you ask for: nothing is downloaded, and the video is billed by its length. A summary made from a transcript, in a workflow of two steps, costs less but sees only the words. Each choice starts from a ready-made prompt, which you can change below.',

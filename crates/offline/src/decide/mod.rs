@@ -47,6 +47,10 @@ use crate::llama_server::{Reply, Server};
 const D1_2B: &str =
     "https://huggingface.co/LiquidAI/d1-2B-GGUF/resolve/929bede74eacc1f46df9785207e979717818c639";
 
+/// Liquid AI's GGUF conversion of d1-Omni-2B, adding audio input beside text and pictures.
+/// Same LFM Open License v1.0 as d1-2B.
+const D1_OMNI_2B: &str = "https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/resolve/7caa4b216831f7bc2db635f1a8e996c4b0e2d2d7";
+
 /// The model's licence, as the download names it.
 pub const LICENCE_NAME: &str = "LFM Open License v1.0";
 /// Where the licence is read, at the revision the files are pinned to.
@@ -62,17 +66,38 @@ static D1_2B_ENCODER: ModelFile = ModelFile {
     pair: None,
 };
 
-/// The models, each with its image encoder. `id` is the decision model's id in the catalogue.
-/// Q8_0, as the model's card runs it: 1.8 GB, where the full BF16 is 3.5 GB.
-pub static DECISION_MODELS: [ModelFile; 1] = [ModelFile {
-    id: "d1-2b",
-    file: "d1-2B-Q8_0.gguf",
-    bytes: 1_846_242_048,
-    sha256: "21ae6d9eb6cbb9f5817786b95f3b08f9ea307abef91acc7726ce852c4d7fa687",
-    source: D1_2B,
+static D1_OMNI_2B_ENCODER: ModelFile = ModelFile {
+    id: "d1-omni-2b-encoder",
+    file: "mmproj-d1-Omni-2B-Q8_0.gguf",
+    bytes: 326_104_416,
+    sha256: "df82c605f811ab76c6ad27dcdadb7573630a4e7fd8207b527bf5184beb2669b3",
+    source: D1_OMNI_2B,
     languages: &[],
-    pair: Some(&D1_2B_ENCODER),
-}];
+    pair: None,
+};
+
+/// The models, each with its multimodal encoder. `id` is the decision model's id in the catalogue.
+/// Q8_0, as the models' cards run them: ~2.0 GB for d1-2B, ~2.2 GB for d1-Omni-2B.
+pub static DECISION_MODELS: [ModelFile; 2] = [
+    ModelFile {
+        id: "d1-2b",
+        file: "d1-2B-Q8_0.gguf",
+        bytes: 1_846_242_048,
+        sha256: "21ae6d9eb6cbb9f5817786b95f3b08f9ea307abef91acc7726ce852c4d7fa687",
+        source: D1_2B,
+        languages: &[],
+        pair: Some(&D1_2B_ENCODER),
+    },
+    ModelFile {
+        id: "d1-omni-2b",
+        file: "d1-Omni-2B-Q8_0.gguf",
+        bytes: 1_846_242_656,
+        sha256: "a8c0c2ecddd5276b3301c1065f0a65b6146ac237864e6efdf778d70815160d53",
+        source: D1_OMNI_2B,
+        languages: &[],
+        pair: Some(&D1_OMNI_2B_ENCODER),
+    },
+];
 
 pub static DECISION: ModelSet = ModelSet {
     files: &DECISION_MODELS,
@@ -84,13 +109,24 @@ struct Recipe {
     model: &'static str,
     quantisation: &'static str,
     parameters: &'static str,
+    /// Whether the model's encoder decodes audio files (d1-Omni-2B, not d1-2B).
+    audio: bool,
 }
 
-const RECIPES: [Recipe; 1] = [Recipe {
-    model: "d1-2b",
-    quantisation: "Q8_0",
-    parameters: "2B",
-}];
+const RECIPES: [Recipe; 2] = [
+    Recipe {
+        model: "d1-2b",
+        quantisation: "Q8_0",
+        parameters: "2B",
+        audio: false,
+    },
+    Recipe {
+        model: "d1-omni-2b",
+        quantisation: "Q8_0",
+        parameters: "2B",
+        audio: true,
+    },
+];
 
 /// The tokens one pass reads, the state, the pictures and up to sixteen questions together,
 /// which the model reads at once: its whole prompt must fit one batch (`-b`, `-ub`), and a
@@ -121,10 +157,17 @@ impl Inner {
     }
 }
 
-/// What a quick decision reads on this computer: texts, and pictures, among them a PDF's pages,
-/// which the engine draws. No recording nor video: the model reads video, but Kalamu does not
-/// send it one yet.
-pub(crate) const INPUTS: &[&str] = &["text/plain", "image/png", "image/jpeg"];
+/// What a quick decision reads on this computer: texts, pictures (including a PDF's pages,
+/// which the engine draws), and audio (WAV, MP3, FLAC, decoded natively by llama.cpp's mtmd for
+/// d1-Omni-2B). Video files go to Gemini Decision 2.
+pub(crate) const INPUTS: &[&str] = &[
+    "text/plain",
+    "image/png",
+    "image/jpeg",
+    "audio/wav",
+    "audio/mpeg",
+    "audio/flac",
+];
 
 /// The decision models' part of the offline language models' provider.
 pub(crate) struct Decider {
@@ -251,8 +294,8 @@ impl Decider {
             ProviderError::InvalidRequest("a quick decision was sent without its questions".into())
         })?;
         ensure_cpu()?;
-        let (model, _) = self.inner.find(request.model)?;
-        let body = serde_json::to_vec(&body(request, questions)?)
+        let (model, recipe) = self.inner.find(request.model)?;
+        let body = serde_json::to_vec(&body(request, recipe, questions)?)
             .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
         host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
         let inner = self.inner.clone();
@@ -379,18 +422,37 @@ fn arguments(model: &str, encoder: &str) -> Vec<String> {
     .collect()
 }
 
-/// The request for one piece: a text as its state, a picture as an image with no state; the
-/// questions by their keys.
-fn body(request: &ProcessRequest<'_>, questions: &QuestionSet) -> Result<Value, ProviderError> {
+/// The request for one piece: a text as its state, a picture as an image with no state, or an
+/// audio recording as a data URI in `files` with no state (for models whose encoder decodes audio,
+/// `d1-Omni-2B`); the questions by their keys.
+fn body(
+    request: &ProcessRequest<'_>,
+    recipe: &Recipe,
+    questions: &QuestionSet,
+) -> Result<Value, ProviderError> {
     let input = request.input;
     let asked = Value::Object(system_one::questions(questions));
     if input.mime == "text/plain" {
         let state = structured::document_text(input);
         return Ok(json!({ "state": state, "questions": asked }));
     }
+    if input.mime.starts_with("audio/") {
+        if !recipe.audio {
+            return Err(ProviderError::Unsupported(format!(
+                "{} reads texts and pictures, not audio; choose d1-Omni-2B or Gemini Decision 2",
+                request.model
+            )));
+        }
+        let data = base64::engine::general_purpose::STANDARD.encode(&input.bytes);
+        return Ok(json!({
+            "state": NO_STATE,
+            "files": [format!("data:{};base64,{data}", input.mime)],
+            "questions": asked,
+        }));
+    }
     if !input.mime.starts_with("image/") {
         return Err(ProviderError::Unsupported(format!(
-            "The offline decision model reads texts and pictures, not {}",
+            "The offline decision model reads texts, pictures and audio, not {}",
             input.mime
         )));
     }

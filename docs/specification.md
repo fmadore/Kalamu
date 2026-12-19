@@ -451,21 +451,24 @@ lists the server's decision models beside Gemini Decision 2, and `kalamu-cli run
 the same flags.
 
 **Offline** ([decision](decisions/2026-12-17-quick-decision-offline.md)). A quick decision also
-runs on this computer with Liquid AI's d1-2B, which the researcher downloads in Settings ›
-Offline models or with `kalamu-cli offline download d1-2b` (two files from Liquid AI's own
-repository on Hugging Face, pinned by revision and SHA-256, about 2.05 GB: the model and the
-encoder it reads pictures with). Kalamu runs it through llama.cpp's server, now shipped beside
-the app's other llama.cpp programs: started for a job on `127.0.0.1` alone, on a port the
-system chooses, with a key made for that start, `--offline`, and no chat page; asked at
-`POST /v1/systemone`; kept loaded while the job's pieces need it and ended after three minutes
-without a request, when the job is stopped, or when Kalamu ends, however it ends. It reads
-texts, pictures and PDF pages (a page drawn as a picture); recordings and videos are refused
-before anything starts. A text of more than about 4,000 words is refused when the job is made,
-since a request must fit the server's batch (8,192 tokens); a request takes up to 64 questions.
-The answers are probabilities alone, read by the rule every decision model's answers go through
-(`core::decision::system_one`); each result records the model file's SHA-256 as the exact
-model. It costs nothing and a project kept on this computer may use it. It is offered as a
-preview until its answers have been checked on real material.
+runs on this computer with Liquid AI's d1-2B (texts, pictures and PDF pages; about 2.05 GB) and
+d1-Omni-2B (adding audio recordings in pieces of up to 4 minutes; about 2.17 GB), which the
+researcher downloads in Settings › Offline models or with `kalamu-cli offline download d1-2b` /
+`d1-omni-2b` (two files each from Liquid AI's repositories on Hugging Face, pinned by revision
+and SHA-256). Kalamu runs them through llama.cpp's server, shipped beside the app's other
+llama.cpp programs: started for a job on `127.0.0.1` alone, on a port the system chooses, with a
+key passed via `LLAMA_API_KEY`, `--offline`, and no chat page; asked at `POST /v1/systemone`;
+kept loaded while the job's pieces need it and ended after three minutes without a request, when
+the job is stopped, or when Kalamu ends, however it ends. A text of more than about 4,000 words is
+refused when the job is made, since a request must fit the server's batch (8,192 tokens); a
+request takes up to 64 questions. d1-Omni-2B is strong on sound events and spoken-language
+identification but loses much of its accuracy on long spoken passages (especially outside
+Latin-script languages), so d1-2B stays the default for texts and pictures, and Gemini Decision 2
+is recommended for spoken content, video files (sent whole, up to 50 MB) and YouTube links. The
+answers are probabilities alone, read by the rule every decision model's answers go through
+(`core::decision::system_one`); each result records the model file's SHA-256 as the exact model.
+Both cost nothing and a project kept on this computer may use them. Both are offered as preview
+until their answers have been checked on real material.
 
 **d1-2B is the first model Kalamu offers that is not under a free licence.** Liquid AI
 publishes it under the LFM Open License v1.0: use is free for research, teaching and other
@@ -478,8 +481,13 @@ the licence, link to it, and say its limit in plain words before the download, f
 researcher to judge their own case, whatever Kalamu's own standing. The licence rules of this
 specification otherwise stand: everything Kalamu ships is under a free licence.
 
-Still to come: recordings and videos, and
-thresholds calibrated on a labelled sample.
+**Recordings, video files and YouTube links** (#494 step 6). Google's Gemini Decision 2 also
+reads audio recordings (split at pauses into pieces of up to 20 minutes), video files (sent
+whole inline, up to 50 MB, since Kalamu's bundled FFmpeg is audio-only), and public YouTube links
+(from *Read a YouTube video* › *Closed questions* or `kalamu-cli run --task quick_decision`).
+Offline, `d1-Omni-2B` handles audio recordings in pieces of up to 4 minutes.
+
+Still to come: thresholds calibrated on a labelled sample.
 
 ## Choosing and starting a job
 

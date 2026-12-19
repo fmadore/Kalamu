@@ -38,10 +38,11 @@ export type Mode = Task | 'youtube';
  * shape and a default prompt the researcher can change like any other: a transcript, with or
  * without notes of what is seen, is a transcription; a description or a summary is an analysis.
  */
-export type YoutubeAsk = 'transcript' | 'visual_notes' | 'description' | 'summary';
+export type YoutubeAsk =
+	'transcript' | 'visual_notes' | 'description' | 'summary' | 'quick_decision';
 
 /** Each thing a video can be asked for, in the order New job offers them: its task, and the
- * default prompt made for it (none for a plain transcript: the task's usual first). */
+ * default prompt made for it (none for a plain transcript or a quick decision). */
 export const YOUTUBE_ASKS: { ask: YoutubeAsk; task: Task; preset: string | null }[] = [
 	{ ask: 'transcript', task: 'audio_transcription', preset: null },
 	{
@@ -50,13 +51,15 @@ export const YOUTUBE_ASKS: { ask: YoutubeAsk; task: Task; preset: string | null 
 		preset: 'audio_transcription.video_visual_notes'
 	},
 	{ ask: 'description', task: 'analysis', preset: 'analysis.video_description' },
-	{ ask: 'summary', task: 'analysis', preset: 'analysis.video_summary' }
+	{ ask: 'summary', task: 'analysis', preset: 'analysis.video_summary' },
+	{ ask: 'quick_decision', task: 'quick_decision', preset: null }
 ];
 
 /** What a video is asked for by a job of `task` with this prompt, as a saved pipeline applied to
- * videos gives them: the ask whose prompt it is, else the task's plain ask (a transcript, or a
- * summary for an analysis with another prompt). */
+ * videos gives them: the ask whose prompt it is, else the task's plain ask (a transcript, a
+ * summary for an analysis with another prompt, or closed questions for a quick decision). */
 export function askOf(task: Task, presetId: string | null | undefined): YoutubeAsk {
+	if (task === 'quick_decision') return 'quick_decision';
 	const made = YOUTUBE_ASKS.find((a) => a.task === task && a.preset === presetId);
 	if (made) return made.ask;
 	return task === 'analysis' ? 'summary' : 'transcript';

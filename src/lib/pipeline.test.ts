@@ -118,6 +118,10 @@ describe('New job’s diagram', () => {
 			caption: en.pipeline.youtubeAnswer.description
 		});
 		expect(last('summary')?.art).toBe('fields');
+		expect(last('quick_decision')).toMatchObject({
+			art: 'table',
+			caption: en.pipeline.youtubeAnswer.quick_decision
+		});
 		// Whatever is asked, the whole video is watched, its picture with its sound.
 		const watch = stagesFor(diagram({ mode: 'youtube', ask: 'summary', models: ['Gemini'] }), en);
 		expect(watch[2].caption).toBe(en.pipeline.youtubeRead('Gemini'));

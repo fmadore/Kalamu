@@ -14,21 +14,34 @@ use crate::{MediaError, Unprepared};
 pub enum Reading {
     /// The whole document at once: an analysis.
     Whole,
-    /// Page by page, passage by passage or piece by piece: every other task. A correction or a
-    /// translation is given text alone, so its formats are `text/plain` only.
+    /// Page by page, passage by passage or piece by piece: extraction, contents, correction,
+    /// translation, transcription (where videos have their sound track extracted).
     Pieces,
+    /// A quick decision: PDFs page by page, images per image, texts whole, audio in segments,
+    /// video files whole (picture and sound, requiring `video/*`), and YouTube links.
+    Decision,
 }
 
 /// Refuses a source of this kind for a model taking `accepted` formats (the provider's for the
 /// task, narrowed to the model's), with the message a researcher reads. Recordings are left to
-/// FFmpeg, which converts them to what the model takes.
+/// FFmpeg when the model reads at least one audio format.
 pub fn readable(kind: InputKind, reading: Reading, accepted: &[&str]) -> Result<(), MediaError> {
     let has = |mime: &str| accepted.contains(&mime);
     let images = accepted.iter().any(|m| m.starts_with("image/"));
+    let audios = accepted.iter().any(|m| m.starts_with("audio/"));
+    let videos = accepted
+        .iter()
+        .any(|m| m.starts_with("video/") && *m != YOUTUBE_LINK);
     let text_only = accepted == ["text/plain"];
     let refuse = |why: Unprepared| Err(MediaError::NeedsConversion(why));
     match (kind, reading) {
-        (InputKind::Audio | InputKind::Video, _) => Ok(()),
+        (InputKind::Audio, _) if audios => Ok(()),
+        (InputKind::Audio, _) => refuse(Unprepared::NoAudio),
+        (InputKind::Video, Reading::Decision) if videos => Ok(()),
+        (InputKind::Video, Reading::Decision) => refuse(Unprepared::NoVideo),
+        // For transcription, FFmpeg extracts the sound track of a video into an audio format.
+        (InputKind::Video, _) if audios => Ok(()),
+        (InputKind::Video, _) => refuse(Unprepared::NoAudio),
         (InputKind::YouTube, _) if has(YOUTUBE_LINK) => Ok(()),
         (InputKind::YouTube, _) => refuse(Unprepared::NoYouTube),
         (InputKind::Text, _) if has("text/plain") => Ok(()),
@@ -42,16 +55,21 @@ pub fn readable(kind: InputKind, reading: Reading, accepted: &[&str]) -> Result<
         // models).
         (InputKind::Pdf, Reading::Whole) => refuse(Unprepared::NoWholePdf),
         (InputKind::Image, Reading::Whole) => refuse(Unprepared::DocumentKind),
-        // A model that reads text only gets a PDF page's text layer.
+        // A model that reads text only gets a PDF page's text layer (not in Decision).
         (InputKind::Pdf, Reading::Pieces)
             if text_only || has("application/pdf") || has("image/png") =>
         {
             Ok(())
         }
-        (InputKind::Pdf, Reading::Pieces) => refuse(Unprepared::NoPagesNorImages),
-        (InputKind::Image, Reading::Pieces) if text_only => refuse(Unprepared::NoTextForModel),
-        (InputKind::Image, Reading::Pieces) if images => Ok(()),
-        (InputKind::Image, Reading::Pieces) => refuse(Unprepared::NoImages),
+        (InputKind::Pdf, Reading::Decision) if has("application/pdf") || has("image/png") => Ok(()),
+        (InputKind::Pdf, Reading::Pieces | Reading::Decision) => {
+            refuse(Unprepared::NoPagesNorImages)
+        }
+        (InputKind::Image, Reading::Pieces | Reading::Decision) if text_only => {
+            refuse(Unprepared::NoTextForModel)
+        }
+        (InputKind::Image, Reading::Pieces | Reading::Decision) if images => Ok(()),
+        (InputKind::Image, Reading::Pieces | Reading::Decision) => refuse(Unprepared::NoImages),
     }
 }
 

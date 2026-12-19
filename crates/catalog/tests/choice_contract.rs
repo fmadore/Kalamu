@@ -289,12 +289,59 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
             .all(|m| local_only.providers.iter().any(|p| p.id == m.0.provider))
     );
 
-    // Quick decision on this computer offers only local decision models (d1-2B).
+    // Quick decision on this computer offers local decision models (d1-2B first for text/images,
+    // d1-Omni-2B only for audio, none for video files).
     let local_qd = local_only.task_choices(Task::QuickDecision, &[], &|_| true, &[], None, None);
     assert!(local_qd.providers.iter().all(|p| p.as_str() == "local-llm"));
     assert_eq!(local_qd.first_choice.provider.as_str(), "local-llm");
+    assert_eq!(local_qd.first_choice.model, "d1-2b");
     assert!(local_qd.first_choice_fresh);
     assert!(!local_qd.used_last_offline);
+
+    let audio_qd = catalog.task_choices(
+        Task::QuickDecision,
+        &[kalamu_catalog::AUDIOS.to_string()],
+        &|_| true,
+        &[],
+        None,
+        None,
+    );
+    assert_eq!(audio_qd.first_choice.model, "gemini-decision-2");
+    assert_eq!(
+        audio_qd.offered.get("local-llm").map(Vec::as_slice),
+        Some(["d1-omni-2b".to_string()].as_slice())
+    );
+    let local_audio = local_only.task_choices(
+        Task::QuickDecision,
+        &[kalamu_catalog::AUDIOS.to_string()],
+        &|_| true,
+        &[],
+        None,
+        None,
+    );
+    assert_eq!(local_audio.first_choice.model, "d1-omni-2b");
+
+    // Video files and YouTube links in quick decisions offer Gemini Decision 2 only.
+    let video_qd = catalog.task_choices(
+        Task::QuickDecision,
+        &[kalamu_catalog::VIDEOS.to_string()],
+        &|_| true,
+        &[],
+        None,
+        None,
+    );
+    assert_eq!(video_qd.offered_count, 1);
+    assert_eq!(video_qd.first_choice.model, "gemini-decision-2");
+    let yt_qd = catalog.task_choices(
+        Task::QuickDecision,
+        &[kalamu_core::YOUTUBE_LINK.to_string()],
+        &|_| true,
+        &[],
+        None,
+        None,
+    );
+    assert_eq!(yt_qd.offered_count, 1);
+    assert_eq!(yt_qd.first_choice.model, "gemini-decision-2");
 
     // Remembered offline model takes precedence over cloud default when still offered & usable.
     let tesseract = ProviderId::new("tesseract");

@@ -204,6 +204,13 @@ export const error: Messages['error'] = {
 	'media.document_kind': 'Ce modèle ne peut pas lire ce type de document.',
 	'media.no_youtube':
 		'Ce modèle ne peut pas lire les vidéos YouTube. Choisissez un modèle Gemini qui les lit.',
+	'media.no_audio':
+		'Ce modèle ne peut pas lire les enregistrements audio. Choisissez un modèle qui lit l’audio.',
+	'media.no_video': 'Ce modèle ne peut pas lire les fichiers vidéo. Choisissez Gemini Decision 2.',
+	'media.video_format': (p: Record<string, string>) =>
+		`Ce modèle n’accepte pas directement les fichiers vidéo ${p.format}. Convertissez d’abord la vidéo en MP4 ou WebM.`,
+	'media.video_too_large': (p: Record<string, string>) =>
+		`Cette vidéo pèse ${p.mb} Mo, au-delà des ${p.max_mb} Mo que ce modèle accepte par requête. Raccourcissez-la ou compressez-la d’abord.`,
 	'media.reading_needs_ffmpeg':
 		'La lecture de ce fichier demande FFmpeg, qui n’a pas été trouvé à côté de l’application.',
 	'media.converting_needs_ffmpeg':

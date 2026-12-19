@@ -137,6 +137,8 @@ struct Read {
     image_pages: u32,
     text_chars: u64,
     documents: u32,
+    audio_minutes: f64,
+    video_minutes: f64,
 }
 
 /// The pages a sample reads of the request's first document, as the job will choose them.
@@ -190,21 +192,44 @@ fn read_of(task: Task, sources: &[SourceFile], sample_pages: Option<u32>) -> Rea
         };
         let n = sample_pages.map_or(n, |cap| n.min(cap));
         read.pages += n;
-        // A quick decision asks a text whole, in one call with its questions, and each of the
-        // other sources' pages in a call of its own: its documents are its texts.
-        if task != Task::QuickDecision || s.kind == InputKind::Text {
-            read.documents += 1;
-        }
-        if task == Task::QuickDecision && s.kind == InputKind::Text {
-            read.text_chars += s.size_bytes;
-        } else if task == Task::Analysis && s.kind == InputKind::Text {
-            let cap = sample_pages.map_or(u64::MAX, |cap| u64::from(cap) * TEXT_PAGE_CHARS);
-            read.text_chars += s.size_bytes.min(cap);
+        // A quick decision asks each text, video or YouTube link whole, each recording in
+        // pieces (counted as audio minutes), and each PDF/image page in a call of its own.
+        if task == Task::QuickDecision {
+            match s.kind {
+                InputKind::Text => {
+                    read.documents += 1;
+                    read.text_chars += s.size_bytes;
+                }
+                InputKind::Audio => {
+                    read.documents += 1;
+                    read.audio_minutes += s.duration_ms.unwrap_or(0) as f64 / 60_000.0;
+                }
+                InputKind::Video => {
+                    read.documents += 1;
+                    read.video_minutes += s.duration_ms.unwrap_or(0) as f64 / 60_000.0;
+                }
+                InputKind::YouTube => {
+                    read.documents += 1;
+                }
+                InputKind::Pdf | InputKind::Image => {
+                    read.picture_pages += n;
+                    read.dense_pages += s.dense_of(n);
+                    if s.kind == InputKind::Image {
+                        read.image_pages += n;
+                    }
+                }
+            }
         } else {
-            read.picture_pages += n;
-            read.dense_pages += s.dense_of(n);
-            if s.kind == InputKind::Image {
-                read.image_pages += n;
+            read.documents += 1;
+            if task == Task::Analysis && s.kind == InputKind::Text {
+                let cap = sample_pages.map_or(u64::MAX, |cap| u64::from(cap) * TEXT_PAGE_CHARS);
+                read.text_chars += s.size_bytes.min(cap);
+            } else {
+                read.picture_pages += n;
+                read.dense_pages += s.dense_of(n);
+                if s.kind == InputKind::Image {
+                    read.image_pages += n;
+                }
             }
         }
     }
@@ -373,7 +398,12 @@ impl Engine {
                     pages,
                     text_chars: read.text_chars,
                     documents: read.documents,
-                    audio_minutes: minutes,
+                    audio_minutes: if request.task == Task::QuickDecision {
+                        read.audio_minutes
+                    } else {
+                        minutes
+                    },
+                    video_minutes: read.video_minutes,
                     prompt_chars,
                     // Pages full of small print hold far more text, and take far more thought,
                     // as the prompt says or their text layer shows.
