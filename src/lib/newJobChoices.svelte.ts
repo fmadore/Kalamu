@@ -1,7 +1,8 @@
 // New job's choices: the task and the engine's rules for it, the set-ups (model and prompt),
 // the languages, how the text is read, the pace, the sample and the formats, as the researcher
 // leaves them; filled from a task picked or a saved pipeline, and given as the settings a job
-// and a pipeline store. A set-up follows the files while the researcher has not chosen for it.
+// and a pipeline store. Model selection, defaults, request building and offered formats come
+// from Rust (`task_choices`, `resolve_setups`, #498).
 
 import { untrack } from 'svelte';
 import type { ExportFormat } from './bindings/ExportFormat.js';
@@ -12,9 +13,12 @@ import type { OutputDestination } from './bindings/OutputDestination.js';
 import type { Pace } from './bindings/Pace.js';
 import type { Pipeline } from './bindings/Pipeline.js';
 import type { Preset } from './bindings/Preset.js';
+import type { ResolvedSetups } from './bindings/ResolvedSetups.js';
 import type { SavedQuestions } from './bindings/SavedQuestions.js';
+import type { SetupRequest } from './bindings/SetupRequest.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
+import type { TaskChoices } from './bindings/TaskChoices.js';
 import { messages } from './i18n/index.js';
 import { catalogFor, isKept } from './keptHere.js';
 import { languageBlocker, takesLanguage } from './languages.js';
@@ -23,7 +27,6 @@ import {
 	draftsOf,
 	formPipeline,
 	hasPagesForCorrection,
-	inputOf,
 	jobSettings,
 	type Mode,
 	type NewJobForm,
@@ -45,27 +48,17 @@ import {
 	type LastOffline,
 	lastOfflineOf,
 	modelInfo,
-	newDraft,
-	onLastOffline,
-	providerDefault,
 	readLastOffline,
-	readsImages,
-	readsInput,
-	withinCatalog
+	readsImages
 } from './newJobModels.js';
 import { asking, askingAsFirst, startingFormats } from './newJobQuestions.js';
 import { SAMPLE_PAGES } from './newJobSample.js';
 import { allRecords, readingRule } from './records.js';
-import {
-	app,
-	canRun,
-	missingLanguageData,
-	refreshKeys,
-	refreshOffline,
-	toast
-} from './state.svelte.js';
+import { app, missingLanguageData, refreshKeys, refreshOffline, toast } from './state.svelte.js';
 import { keep, recall } from './stored.js';
+import { emptyChoices } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
+import { YOUTUBE_LINK } from './youtube.js';
 
 /** Where the offline set-up last started for each task is kept on this computer (#379). */
 const LAST_OFFLINE_KEY = 'kalamu.newJob.offline';
@@ -85,6 +78,15 @@ function lastOffline(task: Task): LastOffline | null {
 	return readLastOffline(keptOffline()[task]);
 }
 
+function sameDraftChoice(a: Draft, b: Draft): boolean {
+	return (
+		a.provider === b.provider &&
+		a.model === b.model &&
+		a.mergeProvider === b.mergeProvider &&
+		a.mergeModel === b.mergeModel
+	);
+}
+
 export class JobChoices {
 	readonly #files: JobFiles;
 	/** The project New job was opened from. */
@@ -96,9 +98,18 @@ export class JobChoices {
 	readonly task = $derived(taskOf(this.mode, this.youtubeAsk));
 	/** The engine's rules for the task: which files, models and formats suit it. */
 	readonly taskRule = $derived(rulesFor(app.rules, this.task));
-	/** What every model must read: YouTube links for videos, images when there are images,
-	 * else anything the task takes. */
-	readonly input = $derived.by(() => inputOf(this.mode, this.#files.list));
+	/** Extra input requirements beyond the files (YouTube mode before links are added). */
+	readonly extraNeeds = $derived(this.mode === 'youtube' ? [YOUTUBE_LINK] : []);
+	/** Offered providers, models, defaults and next fresh choice from Rust (`task_choices`, #498). */
+	taskChoices = $state<TaskChoices>(emptyChoices());
+	/** Resolved requests and offered formats from Rust (`resolve_setups`, #498). */
+	resolved = $state<ResolvedSetups>({ setups: [], requests: [], offered_formats: [] });
+	/** What every model must read, as Rust settled it (`task_choices.needs`). */
+	readonly input = $derived(this.taskChoices.needs.length > 0 ? this.taskChoices.needs : undefined);
+	/** Resolved `SetupRequest`s matching `activeDrafts`, for live cost estimation. */
+	readonly requests = $derived<SetupRequest[]>(
+		this.resolved.requests.filter((r) => Boolean(r.model))
+	);
 	languageMode = $state<'auto' | 'explicit'>('auto');
 	languages = $state<string[]>([]);
 	lineBreaks = $state<LineBreaks>('running_text');
@@ -124,6 +135,12 @@ export class JobChoices {
 	/** The task's rules, and for records chosen in every set-up what the task offers read page
 	 * by page. */
 	readonly rule = $derived(readingRule(this.taskRule, this.schemas));
+	/** Export formats offered for the current set-ups and sources, from Rust. */
+	readonly offeredFormats = $derived(
+		this.resolved.offered_formats.length > 0 || this.drafts.length > 0
+			? this.resolved.offered_formats
+			: this.rule.formats
+	);
 	/** Records chosen in every set-up: one row per entry, read page by page. */
 	readonly records = $derived(this.task === 'analysis' && allRecords(this.schemas));
 	/** Records read with the page before (#54), in every set-up: off until the researcher ticks
@@ -147,6 +164,8 @@ export class JobChoices {
 	 * bytes, or the text frozen from them; asked of the engine each time the files change. */
 	keptBy = $state<KeptProject | null>(null);
 	#keptTicket = 0;
+	#choicesTicket = 0;
+	#resolveTicket = 0;
 	/** Opened from a project kept on this computer, or given a kept project's files, only the
 	 * engines on it are offered. */
 	readonly kept = $derived(isKept(app.projects, this.#projectId) || this.keptBy !== null);
@@ -255,25 +274,71 @@ export class JobChoices {
 				})
 				.catch(() => undefined);
 		});
-		// From a project kept on this computer, a set-up carried from the form last left or a
-		// saved pipeline that names an engine off it moves to one on it (#282), so the choices
-		// shown are the ones Start accepts.
+		// Offered providers, models, provider defaults and next fresh choice from Rust (#498),
+		// asked only when task, source kinds, kept-here, chosen model keys, keys, offline downloads
+		// or catalogue change — never as the researcher types.
 		$effect(() => {
-			if (!this.kept) return;
-			this.drafts.forEach((d, i) => {
-				const used = this.drafts.filter((_, j) => j !== i).map((o) => `${o.provider}/${o.model}`);
-				const moved = withinCatalog(this.catalog, this.rule, d, canRun, used, this.input);
-				if (moved) this.drafts[i] = moved;
-			});
+			const task = this.task;
+			const sources = $state.snapshot(files.sources) as SourceFile[];
+			const needs = this.extraNeeds;
+			const keptHere = this.kept;
+			const used = this.drafts.map((d) => `${d.provider}/${d.model}`);
+			const shared = this.drafts.find((d) =>
+				this.presets.some((p) => p.id === d.presetId)
+			)?.presetId;
+			const presetId = shared ?? this.presets[0]?.id ?? null;
+			void [app.keys, app.offline, app.catalog];
+			const ticket = ++this.#choicesTicket;
+			api
+				.taskChoices({
+					task,
+					sources,
+					needs,
+					kept_here: keptHere,
+					used,
+					preset_id: presetId ?? undefined
+				})
+				.then((found) => {
+					if (ticket === this.#choicesTicket) this.taskChoices = found;
+				})
+				.catch(() => undefined);
 		});
-		// A set-up chosen before images were added leaves a model that cannot read them for its
-		// provider's default among those that can, rather than leaving Start refused unsaid.
+		// Keeps set-ups within the allowed catalogue (for kept-here projects, #282) and input
+		// requirements (when images/PDFs are added), and keeps `requests` + `offeredFormats` in
+		// sync with Rust (`resolve_setups`, #498).
 		$effect(() => {
-			for (const d of this.drafts) {
-				if (!d.model || readsInput(modelInfo(this.catalog, d), this.input)) continue;
-				const next = providerDefault(this.catalog, this.rule, d.provider, this.input, canRun);
-				if (next) d.model = next;
+			const task = this.task;
+			const setups = $state.snapshot(this.activeDrafts) as Draft[];
+			const sources = $state.snapshot(files.sources) as SourceFile[];
+			const needs = this.extraNeeds;
+			const keptHere = this.kept;
+			void [app.keys, app.offline, app.catalog];
+			const ticket = ++this.#resolveTicket;
+			if (setups.length === 0) {
+				this.resolved = { setups: [], requests: [], offered_formats: this.rule.formats };
+				return;
 			}
+			api
+				.resolveSetups({
+					task,
+					setups,
+					sources,
+					needs,
+					kept_here: keptHere
+				})
+				.then((found) => {
+					if (ticket !== this.#resolveTicket) return;
+					this.resolved = found;
+					if (
+						found.setups.length === this.drafts.length &&
+						found.setups.some((s, i) => !sameDraftChoice(s, this.drafts[i]))
+					) {
+						this.drafts = found.setups.map((s, i) =>
+							sameDraftChoice(s, this.drafts[i]) ? this.drafts[i] : s
+						);
+					}
+				})
+				.catch(() => undefined);
 		});
 		// Files that are all images suggest the prompt made for images (and others the task's
 		// first), in every set-up whose prompt is still Kalamu's choice; one the researcher chose
@@ -312,11 +377,6 @@ export class JobChoices {
 		if (next !== this.mode) files.setAside = null;
 		this.mode = next;
 		const ticket = ++this.#taskTicket;
-		// Whether a model can run is known once the offline status and the keys have come: New
-		// job is drawn at launch before either, and the first one waits for them, or the model
-		// last started would be taken for one not downloaded (1.13.0-rc2, I12) or without its key,
-		// which an offline model is given as needing none (rc3, I12), and the recommended model
-		// chosen instead. Every provider is listed among the keys, so none listed is none read.
 		const [listed, sets] = await Promise.all([
 			api.listPresets(this.task),
 			this.task === 'quick_decision' ? api.listQuestionSets().catch(() => []) : [],
@@ -327,16 +387,25 @@ export class JobChoices {
 		this.presets = listed;
 		this.questionSets = sets;
 		this.#autoPreset = this.#presetFor(files);
-		const fresh = newDraft(this.catalog, this.rule, this.#autoPreset, canRun, [], this.input);
-		// The offline model last started for the task, while it is downloaded, and the languages
-		// it read when it cannot detect them, rather than the recommended model again (#379).
 		const before = lastOffline(this.task);
-		const draft = onLastOffline(this.catalog, this.rule, fresh, before, canRun, this.input);
-		this.drafts = [draft];
+		const keptFiles = files.list.filter((f) => readsKind(app.rules, this.mode, f.source?.kind));
+		const sources = keptFiles.flatMap((f) => (f.source ? [$state.snapshot(f.source)] : []));
+		const found = await api.taskChoices({
+			task: this.task,
+			sources,
+			needs: this.extraNeeds,
+			kept_here: this.kept,
+			used: [],
+			preset_id: this.#autoPreset ?? undefined,
+			last_offline: before ? { provider: before.provider, model: before.model } : undefined
+		});
+		if (ticket !== this.#taskTicket) return;
+		this.taskChoices = found;
+		this.drafts = [found.first_choice];
 		// A single saved set is the one asked; among several, the researcher chooses.
 		const only = this.questionSets.length === 1 ? this.questionSets[0] : undefined;
 		if (only) this.askQuestions(only);
-		if (draft !== fresh && before && this.languages.length === 0) {
+		if (found.used_last_offline && before && this.languages.length === 0) {
 			const ready = before.languages.filter((code) => missingLanguageData([code]).length === 0);
 			if (ready.length > 0) {
 				this.languageMode = 'explicit';
@@ -355,7 +424,7 @@ export class JobChoices {
 		if (this.mode === 'youtube' && this.destination.kind !== 'folder' && last) {
 			this.destination = { kind: 'folder', path: last };
 		}
-		files.list = files.list.filter((f) => readsKind(app.rules, this.mode, f.source?.kind));
+		files.list = keptFiles;
 	}
 
 	/** The prompt Kalamu chooses for the files: a video's, by what it is asked for; others' by
@@ -412,24 +481,37 @@ export class JobChoices {
 		this.drafts = this.drafts.map((d) => ({ ...d, resolution }));
 	}
 
-	/** A second set-up to compare with: another model with a key, or on this computer, asked
-	 * what the others are; none when no other model can be used. */
+	/** A second set-up to compare with, from Rust's latest `taskChoices`: another model with a
+	 * key (or on this computer), asked what the others are; none when no other model can be used. */
 	secondDraft(): Draft | null {
-		const used = this.drafts.map((d) => `${d.provider}/${d.model}`);
+		if (!this.taskChoices.first_choice_fresh) return null;
 		const shared = this.drafts.find((d) => this.presets.some((p) => p.id === d.presetId))?.presetId;
-		let next = newDraft(
-			this.catalog,
-			this.rule,
-			shared ?? this.presets[0]?.id ?? null,
-			canRun,
-			used,
-			this.input
-		);
+		let next: Draft = {
+			...$state.snapshot(this.taskChoices.first_choice),
+			presetId: shared ?? this.presets[0]?.id ?? null
+		};
 		if (this.drafts.some((d) => d.withPage)) next.withPage = true;
 		// Compared on the same questions.
+		return askingAsFirst(next, this.drafts[0]);
+	}
+
+	/** Adds another set-up to compare with, asking Rust directly so rapid clicks pick distinct
+	 * models. */
+	async addSetup(): Promise<void> {
+		const used = this.drafts.map((d) => `${d.provider}/${d.model}`);
+		const shared = this.drafts.find((d) => this.presets.some((p) => p.id === d.presetId))?.presetId;
+		const found = await api.taskChoices({
+			task: this.task,
+			sources: $state.snapshot(this.#files.sources) as SourceFile[],
+			needs: this.extraNeeds,
+			kept_here: this.kept,
+			used,
+			preset_id: shared ?? this.presets[0]?.id ?? undefined
+		});
+		let next: Draft = { ...found.first_choice };
+		if (this.drafts.some((d) => d.withPage)) next.withPage = true;
 		next = askingAsFirst(next, this.drafts[0]);
-		const fresh = next.model && canRun(next.provider, next.model);
-		return fresh && !used.includes(`${next.provider}/${next.model}`) ? next : null;
+		this.drafts = [...this.drafts, next];
 	}
 
 	/** Keeps the job just started's first set-up for the next job of its task when it runs on
@@ -479,18 +561,30 @@ export class JobChoices {
 		});
 	}
 
+	/** Resolves the current set-ups through Rust (`resolve_setups`), for starting a job or saving
+	 * a pipeline. Pass `sources = null` when saving a pipeline (whose files come later). */
+	resolve(sources: SourceFile[] | null): Promise<ResolvedSetups> {
+		return api.resolveSetups({
+			task: this.task,
+			setups: $state.snapshot(this.activeDrafts) as Draft[],
+			sources: sources === null ? undefined : ($state.snapshot(sources) as SourceFile[]),
+			needs: this.extraNeeds,
+			kept_here: this.kept
+		});
+	}
+
 	/** The form as a pipeline: everything but the files. Run now, it keeps only the formats the
 	 * chosen models can write, as a job does. */
-	pipeline(name: string, pace: Pace, toRun = false): Pipeline {
+	async pipeline(name: string, pace: Pace, toRun = false): Promise<Pipeline> {
+		const res = await this.resolve(null);
 		return formPipeline(
 			{
 				name,
 				task: this.task,
-				catalog: this.catalog,
-				rule: this.rule,
-				drafts: this.activeDrafts,
+				setups: res.requests,
 				settings: this.settings(pace),
 				formats: this.formats,
+				offeredFormats: res.offered_formats,
 				destination: $state.snapshot(this.destination)
 			},
 			toRun

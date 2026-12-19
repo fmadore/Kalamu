@@ -4,7 +4,6 @@
 // both jobs from the sample, copying its set-ups as they ran; here the researcher agrees to what
 // is sent, as New job asks, and the job made starts and opens.
 
-import type { Catalog } from './bindings/Catalog.js';
 import type { CompareAsked } from './bindings/CompareAsked.js';
 import type { Job } from './bindings/Job.js';
 import type { KeptProject } from './bindings/KeptProject.js';
@@ -15,10 +14,8 @@ import { mayStart } from './dialogs.js';
 import { staysHere } from './catalogText.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
-import { inputOf, type Mode, rulesFor } from './newJob.js';
-import { type Draft, newDraft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
-import { app, canRun, go } from './state.svelte.js';
+import { app, go } from './state.svelte.js';
 import { api } from './tauri.js';
 
 /** A set-up as it was asked for: what the questions before sending read. */
@@ -107,29 +104,6 @@ export class SampleNext {
 			this.busy = false;
 		}
 	}
-}
-
-/** What every model compared with the sample must read: images when it read images. */
-export function sampleInput(job: Job) {
-	return inputOf(
-		job.task as Mode,
-		job.sources.map((source) => ({
-			path: source.path,
-			source,
-			warnings: [],
-			error: null,
-			pieces: null
-		}))
-	);
-}
-
-/** The model first offered to compare with the sample: the first with a key (or on this
- * computer) that the sample does not use, asked what the sample asked; among `catalog`'s, the
- * engines on this computer alone for a kept project's documents. */
-export function compareDraft(job: Job, catalog: Catalog = app.catalog!): Draft {
-	const used = job.setups.map((s) => `${s.provider}/${s.model}`);
-	const preset = job.setups.find((s) => s.prompt.preset_id)?.prompt.preset_id ?? null;
-	return newDraft(catalog, rulesFor(app.rules, job.task), preset, canRun, used, sampleInput(job));
 }
 
 /** A comparison made from `job` as `asked` chooses, once the researcher agrees to what its new

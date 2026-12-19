@@ -9,12 +9,12 @@
 	import type { Proposal } from '#lib/bindings/Proposal.js';
 	import type { ProposalPlan } from '#lib/bindings/ProposalPlan.js';
 	import type { ProposalsView } from '#lib/bindings/ProposalsView.js';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDate, formatUsd, messages } from '#lib/i18n/index.js';
-	import { rulesFor } from '#lib/newJob.js';
 	import { catalogFor, isKept } from '#lib/keptHere.js';
-	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { app, canRun, go, hasKey, isInstalled, refreshJobs } from '#lib/state.svelte.js';
+	import { defaultForProvider, emptyChoices, offeredModels } from '#lib/taskChoices.svelte.js';
 	import { askConsent, providersOf } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 
@@ -55,16 +55,31 @@
 	let labels = $state<Record<string, string>>({});
 
 	/** Kept on this computer, the project's names go to no model off it. */
-	const catalog = $derived(
-		app.catalog ? catalogFor(app.catalog, isKept(app.projects, projectId)) : app.catalog
-	);
-	const rule = $derived(rulesFor(app.rules, 'analysis'));
+	const keptHere = $derived(isKept(app.projects, projectId));
+	const catalog = $derived(app.catalog ? catalogFor(app.catalog, keptHere) : app.catalog);
+	let taskChoices = $state<TaskChoices>(emptyChoices());
+	let choicesTicket = 0;
+	$effect(() => {
+		const kh = keptHere;
+		void [app.keys, app.offline, app.catalog];
+		const mine = ++choicesTicket;
+		api
+			.taskChoices({
+				task: 'analysis',
+				sources: [],
+				needs: TEXT,
+				kept_here: kh,
+				used: []
+			})
+			.then((found) => {
+				if (mine === choicesTicket) taskChoices = found;
+			})
+			.catch(() => undefined);
+	});
 	const providers = $derived(
-		(catalog?.providers ?? []).filter(
-			(pr) => catalog && modelsFor(catalog, rule, pr.id, TEXT).length > 0
-		)
+		(catalog?.providers ?? []).filter((pr) => taskChoices.providers.includes(pr.id))
 	);
-	const models = $derived(catalog ? modelsFor(catalog, rule, provider, TEXT) : []);
+	const models = $derived(catalog ? offeredModels(catalog, taskChoices, provider) : []);
 	const providerName = $derived.by(() => {
 		const found = providers.find((pr) => pr.id === provider);
 		return found ? providerNameOf(found) : provider;
@@ -99,11 +114,22 @@
 	async function ask() {
 		action.error = null;
 		try {
-			plan = await api.dictionaryPlan(projectId, scope || null, namespace);
+			const [planned, found] = await Promise.all([
+				api.dictionaryPlan(projectId, scope || null, namespace),
+				api.taskChoices({
+					task: 'analysis',
+					sources: [],
+					needs: TEXT,
+					kept_here: keptHere,
+					used: []
+				})
+			]);
+			plan = planned;
+			taskChoices = found;
 			if (!catalog) return;
 			const keyed = providers.find((pr) => hasKey(pr.id)) ?? providers[0];
 			provider = keyed?.id ?? '';
-			model = providerDefault(catalog, rule, provider, TEXT, canRun);
+			model = defaultForProvider(found, provider);
 			asking = true;
 		} catch (e) {
 			action.fail(e);
@@ -225,8 +251,7 @@
 					<span>{m.newJob.provider}</span>
 					<select
 						bind:value={provider}
-						onchange={() =>
-							catalog && (model = providerDefault(catalog, rule, provider, TEXT, canRun))}
+						onchange={() => (model = defaultForProvider(taskChoices, provider))}
 					>
 						{#each providers as pr (pr.id)}
 							<option value={pr.id}>{pr.name}</option>

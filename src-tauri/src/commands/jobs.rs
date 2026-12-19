@@ -404,6 +404,27 @@ pub fn screening_job(state: State<'_, AppState>, ask: kalamu_engine::ScreeningAs
     crate::headless::starts::screening_job(&state.engine, &settings, &ask)
 }
 
+/// Everything a form needs to pick models for a task and its files (#498): offered providers
+/// and models, provider defaults, first choice (honouring the remembered offline model), and
+/// table-of-contents merge models.
+#[tauri::command]
+pub fn task_choices(
+    state: State<'_, AppState>,
+    ask: kalamu_engine::TaskChoicesAsk,
+) -> kalamu_catalog::TaskChoices {
+    state.engine.task_choices(&ask)
+}
+
+/// Brings chosen set-ups within the allowed catalogue and input requirements, turns them into
+/// requests ready to send, and lists the export formats they can write (#498).
+#[tauri::command]
+pub fn resolve_setups(
+    state: State<'_, AppState>,
+    ask: kalamu_engine::ResolvedSetupsAsk,
+) -> kalamu_engine::ResolvedSetups {
+    state.engine.resolve_setups(&ask)
+}
+
 /// Starts or resumes a job, refused as a new job is without consent for every provider it, or
 /// a workflow step it may start, sends to: a server's consent is withdrawn when its address
 /// changes, and a job made by an older version or brought in a project file was never asked.

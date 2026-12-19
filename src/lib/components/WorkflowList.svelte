@@ -10,10 +10,10 @@
 	import type { Workflow } from '#lib/bindings/Workflow.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDateTime, messages, shownName } from '#lib/i18n/index.js';
-	import { app, canRun, go, toast, type FromProject } from '#lib/state.svelte.js';
+	import { app, go, toast, type FromProject } from '#lib/state.svelte.js';
 	import { pickPresetFile } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
-	import { EXAMPLES, type Example, exampleWorkflow, startsOn, tone } from '#lib/workflows.js';
+	import { EXAMPLE_TASKS, EXAMPLES, exampleFits, startsOn, tone } from '#lib/workflows.js';
 
 	let {
 		paths,
@@ -57,9 +57,7 @@
 	const kinds = $derived(sources?.length ? [...new Set(sources.map((s) => s.kind))] : null);
 	const fits = (workflow: Workflow) => !kinds || startsOn(workflow, kinds, app.rules);
 	const examples = $derived(
-		(Object.keys(EXAMPLES) as Example[]).filter((kind) =>
-			fits(exampleWorkflow(kind, w.examples[kind], app.catalog!, app.rules, canRun, () => []))
-		)
+		EXAMPLES.filter((kind) => !kinds || exampleFits(kind, kinds, app.rules))
 	);
 
 	onMount(() => void load());
@@ -139,8 +137,8 @@
 					<p class="about">{words.about}</p>
 					<WorkflowDiagram
 						compact
-						steps={EXAMPLES[kind].map((s, i) => ({
-							task: s.task,
+						steps={EXAMPLE_TASKS[kind].map((task, i) => ({
+							task,
 							name: words.steps[i],
 							review: i === 0
 						}))}

@@ -6,14 +6,14 @@
 	import ModelPicker from './ModelPicker.svelte';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { CrossInterviewEstimate } from '#lib/bindings/CrossInterviewEstimate.js';
-	import type { TaskRules } from '#lib/bindings/TaskRules.js';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import type { ThemeRow } from '#lib/bindings/ThemeRow.js';
 	import type { ThemeSynthesisResult } from '#lib/bindings/ThemeSynthesisResult.js';
 	import type { Action } from '#lib/action.svelte.js';
 	import { askConsent } from '#lib/dialogs.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
-	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { canRun } from '#lib/state.svelte.js';
+	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
 	import { citedApi } from '#lib/tauriCited.js';
 
 	let {
@@ -22,8 +22,7 @@
 		theme,
 		keptHere,
 		catalog,
-		rule,
-		providers,
+		taskChoices,
 		action,
 		provider = $bindable(),
 		model = $bindable(),
@@ -34,8 +33,7 @@
 		theme: ThemeRow;
 		keptHere: boolean;
 		catalog: Catalog | null;
-		rule: TaskRules;
-		providers: string[];
+		taskChoices: TaskChoices;
 		/** The pane's, which says what went wrong. */
 		action: Action;
 		provider: string;
@@ -107,15 +105,15 @@
 
 {#if open}
 	<div class="synth-box">
-		{#if keptHere && providers.length === 0}
+		{#if keptHere && taskChoices.providers.length === 0}
 			<p class="notice">{t.keptNotice}</p>
-		{:else if catalog && providers.length > 0}
+		{:else if catalog && taskChoices.providers.length > 0}
 			<ModelPicker
 				{catalog}
 				by="tier"
-				{providers}
-				models={(p) => modelsFor(catalog, rule, p)}
-				defaultFor={(p) => providerDefault(catalog, rule, p, undefined, canRun)}
+				providers={taskChoices.providers}
+				models={(p) => offeredModels(catalog, taskChoices, p)}
+				defaultFor={(p) => defaultForProvider(taskChoices, p)}
 				bind:provider
 				bind:model
 			/>

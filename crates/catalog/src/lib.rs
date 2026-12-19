@@ -22,7 +22,9 @@ mod lineage;
 mod own;
 mod release;
 pub use checks::MAX_BYTES;
-pub use choice::{IMAGES, SetupChoice, needs_of, reads_input, vocabulary_of};
+pub use choice::{
+    IMAGES, SetupChoice, TaskChoices, merge_needs, needs_of, reads_input, vocabulary_of,
+};
 pub use cost::{CostEstimate, Workload, embedding_cost};
 pub use decision::{DecisionEntry, DecisionModel, Resolution};
 pub use length::{CHARS_PER_TOKEN, CHARS_PER_WORD, TooLong};

@@ -2,8 +2,8 @@
 //! a job; these commands only pass requests through.
 
 use kalamu_core::{JobId, ProviderId, RunId};
-use kalamu_engine::{JobStep, RunView, StartRun};
-use kalamu_prompts::{EditedWorkflow, PromptError, StepEdit, Workflow};
+use kalamu_engine::{ExampleWorkflowAsk, JobStep, PresetPipelineAsk, RunView, StartRun};
+use kalamu_prompts::{EditedWorkflow, Pipeline, PromptError, StepEdit, Workflow};
 use tauri::State;
 
 use super::AppState;
@@ -37,6 +37,22 @@ pub fn edit_workflow(
         None => workflow,
     };
     Ok(workflow.offered())
+}
+
+/// A prompt turned into a workflow step's pipeline on the model New job would offer (#498), as
+/// `kalamu-cli workflows step add --prompt` builds it.
+#[tauri::command]
+pub fn preset_pipeline(state: State<'_, AppState>, ask: PresetPipelineAsk) -> Pipeline {
+    let settings = crate::lock(&state.settings).clone();
+    crate::headless::starts::preset_pipeline(&state.engine, &settings, &ask)
+}
+
+/// One of the ready-made example workflows built on the models New job would offer (#498), as
+/// `kalamu-cli workflows new --example` builds it.
+#[tauri::command]
+pub fn example_workflow(state: State<'_, AppState>, ask: ExampleWorkflowAsk) -> Workflow {
+    let settings = crate::lock(&state.settings).clone();
+    crate::headless::starts::example_workflow(&state.engine, &settings, &ask)
 }
 
 #[tauri::command]

@@ -6,10 +6,8 @@ import type { Pace } from './bindings/Pace.js';
 import type { Preset } from './bindings/Preset.js';
 import { mayStart } from './dialogs.js';
 import { messages } from './i18n/index.js';
-import { offeredFormats } from './newJob.js';
 import type { JobChoices } from './newJobChoices.svelte.js';
 import type { JobFiles } from './newJobFiles.svelte.js';
-import { toRequest } from './newJobModels.js';
 import type { FollowingAnalysis } from './newJobThen.svelte.js';
 import { app, go, liveJob, refreshJobs, toast, type FromProject } from './state.svelte.js';
 import { api } from './tauri.js';
@@ -32,34 +30,31 @@ export interface Starting {
 export async function startJob(s: Starting): Promise<void> {
 	const { choices, files, following } = s;
 	const catalog = choices.catalog;
+	const sources = files.sources;
 	const preset = following.chosen();
+	const resolved = await choices.resolve(sources);
 	// Asked once for each cloud provider the job, or its analysis after, sends files to.
-	const setups = [
-		...choices.drafts.map((d) => toRequest(catalog, choices.task, d)),
-		...(preset
-			? following.pipeline(preset, s.pace(), $state.snapshot(choices.destination)).setups
-			: [])
-	];
+	const followPipeline = preset
+		? await following.pipeline(preset, s.pace(), $state.snapshot(choices.destination))
+		: null;
+	const setups = [...resolved.requests, ...(followPipeline ? followPipeline.setups : [])];
 	const beside = choices.destination.kind === 'beside_sources';
-	if (!(await mayStart(setups, catalog, $state.snapshot(files.sources), beside))) return;
+	if (!(await mayStart(setups, catalog, $state.snapshot(sources), beside))) return;
 	if (preset) {
 		await startWithAnalysis(s, preset);
 		return;
 	}
 	const m = messages();
 	const task = choices.task;
-	const sources = files.sources;
 	const job = await api.createJob(
 		{
 			name: files.name.trim() || sources[0]?.file_name || m.newJob.title,
 			task,
 			sources: $state.snapshot(sources),
-			setups: choices.drafts.map((d) => toRequest(choices.catalog, task, d)),
+			setups: resolved.requests,
 			settings: choices.settings(s.pace()),
 			output: {
-				formats: choices.formats.filter((f) =>
-					offeredFormats(choices.catalog, choices.rule, choices.drafts, sources).includes(f)
-				),
+				formats: choices.formats.filter((f) => resolved.offered_formats.includes(f)),
 				destination: $state.snapshot(choices.destination),
 				options: $state.snapshot(app.settings!.export_options)
 			}
@@ -94,9 +89,10 @@ async function startWithAnalysis(s: Starting, preset: Preset) {
 	const task = choices.task;
 	const sources = files.sources;
 	const jobName = files.name.trim() || sources[0]?.file_name || m.newJob.title;
+	const readPipeline = await choices.pipeline(m.task[task], s.pace(), true);
 	const view = await api.startRun({
-		workflow: following.workflow(
-			choices.pipeline(m.task[task], s.pace(), true),
+		workflow: await following.workflow(
+			readPipeline,
 			preset,
 			s.pace(),
 			$state.snapshot(choices.destination)

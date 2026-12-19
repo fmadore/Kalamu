@@ -1,25 +1,95 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { Catalog } from './bindings/Catalog.js';
+import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import type { PassageEstimate } from './bindings/PassageEstimate.js';
+import type { Settings } from './bindings/Settings.js';
+import type { TaskChoicesAsk } from './bindings/TaskChoicesAsk.js';
+import type { TaskRules } from './bindings/TaskRules.js';
 
 // The app's answers: the bundled catalogue and rules, keys for every provider but OpenAI's, no
 // consent left to ask, and differences worked out as "the whole text changed".
 const calls = vi.hoisted(() => ({ diffs: [] as [string, string][] }));
-vi.mock('./tauri.js', () => ({
-	api: {
-		providersToConsent: async () => [],
-		listPresets: async () => [{ id: 'p1', name: 'One' }],
-		jobKeptHere: async (jobId: string) =>
-			jobId === 'kept' ? { id: 'p1', name: 'Entretiens' } : null,
-		diffTexts: async (a: string, b: string) => {
-			calls.diffs.push([a, b]);
-			return [
-				{ kind: 'removed', text: a },
-				{ kind: 'added', text: b }
-			];
+vi.mock('./tauri.js', async () => {
+	const { readFileSync } = await import('node:fs');
+	const rules = (await import('./dev/taskRules.json')).default as TaskRules[];
+	const catalog = JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8')) as Catalog;
+	const { choicesCommand } = await import('./dev/mockChoices.js');
+	const keys = catalog.providers.map((p) => ({
+		provider: p.id,
+		saved: p.id !== 'openai'
+	}));
+	const offline: OfflineStatus = {
+		models: [],
+		cohere_models: [],
+		cohere_engine: true,
+		diarisation_models: [],
+		language_data: [],
+		tesseract_version: '5.5.2',
+		ocr_models: catalog.models
+			.filter((m) => m.provider === 'local-ocr')
+			.map((m) => ({
+				id: m.id,
+				bytes: 0,
+				installed: true,
+				downloading: false,
+				downloaded_bytes: 0,
+				in_use: false,
+				languages: []
+			})),
+		ocr_engine: true,
+		ocr_seconds_per_page: {},
+		ocr_devices: {},
+		ocr_graphics_processor: null,
+		graphics_processors: [],
+		llm_models: catalog.models
+			.filter((m) => m.provider === 'local-llm')
+			.map((m) => ({
+				id: m.id,
+				bytes: 0,
+				installed: true,
+				downloading: false,
+				downloaded_bytes: 0,
+				in_use: false,
+				languages: []
+			})),
+		llm_engine: true,
+		llm_devices: {},
+		embedding_models: [],
+		embedding_engine: true,
+		decision_models: [],
+		decision_engine: true,
+		decision_licence: { name: 'LFM Open License v1.0', url: 'https://www.liquid.ai/lfm-license' },
+		missing_cpu: []
+	};
+	return {
+		api: {
+			providersToConsent: async () => [],
+			listPresets: async () => [{ id: 'p1', name: 'One' }],
+			jobKeptHere: async (jobId: string) =>
+				jobId === 'kept' ? { id: 'p1', name: 'Entretiens' } : null,
+			taskChoices: async (ask: TaskChoicesAsk) =>
+				choicesCommand(
+					'task_choices',
+					{ ask },
+					{
+						catalog: () => catalog,
+						rules: () => rules,
+						keys: () => keys,
+						offline: () => offline,
+						settings: () => ({}) as Settings
+					}
+				),
+			diffTexts: async (a: string, b: string) => {
+				calls.diffs.push([a, b]);
+				return [
+					{ kind: 'removed', text: a },
+					{ kind: 'added', text: b }
+				];
+			}
 		}
-	}
-}));
+	};
+});
 vi.mock('./state.svelte.js', async () => {
 	const { readFileSync } = await import('node:fs');
 	const rules = (await import('./dev/taskRules.json')).default;
@@ -49,26 +119,27 @@ describe('the model a review asks', () => {
 		expect(readSetup(null)).toBeNull();
 	});
 
-	it('starts from the first set-up still offered, its preset or the one given', () => {
+	it('starts from the first set-up still offered, its preset or the one given', async () => {
 		const gone = { provider: 'google', model: 'no-such-model', preset: 'x' };
 		const kept = { provider: 'anthropic', model: 'claude-sonnet-5-5', preset: null };
 		const c = new ModelChoice('text_correction', TEXT, keyed, [null, gone, kept], 'fallback');
-		expect(c.provider).toBe('anthropic');
+		await vi.waitFor(() => expect(c.provider).toBe('anthropic'));
 		expect(c.model).toBe('claude-sonnet-5-5');
 		expect(c.preset).toBe('fallback');
 		expect(c.keyed).toBe(true);
 		expect(c.modelName).not.toBe('');
 	});
 
-	it('else the first provider that can be used, and its usual model', () => {
+	it('else the first provider that can be used, and its usual model', async () => {
 		const c = new ModelChoice('text_extraction', [IMAGES], keyed, [null], '');
-		expect(c.providers.length).toBeGreaterThan(0);
+		await vi.waitFor(() => expect(c.providers.length).toBeGreaterThan(0));
 		expect(c.provider).toBe(c.providers.find((p) => keyed(p.id))?.id);
 		expect(c.models.some((m) => m.id === c.model)).toBe(true);
 	});
 
-	it('takes another provider’s usual model with it, and says when its key is missing', () => {
+	it('takes another provider’s usual model with it, and says when its key is missing', async () => {
 		const c = new ModelChoice('text_extraction', [IMAGES], keyed, [null], '');
+		await vi.waitFor(() => expect(c.providers.length).toBeGreaterThan(0));
 		c.provider = 'anthropic';
 		c.providerChanged();
 		expect(c.model).toBe('claude-sonnet-5-5');
@@ -85,7 +156,7 @@ describe('the model a review asks', () => {
 	it('offers only engines on this computer for a kept project’s document', async () => {
 		const cloud = { provider: 'anthropic', model: 'claude-sonnet-5-5', preset: 'mine' };
 		const c = new ModelChoice('text_extraction', [IMAGES], keyed, [cloud], '');
-		expect(c.provider).toBe('anthropic');
+		await vi.waitFor(() => expect(c.provider).toBe('anthropic'));
 		c.loadKept('open', null);
 		await Promise.resolve();
 		expect(c.kept).toBeNull();
@@ -94,24 +165,25 @@ describe('the model a review asks', () => {
 		c.loadKept('kept', 'source');
 		await vi.waitFor(() => expect(c.kept?.name).toBe('Entretiens'));
 		// The cloud model gives way to one on this computer; only those are offered.
+		await vi.waitFor(() => expect(c.local).toBe(true));
 		expect(c.providers.length).toBeGreaterThan(0);
 		expect(c.providers.every((p) => p.local || p.own?.this_computer)).toBe(true);
 		expect(c.providers.some((p) => p.id === c.provider)).toBe(true);
-		expect(c.local).toBe(true);
 		expect(c.none).toBe(false);
 	});
 
-	it('says so when no engine on this computer does the task', () => {
+	it('says so when no engine on this computer does the task', async () => {
 		// No engine bundled with Kalamu reads a PDF whole; companies' models do.
 		const c = new ModelChoice('text_extraction', ['application/pdf'], keyed, [null], '');
+		await vi.waitFor(() => expect(c.providers.length).toBeGreaterThan(0));
 		expect(c.none).toBe(false);
 		c.keepTo({ id: 'p1', name: 'Entretiens' });
+		await vi.waitFor(() => expect(c.none).toBe(true));
 		expect(c.providers).toEqual([]);
-		expect(c.none).toBe(true);
 		// Lifted: the choices come back.
 		c.keepTo(null);
+		await vi.waitFor(() => expect(c.providers.length).toBeGreaterThan(0));
 		expect(c.none).toBe(false);
-		expect(c.providers.length).toBeGreaterThan(0);
 	});
 });
 

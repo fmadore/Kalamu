@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { Catalog } from './bindings/Catalog.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
@@ -22,7 +20,6 @@ import {
 	keepForm,
 	LAYOUT_FORMATS,
 	nameOfFile,
-	offeredFormats,
 	pagesPerCallOf,
 	PDF_FORMATS,
 	pdfReach,
@@ -41,12 +38,23 @@ import {
 	YOUTUBE_ASKS,
 	youtubePreset
 } from './newJob.js';
-import { modelsFor, newDraft, toRequest } from './newJobModels.js';
+import type { SetupRequest } from './bindings/SetupRequest.js';
 
-const catalog = JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8')) as Catalog;
 /** The engine's rules for the bundled catalogue, written by `cargo test`. */
 const rules = rulesJson as Rules;
 const rule = (task: Task) => rulesFor(rules, task);
+
+const sampleRequest = (
+	provider = 'gemini',
+	model = 'gemini-helium',
+	preset_id: string | null = 'p'
+): SetupRequest => ({
+	provider,
+	model,
+	preset_id,
+	label: null,
+	options: { temperature: null, diarize: false, timestamps: false, speakers: null }
+});
 
 describe('new job form', () => {
 	it('names jobs after what was added', () => {
@@ -218,9 +226,6 @@ describe('tables of contents and corrections', () => {
 		expect(readsKind(rules, 'translation', 'text')).toBe(true);
 		expect(readsKind(rules, 'translation', 'pdf')).toBe(true);
 		expect(readsKind(rules, 'translation', 'image')).toBe(false);
-		expect(modelsFor(catalog, rule('translation'), 'mistral').map((m) => m.id)).toEqual(
-			modelsFor(catalog, rule('text_correction'), 'mistral').map((m) => m.id)
-		);
 	});
 });
 
@@ -262,49 +267,48 @@ describe('the New job form as a pipeline', () => {
 		).toMatchObject({ languages: { mode: 'auto' }, sample_pages: null, line_breaks: null });
 	});
 
-	it('saves the form as a pipeline, and runs only the formats its models can write', () => {
-		const d = newDraft(catalog, rule('text_extraction'), 'p', () => true);
+	it('saves the form as a pipeline, and runs only the formats offered by Rust', () => {
+		const req = sampleRequest('gemini', 'gemini-helium', 'p');
 		const form = {
 			name: 'Bulletins',
 			task: 'text_extraction' as const,
-			catalog,
-			rule: rule('text_extraction'),
-			drafts: [d],
+			setups: [req],
 			settings: jobSettings(settings),
 			formats: ['txt', 'alto'] as const satisfies string[],
+			offeredFormats: ['txt', 'markdown', 'docx', 'json'] as const satisfies string[],
 			destination: { kind: 'beside_sources' as const }
 		};
-		const saved = formPipeline({ ...form, formats: [...form.formats] });
+		const saved = formPipeline({
+			...form,
+			formats: [...form.formats],
+			offeredFormats: [...form.offeredFormats]
+		});
 		expect(saved).toMatchObject({ id: '', name: 'Bulletins', formats: ['txt', 'alto'] });
-		expect(saved.setups).toEqual([toRequest(catalog, 'text_extraction', d)]);
+		expect(saved.setups).toEqual([req]);
 		// Applied again, the pipeline gives the same models and prompt.
 		expect(draftsOf(saved)).toMatchObject([
 			{
-				provider: d.provider,
-				model: d.model,
+				provider: req.provider,
+				model: req.model,
 				presetId: 'p',
 				label: '',
-				mergeProvider: d.provider,
-				mergeModel: d.model
+				mergeProvider: req.provider,
+				mergeModel: req.model
 			}
 		]);
-		const run = formPipeline({ ...form, formats: [...form.formats] }, true);
-		const offered = run.formats;
-		expect(offered).toContain('txt');
-		expect(offered.every((f) => ['txt', 'alto'].includes(f))).toBe(true);
+		const run = formPipeline(
+			{ ...form, formats: [...form.formats], offeredFormats: [...form.offeredFormats] },
+			true
+		);
+		expect(run.formats).toEqual(['txt']);
 	});
 
 	it('follows a reading with an analysis in the researcher’s usual formats', () => {
-		const d = newDraft(catalog, rule('analysis'), null, () => true);
+		const req = sampleRequest('gemini', 'gemini-helium', null);
 		const preset = { id: 'analysis.people', name: 'People' } as Preset;
-		const then = followingAnalysis(
-			preset,
-			toRequest(catalog, 'analysis', d),
-			rule('analysis'),
-			['markdown', 'txt'],
-			'fast',
-			{ kind: 'beside_sources' }
-		);
+		const then = followingAnalysis(preset, req, rule('analysis'), ['markdown', 'txt'], 'fast', {
+			kind: 'beside_sources'
+		});
 		expect(then).toMatchObject({ name: 'People', task: 'analysis' });
 		expect(then.setups[0]).toMatchObject({ preset_id: 'analysis.people', label: null });
 		expect(then.formats.every((f) => ['markdown', 'txt'].includes(f))).toBe(true);
@@ -415,26 +419,7 @@ describe('the files each task’s picker offers', () => {
 		expect(pdfReach(of('image'))).toBe('none');
 	});
 
-	it('offers a translation subtitles only of a transcript sent on with its times', () => {
-		const text = { file_name: 'lettre.txt', kind: 'text' } as SourceFile;
-		const timed = {
-			file_name: 'entretien.txt',
-			kind: 'text',
-			derived_from: { timed: true }
-		} as SourceFile;
-		const offered = (sources?: SourceFile[]) =>
-			offeredFormats(catalog, rule('translation'), [], sources);
-		expect(offered([text])).not.toContain('srt');
-		expect(offered([text])).toContain('docx');
-		expect(offered([text, timed])).toEqual(expect.arrayContaining(['srt', 'vtt']));
-		// A pipeline's texts come later: the engine leaves out what has no times.
-		expect(offered()).toContain('vtt');
-		// A transcription always has its own.
-		expect(offeredFormats(catalog, rule('audio_transcription'), [], [])).toContain('srt');
-	});
-
-	it('offers ALTO, PAGE XML and searchable PDF on text correction only for placed extractions (#262)', () => {
-		const plain = { file_name: 'notes.txt', kind: 'text' } as SourceFile;
+	it('reaches placed PDFs for searchable PDF on text correction (#262)', () => {
 		const placedPdf = {
 			file_name: 'letter.txt',
 			kind: 'text',
@@ -453,15 +438,6 @@ describe('the files each task’s picker offers', () => {
 				original_path: '/scans/page1.png'
 			}
 		} as SourceFile;
-		const offered = (sources?: SourceFile[]) =>
-			offeredFormats(catalog, rule('text_correction'), [], sources);
-		expect(offered([plain])).not.toContain('alto');
-		expect(offered([plain])).not.toContain('page_xml');
-		expect(offered([plain])).not.toContain('searchable_pdf');
-		expect(offered([placedPdf])).toEqual(
-			expect.arrayContaining(['alto', 'page_xml', 'searchable_pdf'])
-		);
-		expect(offered()).toEqual(expect.arrayContaining(['alto', 'page_xml', 'searchable_pdf']));
 		expect(pdfReach([placedPdf])).toBe('all');
 		expect(pdfReach([placedImage])).toBe('none');
 		expect(pdfReach([placedPdf, placedImage])).toBe('some');

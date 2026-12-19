@@ -123,8 +123,10 @@ pub use setup::{ImageDocument, NewJob};
 pub use snapshot::{DerivedState, Freshness};
 pub use spending::SpendingRules;
 pub use starts::{
-    INTERVIEW_FORMATS, INTERVIEW_NAME, InterviewAsk, ScreeningAsk, Usual, interview_formats,
-    interview_job, interview_setup, screening_job, screening_setup, suggested_name,
+    ExampleWorkflowAsk, INTERVIEW_FORMATS, INTERVIEW_NAME, InterviewAsk, LastOfflineChoice,
+    PresetPipelineAsk, ResolvedSetups, ResolvedSetupsAsk, ScreeningAsk, TaskChoicesAsk, Usual,
+    WorkflowExample, example_workflow, interview_formats, interview_job, interview_setup,
+    preset_pipeline, screening_job, screening_setup, suggested_name,
 };
 pub use units::{SeedReport, UnitEdit, UnitView, UnitsView};
 pub use workflow::{JobStep, RunView, StartRun, StepView};

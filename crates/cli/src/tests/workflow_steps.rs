@@ -191,7 +191,8 @@ fn a_workflow_is_built_step_by_step_reading_what_the_editor_would_offer() {
         &shell,
         steps::StepAction::Add {
             workflow: name.into(),
-            pipeline: "in french".into(),
+            pipeline: Some("in french".into()),
+            prompt: None,
         },
         OUT,
     )
@@ -240,4 +241,62 @@ fn a_workflow_is_built_step_by_step_reading_what_the_editor_would_offer() {
         ),
         Err(CliError::Usage(_))
     ));
+}
+
+#[test]
+fn workflows_new_example_and_step_add_prompt_use_shared_rules() {
+    let f = folder();
+    let shell = f.shell();
+
+    // Ready-made example built through the shared Rust rules (#498).
+    steps::new_example(
+        &shell,
+        Some("My letters"),
+        kalamu_engine::WorkflowExample::Letters,
+        None,
+        OUT,
+    )
+    .unwrap();
+    let w = saved(&shell, "My letters");
+    assert_eq!(w.steps.len(), 2);
+    assert_eq!(w.steps[0].input, StepInput::Sources);
+    assert_eq!(w.steps[1].input, step(0));
+    assert!(w.steps[0].review);
+    assert!(!w.steps[1].review);
+
+    // Add a step directly from a prompt preset on New job's offered model.
+    steps::dispatch(
+        &shell,
+        steps::StepAction::Add {
+            workflow: "My letters".into(),
+            pipeline: None,
+            prompt: Some("analysis.summary_research".into()),
+        },
+        OUT,
+    )
+    .unwrap();
+    let updated = saved(&shell, "My letters");
+    assert_eq!(updated.steps.len(), 3);
+    assert_eq!(
+        updated.steps[2].pipeline.setups[0].preset_id.as_deref(),
+        Some("analysis.summary_research")
+    );
+    // Reads the latest text step (step 1 = text extraction, since step 2 is an analysis).
+    assert_eq!(updated.steps[2].input, step(0));
+
+    // Translated example with --language sets the translation step's target language.
+    steps::new_example(
+        &shell,
+        Some("French translation"),
+        kalamu_engine::WorkflowExample::Translated,
+        Some("fr"),
+        OUT,
+    )
+    .unwrap();
+    let tr = saved(&shell, "French translation");
+    assert_eq!(tr.steps.len(), 3);
+    assert_eq!(
+        tr.steps[1].pipeline.settings.languages,
+        LanguageChoice::Explicit(vec![kalamu_core::LanguageCode::new("fr")])
+    );
 }

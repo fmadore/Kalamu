@@ -54,6 +54,7 @@ import { storageCommand } from './mockStorage.js';
 import { commandLineCommand } from './mockCommandLine.js';
 import { paceOf } from './mockLoads.js';
 import { ollamaCommand } from './mockOllama.js';
+import { choicesCommand } from './mockChoices.js';
 import { startsCommand } from './mockStarts.js';
 import {
 	keyless,
@@ -195,10 +196,19 @@ export function installMock(): void {
 			const saved = structuredClone(a.preset) as Preset;
 			window.__kalamuPresetsSaved = [...(window.__kalamuPresetsSaved ?? []), saved];
 		}
+		const chosen = choicesCommand(cmd, a, {
+			catalog: () => withServers(catalog),
+			rules: () => withServerRules(taskRules),
+			keys: () => answer('key_status', {}) as import('../bindings/KeyStatus.js').KeyStatus[],
+			offline: () =>
+				answer('offline_status', {}) as import('../bindings/OfflineStatus.js').OfflineStatus,
+			settings: () => presetCommand('get_settings', {}) as Settings
+		});
+		if (chosen !== undefined) return chosen;
 		const started = startsCommand(
 			cmd,
 			a,
-			catalog,
+			withServers(catalog),
 			() => presetCommand('get_settings', {}) as Settings
 		);
 		if (started !== undefined) return started;

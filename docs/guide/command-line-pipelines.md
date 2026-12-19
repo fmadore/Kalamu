@@ -321,7 +321,13 @@ refused with the reason, and nothing is saved.
 
 - `workflows new <NAME> --step <PIPELINE>...` is **New workflow**, one `--step` for each step, in
   order. A name already used is refused: change that workflow's steps instead.
-- `workflows step add <WORKFLOW> <PIPELINE>` is **Add a step**, as the last one.
+- `workflows new [NAME] --example <EXAMPLE> [--language <CODE>]` starts from one of Kalamu's
+  ready-made examples (`letters`, `interviews`, `library`, `translated`, or `ocr-keep-layout`),
+  built on the models **New job** would offer. Pass `--language` for `ocr-keep-layout` (Tesseract's
+  reading language) or `translated` (the target language).
+- `workflows step add <WORKFLOW> <PIPELINE>` (or `--prompt <PRESET>`) is **Add a step**, as the
+  last one: either a saved pipeline, or a prompt turned into a step on the model **New job** would
+  offer for its task.
 - `workflows step move <WORKFLOW> <STEP> --to <PLACE>` is **Move step *n* up** and **Move step *n*
   down**, to any place. What each step reads follows the step it read; a step that would then read
   one after it reads the files.

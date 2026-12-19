@@ -269,3 +269,88 @@ fn a_quick_decision_starts_and_sends_as_new_job_does() {
         );
     }
 }
+
+#[test]
+fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
+    let catalog = Catalog::bundled();
+    let local_only = catalog.on_this_computer();
+    assert!(!local_only.providers.is_empty());
+    assert!(local_only.providers.iter().all(|p| p.stays_here()));
+    assert!(
+        local_only
+            .models
+            .iter()
+            .all(|m| local_only.providers.iter().any(|p| p.id == m.provider))
+    );
+    assert!(
+        local_only
+            .decision_models
+            .iter()
+            .all(|m| local_only.providers.iter().any(|p| p.id == m.0.provider))
+    );
+
+    // Quick decision on this computer offers only local decision models (d1-2B).
+    let local_qd = local_only.task_choices(Task::QuickDecision, &[], &|_| true, &[], None, None);
+    assert!(local_qd.providers.iter().all(|p| p.as_str() == "local-llm"));
+    assert_eq!(local_qd.first_choice.provider.as_str(), "local-llm");
+    assert!(local_qd.first_choice_fresh);
+    assert!(!local_qd.used_last_offline);
+
+    // Remembered offline model takes precedence over cloud default when still offered & usable.
+    let tesseract = ProviderId::new("tesseract");
+    let with_last = catalog.task_choices(
+        Task::TextExtraction,
+        &[],
+        &|_| true,
+        &[],
+        Some("text_extraction.printed"),
+        Some((&tesseract, "tesseract-5")),
+    );
+    assert!(with_last.used_last_offline);
+    assert_eq!(with_last.first_choice.provider, tesseract);
+    assert_eq!(with_last.first_choice.model, "tesseract-5");
+
+    // When the remembered offline model is not usable, falls back to first_choice.
+    let not_usable = catalog.task_choices(
+        Task::TextExtraction,
+        &[],
+        &|m| m.provider != tesseract,
+        &[],
+        Some("text_extraction.printed"),
+        Some((&tesseract, "tesseract-5")),
+    );
+    assert!(!not_usable.used_last_offline);
+    assert_ne!(not_usable.first_choice.provider, tesseract);
+
+    // Table of contents populates merge providers, offered lists, and defaults.
+    let toc = catalog.task_choices(Task::Contents, &[], &|_| true, &[], None, None);
+    assert!(!toc.merge_providers.is_empty());
+    assert!(!toc.merge_defaults.is_empty());
+    for p in &toc.merge_providers {
+        let key = p.as_str();
+        assert!(!toc.merge_offered[key].is_empty());
+        assert!(toc.merge_defaults.contains_key(key));
+    }
+
+    // within_catalog moves a cloud choice onto a local provider while keeping label/question.
+    let mut cloud = catalog.new_choice(
+        Task::Analysis,
+        Some("analysis.screening"),
+        &[],
+        &|_| true,
+        &[],
+    );
+    cloud.label = "Cloud run".into();
+    cloud.question = Some("Trade".into());
+    let Some(moved) = local_only.within_catalog(Task::Analysis, &cloud, &[], &|_| true, &[]) else {
+        panic!("cloud choice moved onto local catalogue");
+    };
+    assert!(local_only.providers.iter().any(|p| p.id == moved.provider));
+    assert_eq!(moved.label, "Cloud run");
+    assert_eq!(moved.question.as_deref(), Some("Trade"));
+    assert!(
+        local_only
+            .within_catalog(Task::Analysis, &moved, &[], &|_| true, &[])
+            .is_none()
+    );
+}

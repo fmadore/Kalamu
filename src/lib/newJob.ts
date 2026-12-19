@@ -21,18 +21,10 @@ import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import lists from './coreLists.json';
-import {
-	canonicalId,
-	type Draft,
-	IMAGES,
-	modelInfo,
-	type Needs,
-	toRequest
-} from './newJobModels.js';
+import { canonicalId, type Draft } from './newJobModels.js';
 import type { FromProject } from './state.svelte.js';
 import type { Grouping } from './pageOrder.js';
 import { baseName, pathParts } from './paths.js';
-import { YOUTUBE_LINK } from './youtube.js';
 
 /**
  * What New job offers: the tasks, and YouTube videos, added by their link and read only by models
@@ -102,23 +94,6 @@ export function taskOf(mode: Mode, ask: YoutubeAsk = 'transcript'): Task {
 	return mode === 'youtube'
 		? (YOUTUBE_ASKS.find((a) => a.ask === ask)?.task ?? 'audio_transcription')
 		: mode;
-}
-
-/**
- * The inputs every chosen model must read, as the engine refuses a job otherwise (media's
- * `readable`): YouTube links; images when an image is among the files, since a model that reads
- * text only fails on each of them; for an analysis, which reads a document whole, PDFs when a
- * PDF is among them. A correction or a translation reads a PDF's text layer, and other tasks
- * read a PDF's pages as text for a model that reads text only, so neither needs more.
- */
-export function inputOf(mode: Mode, files: InspectedFile[] = []): Needs {
-	if (mode === 'youtube') return [YOUTUBE_LINK];
-	const has = (kind: string) => files.some((f) => f.source?.kind === kind);
-	const needs = [
-		...(has('image') ? [IMAGES] : []),
-		...(mode === 'analysis' && has('pdf') ? ['application/pdf'] : [])
-	];
-	return needs.length > 0 ? needs : undefined;
 }
 
 /**
@@ -206,28 +181,6 @@ export function keepsLayout(rule: TaskRules, sources: SourceFile[]): boolean {
 export function hasPagesForCorrection(sources: SourceFile[]): boolean {
 	return sources.some(
 		(s) => s.kind === 'pdf' || s.derived_from?.has_pages === true || s.derived_from?.placed === true
-	);
-}
-
-/**
- * The formats to offer: a searchable PDF, ALTO and PAGE XML only when a chosen model reports
- * where text sits on the page (Tesseract, Mistral OCR) or a text correction reads a placed
- * extraction (#262), and a translation's subtitles only when it reads a transcript that kept
- * its times. Without `sources` (a pipeline, whose texts come later) those formats stay, and
- * the engine leaves them out of a job whose sources lack them.
- */
-export function offeredFormats(
-	catalog: Catalog,
-	rule: TaskRules,
-	drafts: Draft[],
-	sources?: SourceFile[]
-): ExportFormat[] {
-	const layout =
-		drafts.some((d) => modelInfo(catalog, d)?.layout === true) ||
-		(rule.task === 'text_correction' && (sources === undefined || keepsLayout(rule, sources)));
-	const times = sources === undefined || keepsTimes(rule, sources);
-	return rule.formats.filter(
-		(f) => (!LAYOUT_FORMATS.includes(f) || layout) && (!TIMED_FORMATS.includes(f) || times)
 	);
 }
 
@@ -356,11 +309,11 @@ export function jobSettings(f: SettingsForm): JobSettings {
 export interface PipelineForm {
 	name: string;
 	task: Task;
-	catalog: Catalog;
-	rule: TaskRules;
-	drafts: Draft[];
+	setups: SetupRequest[];
 	settings: JobSettings;
 	formats: ExportFormat[];
+	/** Formats offered for the chosen set-ups (from Rust's `resolve_setups`); used when `toRun`. */
+	offeredFormats?: ExportFormat[];
 	destination: OutputDestination;
 }
 
@@ -371,22 +324,20 @@ export function formPipeline(f: PipelineForm, toRun = false): Pipeline {
 		id: '',
 		name: f.name,
 		task: f.task,
-		setups: f.drafts.map((d) => {
-			const r = toRequest(f.catalog, f.task, d);
-			return {
-				...(r.question_set ? { question_set: r.question_set } : {}),
-				provider: r.provider,
-				model: r.model,
-				preset_id: r.preset_id,
-				label: r.label,
-				options: r.options,
-				merge: r.merge
-			};
-		}),
+		setups: f.setups.map((r) => ({
+			...(r.question_set ? { question_set: r.question_set } : {}),
+			provider: r.provider,
+			model: r.model,
+			preset_id: r.preset_id,
+			label: r.label,
+			options: r.options,
+			merge: r.merge
+		})),
 		settings: f.settings,
-		formats: toRun
-			? f.formats.filter((x) => offeredFormats(f.catalog, f.rule, f.drafts).includes(x))
-			: [...f.formats],
+		formats:
+			toRun && f.offeredFormats
+				? f.formats.filter((x) => f.offeredFormats!.includes(x))
+				: [...f.formats],
 		destination: f.destination,
 		updated_at: 0
 	};

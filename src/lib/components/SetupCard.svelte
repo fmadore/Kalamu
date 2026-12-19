@@ -10,31 +10,31 @@
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import type { Task } from '#lib/bindings/Task.js';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import type { TaskRules } from '#lib/bindings/TaskRules.js';
 	import { messages, readerOrder } from '#lib/i18n/index.js';
 	import {
 		type Draft,
 		givesTimestamps,
 		labelsSpeakers,
-		mergeDefault,
 		mergeInfo,
-		mergeModelsFor,
-		mergePickerModels,
-		mergeProviders,
 		modelInfo,
-		modelsFor,
-		type Needs,
-		pickerModels,
 		replacedModel,
-		providerDefault,
 		suggestedReasoning,
 		takesVocabulary,
 		translates,
 		vocabularyOf
 	} from '#lib/newJobModels.js';
+	import {
+		defaultForProvider,
+		mergeDefaultForProvider,
+		mergeModelsOf,
+		mergePickerModelsOf,
+		offeredModels,
+		pickerModelsOf
+	} from '#lib/taskChoices.svelte.js';
 	import { languageLabel } from '#lib/languages.js';
 	import {
-		canRun,
 		go,
 		hasKey,
 		isInstalled,
@@ -54,10 +54,9 @@
 		index: i,
 		compare,
 		task,
-		input,
+		taskChoices,
 		projectNames,
 		rule,
-		providers,
 		by,
 		onremove
 	}: {
@@ -70,14 +69,12 @@
 		/** Whether it is one of several set-ups compared. */
 		compare: boolean;
 		task: Task;
-		/** What every model must read, such as YouTube links; any input of the task when absent. */
-		input?: Needs;
+		/** Offered providers, models, defaults and merge models from Rust (`task_choices`, #498). */
+		taskChoices: TaskChoices;
 		/** The names of the project the job is started from, for a model that spells them. */
 		projectNames?: () => Promise<string[]>;
 		/** The engine's rules for the task: which models do it. */
 		rule: TaskRules;
-		/** The providers with a model for the task. */
-		providers: string[];
 		/** By provider or by tier, as the researcher last listed them. */
 		by: ModelsBy;
 		/** Takes this set-up out of the comparison. */
@@ -105,8 +102,8 @@
 	/** A provider's models for this set-up: those offered, and the one it names if replaced. */
 	const modelsOf = (provider: string) =>
 		provider === d.provider
-			? pickerModels(catalog, rule, d, input)
-			: modelsFor(catalog, rule, provider, input);
+			? pickerModelsOf(catalog, taskChoices, d)
+			: offeredModels(catalog, taskChoices, provider);
 	/** The card, whose fields share its row by what each shows (`fieldWidth.ts`). */
 	let card = $state<HTMLElement>();
 	// Measured again whenever the provider, model or available thinking levels change (never when
@@ -149,9 +146,9 @@
 	<ModelPicker
 		{catalog}
 		{by}
-		{providers}
+		providers={taskChoices.providers}
 		models={modelsOf}
-		defaultFor={(provider) => providerDefault(catalog, rule, provider, input, canRun)}
+		defaultFor={(provider) => defaultForProvider(taskChoices, provider)}
 		bind:provider={d.provider}
 		bind:model={d.model}
 		{suffix}
@@ -247,12 +244,12 @@
 			<ModelPicker
 				{catalog}
 				{by}
-				providers={mergeProviders(catalog, rule)}
+				providers={taskChoices.merge_providers}
 				models={(provider) =>
 					provider === d.mergeProvider
-						? mergePickerModels(catalog, rule, d)
-						: mergeModelsFor(catalog, rule, provider)}
-				defaultFor={(provider) => mergeDefault(catalog, rule, provider)}
+						? mergePickerModelsOf(catalog, taskChoices, d)
+						: mergeModelsOf(catalog, taskChoices, provider)}
+				defaultFor={(provider) => mergeDefaultForProvider(taskChoices, provider)}
 				bind:provider={d.mergeProvider}
 				bind:model={d.mergeModel}
 			/>

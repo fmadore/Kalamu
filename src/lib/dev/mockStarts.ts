@@ -12,7 +12,7 @@ import type { NewJob } from '../bindings/NewJob.js';
 import type { ScreeningAsk } from '../bindings/ScreeningAsk.js';
 import type { Settings } from '../bindings/Settings.js';
 import type { SetupRequest } from '../bindings/SetupRequest.js';
-import { toRequest } from '../newJobModels.js';
+import { mockToRequest } from './mockChoices.js';
 import { suggestedName } from '../research.js';
 
 const INTERVIEW_FORMATS: ExportFormat[] = ['markdown', 'json', 'xlsx', 'csv'];
@@ -52,7 +52,7 @@ export function startsCommand(
 	switch (cmd) {
 		case 'interview_job': {
 			const ask = a.ask as InterviewAsk;
-			const base = toRequest(catalog, 'analysis', ask.setup);
+			const base = mockToRequest(catalog, 'analysis', ask.setup);
 			const request = withQuestion(
 				{
 					...base,
@@ -88,7 +88,7 @@ export function startsCommand(
 				name: suggestedName(ask.question),
 				task: 'analysis',
 				sources: ask.sources,
-				setups: [withQuestion(toRequest(catalog, 'analysis', ask.setup), ask.question)],
+				setups: [withQuestion(mockToRequest(catalog, 'analysis', ask.setup), ask.question)],
 				settings: settingsOf(ask.languages),
 				output: {
 					formats: [...settings().text_formats],

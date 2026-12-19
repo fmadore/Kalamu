@@ -7,13 +7,13 @@
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { CrossInterviewEstimate } from '#lib/bindings/CrossInterviewEstimate.js';
 	import type { NextInterviewBrief } from '#lib/bindings/NextInterviewBrief.js';
-	import type { TaskRules } from '#lib/bindings/TaskRules.js';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import type { ThemeMatrix } from '#lib/bindings/ThemeMatrix.js';
 	import type { Action } from '#lib/action.svelte.js';
 	import { askConsent } from '#lib/dialogs.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
-	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { canRun } from '#lib/state.svelte.js';
+	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
 	import { citedApi } from '#lib/tauriCited.js';
 
 	let {
@@ -22,8 +22,7 @@
 		matrix,
 		keptHere,
 		catalog,
-		rule,
-		providers,
+		taskChoices,
 		action,
 		provider = $bindable(),
 		model = $bindable()
@@ -34,8 +33,7 @@
 		matrix: ThemeMatrix | null;
 		keptHere: boolean;
 		catalog: Catalog | null;
-		rule: TaskRules;
-		providers: string[];
+		taskChoices: TaskChoices;
 		/** The pane's, which says what went wrong. */
 		action: Action;
 		provider: string;
@@ -115,9 +113,9 @@
 {#if open}
 	<section class="card block" aria-label={t.nextBrief}>
 		<h3>{t.nextBrief}</h3>
-		{#if keptHere && providers.length === 0}
+		{#if keptHere && taskChoices.providers.length === 0}
 			<p class="notice">{t.keptNotice}</p>
-		{:else if catalog && providers.length > 0}
+		{:else if catalog && taskChoices.providers.length > 0}
 			<div class="form-grid">
 				<label class="field">
 					<span>{t.researchQuestion}</span>
@@ -134,9 +132,9 @@
 				<ModelPicker
 					{catalog}
 					by="tier"
-					{providers}
-					models={(p) => modelsFor(catalog, rule, p)}
-					defaultFor={(p) => providerDefault(catalog, rule, p, undefined, canRun)}
+					providers={taskChoices.providers}
+					models={(p) => offeredModels(catalog, taskChoices, p)}
+					defaultFor={(p) => defaultForProvider(taskChoices, p)}
 					bind:provider
 					bind:model
 				/>

@@ -10,15 +10,7 @@
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { messages } from '#lib/i18n/index.js';
-	import {
-		type Mode,
-		keepsTimes,
-		offeredFormats,
-		PDF_FORMATS,
-		pdfReach,
-		rulesFor
-	} from '#lib/newJob.js';
-	import type { Draft } from '#lib/newJobModels.js';
+	import { type Mode, keepsTimes, PDF_FORMATS, pdfReach, rulesFor } from '#lib/newJob.js';
 	import { pickFolder } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 	import { app } from '#lib/state.svelte.js';
@@ -33,7 +25,7 @@
 		name = $bindable(),
 		mode,
 		task,
-		drafts,
+		offered,
 		paged,
 		sources,
 		hasSources
@@ -48,7 +40,8 @@
 		name: string;
 		mode: Mode;
 		task: Task;
-		drafts: Draft[];
+		/** Export formats offered for the chosen set-ups and sources, from Rust (`resolve_setups`). */
+		offered: ExportFormat[];
 		/** The task writes text out page by page, so a sample applies. */
 		paged: boolean;
 		/** The sources as the job reads them: a translation writes subtitles of a transcript
@@ -58,9 +51,7 @@
 		hasSources: boolean;
 	} = $props();
 	const m = messages();
-	const catalog = $derived(app.catalog!);
 	const rule = $derived(rulesFor(app.rules, task));
-	const offered = $derived(offeredFormats(catalog, rule, drafts, sources));
 	/** A translation of text without times: its subtitles are not offered, and the hint says
 	 * why. */
 	const untimed = $derived(task === 'translation' && !keepsTimes(rule, sources));

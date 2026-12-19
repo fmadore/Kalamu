@@ -4,14 +4,14 @@
 	import PipelineDiagram from './PipelineDiagram.svelte';
 	import TaskPicker from './TaskPicker.svelte';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
+	import type { ExportFormat } from '#lib/bindings/ExportFormat.js';
 	import type { InspectedFile } from '#lib/bindings/InspectedFile.js';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { RecordingPieces } from '#lib/bindings/RecordingPieces.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
-	import type { TaskRules } from '#lib/bindings/TaskRules.js';
 	import { localiseFields, messages } from '#lib/i18n/index.js';
-	import { type Mode, offeredFormats, type YoutubeAsk } from '#lib/newJob.js';
+	import type { Mode, YoutubeAsk } from '#lib/newJob.js';
 	import { type Draft, givesTimestamps, mergeInfo } from '#lib/newJobModels.js';
 	import { columnsOf } from '#lib/records.js';
 	import { recounted } from '#lib/fileNotes.js';
@@ -25,7 +25,7 @@
 		drafts,
 		records,
 		catalog,
-		rule,
+		offeredFormats,
 		namesOf,
 		sample,
 		samplePageNumbers = [],
@@ -44,7 +44,8 @@
 		/** Whether the analysis is records: one row per entry, read page by page. */
 		records: boolean;
 		catalog: Catalog;
-		rule: TaskRules;
+		/** Export formats offered for the chosen set-ups, from Rust (`resolve_setups`). */
+		offeredFormats: ExportFormat[];
 		/** Distinct names of the chosen models matching a test. */
 		namesOf: (test: (model: ModelInfo | undefined) => boolean) => string[];
 		/** Pages of each document a sample reads; null for all. */
@@ -86,9 +87,7 @@
 	]);
 	/** The chosen models that can also write a searchable PDF, for the diagram. */
 	const searchableFrom = $derived(
-		offeredFormats(catalog, rule, drafts).includes('searchable_pdf')
-			? namesOf((model) => model?.layout === true)
-			: []
+		offeredFormats.includes('searchable_pdf') ? namesOf((model) => model?.layout === true) : []
 	);
 </script>
 

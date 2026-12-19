@@ -28,18 +28,18 @@
 	import { listNames, messages } from '#lib/i18n/index.js';
 	import { catalogFor } from '#lib/keptHere.js';
 	import { rulesFor } from '#lib/newJob.js';
+	import { acceptsPrompt, modelInfo, suggestedReasoning } from '#lib/newJobModels.js';
 	import {
-		acceptsPrompt,
-		modelInfo,
-		modelsFor,
-		providerDefault,
-		suggestedReasoning,
-		toRequest
-	} from '#lib/newJobModels.js';
-	import { compareDraft, sampleInput, startComparison } from '#lib/sampleNext.svelte.js';
+		defaultForProvider,
+		emptyChoices,
+		emptyDraft,
+		offeredModels
+	} from '#lib/taskChoices.svelte.js';
+	import { startComparison } from '#lib/sampleNext.svelte.js';
 	import { app, canRun, go, isInstalled } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { recallModelsBy } from '#lib/tiers.js';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 
 	let {
 		job,
@@ -62,9 +62,13 @@
 	let kept = $state<KeptProject | null>(keptGiven ?? null);
 	const catalog = $derived(catalogFor(app.catalog!, kept !== null));
 	const rule = $derived(rulesFor(app.rules, job.task));
-	const input = $derived(sampleInput(job));
+	const earlierPreset = $derived(
+		job.setups.find((s) => s.prompt.preset_id)?.prompt.preset_id ?? null
+	);
+	const earlierUsed = $derived(job.setups.map((s) => `${s.provider}/${s.model}`));
+	let taskChoices = $state<TaskChoices>(emptyChoices());
 	// svelte-ignore state_referenced_locally
-	let draft = $state(compareDraft(job, catalog));
+	let draft = $state(emptyDraft(earlierPreset));
 	/** The documents with a page corrected or reviewed; null until the engine answers. */
 	let reviewed = $state<ReviewedSource[] | null>(null);
 	let scope = $state<Scope>('all');
@@ -75,11 +79,7 @@
 	let error = $state<string | null>(null);
 	const by = recallModelsBy();
 
-	const providers = $derived(
-		catalog.providers
-			.filter((p) => modelsFor(catalog, rule, p.id, input).length > 0)
-			.map((p) => p.id)
-	);
+	const providers = $derived(taskChoices.providers);
 	/** The model chosen is among those offered (a kept project's: on this computer). */
 	const offered = $derived(providers.includes(draft.provider));
 	const info = $derived(modelInfo(catalog, draft));
@@ -117,12 +117,32 @@
 			.catch(() => undefined);
 	});
 
-	// A kept project known after the dialog opened: a model on this computer in place of one
-	// that is not.
+	// Offered providers, defaults and first fresh choice from Rust (`task_choices`, #498).
+	let choicesTicket = 0;
 	$effect(() => {
-		if (kept && providers.length > 0 && !providers.includes(draft.provider)) {
-			draft = compareDraft(job, catalog);
-		}
+		const keptHere = kept !== null;
+		const sources = $state.snapshot(job.sources);
+		const used = earlierUsed;
+		const presetId = earlierPreset;
+		void [app.keys, app.offline, app.catalog];
+		const mine = ++choicesTicket;
+		api
+			.taskChoices({
+				task: job.task,
+				sources,
+				needs: [],
+				kept_here: keptHere,
+				used,
+				preset_id: presetId ?? undefined
+			})
+			.then((found) => {
+				if (mine !== choicesTicket) return;
+				taskChoices = found;
+				if (!draft.model || !found.providers.includes(draft.provider)) {
+					draft = { ...found.first_choice };
+				}
+			})
+			.catch(() => undefined);
 	});
 
 	// Another model chosen: its thinking from its own levels, the suggested one first.
@@ -166,8 +186,15 @@
 		busy = true;
 		error = null;
 		try {
-			const setup = toRequest(catalog, job.task, $state.snapshot(draft));
-			if (await startComparison(job, $state.snapshot(request), setup)) onclose();
+			const res = await api.resolveSetups({
+				task: job.task,
+				setups: [$state.snapshot(draft)],
+				sources: $state.snapshot(job.sources),
+				needs: [],
+				kept_here: kept !== null
+			});
+			const setup = res.requests[0];
+			if (setup && (await startComparison(job, $state.snapshot(request), setup))) onclose();
 		} catch (e) {
 			error = describeError(e, m);
 		} finally {
@@ -198,8 +225,8 @@
 				{catalog}
 				{by}
 				{providers}
-				models={(provider) => modelsFor(catalog, rule, provider, input)}
-				defaultFor={(provider) => providerDefault(catalog, rule, provider, input, canRun)}
+				models={(provider) => offeredModels(catalog, taskChoices, provider)}
+				defaultFor={(provider) => defaultForProvider(taskChoices, provider)}
 				bind:provider={draft.provider}
 				bind:model={draft.model}
 			/>

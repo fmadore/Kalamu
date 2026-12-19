@@ -18,21 +18,13 @@
 	import { MODES, rulesFor, taskOf } from '#lib/newJob.js';
 	import { acceptsPrompt, findModel, readsImages, replacedModel } from '#lib/newJobModels.js';
 	import { messages, shownName } from '#lib/i18n/index.js';
-	import {
-		app,
-		go,
-		guardDraft,
-		returnTo,
-		canRun,
-		toast,
-		type FromProject
-	} from '#lib/state.svelte.js';
+	import { app, go, guardDraft, returnTo, toast, type FromProject } from '#lib/state.svelte.js';
 	import { baseName } from '#lib/paths.js';
 	import { ask, askForFolders, pickJsonSave } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 	import type { StepEdit } from '#lib/bindings/StepEdit.js';
 	import type { StepOffer } from '#lib/bindings/StepOffer.js';
-	import { blankWorkflow, type Example, exampleWorkflow, presetPipeline } from '#lib/workflows.js';
+	import { blankWorkflow, type Example } from '#lib/workflows.js';
 
 	let {
 		workflowId,
@@ -113,15 +105,6 @@
 	];
 	const presetsOf = (task: Task) => presets.filter((p) => p.task === task);
 
-	/** The researcher's usual formats for each task, as New job offers them. */
-	function formatsFor(task: Task) {
-		const offered = rulesFor(app.rules, task).formats;
-		const usual = (
-			task === 'audio_transcription' ? app.settings!.audio_formats : app.settings!.text_formats
-		).filter((f) => offered.includes(f));
-		return usual.length > 0 ? usual : offered.slice(0, 1);
-	}
-
 	onMount(async () => {
 		try {
 			const [all, list, offered] = await Promise.all([
@@ -139,15 +122,13 @@
 				const uiLang = m.locale.tag.slice(0, 2);
 				const defaultLanguage =
 					installedLanguages.find((code) => code === uiLang) ?? installedLanguages[0] ?? uiLang;
-				opened = exampleWorkflow(
-					example,
-					m.workflows.examples[example],
-					catalog,
-					app.rules,
-					canRun,
-					formatsFor,
-					defaultLanguage
-				);
+				const words = m.workflows.examples[example];
+				opened = await api.exampleWorkflow({
+					kind: example,
+					name: words.name,
+					steps: [...words.steps],
+					default_language: defaultLanguage
+				});
 			}
 			if (found) {
 				// A name Kalamu wrote (an example's, made in another language) is shown, and
@@ -191,12 +172,17 @@
 		return editing;
 	}
 
-	function add() {
+	async function add() {
 		const at = adding.indexOf(':');
 		const [kind, id] = [adding.slice(0, at), adding.slice(at + 1)];
 		const preset = kind === 'preset' ? presets.find((p) => p.id === id) : undefined;
 		const pipeline = preset
-			? presetPipeline(preset.task, preset.id, preset.name, catalog, app.rules, canRun, formatsFor)
+			? await api.presetPipeline({
+					task: preset.task,
+					preset_id: preset.id,
+					name: preset.name,
+					needs: []
+				})
 			: pipelines.find((p) => kind === 'pipeline' && p.id === id);
 		if (!pipeline) return;
 		adding = '';

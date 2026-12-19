@@ -2,11 +2,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Catalog } from './bindings/Catalog.js';
 import type { Preset } from './bindings/Preset.js';
-import type { Task } from './bindings/Task.js';
-import rulesJson from './dev/taskRules.json';
 import { messages, setLocale } from './i18n/index.js';
-import { type Rules, rulesFor } from './newJob.js';
-import { type Draft, newDraft, toRequest } from './newJobModels.js';
+import { acceptsPrompt, type Draft, modelInfo } from './newJobModels.js';
+import { emptyDraft } from './taskChoices.svelte.js';
 import {
 	CARDS_AT_MOST,
 	chooseForAll,
@@ -18,12 +16,10 @@ import {
 } from './promptStep.js';
 
 const catalog = JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8')) as Catalog;
-const rules = rulesJson as Rules;
-const rule = (task: Task) => rulesFor(rules, task);
 
 /** A draft on a provider's model, the prompt given. */
 function on(provider: string, model: string, presetId: string): Draft {
-	return { ...newDraft(catalog, rule('text_extraction'), presetId, () => true), provider, model };
+	return { ...emptyDraft(presetId), provider, model };
 }
 const gemini = (p = 'text_extraction.printed') => on('gemini', 'gemini-4-hydrogen', p);
 const claude = (p = 'text_extraction.printed') => on('anthropic', 'claude-sonnet-5-5', p);
@@ -78,7 +74,7 @@ describe('the prompt step', () => {
 			'text_extraction.handwritten',
 			'text_extraction.handwritten'
 		]);
-		expect(drafts.map((d) => toRequest(catalog, 'text_extraction', d).preset_id)).toEqual([
+		expect(drafts.map((d) => (acceptsPrompt(modelInfo(catalog, d)) ? d.presetId : null))).toEqual([
 			'text_extraction.handwritten',
 			'text_extraction.handwritten',
 			null
