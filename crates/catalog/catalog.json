@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-19",
-  "revision": 27,
+  "revision": 28,
   "latest_version": "2.0.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -2605,6 +2605,50 @@
     },
     {
       "provider": "local-ocr",
+      "id": "lightonocr-3-4b",
+      "name": "LightOnOCR-3 4B",
+      "description": "Flagship of the LightOnOCR-3 family (4B, Q8_0, Apache 2.0), for computers with 16 GB of memory or more: stronger than 1B on degraded archival print, historical handwriting, complex layouts and tables, while still placing each block on the page (ALTO, PAGE XML, searchable PDF). Needs about 6 GB of free memory. Can write text that is not on the page.",
+      "summary": "Offline for 16 GB computers: strongest LightOnOCR, with layout blocks. 4.8 GB.",
+      "tasks": [
+        "text_extraction"
+      ],
+      "inputs": [
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "nl",
+        "pt",
+        "zh",
+        "ja"
+      ],
+      "status": "stable",
+      "tier": "top",
+      "recommended_memory_gb": 16,
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "takes_language": false,
+      "layout": true,
+      "pricing": {
+        "per_page": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Le plus grand modèle de la famille LightOnOCR-3 (4 Md, Q8_0, Apache 2.0), pour les ordinateurs d’au moins 16 Go de mémoire : nettement plus précis que 1B sur l’imprimé ancien abîmé, l’écriture manuscrite, les mises en page complexes et les tableaux, tout en plaçant chaque bloc sur la page (ALTO, PAGE XML, PDF interrogeable). Demande environ 6 Go de mémoire libre. Peut écrire du texte qui n’est pas sur la page.",
+          "summary": "Hors ligne (16 Go+) : meilleur LightOnOCR, blocs de mise en page. 4,8 Go."
+        }
+      }
+    },
+    {
+      "provider": "local-ocr",
       "id": "glm-ocr",
       "name": "GLM-OCR",
       "description": "Strong on tables, formulas and Chinese, Japanese and Korean as well as European languages; returns the text alone, without its place on the page. Can write text that is not on the page.",
@@ -2835,6 +2879,42 @@
         "fr": {
           "description": "Gemma 4 à mélange d’experts de Google (26 Md au total, 4 Md actifs, Q4_0 QAT), pour les ordinateurs de 32 Go : plus fort que 12B et environ deux fois plus rapide sur mémoire unifiée. Reste en dessous des meilleurs modèles en ligne ; vérifiez un échantillon. Demande environ 17,5 Go de mémoire libre.",
           "summary": "Hors ligne pour ordinateurs de 32 Go : MoE rapide, plus fort que 12B. 15,6 Go."
+        }
+      }
+    },
+    {
+      "provider": "local-llm",
+      "id": "gemma-4-31b",
+      "name": "Gemma 4 31B",
+      "description": "Google’s dense Gemma 4 (31B, Q4_0 QAT, Apache 2.0), for 32–64 GB computers: slower than Gemma 4 26B-A4B, but stronger on nuanced historical analysis and translation when quality matters over speed. Needs about 24 GB of free memory.",
+      "summary": "Offline for 32–64 GB computers: dense Gemma 4, higher quality, slower than 26B-A4B. 18.9 GB.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_memory_gb": 32,
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.0,
+        "output_per_mtok": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {
+        "max_output_tokens": 8192,
+        "max_input_tokens": 16500
+      },
+      "translations": {
+        "fr": {
+          "description": "Gemma 4 dense de Google (31 Md, Q4_0 QAT, Apache 2.0), pour les ordinateurs de 32 à 64 Go : plus lent que Gemma 4 26B-A4B, mais plus solide pour l’analyse historique fine et la traduction lorsque la qualité prime sur la vitesse. Demande environ 24 Go de mémoire libre.",
+          "summary": "Hors ligne (32–64 Go) : Gemma 4 dense, plus précis que 26B-A4B. 18,9 Go."
         }
       }
     },

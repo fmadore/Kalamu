@@ -117,12 +117,14 @@ mod tests {
         ("cohere-transcribe", "cohere-transcribe-2"),
         ("tesseract", "tesseract-5"),
         ("local-ocr", "lightonocr-3-1b"),
+        ("local-ocr", "lightonocr-3-4b"),
         ("local-ocr", "glm-ocr"),
         ("local-ocr", "soma-1x-lite"),
         ("local-llm", "gemma-4-e4b"),
         ("local-llm", "gemma-4-e2b"),
         ("local-llm", "gemma-4-12b"),
         ("local-llm", "gemma-4-26b"),
+        ("local-llm", "gemma-4-31b"),
         ("local-llm", "qwen-4-35b-a3b"),
     ];
 

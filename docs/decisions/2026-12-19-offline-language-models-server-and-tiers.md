@@ -49,6 +49,7 @@ with zero `<think>` leakage and exact JSON schema adherence:
 | `gemma-4-e4b` | `google/gemma-4-E4B-it-qat-q4_0-gguf` | 6.1 GB | ~6.7 GiB | — | — | 8 GB (default) |
 | `gemma-4-12b` | `google/gemma-4-12B-it-qat-q4_0-gguf` | 7.2 GB | 9.11 GiB | 61 tok/s | 61 tok/s | 16 GB |
 | `gemma-4-26b` | `google/gemma-4-26B-A4B-it-qat-q4_0-gguf` | 15.6 GB | 16.54 GiB | 129 tok/s | 133 tok/s | 32 GB |
+| `gemma-4-31b` | `google/gemma-4-31B-it-qat-q4_0-gguf` | 18.9 GB | 23.76 GiB | 26 tok/s | 26 tok/s | 32–64 GB |
 | `qwen-4-35b-a3b` | `bartowski/Qwen4-35B-A3B-GGUF` (`Q4_K_M`) | 38.2 GB | 23.75 GiB (mmap) | 88 tok/s | 87 tok/s | 64 GB |
 
 Every file is pinned by commit SHA and SHA-256. Larger tiers (`recommended_memory_gb > 8`) stay
@@ -71,6 +72,17 @@ models** unless already downloaded, keeping the screen calm for laptop users.
     headroom (`tight_memory`).
   - **Red (`unlikely` — Too large):** exceeds 90% of physical RAM (`not_enough_memory`); downloading
     asks for explicit confirmation in both Settings and `kalamu-cli offline download` (`--yes`).
+
+### 4. Follow-up: warm `llama-server` for offline OCR + `LightOnOCR-3 4B` and `Gemma 4 31B`
+
+A follow-up extends the same warm loopback `llama-server` architecture to `local-ocr` (`vision/`) on CPU, Apple Silicon Metal, and Windows/Linux Vulkan (retaining `llama-mtmd-cli` for Snapdragon Adreno OpenCL, which has no server build), and adds two Apache 2.0 models verified live on `btsam2` with pinned `llama-server v1.2.0` (`--reasoning off` suppresses Qwen3.5 thinking tokens on both `LightOnOCR-3 4B` and `Soma-1X Lite`, eliminating the custom Jinja template hack for `llama-server`):
+
+| Model id | Repository (Apache 2.0 / MIT) | Download | Peak RSS | `bulletin-page.jpg` | `dodington-1755.jpg` | Blocks |
+| --- | --- | --- | --- | --- | --- | --- |
+| `lightonocr-3-1b` | `prithivMLmods/LightOnOCR-3-1B-GGUF` | 1.1 GB | 2.93 GiB | 2.98 s (315 tok/s) | 3.43 s (310 tok/s) | 14 / 14 grounded |
+| `lightonocr-3-4b` | `prithivMLmods/LightOnOCR-3-4B-GGUF` | 4.8 GB | 5.76 GiB | 7.12 s (98 tok/s) | 9.48 s (97 tok/s) | 14 / 14 grounded |
+| `glm-ocr` | `ggml-org/GLM-OCR-GGUF` | 1.4 GB | 2.17 GiB | 1.74 s (451 tok/s) | — | plain text |
+| `soma-1x-lite` | `AminiTech/Soma-1X-lite-GGUF` | 2.7 GB | 3.51 GiB | 4.83 s (194 tok/s) | 6.33 s (193 tok/s) | 16 / 11 `<block>` |
 
 ## Consequences
 

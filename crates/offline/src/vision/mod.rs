@@ -1,23 +1,27 @@
-//! Small OCR vision models on this computer: text extraction from page images with a
-//! vision-language model of about a billion parameters, for the print Tesseract reads badly
-//! (degraded type, old newspapers in columns, mixed layouts, tables), with nothing sent anywhere
-//! and no key.
+//! Offline OCR vision models on this computer: text extraction from page images with
+//! vision-language models (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite), for the print and
+//! handwriting Tesseract reads badly (degraded type, old newspapers in columns, mixed layouts,
+//! tables), with nothing sent anywhere and no key.
 //!
-//! The models run in llama.cpp's own program, shipped next to the app (`llama/`), one page at
-//! a time: each page takes the whole processor, or the graphics processor with Metal on a Mac and
-//! through Vulkan on Windows and Linux when there is one (`device.rs`).
+//! On CPU, Apple Silicon Metal, and Windows/Linux Vulkan, the models run warm inside Kalamu's
+//! loopback `llama-server` (`llama_server/`), staying loaded across every page of a document and
+//! unloading after [`IDLE_UNLOAD`] (3 minutes) of inactivity or when removed in Settings. On
+//! Snapdragon Adreno (OpenCL, for GLM-OCR), which has no server build, they fall back to
+//! `llama-mtmd-cli` one page at a time.
 //! Each model is two files from Hugging Face at a pinned revision, the language model and its
 //! image encoder, downloaded together and checked against their SHA-256 before use.
 //!
 //! These models write text, not word positions. LightOnOCR-3, asked for its `grounding` mode,
 //! places each block of text on the page, which gives ALTO and a searchable PDF as Mistral OCR's
-//! blocks do; GLM-OCR returns the text alone. Language models can also write text that is not on
-//! the page; the catalogue's descriptions say so.
+//! blocks do; Soma-1X Lite returns `<block>` regions; GLM-OCR returns the text alone. Language
+//! models can also write text that is not on the page; the catalogue's descriptions say so.
 
 mod answer;
+mod command;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use kalamu_core::{
@@ -27,11 +31,13 @@ use kalamu_core::{
 
 use crate::cpu::{self, threads};
 use crate::device::{Backend, Placement, Speeds};
-use crate::host::{Checked, LlamaHost, Work, fingerprint, lock};
-use crate::llama::{PageFile, page_image};
-use crate::models::{ModelFile, ModelManager, ModelSet};
+use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, Work, fingerprint, lock};
+use crate::llama::{PageFile, Run, SILENCE, page_image};
+use crate::llama_server::Server;
+use crate::models::{ModelFile, ModelManager, ModelSet, Release};
 
 use answer::{blocks, grounded, without_runaway};
+use command::{chat_body, parse_reply, server_arguments};
 
 pub const VISION_ID: &str = "local-ocr";
 
@@ -39,6 +45,10 @@ pub const VISION_ID: &str = "local-ocr";
 /// of its own. Q8_0: the language model is small enough that a lower quantisation saves little
 /// and costs accuracy.
 const LIGHTON: &str = "https://huggingface.co/prithivMLmods/LightOnOCR-3-1B-GGUF/resolve/ff5c331ec2cfee9de1c8054c21ccf88b8c5b0faa";
+/// LightOnOCR-3 4B (Apache 2.0, Qwen3.5 vision architecture), converted to GGUF by prithivMLmods.
+/// Flagship of the LightOnOCR-3 family: stronger on degraded archival print, handwriting, tables,
+/// and block grounding (~4.85 GB in Q8_0, recommended for 16 GB+ machines).
+const LIGHTON_4B: &str = "https://huggingface.co/prithivMLmods/LightOnOCR-3-4B-GGUF/resolve/8a5f9c3f8687860e052bf30efa043e33ea1ebcb7";
 /// GLM-OCR (MIT), converted by llama.cpp's own maintainers (ggml-org).
 const GLM: &str =
     "https://huggingface.co/ggml-org/GLM-OCR-GGUF/resolve/65a42de1148dbed2297e922b5dbc7d9b70c36578";
@@ -69,6 +79,16 @@ static LIGHTON_ENCODER: ModelFile = ModelFile {
     pair: None,
 };
 
+static LIGHTON_4B_ENCODER: ModelFile = ModelFile {
+    id: "lightonocr-3-4b-encoder",
+    file: "LightOnOCR-3-4B.mmproj-q8_0.gguf",
+    bytes: 366_894_656,
+    sha256: "fd5acde1a7a7439b3f9a720d3cead67378beeaabbecc57fe4b30a7f9b301b102",
+    source: LIGHTON_4B,
+    languages: &[],
+    pair: None,
+};
+
 static GLM_ENCODER: ModelFile = ModelFile {
     id: "glm-ocr-encoder",
     file: "mmproj-GLM-OCR-Q8_0.gguf",
@@ -90,7 +110,7 @@ static SOMA_ENCODER: ModelFile = ModelFile {
 };
 
 /// The models, each with its image encoder. `id` is the model id in the catalogue.
-pub static VISION_MODELS: [ModelFile; 3] = [
+pub static VISION_MODELS: [ModelFile; 4] = [
     ModelFile {
         id: "lightonocr-3-1b",
         file: "LightOnOCR-3-1B.Q8_0.gguf",
@@ -99,6 +119,15 @@ pub static VISION_MODELS: [ModelFile; 3] = [
         source: LIGHTON,
         languages: &[],
         pair: Some(&LIGHTON_ENCODER),
+    },
+    ModelFile {
+        id: "lightonocr-3-4b",
+        file: "LightOnOCR-3-4B.Q8_0.gguf",
+        bytes: 4_482_403_264,
+        sha256: "eb9f84e81a27f1449bd1fc91eb9b9f7eeeec49bd03483af0423839bc1bf5ffd4",
+        source: LIGHTON_4B,
+        languages: &[],
+        pair: Some(&LIGHTON_4B_ENCODER),
     },
     ModelFile {
         id: "glm-ocr",
@@ -141,13 +170,13 @@ enum Reading {
 /// How one model is asked to read a page: the fixed instruction it was trained with (they take
 /// no other), how its answer reads, and the size of image it reads best.
 #[derive(Debug)]
-struct Recipe {
-    model: &'static str,
-    prompt: &'static str,
-    /// Optional fixed system prompt passed through `-sys`.
-    system_prompt: Option<&'static str>,
-    /// Optional Jinja chat template passed through `--chat-template`.
-    chat_template: Option<&'static str>,
+pub(super) struct Recipe {
+    pub model: &'static str,
+    pub prompt: &'static str,
+    /// Optional fixed system prompt passed through `-sys` (CLI) or `role: system` (server).
+    pub system_prompt: Option<&'static str>,
+    /// Optional Jinja chat template passed through `--chat-template` on the CLI fallback.
+    pub chat_template: Option<&'static str>,
     reading: Reading,
     /// The longest side of the page image sent, in pixels. The engine resizes larger images to
     /// what the model's encoder takes anyway; sending them smaller saves the time.
@@ -157,11 +186,11 @@ struct Recipe {
     /// 2,116 tokens unless told otherwise, where b12110 let GLM-OCR take 4,096 and LightOnOCR-3
     /// as many as its longest side gave; with this the page is read at the size it was
     /// (docs/decisions/2026-12-17-llama-cpp-1-2-0.md).
-    image_max_tokens: u32,
-    /// The most tokens this model's answer may run to (`-n`).
-    max_tokens: u32,
+    pub image_max_tokens: u32,
+    /// The most tokens this model's answer may run to (`-n` / `max_tokens`).
+    pub max_tokens: u32,
     /// Context window (`-c`): room for any system prompt, the page image's tokens and `max_tokens`.
-    context: u32,
+    pub context: u32,
     quantisation: &'static str,
     /// The graphics builds it reads correctly with, in the order tried. LightOnOCR-3's image
     /// encoder reads wrongly on the Adreno through OpenCL, GLM-OCR's correctly
@@ -169,12 +198,29 @@ struct Recipe {
     graphics: &'static [Backend],
 }
 
-const RECIPES: [Recipe; 3] = [
+const RECIPES: [Recipe; 4] = [
     // LightOn's own advice: pages at about 1540 pixels on their longest side. Its encoder
     // (`lightonocr`) makes a token of 28 pixels square (patches of 14, merged two by two), and
     // its preprocessing keeps the longest side at 1540, so a page takes at most 55 × 55 tokens.
     Recipe {
         model: "lightonocr-3-1b",
+        prompt: "grounding",
+        system_prompt: None,
+        chat_template: None,
+        reading: Reading::Grounded,
+        max_side: 1540,
+        image_max_tokens: 55 * 55,
+        max_tokens: MAX_TOKENS,
+        context: CONTEXT,
+        quantisation: "Q8_0",
+        graphics: &[Backend::Vulkan],
+    },
+    // LightOnOCR-3 4B (Qwen3.5 vision, 16×16 patches with 2×2 merge = 32 px square per token):
+    // at LightOn's 1540 px long edge a page takes at most 49 × 49 = 2,401 visual tokens, well
+    // inside 55 × 55 = 3,025. Uses `--reasoning off` on `llama-server` to suppress Qwen3.5's
+    // thinking wrapper while keeping `grounding` block coordinates intact.
+    Recipe {
+        model: "lightonocr-3-4b",
         prompt: "grounding",
         system_prompt: None,
         chat_template: None,
@@ -220,7 +266,7 @@ const RECIPES: [Recipe; 3] = [
     },
 ];
 
-fn recipe(model: &str) -> Option<&'static Recipe> {
+pub(super) fn recipe(model: &str) -> Option<&'static Recipe> {
     RECIPES.iter().find(|r| r.model == model)
 }
 
@@ -232,7 +278,16 @@ const MAX_TOKENS: u32 = 6144;
 const CONTEXT: u32 = 10_240;
 /// The image's tokens are read in one batch: some encoders need the whole image at once, and
 /// llama.cpp would otherwise lower the image's resolution to fit its default batch of 512.
-const BATCH: u32 = 4096;
+pub(super) const BATCH: u32 = 4096;
+
+const ENGINE_LABEL: &str = "offline OCR model's engine";
+const START_LIMIT: Duration = SILENCE;
+const ASK_LIMIT: Duration = SILENCE;
+
+struct RunningServer {
+    server: Server,
+    placement: Placement,
+}
 
 pub struct Vision {
     inner: Arc<Inner>,
@@ -246,6 +301,9 @@ struct Inner {
     checked: Checked,
     /// Seconds a page took on this computer, per device and model, kept in the models' folder.
     speeds: Mutex<Speeds>,
+    /// Warm `llama-server` holding the active OCR model and its image encoder.
+    server: Mutex<Option<RunningServer>>,
+    janitor: Mutex<bool>,
 }
 
 const SPEEDS_FILE: &str = "speeds.json";
@@ -253,14 +311,17 @@ const SPEEDS_FILE: &str = "speeds.json";
 impl Vision {
     pub fn new(models: ModelManager, host: Arc<LlamaHost>) -> Self {
         let speeds = Speeds::load(models.dir().join(SPEEDS_FILE));
-        Self {
-            inner: Arc::new(Inner {
-                models,
-                host,
-                checked: Checked::default(),
-                speeds: Mutex::new(speeds),
-            }),
-        }
+        let inner = Arc::new(Inner {
+            models,
+            host,
+            checked: Checked::default(),
+            speeds: Mutex::new(speeds),
+            server: Mutex::new(None),
+            janitor: Mutex::new(false),
+        });
+        let releaser: std::sync::Weak<dyn Release> = Arc::downgrade(&inner) as _;
+        inner.models.on_remove(releaser);
+        Self { inner }
     }
 
     pub fn models(&self) -> &ModelManager {
@@ -306,6 +367,33 @@ impl Inner {
     /// Keeps a running average of the seconds a page takes there, weighted to the latest pages.
     fn record_speed(&self, placement: &Placement, model: &str, seconds: f32) {
         lock(&self.speeds).record(placement, model, seconds);
+    }
+
+    /// Unloads the warm OCR server once idle for [`IDLE_UNLOAD`], returning its RAM and VRAM.
+    fn sweep(&self) {
+        let mut slot = lock(&self.server);
+        if slot
+            .as_ref()
+            .is_some_and(|r| r.server.last_used.elapsed() >= IDLE_UNLOAD)
+        {
+            drop(slot.take());
+            tracing::info!("offline OCR model's engine stopped after it was left unused");
+        }
+    }
+}
+
+impl Release for Inner {
+    /// Removing an OCR model in Settings stops the warm server first so Windows can unlink the
+    /// files and memory is freed immediately.
+    fn release(&self, id: &'static str) {
+        let mut slot = lock(&self.server);
+        let holds = slot.as_ref().is_some_and(|r| {
+            find(r.server.model)
+                .is_ok_and(|(file, _)| file.id == id || file.pair.is_some_and(|p| p.id == id))
+        });
+        if holds {
+            drop(slot.take());
+        }
     }
 }
 
@@ -461,11 +549,12 @@ impl Provider for Vision {
         let (model, recipe) = find(request.model)?;
         // Where `sent_settings` said, just before, that this page would be read.
         let planned = self.inner.placement(recipe, true);
+        host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
         let inner = self.inner.clone();
         let bytes = request.input.bytes.clone();
         let mime = request.input.mime.clone();
         let stop = request.stop.clone();
-        let (run, version) = tokio::task::spawn_blocking(move || {
+        let (raw_text, truncated, version) = tokio::task::spawn_blocking(move || {
             let _turn = inner.host.turn();
             // A pause that came while waiting for the turn.
             if stop.is_stopped() {
@@ -486,8 +575,109 @@ impl Provider for Vision {
             let llama = inner.host.program(&placement)?;
             let leases = inner.checked.leases(&inner.models, model)?;
             let (image, extension) = page_image(&bytes, &mime, recipe.max_side)?;
-            let page = PageFile::write(inner.host.scratch(), &image, extension)?;
             let logical = std::thread::available_parallelism().map_or(2, usize::from);
+            let request_fp = fingerprint(&[recipe.model.as_bytes(), &bytes]);
+
+            // Warm `llama-server` for CPU, Metal, and Vulkan; fall back to `llama-mtmd-cli` for
+            // OpenCL (Adreno, which has no server build) or server-less test fixtures.
+            if !placement.encoder_only() && llama.server_command().is_some() {
+                let image_mime = if extension == "png" {
+                    "image/png"
+                } else {
+                    "image/jpeg"
+                };
+                let body = chat_body(recipe, &image, image_mime)?;
+                let mut slot = lock(&inner.server);
+                if slot
+                    .as_ref()
+                    .is_some_and(|r| r.server.model != model.id || r.placement != placement)
+                {
+                    drop(slot.take());
+                }
+                let started = Instant::now();
+                if slot.is_none() {
+                    let Some((program, mut command)) = llama.server_command() else {
+                        unreachable!("checked llama.server_command().is_some() above");
+                    };
+                    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                    command.args(server_arguments(
+                        &path(leases[0].path()),
+                        &path(leases[1].path()),
+                        recipe,
+                        threads(logical),
+                    ));
+                    command.args(placement.arguments());
+                    let server = match Server::start(
+                        program,
+                        command,
+                        model.id,
+                        ENGINE_LABEL,
+                        &stop,
+                        START_LIMIT,
+                    ) {
+                        Ok(server) => server,
+                        Err(err) => {
+                            let _ =
+                                inner
+                                    .host
+                                    .settle(&placement, request_fp, Err(err), Work::Page)?;
+                            unreachable!("settle returns Err for Err input");
+                        }
+                    };
+                    *slot = Some(RunningServer {
+                        server,
+                        placement: placement.clone(),
+                    });
+                }
+                let Some(running) = slot.as_mut() else {
+                    return Err(ProviderError::Other(
+                        "The offline OCR model did not start".into(),
+                    ));
+                };
+                let replied = running
+                    .server
+                    .post("/v1/chat/completions", &body, &stop, ASK_LIMIT);
+                let parsed = replied.and_then(|reply| parse_reply(&reply, recipe.max_tokens));
+                if parsed.is_err() {
+                    drop(slot.take());
+                }
+                let elapsed = started.elapsed();
+                let run_outcome = match &parsed {
+                    Ok(answer) => Ok(Run {
+                        text: String::new(),
+                        generated: answer.generated,
+                        read: None,
+                        elapsed,
+                    }),
+                    Err(e) => Err(e.clone()),
+                };
+                let _ = inner
+                    .host
+                    .settle(&placement, request_fp, run_outcome, Work::Page)?;
+                let answer = match parsed {
+                    Ok(answer) => answer,
+                    Err(e) => {
+                        return Err(ProviderError::Other(format!(
+                            "The offline OCR model failed: {e:?}"
+                        )));
+                    }
+                };
+                inner.record_speed(&placement, recipe.model, elapsed.as_secs_f32());
+                tracing::info!(
+                    model = recipe.model,
+                    device = placement.kind(),
+                    seconds = elapsed.as_secs_f32(),
+                    tokens = ?answer.generated,
+                    "offline OCR page read"
+                );
+                return Ok((
+                    answer.text,
+                    answer.truncated,
+                    inner.host.version().to_owned(),
+                ));
+            }
+
+            let page = PageFile::write(inner.host.scratch(), &image, extension)?;
             let mut args = arguments(
                 leases[0].path(),
                 leases[1].path(),
@@ -499,15 +689,11 @@ impl Provider for Vision {
             // A failure on the graphics processor sends the page back to the engine, which
             // reads it again on the processor; whether the device is then given up depends on
             // how that goes (`device::verdict`).
-            let request = fingerprint(&[recipe.model.as_bytes(), &bytes]);
             let run =
                 inner
                     .host
-                    .settle(&placement, request, llama.run(&args, &stop), Work::Page)?;
+                    .settle(&placement, request_fp, llama.run(&args, &stop), Work::Page)?;
             inner.record_speed(&placement, recipe.model, run.elapsed.as_secs_f32());
-            // Where each page was read, by model: the graphics processors found for the OCR
-            // models are logged once for all, and LightOnOCR-3 reads on the processor on a
-            // Snapdragon even when GLM-OCR's image encoder has the Adreno through OpenCL.
             tracing::info!(
                 model = recipe.model,
                 device = placement.kind(),
@@ -515,17 +701,17 @@ impl Provider for Vision {
                 tokens = ?run.generated,
                 "offline OCR page read"
             );
-            Ok((run, inner.host.version().to_owned()))
+            let truncated = run.generated.is_some_and(|n| n >= recipe.max_tokens);
+            Ok((run.text, truncated, inner.host.version().to_owned()))
         })
         .await
         .map_err(|e| {
             ProviderError::Other(format!("The offline OCR model stopped unexpectedly: {e}"))
         })??;
-        let truncated = run.generated.is_some_and(|n| n >= recipe.max_tokens);
         let answer = if truncated {
-            without_runaway(&run.text)
+            without_runaway(&raw_text)
         } else {
-            run.text
+            raw_text
         };
         let (text, regions) = match recipe.reading {
             Reading::Grounded => grounded(&answer),
@@ -609,6 +795,8 @@ mod tests {
             [
                 ("lightonocr-3-1b", "2cf9771a"),
                 ("lightonocr-3-1b-encoder", "7bbf40e6"),
+                ("lightonocr-3-4b", "eb9f84e8"),
+                ("lightonocr-3-4b-encoder", "fd5acde1"),
                 ("glm-ocr", "45bc244a"),
                 ("glm-ocr-encoder", "9c4b58e3"),
                 ("soma-1x-lite", "389ee2aa"),

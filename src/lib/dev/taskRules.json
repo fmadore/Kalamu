@@ -201,6 +201,12 @@
       },
       {
         "provider": "local-ocr",
+        "model": "lightonocr-3-4b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-ocr",
         "model": "glm-ocr",
         "recommended": false,
         "provider_default": false
@@ -481,6 +487,12 @@
       },
       {
         "provider": "local-llm",
+        "model": "gemma-4-31b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
         "model": "qwen-4-35b-a3b",
         "recommended": false,
         "provider_default": false
@@ -749,6 +761,12 @@
       {
         "provider": "local-llm",
         "model": "gemma-4-26b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-31b",
         "recommended": false,
         "provider_default": false
       },
@@ -1027,6 +1045,12 @@
       },
       {
         "provider": "local-llm",
+        "model": "gemma-4-31b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
         "model": "qwen-4-35b-a3b",
         "recommended": false,
         "provider_default": false
@@ -1295,6 +1319,12 @@
       },
       {
         "provider": "local-llm",
+        "model": "gemma-4-31b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
         "model": "qwen-4-35b-a3b",
         "recommended": false,
         "provider_default": false
@@ -1536,6 +1566,12 @@
       {
         "provider": "local-llm",
         "model": "gemma-4-26b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-31b",
         "recommended": false,
         "provider_default": false
       },

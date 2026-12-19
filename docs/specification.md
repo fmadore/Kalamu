@@ -1824,19 +1824,21 @@ workbook by default. The same table gives the same workbook, byte for byte
   several seconds a page, and Settings and the model's description say so. Handwriting presets
   are offered with cloud models only
   ([decision](decisions/2026-11-04-tesseract.md)).
-- **Text extraction with small OCR vision models** (LightOnOCR-3 1B, GLM-OCR, Soma-1X Lite 2B), for print
+- **Text extraction with OCR vision models** (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite 2B), for print
   Tesseract reads badly: degraded type, old newspapers in columns, mixed layouts, tables,
   African-language diacritics and historical handwriting. Each
   model and its image encoder are downloaded once from Settings, from a pinned revision on
-  Hugging Face (about 1.1, 1.4 and 2.7 GB), and verified before use. They run in llama.cpp's own
-  program, shipped next to the app rather than linked into it, one page at a time: on the
-  processor, from tens of seconds to over a minute a page, or on the graphics processor,
-  several times faster: through Metal on a Mac, and on Windows and Linux through Vulkan with a second
-  build of the program, used when it finds a graphics processor with memory enough (a discrete
-  card before integrated graphics and, among cards, the one with the most memory), and on
-  Snapdragon's Adreno, where Vulkan reads wrongly,
-  through OpenCL for GLM-OCR's image encoder alone, the only model and part measured correct
-  there. Settings names that graphics processor and can keep the
+  Hugging Face (about 1.1, 4.8, 1.4 and 2.7 GB), and verified before use. On CPU, Apple Silicon
+  Metal, and Windows/Linux Vulkan they run warm inside Kalamu's bundled loopback `llama-server`
+  (staying loaded across pages of a document and unloading after idle time or removal, using
+  `--reasoning off` so Qwen3.5-based OCR models such as LightOnOCR-3 4B and Soma-1X Lite emit
+  clean layout blocks without thinking wrappers); on Snapdragon's Adreno, where Vulkan reads
+  wrongly, GLM-OCR's image encoder runs through `llama-mtmd-cli` with OpenCL. On the processor a
+  page takes from tens of seconds to over a minute, or on the graphics processor several times
+  faster: through Metal on a Mac, and on Windows and Linux through Vulkan with `llama-server-vulkan`
+  when it finds a graphics processor with memory enough (a discrete card before integrated
+  graphics and, among cards, the one with the most memory), and on Snapdragon's Adreno through
+  OpenCL for GLM-OCR's image encoder alone, the only model and part measured correct there. Settings names that graphics processor and can keep the
   models on the processor; when more than one usable graphics processor is found, Settings also
   lets the researcher choose among them, by the device's name, for Whisper, the OCR and the
   language models alike, a choice that applies from the next page and falls back to Kalamu's own
@@ -1858,11 +1860,12 @@ workbook by default. The same table gives the same workbook, byte for byte
   [#105](https://github.com/fmadore/Kalamu/issues/105)).
 
 - **Analyses, tables of contents, corrections and translations with curated offline language
-  models** (Google's Gemma 4 E4B, E2B, 12B and 26B A4B, and Alibaba's Qwen 4 35B A3B — all
+  models** (Google's Gemma 4 E4B, E2B, 12B, 26B A4B and 31B, and Alibaba's Qwen 4 35B A3B — all
   Apache 2.0), for material that must not leave the computer. Gemma 4 E4B (about 6.1 GB) and
   Gemma 4 E2B (about 4.3 GB) are the 8 GB laptop defaults shown directly in Settings; a RAM-tiered
   *Choose a larger language model* picker offers the larger tiers — 16 GB+ (Gemma 4 12B, 7.2 GB),
-  32 GB+ (Gemma 4 26B A4B MoE, 15.6 GB), and 64 GB+ (Qwen 4 35B A3B MoE, 38.2 GB).
+  32 GB+ (Gemma 4 26B A4B MoE, 15.6 GB; Gemma 4 31B dense, 18.9 GB), and 64 GB+ (Qwen 4 35B A3B
+  MoE, 38.2 GB).
   Each model and its vision projector are downloaded once from a pinned revision on Hugging Face
   and verified by size and SHA-256 before use. Settings and `kalamu-cli offline` read this
   computer's physical RAM and detected graphics-processor memory locally and label each offline

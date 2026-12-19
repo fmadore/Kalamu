@@ -1,5 +1,6 @@
 //! Kalamu's shared loopback `llama-server` runner and blocking HTTP/1.1 client, shared by the
-//! offline decision model (`decide`) and multimodal local embeddings (`embed::media`).
+//! offline OCR models (`vision`), offline language models (`llm`), offline decision models
+//! (`decide`), and multimodal local embeddings (`embed::media`).
 
 pub(crate) mod http;
 pub(crate) mod server;
