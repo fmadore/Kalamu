@@ -67,6 +67,25 @@ export const settings = {
 		return `On this computer: ${kept.join(' and ')}, ${size}.`;
 	},
 	offlineNothing: 'Nothing downloaded yet.',
+	/** Detected hardware summary at the top of Settings › Offline models. */
+	hardwareSummary: (ramGb: number, gpu: string) => `This computer: ${ramGb} GB memory · ${gpu}`,
+	hardwareProcessorOnly: 'Processor only',
+	hardwareGpuWithVram: (name: string, vramGb: number) => `${name} (${vramGb} GB)`,
+	/** Traffic-light usability pills (green / yellow / red). */
+	usabilityGood: 'Comfortable',
+	usabilityTight: 'Slow or tight',
+	usabilityUnlikely: 'Too large',
+	usabilityReasons: {
+		fits_unified_memory: 'Fits comfortably in unified memory (Metal).',
+		fits_graphics_memory: 'Fits comfortably in graphics memory.',
+		fits_processor: 'Fits comfortably in memory on the processor.',
+		partial_graphics_offload:
+			'Exceeds graphics memory: runs partly on the processor, so it will be slower.',
+		processor_only: 'No graphics processor active: runs on the processor, so it will be slower.',
+		tight_memory: 'Fits in memory with little headroom: close other apps while it runs.',
+		not_enough_memory: 'Exceeds this computer’s memory: likely to fail out of memory or stall.',
+		unknown_hardware: 'Could not read this computer’s memory.'
+	},
 	/** The graphics processor's block, before the first engine. */
 	graphicsTitle: 'Graphics processor',
 	/** The closing block: more models through Ollama, added as a server. */
@@ -110,11 +129,19 @@ export const settings = {
 		`This processor lacks ${missing}, which offline OCR models need. Use Tesseract or a cloud model instead.`,
 	llmTitle: 'Analyses with language models',
 	llmHint:
-		'Small language models from Google, for analyses, tables of contents and corrections. They are far weaker than the cloud models: their answers are plainer, they can miss or invent names and facts, and they follow long instructions less well, so check what they write. They read texts of up to about 11,000 words, and photographed pages; to analyse a PDF, extract its text first. Slow on the processor, up to several minutes for a long text, and several times faster on a graphics processor.',
+		'Curated Apache 2.0 language models (Gemma 4 and Qwen 4), for analyses, tables of contents, corrections and translations. The model stays loaded in memory while a job runs, then unloads when idle. Even the larger tiers are weaker than top cloud models, so check a sample of what they write. They read texts of up to about 11,000 words and photographed pages; to analyse a PDF, extract its text first.',
 	llmNoEngine:
 		'This copy of Kalamu was built without the engine that runs offline language models: the installers and the Store’s version carry it.',
 	llmCpu: (missing: string) =>
 		`This processor lacks ${missing}, which offline language models need. Use a cloud model instead.`,
+	addLanguageModel: 'More language models (for computers with more memory)',
+	findLanguageModel: 'Choose a larger language model',
+	noLanguageModelFound: 'No matching language model.',
+	memoryTier: (gb: number) => `Recommended for ${gb} GB memory or more`,
+	confirmLargeModel: (name: string, needGb: number, hasGb: number) =>
+		`${name} is recommended for ${needGb} GB of memory or more, and this computer has ${hasGb} GB. It is likely to run out of memory or stall. Download it anyway?`,
+	downloadAnyway: 'Download anyway',
+	cancel: 'Cancel',
 	embeddingTitle: 'Search by meaning',
 	embeddingHint:
 		'Lets a project’s search find passages by what they mean, not only by their words, and draws the map of its documents. It is quick, even on the processor, and needs less than a gigabyte of free memory while it runs.',
@@ -193,7 +220,7 @@ export const settings = {
 	dataFolder: 'Data folder',
 	/** `{name}` marks a link; the names it shows are in `creditNames`. */
 	credits:
-		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0) and {gemma} (Apache 2.0). The full licences are in the licences folder installed with the app.',
+		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0) and {qwen} (Apache 2.0). The full licences are in the licences folder installed with the app.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'source',
@@ -209,7 +236,8 @@ export const settings = {
 		lighton: 'LightOnOCR-3',
 		glm: 'GLM-OCR',
 		soma: 'Soma-1X Lite',
-		gemma: 'Gemma 4'
+		gemma: 'Gemma 4',
+		qwen: 'Qwen 4'
 	},
 	privacy:
 		'Nothing is sent to the developer: no files, keys, results or usage data. AI output can contain fluent but wrong text; check a sample against the source.',

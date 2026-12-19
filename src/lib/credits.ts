@@ -17,7 +17,8 @@ export const CREDIT_URLS: Record<string, string> = {
 	lighton: 'https://huggingface.co/lightonai/LightOnOCR-3-1B',
 	glm: 'https://huggingface.co/zai-org/GLM-OCR',
 	soma: 'https://huggingface.co/AminiTech/Soma-1X-lite',
-	gemma: 'https://huggingface.co/google/gemma-4-E4B-it'
+	gemma: 'https://huggingface.co/google/gemma-4-E4B-it',
+	qwen: 'https://huggingface.co/Qwen/Qwen4-35B-A3B'
 };
 
 /** The author's page, linked from Settings → About. */

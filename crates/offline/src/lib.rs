@@ -15,6 +15,7 @@ mod diagnostics;
 mod diarize;
 mod download;
 mod embed;
+mod hardware;
 mod host;
 mod llama;
 mod llama_server;
@@ -45,6 +46,10 @@ pub use diarize::{DIARISATION, DIARISATION_MODELS, DIARISER_ID, Diarizer};
 pub use embed::{
     DIMENSIONS as EMBEDDING_DIMENSIONS, EMBEDDING, EMBEDDING_ID, EMBEDDING_MEDIA_ID,
     EMBEDDING_MODELS, LocalEmbedder, MAX_CHARS as EMBEDDING_MAX_CHARS,
+};
+pub use hardware::{
+    HardwareProfile, MemoryRequirement, ModelUsability, UsabilityLevel, UsabilityReason,
+    estimate_model, estimate_usability, model_requirement, total_system_memory_bytes,
 };
 pub use host::LlamaHost;
 pub use llama::{Device, Llama};

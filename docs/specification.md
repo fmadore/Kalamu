@@ -1857,22 +1857,32 @@ workbook by default. The same table gives the same workbook, byte for byte
   ([decision](decisions/2026-11-06-ocr-vision-models.md),
   [#105](https://github.com/fmadore/Kalamu/issues/105)).
 
-- **Analyses, tables of contents and corrections with small language models** (Gemma 4 E4B
-  and E2B, from Google), for material that must not leave the computer. Each model and its
-  encoder are downloaded once from Settings, from a pinned revision of Google's own repository
-  on Hugging Face (about 6.1 and 4.3 GB), and verified before use. They run in llama.cpp's
-  programs, shared with the OCR models, which they take turns with: a text through the text
-  program, which reads the instructions, the text and the fields from files; a photographed page
-  or a page of an issue through the multimodal program. The answer is held to the analysis's
-  fields as it is written (llama.cpp turns their schema into a grammar), then checked as every
-  provider's is; decoding is greedy, thinking off. They read a text of up to about 11,000 words
-  at once (a context of 32K tokens), and New job names a longer text above Start, which stays off; a PDF is analysed once its
-  text is extracted. On a Mac they run on Metal; on Windows and Linux they follow the OCR models' graphics
-  processor and Settings choice, with as many of their layers there as its memory holds and the
-  rest on the processor, so a card with little memory of its own still helps. Snapdragon's
-  Adreno runs them on the processor until OpenCL is measured correct for them. They are far
-  weaker than the cloud models, which their descriptions say
-  ([decision](decisions/2026-11-07-offline-language-models.md)).
+- **Analyses, tables of contents, corrections and translations with curated offline language
+  models** (Google's Gemma 4 E4B, E2B, 12B and 26B A4B, and Alibaba's Qwen 4 35B A3B — all
+  Apache 2.0), for material that must not leave the computer. Gemma 4 E4B (about 6.1 GB) and
+  Gemma 4 E2B (about 4.3 GB) are the 8 GB laptop defaults shown directly in Settings; a RAM-tiered
+  *Choose a larger language model* picker offers the larger tiers — 16 GB+ (Gemma 4 12B, 7.2 GB),
+  32 GB+ (Gemma 4 26B A4B MoE, 15.6 GB), and 64 GB+ (Qwen 4 35B A3B MoE, 38.2 GB).
+  Each model and its vision projector are downloaded once from a pinned revision on Hugging Face
+  and verified by size and SHA-256 before use. Settings and `kalamu-cli offline` read this
+  computer's physical RAM and detected graphics-processor memory locally and label each offline
+  model with a green (*Good fit*), yellow (*Slow or tight*), or red (*Likely too large*) usability
+  indicator, asking confirmation before downloading a red-tier model. All offline language models
+  run inside Kalamu's bundled `llama-server` bound strictly to `127.0.0.1` with a per-start random
+  bearer key, taking turns with the OCR, embedding and decision models, staying warm across the
+  pieces of a job and unloading after idle time or when removed. Structured analyses send the
+  JSON schema directly via `response_format` (`json_schema`, strict), greedy decoding, thinking
+  off; page images are sent inline as base64 data URLs. They read a text of up to about 11,000
+  words at once (a context of 32K tokens), and New job names a longer text above Start, which
+  stays off; a PDF is analysed once its text is extracted. On a Mac they run on Metal; on Windows
+  and Linux they follow the OCR models' graphics processor and Settings choice through
+  `llama-server-vulkan`, with `--fit on` placing as many layers on the graphics processor as its
+  memory holds and the rest on the processor. Snapdragon's Adreno runs them on the processor until
+  OpenCL is measured correct for them. Even the larger local models remain weaker than frontier
+  cloud models on difficult material, which their descriptions say
+  ([initial decision](decisions/2026-11-07-offline-language-models.md),
+  [warm server and RAM tiers](decisions/2026-12-19-offline-language-models-server-and-tiers.md),
+  [#543](https://github.com/fmadore/Kalamu/issues/543)).
 
 - **The search by meaning with EmbeddingGemma 2** (Google, Apache 2.0): its 310 MB text model
   downloaded from Settings (run by llama.cpp's `llama-embedding`), plus an optional 555 MB

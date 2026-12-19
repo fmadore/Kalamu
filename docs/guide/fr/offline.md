@@ -22,7 +22,7 @@ description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper
 | L’imprimé net | **Tesseract** | Rapide, gratuit, chaque mot avec sa place sur la page. Les données se téléchargent langue par langue. Ne lit pas l’écriture manuscrite. |
 | L’imprimé abîmé, les colonnes, les tableaux, les langues africaines et les archives | **LightOnOCR-3**, **GLM-OCR**, **Soma-1X Lite** | De petits modèles de vision. Bien meilleurs que Tesseract sur les pages difficiles, mais bien plus lents sur le processeur. **LightOnOCR-3** (1,1 Go) et **Soma-1X Lite** (2,7 Go, entraîné pour dix langues africaines, les manuscrits et les archives) placent chaque bloc sur la page (ALTO, PAGE XML, PDF interrogeable) ; **GLM-OCR** (1,4 Go) excelle sur les langues CJK, les tableaux et les formules sans boîtes de mise en page. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page. |
 | La recherche par le sens | **EmbeddingGemma 2** (+ projecteur multimodal facultatif, 555 Mo) | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte), avec un projecteur vision et audio facultatif pour vectoriser localement images, audio et vidéo dans le même espace. |
-| Les analyses, les tables des matières, la correction, la traduction | **Gemma 4** (E4B et E2B) | De petits modèles de langue. Bien moins bons que les modèles en ligne : vérifiez leurs réponses. |
+| Les analyses, les tables des matières, la correction, la traduction | **Gemma 4** (E2B, E4B, 12B, 26B-A4B) et **Qwen 4** (35B-A3B) | Modèles de langue sélectionnés sous licence Apache 2.0 selon la mémoire (8 à 64 Go), gardés chargés pendant un traitement. Plus solides dans les grandes tailles, tout en restant en dessous des meilleurs modèles en ligne : vérifiez un échantillon. |
 | Les décisions rapides | **d1-2B** (2,0 Go) et **d1-Omni-2B** (2,2 Go, Liquid AI) | Répondent par des probabilités aux questions fermées d’une [décision rapide](quick-decision.md) : **d1-2B** pour les textes, images et pages de PDF ; **d1-Omni-2B** ajoute les enregistrements audio (fiable sur les événements sonores et la langue parlée, moins sûr sur de longs passages parlés). Licence non libre : voir [plus bas](#decisions-rapides-sur-cet-ordinateur). |
 
 Rien n’est envoyé nulle part et rien n’est facturé. Le prix à payer, c’est le temps, et pour les
@@ -37,11 +37,19 @@ publiée. Retirez un modèle au même endroit quand vous n’en avez plus besoin
 
 La page commence par ce que tous ses modèles ont en commun (rien n’est envoyé, aucune clé ni
 aucun compte n’est nécessaire, et une fois téléchargé un modèle fonctionne sans connexion
-internet) et par ce qui est déjà sur votre ordinateur, compté avec la place qu’il prend :
-*Sur cet ordinateur : 5 modèles et 2 langues pour Tesseract, 8,4 Go*, ou *Rien n’est encore
-téléchargé.* Dans chaque moteur, les modèles téléchargés, ou interrompus en cours de route,
-viennent en premier ; un modèle dont vous lancez le téléchargement reste à sa place jusqu’à la
-fin du téléchargement.
+internet), par ce qui est déjà sur votre ordinateur (*Sur cet ordinateur : 5 modèles et 2 langues
+pour Tesseract, 8,4 Go*, ou *Rien n’est encore téléchargé.*) et par la mémoire et le processeur
+graphique détectés (*Cet ordinateur : 16 Go de mémoire · …*). Chaque modèle affiche une pastille
+d’estimation selon votre matériel : **Confortable** (vert — tient aisément dans la mémoire unifiée
+ou graphique), **Lent ou juste** (jaune — tient en mémoire vive, mais tourne en partie ou en
+totalité sur le processeur, ou avec peu de marge) ou **Trop lourd** (rouge — dépasse la mémoire de
+cet ordinateur ; Kalamu demande confirmation avant de télécharger). Sous **Analyses avec des modèles
+de langue**, les modèles par défaut pour portable (**Gemma 4 E4B** et **Gemma 4 E2B**) ainsi que
+tout modèle téléchargé apparaissent en lignes, tandis que les modèles plus grands (**Gemma 4 12B**,
+**Gemma 4 26B-A4B** et **Qwen 4 35B-A3B**) sont rangés dans **Choisir un modèle de langue plus
+grand**, groupés par mémoire recommandée (16 Go, 32 Go, 64 Go). Dans chaque moteur, les modèles
+téléchargés, ou interrompus en cours de route, viennent en premier ; un modèle dont vous lancez le
+téléchargement reste à sa place jusqu’à la fin du téléchargement.
 
 Les modèles hors ligne apparaissent dans **Nouveau traitement**, à côté des modèles en ligne ;
 celui qui n’est pas encore sur votre ordinateur porte la mention *(non téléchargé)* après son nom.

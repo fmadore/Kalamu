@@ -38,6 +38,14 @@ const status = (over: Partial<OfflineStatus> = {}): OfflineStatus => ({
 	embedding_models: [],
 	embedding_engine: true,
 	missing_cpu: [],
+	hardware: {
+		system_memory_bytes: 16 * 1024 * 1024 * 1024,
+		graphics_name: null,
+		graphics_memory_bytes: null,
+		unified_memory: false,
+		graphics_active: false
+	},
+	model_usability: {},
 	...over
 });
 

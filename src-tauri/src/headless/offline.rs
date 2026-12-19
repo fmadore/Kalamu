@@ -3,7 +3,9 @@
 //! graphics processors offered. The downloads themselves, from their pinned sources with their
 //! sizes and SHA-256 checked, are `kalamu_offline`'s ([`ModelManager`]).
 
-use kalamu_offline::ModelManager;
+use std::collections::BTreeMap;
+
+use kalamu_offline::{HardwareProfile, ModelManager, ModelUsability, estimate_model};
 
 use super::providers::Offline;
 
@@ -38,6 +40,23 @@ pub fn cancel_downloads(offline: &Offline) {
     for (_, manager) in engines(offline) {
         manager.cancel_download();
     }
+}
+
+/// Detected memory/GPU profile and traffic-light usability estimates (good / tight / unlikely)
+/// for every offline model Kalamu manages, shared by Settings › *Offline* and `kalamu-cli offline`.
+pub fn hardware_and_usability(
+    offline: &Offline,
+) -> (HardwareProfile, BTreeMap<String, ModelUsability>) {
+    let hardware = offline.llama.hardware();
+    let mut usability = BTreeMap::new();
+    for (_, manager) in engines(offline) {
+        for model in manager.list() {
+            if let Some(fit) = estimate_model(&hardware, &model.id) {
+                usability.insert(model.id, fit);
+            }
+        }
+    }
+    (hardware, usability)
 }
 
 /// The graphics processors Settings offers: the llama.cpp builds' in their order, then those

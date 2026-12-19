@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-19",
-  "revision": 26,
+  "revision": 27,
   "latest_version": "2.0.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -2696,8 +2696,8 @@
       "provider": "local-llm",
       "id": "gemma-4-e4b",
       "name": "Gemma 4 E4B",
-      "description": "The better of the two Gemma models, best in widely spoken languages. Far weaker than the cloud models, and can miss or invent names and facts. Needs about 8 GB of free memory.",
-      "summary": "Offline analyses, nothing sent; far weaker than cloud models. 6.1 GB.",
+      "description": "Default laptop Gemma model, best in widely spoken languages. Far weaker than cloud models, and can miss or invent names and facts. Needs about 7 GB of free memory while running.",
+      "summary": "Offline laptop default; far weaker than cloud models. 6.1 GB.",
       "tasks": [
         "analysis"
       ],
@@ -2709,6 +2709,7 @@
       "languages": "any",
       "status": "stable",
       "tier": "balanced",
+      "recommended_memory_gb": 8,
       "recommended_for": [],
       "provider_default_for": [
         "analysis"
@@ -2724,8 +2725,8 @@
       },
       "translations": {
         "fr": {
-          "description": "Le meilleur des deux Gemma, au mieux dans les langues très parlées. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 8 Go de mémoire libre.",
-          "summary": "Analyses hors ligne, sans rien envoyer ; bien moins bon qu’en ligne. 6,1 Go."
+          "description": "Modèle Gemma par défaut pour portable, au mieux dans les langues très parlées. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 7 Go de mémoire libre.",
+          "summary": "Modèle hors ligne par défaut pour portable ; bien moins bon qu’en ligne. 6,1 Go."
         }
       }
     },
@@ -2733,7 +2734,7 @@
       "provider": "local-llm",
       "id": "gemma-4-e2b",
       "name": "Gemma 4 E2B",
-      "description": "The smaller Gemma, for computers with less memory: faster than E4B, and noticeably weaker. Far weaker than the cloud models, and can miss or invent names and facts. Needs about 5 GB of free memory.",
+      "description": "The smallest Gemma, for 8 GB computers with less memory: faster than E4B, and noticeably weaker. Far weaker than cloud models, and can miss or invent names and facts. Needs about 5 GB of free memory.",
       "summary": "Offline. Smaller and faster than E4B, and weaker. 4.3 GB.",
       "tasks": [
         "analysis"
@@ -2746,6 +2747,7 @@
       "languages": "any",
       "status": "stable",
       "tier": "light",
+      "recommended_memory_gb": 8,
       "recommended_for": [],
       "provider_default_for": [],
       "pricing": {
@@ -2759,8 +2761,116 @@
       },
       "translations": {
         "fr": {
-          "description": "Le plus petit des Gemma, pour les ordinateurs qui ont moins de mémoire : plus rapide que E4B, et nettement moins bon. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 5 Go de mémoire libre.",
-          "summary": "Hors ligne. Plus petit et plus rapide que E4B, et moins bon. 4,3 Go."
+          "description": "Le plus petit des Gemma, pour les ordinateurs à 8 Go de mémoire : plus rapide que E4B, et nettement moins bon. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 5 Go de mémoire libre.",
+          "summary": "Hors ligne. Plus petit et plus rapide que E4B, et moins bon. 4,3 Go."
+        }
+      }
+    },
+    {
+      "provider": "local-llm",
+      "id": "gemma-4-12b",
+      "name": "Gemma 4 12B",
+      "description": "Google’s 12-billion-parameter Gemma 4 (Q4_0 QAT), for 16 GB computers: noticeably stronger multilingual analyses, corrections and page reading than E4B. Still weaker than cloud models; check a sample. Needs about 9.5 GB of free memory.",
+      "summary": "Offline for 16 GB computers: stronger than E4B. 7.2 GB.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_memory_gb": 16,
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.0,
+        "output_per_mtok": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {
+        "max_output_tokens": 8192,
+        "max_input_tokens": 16500
+      },
+      "translations": {
+        "fr": {
+          "description": "Gemma 4 12 milliards de paramètres de Google (Q4_0 QAT), pour les ordinateurs de 16 Go : analyses multilingues, corrections et lecture de pages nettement plus solides que E4B. Reste moins bon que les modèles en ligne ; vérifiez un échantillon. Demande environ 9,5 Go de mémoire libre.",
+          "summary": "Hors ligne pour ordinateurs de 16 Go : plus solide que E4B. 7,2 Go."
+        }
+      }
+    },
+    {
+      "provider": "local-llm",
+      "id": "gemma-4-26b",
+      "name": "Gemma 4 26B-A4B",
+      "description": "Google’s mixture-of-experts Gemma 4 (26B total, 4B active, Q4_0 QAT), for 32 GB computers: stronger than 12B and roughly twice as fast on unified memory. Still weaker than top cloud models; check a sample. Needs about 17.5 GB of free memory.",
+      "summary": "Offline for 32 GB computers: fast MoE, stronger than 12B. 15.6 GB.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_memory_gb": 32,
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.0,
+        "output_per_mtok": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {
+        "max_output_tokens": 8192,
+        "max_input_tokens": 16500
+      },
+      "translations": {
+        "fr": {
+          "description": "Gemma 4 à mélange d’experts de Google (26 Md au total, 4 Md actifs, Q4_0 QAT), pour les ordinateurs de 32 Go : plus fort que 12B et environ deux fois plus rapide sur mémoire unifiée. Reste en dessous des meilleurs modèles en ligne ; vérifiez un échantillon. Demande environ 17,5 Go de mémoire libre.",
+          "summary": "Hors ligne pour ordinateurs de 32 Go : MoE rapide, plus fort que 12B. 15,6 Go."
+        }
+      }
+    },
+    {
+      "provider": "local-llm",
+      "id": "qwen-4-35b-a3b",
+      "name": "Qwen 4 35B-A3B",
+      "description": "Alibaba’s mixture-of-experts Qwen 4 (35B total, 3B active, Q4_K_M, Apache 2.0), for 64 GB computers: strong multilingual analyses, corrections and page reading on high-memory machines. Needs about 38 GB of free memory.",
+      "summary": "Offline for 64 GB computers: strong multilingual MoE. 38.2 GB.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_memory_gb": 64,
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.0,
+        "output_per_mtok": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {
+        "max_output_tokens": 8192,
+        "max_input_tokens": 16500
+      },
+      "translations": {
+        "fr": {
+          "description": "Qwen 4 à mélange d’experts d’Alibaba (35 Md au total, 3 Md actifs, Q4_K_M, Apache 2.0), pour les ordinateurs de 64 Go : analyses multilingues, corrections et lecture de pages solides sur les machines à grande mémoire. Demande environ 38 Go de mémoire libre.",
+          "summary": "Hors ligne pour ordinateurs de 64 Go : MoE multilingue solide. 38,2 Go."
         }
       }
     }

@@ -407,10 +407,13 @@ export function installMock(): void {
 					ocr_graphics_processor:
 						cardChosen !== null && cards.includes(cardChosen) ? cardChosen : (cards[0] ?? null),
 					graphics_processors: cards,
-					// Gemma 4 E4B downloaded, E2B not.
+					// Gemma 4 E4B downloaded, E2B and larger curated tiers not.
 					llm_models: [
 						['gemma-4-e4b', 6_146_493_536, true],
-						['gemma-4-e2b', 4_336_349_920, false]
+						['gemma-4-e2b', 4_336_349_920, false],
+						['gemma-4-12b', 7_150_994_912, false],
+						['gemma-4-26b', 15_634_191_744, false],
+						['qwen-4-35b-a3b', 38_207_465_984, false]
 					].map(([id, bytes, installed]) => ({
 						id: id as string,
 						bytes: bytes as number,
@@ -421,7 +424,13 @@ export function installMock(): void {
 						languages: []
 					})),
 					llm_engine: true,
-					llm_devices: { 'gemma-4-e4b': 'cpu', 'gemma-4-e2b': 'cpu' },
+					llm_devices: {
+						'gemma-4-e4b': 'cpu',
+						'gemma-4-e2b': 'cpu',
+						'gemma-4-12b': 'cpu',
+						'gemma-4-26b': 'cpu',
+						'qwen-4-35b-a3b': 'cpu'
+					},
 					// The search by meaning's model, not downloaded until asked.
 					embedding_models: [
 						{
@@ -470,7 +479,41 @@ export function installMock(): void {
 						name: 'LFM Open License v1.0',
 						url: 'https://huggingface.co/LiquidAI/d1-2B-GGUF/blob/929bede74eacc1f46df9785207e979717818c639/LICENSE'
 					},
-					missing_cpu: []
+					missing_cpu: [],
+					hardware: {
+						system_memory_bytes: 16 * 1024 * 1024 * 1024,
+						graphics_name: cards[0] ?? null,
+						graphics_memory_bytes: cards.length > 0 ? 8 * 1024 * 1024 * 1024 : null,
+						unified_memory: false,
+						graphics_active: cards.length > 0
+					},
+					model_usability: {
+						'gemma-4-e2b': {
+							level: 'good',
+							reason: 'fits_graphics_memory',
+							recommended_memory_gb: 8
+						},
+						'gemma-4-e4b': {
+							level: 'good',
+							reason: 'fits_graphics_memory',
+							recommended_memory_gb: 8
+						},
+						'gemma-4-12b': {
+							level: 'tight',
+							reason: 'partial_graphics_offload',
+							recommended_memory_gb: 16
+						},
+						'gemma-4-26b': {
+							level: 'unlikely',
+							reason: 'not_enough_memory',
+							recommended_memory_gb: 32
+						},
+						'qwen-4-35b-a3b': {
+							level: 'unlikely',
+							reason: 'not_enough_memory',
+							recommended_memory_gb: 64
+						}
+					}
 				};
 			case 'download_model':
 				// Any other model: a shell slow to start the download, which then fails, as the

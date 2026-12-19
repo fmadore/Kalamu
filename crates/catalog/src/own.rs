@@ -509,6 +509,7 @@ impl OwnModel {
             },
             think_levels: thinks.as_ref().is_some_and(|(_, by_name)| *by_name),
             reasoning: thinks.map(|(levels, _)| levels),
+            recommended_memory_gb: None,
             page_thinking: None,
             image_detail: None,
             image_page_tokens: None,

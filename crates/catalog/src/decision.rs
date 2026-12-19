@@ -152,6 +152,7 @@ impl From<DecisionEntry> for DecisionModel {
                 ..e.limits
             },
             reasoning: None,
+            recommended_memory_gb: None,
             page_thinking: None,
             // The default resolution, and what a page is billed at it.
             image_page_tokens: e

@@ -158,19 +158,21 @@ check. When the server cannot reach ollama.com, `kalamu-cli` says so, with Ollam
 
 ## Offline models (`offline`)
 
-`offline` lists the files of each offline engine, as **Settings › Offline models** does: Whisper and
-Cohere Transcribe for speech, speaker detection, Tesseract and the OCR models for pages, the small
-language models, the quick decisions' model and the search by meaning's model, each downloaded or
-not, with its size ([Working offline](offline.md)).
+`offline` prints the detected system memory and graphics processor first (`offline_hardware` with
+`--json`), then lists the files of each offline engine as **Settings › Offline models** does —
+including each model's green / yellow / red usability estimate (`comfortable`, `slow or tight`, or
+`too large for this computer`) and recommended memory ([Working offline](offline.md)).
 
 ```bash
 kalamu-cli offline
+kalamu-cli offline download gemma-4-12b
 kalamu-cli offline download whisper-large-v3-turbo
 kalamu-cli offline remove whisper-large-v3-turbo
 ```
 
 `offline download <MODEL>` downloads a model from the same pinned source as the app (Hugging Face
-or GitHub), checks its size and SHA-256 before it is used, and shows its progress.
+or GitHub), checks its size and SHA-256 before it is used, and shows its progress. If the model
+exceeds this computer's memory (red estimate), it asks for confirmation first, or takes `--yes`.
 <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it; what came down is kept, and the next `offline download` goes
 on from there. `offline remove <MODEL>` removes a downloaded model, and what an unfinished download
 of it kept; it asks first, or takes `--yes`.

@@ -122,6 +122,12 @@ retired?: boolean, pricing: Pricing, limits: Limits,
  */
 reasoning?: Reasoning, 
 /**
+ * Recommended computer memory in gigabytes for an offline model (for example 8, 16, 32,
+ * 64): used to group curated offline models by memory tier in Settings and `kalamu-cli`.
+ * Older builds ignore the field.
+ */
+recommended_memory_gb?: number, 
+/**
  * What the model thinks before it writes an ordinary page, in tokens at `low`, where
  * measured against what its provider billed: an estimate counts it in place of the
  * allowance every model gets (600), Gemini 4 thinking far more and GPT-6.2 far less. Older

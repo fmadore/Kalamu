@@ -55,7 +55,9 @@ pub fn offline(
         );
     }
     if llama.is_some() && !llama.as_ref().is_some_and(Llama::serves) {
-        tracing::warn!("llama.cpp's server not found: the offline decision model is unavailable");
+        tracing::warn!(
+            "llama.cpp's server not found: offline language and decision models are unavailable"
+        );
     }
     if llama.is_some() && !llama.as_ref().is_some_and(Llama::embeds) {
         tracing::warn!(

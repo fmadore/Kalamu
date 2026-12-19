@@ -4,14 +4,16 @@
 //! by meaning's embedding model. Which engine a file is, and every download stopped, are
 //! `headless::offline`'s, which `kalamu-cli offline` runs too.
 
-use kalamu_offline::ModelStatus;
+use kalamu_offline::{HardwareProfile, ModelStatus, ModelUsability};
 use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
 use super::AppState;
 use crate::errors::CmdResult;
-use crate::headless::offline::{cancel_downloads, graphics_choices, manager};
+use crate::headless::offline::{
+    cancel_downloads, graphics_choices, hardware_and_usability, manager,
+};
 use crate::headless::providers::Offline;
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -66,6 +68,11 @@ pub struct OfflineStatus {
     pub embedding_engine: bool,
     /// Instruction-set extensions this processor lacks; empty when Whisper can run here.
     pub missing_cpu: Vec<String>,
+    /// Detected system memory and active graphics hardware for estimating model usability.
+    pub hardware: HardwareProfile,
+    /// Traffic-light usability estimate (green / yellow / red) per offline model id on this
+    /// computer.
+    pub model_usability: std::collections::BTreeMap<String, ModelUsability>,
 }
 
 /// A model's licence as Settings names it beside its download.
@@ -109,6 +116,7 @@ impl Engines {
     }
 
     fn status(&self) -> OfflineStatus {
+        let (hardware, model_usability) = hardware_and_usability(&self.0);
         OfflineStatus {
             models: self.0.models.list(),
             cohere_models: self.0.cohere.models().list(),
@@ -155,6 +163,8 @@ impl Engines {
             embedding_models: self.0.embedder.models().list(),
             embedding_engine: self.0.embedder.available(),
             missing_cpu: kalamu_offline::missing_features().to_vec(),
+            hardware,
+            model_usability,
         }
     }
 }

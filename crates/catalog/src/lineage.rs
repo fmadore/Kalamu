@@ -121,6 +121,9 @@ mod tests {
         ("local-ocr", "soma-1x-lite"),
         ("local-llm", "gemma-4-e4b"),
         ("local-llm", "gemma-4-e2b"),
+        ("local-llm", "gemma-4-12b"),
+        ("local-llm", "gemma-4-26b"),
+        ("local-llm", "qwen-4-35b-a3b"),
     ];
 
     fn id(provider: &str) -> ProviderId {

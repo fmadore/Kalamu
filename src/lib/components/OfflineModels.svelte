@@ -14,12 +14,12 @@
 	import { onMount, tick } from 'svelte';
 	import ExternalLink from './ExternalLink.svelte';
 	import TermLink from './TermLink.svelte';
-	import { modelDescription } from '#lib/catalogText.js';
+	import { modelDescription, modelSummary } from '#lib/catalogText.js';
 	import type { OfflineModel } from '#lib/bindings/OfflineModel.js';
 	import { describeError } from '#lib/errors.js';
 	import { listNames, messages, readerOrder } from '#lib/i18n/index.js';
 	import { languageLabel } from '#lib/languages.js';
-	import { allOf, downloadedSummary, keptFirst, keptIds } from '#lib/offlineList.js';
+	import { allOf, downloadedSummary, isKept, keptFirst, keptIds } from '#lib/offlineList.js';
 	import { api } from '#lib/tauri.js';
 	import {
 		app,
@@ -30,8 +30,10 @@
 		toast
 	} from '#lib/state.svelte.js';
 	import LanguageDataPicker from './LanguageDataPicker.svelte';
+	import LanguageModelPicker from './LanguageModelPicker.svelte';
 	import OfflineGraphics from './OfflineGraphics.svelte';
 	import ProgressBar from './ProgressBar.svelte';
+	import UsabilityBadge from './UsabilityBadge.svelte';
 
 	let {
 		wanted = [],
@@ -71,6 +73,29 @@
 	const ocrStatus = (id: string) => app.offline?.ocr_models.find((s) => s.id === id);
 	const llmStatus = (id: string) => app.offline?.llm_models.find((s) => s.id === id);
 	const decisionStatus = (id: string) => app.offline?.decision_models.find((s) => s.id === id);
+	const usabilityOf = (id: string) => app.offline?.model_usability?.[id];
+	const hardware = $derived(app.offline?.hardware ?? null);
+	const systemRamGb = $derived(
+		hardware && hardware.system_memory_bytes > 0
+			? Math.round(hardware.system_memory_bytes / (1024 * 1024 * 1024))
+			: 0
+	);
+	const hardwareLine = $derived.by(() => {
+		if (!hardware || systemRamGb === 0) return '';
+		let gpu = m.settings.hardwareProcessorOnly;
+		if (hardware.unified_memory && hardware.graphics_name) {
+			gpu = hardware.graphics_name;
+		} else if (hardware.graphics_active && hardware.graphics_name) {
+			const vramGb = hardware.graphics_memory_bytes
+				? Math.round(hardware.graphics_memory_bytes / (1024 * 1024 * 1024))
+				: 0;
+			gpu =
+				vramGb > 0
+					? m.settings.hardwareGpuWithVram(hardware.graphics_name, vramGb)
+					: hardware.graphics_name;
+		}
+		return m.settings.hardwareSummary(systemRamGb, gpu);
+	});
 	/** The ids listed first in each engine, read again only while nothing downloads, so that a
 	 *  row does not move under the pointer as its download starts; it moves up once it ends. */
 	let first = $state<Set<string>>(new Set());
@@ -107,6 +132,31 @@
 			byId
 		)
 	);
+	/** Laptop default tier (<= 8 GB) or already kept / downloading: shown directly as rows. */
+	const llmRows = $derived(
+		llm.filter(
+			(mod) =>
+				(mod.recommended_memory_gb ?? 8) <= 8 || isKept(llmStatus(mod.id)) || mod.id === starting
+		)
+	);
+	/** Larger curated tiers (16 GB, 32 GB, 64 GB) not yet downloaded: tucked into the picker. */
+	const llmOffered = $derived(
+		llm
+			.filter(
+				(mod) =>
+					(mod.recommended_memory_gb ?? 8) > 8 && !isKept(llmStatus(mod.id)) && mod.id !== starting
+			)
+			.map((mod) => ({
+				id: mod.id,
+				name: mod.name,
+				summary: modelSummary(mod),
+				bytes: Number(llmStatus(mod.id)?.bytes ?? 0),
+				recommendedMemoryGb: mod.recommended_memory_gb ?? 16,
+				usability: usabilityOf(mod.id)
+			}))
+	);
+	/** Pending confirmation before downloading a red ("unlikely") model larger than system RAM. */
+	let confirmLarge = $state<{ id: string; name: string; needGb: number } | null>(null);
 	/** Decision models for quick decisions, each with its image encoder. */
 	const decision = $derived(
 		keptFirst(
@@ -206,8 +256,20 @@
 		};
 	});
 
+	/** Asks first when a model is rated red (`unlikely`) for this computer's memory. */
+	function requestDownload(id: string, name: string) {
+		if (downloading) return;
+		const fit = usabilityOf(id);
+		if (fit?.level === 'unlikely' && systemRamGb > 0) {
+			confirmLarge = { id, name, needGb: fit.recommended_memory_gb };
+			return;
+		}
+		void download(id);
+	}
+
 	async function download(id: string) {
 		if (downloading) return;
+		confirmLarge = null;
 		starting = id;
 		const started = api.downloadModel(id);
 		await reread();
@@ -248,10 +310,14 @@
 	{@const stopped = !!s && !s.downloading && !s.installed && received > 0}
 	<!-- Clicked, not yet under way in the shell. -->
 	{@const pending = starting === id && !s?.downloading}
+	{@const fit = usabilityOf(id)}
 	<div class="model" data-wanted={asked || undefined}>
 		<div class="name">
 			<strong>{name}</strong>
 			<span class="muted small">{m.settings.size(Number(s?.bytes ?? 0))}</span>
+			{#if fit}
+				<UsabilityBadge usability={fit} />
+			{/if}
 			{#if pending}
 				<span class="chip">{m.settings.modelStarting}</span>
 			{:else if s?.downloading}
@@ -292,7 +358,7 @@
 				<button
 					class="btn sm primary"
 					disabled={downloading || blocked}
-					onclick={() => download(id)}
+					onclick={() => requestDownload(id, name)}
 				>
 					{stopped ? m.settings.continueDownload : m.settings.download}
 				</button>
@@ -322,6 +388,9 @@
 					)
 				: m.settings.offlineNothing}
 		</p>
+	{/if}
+	{#if hardwareLine}
+		<p class="muted small" data-testid="hardware-summary">{hardwareLine}</p>
 	{/if}
 	<!-- The graphics processor governs Whisper, the OCR and the language models alike: above them
 	     all, wherever one of their engines found a device this processor can run them on. -->
@@ -419,7 +488,7 @@
 				{m.settings.llmCpu(app.offline?.missing_cpu.join(', ') ?? '')}
 			</p>
 		{/if}
-		{#each llm as mod (mod.id)}
+		{#each llmRows as mod (mod.id)}
 			{@render row(
 				llmStatus(mod.id),
 				mod.id,
@@ -428,6 +497,35 @@
 				missingCpu || noLlmEngine
 			)}
 		{/each}
+		{#if llmOffered.length > 0}
+			<div class="add-language">
+				<h4>{m.settings.addLanguageModel}</h4>
+				<LanguageModelPicker
+					items={llmOffered}
+					disabled={downloading || missingCpu || noLlmEngine}
+					onpick={(id) => {
+						const picked = llm.find((mod) => mod.id === id);
+						requestDownload(id, picked?.name ?? id);
+					}}
+				/>
+			</div>
+		{/if}
+		{#if confirmLarge}
+			<div class="warning small confirm-large" role="alert">
+				<p>{m.settings.confirmLargeModel(confirmLarge.name, confirmLarge.needGb, systemRamGb)}</p>
+				<div class="actions">
+					<button
+						class="btn sm primary"
+						onclick={() => confirmLarge && void download(confirmLarge.id)}
+					>
+						{m.settings.downloadAnyway}
+					</button>
+					<button class="btn sm" onclick={() => (confirmLarge = null)}>
+						{m.settings.cancel}
+					</button>
+				</div>
+			</div>
+		{/if}
 	{/if}
 	{#if decision.length > 0}
 		<h3>{m.settings.decisionTitle}</h3>
@@ -546,5 +644,12 @@
 		border: 1px solid var(--warn-border);
 		background: var(--warn-wash);
 		border-radius: var(--radius-control);
+	}
+	.confirm-large {
+		display: grid;
+		gap: var(--space-2);
+	}
+	.confirm-large p {
+		margin: 0;
 	}
 </style>

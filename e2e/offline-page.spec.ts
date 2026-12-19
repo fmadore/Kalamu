@@ -47,9 +47,27 @@ test('within an engine, the models downloaded or part-downloaded come first', as
 		'Whisper Large v3',
 		'Whisper Base'
 	]);
-	// Gemma 4 E4B is downloaded, E2B is not: the catalogue's order, kept.
+	// Gemma 4 E4B and E2B (the 8 GB laptop tier) are shown directly; the larger RAM-tiered
+	// language models (16 GB, 32 GB, 64 GB) live in the picker so Settings stays uncluttered.
 	const gemma = main.locator('.model .name strong', { hasText: /^Gemma 4/ });
 	await expect(gemma).toHaveText(['Gemma 4 E4B', 'Gemma 4 E2B']);
+
+	// Opening the RAM-tiered picker reveals the 16 GB, 32 GB, and 64 GB tiers with usability pills.
+	await main.getByRole('searchbox', { name: 'Choose a larger language model' }).click();
+	await expect(main.getByText('Recommended for 16 GB memory or more')).toBeVisible();
+	await expect(main.getByText('Recommended for 32 GB memory or more')).toBeVisible();
+	await expect(main.getByText('Recommended for 64 GB memory or more')).toBeVisible();
+	await expect(main.getByRole('button', { name: /Gemma 4 12B/ })).toBeVisible();
+	await expect(main.getByRole('button', { name: /Gemma 4 26B-A4B/ })).toBeVisible();
+	await expect(main.getByRole('button', { name: /Qwen 4 35B-A3B/ })).toBeVisible();
+
+	// Choosing a red-tier model on a 16 GB machine asks for confirmation instead of starting blind.
+	await main.getByRole('button', { name: /Qwen 4 35B-A3B/ }).click();
+	await expect(main.getByRole('alert')).toContainText(
+		'Qwen 4 35B-A3B is recommended for 64 GB of memory or more, and this computer has 16 GB.'
+	);
+	await main.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(main.getByRole('alert')).toHaveCount(0);
 });
 
 test('the closing block opens the servers, where Ollama is added', async ({ page }) => {

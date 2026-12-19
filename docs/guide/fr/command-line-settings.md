@@ -169,23 +169,25 @@ ollama.com, `kalamu-cli` le dit, avec les mots d’Ollama.
 
 ## Les modèles hors ligne (`offline`) {#hors-ligne}
 
-`offline` liste les fichiers de chaque moteur hors ligne, comme **Paramètres › Modèles hors
-ligne** : Whisper et Cohere Transcribe pour la parole, la détection des locuteurs, Tesseract et les
-modèles d’OCR pour les pages, les petits modèles de langue, le modèle des décisions rapides et celui
-de la recherche par le sens, chacun téléchargé ou non, avec sa taille ([Travailler hors
-ligne](offline.md)).
+`offline` affiche d’abord la mémoire et le processeur graphique détectés (`offline_hardware` avec
+`--json`), puis liste les fichiers de chaque moteur hors ligne comme **Paramètres › Modèles hors
+ligne**, avec pour chacun son estimation vert / jaune / rouge (`comfortable`, `slow or tight`, ou
+`too large for this computer`) et la mémoire recommandée ([Travailler hors ligne](offline.md)).
 
 ```bash
 kalamu-cli offline
+kalamu-cli offline download gemma-4-12b
 kalamu-cli offline download whisper-large-v3-turbo
 kalamu-cli offline remove whisper-large-v3-turbo
 ```
 
 `offline download <MODEL>` télécharge un modèle depuis la même source épinglée que l’application
 (Hugging Face ou GitHub), vérifie sa taille et son SHA-256 avant qu’il ne serve, et montre
-l’avancement. <kbd>Ctrl</kbd>+<kbd>C</kbd> l’arrête ; ce qui est arrivé est gardé, et le
-`offline download` suivant reprend de là. `offline remove <MODEL>` retire un modèle téléchargé, et ce
-qu’un téléchargement inachevé en avait gardé ; la commande demande d’abord, ou prend `--yes`.
+l’avancement. Si le modèle dépasse la mémoire de cet ordinateur (estimation rouge), la commande
+demande d’abord confirmation, ou prend `--yes`. <kbd>Ctrl</kbd>+<kbd>C</kbd> l’arrête ; ce qui est
+arrivé est gardé, et le `offline download` suivant reprend de là. `offline remove <MODEL>` retire un
+modèle téléchargé, et ce qu’un téléchargement inachevé en avait gardé ; la commande demande d’abord,
+ou prend `--yes`.
 
 Le modèle des décisions rapides, `d1-2b` de Liquid AI, n’est pas sous une licence libre. `offline`
 nomme sa licence, la *LFM Open License v1.0*, avec son adresse, et dit sa limite en mots simples

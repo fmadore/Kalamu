@@ -88,7 +88,13 @@ In priority order: keeping shipped workflows reliable comes before new features.
     ([#494](https://github.com/fmadore/Kalamu/issues/494), Step 6):
     Gemini Decision 2 audio windows (up to 20 min), whole inline video files (up to 50 MB) and
     YouTube links (*Read a YouTube video* › *Closed questions*), plus offline `d1-Omni-2B` for
-    local audio decisions (4-minute pieces).
+    local audio decisions (4-minute pieces);
+  - **Curated RAM-tiered offline language models, warm `llama-server`, and hardware usability
+    guidance** ([#543](https://github.com/fmadore/Kalamu/issues/543)):
+    migrates `local-llm` onto Kalamu's warm loopback `llama-server` (with Vulkan server support on
+    Windows/Linux and loopback entitlement for Mac App Store), adds Gemma 4 12B, Gemma 4 26B A4B
+    and Qwen 4 35B A3B in a RAM-tiered Settings picker and `kalamu-cli offline`, and detects local
+    RAM and graphics-processor memory to show green/yellow/red usability guidance per model.
 - **Near-term fixes and unification**:
   - Per-task own-server inputs ([#513](https://github.com/fmadore/Kalamu/issues/513)) and
     calibrated decision thresholds ([#494](https://github.com/fmadore/Kalamu/issues/494)).
