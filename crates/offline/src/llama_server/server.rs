@@ -1,5 +1,4 @@
-//! Kalamu's own `llama-server`, started for the offline decision model and kept while a job's
-//! pieces need it.
+//! Kalamu's own `llama-server`, started for an offline model and kept while requests need it.
 //!
 //! It listens on `127.0.0.1` alone, on a port the system chooses (`--port 0`), which it names in
 //! its diagnostics (`listening on http://127.0.0.1:…`) once the model is loaded; every request
@@ -50,6 +49,7 @@ pub(crate) struct Server {
     port: u16,
     key: String,
     program: PathBuf,
+    label: &'static str,
     stderr: Arc<Mutex<VecDeque<String>>>,
     /// The model it holds, by its catalogue id.
     pub model: &'static str,
@@ -61,11 +61,13 @@ pub(crate) struct Server {
 impl Server {
     /// Starts `command` (the server, its arguments given but the address's) and waits until its
     /// model is loaded and it answers `/health`, at most `limit`; ended at once when `stop` is
-    /// raised.
+    /// raised. `label` names the engine in user-facing error messages (for example `"offline
+    /// decision model's engine"`).
     pub fn start(
         program: PathBuf,
         mut command: Command,
         model: &'static str,
+        label: &'static str,
         stop: &StopSignal,
         limit: Duration,
     ) -> Result<Self, RunError> {
@@ -76,11 +78,8 @@ impl Server {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let mut child = program::spawn(&mut command).map_err(|e| {
-            RunError::Failed(format!(
-                "The offline decision model's engine could not start: {e}"
-            ))
-        })?;
+        let mut child = program::spawn(&mut command)
+            .map_err(|e| RunError::Failed(format!("The {label} could not start: {e}")))?;
         let (port_found, port_told) = mpsc::channel();
         let stderr = match child.stderr.take() {
             Some(pipe) => keep_last_lines_watching(pipe, move |line| {
@@ -103,6 +102,7 @@ impl Server {
             port: 0,
             key,
             program,
+            label,
             stderr,
             model,
             last_used: Instant::now(),
@@ -125,12 +125,37 @@ impl Server {
         if health.status != 200 {
             server.end();
             return Err(RunError::Failed(format!(
-                "The offline decision model's engine did not start ({})",
+                "The {label} did not start ({})",
                 health.status
             )));
         }
-        tracing::info!(model, "offline decision model's engine started");
+        tracing::info!(model, engine = label, "local llama-server started");
         Ok(server)
+    }
+
+    /// Sends a `GET` request to `path`, at most `limit`.
+    pub fn get(
+        &mut self,
+        path: &str,
+        stop: &StopSignal,
+        limit: Duration,
+    ) -> Result<Reply, RunError> {
+        let reply = self.exchange(path, None, stop, limit)?;
+        self.last_used = Instant::now();
+        Ok(reply)
+    }
+
+    /// Sends a JSON `POST` request to `path`, at most `limit`.
+    pub fn post(
+        &mut self,
+        path: &str,
+        body: &[u8],
+        stop: &StopSignal,
+        limit: Duration,
+    ) -> Result<Reply, RunError> {
+        let reply = self.exchange(path, Some(body), stop, limit)?;
+        self.last_used = Instant::now();
+        Ok(reply)
     }
 
     /// Asks `/v1/systemone` with `body`, at most `limit`.
@@ -140,9 +165,7 @@ impl Server {
         stop: &StopSignal,
         limit: Duration,
     ) -> Result<Reply, RunError> {
-        let reply = self.exchange("/v1/systemone", Some(body), stop, limit)?;
-        self.last_used = Instant::now();
-        Ok(reply)
+        self.post("/v1/systemone", body, stop, limit)
     }
 
     fn exchange(
@@ -152,8 +175,10 @@ impl Server {
         stop: &StopSignal,
         limit: Duration,
     ) -> Result<Reply, RunError> {
-        let (port, key) = (self.port, self.key.clone());
-        let result = http::exchange(port, path, &key, body, limit, &mut || self.going_on(stop));
+        let (label, port, key) = (self.label, self.port, self.key.clone());
+        let result = http::exchange(label, port, path, &key, body, limit, &mut || {
+            self.going_on(stop)
+        });
         if let Err(RunError::Hung(_) | RunError::Failed(_)) = &result
             && !self.ended
         {
@@ -174,9 +199,7 @@ impl Server {
             return Err(RunError::Stopped);
         }
         if self.ended {
-            return Err(RunError::Failed(
-                "The offline decision model's engine was stopped".into(),
-            ));
+            return Err(RunError::Failed(format!("The {} was stopped", self.label)));
         }
         match program::try_reap(&mut self.child) {
             Ok(None) => Ok(()),
@@ -188,7 +211,8 @@ impl Server {
                     return Err(RunError::OutOfMemory(line));
                 }
                 Err(RunError::Failed(format!(
-                    "The offline decision model's engine failed: {}",
+                    "The {} failed: {}",
+                    self.label,
                     last_error(&kept)
                 )))
             }
@@ -247,8 +271,8 @@ fn listening_port(line: &str) -> Option<u16> {
 }
 
 /// A key for one start of the server, from the system's randomness as the standard library
-/// seeds its hash maps with it (128 bits of it, spread over 64 hexadecimal digits). Never written anywhere: it lives as
-/// long as the server.
+/// seeds its hash maps with it (128 bits of it, spread over 64 hexadecimal digits). Never written
+/// anywhere: it lives as long as the server.
 fn key() -> String {
     use std::hash::{BuildHasher, Hasher};
     (0..4)

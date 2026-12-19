@@ -422,6 +422,15 @@ export function installMock(): void {
 							downloaded_bytes: embedding.received,
 							in_use: false,
 							languages: []
+						},
+						{
+							id: 'embeddinggemma-2-media',
+							bytes: 554_821_056,
+							installed: installedOffline(false),
+							downloading: false,
+							downloaded_bytes: 0,
+							in_use: false,
+							languages: []
 						}
 					],
 					embedding_engine: true,

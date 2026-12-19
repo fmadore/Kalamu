@@ -95,7 +95,10 @@ pub use decision::{
 pub use dictionary::{
     DictionaryError, DictionaryStore, Entry, KeptApart, Labels, ProposalGroup, ProposalRequest,
 };
-pub use embedding::{EmbedLimits, EmbedRequest, EmbedRole, Embedded, Embedder, EmbeddingModel};
+pub use embedding::{
+    EmbedLimits, EmbedRequest, EmbedRole, Embedded, Embedder, EmbeddingModel, MediaEmbedItem,
+    MediaEmbedRequest,
+};
 pub use event::ProgressEvent;
 pub use export::{
     CsvCells, ExportDocument, ExportError, ExportFile, ExportFormat, ExportOptions, ExportPart,

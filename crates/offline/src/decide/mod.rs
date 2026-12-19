@@ -22,9 +22,6 @@
 //! them under Liquid AI's licence (the LFM Open License v1.0), which Settings and the command
 //! line name before the download.
 
-mod http;
-mod server;
-
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -42,7 +39,7 @@ use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, lock};
 use crate::llama::{SILENCE, page_image};
 use crate::models::{ModelFile, ModelManager, ModelSet, Release};
 
-use server::Server;
+use crate::llama_server::{Reply, Server};
 
 /// Liquid AI's GGUF conversion of d1-2B, reconverted on 17 December 2026 with the calibration
 /// tables the model's answers are scaled by. Under the LFM Open License v1.0, not a free licence:
@@ -286,6 +283,7 @@ impl Decider {
                     program,
                     command,
                     model.id,
+                    "offline decision model's engine",
                     &stop,
                     START_LIMIT,
                 )?);
@@ -412,7 +410,7 @@ fn body(request: &ProcessRequest<'_>, questions: &QuestionSet) -> Result<Value, 
 
 /// The server's reply read: the answers as probabilities, and the tokens it read; a refusal in
 /// words a researcher can act on.
-fn read(reply: http::Reply, questions: &QuestionSet) -> Result<ProcessOutput, ProviderError> {
+fn read(reply: Reply, questions: &QuestionSet) -> Result<ProcessOutput, ProviderError> {
     let parsed: Option<Value> = serde_json::from_slice(&reply.body).ok();
     if reply.status != 200 {
         let message = parsed

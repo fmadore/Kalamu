@@ -119,7 +119,10 @@ export const settings: Messages['settings'] = {
 		`Il manque à ce processeur ${missing}, dont la recherche par le sens hors ligne a besoin. Choisissez plutôt un modèle en ligne pour elle.`,
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
-		'Le modèle de Google qui rapproche les textes de sens voisin, dans plus d’une centaine de langues. Il lit aussi les images, la vidéo et le son, mais Kalamu ne télécharge et n’utilise que sa partie texte.',
+		'Le modèle de Google qui rapproche les textes de sens voisin, dans plus d’une centaine de langues. Ajoutez le projecteur multimodal ci-dessous pour vectoriser images, audio et vidéo dans le même espace.',
+	embeddingMediaName: 'EmbeddingGemma 2 — images, audio et vidéo',
+	embeddingMediaDescription:
+		'Encodeurs vision et audio facultatifs pour EmbeddingGemma 2 (nécessite EmbeddingGemma 2 ci-dessus). Vectorise images, enregistrements et images vidéo sur cet ordinateur dans le même espace que le texte ; demande environ 1,5 Go de mémoire libre pendant qu’il travaille.',
 	decisionTitle: 'Décisions rapides',
 	decisionHint:
 		'Le modèle d1-2B de Liquid AI répond par des probabilités aux questions fermées d’une décision rapide sur des textes, des images et des pages de PDF, sur cet ordinateur : rien n’est envoyé nulle part. Il lit au plus environ 4 000 mots d’un texte à la fois. Il tourne sur le processeur, ou avec Metal sur un Mac, et garde son modèle chargé pendant qu’un traitement tourne.',
