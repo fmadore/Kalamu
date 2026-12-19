@@ -197,7 +197,8 @@ standard downloaded-app prompt. If you are upgrading from version 1.3.0 or earli
 Developer ID signed), macOS will ask once for permission to access your saved Keychain items:
 choose **Always Allow**. Shortcuts use ⌘ in place of Ctrl; closing the window leaves Kalamu in the
 Dock, and ⌘Q prompts before quitting while jobs are running. With [Homebrew](https://brew.sh),
-the same disk image installs with one command, and `brew upgrade` follows each release:
+the same disk image installs with `kalamu-cli` on your `PATH`, and `brew upgrade` follows each
+release:
 
 ```
 brew install --cask fmadore/tap/kalamu

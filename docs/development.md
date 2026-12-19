@@ -888,7 +888,8 @@ names the version they used; the Zenodo page of the concept DOI lists every vers
 repository waits until they are signed
 ([decision](decisions/2026-11-28-windows-signing.md)).
 
-**Homebrew.** A cask installs the notarised disk image. Homebrew's own collection (`homebrew/cask`) does not accept it yet: a
+**Homebrew.** A cask installs the notarised disk image, with `kalamu-cli` linked into
+Homebrew's `bin`. Homebrew's own collection (`homebrew/cask`) does not accept it yet: a
 repository less than 30 days old is normally not eligible, and one submitted by its own author
 needs at least 90 forks, 90 watchers or 225 stars
 ([Homebrew's acceptance policy](https://docs.brew.sh/Package-Acceptance-Policy)). Kalamu's
@@ -909,12 +910,9 @@ The job needs the repository secret `HOMEBREW_TAP_TOKEN`, a fine-grained persona
 Without it the job only warns, and the cask is set by hand: `version` and `sha256`, then push;
 `brew livecheck --cask fmadore/tap/kalamu` says when it is behind.
 
-The first release whose disk image carries `kalamu-cli` (1.16.0's does not) can add
-`binary "#{appdir}/Kalamu.app/Contents/MacOS/kalamu-cli"` after the cask's `app` line, which puts
-the command line in Homebrew's `bin` (`/opt/homebrew/bin`, apart from the
-`/usr/local/bin/kalamu-cli` link Settings makes). Add it in the tap once that release is
-published and the job has bumped the cask: the tap's *Tests* run fails while the file is
-missing.
+From 2.0.0 onwards the disk image carries `kalamu-cli`, and the cask links it with
+`binary "#{appdir}/Kalamu.app/Contents/MacOS/kalamu-cli"` into Homebrew's `bin`
+(`/opt/homebrew/bin`, apart from the `/usr/local/bin/kalamu-cli` link Settings makes).
 
 The cask's `zap` lists what Kalamu writes under `~/Library`: the data folder and its pointer
 (`Application Support/Kalamu`, `Kalamu location.json`), the logs, and the bundle identifier's

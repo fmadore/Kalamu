@@ -4,129 +4,29 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (18 December 2026)
+## Status (19 December 2026)
 
-**Version 1.16.0** ([notes](release-1.16.0.md)) was tagged on 15 December 2026.
-It already included a command line for pipelines, prompts and batch jobs. The next
-release packages it with the app and extends its coverage.
+**Version 2.0.0** ([notes](release-2.0.0.md)) was published on 18 December 2026. It ships quick
+decisions (cloud, own server and offline), bundles `kalamu-cli` with near-complete command-line
+parity, adds Gemini Helium and Mistral 5 Flash / Nano, reads YouTube videos visually, supports
+Ollama over an SSH tunnel, upgrades llama.cpp to 1.2.0 and publishes a Homebrew cask for macOS.
 
 | Where | Version | Since |
 | --- | --- | --- |
-| GitHub releases (Windows x64/ARM64 installers, signed & notarised macOS `.dmg`, Linux x86-64 `.deb` & AppImage) | [1.16.0](https://github.com/fmadore/Kalamu/releases/tag/v1.16.0) | 15 December 2026 |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.15.0 to follow | 8 December 2026 |
+| GitHub releases (Windows x64/ARM64 installers, signed & notarised macOS `.dmg`, Linux x86-64 `.deb` & AppImage) | [2.0.0](https://github.com/fmadore/Kalamu/releases/tag/v2.0.0) | 18 December 2026 |
+| Homebrew (`fmadore/tap/kalamu`, Apple Silicon) | 2.0.0 (with `kalamu-cli`) | 18 December 2026 |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 2.0.0 to follow | 8 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review | 24 November 2026 |
 
-**Since 1.16.0**
-
-- [Architecture checkpoint before the next candidate](decisions/2026-12-18-release-checkpoint.md).
-  The release number is still open.
-
-- **Local transcription faults**: a line's end no longer stretched across removed silence
-  ([#488](https://github.com/fmadore/Kalamu/issues/488)); idle models released off the async
-  workers and before their files are deleted, download checks off them too
-  ([#490](https://github.com/fmadore/Kalamu/issues/490)); a helper's process id released before
-  it is reaped, helper errors that are not UTF-8 kept, a cut frame header told from a clean end
-  ([#491](https://github.com/fmadore/Kalamu/issues/491)); the Linux keep-awake lock ended
-  without an orphan ([#489](https://github.com/fmadore/Kalamu/issues/489)).
-- **Read a YouTube video** ([#476](https://github.com/fmadore/Kalamu/issues/476),
-  [decision](decisions/2026-12-15-youtube-read-the-picture.md)): a transcript, a transcript
-  with visual notes (left out of subtitles), a visual description or a summary, in one call
-  with the picture; `kalamu-cli run` takes YouTube links; the diagram's send step fixed. A live
-  Gemini run on real videos is owed.
-- **`kalamu-cli` in the app** ([#345](https://github.com/fmadore/Kalamu/issues/345),
-  [decision](decisions/2026-12-15-the-command-line-in-the-app.md)): carried in the Windows
-  installers, the macOS disk image and the Linux `.deb`; Settings › General › *Command line*
-  puts it on the PATH and takes it off; the guide says how. From now on what the app can do the
-  command line can do too ([what is missing](command-line-parity.md)).
-- **Command-line gaps, first wave** ([parity list](command-line-parity.md),
-  [decision](decisions/2026-12-16-command-line-parity-first-wave.md)): `run` on folders, with
-  `--dry-run` and `--text-of`; `retry`, `rename`, `delete`, `text`, `export --source`;
-  `projects` (documents, collections, tags, jobs tied, a project file, memos, exports);
-  `settings`, `keys`, `spending`, `storage`, `copies`, `diagnostics`, `about`,
-  `models --refresh`. What the app's commands did around those calls moved into the engine and
-  `headless/`, so both shells run it.
-- **Command-line gaps, second wave**
-  ([decision](decisions/2026-12-16-command-line-parity-second-wave.md)): pipelines exported and
-  imported; prompts edited, duplicated, deleted, exported, imported; `workflows` and `runs`
-  (exit code 9 when a step waits for approval); a project's `search`, `meaning` and `themes`;
-  `servers`, `ollama`, `offline`; `copies second-place`. Consent to the search by meaning can
-  be held for one run without being recorded.
-- **Command-line gaps, third wave**
-  ([decision](decisions/2026-12-16-command-line-parity-third-wave.md)): `compare` and `sample`;
-  a project's descriptions, references, dictionary and pseudonyms; `run` without a saved
-  pipeline, on a project's documents or on a library's IIIF volume; pipelines of several models;
-  `interview` and `projects screen`; workflows built step by step and run on a project;
-  `profiles`, `qda`, `units`. Four rules left the front end for Rust, each proven unchanged by a
-  fixture: the comparison request, the workflow editor's steps, the interview's and the
-  screening's jobs, and (for the command line only, #498) the set-up a new job starts with.
-- **A server reached through an SSH tunnel** ([#502](https://github.com/fmadore/Kalamu/issues/502),
-  [decision](decisions/2026-12-16-a-server-reached-through-a-tunnel.md)): *This address leads
-  to another computer (for example an SSH tunnel)*, offered for an address of this computer,
-  makes the server one on the network for consent, a project kept on this computer and the
-  search by meaning, by one rule; downloads stay offered, to the server's disk, with suggestions
-  for the server's memory as typed; `servers --another-computer` and `ollama --server`. Not yet
-  tried on a real tunnel or a Mac.
-- **Quick decision** ([#494](https://github.com/fmadore/Kalamu/issues/494),
-  [types](decisions/2026-12-16-quick-decision-types.md),
-  [Gemini](decisions/2026-12-17-quick-decision-gemini.md)): a task that asks each file the same
-  closed questions (yes or no, a choice, a scale) and keeps the probabilities a decision model
-  answers. Built: question sets made, saved and shared in **Prompts › Question sets** and with
-  `kalamu-cli questions`; New job's *Quick decision* and `kalamu-cli run` on pictures, PDFs and
-  text with Google's Gemini Decision 2, a level of detail, the estimate, consent, the ceiling and
-  the kept-project refusal; a sortable table of results; CSV, workbook and JSON exports; *Sort
-  and decide*
-  ([decision](decisions/2026-12-17-quick-decision-sort.md)): thumbnails ordered by one question,
-  two thresholds, a band to check by hand, and *Kept* / *Set aside* applied to the project's
-  documents with a memo of what was decided, also as `kalamu-cli decide`; a quick decision on
-  a server of the researcher's own
-  ([decision](decisions/2026-12-17-quick-decision-own-server.md)): llama.cpp's server and
-  Ollama through `/v1/systemone`, the task earned in a trial, texts, pictures and pages;
-  llama.cpp moved to 1.2.0 ([decision](decisions/2026-12-17-llama-cpp-1-2-0.md)); and a quick
-  decision offline ([decision](decisions/2026-12-17-quick-decision-offline.md)): Liquid AI's
-  d1-2B, downloaded on request and run through the bundled llama.cpp server on this computer
-  alone, texts, pictures and pages, offered as a preview; all in the app and `kalamu-cli`. Not
-  yet tried against Google's live service, a real llama.cpp server or Ollama, with a real
-  answer from d1-2B, in a real window or on a Mac; whether the Mac App Store's sandbox lets the
-  bundled server listen is open. Next: recordings and videos.
-
-**In 1.15.0**
-
-- **Anthropological interview analysis workflow**
-  ([decision](decisions/2026-12-13-anthropological-interview-analysis.md)): five additional
-  interview presets (emic terms & code-switching, interactional/reflexive notes, life history &
-  social ties, focus groups, indirect-identifier checks), speaker roles, `Theme — definition`
-  guides and optional counter-reading pass, researcher-added entries, fieldwork context metadata,
-  local analytic memos (Markdown & REFI-QDA), the project **Themes** matrix, whole-project
-  `.qdpx` export, verified cross-interview theme synthesis and next-interview briefs, and
-  pseudonymised-copy analysis.
-- **Reliability and workflow polish**: offline out-of-memory retry ([#380](https://github.com/fmadore/Kalamu/issues/380)),
-  YouTube fallback outside Windows ([#377](https://github.com/fmadore/Kalamu/issues/377)),
-  graceful **Pause** with **Stop now** and Markdown emphasis in review & Word exports
-  ([#388](https://github.com/fmadore/Kalamu/issues/388)), translated failed-piece reasons,
-  French default prompts with *Duplicate in French* ([#435](https://github.com/fmadore/Kalamu/issues/435)),
-  vowel-tolerant dictionary matching ([#48](https://github.com/fmadore/Kalamu/issues/48)),
-  RIS bibliography import ([#217](https://github.com/fmadore/Kalamu/issues/217)),
-  persistent pseudonymised exclusions and stale-export guards ([#214](https://github.com/fmadore/Kalamu/issues/214)),
-  custom page labels ([#52](https://github.com/fmadore/Kalamu/issues/52)),
-  input checks on prepared pages ([#53](https://github.com/fmadore/Kalamu/issues/53)),
-  project-file image preparations and *Find the files…* relinking ([#213](https://github.com/fmadore/Kalamu/issues/213)),
-  `kalamu-cli` first increment ([#345](https://github.com/fmadore/Kalamu/issues/345)), then
-  pipelines (model, prompt, reasoning, languages, formats, folder) and prompts made from it
-  ([decision](decisions/2026-12-15-pipelines-and-prompts-from-the-command-line.md)),
-  catalogue revisions 14–15 (Gemini 4 Carbon replacing Argon; GPT-6 >272k pricing note),
-  live-tested `llama-server`, LM Studio and Unsloth Studio
-  ([decision](decisions/2026-12-13-openai-style-servers-tested.md)),
-  and the pre-1.15 architecture checkpoint
-  ([decision](decisions/2026-12-14-checkpoint-before-1-15.md),
-  [#465](https://github.com/fmadore/Kalamu/pull/465)).
-
 **What has been tried.** All core paths are tested against recorded provider fixtures and driven
-in CI on Windows x64/ARM64 and macOS. Live API runs cover Gemini, OpenAI, Claude and Mistral
-(including economy batches; see [live runs](decisions/2026-11-03-live-runs.md)) and local Ollama,
-`llama-server`, LM Studio and Unsloth Studio on Windows 11 ARM64. Full hand-run passes are
-recorded in [windows-test-pass.md](windows-test-pass.md#results) (`1.8.0` to `1.15.0-rc`) and
-[mac-test-day/2026-12-06/results.md](mac-test-day/2026-12-06/results.md) (`1.13.0` on an M1 Mac
-mini).
+in CI on Windows x64/ARM64, macOS and Linux. Live API runs cover Gemini (including Gemini Helium
+and Gemini Decision 2), OpenAI, Claude and Mistral (including Mistral 5 Flash / Nano and economy
+batches; see [live runs](decisions/2026-11-03-live-runs.md)) and local Ollama, `llama-server`, LM
+Studio and Unsloth Studio on Windows 11 ARM64 and Apple Silicon (M5 Max, macOS 27.2). Full
+hand-run passes are recorded in [windows-test-pass.md](windows-test-pass.md#results) (`1.8.0` to
+`2.0.0-rc1`) and [mac-test-day/2026-12-06/results.md](mac-test-day/2026-12-06/results.md) (`1.13.0`
+on an M1 Mac mini, followed by a full `2.0.0-rc2` signed `.dmg` pass on Apple M5 Max covering
+every packaged offline engine including `d1-2B` on Metal, `kalamu-cli` and local Ollama).
 
 ## Done
 
@@ -134,6 +34,8 @@ Detailed release notes live in `docs/release-*.md` and design rationale in [deci
 
 | Release | Date | Highlights |
 | --- | --- | --- |
+| [2.0.0](release-2.0.0.md) | 18 Dec 2026 | Quick decisions ([#494](https://github.com/fmadore/Kalamu/issues/494): Gemini Decision 2, own servers via `/v1/systemone`, offline `d1-2B` preview, question sets, Sort and decide with tags/memo/exports), bundled `kalamu-cli` with three waves of command-line parity ([#345](https://github.com/fmadore/Kalamu/issues/345)) and six-page EN/FR guide, Gemini Helium ([#520](https://github.com/fmadore/Kalamu/pull/520)), Mistral 5 Flash & Nano with prompted extraction ([#516](https://github.com/fmadore/Kalamu/issues/516)), EmbeddingGemma 2 Ollama suggestion & projected-vector fix ([#507](https://github.com/fmadore/Kalamu/issues/507), [#519](https://github.com/fmadore/Kalamu/pull/519)), YouTube visual analysis ([#476](https://github.com/fmadore/Kalamu/issues/476)), SSH-tunnelled Ollama ([#502](https://github.com/fmadore/Kalamu/issues/502)), Homebrew cask ([#506](https://github.com/fmadore/Kalamu/pull/506)), llama.cpp 1.2.0 ([#511](https://github.com/fmadore/Kalamu/pull/511)), pre-release hardening ([#517](https://github.com/fmadore/Kalamu/pull/517)). |
+| [1.16.0](release-1.16.0.md) | 15 Dec 2026 | Offline Cohere Transcribe 2 ([#397](https://github.com/fmadore/Kalamu/issues/397)), offline speaker diarisation ([#310](https://github.com/fmadore/Kalamu/issues/310)), OCR correction keeping ALTO/PAGE XML & searchable PDF positions ([#262](https://github.com/fmadore/Kalamu/issues/262)), OpenAI-style own-server audio transcription, graphics-processor selection, rearranged Settings with Storage tab, `kalamu-cli` pipelines/prompts/batch/exports. |
 | [1.15.0](release-1.15.0.md) | 14 Dec 2026 | Anthropological interview analysis workflow (5 presets, speaker roles, `Theme — definition` guides, counter-reading, analytic memos, Themes matrix, whole-project `.qdpx`, verified syntheses & briefs, pseudonymised-copy analysis), French default prompts (#435), graceful Pause & Stop now, Markdown emphasis in review & Word, live-tested `llama-server`/LM Studio/Unsloth Studio, page labels (#52), prepared-page checks (#53), RIS import (#217), project-file preparations & *Find the files…* (#213), Gemini 4 Carbon & cache opt-out, pre-1.15 checkpoint (#465), 5 local Whisper fixes (#466). |
 | [1.14.0](release-1.14.0.md) | 11 Dec 2026 | Benchmarking from finished work with frozen references ([#361](https://github.com/fmadore/Kalamu/issues/361)), Ollama one-click setup, downloads, streaming, digests, memory/pace reporting and embeddings, *Copy text*, batch photo preparation, Gemini Transcribe 1, GPT-6.3 Astra, Linux x86-64 builds with Vulkan. |
 | [1.13.0](release-1.13.0.md) | 9 Dec 2026 | Second Mac test day; persistent photo turn/crop/fold, neighbouring-page register context, Zotero BibTeX/CSL JSON import, assisted pseudonymisation, ask-a-project answers from search passages, safety copy in a second place, monthly spending ceiling, two-step New job prompt picker. |
@@ -148,49 +50,24 @@ Detailed release notes live in `docs/release-*.md` and design rationale in [deci
 
 In priority order: keeping shipped workflows reliable comes before new features.
 
-### 1. Immediate (1.15.0 release and near-term reliability)
+### 1. Immediate (post-2.0.0 and next features)
 
-- **Finish `1.15.0` rollout**: approve the `release` environment deployment on GitHub, bump
-  `latest_version` in `crates/catalog/catalog.json` once published, and submit `1.15.0` to the
-  Microsoft Store and Mac App Store.
-- **Offline transcription with Cohere Transcribe 2**
-  ([#397](https://github.com/fmadore/Kalamu/issues/397),
-  [decision](decisions/2026-12-14-cohere-transcribe-2.md)): implemented
-  with `helpers/transcribe-helper` (`transcribe-cpp` 0.6.0, processor-only, Nano and 2B GGUF with
-  Silero VAD and word-timed sentences); real-recording validation on macOS and Linux remains for
-  the next test pass.
-- **Checkpoint before 1.16** ([decision](decisions/2026-12-15-checkpoint-before-1-16.md)): what
-  Whisper and Cohere Transcribe 2 share written once (`offline/src/transcription/`), five long
-  files of `offline` split, `kalamu-cli export` writing through the engine (the app's file names,
-  positions kept on a correction), and a translation or a language a speech engine cannot do
-  refused before the job starts.
-- **Choosing the graphics processor**
-  ([decision](decisions/2026-12-15-which-graphics-processor.md)): among graphics cards, Kalamu
-  now takes the one with the most memory, and on a computer with more than one usable graphics
-  processor (Windows and Linux) Settings › Offline models lets the researcher choose which one
-  Whisper, the OCR models and the language models use, stored by the device's name. Not yet
-  tried on a computer with two cards; the tester's computer (a Radeon driving the screens beside
-  an NVIDIA card) is the first check.
-- **Settings rearranged** ([decision](decisions/2026-12-15-settings-rearranged.md)): a
-  *Storage* tab after *General* holds the data folder with *Move…*, *Stored answers* and *Safety
-  copies*, so *General* keeps *Processing*, *Models* and *Appearance and language*, the two text
-  sizes now under that one heading; the servers' tab is *Ollama and other servers*. *Offline
-  models* is shortened: shorter model descriptions, the graphics processor in a block of its own
-  at the top, downloaded models first, and a pointer to Ollama. Nothing changes in what Kalamu
-  does, sends or keeps; the guide's Settings screenshots are retaken at the next screenshot
-  session.
-- **Audio transcription follow-ups and Live Translation parity**
-  ([#466](https://github.com/fmadore/Kalamu/issues/466),
-  [#283](https://github.com/fmadore/Kalamu/issues/283)): the five local transcription faults
-  landed in `1.15.0`; the remaining local hardening (short-window language reuse, Silero VAD
-  single-thread guard, session integrity `(size, mtime)` cache, single Vulkan `Response::Failed`
-  retry with structured helper-death diagnostics, intra-piece live progress, real Cohere CI smoke
-  test) and OpenAI-style own-server `/audio/transcriptions` support are implemented. Cloud transcription live validation stays open.
-- **Gemini 4 Hydrogen batch `cacheControl: { "mode": "OFF" }`** (before 12 January 2027,
-  [decision](decisions/2026-12-11-gemini-4-cache-writes.md)): the live normal endpoint passed on
-  `v1.15.0-rc1`; confirm the batch endpoint accepts `cacheControl: { "mode": "OFF" }` live too.
+- **Offline OCR with Soma-1X Lite (2B)** ([#521](https://github.com/fmadore/Kalamu/issues/521)):
+  benchmark and integrate Amini's `Soma-1X-lite` (`Q8_0` + `mmproj F16`, Apache 2.0) on bundled
+  `llama.cpp v1.2.0` for African languages, historical handwriting and `<block>` layout extraction.
+- **Multimodal local search by meaning with EmbeddingGemma 2**
+  ([#475](https://github.com/fmadore/Kalamu/issues/475)): evaluate and wire `mmproj-embeddinggemma-2`
+  so images, audio and video share the 768-dimension local vector space with text.
+- **Near-term fixes and unification**:
+  - Removed-server comparison start ([#497](https://github.com/fmadore/Kalamu/issues/497));
+  - Unreadable PDF text-layer input check ([#480](https://github.com/fmadore/Kalamu/issues/480));
+  - Move New job's model-choice rules from TypeScript into Rust ([#498](https://github.com/fmadore/Kalamu/issues/498));
+  - Quick decisions on recordings and videos ([#494](https://github.com/fmadore/Kalamu/issues/494),
+    Step 6) and smaller follow-ups (`LLAMA_API_KEY` env var, per-task own-server inputs).
+- **Store rollouts**: submit `2.0.0` to the Microsoft Store and follow up on Mac App Store review.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): review automated
-  reports of provider model additions, retirements and price changes as they land.
+  reports of provider model additions, retirements (including `gemini-3.8-flash` on 1 January 2027)
+  and price changes as they land.
 
 ### 2. Validation still owed (macOS, Linux, live runs and CI)
 
@@ -279,7 +156,7 @@ steps live in [microsoft-store.md](microsoft-store.md), packaging in
 [packaging-msix.md](packaging-msix.md), listing copy in [store-listing.md](store-listing.md) and
 the published policy in [privacy.md](privacy.md). Guide and privacy URLs have been moved to
 `kalamu.frederickmadore.com` ([#228](https://github.com/fmadore/Kalamu/issues/228), closed).
-Version 1.12.0 is live; `1.14.0` / `1.15.0` follow once the 1.15.0 release is signed off.
+Version 1.12.0 is live; `2.0.0` is ready to submit.
 
 ## Toward the Mac App Store
 
