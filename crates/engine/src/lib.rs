@@ -116,7 +116,7 @@ pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;
 pub use reference::{MeasuredAgainst, ReviewedSource};
 pub use rest::RestEstimate;
-pub use review::{ListedAdded, PieceAsLeft, PieceView};
+pub use review::{ListedAdded, PieceAsLeft, PieceView, PieceWarning};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
 pub use scores::{ComparisonReport, JobScores, PageComparison, SetupScore, SourceScores};
 pub use setup::{ImageDocument, NewJob};

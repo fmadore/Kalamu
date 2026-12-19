@@ -54,7 +54,13 @@ A long recording is sent in parts cut at pauses, joined again in one transcript:
 20 minutes, or shorter where a model takes less (12 minutes with Gemini Transcribe 1, which
 labels speakers in no more than 15). Speakers' labels may differ from one part to the next. With
 **Label speakers** off, Gemini Transcribe 1 is sent an hour at a time: fewer seams, at the same
-price, since it is billed by what it reads and writes. New job counts the parts with the model
+price, since it is billed by what it reads and writes (pieces over 15 minutes are uploaded
+temporarily through Google's Files API and deleted as soon as the answer returns). When you
+choose a language for Gemini Transcribe 1, Kalamu sends all of its regional variants (for example
+both European and Canadian French). If a cloud or own-server transcription returns no speakers
+despite **Label speakers** being on, returns no text, or gives out-of-range timestamps, the
+review view (and `kalamu-cli`) shows a warning banner while keeping the model's output intact;
+answers caught in a repetition loop are rejected and retried automatically. New job counts the parts with the model
 and settings chosen: in its diagram (*Cut at pauses into 3 pieces of about 60 min*) and, under a
 recording of more than two hours, in the note *Long recording (…): it will be sent in 3 pieces*.
 

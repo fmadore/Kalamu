@@ -4,6 +4,7 @@
 import type { CutReason } from './bindings/CutReason.js';
 import type { PieceRef } from './bindings/PieceRef.js';
 import type { PieceView } from './bindings/PieceView.js';
+import type { ResultWarning } from './bindings/ResultWarning.js';
 import type { Segment } from './bindings/Segment.js';
 import type { SetupId } from './bindings/SetupId.js';
 import { formatUsd, type Messages } from './i18n/index.js';
@@ -117,6 +118,35 @@ export function cutOffNotes(
 			return view?.truncated && (view.cut_reason ?? 'limit') === reason ? [i] : [];
 		});
 		return cut.length > 0 ? [{ text: cutOffText(reason, m), setups: cut }] : [];
+	});
+}
+
+/** A quality warning noticed on a piece's answer (#466), as the review says it. */
+export function resultWarningText(warning: ResultWarning, m: Messages): string {
+	switch (warning) {
+		case 'no_speakers':
+			return m.review.warningNoSpeakers;
+		case 'empty_transcript':
+			return m.review.warningEmptyTranscript;
+		case 'bad_timestamps':
+			return m.review.warningBadTimestamps;
+	}
+}
+
+/** The set-ups, by their place, whose answer for this piece carried a quality warning (#466),
+ * gathered by warning in a fixed order. */
+export function resultWarningNotes(
+	setups: readonly SetupId[],
+	current: readonly PieceView[],
+	m: Messages
+): { text: string; setups: number[] }[] {
+	const kinds: ResultWarning[] = ['no_speakers', 'empty_transcript', 'bad_timestamps'];
+	return kinds.flatMap((warning) => {
+		const flagged = setups.flatMap((id, i) => {
+			const view = current.find((v) => v.setup_id === id);
+			return view?.warnings?.includes(warning) ? [i] : [];
+		});
+		return flagged.length > 0 ? [{ text: resultWarningText(warning, m), setups: flagged }] : [];
 	});
 }
 

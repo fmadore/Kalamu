@@ -8,7 +8,7 @@ use kalamu_core::speakers::{labels, rename_segments, rename_text, text_as_left};
 use kalamu_core::timed::timed_lines;
 use kalamu_core::{
     Correction, CutReason, FailureReason, FieldAnswer, FieldKind, JobId, PieceRef, PieceStatus,
-    RowEdit, SetupId, SourceId, Task, Timestamp,
+    ResultWarning, RowEdit, SetupId, SourceId, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -58,6 +58,11 @@ pub struct PieceView {
     /// Why it stopped, when `truncated`: the output limit, a filter, or another reason.
     #[serde(default, skip_serializing_if = "CutReason::is_limit")]
     pub cut_reason: CutReason,
+    /// Quality warnings noticed on the model's answer (missing speakers, empty transcript, bad
+    /// timestamps; #466). Empty for most pieces.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<ResultWarning>>")]
+    pub warnings: Vec<ResultWarning>,
     /// For a page of a document of images, the original file it is, where it lies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -67,6 +72,16 @@ pub struct PieceView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub page_label: Option<String>,
+}
+
+/// One quality warning noticed on a finished piece of a job (#466), for `kalamu-cli`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PieceWarning {
+    pub setup_id: SetupId,
+    pub source_id: SourceId,
+    pub index: u32,
+    pub piece: PieceRef,
+    pub warning: ResultWarning,
 }
 
 /// The start of one piece's text as the researcher left it, for the job page's *Latest result*
@@ -140,6 +155,10 @@ impl Engine {
                 .as_ref()
                 .map(|r| r.output.cut_reason)
                 .unwrap_or_default();
+            let warnings = result
+                .as_ref()
+                .map(|r| r.output.warnings.clone())
+                .unwrap_or_default();
             out.push(PieceView {
                 setup_id: state.setup_id,
                 source_id,
@@ -183,6 +202,7 @@ impl Engine {
                 },
                 truncated,
                 cut_reason,
+                warnings,
                 original_file: match (&state.piece, source) {
                     (PieceRef::Page { number, .. }, Some(source)) => {
                         source.page_file(*number).map(|(page, _)| page.path.clone())
@@ -202,6 +222,28 @@ impl Engine {
             });
         }
         out.sort_by_key(|p| (p.index, p.setup_id));
+        Ok(out)
+    }
+
+    /// Quality warnings carried by a job's finished pieces (#466), ordered by source, piece and
+    /// set-up; reads only the job database.
+    pub fn job_warnings(&self, job_id: JobId) -> Result<Vec<PieceWarning>, EngineError> {
+        let mut out = Vec::new();
+        for state in self.store.pieces(job_id)? {
+            let Some(result) = self.store.finished_result(&state)? else {
+                continue;
+            };
+            for &warning in &result.output.warnings {
+                out.push(PieceWarning {
+                    setup_id: state.setup_id,
+                    source_id: state.source_id,
+                    index: state.index,
+                    piece: state.piece.clone(),
+                    warning,
+                });
+            }
+        }
+        out.sort_by_key(|w| (w.source_id, w.index, w.setup_id));
         Ok(out)
     }
 

@@ -83,7 +83,12 @@ for a transcription (or add from a project's dictionary) go to the model with ea
 it takes them: to Whisper on your computer, with Gemini Transcribe 1 to Google as custom
 vocabulary (up to 1,000 terms), with GPT Transcribe to OpenAI, as keywords sent
 with the recording, and with Voxtral to Mistral, as context sent with the recording (up to about
-6,000 characters); they are not sent to a model that does not use them. When a register or a list is read with
+6,000 characters); they are not sent to a model that does not use them. For Gemini Transcribe 1,
+audio segments longer than 15 minutes (such as hour-long segments when *Label speakers* is off)
+or larger than 15 MB are uploaded through the Gemini API Files service rather than sent inline,
+so long requests do not time out; Kalamu deletes each uploaded file immediately after the
+transcription answer returns (and Google expires any file that could not be deleted after
+48 hours). When a register or a list is read with
 *Read each page with the page before*, each page after the first also carries, as text, the
 last entry the model read on the page before in the same document (its cells as read, and any
 value an earlier page's reading inferred, marked as such); your corrections are never sent, and
@@ -917,6 +922,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **19 December 2026 (Gemini Transcribe 1 Files API for long segments)**: audio segments longer
+  than 15 minutes (or larger than 15 MB) sent to Gemini Transcribe 1 are uploaded through the
+  Gemini API Files service rather than sent inline, and deleted immediately once the answer
+  returns (otherwise expiring after 48 hours on Google's side).
 - **19 December 2026 (EmbeddingGemma 2 multimodal projector)**: adds the optional 555 MB vision
   and audio projector (`mmproj-embeddinggemma-2-Q8_0.gguf`) from the same pinned
   `ggml-org/embeddinggemma-2-GGUF` repository on Hugging Face, run locally through Kalamu's bundled

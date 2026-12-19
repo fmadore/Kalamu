@@ -10,6 +10,8 @@ import {
 	pieceLabel,
 	pieceName,
 	pieceNumber,
+	resultWarningNotes,
+	resultWarningText,
 	typedPages
 } from './pieces.js';
 
@@ -91,5 +93,30 @@ describe('an answer stopped before its end', () => {
 		expect(cutOffText('repetition', fr)).toContain('mêmes mots');
 		expect(cutOffText('repetition', en)).toContain('same words over and over');
 		expect(cutOffText(undefined, fr)).toBe(fr.review.truncated);
+	});
+});
+
+describe('quality warnings on an answer', () => {
+	const view = (setup_id: string, over: Partial<PieceView>) => ({ setup_id, ...over }) as PieceView;
+
+	it('groups warnings across set-ups in order, in both languages', () => {
+		const notes = resultWarningNotes(
+			['a', 'b', 'c'],
+			[
+				view('a', { warnings: ['no_speakers', 'bad_timestamps'] }),
+				view('b', { warnings: ['empty_transcript'] }),
+				view('c', { warnings: ['no_speakers'] })
+			],
+			en
+		);
+		expect(notes).toEqual([
+			{ text: en.review.warningNoSpeakers, setups: [0, 2] },
+			{ text: en.review.warningEmptyTranscript, setups: [1] },
+			{ text: en.review.warningBadTimestamps, setups: [0] }
+		]);
+		expect(resultWarningNotes(['a'], [view('a', {})], en)).toEqual([]);
+		expect(resultWarningText('no_speakers', fr)).toContain('locuteur');
+		expect(resultWarningText('empty_transcript', fr)).toContain('aucun texte');
+		expect(resultWarningText('bad_timestamps', fr)).toContain('repères temporels');
 	});
 });

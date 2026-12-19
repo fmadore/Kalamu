@@ -1,10 +1,13 @@
 //! The jobs already made: listed, looked at, renamed, deleted, their text read and their
 //! results exported again, each through the engine alone.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use kalamu_core::{Job, JobHold, JobId, JobStatus, JobSummary, Setup, SourceFile, Task};
+use kalamu_core::{
+    Job, JobHold, JobId, JobStatus, JobSummary, ResultWarning, Setup, SourceFile, Task,
+};
 use kalamu_engine::Engine;
 use serde_json::json;
 
@@ -41,13 +44,46 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
     let summary = summary(&shell.engine, id)?;
     let job = shell.engine.job(id)?;
     let ceiling = shell.engine.job_ceiling(id)?;
+    let warnings = shell.engine.job_warnings(id)?;
+    let files: HashMap<_, _> = job
+        .sources
+        .iter()
+        .map(|s| (s.id, s.file_name.as_str()))
+        .collect();
+    let labels: HashMap<_, _> = job
+        .setups
+        .iter()
+        .map(|s| (s.id, s.label.as_str()))
+        .collect();
     if out.json {
-        out.say(
-            "",
-            json!({ "event": "job", "job": summary, "setups": job.setups.iter().map(|s| json!({
+        let mut payload = json!({
+            "event": "job",
+            "job": summary,
+            "setups": job.setups.iter().map(|s| json!({
                 "label": s.label, "provider": s.provider, "model": s.model,
-            })).collect::<Vec<_>>(), "files": job.sources.iter().map(|s| &s.file_name).collect::<Vec<_>>() }),
-        );
+            })).collect::<Vec<_>>(),
+            "files": job.sources.iter().map(|s| &s.file_name).collect::<Vec<_>>()
+        });
+        if !warnings.is_empty()
+            && let Some(obj) = payload.as_object_mut()
+        {
+            obj.insert(
+                "warnings".into(),
+                json!(
+                    warnings
+                        .iter()
+                        .map(|w| json!({
+                            "file": files.get(&w.source_id).copied().unwrap_or("?"),
+                            "piece": w.piece.label(),
+                            "setup": labels.get(&w.setup_id).copied().unwrap_or("?"),
+                            "warning": w.warning,
+                            "message": warning_words(w.warning),
+                        }))
+                        .collect::<Vec<_>>()
+                ),
+            );
+        }
+        out.say("", payload);
         return Ok(Code::Done);
     }
     out.note(format!("Job {} “{}”", job.id, job.name));
@@ -76,7 +112,77 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
     for source in &job.sources {
         out.note(format!("  file      {}", source.file_name));
     }
+    for w in &warnings {
+        out.note(format!(
+            "  warning   {}",
+            format_warning(w, &files, &labels, job.setups.len() > 1)
+        ));
+    }
     Ok(Code::Done)
+}
+
+/// Quality warnings carried by a finished job's pieces (#466), printed once the run ends.
+pub(crate) fn print_warnings(engine: &Engine, job: &Job, out: Out) -> Result<(), CliError> {
+    let warnings = engine.job_warnings(job.id)?;
+    if warnings.is_empty() {
+        return Ok(());
+    }
+    let files: HashMap<_, _> = job
+        .sources
+        .iter()
+        .map(|s| (s.id, s.file_name.as_str()))
+        .collect();
+    let labels: HashMap<_, _> = job
+        .setups
+        .iter()
+        .map(|s| (s.id, s.label.as_str()))
+        .collect();
+    let multi = job.setups.len() > 1;
+    for w in &warnings {
+        let line = format_warning(w, &files, &labels, multi);
+        out.say(
+            format!("Warning: {line}"),
+            json!({
+                "event": "warning",
+                "file": files.get(&w.source_id).copied().unwrap_or("?"),
+                "piece": w.piece.label(),
+                "setup": labels.get(&w.setup_id).copied().unwrap_or("?"),
+                "warning": w.warning,
+                "message": warning_words(w.warning),
+            }),
+        );
+    }
+    Ok(())
+}
+
+fn format_warning(
+    w: &kalamu_engine::PieceWarning,
+    files: &HashMap<kalamu_core::SourceId, &str>,
+    labels: &HashMap<kalamu_core::SetupId, &str>,
+    multi_setup: bool,
+) -> String {
+    let file = files.get(&w.source_id).copied().unwrap_or("?");
+    let piece = match w.piece.label() {
+        label if label.is_empty() => String::new(),
+        label => format!(" {label}"),
+    };
+    let setup = if multi_setup {
+        format!(" ({})", labels.get(&w.setup_id).copied().unwrap_or("?"))
+    } else {
+        String::new()
+    };
+    format!("{file}{piece}{setup}: {}", warning_words(w.warning))
+}
+
+/// Plain English for a stored [`ResultWarning`] (#466).
+pub(crate) fn warning_words(warning: ResultWarning) -> &'static str {
+    match warning {
+        ResultWarning::NoSpeakers => {
+            "speakers were requested, but the model returned no speaker labels"
+        }
+        ResultWarning::EmptyTranscript => "the model returned no text for this piece",
+        ResultWarning::BadTimestamps => "some timestamps fall outside the piece or jump backwards",
+    }
 }
 
 /// A finished job's results written again in one format, into `to`, from what is stored: the

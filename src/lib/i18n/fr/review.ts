@@ -92,6 +92,12 @@ export const review: Messages['review'] = {
 		'Le fournisseur a arrêté ici la réponse du modèle avant la fin : la fin manque peut-être. Vérifiez-la sur la source, ou corrigez-la.',
 	truncatedRepetition:
 		'Kalamu a arrêté ici la réponse du modèle parce qu’il écrivait les mêmes mots encore et encore. Faites relire la page par un autre modèle, ou faites-la d’abord pivoter ou recadrez-la.',
+	warningNoSpeakers:
+		'Des étiquettes de locuteurs avaient été demandées, mais le modèle n’en a renvoyé aucune pour ce passage.',
+	warningEmptyTranscript:
+		'Le modèle n’a renvoyé aucun texte parlé pour ce passage. Vérifiez l’enregistrement ou essayez un autre modèle.',
+	warningBadTimestamps:
+		'Certains repères temporels du modèle reviennent en arrière ou dépassent la fin de ce passage. Vérifiez le minutage à l’écoute.',
 	noPreview: 'Pas d’aperçu pour ce type de fichier.',
 	notDone: 'Pas encore lu.',
 	saved: 'Enregistré ; les fichiers de résultats suivent dans quelques secondes.',

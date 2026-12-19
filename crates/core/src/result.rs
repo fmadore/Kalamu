@@ -332,6 +332,22 @@ impl CutReason {
     }
 }
 
+/// A quality warning noticed on a provider's answer after it was returned (#466).
+///
+/// AI output is immutable: the model's text and segments are stored unchanged, and these warnings
+/// tell the researcher in the review view what to check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ResultWarning {
+    /// Speaker labels were requested (`diarize: true`) and the model returned none (#384, #466).
+    NoSpeakers,
+    /// The model returned no speech text or segments for this piece.
+    EmptyTranscript,
+    /// One or more segment timestamps run backwards or extend past the piece's duration.
+    BadTimestamps,
+}
+
 /// The result of processing one piece.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -372,6 +388,12 @@ pub struct ProcessOutput {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<crate::Decision>>")]
     pub decisions: Vec<crate::Decision>,
+    /// Quality warnings noticed on the answer (missing speakers, empty transcript, bad
+    /// timestamps); empty for most answers, and omitted when empty so existing stored results
+    /// read and write unchanged (#466).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<ResultWarning>>")]
+    pub warnings: Vec<ResultWarning>,
 }
 
 /// A cached result, keyed by [`crate::CacheKey`].

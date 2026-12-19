@@ -4,6 +4,7 @@ import type { FailureReason } from "./FailureReason";
 import type { FieldAnswer } from "./FieldAnswer";
 import type { PieceRef } from "./PieceRef";
 import type { PieceStatus } from "./PieceStatus";
+import type { ResultWarning } from "./ResultWarning";
 import type { Segment } from "./Segment";
 import type { SetupId } from "./SetupId";
 import type { SourceId } from "./SourceId";
@@ -63,6 +64,11 @@ truncated: boolean,
  * Why it stopped, when `truncated`: the output limit, a filter, or another reason.
  */
 cut_reason?: CutReason, 
+/**
+ * Quality warnings noticed on the model's answer (missing speakers, empty transcript, bad
+ * timestamps; #466). Empty for most pieces.
+ */
+warnings?: Array<ResultWarning>, 
 /**
  * For a page of a document of images, the original file it is, where it lies.
  */

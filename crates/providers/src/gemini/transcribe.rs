@@ -9,14 +9,14 @@
 //! (`languageHints`, `languageAuto` and `adaptationPhrases` are, and are not sent).
 
 use kalamu_core::{
-    LanguageChoice, LanguageCode, ProcessOutput, ProcessRequest, ProviderError, RequestSetting,
-    Segment, SetupOptions, Tuning,
+    LanguageChoice, LanguageCode, PieceRef, ProcessOutput, ProcessRequest, ProviderError,
+    RequestSetting, Segment, SetupOptions, Tuning,
 };
 use serde_json::{Value, json};
 
 use super::Gemini;
 use crate::http::base64;
-use crate::turns::{join_turns, speaker_label};
+use crate::turns::{check_transcript, join_turns, speaker_label};
 
 /// The most terms Google's `customVocabulary` accepts in one request (Gemini Transcribe 1).
 const MAX_CUSTOM_VOCABULARY: usize = 1_000;
@@ -114,16 +114,49 @@ const TRANSCRIBE_LANGUAGES: &[&str] = &[
     "yue-Hant-HK",
 ];
 
-/// A speech-to-text model's request: the recording and what to mark in its transcript.
+/// A speech-to-text model's request with the audio inline: the recording and what to mark in its
+/// transcript.
 pub(super) fn body(request: &ProcessRequest<'_>) -> Value {
     let input = request.input;
+    build_body(
+        request,
+        json!({
+            "inlineData": {
+                "mimeType": input.mime,
+                "data": base64(&input.bytes),
+            }
+        }),
+    )
+}
+
+/// A speech-to-text model's request referencing an audio file uploaded via Google's Files API
+/// (used for pieces over 15 minutes or 15 MB, where Google warns inline synchronous requests may
+/// time out; #466).
+pub(super) fn body_for_file(request: &ProcessRequest<'_>, file_uri: &str) -> Value {
+    build_body(
+        request,
+        json!({
+            "fileData": {
+                "mimeType": request.input.mime,
+                "fileUri": file_uri,
+            }
+        }),
+    )
+}
+
+fn build_body(request: &ProcessRequest<'_>, audio_part: Value) -> Value {
     let mut config = config(request.options);
-    // The languages chosen, as the model's own codes; with none it detects the language.
+    // Every regional variant Google documents for each chosen language (#466), so hinting English
+    // or French never biases against a Canadian, British or Indian accent; with none it detects.
     if let LanguageChoice::Explicit(codes) = request.languages {
-        let hints: Vec<&str> = codes
-            .iter()
-            .filter_map(|c| transcribe_language(c.as_str()))
-            .collect();
+        let mut hints: Vec<&str> = Vec::new();
+        for code in codes {
+            for variant in transcribe_languages(code.as_str()) {
+                if !hints.contains(&variant) {
+                    hints.push(variant);
+                }
+            }
+        }
         if !hints.is_empty() {
             config["languageCodes"] = json!(hints);
         }
@@ -141,12 +174,7 @@ pub(super) fn body(request: &ProcessRequest<'_>) -> Value {
     json!({
         "contents": [{
             "role": "user",
-            "parts": [{
-                "inlineData": {
-                    "mimeType": input.mime,
-                    "data": base64(&input.bytes),
-                }
-            }],
+            "parts": [audio_part],
         }],
         "generationConfig": {
             "audioTranscriptionConfig": config,
@@ -206,25 +234,21 @@ fn detected_language(parts: &[Value]) -> Option<LanguageCode> {
 
 /// A speech-to-text model's answer: its text, detected language, and a segment for each
 /// utterance timed by its words, a speaker's clauses joined into one turn.
-pub(super) fn parse(response: &Value, diarized: bool) -> Result<ProcessOutput, ProviderError> {
+pub(super) fn parse(
+    response: &Value,
+    piece: &PieceRef,
+    diarized: bool,
+) -> Result<ProcessOutput, ProviderError> {
     let mut output = Gemini::parse(response)?;
     let parts = response
         .pointer("/candidates/0/content/parts")
         .and_then(Value::as_array)
         .map(Vec::as_slice)
         .unwrap_or_default();
-    let segments: Vec<Segment> = parts.iter().flat_map(utterances).collect();
-    if diarized && !segments.iter().any(|s| s.speaker.is_some()) {
-        // Asked for and not given (#384): said in the log, so a transcript of one voice is
-        // told apart from a label Kalamu failed to read.
-        tracing::warn!(
-            parts = parts.len(),
-            "Gemini's speech-to-text was asked for speakers and labelled none"
-        );
-    }
+    let raw_segments: Vec<Segment> = parts.iter().flat_map(utterances).collect();
     // Without word timings there is nothing to place the lines by.
-    if segments.iter().any(|s| s.end_ms > 0) {
-        output.segments = join_turns(segments);
+    if raw_segments.iter().any(|s| s.end_ms > 0) {
+        output.segments = join_turns(raw_segments.clone());
     }
     output.detected_language = detected_language(parts);
     let lines: Vec<&str> = parts.iter().filter_map(part_text).collect();
@@ -238,6 +262,7 @@ pub(super) fn parse(response: &Value, diarized: bool) -> Result<ProcessOutput, P
     } else {
         lines.join("\n")
     };
+    check_transcript(&mut output, &raw_segments, piece, diarized)?;
     Ok(output)
 }
 
@@ -336,14 +361,16 @@ fn speaker(label: &str) -> String {
     }
 }
 
-/// Google's transcription code for a language: the first it documents for it, Mandarin for
-/// Chinese.
-fn transcribe_language(code: &str) -> Option<&'static str> {
+/// Every regional transcription code Google documents for a base language (#466), Mandarin for
+/// Chinese. Sending all variants avoids biasing against non-default accents (`fr-CA`, `en-GB`,
+/// `pt-PT`, etc.).
+fn transcribe_languages(code: &str) -> Vec<&'static str> {
     let code = if code == "zh" { "cmn" } else { code };
     TRANSCRIBE_LANGUAGES
         .iter()
-        .find(|c| c.split('-').next() == Some(code))
+        .filter(|c| c.split('-').next() == Some(code))
         .copied()
+        .collect()
 }
 
 /// A duration as Google writes it (`"1.250s"`), in milliseconds.
@@ -361,15 +388,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_language_is_hinted_by_the_code_the_model_documents() {
-        assert_eq!(transcribe_language("fr"), Some("fr-FR"));
-        assert_eq!(transcribe_language("en"), Some("en-US"));
-        // Supported `es-ES` is chosen ahead of Experimental `es-419`.
-        assert_eq!(transcribe_language("es"), Some("es-ES"));
-        assert_eq!(transcribe_language("zh"), Some("cmn-Hans-CN"));
-        assert_eq!(transcribe_language("kea"), Some("kea-CV"));
+    fn a_language_is_hinted_by_every_regional_variant_the_model_documents() {
+        assert_eq!(transcribe_languages("fr"), ["fr-FR", "fr-CA"]);
+        assert_eq!(
+            transcribe_languages("en"),
+            ["en-US", "en-AU", "en-GB", "en-IN"]
+        );
+        assert_eq!(transcribe_languages("es"), ["es-ES", "es-US", "es-419"]);
+        assert_eq!(transcribe_languages("pt"), ["pt-BR", "pt-PT"]);
+        assert_eq!(transcribe_languages("zh"), ["cmn-Hans-CN"]);
+        assert_eq!(transcribe_languages("kea"), ["kea-CV"]);
         // A language the model does not list gets no hint: it detects the language instead.
-        assert_eq!(transcribe_language("yo"), None);
+        assert!(transcribe_languages("yo").is_empty());
     }
 
     #[test]
@@ -444,7 +474,7 @@ mod tests {
                 }]}
             }]
         });
-        let out = parse(&answer, false).unwrap_or_else(|e| panic!("{e}"));
+        let out = parse(&answer, &PieceRef::Whole, false).unwrap_or_else(|e| panic!("{e}"));
         assert!(out.truncated);
         assert_eq!(out.detected_language, Some(LanguageCode::new("fr")));
         assert_eq!(out.text, "Bonjour de Bamako.");
@@ -460,7 +490,7 @@ mod tests {
                 }
             }]}}]
         });
-        let out = parse(&zh, false).unwrap_or_else(|e| panic!("{e}"));
+        let out = parse(&zh, &PieceRef::Whole, false).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(out.detected_language, Some(LanguageCode::new("zh")));
         assert_eq!(out.text, "你好");
     }
@@ -482,7 +512,7 @@ mod tests {
                 }
             }]}}]
         });
-        let out = parse(&answer, true).unwrap_or_default();
+        let out = parse(&answer, &PieceRef::Whole, true).unwrap_or_default();
         let lines: Vec<(Option<&str>, &str, u64, u64)> = out
             .segments
             .iter()
@@ -510,10 +540,11 @@ mod tests {
                 }
             }]}}]
         });
-        let out = parse(&answer, true).unwrap_or_default();
+        let out = parse(&answer, &PieceRef::Whole, true).unwrap_or_default();
         assert_eq!(out.segments.len(), 1);
         assert_eq!(out.segments[0].text, "你好世界");
         assert_eq!(out.segments[0].speaker, None);
+        assert_eq!(out.warnings, [kalamu_core::ResultWarning::NoSpeakers]);
     }
 
     #[test]

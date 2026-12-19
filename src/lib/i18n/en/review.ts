@@ -85,6 +85,11 @@ export const review = {
 		'The provider stopped the model’s answer here before its end, so the end may be missing. Check it against the source, or correct it.',
 	truncatedRepetition:
 		'Kalamu stopped the model’s answer here because it wrote the same words over and over. Read the page again with another model, or turn or crop it first.',
+	warningNoSpeakers: 'Speaker labels were asked for, but the model returned none for this part.',
+	warningEmptyTranscript:
+		'The model returned no speech text for this part. Check the recording, or try another model.',
+	warningBadTimestamps:
+		'Some timestamps from the model run backwards or past the end of this part. Check the timings against the recording.',
 	noPreview: 'No preview for this file type.',
 	notDone: 'Not read yet.',
 	saved: 'Saved; the result files follow in a few seconds.',

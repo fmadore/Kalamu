@@ -32,7 +32,7 @@ use serde_json::{Value, json};
 
 use crate::analysis;
 use crate::http::{STREAMED_LIMIT, data_url, ids, receive_streamed, send_json};
-use crate::turns::{join_turns, secs_to_ms, speaker_label};
+use crate::turns::{check_transcript, join_turns, secs_to_ms, speaker_label};
 
 const BASE_URL: &str = "https://api.openai.com/v1";
 /// For a model the catalogue lacks; one in the catalogue gets its own output limit (128,000 on
@@ -228,6 +228,7 @@ impl OpenAi {
                 Some(_) => CutReason::Other,
             },
             timing: None,
+            warnings: Vec::new(),
         })
     }
 
@@ -292,26 +293,25 @@ impl OpenAi {
                 .multipart(form),
         )
         .await?;
-        let segments: Vec<Segment> = join_turns(
-            response
-                .get("segments")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .map(|s| Segment {
-                    start_ms: secs_to_ms(s.get("start")),
-                    end_ms: secs_to_ms(s.get("end")),
-                    speaker: s.get("speaker").and_then(Value::as_str).map(speaker_label),
-                    text: s
-                        .get("text")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .trim()
-                        .to_string(),
-                })
-                .collect(),
-        );
-        Ok(ProcessOutput {
+        let raw_segments: Vec<Segment> = response
+            .get("segments")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .map(|s| Segment {
+                start_ms: secs_to_ms(s.get("start")),
+                end_ms: secs_to_ms(s.get("end")),
+                speaker: s.get("speaker").and_then(Value::as_str).map(speaker_label),
+                text: s
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .to_string(),
+            })
+            .collect();
+        let segments = join_turns(raw_segments.clone());
+        let mut output = ProcessOutput {
             decisions: Vec::new(),
             text: response
                 .get("text")
@@ -333,7 +333,15 @@ impl OpenAi {
             truncated: false,
             cut_reason: kalamu_core::CutReason::Limit,
             timing: None,
-        })
+            warnings: Vec::new(),
+        };
+        check_transcript(
+            &mut output,
+            &raw_segments,
+            &input.piece,
+            request.options.diarize,
+        )?;
+        Ok(output)
     }
 }
 

@@ -4,6 +4,7 @@ import type { CutReason } from "./CutReason";
 import type { Decision } from "./Decision";
 import type { FieldAnswer } from "./FieldAnswer";
 import type { LanguageCode } from "./LanguageCode";
+import type { ResultWarning } from "./ResultWarning";
 import type { Segment } from "./Segment";
 import type { TextRegion } from "./TextRegion";
 import type { Usage } from "./Usage";
@@ -50,4 +51,10 @@ timing?: AnswerTiming,
  * ([`crate::decision`]); empty for every other task, and then left out of the stored
  * answer, so results written before it read and write unchanged.
  */
-decisions?: Array<Decision>, };
+decisions?: Array<Decision>, 
+/**
+ * Quality warnings noticed on the answer (missing speakers, empty transcript, bad
+ * timestamps); empty for most answers, and omitted when empty so existing stored results
+ * read and write unchanged (#466).
+ */
+warnings?: Array<ResultWarning>, };
