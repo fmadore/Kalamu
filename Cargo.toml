@@ -57,7 +57,7 @@ rustfft = "6.4.1"
 tract-onnx = "0.23.11"
 # Excel workbooks (.xlsx) for the tables Kalamu writes as CSV: pure Rust, MIT OR Apache-2.0;
 # its zip deflates with zopfli and zlib-rs, no C library.
-rust_xlsxwriter = { version = "0.105.0", default-features = false }
+rust_xlsxwriter = { version = "0.106.0", default-features = false }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "multipart", "native-tls", "system-proxy"] }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
