@@ -427,7 +427,7 @@ def check_lists(
                 )
                 continue
             findings += _retirement(
-                provider, model_id, entry, seen, today, PROVIDER_NAMES[provider]
+                provider, model_id, entry, seen, today, PROVIDER_NAMES[provider], known
             )
 
         # Listed models nobody has looked at yet.
@@ -484,8 +484,26 @@ def check_lists(
     return findings, additions
 
 
+def _retirement_acknowledged(known: dict | None, model: str, source: str, date: str) -> bool:
+    source_key = source.lower()
+    for ack in (known or {}).get("retirements") or []:
+        if (
+            ack.get("model") == model
+            and str(ack.get("source") or "").lower() == source_key
+            and ack.get("date") == date
+        ):
+            return True
+    return False
+
+
 def _retirement(
-    provider: str, model_id: str, entry: dict, seen: dict, today: dt.date, source: str
+    provider: str,
+    model_id: str,
+    entry: dict,
+    seen: dict,
+    today: dt.date,
+    source: str,
+    known: dict | None = None,
 ) -> list[Finding]:
     """What a list says of a catalogued model's end, when the catalogue does not say it yet."""
     findings = []
@@ -506,7 +524,11 @@ def _retirement(
                 model_id,
             )
         )
-    if retires and not entry.get("retired"):
+    if (
+        retires
+        and not entry.get("retired")
+        and not _retirement_acknowledged(known, model_id, source, retires)
+    ):
         days = (dt.date.fromisoformat(retires) - today).days
         if days <= 0:
             findings.append(
@@ -671,6 +693,7 @@ def check_prices(
                     {"deprecated": False, "retires": end},
                     today,
                     SOURCE_NAMES[source],
+                    known,
                 )
             # OpenRouter keeps its prices under `pricing`, LiteLLM beside the other fields.
             figures = (theirs.get("pricing") or {}) if source == "openrouter" else theirs

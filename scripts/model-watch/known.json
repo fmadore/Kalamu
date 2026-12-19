@@ -4,6 +4,7 @@
 		"providers.<provider>.ids: an id to the reason it was declined. patterns: a regular expression matched against the whole id, for a family Kalamu has no task for (speech synthesis, images, video, moderation). A pattern never hides a model the catalogue names.",
 		"seeded_on: the day the provider's whole list was first read into ids. Until it is set, the provider's unknown ids are reported as one finding, with the ready-to-paste block in the job summary, rather than one finding each.",
 		"prices: a third-party figure that differs from the catalogue's for a known reason (a blended or tiered price, the list's own mistake). It is not reported again while the list gives the same figure; a new figure is reported.",
+		"retirements: a retirement or deprecation date a source gives for a model the provider still serves (for instance, routing its requests to its successor rather than refusing them). Not reported again while the date stays the same; a new date or disappearance from the provider's list is still reported.",
 		"Nothing here is a reason to keep a model out of the catalogue for ever: delete an entry to have it reported again."
 	],
 	"providers": {
@@ -40,6 +41,7 @@
 				"gemini-3.5-transcribe-live": "transcription of a live stream on the Live API; Kalamu transcribes recordings (Gemini Transcribe 1 is catalogued) (seen 2026-12-11)",
 				"gemini-3.6-flash": "an earlier Gemini Flash model: Gemini 3.8 Flash and Gemini 4 Hydrogen are catalogued (Google: previous-generation Flash) (seen 2026-12-11)",
 				"gemini-3.7-flash": "an earlier Gemini Flash model: Gemini 3.8 Flash and Gemini 4 Hydrogen are catalogued (seen 2026-12-11)",
+				"gemini-4-helium": "an alias/alternate id for Gemini Helium, which is catalogued as gemini-helium (seen 2026-12-19)",
 				"gemini-decision-1": "the earlier decision model on Google's Decisions API: Gemini Decision 2 is in the catalogue's decision models (seen 2026-12-11)",
 				"gemini-embedding-001": "an older embedding model: Gemini Embedding 2 is in the catalogue's embedding models (seen 2026-12-11)",
 				"gemini-embedding-2-preview": "the preview of Gemini Embedding 2, which the catalogue's embedding models list (seen 2026-12-11)",
@@ -111,6 +113,7 @@
 				"gpt-5.6-terra": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
 				"gpt-6-astra-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
 				"gpt-6-luna-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
+				"gpt-6-sol": "an earlier GPT-6 Sol model: gpt-6.2-sol is catalogued (seen 2026-12-19)",
 				"gpt-6.1-sol-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
 				"gpt-6.1-terra-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
 				"gpt-6.2-astra-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
@@ -118,6 +121,7 @@
 				"gpt-6.3-astra-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
 				"gpt-live-1": "live voice conversation, deprecated by OpenAI (replacement: gpt-live-1.1) (seen 2026-12-11)",
 				"gpt-live-1.1": "live voice conversation (seen 2026-12-11)",
+				"gpt-live-1.2": "live full-duplex voice and video conversation on v1/live/sessions (seen 2026-12-19)",
 				"gpt-live-transcribe": "transcription of a live stream; Kalamu transcribes recordings (gpt-transcribe is catalogued) (seen 2026-12-11)",
 				"text-embedding-ada-002": "an older embedding model: text-embedding-3-small and -large are in the catalogue's embedding models (seen 2026-12-11)",
 				"whisper-1": "deprecated by OpenAI, shut down on 2027-02-26 (replacement: gpt-transcribe, catalogued) (seen 2026-12-11)"
@@ -189,6 +193,56 @@
 			"field": "cached_input_per_mtok",
 			"value": 0.0825,
 			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, read on 2026-12-12, gives $0.75 / $3.75 and $0.075 cached input through 2026-12-31 on the paid tier, which the catalogue has"
+		},
+		{
+			"model": "mistral-5-flash",
+			"source": "openrouter",
+			"field": "input_per_mtok",
+			"value": 0.084,
+			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.21 / $0.60 and $0.025 cached input, which the catalogue has"
+		},
+		{
+			"model": "mistral-5-flash",
+			"source": "openrouter",
+			"field": "output_per_mtok",
+			"value": 0.24,
+			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.21 / $0.60 and $0.025 cached input, which the catalogue has"
+		},
+		{
+			"model": "mistral-5-flash",
+			"source": "openrouter",
+			"field": "cached_input_per_mtok",
+			"value": 0.01,
+			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.21 / $0.60 and $0.025 cached input, which the catalogue has"
+		},
+		{
+			"model": "mistral-5-nano",
+			"source": "openrouter",
+			"field": "input_per_mtok",
+			"value": 0.042,
+			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.105 / $0.30 and $0.0125 cached input, which the catalogue has"
+		},
+		{
+			"model": "mistral-5-nano",
+			"source": "openrouter",
+			"field": "output_per_mtok",
+			"value": 0.12,
+			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.105 / $0.30 and $0.0125 cached input, which the catalogue has"
+		},
+		{
+			"model": "mistral-5-nano",
+			"source": "openrouter",
+			"field": "cached_input_per_mtok",
+			"value": 0.005,
+			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.105 / $0.30 and $0.0125 cached input, which the catalogue has"
+		}
+	],
+	"retirements": [
+		{
+			"model": "gemini-4-argon",
+			"source": "litellm",
+			"date": "2026-12-15",
+			"why": "Google routes gemini-4-argon API requests from existing projects to gemini-4-carbon from 2026-12-15 rather than refusing them, and still lists it in v1beta/models (docs/decisions/2026-12-12-gemini-4-argon-replaced-by-carbon.md); if Google removes it, the provider list check will report it gone"
 		}
 	]
 }
