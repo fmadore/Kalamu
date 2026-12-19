@@ -52,18 +52,22 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate (post-2.0.0 and next features)
 
-- **Offline OCR with Soma-1X Lite (2B)** ([#521](https://github.com/fmadore/Kalamu/issues/521)):
-  benchmark and integrate Amini's `Soma-1X-lite` (`Q8_0` + `mmproj F16`, Apache 2.0) on bundled
-  `llama.cpp v1.2.0` for African languages, historical handwriting and `<block>` layout extraction.
-- **Multimodal local search by meaning with EmbeddingGemma 2**
-  ([#475](https://github.com/fmadore/Kalamu/issues/475)): evaluate and wire `mmproj-embeddinggemma-2`
-  so images, audio and video share the 768-dimension local vector space with text.
+- **Shipped on `main` since `2.0.0`:**
+  - **Offline OCR with Soma-1X Lite (2B)** ([#521](https://github.com/fmadore/Kalamu/issues/521), [#524](https://github.com/fmadore/Kalamu/pull/524)):
+    Amini's `Soma-1X-lite` (`Q8_0` + `mmproj F16`, Apache 2.0) on bundled `llama.cpp v1.2.0` for
+    African languages, historical handwriting and `<block>` layout extraction;
+  - **Multimodal local search by meaning with EmbeddingGemma 2**
+    ([#475](https://github.com/fmadore/Kalamu/issues/475), [#321](https://github.com/fmadore/Kalamu/issues/321),
+    [#525](https://github.com/fmadore/Kalamu/pull/525), [#528](https://github.com/fmadore/Kalamu/pull/528)):
+    optional 555 MB `mmproj-embeddinggemma-2-Q8_0.gguf` projector run via bundled `llama-server`
+    (key passed through `LLAMA_API_KEY`), additive `media_vectors` table, opt-in UI & CLI
+    (`--media`) search over images, PDF pages, audio and video;
+  - **Removed-server comparison start** ([#497](https://github.com/fmadore/Kalamu/issues/497), [#526](https://github.com/fmadore/Kalamu/pull/526));
+  - **Unreadable PDF text-layer input check** ([#480](https://github.com/fmadore/Kalamu/issues/480), [#527](https://github.com/fmadore/Kalamu/pull/527)).
 - **Near-term fixes and unification**:
-  - Removed-server comparison start ([#497](https://github.com/fmadore/Kalamu/issues/497));
-  - Unreadable PDF text-layer input check ([#480](https://github.com/fmadore/Kalamu/issues/480));
   - Move New job's model-choice rules from TypeScript into Rust ([#498](https://github.com/fmadore/Kalamu/issues/498));
   - Quick decisions on recordings and videos ([#494](https://github.com/fmadore/Kalamu/issues/494),
-    Step 6) and smaller follow-ups (`LLAMA_API_KEY` env var, per-task own-server inputs).
+    Step 6) and per-task own-server inputs (`#513`).
 - **Store rollouts**: submit `2.0.0` to the Microsoft Store and follow up on Mac App Store review.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): review automated
   reports of provider model additions, retirements (including `gemini-3.8-flash` on 1 January 2027)
@@ -137,7 +141,6 @@ already shipped.
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
 | Quotations of a draft | Check a Word draft's quotations against a project's corrected text: place, page, verdict and differences word by word; local, no model, reusing `#323`'s check | [#478](https://github.com/fmadore/Kalamu/issues/478) |
 | Concordance | Every occurrence of a term in its context, rates per document and over time, spellings of the time; local, beside `#38`'s keyness | [#479](https://github.com/fmadore/Kalamu/issues/479) |
-| Unreadable text layers | An input check that warns before *Correct existing text* or *Translate a text* is spent on a garbled text layer, and suggests *Extract text* | [#480](https://github.com/fmadore/Kalamu/issues/480) |
 
 ### 5. Smaller open items
 

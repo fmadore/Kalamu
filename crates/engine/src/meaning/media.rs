@@ -1,7 +1,8 @@
 //! Multimodal preparation for search by meaning (#475): embeds a project's images, PDF pages,
-//! audio windows (4 minutes, 16 kHz mono WAV) and video segments (1 minute, 4 sampled JPEG
-//! frames) into the same `EmbeddingSpace` as text chunks, using the embedder's optional media
-//! encoder (`Embedder::embed_media`).
+//! audio windows (4 minutes, 16 kHz mono WAV) and video segments (1-minute 4-frame JPEG windows
+//! when FFmpeg includes video decoders, or 4-minute 16 kHz mono WAV audio-track windows with
+//! Kalamu's bundled audio-only LGPL FFmpeg) into the same `EmbeddingSpace` as text chunks, using
+//! the embedder's optional media encoder (`Embedder::embed_media`).
 //!
 //! Nothing leaves the computer when using local EmbeddingGemma 2; originals are only read and
 //! never modified; every embedded item is written to `vectors.sqlite` immediately so pause and
@@ -74,7 +75,11 @@ struct MediaPlan {
     missing_files: u32,
 }
 
-fn parts_for_document(doc_index: usize, doc: &Document) -> Option<Vec<PlannedPart>> {
+fn parts_for_document(
+    doc_index: usize,
+    doc: &Document,
+    video_frames: bool,
+) -> Option<Vec<PlannedPart>> {
     match doc.source.kind {
         InputKind::Image | InputKind::Pdf => {
             if !Path::new(&doc.source.path).is_file() {
@@ -130,12 +135,17 @@ fn parts_for_document(doc_index: usize, doc: &Document) -> Option<Vec<PlannedPar
             if duration == 0 {
                 return Some(Vec::new());
             }
-            let windows = duration.div_ceil(MEDIA_VIDEO_WINDOW_MS).max(1) as u32;
+            let window_ms = if video_frames {
+                MEDIA_VIDEO_WINDOW_MS
+            } else {
+                MEDIA_AUDIO_WINDOW_MS
+            };
+            let windows = duration.div_ceil(window_ms).max(1) as u32;
             Some(
                 (0..windows)
                     .map(|part| {
-                        let start = u64::from(part) * MEDIA_VIDEO_WINDOW_MS;
-                        let end = (start + MEDIA_VIDEO_WINDOW_MS).min(duration);
+                        let start = u64::from(part) * window_ms;
+                        let end = (start + window_ms).min(duration);
                         PlannedPart {
                             doc_index,
                             kind: MediaKind::Video,
@@ -167,12 +177,18 @@ impl Meaning {
             .map(|s| (s.document_id, s.sha256, s.kind, s.part))
             .collect();
 
+        let video_frames = self
+            .engine
+            .config
+            .ffmpeg
+            .as_ref()
+            .is_some_and(kalamu_media::Ffmpeg::supports_video_frames);
         let mut pending = Vec::new();
         let mut items = 0u32;
         let mut prepared = 0u32;
         let mut missing_files = 0u32;
         for (idx, doc) in documents.iter().enumerate() {
-            match parts_for_document(idx, doc) {
+            match parts_for_document(idx, doc, video_frames) {
                 None => missing_files += 1,
                 Some(parts) => {
                     for p in parts {
@@ -461,15 +477,49 @@ impl Meaning {
                 };
                 let path = Path::new(&doc.source.path).to_path_buf();
                 let start_ms = part.start_ms.unwrap_or(0);
-                let end_ms = part.end_ms.unwrap_or(MEDIA_VIDEO_WINDOW_MS);
+                let default_window = if ffmpeg.supports_video_frames() {
+                    MEDIA_VIDEO_WINDOW_MS
+                } else {
+                    MEDIA_AUDIO_WINDOW_MS
+                };
+                let end_ms = part.end_ms.unwrap_or(default_window);
                 let stop_ff = stop.clone();
-                let frames = tokio::task::spawn_blocking(move || {
-                    ffmpeg.extract_video_frames(
+                if ffmpeg.supports_video_frames() {
+                    let ff_video = ffmpeg.clone();
+                    let path_video = path.clone();
+                    let stop_video = stop_ff.clone();
+                    let frames_result = tokio::task::spawn_blocking(move || {
+                        ff_video.extract_video_frames(
+                            &path_video,
+                            start_ms,
+                            end_ms,
+                            MEDIA_VIDEO_FRAMES,
+                            MEDIA_VIDEO_MAX_SIDE,
+                            &stop_video,
+                        )
+                    })
+                    .await
+                    .map_err(|e| ProviderError::Other(e.to_string()))?;
+                    match frames_result {
+                        Ok(frames) if !frames.is_empty() => {
+                            return Ok(Some(MediaEmbedItem::Frames(frames)));
+                        }
+                        Err(kalamu_media::MediaError::Stopped) => {
+                            return Err(ProviderError::Interrupted);
+                        }
+                        Ok(_) | Err(_) => {
+                            // Fall back to the video's audio track when the codec is unsupported
+                            // or the segment yields no frames.
+                        }
+                    }
+                }
+                let wav_bytes = tokio::task::spawn_blocking(move || {
+                    ffmpeg.extract_with_stop(
                         &path,
                         start_ms,
                         end_ms,
-                        MEDIA_VIDEO_FRAMES,
-                        MEDIA_VIDEO_MAX_SIDE,
+                        AudioFormat::Wav,
+                        false,
                         &stop_ff,
                     )
                 })
@@ -479,11 +529,61 @@ impl Meaning {
                     kalamu_media::MediaError::Stopped => ProviderError::Interrupted,
                     other => ProviderError::Other(other.to_string()),
                 })?;
-                if frames.is_empty() {
-                    return Ok(None);
-                }
-                Ok(Some(MediaEmbedItem::Frames(frames)))
+                Ok(Some(MediaEmbedItem::Audio { wav_bytes }))
             }
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    use kalamu_core::{SourceDescription, SourceFile, SourceId};
+
+    #[test]
+    fn video_windows_use_audio_length_when_ffmpeg_is_audio_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("interview.mp4");
+        std::fs::write(&file, b"mp4").unwrap();
+        let doc = Document {
+            id: DocumentId::new(),
+            project_id: ProjectId::new(),
+            title: "interview".into(),
+            source: SourceFile {
+                id: SourceId::new(),
+                path: file.display().to_string(),
+                file_name: "interview.mp4".into(),
+                sha256: "abc".into(),
+                size_bytes: 3,
+                modified_ms: None,
+                kind: InputKind::Video,
+                page_count: None,
+                duration_ms: Some(5 * 60 * 1_000),
+                split_spreads: false,
+                even_out_volume: false,
+                dense_pages: None,
+                title: None,
+                derived_from: None,
+                pages: Vec::new(),
+                prepared: Vec::new(),
+                origin_sha256: None,
+            },
+            tags: Vec::new(),
+            source_description: SourceDescription::default(),
+            created_at: Timestamp(0),
+        };
+
+        let audio_only = parts_for_document(0, &doc, false).unwrap();
+        assert_eq!(audio_only.len(), 2);
+        assert_eq!(audio_only[0].kind, MediaKind::Video);
+        assert_eq!(audio_only[0].start_ms, Some(0));
+        assert_eq!(audio_only[0].end_ms, Some(MEDIA_AUDIO_WINDOW_MS));
+        assert_eq!(audio_only[1].start_ms, Some(MEDIA_AUDIO_WINDOW_MS));
+        assert_eq!(audio_only[1].end_ms, Some(5 * 60 * 1_000));
+
+        let with_frames = parts_for_document(0, &doc, true).unwrap();
+        assert_eq!(with_frames.len(), 5);
+        assert_eq!(with_frames[0].end_ms, Some(MEDIA_VIDEO_WINDOW_MS));
     }
 }

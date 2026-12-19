@@ -296,11 +296,12 @@ does so by itself with a paid model.
 **Images, audio & video (offline).** When a project uses EmbeddingGemma 2 and you have downloaded
 **EmbeddingGemma 2 — images, audio & video** (555 MB) in **Settings › Offline models**, the set-up
 also offers **Prepare images, audio & video** to embed project photographs, PDF pages, 4-minute
-audio windows and sampled video frames locally in the same 768-dimension space (nothing leaves your
-computer, originals are never modified, and you can pause and resume at any time). Tick **Include
-images, audio & video** in the search filters to rank them beside text; each match is labelled
-**Image** (with its page), **Audio** or **Video** (with its time range). The default text search and
-the document **Map** remain unchanged.
+audio windows and video files (their audio track with Kalamu's bundled audio-only FFmpeg, or
+sampled video frames when a full FFmpeg build is present) locally in the same 768-dimension space
+(nothing leaves your computer, originals are never modified, and you can pause and resume at any
+time). Tick **Include images, audio & video** in the search filters to rank them beside text; each
+match is labelled **Image** (with its page), **Audio** or **Video** (with its time range). The
+default text search and the document **Map** remain unchanged.
 
 ![A search by meaning: a question in plain words, and the closest documents with their passages](../store/screenshots/windows/en/05-search.png)
 *A question in your own words finds passages that say it in theirs, each with how close it is.*

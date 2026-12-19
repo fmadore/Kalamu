@@ -55,12 +55,7 @@ fn fake_server() {
         eprintln!("0.00.010.466 E llama_model_load_from_file_impl: failed to load model");
         std::process::exit(1);
     }
-    let key = args
-        .iter()
-        .position(|a| a == "--api-key")
-        .and_then(|at| args.get(at + 1))
-        .cloned()
-        .unwrap();
+    let key = std::env::var("LLAMA_API_KEY").unwrap();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     eprintln!("0.00.512.001 I srv  server_on_li: listening on http://127.0.0.1:{port}");
@@ -364,7 +359,7 @@ async fn the_pieces_share_one_server_and_come_back_as_probabilities() {
     assert_eq!(s.lines("router-child"), ["true"]);
     let started = &s.lines("starts")[0];
     for wanted in [
-        "--host 127.0.0.1 --port 0 --api-key",
+        "--host 127.0.0.1 --port 0",
         "-m ",
         "--mmproj ",
         "-ub 8192",
@@ -375,6 +370,10 @@ async fn the_pieces_share_one_server_and_come_back_as_probabilities() {
     ] {
         assert!(started.contains(wanted), "{wanted} in {started}");
     }
+    assert!(
+        !started.contains("--api-key"),
+        "secret must go through LLAMA_API_KEY, not argv: {started}"
+    );
     let requests = s.requests();
     assert_eq!(requests.len(), 2);
     assert_eq!(requests[0]["state"], "Dear Sir, I write to you…");

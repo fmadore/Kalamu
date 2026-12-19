@@ -1627,11 +1627,13 @@ text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-a
 - **Later**: a projection that keeps close groups apart (UMAP or t-SNE; no Rust library
   passed the licence and size checks), the map following the search's filters, analyses'
   answers, and a choice of the numbers' length. Multimodal search over images, PDF pages, audio
-  windows (4-minute 16 kHz mono WAV via bundled FFmpeg) and sampled video frames (4 frames per
-  minute) is available locally with EmbeddingGemma 2's optional 555 MB projector (`mmproj`) in
-  the same 768-dimension vector space (#475): opt-in per search (*Include images, audio &
-  video*, `--media` on the command line), with every non-text hit labelled by modality and page
-  or time range, leaving the text default and document map unchanged.
+  windows (4-minute 16 kHz mono WAV via bundled FFmpeg) and video files (4-minute audio-track
+  windows with Kalamu's bundled audio-only LGPL FFmpeg, or 1-minute 4-frame JPEG windows when a
+  full FFmpeg build with video decoders is present) is available locally with EmbeddingGemma 2's
+  optional 555 MB projector (`mmproj`) in the same 768-dimension vector space (#475): opt-in per
+  search (*Include images, audio & video*, `--media` on the command line), with every non-text
+  hit labelled by modality and page or time range, leaving the text default and document map
+  unchanged.
 
 ## Export formats
 

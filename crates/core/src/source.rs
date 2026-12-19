@@ -40,7 +40,10 @@ impl InputKind {
         ),
         (
             Self::Video,
-            &["mp4", "mov", "mkv", "avi", "webm", "wmv", "m4v"],
+            &[
+                "mp4", "mov", "mkv", "avi", "webm", "wmv", "m4v", "mts", "m2ts", "ts", "flv",
+                "3gp", "ogv",
+            ],
         ),
         // What `kalamu-media`'s text source opens: a spreadsheet (`.xlsx`) is not read.
         (Self::Text, &["txt", "md", "docx", "csv"]),
