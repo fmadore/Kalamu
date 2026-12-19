@@ -30,9 +30,15 @@ impl Engine {
     ) -> Result<JobStatus, EngineError> {
         let job = self.store.job(job_id)?;
         let stop = lock(&control).stop.clone();
+        let existing_pieces = self.store.pieces(job_id)?;
         // Check keys and offline models before touching anything, so a missing key or an
-        // undownloaded model is reported at once.
+        // undownloaded model is reported at once. A set-up whose pieces are already wholly cached
+        // sends nothing and needs no provider (for example a comparison whose earlier server was
+        // removed, #497).
         for setup in &job.setups {
+            if self.setup_all_cached(&job, &existing_pieces, setup) {
+                continue;
+            }
             let checks =
                 std::iter::once((&setup.provider, setup.model.as_str(), Some(&setup.options)))
                     .chain(setup.merge_step().map(|m| (m.provider, m.model, None)));
@@ -87,8 +93,8 @@ impl Engine {
                 let mut batched = HashSet::new();
                 for setup in &job.setups {
                     if self
-                        .provider(&setup.provider)?
-                        .batches(job.task, &setup.model)
+                        .provider(&setup.provider)
+                        .is_ok_and(|p| p.batches(job.task, &setup.model))
                     {
                         batched.insert(setup.id);
                     }

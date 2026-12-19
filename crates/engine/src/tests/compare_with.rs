@@ -565,3 +565,129 @@ async fn a_chained_comparison_merges_newly_reviewed_missing_pages_into_its_refer
     assert_eq!((against.pages, against.corrected_pages), (2, 2));
     assert!(scores.total.iter().all(|s| s.scored_pages == 2));
 }
+
+#[tokio::test]
+async fn compare_starts_when_earlier_server_was_removed_and_pages_are_cached() {
+    use super::own::{Own, SERVER, servers};
+    use kalamu_core::Reach;
+
+    let f = fixture();
+    let base_catalog = f.engine.catalog();
+    let address = "http://127.0.0.1:11434";
+    let own = Own::new(Reach::ThisComputer, address, false);
+    f.engine
+        .set_catalog(base_catalog.clone().with_servers(&servers(address)));
+    f.engine.set_providers(vec![f.fake.clone(), own.clone()]);
+
+    let pdf = f.pdf("lettre.pdf", 2);
+    let earlier = f
+        .engine
+        .create_job(NewJob {
+            name: "Sur un serveur".into(),
+            task: Task::TextExtraction,
+            sources: vec![pdf],
+            setups: vec![SetupRequest {
+                question_set: None,
+                provider: ProviderId::new(SERVER),
+                model: "pages-only".into(),
+                preset_id: None,
+                label: None,
+                options: Default::default(),
+                merge: None,
+            }],
+            settings: Default::default(),
+            output: OutputSettings {
+                formats: vec![ExportFormat::Txt, ExportFormat::Json],
+                ..Default::default()
+            },
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(earlier.id).await, JobStatus::Completed);
+    assert_eq!(own.calls.load(Ordering::SeqCst), 2);
+
+    // Remove the researcher's server as when deleted in Settings (#497).
+    f.engine.set_catalog(base_catalog);
+    f.engine.set_providers(vec![f.fake.clone()]);
+
+    let compared = f
+        .engine
+        .compare_job(asked(&earlier, "fake-model", None))
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    // Only `fake` is ahead of the job; the removed server is not asked for consent or readiness
+    // because all of its pages are already cached.
+    assert_eq!(
+        f.engine
+            .providers_ahead(compared.id)
+            .unwrap_or_else(|e| panic!("{e}")),
+        vec![ProviderId::new("fake")]
+    );
+    assert_eq!(f.run(compared.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls(), 2);
+    assert_eq!(own.calls.load(Ordering::SeqCst), 2);
+}
+
+#[tokio::test]
+async fn compare_refuses_before_creating_job_when_removed_server_has_uncached_pages() {
+    use super::own::{Own, SERVER, servers};
+    use kalamu_core::Reach;
+
+    let f = fixture();
+    let base_catalog = f.engine.catalog();
+    let address = "http://127.0.0.1:11434";
+    let own = Own::new(Reach::ThisComputer, address, false);
+    f.engine
+        .set_catalog(base_catalog.clone().with_servers(&servers(address)));
+    f.engine.set_providers(vec![f.fake.clone(), own]);
+
+    let pdf = f.pdf("lettre.pdf", 2);
+    let earlier = f
+        .engine
+        .create_job(NewJob {
+            name: "Partiel".into(),
+            task: Task::TextExtraction,
+            sources: vec![pdf],
+            setups: vec![SetupRequest {
+                question_set: None,
+                provider: ProviderId::new(SERVER),
+                model: "pages-only".into(),
+                preset_id: None,
+                label: None,
+                options: Default::default(),
+                merge: None,
+            }],
+            settings: Default::default(),
+            output: OutputSettings {
+                formats: vec![ExportFormat::Txt, ExportFormat::Json],
+                ..Default::default()
+            },
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(earlier.id).await, JobStatus::Completed);
+
+    // Mark page 2 as failed so the earlier set-up is no longer wholly cached.
+    let mut pieces = f.store.pieces(earlier.id).unwrap_or_else(|e| panic!("{e}"));
+    pieces[1].status = PieceStatus::Failed;
+    pieces[1].cache_key = None;
+    f.store
+        .upsert_pieces(&pieces)
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    // Remove the researcher's server.
+    f.engine.set_catalog(base_catalog);
+    f.engine.set_providers(vec![f.fake.clone()]);
+
+    let jobs_before = f.store.list_jobs().unwrap_or_else(|e| panic!("{e}")).len();
+    let Err(err) = f.engine.compare_job(asked(&earlier, "fake-model", None)) else {
+        panic!("removed server with uncached pages must be refused");
+    };
+    assert!(
+        matches!(err, EngineError::UnknownProvider(ref p) if p == SERVER),
+        "unexpected error: {err:?}"
+    );
+    // No unstartable job left behind.
+    assert_eq!(
+        f.store.list_jobs().unwrap_or_else(|e| panic!("{e}")).len(),
+        jobs_before
+    );
+}

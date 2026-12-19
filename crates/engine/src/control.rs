@@ -5,7 +5,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use kalamu_core::ahead;
 use kalamu_core::{
-    JobHold, JobId, JobStatus, PieceStatus, ProgressEvent, ProviderId, RunId, StopSignal, Timestamp,
+    CacheKey, Job, JobHold, JobId, JobStatus, PieceState, PieceStatus, ProgressEvent, ProviderId,
+    RunId, Setup, StopSignal, Timestamp,
 };
 
 use crate::{Engine, EngineError};
@@ -170,14 +171,72 @@ impl Engine {
         Ok(())
     }
 
-    /// The providers starting `id` now would send to: its own set-ups', and those of the steps
-    /// of its workflow run that may start when it ends. Consent is asked for each before a job
-    /// is started, resumed or retried, as before one is created.
+    /// Whether every source of `job` already has all of `setup`'s pieces finished and still held
+    /// in the cache: starting or resuming `job` will send nothing to `setup`'s provider (#497).
+    pub(crate) fn setup_all_cached(&self, job: &Job, pieces: &[PieceState], setup: &Setup) -> bool {
+        if job.sources.is_empty() {
+            return false;
+        }
+        for source in &job.sources {
+            let mut any = false;
+            for piece in pieces
+                .iter()
+                .filter(|p| p.setup_id == setup.id && p.source_id == source.id)
+            {
+                any = true;
+                if !piece.status.is_finished() && piece.status != PieceStatus::Pending {
+                    return false;
+                }
+                let held = piece.cache_key.as_ref().is_some_and(|key| {
+                    self.would_serve(
+                        job.task,
+                        &setup.provider,
+                        &setup.model,
+                        setup.options.reasoning.as_deref(),
+                        &CacheKey(key.clone()),
+                    )
+                    .unwrap_or(false)
+                });
+                if !held {
+                    return false;
+                }
+            }
+            if !any {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// The providers starting `id` now would send to: its own set-ups that still have work left to
+    /// send (skipping set-ups whose answers are already wholly cached, #497), and those of the
+    /// steps of its workflow run that may start when it ends. Consent is asked for each before a
+    /// job is started, resumed or retried, as before one is created.
     pub fn providers_ahead(&self, id: JobId) -> Result<Vec<ProviderId>, EngineError> {
-        Ok(ahead::providers(&ahead::job_sends(
-            self.store.as_ref(),
-            id,
-        )?))
+        let job = self.store.job(id)?;
+        let pieces = self.store.pieces(id)?;
+        let mut out: Vec<ProviderId> = Vec::new();
+        for setup in &job.setups {
+            if self.setup_all_cached(&job, &pieces, setup) {
+                continue;
+            }
+            if !out.contains(&setup.provider) {
+                out.push(setup.provider.clone());
+            }
+            if let Some(merge) = &setup.merge
+                && !out.contains(&merge.provider)
+            {
+                out.push(merge.provider.clone());
+            }
+        }
+        if let Some((run, _)) = self.store.run_of_job(id)? {
+            for provider in ahead::providers(&self.store.run(run)?.sends_to_come()) {
+                if !out.contains(&provider) {
+                    out.push(provider);
+                }
+            }
+        }
+        Ok(out)
     }
 
     /// The providers among `providers` that send files off this computer and that the
