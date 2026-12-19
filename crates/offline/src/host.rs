@@ -16,6 +16,7 @@ use std::time::{Duration, SystemTime};
 use kalamu_core::ProviderError;
 
 use crate::device::{self, Backend, Graphics, Outcome, Placement, Verdict};
+use crate::hardware::HardwareProfile;
 use crate::llama::{self, Llama, Run, RunError};
 use crate::models::{ModelFile, ModelLease, ModelManager};
 
@@ -186,9 +187,30 @@ impl LlamaHost {
         self.llama.as_ref().is_some_and(Llama::embeds)
     }
 
+    /// Whether it also carries llama.cpp's server (`llama-server`), used by offline language,
+    /// decision and multimodal embedding models.
+    pub fn serves(&self) -> bool {
+        self.llama.as_ref().is_some_and(Llama::serves)
+    }
+
     /// Whether it also carries the server the offline decision model runs in.
     pub fn decides(&self) -> bool {
-        self.llama.as_ref().is_some_and(Llama::serves)
+        self.serves()
+    }
+
+    /// Detected system RAM and active graphics processor, for offline model usability estimates
+    /// (green / yellow / red). Does not block waiting for a graphics probe.
+    pub fn hardware(&self) -> HardwareProfile {
+        let found = self.graphics.iter().find_map(|graphics| {
+            graphics
+                .device_if_known()
+                .flatten()
+                .map(|device| ((device.name.clone(), device.memory_mib), graphics.enabled()))
+        });
+        match found {
+            Some((device, enabled)) => HardwareProfile::detect(Some(device), enabled),
+            None => HardwareProfile::detect(None, false),
+        }
     }
 
     /// The graphics processor a graphics build would read on (the one chosen in Settings when
@@ -262,6 +284,28 @@ impl LlamaHost {
         self.graphics
             .iter()
             .filter(|graphics| backends.contains(&graphics.backend()) && graphics.enabled())
+            .find_map(|graphics| {
+                let device = if wait {
+                    graphics.device()
+                } else {
+                    graphics.device_if_known().flatten()
+                };
+                graphics.placement(device)
+            })
+            .unwrap_or_else(Placement::built_in)
+    }
+
+    /// Like [`Self::placement`], restricted to graphics builds that also carry `llama-server`
+    /// (e.g. `llama-server-vulkan`). Falls back to the processor build when only the CLI tools
+    /// exist on the graphics build.
+    pub(crate) fn server_placement(&self, backends: &[Backend], wait: bool) -> Placement {
+        self.graphics
+            .iter()
+            .filter(|graphics| {
+                backends.contains(&graphics.backend())
+                    && graphics.enabled()
+                    && graphics.program().serves()
+            })
             .find_map(|graphics| {
                 let device = if wait {
                     graphics.device()

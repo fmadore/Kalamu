@@ -24,9 +24,9 @@ for each job:
 - **Offline on your computer**: Whisper and Cohere Transcribe 2 for transcription (with optional
   local speaker labelling via `pyannote-segmentation-3.0` and `WeSpeaker ResNet34-LM`), Tesseract
   and small OCR vision models
-  (LightOnOCR-3, GLM-OCR, Soma-1X Lite) for reading page images, small language models (Gemma 4 E4B and E2B) for
-  analyses, tables of contents, corrections and translations, and EmbeddingGemma 2 for search by
-  meaning.
+  (LightOnOCR-3, GLM-OCR, Soma-1X Lite) for reading page images, language models (Gemma 4 E4B,
+  E2B, 12B, 26B A4B, and Qwen 4 35B A3B) for analyses, tables of contents, corrections and
+  translations, and EmbeddingGemma 2 for search by meaning.
 
 The developer operates no server for Kalamu and receives no data from it. A server of your own
 is not the developer's: it is run by you, your institution, or whoever runs the address you
@@ -183,8 +183,14 @@ ends or the project's owner deletes them in AI Studio. See Google's
 
 **Offline**, Whisper and Cohere Transcribe 2 convert and transcribe recordings locally; Tesseract and local OCR models
 render and read PDF pages and images locally; and local language models read and analyse texts
-and page images locally. Nothing is uploaded. The OCR and language models run inside bundled
-llama.cpp executables that open no network connections. On Windows and Linux, Whisper may run in
+and page images locally. Nothing is uploaded. The OCR models run inside bundled llama.cpp
+executables that open no network connections; the local language, decision, and multimodal
+embedding models run inside the bundled `llama-server` executable bound strictly to this
+computer's loopback address (`127.0.0.1`, ephemeral port) with a per-start random bearer key, so
+nothing leaves the computer. To estimate whether a downloaded or offered offline model will fit in
+memory (green, yellow, or red usability guidance in Settings and `kalamu-cli`), Kalamu reads total
+physical RAM and detected graphics-processor memory locally; those figures are never sent anywhere.
+On Windows and Linux, Whisper may run in
 `whisper-vulkan`, a bundled helper for your graphics processor that receives audio through local
 memory and likewise opens no network connection. Cohere Transcribe 2 runs on the processor on
 Windows, macOS and Linux inside `transcribe-helper`, a bundled helper that likewise receives
@@ -815,7 +821,9 @@ Besides the provider the user chooses, the app connects to:
   or the offline embedding model, from a fixed version of the model's repository there (for the
   OCR models, `prithivMLmods/LightOnOCR-3-1B-GGUF`, `ggml-org/GLM-OCR-GGUF` and
   `AminiTech/Soma-1X-lite-GGUF`; for the language
-  models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf` and `google/gemma-4-E2B-it-qat-q4_0-gguf`;
+  models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf`, `google/gemma-4-E2B-it-qat-q4_0-gguf`,
+  `google/gemma-4-12B-it-qat-q4_0-gguf` and `google/gemma-4-26B-A4B-it-qat-q4_0-gguf`, and
+  `bartowski/Qwen4-35B-A3B-GGUF`;
   for search by meaning, `ggml-org/embeddinggemma-2-GGUF`, including its optional multimodal
   vision and audio projector `mmproj-embeddinggemma-2-Q8_0.gguf`). The download is checked against its
   size and SHA-256 before use, and nothing about the user is sent.
@@ -928,6 +936,15 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **19 December 2026 (RAM-tiered offline language models, warm `llama-server`, and hardware usability guidance)**:
+  adds three larger Apache 2.0 offline language models (`Gemma 4 12B` from `google/gemma-4-12B-it-qat-q4_0-gguf`,
+  `Gemma 4 26B A4B` from `google/gemma-4-26B-A4B-it-qat-q4_0-gguf`, and `Qwen 4 35B A3B` from
+  `bartowski/Qwen4-35B-A3B-GGUF`, all pinned by commit and verified by size and SHA-256) beside
+  Gemma 4 E4B and E2B; runs all offline language models inside the bundled `llama-server` on
+  loopback `127.0.0.1` only (per-start random bearer key, warm across pieces of a job); and reads
+  local physical RAM and graphics-processor memory purely on this computer to show green, yellow,
+  or red usability guidance in Settings and `kalamu-cli`. Nothing is sent off the computer during
+  inference or hardware detection.
 - **19 December 2026 (quick decisions on recordings, videos and YouTube links, plus d1-Omni-2B)**:
   quick decisions on Google's Gemini Decision 2 now also accept audio recordings (split at pauses
   into pieces of up to 20 minutes), video files (sent whole inline, up to 50 MB) and public

@@ -64,6 +64,25 @@ export const settings: Messages['settings'] = {
 		return `Sur cet ordinateur : ${kept.join(' et ')}, ${size}.`;
 	},
 	offlineNothing: 'Rien n’est encore téléchargé.',
+	hardwareSummary: (ramGb: number, gpu: string) =>
+		`Cet ordinateur : ${ramGb} Go de mémoire · ${gpu}`,
+	hardwareProcessorOnly: 'Processeur seul',
+	hardwareGpuWithVram: (name: string, vramGb: number) => `${name} (${vramGb} Go)`,
+	usabilityGood: 'Confortable',
+	usabilityTight: 'Lent ou juste',
+	usabilityUnlikely: 'Trop lourd',
+	usabilityReasons: {
+		fits_unified_memory: 'Tient aisément dans la mémoire unifiée (Metal).',
+		fits_graphics_memory: 'Tient aisément dans la mémoire graphique.',
+		fits_processor: 'Tient aisément en mémoire sur le processeur.',
+		partial_graphics_offload:
+			'Dépasse la mémoire graphique : tourne en partie sur le processeur, donc plus lent.',
+		processor_only: 'Aucun processeur graphique actif : tourne sur le processeur, donc plus lent.',
+		tight_memory: 'Tient en mémoire avec peu de marge : fermez les autres applications.',
+		not_enough_memory:
+			'Dépasse la mémoire de cet ordinateur : risque de manquer de mémoire ou de bloquer.',
+		unknown_hardware: 'Mémoire de cet ordinateur non détectée.'
+	},
 	graphicsTitle: 'Processeur graphique',
 	ollamaTitle: 'D’autres modèles avec Ollama',
 	ollamaHint:
@@ -105,11 +124,19 @@ export const settings: Messages['settings'] = {
 		`Il manque à ce processeur ${missing}, dont les modèles OCR hors ligne ont besoin. Utilisez plutôt Tesseract ou un modèle en ligne.`,
 	llmTitle: 'Analyses avec des modèles de langue',
 	llmHint:
-		'De petits modèles de langue de Google, pour les analyses, les tables des matières et les corrections. Ils sont bien moins bons que les modèles en ligne : leurs réponses sont plus pauvres, ils peuvent oublier ou inventer des noms et des faits, et ils suivent moins bien les longues consignes, alors vérifiez ce qu’ils écrivent. Ils lisent des textes d’environ 11 000 mots au plus, et des pages photographiées ; pour analyser un PDF, extrayez d’abord son texte. Lents sur le processeur, jusqu’à plusieurs minutes pour un long texte, ils sont plusieurs fois plus rapides sur un processeur graphique.',
+		'Modèles de langue sélectionnés sous licence Apache 2.0 (Gemma 4 et Qwen 4), pour les analyses, les tables des matières, les corrections et les traductions. Le modèle reste chargé en mémoire pendant un traitement, puis se décharge une fois inactif. Même les plus grands modèles restent en dessous des meilleurs modèles en ligne : vérifiez un échantillon. Ils lisent des textes d’environ 11 000 mots au plus et des pages photographiées ; pour analyser un PDF, extrayez d’abord son texte.',
 	llmNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles de langue hors ligne : les installateurs et la version du Store le contiennent.',
 	llmCpu: (missing: string) =>
 		`Il manque à ce processeur ${missing}, dont les modèles de langue hors ligne ont besoin. Utilisez plutôt un modèle en ligne.`,
+	addLanguageModel: 'Autres modèles de langue (pour les ordinateurs avec plus de mémoire)',
+	findLanguageModel: 'Choisir un modèle de langue plus grand',
+	noLanguageModelFound: 'Aucun modèle de langue correspondant.',
+	memoryTier: (gb: number) => `Recommandé pour ${gb} Go de mémoire ou plus`,
+	confirmLargeModel: (name: string, needGb: number, hasGb: number) =>
+		`${name} est recommandé pour ${needGb} Go de mémoire ou plus, alors que cet ordinateur en a ${hasGb} Go. Il risque de manquer de mémoire ou de bloquer. Le télécharger quand même ?`,
+	downloadAnyway: 'Télécharger quand même',
+	cancel: 'Annuler',
 	embeddingTitle: 'Recherche par le sens',
 	embeddingHint:
 		'Permet à la recherche d’un projet de trouver des passages d’après ce qu’ils veulent dire, pas seulement d’après leurs mots, et dessine la carte de ses documents. Il est rapide, même sur le processeur, et demande moins d’un gigaoctet de mémoire libre pendant qu’il travaille.',
@@ -187,7 +214,7 @@ export const settings: Messages['settings'] = {
 	version: (v: string) => `Version ${v}`,
 	dataFolder: 'Dossier des données',
 	credits:
-		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0) et {gemma} (Apache 2.0). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
+		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0) et {qwen} (Apache 2.0). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'code source',
@@ -203,7 +230,8 @@ export const settings: Messages['settings'] = {
 		lighton: 'LightOnOCR-3',
 		glm: 'GLM-OCR',
 		soma: 'Soma-1X Lite',
-		gemma: 'Gemma 4'
+		gemma: 'Gemma 4',
+		qwen: 'Qwen 4'
 	},
 	privacy:
 		'Rien n’est envoyé au développeur : ni fichiers, ni clés, ni résultats, ni données d’utilisation. Un texte produit par l’IA peut être fluide mais faux ; vérifiez un échantillon sur la source.',

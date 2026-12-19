@@ -466,6 +466,24 @@
         "model": "gemma-4-e2b",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-12b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-26b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "qwen-4-35b-a3b",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [],
@@ -719,6 +737,24 @@
       {
         "provider": "local-llm",
         "model": "gemma-4-e2b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-12b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-26b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "qwen-4-35b-a3b",
         "recommended": false,
         "provider_default": false
       }
@@ -976,6 +1012,24 @@
         "model": "gemma-4-e2b",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-12b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-26b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "qwen-4-35b-a3b",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [],
@@ -1226,6 +1280,24 @@
         "model": "gemma-4-e2b",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-12b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-26b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "qwen-4-35b-a3b",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [
@@ -1452,6 +1524,24 @@
       {
         "provider": "local-llm",
         "model": "gemma-4-e2b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-12b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "gemma-4-26b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "qwen-4-35b-a3b",
         "recommended": false,
         "provider_default": false
       }

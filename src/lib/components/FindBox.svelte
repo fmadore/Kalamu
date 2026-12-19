@@ -119,12 +119,16 @@
 	</div>
 	{#if open}
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<!-- Keeping focus from leaving the input on mousedown prevents WebKit (where clicking a
+		     button does not focus it, sending focusout with relatedTarget === null) from closing
+		     the list before the button's click fires. -->
 		<div
 			class="list"
 			class:clip={clipX}
 			id={listId}
 			bind:this={list}
 			role="group"
+			onmousedown={(e) => e.preventDefault()}
 			onkeydown={onListKey}
 		>
 			{@render children()}

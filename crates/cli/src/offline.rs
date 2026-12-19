@@ -12,11 +12,11 @@ use std::future::Future;
 use std::time::{Duration, Instant};
 
 use clap::Subcommand;
-use kalamu_offline::{ModelManager, OfflineError};
+use kalamu_offline::{ModelManager, OfflineError, UsabilityLevel, UsabilityReason};
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::offline::{engines, manager};
+use crate::headless::offline::{engines, hardware_and_usability, manager};
 use crate::headless::providers::Offline;
 use crate::output::Out;
 use crate::shell::Shell;
@@ -28,8 +28,11 @@ pub enum OfflineAction {
     /// is used. Ctrl+C stops it; what came down is kept, and the next download goes on from
     /// there.
     Download {
-        /// The model, as `offline` lists it (whisper-large-v3-turbo, fra, d1-2b, …).
+        /// The model, as `offline` lists it (whisper-large-v3-turbo, fra, gemma-4-12b, d1-2b, …).
         model: String,
+        /// Download even when the model is larger than this computer's memory.
+        #[arg(long, short = 'y')]
+        yes: bool,
     },
     /// Remove a downloaded model, and what an unfinished download of it kept.
     Remove {
@@ -55,8 +58,8 @@ pub async fn dispatch(
     );
     match action {
         None => status(&offline, out),
-        Some(OfflineAction::Download { model }) => {
-            download(&offline, &model, interrupted(), out).await
+        Some(OfflineAction::Download { model, yes }) => {
+            download(&offline, &model, yes, interrupted(), out).await
         }
         Some(OfflineAction::Remove { model, yes }) => remove(&offline, &model, yes, out),
     }
@@ -70,9 +73,64 @@ async fn interrupted() {
     }
 }
 
+/// Plain-language tag for a model's traffic-light usability on this computer.
+fn usability_tag(level: UsabilityLevel) -> &'static str {
+    match level {
+        UsabilityLevel::Good => "green: comfortable",
+        UsabilityLevel::Tight => "yellow: slow or tight",
+        UsabilityLevel::Unlikely => "red: too large for this computer",
+    }
+}
+
+fn usability_reason_text(reason: UsabilityReason) -> &'static str {
+    match reason {
+        UsabilityReason::FitsUnifiedMemory => "fits in unified memory (Metal)",
+        UsabilityReason::FitsGraphicsMemory => "fits in graphics memory",
+        UsabilityReason::FitsProcessor => "fits in memory on the processor",
+        UsabilityReason::PartialGraphicsOffload => {
+            "exceeds graphics memory (partial offload, slower)"
+        }
+        UsabilityReason::ProcessorOnly => "no graphics processor active (runs on CPU, slower)",
+        UsabilityReason::TightMemory => "tight on memory — close other apps while running",
+        UsabilityReason::NotEnoughMemory => "exceeds this computer's memory",
+        UsabilityReason::UnknownHardware => "system memory could not be detected",
+    }
+}
+
 /// Each engine's files, as Settings › Offline lists them, and whether this copy of Kalamu
 /// carries the program each runs with.
 pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
+    let (hardware, usability) = hardware_and_usability(offline);
+    if hardware.system_memory_bytes > 0 {
+        let ram_gb =
+            (hardware.system_memory_bytes as f64 / (1024.0 * 1024.0 * 1024.0)).round() as u64;
+        let gpu_label = match (
+            &hardware.graphics_name,
+            hardware.graphics_memory_bytes,
+            hardware.unified_memory,
+        ) {
+            (Some(name), _, true) => name.clone(),
+            (Some(name), Some(vram), false) if hardware.graphics_active => {
+                format!(
+                    "{name} ({} GB VRAM)",
+                    (vram as f64 / (1024.0 * 1024.0 * 1024.0)).round() as u64
+                )
+            }
+            (Some(name), None, false) if hardware.graphics_active => name.clone(),
+            _ => "processor only".to_owned(),
+        };
+        out.say(
+            format!("This computer: {ram_gb} GB memory · {gpu_label}"),
+            json!({
+                "event": "offline_hardware",
+                "system_memory_bytes": hardware.system_memory_bytes,
+                "graphics_name": hardware.graphics_name,
+                "graphics_memory_bytes": hardware.graphics_memory_bytes,
+                "unified_memory": hardware.unified_memory,
+                "graphics_active": hardware.graphics_active,
+            }),
+        );
+    }
     let programs = [
         ("cohere", offline.cohere.available()),
         ("ocr", offline.vision.available()),
@@ -96,9 +154,18 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
             } else {
                 "not downloaded".to_string()
             };
+            let fit = usability.get(&model.id);
+            let fit_text = fit.map_or_else(String::new, |u| {
+                format!(
+                    "  [{} · {} GB+ · {}]",
+                    usability_tag(u.level),
+                    u.recommended_memory_gb,
+                    usability_reason_text(u.reason),
+                )
+            });
             out.say(
                 format!(
-                    "{engine:<12} {:<32} {:>10}  {state}{}",
+                    "{engine:<12} {:<32} {:>10}  {state}{}{fit_text}",
                     model.id,
                     size(model.bytes),
                     if model.languages.is_empty() {
@@ -115,6 +182,9 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
                     "installed": model.installed,
                     "downloaded_bytes": model.downloaded_bytes,
                     "languages": model.languages,
+                    "usability": fit.map(|u| u.level),
+                    "usability_reason": fit.map(|u| u.reason),
+                    "recommended_memory_gb": fit.map(|u| u.recommended_memory_gb),
                 }),
             );
         }
@@ -179,6 +249,7 @@ fn engine_of<'a>(offline: &'a Offline, id: &str) -> Result<&'a ModelManager, Cli
 pub async fn download(
     offline: &Offline,
     id: &str,
+    yes: bool,
     stop: impl Future<Output = ()>,
     out: Out,
 ) -> Result<Code, CliError> {
@@ -193,6 +264,22 @@ pub async fn download(
             json!({ "event": "model_downloaded", "model": id, "already": true }),
         );
         return Ok(Code::Done);
+    }
+    let (_, usability) = hardware_and_usability(offline);
+    if let Some(fit) = usability.get(id)
+        && fit.level == UsabilityLevel::Unlikely
+        && !yes
+        && !crate::commands::confirmed(
+            out,
+            &format!(
+                "{id} needs about {} GB of memory and exceeds this computer's memory (red: likely to run out of memory). Download anyway? [y/N] ",
+                fit.recommended_memory_gb
+            ),
+        )
+    {
+        return Err(CliError::Usage(format!(
+            "{id} not downloaded: pass --yes to download a model larger than this computer's memory"
+        )));
     }
     let running = models.clone();
     let asked = id.to_string();

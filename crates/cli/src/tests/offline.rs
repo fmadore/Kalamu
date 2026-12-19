@@ -38,7 +38,7 @@ async fn the_models_are_listed_and_one_downloaded_is_not_asked_for_again() {
     );
     installed(&f);
     let never = std::future::pending::<()>();
-    let code = offline::download(&engines(&f), BASE, never, OUT)
+    let code = offline::download(&engines(&f), BASE, false, never, OUT)
         .await
         .unwrap();
     assert_eq!(code, Code::Done);
@@ -47,6 +47,7 @@ async fn the_models_are_listed_and_one_downloaded_is_not_asked_for_again() {
         &shell,
         Some(OfflineAction::Download {
             model: "whisper-gigantic".into(),
+            yes: false,
         }),
         OUT,
     )

@@ -21,7 +21,7 @@ description: Offline transcription, OCR and analysis in Kalamu with Whisper, Coh
 | Clean print | **Tesseract** | Fast, free, each word with its place on the page. Language data is downloaded per language. Not for handwriting. |
 | Degraded print, columns, tables, African languages & archives | **LightOnOCR-3**, **GLM-OCR**, **Soma-1X Lite** | Small vision models. Much better than Tesseract on hard pages, much slower on a processor. **LightOnOCR-3** (1.1 GB) and **Soma-1X Lite** (2.7 GB, trained for ten African languages, handwriting and archival scans) place each block on the page (ALTO, PAGE XML, searchable PDF); **GLM-OCR** (1.4 GB) excels on CJK, tables and formulas without layout boxes. Like any language model, they can write text that is not on the page. |
 | Search by meaning | **EmbeddingGemma 2** (+ optional multimodal projector, 555 MB) | A small model (310 MB) that prepares a project's text for the [search by meaning and the map](projects.md#search-by-meaning-and-the-map), with an optional vision and audio projector for embedding images, audio and video frames locally into the same vector space. |
-| Analyses, tables of contents, correction, translation | **Gemma 4** (E4B and E2B) | Small language models. Far weaker than the cloud models: check their answers. |
+| Analyses, tables of contents, correction, translation | **Gemma 4** (E2B, E4B, 12B, 26B-A4B) and **Qwen 4** (35B-A3B) | Curated Apache 2.0 language models across memory tiers (8 GB to 64 GB), kept warm in memory during a job. Stronger at larger sizes, though still weaker than top cloud models: check a sample. |
 | Quick decisions | **d1-2B** (2.0 GB) & **d1-Omni-2B** (2.2 GB, Liquid AI) | Answer a [quick decision](quick-decision.md)'s closed questions with probabilities: **d1-2B** for texts, pictures and PDF pages; **d1-Omni-2B** adds audio recordings (strong on sound events and spoken-language ID, weaker on long spoken passages). Not under a free licence: see [below](#quick-decisions-on-this-computer). |
 
 Nothing is sent anywhere and nothing is billed. The price is time, and for the language models,
@@ -34,11 +34,19 @@ once, and an interrupted download continues where it stopped. Kalamu checks ever
 its published fingerprint before using it. Remove a model there when you no longer need it.
 
 The page opens on what every model there shares (nothing is sent, no key or account is needed,
-and once downloaded it works without an internet connection) and on what is already on your
-computer, counted with the space it takes: *On this computer: 5 models and 2 languages for
-Tesseract, 8.4 GB*, or *Nothing downloaded yet.* Within each engine the models downloaded, or
-stopped part-way, come first; a model whose download you start stays where it is until the
-download ends.
+and once downloaded it works without an internet connection), what is already on your computer
+(*On this computer: 5 models and 2 languages for Tesseract, 8.4 GB*, or *Nothing downloaded yet.*),
+and the memory and graphics hardware detected on your machine (*This computer: 16 GB memory · …*).
+Each model carries a colour-coded usability badge based on your computer's memory and graphics
+processor: **Comfortable** (green — fits cleanly in unified or graphics memory), **Slow or tight**
+(yellow — fits in system memory, but runs partly or wholly on the processor, or leaves little
+headroom), or **Too large** (red — exceeds this computer's memory; Kalamu asks you to confirm
+before downloading). Under **Analyses with language models**, the default laptop models (**Gemma 4
+E4B** and **Gemma 4 E2B**) and any downloaded models appear as rows, while larger curated models
+(**Gemma 4 12B**, **Gemma 4 26B-A4B** and **Qwen 4 35B-A3B**) sit in **Choose a larger language
+model**, grouped by recommended memory (16 GB, 32 GB, 64 GB). Within each engine the models
+downloaded, or stopped part-way, come first; a model whose download you start stays where it is
+until the download ends.
 
 Offline models appear in **New job** beside the cloud ones; one not on your computer yet is
 marked *(not downloaded)* after its name. **New job** offers a model you have downloaded first, and comes
