@@ -549,6 +549,64 @@ impl Engine {
         })
     }
 
+    /// Groups standalone image sources among `sources` into one naturally ordered multi-page
+    /// document at the first image's position (matching New job's *Read as one document*, #52,
+    /// #345), leaving non-image sources in place. When `first_label` is given, page 1 receives
+    /// that label and subsequent pages count on with [`kalamu_core::ordered::labels_after`].
+    pub fn group_image_sources(
+        &self,
+        sources: Vec<SourceFile>,
+        task: kalamu_core::Task,
+        name: Option<&str>,
+        first_label: Option<&str>,
+    ) -> Result<Vec<SourceFile>, EngineError> {
+        let allows_pages = self
+            .task_rules()
+            .into_iter()
+            .find(|r| r.task == task)
+            .is_some_and(|r| r.page_documents);
+        if !allows_pages {
+            return Err(EngineError::UnsupportedSource(format!(
+                "{} does not read multi-page documents",
+                task.as_str()
+            )));
+        }
+        let is_standalone_image = |s: &SourceFile| {
+            s.kind == InputKind::Image && s.derived_from.is_none() && s.pages.is_empty()
+        };
+        let images: Vec<SourceFile> = sources
+            .iter()
+            .filter(|s| is_standalone_image(s))
+            .cloned()
+            .collect();
+        if images.len() < 2 {
+            return Err(EngineError::UnsupportedSource(
+                "at least two images are needed to read them as one document".into(),
+            ));
+        }
+        let mut doc = self.image_document(name.unwrap_or(""), &images)?;
+        if let Some(start) = first_label.map(str::trim).filter(|s| !s.is_empty())
+            && !doc.source.pages.is_empty()
+        {
+            doc.source.pages[0].label = Some(start.to_string());
+            let rest = doc.source.pages.len().saturating_sub(1);
+            if rest > 0
+                && let Some(counted) = kalamu_core::ordered::labels_after(start, rest)
+            {
+                for (page, label) in doc.source.pages[1..].iter_mut().zip(counted) {
+                    page.label = Some(label);
+                }
+            }
+        }
+        let first_pos = sources.iter().position(is_standalone_image).unwrap_or(0);
+        let mut out: Vec<SourceFile> = sources
+            .into_iter()
+            .filter(|s| !is_standalone_image(s))
+            .collect();
+        out.insert(first_pos.min(out.len()), doc.source);
+        Ok(out)
+    }
+
     /// YouTube links pasted for a new job, each checked and turned into a source. The video is
     /// not fetched: its length and whether it is public are known when the provider reads it.
     pub fn inspect_links(&self, links: &[impl AsRef<str>]) -> Vec<Result<SourceFile, EngineError>> {

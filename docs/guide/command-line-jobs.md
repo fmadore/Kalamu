@@ -24,7 +24,9 @@ kalamu-cli run -p Letters --name "Box 12" --out results --ceiling 2.50 scans
 
 - `--pipeline <PIPELINE>` (`-p`): a saved pipeline, by name in any case or by id
   ([Models, pipelines and workflows](command-line-pipelines.md#pipelines-pipelines)). Without it,
-  the job is made from the choices you type ([below](#a-job-without-a-pipeline)).
+  the job is made from `--pipeline-file` or from the choices you type ([below](#a-job-without-a-pipeline)).
+- `--pipeline-file <FILE>`: run straight from an exported pipeline JSON file (as `pipelines export`
+  writes) without adding it to your saved pipelines library.
 - `--name <NAME>`: the job's name; the pipeline's by default.
 - `--out <FOLDER>`: write the results into this folder, rather than where the pipeline says
   (beside the files read, or the pipeline's own folder).
@@ -47,7 +49,12 @@ job goes on with the rest; when nothing is left, nothing is made (exit `2`). A p
 exist (exit `8`) or a file that cannot be read stops `run` before any job is made.
 
 A photograph you turned or cropped in **New job**'s **Turn or crop…** is read as you prepared it:
-`run` applies the preparation Kalamu kept for it. Preparing a photograph is done in the app.
+`run` applies the preparation Kalamu kept for it. Preparing a photograph is done in the app. To
+read a folder or list of images as one naturally ordered multi-page document (as **Read as one
+document** in **New job**), pass `--as-one-document` (with optional `--document-name <NAME>` and
+`--first-label <LABEL>`, e.g. `f. 1r`, counted on across the remaining pages). To run a new job
+over the analytic items of a table of contents job (as **Items › Extract the text / Analyse**),
+pass `--units <JOB>` (with optional repeatable `--unit <ITEM>`, `--setup` and `--source`).
 
 On macOS and Linux, bash and zsh expand wildcards such as `scans/*.pdf` before `kalamu-cli` sees
 them. On Windows, PowerShell passes a wildcard to a program as it is written, so give the folder
@@ -75,7 +82,9 @@ not looked up: the video is named after its id.
 ### A job without a pipeline
 
 `run` also takes **New job**'s choices directly: `--task`, `--model`, `--prompt`, `--reasoning`,
-`--language`, `--pace` and `--format`, as
+`--label`, `--language`, `--pace`, `--format`, plus `--vocabulary` / `--vocabulary-file`,
+`--translate`, `--diarize` / `--no-diarize`, `--no-timestamps`, `--speakers` for transcriptions,
+`--page-before` for records analyses, and `--with-page` for text correction, as
 [`pipelines new`](command-line-pipelines.md#making-a-pipeline) takes them and checked the same way.
 Without `--model`, the job starts with the model **New job** would choose for the task and these
 files, among those you can use (a key saved, an offline model downloaded). The job is named after

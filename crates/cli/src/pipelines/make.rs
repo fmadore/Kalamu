@@ -72,6 +72,40 @@ pub struct Choices {
     /// `models --task quick_decision` lists them); the model's default otherwise.
     #[arg(long, value_name = "LEVEL")]
     pub resolution: Option<String>,
+    /// Label for each set-up (shown in comparisons and file names); once for a single model, or
+    /// once per --model in the same order.
+    #[arg(long = "label", value_name = "LABEL")]
+    pub labels: Vec<String>,
+    /// Names and words to spell for audio transcription (people, places, terms), repeated or
+    /// separated by commas.
+    #[arg(long = "vocabulary", value_name = "TERM", value_delimiter = ',')]
+    pub vocabulary: Vec<String>,
+    /// A file of names and words to spell for audio transcription (one term per line).
+    #[arg(long, value_name = "FILE")]
+    pub vocabulary_file: Option<PathBuf>,
+    /// Translate speech into English instead of transcribing in the language spoken (models that
+    /// support translation only, such as Whisper Large v3).
+    #[arg(long)]
+    pub translate: bool,
+    /// Label speakers in audio transcription (overrides the model's default).
+    #[arg(long, conflicts_with = "no_diarize")]
+    pub diarize: bool,
+    /// Do not label speakers in audio transcription (lets Gemini Transcribe 1 read hour-long
+    /// pieces).
+    #[arg(long, conflicts_with = "diarize")]
+    pub no_diarize: bool,
+    /// Omit timestamps in audio transcription.
+    #[arg(long)]
+    pub no_timestamps: bool,
+    /// Expected number of speakers for audio transcription (offline diarisation and prompts).
+    #[arg(long, value_name = "N")]
+    pub speakers: Option<u32>,
+    /// Read each page of a records analysis with the last entry read on the page before (#54).
+    #[arg(long)]
+    pub page_before: bool,
+    /// Send each page's rendered image alongside its text when correcting text (#262).
+    #[arg(long)]
+    pub with_page: bool,
 }
 
 impl Choices {
@@ -88,6 +122,16 @@ impl Choices {
             || self.questions.is_some()
             || self.questions_file.is_some()
             || self.resolution.is_some()
+            || !self.labels.is_empty()
+            || !self.vocabulary.is_empty()
+            || self.vocabulary_file.is_some()
+            || self.translate
+            || self.diarize
+            || self.no_diarize
+            || self.no_timestamps
+            || self.speakers.is_some()
+            || self.page_before
+            || self.with_page
     }
 }
 
@@ -253,6 +297,8 @@ pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline
         Some(p) => choose::pace(p)?,
         None => Pace::Fast,
     };
+    let vocab = collect_vocabulary(asked, task, &models)?;
+    check_task_options(asked, task, &models)?;
     let mut setups: Vec<SetupRequest> = Vec::new();
     for (i, model) in models.iter().enumerate() {
         let prompt = prompts
@@ -269,7 +315,39 @@ pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline
         choice.questions = questions.as_ref().map(|q| q.set.clone());
         choice.question_set = questions.as_ref().map(|q| q.name.clone());
         choice.resolution = super::questions::resolution(model, task, asked.resolution.as_deref())?;
-        let setup = catalog.request(task, &choice);
+        let mut setup = catalog.request(task, &choice);
+        if let Some(label) = asked
+            .labels
+            .get(i)
+            .or_else(|| asked.labels.first())
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+        {
+            setup.label = Some(label.to_string());
+        }
+        if let Some(terms) = &vocab {
+            setup.options.vocabulary = Some(terms.clone());
+        }
+        if asked.translate {
+            setup.options.translate = true;
+        }
+        if asked.diarize {
+            setup.options.diarize = true;
+        } else if asked.no_diarize {
+            setup.options.diarize = false;
+        }
+        if asked.no_timestamps {
+            setup.options.timestamps = false;
+        }
+        if let Some(n) = asked.speakers {
+            setup.options.speakers = Some(n);
+        }
+        if asked.page_before {
+            setup.options.page_before = true;
+        }
+        if asked.with_page {
+            setup.options.with_page = true;
+        }
         if setups.contains(&setup) {
             return Err(CliError::Usage(format!(
                 "{} is asked the same thing twice: give each --model a different prompt or \
@@ -309,6 +387,7 @@ fn resolve<'c>(
         .collect::<Result<Vec<_>, _>>()?;
     once_or_each(asked.prompts.len(), models.len(), "--prompt")?;
     once_or_each(asked.reasoning.len(), models.len(), "--reasoning")?;
+    once_or_each(asked.labels.len(), models.len(), "--label")?;
     let does: Vec<Task> = Task::ALL
         .into_iter()
         .filter(|t| models.iter().all(|m| m.does(*t)))
@@ -473,4 +552,87 @@ fn ids(models: &[&ModelInfo]) -> String {
         .map(|m| m.id.as_str())
         .collect::<Vec<_>>()
         .join(" and ")
+}
+
+/// Names and words to spell from `--vocabulary` and `--vocabulary-file`, deduplicated in order.
+fn collect_vocabulary(
+    asked: &Choices,
+    task: Task,
+    models: &[&ModelInfo],
+) -> Result<Option<String>, CliError> {
+    let mut terms: Vec<String> = Vec::new();
+    let mut push = |raw: &str| {
+        for part in raw.split(['\n', ',', ';']) {
+            let trimmed = part.trim();
+            if !trimmed.is_empty() && !terms.iter().any(|t| t.eq_ignore_ascii_case(trimmed)) {
+                terms.push(trimmed.to_string());
+            }
+        }
+    };
+    for term in &asked.vocabulary {
+        push(term);
+    }
+    if let Some(file) = &asked.vocabulary_file {
+        let text = super::read_file(file)?;
+        push(&text);
+    }
+    if terms.is_empty() {
+        return Ok(None);
+    }
+    if task != Task::AudioTranscription {
+        return Err(CliError::Usage(
+            "--vocabulary and --vocabulary-file apply to audio_transcription only".into(),
+        ));
+    }
+    if !models.iter().any(|m| m.vocabulary) {
+        return Err(CliError::Usage(format!(
+            "{} does not take names and words to spell (--vocabulary)",
+            ids(models)
+        )));
+    }
+    Ok(Some(terms.join("\n")))
+}
+
+/// Validates task-specific New job flags (`--translate`, `--diarize`, `--no-diarize`,
+/// `--no-timestamps`, `--speakers`, `--page-before`, `--with-page`) against the chosen task and
+/// models.
+fn check_task_options(asked: &Choices, task: Task, models: &[&ModelInfo]) -> Result<(), CliError> {
+    if asked.translate {
+        if task != Task::AudioTranscription {
+            return Err(CliError::Usage(
+                "--translate applies to audio_transcription only".into(),
+            ));
+        }
+        if !models.iter().any(|m| m.translates) {
+            return Err(CliError::Usage(format!(
+                "{} cannot translate speech into English (--translate)",
+                ids(models)
+            )));
+        }
+    }
+    if (asked.diarize || asked.no_diarize || asked.no_timestamps || asked.speakers.is_some())
+        && task != Task::AudioTranscription
+    {
+        return Err(CliError::Usage(
+            "--diarize, --no-diarize, --no-timestamps and --speakers apply to audio_transcription \
+             only"
+                .into(),
+        ));
+    }
+    if let Some(n) = asked.speakers
+        && n == 0
+    {
+        return Err(CliError::Usage("--speakers must be at least 1".into()));
+    }
+    if asked.page_before && task != Task::Analysis {
+        return Err(CliError::Usage(
+            "--page-before applies to records analysis jobs only".into(),
+        ));
+    }
+    if asked.with_page && task != Task::TextCorrection {
+        return Err(CliError::Usage(
+            "--with-page applies to text_correction only".into(),
+        ));
+    }
+    Ok(())
 }

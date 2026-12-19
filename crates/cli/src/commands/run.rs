@@ -10,7 +10,7 @@ use kalamu_engine::NewJob;
 use kalamu_iiif::Library;
 use serde_json::json;
 
-use super::{Begin, agree, estimate_only, estimate_usd, follow, frozen, inspect};
+use super::{Begin, agree, estimate_only, estimate_usd, follow, frozen, frozen_units, inspect};
 use crate::exit::{CliError, Code};
 use crate::output::{Out, short, usd};
 use crate::shell::Shell;
@@ -20,8 +20,12 @@ use crate::shell::Shell;
 pub struct RunArgs {
     /// The saved pipeline, by name (any case) or id. Without it, the set-up is made of
     /// --task, --model, --prompt and the rest, as `pipelines new` takes them.
-    #[arg(long, short, conflicts_with_all = ["task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "resolution"])]
+    #[arg(long, short, conflicts_with_all = ["pipeline_file", "task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "resolution", "labels", "vocabulary", "vocabulary_file", "translate", "diarize", "no_diarize", "no_timestamps", "speakers", "page_before", "with_page"])]
     pipeline: Option<String>,
+    /// Run straight from an exported pipeline JSON file (as `pipelines export` writes) without
+    /// saving it into your pipelines library (#345).
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["pipeline", "task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "resolution", "labels", "vocabulary", "vocabulary_file", "translate", "diarize", "no_diarize", "no_timestamps", "speakers", "page_before", "with_page"])]
+    pipeline_file: Option<PathBuf>,
     #[command(flatten)]
     choices: crate::pipelines::Choices,
     /// The files to read, folders of them (walked as New job walks a folder dropped on it), or
@@ -29,24 +33,42 @@ pub struct RunArgs {
     /// names a folder).
     #[arg(
         value_name = "FILE",
-        required_unless_present_any = ["text_of", "project", "address"],
-        conflicts_with_all = ["text_of", "project", "address"]
+        required_unless_present_any = ["text_of", "units", "project", "address"],
+        conflicts_with_all = ["text_of", "units", "project", "address"]
     )]
     files: Vec<PathBuf>,
     /// Read a finished job's text instead of files: its corrected text, frozen as the app's
     /// *Use this text* freezes it, so later corrections do not change what this job reads.
-    #[arg(long, value_name = "JOB", conflicts_with_all = ["project", "address"])]
+    #[arg(long, value_name = "JOB", conflicts_with_all = ["units", "project", "address"])]
     text_of: Option<String>,
+    /// Read a table of contents job's analytic items (PDF units) instead of files, frozen as
+    /// *Items › Extract the text / Analyse* freezes them (#345).
+    #[arg(long, value_name = "JOB", conflicts_with_all = ["text_of", "project", "address"])]
+    units: Option<String>,
+    /// With --units: only these items, by 1-based number, title or id prefix (repeatable).
+    #[arg(long = "unit", value_name = "ITEM", requires = "units")]
+    unit: Vec<String>,
     #[command(flatten)]
     project: crate::projects::chosen::FromProject,
     #[command(flatten)]
     library: crate::library::FromLibrary,
-    /// With --text-of: the set-up of a comparison whose text to read, by label or id.
-    #[arg(long, value_name = "SETUP", requires = "text_of")]
+    /// With --text-of or --units: the set-up of a comparison whose output to read, by label or id.
+    #[arg(long, value_name = "SETUP")]
     setup: Option<String>,
-    /// With --text-of: only this file of the job, by its name as `status` lists it.
-    #[arg(long, value_name = "FILE", requires = "text_of")]
+    /// With --text-of or --units: only this file of the job, by its name as `status` lists it.
+    #[arg(long, value_name = "FILE")]
     source: Option<String>,
+    /// Group the image files given into one naturally ordered multi-page document, as New job's
+    /// *Read as one document* does (#52, #345).
+    #[arg(long, conflicts_with_all = ["text_of", "units", "project", "address"])]
+    as_one_document: bool,
+    /// With --as-one-document: the grouped document's name (the images' folder name otherwise).
+    #[arg(long, value_name = "NAME", requires = "as_one_document")]
+    document_name: Option<String>,
+    /// With --as-one-document: label for the first page (e.g. `f. 1r`, `p. 12`), counted on across
+    /// the remaining pages.
+    #[arg(long, value_name = "LABEL", requires = "as_one_document")]
+    first_label: Option<String>,
     /// The job's name; the pipeline's by default.
     #[arg(long)]
     name: Option<String>,
@@ -75,24 +97,42 @@ pub struct RunArgs {
 
 impl RunArgs {
     pub fn asked(self) -> Result<RunAsked, CliError> {
-        if self.pipeline.is_none() && !self.choices.any() {
+        if self.pipeline.is_none() && self.pipeline_file.is_none() && !self.choices.any() {
             return Err(CliError::Usage(
-                "name a saved pipeline with --pipeline, or the task with --task (and the model \
-                 with --model)"
+                "name a saved pipeline with --pipeline, a file with --pipeline-file, or the task \
+                 with --task (and the model with --model)"
                     .into(),
+            ));
+        }
+        if (self.setup.is_some() || self.source.is_some())
+            && self.text_of.is_none()
+            && self.units.is_none()
+        {
+            return Err(CliError::Usage(
+                "--setup and --source are used with --text-of or --units".into(),
             ));
         }
         Ok(RunAsked {
             pipeline: self.pipeline.unwrap_or_default(),
+            pipeline_file: self.pipeline_file,
             choices: self.choices,
             files: self.files,
             project: self.project,
             library: self.library,
             text_of: self.text_of.map(|job| TextOf {
                 job,
+                setup: self.setup.clone(),
+                source: self.source.clone(),
+            }),
+            units_of: self.units.map(|job| UnitsOf {
+                job,
                 setup: self.setup,
                 source: self.source,
+                units: self.unit,
             }),
+            as_one_document: self.as_one_document,
+            document_name: self.document_name,
+            first_label: self.first_label,
             name: self.name,
             out: self.out,
             ceiling: crate::checked_ceiling(self.ceiling)?,
@@ -106,12 +146,15 @@ impl RunArgs {
 /// What `run` was asked.
 #[derive(Default)]
 pub struct RunAsked {
-    /// The saved pipeline's name (any case) or id; none (empty) for a set-up made of
+    /// The saved pipeline's name (any case) or id; none (empty) for a file or set-up made of
     /// `choices`.
     pub pipeline: String,
+    /// An exported pipeline JSON file to run straight without saving it into the pipelines
+    /// library.
+    pub pipeline_file: Option<PathBuf>,
     /// The set-up's choices when no pipeline is named, as `pipelines new` takes them.
     pub choices: crate::pipelines::Choices,
-    /// Files, folders and YouTube links; none with `text_of`, `project` or `library`.
+    /// Files, folders and YouTube links; none with `text_of`, `units_of`, `project` or `library`.
     pub files: Vec<PathBuf>,
     /// A project's documents to read instead of files, the job tied to the project.
     pub project: crate::projects::chosen::FromProject,
@@ -119,6 +162,12 @@ pub struct RunAsked {
     pub library: crate::library::FromLibrary,
     /// A finished job's corrected text to read instead of files.
     pub text_of: Option<TextOf>,
+    /// A table of contents job's analytic items (PDF units) to read instead of files.
+    pub units_of: Option<UnitsOf>,
+    /// Group image files into one naturally ordered multi-page document.
+    pub as_one_document: bool,
+    pub document_name: Option<String>,
+    pub first_label: Option<String>,
     /// The job's name; the pipeline's when absent.
     pub name: Option<String>,
     /// Results into this folder rather than where the pipeline says.
@@ -142,6 +191,16 @@ pub struct TextOf {
     pub source: Option<String>,
 }
 
+/// The table of contents job whose analytic items a new job reads (`run --units`).
+#[derive(Default)]
+pub struct UnitsOf {
+    pub job: String,
+    pub setup: Option<String>,
+    pub source: Option<String>,
+    /// Specific items by 1-based number, title or id prefix; all of them when empty.
+    pub units: Vec<String>,
+}
+
 /// A saved pipeline, or a set-up made of what was typed, run on `files` (or on a finished
 /// job's text, a project's documents, a library's volume): a job made as New job makes one,
 /// refused as the app refuses it, started, and followed until it ends. With `dry_run`, only what
@@ -158,9 +217,24 @@ pub async fn run_with(
     library: &Library,
     out: Out,
 ) -> Result<Code, CliError> {
-    let saved = match asked.pipeline.trim() {
-        "" => None,
-        name => Some(crate::pipelines::find(shell, name)?),
+    let saved = if let Some(file) = &asked.pipeline_file {
+        let json = crate::pipelines::read_file(file)?;
+        let parsed = kalamu_prompts::PipelineFile::parse(&json).map_err(|e| {
+            CliError::Usage(format!(
+                "{} cannot be read as a pipeline: {e}",
+                file.display()
+            ))
+        })?;
+        let pipeline = shell
+            .engine
+            .with_prompts(|prompts| parsed.into_pipeline(prompts))
+            .map_err(|e| CliError::Other(format!("{} cannot be prepared: {e}", file.display())))?;
+        Some(pipeline)
+    } else {
+        match asked.pipeline.trim() {
+            "" => None,
+            name => Some(crate::pipelines::find(shell, name)?),
+        }
     };
     let task = match &saved {
         Some(pipeline) => pipeline.task,
@@ -188,6 +262,8 @@ pub async fn run_with(
     };
     let sources = if let Some(of) = &asked.text_of {
         frozen(shell, of, out)?
+    } else if let Some(of) = &asked.units_of {
+        frozen_units(shell, of, out)?
     } else if let Some(chosen) = &chosen {
         inspect(&shell.engine, &chosen.files, task, out)?
     } else if asked.library.address.is_some() {
@@ -197,7 +273,17 @@ pub async fn run_with(
             None => return Ok(Code::Interrupted),
         }
     } else {
-        inspect(&shell.engine, &asked.files, task, out)?
+        let inspected = inspect(&shell.engine, &asked.files, task, out)?;
+        if asked.as_one_document {
+            shell.engine.group_image_sources(
+                inspected,
+                task,
+                asked.document_name.as_deref(),
+                asked.first_label.as_deref(),
+            )?
+        } else {
+            inspected
+        }
     };
     let project = chosen.as_ref().map(|c| c.project);
     let pipeline = match saved {
@@ -205,7 +291,11 @@ pub async fn run_with(
         None => {
             let needs = kalamu_catalog::needs_of(task, &sources);
             let mut made = crate::pipelines::made(shell, &asked.choices, &needs)?;
-            made.name = suggested_name(&asked.files, &sources, asked.text_of.is_some());
+            made.name = suggested_name(
+                &asked.files,
+                &sources,
+                asked.text_of.is_some() || asked.units_of.is_some(),
+            );
             made
         }
     };
