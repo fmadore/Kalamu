@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 17 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 19 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -24,7 +24,7 @@ for each job:
 - **Offline on your computer**: Whisper and Cohere Transcribe 2 for transcription (with optional
   local speaker labelling via `pyannote-segmentation-3.0` and `WeSpeaker ResNet34-LM`), Tesseract
   and small OCR vision models
-  (LightOnOCR-3, GLM-OCR) for reading page images, small language models (Gemma 4 E4B and E2B) for
+  (LightOnOCR-3, GLM-OCR, Soma-1X Lite) for reading page images, small language models (Gemma 4 E4B and E2B) for
   analyses, tables of contents, corrections and translations, and EmbeddingGemma 2 for search by
   meaning.
 
@@ -802,7 +802,8 @@ Besides the provider the user chooses, the app connects to:
   (`csukuangfj/sherpa-onnx-pyannote-segmentation-3-0` and
   `Wespeaker/wespeaker-voxceleb-resnet34-LM`), an offline OCR model, an offline language model
   or the offline embedding model, from a fixed version of the model's repository there (for the
-  OCR models, `prithivMLmods/LightOnOCR-3-1B-GGUF` and `ggml-org/GLM-OCR-GGUF`; for the language
+  OCR models, `prithivMLmods/LightOnOCR-3-1B-GGUF`, `ggml-org/GLM-OCR-GGUF` and
+  `AminiTech/Soma-1X-lite-GGUF`; for the language
   models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf` and `google/gemma-4-E2B-it-qat-q4_0-gguf`;
   for search by meaning, `ggml-org/embeddinggemma-2-GGUF`). The download is checked against its
   size and SHA-256 before use, and nothing about the user is sent.
@@ -915,6 +916,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **19 December 2026 (Soma-1X Lite offline OCR)**: adds Amini's Soma-1X Lite (2B, Apache 2.0,
+  about 2.7 GB, downloaded on request from `AminiTech/Soma-1X-lite-GGUF` on Hugging Face at a
+  pinned revision and verified by size and SHA-256) beside LightOnOCR-3 and GLM-OCR. Nothing is
+  sent off the computer during OCR.
 - **17 December 2026 (a decision model on your computer)**: a quick decision can run on Liquid
   AI's d1-2B, downloaded on request from Hugging Face: nothing is sent; Kalamu runs it through a
   program of its own that answers on this computer's own address only.

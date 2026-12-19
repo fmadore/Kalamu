@@ -204,6 +204,12 @@
         "model": "glm-ocr",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "local-ocr",
+        "model": "soma-1x-lite",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [],

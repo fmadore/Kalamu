@@ -380,7 +380,8 @@ export function installMock(): void {
 					// part-way, what it received kept.
 					ocr_models: [
 						['lightonocr-3-1b', 1_088_895_872, true, 0],
-						['glm-ocr', 1_434_837_056, false, 512_000_000]
+						['glm-ocr', 1_434_837_056, false, 512_000_000],
+						['soma-1x-lite', 2_680_238_368, false, 0]
 					].map(([id, bytes, installed, kept]) => ({
 						id: id as string,
 						bytes: bytes as number,
@@ -392,7 +393,7 @@ export function installMock(): void {
 					})),
 					ocr_engine: true,
 					ocr_seconds_per_page: { 'lightonocr-3-1b': 38.4 },
-					ocr_devices: { 'lightonocr-3-1b': 'cpu', 'glm-ocr': 'cpu' },
+					ocr_devices: { 'lightonocr-3-1b': 'cpu', 'glm-ocr': 'cpu', 'soma-1x-lite': 'cpu' },
 					ocr_graphics_processor:
 						cardChosen !== null && cards.includes(cardChosen) ? cardChosen : (cards[0] ?? null),
 					graphics_processors: cards,

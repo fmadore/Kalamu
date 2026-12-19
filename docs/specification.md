@@ -1801,10 +1801,11 @@ workbook by default. The same table gives the same workbook, byte for byte
   several seconds a page, and Settings and the model's description say so. Handwriting presets
   are offered with cloud models only
   ([decision](decisions/2026-11-04-tesseract.md)).
-- **Text extraction with small OCR vision models** (LightOnOCR-3 1B, GLM-OCR), for print
-  Tesseract reads badly: degraded type, old newspapers in columns, mixed layouts, tables. Each
+- **Text extraction with small OCR vision models** (LightOnOCR-3 1B, GLM-OCR, Soma-1X Lite 2B), for print
+  Tesseract reads badly: degraded type, old newspapers in columns, mixed layouts, tables,
+  African-language diacritics and historical handwriting. Each
   model and its image encoder are downloaded once from Settings, from a pinned revision on
-  Hugging Face (about 1.1 and 1.4 GB), and verified before use. They run in llama.cpp's own
+  Hugging Face (about 1.1, 1.4 and 2.7 GB), and verified before use. They run in llama.cpp's own
   program, shipped next to the app rather than linked into it, one page at a time: on the
   processor, from tens of seconds to over a minute a page, or on the graphics processor,
   several times faster: through Metal on a Mac, and on Windows and Linux through Vulkan with a second
@@ -1824,8 +1825,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   that it ran the image encoder only). Settings and New job show the
   seconds a page took on this computer, on the device the next page goes to, once it has read
   some, rather than a promise. They take a fixed
-  instruction, no prompt and no language; LightOnOCR-3 places each block of text on the page,
-  which gives ALTO and a searchable PDF by block, while GLM-OCR returns the text alone. Like
+  instruction, no prompt and no language; LightOnOCR-3 and Soma-1X Lite place each block of text on the page,
+  which gives ALTO, PAGE XML and a searchable PDF by block, while GLM-OCR returns the text alone. Like
   any language model they can write text that is not on the page, which their descriptions
   say: compare doubtful pages with Tesseract or a cloud model. A page whose answer reaches the
   output limit is marked as cut short, and a line repeated over and over at its end is kept
@@ -2322,7 +2323,7 @@ Vulkan build, with Vulkan's headers, MIT, compiled in and Shaderc, glslang and S
 linked in (Apache 2.0, glslang under BSD, MIT and similar permissive terms), and on Windows ARM64
 its OpenCL build, with Khronos's OpenCL headers, Apache 2.0; the loaders come with the graphics
 driver;
-LightOnOCR-3 (Apache 2.0) and
+LightOnOCR-3 (Apache 2.0), Soma-1X Lite (Apache 2.0) and
 GLM-OCR (MIT) are downloaded at the researcher's request. FFmpeg is our own
 audio-only build, LGPL v2.1 or later, run as separate programs rather than linked; its source is
 published with each release, and the Store listing carries our own licence terms because

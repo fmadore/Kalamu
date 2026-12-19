@@ -223,7 +223,7 @@ costs more than correcting text alone (the estimate includes the image tokens), 
 states above **Start** that each page’s image will be sent.
 
 **Keeping word positions (ALTO, PAGE XML, searchable PDF).** If the text comes from a placed
-extraction (Tesseract, LightOnOCR-3 or Mistral OCR), **Results** offers **ALTO XML**, **PAGE
+extraction (Tesseract, LightOnOCR-3, Soma-1X Lite or Mistral OCR), **Results** offers **ALTO XML**, **PAGE
 XML** and **Searchable PDF** (for PDFs) on the correction job too, laying the corrected text
 back onto the frozen boxes (and falling back to a whole-page estimated block if a page was
 heavily rewritten). In **Workflows**, the **Read and correct, keeping positions** example runs

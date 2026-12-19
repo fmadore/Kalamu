@@ -118,6 +118,7 @@ mod tests {
         ("tesseract", "tesseract-5"),
         ("local-ocr", "lightonocr-3-1b"),
         ("local-ocr", "glm-ocr"),
+        ("local-ocr", "soma-1x-lite"),
         ("local-llm", "gemma-4-e4b"),
         ("local-llm", "gemma-4-e2b"),
     ];
