@@ -100,6 +100,7 @@ impl Mistral {
             truncated: false,
             cut_reason: kalamu_core::CutReason::Limit,
             timing: None,
+            warnings: Vec::new(),
         })
     }
 
@@ -115,7 +116,7 @@ impl Mistral {
                 .multipart(transcribe::form(request)?),
         )
         .await?;
-        Ok(transcribe::parse(&response))
+        transcribe::parse(&response, &request.input.piece, request.options.diarize)
     }
 }
 

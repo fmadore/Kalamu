@@ -14,14 +14,14 @@
 //!   recognised without requiring a spoken word in any particular language.
 
 use kalamu_core::{
-    ApiKey, LanguageChoice, LanguageCode, ProcessOutput, ProcessRequest, ProviderError,
+    ApiKey, LanguageChoice, LanguageCode, PieceRef, ProcessOutput, ProcessRequest, ProviderError,
     RequestSetting, Segment, SetupOptions, Usage,
 };
 use reqwest::multipart::{Form, Part};
 use serde_json::Value;
 
 use super::OwnServer;
-use crate::turns::{join_turns, secs_to_ms, speaker_label};
+use crate::turns::{check_transcript, join_turns, secs_to_ms, speaker_label};
 
 /// Audio MIME types accepted by OpenAI-compatible transcription servers.
 pub(super) const AUDIO_INPUTS: [&str; 6] = [
@@ -123,42 +123,46 @@ pub(super) fn trial_wav() -> Vec<u8> {
 }
 
 /// Reads a JSON or `verbose_json` answer from `/audio/transcriptions`.
-pub(super) fn parse(response: &Value, name: &str) -> Result<ProcessOutput, ProviderError> {
-    let segments = join_turns(
-        response
-            .get("segments")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|s| {
-                let text = s
-                    .get("text")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .trim()
-                    .to_string();
-                if text.is_empty() {
-                    return None;
-                }
-                let speaker = s
-                    .get("speaker")
-                    .or_else(|| s.get("speaker_id"))
-                    .and_then(|v| {
-                        v.as_str()
-                            .map(str::to_string)
-                            .or_else(|| v.as_u64().map(|n| n.to_string()))
-                    })
-                    .filter(|id| !id.trim().is_empty())
-                    .map(|id| speaker_label(&id));
-                Some(Segment {
-                    start_ms: secs_to_ms(s.get("start")),
-                    end_ms: secs_to_ms(s.get("end")),
-                    speaker,
-                    text,
+pub(super) fn parse(
+    response: &Value,
+    name: &str,
+    piece: &PieceRef,
+    diarized: bool,
+) -> Result<ProcessOutput, ProviderError> {
+    let raw_segments: Vec<Segment> = response
+        .get("segments")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|s| {
+            let text = s
+                .get("text")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if text.is_empty() {
+                return None;
+            }
+            let speaker = s
+                .get("speaker")
+                .or_else(|| s.get("speaker_id"))
+                .and_then(|v| {
+                    v.as_str()
+                        .map(str::to_string)
+                        .or_else(|| v.as_u64().map(|n| n.to_string()))
                 })
+                .filter(|id| !id.trim().is_empty())
+                .map(|id| speaker_label(&id));
+            Some(Segment {
+                start_ms: secs_to_ms(s.get("start")),
+                end_ms: secs_to_ms(s.get("end")),
+                speaker,
+                text,
             })
-            .collect(),
-    );
+        })
+        .collect();
+    let segments = join_turns(raw_segments.clone());
     let text = match response.get("text").and_then(Value::as_str) {
         Some(text) => text.trim().to_string(),
         None if !segments.is_empty() => segments
@@ -192,7 +196,7 @@ pub(super) fn parse(response: &Value, name: &str) -> Result<ProcessOutput, Provi
         .get("model")
         .and_then(Value::as_str)
         .map(str::to_string);
-    Ok(ProcessOutput {
+    let mut output = ProcessOutput {
         text,
         segments,
         detected_language,
@@ -202,7 +206,9 @@ pub(super) fn parse(response: &Value, name: &str) -> Result<ProcessOutput, Provi
         },
         model_version,
         ..ProcessOutput::default()
-    })
+    };
+    check_transcript(&mut output, &raw_segments, piece, diarized)?;
+    Ok(output)
 }
 
 impl OwnServer {
@@ -238,7 +244,12 @@ impl OwnServer {
             }
             Err(err) => return Err(err),
         };
-        parse(&response, &self.config.name)
+        parse(
+            &response,
+            &self.config.name,
+            &request.input.piece,
+            request.options.diarize,
+        )
     }
 
     /// Probes whether `model` answers on `POST {base}/audio/transcriptions` with a JSON object
@@ -300,6 +311,8 @@ mod tests {
                 ]
             }),
             "Lab Whisper",
+            &PieceRef::Whole,
+            true,
         )
         .unwrap();
         assert_eq!(out.text, "Bonjour, je suis à Bamako.");
@@ -314,11 +327,23 @@ mod tests {
 
     #[test]
     fn parse_accepts_plain_json_and_rejects_missing_text() {
-        let out = parse(&json!({ "text": "Hello" }), "Lab Whisper").unwrap();
+        let out = parse(
+            &json!({ "text": "Hello" }),
+            "Lab Whisper",
+            &PieceRef::Whole,
+            false,
+        )
+        .unwrap();
         assert_eq!(out.text, "Hello");
         assert!(out.segments.is_empty());
 
-        let err = parse(&json!({ "ok": true }), "Lab Whisper").unwrap_err();
+        let err = parse(
+            &json!({ "ok": true }),
+            "Lab Whisper",
+            &PieceRef::Whole,
+            false,
+        )
+        .unwrap_err();
         assert!(err.to_string().contains("Lab Whisper"));
     }
 

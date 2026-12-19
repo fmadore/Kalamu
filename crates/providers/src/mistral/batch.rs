@@ -369,7 +369,9 @@ fn read(
         (Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation, None) => Err(
             ProviderError::InvalidRequest("an analysis needs fields".into()),
         ),
-        (Task::AudioTranscription, _) => Ok(transcribe::parse(body)),
+        (Task::AudioTranscription, _) => {
+            transcribe::parse(body, &kalamu_core::PieceRef::Whole, false)
+        }
         (Task::TextExtraction, _) => {
             if endpoint == Some(CHAT_COMPLETIONS)
                 || (endpoint.is_none() && body.get("choices").is_some())

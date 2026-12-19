@@ -549,6 +549,7 @@ impl Provider for Vision {
             regions,
             truncated,
             cut_reason: kalamu_core::CutReason::Limit,
+            warnings: Vec::new(),
             timing: None,
         })
     }

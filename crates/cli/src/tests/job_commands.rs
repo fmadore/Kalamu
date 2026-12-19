@@ -426,3 +426,63 @@ async fn a_photographs_saved_preparation_is_read_into_the_job() {
         "frozen into the job as kept"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn quality_warnings_are_collected_by_the_engine_and_status() {
+    struct WarningProvider;
+
+    #[async_trait::async_trait]
+    impl Provider for WarningProvider {
+        fn id(&self) -> ProviderId {
+            ProviderId::new("gemini")
+        }
+
+        fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
+            &["application/pdf", "text/plain"]
+        }
+
+        async fn process(
+            &self,
+            _key: &ApiKey,
+            _request: ProcessRequest<'_>,
+        ) -> Result<ProcessOutput, ProviderError> {
+            Ok(ProcessOutput {
+                text: "Transcript without speaker labels.".into(),
+                warnings: vec![kalamu_core::ResultWarning::NoSpeakers],
+                ..ProcessOutput::default()
+            })
+        }
+
+        async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
+            Ok(vec![MODEL.into()])
+        }
+    }
+
+    let d = Desk::new();
+    let shell = Shell::assemble(
+        d.f.data(),
+        None,
+        Wiring {
+            providers: Some(vec![Arc::new(WarningProvider)]),
+            keys: Arc::new(CliKeys::given(&[("gemini", "test-key")])),
+        },
+    )
+    .unwrap();
+    let pdf = d.scans().join("b.pdf");
+    let code = commands::run(&shell, d.run(vec![pdf]), OUT).await.unwrap();
+    assert_eq!(code, Code::Done);
+    let job = d.job(&shell);
+    let warnings = shell.engine.job_warnings(job.id).unwrap();
+    assert_eq!(warnings.len(), 2, "one warning per PDF page");
+    assert!(
+        warnings
+            .iter()
+            .all(|w| w.warning == kalamu_core::ResultWarning::NoSpeakers)
+    );
+    let short = &job.id.to_string()[..8];
+    assert_eq!(jobs::status(&shell, short, OUT).unwrap(), Code::Done);
+    assert_eq!(
+        jobs::status(&shell, short, Out { json: true }).unwrap(),
+        Code::Done
+    );
+}

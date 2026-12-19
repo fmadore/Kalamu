@@ -14,13 +14,13 @@
 //!   whole, so no more than [`CONTEXT_BIAS_CHARS`] characters of them are sent.
 
 use kalamu_core::{
-    LanguageChoice, LanguageCode, ProcessOutput, ProcessRequest, ProviderError, RequestSetting,
-    Segment, SetupOptions, Usage,
+    LanguageChoice, LanguageCode, PieceRef, ProcessOutput, ProcessRequest, ProviderError,
+    RequestSetting, Segment, SetupOptions, Usage,
 };
 use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
 
-use crate::turns::{join_turns, secs_to_ms, speaker_label};
+use crate::turns::{check_transcript, join_turns, secs_to_ms, speaker_label};
 
 /// The most characters of names and words sent as `context_bias`: about 2,000 tokens at three
 /// characters a token, which accented names rarely beat. With a piece of at most 16 minutes
@@ -120,40 +120,65 @@ pub(super) fn body(request: &ProcessRequest<'_>, file_id: &str) -> Value {
 }
 
 /// A transcription's answer: its text, its segments ordered and joined into turns, the language
-/// detected when asked for, and the audio billed.
-pub(super) fn parse(response: &Value) -> ProcessOutput {
-    let segments = join_turns(
-        response
-            .get("segments")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .map(|s| Segment {
-                start_ms: secs_to_ms(s.get("start")),
-                end_ms: secs_to_ms(s.get("end")),
-                speaker: s
-                    .get("speaker_id")
-                    .and_then(|v| {
-                        v.as_str()
-                            .map(str::to_string)
-                            .or_else(|| v.as_u64().map(|n| n.to_string()))
-                    })
-                    .map(|id| speaker_label(&id)),
-                text: s
-                    .get("text")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .trim()
-                    .to_string(),
-            })
-            .collect(),
-    );
-    ProcessOutput {
-        text: response
-            .get("text")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_string(),
+/// detected when asked for, and the audio billed. Rejects malformed answers missing a `text`
+/// field and guards against repetition loops, missing speakers and bad timestamps (#466).
+pub(super) fn parse(
+    response: &Value,
+    piece: &PieceRef,
+    diarized: bool,
+) -> Result<ProcessOutput, ProviderError> {
+    let usage = Usage {
+        audio_seconds: response
+            .pointer("/usage/prompt_audio_seconds")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0),
+        input_tokens: response
+            .pointer("/usage/prompt_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
+        ..Usage::default()
+    };
+    let raw_segments: Vec<Segment> = response
+        .get("segments")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|s| Segment {
+            start_ms: secs_to_ms(s.get("start")),
+            end_ms: secs_to_ms(s.get("end")),
+            speaker: s
+                .get("speaker_id")
+                .and_then(|v| {
+                    v.as_str()
+                        .map(str::to_string)
+                        .or_else(|| v.as_u64().map(|n| n.to_string()))
+                })
+                .map(|id| speaker_label(&id)),
+            text: s
+                .get("text")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_string(),
+        })
+        .collect();
+    let text = match response.get("text").and_then(Value::as_str) {
+        Some(text) => text.to_string(),
+        None if !raw_segments.is_empty() => raw_segments
+            .iter()
+            .map(|s| s.text.as_str())
+            .collect::<Vec<_>>()
+            .join("\n"),
+        None => {
+            return Err(ProviderError::InvalidAnswer {
+                usage,
+                reason: "Mistral returned a transcription without a text field".into(),
+            });
+        }
+    };
+    let segments = join_turns(raw_segments.clone());
+    let mut output = ProcessOutput {
+        text,
         segments,
         detected_language: response
             .get("language")
@@ -161,23 +186,15 @@ pub(super) fn parse(response: &Value) -> ProcessOutput {
             .map(str::trim)
             .filter(|l| !l.is_empty())
             .map(LanguageCode::new),
-        usage: Usage {
-            audio_seconds: response
-                .pointer("/usage/prompt_audio_seconds")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0),
-            input_tokens: response
-                .pointer("/usage/prompt_tokens")
-                .and_then(Value::as_u64)
-                .unwrap_or(0),
-            ..Usage::default()
-        },
+        usage,
         model_version: response
             .get("model")
             .and_then(Value::as_str)
             .map(str::to_string),
         ..ProcessOutput::default()
-    }
+    };
+    check_transcript(&mut output, &raw_segments, piece, diarized)?;
+    Ok(output)
 }
 
 #[cfg(test)]
@@ -210,9 +227,47 @@ mod tests {
 
     #[test]
     fn an_answer_s_language_is_read_when_given() {
-        let out = parse(&json!({ "text": "Bonjour.", "language": "fr", "segments": [] }));
+        let out = parse(
+            &json!({ "text": "Bonjour.", "language": "fr", "segments": [] }),
+            &PieceRef::Whole,
+            false,
+        )
+        .unwrap();
         assert_eq!(out.detected_language, Some(LanguageCode::new("fr")));
-        let unsaid = parse(&json!({ "text": "Bonjour.", "language": null }));
+        let unsaid = parse(
+            &json!({ "text": "Bonjour.", "language": null }),
+            &PieceRef::Whole,
+            false,
+        )
+        .unwrap();
         assert_eq!(unsaid.detected_language, None);
+    }
+
+    #[test]
+    fn missing_text_field_fails_and_empty_or_missing_speakers_warn() {
+        assert!(matches!(
+            parse(&json!({}), &PieceRef::Whole, false),
+            Err(ProviderError::InvalidAnswer { .. })
+        ));
+        let empty = parse(
+            &json!({ "text": "   ", "segments": [] }),
+            &PieceRef::Whole,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            empty.warnings,
+            [kalamu_core::ResultWarning::EmptyTranscript]
+        );
+        let no_spk = parse(
+            &json!({
+                "text": "Bonjour.",
+                "segments": [{ "start": 0.0, "end": 1.0, "text": "Bonjour." }]
+            }),
+            &PieceRef::Whole,
+            true,
+        )
+        .unwrap();
+        assert_eq!(no_spk.warnings, [kalamu_core::ResultWarning::NoSpeakers]);
     }
 }

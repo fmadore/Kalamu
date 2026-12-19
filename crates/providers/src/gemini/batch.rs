@@ -76,32 +76,53 @@ impl Gemini {
     /// the bytes sent to the address it gives, in one request given time for their size. The key
     /// goes only to the API's own address, not to the session's, which needs none.
     async fn upload_file(&self, key: &ApiKey, jsonl: Vec<u8>) -> Result<String, ProviderError> {
+        let (name, _) = self
+            .upload_media(key, "application/jsonl", "kalamu-batch", jsonl)
+            .await?;
+        Ok(name)
+    }
+
+    /// Uploads a single media or JSONL payload through the Gemini Files API, returning its
+    /// `(name, uri)` (`("files/…", "https://…")`). Used for large batches and for Gemini
+    /// Transcribe 1 audio pieces longer than 15 minutes (#466).
+    pub(super) async fn upload_media(
+        &self,
+        key: &ApiKey,
+        mime: &str,
+        display_name: &str,
+        bytes: Vec<u8>,
+    ) -> Result<(String, String), ProviderError> {
         let session = send_for_header(
             self.client
                 .post(format!("{}/files", self.upload_url))
                 .header("x-goog-api-key", key.expose())
                 .header("X-Goog-Upload-Protocol", "resumable")
                 .header("X-Goog-Upload-Command", "start")
-                .header("X-Goog-Upload-Header-Content-Length", jsonl.len())
-                .header("X-Goog-Upload-Header-Content-Type", "application/jsonl")
-                .json(&json!({ "file": { "display_name": "kalamu-batch" } })),
+                .header("X-Goog-Upload-Header-Content-Length", bytes.len())
+                .header("X-Goog-Upload-Header-Content-Type", mime)
+                .json(&json!({ "file": { "display_name": display_name } })),
             "x-goog-upload-url",
         )
         .await?
-        .ok_or_else(|| ProviderError::Other("Google gave no address to upload the batch".into()))?;
+        .ok_or_else(|| ProviderError::Other("Google gave no address to upload the file".into()))?;
         let uploaded = send_json(
             self.client
                 .post(session)
-                .timeout(upload_timeout(jsonl.len()))
+                .timeout(upload_timeout(bytes.len()))
                 .header("X-Goog-Upload-Offset", "0")
                 .header("X-Goog-Upload-Command", "upload, finalize")
-                .body(jsonl),
+                .body(bytes),
         )
         .await?;
-        batch::first(&uploaded, &["/file/name", "/name"])
+        let name = batch::first(&uploaded, &["/file/name", "/name"])
             .and_then(Value::as_str)
             .map(str::to_string)
-            .ok_or_else(|| ProviderError::Other("Google gave the batch file no name".into()))
+            .ok_or_else(|| ProviderError::Other("Google gave the uploaded file no name".into()))?;
+        let uri = batch::first(&uploaded, &["/file/uri", "/uri"])
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("{}/{name}", self.base_url));
+        Ok((name, uri))
     }
 
     pub(super) async fn submit(

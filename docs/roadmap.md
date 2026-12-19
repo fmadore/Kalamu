@@ -63,7 +63,14 @@ In priority order: keeping shipped workflows reliable comes before new features.
     (key passed through `LLAMA_API_KEY`), additive `media_vectors` table, opt-in UI & CLI
     (`--media`) search over images, PDF pages, audio and video;
   - **Removed-server comparison start** ([#497](https://github.com/fmadore/Kalamu/issues/497), [#526](https://github.com/fmadore/Kalamu/pull/526));
-  - **Unreadable PDF text-layer input check** ([#480](https://github.com/fmadore/Kalamu/issues/480), [#527](https://github.com/fmadore/Kalamu/pull/527)).
+  - **Unreadable PDF text-layer input check** ([#480](https://github.com/fmadore/Kalamu/issues/480), [#527](https://github.com/fmadore/Kalamu/pull/527));
+  - **Video audio-track extraction fallback** ([#536](https://github.com/fmadore/Kalamu/pull/536)):
+    bundled FFmpeg fallback for audio extraction plus `.mov`, `.webm`, `.mkv`, `.avi`, `.mpeg`
+    and `.mpg` support;
+  - **Cloud audio transcription hardening** ([#466](https://github.com/fmadore/Kalamu/issues/466)):
+    repetition-loop rejection, missing-speaker / empty-transcript / bad-timestamp quality
+    warnings in Review and `kalamu-cli`, all regional BCP-47 language variants and Files API
+    upload (+ immediate delete) for > 15-minute Gemini Transcribe 1 pieces.
 - **Near-term fixes and unification**:
   - Move New job's model-choice rules from TypeScript into Rust ([#498](https://github.com/fmadore/Kalamu/issues/498));
   - Quick decisions on recordings and videos ([#494](https://github.com/fmadore/Kalamu/issues/494),

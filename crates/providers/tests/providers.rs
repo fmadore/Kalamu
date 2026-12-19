@@ -1458,7 +1458,7 @@ async fn gemini_transcribe_sends_no_prompt_and_reads_speakers_and_timings() {
                 "audioTranscriptionConfig": {
                     "diarization": true,
                     "wordTimestamp": true,
-                    "languageCodes": ["fr-FR"],
+                    "languageCodes": ["fr-FR", "fr-CA"],
                 }
             }
         })))
@@ -1549,6 +1549,79 @@ async fn gemini_transcribe_sends_no_prompt_and_reads_speakers_and_timings() {
     );
     assert_eq!(out.usage.input_tokens, 1_308);
     assert_eq!(out.usage.output_tokens, 177);
+}
+
+#[tokio::test]
+async fn gemini_transcribe_pieces_over_fifteen_minutes_go_through_files_api_and_delete() {
+    let server = MockServer::start().await;
+    let upload_session = format!("{}/upload-session", server.uri());
+    Mock::given(method("POST"))
+        .and(path("/upload/files"))
+        .and(header("x-goog-upload-protocol", "resumable"))
+        .and(header("x-goog-upload-command", "start"))
+        .respond_with(ResponseTemplate::new(200).insert_header("x-goog-upload-url", upload_session))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/upload-session"))
+        .and(header("X-Goog-Upload-Offset", "0"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "file": {
+                "name": "files/temp-audio-1",
+                "uri": "https://generativelanguage.googleapis.com/v1beta/files/temp-audio-1"
+            }
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/models/gemini-transcribe-1:generateContent"))
+        .and(body_partial_json(serde_json::json!({
+            "contents": [{
+                "role": "user",
+                "parts": [{
+                    "fileData": {
+                        "mimeType": "audio/mpeg",
+                        "fileUri": "https://generativelanguage.googleapis.com/v1beta/files/temp-audio-1"
+                    }
+                }]
+            }]
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("gemini_transcribe.json")))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path("/files/temp-audio-1"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let gemini = Gemini::with_base_url(client(), &server.uri());
+    let langs = LanguageChoice::Auto;
+    let mut input = audio();
+    input.piece = PieceRef::Segment {
+        index: 0,
+        start_ms: 0,
+        end_ms: 25 * 60_000,
+    };
+    let opts = SetupOptions::default();
+    let out = gemini
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::AudioTranscription,
+                "gemini-transcribe-1",
+                &input,
+                &langs,
+                &opts,
+            ),
+        )
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(out.text.contains("Bonjour"));
 }
 
 #[tokio::test]

@@ -134,6 +134,7 @@ pub(crate) fn output(
         regions: Vec::new(),
         truncated: false,
         cut_reason: CutReason::Limit,
+        warnings: Vec::new(),
         timing: None,
     }
 }

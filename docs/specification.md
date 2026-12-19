@@ -526,8 +526,10 @@ thresholds calibrated on a labelled sample.
   diarizing model take one, so with several they detect the language (Voxtral 3 takes it with
   speakers and times too, and is asked to say the language it detected when none is given);
   OpenAI's speech-to-text takes only two-letter codes and the few longer ones OpenAI documents
-  (`yue`, `zh-tw`), and Voxtral only two-letter codes, so Mooré is not passed on
-  ([decision](decisions/2026-12-02-mistral-after-the-audit.md)). The catalogue records this per
+  (`yue`, `zh-tw`), Voxtral only two-letter codes, so Mooré is not passed on
+  ([decision](decisions/2026-12-02-mistral-after-the-audit.md)), and Gemini Transcribe 1 receives
+  every regional BCP-47 variant Google documents for each chosen language (for example `fr-FR` and
+  `fr-CA` for French, or `en-US`, `en-AU`, `en-GB` and `en-IN` for English). The catalogue records this per
   model (`language_hints`, `two_letter_codes`, `language_codes`). Analyses and tables of contents have
   an answer language instead, by default the document's own and then said outright so that a
   model reading English instructions does not drift into English; names and titles stay as the
@@ -856,7 +858,13 @@ together, so that a researcher knows what is sent and what comes back:
   fifths of a model's limit when it is shorter), each transcribed, joined with timestamps;
   speaker labels may differ between pieces. A model that reaches further when no speakers are
   asked (`max_audio_minutes_without_speakers`, Gemini Transcribe 1) is sent pieces of four
-  fifths of that reach, an hour, when no speakers are asked and the pieces are written in Opus.
+  fifths of that reach, an hour, when no speakers are asked and the pieces are written in Opus;
+  pieces over 15 minutes (or 15 MB) go to Gemini Transcribe 1 through Google's Files API and are
+  deleted immediately after the answer returns. Cloud and own-server transcriptions run output
+  quality checks without altering the model's text: answers stuck in a repetition loop fail as
+  retryable rather than being stored, malformed Mistral answers missing text fail as retryable,
+  and missing speaker labels when speakers were requested, empty transcripts or out-of-range
+  timestamps attach quality warnings shown in the review view and by `kalamu-cli`.
   New job's diagram and its note on a recording of more than two hours count the pieces at the
   length the set-ups chosen will be cut at, which the estimate gives (`recording_pieces`).
 - **Read a YouTube video**: only the link leaves the PC; Gemini watches the whole video, sound

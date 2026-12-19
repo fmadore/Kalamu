@@ -245,6 +245,7 @@ impl Gemini {
             truncated: !matches!(finish, "STOP" | "FINISH_REASON_UNSPECIFIED"),
             cut_reason: cut_reason(finish),
             timing: None,
+            warnings: Vec::new(),
         })
     }
 
@@ -339,6 +340,54 @@ impl Provider for Gemini {
         key: &ApiKey,
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
+        if request.task == Task::QuickDecision {
+            return self.decide(key, &request).await;
+        }
+        if transcribe::transcriber(request.tuning) {
+            if request.task != Task::AudioTranscription || request.input.mime == YOUTUBE_LINK {
+                return Err(ProviderError::InvalidRequest(format!(
+                    "{} transcribes recordings only",
+                    request.model
+                )));
+            }
+            let uploaded = if needs_transcribe_files_api(&request) {
+                Some(
+                    self.upload_media(
+                        key,
+                        &request.input.mime,
+                        &request.input.file_name,
+                        request.input.bytes.clone(),
+                    )
+                    .await?,
+                )
+            } else {
+                None
+            };
+            let url = format!("{}/models/{}:generateContent", self.base_url, request.model);
+            let body = match &uploaded {
+                Some((_, uri)) => transcribe::body_for_file(&request, uri),
+                None => transcribe::body(&request),
+            };
+            let payload =
+                serde_json::to_vec(&body).map_err(|e| ProviderError::Other(e.to_string()))?;
+            let timeout = upload_timeout(payload.len()).max(Duration::from_secs(900));
+            let result = send_json(
+                self.client
+                    .post(url)
+                    .header("x-goog-api-key", key.expose())
+                    .header(reqwest::header::CONTENT_TYPE, "application/json")
+                    .timeout(timeout)
+                    .body(payload),
+            )
+            .await;
+            if let Some((name, _)) = uploaded
+                && let Err(err) = self.delete_file(key, &name).await
+            {
+                tracing::warn!(file = %name, error = %err, "could not delete temporary Gemini audio file");
+            }
+            let response = result?;
+            return transcribe::parse(&response, &request.input.piece, request.options.diarize);
+        }
         let limit = inline_limit(&request.input.mime);
         if request.input.bytes.len() > limit {
             let what = if request.input.mime == "application/pdf" {
@@ -351,31 +400,6 @@ impl Provider for Gemini {
                 request.input.bytes.len().div_ceil(1_000_000),
                 limit / 1_000_000,
             )));
-        }
-        if request.task == Task::QuickDecision {
-            return self.decide(key, &request).await;
-        }
-        if transcribe::transcriber(request.tuning) {
-            if request.task != Task::AudioTranscription || request.input.mime == YOUTUBE_LINK {
-                return Err(ProviderError::InvalidRequest(format!(
-                    "{} transcribes recordings only",
-                    request.model
-                )));
-            }
-            let url = format!("{}/models/{}:generateContent", self.base_url, request.model);
-            let payload = serde_json::to_vec(&transcribe::body(&request))
-                .map_err(|e| ProviderError::Other(e.to_string()))?;
-            let timeout = upload_timeout(payload.len()).max(Duration::from_secs(900));
-            let response = send_json(
-                self.client
-                    .post(url)
-                    .header("x-goog-api-key", key.expose())
-                    .header(reqwest::header::CONTENT_TYPE, "application/json")
-                    .timeout(timeout)
-                    .body(payload),
-            )
-            .await?;
-            return transcribe::parse(&response, request.options.diarize);
         }
         let url = format!(
             "{}/models/{}:streamGenerateContent?alt=sse",
@@ -611,6 +635,22 @@ fn truncated(response: &Value) -> bool {
             .and_then(Value::as_str),
         Some("MAX_TOKENS" | "CONTINUATION")
     )
+}
+
+/// Audio pieces longer than 15 minutes or larger than 15 MB go through Google's Files API
+/// instead of inline base64 (#466): Google warns synchronous inline audio over 15 minutes can
+/// time out, and the uploaded file is deleted immediately after `generateContent` returns.
+const TRANSCRIBE_FILES_API_MS: u64 = 15 * 60_000;
+const TRANSCRIBE_FILES_API_BYTES: usize = 15_000_000;
+
+fn needs_transcribe_files_api(request: &ProcessRequest<'_>) -> bool {
+    let long_piece = match request.input.piece {
+        kalamu_core::PieceRef::Segment {
+            start_ms, end_ms, ..
+        } => end_ms.saturating_sub(start_ms) > TRANSCRIBE_FILES_API_MS,
+        _ => false,
+    };
+    long_piece || request.input.bytes.len() > TRANSCRIBE_FILES_API_BYTES
 }
 
 /// Why an answer that stopped before its end did: the output limit (`MAX_TOKENS`,
