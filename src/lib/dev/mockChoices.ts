@@ -89,13 +89,19 @@ function mergeNeeds(task: Task, sources: SourceFile[], extra: string[]): string[
 }
 
 function offeredFor(catalog: Catalog, rule: TaskRules, needs: string[]): ModelInfo[] {
-	const allowed = new Set(rule.models.map((m) => `${m.provider}/${m.model}`));
+	const allowed = new Set(
+		rule.models
+			.filter((m) => m.replaced_by === undefined && m.retired !== true)
+			.map((m) => `${m.provider}/${m.model}`)
+	);
 	return catalog.models.filter((m) => allowed.has(`${m.provider}/${m.id}`) && readsInput(m, needs));
 }
 
 function mergeModelsFor(catalog: Catalog, rule: TaskRules, provider: string): ModelInfo[] {
 	const allowed = new Set(
-		rule.merge_models.filter((m) => m.provider === provider).map((m) => m.model)
+		rule.merge_models
+			.filter((m) => m.provider === provider && m.replaced_by === undefined && m.retired !== true)
+			.map((m) => m.model)
 	);
 	return catalog.models.filter((m) => m.provider === provider && allowed.has(m.id));
 }
