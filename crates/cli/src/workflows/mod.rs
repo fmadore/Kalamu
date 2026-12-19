@@ -26,14 +26,23 @@ pub enum WorkflowsAction {
         /// The workflow, by name (any case) or id.
         workflow: String,
     },
-    /// Make a workflow from saved pipelines, one --step each, in order: each step reads the
-    /// latest text before it that it can read, as Workflows' editor adds steps.
+    /// Make a workflow from saved pipelines (--step), prompts (--prompt), or a ready-made
+    /// example (--example): each step reads the latest text before it that it can read, as
+    /// Workflows' editor adds steps.
     New {
-        /// The workflow's name.
-        name: String,
+        /// The workflow's name (with --example, defaults to the example's name when omitted).
+        name: Option<String>,
         /// A saved pipeline as the next step, by name (any case) or id; repeat for each step.
-        #[arg(long = "step", value_name = "PIPELINE", required = true)]
+        #[arg(long = "step", value_name = "PIPELINE", conflicts_with = "example")]
         steps: Vec<String>,
+        /// Start from one of Kalamu's ready-made examples: letters, interviews, library,
+        /// translated, or ocr-keep-layout.
+        #[arg(long, value_name = "EXAMPLE")]
+        example: Option<steps::ExampleArg>,
+        /// Explicit language code (such as fr or en) for --example ocr-keep-layout (Tesseract)
+        /// or --example translated (target language).
+        #[arg(long, value_name = "CODE", requires = "example")]
+        language: Option<String>,
     },
     /// Add, move, remove or change a saved workflow's steps, as Workflows' editor does; each
     /// change is saved as the workflow's next version.
@@ -93,7 +102,31 @@ pub fn dispatch(
     match action {
         None => list(shell, out),
         Some(WorkflowsAction::Show { workflow }) => show(shell, &workflow, out),
-        Some(WorkflowsAction::New { name, steps }) => steps::new(shell, &name, &steps, out),
+        Some(WorkflowsAction::New {
+            name,
+            steps,
+            example,
+            language,
+        }) => match example {
+            Some(kind) => steps::new_example(
+                shell,
+                name.as_deref(),
+                kind.into(),
+                language.as_deref(),
+                out,
+            ),
+            None => {
+                let name = name.ok_or_else(|| {
+                    CliError::Usage("a workflow needs a name (or pass --example)".into())
+                })?;
+                if steps.is_empty() {
+                    return Err(CliError::Usage(
+                        "pass at least one --step PIPELINE, or --example EXAMPLE".into(),
+                    ));
+                }
+                steps::new(shell, &name, &steps, out)
+            }
+        },
         Some(WorkflowsAction::Step { action }) => steps::dispatch(shell, action, out),
         Some(WorkflowsAction::Save { file, replace }) => save(shell, &file, replace, out),
         Some(WorkflowsAction::Duplicate { workflow, name }) => {

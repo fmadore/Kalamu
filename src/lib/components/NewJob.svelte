@@ -39,9 +39,7 @@
 		dictionaryNames,
 		findModel,
 		modelInfo,
-		offeredCount,
-		readsInput,
-		toRequest
+		readsInput
 	} from '#lib/newJobModels.js';
 	import { longest, offersSample, SAMPLE_PAGES } from '#lib/newJobSample.js';
 	import { startJob } from '#lib/newJobStart.svelte.js';
@@ -149,7 +147,7 @@
 	/** A quick decision: its question set in place of the prompt, its model named when it is the
 	 * only one. */
 	const deciding = $derived(task === 'quick_decision');
-	const oneModel = $derived(deciding && offeredCount(catalog, rule, choices.input) <= 1);
+	const oneModel = $derived(deciding && choices.taskChoices.offered_count <= 1);
 
 	/** *Does it speak of my question?* chosen with no question written under it (#51). */
 	const questionMissing = $derived(
@@ -177,7 +175,7 @@
 		() => ({
 			task,
 			sources: $state.snapshot(sources),
-			setups: choices.activeDrafts.filter((d) => d.model).map((d) => toRequest(catalog, task, d)),
+			setups: $state.snapshot(choices.requests),
 			sample_pages: choices.sample && choices.paged ? choices.samplePages : null,
 			sample_spread: choices.sample && choices.paged && choices.sampleSpread
 		}),
@@ -224,7 +222,7 @@
 		if (!pipelineName) return;
 		error = null;
 		try {
-			const saved = await api.savePipeline(choices.pipeline(pipelineName, chosenPace));
+			const saved = await api.savePipeline(await choices.pipeline(pipelineName, chosenPace));
 			pipelines = await api.listPipelines();
 			naming = null;
 			toast(m.newJob.pipelineSaved(saved.name));
@@ -404,7 +402,7 @@
 			drafts={choices.drafts}
 			records={choices.records}
 			{catalog}
-			{rule}
+			offeredFormats={choices.offeredFormats}
 			namesOf={choices.namesOf}
 			sample={choices.sample && choices.paged ? choices.samplePages : null}
 			samplePageNumbers={estimate?.sample_page_numbers ?? []}
@@ -486,8 +484,8 @@
 				bind:drafts={choices.drafts}
 				{catalog}
 				{task}
-				presets={choices.presets}
-				input={choices.input}
+				taskChoices={choices.taskChoices}
+				onadd={() => choices.addSetup()}
 				projectNames={from.project
 					? () =>
 							api.dictionaryView(from.project!.id, null).then((view) => dictionaryNames(view.rows))
@@ -550,7 +548,7 @@
 			bind:name={files.name}
 			mode={choices.mode}
 			{task}
-			drafts={choices.drafts}
+			offered={choices.offeredFormats}
 			paged={choices.paged}
 			{sources}
 			hasSources={sources.length > 0}

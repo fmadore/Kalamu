@@ -6,20 +6,20 @@
 	import ModelsByToggle from './ModelsByToggle.svelte';
 	import SetupCard from './SetupCard.svelte';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
-	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { Task } from '#lib/bindings/Task.js';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { type Draft, modelsFor, type Needs, newDraft } from '#lib/newJobModels.js';
+	import type { Draft } from '#lib/newJobModels.js';
 	import { rulesFor } from '#lib/newJob.js';
-	import { app, canRun, go } from '#lib/state.svelte.js';
+	import { app, go } from '#lib/state.svelte.js';
 	import { keepModelsBy, recallModelsBy } from '#lib/tiers.js';
 
 	let {
 		drafts = $bindable(),
 		catalog,
 		task,
-		presets,
-		input,
+		taskChoices,
+		onadd,
 		projectNames
 	}: {
 		drafts: Draft[];
@@ -27,9 +27,10 @@
 		 * engines on it (#282). */
 		catalog: Catalog;
 		task: Task;
-		presets: Preset[];
-		/** What every model must read, such as YouTube links; any input of the task when absent. */
-		input?: Needs;
+		/** Offered providers, models and defaults from Rust (`task_choices`, #498). */
+		taskChoices: TaskChoices;
+		/** Adds another set-up chosen by Rust for comparison. */
+		onadd: () => void | Promise<void>;
 		/** The names of the project the job is started from, for a model that spells them. */
 		projectNames?: () => Promise<string[]>;
 	} = $props();
@@ -37,25 +38,9 @@
 	const m = messages();
 	/** The engine's rules for the task: which models do it. */
 	const rule = $derived(rulesFor(app.rules, task));
-	const providers = $derived(
-		catalog.providers
-			.filter((p) => modelsFor(catalog, rule, p.id, input).length > 0)
-			.map((p) => p.id)
-	);
 	/** By provider or by tier, as the researcher last listed them. */
 	let modelsBy = $state(recallModelsBy());
 	$effect(() => keepModelsBy(modelsBy));
-
-	function addSetup() {
-		const used = drafts.map((d) => `${d.provider}/${d.model}`);
-		// A comparison asks the same thing of another model: the new set-up starts on the prompt
-		// (or analysis) the others use, not on the task's default.
-		const shared = drafts.find((d) => presets.some((p) => p.id === d.presetId))?.presetId;
-		const next = newDraft(catalog, rule, shared ?? presets[0]?.id ?? null, canRun, used, input);
-		// Keep job-level reading options (such as *with the page*) consistent across comparisons.
-		if (drafts.some((d) => d.withPage)) next.withPage = true;
-		drafts = [...drafts, next];
-	}
 </script>
 
 <section class="step block" aria-labelledby="setups-title">
@@ -83,23 +68,22 @@
 				index={i}
 				compare={drafts.length > 1}
 				{task}
-				{input}
+				{taskChoices}
 				{projectNames}
 				{rule}
-				{providers}
 				by={modelsBy}
 				onremove={() => (drafts = drafts.filter((_, j) => j !== i))}
 			/>
 		{/each}
 		{#if drafts.length > 1}
-			<button class="add-column" onclick={addSetup}>
+			<button class="add-column" onclick={() => void onadd()}>
 				<Icon name="plus" size={18} />{m.newJob.compareAdd}
 			</button>
 		{/if}
 	</div>
 	{#if drafts.length === 1}
 		<div class="add">
-			<button class="btn" onclick={addSetup}>
+			<button class="btn" onclick={() => void onadd()}>
 				<Icon name="plus" size={16} />{m.newJob.compareAdd}
 			</button>
 			<p class="muted small">{m.newJob.setupsHint}</p>

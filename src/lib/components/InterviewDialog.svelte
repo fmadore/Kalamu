@@ -24,9 +24,9 @@
 	} from '#lib/interviewStart.svelte.js';
 	import { takesLanguage } from '#lib/languages.js';
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
-	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { NEW_RESEARCH } from '#lib/research.js';
-	import { canRun, go, type FromProject } from '#lib/state.svelte.js';
+	import { go, type FromProject } from '#lib/state.svelte.js';
+	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {
@@ -61,9 +61,7 @@
 		void a.prepare(jobId, setupId, sourceId, initialPreset, project);
 	}
 
-	const providers = $derived(
-		a.catalog.providers.map((p) => p.id).filter((id) => modelsFor(a.catalog, a.rule, id).length > 0)
-	);
+	const providers = $derived(a.taskChoices.providers);
 	const ignored = $derived(takesLanguage(a.model) ? [] : [a.model?.name ?? '']);
 
 	// The job the engine makes of the choices, asked again as they change: the estimate prices
@@ -285,8 +283,8 @@
 					catalog={a.catalog}
 					by="tier"
 					{providers}
-					models={(provider) => modelsFor(a.catalog, a.rule, provider)}
-					defaultFor={(provider) => providerDefault(a.catalog, a.rule, provider, undefined, canRun)}
+					models={(provider) => offeredModels(a.catalog, a.taskChoices, provider)}
+					defaultFor={(provider) => defaultForProvider(a.taskChoices, provider)}
 					bind:provider={a.draft.provider}
 					bind:model={a.draft.model}
 				/>

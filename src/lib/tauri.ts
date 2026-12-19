@@ -59,8 +59,14 @@ import type { JobSources } from './bindings/JobSources.js';
 import type { KeyStatus } from './bindings/KeyStatus.js';
 import type { ListedAdded } from './bindings/ListedAdded.js';
 import type { NewJob } from './bindings/NewJob.js';
+import type { ExampleWorkflowAsk } from './bindings/ExampleWorkflowAsk.js';
 import type { InterviewAsk } from './bindings/InterviewAsk.js';
+import type { PresetPipelineAsk } from './bindings/PresetPipelineAsk.js';
+import type { ResolvedSetups } from './bindings/ResolvedSetups.js';
+import type { ResolvedSetupsAsk } from './bindings/ResolvedSetupsAsk.js';
 import type { ScreeningAsk } from './bindings/ScreeningAsk.js';
+import type { TaskChoices } from './bindings/TaskChoices.js';
+import type { TaskChoicesAsk } from './bindings/TaskChoicesAsk.js';
 import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import type { PagePreview } from './bindings/PagePreview.js';
 import type { PhotoChecks } from './bindings/PhotoChecks.js';
@@ -155,6 +161,10 @@ export const api = {
 	 * then offered to read. */
 	editWorkflow: (workflow: Workflow, edit: StepEdit | null) =>
 		invoke<EditedWorkflow>('edit_workflow', { workflow, edit }),
+	/** A prompt turned into a workflow step's pipeline on the model New job would offer (#498). */
+	presetPipeline: (ask: PresetPipelineAsk) => invoke<Pipeline>('preset_pipeline', { ask }),
+	/** One of the ready-made example workflows built on the models New job would offer (#498). */
+	exampleWorkflow: (ask: ExampleWorkflowAsk) => invoke<Workflow>('example_workflow', { ask }),
 	duplicateWorkflow: (id: string, name: string) =>
 		invoke<Workflow>('duplicate_workflow', { id, name }),
 	deleteWorkflow: (id: string) => invoke<void>('delete_workflow', { id }),
@@ -237,6 +247,10 @@ export const api = {
 	/** The job *Which of these speak of my question?* makes of what was chosen; nothing
 	 * created. */
 	screeningJob: (ask: ScreeningAsk) => invoke<NewJob>('screening_job', { ask }),
+	/** Everything a form needs to pick models for a task and its files (#498). */
+	taskChoices: (ask: TaskChoicesAsk) => invoke<TaskChoices>('task_choices', { ask }),
+	/** Set-ups brought within the allowed catalogue and inputs, their requests and formats (#498). */
+	resolveSetups: (ask: ResolvedSetupsAsk) => invoke<ResolvedSetups>('resolve_setups', { ask }),
 	startJob: (id: string) => invoke<void>('start_job', { id }),
 	/** The providers starting the job now would send to, the workflow steps it may start
 	 * included: asked consent for before it is started, resumed or retried. */

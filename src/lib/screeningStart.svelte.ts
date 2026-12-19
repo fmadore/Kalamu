@@ -13,17 +13,18 @@ import type { LanguageChoice } from './bindings/LanguageChoice.js';
 import type { NewJob } from './bindings/NewJob.js';
 import type { ScreeningAsk } from './bindings/ScreeningAsk.js';
 import type { SourceFile } from './bindings/SourceFile.js';
+import type { TaskChoices } from './bindings/TaskChoices.js';
 import { providerNameOf } from './catalogText.js';
 import { mayStart } from './dialogs.js';
 import { draftOf, dropDraft, keepDraft } from './drafts.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { catalogFor, isKept } from './keptHere.js';
-import { rulesFor } from './newJob.js';
-import { modelInfo, newDraft, type Draft } from './newJobModels.js';
+import { modelInfo, type Draft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
 import { SCREENING_PRESET } from './screening.js';
-import { app, canRun, go, hasKey, isInstalled, type FromProject } from './state.svelte.js';
+import { app, go, hasKey, isInstalled, type FromProject } from './state.svelte.js';
+import { emptyChoices, emptyDraft } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 
 /** A question kept with the project, to be asked again as it was asked. */
@@ -40,9 +41,8 @@ export interface Again {
 
 export class Screening {
 	question = $state('');
-	draft = $state<Draft>(
-		newDraft(app.catalog!, rulesFor(app.rules, 'analysis'), SCREENING_PRESET, canRun)
-	);
+	taskChoices = $state<TaskChoices>(emptyChoices(SCREENING_PRESET));
+	draft = $state<Draft>(emptyDraft(SCREENING_PRESET));
 	languageMode = $state<'auto' | 'explicit'>('auto');
 	languages = $state<string[]>([]);
 	/** Where the question typed waits when the dialog closes without starting (`drafts.ts`):
@@ -53,32 +53,53 @@ export class Screening {
 	/** The project its documents are; kept on this computer, only the engines on it are
 	 * offered. */
 	readonly #projectId: string = '';
+	readonly #again: Again | undefined;
+	#choicesTicket = 0;
 	constructor(again?: Again, projectId = '') {
 		this.#projectId = projectId;
+		this.#again = again;
 		this.#draftKey = `screening:${projectId}:${again ? 'again' : 'new'}`;
-		if (isKept(app.projects, projectId)) {
-			this.draft = newDraft(this.catalog, this.rule, SCREENING_PRESET, canRun);
-		}
 		const typed = draftOf<string>(this.#draftKey);
 		if (typed !== null) this.question = typed;
-		if (!again) return;
-		this.question = typed ?? again.question;
-		const base = newDraft(
-			this.catalog,
-			rulesFor(app.rules, 'analysis'),
-			again.presetId ?? SCREENING_PRESET,
-			canRun
-		);
-		this.draft = this.catalog.providers.some((p) => p.id === again.provider)
-			? {
-					...base,
-					provider: again.provider,
-					model: again.model
+		if (again) {
+			this.question = typed ?? again.question;
+			if (again.languages.mode === 'explicit') {
+				this.languageMode = 'explicit';
+				this.languages = [...again.languages.languages];
+			}
+		}
+		void this.refreshChoices();
+	}
+
+	async refreshChoices(): Promise<void> {
+		const mine = ++this.#choicesTicket;
+		const presetId = this.#again?.presetId ?? SCREENING_PRESET;
+		try {
+			const found = await api.taskChoices({
+				task: 'analysis',
+				sources: [],
+				needs: [],
+				kept_here: isKept(app.projects, this.#projectId),
+				used: [],
+				preset_id: presetId
+			});
+			if (mine !== this.#choicesTicket) return;
+			this.taskChoices = found;
+			if (!this.draft.model || !found.providers.includes(this.draft.provider)) {
+				const again = this.#again;
+				if (again && found.providers.includes(again.provider)) {
+					this.draft = {
+						...found.first_choice,
+						presetId,
+						provider: again.provider,
+						model: again.model
+					};
+				} else {
+					this.draft = { ...found.first_choice, presetId };
 				}
-			: base;
-		if (again.languages.mode === 'explicit') {
-			this.languageMode = 'explicit';
-			this.languages = [...again.languages.languages];
+			}
+		} catch {
+			// Leave choices as they stand if the shell cannot answer.
 		}
 	}
 
@@ -103,7 +124,6 @@ export class Screening {
 	promptChanged = $state(false);
 
 	readonly catalog = $derived(catalogFor(app.catalog!, isKept(app.projects, this.#projectId)));
-	readonly rule = $derived(rulesFor(app.rules, 'analysis'));
 	readonly model = $derived(modelInfo(this.catalog, this.draft));
 	readonly providerName = $derived(providerNameOf(this.catalog, this.draft.provider));
 	/** The provider can be sent the text: its key is saved. */

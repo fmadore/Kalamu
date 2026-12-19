@@ -17,14 +17,14 @@ import type { KeptProject } from './bindings/KeptProject.js';
 import type { NewJob } from './bindings/NewJob.js';
 import type { Preset } from './bindings/Preset.js';
 import type { SourceFile } from './bindings/SourceFile.js';
+import type { TaskChoices } from './bindings/TaskChoices.js';
 import { modelNameOf, providerNameOf } from './catalogText.js';
 import { mayStart } from './dialogs.js';
 import { describeError } from './errors.js';
 import { messages, type Messages } from './i18n/index.js';
 import { catalogFor, isKept } from './keptHere.js';
 import { raiseContext, withRaise } from './servers.js';
-import { rulesFor } from './newJob.js';
-import { modelInfo, modelsFor, newDraft, type Draft } from './newJobModels.js';
+import { modelInfo, type Draft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
 import {
 	firstChoice,
@@ -35,7 +35,8 @@ import {
 	researchPrompts,
 	suggestedName
 } from './research.js';
-import { app, canRun, go, hasKey, isInstalled, type FromProject } from './state.svelte.js';
+import { app, go, hasKey, isInstalled, type FromProject } from './state.svelte.js';
+import { emptyChoices, emptyDraft } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 
 /** The ready-made prompt that reads an interview for its themes and quotations. */
@@ -92,9 +93,9 @@ export class InterviewAnalysis {
 	/** Keep what is typed as a prompt of the researcher's own, under `keptName`. */
 	keep = $state(false);
 	keptName = $state('');
-	draft = $state<Draft>(
-		newDraft(app.catalog!, rulesFor(app.rules, 'analysis'), INTERVIEW_PRESET, canRun)
-	);
+	taskChoices = $state<TaskChoices>(emptyChoices(INTERVIEW_PRESET));
+	draft = $state<Draft>(emptyDraft(INTERVIEW_PRESET));
+	#choicesTicket = 0;
 	languageMode = $state<'auto' | 'explicit'>('auto');
 	languages = $state<string[]>([]);
 	/** The transcript's text, frozen when the dialog opens: what the estimate prices and the job
@@ -113,7 +114,6 @@ export class InterviewAnalysis {
 	busy = $state(false);
 
 	readonly catalog = $derived(catalogFor(app.catalog!, this.keptProject !== null));
-	readonly rule = $derived(rulesFor(app.rules, 'analysis'));
 	readonly model = $derived(modelInfo(this.catalog, this.draft));
 	readonly providerName = $derived(providerNameOf(this.catalog, this.draft.provider));
 	/** The provider can be sent the text: its key is saved. */
@@ -154,20 +154,33 @@ export class InterviewAnalysis {
 		this.draft = { ...this.draft, presetId: id };
 	}
 
+	/** Loads offered providers, defaults and first choice from Rust (`task_choices`, #498). */
+	async refreshChoices(): Promise<void> {
+		const mine = ++this.#choicesTicket;
+		try {
+			const found = await api.taskChoices({
+				task: 'analysis',
+				sources: [],
+				needs: [],
+				kept_here: this.keptProject !== null,
+				used: [],
+				preset_id: this.presetId
+			});
+			if (mine !== this.#choicesTicket) return;
+			this.taskChoices = found;
+			if (!this.draft.model || !found.providers.includes(this.draft.provider)) {
+				this.draft = { ...found.first_choice, presetId: this.presetId };
+			}
+		} catch {
+			// Leave choices as they stand if the shell cannot answer.
+		}
+	}
+
 	/** Restricts choices to providers on this computer when the transcript belongs to a kept
 	 * project, re-picking the default draft when the current provider leaves this computer. */
 	setKeptProject(found: KeptProject | null): void {
 		this.keptProject = found;
-		if (!found) return;
-		const restricted = catalogFor(app.catalog!, true);
-		const offered = restricted.providers
-			.map((p) => p.id)
-			.filter((id) => modelsFor(restricted, this.rule, id).length > 0);
-		if (offered.length === 0) {
-			this.draft = { ...this.draft, provider: '', model: '' };
-		} else if (!offered.includes(this.draft.provider)) {
-			this.draft = newDraft(restricted, this.rule, this.presetId, canRun);
-		}
+		void this.refreshChoices();
 	}
 
 	#applyKnownKept(project?: FromProject): boolean {
@@ -194,6 +207,7 @@ export class InterviewAnalysis {
 			this.choosePreset(initialPreset);
 		}
 		if (!this.#applyKnownKept(project)) {
+			void this.refreshChoices();
 			void api
 				.jobKeptHere(jobId, sourceId)
 				.then((found) => {
@@ -217,6 +231,7 @@ export class InterviewAnalysis {
 		}
 		this.sources = sources;
 		if (!this.#applyKnownKept(project)) {
+			void this.refreshChoices();
 			void api
 				.sourcesKeptHere(sources)
 				.then((found) => {

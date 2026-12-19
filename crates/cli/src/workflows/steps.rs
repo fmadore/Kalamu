@@ -5,8 +5,9 @@
 //! the same step, a step's prompt) and saved by the library as the editor's *Save* saves, checked
 //! by the same `check_steps`: one command, one new version.
 
-use clap::Subcommand;
-use kalamu_core::{LanguageChoice, StepInput};
+use clap::{Subcommand, ValueEnum};
+use kalamu_core::{LanguageChoice, StepInput, Task};
+use kalamu_engine::{ExampleWorkflowAsk, PresetPipelineAsk, WorkflowExample};
 use kalamu_prompts::{StepEdit, Workflow, describe_inputs, input_choices, is_read, offers};
 use serde_json::json;
 
@@ -15,15 +16,42 @@ use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
 
+/// Ready-made examples accepted by `workflows new --example`.
+#[derive(Clone, Copy, Debug, ValueEnum)]
+pub enum ExampleArg {
+    Letters,
+    Interviews,
+    Library,
+    Translated,
+    #[value(name = "ocr-keep-layout")]
+    OcrKeepLayout,
+}
+
+impl From<ExampleArg> for WorkflowExample {
+    fn from(arg: ExampleArg) -> Self {
+        match arg {
+            ExampleArg::Letters => Self::Letters,
+            ExampleArg::Interviews => Self::Interviews,
+            ExampleArg::Library => Self::Library,
+            ExampleArg::Translated => Self::Translated,
+            ExampleArg::OcrKeepLayout => Self::OcrKeepLayout,
+        }
+    }
+}
+
 #[derive(Subcommand)]
 pub enum StepAction {
-    /// Add a saved pipeline as the last step: it reads the latest text before it that it can
-    /// read (an analysis the extraction's text), else the files.
+    /// Add a saved pipeline (or a prompt on New job's offered model via --prompt) as the last
+    /// step: it reads the latest text before it that it can read, else the files.
     Add {
         /// The workflow, by name (any case) or id.
         workflow: String,
-        /// The pipeline, by name (any case) or id.
-        pipeline: String,
+        /// The saved pipeline, by name (any case) or id.
+        #[arg(conflicts_with = "prompt")]
+        pipeline: Option<String>,
+        /// A prompt (by id or name), turned into a step on the model New job would offer.
+        #[arg(long, value_name = "PRESET")]
+        prompt: Option<String>,
     },
     /// Move a step: what each step reads follows the step it read, and a step that would then
     /// read one after it reads the files.
@@ -82,8 +110,39 @@ pub fn dispatch(shell: &Shell, action: StepAction, out: Out) -> Result<Code, Cli
         StepAction::Set(a) => super::find(&library, &a.workflow)?,
     };
     let changed = match action {
-        StepAction::Add { pipeline, .. } => {
-            let pipeline = crate::pipelines::find(shell, &pipeline)?;
+        StepAction::Add {
+            pipeline, prompt, ..
+        } => {
+            let pipeline = match (pipeline, prompt) {
+                (Some(name), None) => crate::pipelines::find(shell, &name)?,
+                (None, Some(asked)) => {
+                    let tasks = [
+                        Task::TextExtraction,
+                        Task::TextCorrection,
+                        Task::Translation,
+                        Task::Analysis,
+                        Task::Contents,
+                        Task::AudioTranscription,
+                    ];
+                    let presets = shell.engine.with_prompts(|p| p.list(None));
+                    let preset = choose::prompt(&presets, &asked, &tasks)?;
+                    crate::headless::starts::preset_pipeline(
+                        &shell.engine,
+                        &shell.settings,
+                        &PresetPipelineAsk {
+                            task: preset.task,
+                            preset_id: preset.id,
+                            name: preset.name,
+                            needs: Vec::new(),
+                        },
+                    )
+                }
+                _ => {
+                    return Err(CliError::Usage(
+                        "pass a saved PIPELINE name or --prompt PRESET".into(),
+                    ));
+                }
+            };
             edit(shell, workflow, StepEdit::Add { pipeline })?
         }
         StepAction::Move { step, to, .. } => {
@@ -138,6 +197,76 @@ pub fn new(shell: &Shell, name: &str, pipelines: &[String], out: Out) -> Result<
     for asked in pipelines {
         let pipeline = crate::pipelines::find(shell, asked)?;
         workflow = edit(shell, workflow, StepEdit::Add { pipeline })?;
+    }
+    let saved = library
+        .save(workflow)
+        .map_err(|e| CliError::Usage(format!("the workflow cannot be saved: {e}")))?;
+    said(shell, &saved, out);
+    Ok(Code::Done)
+}
+
+/// A workflow started from one of Kalamu's ready-made examples, built on the models New job
+/// would offer (`headless::starts::example_workflow`) and saved as its first version (#498).
+pub fn new_example(
+    shell: &Shell,
+    asked_name: Option<&str>,
+    kind: WorkflowExample,
+    language: Option<&str>,
+    out: Out,
+) -> Result<Code, CliError> {
+    let (default_name, default_steps) = kind.default_labels();
+    let name = asked_name
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(default_name);
+    let mut library = super::library(shell)?;
+    if let Some(taken) = library
+        .list()
+        .into_iter()
+        .find(|w| w.name.to_lowercase() == name.to_lowercase())
+    {
+        return Err(CliError::Usage(format!(
+            "a workflow “{}” is already saved: change its steps with `kalamu-cli workflows \
+             step`, or choose another name",
+            taken.name
+        )));
+    }
+    let validated_lang = match language {
+        Some(code) => {
+            let LanguageChoice::Explicit(codes) =
+                choose::languages(std::slice::from_ref(&code.to_string()))?
+            else {
+                return Err(CliError::Usage(
+                    "a language is a code such as fr, en or ar".into(),
+                ));
+            };
+            Some(codes)
+        }
+        None => None,
+    };
+    let mut workflow = crate::headless::starts::example_workflow(
+        &shell.engine,
+        &shell.settings,
+        &ExampleWorkflowAsk {
+            kind,
+            name: name.to_string(),
+            steps: default_steps.iter().map(|s| (*s).to_string()).collect(),
+            default_language: validated_lang
+                .as_ref()
+                .and_then(|codes| codes.first())
+                .map(|c| c.as_str().to_string()),
+        },
+    );
+    // For `--example translated --language fr`, apply the target language to the translation step
+    // so the workflow saves cleanly in one command.
+    if kind == WorkflowExample::Translated
+        && let Some(codes) = validated_lang
+        && let Some(step) = workflow
+            .steps
+            .iter_mut()
+            .find(|s| s.pipeline.task.needs_language())
+    {
+        step.pipeline.settings.languages = LanguageChoice::Explicit(codes);
     }
     let saved = library
         .save(workflow)

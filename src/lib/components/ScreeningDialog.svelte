@@ -13,10 +13,10 @@
 	import { formatUsd, listNames, messages } from '#lib/i18n/index.js';
 	import { takesLanguage } from '#lib/languages.js';
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
-	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { tooLongOf } from '#lib/screening.js';
 	import { Screening, type Again } from '#lib/screeningStart.svelte.js';
-	import { canRun, go, type FromProject } from '#lib/state.svelte.js';
+	import { go, type FromProject } from '#lib/state.svelte.js';
+	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {
@@ -40,9 +40,7 @@
 	// svelte-ignore state_referenced_locally
 	void s.prepare(project.id, documents);
 
-	const providers = $derived(
-		s.catalog.providers.map((p) => p.id).filter((id) => modelsFor(s.catalog, s.rule, id).length > 0)
-	);
+	const providers = $derived(s.taskChoices.providers);
 	const ignored = $derived(takesLanguage(s.model) ? [] : [s.model?.name ?? '']);
 
 	// The job the engine makes of the choices, asked again as they change: the estimate prices
@@ -158,8 +156,8 @@
 				catalog={s.catalog}
 				by="tier"
 				{providers}
-				models={(provider) => modelsFor(s.catalog, s.rule, provider)}
-				defaultFor={(provider) => providerDefault(s.catalog, s.rule, provider, undefined, canRun)}
+				models={(provider) => offeredModels(s.catalog, s.taskChoices, provider)}
+				defaultFor={(provider) => defaultForProvider(s.taskChoices, provider)}
 				bind:provider={s.draft.provider}
 				bind:model={s.draft.model}
 			/>

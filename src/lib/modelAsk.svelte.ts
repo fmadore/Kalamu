@@ -9,14 +9,15 @@ import type { KeptProject } from './bindings/KeptProject.js';
 import type { PassageEstimate } from './bindings/PassageEstimate.js';
 import type { Preset } from './bindings/Preset.js';
 import type { ProposalStatus } from './bindings/ProposalStatus.js';
+import type { TaskChoices } from './bindings/TaskChoices.js';
 import { ownOf, providerName as providerNameOf, staysHere } from './catalogText.js';
 import { askConsent } from './dialogs.js';
 import { describeError, isAppError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { catalogFor } from './keptHere.js';
-import { rulesFor } from './newJob.js';
-import { findModel, modelsFor, providerDefault } from './newJobModels.js';
+import { findModel } from './newJobModels.js';
 import { app, isInstalled } from './state.svelte.js';
+import { defaultForProvider, emptyChoices, offeredModels } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 
 /** A model chosen to ask, as it is remembered between requests. */
@@ -48,19 +49,19 @@ export class ModelChoice {
 	/** The kept project the request's document belongs to (#282), once the engine says: only
 	 * engines on this computer are offered then. */
 	kept = $state<KeptProject | null>(null);
+	taskChoices = $state<TaskChoices>(emptyChoices());
+	#loaded = $state(false);
+	#ticket = 0;
 
 	readonly catalog = $derived(
 		app.catalog ? catalogFor(app.catalog, this.kept !== null) : app.catalog
 	);
-	readonly rule = $derived.by(() => rulesFor(app.rules, this.task));
-	/** The providers with a model that does the task over these inputs. */
+	/** The providers with a model that does the task over these inputs, from Rust (`task_choices`). */
 	readonly providers = $derived(
-		(this.catalog?.providers ?? []).filter(
-			(pr) => this.catalog && modelsFor(this.catalog, this.rule, pr.id, this.inputs).length > 0
-		)
+		(this.catalog?.providers ?? []).filter((pr) => this.taskChoices.providers.includes(pr.id))
 	);
 	readonly models = $derived.by(() =>
-		this.catalog ? modelsFor(this.catalog, this.rule, this.provider, this.inputs) : []
+		this.catalog ? offeredModels(this.catalog, this.taskChoices, this.provider) : []
 	);
 	readonly providerName = $derived.by(() => {
 		const found = this.catalog?.providers.find((pr) => pr.id === this.provider);
@@ -78,7 +79,7 @@ export class ModelChoice {
 	readonly keyed = $derived.by(() => this.#usable(this.provider));
 	readonly installed = $derived(isInstalled(this.provider, this.model));
 	/** Kept on this computer, and no engine on it does the task: nothing can be offered. */
-	readonly none = $derived(this.kept !== null && this.providers.length === 0);
+	readonly none = $derived(this.kept !== null && this.#loaded && this.providers.length === 0);
 
 	/**
 	 * Starts from the first of `candidates` still offered, else the first usable provider (or the
@@ -96,7 +97,31 @@ export class ModelChoice {
 		this.#usable = usable;
 		this.#candidates = candidates;
 		this.#preset = preset;
-		this.#choose();
+		void this.#loadChoices(false);
+	}
+
+	async #loadChoices(keepCurrent: boolean): Promise<void> {
+		const mine = ++this.#ticket;
+		try {
+			const found = await api.taskChoices({
+				task: this.task,
+				sources: [],
+				needs: this.inputs,
+				kept_here: this.kept !== null,
+				used: []
+			});
+			if (mine !== this.#ticket) return;
+			this.taskChoices = found;
+			this.#loaded = true;
+			if (
+				!keepCurrent ||
+				!this.offers({ provider: this.provider, model: this.model, preset: null })
+			) {
+				this.#choose();
+			}
+		} catch {
+			// Leave choices as they stand if the shell cannot answer.
+		}
 	}
 
 	/** The first of the candidates still offered, else the first usable provider. */
@@ -121,15 +146,12 @@ export class ModelChoice {
 	 * is. */
 	keepTo(kept: KeptProject | null): void {
 		this.kept = kept;
-		if (!this.offers({ provider: this.provider, model: this.model, preset: null })) this.#choose();
+		void this.#loadChoices(true);
 	}
 
 	/** Whether `s`'s model is still offered for the task. */
 	offers(s: Setup): boolean {
-		return (
-			this.catalog !== null &&
-			modelsFor(this.catalog, this.rule, s.provider, this.inputs).some((x) => x.id === s.model)
-		);
+		return (this.taskChoices.offered[s.provider] ?? []).includes(s.model);
 	}
 
 	#fallback(): Setup {
@@ -139,14 +161,12 @@ export class ModelChoice {
 	}
 
 	#usualModel(provider: string): string {
-		return this.catalog
-			? providerDefault(this.catalog, this.rule, provider, this.inputs, isInstalled)
-			: '';
+		return defaultForProvider(this.taskChoices, provider);
 	}
 
 	/** Another provider chosen: its usual model with it. */
 	providerChanged(): void {
-		if (this.catalog) this.model = this.#usualModel(this.provider);
+		this.model = this.#usualModel(this.provider);
 	}
 
 	/** Reads the task's prompt presets, for the prompt picker. */

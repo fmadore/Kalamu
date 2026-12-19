@@ -8,6 +8,7 @@
 	import MemoPanel from './MemoPanel.svelte';
 	import NextInterviewBriefPanel from './NextInterviewBriefPanel.svelte';
 	import ThemeSynthesisPanel from './ThemeSynthesisPanel.svelte';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import type { ThemeMatrix } from '#lib/bindings/ThemeMatrix.js';
 	import type { ThemeOrigin } from '#lib/bindings/ThemeOrigin.js';
 	import type { ThemeQuotation } from '#lib/bindings/ThemeQuotation.js';
@@ -16,11 +17,11 @@
 	import { askForFolders, pickQdaSave, pickTableSave, tableExported } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { catalogFor } from '#lib/keptHere.js';
-	import { rulesFor } from '#lib/newJob.js';
-	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { clock } from '#lib/pieces.js';
 	import { folded } from '#lib/search.js';
 	import { app, canRun, go, toast } from '#lib/state.svelte.js';
+	import { defaultForProvider, emptyChoices } from '#lib/taskChoices.svelte.js';
+	import { api } from '#lib/tauri.js';
 	import { citedApi } from '#lib/tauriCited.js';
 
 	let {
@@ -46,28 +47,38 @@
 
 	// Model picker for cross-interview synthesis & next-interview brief.
 	const catalog = $derived(app.catalog ? catalogFor(app.catalog, keptHere) : null);
-	const rule = $derived(rulesFor(app.rules, 'analysis'));
-	const providers = $derived(
-		catalog
-			? catalog.providers.map((p) => p.id).filter((id) => modelsFor(catalog, rule, id).length > 0)
-			: []
-	);
+	let taskChoices = $state<TaskChoices>(emptyChoices());
+	let choicesTicket = 0;
+	$effect(() => {
+		const kh = keptHere;
+		void [app.keys, app.offline, app.catalog];
+		const mine = ++choicesTicket;
+		api
+			.taskChoices({
+				task: 'analysis',
+				sources: [],
+				needs: [],
+				kept_here: kh,
+				used: []
+			})
+			.then((found) => {
+				if (mine !== choicesTicket) return;
+				taskChoices = found;
+				if (found.providers.length === 0) {
+					provider = '';
+					model = '';
+				} else if (!provider || !found.providers.includes(provider)) {
+					const usable =
+						found.providers.find((id) => canRun(id, defaultForProvider(found, id))) ??
+						found.providers[0];
+					provider = usable;
+					model = defaultForProvider(found, usable);
+				}
+			})
+			.catch(() => undefined);
+	});
 	let provider = $state('');
 	let model = $state('');
-	$effect(() => {
-		if (!catalog || providers.length === 0) {
-			provider = '';
-			model = '';
-			return;
-		}
-		if (!provider || !providers.includes(provider)) {
-			const usable =
-				providers.find((id) => canRun(id, providerDefault(catalog, rule, id, undefined, canRun))) ??
-				providers[0];
-			provider = usable;
-			model = providerDefault(catalog, rule, usable, undefined, canRun);
-		}
-	});
 
 	// The theme synthesis panel, in the drawer, and the next-interview brief's.
 	let synthOpen = $state(false);
@@ -222,8 +233,7 @@
 		{matrix}
 		{keptHere}
 		{catalog}
-		{rule}
-		{providers}
+		{taskChoices}
 		{action}
 		bind:provider
 		bind:model
@@ -341,8 +351,7 @@
 				theme={selectedTheme}
 				{keptHere}
 				{catalog}
-				{rule}
-				{providers}
+				{taskChoices}
 				{action}
 				bind:provider
 				bind:model

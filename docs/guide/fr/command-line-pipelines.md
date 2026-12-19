@@ -350,7 +350,13 @@ proposerait pas est refusé avec la raison, et rien n’est enregistré.
 
 - `workflows new <NAME> --step <PIPELINE>...` fait ce que fait **Nouvelle chaîne**, un `--step` par
   étape, dans l’ordre. Un nom déjà pris est refusé : changez plutôt les étapes de cette chaîne.
-- `workflows step add <WORKFLOW> <PIPELINE>` fait ce que fait **Ajouter une étape**, en dernier.
+- `workflows new [NAME] --example <EXAMPLE> [--language <CODE>]` part d’une des chaînes d’exemple
+  prêtes à l’emploi (`letters`, `interviews`, `library`, `translated` ou `ocr-keep-layout`),
+  construite sur les modèles que **Nouveau traitement** proposerait. Passez `--language` pour
+  `ocr-keep-layout` (langue de lecture de Tesseract) ou `translated` (langue cible).
+- `workflows step add <WORKFLOW> <PIPELINE>` (ou `--prompt <PRESET>`) fait ce que fait **Ajouter
+  une étape**, en dernier : soit une configuration enregistrée, soit un prompt transformé en étape
+  sur le modèle que **Nouveau traitement** proposerait pour sa tâche.
 - `workflows step move <WORKFLOW> <STEP> --to <PLACE>` correspond à **Monter l’étape *n*** et
   **Descendre l’étape *n***, vers n’importe quelle place. Ce que lit chaque étape suit l’étape
   qu’elle lisait ; une étape qui lirait alors une étape placée après elle lit les fichiers.

@@ -4,6 +4,8 @@
 //! job does. Which models suit a task is the catalogue's to say ([`ModelInfo::does`], its
 //! recommended and provider defaults); this module only picks among them.
 
+use std::collections::BTreeMap;
+
 use kalamu_core::{
     ExportFormat, InputKind, MergeModel, ProviderId, QuestionSet, SCREENING_PRESET, SetupOptions,
     SetupRequest, SourceFile, Task, YOUTUBE_LINK,
@@ -11,7 +13,7 @@ use kalamu_core::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{Catalog, ModelInfo};
+use crate::{Catalog, ModelInfo, ProviderInfo};
 
 /// Any image format, as [`needs_of`] asks for one: the engine converts an image into one the
 /// model reads.
@@ -99,6 +101,61 @@ pub fn reads_input(model: &ModelInfo, needs: &[String]) -> bool {
     })
 }
 
+/// Everything a form needs to pick models for a task and its files (#498): returned once by
+/// Rust when the task, files, kept-here restriction, keys or offline downloads change, never
+/// recomputed in TypeScript.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TaskChoices {
+    /// Input MIME types every chosen model must read (from `needs_of` merged with explicit needs).
+    pub needs: Vec<String>,
+    /// Providers offering at least one model for the task and inputs, in catalogue order.
+    pub providers: Vec<ProviderId>,
+    /// Offered model IDs per provider (`provider_id -> [model_id, ...]`), in catalogue order.
+    pub offered: BTreeMap<String, Vec<String>>,
+    /// Total number of offered models across all providers.
+    pub offered_count: usize,
+    /// Each provider's default model ID (`provider_id -> model_id`), preferring ready models.
+    pub provider_defaults: BTreeMap<String, String>,
+    /// The set-up a new job or comparison starts from (`Catalog::new_choice`, or the remembered
+    /// offline model when applicable).
+    pub first_choice: SetupChoice,
+    /// Whether `first_choice` is usable right now and not in `used` (e.g. a second comparison
+    /// model can be added).
+    pub first_choice_fresh: bool,
+    /// True when `first_choice` was moved onto the researcher's remembered offline model (#379).
+    pub used_last_offline: bool,
+    /// For `Task::Contents`: providers with offered merge models, in catalogue order.
+    pub merge_providers: Vec<ProviderId>,
+    /// For `Task::Contents`: offered merge model IDs per provider.
+    pub merge_offered: BTreeMap<String, Vec<String>>,
+    /// For `Task::Contents`: each provider's default (cheapest output) merge model ID.
+    pub merge_defaults: BTreeMap<String, String>,
+}
+
+/// Combines source-derived requirements (`needs_of`) with explicit extra input requirements
+/// (such as `video/x-youtube` in YouTube mode before links are added, or `text/plain` / `image/*`
+/// in targeted dialogs).
+pub fn merge_needs(task: Task, sources: &[SourceFile], extra: &[String]) -> Vec<String> {
+    if extra.iter().any(|n| n == YOUTUBE_LINK) {
+        return vec![YOUTUBE_LINK.to_string()];
+    }
+    let mut needs = needs_of(task, sources);
+    for item in extra {
+        if !needs.iter().any(|n| n == item) {
+            needs.push(item.clone());
+        }
+    }
+    needs
+}
+
+impl ProviderInfo {
+    /// Whether this provider runs on this computer without sending anything elsewhere: a built-in
+    /// offline engine or a server of the researcher's own at a local address (not behind a tunnel).
+    pub fn stays_here(&self) -> bool {
+        self.local || self.own.as_ref().is_some_and(|o| o.this_computer)
+    }
+}
 /// The names and words typed, one a line, without blank lines or repeats; commas and semicolons
 /// separate them too.
 pub fn vocabulary_of(text: &str) -> String {
@@ -115,6 +172,37 @@ pub fn vocabulary_of(text: &str) -> String {
 }
 
 impl Catalog {
+    /// The catalogue restricted to providers that stay on this computer (for projects marked
+    /// *Keep on this computer*, #282).
+    pub fn on_this_computer(&self) -> Self {
+        let kept = |provider: &ProviderId| {
+            self.providers
+                .iter()
+                .any(|p| &p.id == provider && p.stays_here())
+        };
+        Self {
+            providers: self
+                .providers
+                .iter()
+                .filter(|p| p.stays_here())
+                .cloned()
+                .collect(),
+            models: self
+                .models
+                .iter()
+                .filter(|m| kept(&m.provider))
+                .cloned()
+                .collect(),
+            decision_models: self
+                .decision_models
+                .iter()
+                .filter(|m| kept(&m.0.provider))
+                .cloned()
+                .collect(),
+            ..self.clone()
+        }
+    }
+
     /// Whether a model is offered for new work in a task: it does the task, and is neither
     /// replaced by a newer model nor retired. A set-up that already names another keeps it.
     pub fn offers(&self, task: Task, model: &ModelInfo) -> bool {
@@ -343,5 +431,157 @@ impl Catalog {
             .copied()
             .filter(|f| (!f.needs_layout() || layout) && (!f.needs_times() || times))
             .collect()
+    }
+
+    /// Moves `choice` onto the offline model last started for `task` when that model is still
+    /// offered for `needs` and `usable` right now (#379); `None` otherwise.
+    pub fn on_last_offline(
+        &self,
+        task: Task,
+        choice: &SetupChoice,
+        last_provider: &ProviderId,
+        last_model: &str,
+        needs: &[String],
+        usable: &dyn Fn(&ModelInfo) -> bool,
+    ) -> Option<SetupChoice> {
+        let model = self
+            .offered_for(task, needs)
+            .into_iter()
+            .find(|m| &m.provider == last_provider && m.id == last_model)?;
+        if !usable(model) {
+            return None;
+        }
+        let merge_model = self
+            .merge_choice(task, &model.provider)
+            .map_or_else(String::new, |m| m.id.clone());
+        Some(SetupChoice {
+            provider: model.provider.clone(),
+            model: model.id.clone(),
+            merge_provider: model.provider.clone(),
+            merge_model,
+            ..choice.clone()
+        })
+    }
+
+    /// Moves `choice` onto a provider in this catalogue when its provider (or merge provider) is
+    /// absent from it (for example, a cloud set-up carried into a project kept on this computer,
+    /// #282); `None` when `choice` already stays within this catalogue.
+    pub fn within_catalog(
+        &self,
+        task: Task,
+        choice: &SetupChoice,
+        needs: &[String],
+        usable: &dyn Fn(&ModelInfo) -> bool,
+        used: &[String],
+    ) -> Option<SetupChoice> {
+        let listed = |provider: &ProviderId| {
+            provider.as_str().is_empty() || self.providers.iter().any(|p| &p.id == provider)
+        };
+        if listed(&choice.provider)
+            && (choice.merge_model.is_empty() || listed(&choice.merge_provider))
+        {
+            return None;
+        }
+        if listed(&choice.provider) {
+            let merge_model = self
+                .merge_choice(task, &choice.provider)
+                .map_or_else(String::new, |m| m.id.clone());
+            return Some(SetupChoice {
+                merge_provider: choice.provider.clone(),
+                merge_model,
+                ..choice.clone()
+            });
+        }
+        let next = self.new_choice(task, choice.preset_id.as_deref(), needs, usable, used);
+        Some(SetupChoice {
+            label: choice.label.clone(),
+            vocabulary: choice.vocabulary.clone(),
+            question: choice.question.clone(),
+            questions: choice.questions.clone(),
+            question_set: choice.question_set.clone(),
+            ..next
+        })
+    }
+
+    /// Everything a form needs to pick models for `task` and `needs`, computed once (#498).
+    pub fn task_choices(
+        &self,
+        task: Task,
+        needs: &[String],
+        usable: &dyn Fn(&ModelInfo) -> bool,
+        used: &[String],
+        preset_id: Option<&str>,
+        last_offline: Option<(&ProviderId, &str)>,
+    ) -> TaskChoices {
+        let all_offered = self.offered_for(task, needs);
+        let offered_count = all_offered.len();
+        let mut providers = Vec::new();
+        let mut offered = BTreeMap::new();
+        let mut provider_defaults = BTreeMap::new();
+        for p in &self.providers {
+            let list: Vec<String> = all_offered
+                .iter()
+                .filter(|m| m.provider == p.id)
+                .map(|m| m.id.clone())
+                .collect();
+            if list.is_empty() {
+                continue;
+            }
+            if let Some(default_model) = self.provider_choice(task, &p.id, needs, usable) {
+                provider_defaults.insert(p.id.as_str().to_string(), default_model.id.clone());
+            }
+            offered.insert(p.id.as_str().to_string(), list);
+            providers.push(p.id.clone());
+        }
+
+        let base_choice = self.new_choice(task, preset_id, needs, usable, used);
+        let (first_choice, used_last_offline) = match last_offline
+            .and_then(|(lp, lm)| self.on_last_offline(task, &base_choice, lp, lm, needs, usable))
+        {
+            Some(moved) => (moved, true),
+            None => (base_choice, false),
+        };
+        let first_key = format!("{}/{}", first_choice.provider.as_str(), first_choice.model);
+        let first_choice_fresh = !first_choice.model.is_empty()
+            && self
+                .model(&first_choice.provider, &first_choice.model)
+                .is_some_and(usable)
+            && !used.contains(&first_key);
+
+        let mut merge_providers = Vec::new();
+        let mut merge_offered = BTreeMap::new();
+        let mut merge_defaults = BTreeMap::new();
+        if task == Task::Contents {
+            let all_merge = self.merge_models();
+            for p in &self.providers {
+                let list: Vec<String> = all_merge
+                    .iter()
+                    .filter(|m| m.provider == p.id && self.replacement(m).is_none() && !m.retired)
+                    .map(|m| m.id.clone())
+                    .collect();
+                if list.is_empty() {
+                    continue;
+                }
+                if let Some(default_merge) = self.merge_choice(task, &p.id) {
+                    merge_defaults.insert(p.id.as_str().to_string(), default_merge.id.clone());
+                }
+                merge_offered.insert(p.id.as_str().to_string(), list);
+                merge_providers.push(p.id.clone());
+            }
+        }
+
+        TaskChoices {
+            needs: needs.to_vec(),
+            providers,
+            offered,
+            offered_count,
+            provider_defaults,
+            first_choice,
+            first_choice_fresh,
+            used_last_offline,
+            merge_providers,
+            merge_offered,
+            merge_defaults,
+        }
     }
 }

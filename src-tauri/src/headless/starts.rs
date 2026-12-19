@@ -6,18 +6,22 @@
 //! each step's job tied to its documents as it starts.
 
 use kalamu_core::{DocumentId, JobId, ProjectId, RunId, SourceFile};
-use kalamu_engine::{Engine, InterviewAsk, NewJob, ScreeningAsk, Usual};
+use kalamu_engine::{
+    Engine, ExampleWorkflowAsk, InterviewAsk, NewJob, PresetPipelineAsk, ScreeningAsk, Usual,
+};
 use kalamu_projects::{Projects, TextOf};
+use kalamu_prompts::{Pipeline, Workflow};
 use serde::Serialize;
 use ts_rs::TS;
 
 use super::projects::NotRead;
 use super::settings::Settings;
 
-/// What a start takes from Settings: the formats for text and Settings › Export.
+/// What a start takes from Settings: the formats for text and audio and Settings › Export.
 pub fn usual(settings: &Settings) -> Usual {
     Usual {
         text_formats: settings.text_formats.clone(),
+        audio_formats: settings.audio_formats.clone(),
         export_options: settings.export_options.clone(),
     }
 }
@@ -31,6 +35,22 @@ pub fn interview_job(engine: &Engine, settings: &Settings, ask: &InterviewAsk) -
 /// screen` make it.
 pub fn screening_job(engine: &Engine, settings: &Settings, ask: &ScreeningAsk) -> NewJob {
     kalamu_engine::screening_job(&engine.catalog(), ask, &usual(settings))
+}
+
+/// A prompt turned into a workflow step's pipeline on the model New job would offer, as the
+/// workflow editor and `kalamu-cli workflows step add --prompt` build it (#498).
+pub fn preset_pipeline(engine: &Engine, settings: &Settings, ask: &PresetPipelineAsk) -> Pipeline {
+    engine.preset_pipeline(ask, &usual(settings))
+}
+
+/// One of the ready-made example workflows built on the models New job would offer, as the
+/// workflow editor and `kalamu-cli workflows new --example` build it (#498).
+pub fn example_workflow(
+    engine: &Engine,
+    settings: &Settings,
+    ask: &ExampleWorkflowAsk,
+) -> Workflow {
+    engine.example_workflow(ask, &usual(settings))
 }
 
 /// The text each chosen document of a project is read in, frozen as sources a new analysis
