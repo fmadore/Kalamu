@@ -187,6 +187,10 @@ package identity changes where data is kept and how the window is drawn.
       themes): the differences, chips and current rows keep a mark; Kalamu's text size
       (Ctrl + and −, Settings › General › Appearance and language) kept after a restart; keyboard
       use of New job and the review.
+- [ ] Command line: open a fresh terminal after installing the signed `.msix`, run
+      `kalamu-cli --version` and `kalamu-cli jobs` (both with Kalamu closed and with Kalamu open
+      so it hands off over the local IPC channel), and confirm Settings › General › Command line
+      shows the `%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe` alias as already on the PATH.
 - [ ] Windows App Certification Kit passes on the final packages.
 - [ ] The listing text, screenshots and the published privacy policy match this version.
 
@@ -225,7 +229,7 @@ package identity changes where data is kept and how the window is drawn.
    [store-listing.md](store-listing.md#notes-for-certification), with the test key if one is
    given. **Restricted capabilities**: justify `runFullTrust`:
 
-   > Win32 desktop app packaged as MSIX (Tauri/WebView2). The full-trust process reads the documents and recordings the user selects, converts audio with the bundled FFmpeg executables, runs offline Whisper transcription and Tesseract text extraction on the CPU, or Whisper on the graphics processor in a bundled helper executable, runs the offline OCR, language and embedding models in bundled llama.cpp executables (`llama-mtmd-cli`, `llama-completion`, `llama-embedding`) and the offline decision model in llama.cpp's server (`llama-server`), started for a job on 127.0.0.1 only with a key of its own and stopped after it, keeps API keys in Windows Credential Manager, writes results next to the user's files or in a folder they choose, and keeps a job running from the notification area while its window is closed. No driver, service, auto-start task, telemetry or developer server.
+   > Win32 desktop app packaged as MSIX (Tauri/WebView2). The full-trust process reads the documents and recordings the user selects, converts audio with the bundled FFmpeg executables, runs offline Whisper transcription and Tesseract text extraction on the CPU, or Whisper on the graphics processor in a bundled helper executable, runs the offline OCR, language and embedding models in bundled llama.cpp executables (`llama-mtmd-cli`, `llama-completion`, `llama-embedding`) and the offline decision model in llama.cpp's server (`llama-server`), started for a job on 127.0.0.1 only with a key of its own and stopped after it, exposes a companion command-line executable (`cli\kalamu-cli.exe`) via a `windows.appExecutionAlias` (`kalamu-cli.exe`) that shares the app's data folder and local loopback channel, keeps API keys in Windows Credential Manager, writes results next to the user's files or in a folder they choose, and keeps a job running from the notification area while its window is closed. No driver, service, auto-start task, telemetry or developer server.
 
 8. **Submit**, then watch certification: an accepted upload is not a pass. Record the date and
    the result in this file's Status.

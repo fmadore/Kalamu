@@ -1,7 +1,8 @@
 //! Which packages carry `kalamu-cli`, held to the decision
-//! (docs/decisions/2026-12-15-the-command-line-in-the-app.md): the Windows installer, in a folder
-//! of its own; the macOS disk image, as a sidecar beside every other; the Linux `.deb`, in
-//! `/usr/bin`. Never the Microsoft Store's package or the Mac App Store's build.
+//! (docs/decisions/2026-12-15-the-command-line-in-the-app.md): the Windows installer and the
+//! Microsoft Store's MSIX package (via a console `uap5:AppExecutionAlias`), in a folder of its
+//! own; the macOS disk image, as a sidecar beside every other; the Linux `.deb`, in `/usr/bin`.
+//! Never the Mac App Store's sandboxed build or the Linux AppImage.
 
 use std::path::{Path, PathBuf};
 
@@ -46,7 +47,7 @@ fn the_disk_image_lists_every_sidecar_and_the_command_line() {
 }
 
 #[test]
-fn the_store_packages_carry_no_command_line() {
+fn the_mac_app_store_and_plain_configs_carry_no_command_line() {
     for config in [
         "src-tauri/tauri.ffmpeg.conf.json",
         "src-tauri/tauri.ffmpeg.windows-x64.conf.json",
@@ -56,7 +57,16 @@ fn the_store_packages_carry_no_command_line() {
         assert!(!text(config).contains("kalamu-cli"), "{config}");
     }
     assert!(!text(".github/workflows/app-store.yml").contains("tauri.cli."));
-    assert!(!text("scripts/bundle-msix.mjs").contains("tauri.cli."));
+}
+
+#[test]
+fn the_microsoft_store_package_exposes_the_command_line_alias() {
+    assert!(text("scripts/bundle-msix.mjs").contains("tauri.cli.windows.conf.json"));
+    let manifest = text("src-tauri/gen/windows/AppxManifest.xml.template");
+    assert!(manifest.contains(r#"Executable="cli\kalamu-cli.exe""#));
+    assert!(manifest.contains(r#"Category="windows.appExecutionAlias""#));
+    assert!(manifest.contains(r#"Alias="kalamu-cli.exe""#));
+    assert!(manifest.contains(r#"AppListEntry="none""#));
 }
 
 #[test]

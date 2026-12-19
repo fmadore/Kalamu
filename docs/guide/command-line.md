@@ -28,22 +28,30 @@ anyone else. Its messages are in English.
 
 ## Where it comes from
 
-The Windows installer, the macOS disk image and the Linux `.deb` package include `kalamu-cli`,
-beside the app. The Microsoft Store and Mac App Store versions and the AppImage do not include it
-yet: install Kalamu from its website to have it, or build it from the source code.
+The Windows installer, the Microsoft Store package, the macOS disk image (and Homebrew cask) and
+the Linux `.deb` package include `kalamu-cli`, beside the app. The Mac App Store version and the
+Linux AppImage do not include it: Apple's App Sandbox does not allow a standalone command-line
+tool that reads arbitrary files outside the app's container, and an AppImage mounts at a temporary
+path on each launch. On macOS, install Kalamu from the notarised disk image on Kalamu's website
+(or `brew install --cask kalamu`) to have `kalamu-cli`; on any system you can also build it from
+the source code.
 
 `kalamu-cli` is installed with Kalamu, and removed with it. In the app, **Settings › General ›
 Command line** says where it is (**Copy its path** puts the path on the clipboard) and how a
 terminal finds it. That section changes nothing on your computer until you press its button, and
 it undoes what it did.
 
+- **Windows (Microsoft Store):** the package registers `kalamu-cli.exe` as an App Execution Alias
+  (`%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe`), already on your `PATH`, and removes it
+  when Kalamu is uninstalled. There is nothing to do in Settings. It runs under the Store package's
+  identity, so it shares the same data folder and works alongside the open app automatically.
 - **Windows (installer):** the program is `kalamu-cli.exe`, in a folder of its own,
   `%LOCALAPPDATA%\Kalamu\cli`. **Add to the PATH** adds that folder at the end of your own
   account's `PATH` (not the computer's, so no administrator is needed), and nothing else: Kalamu's
   other programs, such as FFmpeg, stay off it. Terminals opened afterwards find `kalamu-cli`; one
   already open does not, so open a new one. **Remove from the PATH** takes the folder out again,
   and so does uninstalling Kalamu (an update keeps it).
-- **macOS (disk image):** the program is inside the app, at
+- **macOS (disk image or Homebrew):** the program is inside the app, at
   `Kalamu.app/Contents/MacOS/kalamu-cli`, signed and notarised with it. **Make the link** creates
   one link, `/usr/local/bin/kalamu-cli`, which every terminal's `PATH` includes. On most Macs that
   folder belongs to the system, so macOS asks for an administrator's name and password in its own
@@ -51,7 +59,7 @@ it undoes what it did.
   first, the link is left leading nowhere: remove it with `sudo rm /usr/local/bin/kalamu-cli`. If
   another program already uses that name there, Kalamu leaves it alone and says so. The first time
   `kalamu-cli` reads a key that Kalamu saved, macOS may ask whether it may use the Keychain's item:
-  choose **Always Allow**.
+  choose **Always Allow**. (The Mac App Store build is sandboxed and does not include `kalamu-cli`.)
 - **Linux (`.deb`):** the package installs `/usr/bin/kalamu-cli`, already on the `PATH`, and
   removing the package removes it. There is nothing to do in Settings. The AppImage does not
   include it.

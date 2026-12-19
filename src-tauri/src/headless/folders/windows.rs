@@ -68,15 +68,20 @@ pub fn maybe_synced() -> Vec<(PathBuf, String)> {
     Vec::new()
 }
 
+/// Whether the Microsoft Store keeps this copy up to date: known by where the executable runs
+/// (`WindowsApps\<package>`), for both `kalamu.exe` and `cli\kalamu-cli.exe`.
+pub fn updated_by_store() -> bool {
+    running_program()
+        .and_then(|exe| package_family(&exe))
+        .is_some()
+}
+
 /// Folders the data folder may not be moved into, nor the safety copies sent to: in the
 /// Microsoft Store's package, `%LOCALAPPDATA%` and `%APPDATA%`, whose writes the package
 /// redirects into its own folder, removed with it. Anywhere else the package writes where it is
 /// told, as the installer's app.
 pub fn redirected() -> Vec<PathBuf> {
-    let in_package = running_program()
-        .and_then(|exe| package_family(&exe))
-        .is_some();
-    if !in_package {
+    if !updated_by_store() {
         return Vec::new();
     }
     ["LOCALAPPDATA", "APPDATA"]

@@ -2,7 +2,7 @@ name: Windows packages
 description: >-
   Builds the app once for one Windows architecture and makes both of its packages from that
   build: the Store package (.msix) and the NSIS installer, each with FFmpeg, llama.cpp, Whisper's
-  Vulkan helper and the licences, the installer also with kalamu-cli. Neither is signed and nothing is uploaded: release.yml attaches
+  Vulkan helper, kalamu-cli and the licences. Neither is signed and nothing is uploaded: release.yml attaches
   what this makes, and packaging.yml runs it on pull requests that touch the packaging. Run it
   after actions/checkout, in a job whose token is read-only.
 
@@ -187,10 +187,10 @@ runs:
         node node_modules/@tauri-apps/cli/tauri.js build --target $env:KALAMU_TARGET --no-bundle @debug --config "src-tauri/tauri.ffmpeg.windows-$env:ARCH.conf.json"
         if ($LASTEXITCODE -ne 0) { throw "tauri build failed with exit code $LASTEXITCODE" }
 
-    # kalamu-cli, which the installer alone carries, in a folder of its own (cli\), so that only
-    # it goes on the PATH Settings may change; the Store package has none yet
-    # (docs/decisions/2026-12-15-the-command-line-in-the-app.md). Built after the app with the
-    # same profile settings, so the crates they share are not built twice.
+    # kalamu-cli, carried by both the Store package (as a console App Execution Alias) and the NSIS
+    # installer, in a folder of its own (cli\), so that only it goes on the PATH Settings may change
+    # in installer copies (docs/decisions/2026-12-15-the-command-line-in-the-app.md). Built after
+    # the app with the same profile settings, so the crates they share are not built twice.
     - name: Build the command line
       shell: pwsh
       env:
@@ -262,9 +262,17 @@ runs:
       run: |
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $env:MSIX).Path)
-        try { $entries = $zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' } } finally { $zip.Dispose() }
+        try {
+          $entries = $zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' }
+          $manifestEntry = $zip.GetEntry('AppxManifest.xml')
+          if (-not $manifestEntry) { throw 'The package lacks AppxManifest.xml.' }
+          $reader = New-Object System.IO.StreamReader($manifestEntry.Open())
+          try { $manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        } finally {
+          $zip.Dispose()
+        }
         $required = @(
-          'kalamu.exe', 'ffmpeg.exe', 'ffprobe.exe',
+          'kalamu.exe', 'cli/kalamu-cli.exe', 'ffmpeg.exe', 'ffprobe.exe',
           'whisper-vulkan.exe', 'transcribe-helper.exe',
           'llama-mtmd-cli.exe', 'llama-mtmd-cli-vulkan.exe',
           'llama-completion.exe', 'llama-completion-vulkan.exe',
@@ -276,11 +284,17 @@ runs:
         if (-not ($entries | Where-Object { $_ -like 'licenses/*' })) {
           throw 'The package lacks third-party notices under licenses/.'
         }
-        # The command line is the installer's alone until the package has an execution alias.
-        if ($entries | Where-Object { $_ -like '*kalamu-cli*' }) {
-          throw 'The Store package carries kalamu-cli, which it cannot put on the PATH.'
+        foreach ($snippet in @(
+          'Executable="cli\kalamu-cli.exe"',
+          'Category="windows.appExecutionAlias"',
+          'Alias="kalamu-cli.exe"',
+          'AppListEntry="none"'
+        )) {
+          if ($manifest -notlike "*$snippet*") {
+            throw "AppxManifest.xml in the MSIX package is missing expected CLI declaration: $snippet"
+          }
         }
-        Write-Output "The package carries every required file."
+        Write-Output "The package carries every required file and the kalamu-cli execution alias."
 
     # The installer is NSIS's own archive, which nothing on the runner lists; what it carries is
     # what the bundler copied from the configuration, so the program it copied is checked: it

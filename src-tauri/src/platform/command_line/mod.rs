@@ -63,8 +63,8 @@ pub enum CommandLineAbsent {
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[ts(export)]
 pub enum CommandLineReach {
-    /// Its folder is on the `PATH` by the package that installed it (the Linux `.deb`): nothing
-    /// for Kalamu to change or undo.
+    /// Its folder is on the `PATH` by the package that installed it (the Microsoft Store's MSIX
+    /// execution alias, or the Linux `.deb`): nothing for Kalamu to change or undo.
     OnPath,
     /// Kalamu made it reachable at `at` (the folder added to the `PATH`, or the link), and can
     /// undo it. `password`: macOS asks for an administrator's password to undo it.

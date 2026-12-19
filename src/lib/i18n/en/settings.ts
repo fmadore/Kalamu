@@ -527,7 +527,7 @@ export const storage = {
 export const commandLine = {
 	title: 'Command line',
 	intro:
-		'kalamu-cli runs saved pipelines on files, follows jobs and exports results from a terminal, without the window. It uses this data folder, but never while Kalamu is open.',
+		'kalamu-cli runs saved pipelines on files, follows jobs and exports results from a terminal, without the window. It uses this data folder and works alongside Kalamu when the app is open.',
 	guide: 'The command line, in the guide',
 	program: 'Program',
 	copyPath: 'Copy its path',
@@ -536,9 +536,9 @@ export const commandLine = {
 	absent: {
 		store: {
 			windows:
-				'The Microsoft Store’s Kalamu does not include the command line yet. It comes with the installer from Kalamu’s website.',
+				'This copy of Kalamu from the Microsoft Store does not include the command line. Update Kalamu in the Microsoft Store, or install it from Kalamu’s website.',
 			macos:
-				'The Mac App Store’s Kalamu does not include the command line yet. It comes with the disk image from Kalamu’s website.',
+				'The Mac App Store’s sandbox does not allow a command-line tool alongside the app. Install Kalamu from the disk image on Kalamu’s website or through Homebrew to have kalamu-cli.',
 			linux: 'This copy of Kalamu does not include the command line.'
 		},
 		app_image:
