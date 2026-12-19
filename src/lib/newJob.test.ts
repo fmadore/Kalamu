@@ -93,13 +93,18 @@ describe('new job form', () => {
 			folder
 		});
 		const interview = file('interview.mp3', 'audio');
-		expect(readersOf(rules, [interview], 'text_extraction')).toEqual(['audio_transcription']);
+		expect(readersOf(rules, [interview], 'text_extraction')).toEqual([
+			'audio_transcription',
+			'quick_decision'
+		]);
 		// A scan dropped on a transcription can be read, corrected… whatever reads images.
 		const offered = readersOf(rules, [file('page.jpg', 'image')], 'audio_transcription');
 		expect(offered).toContain('text_extraction');
 		expect(offered).not.toContain('audio_transcription');
-		// A recording and a scan together: no one task reads both.
-		expect(readersOf(rules, [interview, file('page.jpg', 'image')], 'analysis')).toEqual([]);
+		// A recording and a scan together: only a quick decision reads both.
+		expect(readersOf(rules, [interview, file('page.jpg', 'image')], 'analysis')).toEqual([
+			'quick_decision'
+		]);
 		// A folder or an archive: nothing to offer.
 		expect(readersOf(rules, [file('letters.zip', null)], 'text_extraction')).toEqual([]);
 		expect(readersOf(rules, [file('empty', null, true)], 'text_extraction')).toEqual([]);
@@ -162,7 +167,8 @@ describe('a YouTube video asked for more than its words (#476)', () => {
 			['transcript', 'audio_transcription'],
 			['visual_notes', 'audio_transcription'],
 			['description', 'analysis'],
-			['summary', 'analysis']
+			['summary', 'analysis'],
+			['quick_decision', 'quick_decision']
 		]);
 		expect(taskOf('youtube')).toBe('audio_transcription');
 		// Every task a video is asked for reads YouTube links, as the engine's rules say.
@@ -189,6 +195,7 @@ describe('a YouTube video asked for more than its words (#476)', () => {
 		expect(askOf('audio_transcription', 'audio_transcription.interview')).toBe('transcript');
 		expect(askOf('analysis', 'analysis.video_description')).toBe('description');
 		expect(askOf('analysis', 'user-1234')).toBe('summary');
+		expect(askOf('quick_decision', null)).toBe('quick_decision');
 	});
 
 	it('names each choice in English and French', () => {

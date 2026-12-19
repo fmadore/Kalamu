@@ -224,7 +224,8 @@ export const pipeline = {
 		transcript: 'A transcript with timestamps',
 		visual_notes: 'A transcript with timestamps and notes of what is seen',
 		description: 'A description, scene by scene, with timestamps',
-		summary: 'A summary, its main parts with timestamps'
+		summary: 'A summary, its main parts with timestamps',
+		quick_decision: 'A table of probabilities for your closed questions'
 	},
 	thisPc: 'This computer',
 	google: 'Google',

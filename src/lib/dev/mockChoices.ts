@@ -30,6 +30,7 @@ import { LAYOUT_FORMATS, rulesFor, TIMED_FORMATS } from '../newJob.js';
 import {
 	acceptsPrompt,
 	asksQuestion,
+	AUDIOS,
 	findModel,
 	givesTimestamps,
 	IMAGES,
@@ -38,6 +39,7 @@ import {
 	readsInput,
 	takesVocabulary,
 	translates,
+	VIDEOS,
 	vocabularyOf
 } from '../newJobModels.js';
 import { YOUTUBE_LINK } from '../youtube.js';
@@ -83,6 +85,8 @@ function mergeNeeds(task: Task, sources: SourceFile[], extra: string[]): string[
 	};
 	if (sources.some((s) => s.kind === 'youtube')) push(YOUTUBE_LINK);
 	if (sources.some((s) => s.kind === 'image')) push(IMAGES);
+	if (task === 'quick_decision' && sources.some((s) => s.kind === 'audio')) push(AUDIOS);
+	if (task === 'quick_decision' && sources.some((s) => s.kind === 'video')) push(VIDEOS);
 	if (task === 'analysis' && sources.some((s) => s.kind === 'pdf')) push('application/pdf');
 	for (const v of extra) push(v);
 	return out;

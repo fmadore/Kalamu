@@ -307,22 +307,23 @@ database; the *Kept* and *Set aside* tags stay on your computer with the project
 A quick decision asks a set of closed questions of each file (yes or no, one choice among
 several, a level on a scale) and keeps the probabilities a decision model answers with. With
 Google's Gemini Decision 2, after the same provider confirmation used for jobs, Kalamu sends one
-request per picture, per PDF page or per text file to Google's Decisions API, under your Gemini
+request per picture, per PDF page, per text file, per audio piece (up to 20 minutes), per video
+file (whole, up to 50 MB) or per public YouTube link to Google's Decisions API, under your Gemini
 API key. Each request holds:
 
-- the picture, or the page as a PDF of that one page, or the file's whole text, without the
-  file's name. For a PDF page Kalamu asks Google to read the page's picture only, not its text
-  layer;
-- the level of detail chosen (*Low*, *Medium* or *High*);
+- the picture, the page as a PDF of that one page, the file's whole text (without the file's
+  name), the audio piece, the video file, or the public YouTube link. For a PDF page Kalamu asks
+  Google to read the page's picture only, not its text layer;
+- the level of detail chosen (*Low*, *Medium* or *High*) for pictures, PDF pages, videos and
+  YouTube links;
 - your questions: each question's text, what you wrote that yes and no mean, each choice's name
   and meaning, each level's description. The name a question has in exports is used as its
   label in the request; Google says the model is not shown it.
 
-Nothing is uploaded to your Gemini file storage and no batch is made. Recordings, videos and
-YouTube links are not read by a quick decision. Google's answer (a probability for each
-question, and how much it read) is saved in the job database; Kalamu keeps the probabilities and
-works out the answer shown from them. A page Google's filters refuse is marked as refused and
-is not sent again.
+Nothing is uploaded to your Gemini file storage and no batch is made. Google's answer (a
+probability for each question, and how much it read) is saved in the job database; Kalamu keeps
+the probabilities and works out the answer shown from them. A piece Google's filters refuse is
+marked as refused and is not sent again.
 
 Two points differ from Kalamu's other Gemini requests. These requests cannot ask Google not to
 log them (see *Google's logs* above). And, as for every Gemini request, Google states that
@@ -340,14 +341,15 @@ whether the model is offered for quick decisions sends it only a short invented 
 small picture of a number that ship with Kalamu, never anything of yours. What the server
 keeps or logs is for whoever runs it to say. Recordings and videos are not sent.
 
-**With the decision model on your computer** (Liquid AI's d1-2B, downloaded on request in
-Settings › Offline models), nothing is sent: each text, picture or PDF page is read on your
-computer. To run it, Kalamu starts a program of its own (llama.cpp's server) that answers only
-on this computer's own address (`127.0.0.1`), on a port chosen for that run and with a key made
-for that run, so no other computer can reach it; it is stopped when the job ends or Kalamu
-closes, and it is told not to use the network. Downloading the model asks Hugging Face
-(`huggingface.co`) for two files, as for the other offline models. The model is not under a
-free licence: Settings says what Liquid AI's licence allows before you download it.
+**With the decision models on your computer** (Liquid AI's d1-2B for texts, pictures and PDF
+pages, and d1-Omni-2B adding audio recordings, downloaded on request in Settings › Offline
+models), nothing is sent: each piece is read on your computer. To run them, Kalamu starts a
+program of its own (llama.cpp's server) that answers only on this computer's own address
+(`127.0.0.1`), on a port chosen for that run and with a key made for that run, so no other
+computer can reach it; it is stopped when the job ends or Kalamu closes, and it is told not to
+use the network. Downloading each model asks Hugging Face (`huggingface.co`) for two files, as
+for the other offline models. Neither model is under a free licence: Settings says what Liquid
+AI's licence allows before you download them.
 
 **Sorting the answers.** *Sort and decide* on a quick decision's job, `kalamu-cli decide`, and
 *Keep* or *Set aside* given by hand send nothing and cost nothing. They keep on your computer
@@ -926,6 +928,12 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **19 December 2026 (quick decisions on recordings, videos and YouTube links, plus d1-Omni-2B)**:
+  quick decisions on Google's Gemini Decision 2 now also accept audio recordings (split at pauses
+  into pieces of up to 20 minutes), video files (sent whole inline, up to 50 MB) and public
+  YouTube links. Offline, Liquid AI's `d1-Omni-2B` (~2.2 GB, LFM Open License v1.0, pinned from
+  `LiquidAI/d1-Omni-2B-GGUF` on Hugging Face) is offered beside `d1-2B` to answer quick decisions
+  on audio recordings locally through `llama-server` on `127.0.0.1` only.
 - **19 December 2026 (app and `kalamu-cli` together)**: while the desktop app is open, it listens
   strictly on this computer's loopback address (`127.0.0.1`, ephemeral port) and writes a
   per-launch random session token to `kalamu-ipc.json` inside the data folder (`0600` permissions

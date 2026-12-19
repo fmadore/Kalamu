@@ -162,6 +162,14 @@ impl Provider for Fake {
                 &[kalamu_core::YOUTUBE_LINK, "audio/ogg"]
             }
             Task::AudioTranscription => &[kalamu_core::YOUTUBE_LINK],
+            Task::QuickDecision => &[
+                "application/pdf",
+                "image/png",
+                "text/plain",
+                "audio/wav",
+                "video/mp4",
+                kalamu_core::YOUTUBE_LINK,
+            ],
             _ => &["application/pdf"],
         }
     }
@@ -183,6 +191,38 @@ impl Provider for Fake {
         let PreparedInput {
             piece, bytes, mime, ..
         } = request.input;
+        // A quick decision: probabilities for each question asked, and no text (for pages,
+        // audio segments, whole videos, YouTube links or texts).
+        if let Some(questions) = request.questions {
+            if let kalamu_core::PieceRef::Page { number, .. } = piece {
+                let next_error = {
+                    let mut failures = self.failures.lock().unwrap_or_else(|p| p.into_inner());
+                    failures.get_mut(number).and_then(|errs| {
+                        if errs.is_empty() {
+                            None
+                        } else {
+                            Some(errs.remove(0))
+                        }
+                    })
+                };
+                if let Some(err) = next_error {
+                    return Err(err);
+                }
+            }
+            let seq = match piece {
+                kalamu_core::PieceRef::Page { number, .. } => *number,
+                kalamu_core::PieceRef::Segment { index, .. } => index + 1,
+                _ => 1,
+            };
+            return Ok(ProcessOutput {
+                decisions: decisions::answers(questions, seq, self.misfit.load(Ordering::SeqCst)),
+                usage: Usage {
+                    input_tokens: 1000,
+                    ..Usage::default()
+                },
+                ..ProcessOutput::default()
+            });
+        }
         // A YouTube video arrives as its link, and is transcribed with times in the text (or,
         // for an analysis, answered below).
         if mime == kalamu_core::YOUTUBE_LINK && request.analysis.is_none() {
@@ -298,21 +338,6 @@ impl Provider for Fake {
         };
         if let Some(err) = next_error {
             return Err(err);
-        }
-        // A quick decision: probabilities for each question asked, and no text.
-        if let Some(questions) = request.questions {
-            return Ok(ProcessOutput {
-                decisions: decisions::answers(
-                    questions,
-                    *number,
-                    self.misfit.load(Ordering::SeqCst),
-                ),
-                usage: Usage {
-                    input_tokens: 1000,
-                    ..Usage::default()
-                },
-                ..ProcessOutput::default()
-            });
         }
         Ok(ProcessOutput {
             text: format!("{} page {number}", request.model),

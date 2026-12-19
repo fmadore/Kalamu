@@ -5,7 +5,9 @@
 use std::collections::BTreeMap;
 
 use kalamu_core::decision::ChoiceOption;
-use kalamu_core::{Decision, Probabilities, Question, QuestionKind, QuestionSet, SetupOptions};
+use kalamu_core::{
+    Decision, PieceRef, Probabilities, Question, QuestionKind, QuestionSet, SetupOptions,
+};
 
 use super::*;
 
@@ -310,4 +312,112 @@ async fn the_resolution_is_settled_when_the_job_is_made_and_sent() {
         .map(|t| t.image_detail.clone())
         .collect();
     assert_eq!(sent, [Some("low".to_string())]);
+}
+
+/// Quick decisions on recordings, video files and YouTube links: audio runs as segments, video
+/// files run whole (never extracted to audio), YouTube links run whole, and estimates price
+/// audio/video minutes without counting them as picture pages.
+#[tokio::test]
+async fn quick_decision_runs_on_audio_video_and_youtube_and_prices_them() {
+    let f = fixture();
+    let mp4_path = f.dir.path().join("clip.mp4");
+    std::fs::write(&mp4_path, b"ftypisomfakevideo").unwrap_or_else(|e| panic!("{e}"));
+    let mut video = kalamu_media::inspect(&mp4_path, None).unwrap_or_else(|e| panic!("{e}"));
+    video.duration_ms = Some(120_000); // 2 minutes
+
+    let wav_path = f.dir.path().join("talk.wav");
+    // Minimal valid 1-second silent 16kHz mono WAV so inspect/AudioSource work without FFmpeg.
+    let mut wav_bytes = Vec::new();
+    let data_len: u32 = 32_000;
+    wav_bytes.extend_from_slice(b"RIFF");
+    wav_bytes.extend_from_slice(&(36 + data_len).to_le_bytes());
+    wav_bytes.extend_from_slice(b"WAVEfmt ");
+    wav_bytes.extend_from_slice(&16u32.to_le_bytes());
+    wav_bytes.extend_from_slice(&1u16.to_le_bytes());
+    wav_bytes.extend_from_slice(&1u16.to_le_bytes());
+    wav_bytes.extend_from_slice(&16_000u32.to_le_bytes());
+    wav_bytes.extend_from_slice(&32_000u32.to_le_bytes());
+    wav_bytes.extend_from_slice(&2u16.to_le_bytes());
+    wav_bytes.extend_from_slice(&16u16.to_le_bytes());
+    wav_bytes.extend_from_slice(b"data");
+    wav_bytes.extend_from_slice(&data_len.to_le_bytes());
+    wav_bytes.resize(44 + data_len as usize, 0);
+    std::fs::write(&wav_path, &wav_bytes).unwrap_or_else(|e| panic!("{e}"));
+    let audio = kalamu_media::inspect(&wav_path, None).unwrap_or_else(|e| panic!("{e}"));
+
+    let Some(youtube) =
+        kalamu_core::SourceFile::youtube("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    else {
+        panic!("valid youtube link");
+    };
+
+    let mut new = decision_job(
+        vec![audio.clone(), video.clone(), youtube.clone()],
+        page_questions(),
+    );
+    new.output.destination =
+        kalamu_core::OutputDestination::Folder(f.dir.path().display().to_string());
+    let job = f.engine.create_job(new).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+
+    let table = f
+        .engine
+        .decision_table(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(table.setups.len(), 1);
+    assert_eq!(table.setups[0].sources.len(), 3);
+    assert_eq!(
+        table.setups[0].sources[0].read.pieces[0].piece,
+        PieceRef::Segment {
+            index: 0,
+            start_ms: 0,
+            end_ms: 1_000
+        }
+    );
+    assert_eq!(
+        table.setups[0].sources[1].read.pieces[0].piece,
+        PieceRef::Whole
+    );
+    assert_eq!(
+        table.setups[0].sources[2].read.pieces[0].piece,
+        PieceRef::Whole
+    );
+
+    // Estimates: 2-minute video on Gemini Decision 2 is priced higher at high than medium,
+    // and recording_pieces ignores video files in quick decisions.
+    let req = |resolution: &str, sources: Vec<SourceFile>| EstimateRequest {
+        task: Task::QuickDecision,
+        sources,
+        setups: vec![SetupRequest {
+            question_set: None,
+            provider: ProviderId::new("gemini"),
+            model: "gemini-decision-2".into(),
+            preset_id: None,
+            label: None,
+            options: SetupOptions {
+                questions: Some(page_questions()),
+                resolution: Some(resolution.into()),
+                ..Default::default()
+            },
+            merge: None,
+        }],
+        sample_pages: None,
+        sample_spread: false,
+    };
+    let med = f.engine.estimate(&req("medium", vec![video.clone()]));
+    let high = f.engine.estimate(&req("high", vec![video.clone()]));
+    assert!(
+        med.recording_pieces.is_empty(),
+        "videos are not split in quick decisions"
+    );
+    assert!(
+        high.total_usd.unwrap_or(0.0) > med.total_usd.unwrap_or(0.0),
+        "high video resolution costs more than medium: {high:?} vs {med:?}"
+    );
+    // Audio recordings get recording_pieces populated, and YouTube returns unknown total_usd.
+    let audio_est = f.engine.estimate(&req("medium", vec![audio]));
+    assert_eq!(audio_est.recording_pieces.len(), 1);
+    assert!(audio_est.total_usd.is_some_and(|c| c > 0.0));
+    let yt_est = f.engine.estimate(&req("medium", vec![youtube]));
+    assert!(yt_est.total_usd.is_none());
 }

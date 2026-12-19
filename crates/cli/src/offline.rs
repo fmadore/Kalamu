@@ -145,13 +145,13 @@ fn licence(out: Out) {
     let url = kalamu_offline::DECISION_LICENCE_URL;
     out.say(
         format!(
-            "decision models: Liquid AI's d1-2B is under the {name} ({url}), which is not a free \
-             licence. Anyone may use it for research, teaching or other non-commercial work. Use \
+            "decision models: Liquid AI's d1-2B and d1-Omni-2B are under the {name} ({url}), which is not a free \
+             licence. Anyone may use them for research, teaching or other non-commercial work. Use \
              for commercial advantage or payment is licensed only to a person or organisation \
              (with its affiliates) whose annual revenue is under 10 million US dollars; a \
              registered non-profit's non-commercial or research use is never limited by its \
-             revenue. Kalamu does not distribute the model: it is downloaded from Liquid AI's own \
-             repository, under that licence."
+             revenue. Kalamu does not distribute the models: they are downloaded from Liquid AI's own \
+             repositories, under that licence."
         ),
         json!({
             "event": "offline_licence",

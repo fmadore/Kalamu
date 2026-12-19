@@ -58,6 +58,20 @@ pub enum Unprepared {
     DocumentKind,
     #[error("This model cannot read YouTube videos. Choose a Gemini model that reads them.")]
     NoYouTube,
+    #[error("This model cannot read recordings. Choose a model that reads audio.")]
+    NoAudio,
+    #[error("This model cannot read video files. Choose Gemini Decision 2.")]
+    NoVideo,
+    /// The video's container extension, as `MKV`.
+    #[error(
+        "This model does not accept {0} video files directly. Convert the video to MP4 or WebM first."
+    )]
+    VideoFormat(String),
+    /// The video's size and the model's limit, in MB.
+    #[error(
+        "This video is {mb} MB, above the {max_mb} MB this model accepts in one request. Trim or compress it first."
+    )]
+    VideoTooLarge { mb: u64, max_mb: u64 },
     #[error("Reading this file needs FFmpeg, which was not found next to the app.")]
     ReadingNeedsFfmpeg,
     #[error(
@@ -91,6 +105,10 @@ impl Unprepared {
             Self::AnalysisOfImagePages(_) => "media.analysis_of_image_pages",
             Self::DocumentKind => "media.document_kind",
             Self::NoYouTube => "media.no_youtube",
+            Self::NoAudio => "media.no_audio",
+            Self::NoVideo => "media.no_video",
+            Self::VideoFormat(_) => "media.video_format",
+            Self::VideoTooLarge { .. } => "media.video_too_large",
             Self::ReadingNeedsFfmpeg => "media.reading_needs_ffmpeg",
             Self::ConvertingNeedsFfmpeg => "media.converting_needs_ffmpeg",
             Self::NoAudioFormat => "media.no_audio_format",
@@ -105,6 +123,10 @@ impl Unprepared {
             Self::PageWithoutText(page) => reason.with_param("page", page.clone()),
             Self::AnalysisOfImagePages(pages) => reason.with_param("pages", pages.to_string()),
             Self::ImageFormat(format) => reason.with_param("format", format.clone()),
+            Self::VideoFormat(format) => reason.with_param("format", format.clone()),
+            Self::VideoTooLarge { mb, max_mb } => reason
+                .with_param("mb", mb.to_string())
+                .with_param("max_mb", max_mb.to_string()),
             _ => reason,
         }
     }

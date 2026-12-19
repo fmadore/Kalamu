@@ -351,7 +351,9 @@ export const newJob: Messages['newJob'] = {
 		description: 'Description visuelle',
 		descriptionHint: 'Ce que montre la vidéo, scène par scène, horodaté',
 		summary: 'Résumé',
-		summaryHint: 'Ce qui est dit et montré, ses grandes parties horodatées'
+		summaryHint: 'Ce qui est dit et montré, ses grandes parties horodatées',
+		quick_decision: 'Questions fermées',
+		quick_decisionHint: 'Questions oui/non, à choix ou sur une échelle, répondues en probabilités'
 	},
 	videoAskOneCall:
 		'Google lit lui-même la vidéo à partir de son lien, son et image, en un seul appel, quoi que vous demandiez : rien n’est téléchargé, et la vidéo est facturée selon sa durée. Un résumé fait à partir d’une transcription, dans une chaîne de traitement de deux étapes, coûte moins cher mais ne voit que les paroles. Chaque choix part d’un prompt prêt à l’emploi, que vous pouvez changer plus bas.',

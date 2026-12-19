@@ -117,11 +117,11 @@ impl Engine {
         // fingerprint of what it held then.
         // Opened with the job's stop signal, so a pause ends FFmpeg's work on a recording.
         let open = || {
-            let (source, stop) = (source.clone(), run.stop.clone());
+            let (task, source, stop) = (job.task, source.clone(), run.stop.clone());
             let ffmpeg = self.config.ffmpeg.clone();
             tokio::task::spawn_blocking(move || {
                 kalamu_media::check_unchanged(&source)?;
-                OpenSource::open_with_stop(&source, ffmpeg.as_ref(), &stop)
+                OpenSource::open_for_task(task, &source, ffmpeg.as_ref(), &stop)
             })
         };
         let mut opened = open()

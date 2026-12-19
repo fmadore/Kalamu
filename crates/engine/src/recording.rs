@@ -21,10 +21,13 @@ pub struct RecordingPieces {
 }
 
 /// A recording's pieces when it is cut every `length` milliseconds; none for anything else, or
-/// a recording whose length is not known.
-fn count(source: &SourceFile, length: u64) -> Option<u32> {
+/// a recording whose length is not known. A video in a quick decision is sent whole, never cut.
+fn count(task: Task, source: &SourceFile, length: u64) -> Option<u32> {
     match source.kind {
-        InputKind::Audio | InputKind::Video => source
+        InputKind::Audio => source
+            .duration_ms
+            .map(|ms| kalamu_media::plan(ms, &[], length).len() as u32),
+        InputKind::Video if task != Task::QuickDecision => source
             .duration_ms
             .map(|ms| kalamu_media::plan(ms, &[], length).len() as u32),
         _ => None,
@@ -36,7 +39,11 @@ impl Engine {
     /// model is chosen yet. The cuts move to pauses when the job runs, so this is the count
     /// before they are known.
     pub fn recording_pieces(source: &SourceFile) -> Option<u32> {
-        count(source, kalamu_media::DEFAULT_PIECE_MS)
+        count(
+            Task::AudioTranscription,
+            source,
+            kalamu_media::DEFAULT_PIECE_MS,
+        )
     }
 
     /// Each recording's pieces with the set-ups of a job about to be made, for New job's note
@@ -53,7 +60,7 @@ impl Engine {
             .sources
             .iter()
             .filter_map(|source| {
-                count(source, length).map(|pieces| RecordingPieces {
+                count(request.task, source, length).map(|pieces| RecordingPieces {
                     source_id: source.id,
                     pieces,
                     piece_minutes: (length / 60_000) as u32,

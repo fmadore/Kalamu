@@ -198,15 +198,35 @@ static TINY_ENCODER: ModelFile = ModelFile {
     languages: &[],
     pair: None,
 };
-static TINY: [ModelFile; 1] = [ModelFile {
-    id: "d1-2b",
-    file: "tiny.gguf",
+static TINY_OMNI_ENCODER: ModelFile = ModelFile {
+    id: "d1-omni-2b-encoder",
+    file: "tiny-omni-encoder.gguf",
     bytes: 3,
     sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
     source: "",
     languages: &[],
-    pair: Some(&TINY_ENCODER),
-}];
+    pair: None,
+};
+static TINY: [ModelFile; 2] = [
+    ModelFile {
+        id: "d1-2b",
+        file: "tiny.gguf",
+        bytes: 3,
+        sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        source: "",
+        languages: &[],
+        pair: Some(&TINY_ENCODER),
+    },
+    ModelFile {
+        id: "d1-omni-2b",
+        file: "tiny-omni.gguf",
+        bytes: 3,
+        sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        source: "",
+        languages: &[],
+        pair: Some(&TINY_OMNI_ENCODER),
+    },
+];
 static TINY_SET: ModelSet = ModelSet {
     files: &TINY,
     companion: None,
@@ -255,6 +275,8 @@ fn setup(role: &str, downloaded: bool) -> Setup {
     if downloaded {
         std::fs::write(models.join("tiny.gguf"), b"abc").unwrap();
         std::fs::write(models.join("tiny-encoder.gguf"), b"abc").unwrap();
+        std::fs::write(models.join("tiny-omni.gguf"), b"abc").unwrap();
+        std::fs::write(models.join("tiny-omni-encoder.gguf"), b"abc").unwrap();
     }
     let host = Arc::new(LlamaHost::new(
         Some(fake(role, &dir.path().join("seen"))),
@@ -318,9 +340,19 @@ async fn decide(
     questions: &QuestionSet,
     stop: &StopSignal,
 ) -> Result<ProcessOutput, ProviderError> {
+    decide_with(decider, "d1-2b", input, questions, stop).await
+}
+
+async fn decide_with(
+    decider: &Decider,
+    model: &str,
+    input: &PreparedInput,
+    questions: &QuestionSet,
+    stop: &StopSignal,
+) -> Result<ProcessOutput, ProviderError> {
     let request = ProcessRequest {
         task: Task::QuickDecision,
-        model: "d1-2b",
+        model,
         prompt: "",
         user_prompt: "",
         input,
@@ -418,7 +450,7 @@ async fn a_picture_goes_as_an_image_and_is_the_whole_state() {
 }
 
 #[tokio::test]
-async fn a_recording_is_refused_and_never_sent() {
+async fn a_video_is_refused_and_d1_2b_refuses_recordings_without_starting() {
     let s = setup("ok", true);
     let recording = input("audio/mpeg", vec![1, 2, 3]);
     let refused = decide(&s.decider, &recording, &questions(), &StopSignal::default()).await;
@@ -426,12 +458,22 @@ async fn a_recording_is_refused_and_never_sent() {
         matches!(refused, Err(ProviderError::Unsupported(_))),
         "{refused:?}"
     );
-    assert!(s.lines("starts").is_empty());
+    let video = input("video/mp4", vec![1, 2, 3]);
+    let refused_video = decide_with(
+        &s.decider,
+        "d1-omni-2b",
+        &video,
+        &questions(),
+        &StopSignal::default(),
+    )
+    .await;
     assert!(
-        !INPUTS
-            .iter()
-            .any(|m| m.starts_with("audio/") || m.starts_with("video/"))
+        matches!(refused_video, Err(ProviderError::Unsupported(_))),
+        "{refused_video:?}"
     );
+    assert!(s.lines("starts").is_empty());
+    assert!(INPUTS.iter().any(|m| m.starts_with("audio/")));
+    assert!(!INPUTS.iter().any(|m| m.starts_with("video/")));
 }
 
 #[tokio::test]
@@ -564,7 +606,44 @@ fn a_new_model_file_is_a_decision_about_the_model_id() {
                 "d1-2b-encoder",
                 "577bf3ff355e0d68c3c6e06897e4aa3554b371114e063aabc8c8839fc2f3eecc"
             ),
+            (
+                "d1-omni-2b",
+                "a8c0c2ecddd5276b3301c1065f0a65b6146ac237864e6efdf778d70815160d53"
+            ),
+            (
+                "d1-omni-2b-encoder",
+                "df82c605f811ab76c6ad27dcdadb7573630a4e7fd8207b527bf5184beb2669b3"
+            ),
         ]
+    );
+}
+
+#[tokio::test]
+async fn d1_omni_2b_sends_audio_in_files_and_d1_2b_refuses_audio() {
+    let s = setup("ok", true);
+    let set = questions();
+    let stop = StopSignal::default();
+    let wav = input("audio/wav", b"RIFFfakewav".to_vec());
+
+    // d1-2B refuses audio clearly before starting a server.
+    let refused = decide_with(&s.decider, "d1-2b", &wav, &set, &stop).await;
+    assert!(matches!(refused, Err(ProviderError::Unsupported(_))));
+
+    // d1-Omni-2B sends audio as a data URI in `files` with `state: null`.
+    let out = decide_with(&s.decider, "d1-omni-2b", &wav, &set, &stop)
+        .await
+        .unwrap();
+    assert_eq!(out.decisions.len(), 3);
+    let reqs = s.requests();
+    assert_eq!(reqs.len(), 1);
+    assert!(reqs[0]["state"].is_null());
+    let files = reqs[0]["files"].as_array().unwrap();
+    assert_eq!(files.len(), 1);
+    assert!(
+        files[0]
+            .as_str()
+            .unwrap()
+            .starts_with("data:audio/wav;base64,")
     );
 }
 

@@ -221,10 +221,13 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 				},
 				{ art: 'send', caption: m.pipeline.youtubeSend },
 				{ art: 'watch', caption: m.pipeline.youtubeRead(model) },
-				// A transcript is drawn as one; a description or a summary as an analysis's fields.
-				ask === 'description' || ask === 'summary'
-					? { art: 'fields', caption: m.pipeline.youtubeAnswer[ask], note: more }
-					: { art: 'transcript', caption: m.pipeline.youtubeAnswer[ask], note: more }
+				// A transcript is drawn as one; a description or a summary as an analysis's fields;
+				// closed questions as a table of probabilities.
+				ask === 'quick_decision'
+					? { art: 'table', caption: m.pipeline.youtubeAnswer[ask], note: more }
+					: ask === 'description' || ask === 'summary'
+						? { art: 'fields', caption: m.pipeline.youtubeAnswer[ask], note: more }
+						: { art: 'transcript', caption: m.pipeline.youtubeAnswer[ask], note: more }
 			];
 		// Not offered in New job yet (#494): nothing to draw.
 		case 'quick_decision':

@@ -25,6 +25,7 @@ mod region;
 mod render;
 mod text_quality;
 mod text_source;
+mod video;
 mod wav;
 
 use std::fs::File;
@@ -34,7 +35,7 @@ use std::time::UNIX_EPOCH;
 
 use kalamu_core::{
     InputKind, InputWarning, PageSample, PieceRef, PreparedInput, SourceFile, SourceId, StopSignal,
-    YOUTUBE_LINK,
+    Task, YOUTUBE_LINK,
 };
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -55,6 +56,7 @@ pub use reason::Unprepared;
 pub use region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 pub use render::{THUMBNAIL_MAX_WIDTH, thumbnail};
 pub use text_source::TextSource;
+pub use video::{VideoSource, video_mime};
 
 #[derive(Debug, Error)]
 pub enum MediaError {
@@ -210,6 +212,8 @@ pub enum OpenSource {
     Pages(PageSet),
     /// A recording, or the sound track of a video.
     Audio(AudioSource),
+    /// A video file sent whole with picture and sound (quick decisions on Gemini Decision 2).
+    Video(VideoSource),
     /// Plain text, Markdown, CSV or Word, for summaries.
     Text(TextSource),
     /// A YouTube video's address; the provider reads the video itself.
@@ -228,6 +232,18 @@ impl OpenSource {
         ffmpeg: Option<&Ffmpeg>,
         stop: &StopSignal,
     ) -> Result<Self, MediaError> {
+        Self::open_for_task(Task::AudioTranscription, source, ffmpeg, stop)
+    }
+
+    /// [`Self::open_with_stop`] for a specific `task`: in [`Task::QuickDecision`], video files
+    /// are opened whole ([`Self::Video`]) so picture and sound reach the decision model together;
+    /// in transcription, video files open as their sound track ([`Self::Audio`]).
+    pub fn open_for_task(
+        task: Task,
+        source: &SourceFile,
+        ffmpeg: Option<&Ffmpeg>,
+        stop: &StopSignal,
+    ) -> Result<Self, MediaError> {
         // A document of images, or an image, is read with its pages' preparations (#53); a
         // PDF has none yet.
         if source.is_page_set() {
@@ -241,6 +257,9 @@ impl OpenSource {
             InputKind::Image => Ok(Self::Image(
                 ImageSource::open(path)?.prepared_by(&source.prepared, &source.sha256),
             )),
+            InputKind::Video if task == Task::QuickDecision => {
+                Ok(Self::Video(VideoSource::open(source)))
+            }
             InputKind::Audio | InputKind::Video => Ok(Self::Audio(AudioSource::open_with_stop(
                 source, ffmpeg, stop,
             )?)),
@@ -274,16 +293,17 @@ impl OpenSource {
             Self::Image(img) => img.page_count(),
             Self::Pages(set) => set.page_count(),
             Self::Audio(audio) => return audio.try_pieces(piece_ms),
-            // A YouTube link cannot be clipped reliably: Gemini still hears the whole sound
-            // track (see the decision of 27 October 2026), so a video is one piece.
-            Self::Text(_) | Self::YouTube(_) => return Ok(vec![PieceRef::Whole]),
+            // A video file in a quick decision and a YouTube link are each sent whole.
+            Self::Video(_) | Self::Text(_) | Self::YouTube(_) => {
+                return Ok(vec![PieceRef::Whole]);
+            }
         };
         for number in sample.pages(pages) {
             let spread = match self {
                 Self::Pdf(pdf) => split_spreads && pdf.is_spread(number),
                 Self::Image(img) => img.splits(number, split_spreads),
                 Self::Pages(set) => set.splits(number, split_spreads),
-                Self::Audio(_) | Self::Text(_) | Self::YouTube(_) => false,
+                Self::Audio(_) | Self::Video(_) | Self::Text(_) | Self::YouTube(_) => false,
             };
             if spread {
                 for half in [kalamu_core::PageHalf::Left, kalamu_core::PageHalf::Right] {
@@ -307,7 +327,11 @@ impl OpenSource {
         let pieces: Vec<PieceRef> = match self {
             Self::Pdf(pdf) => (1..=pdf.page_count()).map(PieceRef::page).collect(),
             Self::Text(text) => text.sections()?.into_iter().map(|(p, _)| p).collect(),
-            Self::Image(_) | Self::Pages(_) | Self::Audio(_) | Self::YouTube(_) => {
+            Self::Image(_)
+            | Self::Pages(_)
+            | Self::Audio(_)
+            | Self::Video(_)
+            | Self::YouTube(_) => {
                 return Err(MediaError::NeedsConversion(Unprepared::NoTextToCorrect));
             }
         };
@@ -400,6 +424,9 @@ impl OpenSource {
         if let Self::Audio(audio) = self {
             return audio.prepare(piece, accepted, file_stem, most_bytes);
         }
+        if let Self::Video(video) = self {
+            return video.prepare(piece, accepted, file_stem, most_bytes);
+        }
         if let Self::YouTube(url) = self {
             return youtube_link(url, piece, accepted, file_stem);
         }
@@ -444,7 +471,9 @@ impl OpenSource {
             }
             Self::Image(img) => img.prepare(*number, *half, accepted)?,
             Self::Pages(set) => set.prepare(*number, *half, accepted)?,
-            Self::Audio(_) | Self::Text(_) | Self::YouTube(_) => unreachable_audio()?,
+            Self::Audio(_) | Self::Video(_) | Self::Text(_) | Self::YouTube(_) => {
+                unreachable_audio()?
+            }
         };
         let ext = mime
             .rsplit('/')
@@ -472,7 +501,10 @@ impl OpenSource {
         accepted: &[&str],
         file_stem: &str,
     ) -> Result<PreparedInput, MediaError> {
-        if matches!(self, Self::Audio(_) | Self::Text(_) | Self::YouTube(_)) {
+        if matches!(
+            self,
+            Self::Audio(_) | Self::Video(_) | Self::Text(_) | Self::YouTube(_)
+        ) {
             return Err(RegionRefusal::NoPage.into());
         }
         if !accepted
@@ -503,7 +535,9 @@ impl OpenSource {
             }
             Self::Image(img) => img.prepare_region(*number, *half, fractions, accepted)?,
             Self::Pages(set) => set.prepare_region(*number, *half, fractions, accepted)?,
-            Self::Audio(_) | Self::Text(_) | Self::YouTube(_) => unreachable_audio()?,
+            Self::Audio(_) | Self::Video(_) | Self::Text(_) | Self::YouTube(_) => {
+                unreachable_audio()?
+            }
         };
         let suffix = match half {
             None => String::new(),
@@ -560,7 +594,7 @@ impl OpenSource {
                 Self::Pdf(pdf) => pdf.is_spread(number),
                 Self::Image(img) => img.is_spread(number),
                 Self::Pages(set) => set.is_spread(number),
-                Self::Audio(_) | Self::Text(_) | Self::YouTube(_) => false,
+                Self::Audio(_) | Self::Video(_) | Self::Text(_) | Self::YouTube(_) => false,
             }
     }
 
@@ -570,6 +604,7 @@ impl OpenSource {
             Self::Pdf(_) => InputKind::Pdf,
             Self::Image(_) | Self::Pages(_) => InputKind::Image,
             Self::Audio(_) => InputKind::Audio,
+            Self::Video(_) => InputKind::Video,
             Self::Text(_) => InputKind::Text,
             Self::YouTube(_) => InputKind::YouTube,
         }
@@ -583,7 +618,7 @@ impl OpenSource {
             Self::Pages(set) => set.warnings(),
             // Recordings are checked with FFmpeg by `recording_warnings`; a YouTube video is not
             // seen before the provider reads it.
-            Self::Audio(_) | Self::Text(_) | Self::YouTube(_) => Vec::new(),
+            Self::Audio(_) | Self::Video(_) | Self::Text(_) | Self::YouTube(_) => Vec::new(),
         };
         kinds
             .into_iter()

@@ -1625,7 +1625,10 @@
     "sources": [
       "image",
       "pdf",
-      "text"
+      "text",
+      "audio",
+      "video",
+      "youtube"
     ],
     "formats": [
       "csv",
@@ -1646,6 +1649,12 @@
         "model": "d1-2b",
         "recommended": false,
         "provider_default": true
+      },
+      {
+        "provider": "local-llm",
+        "model": "d1-omni-2b",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [],

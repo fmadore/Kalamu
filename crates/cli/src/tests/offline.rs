@@ -134,11 +134,14 @@ async fn a_model_is_removed_only_when_asked() {
 async fn the_decision_model_is_one_of_the_offline_models_with_its_licence_named() {
     let f = Folder::new();
     let offline = engines(&f);
-    // Found among the engines' files, in its own folder, as the app's Settings finds it.
+    // Found among the engines' files, in its own folder, as the app's Settings finds them.
     let models = crate::headless::offline::manager(&offline, "d1-2b");
     assert!(models.find("d1-2b").is_some());
     assert!(offline.decisions.find("d1-2b").is_some());
     assert!(offline.models.find("d1-2b").is_none());
+    let omni = crate::headless::offline::manager(&offline, "d1-omni-2b");
+    assert!(omni.find("d1-omni-2b").is_some());
+    assert!(offline.decisions.find("d1-omni-2b").is_some());
     // Its licence, named and linked where the download is asked.
     assert_eq!(kalamu_offline::DECISION_LICENCE, "LFM Open License v1.0");
     assert!(kalamu_offline::DECISION_LICENCE_URL.starts_with("https://huggingface.co/LiquidAI/"));
@@ -157,4 +160,7 @@ async fn run_finds_the_offline_decision_model_by_its_id() {
     let model = crate::choose::model(&catalog, "d1-2b").unwrap();
     assert_eq!(model.provider.as_str(), "local-llm");
     assert!(model.does(kalamu_core::Task::QuickDecision));
+    let omni = crate::choose::model(&catalog, "d1-omni-2b").unwrap();
+    assert_eq!(omni.provider.as_str(), "local-llm");
+    assert!(omni.does(kalamu_core::Task::QuickDecision));
 }

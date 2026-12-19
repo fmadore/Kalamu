@@ -105,9 +105,16 @@ impl Task {
                 InputKind::YouTube,
             ],
             Self::AudioTranscription => &[InputKind::Audio, InputKind::Video, InputKind::YouTube],
-            // What a decision model reads: pictures, PDFs and text. Recordings and videos come
-            // with the providers that read them.
-            Self::QuickDecision => &[InputKind::Image, InputKind::Pdf, InputKind::Text],
+            // What a decision model reads: pictures, PDFs, text, recordings, videos and YouTube
+            // links (#494). Which models are offered depends on the files added (`needs_of`).
+            Self::QuickDecision => &[
+                InputKind::Image,
+                InputKind::Pdf,
+                InputKind::Text,
+                InputKind::Audio,
+                InputKind::Video,
+                InputKind::YouTube,
+            ],
         }
     }
 
@@ -267,9 +274,12 @@ mod tests {
             assert!(task.formats().contains(&ExportFormat::Json));
         }
         assert!(Task::AudioTranscription.reads_source(InputKind::YouTube));
-        // A video's description or summary is an analysis of it (#476); no other task reads a
-        // link, and no task but a transcription writes subtitles of one.
+        // A video's description or summary is an analysis of it (#476), and a quick decision
+        // asks closed questions about recordings, videos and YouTube links too (#494).
         assert!(Task::Analysis.reads_source(InputKind::YouTube));
+        assert!(Task::QuickDecision.reads_source(InputKind::Audio));
+        assert!(Task::QuickDecision.reads_source(InputKind::Video));
+        assert!(Task::QuickDecision.reads_source(InputKind::YouTube));
         for task in [
             Task::TextExtraction,
             Task::Contents,

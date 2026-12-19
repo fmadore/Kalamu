@@ -21,8 +21,11 @@ traitement à l’autre.
 ## Lancer une décision rapide
 
 Ouvrez **Nouveau traitement** et choisissez **Décision rapide**, la dernière des tâches. Ajoutez
-vos fichiers : images (JPEG, PNG, WebP, HEIC), PDF et fichiers texte. Un enregistrement ou une
-vidéo déposé ici est mis de côté, comme pour toute tâche qui ne le lit pas.
+vos fichiers : images (JPEG, PNG, WebP, HEIC), PDF, fichiers texte, enregistrements audio (MP3,
+WAV, M4A, FLAC, OGG, Opus, AAC, WebM) ou fichiers vidéo (MP4, WebM, MOV, MPEG, AVI, WMV). Pour
+poser des questions fermées sur des vidéos YouTube publiques sans les télécharger, ouvrez **Lire
+une vidéo YouTube**, collez vos liens et choisissez **Questions fermées** sous **Ce que vous
+demandez à la vidéo**.
 
 À la place d’un prompt, le formulaire montre vos jeux de questions enregistrés sous **Jeu de
 questions**, chacun avec son nombre de questions : choisissez celui à poser. S’il n’y en a qu’un,
@@ -33,15 +36,23 @@ le formulaire dit ce qu’est un jeu de questions et propose **Créer un jeu de 
 La liste des modèles du formulaire propose les modèles qui peuvent répondre aux questions :
 
 - le modèle de décision de Google, *Gemini Decision 2*, en ligne. Il faut une clé Gemini dans
-  **Paramètres** ;
+  **Paramètres**. Il lit les images, pages de PDF, fichiers texte, enregistrements audio (coupés
+  aux pauses en morceaux de 20 minutes au plus), fichiers vidéo (envoyés en entier, jusqu’à 50 Mo)
+  et liens YouTube ;
 - *d1-2B* de Liquid AI, sur cet ordinateur : rien n’est envoyé nulle part, rien n’est payé, et un
   projet gardé sur cet ordinateur peut s’en servir. Téléchargez-le d’abord dans **Paramètres** ›
-  **Modèles hors ligne** › **Décisions rapides** (environ 2 Go) ; jusque-là, la liste le marque
+  **Modèles hors ligne** › **Décisions rapides** (environ 2,0 Go) ; jusque-là, la liste le marque
   *pas téléchargé*. Il lit les textes, les images et les pages de PDF, jusqu’à environ 4 000 mots
   d’un texte à la fois : un texte plus long est refusé avant que le traitement soit créé, alors
   coupez-le ou choisissez Gemini Decision 2. C’est un petit modèle, moins bon que celui de Google
   pour les questions qui demandent des connaissances sur le monde. Sa licence n’est pas libre :
-  voir [Modèles hors ligne](offline.md#decisions-rapides-sur-cet-ordinateur) ;
+  voir [Modèles hors ligne](offline.md#decisions-rapides-sur-cet-ordinateur) ;
+- *d1-Omni-2B* de Liquid AI, sur cet ordinateur (environ 2,2 Go, même licence que *d1-2B*) : ajoute
+  les enregistrements audio (coupés aux pauses en morceaux de 4 minutes au plus) aux textes, images
+  et pages de PDF, sans rien envoyer. Fiable sur les événements sonores et la langue parlée, mais
+  bien moins sûr sur de longs passages parlés (surtout hors langues à écriture latine) : préférez
+  *d1-2B* pour les textes et images seuls, et *Gemini Decision 2* pour le contenu parlé, les
+  fichiers vidéo ou les liens YouTube ;
 - un modèle de décision d’un serveur à vous, sous **Autres serveurs** une fois son essai réussi
   ([plus bas](#sur-un-serveur-a-vous)).
 
@@ -52,15 +63,17 @@ Sous **Plus d’options**, **Niveau de détail** dit avec quelle finesse Gemini 
 image ou page de PDF : **Bas**, **Moyen (habituel)** ou **Élevé**. Un niveau plus élevé lit les
 petits détails et coûte plus cher, et l’estimation à côté de **Lancer** suit ce choix.
 
-**Ce qui est envoyé, et ce que cela coûte.** Avec d1-2B, rien ne quitte cet ordinateur et rien
-n’est payé. Avec Gemini Decision 2, chaque fichier part chez Google avec les questions.
-Une page de PDF est envoyée comme image, jamais comme couche texte. Google facture seulement ce
-que le modèle lit : 0,10 $ par million de jetons, et une page fait environ 560 jetons au niveau
-de détail habituel, soit environ 0,06 $ pour mille pages, plus les questions elles-mêmes. Comme
-pour toute tâche en ligne, Kalamu demande une fois avant d’envoyer vos fichiers à Google, un
-plafond de dépenses arrête le traitement au montant fixé, et un projet gardé sur cet ordinateur
-n’est jamais envoyé. Avec l’offre gratuite de Google, Google peut utiliser ce que vous envoyez
-pour améliorer ses produits : prenez une clé payante pour ce qui doit rester privé.
+**Ce qui est envoyé, et ce que cela coûte.** Avec *d1-2B* et *d1-Omni-2B*, rien ne quitte cet
+ordinateur et rien n’est payé. Avec *Gemini Decision 2*, chaque fichier (ou morceau audio, ou lien
+YouTube public) part chez Google avec les questions. Une page de PDF est envoyée comme image,
+jamais comme couche texte ; un fichier vidéo part en entier (jusqu’à 50 Mo). Google facture
+seulement ce que le modèle lit : 0,10 $ par million de jetons, et une page fait environ 560 jetons
+au niveau de détail habituel, soit environ 0,06 $ pour mille pages (ou environ 0,0002 $ par minute
+d’audio et 0,0006–0,0019 $ par minute de vidéo selon le niveau de détail), plus les questions
+elles-mêmes. Comme pour toute tâche en ligne, Kalamu demande une fois avant d’envoyer vos fichiers
+à Google, un plafond de dépenses arrête le traitement au montant fixé, et un projet gardé sur cet
+ordinateur n’est jamais envoyé. Avec l’offre gratuite de Google, Google peut utiliser ce que vous
+envoyez pour améliorer ses produits : prenez une clé payante pour ce qui doit rester privé.
 
 ### Sur un serveur à vous {#sur-un-serveur-a-vous}
 

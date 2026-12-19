@@ -134,7 +134,10 @@
     "quick_decision": [
       "image",
       "pdf",
-      "text"
+      "text",
+      "audio",
+      "video",
+      "youtube"
     ],
     "text_correction": [
       "text",

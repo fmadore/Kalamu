@@ -36,6 +36,14 @@ const THINKING_TOKENS_PER_PAGE: f64 = 600.0;
 const DENSE_THINKING_TOKENS_PER_PAGE: f64 = 2_500.0;
 /// Measured for gemini-3.5-transcribe; used for token-priced audio models.
 const INPUT_TOKENS_PER_AUDIO_MINUTE: f64 = 1_500.0;
+/// Audio tokens per minute for Gemini Decisions API (32 tokens/second).
+const DECISION_AUDIO_TOKENS_PER_MINUTE: f64 = 1_920.0;
+/// Video tokens per minute for Gemini Decisions API at low or medium resolution (~70 video +
+/// 32 audio tokens/second at 1 frame/second).
+const DECISION_VIDEO_TOKENS_PER_MINUTE: f64 = 6_120.0;
+/// Video tokens per minute for Gemini Decisions API at high resolution (~280 video + 32 audio
+/// tokens/second at 1 frame/second).
+const DECISION_VIDEO_HIGH_TOKENS_PER_MINUTE: f64 = 18_720.0;
 /// About 150 spoken words a minute.
 const OUTPUT_TOKENS_PER_AUDIO_MINUTE: f64 = 250.0;
 /// An analysis's answer for one document: a summary of a few paragraphs, lists of names.
@@ -93,6 +101,8 @@ pub struct Workload<'a> {
     /// own with the questions, as each of `pages` is.
     pub documents: u32,
     pub audio_minutes: f64,
+    /// For a quick decision, the minutes of video files sent whole (sound and picture).
+    pub video_minutes: f64,
     /// The instructions, sent with every page or document.
     pub prompt_chars: usize,
     /// Pages of small print in columns (a newspaper's), as the prompt says
@@ -279,16 +289,23 @@ impl Catalog {
                     None
                 }
             }
-            // A quick decision asks each page, picture or text in a call of its own, the
-            // questions sent with each, and writes nothing to pay for: input tokens alone. A
-            // page is billed what the model's entry says at the resolution chosen.
+            // A quick decision asks each page, picture, text, audio piece or video in a call of
+            // its own, the questions sent with each, and writes nothing to pay for: input tokens
+            // alone. A page is billed what the model's entry says at the resolution chosen.
             Task::QuickDecision => {
                 let per_page = model
                     .page_tokens_at(work.resolution)
                     .map_or(INPUT_TOKENS_PER_PAGE, f64::from);
+                let video_per_min = if work.resolution == Some("high") {
+                    DECISION_VIDEO_HIGH_TOKENS_PER_MINUTE
+                } else {
+                    DECISION_VIDEO_TOKENS_PER_MINUTE
+                };
                 let calls = f64::from(work.pages) + f64::from(work.documents);
                 let tokens_in = f64::from(work.pages) * per_page
                     + work.text_chars as f64 / CHARS_PER_TOKEN as f64
+                    + work.audio_minutes * DECISION_AUDIO_TOKENS_PER_MINUTE
+                    + work.video_minutes * video_per_min
                     + calls.max(1.0) * prompt_tokens;
                 p.input_per_mtok
                     .map(|input| tokens_in * input / 1_000_000.0)
