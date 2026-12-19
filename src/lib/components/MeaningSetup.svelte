@@ -260,6 +260,33 @@
 					{/if}
 				</div>
 			{/if}
+			{#if status.media?.supported}
+				<div class="estimate">
+					<h3>{s.media.title}</h3>
+					{#if !status.media.ready}
+						<p class="muted small">{s.media.notDownloaded}</p>
+						<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
+							{s.openOffline}
+						</button>
+					{:else}
+						<p class="muted small num">
+							{s.media.counts(status.media.prepared, status.media.items, status.media.missing)}
+						</p>
+						{#if status.media.missing_files > 0}
+							<p class="muted small">{s.media.missingFiles(status.media.missing_files)}</p>
+						{/if}
+						{#if status.media.missing > 0}
+							<button
+								class="btn sm"
+								disabled={busy}
+								onclick={() => act(() => api.prepareMeaningMedia(projectId))}
+							>
+								{s.media.prepare}
+							</button>
+						{/if}
+					{/if}
+				</div>
+			{/if}
 		{/if}
 	{/if}
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}

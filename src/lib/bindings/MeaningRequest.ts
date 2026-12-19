@@ -15,4 +15,9 @@ query: string, collection: CollectionId | null, tag: string | null,
 /**
  * One of the tasks that read text; none for all of them.
  */
-task: Task | null, review: ReviewFilter, results: ResultPolicy, };
+task: Task | null, review: ReviewFilter, results: ResultPolicy, 
+/**
+ * Also compare prepared images, PDF pages, audio windows and video segments in the same
+ * vector space (#475). Off by default so text-only searches stay unchanged.
+ */
+include_media: boolean, };

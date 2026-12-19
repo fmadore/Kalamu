@@ -292,6 +292,89 @@ impl Ffmpeg {
         Ok(output.stdout)
     }
 
+    /// Samples up to `max_frames` JPEG frames evenly across `[start_ms, end_ms)` of a video file,
+    /// each scaled to fit within `max_side` pixels on its longest edge, for multimodal search by
+    /// meaning (#475). Never modifies the original file.
+    pub fn extract_video_frames(
+        &self,
+        path: &Path,
+        start_ms: u64,
+        end_ms: u64,
+        max_frames: u32,
+        max_side: u32,
+        stop: &StopSignal,
+    ) -> Result<Vec<Vec<u8>>, MediaError> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
+        struct TempDir(PathBuf);
+        impl Drop for TempDir {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+
+        let max_frames = max_frames.max(1);
+        let span_ms = end_ms.saturating_sub(start_ms).max(1_000);
+        let fps = (f64::from(max_frames) / (span_ms as f64 / 1000.0)).clamp(0.01, 2.0);
+        let seq = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
+        let dir = TempDir(
+            std::env::temp_dir().join(format!("kalamu-video-frames-{}-{seq}", std::process::id())),
+        );
+        std::fs::create_dir_all(&dir.0).map_err(|e| MediaError::Tool(e.to_string()))?;
+        let pattern = dir.0.join("frame-%03d.jpg");
+        let pattern_text = pattern.to_string_lossy().into_owned();
+        let path_text = path.to_string_lossy();
+        let (start, length) = (seconds(start_ms), seconds(span_ms));
+        let filter = format!(
+            "fps={fps:.4},scale='min({max_side},iw)':'min({max_side},ih)':force_original_aspect_ratio=decrease"
+        );
+        let frames_str = max_frames.to_string();
+        let args = [
+            "-hide_banner",
+            "-nostats",
+            "-v",
+            "error",
+            "-progress",
+            PROGRESS,
+            "-ss",
+            &start,
+            "-t",
+            &length,
+            "-i",
+            &path_text,
+            "-an",
+            "-vf",
+            &filter,
+            "-frames:v",
+            &frames_str,
+            "-q:v",
+            "4",
+            &pattern_text,
+        ];
+        let output = self.run(&self.ffmpeg, &args, stop)?;
+        if !output.status.success() {
+            return Err(MediaError::Tool(last_line(&output.stderr)));
+        }
+        let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir.0)
+            .map_err(|e| MediaError::Tool(e.to_string()))?
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|ext| ext == "jpg"))
+            .collect();
+        entries.sort();
+        let mut frames = Vec::with_capacity(entries.len());
+        for entry in entries {
+            let bytes = std::fs::read(&entry).map_err(|e| MediaError::Read {
+                path: entry.display().to_string(),
+                message: e.to_string(),
+            })?;
+            if !bytes.is_empty() {
+                frames.push(bytes);
+            }
+        }
+        Ok(frames)
+    }
+
     /// The best format among `accepted` (in the provider's order) that this build can write.
     pub fn choose(&self, accepted: &[&str]) -> Option<AudioFormat> {
         // Compressed formats first: Opus is a tenth of FLAC's size at the 16 kHz providers

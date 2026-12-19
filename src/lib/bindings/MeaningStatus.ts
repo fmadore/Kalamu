@@ -2,6 +2,7 @@
 import type { EmbeddingModel } from "./EmbeddingModel";
 import type { EmbeddingRun } from "./EmbeddingRun";
 import type { MeaningProgress } from "./MeaningProgress";
+import type { MediaCounts } from "./MediaCounts";
 import type { PreparationCounts } from "./PreparationCounts";
 import type { SpaceChoice } from "./SpaceChoice";
 import type { SpaceSize } from "./SpaceSize";
@@ -55,4 +56,9 @@ spaces: Array<SpaceSize>,
 /**
  * Everything recorded as spent on the project's search by meaning: runs and questions.
  */
-spent_usd: number | null, };
+spent_usd: number | null, 
+/**
+ * What preparing images, audio and video would embed when the chosen model supports
+ * multimodal embeddings (#475); absent otherwise.
+ */
+media?: MediaCounts, };

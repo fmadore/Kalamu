@@ -284,6 +284,7 @@
     "allow-choose-meaning-model",
     "allow-consent-meaning",
     "allow-prepare-meaning",
+    "allow-prepare-meaning-media",
     "allow-pause-meaning",
     "allow-cancel-meaning",
     "allow-remove-meaning-space",

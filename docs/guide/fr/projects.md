@@ -332,6 +332,16 @@ préparer une première fois :
 Quand vous corrigez du texte, Kalamu indique combien de pages ont changé et propose de les mettre
 à jour. Il ne le fait jamais de lui-même avec un modèle payant.
 
+**Images, audio et vidéo (hors ligne).** Quand un projet utilise EmbeddingGemma 2 et que vous avez
+téléchargé **EmbeddingGemma 2 — images, audio et vidéo** (555 Mo) dans **Paramètres › Modèles hors
+ligne**, les réglages proposent aussi **Préparer images, audio et vidéo** pour indexer localement
+les photographies, pages de PDF, tranches audio de 4 minutes et images extraites des vidéos dans le
+même espace à 768 dimensions (rien ne quitte l’ordinateur, les fichiers d’origine ne sont jamais
+modifiés, et la préparation peut être mise en pause puis reprise). Cochez **Inclure les images,
+l’audio et la vidéo** dans les filtres de recherche pour les classer avec le texte ; chaque résultat
+porte son étiquette **Image** (avec la page), **Audio** ou **Vidéo** (avec le créneau horaire). La
+recherche texte par défaut et la **Carte** des documents ne changent pas.
+
 ![Une recherche par le sens : une question en mots simples, et les documents les plus proches avec leurs passages](../../store/screenshots/windows/fr/05-search.png)
 *Une question dans vos mots trouve les passages qui le disent dans les leurs, chacun avec sa proximité.*
 

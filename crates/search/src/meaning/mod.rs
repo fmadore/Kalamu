@@ -13,7 +13,8 @@
 use std::sync::Mutex;
 
 use kalamu_core::{
-    CollectionId, DocumentId, EmbeddingSpace, JobId, Passage, PassageKey, SetupId, SourceId, Task,
+    CollectionId, DocumentId, EmbeddingSpace, JobId, MediaKind, Passage, PassageKey, SetupId,
+    SourceId, Task,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -56,6 +57,10 @@ pub struct MeaningRequest {
     pub task: Option<Task>,
     pub review: ReviewFilter,
     pub results: ResultPolicy,
+    /// Also compare prepared images, PDF pages, audio windows and video segments in the same
+    /// vector space (#475). Off by default so text-only searches stay unchanged.
+    #[serde(default)]
+    pub include_media: bool,
 }
 
 /// What a search by meaning found.
@@ -75,10 +80,35 @@ pub struct MeaningView {
 pub struct MeaningDocument {
     pub document_id: DocumentId,
     pub title: String,
-    /// Its best chunk's similarity to the question, from -1 to 1: not a probability.
+    /// Its best chunk or media match's similarity to the question, from -1 to 1: not a probability.
     pub similarity: f32,
-    /// Its best passages, best first, none overlapping, at most [`MAX_PASSAGES`].
+    /// Its best text passages, best first, none overlapping, at most [`MAX_PASSAGES`].
     pub passages: Vec<MeaningPassage>,
+    /// Its best image, PDF page, audio or video matches when multimodal search is requested (#475);
+    /// empty for text-only searches.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub media: Vec<MeaningMediaHit>,
+}
+
+/// One embedded image, PDF page, audio window or video segment close to the question (#475).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MeaningMediaHit {
+    pub kind: MediaKind,
+    pub part: u32,
+    /// 1-based page number for images and PDF pages; absent for audio and video.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub page: Option<u32>,
+    /// Window start in milliseconds for audio and video; absent for images and PDF pages.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub start_ms: Option<u64>,
+    /// Window end in milliseconds for audio and video; absent for images and PDF pages.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub end_ms: Option<u64>,
+    pub similarity: f32,
 }
 
 /// One chunk close to the question, opening the review where it begins.
@@ -187,6 +217,10 @@ pub struct MeaningCoverage {
     pub pieces_unread: u32,
     /// Documents where a task has several results and none is preferred.
     pub without_preference: u32,
+    /// Images, PDF pages, audio windows and video segments compared when multimodal search is on
+    /// (#475); 0 for text-only searches.
+    #[serde(default)]
+    pub media_compared: u32,
 }
 
 /// What preparing a project's text for a model would embed, before anything is sent.

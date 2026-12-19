@@ -12,8 +12,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use kalamu_core::{
-    ChunkStamp, ChunkVector, EmbeddingSpace, JobId, PassageKey, ProviderId, SpaceSize, StoreError,
-    VectorIndex,
+    ChunkStamp, ChunkVector, DocumentId, EmbeddingSpace, JobId, MediaKind, MediaStamp, MediaVector,
+    PassageKey, ProviderId, SpaceSize, StoreError, VectorIndex,
 };
 use rusqlite::{Connection, params};
 
@@ -42,6 +42,22 @@ CREATE TABLE IF NOT EXISTS chunks (
     PRIMARY KEY (provider, model, dimensions, job_id, setup_id, source_id, idx, chunk)
 );
 CREATE INDEX IF NOT EXISTS chunks_by_job ON chunks(job_id);
+CREATE TABLE IF NOT EXISTS media_vectors (
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    dimensions INTEGER NOT NULL,
+    document_id TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    part INTEGER NOT NULL,
+    of INTEGER NOT NULL,
+    page INTEGER,
+    start_ms INTEGER,
+    end_ms INTEGER,
+    vector BLOB NOT NULL,
+    PRIMARY KEY (provider, model, dimensions, document_id, sha256, kind, part)
+);
+CREATE INDEX IF NOT EXISTS media_vectors_by_doc ON media_vectors(document_id);
 "#;
 
 pub struct SqliteVectors {
@@ -88,7 +104,7 @@ impl SqliteVectors {
     fn init(conn: Connection) -> rusqlite::Result<Self> {
         let version: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
         if version != VERSION {
-            conn.execute_batch("DROP TABLE IF EXISTS chunks;")?;
+            conn.execute_batch("DROP TABLE IF EXISTS chunks; DROP TABLE IF EXISTS media_vectors;")?;
         }
         conn.execute_batch(SCHEMA)?;
         conn.pragma_update(None, "user_version", VERSION)?;
@@ -134,6 +150,17 @@ fn space_and_jobs(space: &EmbeddingSpace, jobs: &[JobId]) -> Vec<rusqlite::types
         i64::from(space.dimensions).into(),
     ];
     args.extend(jobs.iter().map(|j| j.to_string().into()));
+    args
+}
+
+/// The space's three columns, then the documents, as one list of arguments.
+fn space_and_docs(space: &EmbeddingSpace, docs: &[DocumentId]) -> Vec<rusqlite::types::Value> {
+    let mut args: Vec<rusqlite::types::Value> = vec![
+        space.provider.as_str().to_string().into(),
+        space.model.clone().into(),
+        i64::from(space.dimensions).into(),
+    ];
+    args.extend(docs.iter().map(|d| d.to_string().into()));
     args
 }
 
@@ -427,5 +454,216 @@ impl VectorIndex for SqliteVectors {
 
     fn generation(&self) -> u64 {
         self.generation.load(Ordering::SeqCst)
+    }
+
+    fn media_stamps(
+        &self,
+        space: &EmbeddingSpace,
+        documents: &[DocumentId],
+    ) -> Result<Vec<MediaStamp>, StoreError> {
+        if documents.is_empty() {
+            return Ok(Vec::new());
+        }
+        let conn = self.conn();
+        let mut out = Vec::new();
+        for some in documents.chunks(JOBS_AT_ONCE) {
+            let sql = format!(
+                "SELECT document_id, sha256, kind, part, of FROM media_vectors
+                 WHERE provider = ?1 AND model = ?2 AND dimensions = ?3
+                 AND document_id IN ({})",
+                placeholders(3, some.len())
+            );
+            let mut stmt = conn.prepare(&sql).map_err(db)?;
+            let mut rows = stmt
+                .query(rusqlite::params_from_iter(space_and_docs(space, some)))
+                .map_err(db)?;
+            while let Some(row) = rows.next().map_err(db)? {
+                let doc_id: String = row.get(0).map_err(db)?;
+                let kind_str: String = row.get(2).map_err(db)?;
+                let kind = MediaKind::parse(&kind_str).ok_or_else(|| {
+                    StoreError::Corrupt(format!("unknown media kind: {kind_str}"))
+                })?;
+                out.push(MediaStamp {
+                    document_id: doc_id.parse().map_err(corrupt)?,
+                    sha256: row.get(1).map_err(db)?,
+                    kind,
+                    part: row.get(3).map_err(db)?,
+                    of: row.get(4).map_err(db)?,
+                });
+            }
+        }
+        Ok(out)
+    }
+
+    fn put_media(&self, space: &EmbeddingSpace, items: &[MediaVector]) -> Result<(), StoreError> {
+        if items.is_empty() {
+            return Ok(());
+        }
+        {
+            let mut conn = self.conn();
+            let tx = conn.transaction().map_err(db)?;
+            for item in items {
+                let doc_id = item.document_id.to_string();
+                let kind = item.kind.as_str();
+                // Drop stale vectors from an older version of the same document file.
+                tx.execute(
+                    "DELETE FROM media_vectors
+                     WHERE provider = ?1 AND model = ?2 AND dimensions = ?3
+                     AND document_id = ?4 AND kind = ?5 AND sha256 <> ?6",
+                    params![
+                        space.provider.as_str(),
+                        space.model,
+                        space.dimensions,
+                        doc_id,
+                        kind,
+                        item.sha256,
+                    ],
+                )
+                .map_err(db)?;
+                tx.execute(
+                    "INSERT OR REPLACE INTO media_vectors
+                     (provider, model, dimensions, document_id, sha256, kind, part, of,
+                      page, start_ms, end_ms, vector)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                    params![
+                        space.provider.as_str(),
+                        space.model,
+                        space.dimensions,
+                        doc_id,
+                        item.sha256,
+                        kind,
+                        item.part,
+                        item.of,
+                        item.page,
+                        item.start_ms.map(|v| v as i64),
+                        item.end_ms.map(|v| v as i64),
+                        to_blob(&item.vector),
+                    ],
+                )
+                .map_err(db)?;
+            }
+            tx.commit().map_err(db)?;
+        }
+        self.changed();
+        Ok(())
+    }
+
+    fn media_vectors(
+        &self,
+        space: &EmbeddingSpace,
+        documents: &[DocumentId],
+    ) -> Result<Vec<MediaVector>, StoreError> {
+        if documents.is_empty() {
+            return Ok(Vec::new());
+        }
+        let conn = self.conn();
+        let mut out = Vec::new();
+        for some in documents.chunks(JOBS_AT_ONCE) {
+            let sql = format!(
+                "SELECT document_id, sha256, kind, part, of, page, start_ms, end_ms, vector
+                 FROM media_vectors
+                 WHERE provider = ?1 AND model = ?2 AND dimensions = ?3
+                 AND document_id IN ({})",
+                placeholders(3, some.len())
+            );
+            let mut stmt = conn.prepare(&sql).map_err(db)?;
+            let mut rows = stmt
+                .query(rusqlite::params_from_iter(space_and_docs(space, some)))
+                .map_err(db)?;
+            while let Some(row) = rows.next().map_err(db)? {
+                let doc_id: String = row.get(0).map_err(db)?;
+                let kind_str: String = row.get(2).map_err(db)?;
+                let kind = MediaKind::parse(&kind_str).ok_or_else(|| {
+                    StoreError::Corrupt(format!("unknown media kind: {kind_str}"))
+                })?;
+                let start_ms: Option<i64> = row.get(6).map_err(db)?;
+                let end_ms: Option<i64> = row.get(7).map_err(db)?;
+                let blob = row.get_ref(8).map_err(db)?.as_blob().map_err(corrupt)?;
+                out.push(MediaVector {
+                    document_id: doc_id.parse().map_err(corrupt)?,
+                    sha256: row.get(1).map_err(db)?,
+                    kind,
+                    part: row.get(3).map_err(db)?,
+                    of: row.get(4).map_err(db)?,
+                    page: row.get(5).map_err(db)?,
+                    start_ms: start_ms.and_then(|v| u64::try_from(v).ok()),
+                    end_ms: end_ms.and_then(|v| u64::try_from(v).ok()),
+                    vector: from_blob(blob)?,
+                });
+            }
+        }
+        Ok(out)
+    }
+
+    fn remove_media_document(&self, document: DocumentId) -> Result<(), StoreError> {
+        self.conn()
+            .execute(
+                "DELETE FROM media_vectors WHERE document_id = ?1",
+                [document.to_string()],
+            )
+            .map_err(db)?;
+        self.changed();
+        Ok(())
+    }
+
+    fn remove_media_space(
+        &self,
+        space: &EmbeddingSpace,
+        documents: &[DocumentId],
+    ) -> Result<(), StoreError> {
+        if documents.is_empty() {
+            return Ok(());
+        }
+        {
+            let mut conn = self.conn();
+            let tx = conn.transaction().map_err(db)?;
+            for some in documents.chunks(JOBS_AT_ONCE) {
+                let sql = format!(
+                    "DELETE FROM media_vectors
+                     WHERE provider = ?1 AND model = ?2 AND dimensions = ?3
+                     AND document_id IN ({})",
+                    placeholders(3, some.len())
+                );
+                tx.execute(
+                    &sql,
+                    rusqlite::params_from_iter(space_and_docs(space, some)),
+                )
+                .map_err(db)?;
+            }
+            tx.commit().map_err(db)?;
+        }
+        self.changed();
+        Ok(())
+    }
+
+    fn media_space_count(
+        &self,
+        space: &EmbeddingSpace,
+        documents: &[DocumentId],
+    ) -> Result<(u32, u64), StoreError> {
+        if documents.is_empty() {
+            return Ok((0, 0));
+        }
+        let conn = self.conn();
+        let mut count = 0u32;
+        let mut bytes = 0u64;
+        for some in documents.chunks(JOBS_AT_ONCE) {
+            let sql = format!(
+                "SELECT COUNT(*), SUM(LENGTH(vector)) FROM media_vectors
+                 WHERE provider = ?1 AND model = ?2 AND dimensions = ?3
+                 AND document_id IN ({})",
+                placeholders(3, some.len())
+            );
+            let mut stmt = conn.prepare(&sql).map_err(db)?;
+            let (c, b): (u32, Option<i64>) = stmt
+                .query_row(
+                    rusqlite::params_from_iter(space_and_docs(space, some)),
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .map_err(db)?;
+            count += c;
+            bytes += u64::try_from(b.unwrap_or(0)).unwrap_or_default();
+        }
+        Ok((count, bytes))
     }
 }

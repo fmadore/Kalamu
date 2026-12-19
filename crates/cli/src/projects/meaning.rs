@@ -36,9 +36,13 @@ pub enum MeaningAction {
         /// The model, as `projects meaning <project>` lists them: its id, or provider/id.
         model: String,
     },
-    /// Prepare the project's text with its model, followed to the end; Ctrl+C pauses it after
-    /// the batch in flight (again: cancels it), and what was embedded is kept.
+    /// Prepare the project's text (or, with --media, its images, audio and video) with its
+    /// model, followed to the end; Ctrl+C pauses it after the item in flight (again: cancels it),
+    /// and what was embedded is kept.
     Prepare {
+        /// Prepare images, PDF pages, audio windows and video frames instead of text (#475).
+        #[arg(long)]
+        media: bool,
         /// Agree, for this run only, to send to providers you have not agreed to in the app. It
         /// sends the project's text to the provider of the project's model.
         #[arg(long, visible_alias = "yes", short = 'y')]
@@ -52,6 +56,9 @@ pub enum MeaningAction {
         question: Vec<String>,
         #[command(flatten)]
         filters: Filters,
+        /// Also search prepared images, PDF pages, audio windows and video frames (#475).
+        #[arg(long)]
+        media: bool,
         /// Write an answer from the passages found with this model, as `models
         /// --task analysis` lists it.
         #[arg(long, value_name = "MODEL")]
@@ -165,10 +172,13 @@ pub fn dispatch(
     match action {
         None => status(&meaning, project, out),
         Some(MeaningAction::Choose { model }) => choose(&meaning, project, &model, out),
-        Some(MeaningAction::Prepare { allow_send }) => prepare(&meaning, project, allow_send, out),
+        Some(MeaningAction::Prepare { media, allow_send }) => {
+            prepare(&meaning, project, media, allow_send, out)
+        }
         Some(MeaningAction::Ask {
             question,
             filters,
+            media,
             answer_with,
             estimate,
             allow_send,
@@ -181,6 +191,7 @@ pub fn dispatch(
                 task: filters.task,
                 review: filters.review,
                 results: filters.results,
+                include_media: media,
             };
             ask(
                 ctx.shell,
@@ -281,6 +292,19 @@ fn status(meaning: &Meaning, project: ProjectId, out: Out) -> Result<Code, CliEr
             usd(status.estimated_cost_usd)
         ));
     }
+    if let Some(m) = &status.media
+        && m.supported
+    {
+        let readiness = if m.ready {
+            "ready"
+        } else {
+            "download the optional images, audio & video projector in Settings › Offline models"
+        };
+        out.note(format!(
+            "Images, audio & video: {} prepared of {} item(s) ({} to prepare); {readiness}",
+            m.prepared, m.items, m.missing
+        ));
+    }
     for space in &status.spaces {
         out.note(format!(
             "Index holds {}: {} chunk(s)",
@@ -335,11 +359,17 @@ fn choose(meaning: &Meaning, project: ProjectId, asked: &str, out: Out) -> Resul
 fn prepare(
     meaning: &Arc<Meaning>,
     project: ProjectId,
+    media: bool,
     allow_send: bool,
     out: Out,
 ) -> Result<Code, CliError> {
-    let ready = consented(meaning, project, allow_send, out, || meaning.check(project))?;
-    wait(follow(meaning, project, ready, out))
+    if media {
+        let ready = meaning.check_media(project).map_err(refused)?;
+        wait(follow(meaning, project, ready, true, out))
+    } else {
+        let ready = consented(meaning, project, allow_send, out, || meaning.check(project))?;
+        wait(follow(meaning, project, ready, false, out))
+    }
 }
 
 /// The preparation, its progress told after each batch until it ends.
@@ -347,10 +377,16 @@ async fn follow(
     meaning: &Arc<Meaning>,
     project: ProjectId,
     ready: kalamu_engine::Ready,
+    media: bool,
     out: Out,
 ) -> Result<Code, CliError> {
     let mut events = meaning.subscribe();
-    let mut running = tokio::spawn(meaning.clone().run(ready));
+    let mut running = if media {
+        tokio::spawn(meaning.clone().run_media(ready))
+    } else {
+        tokio::spawn(meaning.clone().run(ready))
+    };
+    let unit = if media { "items" } else { "chunks" };
     let mut stops = 0;
     let ended = loop {
         tokio::select! {
@@ -370,7 +406,7 @@ async fn follow(
                     if out.json {
                         out.say("", json!({ "event": "meaning_progress", "progress": p }));
                     } else if p.run.state == EmbeddingRunState::Running && p.total > 0 {
-                        out.note(format!("[{}/{}] chunks embedded", p.done, p.total));
+                        out.note(format!("[{}/{}] {unit} embedded", p.done, p.total));
                     }
                 }
                 Ok(_) | Err(RecvError::Lagged(_)) => {}
@@ -431,6 +467,19 @@ fn ask(
             out.note(format!(
                 "    {} › {}: {}…",
                 passage.job_name, passage.setup_label, passage.hit.words
+            ));
+        }
+        for hit in &document.media {
+            let place = match (hit.page, hit.start_ms, hit.end_ms) {
+                (Some(p), _, _) => format!("page {p}"),
+                (_, Some(s), Some(e)) => format!("{}–{}", format_clock(s), format_clock(e)),
+                _ => format!("part {}", hit.part + 1),
+            };
+            out.note(format!(
+                "    [{}, {}]  {:.3}",
+                hit.kind.as_str(),
+                place,
+                hit.similarity
             ));
         }
         out.say(
@@ -579,4 +628,16 @@ fn remove(
         json!({ "event": "meaning_space_removed", "space": space }),
     );
     Ok(Code::Done)
+}
+
+fn format_clock(ms: u64) -> String {
+    let total = ms / 1000;
+    let h = total / 3600;
+    let m = (total % 3600) / 60;
+    let s = total % 60;
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
 }

@@ -148,9 +148,21 @@ export const meaning = {
 	none: 'No passage was compared: prepare the project’s text first.',
 	open: (place: string) => `Open ${place} in the review`,
 	likeThis: 'Documents like this one',
+	includeMedia: 'Include images, audio & video',
+	mediaKind: {
+		image: 'Image',
+		audio: 'Audio',
+		video: 'Video'
+	},
+	mediaPage: (n: number) => `Page ${n}`,
+	mediaPart: (n: number) => `Part ${n}`,
 	coverage: {
 		compared: (compared: number, documents: number) =>
 			`Compared the text of ${compared} of ${documents === 1 ? '1 document' : `${documents} documents`}.`,
+		mediaCompared: (n: number) =>
+			n === 1
+				? 'Also compared 1 image, audio window or video segment.'
+				: `Also compared ${n} images, audio windows or video segments.`,
 		notPrepared: (n: number) =>
 			n === 1
 				? '1 document has text not yet prepared for this model: it was not compared.'
@@ -225,6 +237,22 @@ export const meaning = {
 				: `${n} passages with almost no letters (a page number, a stamp) are left out.`,
 		nothingRead: 'Nothing has been read yet in this project to prepare.',
 		prepare: 'Prepare the text',
+		media: {
+			title: 'Images, audio & video',
+			notDownloaded:
+				'To search images, recordings and videos alongside text on this computer, download EmbeddingGemma 2 — images, audio & video (555 MB) in Settings › Offline models.',
+			counts: (prepared: number, total: number, missing: number) =>
+				missing === 0
+					? total === 0
+						? 'No images, recordings or videos in this project yet.'
+						: `All ${total} ${total === 1 ? 'item' : 'items'} prepared on this computer.`
+					: `${prepared} of ${total} ${total === 1 ? 'item' : 'items'} prepared (${missing} to prepare, on this computer).`,
+			missingFiles: (n: number) =>
+				n === 1
+					? '1 original file is missing on disk and was skipped.'
+					: `${n} original files are missing on disk and were skipped.`,
+			prepare: 'Prepare images, audio & video'
+		},
 		update: 'Update',
 		resume: 'Continue',
 		ready: (when: string) => `Everything read is prepared. Last finished on ${when}.`,

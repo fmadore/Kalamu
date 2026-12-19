@@ -35,7 +35,7 @@ impl Ready {
 impl Meaning {
     /// A preparation that failed before its first call (the server's version of the model not
     /// read): recorded as a failed run, so the set-up says why, and returned.
-    fn failed_before(&self, ready: &Ready, e: MeaningError) -> MeaningError {
+    pub(super) fn failed_before(&self, ready: &Ready, e: MeaningError) -> MeaningError {
         let now = Timestamp::now();
         let mut run = EmbeddingRun {
             id: 0,
@@ -76,7 +76,7 @@ enum Called {
 impl Meaning {
     /// What calling the project's model needs, or why it cannot be called: no model chosen,
     /// one no longer offered, a local one not downloaded, no key, or no consent for a cloud one.
-    fn ready(&self, project: ProjectId) -> Result<Ready, MeaningError> {
+    pub(super) fn ready(&self, project: ProjectId) -> Result<Ready, MeaningError> {
         let choice = self.current(project)?;
         let model = self
             .model(&choice.space)

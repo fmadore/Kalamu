@@ -12,7 +12,9 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{EmbeddingModel, JobId, PassageKey, ProjectId, ProviderId, StoreError, Timestamp};
+use crate::{
+    DocumentId, EmbeddingModel, JobId, PassageKey, ProjectId, ProviderId, StoreError, Timestamp,
+};
 
 /// One model at one length of vector: the vectors that can be compared with each other.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS)]
@@ -116,6 +118,66 @@ pub struct ChunkStamp {
     pub content: String,
 }
 
+/// Kind of non-text media stored in the vector index for multimodal search by meaning (#475).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum MediaKind {
+    Image,
+    Audio,
+    Video,
+}
+
+impl MediaKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Image => "image",
+            Self::Audio => "audio",
+            Self::Video => "video",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "image" => Some(Self::Image),
+            "audio" => Some(Self::Audio),
+            "video" => Some(Self::Video),
+            _ => None,
+        }
+    }
+}
+
+/// One embedded image, PDF page, audio window or video segment in the vector index (#475).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MediaVector {
+    pub document_id: DocumentId,
+    /// SHA-256 hex digest of the original file when embedded; vectors of another digest are stale.
+    pub sha256: String,
+    pub kind: MediaKind,
+    /// 0-based part index: page index for images/PDFs, window index for audio/video.
+    pub part: u32,
+    /// Total parts for this document source.
+    pub of: u32,
+    /// 1-based page number for images and PDFs; `None` for audio/video.
+    pub page: Option<u32>,
+    /// Start of the window in milliseconds for audio/video; `None` for images/PDFs.
+    pub start_ms: Option<u64>,
+    /// End of the window in milliseconds for audio/video; `None` for images/PDFs.
+    pub end_ms: Option<u64>,
+    /// Unit-length vector in the same [`EmbeddingSpace`] as text chunks.
+    pub vector: Vec<f32>,
+}
+
+/// What the index holds of one media part, without its vector.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MediaStamp {
+    pub document_id: DocumentId,
+    pub sha256: String,
+    pub kind: MediaKind,
+    pub part: u32,
+    pub of: u32,
+}
+
 /// How much of a space the index holds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -162,6 +224,47 @@ pub trait VectorIndex: Send + Sync {
     /// A number that changes whenever the index is written, for what keeps its vectors in
     /// memory between two searches.
     fn generation(&self) -> u64;
+    /// What the index holds of `documents`' media parts in `space` (#475).
+    fn media_stamps(
+        &self,
+        _space: &EmbeddingSpace,
+        _documents: &[DocumentId],
+    ) -> Result<Vec<MediaStamp>, StoreError> {
+        Ok(Vec::new())
+    }
+    /// Writes embedded media parts, removing any stale vectors of another `sha256` for the same
+    /// document and kind first (#475).
+    fn put_media(&self, _space: &EmbeddingSpace, _items: &[MediaVector]) -> Result<(), StoreError> {
+        Ok(())
+    }
+    /// Every media vector of `documents` in `space` (#475).
+    fn media_vectors(
+        &self,
+        _space: &EmbeddingSpace,
+        _documents: &[DocumentId],
+    ) -> Result<Vec<MediaVector>, StoreError> {
+        Ok(Vec::new())
+    }
+    /// Removes all media vectors of a deleted document across every space (#475).
+    fn remove_media_document(&self, _document: DocumentId) -> Result<(), StoreError> {
+        Ok(())
+    }
+    /// Removes media vectors of `documents` in `space` (#475).
+    fn remove_media_space(
+        &self,
+        _space: &EmbeddingSpace,
+        _documents: &[DocumentId],
+    ) -> Result<(), StoreError> {
+        Ok(())
+    }
+    /// Count and approximate vector bytes of media items for `documents` in `space` (#475).
+    fn media_space_count(
+        &self,
+        _space: &EmbeddingSpace,
+        _documents: &[DocumentId],
+    ) -> Result<(u32, u64), StoreError> {
+        Ok((0, 0))
+    }
 }
 
 /// The model a project's search by meaning and map use, as the researcher chose it.

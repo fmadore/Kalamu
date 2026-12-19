@@ -10,6 +10,7 @@
 	import MeaningSetup from './MeaningSetup.svelte';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { MeaningDocument } from '#lib/bindings/MeaningDocument.js';
+	import type { MeaningMediaHit } from '#lib/bindings/MeaningMediaHit.js';
 	import type { MeaningPassage } from '#lib/bindings/MeaningPassage.js';
 	import type { MeaningRequest } from '#lib/bindings/MeaningRequest.js';
 	import type { MeaningStatus } from '#lib/bindings/MeaningStatus.js';
@@ -126,6 +127,23 @@
 			.join(' · ');
 	const sim = (v: number) => similarityText(v, m.locale.tag);
 
+	function formatClock(ms: number): string {
+		const total = Math.floor(ms / 1000);
+		const h = Math.floor(total / 3600);
+		const min = Math.floor((total % 3600) / 60);
+		const sec = total % 60;
+		const pad = (n: number) => String(n).padStart(2, '0');
+		return h > 0 ? `${h}:${pad(min)}:${pad(sec)}` : `${min}:${pad(sec)}`;
+	}
+
+	function mediaPlace(hit: MeaningMediaHit): string {
+		if (hit.page !== undefined) return m.meaning.mediaPage(hit.page);
+		if (hit.start_ms !== undefined && hit.end_ms !== undefined) {
+			return `${formatClock(hit.start_ms)}–${formatClock(hit.end_ms)}`;
+		}
+		return m.meaning.mediaPart(hit.part + 1);
+	}
+
 	onMount(() => {
 		void reload();
 	});
@@ -219,6 +237,12 @@
 				<option value="all">{m.search.resultChoice.all}</option>
 			</select>
 		</label>
+		{#if status?.media?.supported && (status.media.ready || status.media.prepared > 0)}
+			<label class="pick inline-check">
+				<input type="checkbox" bind:checked={request.include_media} onchange={refilter} />
+				<span>{m.meaning.includeMedia}</span>
+			</label>
+		{/if}
 	</div>
 
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
@@ -233,6 +257,9 @@
 			</p>
 			<ul class="coverage muted num">
 				<li>{m.meaning.coverage.compared(view.coverage.compared, view.coverage.documents)}</li>
+				{#if view.coverage.media_compared > 0}
+					<li>{m.meaning.coverage.mediaCompared(view.coverage.media_compared)}</li>
+				{/if}
 				{#if view.coverage.not_prepared > 0}
 					<li>{m.meaning.coverage.notPrepared(view.coverage.not_prepared)}</li>
 				{/if}
@@ -289,6 +316,22 @@
 										<span class="sim num">{sim(p.similarity)}</span>
 										{#if p.hit.corrected}<span class="chip hand">{m.review.corrected}</span>{/if}
 										{#if p.hit.reviewed}<span class="chip ok">{m.review.reviewed}</span>{/if}
+									</span>
+								</button>
+							</li>
+						{/each}
+						{#each d.media ?? [] as hit (`${hit.kind}/${hit.part}`)}
+							<li>
+								<button
+									class="hit"
+									onclick={() => go({ name: 'projects', projectId, documentId: d.document_id })}
+								>
+									<span class="place num">{mediaPlace(hit)}</span>
+									<span class="snippet">
+										<span class="chip">{m.meaning.mediaKind[hit.kind]}</span>
+									</span>
+									<span class="state">
+										<span class="sim num">{sim(hit.similarity)}</span>
 									</span>
 								</button>
 							</li>

@@ -55,6 +55,21 @@ pub fn prepare_meaning(state: State<'_, AppState>, project: ProjectId) -> CmdRes
     Ok(())
 }
 
+/// Starts preparing the project's images, audio and video for multimodal search by meaning
+/// (#475): refused at once if the model does not support media or its multimodal projector is not
+/// downloaded yet.
+#[tauri::command]
+pub fn prepare_meaning_media(state: State<'_, AppState>, project: ProjectId) -> CmdResult<()> {
+    let ready = state.meaning.check_media(project)?;
+    let meaning = state.meaning.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = meaning.run_media(ready).await {
+            tracing::warn!(project = %project, error = %e, "multimodal preparation for the search by meaning stopped");
+        }
+    });
+    Ok(())
+}
+
 /// Pauses the preparation after the batch in flight; what was embedded is kept.
 #[tauri::command]
 pub fn pause_meaning(state: State<'_, AppState>, project: ProjectId) {

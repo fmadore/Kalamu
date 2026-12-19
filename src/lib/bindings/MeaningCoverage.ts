@@ -43,4 +43,9 @@ pieces_unread: number,
 /**
  * Documents where a task has several results and none is preferred.
  */
-without_preference: number, };
+without_preference: number, 
+/**
+ * Images, PDF pages, audio windows and video segments compared when multimodal search is on
+ * (#475); 0 for text-only searches.
+ */
+media_compared: number, };

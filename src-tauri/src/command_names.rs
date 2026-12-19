@@ -277,6 +277,7 @@ pub const COMMANDS: &[&str] = &[
     "choose_meaning_model",
     "consent_meaning",
     "prepare_meaning",
+    "prepare_meaning_media",
     "pause_meaning",
     "cancel_meaning",
     "remove_meaning_space",

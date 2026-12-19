@@ -108,7 +108,7 @@ pub use library::LibraryPage;
 pub use listen::{LISTENING_CACHE_BYTES, PieceAudio};
 pub use meaning::{
     AnswerAsk, AnswerEstimate, AnswerPassage, AnswerQuote, AnswerSentence, Meaning, MeaningError,
-    MeaningProgress, MeaningStatus, ProjectAnswer, Ready,
+    MeaningProgress, MeaningStatus, MediaCounts, ProjectAnswer, Ready,
 };
 pub use output::Exported;
 pub use prepared::{PageChange, PageToPrepare, PreparationsSaved, PreparedView};
