@@ -2,12 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { recounted, warningText } from './fileNotes.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { SourceFile } from './bindings/SourceFile.js';
-import { en } from './i18n/index.js';
+import { en, fr } from './i18n/index.js';
 
 describe('new job form', () => {
 	it('words input warnings', () => {
 		const text = warningText({ source_id: 'x', kind: 'double_page_spread', pages: [2, 3] }, en);
 		expect(text).toContain('page 2, 3');
+	});
+
+	it('names pages and suggests Extract text when a PDF text layer cannot be read', () => {
+		const w = { source_id: 'x', kind: 'unreadable_text_layer' as const, pages: [2, 6] };
+		expect(warningText(w, en)).toContain('page 2, 6');
+		expect(warningText(w, en)).toContain('Extract text');
+		expect(warningText(w, fr)).toContain('page 2, 6');
+		expect(warningText(w, fr)).toContain('Extraire le texte');
 	});
 
 	it('says what to do in Turn or crop… for pages turned or cropped, not what it did', () => {

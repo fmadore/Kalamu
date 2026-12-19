@@ -30,6 +30,8 @@ export function warningText(
 				: m.warning.low_resolution(w.dpi, pages(w.pages));
 		case 'has_text_layer':
 			return m.warning.has_text_layer(w.pages_with_text);
+		case 'unreadable_text_layer':
+			return m.warning.unreadable_text_layer(pages(w.pages));
 		case 'unsupported_image':
 			return m.warning.unsupported_image(w.detail);
 		case 'large_file':

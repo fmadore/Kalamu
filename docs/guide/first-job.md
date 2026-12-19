@@ -72,8 +72,11 @@ what you read, as when you visit its site. Kalamu connects only to `https` addre
 never your computer or your local network, whatever the manifest names.
 
 Kalamu inspects your files before sending anything and warns you about issues that could spoil
-the reading: two pages photographed as one spread, very low resolution, or a skewed page. Each
-warning comes with a suggested fix you can accept, and your original files are never modified.
+the reading: two pages photographed as one spread, very low resolution, a skewed page, or—when
+correcting or translating a PDF—a text layer that cannot be read (wrong encoding, garbled OCR, or
+letters drawn as shapes). Each
+warning comes with a suggested fix you can accept (such as switching directly to **Extract text**),
+and your original files are never modified.
 A photo you turned or cropped is checked as it will be read: a spread split where its two pages
 meet is no longer a spread, and a crop that keeps too few pixels is warned about as low
 resolution, with the fix to make in **Turn or crop…**.

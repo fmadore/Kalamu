@@ -554,5 +554,195 @@ fn pages_of_small_print_are_counted_from_the_text_layer() -> Result<(), MediaErr
     Ok(())
 }
 
+/// Builds a PDF whose pages carry arbitrary Unicode text layers (via an Identity-H Type0 font
+/// with a 1-to-1 `/ToUnicode` CMap) or vector path shapes, for testing `#480` end to end through
+/// `PdfSource` and `OpenSource::warnings`.
+enum TestPage<'a> {
+    Text(&'a str),
+    DrawnShapes(usize),
+}
+
+fn pdf_of_pages(pages: &[TestPage<'_>]) -> Vec<u8> {
+    use lopdf::content::{Content, Operation};
+    use lopdf::{Document, Object, Stream, StringFormat, dictionary};
+
+    let mut doc = Document::with_version("1.5");
+    let pages_id = doc.new_object_id();
+    let cmap = b"/CIDInit /ProcSet findresource begin\n\
+                 12 dict begin\n\
+                 begincmap\n\
+                 /CMapName /Identity-Test def\n\
+                 /CMapType 2 def\n\
+                 1 begincodespacerange\n\
+                 <0000> <FFFF>\n\
+                 endcodespacerange\n\
+                 1 beginbfrange\n\
+                 <0000> <FFFF> <0000>\n\
+                 endbfrange\n\
+                 endcmap\n\
+                 CMapName currentdict /CMap defineresource pop\n\
+                 end\n\
+                 end\n";
+    let to_unicode_id = doc.add_object(Stream::new(dictionary! {}, cmap.to_vec()));
+    let cid_font_id = doc.add_object(dictionary! {
+        "Type" => "Font",
+        "Subtype" => "CIDFontType2",
+        "BaseFont" => "TestUnicode",
+        "CIDSystemInfo" => dictionary! {
+            "Registry" => Object::string_literal("Adobe"),
+            "Ordering" => Object::string_literal("Identity"),
+            "Supplement" => 0,
+        },
+    });
+    let font_id = doc.add_object(dictionary! {
+        "Type" => "Font",
+        "Subtype" => "Type0",
+        "BaseFont" => "TestUnicode",
+        "Encoding" => "Identity-H",
+        "DescendantFonts" => vec![Object::Reference(cid_font_id)],
+        "ToUnicode" => to_unicode_id,
+    });
+    let resources_id = doc.add_object(dictionary! { "Font" => dictionary! { "F1" => font_id } });
+
+    let mut kids = Vec::new();
+    for spec in pages {
+        let operations = match spec {
+            TestPage::Text(text) => {
+                let mut utf16 = Vec::with_capacity(text.len() * 2);
+                for unit in text.encode_utf16() {
+                    utf16.extend_from_slice(&unit.to_be_bytes());
+                }
+                vec![
+                    Operation::new("BT", vec![]),
+                    Operation::new("Tf", vec!["F1".into(), 12.into()]),
+                    Operation::new("Td", vec![72.into(), 720.into()]),
+                    Operation::new("Tj", vec![Object::String(utf16, StringFormat::Hexadecimal)]),
+                    Operation::new("ET", vec![]),
+                ]
+            }
+            TestPage::DrawnShapes(glyphs) => {
+                let mut ops = Vec::new();
+                for i in 0..*glyphs {
+                    let x = 72 + (i as i64 % 20) * 18;
+                    let y = 720 - (i as i64 / 20) * 18;
+                    ops.push(Operation::new("m", vec![x.into(), y.into()]));
+                    ops.push(Operation::new("l", vec![(x + 8).into(), y.into()]));
+                    ops.push(Operation::new(
+                        "c",
+                        vec![
+                            (x + 10).into(),
+                            (y + 4).into(),
+                            (x + 8).into(),
+                            (y + 10).into(),
+                            (x + 4).into(),
+                            (y + 12).into(),
+                        ],
+                    ));
+                    ops.push(Operation::new("l", vec![x.into(), (y + 10).into()]));
+                    ops.push(Operation::new("f", vec![]));
+                }
+                ops
+            }
+        };
+        let content = Content { operations };
+        let content_id = doc.add_object(Stream::new(
+            dictionary! {},
+            content.encode().unwrap_or_default(),
+        ));
+        let page_id = doc.add_object(dictionary! {
+            "Type" => "Page",
+            "Parent" => pages_id,
+            "MediaBox" => vec![0.into(), 0.into(), Object::Real(f64::from(A4.0)), Object::Real(f64::from(A4.1))],
+            "Contents" => content_id,
+        });
+        kids.push(Object::Reference(page_id));
+    }
+    doc.objects.insert(
+        pages_id,
+        Object::Dictionary(dictionary! {
+            "Type" => "Pages",
+            "Kids" => kids,
+            "Count" => pages.len() as i64,
+            "Resources" => resources_id,
+        }),
+    );
+    let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+    doc.trailer.set("Root", catalog_id);
+    let mut out = Vec::new();
+    let _ = doc.save_to(&mut out);
+    out
+}
+
+/// Acceptance fixtures for #480: a clean layer, a garbled one, an Arabic one, a Fraktur one,
+/// a page of tables and numbers, and letters drawn as vector shapes; only the garbled and
+/// drawn-shapes pages warn.
+#[test]
+fn unreadable_text_layer_warns_only_on_garbled_or_drawn_shape_pages() -> Result<(), MediaError> {
+    let clean = "Le Gouverneur général de l'Afrique occidentale française informe les \
+                 commandants de cercle que les rapports annuels seront déposés avant le 15 mai.";
+    let garbled = "r3p0rt5 m4n#sc w@rd$ b#d_1 x^y&z q!w@e t0k3n5 l1k3_0 a$b%c \
+                   d#e@f g^h&i j!k*l m@n#o p$q%r \u{FFFD}\u{FFFD}\u{FFFD}";
+    let arabic = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ — كَتَبَ الإِمَامُ مُحَمَّدُ فِي سَنَةِ ١٣٧٦ هـ، \
+                  رِسَالَةً إِلَى أَهْلِ تِمْبُكْتُو وَسِيغُو؛ وَذَكَرَ فِيهَا شُؤُونَ المَدْرَسَةِ وَالقَضَاءِ.";
+    let fraktur = "Die Geſchichte der deutſchen Verwaltung umfaſst zahlreiche Berichte und \
+                   amtliche Bekanntmachungen. „Es iſt erforderlich“, heißt es 1908, „daß die \
+                   Straßen und öffentlichen Wege ordentlich unterhalten werden.“";
+    let table = "Cercle | Population | Impôt (fr.) | Date | Part (%)\n\
+                 Bamako | 124,580 | 1,450,200.50 | 12/05/1948 | 14.2%\n\
+                 Ségou  |  98,310 |   980,450.00 | 18/05/1948 | 11.8%\n\
+                 Total  | 222,890 | 2,430,650.50 | N°12 / 19G | 26.0%";
+
+    // Each readable fixture on its own: HasTextLayer, never UnreadableTextLayer.
+    for (label, text) in [
+        ("clean", clean),
+        ("arabic", arabic),
+        ("fraktur", fraktur),
+        ("table", table),
+    ] {
+        let open = OpenSource::Pdf(Box::new(PdfSource::from_bytes(&pdf_of_pages(&[
+            TestPage::Text(text),
+        ]))?));
+        let warnings = open.warnings(SourceId::new());
+        assert!(
+            !warnings
+                .iter()
+                .any(|w| matches!(w.kind, WarningKind::UnreadableTextLayer { .. })),
+            "{label} should not warn: {warnings:?}"
+        );
+        assert!(
+            warnings
+                .iter()
+                .any(|w| matches!(w.kind, WarningKind::HasTextLayer { pages_with_text: 1 })),
+            "{label} should still report HasTextLayer: {warnings:?}"
+        );
+    }
+
+    // Mixed PDF: pages 1, 3, 4, 5 are readable; page 2 is garbled and page 6 is drawn shapes.
+    let mixed = pdf_of_pages(&[
+        TestPage::Text(clean),
+        TestPage::Text(garbled),
+        TestPage::Text(arabic),
+        TestPage::Text(fraktur),
+        TestPage::Text(table),
+        TestPage::DrawnShapes(40),
+    ]);
+    let open = OpenSource::Pdf(Box::new(PdfSource::from_bytes(&mixed)?));
+    let warnings = open.warnings(SourceId::new());
+    assert!(
+        warnings.iter().any(|w| matches!(
+            &w.kind,
+            WarningKind::UnreadableTextLayer { pages } if pages == &vec![2, 6]
+        )),
+        "expected UnreadableTextLayer on pages 2 and 6: {warnings:?}"
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|w| matches!(w.kind, WarningKind::HasTextLayer { pages_with_text: 4 })),
+        "expected 4 readable text pages: {warnings:?}"
+    );
+    Ok(())
+}
+
 mod prepared;
 mod region;

@@ -521,6 +521,9 @@ export const warning: Messages['warning'] = {
 		`Deux pages côte à côte une fois tournée ou recadrée (page ${pages}) : les modèles risquent de lire d’une page à l’autre. Dans Tourner ou recadrer…, cochez Deux pages côte à côte.`,
 	has_text_layer: (n: number) =>
 		`Ce PDF contient déjà du texte sur ${n} des premières pages. L’extraction n’est peut-être pas nécessaire, ou le texte existant peut servir de point de comparaison.`,
+	unreadable_text_layer: (pages: string) =>
+		`Couche de texte illisible (page ${pages}) : mauvais encodage, OCR défectueux ou lettres tracées comme des formes. Corriger ou traduire ce texte coûterait pour un résultat inutilisable — utilisez plutôt Extraire le texte.`,
+	useExtractText: 'Extraire le texte',
 	unsupported_image: (detail: string) => detail,
 	large_file: 'Ce fichier est volumineux ; il sera découpé avant l’envoi.',
 	tool_missing:
