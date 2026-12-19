@@ -11,6 +11,7 @@
       "binaries/llama-completion-vulkan",
       "binaries/llama-embedding",
       "binaries/llama-server",
+      "binaries/llama-server-vulkan",
       "binaries/whisper-vulkan",
       "binaries/transcribe-helper"
     ],

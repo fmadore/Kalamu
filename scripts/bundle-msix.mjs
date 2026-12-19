@@ -46,6 +46,7 @@ for (const [tool, fetch] of [
 	['llama-completion-vulkan', 'fetch:llama'],
 	['llama-embedding', 'fetch:llama'],
 	['llama-server', 'fetch:llama'],
+	['llama-server-vulkan', 'fetch:llama'],
 	...(arch === 'arm64' ? [['llama-mtmd-cli-opencl', 'fetch:llama']] : []),
 	['whisper-vulkan', 'build:whisper-vulkan'],
 	['transcribe-helper', 'build:transcribe-helper']

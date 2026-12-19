@@ -135,6 +135,7 @@ jobs:
             variant: vulkan
             program: llama-mtmd-cli-vulkan
             text: llama-completion-vulkan
+            server: llama-server-vulkan
             archive: llama-vulkan
             flags: >-
               -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON
@@ -144,6 +145,7 @@ jobs:
             variant: vulkan
             program: llama-mtmd-cli-vulkan
             text: llama-completion-vulkan
+            server: llama-server-vulkan
             archive: llama-vulkan
             flags: -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 -DGGML_VULKAN=ON
           # Linux x86-64's processor code, plus Vulkan, as on Windows x64 (#87).
@@ -152,6 +154,7 @@ jobs:
             variant: vulkan
             program: llama-mtmd-cli-vulkan
             text: llama-completion-vulkan
+            server: llama-server-vulkan
             archive: llama-vulkan
             flags: >-
               -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON
@@ -618,14 +621,17 @@ jobs:
             exit 1
           fi
 
-      # llama.cpp's server, which runs the offline decision model: it starts on this computer's
-      # address with Gemma 4 E2B, answers its health check, and is stopped.
+      # llama.cpp's server, which runs the offline decision and language models: it starts on this
+      # computer's address with Gemma 4 E2B (processor builds) or GLM-OCR (Vulkan builds, where
+      # Gemma is not downloaded), answers its health check, and is stopped.
       - name: Start the server
         if: matrix.server != ''
         run: |
           exe=""
           [ "$RUNNER_OS" = Windows ] && exe=".exe"
-          "$DIR/${{ matrix.server }}${exe}" -m gemma/gemma-4-E2B_q4_0-it.gguf --host 127.0.0.1 \
+          model="gemma/gemma-4-E2B_q4_0-it.gguf"
+          [ -f "$model" ] || model="models/GLM-OCR-Q8_0.gguf"
+          "$DIR/${{ matrix.server }}${exe}" -m "$model" --host 127.0.0.1 \
             --port 18089 -c 4096 -ngl 0 --no-warmup > server.log 2>&1 &
           server=$!
           health=""
@@ -773,6 +779,7 @@ jobs:
           if jq -e --arg tag "$LLAMA_TAG" \
             '.version == $tag
               and .programs == ["llama-mtmd-cli", "llama-completion", "llama-embedding", "llama-server"]
+              and .vulkan_programs == ["llama-mtmd-cli-vulkan", "llama-completion-vulkan", "llama-server-vulkan"]
               and ([.archives[].sha256] | all(length == 64))
               and (.archives | has("x86_64-unknown-linux-gnu"))
               and ((.vulkan // {}) | has("x86_64-pc-windows-msvc") and has("aarch64-pc-windows-msvc") and has("x86_64-unknown-linux-gnu"))
@@ -803,7 +810,7 @@ jobs:
           for t in $VULKAN_TRIPLES; do files+=("dist/llama-vulkan-${LLAMA_TAG}-${t}.zip"); done
           for t in $OPENCL_TRIPLES; do files+=("dist/llama-opencl-${LLAMA_TAG}-${t}.zip"); done
           {
-            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG} (build ${LLAMA_BUILD_NUMBER}, commit ${LLAMA_BUILD_COMMIT}), static executables for Windows x64, Windows ARM64, macOS on Apple Silicon (Metal) and Linux x86-64, with llama.cpp's server (\`llama-server\`, plain HTTP, no chat page), which runs the offline decision model for quick decisions, and for Windows x64 and ARM64 and Linux x86-64 a second pair that uses the graphics processor through Vulkan (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
+            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG} (build ${LLAMA_BUILD_NUMBER}, commit ${LLAMA_BUILD_COMMIT}), static executables for Windows x64, Windows ARM64, macOS on Apple Silicon (Metal) and Linux x86-64, with llama.cpp's server (\`llama-server\`, plain HTTP, no chat page), which runs the offline decision and language models, and for Windows x64 and ARM64 and Linux x86-64 a Vulkan build (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, \`llama-server-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
             echo
             echo "- **Licence**: MIT (\`licenses/llama.cpp-MIT.txt\` in each archive, with \`licenses/llama.cpp-vendored.txt\` for what llama.cpp compiles in from its vendor folder; the Vulkan and OpenCL builds add their headers' licences, and the Vulkan build Shaderc's, glslang's and SPIRV-Tools', linked in: \`licenses/Shaderc-glslang-SPIRV.txt\`). llama.cpp is not modified."
             echo "- **Source**: [${LLAMA_TAG}](https://github.com/ggml-org/llama.cpp/releases/tag/${LLAMA_TAG}), source archive SHA-256 \`${LLAMA_SHA256}\`; each archive's \`BUILD.txt\` gives the build line."
@@ -832,7 +839,7 @@ jobs:
           opencl=$(pins llama-opencl $OPENCL_TRIPLES)
           jq --tab --arg release "$release" --arg version "$LLAMA_TAG" \
             --argjson archives "$archives" --argjson vulkan "$vulkan" --argjson opencl "$opencl" \
-            '.release = $release | .version = $version | .programs = ["llama-mtmd-cli", "llama-completion", "llama-embedding", "llama-server"] | .archives = $archives | .vulkan = $vulkan | .opencl = $opencl' \
+            '.release = $release | .version = $version | .programs = ["llama-mtmd-cli", "llama-completion", "llama-embedding", "llama-server"] | .vulkan_programs = ["llama-mtmd-cli-vulkan", "llama-completion-vulkan", "llama-server-vulkan"] | .archives = $archives | .vulkan = $vulkan | .opencl = $opencl' \
             scripts/llama.json > llama.json
           mv llama.json scripts/llama.json
           # As the repository's Prettier writes it, so CI's format check passes on the pin commit;
