@@ -414,6 +414,7 @@ pub fn run() {
             commands::meaning::choose_meaning_model,
             commands::meaning::consent_meaning,
             commands::meaning::prepare_meaning,
+            commands::meaning::prepare_meaning_media,
             commands::meaning::pause_meaning,
             commands::meaning::cancel_meaning,
             commands::meaning::remove_meaning_space,

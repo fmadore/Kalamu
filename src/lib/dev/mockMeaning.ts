@@ -300,7 +300,8 @@ function search(request: MeaningRequest): MeaningView {
 							by_hand: false
 						}
 					};
-				})
+				}),
+				media: []
 			};
 		})
 		.sort((a, b) => b.similarity - a.similarity);
@@ -321,7 +322,8 @@ function search(request: MeaningRequest): MeaningView {
 			pieces_missing: s.counts?.missing ?? 0,
 			pieces_changed: 0,
 			pieces_unread: 0,
-			without_preference: 0
+			without_preference: 0,
+			media_compared: 0
 		}
 	};
 }
@@ -512,6 +514,13 @@ export function meaningCommand(
 				throw { id: 'meaning.no_consent' };
 			if (running) throw { id: 'meaning.running' };
 			running = { run: run(choice.space, 'running', 0), total: s.counts?.chunks ?? 0 };
+			runs = [running.run, ...runs];
+			return null;
+		}
+		case 'prepare_meaning_media': {
+			if (!choice) throw { id: 'meaning.no_model' };
+			if (running) throw { id: 'meaning.running' };
+			running = { run: run(choice.space, 'running', 0), total: 1 };
 			runs = [running.run, ...runs];
 			return null;
 		}

@@ -232,18 +232,23 @@ passage of the project into numbers once, when you prepare the text, and then ea
 kalamu-cli projects meaning interviews                                   # models, the one chosen, what preparing costs
 kalamu-cli projects meaning interviews choose openai/text-embedding-3-small   # nothing sent
 kalamu-cli projects meaning interviews prepare --allow-send              # Prepare the text, followed to the end
+kalamu-cli projects meaning interviews prepare --media                   # Prepare images, audio & video locally
 kalamu-cli projects meaning interviews ask "quarrels over who leads the prayer" --allow-send
+kalamu-cli projects meaning interviews ask "crowd outside a mosque" --media
 kalamu-cli projects meaning interviews neighbours "Interview 3"           # the documents nearest to one
 kalamu-cli projects meaning interviews remove openai/text-embedding-3-small --yes
 ```
 
 - `choose <MODEL>` makes a model the project's; nothing is sent.
 - `prepare` is **Prepare the text** (or **Update**, **Continue**): it embeds what is not prepared
-  yet and follows the preparation to its end. <kbd>Ctrl</kbd>+<kbd>C</kbd> is **Pause** after the
+  yet and follows the preparation to its end. With `--media`, it prepares images, PDF pages, audio
+  windows and video frames locally with EmbeddingGemma 2's optional multimodal projector.
+  <kbd>Ctrl</kbd>+<kbd>C</kbd> is **Pause** after the
   batch in flight (exit `130`), pressed again **Cancel**; what was embedded is kept either way, and
   `prepare` goes on from there.
 - `ask <QUESTION>` takes the filters of `search` (`--collection`, `--tag`, `--task`, `--review`,
-  `--all-results`).
+  `--all-results`), plus `--media` (**Include images, audio & video**) to search prepared images,
+  audio and video alongside text.
 - `neighbours <DOCUMENT>` lists the documents most like one.
 - `remove <MODEL>` is **Remove**: the numbers one model made of the project are deleted, and
   preparing the text again with it would send it again (`--dimensions` names the length of vector

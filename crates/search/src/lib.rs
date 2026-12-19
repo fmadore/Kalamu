@@ -27,8 +27,8 @@ mod terms;
 pub use fold::{MIN_QUERY, folded, searchable};
 pub use meaning::{
     FoundPassage, MapPoint, MapView, MeaningCoverage, MeaningDocument, MeaningFound,
-    MeaningPassage, MeaningRequest, MeaningView, Neighbour, PendingChunk, Preparation,
-    PreparationCounts,
+    MeaningMediaHit, MeaningPassage, MeaningRequest, MeaningView, Neighbour, PendingChunk,
+    Preparation, PreparationCounts,
 };
 
 /// The most matches listed; all are counted.
@@ -296,6 +296,14 @@ impl Search {
             vectors.forget_job(job)?;
         }
         Ok(self.index.forget_job(job)?)
+    }
+
+    /// The documents of `project`, for media preparation and space management (#475).
+    pub fn project_documents(
+        &self,
+        project: ProjectId,
+    ) -> Result<Vec<kalamu_core::Document>, SearchError> {
+        self.projects.documents(project).map_err(SearchError::Jobs)
     }
 
     /// The models whose vectors the index holds for the project's documents, with their size.

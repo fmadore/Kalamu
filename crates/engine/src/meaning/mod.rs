@@ -10,12 +10,14 @@
 
 pub(crate) mod answer;
 mod error;
+mod media;
 mod run;
 mod servers;
 
 pub use answer::{
     AnswerAsk, AnswerEstimate, AnswerPassage, AnswerQuote, AnswerSentence, ProjectAnswer,
 };
+pub use media::MediaCounts;
 pub use run::Ready;
 
 use std::collections::HashMap;
@@ -72,6 +74,11 @@ pub struct MeaningStatus {
     pub spaces: Vec<SpaceSize>,
     /// Everything recorded as spent on the project's search by meaning: runs and questions.
     pub spent_usd: Option<f64>,
+    /// What preparing images, audio and video would embed when the chosen model supports
+    /// multimodal embeddings (#475); absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub media: Option<MediaCounts>,
 }
 
 struct Running {
@@ -301,6 +308,29 @@ impl Meaning {
         let running = lock(&self.running)
             .get(&project)
             .and_then(|r| lock(&r.progress).clone());
+        let media = self.media_counts(project, choice.as_ref(), model.as_ref())?;
+        let mut spaces = self.search.meaning_spaces(project)?;
+        if let Some(c) = &choice {
+            let doc_ids: Vec<DocumentId> = self
+                .search
+                .project_documents(project)?
+                .into_iter()
+                .map(|d| d.id)
+                .collect();
+            let (media_items, media_bytes) = self.vectors.media_space_count(&c.space, &doc_ids)?;
+            if media_items > 0 {
+                if let Some(existing) = spaces.iter_mut().find(|s| s.space == c.space) {
+                    existing.chunks += media_items;
+                    existing.bytes += media_bytes;
+                } else {
+                    spaces.push(SpaceSize {
+                        space: c.space.clone(),
+                        chunks: media_items,
+                        bytes: media_bytes,
+                    });
+                }
+            }
+        }
         Ok(MeaningStatus {
             models: self.models(),
             blocked: model.as_ref().and_then(|m| self.blocked(m)),
@@ -311,8 +341,9 @@ impl Meaning {
             running,
             runs,
             prepared_at,
-            spaces: self.search.meaning_spaces(project)?,
+            spaces,
             spent_usd: (!spent.is_empty()).then(|| spent.iter().sum()),
+            media,
         })
     }
 
@@ -333,13 +364,22 @@ impl Meaning {
         }
     }
 
-    /// Removes the vectors `space`'s model made of the project's documents.
+    /// Removes the vectors `space`'s model made of the project's documents (both text and
+    /// media).
     pub fn remove_space(
         &self,
         project: ProjectId,
         space: &EmbeddingSpace,
     ) -> Result<(), MeaningError> {
-        Ok(self.search.remove_meaning_space(project, space)?)
+        self.search.remove_meaning_space(project, space)?;
+        let doc_ids: Vec<DocumentId> = self
+            .search
+            .project_documents(project)?
+            .into_iter()
+            .map(|d| d.id)
+            .collect();
+        self.vectors.remove_media_space(space, &doc_ids)?;
+        Ok(())
     }
 
     /// The map of the project's documents with its model.

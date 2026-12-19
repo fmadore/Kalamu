@@ -1625,8 +1625,12 @@ text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-a
   only from the results; losing it loses what preparing again costs, and nothing else.
 - **Later**: a projection that keeps close groups apart (UMAP or t-SNE; no Rust library
   passed the licence and size checks), the map following the search's filters, analyses'
-  answers, images and sound (EmbeddingGemma 2 reads them; only its text model is used), and
-  a choice of the numbers' length.
+  answers, and a choice of the numbers' length. Multimodal search over images, PDF pages, audio
+  windows (4-minute 16 kHz mono WAV via bundled FFmpeg) and sampled video frames (4 frames per
+  minute) is available locally with EmbeddingGemma 2's optional 555 MB projector (`mmproj`) in
+  the same 768-dimension vector space (#475): opt-in per search (*Include images, audio &
+  video*, `--media` on the command line), with every non-text hit labelled by modality and page
+  or time range, leaving the text default and document map unchanged.
 
 ## Export formats
 
@@ -1851,9 +1855,13 @@ workbook by default. The same table gives the same workbook, byte for byte
   weaker than the cloud models, which their descriptions say
   ([decision](decisions/2026-11-07-offline-language-models.md)).
 
-- **The search by meaning with EmbeddingGemma 2** (Google, Apache 2.0), its text model alone,
-  a download of 310 MB from Settings, run by llama.cpp's embedding program shipped beside
-  the app (MIT): on the processor on Windows, through Metal on a Mac, taking turns with the
+- **The search by meaning with EmbeddingGemma 2** (Google, Apache 2.0): its 310 MB text model
+  downloaded from Settings (run by llama.cpp's `llama-embedding`), plus an optional 555 MB
+  multimodal projector (`mmproj-embeddinggemma-2-Q8_0.gguf`, run by llama.cpp's `llama-server`
+  on `127.0.0.1` in the same 768-dimension space) to embed images, PDF pages, audio windows and
+  sampled video frames on this computer without re-embedding existing text vectors
+  ([decision](decisions/2026-12-19-embeddinggemma-2-multimodal.md)): on the processor on Windows,
+  through Metal on a Mac, taking turns with the
   OCR and language models. A passage is 2,000 characters at most
   ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-added-items.md)).
 

@@ -13,7 +13,7 @@ use super::cache::{Cache, dot};
 use super::scope::{Pick, Piece, Scope, States, Status, size};
 use super::{
     FoundPassage, MAX_DOCUMENTS, MAX_NEIGHBOURS, MAX_PASSAGES, MeaningCoverage, MeaningDocument,
-    MeaningFound, MeaningPassage, MeaningRequest, MeaningView, Neighbour,
+    MeaningFound, MeaningMediaHit, MeaningPassage, MeaningRequest, MeaningView, Neighbour,
 };
 use crate::{ReviewFilter, Search, SearchError};
 
@@ -186,20 +186,86 @@ impl Search {
                     .push((score, i, r));
             }
         }
-        let compared: HashSet<DocumentId> = by_document.keys().copied().collect();
-        let mut ranked: Vec<(DocumentId, Vec<Scored>)> = by_document.into_iter().collect();
-        for (_, chunks) in &mut ranked {
+        // When multimodal search is requested (#475), score current media vectors of the
+        // filtered documents in the same embedding space, keeping each modality clearly tagged.
+        let mut media_by_document: HashMap<DocumentId, Vec<MeaningMediaHit>> = HashMap::new();
+        let mut media_compared = 0u32;
+        if request.include_media {
+            let doc_ids: Vec<DocumentId> = scope.documents.iter().map(|d| d.id).collect();
+            let doc_sha: HashMap<DocumentId, &str> = scope
+                .documents
+                .iter()
+                .map(|d| (d.id, d.source.sha256.as_str()))
+                .collect();
+            let media_rows = self
+                .vectors
+                .as_ref()
+                .ok_or(SearchError::NoVectors)?
+                .media_vectors(space, &doc_ids)?;
+            for mv in media_rows {
+                if doc_sha.get(&mv.document_id) != Some(&mv.sha256.as_str()) {
+                    continue;
+                }
+                if mv.vector.len() != query.len() {
+                    continue;
+                }
+                media_compared += 1;
+                let similarity = dot(query, &mv.vector);
+                media_by_document
+                    .entry(mv.document_id)
+                    .or_default()
+                    .push(MeaningMediaHit {
+                        kind: mv.kind,
+                        part: mv.part,
+                        page: mv.page,
+                        start_ms: mv.start_ms,
+                        end_ms: mv.end_ms,
+                        similarity,
+                    });
+            }
+            for hits in media_by_document.values_mut() {
+                hits.sort_by(|a, b| {
+                    by_score(a.similarity, b.similarity)
+                        .then(a.kind.cmp(&b.kind))
+                        .then(a.part.cmp(&b.part))
+                });
+                hits.truncate(MAX_PASSAGES);
+            }
+        }
+
+        let mut compared: HashSet<DocumentId> = by_document.keys().copied().collect();
+        compared.extend(media_by_document.keys().copied());
+
+        for chunks in by_document.values_mut() {
             chunks.sort_by(|a, b| by_score(a.0, b.0).then(a.1.cmp(&b.1)));
         }
-        ranked.sort_by(|a, b| {
-            by_score(a.1[0].0, b.1[0].0).then_with(|| scope.title(a.0).cmp(scope.title(b.0)))
+        let mut ranked_ids: Vec<(DocumentId, f32)> = compared
+            .iter()
+            .copied()
+            .filter_map(|doc_id| {
+                let text_best = by_document
+                    .get(&doc_id)
+                    .and_then(|c| c.first().map(|x| x.0));
+                let media_best = media_by_document
+                    .get(&doc_id)
+                    .and_then(|m| m.first().map(|x| x.similarity));
+                let best = match (text_best, media_best) {
+                    (Some(a), Some(b)) => Some(a.max(b)),
+                    (Some(a), None) | (None, Some(a)) => Some(a),
+                    (None, None) => None,
+                }?;
+                Some((doc_id, best))
+            })
+            .collect();
+        ranked_ids.sort_by(|a, b| {
+            by_score(a.1, b.1).then_with(|| scope.title(a.0).cmp(scope.title(b.0)))
         });
-        ranked.truncate(MAX_DOCUMENTS);
+        ranked_ids.truncate(MAX_DOCUMENTS);
 
         // Each document's best passages, none overlapping another of the same piece.
         let mut picked: Vec<(DocumentId, f32, Vec<Scored>)> = Vec::new();
-        for (document, chunks) in ranked {
-            let best = chunks[0].0;
+        for (document, best) in ranked_ids {
+            let chunks = by_document.remove(&document).unwrap_or_default();
             let mut kept: Vec<Scored> = Vec::new();
             for c in chunks {
                 let row = &cache.rows[c.1];
@@ -256,14 +322,17 @@ impl Search {
                 ));
                 passages.push(listed);
             }
+            let media = media_by_document.remove(&document_id).unwrap_or_default();
             documents.push(MeaningDocument {
                 document_id,
                 title: scope.title(document_id).to_string(),
                 similarity,
                 passages,
+                media,
             });
         }
-        let coverage = coverage(&scope, &states, &compared);
+        let mut coverage = coverage(&scope, &states, &compared);
+        coverage.media_compared = media_compared;
         found.sort_by(|a, b| by_score(a.passage.similarity, b.passage.similarity));
         Ok(MeaningFound {
             view: MeaningView {

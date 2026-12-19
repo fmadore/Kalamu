@@ -19,7 +19,8 @@ export function blankMeaningRequest(): MeaningRequest {
 		tag: null,
 		task: null,
 		review: 'any',
-		results: 'preferred'
+		results: 'preferred',
+		include_media: false
 	};
 }
 
@@ -85,8 +86,7 @@ export function canAsk(status: MeaningStatus): boolean {
 	const step = meaningStep(status);
 	return (
 		(step === 'ready' || step === 'prepare' || step === 'running') &&
-		!!status.counts &&
-		status.counts.prepared > 0
+		((!!status.counts && status.counts.prepared > 0) || (status.media?.prepared ?? 0) > 0)
 	);
 }
 

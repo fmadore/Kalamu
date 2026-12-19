@@ -150,9 +150,21 @@ export const meaning: Messages['meaning'] = {
 	none: 'Aucun passage n’a été comparé : préparez d’abord le texte du projet.',
 	open: (place: string) => `Ouvrir ${place} dans la relecture`,
 	likeThis: 'Documents semblables à celui-ci',
+	includeMedia: 'Inclure les images, l’audio et la vidéo',
+	mediaKind: {
+		image: 'Image',
+		audio: 'Audio',
+		video: 'Vidéo'
+	},
+	mediaPage: (n: number) => `Page ${n}`,
+	mediaPart: (n: number) => `Partie ${n}`,
 	coverage: {
 		compared: (compared: number, documents: number) =>
 			`Texte de ${compared} ${compared <= 1 ? 'document comparé' : 'documents comparés'} sur ${documents}.`,
+		mediaCompared: (n: number) =>
+			n === 1
+				? '1 image, extrait audio ou segment vidéo comparé en plus.'
+				: `${n} images, extraits audio ou segments vidéo comparés en plus.`,
 		notPrepared: (n: number) =>
 			n === 1
 				? '1 document a du texte pas encore préparé pour ce modèle : il n’a pas été comparé.'
@@ -227,6 +239,22 @@ export const meaning: Messages['meaning'] = {
 				: `${n} passages presque sans lettres (un numéro de page, un tampon) sont laissés de côté.`,
 		nothingRead: 'Rien n’a encore été lu dans ce projet à préparer.',
 		prepare: 'Préparer le texte',
+		media: {
+			title: 'Images, audio et vidéo',
+			notDownloaded:
+				'Pour chercher les images, enregistrements et vidéos avec le texte sur cet ordinateur, téléchargez EmbeddingGemma 2 — images, audio et vidéo (555 Mo) dans Réglages › Modèles hors ligne.',
+			counts: (prepared: number, total: number, missing: number) =>
+				missing === 0
+					? total === 0
+						? 'Aucune image, aucun enregistrement ni vidéo dans ce projet.'
+						: `Les ${total} ${total === 1 ? 'élément est préparé' : 'éléments sont préparés'} sur cet ordinateur.`
+					: `${prepared} sur ${total} ${total === 1 ? 'élément préparé' : 'éléments préparés'} (${missing} à préparer, sur cet ordinateur).`,
+			missingFiles: (n: number) =>
+				n === 1
+					? '1 fichier d’origine est introuvable sur le disque et a été ignoré.'
+					: `${n} fichiers d’origine sont introuvables sur le disque et ont été ignorés.`,
+			prepare: 'Préparer images, audio et vidéo'
+		},
 		update: 'Mettre à jour',
 		resume: 'Reprendre',
 		ready: (when: string) =>

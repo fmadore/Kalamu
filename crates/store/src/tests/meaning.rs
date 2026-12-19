@@ -333,3 +333,97 @@ fn a_servers_consent_is_withdrawn_for_every_project_and_its_versions_kept_apart(
     let other = store.choose_space(second, &cloud, Timestamp(14)).unwrap();
     assert_eq!(other.consented_at, Some(Timestamp(11)));
 }
+
+#[test]
+fn media_vectors_round_trip_replace_stale_sha_and_preserve_text_chunks() {
+    use kalamu_core::{DocumentId, MediaKind, MediaVector};
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("vectors.sqlite");
+    let s = space("embeddinggemma-2", 3);
+    let job = JobId::new();
+    let doc_img = DocumentId::new();
+    let doc_audio = DocumentId::new();
+
+    {
+        let index = SqliteVectors::open(&path).unwrap();
+        index
+            .put(&s, &[chunk(key(job, 0), 0, 1, "text", vec![1.0, 0.0, 0.0])])
+            .unwrap();
+        index
+            .put_media(
+                &s,
+                &[
+                    MediaVector {
+                        document_id: doc_img,
+                        sha256: "sha-old".into(),
+                        kind: MediaKind::Image,
+                        part: 0,
+                        of: 1,
+                        page: Some(1),
+                        start_ms: None,
+                        end_ms: None,
+                        vector: vec![0.0, 1.0, 0.0],
+                    },
+                    MediaVector {
+                        document_id: doc_audio,
+                        sha256: "sha-audio".into(),
+                        kind: MediaKind::Audio,
+                        part: 0,
+                        of: 2,
+                        page: None,
+                        start_ms: Some(0),
+                        end_ms: Some(240_000),
+                        vector: vec![0.0, 0.0, 1.0],
+                    },
+                ],
+            )
+            .unwrap();
+        // Updating the image file with a new sha256 drops the stale row.
+        index
+            .put_media(
+                &s,
+                &[MediaVector {
+                    document_id: doc_img,
+                    sha256: "sha-new".into(),
+                    kind: MediaKind::Image,
+                    part: 0,
+                    of: 1,
+                    page: Some(1),
+                    start_ms: None,
+                    end_ms: None,
+                    vector: vec![0.6, 0.8, 0.0],
+                }],
+            )
+            .unwrap();
+    }
+
+    // Reopen from disk: both text chunks and media vectors survive intact.
+    let reopened = SqliteVectors::open(&path).unwrap();
+    assert_eq!(reopened.vectors(&s, &[job]).unwrap().len(), 1);
+    let media = reopened.media_vectors(&s, &[doc_img, doc_audio]).unwrap();
+    assert_eq!(media.len(), 2);
+    let img = media.iter().find(|m| m.document_id == doc_img).unwrap();
+    assert_eq!(img.sha256, "sha-new");
+    assert_eq!(img.page, Some(1));
+    let audio = media.iter().find(|m| m.document_id == doc_audio).unwrap();
+    assert_eq!((audio.start_ms, audio.end_ms), (Some(0), Some(240_000)));
+    assert_eq!(
+        reopened
+            .media_space_count(&s, &[doc_img, doc_audio])
+            .unwrap(),
+        (2, 24)
+    );
+
+    reopened
+        .remove_media_space(&s, &[doc_img, doc_audio])
+        .unwrap();
+    assert!(
+        reopened
+            .media_stamps(&s, &[doc_img, doc_audio])
+            .unwrap()
+            .is_empty()
+    );
+    // Text chunks unaffected by removing media space alone.
+    assert_eq!(reopened.vectors(&s, &[job]).unwrap().len(), 1);
+}

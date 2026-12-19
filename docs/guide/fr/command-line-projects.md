@@ -242,19 +242,24 @@ chaque question que vous posez.
 kalamu-cli projects meaning entretiens                                   # les modèles, celui choisi, ce que coûte la préparation
 kalamu-cli projects meaning entretiens choose openai/text-embedding-3-small   # rien n’est envoyé
 kalamu-cli projects meaning entretiens prepare --allow-send              # Préparer le texte, suivi jusqu’au bout
+kalamu-cli projects meaning entretiens prepare --media                   # Préparer images, audio et vidéo sur cet ordinateur
 kalamu-cli projects meaning entretiens ask "disputes sur qui dirige la prière" --allow-send
+kalamu-cli projects meaning entretiens ask "foule devant une mosquée" --media
 kalamu-cli projects meaning entretiens neighbours "Entretien 3"          # les documents les plus proches d’un autre
 kalamu-cli projects meaning entretiens remove openai/text-embedding-3-small --yes
 ```
 
 - `choose <MODEL>` fait d’un modèle celui du projet ; rien n’est envoyé.
 - `prepare` fait ce que fait **Préparer le texte** (ou **Mettre à jour**, **Reprendre**) : il
-  transforme ce qui n’est pas encore préparé et suit la préparation jusqu’au bout.
+  transforme ce qui n’est pas encore préparé et suit la préparation jusqu’au bout. Avec `--media`,
+  il prépare localement les images, pages de PDF, tranches audio et segments vidéo avec le
+  projecteur multimodal optionnel d’EmbeddingGemma 2.
   <kbd>Ctrl</kbd>+<kbd>C</kbd> correspond à **Mettre en pause** après le lot en cours (code `130`),
   un second appui à **Annuler** ; ce qui a été transformé est gardé dans les deux cas, et `prepare`
   reprend de là.
 - `ask <QUESTION>` prend les filtres de `search` (`--collection`, `--tag`, `--task`, `--review`,
-  `--all-results`).
+  `--all-results`), ainsi que `--media` (**Inclure les images, l’audio et la vidéo**) pour chercher
+  les images, l’audio et la vidéo préparés avec le texte.
 - `neighbours <DOCUMENT>` liste les documents les plus semblables à un autre.
 - `remove <MODEL>` fait ce que fait **Retirer** : les nombres qu’un modèle a faits du projet sont
   supprimés, et préparer de nouveau le texte avec lui l’enverrait de nouveau (`--dimensions` désigne

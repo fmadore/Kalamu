@@ -248,6 +248,7 @@ pub(crate) fn ask(query: &str) -> MeaningRequest {
         task: None,
         review: ReviewFilter::Any,
         results: ResultPolicy::Preferred,
+        include_media: false,
     }
 }
 

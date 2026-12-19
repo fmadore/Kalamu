@@ -28,6 +28,7 @@ fn ask(query: &str) -> MeaningRequest {
         task: None,
         review: ReviewFilter::Any,
         results: ResultPolicy::Preferred,
+        include_media: false,
     }
 }
 
@@ -429,4 +430,101 @@ fn the_passages_an_answer_reads_come_closest_first_with_their_words_and_open_on_
     let hit = found.passages[0].hit_at(at, at + long.len() as u32);
     assert_eq!(hit.term, long);
     assert_eq!(hit.nth, 0);
+}
+
+#[test]
+fn multimodal_search_ranks_images_and_audio_when_requested_and_leaves_text_default_and_map_unchanged()
+ {
+    use kalamu_core::{MediaKind, MediaVector, VectorIndex};
+
+    let f = Fixture::new();
+    let letter = f.document("Letter on cotton", InputKind::Pdf);
+    let photo = f.document("Mosque photograph", InputKind::Image);
+    let recording = f.document("Friday sermon", InputKind::Audio);
+    f.extraction(
+        &letter,
+        &["Cotton prices rose at the Koudougou market during the dry season."],
+    );
+    f.prepare();
+
+    let query_vec = fake_vector("mosque crowd courtyard", DIMENSIONS as usize);
+    let mut audio_vec = vec![0.0f32; DIMENSIONS as usize];
+    audio_vec[0] = 1.0;
+
+    f.vectors
+        .put_media(
+            &space(),
+            &[
+                MediaVector {
+                    document_id: photo.0,
+                    sha256: photo.1.sha256.clone(),
+                    kind: MediaKind::Image,
+                    part: 0,
+                    of: 1,
+                    page: Some(1),
+                    start_ms: None,
+                    end_ms: None,
+                    vector: query_vec.clone(),
+                },
+                MediaVector {
+                    document_id: recording.0,
+                    sha256: recording.1.sha256.clone(),
+                    kind: MediaKind::Audio,
+                    part: 0,
+                    of: 1,
+                    page: None,
+                    start_ms: Some(0),
+                    end_ms: Some(60_000),
+                    vector: audio_vec,
+                },
+            ],
+        )
+        .unwrap();
+
+    // Default text-only search ignores media vectors completely.
+    let text_only = f
+        .search
+        .meaning_search(
+            f.project,
+            &ask("mosque crowd courtyard"),
+            &space(),
+            MAX_CHARS,
+            &query_vec,
+            &never,
+        )
+        .unwrap();
+    assert_eq!(text_only.documents.len(), 1);
+    assert_eq!(text_only.documents[0].document_id, letter.0);
+    assert!(text_only.documents[0].media.is_empty());
+    assert_eq!(text_only.coverage.media_compared, 0);
+
+    // Opt-in multimodal search finds the unread photo first with its modality & page tagged.
+    let with_media = f
+        .search
+        .meaning_search(
+            f.project,
+            &MeaningRequest {
+                include_media: true,
+                ..ask("mosque crowd courtyard")
+            },
+            &space(),
+            MAX_CHARS,
+            &query_vec,
+            &never,
+        )
+        .unwrap();
+    assert_eq!(with_media.coverage.media_compared, 2);
+    assert_eq!(with_media.documents[0].document_id, photo.0);
+    assert!(with_media.documents[0].passages.is_empty());
+    assert_eq!(with_media.documents[0].media.len(), 1);
+    assert_eq!(with_media.documents[0].media[0].kind, MediaKind::Image);
+    assert_eq!(with_media.documents[0].media[0].page, Some(1));
+    assert!((with_media.documents[0].similarity - 1.0).abs() < 1e-4);
+
+    // The document map stays text-only (does not silently absorb unread media documents).
+    let map = f
+        .search
+        .meaning_map(f.project, &space(), MAX_CHARS, &never)
+        .unwrap();
+    assert!(map.points.iter().all(|p| p.document_id != photo.0));
 }

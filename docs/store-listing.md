@@ -1039,7 +1039,7 @@ Connect asks; they are not public). Fill in the bracketed part of the notes; a t
 given here, never in the listing. Notes:
 
 ```text
-Kalamu extracts text from documents, transcribes recordings and analyses texts with a cloud AI provider using the user's own API key (Gemini, OpenAI, Claude or Mistral), or offline with Whisper (transcription), Tesseract and two OCR models, LightOnOCR-3 and GLM-OCR (printed text), Gemma 4 E4B/E2B (analyses, corrections, translations), and EmbeddingGemma 2 (search by meaning). No sign-in: the app has no account and sells nothing; provider usage is billed directly to the user's own account.
+Kalamu extracts text from documents, transcribes recordings and analyses texts with a cloud AI provider using the user's own API key (Gemini, OpenAI, Claude or Mistral), or offline with Whisper (transcription), Tesseract and two OCR models, LightOnOCR-3 and GLM-OCR (printed text), Gemma 4 E4B/E2B (analyses, corrections, translations), and EmbeddingGemma 2 (search by meaning over text and, with its optional projector, images, audio and video). No sign-in: the app has no account and sells nothing; provider usage is billed directly to the user's own account.
 
 Sample files: https://github.com/fmadore/Kalamu/releases/download/v1.14.0/kalamu-samples.zip (interview.wav, bulletin-page.jpg, dodington-1755.jpg, daily-nebraskan-1911.pdf, bulletin.txt).
 

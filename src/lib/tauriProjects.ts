@@ -150,6 +150,8 @@ export const projectsApi = {
 	consentMeaning: (project: string) => invoke<void>('consent_meaning', { project }),
 	/** Starts preparing the project's text: the one call that sends it to a cloud model. */
 	prepareMeaning: (project: string) => invoke<void>('prepare_meaning', { project }),
+	/** Starts preparing the project's images, audio and video locally (#475). */
+	prepareMeaningMedia: (project: string) => invoke<void>('prepare_meaning_media', { project }),
 	pauseMeaning: (project: string) => invoke<void>('pause_meaning', { project }),
 	cancelMeaning: (project: string) => invoke<void>('cancel_meaning', { project }),
 	removeMeaningSpace: (project: string, space: EmbeddingSpace) =>
