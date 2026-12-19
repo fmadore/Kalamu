@@ -324,6 +324,33 @@ impl Engine {
                     &job.settings.languages,
                     &page_fixes,
                 );
+                // When a set-up's server has since been removed, the catalogue no longer holds its
+                // `image_max_side`, so a recomputed key would miss the cached answer seeded from
+                // the earlier job (#497). Keep the stored key when the cache still serves it.
+                let removed_cached = if self.provider(&setup.provider).is_err() {
+                    existing
+                        .get(&(setup.id, source.id, index))
+                        .and_then(|s| s.cache_key.as_ref().map(|k| (s, CacheKey(k.clone()))))
+                        .filter(|(_, k)| {
+                            self.would_serve(
+                                job.task,
+                                &setup.provider,
+                                &setup.model,
+                                setup.options.reasoning.as_deref(),
+                                k,
+                            )
+                            .unwrap_or(false)
+                        })
+                } else {
+                    None
+                };
+                if let Some((s, stored_key)) = removed_cached {
+                    if s.status.is_finished() {
+                        continue;
+                    }
+                    work.push((setup.clone(), s.clone(), stored_key));
+                    continue;
+                }
                 let state = match existing.get(&(setup.id, source.id, index)) {
                     // Finished under this key, or under the key of its answer read again
                     // with a longer answer or by another model under its name

@@ -198,32 +198,49 @@ impl Engine {
         let earlier_pieces = self.store.pieces(earlier.id)?;
         // Check the new set-up's provider, plus any earlier set-up whose pieces on `sources` are
         // not all held in the cache and will therefore be sent again when the comparison runs.
+        // Record which earlier set-ups are wholly cached so their pieces can be seeded directly as
+        // `Cached` (allowing comparisons to start even when that earlier server was later removed,
+        // #497) and refuse up front when an uncached earlier set-up names a removed server.
         let mut providers = vec![request.provider.clone()];
+        let mut wholly_cached: Vec<bool> = Vec::with_capacity(earlier.setups.len());
         for setup in &earlier.setups {
-            let uncached = earlier_pieces
-                .iter()
-                .filter(|p| p.setup_id == setup.id && sources.iter().any(|s| s.id == p.source_id))
-                .any(|piece| match &piece.cache_key {
-                    Some(key) if piece.status.is_finished() => !self
-                        .would_serve(
-                            earlier.task,
-                            &setup.provider,
-                            &setup.model,
-                            setup.options.reasoning.as_deref(),
-                            &CacheKey(key.clone()),
-                        )
-                        .unwrap_or(false),
-                    _ => true,
-                });
+            let mut uncached = false;
+            for source in &sources {
+                let source_pieces: Vec<&PieceState> = earlier_pieces
+                    .iter()
+                    .filter(|p| p.setup_id == setup.id && p.source_id == source.id)
+                    .collect();
+                if source_pieces.is_empty()
+                    || source_pieces.iter().any(|piece| match &piece.cache_key {
+                        Some(key) if piece.status.is_finished() => !self
+                            .would_serve(
+                                earlier.task,
+                                &setup.provider,
+                                &setup.model,
+                                setup.options.reasoning.as_deref(),
+                                &CacheKey(key.clone()),
+                            )
+                            .unwrap_or(false),
+                        _ => true,
+                    })
+                {
+                    uncached = true;
+                    break;
+                }
+            }
+            wholly_cached.push(!uncached);
             if uncached {
-                if self.provider(&setup.provider).is_ok() && !providers.contains(&setup.provider) {
+                // An uncached earlier set-up whose server was removed cannot be read again:
+                // refuse before inserting the job rather than leaving an unstartable job behind.
+                self.provider(&setup.provider)?;
+                if !providers.contains(&setup.provider) {
                     providers.push(setup.provider.clone());
                 }
-                if let Some(merge) = &setup.merge
-                    && self.provider(&merge.provider).is_ok()
-                    && !providers.contains(&merge.provider)
-                {
-                    providers.push(merge.provider.clone());
+                if let Some(merge) = &setup.merge {
+                    self.provider(&merge.provider)?;
+                    if !providers.contains(&merge.provider) {
+                        providers.push(merge.provider.clone());
+                    }
                 }
             }
         }
@@ -308,36 +325,66 @@ impl Engine {
             earlier.settings.clone(),
             output,
         )?;
-        // Preserve each earlier set-up's audio segment layout so a new set-up with a different
-        // piece length does not re-cut and re-bill cached segments.
-        let seeded: Vec<PieceState> =
-            sources
-                .iter()
-                .filter(|s| matches!(s.kind, InputKind::Audio | InputKind::Video))
-                .flat_map(|source| {
-                    earlier.setups.iter().zip(job.setups.iter()).flat_map(
-                        |(old_setup, new_setup)| {
-                            crate::plan::gapless_segments(&earlier_pieces, old_setup.id, source)
-                                .into_iter()
-                                .enumerate()
-                                .map(|(index, piece)| PieceState {
-                                    job_id: job.id,
-                                    setup_id: new_setup.id,
-                                    source_id: source.id,
-                                    index: index as u32,
-                                    piece,
-                                    status: PieceStatus::Pending,
-                                    cache_key: None,
-                                    error: None,
-                                    reason: None,
-                                    attempts: 0,
-                                    updated_at: Timestamp::now(),
-                                    alone: false,
-                                })
-                        },
-                    )
-                })
-                .collect();
+        // Seed every wholly-cached earlier set-up's pieces as `Pending` with their cached keys so
+        // starting the comparison knows nothing will be sent to that provider (even if its server
+        // was later removed, #497) while leaving scores empty until the comparison runs. For any
+        // uncached audio/video set-up, preserve its earlier segment layout so a new set-up with a
+        // different piece length does not re-cut and re-bill cached segments.
+        let mut seeded: Vec<PieceState> = Vec::new();
+        let now = Timestamp::now();
+        for ((old_setup, new_setup), cached_all) in earlier
+            .setups
+            .iter()
+            .zip(job.setups.iter())
+            .zip(wholly_cached.iter().copied())
+        {
+            for source in &sources {
+                if cached_all {
+                    let mut pieces: Vec<&PieceState> = earlier_pieces
+                        .iter()
+                        .filter(|p| p.setup_id == old_setup.id && p.source_id == source.id)
+                        .collect();
+                    pieces.sort_by_key(|p| p.index);
+                    for piece in pieces {
+                        seeded.push(PieceState {
+                            job_id: job.id,
+                            setup_id: new_setup.id,
+                            source_id: source.id,
+                            index: piece.index,
+                            piece: piece.piece.clone(),
+                            status: PieceStatus::Pending,
+                            cache_key: piece.cache_key.clone(),
+                            error: None,
+                            reason: None,
+                            attempts: 0,
+                            updated_at: now,
+                            alone: piece.alone,
+                        });
+                    }
+                } else if matches!(source.kind, InputKind::Audio | InputKind::Video) {
+                    for (index, piece) in
+                        crate::plan::gapless_segments(&earlier_pieces, old_setup.id, source)
+                            .into_iter()
+                            .enumerate()
+                    {
+                        seeded.push(PieceState {
+                            job_id: job.id,
+                            setup_id: new_setup.id,
+                            source_id: source.id,
+                            index: index as u32,
+                            piece,
+                            status: PieceStatus::Pending,
+                            cache_key: None,
+                            error: None,
+                            reason: None,
+                            attempts: 0,
+                            updated_at: now,
+                            alone: false,
+                        });
+                    }
+                }
+            }
+        }
         if !seeded.is_empty()
             && let Err(e) = self.store.upsert_pieces(&seeded)
         {
