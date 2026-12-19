@@ -2,11 +2,12 @@
 // `tauri build` expects them with the bundling configuration (src-tauri/tauri.ffmpeg.conf.json,
 // tauri.ffmpeg.windows-<arch>.conf.json on Windows, tauri.ffmpeg.linux.conf.json on Linux):
 // src-tauri/binaries/llama-mtmd-cli-<target> and llama-completion-<target> (with `.exe` on
-// Windows), on Windows and Linux also llama-mtmd-cli-vulkan-<target> and
-// llama-completion-vulkan-<target>, which use the graphics processor, and on Windows ARM64 llama-mtmd-cli-opencl-<target>.exe, for Snapdragon's
+// Windows), on Windows and Linux also llama-mtmd-cli-vulkan-<target>,
+// llama-completion-vulkan-<target> and llama-server-vulkan-<target>, which use the graphics
+// processor, and on Windows ARM64 llama-mtmd-cli-opencl-<target>.exe, for Snapdragon's
 // Adreno, plus their licences. The processor build also brings llama-embedding-<target>, which
 // runs the offline search by meaning's model, and llama-server-<target>, llama.cpp's server, which
-// runs the offline decision model for quick decisions on this computer. Downloads only the
+// runs the offline language, decision and multimodal embedding models on this computer. Downloads only the
 // archives pinned in scripts/llama.json and checks their SHA-256 first.
 //
 //   node scripts/fetch-llama.mjs [target-triple]    (default: this machine's system and architecture)
@@ -36,7 +37,8 @@ const exe = windows ? '.exe' : '';
 // uses the graphics processor through Metal); the OpenCL build on Windows ARM64 only.
 // `text`: the build's text program, for the language models; the OpenCL build has none.
 // `embedding`: the embedding program, for the search by meaning; the processor build's only.
-// `server`: llama.cpp's server, for quick decisions on this computer; the processor build's only.
+// `server`: llama.cpp's server, for offline language, decision and multimodal embedding models;
+// the processor and Vulkan builds carry it (OpenCL has none).
 const builds = [
 	{
 		archive: 'llama',
@@ -53,6 +55,7 @@ if (windows || target.includes('linux')) {
 		archive: 'llama-vulkan',
 		program: 'llama-mtmd-cli-vulkan',
 		text: 'llama-completion-vulkan',
+		server: 'llama-server-vulkan',
 		pins: pin.vulkan ?? {},
 		build: '-vulkan'
 	});
