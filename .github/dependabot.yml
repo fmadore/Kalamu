@@ -25,6 +25,12 @@ updates:
       - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
+      # Playwright 1.66.0 and 1.66.1 (WebKit 27.2) deterministically crash WebKit during
+      # axe.analyze() on e2e/text-size.spec.ts (glossary); revisit on 1.66.2 / 1.67.0.
+      - dependency-name: "@playwright/test"
+        versions:
+          - "1.66.0"
+          - "1.66.1"
 
   - package-ecosystem: cargo
     directory: /
