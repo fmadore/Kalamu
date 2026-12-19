@@ -34,6 +34,7 @@ mod diagnostics;
 mod dictionary;
 mod exports;
 mod help;
+mod ipc;
 mod job_commands;
 mod keys;
 mod library;

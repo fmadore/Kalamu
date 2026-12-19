@@ -4,7 +4,6 @@
 //! (`ProjectArchive`), `kalamu_projects` and `headless/` (the room on the disk asked first, the
 //! table written beside a file without replacing one Kalamu did not write). Nothing is sent.
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use kalamu_core::disk::TooLittleRoom;
@@ -48,7 +47,7 @@ pub(super) fn not_read(e: NotRead) -> CliError {
 
 /// Absolute, so that what is said names the file wherever the command ran.
 pub(super) fn absolute(path: &Path) -> PathBuf {
-    std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())
+    crate::session::resolve(path)
 }
 
 /// The project saved as one file, or what it would hold.
@@ -223,13 +222,11 @@ pub fn find_originals(
 /// The text of a memo: a file, or the standard input for `-`.
 pub(super) fn read_text(from: &Path) -> Result<String, CliError> {
     if from.as_os_str() == "-" {
-        let mut text = String::new();
-        std::io::stdin()
-            .read_to_string(&mut text)
-            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?;
-        return Ok(text);
+        return crate::session::read_stdin_to_string()
+            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")));
     }
-    std::fs::read_to_string(from)
+    let from = crate::session::resolve(from);
+    std::fs::read_to_string(&from)
         .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", from.display())))
 }
 

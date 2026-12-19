@@ -42,6 +42,8 @@ kalamu-references.workspace = true
 # The data folder measured and moved (`storage.rs`, `commands/storage.rs`).
 kalamu-storage.workspace = true
 kalamu-store.workspace = true
+# Local IPC runner so `kalamu-cli` hands commands to the running app's engine (#345).
+kalamu-cli.workspace = true
 # Free space on a disk, asked before a job starts and before the data folder is moved; already
 # built for the store and the offline models.
 fs4.workspace = true

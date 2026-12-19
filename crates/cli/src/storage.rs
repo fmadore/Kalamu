@@ -4,13 +4,12 @@
 //! folder stays the app's: the command line never switches folders
 //! ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
 
-use std::io::{BufRead, IsTerminal, Write};
-
 use clap::Subcommand;
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
 use crate::output::Out;
+use crate::session;
 use crate::shell::Shell;
 
 #[derive(Subcommand)]
@@ -173,14 +172,11 @@ fn clear_unused(shell: &Shell, yes: bool, out: Out) -> Result<Code, CliError> {
 
 /// Asks `question` at a terminal, never in a script nor with `--json`.
 fn asked(question: &str, out: Out) -> bool {
-    if out.json || !std::io::stdin().is_terminal() {
+    if out.json || !session::stdin_is_tty() {
         return false;
     }
-    eprint!("{question} [y/N] ");
-    let _ = std::io::stderr().flush();
-    let mut line = String::new();
-    std::io::stdin().lock().read_line(&mut line).is_ok()
-        && matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+    session::prompt_line(&format!("{question} [y/N] "), false)
+        .is_some_and(|line| matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes"))
 }
 
 fn answers(n: u64) -> &'static str {

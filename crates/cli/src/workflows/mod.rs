@@ -6,7 +6,6 @@
 pub mod runs;
 pub mod steps;
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
@@ -162,11 +161,8 @@ pub fn show(shell: &Shell, asked: &str, out: Out) -> Result<Code, CliError> {
 /// with `replace`.
 pub fn save(shell: &Shell, file: &Path, replace: bool, out: Out) -> Result<Code, CliError> {
     let text = if file.as_os_str() == "-" {
-        let mut text = String::new();
-        std::io::stdin()
-            .read_to_string(&mut text)
-            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?;
-        text
+        crate::session::read_stdin_to_string()
+            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?
     } else {
         read_file(file)?
     };

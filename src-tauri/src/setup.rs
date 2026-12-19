@@ -65,6 +65,8 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
     // The test build reaches no service but the stand-in, whatever its settings say.
     let refresh = crate::lock(&state.settings).refresh_catalog && !cfg!(feature = "test-overrides");
     app.manage(state);
+    app.manage(crate::ipc::CliChannel::default());
+    crate::ipc::start(app.handle());
     // Checked whole, and copied for the day, once the window is up (#275); the copy then sent
     // to the second place, which asks the projects first (#304).
     crate::database::check_after_launch(app.handle());

@@ -111,7 +111,7 @@ pub(crate) async fn follow(
                     seen = Some(view.status);
                 }
             }
-            _ = tokio::signal::ctrl_c() => {
+            _ = crate::session::cancelled() => {
                 out.note(if interrupted {
                     "Stopping now: a piece cut short is done again on resume…"
                 } else {

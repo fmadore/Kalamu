@@ -6,7 +6,6 @@
 //! project's analyses answered, for a column to take an answer from. `projects export
 //! descriptions --profile` writes with one.
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use clap::{Subcommand, ValueEnum};
@@ -257,11 +256,8 @@ fn value_words(value: &ProfileValue) -> String {
 /// alone; one written by hand needs no `id` nor `updated_at`.
 fn read(file: &Path) -> Result<ExportProfile, CliError> {
     let text = if file.as_os_str() == "-" {
-        let mut text = String::new();
-        std::io::stdin()
-            .read_to_string(&mut text)
-            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?;
-        text
+        crate::session::read_stdin_to_string()
+            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?
     } else {
         crate::pipelines::read_file(file)?
     };
@@ -443,8 +439,9 @@ fn share(
 }
 
 fn import(shell: &Shell, file: &Path, out: Out) -> Result<Code, CliError> {
+    let file = super::files::absolute(file);
     let mut library = library(shell)?;
-    let saved = shared::import(&mut library, file).map_err(|e| not_shared(e, file))?;
+    let saved = shared::import(&mut library, &file).map_err(|e| not_shared(e, &file))?;
     out.say(
         format!("Imported export profile “{}”.", saved.name),
         json!({ "event": "profile_imported", "profile": saved }),

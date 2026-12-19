@@ -11,7 +11,6 @@
 //! would keep.
 
 use std::collections::HashMap;
-use std::io::{IsTerminal, Read};
 use std::sync::Mutex;
 
 use clap::Subcommand;
@@ -22,6 +21,7 @@ use serde_json::json;
 use crate::exit::{CliError, Code};
 use crate::headless::keychain;
 use crate::output::Out;
+use crate::session;
 use crate::shell::Shell;
 
 /// The environment variable that holds a provider's key: `KALAMU_GEMINI_API_KEY`.
@@ -129,7 +129,7 @@ pub enum KeysAction {
 
 /// The system keychain as the key commands use it; tests give one in memory, so that no test
 /// ever reads or writes the real one.
-pub trait Keychain {
+pub trait Keychain: Send + Sync {
     fn read(&self, provider: &ProviderId) -> Result<Option<String>, String>;
     fn save(&self, provider: &ProviderId, key: &str) -> Result<(), String>;
     fn remove(&self, provider: &ProviderId) -> Result<(), String>;
@@ -156,7 +156,7 @@ impl Keychain for SystemKeychain {
 /// is read; the keys a test reads, from the environment then the keychain.
 pub struct KeyPlaces<'a> {
     pub keychain: Option<&'a dyn Keychain>,
-    pub env: &'a dyn Fn(&str) -> Option<String>,
+    pub env: &'a (dyn Fn(&str) -> Option<String> + Sync),
     pub keys: &'a dyn KeySource,
 }
 
@@ -165,7 +165,7 @@ pub async fn dispatch(
     shell: &Shell,
     action: Option<KeysAction>,
     places: &KeyPlaces<'_>,
-    typed: &dyn Fn(&str) -> Result<String, CliError>,
+    typed: &(dyn Fn(&str) -> Result<String, CliError> + Sync),
     out: Out,
 ) -> Result<Code, CliError> {
     match action {
@@ -372,12 +372,11 @@ fn provider_name(shell: &Shell, id: &ProviderId) -> String {
 /// a file), never echoed.
 pub fn read_typed(name: &str) -> Result<String, CliError> {
     let unread = |e: std::io::Error| CliError::Other(format!("the key could not be read: {e}"));
-    if std::io::stdin().is_terminal() {
-        rpassword::prompt_password(format!("{name} key (not shown): ")).map_err(unread)
+    if session::stdin_is_tty() {
+        session::prompt_line(&format!("{name} key (not shown): "), true)
+            .ok_or_else(|| CliError::Other("the key could not be read".into()))
     } else {
-        let mut key = String::new();
-        std::io::stdin().read_to_string(&mut key).map_err(unread)?;
-        Ok(key)
+        session::read_stdin_to_string().map_err(unread)
     }
 }
 

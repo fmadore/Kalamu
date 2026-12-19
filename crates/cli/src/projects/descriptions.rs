@@ -196,6 +196,7 @@ pub fn references(
     let p = view.project.id;
     match action {
         ReferencesAction::Read { file } => {
+            let file = crate::session::resolve(&file);
             let read = shared::read(&ctx.projects, p, &file).map_err(|e| not_filled(e, &file))?;
             preview(&read, out);
             Ok(Code::Done)
@@ -205,6 +206,7 @@ pub fn references(
             undo_file,
             documents,
         } => {
+            let file = crate::session::resolve(&file);
             let only = (!documents.is_empty())
                 .then(|| find::documents(&view, &documents))
                 .transpose()?;
@@ -226,7 +228,7 @@ pub fn references(
             // The record first: what was written can always be taken back.
             let record = serde_json::to_string_pretty(&filled)
                 .map_err(|e| CliError::Other(format!("the record cannot be written: {e}")))?;
-            let undo_file = std::path::absolute(&undo_file).unwrap_or(undo_file);
+            let undo_file = crate::session::resolve(&undo_file);
             let kept = write_whole(&undo_file, record.as_bytes());
             rewrite_provenance(&ctx.shell.engine, &sources);
             kept.map_err(|e| {
@@ -247,6 +249,7 @@ pub fn references(
             Ok(Code::Done)
         }
         ReferencesAction::Unfill { undo_file } => {
+            let undo_file = crate::session::resolve(&undo_file);
             let text = std::fs::read_to_string(&undo_file).map_err(|e| {
                 CliError::Other(format!("{} cannot be read: {e}", undo_file.display()))
             })?;

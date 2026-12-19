@@ -65,7 +65,7 @@ pub(crate) fn use_catalog(state: &AppState, list: &Catalog) -> Catalog {
 /// After any change to the servers: the engine is handed the providers and the catalogue
 /// anew, and every open screen told, so a server added is offered at once and one removed is
 /// gone.
-fn hand_over(app: &AppHandle, state: &AppState) {
+pub(crate) fn hand_over(app: &AppHandle, state: &AppState) {
     let servers = lock(&state.servers).clone();
     state
         .engine

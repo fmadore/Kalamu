@@ -83,8 +83,10 @@ ask --help`).
 2. **Have a key for the provider you will use**, saved in the app's **Settings › API keys** or
    with [`kalamu-cli keys save`](command-line-settings.md#keys-keys), or given in an environment
    variable ([below](#sending-your-files-consent-and-keys)). An offline model needs none.
-3. **Close Kalamu.** The app and the command line never use the same data folder at the same time
-   ([One Kalamu at a time](#one-kalamu-at-a-time)).
+3. **Run with Kalamu open or closed.** If Kalamu is open on the same data folder, `kalamu-cli`
+   hands the command to the running app over a local channel so jobs appear live in **Jobs**; if
+   Kalamu is closed, `kalamu-cli` runs standalone
+   ([Working beside the open app](#one-kalamu-at-a-time)).
 
 ## A first run, end to end
 
@@ -208,19 +210,26 @@ with a higher one (`kalamu-cli resume 3f2a91c0 --ceiling 5`). The limits themsel
 with [`settings set`](command-line-settings.md#settings-settings), and what was spent is added up by
 [`spending`](command-line-settings.md#spending-spending).
 
-## One Kalamu at a time
+## Working beside the open app {#one-kalamu-at-a-time}
 
-The desktop app and `kalamu-cli` never open the same data folder at the same time:
+One engine runs on a data folder at a time, so the cache, spending limits, provider pace and offline
+model memory stay unified:
 
-- While Kalamu is open, `kalamu-cli` says so and ends with exit code `3`.
-- While `kalamu-cli` runs, opening Kalamu says so and waits for you to let the command finish.
+- **While Kalamu is open**, `kalamu-cli` hands its command to the running app over a local loopback
+  channel (`127.0.0.1`, authenticated by a per-launch token in `kalamu-ipc.json` inside the data
+  folder). Relative paths resolve from your terminal's working directory, `Ctrl+C` pauses or stops
+  the job, and jobs started from the terminal appear live in the app's **Jobs** list.
+  (`--no-keychain` is refused while the app is open, because the running app uses its own keychain:
+  close Kalamu or pass `--data-dir` if you want environment-only keys.)
+- **While a standalone `kalamu-cli` is running**, opening Kalamu (or a second standalone
+  `kalamu-cli`) says so and waits for it to finish (exit code `3` for another `kalamu-cli`).
 - If a move of the data folder waits for Kalamu's next launch, or a moved folder's disk is not
   connected, `kalamu-cli` stops with code `3` rather than moving folders itself.
 - If the job database cannot be read, `kalamu-cli` leaves it untouched: open Kalamu to restore it
   from its safety copies.
 
-`--data-dir <FOLDER>` runs `kalamu-cli` on a separate data folder while the app stays open. On
-macOS, the Mac App Store's Kalamu keeps its data inside its sandbox container rather than in
+`--data-dir <FOLDER>` runs `kalamu-cli` on a separate data folder. On macOS, the Mac App Store's
+Kalamu keeps its data inside its sandbox container rather than in
 `~/Library/Application Support/Kalamu`: point `--data-dir` at that container to share jobs with it.
 
 ## The other pages

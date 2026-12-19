@@ -709,11 +709,15 @@ elsewhere on a network). Removing the server removes its key. It is never writte
 
 ### Command-line interface (`kalamu-cli`)
 
-When you run `kalamu-cli` beside the desktop app, it shares the same local data folder (locking
-it so the desktop app and the command line never open it at once), honours the same provider
+When you run `kalamu-cli` beside the desktop app, it shares the same local data folder: when
+the desktop app is closed it locks the folder and runs standalone; when the desktop app is open,
+it hands its command to the running app's engine over a loopback-only channel (`127.0.0.1`,
+authenticated by a per-launch random token stored in `kalamu-ipc.json` with user-only permissions
+and deleted on exit, never leaving the computer). It honours the same provider
 consent, *Keep on this computer* locks and spending ceilings, and sends the same requests for the
 jobs you run. For cloud providers, `kalamu-cli` checks the `KALAMU_<PROVIDER>_API_KEY`
-environment variable first and falls back to the system keychain; it never writes environment keys
+environment variable first and falls back to the system keychain (while the desktop app is open,
+the running app's own keychain is used); it never writes environment keys
 to disk or logs.
 
 The command line can also do what Settings does, with the same effects and nothing more:
@@ -922,6 +926,11 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **19 December 2026 (app and `kalamu-cli` together)**: while the desktop app is open, it listens
+  strictly on this computer's loopback address (`127.0.0.1`, ephemeral port) and writes a
+  per-launch random session token to `kalamu-ipc.json` inside the data folder (`0600` permissions
+  on macOS and Linux; deleted on exit) so `kalamu-cli` can hand commands to the running app's
+  engine. Nothing leaves the computer.
 - **19 December 2026 (Gemini Transcribe 1 Files API for long segments)**: audio segments longer
   than 15 minutes (or larger than 15 MB) sent to Gemini Transcribe 1 are uploaded through the
   Gemini API Files service rather than sent inline, and deleted immediately once the answer

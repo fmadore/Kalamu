@@ -3,9 +3,10 @@
 //! a JSON line too with `--json`.
 
 use std::fmt::Display;
-use std::io::Write;
 
 use serde_json::{Value, json};
+
+use crate::session;
 
 /// Where lines go, and in which form.
 #[derive(Debug, Clone, Copy)]
@@ -32,7 +33,7 @@ impl Out {
 
     /// The error a command ended with, and its exit code.
     pub fn error(&self, message: impl Display, code: u8) {
-        eprintln!("kalamu-cli: {message}");
+        session::write_stderr_line(&format!("kalamu-cli: {message}"));
         if self.json {
             print(json!({ "event": "error", "message": message.to_string(), "exit_code": code }));
         }
@@ -42,7 +43,7 @@ impl Out {
 /// One line on the standard output. A reader that went away (`| head`) is no error: the
 /// command goes on, a job to its end, and its exit code still says how it ended.
 fn print(line: impl Display) {
-    let _ = writeln!(std::io::stdout().lock(), "{line}");
+    session::write_stdout_line(&line.to_string());
 }
 
 /// A price in US dollars as the app shows it, or a dash when unknown.

@@ -184,7 +184,7 @@ impl TryArgs {
 /// the key commands are; how a key is typed; the client the requests go through.
 pub struct Reach<'a> {
     pub places: &'a KeyPlaces<'a>,
-    pub typed: &'a dyn Fn(&str) -> Result<String, CliError>,
+    pub typed: &'a (dyn Fn(&str) -> Result<String, CliError> + Sync),
     pub http: &'a reqwest::Client,
 }
 

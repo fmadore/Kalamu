@@ -217,7 +217,7 @@ pub async fn run_with(
         new.name = name;
     }
     if let Some(folder) = &asked.out {
-        let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.clone());
+        let folder = crate::session::resolve(folder);
         new.output.destination = OutputDestination::Folder(folder.display().to_string());
     }
     crate::sample::apply(shell, &mut new, asked.sample)?;
