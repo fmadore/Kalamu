@@ -279,15 +279,27 @@ pub fn model_requirement(id: &str) -> Option<MemoryRequirement> {
             recommended_memory_gb: 32,
             benefits_from_gpu: true,
         },
+        "gemma-4-31b" => MemoryRequirement {
+            // Peak RSS measured at 23.76 GiB on Apple Silicon at -c 32768: tight on 32 GB
+            // (24 GiB comfortable Metal budget), comfortable on 48–64 GB.
+            working_memory_gib: 24.5,
+            recommended_memory_gb: 32,
+            benefits_from_gpu: true,
+        },
         "qwen-4-35b-a3b" => MemoryRequirement {
             working_memory_gib: 38.0,
             recommended_memory_gb: 64,
             benefits_from_gpu: true,
         },
-        // Offline OCR vision models (`local-ocr`).
+        // Offline OCR vision models (`local-ocr`): measured peak RSS on warm llama-server.
         "lightonocr-3-1b" => MemoryRequirement {
-            working_memory_gib: 2.5,
+            working_memory_gib: 3.0,
             recommended_memory_gb: 8,
+            benefits_from_gpu: true,
+        },
+        "lightonocr-3-4b" => MemoryRequirement {
+            working_memory_gib: 6.0,
+            recommended_memory_gb: 16,
             benefits_from_gpu: true,
         },
         "glm-ocr" => MemoryRequirement {
@@ -296,7 +308,7 @@ pub fn model_requirement(id: &str) -> Option<MemoryRequirement> {
             benefits_from_gpu: true,
         },
         "soma-1x-lite" => MemoryRequirement {
-            working_memory_gib: 3.0,
+            working_memory_gib: 3.6,
             recommended_memory_gb: 8,
             benefits_from_gpu: true,
         },
@@ -417,11 +429,19 @@ mod tests {
 
         let m16 = mac(16);
         assert_eq!(
+            estimate_model(&m16, "lightonocr-3-4b").unwrap().level,
+            UsabilityLevel::Good
+        );
+        assert_eq!(
             estimate_model(&m16, "gemma-4-12b").unwrap().level,
             UsabilityLevel::Good
         );
         assert_eq!(
             estimate_model(&m16, "gemma-4-26b").unwrap().level,
+            UsabilityLevel::Unlikely
+        );
+        assert_eq!(
+            estimate_model(&m16, "gemma-4-31b").unwrap().level,
             UsabilityLevel::Unlikely
         );
 
@@ -431,11 +451,19 @@ mod tests {
             UsabilityLevel::Good
         );
         assert_eq!(
+            estimate_model(&m32, "gemma-4-31b").unwrap().level,
+            UsabilityLevel::Tight
+        );
+        assert_eq!(
             estimate_model(&m32, "qwen-4-35b-a3b").unwrap().level,
             UsabilityLevel::Unlikely
         );
 
         let m64 = mac(64);
+        assert_eq!(
+            estimate_model(&m64, "gemma-4-31b").unwrap().level,
+            UsabilityLevel::Good
+        );
         assert_eq!(
             estimate_model(&m64, "qwen-4-35b-a3b").unwrap().level,
             UsabilityLevel::Good

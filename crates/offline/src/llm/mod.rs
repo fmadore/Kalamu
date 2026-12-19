@@ -1,7 +1,7 @@
 //! Offline language models on this computer, for analyses, tables of contents, corrections and
 //! translations: a curated, RAM-tiered ladder of Apache 2.0 vision-language models (Gemma 4 E2B,
-//! E4B, 12B, 26B-A4B and Qwen 4 35B-A3B) that read texts and page images and answer in structured
-//! JSON fields, with nothing sent anywhere and no key (#543).
+//! E4B, 12B, 26B-A4B, 31B dense and Qwen 4 35B-A3B) that read texts and page images and answer in
+//! structured JSON fields, with nothing sent anywhere and no key (#543).
 //!
 //! They run warm inside Kalamu's loopback `llama-server` (`llama_server/`), shared with the OCR
 //! and embedding engines through [`LlamaHost`] so one run uses the computer at a time. The server
@@ -42,6 +42,7 @@ const E4B: &str = "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/re
 const E2B: &str = "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93";
 const G12B: &str = "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537";
 const G26B: &str = "https://huggingface.co/google/gemma-4-26B-A4B-it-qat-q4_0-gguf/resolve/d1c082be9cf3c8a514acf63b8761f4b41935842e";
+const G31B: &str = "https://huggingface.co/google/gemma-4-31B-it-qat-q4_0-gguf/resolve/59dde24573e7e61570dba08b18a2e1fe246955ed";
 const QWEN4_35B: &str = "https://huggingface.co/bartowski/Qwen4-35B-A3B-GGUF/resolve/beca70cfdea28322e3ed11e224848936fb0ccfc6";
 
 static E4B_ENCODER: ModelFile = ModelFile {
@@ -84,6 +85,16 @@ static G26B_ENCODER: ModelFile = ModelFile {
     pair: None,
 };
 
+static G31B_ENCODER: ModelFile = ModelFile {
+    id: "gemma-4-31b-encoder",
+    file: "gemma-4-31B-it-mmproj.gguf",
+    bytes: 1_200_726_368,
+    sha256: "6bd60bdb958548b4093196d38744b0f2290c12503a3fddd7486bffa9c5eb07a4",
+    source: G31B,
+    languages: &[],
+    pair: None,
+};
+
 static QWEN4_35B_ENCODER: ModelFile = ModelFile {
     id: "qwen-4-35b-a3b-encoder",
     file: "mmproj-Qwen4-35B-A3B-f16.gguf",
@@ -96,7 +107,7 @@ static QWEN4_35B_ENCODER: ModelFile = ModelFile {
 
 /// The curated offline language models, each paired with its multimodal projector.
 /// `id` matches the model id in `crates/catalog/catalog.json`.
-pub static LLM_MODELS: [ModelFile; 5] = [
+pub static LLM_MODELS: [ModelFile; 6] = [
     ModelFile {
         id: "gemma-4-e4b",
         file: "gemma-4-E4B_q4_0-it.gguf",
@@ -132,6 +143,15 @@ pub static LLM_MODELS: [ModelFile; 5] = [
         source: G26B,
         languages: &[],
         pair: Some(&G26B_ENCODER),
+    },
+    ModelFile {
+        id: "gemma-4-31b",
+        file: "gemma-4-31B_q4_0-it.gguf",
+        bytes: 17_651_001_568,
+        sha256: "179cfb99212709597eae5929112cfca677e1bbf566178b479ae1da0c4772874b",
+        source: G31B,
+        languages: &[],
+        pair: Some(&G31B_ENCODER),
     },
     ModelFile {
         id: "qwen-4-35b-a3b",
@@ -179,7 +199,7 @@ const IMAGE_MAX_SIDE: u32 = 1536;
 const START_LIMIT: Duration = SILENCE;
 const ASK_LIMIT: Duration = SILENCE;
 
-pub(super) const RECIPES: [Recipe; 5] = [
+pub(super) const RECIPES: [Recipe; 6] = [
     Recipe {
         model: "gemma-4-e4b",
         quantisation: "Q4_0 (QAT)",
@@ -211,6 +231,15 @@ pub(super) const RECIPES: [Recipe; 5] = [
         model: "gemma-4-26b",
         quantisation: "Q4_0 (QAT)",
         parameters: "26B-A4B",
+        context_tokens: CONTEXT,
+        image_max_tokens: IMAGE_TOKENS,
+        image_max_side: IMAGE_MAX_SIDE,
+        graphics: &[Backend::Vulkan],
+    },
+    Recipe {
+        model: "gemma-4-31b",
+        quantisation: "Q4_0 (QAT)",
+        parameters: "31B",
         context_tokens: CONTEXT,
         image_max_tokens: IMAGE_TOKENS,
         image_max_side: IMAGE_MAX_SIDE,
@@ -765,6 +794,8 @@ mod tests {
                 ("gemma-4-12b-encoder", "cb018338"),
                 ("gemma-4-26b", "3eca3b8f"),
                 ("gemma-4-26b-encoder", "a359953a"),
+                ("gemma-4-31b", "179cfb99"),
+                ("gemma-4-31b-encoder", "6bd60bdb"),
                 ("qwen-4-35b-a3b", "e460b427"),
                 ("qwen-4-35b-a3b-encoder", "96366d80"),
             ]
