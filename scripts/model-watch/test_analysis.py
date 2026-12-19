@@ -350,6 +350,27 @@ class Prices(unittest.TestCase):
         findings = analysis.check_prices(CATALOG, moved, MAPPING, known, DAY)
         self.assertIn("price:litellm:mistral-large-4-0:input_per_mtok:0.6", keys(findings))
 
+    def test_a_retirement_acknowledged_stays_quiet_until_the_date_moves(self):
+        known = copy.deepcopy(KNOWN)
+        known["retirements"] = [
+            {
+                "model": "gpt-dying",
+                "source": "openrouter",
+                "date": "2026-12-20",
+                "why": "requests route to its successor",
+            }
+        ]
+        findings = analysis.check_prices(CATALOG, sources(), MAPPING, known, DAY)
+        self.assertNotIn("retires:OpenRouter:gpt-dying:2026-12-20", keys(findings))
+        findings = analysis.check_prices(CATALOG, sources(), MAPPING, known, dt.date(2026, 12, 21))
+        self.assertNotIn("retired:OpenRouter:gpt-dying:2026-12-20", keys(findings))
+        moved = sources()
+        for entry in moved["openrouter"]["data"]:
+            if entry["id"] == "openai/gpt-dying":
+                entry["expiration_date"] = "2027-01-15"
+        findings = analysis.check_prices(CATALOG, moved, MAPPING, known, dt.date(2026, 12, 21))
+        self.assertIn("retires:OpenRouter:gpt-dying:2027-01-15", keys(findings))
+
     def test_a_source_not_reached(self):
         findings = analysis.check_prices(
             CATALOG,
@@ -516,6 +537,17 @@ class CommittedFiles(unittest.TestCase):
         for ack in self.known.get("prices", []):
             self.assertIn(ack["source"], analysis.THIRD_PARTY_FIELDS)
             self.assertIn(ack["field"], analysis.PRICE_FIELDS)
+            self.assertTrue(ack.get("why"))
+        valid_sources = set(analysis.THIRD_PARTY_FIELDS) | {
+            name.lower() for name in analysis.PROVIDER_NAMES.values()
+        }
+        all_ids = set()
+        for provider in analysis.CLOUD:
+            all_ids |= set(analysis.catalogued_ids(self.catalog, provider))
+        for ack in self.known.get("retirements", []):
+            self.assertIn(ack["model"], all_ids)
+            self.assertIn(str(ack["source"]).lower(), valid_sources)
+            dt.date.fromisoformat(ack["date"])
             self.assertTrue(ack.get("why"))
 
     def test_mapping_json_names_catalogue_models(self):
