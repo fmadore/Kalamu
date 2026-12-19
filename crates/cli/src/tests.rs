@@ -41,6 +41,7 @@ mod library;
 mod new_job;
 mod offline;
 mod ollama;
+mod parity;
 mod project_search;
 mod project_sources;
 mod projects;

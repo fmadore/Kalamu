@@ -83,6 +83,28 @@ impl PipelineFile {
         serde_json::to_string_pretty(self).map_err(crate::io)
     }
 
+    /// Parses and validates an exported pipeline JSON file (`kalamu-pipeline`, version 1) without
+    /// importing it into the saved pipelines library (#345).
+    pub fn parse(json: &str) -> Result<Self, PromptError> {
+        let file: Self =
+            serde_json::from_str(json).map_err(|e| PromptError::InvalidImport(e.to_string()))?;
+        if (file.format != FILE_FORMAT && file.format != LEGACY_FILE_FORMAT) || file.version > 1 {
+            return Err(PromptError::InvalidImport(file.format));
+        }
+        Ok(file)
+    }
+
+    /// Turns a parsed pipeline file into a runnable [`Pipeline`], matching or adding any bundled
+    /// presets into `prompts` without saving the pipeline itself into [`PipelineLibrary`] (#345).
+    pub fn into_pipeline(self, prompts: &mut PromptLibrary) -> Result<Pipeline, PromptError> {
+        let ids = import_presets(self.presets, &self.pipeline.name, prompts)?;
+        let mut pipeline = self.pipeline;
+        remap_presets(&mut pipeline, &ids);
+        pipeline.id = String::new();
+        pipeline.destination = OutputDestination::default();
+        Ok(pipeline)
+    }
+
     /// The record's sections without its title and introduction, from `## Task` on, for a
     /// workflow's record to place under each step.
     pub(crate) fn sections(&self) -> String {
@@ -293,16 +315,7 @@ impl PipelineLibrary {
         json: &str,
         prompts: &mut PromptLibrary,
     ) -> Result<Pipeline, PromptError> {
-        let file: PipelineFile =
-            serde_json::from_str(json).map_err(|e| PromptError::InvalidImport(e.to_string()))?;
-        if (file.format != FILE_FORMAT && file.format != LEGACY_FILE_FORMAT) || file.version > 1 {
-            return Err(PromptError::InvalidImport(file.format));
-        }
-        let ids = import_presets(file.presets, &file.pipeline.name, prompts)?;
-        let mut pipeline = file.pipeline;
-        remap_presets(&mut pipeline, &ids);
-        pipeline.id = String::new();
-        pipeline.destination = OutputDestination::default();
+        let mut pipeline = PipelineFile::parse(json)?.into_pipeline(prompts)?;
         // Never replace a pipeline of the same name.
         let taken = |name: &str| {
             self.list()

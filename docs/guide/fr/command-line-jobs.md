@@ -28,7 +28,9 @@ kalamu-cli run -p Lettres --name "Carton 12" --out resultats --ceiling 2.50 scan
 - `--pipeline <PIPELINE>` (`-p`) : une configuration enregistrée, par son nom (sans tenir compte des
   majuscules) ou son identifiant
   ([Modèles, configurations et chaînes](command-line-pipelines.md#configurations)). Sans elle, le
-  traitement se fait avec les choix que vous tapez ([plus bas](#sans-configuration)).
+  traitement se fait depuis `--pipeline-file` ou avec les choix que vous tapez ([plus bas](#sans-configuration)).
+- `--pipeline-file <FILE>` : lancer directement à partir d’un fichier JSON de configuration exporté
+  (tel que `pipelines export` l’écrit) sans l’ajouter à vos configurations enregistrées.
 - `--name <NAME>` : le nom du traitement ; celui de la configuration par défaut.
 - `--out <FOLDER>` : écrire les résultats dans ce dossier, plutôt que là où le prévoit la
   configuration (à côté des fichiers lus, ou dans son propre dossier).
@@ -54,7 +56,12 @@ illisible arrête `run` avant qu’aucun traitement ne soit créé.
 
 Une photo que vous avez tournée ou recadrée dans **Tourner ou recadrer…** de **Nouveau traitement**
 est lue telle que vous l’avez préparée : `run` applique la préparation que Kalamu a gardée. Préparer
-une photo se fait dans l’application.
+une photo se fait dans l’application. Pour lire un ensemble d’images comme un seul document
+multipages trié dans l’ordre naturel (comme **Lire comme un seul document** dans **Nouveau
+traitement**), ajoutez `--as-one-document` (avec `--document-name <NAME>` et `--first-label <LABEL>`
+facultatifs, ex. `f. 1r`, incrémenté sur les pages suivantes). Pour lancer un nouveau traitement sur
+les pièces analytiques d’une table des matières (comme **Pièces › Extraire le texte / Analyser**),
+passez `--units <JOB>` (avec `--unit <ITEM>` répétable, `--setup` et `--source` facultatifs).
 
 Sous macOS et Linux, bash et zsh développent les jokers comme `scans/*.pdf` avant que `kalamu-cli`
 ne les voie. Sous Windows, PowerShell passe un joker à un programme tel qu’il est écrit : donnez le
@@ -83,7 +90,10 @@ le nom de son identifiant.
 ### Un traitement sans configuration {#sans-configuration}
 
 `run` prend aussi directement les choix de **Nouveau traitement** : `--task`, `--model`,
-`--prompt`, `--reasoning`, `--language`, `--pace` et `--format`, comme
+`--prompt`, `--reasoning`, `--label`, `--language`, `--pace` et `--format`, ainsi que
+`--vocabulary` / `--vocabulary-file`, `--translate`, `--diarize` / `--no-diarize`,
+`--no-timestamps`, `--speakers` pour la transcription, `--page-before` pour l’analyse de registres
+et `--with-page` pour la correction de texte, comme
 [`pipelines new`](command-line-pipelines.md#creer-une-configuration) les prend, et vérifiés de la
 même façon. Sans `--model`, le traitement part du modèle que **Nouveau traitement** choisirait pour
 la tâche et ces fichiers, parmi ceux que vous pouvez employer (une clé enregistrée, un modèle hors

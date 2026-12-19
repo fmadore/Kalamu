@@ -7,7 +7,7 @@ use kalamu_core::{SourceFile, Task};
 use kalamu_engine::Engine;
 use serde_json::json;
 
-use super::TextOf;
+use super::{TextOf, UnitsOf};
 use crate::exit::CliError;
 use crate::jobs::{find_job, find_setup, find_source};
 use crate::output::{Out, short};
@@ -46,6 +46,85 @@ pub(crate) fn frozen(shell: &Shell, of: &TextOf, out: Out) -> Result<Vec<SourceF
                 source.file_name,
                 short(id)
             ),
+            json!({
+                "event": "frozen",
+                "file": source.file_name,
+                "path": source.path,
+                "from_job": id,
+                "setup": setup.label,
+            }),
+        );
+    }
+    Ok(sources)
+}
+
+/// A table of contents' analytic units frozen as PDFs ([`Engine::unit_sources`]), as *Items ›
+/// Extract the text / Analyse* freezes them (#345).
+pub(crate) fn frozen_units(
+    shell: &Shell,
+    of: &UnitsOf,
+    out: Out,
+) -> Result<Vec<SourceFile>, CliError> {
+    let id = find_job(&shell.engine, &of.job)?;
+    let job = shell.engine.job(id)?;
+    let setup = find_setup(&job, of.setup.as_deref())?;
+    let source = match (of.source.as_deref(), job.sources.as_slice()) {
+        (Some(name), _) => find_source(&job, name)?,
+        (None, [only]) => only,
+        (None, _) => {
+            return Err(CliError::Usage(format!(
+                "job {} read several files: name one with --source",
+                short(id)
+            )));
+        }
+    };
+    let view = shell.engine.units_view(id, setup.id, source.id)?;
+    if view.units.is_empty() {
+        return Err(CliError::Usage(format!(
+            "job {} has no items yet: run `kalamu-cli units seed {}` first",
+            short(id),
+            short(id)
+        )));
+    }
+    let ids: Vec<kalamu_core::UnitId> = if of.units.is_empty() {
+        view.units.iter().map(|u| u.unit.id).collect()
+    } else {
+        let mut chosen = Vec::new();
+        for asked in &of.units {
+            let trimmed = asked.trim();
+            let found = if let Ok(pos) = trimmed.parse::<usize>()
+                && pos >= 1
+                && pos <= view.units.len()
+            {
+                Some(view.units[pos - 1].unit.id)
+            } else {
+                let mut matches = view.units.iter().filter(|u| {
+                    u.unit.id.to_string().starts_with(trimmed)
+                        || u.unit.title.eq_ignore_ascii_case(trimmed)
+                });
+                let first = matches.next();
+                if matches.next().is_some() {
+                    return Err(CliError::Usage(format!(
+                        "“{trimmed}” matches several items of job {}: give more characters or its \
+                         number",
+                        short(id)
+                    )));
+                }
+                first.map(|u| u.unit.id)
+            };
+            let uid = found.ok_or_else(|| {
+                CliError::NotFound(format!("no item “{trimmed}” in job {}", short(id)))
+            })?;
+            if !chosen.contains(&uid) {
+                chosen.push(uid);
+            }
+        }
+        chosen
+    };
+    let sources = shell.engine.unit_sources(&ids)?;
+    for source in &sources {
+        out.say(
+            format!("{}: item of job {}, frozen", source.file_name, short(id)),
             json!({
                 "event": "frozen",
                 "file": source.file_name,
