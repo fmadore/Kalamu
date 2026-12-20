@@ -386,7 +386,7 @@ async fn a_recording_planned_in_part_is_planned_again_on_resume() {
 #[tokio::test]
 async fn a_chosen_format_that_cannot_be_written_is_reported() {
     let f = fixture();
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let listed = catalog
         .models
         .iter()

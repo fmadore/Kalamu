@@ -188,7 +188,7 @@ fn tell_graphics(settings: &Settings, graphics: &[&dyn GraphicsChoice]) {
 /// decision models among the others (`Catalog::for_interface`).
 #[tauri::command]
 pub fn get_catalog(state: State<'_, AppState>) -> Catalog {
-    state.engine.catalog().for_interface()
+    kalamu_catalog::Catalog::clone(&state.engine.catalog()).for_interface()
 }
 
 /// Which sources, models and formats suit each task, against the catalogue in use; fetched
@@ -262,7 +262,7 @@ pub async fn refresh_catalog(state: State<'_, AppState>) -> CmdResult<Catalog> {
         catalog::keep(&state.paths.catalog_cache, &text);
         return Ok(super::servers::use_catalog(&state, &downloaded).for_interface());
     }
-    Ok(current.for_interface())
+    Ok(kalamu_catalog::Catalog::clone(&current).for_interface())
 }
 
 /// The folder a destination names, if it names one.

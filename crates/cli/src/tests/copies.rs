@@ -115,7 +115,7 @@ fn a_second_place_is_checked_then_chosen_unless_a_project_is_kept_here() {
 fn about_names_a_newer_release_from_the_list_in_use() {
     let f = Folder::new();
     let shell = f.shell();
-    let mut list = shell.engine.catalog();
+    let mut list = kalamu_catalog::Catalog::clone(&shell.engine.catalog());
     list.latest_version = Some("99.0.0".into());
     shell.engine.set_catalog(list);
     assert!(

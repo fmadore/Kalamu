@@ -388,7 +388,7 @@ async fn without_a_merge_model_the_pages_model_combines_them() {
 async fn a_job_at_its_ceiling_pauses_before_combining_its_pages() {
     let t = two();
     // The pages' model priced: a page reads 500 tokens at $1 and writes 50 at $10 a million.
-    let mut catalog = t.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&t.engine.catalog());
     let mut model = catalog
         .models
         .iter()

@@ -6,7 +6,8 @@
 //! the higher revision. Every list is checked before it is used ([`Catalog::from_json`]). This
 //! crate does no network or file I/O itself.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 
 use kalamu_core::{EmbeddingModel, LanguageCode, ProviderId, Task};
 use serde::{Deserialize, Serialize};
@@ -165,6 +166,18 @@ pub enum CatalogError {
     Refused(String),
 }
 
+/// The hosts of the key pages the list shipped with this build names, the only hosts a list's
+/// links may be on: the bundled list never changes while the app runs, so it is read for them
+/// once.
+fn bundled_hosts() -> &'static BTreeSet<String> {
+    static HOSTS: OnceLock<BTreeSet<String>> = OnceLock::new();
+    HOSTS.get_or_init(|| {
+        Catalog::read(BUNDLED)
+            .map(|bundled| checks::hosts(&bundled))
+            .unwrap_or_default()
+    })
+}
+
 impl Catalog {
     pub fn bundled() -> Self {
         // The bundled file is checked by a test, so failing here means a broken build.
@@ -178,10 +191,7 @@ impl Catalog {
     /// build does not know is hidden rather than refusing the list, and so is a task.
     pub fn from_json(json: &str) -> Result<Self, CatalogError> {
         let catalog = Self::read(json)?;
-        let hosts = Self::read(BUNDLED)
-            .map(|bundled| checks::hosts(&bundled))
-            .unwrap_or_default();
-        let problems = catalog.problems(&hosts);
+        let problems = catalog.problems(bundled_hosts());
         if problems.is_empty() {
             Ok(catalog)
         } else {

@@ -315,14 +315,13 @@ impl Engine {
         let _ = self.events.send(event);
     }
 
-    /// A copy of the catalogue in use, as the shell gave it.
-    pub fn catalog(&self) -> Catalog {
-        let listed = self
-            .listed
+    /// The catalogue in use, as the shell gave it: shared, so asking costs a count and never a
+    /// copy of every model. A caller that changes one clones it (`Catalog::clone(&…)`).
+    pub fn catalog(&self) -> Arc<Catalog> {
+        self.listed
             .read()
             .map(|c| Arc::clone(&c))
-            .unwrap_or_else(|p| Arc::clone(&p.into_inner()));
-        Catalog::clone(&listed)
+            .unwrap_or_else(|p| Arc::clone(&p.into_inner()))
     }
 
     /// The catalogue in use, shared: what the engine reads several times per piece.

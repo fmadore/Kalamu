@@ -8,7 +8,7 @@ use super::*;
 
 /// One call to the priced model reads 1,000 tokens and writes 100.
 fn priced(f: &Fixture, input_per_mtok: f64, output_per_mtok: f64) {
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut model = catalog
         .models
         .iter()
@@ -138,7 +138,7 @@ async fn a_ceiling_outlives_a_restart() {
     let engine = test_engine(
         f.store.clone(),
         vec![f.fake.clone()],
-        f.engine.catalog(),
+        kalamu_catalog::Catalog::clone(&f.engine.catalog()),
         EngineConfig {
             base_delay: Duration::from_millis(5),
             snapshots: f.dir.path().join("snapshots"),
@@ -300,7 +300,7 @@ async fn a_ceilings_hold_says_what_the_job_cost_by_now() {
     let engine = test_engine(
         f.store.clone(),
         vec![f.fake.clone()],
-        f.engine.catalog(),
+        kalamu_catalog::Catalog::clone(&f.engine.catalog()),
         EngineConfig {
             base_delay: Duration::from_millis(5),
             snapshots: f.dir.path().join("snapshots"),
@@ -325,7 +325,7 @@ async fn a_ceilings_hold_says_what_the_job_cost_by_now() {
 async fn an_engine_inside_kalamu_is_written_without_a_cost() {
     let f = fixture();
     priced(&f, 0.0, 0.0);
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     for p in catalog
         .providers
         .iter_mut()
@@ -534,7 +534,7 @@ async fn month_ceiling_blocks_priced_models_only_and_not_free_ones() {
     let f = fixture();
     priced(&f, 1.0, 10.0);
     // Add a free model with zero pricing (like an own server on this computer).
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut free = catalog
         .models
         .iter()
