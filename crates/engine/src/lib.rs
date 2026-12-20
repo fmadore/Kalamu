@@ -116,7 +116,7 @@ pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;
 pub use reference::{MeasuredAgainst, ReviewedSource};
 pub use rest::RestEstimate;
-pub use review::{ListedAdded, PieceAsLeft, PieceView, PieceWarning};
+pub use review::{ListedAdded, PieceAsLeft, PieceCorrected, PieceView, PieceWarning};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
 pub use scores::{ComparisonReport, JobScores, PageComparison, SetupScore, SourceScores};
 pub use setup::{ImageDocument, NewJob};
@@ -639,13 +639,21 @@ impl Engine {
     /// marked out of date with it and written once the researcher stops saving
     /// ([`Engine::write_outdated`]), or sooner when they are listed or exported.
     pub fn save_correction(&self, correction: Correction) -> Result<(), EngineError> {
+        self.keep_correction(correction).map(|_| ())
+    }
+
+    /// [`Engine::save_correction`], with the correction as it was stored.
+    pub(crate) fn keep_correction(
+        &self,
+        correction: Correction,
+    ) -> Result<Correction, EngineError> {
         let mut correction = correction;
         // A cited field's quotations are only ever some of those the model's answer holds.
         self.settle_cited(&mut correction)?;
         correction.updated_at = Timestamp::now();
         self.store.put_correction(&correction)?;
         self.write_later(correction.job_id);
-        Ok(())
+        Ok(correction)
     }
 
     /// Saves the names given to one set-up's speakers in one recording; its files are written

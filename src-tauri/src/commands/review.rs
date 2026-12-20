@@ -267,11 +267,15 @@ fn missing(file: Option<&str>) -> Option<String> {
 }
 
 /// Stores a correction; the source's files are written again a few seconds after the last
-/// one, or sooner when they are listed or exported.
+/// one, or sooner when they are listed or exported. What it changed of the piece as the review
+/// shows it is returned, so the review does not read the whole source again after each one.
 #[tauri::command]
-pub async fn save_correction(state: State<'_, AppState>, correction: Correction) -> CmdResult<()> {
+pub async fn save_correction(
+    state: State<'_, AppState>,
+    correction: Correction,
+) -> CmdResult<kalamu_engine::PieceCorrected> {
     let engine = state.engine.clone();
-    off_thread(move || Ok(engine.save_correction(correction)?)).await
+    off_thread(move || Ok(engine.save_correction_shown(correction)?)).await
 }
 
 /// Makes one change to a page's rows in a records analysis (a cell, a row added or removed),

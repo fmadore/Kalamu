@@ -79,6 +79,7 @@ import type { DrawnRegion } from './bindings/DrawnRegion.js';
 import type { RegionDraft } from './bindings/RegionDraft.js';
 import type { PieceAudio } from './bindings/PieceAudio.js';
 import type { PieceAsLeft } from './bindings/PieceAsLeft.js';
+import type { PieceCorrected } from './bindings/PieceCorrected.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { Preset } from './bindings/Preset.js';
 import type { SearchProgress } from './bindings/SearchProgress.js';
@@ -356,7 +357,9 @@ export const api = {
 	},
 	sourceText: (jobId: string, sourceId: string) =>
 		invoke<string>('source_text', { jobId, sourceId }),
-	saveCorrection: (correction: Correction) => invoke<void>('save_correction', { correction }),
+	/** Stores a correction, and says what it changed of the piece as the review shows it. */
+	saveCorrection: (correction: Correction) =>
+		invoke<PieceCorrected>('save_correction', { correction }),
 	/** Makes one change to a page's rows in a records analysis, in its corrected answers. */
 	editRows: (jobId: string, setupId: string, sourceId: string, index: number, change: RowEdit) =>
 		invoke<void>('edit_rows', { jobId, setupId, sourceId, index, change }),

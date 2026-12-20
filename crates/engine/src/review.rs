@@ -84,6 +84,21 @@ pub struct PieceWarning {
     pub warning: ResultWarning,
 }
 
+/// What a correction just saved changes of its piece's [`PieceView`], for the review to put in
+/// the view it shows without reading the whole source again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PieceCorrected {
+    pub setup_id: SetupId,
+    pub source_id: SourceId,
+    pub index: u32,
+    /// [`PieceView::corrected_text`] as it now reads.
+    pub corrected_text: Option<String>,
+    /// [`PieceView::corrected_fields`] as they now read.
+    pub corrected_fields: Option<Vec<FieldAnswer>>,
+    pub reviewed: bool,
+}
+
 /// The start of one piece's text as the researcher left it, for the job page's *Latest result*
 /// (#386): the correction over the model's text, speakers renamed, as the review and the
 /// exports read it.
@@ -223,6 +238,26 @@ impl Engine {
         }
         out.sort_by_key(|p| (p.index, p.setup_id));
         Ok(out)
+    }
+
+    /// Saves a correction as [`Engine::save_correction`] does and says what it changed of the
+    /// piece as [`Engine::source_pieces`] shows it: the same three values, read the same way,
+    /// so the review need not read every piece of the source again after each one.
+    pub fn save_correction_shown(
+        &self,
+        correction: Correction,
+    ) -> Result<PieceCorrected, EngineError> {
+        let kept = self.keep_correction(correction)?;
+        let speakers = self.store.speakers(kept.job_id)?;
+        let names = speakers.of(kept.setup_id, kept.source_id);
+        Ok(PieceCorrected {
+            setup_id: kept.setup_id,
+            source_id: kept.source_id,
+            index: kept.index,
+            corrected_text: kept.text.as_deref().map(|t| rename_text(t, names)),
+            corrected_fields: kept.fields,
+            reviewed: kept.reviewed,
+        })
     }
 
     /// Quality warnings carried by a job's finished pieces (#466), ordered by source, piece and

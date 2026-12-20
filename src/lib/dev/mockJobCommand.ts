@@ -351,9 +351,19 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			const text = piece?.corrected_text ?? piece?.ai_text;
 			return text ? { text: text.slice(0, 400), corrected: !!piece?.corrected_text } : null;
 		}
-		case 'save_correction':
-			keepCorrection(a.correction as Correction);
-			return null;
+		case 'save_correction': {
+			// What the correction changed of the piece, as the engine says it.
+			const c = a.correction as Correction;
+			keepCorrection(c);
+			return {
+				setup_id: c.setup_id,
+				source_id: c.source_id,
+				index: c.index,
+				corrected_text: c.text,
+				corrected_fields: c.fields ?? null,
+				reviewed: c.reviewed
+			};
+		}
 		case 'save_corrections':
 			// One transaction in the store; here, each kept in turn.
 			for (const c of a.corrections as Correction[]) keepCorrection(c);

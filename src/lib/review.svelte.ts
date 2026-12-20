@@ -7,6 +7,7 @@ import type { FieldAnswer } from './bindings/FieldAnswer.js';
 import type { Job } from './bindings/Job.js';
 import type { ListedAdded } from './bindings/ListedAdded.js';
 import type { PagePreview } from './bindings/PagePreview.js';
+import type { PieceCorrected } from './bindings/PieceCorrected.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { RowEdit } from './bindings/RowEdit.js';
 import type { Setup } from './bindings/Setup.js';
@@ -33,6 +34,51 @@ export function shownSetup(setup: Setup): Setup {
 export function leading<T extends { id: string }>(setups: T[], lead: string | undefined): T[] {
 	const first = setups.find((s) => s.id === lead);
 	return first ? [first, ...setups.filter((s) => s !== first)] : setups;
+}
+
+/** How long after the last correction saved the error rates are read again. */
+const RESCORE_AFTER = 400;
+
+/** `work` done `after` milliseconds past the last `ask`, once however many asked. */
+function later(work: () => void, after: number): { ask: () => void; cancel: () => void } {
+	let timer: ReturnType<typeof setTimeout> | null = null;
+	const cancel = () => {
+		if (timer) clearTimeout(timer);
+		timer = null;
+	};
+	return {
+		ask: () => {
+			cancel();
+			timer = setTimeout(() => {
+				timer = null;
+				work();
+			}, after);
+		},
+		cancel
+	};
+}
+
+function samePiece(view: PieceView, saved: PieceCorrected): boolean {
+	return (
+		view.setup_id === saved.setup_id &&
+		view.source_id === saved.source_id &&
+		view.index === saved.index
+	);
+}
+
+/** The views with the piece a correction was saved for as it now reads; the others, and
+ * everything of that one the correction does not change, are the views' own. */
+export function corrected(views: PieceView[], saved: PieceCorrected): PieceView[] {
+	return views.map((view) =>
+		samePiece(view, saved)
+			? {
+					...view,
+					corrected_text: saved.corrected_text,
+					corrected_fields: saved.corrected_fields,
+					reviewed: saved.reviewed
+				}
+			: view
+	);
 }
 
 /** One source of a job under review. */
@@ -86,9 +132,24 @@ export class Review {
 
 	/** Reads the pieces again, and the error rates they give. */
 	async refresh() {
+		this.#rescoring.cancel();
 		this.views = await api.sourcePieces(this.jobId, this.sourceId);
-		if (this.#scored) this.report = await api.compareSource(this.jobId, this.sourceId);
+		if (this.#scored) await this.#rescore();
 	}
+
+	/** The error rates read again; an answer a later reading overtook is left out. */
+	async #rescore() {
+		const asked = ++this.#scoreAsked;
+		const report = await api.compareSource(this.jobId, this.sourceId);
+		if (asked === this.#scoreAsked) this.report = report;
+	}
+
+	#scoreAsked = 0;
+	/** The error rates read once the researcher stops saving: scoring reads every piece of the
+	 * source under every set-up, and a correction typed and saved again would ask it each time. */
+	readonly #rescoring = later(() => {
+		this.#rescore().catch((e) => (this.error = describeError(e, messages())));
+	}, RESCORE_AFTER);
 
 	/** Shows page `index` of a scan; only the last page asked for is shown. */
 	showPage(index: number) {
@@ -108,8 +169,8 @@ export class Review {
 			});
 	}
 
-	/** Stores a correction, or only whether a piece is reviewed, and reads the pieces again (the
-	 * result files are written again a few seconds later). False when it failed, the error shown. */
+	/** Stores a correction, or only whether a piece is reviewed, and shows the piece as it now
+	 * reads (the result files are written again a few seconds later). False when it failed, the error shown. */
 	async save(c: {
 		setup: Setup;
 		index: number;
@@ -119,7 +180,7 @@ export class Review {
 	}): Promise<boolean> {
 		this.error = null;
 		try {
-			await api.saveCorrection({
+			const saved = await api.saveCorrection({
 				job_id: this.jobId,
 				setup_id: c.setup.id,
 				source_id: this.sourceId,
@@ -129,7 +190,11 @@ export class Review {
 				reviewed: c.reviewed,
 				updated_at: 0
 			});
-			await this.refresh();
+			// The one piece as it now reads, in place of every piece of the source read again.
+			if (this.views.some((v) => samePiece(v, saved))) {
+				this.views = corrected(this.views, saved);
+				if (this.#scored) this.#rescoring.ask();
+			} else await this.refresh();
 			toast(messages().review.saved);
 			return true;
 		} catch (e) {
