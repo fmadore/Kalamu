@@ -50,7 +50,7 @@ kalamu-cli.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # The system's languages, for the message shown when the app cannot start
-# (`src/start_failure.rs`), before the settings are read.
+# (`src/start_failure/`), before the settings are read.
 sys-locale = "0.3.2"
 base64.workspace = true
 # `tray-icon`: the notification-area icon in `src/tray.rs`, so jobs run with the window closed.
@@ -73,7 +73,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 ts-rs.workspace = true
 
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-# The message shown when the app cannot start (`src/start_failure.rs`), before the interface
+# The message shown when the app cannot start (`src/start_failure/`), before the interface
 # exists: the system's own message box, called directly on the main thread. The version and
 # features the dialog plugin already builds, so nothing new is compiled (0.18 is out; the plugin
 # is on 0.17).

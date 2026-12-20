@@ -502,7 +502,7 @@ own* lists what the first run must settle: write it down as you go.
 - [ ] **G15. A crash's names** (#289), on the installer's copy: in PowerShell,
   `$env:KALAMU_PANIC_TEST=1; & "$env:LOCALAPPDATA\Kalamu\Kalamu.exe"` (or wherever it was
   installed). The app ends at once. `panic.log` in the logs folder holds the crash, a line
-  `anchor kalamu_lib::setup::record_panics at 0x…`, and frames with addresses. Then unzip the
+  `anchor kalamu_lib::logging::record_panics at 0x…`, and frames with addresses. Then unzip the
   release's `Kalamu_<version>_<arch>-symbols.zip` beside `Kalamu.exe`, run it the same way, and
   write down whether the new record names its frames (`kalamu_lib::setup::folders`…). Remove
   `kalamu.pdb` afterwards. Close PowerShell, or `Remove-Item Env:KALAMU_PANIC_TEST`, before
