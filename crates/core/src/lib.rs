@@ -28,6 +28,7 @@ pub mod found;
 pub mod identity;
 pub mod ids;
 pub mod job;
+pub mod job_reading;
 pub mod kept;
 pub mod language;
 pub mod library;
@@ -114,6 +115,7 @@ pub use job::{
     Job, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
     OutputDestination, OutputSettings, Pace, UnreadableJob,
 };
+pub use job_reading::{JobReading, ResultCounts};
 pub use kept::{KeptHere, KeptProject};
 pub use language::{LanguageChoice, LanguageCode};
 pub use library::PageOrigin;

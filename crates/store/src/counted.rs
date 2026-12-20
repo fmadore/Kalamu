@@ -1,0 +1,144 @@
+//! What a project's screens read of its jobs without reading the jobs: each result counted
+//! where its pieces and corrections are kept, one result's cost from the index of costs, and
+//! the answers of several analyses in one query, their fields alone. Each answers what the
+//! store's plain reads answer ([`kalamu_core::JobStore`]'s own versions, built on them), which
+//! `tests/counted.rs` holds them to.
+
+use std::collections::HashMap;
+
+use kalamu_core::{CacheKey, FieldAnswer, JobId, ResultCounts, SetupId, SourceId, StoreError};
+use rusqlite::params;
+
+use super::{SqliteStore, corrupt, db, to_json};
+
+/// A job's pieces counted by result, a long text's parts left out
+/// ([`kalamu_core::PieceRef::is_window`], which a test holds this to).
+pub(crate) const PIECES: &str = "SELECT setup_id, source_id, COUNT(*),
+        SUM(status IN ('done', 'cached')), SUM(status = 'failed')
+    FROM pieces
+    WHERE job_id = ?1 AND json_extract(piece, '$.kind') IS NOT 'turns'
+    GROUP BY setup_id, source_id";
+
+/// A job's corrections counted by result: those that mark a piece reviewed, and those that
+/// change it. Whether a text is there is read from its row's head, never the text.
+pub(crate) const CORRECTIONS: &str = "SELECT setup_id, source_id, COALESCE(SUM(reviewed != 0), 0),
+        COALESCE(SUM(text IS NOT NULL OR fields IS NOT NULL), 0)
+    FROM corrections
+    WHERE job_id = ?1
+    GROUP BY setup_id, source_id";
+
+/// The priced answers one result's own pieces stored, in the pieces' order, read from
+/// `results_costs` as the job list reads them.
+pub(crate) const COSTS: &str = "SELECT r.cost_usd FROM pieces p
+    JOIN results r INDEXED BY results_costs ON r.cache_key = p.cache_key
+    WHERE p.job_id = ?1 AND p.setup_id = ?2 AND p.source_id = ?3 AND p.status = 'done'
+        AND r.cost_usd IS NOT NULL
+    ORDER BY p.idx";
+
+/// The answers stored under the keys asked for (`?1`, a JSON list): their fields alone.
+pub(crate) const FIELDS: &str = "SELECT cache_key, json_extract(output, '$.fields')
+    FROM results
+    WHERE cache_key IN (SELECT value FROM json_each(?1))";
+
+fn result(setup: String, source: String) -> Result<(SetupId, SourceId), StoreError> {
+    Ok((
+        setup.parse::<SetupId>().map_err(corrupt)?,
+        source.parse::<SourceId>().map_err(corrupt)?,
+    ))
+}
+
+pub(crate) fn result_counts(
+    store: &SqliteStore,
+    job: JobId,
+) -> Result<HashMap<(SetupId, SourceId), ResultCounts>, StoreError> {
+    let conn = store.conn();
+    let mut out: HashMap<(SetupId, SourceId), ResultCounts> = HashMap::new();
+    let mut stmt = conn.prepare_cached(PIECES).map_err(db)?;
+    let rows = stmt
+        .query_map([job.to_string()], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, u32>(2)?,
+                row.get::<_, u32>(3)?,
+                row.get::<_, u32>(4)?,
+            ))
+        })
+        .map_err(db)?;
+    for row in rows {
+        let (setup, source, pieces, finished, failed) = row.map_err(db)?;
+        let counts = out.entry(result(setup, source)?).or_default();
+        counts.pieces = pieces;
+        counts.finished = finished;
+        counts.failed = failed;
+    }
+    let mut stmt = conn.prepare_cached(CORRECTIONS).map_err(db)?;
+    let rows = stmt
+        .query_map([job.to_string()], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, u32>(2)?,
+                row.get::<_, u32>(3)?,
+            ))
+        })
+        .map_err(db)?;
+    for row in rows {
+        let (setup, source, reviewed, corrected) = row.map_err(db)?;
+        let counts = out.entry(result(setup, source)?).or_default();
+        counts.reviewed = reviewed;
+        counts.corrected = corrected;
+    }
+    Ok(out)
+}
+
+pub(crate) fn result_cost(
+    store: &SqliteStore,
+    job: JobId,
+    setup: SetupId,
+    source: SourceId,
+) -> Result<Option<f64>, StoreError> {
+    let conn = store.conn();
+    let mut stmt = conn.prepare_cached(COSTS).map_err(db)?;
+    let rows = stmt
+        .query_map(
+            params![job.to_string(), setup.to_string(), source.to_string()],
+            |row| row.get::<_, f64>(0),
+        )
+        .map_err(db)?;
+    // Added up here, in the pieces' order, so the total is the one adding them one by one
+    // gives, to the last digit.
+    let mut total: Option<f64> = None;
+    for cost in rows {
+        total = Some(total.unwrap_or(0.0) + cost.map_err(db)?);
+    }
+    Ok(total)
+}
+
+pub(crate) fn stored_fields(
+    store: &SqliteStore,
+    keys: &[CacheKey],
+) -> Result<HashMap<String, Vec<FieldAnswer>>, StoreError> {
+    if keys.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let wanted = to_json(&keys.iter().map(CacheKey::as_str).collect::<Vec<_>>())?;
+    let conn = store.conn();
+    let mut stmt = conn.prepare_cached(FIELDS).map_err(db)?;
+    let rows = stmt
+        .query_map([wanted], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+        })
+        .map_err(db)?;
+    let mut out = HashMap::with_capacity(keys.len());
+    for row in rows {
+        let (key, fields) = row.map_err(db)?;
+        // An answer stored with no fields has none, as reading it whole says.
+        let fields = match fields {
+            Some(json) => serde_json::from_str(&json).map_err(corrupt)?,
+            None => Vec::new(),
+        };
+        out.insert(key, fields);
+    }
+    Ok(out)
+}

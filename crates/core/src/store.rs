@@ -262,6 +262,52 @@ pub trait JobStore: Send + Sync {
             .finished_result(piece)?
             .map(|r| crate::speakers::rename_text(&r.output.text, names)))
     }
+    /// Each result of a job, a set-up over a source, counted ([`crate::ResultCounts`]): its
+    /// pieces without a long text's parts, those read and those failed, and its corrections
+    /// that mark a piece reviewed or change it. A result with no piece and no correction is
+    /// left out. Only counts are read where the store can count: no piece, no corrected text.
+    fn result_counts(
+        &self,
+        job: JobId,
+    ) -> Result<std::collections::HashMap<(SetupId, SourceId), crate::ResultCounts>, StoreError>
+    {
+        Ok(crate::JobReading::read(self, job)?.counts())
+    }
+    /// What one result's own calls cost, as the job's cost counts them: the answers its pieces
+    /// stored, not those taken from the cache; `None` when none of them is priced. Only costs
+    /// are read where the store can, never the answers.
+    fn result_cost(
+        &self,
+        job: JobId,
+        setup: SetupId,
+        source: SourceId,
+    ) -> Result<Option<f64>, StoreError> {
+        let mut total: Option<f64> = None;
+        for piece in self.source_pieces(job, setup, source)? {
+            let (crate::PieceStatus::Done, Some(key)) = (piece.status, piece.cache_key) else {
+                continue;
+            };
+            if let Some(cost) = self.cached_result(&CacheKey(key))?.and_then(|r| r.cost_usd) {
+                total = Some(total.unwrap_or(0.0) + cost);
+            }
+        }
+        Ok(total)
+    }
+    /// The answers of the analyses stored under `keys` ([`crate::ProcessOutput::fields`]), by
+    /// key, read together; a key with nothing stored is left out. Where the store can, the
+    /// answers alone are read, not the text, the request or where it was read.
+    fn stored_fields(
+        &self,
+        keys: &[CacheKey],
+    ) -> Result<std::collections::HashMap<String, Vec<crate::FieldAnswer>>, StoreError> {
+        let mut out = std::collections::HashMap::with_capacity(keys.len());
+        for key in keys {
+            if let Some(result) = self.cached_result(key)? {
+                out.insert(key.0.clone(), result.output.fields);
+            }
+        }
+        Ok(out)
+    }
     /// What a job's own calls cost, in US dollars: the results its pieces stored, not those
     /// reused from the cache, the answers billed but refused ([`Charge`]), and the passages
     /// corrected from its review.

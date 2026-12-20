@@ -8,6 +8,7 @@ use super::*;
 use kalamu_core::{PieceRef, PieceStatus, ProviderId, SetupId, SourceId, Timestamp};
 
 mod ahead;
+mod counted;
 mod fixtures;
 mod forgotten;
 mod full;

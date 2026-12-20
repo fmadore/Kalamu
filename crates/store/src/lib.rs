@@ -329,6 +329,30 @@ impl JobStore for SqliteStore {
         jobs::cached_result(self, key)
     }
 
+    fn result_counts(
+        &self,
+        job: JobId,
+    ) -> Result<std::collections::HashMap<(SetupId, SourceId), kalamu_core::ResultCounts>, StoreError>
+    {
+        counted::result_counts(self, job)
+    }
+
+    fn result_cost(
+        &self,
+        job: JobId,
+        setup: SetupId,
+        source: SourceId,
+    ) -> Result<Option<f64>, StoreError> {
+        counted::result_cost(self, job, setup, source)
+    }
+
+    fn stored_fields(
+        &self,
+        keys: &[CacheKey],
+    ) -> Result<std::collections::HashMap<String, Vec<kalamu_core::FieldAnswer>>, StoreError> {
+        counted::stored_fields(self, keys)
+    }
+
     fn spent(&self, job: JobId) -> Result<f64, StoreError> {
         jobs::spent(self, job)
     }
@@ -612,6 +636,7 @@ impl JobStore for SqliteStore {
 
 mod batches;
 mod checks;
+mod counted;
 mod dictionary;
 mod frozen_references;
 mod index_file;
