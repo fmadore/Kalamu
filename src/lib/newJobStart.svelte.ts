@@ -9,7 +9,10 @@ import { messages } from './i18n/index.js';
 import type { JobChoices } from './newJobChoices.svelte.js';
 import type { JobFiles } from './newJobFiles.svelte.js';
 import type { FollowingAnalysis } from './newJobThen.svelte.js';
-import { app, go, liveJob, refreshJobs, toast, type FromProject } from './state.svelte.js';
+import { go } from './nav.svelte.js';
+import { liveJob } from './progress.svelte.js';
+import { app, refreshJobs, type FromProject } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 import { api } from './tauri.js';
 
 /** The form as Start reads it: its choices, files and the analysis after, the pace chosen, the

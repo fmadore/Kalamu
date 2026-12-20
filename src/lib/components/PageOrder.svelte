@@ -17,7 +17,7 @@
 		movePage,
 		noteTexts
 	} from '#lib/pageOrder.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {

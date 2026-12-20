@@ -16,7 +16,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { sounding } from '#lib/pieces.js';
 	import { origin } from '#lib/platform.js';
-	import { openLink } from '#lib/state.svelte.js';
+	import { openLink } from '#lib/toast.svelte.js';
 	import {
 		EMBED_ORIGIN,
 		embedsFrom,

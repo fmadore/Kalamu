@@ -14,7 +14,7 @@ import type { Rotation } from './pdf.js';
 import { dragBox, keyStep, middleOf, sameBox, stepFor, type Grip } from './regionBox.js';
 import { turnBox, unturnBox, type Box } from './regions.js';
 import type { Regions } from './regions.svelte.js';
-import { toast } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 import { api } from './tauri.js';
 
 /** What the box being adjusted belongs to: a new region, one of the researcher's own, or an

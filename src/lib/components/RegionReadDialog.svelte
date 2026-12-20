@@ -27,7 +27,8 @@
 	import { IMAGES } from '#lib/newJobModels.js';
 	import { SourcePage } from '#lib/pdf.js';
 	import { pageWidthFor, pixelsOf } from '#lib/regionReading.js';
-	import { app, hasKey } from '#lib/state.svelte.js';
+	import { hasKey } from '#lib/readiness.js';
+	import { app } from '#lib/state.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { api } from '#lib/tauri.js';
 

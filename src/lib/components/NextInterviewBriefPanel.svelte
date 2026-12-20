@@ -12,7 +12,7 @@
 	import type { Action } from '#lib/action.svelte.js';
 	import { askConsent } from '#lib/dialogs.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
-	import { canRun } from '#lib/state.svelte.js';
+	import { canRun } from '#lib/readiness.js';
 	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
 	import { citedApi } from '#lib/tauriCited.js';
 

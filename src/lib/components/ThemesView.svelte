@@ -19,7 +19,10 @@
 	import { catalogFor } from '#lib/keptHere.js';
 	import { clock } from '#lib/pieces.js';
 	import { folded } from '#lib/search.js';
-	import { app, canRun, go, toast } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { canRun } from '#lib/readiness.js';
+	import { app } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { defaultForProvider, emptyChoices } from '#lib/taskChoices.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { citedApi } from '#lib/tauriCited.js';

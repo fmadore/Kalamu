@@ -18,7 +18,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import type { Paging } from '#lib/paging.svelte.js';
 	import { describeScore, scoreNotes } from '#lib/scores.js';
-	import { go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
 
 	let {
 		jobId,

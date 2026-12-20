@@ -12,7 +12,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { enginePages, pieceLabel, typedPages } from '#lib/pieces.js';
 	import { Selection } from '#lib/selection.svelte.js';
-	import { go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
 	import { pickFolder } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 

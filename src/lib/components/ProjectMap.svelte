@@ -22,7 +22,7 @@
 		type MapGrouping
 	} from '#lib/meaning.js';
 	import { folded } from '#lib/search.js';
-	import { go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
 	import { keepFor } from '#lib/stored.js';
 	import { api } from '#lib/tauri.js';
 

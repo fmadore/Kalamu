@@ -13,7 +13,8 @@
 	import { describeError } from '#lib/errors.js';
 	import { isKept } from '#lib/keptHere.js';
 	import { formatUsd, messages, shownName } from '#lib/i18n/index.js';
-	import { app, go, refreshJobs, type FromProject } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app, refreshJobs, type FromProject } from '#lib/state.svelte.js';
 	import { mayStart, pickDocuments } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 

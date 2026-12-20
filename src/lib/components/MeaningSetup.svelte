@@ -15,7 +15,9 @@
 	import { meaningStep, usdText } from '#lib/meaning.js';
 	import { ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { isKept } from '#lib/keptHere.js';
-	import { app, go, toast } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 
 	let {

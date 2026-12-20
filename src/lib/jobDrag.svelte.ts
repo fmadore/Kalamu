@@ -5,7 +5,8 @@
 import type { JobSummary } from './bindings/JobSummary.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
-import { app, refreshProjects, toast } from './state.svelte.js';
+import { app, refreshProjects } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 import { api } from './tauri.js';
 
 /** A job pressed, held, or carried, and where. */

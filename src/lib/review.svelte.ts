@@ -12,7 +12,7 @@ import type { RowEdit } from './bindings/RowEdit.js';
 import type { Setup } from './bindings/Setup.js';
 import { describeError } from './errors.js';
 import { localisePrompt, messages } from './i18n/index.js';
-import { toast } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 import { keep, recall } from './stored.js';
 import { api } from './tauri.js';
 

@@ -10,7 +10,8 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { providerNameOf } from '#lib/catalogText.js';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
-	import { go, hasKey } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { hasKey } from '#lib/readiness.js';
 
 	let {
 		catalog,

@@ -12,7 +12,8 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { selectionBox, selectionInText, type Chosen } from '#lib/passage.js';
 	import type { Review } from '#lib/review.svelte.js';
-	import { shortcutsHeld, toast } from '#lib/state.svelte.js';
+	import { shortcutsHeld } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {

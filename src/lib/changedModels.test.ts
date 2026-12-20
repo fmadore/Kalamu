@@ -28,7 +28,7 @@ vi.mock('./tauri.js', () => ({
 		})
 	}
 }));
-vi.mock('./state.svelte.js', () => ({
+vi.mock('./nav.svelte.js', () => ({
 	go: (view: unknown) => app.went.push(view)
 }));
 

@@ -9,7 +9,9 @@
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
 	import type { ProjectFileOpened } from '#lib/bindings/ProjectFileOpened.js';
 	import { pickProjectFile } from '#lib/projectFile.js';
-	import { go, refreshJobs, refreshProjects, sayFailure } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { refreshJobs, refreshProjects } from '#lib/state.svelte.js';
+	import { sayFailure } from '#lib/toast.svelte.js';
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 	import CheckProjectDialog from './CheckProjectDialog.svelte';
 	import ProgressBar from './ProgressBar.svelte';

@@ -14,7 +14,8 @@
 	import { offersComparison } from '#lib/compareWith.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { deleteJob } from '#lib/jobActions.svelte.js';
-	import { refreshProjects, toast } from '#lib/state.svelte.js';
+	import { refreshProjects } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {

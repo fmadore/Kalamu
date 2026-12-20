@@ -15,7 +15,8 @@ import { staysHere } from './catalogText.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { launch } from './newJobStart.svelte.js';
-import { app, go } from './state.svelte.js';
+import { go } from './nav.svelte.js';
+import { app } from './state.svelte.js';
 import { api } from './tauri.js';
 
 /** A set-up as it was asked for: what the questions before sending read. */

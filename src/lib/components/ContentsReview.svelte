@@ -33,7 +33,8 @@
 	import { ownRegions, placeOf } from '#lib/regions.svelte.js';
 	import { Review } from '#lib/review.svelte.js';
 	import { searchable } from '#lib/search.js';
-	import { guardDraft, type ReviewFind } from '#lib/state.svelte.js';
+	import { guardDraft } from '#lib/nav.svelte.js';
+	import { type ReviewFind } from '#lib/state.svelte.js';
 
 	let {
 		jobId,

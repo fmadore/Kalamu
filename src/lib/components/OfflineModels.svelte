@@ -21,14 +21,9 @@
 	import { languageLabel } from '#lib/languages.js';
 	import { allOf, downloadedSummary, isKept, keptFirst, keptIds } from '#lib/offlineList.js';
 	import { api } from '#lib/tauri.js';
-	import {
-		app,
-		onGraphics,
-		refreshOffline,
-		sayFailure,
-		secondsPerPage,
-		toast
-	} from '#lib/state.svelte.js';
+	import { onGraphics, secondsPerPage } from '#lib/readiness.js';
+	import { app, refreshOffline } from '#lib/state.svelte.js';
+	import { sayFailure, toast } from '#lib/toast.svelte.js';
 	import LanguageDataPicker from './LanguageDataPicker.svelte';
 	import LanguageModelPicker from './LanguageModelPicker.svelte';
 	import OfflineGraphics from './OfflineGraphics.svelte';

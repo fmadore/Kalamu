@@ -24,7 +24,8 @@
 		offeredFor,
 		trialModel
 	} from '#lib/servers.js';
-	import { app, refreshKeys, toast } from '#lib/state.svelte.js';
+	import { app, refreshKeys } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import type { OllamaHere } from '#lib/bindings/OllamaHere.js';
 	import ExternalLink from './ExternalLink.svelte';

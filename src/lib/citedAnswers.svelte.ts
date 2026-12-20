@@ -21,7 +21,9 @@ import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { wholeView } from './parts.js';
 import type { Review } from './review.svelte.js';
-import { app, go, toast, type View } from './state.svelte.js';
+import { go } from './nav.svelte.js';
+import { app, type View } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 import { api } from './tauri.js';
 import { citedApi } from './tauriCited.js';
 

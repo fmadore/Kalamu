@@ -5,7 +5,8 @@
 	import type { ProjectSummary } from '#lib/bindings/ProjectSummary.js';
 	import { messages } from '#lib/i18n/index.js';
 	import type { JobDrag } from '#lib/jobDrag.svelte.js';
-	import { app, go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
 
 	let { projects, drag }: { projects: ProjectSummary[]; drag: JobDrag } = $props();
 	const m = messages();

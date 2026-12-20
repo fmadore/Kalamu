@@ -9,7 +9,8 @@
 	import { ask, pickFolder } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { forSystem } from '#lib/platform.js';
-	import { app, sayFailure, toast } from '#lib/state.svelte.js';
+	import { app } from '#lib/state.svelte.js';
+	import { sayFailure, toast } from '#lib/toast.svelte.js';
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 
 	let { refresh = 0 }: { refresh?: number } = $props();

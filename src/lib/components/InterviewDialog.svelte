@@ -25,7 +25,8 @@
 	import { takesLanguage } from '#lib/languages.js';
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
 	import { NEW_RESEARCH } from '#lib/research.js';
-	import { go, type FromProject } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { type FromProject } from '#lib/state.svelte.js';
 	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
 	import { api } from '#lib/tauri.js';
 

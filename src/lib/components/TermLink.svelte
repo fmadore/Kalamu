@@ -6,7 +6,7 @@
 	import Icon from './Icon.svelte';
 	import { FORMATS, PLACES, type Term } from '#lib/glossary.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
 
 	let { term }: { term: Term | 'formats' } = $props();
 	const m = messages();

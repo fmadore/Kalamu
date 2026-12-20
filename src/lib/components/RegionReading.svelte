@@ -13,7 +13,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { targetFor } from '#lib/regionReading.js';
 	import type { Regions } from '#lib/regions.svelte.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {

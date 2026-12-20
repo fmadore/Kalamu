@@ -15,7 +15,8 @@
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
 	import { tooLongOf } from '#lib/screening.js';
 	import { Screening, type Again } from '#lib/screeningStart.svelte.js';
-	import { go, type FromProject } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { type FromProject } from '#lib/state.svelte.js';
 	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
 	import { api } from '#lib/tauri.js';
 

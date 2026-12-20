@@ -24,7 +24,10 @@
 	import { ModelChoice, readSetup } from '#lib/modelAsk.svelte.js';
 	import { answerText, quoteFind } from '#lib/projectAnswer.js';
 	import { hitPlace } from '#lib/projectSearch.js';
-	import { app, go, hasKey, toast } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { hasKey } from '#lib/readiness.js';
+	import { app } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { keepAnswer, keptAnswer } from '#lib/meaningKept.js';
 	import { api } from '#lib/tauri.js';

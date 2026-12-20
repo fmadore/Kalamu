@@ -17,7 +17,8 @@
 	import { selectionWhyNot } from '#lib/compareWith.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { selectionPaths, tagsOf, taskFor } from '#lib/projects.js';
-	import { go, toast } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { ask } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 

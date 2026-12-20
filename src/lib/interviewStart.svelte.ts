@@ -35,7 +35,9 @@ import {
 	researchPrompts,
 	suggestedName
 } from './research.js';
-import { app, go, hasKey, isInstalled, type FromProject } from './state.svelte.js';
+import { go } from './nav.svelte.js';
+import { hasKey, isInstalled } from './readiness.js';
+import { app, type FromProject } from './state.svelte.js';
 import { emptyChoices, emptyDraft } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 

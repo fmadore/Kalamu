@@ -23,31 +23,35 @@
 	import { isBack, primary } from '#lib/platform.js';
 	import { api, on, onDragging, zoomInterface } from '#lib/tauri.js';
 	import {
-		app,
-		applyLanguage,
-		applyProgress,
 		back,
-		dismissError,
 		draftHeld,
 		go,
-		holdToast,
 		readScrollWith,
 		leaveThen,
-		readyToWork,
+		takeReturnScroll
+	} from '#lib/nav.svelte.js';
+	import { applyProgress } from '#lib/progress.svelte.js';
+	import { readyToWork } from '#lib/readiness.js';
+	import {
+		app,
+		applyLanguage,
 		refreshJobs,
 		refreshKeys,
 		refreshOffline,
 		refreshProjects,
 		refreshRelease,
 		refreshWaiting,
-		sayFailure,
 		shortcutsHeld,
-		takeReturnScroll,
-		takeToastAction,
-		toast,
-		undoFromToast,
 		type View
 	} from '#lib/state.svelte.js';
+	import {
+		dismissError,
+		holdToast,
+		sayFailure,
+		takeToastAction,
+		toast,
+		undoFromToast
+	} from '#lib/toast.svelte.js';
 	import { scrollBack } from '#lib/scrollBack.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { installFaultNet } from '#lib/unexpected.js';

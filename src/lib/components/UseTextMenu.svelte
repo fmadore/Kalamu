@@ -7,7 +7,8 @@
 	import InterviewDialog from './InterviewDialog.svelte';
 	import { Action } from '#lib/action.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { go, type FromProject } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { type FromProject } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import type { Task } from '#lib/bindings/Task.js';
 

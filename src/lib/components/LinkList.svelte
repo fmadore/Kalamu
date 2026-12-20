@@ -6,7 +6,7 @@
 	import type { InspectedFile } from '#lib/bindings/InspectedFile.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { openLink } from '#lib/state.svelte.js';
+	import { openLink } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { splitLinks } from '#lib/youtube.js';
 

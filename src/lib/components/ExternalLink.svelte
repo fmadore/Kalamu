@@ -4,7 +4,7 @@
 	// rather than a WebView2 popup.
 	import type { Snippet } from 'svelte';
 	import { messages } from '#lib/i18n/index.js';
-	import { openLink } from '#lib/state.svelte.js';
+	import { openLink } from '#lib/toast.svelte.js';
 
 	let { href, children }: { href: string; children: Snippet } = $props();
 	const m = messages();

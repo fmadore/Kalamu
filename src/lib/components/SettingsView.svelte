@@ -14,19 +14,16 @@
 	import { osNames } from '#lib/platform.js';
 	import { ask } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { hasKey, readyToWork } from '#lib/readiness.js';
 	import {
 		app,
 		applyLanguage,
-		go,
-		hasKey,
-		openLink,
-		readyToWork,
 		refreshKeys,
 		refreshRelease,
-		sayFailure,
-		toast,
 		type SettingsTab
 	} from '#lib/state.svelte.js';
+	import { openLink, sayFailure, toast } from '#lib/toast.svelte.js';
 	import CommandLineSection from './CommandLineSection.svelte';
 	import DatabaseCopies from './DatabaseCopies.svelte';
 	import DiagnosticsDialog from './DiagnosticsDialog.svelte';

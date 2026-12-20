@@ -11,7 +11,8 @@
 	import { messages } from '#lib/i18n/index.js';
 	import type { Draft } from '#lib/newJobModels.js';
 	import { rulesFor } from '#lib/newJob.js';
-	import { app, go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
 	import { keepModelsBy, recallModelsBy } from '#lib/tiers.js';
 
 	let {

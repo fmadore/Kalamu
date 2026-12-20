@@ -6,7 +6,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { askForFolders, pickTableSave, tableExported } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {
