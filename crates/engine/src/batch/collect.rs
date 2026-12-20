@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use kalamu_core::{
     BATCH_WINDOW_MS, BatchContext, BatchPhase, BatchProgress, BatchRecord, InputKind, Job, JobId,
-    JobStatus, PieceState, PieceStatus, ProcessOutput, ProviderError, Setup, SourceId,
+    JobStatus, PieceState, PieceStatus, ProcessOutput, ProviderError, SetupId, SourceId,
     StoredResult, Timestamp,
 };
 
@@ -327,16 +327,20 @@ impl Engine {
         job_id: JobId,
         control: Arc<Mutex<Control>>,
     ) -> Result<JobStatus, EngineError> {
-        let job = self.store.job(job_id)?;
+        let job = Arc::new(self.store.job(job_id)?);
         self.store.set_job_status(job_id, JobStatus::Running)?;
         self.reopen_unsent(job_id)?;
         let spent = Mutex::new(self.store.spent(job_id)?);
         let outcome = self.wait_for_batches(&job, &control, &spent).await?;
-        let setups: Vec<&Setup> = job.setups.iter().collect();
+        let setups: Vec<SetupId> = job.setups.iter().map(|s| s.id).collect();
         let mut failed = outcome.failed;
-        let names = crate::output::OutputNames::of(&job);
+        let names = Arc::new(crate::output::OutputNames::of(&job));
+        // Written off the runtime's threads, as a run writes them, and waited for here.
         for source in &job.sources {
-            failed |= self.export_finished(&job, &names, source.id, &setups)?;
+            failed |= self
+                .export_finished_apart(&job, &names, source.id, setups.clone())
+                .await
+                .map_err(|e| EngineError::Output(e.to_string()))??;
         }
         let pieces = self.store.pieces(job_id)?;
         let left = pieces

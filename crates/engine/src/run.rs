@@ -277,7 +277,11 @@ impl Engine {
                         }
                     }
                 }
-                failed |= self.export_finished(&job, &names, source.id, &setups)?;
+                let ids = setups.iter().map(|s| s.id).collect();
+                failed |= self
+                    .export_finished_apart(&job, &names, source.id, ids)
+                    .await
+                    .map_err(|e| EngineError::Output(e.to_string()))??;
             }
             failed |= batch_outcome.failed;
             interrupted |= batch_outcome.waiting;

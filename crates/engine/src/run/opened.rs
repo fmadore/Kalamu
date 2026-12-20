@@ -453,15 +453,16 @@ impl Engine {
     }
 
     /// Finishes a source none of whose units is running: combines its pages and brings its
-    /// parts together unless the job `stopped`, then writes the outputs of every set-up whose
-    /// pieces of it are all done.
+    /// parts together unless the job `stopped`. Returns the set-ups of the pass, whose outputs
+    /// the caller then writes where all their pieces of the source are done
+    /// ([`Engine::export_finished_apart`]).
     pub(super) async fn finish_source(
         &self,
         run: &Shared<'_>,
         tally: &mut Tally,
         done: &Opened<'_>,
         stopped: bool,
-    ) -> Result<(), EngineError> {
+    ) -> Result<Vec<SetupId>, EngineError> {
         let (job, source): (&Job, _) = (run.job, done.source);
         let settle = |outcome: Outcome, tally: &mut Tally| match outcome {
             Outcome::Finished => {}
@@ -546,8 +547,6 @@ impl Engine {
         }
         drop(reserved);
 
-        // Write outputs for every set-up of the pass whose pieces of this source are all done.
-        tally.failed |= self.export_finished(job, run.names, source.id, &mine)?;
-        Ok(())
+        Ok(mine.iter().map(|s| s.id).collect())
     }
 }

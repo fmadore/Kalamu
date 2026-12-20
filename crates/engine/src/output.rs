@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use kalamu_core::file_names::FolderNames;
 use kalamu_core::{
@@ -71,6 +72,28 @@ impl Engine {
             }
         }
         Ok(failed)
+    }
+
+    /// [`Engine::export_finished`] for a running job, off the runtime's threads: the store is
+    /// read, every format made and each file written and synced on a thread that may block, so
+    /// the job's calls and the rest of the app go on meanwhile. `setups` are written in the
+    /// job's order. The task is the caller's to wait for: a run ends only once it has.
+    pub(crate) fn export_finished_apart(
+        self: &Arc<Self>,
+        job: &Arc<Job>,
+        names: &Arc<OutputNames>,
+        source_id: SourceId,
+        setups: Vec<SetupId>,
+    ) -> tokio::task::JoinHandle<Result<bool, EngineError>> {
+        let (engine, job, names) = (self.clone(), job.clone(), names.clone());
+        tokio::task::spawn_blocking(move || {
+            let setups: Vec<&Setup> = job
+                .setups
+                .iter()
+                .filter(|s| setups.contains(&s.id))
+                .collect();
+            engine.export_finished(&job, &names, source_id, &setups)
+        })
     }
 
     /// Writes a source's outputs under one set-up and returns the files written; a format that
