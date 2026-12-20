@@ -183,12 +183,18 @@ impl ModelManager {
         .await
         .map_err(io)??;
         match self.attempt(&client, partial, transfer, &token).await? {
-            Attempt::Installed => Ok(()),
+            Attempt::Installed => {
+                self.installed(model);
+                Ok(())
+            }
             // Once only: a fresh download that fails is reported.
             Attempt::StartOver => {
                 let partial = Partial::create(&self.dir, model).await?;
                 match self.attempt(&client, partial, transfer, &token).await? {
-                    Attempt::Installed => Ok(()),
+                    Attempt::Installed => {
+                        self.installed(model);
+                        Ok(())
+                    }
                     Attempt::StartOver => Err(OfflineError::Integrity),
                 }
             }

@@ -29,7 +29,7 @@ use kalamu_core::{
 use crate::cpu::{self, threads};
 use crate::device::Placement;
 use crate::hardware::MemoryRequirement;
-use crate::host::{Checked, LlamaHost};
+use crate::host::LlamaHost;
 use crate::llama::{RunError, Scratch};
 use crate::llama_server::{Wanted, Warm};
 use crate::models::{ModelFile, ModelManager, ModelSet};
@@ -101,7 +101,6 @@ pub struct LocalEmbedder {
 struct Inner {
     models: ModelManager,
     host: Arc<LlamaHost>,
-    checked: Checked,
     /// Warm multimodal `llama-server`, while images/audio/video are being embedded, with the
     /// media marker of its start.
     media: Warm<String>,
@@ -115,7 +114,6 @@ impl LocalEmbedder {
             media: Warm::new(&host, &models, media::ENGINE_LABEL),
             models,
             host,
-            checked: Checked::default(),
         });
         Self { inner }
     }
@@ -240,7 +238,7 @@ impl Embedder for LocalEmbedder {
                 return Err(ProviderError::Interrupted);
             }
             let llama = inner.host.llama()?;
-            let _leases = inner.checked.leases(&inner.models, model)?;
+            let _leases = inner.models.verified_leases(model)?;
             let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
             let scratch = Scratch::new(inner.host.scratch())?;
             let texts = path(&scratch.write("texts.txt", texts_file(&prompts).as_bytes())?);
@@ -330,8 +328,8 @@ impl Embedder for LocalEmbedder {
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
             }
-            let mut leases = inner.checked.leases(&inner.models, base)?;
-            leases.extend(inner.checked.leases(&inner.models, projector)?);
+            let mut leases = inner.models.verified_leases(base)?;
+            leases.extend(inner.models.verified_leases(projector)?);
             let (program, command) = inner.host.llama()?.server_command().ok_or_else(|| {
                 ProviderError::Unsupported(
                     "This copy of Kalamu has no engine for offline multimodal search by meaning"

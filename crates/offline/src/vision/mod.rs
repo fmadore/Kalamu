@@ -32,7 +32,7 @@ use kalamu_core::{
 use crate::cpu::{self, threads};
 use crate::device::{Backend, Placement, Speeds};
 use crate::hardware::MemoryRequirement;
-use crate::host::{Checked, LlamaHost, Work, fingerprint, lock};
+use crate::host::{LlamaHost, Work, fingerprint, lock};
 use crate::llama::{PageFile, SILENCE, page_image};
 use crate::llama_server::{Server, Wanted, Warm};
 use crate::models::{ModelFile, ModelManager, ModelSet};
@@ -302,7 +302,6 @@ struct Inner {
     /// The llama.cpp programs, shared with the offline language models, which take turns with
     /// these.
     host: Arc<LlamaHost>,
-    checked: Checked,
     /// Seconds a page took on this computer, per device and model, kept in the models' folder.
     speeds: Mutex<Speeds>,
     /// Warm `llama-server` holding the active OCR model and its image encoder.
@@ -318,7 +317,6 @@ impl Vision {
             warm: Warm::new(&host, &models, ENGINE_LABEL),
             models,
             host,
-            checked: Checked::default(),
             speeds: Mutex::new(speeds),
         });
         Self { inner }
@@ -548,7 +546,7 @@ impl Provider for Vision {
                 ));
             }
             let llama = inner.host.program(&placement)?;
-            let leases = inner.checked.leases(&inner.models, model)?;
+            let leases = inner.models.verified_leases(model)?;
             let (image, extension) = page_image(&bytes, &mime, recipe.max_side)?;
             let logical = std::thread::available_parallelism().map_or(2, usize::from);
             let request_fp = fingerprint(&[recipe.model.as_bytes(), &bytes]);

@@ -7,18 +7,16 @@
 //! processor sends both engines back to the processor until Kalamu restarts (`device.rs`,
 //! [`LlamaHost::settle`]).
 
-use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use kalamu_core::ProviderError;
 
 use crate::device::{self, Backend, Graphics, Outcome, Placement, Verdict};
 use crate::hardware::{self, HardwareProfile};
 use crate::llama::{self, Llama, RunError};
-use crate::models::{ModelFile, ModelLease, ModelManager};
 
 pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -468,35 +466,6 @@ impl LlamaHost {
             }
         }
         ran.map_err(Into::into)
-    }
-}
-
-/// Model files whose hash was checked in this session, with the size and time they had then: a
-/// gigabyte is read once, not before every run.
-#[derive(Default)]
-pub(crate) struct Checked(Mutex<BTreeMap<&'static str, (u64, Option<SystemTime>)>>);
-
-impl Checked {
-    /// The model's file and the file it pairs with, leased against removal and checked against
-    /// their hashes, once per session unless they changed.
-    pub(crate) fn leases(
-        &self,
-        models: &ModelManager,
-        model: &'static ModelFile,
-    ) -> Result<Vec<ModelLease>, ProviderError> {
-        let mut leases = Vec::new();
-        for file in std::iter::once(model).chain(model.pair) {
-            let lease = models.lease(file)?;
-            let meta = std::fs::metadata(lease.path())
-                .map_err(|e| ProviderError::Other(format!("Could not read {}: {e}", file.file)))?;
-            let seen = (meta.len(), meta.modified().ok());
-            if lock(&self.0).get(file.id) != Some(&seen) {
-                lease.verify()?;
-                lock(&self.0).insert(file.id, seen);
-            }
-            leases.push(lease);
-        }
-        Ok(leases)
     }
 }
 

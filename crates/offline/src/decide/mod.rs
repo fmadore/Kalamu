@@ -36,7 +36,7 @@ use serde_json::{Value, json};
 use crate::cpu::{self, threads};
 use crate::device::Placement;
 use crate::hardware::MemoryRequirement;
-use crate::host::{Checked, LlamaHost};
+use crate::host::LlamaHost;
 use crate::llama::{RunError, SILENCE, page_image};
 use crate::models::{ModelFile, ModelManager, ModelSet};
 
@@ -184,7 +184,6 @@ pub(crate) struct Decider {
 struct Inner {
     models: ModelManager,
     host: Arc<LlamaHost>,
-    checked: Checked,
     /// The server, while one runs.
     warm: Warm,
 }
@@ -195,7 +194,6 @@ impl Decider {
             warm: Warm::new(&host, &models, ENGINE_LABEL),
             models,
             host,
-            checked: Checked::default(),
         });
         Self { inner }
     }
@@ -317,7 +315,7 @@ impl Decider {
             let body = serde_json::to_vec(&body(piece, &input, asked)?)
                 .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
             drop(input);
-            let leases = inner.checked.leases(&inner.models, model)?;
+            let leases = inner.models.verified_leases(model)?;
             let (program, mut command) = inner.host.llama()?.server_command().ok_or_else(|| {
                 ProviderError::Unsupported(
                     "This copy of Kalamu has no engine for the offline decision model".into(),

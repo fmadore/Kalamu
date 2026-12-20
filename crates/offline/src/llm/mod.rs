@@ -31,7 +31,7 @@ use crate::cpu::{self, threads};
 use crate::decide::{self, Decider};
 use crate::device::{Backend, Placement};
 use crate::hardware::MemoryRequirement;
-use crate::host::{Checked, LlamaHost, Work, fingerprint};
+use crate::host::{LlamaHost, Work, fingerprint};
 use crate::llama::{RunError, SILENCE, page_image};
 use crate::llama_server::{Server, Wanted, Warm};
 use crate::models::{ModelFile, ModelManager, ModelSet};
@@ -307,7 +307,6 @@ pub struct LocalLlm {
 struct Inner {
     models: ModelManager,
     host: Arc<LlamaHost>,
-    checked: Checked,
     /// Warm `llama-server` holding the active language model and its multimodal projector.
     warm: Warm,
 }
@@ -318,7 +317,6 @@ impl LocalLlm {
             warm: Warm::new(&host, &models, ENGINE_LABEL),
             models,
             host,
-            checked: Checked::default(),
         });
         Self {
             inner,
@@ -623,7 +621,7 @@ impl Provider for LocalLlm {
             let body = reading.body(recipe, &schema_value, limit)?;
             drop(reading);
             let req_fp = fingerprint(&[recipe.model.as_bytes(), &body]);
-            let leases = inner.checked.leases(&inner.models, model)?;
+            let leases = inner.models.verified_leases(model)?;
             let (program, mut command) = inner
                 .host
                 .program(&placement)?
