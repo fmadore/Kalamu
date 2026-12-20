@@ -1,5 +1,5 @@
 //! `kalamu-cli projects themes`: a project's themes across its interviews, as the *Themes* tab
-//! shows them, by the same code (`kalamu_projects`'s matrix, read through `headless/themes.rs`):
+//! shows them, by the same code (`kalamu_projects`'s matrix, read through `crates/shell/src/themes.rs`):
 //! the Case × Theme matrix listed and written as a table, its quotations too; a theme
 //! synthesised across interviews and the next interview's brief, each with its estimate first,
 //! sent through the engine's one path for a project's calls (a project kept on this computer
@@ -19,11 +19,11 @@ use super::{Ctx, find};
 use crate::choose;
 use crate::commands::confirmed;
 use crate::exit::{CliError, Code};
-use crate::headless::exports::Asked;
-use crate::headless::projects::NotRead;
-use crate::headless::themes::{self as shared, BriefAsked};
 use crate::output::{Out, usd};
 use crate::shell::Shell;
+use kalamu_shell::exports::Asked;
+use kalamu_shell::projects::NotRead;
+use kalamu_shell::themes::{self as shared, BriefAsked};
 
 #[derive(Subcommand)]
 pub enum ThemesAction {
@@ -157,7 +157,7 @@ pub fn dispatch(
     }
 }
 
-/// What synthesising `theme` sends, built as the app builds it (`headless::themes`): written in
+/// What synthesising `theme` sends, built as the app builds it (`kalamu_shell::themes`): written in
 /// the language asked, else the interface's as Settings gives it.
 pub(crate) fn synthesis_request(
     shell: &Shell,
@@ -179,7 +179,7 @@ pub(crate) fn synthesis_request(
     ))
 }
 
-/// What the next interview's brief sends, built as the app builds it (`headless::themes`).
+/// What the next interview's brief sends, built as the app builds it (`kalamu_shell::themes`).
 pub(crate) fn brief_request(
     shell: &Shell,
     project: ProjectId,
@@ -252,7 +252,7 @@ fn list(matrix: &ThemeMatrix, out: Out) -> Result<Code, CliError> {
     Ok(Code::Done)
 }
 
-/// The matrix's row named `asked`, by its name or in any case (`headless::themes::row`).
+/// The matrix's row named `asked`, by its name or in any case (`kalamu_shell::themes::row`).
 fn row<'a>(
     matrix: &'a ThemeMatrix,
     asked: &str,

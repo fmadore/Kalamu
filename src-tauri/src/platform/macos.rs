@@ -64,7 +64,7 @@ const WEBSITE_URL: &str = "https://github.com/fmadore/Kalamu";
 
 /// Where Tauri keeps the app's data and its logs, after moving earlier folders there once.
 pub fn data_folder() -> (AppDirectoriesOverride, Moved) {
-    use crate::headless::folders::{EARLIER_FOLDER, FOLDER, usual};
+    use kalamu_shell::folders::{EARLIER_FOLDER, FOLDER, usual};
     let (Some(home), Some(usual)) = (std::env::var_os("HOME").map(PathBuf::from), usual()) else {
         let dirs = folders(
             PathBuf::from("$DATA").join(FOLDER),

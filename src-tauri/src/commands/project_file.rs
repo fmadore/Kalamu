@@ -14,10 +14,10 @@ use tauri::{AppHandle, Emitter, State};
 use super::AppState;
 use crate::PROJECT_FILE_PROGRESS_EVENT;
 use crate::errors::{AppError, CmdResult};
-use crate::headless::projects::FileRefused;
+use kalamu_shell::projects::FileRefused;
 
 /// The data folder's places for a project file, shared with the command line.
-pub(crate) use crate::headless::projects::places;
+pub(crate) use kalamu_shell::projects::places;
 
 /// A save or an open refused, as the interface says it.
 fn refused(refused: FileRefused) -> AppError {
@@ -60,7 +60,7 @@ pub async fn save_project_file(
     let places = places(&state.paths.data);
     let tell = tell(&app);
     super::off_thread(move || {
-        crate::headless::projects::save_project_file(
+        kalamu_shell::projects::save_project_file(
             archive.as_ref(),
             project,
             Path::new(&path),
@@ -87,7 +87,7 @@ pub async fn open_project_file(
     let tell = tell(&app);
     let data = state.paths.data.clone();
     super::off_thread(move || {
-        crate::headless::projects::open_project_file(
+        kalamu_shell::projects::open_project_file(
             archive.as_ref(),
             Path::new(&path),
             &data,

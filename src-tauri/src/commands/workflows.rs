@@ -49,7 +49,7 @@ pub async fn preset_pipeline(app: tauri::AppHandle, ask: PresetPipelineAsk) -> C
     super::with_state(app, move |state| {
         Ok({
             let settings = crate::lock(&state.settings).clone();
-            crate::headless::starts::preset_pipeline(&state.engine, &settings, &ask)
+            kalamu_shell::starts::preset_pipeline(&state.engine, &settings, &ask)
         })
     })
     .await
@@ -65,7 +65,7 @@ pub async fn example_workflow(
     super::with_state(app, move |state| {
         Ok({
             let settings = crate::lock(&state.settings).clone();
-            crate::headless::starts::example_workflow(&state.engine, &settings, &ask)
+            kalamu_shell::starts::example_workflow(&state.engine, &settings, &ask)
         })
     })
     .await

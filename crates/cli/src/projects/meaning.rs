@@ -1,6 +1,6 @@
 //! `kalamu-cli projects meaning`: a project's search by meaning, as the *Search* tab's *By
 //! meaning* offers it, by the same code (the engine's `Meaning`, over the search and vectors
-//! `headless/search.rs` opens as the app does): the model chosen, the text prepared (followed to
+//! `crates/shell/src/search.rs` opens as the app does): the model chosen, the text prepared (followed to
 //! its end, Ctrl+C pausing it), a question asked, a document's neighbours, an answer written
 //! from the passages found, the vectors of a model removed. The map is a screen.
 //!

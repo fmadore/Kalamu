@@ -1,5 +1,5 @@
 //! Settings read and changed (`settings`, `settings set`): the researcher's `settings.json`, the
-//! file the app's Settings write, read and saved through the same code (`headless::settings`,
+//! file the app's Settings write, read and saved through the same code (`kalamu_shell::settings`,
 //! [`Settings::into_saved`]), so a value is kept as the app keeps it: pages at once and limits a
 //! minute bounded, a ceiling in cents above nothing, consent untouched.
 //!
@@ -14,11 +14,11 @@ use kalamu_core::{LanguageCode, ProviderId};
 use serde_json::{Value, json};
 
 use crate::exit::{CliError, Code};
-use crate::headless::settings::{
-    INTERFACE_LANGUAGES, MOST_AT_ONCE, MOST_PER_MINUTE, Settings, THEMES, ceiling,
-};
 use crate::output::Out;
 use crate::shell::Shell;
+use kalamu_shell::settings::{
+    INTERFACE_LANGUAGES, MOST_AT_ONCE, MOST_PER_MINUTE, Settings, THEMES, ceiling,
+};
 
 #[derive(Subcommand)]
 pub enum SettingsAction {

@@ -32,6 +32,7 @@ mod decisions;
 mod decisions_saved;
 mod diagnostics;
 mod dictionary;
+mod events;
 mod exports;
 mod help;
 mod ipc;
@@ -364,7 +365,7 @@ async fn a_project_kept_on_this_computer_is_refused_a_server_said_to_lead_to_ano
                         "context": 16384, "max_output": 4096, "tried_at": "2026-12-16"}]}]}"#,
     )
     .unwrap();
-    crate::headless::servers::write(&f.data().join("servers.json"), &servers).unwrap();
+    kalamu_shell::servers::write(&f.data().join("servers.json"), &servers).unwrap();
     // The server's provider as the command line builds it, beside the stand-in.
     let http = kalamu_providers::client();
     let stand_in: Arc<dyn Provider> = f.stand_in.clone();
@@ -372,7 +373,7 @@ async fn a_project_kept_on_this_computer_is_refused_a_server_said_to_lead_to_ano
         f.data(),
         None,
         Wiring {
-            providers: Some(crate::headless::servers::providers(
+            providers: Some(kalamu_shell::servers::providers(
                 &[stand_in],
                 &http,
                 &servers,

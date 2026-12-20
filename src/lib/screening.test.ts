@@ -109,7 +109,7 @@ describe('the filter by an answer', () => {
 
 describe('the researcher’s decision', () => {
 	// Given and read in Rust (`kalamu_projects::decided`, its words held to the catalogs by
-	// `headless/decided.rs`'s tests): only the catalogs' own words are checked here.
+	// `crates/shell/src/decided.rs`'s tests): only the catalogs' own words are checked here.
 	it('never names one word for both decisions in any language shipped', () => {
 		const keep = everyCatalog().map((c) => c.screening.keptTag.toLowerCase());
 		const aside = everyCatalog().map((c) => c.screening.setAsideTag.toLowerCase());

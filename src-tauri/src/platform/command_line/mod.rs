@@ -103,7 +103,7 @@ pub const PROGRAM: &str = if cfg!(windows) {
     "kalamu-cli"
 };
 
-/// The running app's own executable, its links followed, as `headless::folders` finds it.
+/// The running app's own executable, its links followed, as `kalamu_shell::folders` finds it.
 fn app_executable() -> Option<std::path::PathBuf> {
-    crate::headless::folders::running_program()
+    kalamu_shell::folders::running_program()
 }

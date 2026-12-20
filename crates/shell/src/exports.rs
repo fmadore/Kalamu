@@ -26,10 +26,9 @@ struct Written {
 
 pub struct ExportLedger {
     file: PathBuf,
-    /// Oldest first. The file is the list: it is read again before each use ([`Self::current`]),
-    /// since more than one ledger may be open on it (the app's, and one for each command
-    /// `kalamu-cli` hands the app or runs beside it). What is held here stands in only while
-    /// the file cannot be read.
+    /// Oldest first, as the file holds them: read once, when the ledger is opened, and written
+    /// at each change. One ledger is open on a data folder at a time: whoever holds the folder's
+    /// lock opens it, and a command `kalamu-cli` hands the open app is lent the app's own.
     written: Mutex<Vec<Written>>,
 }
 
@@ -76,17 +75,9 @@ impl ExportLedger {
         }
     }
 
-    /// The list as the file holds it now, what another ledger recorded included; as it was
-    /// last known when the file is missing or cannot be read.
+    /// The list, whole after each write even when a thread panicked while holding it.
     fn current(&self) -> MutexGuard<'_, Vec<Written>> {
-        let mut written = self.written.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(on_disk) = std::fs::read_to_string(&self.file)
-            .ok()
-            .and_then(|text| serde_json::from_str(&text).ok())
-        {
-            *written = on_disk;
-        }
-        written
+        self.written.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -224,16 +215,15 @@ mod tests {
         assert!(!ledger.wrote(&csv));
     }
 
-    /// The app's ledger and the one a command `kalamu-cli` hands it opens are two on one file:
-    /// neither forgets what the other recorded, whichever writes last.
+    /// The app's window and a command `kalamu-cli` hands it record in one ledger, the app's:
+    /// neither forgets what the other recorded, whichever writes last, and the next launch
+    /// finds them all.
     #[test]
-    fn two_ledgers_on_one_file_keep_each_others_files() {
+    fn the_window_and_a_handed_command_share_one_ledger() {
         let dir = tempfile::tempdir().unwrap();
         let list = dir.path().join("exports.json");
-        let (app, command) = (
-            ExportLedger::open(list.clone()),
-            ExportLedger::open(list.clone()),
-        );
+        let app = std::sync::Arc::new(ExportLedger::open(list.clone()));
+        let command = app.clone();
         let (first, second, third) = (
             dir.path().join("first.csv"),
             dir.path().join("second.csv"),

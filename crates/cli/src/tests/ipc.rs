@@ -14,10 +14,9 @@ use tokio::net::TcpStream;
 
 use super::*;
 use crate::handshake;
-use crate::headless;
-use crate::headless::settings::Settings;
 use crate::ipc::{self, Changed, ENDPOINT_FILE, Host, Keychain, LiveApp, ServersKept};
 use crate::session::{ClientMsg, PROTOCOL_VERSION, ServerMsg};
+use kalamu_shell::settings::Settings;
 
 /// The open app's state as these tests hold it: the settings and the servers in memory, saved
 /// to the folder's files as the app saves them; a keychain in memory, which the stand-in's
@@ -27,6 +26,9 @@ struct StandInHost {
     settings: Mutex<Settings>,
     servers: Mutex<kalamu_catalog::OwnServers>,
     keychain: Arc<InMemory>,
+    exports: Arc<kalamu_shell::exports::ExportLedger>,
+    /// What the app was told of the copies' second place, in order.
+    second: Mutex<Vec<Option<kalamu_shell::second_place::Second>>>,
     changes: Arc<Mutex<Vec<Changed>>>,
 }
 
@@ -50,22 +52,20 @@ impl Keychain for InMemory {
 }
 
 impl Host for StandInHost {
-    fn settings(&self) -> serde_json::Value {
-        serde_json::to_value(&*self.settings.lock().unwrap()).unwrap()
+    fn settings(&self) -> Settings {
+        self.settings.lock().unwrap().clone()
     }
 
     fn change_settings(
         &self,
-        change: &mut dyn FnMut(serde_json::Value) -> Result<serde_json::Value, String>,
-    ) -> Result<serde_json::Value, String> {
+        change: &mut dyn FnMut(&Settings) -> Result<Settings, String>,
+    ) -> Result<Settings, String> {
         let mut current = self.settings.lock().unwrap();
-        let next: Settings =
-            serde_json::from_value(change(serde_json::to_value(&*current).unwrap())?)
-                .map_err(|e| e.to_string())?;
+        let next = change(&current)?;
         next.save(&self.data.join("settings.json"))
             .map_err(|e| e.to_string())?;
         *current = next;
-        Ok(serde_json::to_value(&*current).unwrap())
+        Ok(current.clone())
     }
 
     fn servers(&self) -> kalamu_catalog::OwnServers {
@@ -94,7 +94,7 @@ impl Host for StandInHost {
     }
 
     fn offline(&self) -> ipc::OfflineEngines {
-        headless::providers::offline(&self.data, &[], false, None)
+        kalamu_shell::providers::offline(&self.data, &[], false, None)
     }
 
     fn embedders(&self) -> Vec<Arc<dyn kalamu_core::Embedder>> {
@@ -106,6 +106,14 @@ impl Host for StandInHost {
             self.data.join("jobs.sqlite"),
             self.data.join("backups"),
         ))
+    }
+
+    fn second_place_changed(&self, sent: Option<kalamu_shell::second_place::Second>) {
+        self.second.lock().unwrap().push(sent);
+    }
+
+    fn exports(&self) -> Arc<kalamu_shell::exports::ExportLedger> {
+        self.exports.clone()
     }
 
     fn changed(&self, changed: Changed) {
@@ -188,9 +196,9 @@ async fn start_live_with_host(
         },
     )
     .unwrap();
-    let index = headless::search::index(&f.data()).unwrap();
-    let vectors = headless::search::vectors(&f.data()).unwrap();
-    let search = headless::search::search(&shell.store, index, vectors.clone());
+    let index = kalamu_shell::search::index(&f.data()).unwrap();
+    let vectors = kalamu_shell::search::vectors(&f.data()).unwrap();
+    let search = kalamu_shell::search::search(&shell.store, index, vectors.clone());
     let models = shell.engine.catalog().embedding_models().to_vec();
     let meaning = kalamu_engine::Meaning::new(
         shell.engine.clone(),
@@ -205,6 +213,10 @@ async fn start_live_with_host(
         settings: Mutex::new(Settings::load(&f.data().join("settings.json")).0),
         servers: Mutex::default(),
         keychain: Arc::default(),
+        exports: Arc::new(kalamu_shell::exports::ExportLedger::open(
+            f.data().join("exports.json"),
+        )),
+        second: Mutex::default(),
         changes: Arc::default(),
     });
     let live = Arc::new(LiveApp {
@@ -544,6 +556,71 @@ async fn a_handed_command_changes_the_apps_own_settings() {
     let (saved, _) = Settings::load(&f.data().join("settings.json"));
     assert_eq!(saved.default_ceiling_usd, Some(12.5));
     assert!(saved.ai_consent.contains(&agreed));
+}
+
+/// A table a handed command writes is recorded in the app's own list of exported files, the
+/// one its window asks before the next export replaces a file: no second list is opened.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_handed_export_is_recorded_in_the_apps_own_list() {
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["spending", "export", "spent.xlsx"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    assert!(host.exports.wrote(&f.dir.path().join("spent.xlsx")));
+    assert!(host.exports.wrote(&f.dir.path().join("spent.csv")));
+}
+
+/// `copies second-place` handed to the app tells it what became of the copy, and that the place
+/// was given up: Settings in the open window would otherwise show the launch's answer.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_second_place_chosen_by_a_handed_command_is_told_to_the_app() {
+    use kalamu_shell::second_place::Second;
+    use kalamu_store::protect::Sending;
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let place = f.dir.path().join("usb");
+    std::fs::create_dir_all(&place).unwrap();
+    let place = place.to_string_lossy().to_string();
+    // Only checked: nothing is chosen, and the app is told nothing.
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["copies", "second-place", &place, "--check"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    assert!(host.second.lock().unwrap().is_empty());
+
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["copies", "second-place", &place, "--yes"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    // No daily copy is made in this folder yet: said so, rather than left as it was.
+    assert_eq!(
+        *host.second.lock().unwrap(),
+        [Some(Second::Sending(Sending::NoCopy))]
+    );
+
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["copies", "second-place", "--none"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(host.second.lock().unwrap().last(), Some(&None));
 }
 
 /// `keys save` and `keys remove` handed to the app go through the app's keychain, the one its

@@ -11,11 +11,9 @@ use kalamu_catalog::OwnServers;
 use kalamu_cli::ipc::{Changed, Host, IpcServer, Keychain, LiveApp, OfflineEngines, ServersKept};
 use kalamu_core::ProviderId;
 use kalamu_engine::KeySource;
-use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::{self, AppState};
-use crate::headless;
 use crate::secrets::CredentialKeys;
 use crate::settings::Settings;
 use crate::{
@@ -87,9 +85,8 @@ fn said(e: crate::errors::AppError) -> String {
 }
 
 impl Host for AppHost {
-    fn settings(&self) -> Value {
-        let state = self.app.state::<AppState>();
-        serde_json::to_value(&*lock(&state.settings)).unwrap_or(Value::Null)
+    fn settings(&self) -> Settings {
+        lock(&self.app.state::<AppState>().settings).clone()
     }
 
     /// In a turn of `settings_writes` and with the settings' lock held to the end, as
@@ -98,18 +95,17 @@ impl Host for AppHost {
     /// across, so consent withdrawn here does not come back with it.
     fn change_settings(
         &self,
-        change: &mut dyn FnMut(Value) -> Result<Value, String>,
-    ) -> Result<Value, String> {
+        change: &mut dyn FnMut(&Settings) -> Result<Settings, String>,
+    ) -> Result<Settings, String> {
         let state = self.app.state::<AppState>();
         let _turn = wait(state.settings_writes.lock());
         let mut current = lock(&state.settings);
-        let now = serde_json::to_value(&*current).map_err(|e| e.to_string())?;
-        let next: Settings = serde_json::from_value(change(now)?).map_err(|e| e.to_string())?;
+        let next = change(&current)?;
         commands::settings::put(&state, &mut current, next).map_err(said)?;
         // The window holds the settings it read: it reads them again, so a save from it does
         // not put back what this command changed.
         tell(&self.app, StateChanged::Settings);
-        serde_json::to_value(&*current).map_err(|e| e.to_string())
+        Ok(current.clone())
     }
 
     fn servers(&self) -> OwnServers {
@@ -124,7 +120,7 @@ impl Host for AppHost {
         if *lock(&state.servers) != *from {
             return Err(ServersKept::Changed);
         }
-        headless::servers::write(&state.paths.servers, next)
+        kalamu_shell::servers::write(&state.paths.servers, next)
             .map_err(|e| ServersKept::Write(e.to_string()))?;
         *lock(&state.servers) = next.clone();
         commands::servers::hand_over(&self.app, &state);
@@ -172,6 +168,19 @@ impl Host for AppHost {
             .state::<crate::database::Database>()
             .protection
             .clone()
+    }
+
+    /// Kept where `send_second` keeps it, and Settings' *Safety copies* told as it is after
+    /// the launch's check and when a project is kept on this computer or no longer
+    /// (`database::kept_changed`): it reads the copies again.
+    fn second_place_changed(&self, sent: Option<kalamu_shell::second_place::Second>) {
+        let database = self.app.state::<crate::database::Database>();
+        lock(&database.launch).second = sent;
+        let _ = self.app.emit(crate::database::DATABASE_CHECKED_EVENT, ());
+    }
+
+    fn exports(&self) -> Arc<kalamu_shell::exports::ExportLedger> {
+        self.app.state::<AppState>().exports.clone()
     }
 
     fn changed(&self, changed: Changed) {
@@ -238,12 +247,12 @@ fn reload(app: &AppHandle, changed: Changed) {
         *lock(&state.workflows) = fresh;
     }
     if changed.profiles
-        && let Ok(fresh) = headless::profiles::open(&state.paths.data)
+        && let Ok(fresh) = kalamu_shell::profiles::open(&state.paths.data)
     {
         *lock(&state.profiles) = fresh;
     }
     if changed.questions
-        && let Ok(fresh) = headless::questions::open(&state.paths.data)
+        && let Ok(fresh) = kalamu_shell::questions::open(&state.paths.data)
     {
         *lock(&state.questions) = fresh;
     }

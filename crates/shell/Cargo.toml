@@ -1,0 +1,58 @@
+[package]
+name = "kalamu-shell"
+description = "What Kalamu's two shells, the app and kalamu-cli, do alike and without a window: the data folder, settings, keys, servers, providers and engine at launch, and the wiring around a call"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+# Shared by the app and the command line only: never goes to crates.io.
+publish = false
+
+[dependencies]
+# The free space asked before a job starts (`disk.rs`); already built for the store.
+fs4.workspace = true
+kalamu-catalog.workspace = true
+kalamu-core.workspace = true
+# A project's dictionary asked for proposals and its pseudonymised copies made.
+kalamu-dictionary.workspace = true
+# The diagnostics file, gathered and cut down (`diagnostics.rs`).
+kalamu-diagnostics.workspace = true
+kalamu-engine.workspace = true
+kalamu-export.workspace = true
+# A volume from a library's IIIF manifest address, read and fetched (`library.rs`).
+kalamu-iiif.workspace = true
+kalamu-media.workspace = true
+kalamu-offline.workspace = true
+kalamu-projects.workspace = true
+kalamu-prompts.workspace = true
+kalamu-providers.workspace = true
+# A bibliography file read against a project's documents (`references.rs`).
+kalamu-references.workspace = true
+# A project's search and its search by meaning opened (`search.rs`).
+kalamu-search.workspace = true
+kalamu-storage.workspace = true
+kalamu-store.workspace = true
+# The system keychain (`keychain.rs`), the one version both shells read it with.
+keyring = "4.2.0"
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# The system's languages, for the interface's default and the language a synthesis is written
+# in when none is asked (`settings.rs`): the webview's own list is unreliable on macOS, where
+# WebKit reports only the languages the app bundle declares (MIT OR Apache-2.0).
+sys-locale = "0.3.2"
+# A table export written whole through a temporary file beside it (`exports.rs`).
+tempfile.workspace = true
+tracing.workspace = true
+# The settings, and what the shells hand the interface, derive their bindings.
+ts-rs.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Whisper on the graphics processor (Metal), which every Apple Silicon Mac has: turned on here,
+# once, for the app and the command line alike.
+kalamu-offline = { workspace = true, features = ["metal"] }
+
+[lints]
+workspace = true

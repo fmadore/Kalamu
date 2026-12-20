@@ -6,7 +6,7 @@
 //! What a model does comes from its trial, kept here until the server is saved
 //! ([`kalamu_catalog::Trials`]); the checks and the merging are the catalogue's, the finding and
 //! the trial the providers', and what a shell does around them (the key a request carries, a
-//! trial's outcome kept, a save or removal prepared, consent withdrawn) is `headless::servers`'s,
+//! trial's outcome kept, a save or removal prepared, consent withdrawn) is `kalamu_shell::servers`'s,
 //! which `kalamu-cli servers` runs too. Here: the window's thread, its stop of a trial, the
 //! keychain written, the engine handed the servers and every open screen told. Only the
 //! downloaded model list is ever written to its cache: the catalogue with the servers merged in
@@ -22,12 +22,12 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::servers::{self as shared, ConsentKept, KeyStep, ServerRefused};
 use crate::{CATALOG_CHANGED_EVENT, lock};
+use kalamu_shell::servers::{self as shared, ConsentKept, KeyStep, ServerRefused};
 
-// Read at launch by both shells (`headless`): the file, and the entries as the providers take
+// Read at launch by both shells (`kalamu-shell`): the file, and the entries as the providers take
 // them.
-pub(crate) use crate::headless::servers::{configs, embedders, load, providers};
+pub(crate) use kalamu_shell::servers::{configs, embedders, load, providers};
 
 /// A server refused, by the id the interface words it with and the values it names.
 impl From<ServerRefused> for AppError {
@@ -238,19 +238,16 @@ pub async fn save_server(
     in_use?;
     let prepared = prepared?;
     let provider = prepared.saved.server.id.clone();
-    // A changed destination must never inherit consent, even across a crash.
-    if prepared.saved.consent_lapses() {
-        forget_consent(&state, &provider)?;
-    }
     let saved = super::off_thread(move || {
         let state = app.state::<AppState>();
         let provider = &prepared.saved.server.id;
         let keys = &state.keys;
         if let KeyStep::Save(typed) = &prepared.key {
-            crate::headless::keychain::checked(typed)
+            kalamu_shell::keychain::checked(typed)
                 .map_err(|e| AppError::new(id::KEY_FORMAT, e))?;
         }
         prepared.publish(
+            || forget_consent(&state, provider),
             || keys.before_replacement(provider),
             || keys.clear(provider),
             |key| keys.set(provider, key),
@@ -287,11 +284,16 @@ pub async fn remove_server(
         in_use.as_ref().cloned().unwrap_or_default()
     });
     in_use?;
-    let (next, removed) = removed?;
-    forget_consent(&state, &id)?;
-    write(&state, &next)?;
-    *lock(&state.servers) = next;
-    if removed.key {
+    let removed = removed?;
+    removed.publish(
+        || forget_consent(&state, &id),
+        |next| {
+            write(&state, next)?;
+            *lock(&state.servers) = next.clone();
+            Ok(())
+        },
+    )?;
+    if removed.removed.key {
         let keys = state.keys.clone();
         let provider = id.clone();
         if let Err(e) = super::off_thread(move || keys.clear(&provider)).await {

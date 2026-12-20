@@ -2,7 +2,7 @@
 //! data, one file per language, the OCR and language models, each with its encoder, the
 //! decision model for quick decisions on this computer, with its image encoder, and the search
 //! by meaning's embedding model. Which engine a file is, and every download stopped, are
-//! `headless::offline`'s, which `kalamu-cli offline` runs too.
+//! `kalamu_shell::offline`'s, which `kalamu-cli offline` runs too.
 
 use kalamu_offline::{HardwareProfile, ModelStatus, ModelUsability};
 use serde::Serialize;
@@ -12,10 +12,8 @@ use ts_rs::TS;
 use super::AppState;
 use crate::OFFLINE_DOWNLOAD_EVENT;
 use crate::errors::CmdResult;
-use crate::headless::offline::{
-    cancel_downloads, graphics_choices, hardware_and_usability, manager,
-};
-use crate::headless::providers::Offline;
+use kalamu_shell::offline::{cancel_downloads, graphics_choices, hardware_and_usability, manager};
+use kalamu_shell::providers::Offline;
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
@@ -97,7 +95,7 @@ pub(crate) fn status(state: &AppState) -> OfflineStatus {
 }
 
 /// What [`status`] reads, taken from the app's state so it can be read on another thread: the
-/// engines as both shells hold them (`headless::providers::Offline`).
+/// engines as both shells hold them (`kalamu_shell::providers::Offline`).
 struct Engines(Offline);
 
 impl Engines {

@@ -59,7 +59,7 @@ pub async fn rest_of_sample(
     let projects = state.projects.clone();
     off_thread(move || {
         let made = engine.rest_of_sample(job, setup, name)?;
-        crate::headless::projects::join_projects(&projects, &sample, &made);
+        kalamu_shell::projects::join_projects(&projects, &sample, &made);
         Ok(made)
     })
     .await
@@ -88,7 +88,7 @@ pub async fn compare_sample(
     off_thread(move || {
         let sample = engine.job(job)?;
         let made = engine.compare_sample(job, provider, model, name)?;
-        crate::headless::projects::join_projects(&projects, &sample, &made);
+        kalamu_shell::projects::join_projects(&projects, &sample, &made);
         Ok(made)
     })
     .await
@@ -117,7 +117,7 @@ pub async fn compare_job(state: State<'_, AppState>, asked: CompareAsked) -> Cmd
     off_thread(move || {
         let earlier = engine.job(request.job)?;
         let made = engine.compare_job(request)?;
-        crate::headless::projects::join_projects(&projects, &earlier, &made);
+        kalamu_shell::projects::join_projects(&projects, &earlier, &made);
         Ok(made)
     })
     .await

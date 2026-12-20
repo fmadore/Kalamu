@@ -2,7 +2,7 @@
 //! report, with the last days' logs, `panic.log`, the versions, the engines installed and the
 //! settings. Kalamu sends nothing. What goes in and how every line is cut down are
 //! `kalamu_diagnostics`'s, tested there; what both shells gather alike is
-//! `headless::diagnostics`'s, which `kalamu-cli diagnostics` uses too; this adds what only the
+//! `kalamu_shell::diagnostics`'s, which `kalamu-cli diagnostics` uses too; this adds what only the
 //! app knows (its webview, its offline engines) and writes the zip where the researcher chose.
 //! The interface lists what the file holds before it is saved, from the same preparation as the
 //! zip. The saved servers are asked what they hold in memory ([`super::servers_running`],
@@ -16,8 +16,8 @@ use tauri::{AppHandle, Manager, State};
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::diagnostics as shared;
 use crate::platform;
+use kalamu_shell::diagnostics as shared;
 
 /// What the file holds, as the interface lists it before saving.
 #[tauri::command]

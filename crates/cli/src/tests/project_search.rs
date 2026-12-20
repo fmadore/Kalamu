@@ -177,10 +177,10 @@ async fn a_project_is_searched_its_index_prepared_and_rebuilt_sending_nothing() 
     assert_eq!(s.calls(), read, "searching sends nothing");
 
     // What the search finds, as the app's search finds it.
-    let opened = crate::headless::search::search(
+    let opened = kalamu_shell::search::search(
         &shell.store,
-        crate::headless::search::index(&s.f.data()).unwrap(),
-        crate::headless::search::vectors(&s.f.data()).unwrap(),
+        kalamu_shell::search::index(&s.f.data()).unwrap(),
+        kalamu_shell::search::vectors(&s.f.data()).unwrap(),
     );
     let p = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone())
         .list()
@@ -337,7 +337,7 @@ async fn a_synthesis_and_a_brief_go_through_the_engine_only_once_agreed_and_neve
     assert_eq!(s.calls(), read + 1, "the same synthesis is answered once");
     // Never recorded: Settings still hold no consent.
     assert!(
-        crate::headless::settings::Settings::load(&s.f.data().join("settings.json"))
+        kalamu_shell::settings::Settings::load(&s.f.data().join("settings.json"))
             .0
             .ai_consent
             .is_empty()
@@ -427,7 +427,7 @@ fn a_synthesis_sends_every_quotation_of_its_theme_as_the_app_does() {
         )]
         .into(),
     };
-    let passages = crate::headless::themes::passages(&row);
+    let passages = kalamu_shell::themes::passages(&row);
     assert_eq!(passages.len(), 2);
     assert_eq!(passages[0].speaker.as_deref(), Some("Speaker 1"));
     assert_eq!(passages[1].speaker.as_deref(), Some("Awa, Moussa"));
@@ -438,7 +438,7 @@ fn a_synthesis_sends_every_quotation_of_its_theme_as_the_app_does() {
 /// The same choices make the same request from the command line as from the app, the language
 /// included: with no `--language`, the interface's as Settings gives it, which the app sends;
 /// so an answer asked in one is found in the cache by the other. The app's requests are those
-/// its panels built in TypeScript before both shells built them in `headless/themes.rs`.
+/// its panels built in TypeScript before both shells built them in `crates/shell/src/themes.rs`.
 #[test]
 fn a_synthesis_and_a_brief_ask_what_the_app_asks_in_the_interfaces_language() {
     use kalamu_projects::ThemeMatrix;
@@ -447,7 +447,7 @@ fn a_synthesis_and_a_brief_ask_what_the_app_asks_in_the_interfaces_language() {
     std::fs::write(f.data().join("settings.json"), r#"{ "language": "fr" }"#).unwrap();
     let shell = f.shell();
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../src-tauri/src/headless/fixtures/theme_requests.json"
+        "../../../../crates/shell/src/fixtures/theme_requests.json"
     ))
     .unwrap();
     let matrix: ThemeMatrix = serde_json::from_value(fixture["matrix"].clone()).unwrap();

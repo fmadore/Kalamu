@@ -79,8 +79,8 @@ cargo run -p kalamu-cli -- --data-dir /tmp/kalamu-try pipelines
 - Keys: `KALAMU_<PROVIDER>_API_KEY` (`KALAMU_GEMINI_API_KEY`…), then the keychain's entries
   Settings saved; `--no-keychain` for the environment only.
 - What it shares with the app's launch (the data folder's place, settings, keys, servers,
-  providers, the engine's configuration) lives in `src-tauri/src/headless/`, which `crates/cli`
-  compiles by path: change it there, and both shells follow. Its tests (`crates/cli/src/tests.rs`)
+  providers, the engine's configuration) lives in `crates/shell/` (`kalamu-shell`), a crate the
+  app and `crates/cli` both depend on: change it there, and both shells follow. Its tests (`crates/cli/src/tests.rs`)
   run a stand-in provider on a temporary data folder and never call a service.
 - llama.cpp's programs and FFmpeg are looked for beside the `kalamu-cli` program, as the app's
   are beside the app; a development build also looks in `KALAMU_LLAMA_DIR` and

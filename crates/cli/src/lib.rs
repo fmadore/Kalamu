@@ -1,16 +1,11 @@
 //! `kalamu-cli`: Kalamu without its window, for power users who script around it (#345). A
-//! second shell beside the app, wired as the app is (`src-tauri/src/headless`, compiled into
-//! both), on the same data folder and job database by default: jobs made here appear in the app
+//! second shell beside the app, wired as the app is (`kalamu-shell`, which both depend on), on the same data folder and job database by default: jobs made here appear in the app
 //! and the other way round. When the desktop app is open on the same data folder, `kalamu-cli`
 //! hands its command to the running app over the local loopback channel ([`ipc`]) so both share
 //! one live engine; when the app is closed, `kalamu-cli` runs standalone as before. Everything
 //! goes through the engine, so a project kept on this computer, consent to send, the spending
 //! ceilings and resuming hold here as in the app
 //! ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
-
-// The app's own launch code that needs no window, shared rather than copied.
-#[path = "../../../src-tauri/src/headless/mod.rs"]
-mod headless;
 
 mod about;
 mod catalog;

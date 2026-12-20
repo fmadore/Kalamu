@@ -1,10 +1,10 @@
 //! The command line's shell, made as the app's `setup.rs` makes the app's: the data folder the
 //! app uses (or `--data-dir`), held against the app and another command line, the job database
 //! opened through the store's protection, the researcher's settings, libraries and servers, the
-//! providers and the engine, each from the same code the app runs (`headless`). Nothing the app
+//! providers and the engine, each from the same code the app runs (`kalamu-shell`). Nothing the app
 //! does only for its window is done here: no tray, no day's copy of the database, no workflow
 //! run resumed, no batch collected at launch. The search index and the vectors are opened only
-//! by the commands that search (`projects/search.rs`), through the same `headless` code.
+//! by the commands that search (`projects/search.rs`), through the same `kalamu-shell` code.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -19,7 +19,9 @@ use kalamu_store::SqliteStore;
 use kalamu_store::protect::{Choice, Protection};
 
 use crate::exit::CliError;
-use crate::headless::{self, settings::Settings};
+use kalamu_shell::exports::ExportLedger;
+use kalamu_shell::launch;
+use kalamu_shell::settings::Settings;
 
 /// How often, and how far apart, the folder's lock is tried: an app quitting may take a moment
 /// to let go of it.
@@ -49,6 +51,9 @@ pub struct Shell {
     /// Shared search-by-meaning runner when running inside the open app over IPC; `None`
     /// standalone.
     pub meaning: Option<Arc<kalamu_engine::Meaning>>,
+    /// The list of the files exports wrote: the open app's own when running inside it, else
+    /// read from `exports.json` once, this command line being the folder's only user.
+    pub exports: Arc<ExportLedger>,
     /// The open app's own state when running inside it over IPC ([`crate::host`]); `None`
     /// standalone, where the disk and the keychain are the only copies.
     pub host: Option<Arc<dyn crate::host::Host>>,
@@ -109,7 +114,7 @@ impl Shell {
         shell.logs = choices
             .data_dir
             .is_none()
-            .then(headless::folders::logs)
+            .then(kalamu_shell::folders::logs)
             .flatten();
         Ok(OpenedShell::Local(Box::new(shell)))
     }
@@ -145,53 +150,43 @@ impl Shell {
         let prompts = PromptLibrary::open(&data.join("presets")).map_err(library)?;
         let pipelines = PipelineLibrary::open(&data.join("pipelines")).map_err(library)?;
         // The model list in use, kept current by the app and by `models --refresh`.
-        let servers = headless::servers::load(&data.join("servers.json"));
+        let servers = kalamu_shell::servers::load(&data.join("servers.json"));
         let kept = std::fs::read_to_string(data.join("catalog.json")).ok();
         let catalog = Catalog::newest(kept.as_deref()).with_servers(&servers);
-        let programs = headless::folders::program_folders();
+        let programs = kalamu_shell::folders::program_folders();
         let ffmpeg = kalamu_media::Ffmpeg::locate(&programs);
-        let mut embedders = Vec::new();
-        let providers = match wiring.providers {
-            Some(providers) => providers,
+        // The providers, the embedders and the engine as the app makes them at launch
+        // (`kalamu_shell::launch`); a test gives its stand-ins and has no embedder.
+        let (providers, embedders) = match wiring.providers {
+            Some(providers) => (providers, Vec::new()),
             None => {
-                let http = kalamu_providers::client();
-                let offline = headless::providers::offline(
+                let made = launch::providers(
                     &data,
+                    &settings,
+                    &servers,
                     &programs,
-                    settings.ocr_graphics_processor,
-                    settings.graphics_processor.clone(),
-                );
-                let fixed = headless::providers::fixed(
-                    &http,
                     &kalamu_providers::Addresses::default(),
-                    &offline,
                 );
-                embedders = headless::search::embedders(
-                    &http,
-                    &kalamu_providers::Addresses::default(),
-                    &offline.embedder,
-                );
-                embedders.extend(headless::servers::embedders(&http, &servers));
-                headless::servers::providers(&fixed, &http, &servers)
+                let mut embedders = made.fixed_embedders;
+                embedders.extend(kalamu_shell::servers::embedders(&made.http, &servers));
+                (made.providers, embedders)
             }
         };
-        let mut config = headless::engine::config(
+        let engine = launch::engine(
             &data,
             &settings,
-            ffmpeg,
-            kalamu_media::Playback::default(),
-            Some(free_space as kalamu_engine::FreeSpace),
+            launch::Parts {
+                store: store.clone(),
+                providers,
+                catalog,
+                prompts,
+                keys: wiring.keys,
+                ffmpeg,
+                playback: kalamu_media::Playback::default(),
+                free_space,
+                interface: Some(INTERFACE.into()),
+            },
         );
-        config.interface = Some(INTERFACE.into());
-        let engine = Engine::new(
-            store.clone(),
-            providers,
-            catalog,
-            prompts,
-            wiring.keys,
-            config,
-        );
-        headless::engine::configure(&engine, &settings, &store);
         // No other Kalamu uses the folder (its lock is held), so a job left running is one a
         // crash or a closed terminal cut short: resumable, as at the app's launch.
         engine.recover()?;
@@ -200,12 +195,13 @@ impl Shell {
             store,
             settings,
             pipelines,
-            data,
             logs: None,
             embedders,
             search: None,
             meaning: None,
+            exports: Arc::new(ExportLedger::open(data.join("exports.json"))),
             host: None,
+            data,
             _held: held,
         })
     }
@@ -214,11 +210,7 @@ impl Shell {
     /// indices (#345); takes no folder lock because the app holds `kalamu.lock`. The settings
     /// are the app's own as it holds them now, not the file's.
     pub fn from_live(live: &crate::ipc::LiveApp) -> Result<Self, CliError> {
-        let settings: Settings = serde_json::from_value(live.host.settings()).map_err(|e| {
-            CliError::Other(format!(
-                "Kalamu's settings cannot be read from the app: {e}"
-            ))
-        })?;
+        let settings = live.host.settings();
         let pipelines = PipelineLibrary::open(&live.data.join("pipelines"))
             .map_err(|e| CliError::Other(format!("the saved pipelines cannot be opened: {e}")))?;
         Ok(Self {
@@ -231,6 +223,7 @@ impl Shell {
             embedders: live.host.embedders(),
             search: Some(live.search.clone()),
             meaning: Some(live.meaning.clone()),
+            exports: live.host.exports(),
             host: Some(live.host.clone()),
             _held: None,
         })
@@ -258,22 +251,17 @@ impl Shell {
         let mut change = Some(change);
         let mut refused = None;
         let saved = host.change_settings(&mut |now| {
-            let now: Settings = serde_json::from_value(now).map_err(|e| e.to_string())?;
             let change = change.take().ok_or("asked twice")?;
-            match change(&now) {
-                Ok(next) => serde_json::to_value(next).map_err(|e| e.to_string()),
-                Err(e) => {
-                    let said = e.to_string();
-                    refused = Some(e);
-                    Err(said)
-                }
-            }
+            change(now).map_err(|e| {
+                let said = e.to_string();
+                refused = Some(e);
+                said
+            })
         });
         if let Some(refused) = refused {
             return Err(refused);
         }
-        let saved = saved.map_err(|e| not_saved(&e))?;
-        self.settings = serde_json::from_value(saved).map_err(|e| not_saved(&e))?;
+        self.settings = saved.map_err(|e| not_saved(&e))?;
         Ok(())
     }
 
@@ -281,7 +269,7 @@ impl Shell {
     pub fn servers(&self) -> kalamu_catalog::OwnServers {
         match &self.host {
             Some(host) => host.servers(),
-            None => headless::servers::load(&self.data.join("servers.json")),
+            None => kalamu_shell::servers::load(&self.data.join("servers.json")),
         }
     }
 
@@ -297,22 +285,24 @@ impl Shell {
             Some(host) => host
                 .publish_servers(from, next)
                 .map_err(|e| CliError::Other(e.to_string())),
-            None => headless::servers::write(&self.data.join("servers.json"), next).map_err(|e| {
-                CliError::Other(format!(
-                    "the list of your servers could not be written: {e}"
-                ))
-            }),
+            None => {
+                kalamu_shell::servers::write(&self.data.join("servers.json"), next).map_err(|e| {
+                    CliError::Other(format!(
+                        "the list of your servers could not be written: {e}"
+                    ))
+                })
+            }
         }
     }
 
     /// The offline engines and their model folders: the open app's own, or ones made for this
     /// command as the app makes its own at launch.
-    pub fn offline(&self) -> headless::providers::Offline {
+    pub fn offline(&self) -> kalamu_shell::providers::Offline {
         match &self.host {
             Some(host) => host.offline(),
-            None => headless::providers::offline(
+            None => kalamu_shell::providers::offline(
                 &self.data,
-                &headless::folders::program_folders(),
+                &kalamu_shell::folders::program_folders(),
                 self.settings.ocr_graphics_processor,
                 self.settings.graphics_processor.clone(),
             ),
@@ -405,14 +395,14 @@ pub fn data_folder(asked: Option<&Path>) -> Result<PathBuf, CliError> {
             ))
         });
     }
-    let usual = headless::folders::usual().ok_or_else(|| {
+    let usual = kalamu_shell::folders::usual().ok_or_else(|| {
         CliError::InUse(
             "Kalamu's data folder cannot be found (the home folder is not known): give one with \
              --data-dir"
                 .into(),
         )
     })?;
-    let (folder, _) = headless::folders::settle(usual.data, &usual.earlier);
+    let (folder, _) = kalamu_shell::folders::settle(usual.data, &usual.earlier);
     let pointer = kalamu_storage::pointer::beside(&folder);
     let (current, _) = kalamu_storage::in_use(&folder, &pointer).map_err(|missing| {
         CliError::InUse(format!(

@@ -23,9 +23,9 @@ pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
             data_dir: platform::shown_path(&data).display().to_string(),
             logs_dir: platform::shown_path(&logs).display().to_string(),
             interrupted: crate::lock(&INTERRUPTED).clone(),
-            // Asked of the system rather than the webview (`headless::settings`), as a
+            // Asked of the system rather than the webview (`kalamu_shell::settings`), as a
             // synthesis's language is.
-            system_languages: crate::headless::settings::system_languages(),
+            system_languages: kalamu_shell::settings::system_languages(),
             app_store: platform::access().sandboxed,
             settings_set_aside: crate::lock(&SETTINGS_SET_ASIDE)
                 .clone()
@@ -233,7 +233,7 @@ pub fn catalog_refused() -> bool {
 /// dropped: the list in use stays, and Settings says so.
 #[tauri::command]
 pub async fn refresh_catalog(state: State<'_, AppState>) -> CmdResult<Catalog> {
-    use crate::headless::catalog::{self, RefreshError};
+    use kalamu_shell::catalog::{self, RefreshError};
     // Downloaded and checked as `kalamu-cli models --refresh` downloads and checks it.
     let (text, downloaded) = match catalog::download(&state.http, kalamu_catalog::UPDATE_URL).await
     {

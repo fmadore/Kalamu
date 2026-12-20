@@ -18,14 +18,11 @@
 //! manifest and made one document (`library`); Keep and Set aside given to a project's
 //! documents by hand or by a quick decision at a threshold, in every interface language's words
 //! (`decided`).
-//! Compiled into the app and, by path, into `kalamu-cli` (`crates/cli`), as
-//! `helpers/whisper-vulkan` includes `offline`'s engine file, so that the two shells cannot
-//! drift ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
+//! A crate of its own that the app (`src-tauri`) and `kalamu-cli` (`crates/cli`) both depend on,
+//! so that the two shells cannot drift and hold one set of types
+//! ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
 //!
-//! Nothing here uses Tauri or names the crate it is compiled into: each item reaches the others
-//! through `super::`. What differs between systems is in `folders/`, one file per system.
-
-#![allow(dead_code, reason = "each shell uses its own part of what is shared")]
+//! Nothing here uses Tauri. What differs between systems is in `folders/`, one file per system.
 
 pub mod catalog;
 pub mod decided;
@@ -36,6 +33,7 @@ pub mod engine;
 pub mod exports;
 pub mod folders;
 pub mod keychain;
+pub mod launch;
 pub mod library;
 pub mod offline;
 pub mod ollama;

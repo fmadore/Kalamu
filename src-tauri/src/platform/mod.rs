@@ -35,9 +35,9 @@ compile_error!(
 
 use std::path::PathBuf;
 
-// Where the data folder and the bundled programs are, shared with `kalamu-cli` (`headless`).
-use crate::headless::folders::settle;
-pub use crate::headless::folders::{Moved, program_folders};
+// Where the data folder and the bundled programs are, shared with `kalamu-cli` (`kalamu-shell`).
+use kalamu_shell::folders::settle;
+pub use kalamu_shell::folders::{Moved, program_folders};
 
 use tauri::utils::config::AppDirectoriesOverride;
 

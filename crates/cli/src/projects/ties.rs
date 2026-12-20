@@ -10,9 +10,9 @@ use serde_json::json;
 use super::Ctx;
 use super::find::{self, refused};
 use crate::exit::{CliError, Code};
-use crate::headless::projects as shared;
 use crate::jobs::find_job;
 use crate::output::{Out, short};
+use kalamu_shell::projects as shared;
 
 /// The result `document` is read through for `task`: a job's set-up, or none.
 pub fn prefer(

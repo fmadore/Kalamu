@@ -1,6 +1,6 @@
 //! A quick decision's saved question sets: listed, edited, saved, renamed, copied, deleted,
 //! exported and imported. The editor's rules are `kalamu_prompts`' (`SavedQuestions::edit`),
-//! which `kalamu-cli questions` follows too; the disk is reached through `headless/questions.rs`,
+//! which `kalamu-cli questions` follows too; the disk is reached through `crates/shell/src/questions.rs`,
 //! shared with it.
 
 use std::path::Path;
@@ -10,7 +10,7 @@ use tauri::State;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::questions::{self as shared, QuestionsError};
+use kalamu_shell::questions::{self as shared, QuestionsError};
 
 #[tauri::command]
 pub fn list_question_sets(state: State<'_, AppState>) -> Vec<SavedQuestions> {

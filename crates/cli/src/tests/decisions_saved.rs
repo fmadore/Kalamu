@@ -15,7 +15,7 @@ use crate::jobs;
 /// Saves the first set of [`QUESTIONS`] in the data folder's library under `name`.
 fn save(d: &Desk, name: &str) {
     let sets = kalamu_prompts::read_questions_file(QUESTIONS).unwrap();
-    let mut library = crate::headless::questions::open(&d.f.data()).unwrap();
+    let mut library = kalamu_shell::questions::open(&d.f.data()).unwrap();
     library
         .save(SavedQuestions {
             id: String::new(),

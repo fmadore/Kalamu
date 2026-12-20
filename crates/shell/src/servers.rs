@@ -418,6 +418,11 @@ pub struct ToSave {
 }
 
 impl ToSave {
+    /// THE ONE ORDER a saved server is published in, for both shells. A changed destination
+    /// never inherits consent, even across a crash: when where the server leads changed
+    /// ([`Saved::consent_lapses`]), `forget_consent` withdraws it first, and nothing is
+    /// written when it cannot be.
+    ///
     /// An address change reuses the provider id, hence the same keychain entry. Leave
     /// that entry empty across the switch, including if the process stops mid-save.
     /// On a failed file write the old destination is still authoritative. Only there
@@ -425,11 +430,15 @@ impl ToSave {
     /// destination asking for a key, never using the old one.
     pub fn publish<E>(
         &self,
+        forget_consent: impl FnOnce() -> Result<(), E>,
         read: impl FnOnce() -> Result<Option<String>, E>,
         clear: impl FnOnce() -> Result<(), E>,
         set: impl Fn(&str) -> Result<(), E>,
         publish: impl FnOnce(&OwnServers) -> Result<(), E>,
     ) -> Result<(), E> {
+        if self.saved.consent_lapses() {
+            forget_consent()?;
+        }
         let KeyStep::Save(typed) = &self.key else {
             return publish(&self.next);
         };
@@ -494,13 +503,34 @@ pub fn prepare_save(
     Ok(ToSave { next, saved, key })
 }
 
+/// A server ready to be removed: the list without it, and the server as it stood.
+pub struct ToRemove {
+    pub next: OwnServers,
+    pub removed: OwnServer,
+}
+
+impl ToRemove {
+    /// THE ONE ORDER a removal is published in, for both shells: the consent given to the
+    /// server withdrawn first, then the list written without it; nothing is written when the
+    /// consent cannot be withdrawn. Its key is removed afterwards by the shell, where one left
+    /// behind is said and never fatal.
+    pub fn publish<E>(
+        &self,
+        forget_consent: impl FnOnce() -> Result<(), E>,
+        publish: impl FnOnce(&OwnServers) -> Result<(), E>,
+    ) -> Result<(), E> {
+        forget_consent()?;
+        publish(&self.next)
+    }
+}
+
 /// The list without the server `id`, and the server removed, as Settings' *Remove* does;
 /// refused while running work sends to it (`in_use`). Its jobs and results stay.
 pub fn prepare_remove(
     current: &OwnServers,
     id: &ProviderId,
     in_use: impl FnOnce(&ProviderId) -> Vec<String>,
-) -> Result<(OwnServers, OwnServer), ServerRefused> {
+) -> Result<ToRemove, ServerRefused> {
     let mut next = current.clone();
     let Some(removed) = next.remove(id) else {
         return Err(DraftError::NotFound { id: id.to_string() }.into());
@@ -510,7 +540,7 @@ pub fn prepare_remove(
             server: removed.name,
         });
     }
-    Ok((next, removed))
+    Ok(ToRemove { next, removed })
 }
 
 /// Withdraws the consent given to send to `provider`, a server whose address changed, whose box
@@ -539,4 +569,134 @@ pub fn forget_consent<E>(
 pub enum ConsentKept<E> {
     Meaning(E),
     Settings(std::io::Error),
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use std::cell::RefCell;
+
+    use super::*;
+
+    fn servers(address: &str) -> OwnServers {
+        OwnServers::from_json(&format!(
+            r#"{{"servers": [{{
+                "id": "own-0000abcd", "name": "Office Mac",
+                "address": "{address}", "dialect": "ollama", "at_once": 2,
+                "models": [{{"id": "gemma3:12b", "reads_pages": true, "context": 16384,
+                            "max_output": 4096, "tried_at": "2026-11-26"}}]
+            }}]}}"#
+        ))
+        .unwrap()
+    }
+
+    /// The server saved at `to`, having stood at `from`.
+    fn to_save(from: &str, to: &str) -> ToSave {
+        let next = servers(to);
+        ToSave {
+            saved: Saved {
+                server: next.servers[0].clone(),
+                previous: Some(servers(from).servers[0].clone()),
+            },
+            next,
+            key: KeyStep::Keep,
+        }
+    }
+
+    const OFFICE: &str = "http://192.168.1.20:11434";
+    const ELSEWHERE: &str = "http://192.168.1.99:11434";
+
+    #[test]
+    fn consent_is_withdrawn_before_a_changed_address_is_written() {
+        let steps = RefCell::new(Vec::new());
+        to_save(OFFICE, ELSEWHERE)
+            .publish(
+                || {
+                    steps.borrow_mut().push("consent");
+                    Ok::<_, String>(())
+                },
+                || Ok(None),
+                || Ok(()),
+                |_| Ok(()),
+                |_| {
+                    steps.borrow_mut().push("written");
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(*steps.borrow(), ["consent", "written"]);
+    }
+
+    #[test]
+    fn a_changed_address_is_not_written_while_its_consent_stands() {
+        let written = RefCell::new(false);
+        let refused = to_save(OFFICE, ELSEWHERE).publish(
+            || Err("the settings cannot be written".to_string()),
+            || Ok(None),
+            || Ok(()),
+            |_| Ok(()),
+            |_| {
+                *written.borrow_mut() = true;
+                Ok(())
+            },
+        );
+        assert!(refused.is_err());
+        assert!(!*written.borrow());
+    }
+
+    #[test]
+    fn consent_stays_when_the_server_leads_where_it_did() {
+        let asked = RefCell::new(false);
+        to_save(OFFICE, OFFICE)
+            .publish(
+                || {
+                    *asked.borrow_mut() = true;
+                    Ok::<_, String>(())
+                },
+                || Ok(None),
+                || Ok(()),
+                |_| Ok(()),
+                |_| Ok(()),
+            )
+            .unwrap();
+        assert!(!*asked.borrow());
+    }
+
+    #[test]
+    fn a_removed_servers_consent_is_withdrawn_before_the_list_is_written() {
+        let id = ProviderId::new("own-0000abcd");
+        let to_remove = prepare_remove(&servers(OFFICE), &id, |_| Vec::new()).unwrap();
+        assert!(to_remove.next.servers.is_empty());
+        let steps = RefCell::new(Vec::new());
+        to_remove
+            .publish(
+                || {
+                    steps.borrow_mut().push("consent");
+                    Ok::<_, String>(())
+                },
+                |_| {
+                    steps.borrow_mut().push("written");
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(*steps.borrow(), ["consent", "written"]);
+        // Its consent kept, the server stays in the list.
+        let written = RefCell::new(false);
+        let refused = to_remove.publish(
+            || Err("the settings cannot be written".to_string()),
+            |_| {
+                *written.borrow_mut() = true;
+                Ok(())
+            },
+        );
+        assert!(refused.is_err() && !*written.borrow());
+    }
+
+    #[test]
+    fn a_server_in_use_is_not_removed() {
+        let id = ProviderId::new("own-0000abcd");
+        let refused = prepare_remove(&servers(OFFICE), &id, |_| vec!["gemma3:12b".into()]);
+        assert!(matches!(refused, Err(ServerRefused::InUse { .. })));
+    }
 }

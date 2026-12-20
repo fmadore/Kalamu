@@ -248,7 +248,7 @@ pub(crate) async fn started(
     out: Out,
 ) -> Result<Code, CliError> {
     let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
-    crate::headless::projects::join_projects(&projects, earlier, made);
+    kalamu_shell::projects::join_projects(&projects, earlier, made);
     if ceiling.is_some() {
         shell.engine.set_job_ceiling(made.id, ceiling)?;
     }

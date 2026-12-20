@@ -1,6 +1,6 @@
 //! `kalamu-cli decide`: a finished quick decision's files kept, set aside or left to check by
 //! hand at two thresholds of one question, as the job page's *Sort and decide* sorts them and
-//! *Apply* gives them, by the same code (`headless/decided.rs`, over the engine's
+//! *Apply* gives them, by the same code (`crates/shell/src/decided.rs`, over the engine's
 //! `decision_sort` and `kalamu_projects`' tags and record). `--dry-run` says the three counts;
 //! `--list` prints one group's files, a path a line, for a script to pipe into another `run`.
 //! Nothing is ever sent: the answers are already stored.
@@ -11,10 +11,10 @@ use kalamu_core::decision::{Group, SortAsked};
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::decided::{self, ApplyChoices, NotDecided};
 use crate::jobs::{find_job, find_setup};
 use crate::output::{Out, short};
 use crate::shell::Shell;
+use kalamu_shell::decided::{self, ApplyChoices, NotDecided};
 
 /// What `decide` takes.
 #[derive(Args, Default)]

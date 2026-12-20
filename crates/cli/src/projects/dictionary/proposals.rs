@@ -1,5 +1,5 @@
 //! A model's proposals of merges among a field's rows, asked as the *Dictionary* tab asks them:
-//! the rows written as texts (`headless/dictionary.rs`), their estimate, the job made for the
+//! the rows written as texts (`crates/shell/src/dictionary.rs`), their estimate, the job made for the
 //! project with the dictionary's own prompt and followed to its end as `run` follows a job. A
 //! project kept on this computer is refused, consent is asked for this run only, and the job's
 //! ceiling and the month's apply. Proposals are only listed: one is applied when the researcher
@@ -15,10 +15,10 @@ use serde_json::json;
 use super::{Opened, refused};
 use crate::commands::{self, ResumeAsked};
 use crate::exit::{CliError, Code};
-use crate::headless::dictionary::{self as shared, NotProposed};
 use crate::output::{Out, short, usd};
 use crate::projects::search::wait;
 use crate::projects::{Ctx, find};
+use kalamu_shell::dictionary::{self as shared, NotProposed};
 
 /// What `dictionary propose` takes.
 #[derive(clap::Args)]

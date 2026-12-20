@@ -419,7 +419,7 @@ pub async fn export_qda(
 ) -> CmdResult<()> {
     let engine = state.engine.clone();
     off_thread(move || {
-        let project = crate::headless::qda::job(&engine, job_id, setup_id)?;
+        let project = kalamu_shell::qda::job(&engine, job_id, setup_id)?;
         super::write_qdpx(std::path::Path::new(&path), &project)
     })
     .await

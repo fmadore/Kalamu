@@ -15,17 +15,19 @@ use std::sync::Arc;
 use kalamu_catalog::OwnServers;
 use kalamu_core::Embedder;
 use kalamu_engine::KeySource;
+use kalamu_shell::exports::ExportLedger;
+use kalamu_shell::second_place::Second;
+use kalamu_shell::settings::Settings;
 use kalamu_store::protect::Protection;
-use serde_json::Value;
 
-pub use crate::headless::providers::Offline as OfflineEngines;
 use crate::ipc::Changed;
 pub use crate::keys::Keychain;
+pub use kalamu_shell::providers::Offline as OfflineEngines;
 
 /// The open app's own state, as a handed command reads and changes it.
 pub trait Host: Send + Sync {
-    /// The settings as the app holds them now, in the shape `settings.json` has.
-    fn settings(&self) -> Value;
+    /// The settings as the app holds them now.
+    fn settings(&self) -> Settings;
 
     /// Changes the settings in the app's turn and under its lock: `change` is handed the
     /// settings as they are at that moment and answers what to save. The app saves them, makes
@@ -33,8 +35,8 @@ pub trait Host: Send + Sync {
     /// Nothing is saved when `change` refuses, and its words are answered.
     fn change_settings(
         &self,
-        change: &mut dyn FnMut(Value) -> Result<Value, String>,
-    ) -> Result<Value, String>;
+        change: &mut dyn FnMut(&Settings) -> Result<Settings, String>,
+    ) -> Result<Settings, String>;
 
     /// The researcher's servers as the app holds them now.
     fn servers(&self) -> OwnServers;
@@ -62,6 +64,16 @@ pub trait Host: Send + Sync {
     /// The job database's protection the app holds: its copies, and the one turn in which a
     /// copy goes to the second place.
     fn protection(&self) -> Arc<Protection>;
+
+    /// Told that the second place of the safety copies was chosen, with what became of the
+    /// newest copy sent there (`sent`), or given up (`None`): the app keeps it for Settings,
+    /// which would otherwise show what the launch found until the next one.
+    fn second_place_changed(&self, sent: Option<Second>);
+
+    /// The list of the files exports wrote, the one the app's window records in and asks: a
+    /// table a handed command writes is recognised by the window's next export, and the other
+    /// way round.
+    fn exports(&self) -> Arc<ExportLedger>;
 
     /// Told once the command ended what it may have changed on the disk that the app holds a
     /// copy of, to read again.

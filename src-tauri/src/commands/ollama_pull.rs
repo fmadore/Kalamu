@@ -3,7 +3,7 @@
 //! *Ollama and other servers* (#374). Wiring only: the list is the catalogue's (`ollama_suggested.json`, shipped
 //! with the app), the download the providers' (`own::pull`, refused for any address but this
 //! computer); the checks before asking (suggested, this computer, room on the disk) are
-//! `headless::ollama`'s, which `kalamu-cli ollama pull` makes too; here one download at a time,
+//! `kalamu_shell::ollama`'s, which `kalamu-cli ollama pull` makes too; here one download at a time,
 //! its progress sent to the interface and its stop. The download is Ollama's, from ollama.com
 //! ([decision](../../../docs/decisions/2026-11-26-a-server-of-the-researchers-own.md)).
 
@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use super::AppState;
 use crate::OLLAMA_PULL_EVENT;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::ollama::{self as shared, PullRefused, checked_pull};
+use kalamu_shell::ollama::{self as shared, PullRefused, checked_pull};
 
 /// The download under way's stop; none while nothing downloads.
 fn pulling() -> MutexGuard<'static, Option<StopSignal>> {

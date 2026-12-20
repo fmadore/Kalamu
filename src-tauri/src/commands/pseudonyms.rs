@@ -3,7 +3,7 @@
 //! the text they were left on, then exported as plain text.
 //!
 //! The project chooses the text a document is read in, the engine reads it (corrections and
-//! speakers' names applied, nothing frozen), the dictionary replaces, as `headless/pseudonyms.rs`
+//! speakers' names applied, nothing frozen), the dictionary replaces, as `crates/shell/src/pseudonyms.rs`
 //! does it for both shells; this file only wires them.
 //! Nothing is sent, nothing is stored but the replacements and the names left as written, and
 //! the copy's file holds its text alone: no `provenance.json`, which would name the original file.
@@ -16,8 +16,8 @@ use tauri::State;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult};
-use crate::headless::projects::NotRead;
-use crate::headless::pseudonyms::{self as shared, PseudonymisedDocument};
+use kalamu_shell::projects::NotRead;
+use kalamu_shell::pseudonyms::{self as shared, PseudonymisedDocument};
 
 fn not_read(e: NotRead) -> AppError {
     match e {
@@ -184,7 +184,7 @@ pub async fn export_pseudonymised(
 
 /// Freezes the pseudonymised copy shown for a document as a text snapshot so it can be sent to
 /// an analysis preset or indirect-identifier check without mutating the document or exposing the
-/// original file path in provenance, as `headless/pseudonyms.rs` does it for both shells.
+/// original file path in provenance, as `crates/shell/src/pseudonyms.rs` does it for both shells.
 #[tauri::command]
 pub async fn create_pseudonymised_snapshot(
     state: State<'_, AppState>,

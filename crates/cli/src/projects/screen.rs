@@ -1,6 +1,6 @@
 //! `kalamu-cli projects screen`: *Which of these speak of my question?* on a project's
 //! documents, as the app's dialog asks it. Each document is read in the text the app freezes
-//! for it (`headless/starts.rs`'s `document_sources`): one with no text yet, or read more than
+//! for it (`crates/shell/src/starts.rs`'s `document_sources`): one with no text yet, or read more than
 //! once with no reading preferred, is left out and said; the job itself is made, refused and
 //! started by `crate::starts`, and tied to the project.
 
@@ -9,9 +9,9 @@ use serde_json::json;
 
 use super::{Ctx, find, search::wait};
 use crate::exit::{CliError, Code};
-use crate::headless::projects::NotRead;
 use crate::output::Out;
 use crate::starts::Go;
+use kalamu_shell::projects::NotRead;
 
 /// What `projects screen` takes.
 #[derive(Args)]
@@ -38,7 +38,7 @@ pub fn screen(ctx: &Ctx, asked: ScreenArgs, out: Out) -> Result<Code, CliError> 
     } else {
         find::documents(&view, &asked.documents)?
     };
-    let found = crate::headless::starts::document_sources(
+    let found = kalamu_shell::starts::document_sources(
         &ctx.projects,
         &ctx.shell.engine,
         view.project.id,

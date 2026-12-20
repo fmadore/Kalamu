@@ -128,7 +128,7 @@ async fn a_server_s_decision_model_earns_quick_decisions_and_answers_a_run() {
 
     // Saved for quick decisions on texts alone: it answered the letter's questions, wrote no
     // chat answer, and its server does not say it reads pictures.
-    let servers = crate::headless::servers::load(&f.data().join("servers.json"));
+    let servers = kalamu_shell::servers::load(&f.data().join("servers.json"));
     let [server] = servers.servers.as_slice() else {
         panic!("{servers:?}");
     };
@@ -144,7 +144,7 @@ async fn a_server_s_decision_model_earns_quick_decisions_and_answers_a_run() {
         f.data(),
         None,
         Wiring {
-            providers: Some(crate::headless::servers::providers(&[], &http, &servers)),
+            providers: Some(kalamu_shell::servers::providers(&[], &http, &servers)),
             keys: Arc::new(CliKeys::given(&[])),
         },
     )

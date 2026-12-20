@@ -69,7 +69,7 @@ pub(crate) async fn follow(
                     ProgressEvent::StepStarted { run_id, step, job_id } if *run_id == id => {
                         // A run started from a project: its step's job tied to its documents,
                         // as the app ties it.
-                        crate::headless::starts::link_step(engine, &projects, id, *job_id);
+                        kalamu_shell::starts::link_step(engine, &projects, id, *job_id);
                         seen = None;
                         know(*job_id, *step, &mut jobs);
                         out.say(

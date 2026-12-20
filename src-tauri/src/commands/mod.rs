@@ -20,7 +20,9 @@ pub mod passage;
 pub mod pipelines;
 pub mod presets;
 pub mod profiles;
+pub mod project_documents;
 pub mod project_file;
+pub mod project_jobs;
 pub mod projects;
 pub mod pseudonyms;
 pub mod questions;
@@ -331,9 +333,9 @@ fn write_text(path: PathBuf, text: String) -> Result<(), AppError> {
 
 /// The file of a table export the save dialog asked about, the one whose name the researcher
 /// chose; the table goes beside it.
-pub(crate) use crate::headless::exports::Asked;
+pub(crate) use kalamu_shell::exports::Asked;
 
-/// Writes a table export where the researcher chose ([`crate::headless::exports::write_table`],
+/// Writes a table export where the researcher chose ([`kalamu_shell::exports::write_table`],
 /// shared with the command line): the file the dialog asked about, and the table beside it as
 /// `.xlsx` and `.csv`, none of them replacing a file an export did not write. Returns the files
 /// written under another name than the chosen one's, for the interface to name. `failed` says a
@@ -345,9 +347,9 @@ fn write_table(
     failed: impl Fn(String) -> AppError,
     ledger: &crate::exports::ExportLedger,
 ) -> Result<Vec<String>, AppError> {
-    use crate::headless::exports::TableNotWritten;
+    use kalamu_shell::exports::TableNotWritten;
     let written =
-        crate::headless::exports::write_table(path, asked, table, ledger).map_err(|e| match e {
+        kalamu_shell::exports::write_table(path, asked, table, ledger).map_err(|e| match e {
             TableNotWritten::Made(message) => failed(message),
             TableNotWritten::NoName(chosen) => {
                 AppError::new(crate::errors::id::FILE, chosen.display())
@@ -364,21 +366,21 @@ fn write_table(
 /// Writes `bytes` at `path` whole, through a temporary file beside it: a failure leaves
 /// whatever stood there.
 fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
-    crate::headless::exports::write_whole(path, bytes).map_err(crate::errors::file_error)
+    kalamu_shell::exports::write_whole(path, bytes).map_err(crate::errors::file_error)
 }
 
-/// Writes a REFI-QDA project at `path` ([`crate::headless::qda::write`], shared with the command
+/// Writes a REFI-QDA project at `path` ([`kalamu_shell::qda::write`], shared with the command
 /// line): whole, refused before anything is written when the disk has too little room.
 fn write_qdpx(path: &Path, project: &kalamu_core::qda::QdaProject) -> Result<(), AppError> {
-    use crate::headless::qda::QdaNotWritten;
-    crate::headless::qda::write(path, project).map_err(|e| match e {
+    use kalamu_shell::qda::QdaNotWritten;
+    kalamu_shell::qda::write(path, project).map_err(|e| match e {
         QdaNotWritten::Made(message) => AppError::new(crate::errors::id::FILE, message),
         QdaNotWritten::Room(room) => room.into(),
         QdaNotWritten::File(e) => crate::errors::file_error(e),
     })
 }
 
-/// Writes a pipeline's or a workflow's record ([`crate::headless::exports::write_record`], shared
+/// Writes a pipeline's or a workflow's record ([`kalamu_shell::exports::write_record`], shared
 /// with the command line): the JSON at `path`, whose name the researcher chose (the save dialog
 /// asked before replacing it), and the Markdown beside it, which never replaces a file an export
 /// did not write. Returns the Markdown file's path, for the interface to name when it is not
@@ -388,9 +390,9 @@ fn write_record(
     json: String,
     markdown: String,
 ) -> Result<String, AppError> {
-    use crate::headless::exports::RecordNotWritten;
-    let (_, markdown_path) = crate::headless::exports::write_record(path, &json, &markdown)
-        .map_err(|e| match e {
+    use kalamu_shell::exports::RecordNotWritten;
+    let (_, markdown_path) =
+        kalamu_shell::exports::write_record(path, &json, &markdown).map_err(|e| match e {
             RecordNotWritten::NoName(json_path) => {
                 AppError::new(crate::errors::id::FILE, json_path.display())
             }

@@ -7,6 +7,8 @@
 //! interface lists every failure), and every other event (a job started or finished, a run
 //! changed, a source's files written) is sent at once, after what was gathered before it, so
 //! the order the engine gave is kept.
+//!
+//! The search by meaning's progress goes as it comes ([`meaning`]): a preparation says little.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -158,7 +160,7 @@ pub(crate) fn progress(app: &tauri::App, engine: &Arc<Engine>, store: &Arc<Sqlit
                         let (runs, linker, run, job) =
                             (runs.clone(), linker.clone(), *run_id, *job_id);
                         if let Err(e) = tauri::async_runtime::spawn_blocking(move || {
-                            crate::headless::starts::link_step(&runs, &linker, run, job);
+                            kalamu_shell::starts::link_step(&runs, &linker, run, job);
                         })
                         .await
                         {
@@ -182,6 +184,26 @@ pub(crate) fn progress(app: &tauri::App, engine: &Arc<Engine>, store: &Arc<Sqlit
                 (false, Some(at)) => Some(at),
                 (false, None) => Some(tokio::time::Instant::now() + GATHERED_FOR),
             };
+        }
+    });
+}
+
+/// The search by meaning's progress to the interface.
+pub(crate) fn meaning(app: &tauri::App, meaning: &Arc<kalamu_engine::Meaning>) {
+    let mut events = meaning.subscribe();
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            match events.recv().await {
+                Ok(progress) => {
+                    let _ = handle.emit(crate::MEANING_PROGRESS_EVENT, &progress);
+                }
+                // What was dropped cannot be sent: the interface reads the preparation again.
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
+                    let _ = handle.emit(crate::MEANING_RESYNC_EVENT, ());
+                }
+                Err(_) => break,
+            }
         }
     });
 }

@@ -1,6 +1,6 @@
 //! `kalamu-cli projects <project> pseudonyms`: the replacements set in a project's dictionary,
 //! and a document's pseudonymised copy made from them, by the same code as the app
-//! (`kalamu_dictionary`, `headless/pseudonyms.rs`). The copy is made each time it is asked for
+//! (`kalamu_dictionary`, `crates/shell/src/pseudonyms.rs`). The copy is made each time it is asked for
 //! and never stored: only the replacements and the names left as written are kept, in the job
 //! database's dictionary tables, which no project file carries. The replacement table and a
 //! copy are written to a file only when asked, the copy's file holding its text alone. A copy
@@ -18,10 +18,10 @@ use serde_json::json;
 use super::dictionary::{Opened, rows};
 use super::{Ctx, find};
 use crate::exit::{CliError, Code};
-use crate::headless::exports::{Asked, write_whole};
-use crate::headless::projects::NotRead;
-use crate::headless::pseudonyms::{self as shared, PseudonymisedDocument};
 use crate::output::Out;
+use kalamu_shell::exports::{Asked, write_whole};
+use kalamu_shell::projects::NotRead;
+use kalamu_shell::pseudonyms::{self as shared, PseudonymisedDocument};
 
 #[derive(Subcommand)]
 pub enum PseudonymsAction {
