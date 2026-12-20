@@ -4,7 +4,7 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (19 December 2026)
+## Status (20 December 2026)
 
 **Version 2.0.0** ([notes](release-2.0.0.md)) was published on 18 December 2026. It ships quick
 decisions (cloud, own server and offline), bundles `kalamu-cli` with near-complete command-line
@@ -106,6 +106,49 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 2. Validation still owed (macOS, Linux, live runs and CI)
 
+- **The next candidate, after the architecture checkpoint**
+  ([#552](https://github.com/fmadore/Kalamu/pull/552),
+  [decision](decisions/2026-12-20-checkpoint-before-the-next-release.md)): the checkpoint changed
+  how work runs under every screen (some 700 files) and was checked on Linux alone, with stand-ins.
+  Nothing in it was tried on Windows, on a Mac, with a real model or with a real provider, so the
+  final version waits for a candidate on which all of this passed, on **Windows and on a Mac**:
+  1. **A job that ends badly.** Start a job, quit Kalamu while it runs; at the next launch it is
+     _interrupted_, not _running_, and resumes without reading a page twice.
+  2. **The command line beside the open app.** With the app open, `kalamu-cli` changes a setting,
+     saves and removes a key, adds and removes a server, installs and removes an offline model:
+     the window follows each without a restart. End the app from Task Manager or Activity Monitor,
+     then run the command line again: it works alone. An older `kalamu-cli` against the new app,
+     and the reverse, say so plainly and do not hang.
+  3. **Screens during a long job.** While a job of some hundred pages runs, open the job list, a
+     project, its themes and the review: none waits on the job, and the job does not slow.
+  4. **The review of a long document.** Page through some hundred pages and back: pictures appear
+     as before, in WebView2 and in WebKit, and memory stays level.
+  5. **Progress.** A job of many short pieces shows its progress without gaps, and the list is
+     right when it ends; an offline model's download shows its progress in Settings.
+  6. **Every offline engine once**: Whisper (on the graphics processor where there is one),
+     Cohere Transcribe 2, speakers, Tesseract, an OCR model, an analysis, a table of contents, the
+     search by meaning, a quick decision with `d1-2B`. Then two that keep a model loaded, in turn,
+     on a computer with 8 or 16 GB: the first is ended for the second, and neither fails for memory.
+  7. **Model files.** After the update, the first launch hashes the installed models once and
+     later ones do not; a file changed by hand is refused.
+  8. **Consent.** A new provider asks before the first job, in the app and from the command line.
+     Withdraw consent in Settings while a job for it is paused: resuming is refused from both.
+     `--allow-send` agrees for one run and writes nothing. A job paused for a lost connection
+     resumes by itself when consent stands, and does not when it was withdrawn.
+  9. **A project kept on this computer** still refuses every provider off it, from both shells.
+  10. **Model choice.** New job, the interview, a screening and a workflow offer the same models
+      as 2.0.0 for each task and file; a model that cannot run says why (no key, not installed,
+      _This model cannot run on this computer._), and **Start** is held for the same reasons.
+  11. **A server of the researcher's own with a PDF**: pages are read as well as in 2.0.0 (they
+      are now drawn at the size sent), and results cached by 2.0.0 are still found.
+  12. **Each cloud provider once**, a job and an economy batch (`LIVE_SET`, by the maintainer):
+      uploads, streaming and batches went through shared code that changed.
+  13. **Earlier data.** A data folder from 1.14, 1.15, 1.16 and 2.0 opens; a project file saved
+      by 2.0.0 opens; a job begun in 2.0.0 resumes.
+  14. **What CI could not run where the work was done**: `npm run test:webkit`,
+      `npm run test:app`, and the packaged starts on each system, green on the candidate's commit.
+
+  What the checkpoint left undone is [#551](https://github.com/fmadore/Kalamu/issues/551).
 - **Mac test day** ([#389](https://github.com/fmadore/Kalamu/issues/389),
   [checklist](mac-test-day.md)): finish what the 6 December day did not reach (TestFlight,
   Part E, updated screenshots) and verify 1.14.0/1.15.0 changes on macOS — Ollama, offline OOM
