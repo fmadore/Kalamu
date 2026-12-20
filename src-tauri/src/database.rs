@@ -25,7 +25,9 @@ const FOLDER: &str = "backups";
 
 /// The protection of the job database, and what this launch did and found.
 pub struct Database {
-    pub protection: Protection,
+    /// Shared with a command `kalamu-cli` hands the app (`ipc.rs`), so that a copy goes to the
+    /// second place in one turn whoever sends it.
+    pub protection: std::sync::Arc<Protection>,
     pub launch: Mutex<Launch>,
 }
 
@@ -59,7 +61,7 @@ pub fn open(data: &Path, logs: &Path) -> Result<(SqliteStore, Database), StartEr
         tracing::warn!(job = %job.id, reason = %job.reason, "a job's record cannot be read");
     }
     let database = Database {
-        protection,
+        protection: std::sync::Arc::new(protection),
         launch: Mutex::new(Launch {
             notes: opened.notes,
             checked: None,

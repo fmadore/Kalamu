@@ -49,6 +49,9 @@ pub struct Shell {
     /// Shared search-by-meaning runner when running inside the open app over IPC; `None`
     /// standalone.
     pub meaning: Option<Arc<kalamu_engine::Meaning>>,
+    /// The open app's own state when running inside it over IPC ([`crate::host`]); `None`
+    /// standalone, where the disk and the keychain are the only copies.
+    pub host: Option<Arc<dyn crate::host::Host>>,
     /// Kept for as long as the command runs; `None` in tests or when running inside the open app.
     _held: Option<Held>,
 }
@@ -202,14 +205,20 @@ impl Shell {
             embedders,
             search: None,
             meaning: None,
+            host: None,
             _held: held,
         })
     }
 
     /// A shell attached to the already-open desktop app's engine, store, search and meaning
-    /// indices (#345); takes no folder lock because the app holds `kalamu.lock`.
+    /// indices (#345); takes no folder lock because the app holds `kalamu.lock`. The settings
+    /// are the app's own as it holds them now, not the file's.
     pub fn from_live(live: &crate::ipc::LiveApp) -> Result<Self, CliError> {
-        let (settings, _) = Settings::load(&live.data.join("settings.json"));
+        let settings: Settings = serde_json::from_value(live.host.settings()).map_err(|e| {
+            CliError::Other(format!(
+                "Kalamu's settings cannot be read from the app: {e}"
+            ))
+        })?;
         let pipelines = PipelineLibrary::open(&live.data.join("pipelines"))
             .map_err(|e| CliError::Other(format!("the saved pipelines cannot be opened: {e}")))?;
         Ok(Self {
@@ -219,11 +228,155 @@ impl Shell {
             pipelines,
             data: live.data.clone(),
             logs: Some(live.logs.clone()),
-            embedders: live.embedders.clone(),
+            embedders: live.host.embedders(),
             search: Some(live.search.clone()),
             meaning: Some(live.meaning.clone()),
+            host: Some(live.host.clone()),
             _held: None,
         })
+    }
+
+    /// THE ONE WAY the command line changes the settings. `change` is handed the settings as
+    /// they are and answers what to save. Standing alone they are saved to `settings.json`;
+    /// inside the open app they are changed in the app's own turn, under its lock, saved and
+    /// made what runs by the app ([`crate::host::Host::change_settings`]), so that a save from
+    /// the window never brings back what this changed. Nothing is saved when `change` refuses.
+    pub fn change_settings(
+        &mut self,
+        change: impl FnOnce(&Settings) -> Result<Settings, CliError>,
+    ) -> Result<(), CliError> {
+        let not_saved = |e: &dyn std::fmt::Display| {
+            CliError::Other(format!("the settings could not be saved: {e}"))
+        };
+        let Some(host) = self.host.clone() else {
+            let next = change(&self.settings)?;
+            next.save(&self.data.join("settings.json"))
+                .map_err(|e| not_saved(&e))?;
+            self.settings = next;
+            return Ok(());
+        };
+        let mut change = Some(change);
+        let mut refused = None;
+        let saved = host.change_settings(&mut |now| {
+            let now: Settings = serde_json::from_value(now).map_err(|e| e.to_string())?;
+            let change = change.take().ok_or("asked twice")?;
+            match change(&now) {
+                Ok(next) => serde_json::to_value(next).map_err(|e| e.to_string()),
+                Err(e) => {
+                    let said = e.to_string();
+                    refused = Some(e);
+                    Err(said)
+                }
+            }
+        });
+        if let Some(refused) = refused {
+            return Err(refused);
+        }
+        let saved = saved.map_err(|e| not_saved(&e))?;
+        self.settings = serde_json::from_value(saved).map_err(|e| not_saved(&e))?;
+        Ok(())
+    }
+
+    /// The researcher's servers: as the open app holds them, or as `servers.json` does.
+    pub fn servers(&self) -> kalamu_catalog::OwnServers {
+        match &self.host {
+            Some(host) => host.servers(),
+            None => headless::servers::load(&self.data.join("servers.json")),
+        }
+    }
+
+    /// Makes `next` the researcher's servers, `from` being the list the command started from:
+    /// written to `servers.json`, or, inside the open app, published by the app in its own
+    /// turn and handed to its engine ([`crate::host::Host::publish_servers`]).
+    pub fn publish_servers(
+        &self,
+        from: &kalamu_catalog::OwnServers,
+        next: &kalamu_catalog::OwnServers,
+    ) -> Result<(), CliError> {
+        match &self.host {
+            Some(host) => host
+                .publish_servers(from, next)
+                .map_err(|e| CliError::Other(e.to_string())),
+            None => headless::servers::write(&self.data.join("servers.json"), next).map_err(|e| {
+                CliError::Other(format!(
+                    "the list of your servers could not be written: {e}"
+                ))
+            }),
+        }
+    }
+
+    /// The offline engines and their model folders: the open app's own, or ones made for this
+    /// command as the app makes its own at launch.
+    pub fn offline(&self) -> headless::providers::Offline {
+        match &self.host {
+            Some(host) => host.offline(),
+            None => headless::providers::offline(
+                &self.data,
+                &headless::folders::program_folders(),
+                self.settings.ocr_graphics_processor,
+                self.settings.graphics_processor.clone(),
+            ),
+        }
+    }
+
+    /// The job database's protection: the open app's own, or one on this folder.
+    pub fn protection(&self) -> Arc<Protection> {
+        match &self.host {
+            Some(host) => host.protection(),
+            None => Arc::new(Protection::new(
+                self.data.join("jobs.sqlite"),
+                self.data.join("backups"),
+            )),
+        }
+    }
+
+    /// Where the key commands read and write, and the keys they test with: the open app's
+    /// keychain and its engine's keys, the environment unread; or, standing alone, the system
+    /// keychain (none with `--no-keychain`) and the environment's variables then the keychain.
+    pub fn key_places(&self, keychain: bool) -> KeysHeld {
+        match &self.host {
+            Some(host) => KeysHeld {
+                keychain: Some(host.keychain()),
+                keys: host.keys(),
+                environment: false,
+            },
+            None => KeysHeld {
+                keychain: keychain.then(|| {
+                    Arc::new(crate::keys::SystemKeychain) as Arc<dyn crate::keys::Keychain>
+                }),
+                keys: Arc::new(crate::keys::CliKeys::new(keychain)),
+                environment: true,
+            },
+        }
+    }
+}
+
+/// What [`Shell::key_places`] answers, held while a key command borrows it
+/// ([`KeysHeld::places`]).
+pub struct KeysHeld {
+    keychain: Option<Arc<dyn crate::keys::Keychain>>,
+    keys: Arc<dyn KeySource>,
+    /// Whether this process's environment is where keys are read first: not inside the open
+    /// app, whose engine reads none.
+    environment: bool,
+}
+
+impl KeysHeld {
+    /// The environment as the key commands read it.
+    pub fn env(&self) -> impl Fn(&str) -> Option<String> + Sync + use<> {
+        let read = self.environment;
+        move |name: &str| read.then(|| std::env::var(name).ok()).flatten()
+    }
+
+    pub fn places<'a>(
+        &'a self,
+        env: &'a (dyn Fn(&str) -> Option<String> + Sync),
+    ) -> crate::keys::KeyPlaces<'a> {
+        crate::keys::KeyPlaces {
+            keychain: self.keychain.as_deref(),
+            env,
+            keys: self.keys.as_ref(),
+        }
     }
 }
 

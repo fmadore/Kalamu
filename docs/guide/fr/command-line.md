@@ -227,6 +227,13 @@ que les variables d’environnement, ce qui sert sur une machine sans écran don
 verrouillé. `kalamu-cli` n’affiche, ne consigne ni n’enregistre jamais une clé ;
 [`keys save`](command-line-settings.md#cles) en enregistre une là où l’application la lit.
 
+Ces variables ne sont lues que lorsque `kalamu-cli` tourne seul. Tant que Kalamu est ouvert sur le
+même dossier des données, c’est l’application ouverte qui exécute la commande, avec les clés
+enregistrées dans ses Paramètres : une clé placée dans l’environnement de votre terminal n’est pas
+lue, et n’est jamais transmise à l’application. `kalamu-cli` le dit en une ligne sur la sortie
+d’erreur, en nommant les variables qu’il a trouvées
+([Travailler à côté de l’application ouverte](#un-seul-kalamu-a-la-fois)).
+
 ## Ce que cela coûte {#ce-que-cela-coute}
 
 Les coûts sont ceux de l’application, tirés de la même liste de prix
@@ -257,6 +264,12 @@ dépenses, la cadence des fournisseurs et la mémoire des modèles hors ligne re
   (`--no-keychain` est refusé tant que l’application est ouverte, car elle utilise son propre
   trousseau : fermez Kalamu ou passez `--data-dir` pour n’utiliser que les variables
   d’environnement.)
+  C’est l’application ouverte qui exécute la commande : elle le fait avec ses clés, ses
+  paramètres et ses serveurs tels qu’ils sont à cet instant. Une variable `KALAMU_…_API_KEY`
+  définie dans le terminal n’est pas lue, et `kalamu-cli` le dit en une ligne ; `keys save`,
+  `settings set` et `servers` modifient aussitôt ce que l’application elle-même détient. Si le
+  Kalamu ouvert n’est pas de la même version que votre `kalamu-cli`, une ligne dit lequel exécute
+  la commande.
 - **Tant qu’un `kalamu-cli` autonome tourne**, ouvrir Kalamu (ou un second `kalamu-cli` autonome)
   le signale et vous invite à laisser la commande se terminer (code `3` pour un second
   `kalamu-cli`).

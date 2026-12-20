@@ -21,6 +21,8 @@ mod copies;
 mod decide;
 mod diagnostics;
 mod exit;
+mod handshake;
+mod host;
 pub mod ipc;
 mod jobs;
 mod keys;
@@ -364,7 +366,7 @@ pub(crate) async fn run_connected(app: &ipc::LiveApp, args: Vec<String>) -> u8 {
     };
     let result = dispatch_with_shell(&mut shell, cli.command, !cli.no_keychain, out).await;
     if changed.any() {
-        (app.on_changed)(changed);
+        app.host.changed(changed);
     }
     match result {
         Ok(code) => code.number(),
@@ -378,8 +380,6 @@ pub(crate) async fn run_connected(app: &ipc::LiveApp, args: Vec<String>) -> u8 {
 
 fn side_effects(command: &Command) -> ipc::Changed {
     ipc::Changed {
-        settings: matches!(command, Command::Settings { action: Some(_) }),
-        servers: matches!(command, Command::Servers { action: Some(_) }),
         catalog: matches!(command, Command::Models { refresh: true, .. }),
         offline: matches!(command, Command::Offline { action: Some(_) }),
         pipelines: matches!(command, Command::Pipelines { action: Some(_) }),
@@ -426,15 +426,9 @@ async fn dispatch_with_shell(
         Command::Settings { action } => settings::dispatch(shell, action, out),
         Command::Spending { action, year } => spending::dispatch(shell, action, year, out),
         Command::Keys { action } => {
-            let system = keys::SystemKeychain;
-            let env = |name: &str| std::env::var(name).ok();
-            let read = keys::CliKeys::new(keychain);
-            let places = keys::KeyPlaces {
-                keychain: keychain.then_some(&system as &dyn keys::Keychain),
-                env: &env,
-                keys: &read,
-            };
-            keys::dispatch(shell, action, &places, &keys::read_typed, out).await
+            let held = shell.key_places(keychain);
+            let env = held.env();
+            keys::dispatch(shell, action, &held.places(&env), &keys::read_typed, out).await
         }
         Command::Storage { action } => storage::dispatch(shell, action, out),
         Command::Diagnostics { action } => {

@@ -554,6 +554,108 @@ mod tests {
         );
     }
 
+    /// The commands that are not `async` and are handed the app or its state, each with why
+    /// that is safe: Tauri runs them on the window's thread, so none may read or write the job
+    /// database, the disk or the keychain, nor wait on anything (`commands::off_thread`).
+    const ON_THE_WINDOWS_THREAD: &[(&str, &str)] = &[
+        ("get_settings", "the settings held in memory"),
+        ("get_catalog", "the catalogue held in memory"),
+        ("task_rules", "the catalogue held in memory"),
+        ("newer_release", "the catalogue held in memory"),
+        ("estimate_cost", "prices from the catalogue held in memory"),
+        (
+            "providers_to_consent",
+            "the settings and the providers held in memory",
+        ),
+        ("folders_to_ask", "the grants held in memory"),
+        ("list_servers", "the servers held in memory"),
+        ("list_pipelines", "the library held in memory"),
+        ("list_workflows", "the library held in memory"),
+        ("list_export_profiles", "the library held in memory"),
+        ("list_question_sets", "the library held in memory"),
+        ("get_question_set", "the library held in memory"),
+        ("list_presets", "the prompts held in memory"),
+        (
+            "edit_workflow",
+            "the editor's rules on the prompts held in memory",
+        ),
+        ("stop_photo_checks", "raises a stop signal"),
+        ("pause_meaning", "raises a stop signal"),
+        ("cancel_meaning", "raises a stop signal"),
+        ("cancel_meaning_answer", "raises a stop signal"),
+        ("cancel_model_download", "raises a stop signal"),
+        ("cancel_passage", "raises a stop signal"),
+        ("cancel_region_reading", "raises a stop signal"),
+        ("cancel_server_trial", "ends a task"),
+        ("set_draft_open", "sets a flag"),
+        (
+            "set_shell_labels",
+            "the tray's and the menus' words, which the system wants on this thread",
+        ),
+        ("hide_window", "the window itself"),
+    ];
+
+    /// Every command handed the app or its state is `async`, so that what it reads or writes
+    /// runs off the window's thread (`commands::off_thread`, `with_state`): a command written
+    /// without `async` runs there, and one that reads the job database freezes the window
+    /// while a job writes. Those that only read memory or raise a signal are listed, with why.
+    #[test]
+    fn a_command_handed_the_apps_state_is_async() {
+        use std::collections::BTreeSet;
+
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/commands");
+        let mut on_the_windows_thread = BTreeSet::new();
+        let mut commands = 0;
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).unwrap();
+            for after in source.split("#[tauri::command]").skip(1) {
+                // The signature: from the attribute to the body's brace.
+                let signature = &after[..after.find('{').unwrap()];
+                let Some(at) = signature.find("fn ") else {
+                    continue;
+                };
+                commands += 1;
+                let name: String = signature[at + 3..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                    .collect();
+                let is_async = signature[..at].contains("async");
+                let handed = ["State<", "AppHandle", "Window"]
+                    .iter()
+                    .any(|taken| signature[at..].contains(taken));
+                if handed && !is_async {
+                    on_the_windows_thread.insert(name);
+                }
+            }
+        }
+        assert!(commands >= COMMANDS.len(), "the commands were not found");
+        let allowed: BTreeSet<String> = ON_THE_WINDOWS_THREAD
+            .iter()
+            .map(|(name, _)| (*name).to_string())
+            .collect();
+        assert_eq!(
+            on_the_windows_thread
+                .difference(&allowed)
+                .collect::<Vec<_>>(),
+            [] as [&String; 0],
+            "not async: make each `async` and do its work through `commands::with_state` or \
+             `off_thread`, or list it in ON_THE_WINDOWS_THREAD with why it may run on the \
+             window's thread"
+        );
+        assert_eq!(
+            allowed
+                .difference(&on_the_windows_thread)
+                .collect::<Vec<_>>(),
+            [] as [&String; 0],
+            "listed in ON_THE_WINDOWS_THREAD, but async now or gone"
+        );
+        assert!(ON_THE_WINDOWS_THREAD.iter().all(|(_, why)| !why.is_empty()));
+    }
+
     /// Tauri makes no window before setup, which makes them itself, so a webview that cannot be
     /// made is told in the start-up message rather than ending in Tauri's own panic. A system's
     /// configuration that listed its windows again would replace the list, `create` with it.

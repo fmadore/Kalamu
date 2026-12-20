@@ -15,8 +15,11 @@ pub fn list_workflows(state: State<'_, AppState>) -> Vec<Workflow> {
 }
 
 #[tauri::command]
-pub fn save_workflow(state: State<'_, AppState>, workflow: Workflow) -> CmdResult<Workflow> {
-    Ok(crate::lock(&state.workflows).save(workflow)?)
+pub async fn save_workflow(app: tauri::AppHandle, workflow: Workflow) -> CmdResult<Workflow> {
+    super::with_state(app, move |state| {
+        Ok(crate::lock(&state.workflows).save(workflow)?)
+    })
+    .await
 }
 
 /// The workflow with one edit of its steps made (none: as it is), and what each step is then
@@ -42,31 +45,50 @@ pub fn edit_workflow(
 /// A prompt turned into a workflow step's pipeline on the model New job would offer (#498), as
 /// `kalamu-cli workflows step add --prompt` builds it.
 #[tauri::command]
-pub fn preset_pipeline(state: State<'_, AppState>, ask: PresetPipelineAsk) -> Pipeline {
-    let settings = crate::lock(&state.settings).clone();
-    crate::headless::starts::preset_pipeline(&state.engine, &settings, &ask)
+pub async fn preset_pipeline(app: tauri::AppHandle, ask: PresetPipelineAsk) -> CmdResult<Pipeline> {
+    super::with_state(app, move |state| {
+        Ok({
+            let settings = crate::lock(&state.settings).clone();
+            crate::headless::starts::preset_pipeline(&state.engine, &settings, &ask)
+        })
+    })
+    .await
 }
 
 /// One of the ready-made example workflows built on the models New job would offer (#498), as
 /// `kalamu-cli workflows new --example` builds it.
 #[tauri::command]
-pub fn example_workflow(state: State<'_, AppState>, ask: ExampleWorkflowAsk) -> Workflow {
-    let settings = crate::lock(&state.settings).clone();
-    crate::headless::starts::example_workflow(&state.engine, &settings, &ask)
+pub async fn example_workflow(
+    app: tauri::AppHandle,
+    ask: ExampleWorkflowAsk,
+) -> CmdResult<Workflow> {
+    super::with_state(app, move |state| {
+        Ok({
+            let settings = crate::lock(&state.settings).clone();
+            crate::headless::starts::example_workflow(&state.engine, &settings, &ask)
+        })
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn duplicate_workflow(
-    state: State<'_, AppState>,
+pub async fn duplicate_workflow(
+    app: tauri::AppHandle,
     id: String,
     name: String,
 ) -> CmdResult<Workflow> {
-    Ok(crate::lock(&state.workflows).duplicate(&id, &name)?)
+    super::with_state(app, move |state| {
+        Ok(crate::lock(&state.workflows).duplicate(&id, &name)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn delete_workflow(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    Ok(crate::lock(&state.workflows).delete(&id)?)
+pub async fn delete_workflow(app: tauri::AppHandle, id: String) -> CmdResult<()> {
+    super::with_state(app, move |state| {
+        Ok(crate::lock(&state.workflows).delete(&id)?)
+    })
+    .await
 }
 
 /// Writes the workflow's record twice, side by side: the JSON file another Kalamu imports at
@@ -130,21 +152,24 @@ pub async fn list_runs(state: State<'_, AppState>) -> CmdResult<Vec<RunView>> {
 }
 
 #[tauri::command]
-pub fn get_run(state: State<'_, AppState>, id: RunId) -> CmdResult<RunView> {
-    Ok(state.engine.run_view(id)?)
+pub async fn get_run(app: tauri::AppHandle, id: RunId) -> CmdResult<RunView> {
+    super::with_state(app, move |state| Ok(state.engine.run_view(id)?)).await
 }
 
 /// The run and step a job belongs to, if a workflow started it.
 #[tauri::command]
-pub fn job_step(state: State<'_, AppState>, id: JobId) -> CmdResult<Option<JobStep>> {
-    Ok(state.engine.job_step(id)?)
+pub async fn job_step(app: tauri::AppHandle, id: JobId) -> CmdResult<Option<JobStep>> {
+    super::with_state(app, move |state| Ok(state.engine.job_step(id)?)).await
 }
 
 /// The providers the steps a run has not started send to: what the interface asks consent for
 /// before it approves a step, which may start them.
 #[tauri::command]
-pub fn run_providers_ahead(state: State<'_, AppState>, id: RunId) -> CmdResult<Vec<ProviderId>> {
-    Ok(state.engine.run_providers_ahead(id)?)
+pub async fn run_providers_ahead(app: tauri::AppHandle, id: RunId) -> CmdResult<Vec<ProviderId>> {
+    super::with_state(app, move |state| {
+        Ok(state.engine.run_providers_ahead(id)?)
+    })
+    .await
 }
 
 /// The researcher's go-ahead after a step's review, or despite pieces not read. Refused, the
@@ -157,12 +182,12 @@ pub async fn approve_step(state: State<'_, AppState>, id: RunId, step: u32) -> C
 }
 
 #[tauri::command]
-pub fn cancel_run(state: State<'_, AppState>, id: RunId) -> CmdResult<()> {
-    Ok(state.engine.cancel_run(id)?)
+pub async fn cancel_run(app: tauri::AppHandle, id: RunId) -> CmdResult<()> {
+    super::with_state(app, move |state| Ok(state.engine.cancel_run(id)?)).await
 }
 
 /// Forgets the run; its jobs and their results stay.
 #[tauri::command]
-pub fn delete_run(state: State<'_, AppState>, id: RunId) -> CmdResult<()> {
-    Ok(state.engine.delete_run(id)?)
+pub async fn delete_run(app: tauri::AppHandle, id: RunId) -> CmdResult<()> {
+    super::with_state(app, move |state| Ok(state.engine.delete_run(id)?)).await
 }

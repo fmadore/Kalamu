@@ -29,36 +29,45 @@ fn not_read(e: NotRead) -> AppError {
 
 /// Gives a row of the dictionary a replacement, or takes it away (`None`).
 #[tauri::command]
-pub fn dictionary_set_replacement(
-    state: State<'_, AppState>,
+pub async fn dictionary_set_replacement(
+    app: tauri::AppHandle,
     project: ProjectId,
     namespace: String,
     item: Item,
     replacement: Option<String>,
 ) -> CmdResult<()> {
-    Ok(state
-        .dictionary
-        .set_replacement(project, &namespace, &item, replacement.as_deref())?)
+    super::with_state(app, move |state| {
+        Ok(state
+            .dictionary
+            .set_replacement(project, &namespace, &item, replacement.as_deref())?)
+    })
+    .await
 }
 
 /// A replacement proposed by rule, `kind` and the next free number; the researcher edits it.
 #[tauri::command]
-pub fn dictionary_suggest_replacement(
-    state: State<'_, AppState>,
+pub async fn dictionary_suggest_replacement(
+    app: tauri::AppHandle,
     project: ProjectId,
     kind: String,
 ) -> CmdResult<String> {
-    Ok(state.dictionary.suggest_replacement(project, &kind)?)
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.suggest_replacement(project, &kind)?)
+    })
+    .await
 }
 
 /// How many of the project's entries have a replacement: a document's page offers its copy only
 /// when there is one.
 #[tauri::command]
-pub fn dictionary_replacement_count(
-    state: State<'_, AppState>,
+pub async fn dictionary_replacement_count(
+    app: tauri::AppHandle,
     project: ProjectId,
 ) -> CmdResult<u32> {
-    Ok(state.dictionary.replacement_count(project)?)
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.replacement_count(project)?)
+    })
+    .await
 }
 
 /// The replacement table, on request, as a workbook and its CSV beside it, off the window's

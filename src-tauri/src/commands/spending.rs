@@ -10,18 +10,21 @@ use crate::errors::{AppError, CmdResult, id};
 
 /// Sets the ceiling a job stops at, or takes it away with `None`; taken at the job's next start.
 #[tauri::command]
-pub fn set_job_ceiling(
-    state: State<'_, AppState>,
+pub async fn set_job_ceiling(
+    app: tauri::AppHandle,
     id: JobId,
     ceiling_usd: Option<f64>,
 ) -> CmdResult<()> {
-    Ok(state.engine.set_job_ceiling(id, ceiling_usd)?)
+    super::with_state(app, move |state| {
+        Ok(state.engine.set_job_ceiling(id, ceiling_usd)?)
+    })
+    .await
 }
 
 /// The ceiling a job stops at, once it has one.
 #[tauri::command]
-pub fn job_ceiling(state: State<'_, AppState>, id: JobId) -> CmdResult<Option<f64>> {
-    Ok(state.engine.job_ceiling(id)?)
+pub async fn job_ceiling(app: tauri::AppHandle, id: JobId) -> CmdResult<Option<f64>> {
+    super::with_state(app, move |state| Ok(state.engine.job_ceiling(id)?)).await
 }
 
 /// The ledger added up by month, provider, model and project, for one year or every year.
