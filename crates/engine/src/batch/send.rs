@@ -101,9 +101,7 @@ impl Engine {
                 source_stem(&source.file_name, "page"),
             );
             tokio::task::spawn_blocking(move || {
-                opened
-                    .prepare_within(&piece, &accepted, &stem, most)
-                    .and_then(|input| crate::piece::fitted(input, side))
+                opened.prepare_fitted(&piece, &accepted, &stem, most, side)
             })
             .await
             .map_err(|e| EngineError::Output(e.to_string()))?

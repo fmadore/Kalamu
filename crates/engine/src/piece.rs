@@ -383,9 +383,7 @@ impl Engine {
         let stem = crate::source_stem(&source.file_name, "page");
         let piece = state.piece.clone();
         tokio::task::spawn_blocking(move || {
-            opened
-                .prepare_within(&piece, &accepted, &stem, most)
-                .and_then(|input| fitted(input, side))
+            opened.prepare_fitted(&piece, &accepted, &stem, most, side)
         })
         .await
         .map_err(|e| EngineError::Output(e.to_string()))

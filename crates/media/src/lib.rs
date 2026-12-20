@@ -421,6 +421,40 @@ impl OpenSource {
         file_stem: &str,
         most_bytes: Option<u64>,
     ) -> Result<PreparedInput, MediaError> {
+        self.prepare_drawn(piece, accepted, file_stem, most_bytes, None)
+    }
+
+    /// [`OpenSource::prepare_within`] for a model that reads pictures no larger than `max_side`
+    /// pixels on their longest side, when it has such a limit: the piece made to fit
+    /// ([`within_side`]), a PDF's page drawn at once at the size it would be made to fit
+    /// rather than drawn in full, written, read back and made smaller
+    /// ([`render::first_page_png_within`]). Without a limit, the piece as
+    /// [`OpenSource::prepare_within`] gives it.
+    pub fn prepare_fitted(
+        &self,
+        piece: &PieceRef,
+        accepted: &[&str],
+        file_stem: &str,
+        most_bytes: Option<u64>,
+        max_side: Option<u32>,
+    ) -> Result<PreparedInput, MediaError> {
+        let input = self.prepare_drawn(piece, accepted, file_stem, most_bytes, max_side)?;
+        match max_side {
+            Some(side) => within_side(input, side),
+            None => Ok(input),
+        }
+    }
+
+    /// The piece, a PDF's page drawn for a model that reads images only within `max_side`
+    /// when there is one.
+    fn prepare_drawn(
+        &self,
+        piece: &PieceRef,
+        accepted: &[&str],
+        file_stem: &str,
+        most_bytes: Option<u64>,
+        max_side: Option<u32>,
+    ) -> Result<PreparedInput, MediaError> {
         if let Self::Audio(audio) = self {
             return audio.prepare(piece, accepted, file_stem, most_bytes);
         }
@@ -464,7 +498,11 @@ impl OpenSource {
                     ("application/pdf".to_string(), page)
                 } else if accepted.contains(&"image/png") {
                     // An engine that reads images only (Tesseract): the same page, drawn.
-                    ("image/png".to_string(), render::first_page_png(&page)?)
+                    let png = match max_side {
+                        Some(side) => render::first_page_png_within(page, side)?,
+                        None => render::first_page_png(page)?,
+                    };
+                    ("image/png".to_string(), png)
                 } else {
                     return Err(MediaError::NeedsConversion(Unprepared::NoPagesNorImages));
                 }
@@ -524,7 +562,7 @@ impl OpenSource {
                 if pixels(w).min(pixels(h)) < MIN_REGION_PIXELS as f32 {
                     return Err(RegionRefusal::TooSmall.into());
                 }
-                let png = render::first_page_png(&page)?;
+                let png = render::first_page_png(page)?;
                 if accepted.contains(&"image/png") {
                     ("image/png".to_string(), png)
                 } else {
