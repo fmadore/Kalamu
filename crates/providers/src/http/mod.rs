@@ -2,15 +2,19 @@
 //! or streamed; turning HTTP failures into [`ProviderError`]s the engine knows how to handle is
 //! [`errors`]'s.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
-use kalamu_core::ProviderError;
+use bytes::Bytes;
+use kalamu_core::{PreparedInput, ProviderError};
+use reqwest::multipart::Part;
 use reqwest::{Client, RequestBuilder, Response, StatusCode};
 use serde_json::Value;
 
 mod errors;
 
+use crate::frames::{EVENT, Frames};
 pub(crate) use errors::{
     Heard, account_spent, error_message, failed, proxy_refusal, shortened, status_error,
     with_request_id,
@@ -71,6 +75,27 @@ const KEEPALIVE_IDLE: Duration = Duration::from_secs(30);
 const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(10);
 /// Questions unanswered before the connection is called lost.
 const KEEPALIVE_PROBES: u32 = 3;
+
+/// A prepared piece's bytes as a request's body takes them: the same allocation, shared with
+/// the input, so a file is not copied for each attempt at uploading it.
+pub(crate) fn shared(bytes: &Arc<[u8]>) -> Bytes {
+    Bytes::from_owner(Arc::clone(bytes))
+}
+
+/// A multipart form's part holding `bytes` under a file name and a type, its length known.
+pub(crate) fn part(bytes: Bytes, file_name: &str, mime: &str) -> Result<Part, ProviderError> {
+    let length = bytes.len() as u64;
+    Part::stream_with_length(bytes, length)
+        .file_name(file_name.to_string())
+        .mime_str(mime)
+        .map_err(|e| ProviderError::InvalidRequest(e.to_string()))
+}
+
+/// The "file" part of a form that sends a prepared piece as it is (a recording to transcribe):
+/// its bytes shared, under its file name and type.
+pub(crate) fn file_part(input: &PreparedInput) -> Result<Part, ProviderError> {
+    part(shared(&input.bytes), &input.file_name, &input.mime)
+}
 
 pub(crate) fn base64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -268,10 +293,40 @@ pub(crate) async fn next_chunk(
 }
 
 /// Reassembles a provider's server-sent events into the JSON message a non-streamed response
-/// would have returned.
+/// would have returned. A provider says where its bytes wait ([`SseCollector::frames`]), what one
+/// event's data changes ([`SseCollector::event`]) and what the events read make
+/// ([`SseCollector::end`]); cutting the bytes into events and reading their `data:` lines is
+/// written once, here.
 pub(crate) trait SseCollector: Default {
-    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError>;
-    fn finish(self) -> Result<Value, ProviderError>;
+    /// The bytes received and not yet read as a whole event.
+    fn frames(&mut self) -> &mut Frames;
+
+    /// One event's data, its `data:` lines joined.
+    fn event(&mut self, data: &str) -> Result<(), ProviderError>;
+
+    /// The message the events read make, or the error of a stream that ended too soon.
+    fn end(self) -> Result<Value, ProviderError>;
+
+    /// Reads the bytes received, event by event; an incomplete event waits for the next bytes.
+    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
+        self.frames().push(bytes);
+        while let Some(event) = self.frames().next(EVENT) {
+            if let Some(data) = Frames::data(&event) {
+                self.event(&data)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The message once the stream has ended, a last event without its blank line read first.
+    fn finish(mut self) -> Result<Value, ProviderError> {
+        if let Some(rest) = self.frames().rest()
+            && let Some(data) = Frames::data(&rest)
+        {
+            self.event(&data)?;
+        }
+        self.end()
+    }
 }
 
 /// Sends a streamed request and reassembles its answer through `S`, failing after
@@ -366,6 +421,14 @@ pub(crate) fn ids(response: &Value) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_piece_s_bytes_are_shared_with_the_request_not_copied() {
+        let bytes: Arc<[u8]> = b"OggS a recording".to_vec().into();
+        let body = shared(&bytes);
+        assert_eq!(body.as_ptr(), bytes.as_ptr(), "the same allocation");
+        assert_eq!(&body[..], &bytes[..]);
+    }
 
     #[test]
     fn an_upload_has_time_in_proportion_to_its_size() {

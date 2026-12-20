@@ -333,7 +333,7 @@ fn input(mime: &str, bytes: Vec<u8>) -> PreparedInput {
     PreparedInput {
         piece: PieceRef::Whole,
         mime: mime.into(),
-        bytes,
+        bytes: bytes.into(),
         file_name: "lettre".into(),
     }
 }

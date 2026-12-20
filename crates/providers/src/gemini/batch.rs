@@ -18,6 +18,7 @@
 //! failed deletion is, and never touches the job. The engine asks only once the answers are
 //! stored, or the batch was cancelled, failed or expired.
 
+use bytes::Bytes;
 use kalamu_core::{ApiKey, BatchContext, BatchProgress, ProcessRequest, ProviderError};
 use serde_json::{Value, json};
 
@@ -77,7 +78,7 @@ impl Gemini {
     /// goes only to the API's own address, not to the session's, which needs none.
     async fn upload_file(&self, key: &ApiKey, jsonl: Vec<u8>) -> Result<String, ProviderError> {
         let (name, _) = self
-            .upload_media(key, "application/jsonl", "kalamu-batch", jsonl)
+            .upload_media(key, "application/jsonl", "kalamu-batch", jsonl.into())
             .await?;
         Ok(name)
     }
@@ -90,7 +91,7 @@ impl Gemini {
         key: &ApiKey,
         mime: &str,
         display_name: &str,
-        bytes: Vec<u8>,
+        bytes: Bytes,
     ) -> Result<(String, String), ProviderError> {
         let session = send_for_header(
             self.client

@@ -420,7 +420,7 @@ mod tests {
         let input = kalamu_core::PreparedInput {
             piece: kalamu_core::PieceRef::Whole,
             mime: "audio/ogg".into(),
-            bytes: vec![1, 2, 3],
+            bytes: vec![1, 2, 3].into(),
             file_name: "clip.ogg".into(),
         };
         let options = SetupOptions {

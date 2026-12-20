@@ -916,7 +916,7 @@ mod tests {
         let input = kalamu_core::PreparedInput {
             piece: kalamu_core::PieceRef::page(1),
             mime: "image/jpeg".into(),
-            bytes: page,
+            bytes: page.into(),
             file_name: "bulletin-p1.jpg".into(),
         };
         for model in VISION_MODELS.iter().filter(|m| vision.models().is_ready(m)) {

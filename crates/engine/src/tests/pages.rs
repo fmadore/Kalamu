@@ -193,7 +193,7 @@ async fn pages_are_grouped_as_when_the_job_was_made() {
     assert_eq!(job.setups[0].pages_cap, Some(4));
     // The catalogue is refreshed before the job runs, with a larger output limit: the pages
     // go as they would have, and keep their keys.
-    let mut catalog = f.engine.catalog().clone();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     for model in catalog.models.iter_mut().filter(|m| m.id == "fake-model") {
         model.limits.max_output_tokens = Some(65_536);
     }

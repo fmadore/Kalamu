@@ -54,7 +54,10 @@ pub fn within_side(input: PreparedInput, max_side: u32) -> Result<PreparedInput,
         _ => fitted.write_to(&mut Cursor::new(&mut bytes), format),
     };
     written.map_err(|e| MediaError::Image(e.to_string()))?;
-    Ok(PreparedInput { bytes, ..input })
+    Ok(PreparedInput {
+        bytes: bytes.into(),
+        ..input
+    })
 }
 
 #[cfg(test)]
@@ -72,7 +75,7 @@ mod tests {
         PreparedInput {
             piece: PieceRef::page(1),
             mime: mime.into(),
-            bytes,
+            bytes: bytes.into(),
             file_name: "page-p1.png".into(),
         }
     }
@@ -113,7 +116,7 @@ mod tests {
         let text = PreparedInput {
             piece: PieceRef::Whole,
             mime: "text/plain".into(),
-            bytes: b"Bamako, 1957".to_vec(),
+            bytes: b"Bamako, 1957".to_vec().into(),
             file_name: "letter.txt".into(),
         };
         let kept = within_side(text.clone(), 10).unwrap();
@@ -123,7 +126,7 @@ mod tests {
     #[test]
     fn a_picture_that_cannot_be_read_is_said_so() {
         let broken = PreparedInput {
-            bytes: b"\x89PNG not really".to_vec(),
+            bytes: b"\x89PNG not really".to_vec().into(),
             ..picture(10, 10, ImageFormat::Png, "image/png")
         };
         assert!(matches!(

@@ -294,7 +294,7 @@ impl Trial<'_> {
             PreparedInput {
                 piece: PieceRef::page(1),
                 mime: "image/png".into(),
-                bytes: PICTURE.to_vec(),
+                bytes: PICTURE.to_vec().into(),
                 file_name: "trial.png".into(),
             },
             None,
@@ -365,7 +365,7 @@ fn text(file_name: &str, words: &str) -> PreparedInput {
     PreparedInput {
         piece: PieceRef::Whole,
         mime: "text/plain".into(),
-        bytes: words.as_bytes().to_vec(),
+        bytes: words.as_bytes().to_vec().into(),
         file_name: file_name.into(),
     }
 }

@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use kalamu_core::{ExportDocument, ExportError, InputKind, PieceRef, TextLine, TextRegion};
 
 use crate::geometry::{BlockMarks, Drawn, PageGeometry, by_page};
-use crate::searchable_pdf::pdf_page_sizes;
+use crate::searchable_pdf::pdf_page_sizes_at;
 
 /// PDF pages are measured as drawn at this resolution when their result records none: what
 /// every page was drawn at before the resolution was recorded, and what a model reading the PDF
@@ -79,18 +79,15 @@ impl Layout {
         let dpi = page_resolutions(doc);
         let read = read_pages(doc);
         let sizes: Vec<(u32, (f32, f32), Option<f32>)> = match layout_source.kind {
-            InputKind::Pdf => {
-                let bytes = std::fs::read(&layout_source.path).map_err(|e| fail(&e))?;
-                pdf_page_sizes(&bytes)?
-                    .into_iter()
-                    .filter(|(n, _)| read.contains(n))
-                    .map(|(n, (w, h))| {
-                        let dpi = dpi.get(&n).copied().unwrap_or(PDF_DPI);
-                        let px = |points: f32| (points / 72.0 * dpi).round();
-                        (n, (px(w), px(h)), Some(dpi))
-                    })
-                    .collect()
-            }
+            InputKind::Pdf => pdf_page_sizes_at(&layout_source.path, &fail)?
+                .iter()
+                .filter(|(n, _)| read.contains(n))
+                .map(|&(n, (w, h))| {
+                    let dpi = dpi.get(&n).copied().unwrap_or(PDF_DPI);
+                    let px = |points: f32| (points / 72.0 * dpi).round();
+                    (n, (px(w), px(h)), Some(dpi))
+                })
+                .collect(),
             // Each page measured in its own file: one image, or a document of images, whose
             // pages are files of their own sizes.
             InputKind::Image => {

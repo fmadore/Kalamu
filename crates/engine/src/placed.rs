@@ -110,7 +110,7 @@ impl NumberedPage {
         let input = PreparedInput {
             piece: piece.clone(),
             mime: "text/plain".into(),
-            bytes: numbered.into_bytes(),
+            bytes: numbered.into_bytes().into(),
             file_name: format!("{stem}-{}.txt", piece.descriptor().replace(':', "-")),
         };
         Some((

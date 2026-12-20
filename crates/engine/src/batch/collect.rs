@@ -88,7 +88,10 @@ impl Engine {
                 };
                 let ids: Vec<String> = batch.items.iter().map(|i| i.id.clone()).collect();
                 let remote = batch.remote_id.clone().unwrap_or_default();
-                let polled = provider.poll_batch(&api_key, &remote, context, &ids).await;
+                let polled = match super::service(provider.as_ref()) {
+                    Ok(service) => service.poll_batch(&api_key, &remote, context, &ids).await,
+                    Err(err) => Err(err),
+                };
                 if polled.is_ok() {
                     unreadable.remove(&batch.id);
                 }
@@ -270,10 +273,14 @@ impl Engine {
                 batch.remote_id.as_deref(),
                 job.setups.iter().find(|s| s.id == batch.setup_id),
             )
-            && let Err(err) = self
-                .provider(&setup.provider)?
-                .cancel_batch(&self.api_key(setup)?, remote)
-                .await
+            && let Err(err) = {
+                let provider = self.provider(&setup.provider)?;
+                let key = self.api_key(setup)?;
+                match super::service(provider.as_ref()) {
+                    Ok(service) => service.cancel_batch(&key, remote).await,
+                    Err(err) => Err(err),
+                }
+            }
         {
             tracing::warn!(batch = remote, error = %err, "batch not cancelled");
         }

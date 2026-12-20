@@ -177,7 +177,7 @@ async fn read_by_every_provider(answer: &str) -> Vec<Vec<FieldAnswer>> {
     let input = PreparedInput {
         piece: PieceRef::Whole,
         mime: "text/plain".into(),
-        bytes: numbered(&built.text, &built.turns).into_bytes(),
+        bytes: numbered(&built.text, &built.turns).into_bytes().into(),
         file_name: "conseil-1957-turns.txt".into(),
     };
     let (schema, languages, options) = (screening(), LanguageChoice::Auto, SetupOptions::default());

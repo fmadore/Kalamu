@@ -39,6 +39,18 @@ impl Frames {
         let rest = std::mem::take(&mut self.pending);
         Some(String::from_utf8_lossy(&rest).into_owned())
     }
+
+    /// What a server-sent event carries: its `data:` lines, the one space after the colon
+    /// dropped, joined by a new line as the standard says. `None` for an event with no data (a
+    /// comment, a lone `event:` line), which every reader skips.
+    pub(crate) fn data(event: &str) -> Option<String> {
+        let data: Vec<&str> = event
+            .lines()
+            .filter_map(|line| line.strip_prefix("data:"))
+            .map(|d| d.strip_prefix(' ').unwrap_or(d))
+            .collect();
+        (!data.is_empty()).then(|| data.join("\n"))
+    }
 }
 
 #[cfg(test)]
@@ -74,5 +86,19 @@ mod tests {
         assert_eq!(frames.next(LINE), None);
         frames.push(&bytes[2..]);
         assert_eq!(frames.next(LINE).as_deref(), Some("«é»\n"));
+    }
+
+    #[test]
+    fn an_events_data_lines_are_joined_and_an_event_without_any_is_skipped() {
+        assert_eq!(
+            Frames::data("event: x\ndata: {\"a\":\ndata:1}\n\n").as_deref(),
+            Some("{\"a\":\n1}")
+        );
+        assert_eq!(
+            Frames::data("data:  two spaces\n\n").as_deref(),
+            Some(" two spaces")
+        );
+        assert_eq!(Frames::data(": keep-alive\n\n"), None);
+        assert_eq!(Frames::data("event: ping\n\n"), None);
     }
 }

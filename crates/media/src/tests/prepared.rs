@@ -136,7 +136,7 @@ fn a_preparation_decides_the_split_and_is_never_the_file_sent_as_it_is() -> Resu
         vec![PieceRef::page(1)]
     );
     let sent = kept.prepare(&PieceRef::page(1), &["image/png"], "p")?;
-    assert_ne!(sent.bytes, bytes, "the crop is sent, not the file");
+    assert_ne!(*sent.bytes, *bytes, "the crop is sent, not the file");
     assert_eq!(decoded(&sent.bytes).dimensions(), (270, 200));
 
     // A spread explicitly kept whole without turning or cropping also overrides split_spreads.

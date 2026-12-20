@@ -56,6 +56,13 @@ impl Provider for Halves {
         Ok(Vec::new())
     }
 
+    fn batching(&self) -> Option<&dyn kalamu_core::Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait]
+impl kalamu_core::Batching for Halves {
     fn batches(&self, _task: Task, _model: &str) -> bool {
         true
     }
@@ -80,6 +87,10 @@ impl Provider for Halves {
         Ok(BatchProgress::Ended(
             ids.iter().map(|id| (id.clone(), Ok(answered()))).collect(),
         ))
+    }
+
+    async fn cancel_batch(&self, _key: &ApiKey, _batch_id: &str) -> Result<(), ProviderError> {
+        Err(ProviderError::Unsupported("batches".into()))
     }
 }
 

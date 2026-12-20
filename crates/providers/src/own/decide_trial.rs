@@ -67,7 +67,7 @@ pub async fn try_decision(
     let text = PreparedInput {
         piece: PieceRef::Whole,
         mime: "text/plain".into(),
-        bytes: LETTER.as_bytes().to_vec(),
+        bytes: LETTER.as_bytes().to_vec().into(),
         file_name: "trial.txt".into(),
     };
     let answered = match ask(&own, &key, model, &text, &letter).await {
@@ -101,7 +101,7 @@ pub async fn try_decision(
     let picture = PreparedInput {
         piece: PieceRef::page(1),
         mime: "image/png".into(),
-        bytes: PICTURE.to_vec(),
+        bytes: PICTURE.to_vec().into(),
         file_name: "trial.png".into(),
     };
     let reason = match ask(&own, &key, model, &picture, &seen).await {

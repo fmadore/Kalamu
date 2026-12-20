@@ -219,7 +219,7 @@ async fn a_set_up_s_reasoning_level_is_settled_and_sent_with_the_model_s_output_
 #[tokio::test]
 async fn an_old_model_id_is_sent_as_the_catalogue_writes_it_now() {
     let f = fixture();
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut model = catalog
         .models
         .iter()

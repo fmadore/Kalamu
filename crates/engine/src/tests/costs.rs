@@ -10,7 +10,7 @@ use super::*;
 async fn answers_billed_but_refused_count_in_the_cost() {
     let f = fixture();
     // The fake model, priced as Gemini 3.8 Flash: $0.75 and $3.75 per million tokens.
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut priced = catalog
         .models
         .iter()
@@ -88,7 +88,7 @@ async fn answers_billed_but_refused_count_in_the_cost() {
 #[tokio::test]
 async fn an_answer_cut_off_at_the_output_limit_is_sent_once_and_paid_for() {
     let f = fixture();
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut priced = catalog
         .models
         .iter()

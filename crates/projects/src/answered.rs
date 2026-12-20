@@ -202,7 +202,8 @@ impl Projects {
             .values()
             .filter(|read| read.job.task == Task::Analysis)
             .collect();
-        jobs.sort_by_key(|read| std::cmp::Reverse(read.job.created_at));
+        // Two jobs made in the same millisecond keep one order, as the project's list of jobs does.
+        jobs.sort_by_key(|read| std::cmp::Reverse((read.job.created_at, read.job.id)));
         // Each job's links, in the order they are listed.
         let mut tied: HashMap<JobId, Vec<&DocumentLink>> = HashMap::new();
         for link in links {

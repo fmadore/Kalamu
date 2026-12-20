@@ -425,7 +425,7 @@ impl Reading {
             Ok(Self::Page {
                 system,
                 user: request.user_prompt.to_owned(),
-                bytes: input.bytes.clone(),
+                bytes: input.bytes.to_vec(),
                 mime: input.mime.clone(),
             })
         } else {
@@ -897,7 +897,7 @@ mod tests {
         let input = PreparedInput {
             piece: PieceRef::Whole,
             mime: "text/plain".into(),
-            bytes: "Le conseil s'est réuni.".as_bytes().to_vec(),
+            bytes: "Le conseil s'est réuni.".as_bytes().to_vec().into(),
             file_name: "lettre.txt".into(),
         };
         let Reading::Text { system, user } =
@@ -911,7 +911,7 @@ mod tests {
             "<document name=\"lettre.txt\">\nLe conseil s'est réuni.\n</document>\n\nFill in the fields."
         );
         let long = PreparedInput {
-            bytes: "mot ".repeat(MAX_CHARS / 4 + 1).into_bytes(),
+            bytes: "mot ".repeat(MAX_CHARS / 4 + 1).into_bytes().into(),
             ..input
         };
         let Err(ProviderError::InvalidRequest(message)) =
@@ -957,7 +957,8 @@ mod tests {
             bytes: "Dakar, le 3 mai 1957. Le Gouverneur général a reçu ce matin les délégués \
                     des syndicats, qui lui ont remis un mémoire sur les salaires."
                 .as_bytes()
-                .to_vec(),
+                .to_vec()
+                .into(),
             file_name: "bulletin.txt".into(),
         };
         for model in LLM_MODELS.iter().filter(|m| llm.models().is_ready(m)) {

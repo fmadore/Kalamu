@@ -238,7 +238,7 @@ impl AudioSource {
                 piece: piece.clone(),
                 file_name: format!("{file_stem}.{ext}"),
                 mime: mime.to_owned(),
-                bytes,
+                bytes: bytes.into(),
             });
         }
         let ffmpeg = self.ffmpeg.as_ref().ok_or(MediaError::NeedsConversion(
@@ -260,7 +260,7 @@ impl AudioSource {
             piece: piece.clone(),
             file_name: format!("{file_stem}-{:02}.{}", index + 1, format.extension()),
             mime: format.mime().to_owned(),
-            bytes,
+            bytes: bytes.into(),
         })
     }
 
@@ -293,7 +293,7 @@ impl AudioSource {
             piece: piece.clone(),
             file_name: format!("listen-{:02}.{}", index + 1, format.extension()),
             mime: format.mime().to_owned(),
-            bytes,
+            bytes: bytes.into(),
         })
     }
 }

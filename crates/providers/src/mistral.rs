@@ -20,8 +20,9 @@ mod transcribe;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, BatchContext, BatchLimits, BatchProgress, ProcessOutput, ProcessRequest, Provider,
-    ProviderError, ProviderId, RequestSetting, Task, TextRegion, Tuning, UploadLog, Usage,
+    ApiKey, BatchContext, BatchLimits, BatchProgress, Batching, ProcessOutput, ProcessRequest,
+    Provider, ProviderError, ProviderId, RequestSetting, Task, TextRegion, Tuning, UploadLog,
+    Usage,
 };
 use reqwest::Client;
 use serde_json::{Value, json};
@@ -301,6 +302,13 @@ impl Provider for Mistral {
         Ok(ids(&response))
     }
 
+    fn batching(&self) -> Option<&dyn Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait]
+impl Batching for Mistral {
     fn batches(&self, task: Task, _model: &str) -> bool {
         task != Task::QuickDecision
     }

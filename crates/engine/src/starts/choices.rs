@@ -1,6 +1,8 @@
 //! Model choice for a form (#498): which models can run now, the models a task and its files
 //! are offered, and chosen set-ups turned into the requests a job is made of.
 
+use std::sync::Arc;
+
 use kalamu_catalog::{ModelInfo, SetupChoice, TaskChoices, merge_needs, reads_input};
 use kalamu_core::{
     ExportFormat, LanguageChoice, ProviderError, ProviderId, SetupRequest, SourceFile, Task,
@@ -97,7 +99,7 @@ impl crate::Engine {
     pub fn task_choices(&self, ask: &TaskChoicesAsk) -> TaskChoices {
         let full = self.catalog();
         let catalog = if ask.kept_here {
-            full.on_this_computer()
+            Arc::new(full.on_this_computer())
         } else {
             full
         };
@@ -122,7 +124,7 @@ impl crate::Engine {
     pub fn resolve_setups(&self, ask: &ResolvedSetupsAsk) -> ResolvedSetups {
         let full = self.catalog();
         let catalog = if ask.kept_here {
-            full.on_this_computer()
+            Arc::new(full.on_this_computer())
         } else {
             full
         };

@@ -116,6 +116,13 @@ impl Provider for Batchy {
         Ok(Vec::new())
     }
 
+    fn batching(&self) -> Option<&dyn kalamu_core::Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait]
+impl kalamu_core::Batching for Batchy {
     fn batches(&self, _task: Task, _model: &str) -> bool {
         true
     }
@@ -503,7 +510,7 @@ async fn a_batched_answer_refused_is_charged_at_the_batch_price() {
 #[tokio::test]
 async fn a_page_a_batch_refuses_is_sent_alone_once_for_a_model_with_a_fallback() {
     let e = economy();
-    let mut catalog = e.f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&e.f.engine.catalog());
     let mut model = catalog
         .models
         .iter()

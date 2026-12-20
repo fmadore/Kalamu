@@ -147,8 +147,8 @@ pub use project_file::{
 pub use proposal::{Lifecycle, Proposal, ProposalStatus};
 pub use provenance::{Provenance, SourceDocuments};
 pub use provider::{
-    ApiKey, Dialect, PCM_16K_MONO, PreparedInput, ProcessRequest, Provider, ProviderError, Reach,
-    RequestSetting, ServerRecord, StopSignal, Tuning,
+    ApiKey, Batching, Dialect, PCM_16K_MONO, PreparedInput, ProcessRequest, Provider,
+    ProviderError, Reach, RequestSetting, ServerRecord, StopSignal, Tuning,
 };
 pub use records::{RowEdit, RowError};
 pub use region_reading::{
