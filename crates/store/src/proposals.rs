@@ -78,13 +78,17 @@ pub(crate) fn cancel_waiting(conn: &Connection) -> Result<(), StoreError> {
 #[cfg(test)]
 mod tests {
     use super::TABLES;
-    use crate::jobs::{LIST_JOBS, PRUNE_RESULTS, SPENT};
+    use crate::jobs::{JOB_SUMMARY, LIST_JOBS, PRUNE_RESULTS, SPENT};
 
     #[test]
     fn every_table_of_requests_is_costed_and_its_answers_kept() {
         for table in TABLES {
             let named = format!("FROM {table} WHERE job_id = ");
             assert!(LIST_JOBS.contains(&named), "{table} missing from LIST_JOBS");
+            assert!(
+                JOB_SUMMARY.contains(&named),
+                "{table} missing from JOB_SUMMARY"
+            );
             assert!(SPENT.contains(&named), "{table} missing from SPENT");
             let kept = format!("NOT IN (SELECT cache_key FROM {table})");
             assert!(PRUNE_RESULTS.contains(&kept), "{table} not kept by pruning");

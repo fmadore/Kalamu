@@ -146,6 +146,22 @@ pub trait JobStore: Send + Sync {
     /// Every job this version can read; one whose record it cannot is left out, so one bad row
     /// costs that row alone ([`JobStore::unreadable_jobs`] names it).
     fn list_jobs(&self) -> Result<Vec<JobSummary>, StoreError>;
+    /// One job as [`JobStore::list_jobs`] lists it, counted for that job alone: what a list
+    /// already shown patches when one job changed. [`StoreError::NotFound`] for a job that is
+    /// not there, and for one whose record this version cannot read, which the list leaves out.
+    fn job_summary(&self, id: JobId) -> Result<JobSummary, StoreError> {
+        self.list_jobs()?
+            .into_iter()
+            .find(|j| j.id == id)
+            .ok_or(StoreError::NotFound)
+    }
+    /// The jobs [`JobStore::list_jobs`] lists, in its order, each with its name, task, status
+    /// and dates alone ([`crate::JobHead`]): no piece is counted and no cost added up, so a
+    /// caller that needs which jobs there are (a name already taken, the jobs running, the
+    /// one to name) does not pay for the list.
+    fn job_heads(&self) -> Result<Vec<crate::JobHead>, StoreError> {
+        Ok(self.list_jobs()?.iter().map(crate::JobHead::of).collect())
+    }
     /// The jobs [`JobStore::list_jobs`] left out because their record could not be read.
     fn unreadable_jobs(&self) -> Result<Vec<crate::UnreadableJob>, StoreError> {
         Ok(Vec::new())

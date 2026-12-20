@@ -254,6 +254,14 @@ impl JobStore for SqliteStore {
         jobs::list_jobs(self)
     }
 
+    fn job_summary(&self, id: JobId) -> Result<JobSummary, StoreError> {
+        jobs::job_summary(self, id)
+    }
+
+    fn job_heads(&self) -> Result<Vec<kalamu_core::JobHead>, StoreError> {
+        jobs::job_heads(self)
+    }
+
     fn unreadable_jobs(&self) -> Result<Vec<kalamu_core::UnreadableJob>, StoreError> {
         jobs::unreadable_jobs(self)
     }

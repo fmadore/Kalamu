@@ -111,8 +111,8 @@ pub use ids::{
     SourceId, Timestamp, UnitId,
 };
 pub use job::{
-    Job, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks, OutputDestination,
-    OutputSettings, Pace, UnreadableJob,
+    Job, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
+    OutputDestination, OutputSettings, Pace, UnreadableJob,
 };
 pub use kept::{KeptHere, KeptProject};
 pub use language::{LanguageChoice, LanguageCode};

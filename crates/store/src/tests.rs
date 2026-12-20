@@ -12,6 +12,7 @@ mod fixtures;
 mod forgotten;
 mod full;
 mod left_as_written;
+mod light;
 mod meaning;
 mod passages;
 mod preparations;
