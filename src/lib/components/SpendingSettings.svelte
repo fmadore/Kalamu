@@ -9,7 +9,8 @@
 	import { askForFolders, pickTableSave, tableExported } from '#lib/dialogs.js';
 	import { formatDate, formatUsd, messages } from '#lib/i18n/index.js';
 	import { byMonth, monthName, parseCeiling, totalOf } from '#lib/spending.js';
-	import { app, toast } from '#lib/state.svelte.js';
+	import { app } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let { onsave }: { onsave: () => Promise<void> } = $props();

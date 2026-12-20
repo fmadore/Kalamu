@@ -5,10 +5,10 @@
 // file chosen as the same BibTeX export.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 async function openDialog(page: Page) {
-	await page.goto('/?mock&view=project');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'project');
 	await page.getByRole('button', { name: 'Fill descriptions from Zotero' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Fill descriptions from Zotero' });
 	await expect(dialog).toBeVisible();
@@ -76,8 +76,7 @@ test.describe('in French', () => {
 	test.use({ locale: 'fr-FR' });
 
 	test('the button and the dialog are in French', async ({ page }) => {
-		await page.goto('/?mock&view=project');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'project');
 		await page.getByRole('button', { name: 'Remplir les descriptions depuis Zotero' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Remplir les descriptions depuis Zotero' });
 		await dialog.getByRole('button', { name: 'Choisir le fichier…' }).click();

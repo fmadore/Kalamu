@@ -5,12 +5,12 @@
 // page as a whole. The researcher's own regions are drawn-regions.spec.ts's.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openView, tabTo } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function openReview(page: Page): Promise<Locator> {
-	await page.goto('/?mock&view=review');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'review');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('region', { name: 'Reading text' })).toContainText(
 		'deux cents fidèles'
@@ -44,15 +44,6 @@ async function zoomIn(main: Locator, times: number): Promise<void> {
 	}
 }
 
-/** Presses Tab until `target` has the focus, failing after `most`. */
-async function tabTo(page: Page, target: Locator, most = 30): Promise<void> {
-	for (let i = 0; i < most; i++) {
-		if (await target.evaluate((el) => el === document.activeElement)) return;
-		await page.keyboard.press('Tab');
-	}
-	await expect(target).toBeFocused();
-}
-
 test('regions are drawn on request, chosen from the keyboard, and open their place in the text', async ({
 	page
 }) => {
@@ -69,7 +60,7 @@ test('regions are drawn on request, chosen from the keyboard, and open their pla
 	await expect(drawn.first()).toHaveAccessibleName('Réception au Gouvernement général');
 
 	// One tab stop; the arrow keys go from one to the next in reading order and choose it.
-	await tabTo(page, regions.locator('[tabindex="0"]'));
+	await tabTo(page, regions.locator('[tabindex="0"]'), 30);
 	await expect(drawn.first()).toBeFocused();
 	await page.keyboard.press('ArrowRight');
 	await page.keyboard.press('ArrowRight');

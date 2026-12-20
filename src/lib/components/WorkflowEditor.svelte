@@ -18,7 +18,9 @@
 	import { MODES, rulesFor, taskOf } from '#lib/newJob.js';
 	import { acceptsPrompt, findModel, readsImages, replacedModel } from '#lib/newJobModels.js';
 	import { messages, shownName } from '#lib/i18n/index.js';
-	import { app, go, guardDraft, returnTo, toast, type FromProject } from '#lib/state.svelte.js';
+	import { go, guardDraft, returnTo } from '#lib/nav.svelte.js';
+	import { app, type FromProject } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { baseName } from '#lib/paths.js';
 	import { ask, askForFolders, pickJsonSave } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';

@@ -21,7 +21,7 @@
 		TEXT_TASKS,
 		valueKey
 	} from '#lib/profiles.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { ask, askForFolders, pickPresetFile, pickJsonSave, tableExported } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';

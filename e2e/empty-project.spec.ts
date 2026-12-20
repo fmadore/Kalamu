@@ -3,14 +3,10 @@
 // it goes once a document is added. A project with documents and results keeps its table.
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
-}
+import { openView } from './helpers.js';
 
 async function newProject(page: Page, name: string): Promise<void> {
-	await open(page, 'projects');
+	await openView(page, 'projects');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'New project' }).click();
 	await main.getByRole('textbox', { name: 'Name' }).fill(name);
@@ -59,7 +55,7 @@ test('a new project says what to do first, and the orientation leaves once a doc
 test('a project with documents and results keeps its table, without the orientation', async ({
 	page
 }) => {
-	await open(page, 'project');
+	await openView(page, 'project');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('table')).toBeVisible();
 	await expect(main).not.toContainText('Start by adding your documents');
@@ -74,7 +70,7 @@ test('a project with documents and results keeps its table, without the orientat
 test.describe('in French', () => {
 	test.use({ locale: 'fr-FR' });
 	test('a new project says what to do first, in French', async ({ page }) => {
-		await open(page, 'projects');
+		await openView(page, 'projects');
 		const main = page.getByRole('main');
 		await main.getByRole('button', { name: 'Nouveau projet' }).click();
 		await main.getByRole('textbox', { name: 'Nom' }).fill('Lettres de Kayes');

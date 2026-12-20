@@ -11,14 +11,8 @@
 	import { quotesText } from '#lib/research.js';
 	import { api } from '#lib/tauri.js';
 	import { backShortcut } from '#lib/platform.js';
-	import {
-		back,
-		canGoBack,
-		guardDraft,
-		leaveThen,
-		previousView,
-		toast
-	} from '#lib/state.svelte.js';
+	import { back, canGoBack, guardDraft, leaveThen, previousView } from '#lib/nav.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 
 	let {
 		presetId,

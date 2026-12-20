@@ -5,11 +5,7 @@
 // from the sample data (`window.__kalamuPlainText`). Absent where the review shows no page text.
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
-}
+import { onMac, openView } from './helpers.js';
 
 test.beforeEach(async ({ context, browserName }) => {
 	if (browserName === 'chromium')
@@ -28,7 +24,7 @@ test('the page shown is copied with its correction, and the whole document from 
 	page,
 	browserName
 }) => {
-	await open(page, 'review');
+	await openView(page, 'review');
 	const main = page.getByRole('main');
 	const text = main.getByRole('region', { name: 'Reading text' });
 	await expect(text).toContainText('deux cents fidèles');
@@ -46,7 +42,7 @@ test('the page shown is copied with its correction, and the whole document from 
 	await main.getByRole('button', { name: 'Search', exact: true }).focus();
 	// On macOS, WebKit's Tab stops at fields only unless the system's keyboard navigation is
 	// on, and Option+Tab at every control (see add-items.spec.ts).
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
+	const mac = await onMac(page);
 	await page.keyboard.press(mac ? 'Alt+Tab' : 'Tab');
 	await expect(copy).toBeFocused();
 	await page.keyboard.press('Enter');
@@ -76,7 +72,7 @@ test('the page shown is copied with its correction, and the whole document from 
 });
 
 test('a transcript copies its turns under the speakers’ names', async ({ page, browserName }) => {
-	await open(page, 'review-audio');
+	await openView(page, 'review-audio');
 	const main = page.getByRole('main');
 	await main.getByRole('textbox', { name: 'Name for Speaker 1' }).fill('Awa Traoré');
 	await main.getByRole('button', { name: 'Save names' }).click();
@@ -89,7 +85,7 @@ test('a transcript copies its turns under the speakers’ names', async ({ page,
 
 test('a correction and a video copy their text too', async ({ page, browserName }) => {
 	for (const view of ['review-correction', 'review-youtube']) {
-		await open(page, view);
+		await openView(page, view);
 		await page.getByRole('main').getByRole('button', { name: 'Copy text', exact: true }).click();
 		await expect(page.getByText('Text copied.')).toBeVisible();
 		await expect.poll(() => copied(page, browserName)).not.toBe('');
@@ -98,7 +94,7 @@ test('a correction and a video copy their text too', async ({ page, browserName 
 
 test('a review with no page text offers no copy', async ({ page }) => {
 	for (const view of ['review-analysis', 'review-contents', 'review-records']) {
-		await open(page, view);
+		await openView(page, view);
 		const main = page.getByRole('main');
 		await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
 		await expect(main.getByRole('button', { name: 'Copy text', exact: true })).toHaveCount(0);

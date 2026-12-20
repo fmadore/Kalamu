@@ -4,7 +4,8 @@
 	import { osNames } from '#lib/platform.js';
 	import { describeError } from '#lib/errors.js';
 	import { api, notify } from '#lib/tauri.js';
-	import { app, toast } from '#lib/state.svelte.js';
+	import { app } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 
 	const m = messages();
 	let quitting = $state(false);

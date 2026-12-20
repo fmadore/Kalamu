@@ -5,12 +5,7 @@
 // what its trial showed.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-
-async function open(page: Page, query = ''): Promise<Locator> {
-	await page.goto(`/?mock&view=settings-servers${query}`);
-	await page.waitForLoadState('networkidle');
-	return page.getByRole('main');
-}
+import { openView } from './helpers.js';
 
 async function connect(main: Locator, name: string, address: string): Promise<void> {
 	await main.getByRole('button', { name: 'Add a server' }).click();
@@ -22,7 +17,7 @@ async function connect(main: Locator, name: string, address: string): Promise<vo
 test('a server is added in three steps, and New job offers each model for what it did', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await expect(main.getByRole('tab', { name: 'Ollama and other servers' })).toHaveAttribute(
 		'aria-selected',
 		'true'
@@ -120,7 +115,7 @@ test('a server is added in three steps, and New job offers each model for what i
 });
 
 test('what kept a server from being found is said in plain words', async ({ page }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await connect(main, 'Office', 'http://nowhere.lan:11434');
 	const alert = main.getByRole('alert');
 	await expect(alert).toContainText('Nothing answers at nowhere.lan:11434.');
@@ -149,7 +144,7 @@ test('what kept a server from being found is said in plain words', async ({ page
 });
 
 test('a slow trial can be stopped, and a server removed', async ({ page }) => {
-	const main = await open(page, '&trial-slow');
+	const main = await openView(page, 'settings-servers', '&trial-slow');
 	await connect(main, 'Desk', 'http://localhost:11434');
 	await expect(main.getByText('Ollama 0.40.18, on this computer.')).toBeVisible();
 	await expect(main.getByText(/unencrypted/)).toHaveCount(0);
@@ -162,8 +157,7 @@ test('a slow trial can be stopped, and a server removed', async ({ page }) => {
 	await expect(main.getByText('No server added yet.')).toBeVisible();
 
 	// Added at last (the trial takes its time), then removed.
-	await page.goto('/?mock&view=settings-servers');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'settings-servers');
 	await connect(main, 'Desk', 'http://localhost:11434');
 	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
 	await main.getByRole('button', { name: 'Try and add' }).click();
@@ -233,7 +227,7 @@ async function move(main: Locator, name: string, address: string) {
 test('a job resumed after its server moved asks again, naming the new host; declined, it waits', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await addServer(page, main, 'Lab Ollama', 'http://192.168.1.20:11434');
 	await startOnServer(page, main, 'Lab Ollama', '192.168.1.20');
 	await main.getByRole('button', { name: 'Pause' }).click();
@@ -272,7 +266,7 @@ test('a job resumed after its server moved asks again, naming the new host; decl
 test('a server a running job uses cannot be moved or removed until the job is paused', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await addServer(page, main, 'Lab Ollama', 'http://192.168.1.20:11434');
 	await startOnServer(page, main, 'Lab Ollama', '192.168.1.20');
 	const busy =
@@ -297,7 +291,7 @@ test('a server a running job uses cannot be moved or removed until the job is pa
 test('limits a save would refuse are said under the two fields, and Save goes to them', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await connect(main, 'Lab', 'http://localhost:11434');
 	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
 	const gemma = main.getByRole('listitem').filter({ hasText: 'gemma3:12b' });
@@ -341,7 +335,7 @@ test('limits a save would refuse are said under the two fields, and Save goes to
 test('a model is suggested a context and a picture size that fit, and a side out of bounds is said', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await connect(main, 'Lab', 'http://localhost:11434');
 	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
 	const gemma = main.getByRole('listitem').filter({ hasText: 'gemma3:12b' });
@@ -374,7 +368,7 @@ test('a model changed on the server since its trial is said so, and tried again'
 	page
 }) => {
 	// The sample server gives another digest for each model once it is added.
-	const main = await open(page, '&model-changed');
+	const main = await openView(page, 'settings-servers', '&model-changed');
 	await connect(main, 'Lab', 'http://localhost:11434');
 	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
 	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
@@ -419,7 +413,7 @@ test('a model on this computer given no price has nothing to pay, one on the net
 }) => {
 	// #412: the engine prices a server on this computer given no price at nothing, and New job
 	// says so; one on the network stays not priced.
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await connect(main, 'Desk', 'http://localhost:11434');
 	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
 	await main.getByRole('button', { name: 'Try and add' }).click();
@@ -456,7 +450,7 @@ test('a model on this computer given no price has nothing to pay, one on the net
 
 test('a model Try again leaves out is said why, on screen', async ({ page }) => {
 	// #372: the sample server's models, tried again, now neither read nor fill.
-	const main = await open(page, '&trial-neither');
+	const main = await openView(page, 'settings-servers', '&trial-neither');
 	await connect(main, 'Lab', 'http://localhost:11434');
 	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
 	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
@@ -484,7 +478,7 @@ test('a job on a model changed since its trial offers the trial first, and may s
 	page
 }) => {
 	// #372: the sample server gives another digest for each model once it is added.
-	const main = await open(page, '&model-changed');
+	const main = await openView(page, 'settings-servers', '&model-changed');
 	await addServer(page, main, 'Lab Ollama', 'http://192.168.1.20:11434');
 	const newJob = async () => {
 		await page
@@ -537,7 +531,7 @@ test('an embedding model is tried for the search by meaning alone, and saved on 
 	page
 }) => {
 	// #373: one vector earns it the search by meaning, its trial saying for what and for what not.
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await connect(main, 'Lab', 'http://192.168.1.20:11434');
 	await main.getByRole('checkbox', { name: /embeddinggemma/ }).check();
 	const embedding = main.getByRole('listitem').filter({ hasText: 'embeddinggemma' });
@@ -562,7 +556,7 @@ test('an embedding model is tried for the search by meaning alone, and saved on 
 test('what is ticked and chosen stays when the box says the address leads to another computer', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await connect(main, 'Mac mini', 'http://localhost:11435');
 	await expect(main.getByText('Ollama 0.40.18, on this computer.')).toBeVisible();
 	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
@@ -596,7 +590,7 @@ test('what is ticked and chosen stays when the box says the address leads to ano
 test('every model that may be ticked is selected at once, and unselected again', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await connect(main, 'Lab', 'http://192.168.1.20:11434');
 	const all = main.getByRole('checkbox', { name: 'Select all the models' });
 	const gemma = main.getByRole('checkbox', { name: /gemma3:12b/ });
@@ -616,7 +610,7 @@ test('every model that may be ticked is selected at once, and unselected again',
 test('a name another server has is refused at the name field, before any trial', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await connect(main, 'Lab', 'http://192.168.1.20:11434');
 	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
 	await main.getByRole('button', { name: 'Try and add' }).click();

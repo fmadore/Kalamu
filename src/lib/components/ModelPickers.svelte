@@ -7,7 +7,7 @@
 	import { providerName as providerNameOf } from '#lib/catalogText.js';
 	import { messages } from '#lib/i18n/index.js';
 	import type { ModelChoice } from '#lib/modelAsk.svelte.js';
-	import { isInstalled } from '#lib/state.svelte.js';
+	import { isInstalled } from '#lib/readiness.js';
 
 	let {
 		choice,

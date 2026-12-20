@@ -7,7 +7,8 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { mayGoOn } from '#lib/dialogs.js';
 	import { messages, shownName } from '#lib/i18n/index.js';
-	import { app, go, refreshJobs, refreshWaiting } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app, refreshJobs, refreshWaiting } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let { jobId, inReview = false }: { jobId: string; inReview?: boolean } = $props();

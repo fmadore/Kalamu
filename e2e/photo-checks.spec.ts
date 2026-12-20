@@ -4,10 +4,10 @@
 // photograph left out comes back with Undo, and keeping both puts the warning away.
 
 import { expect, test, type Page } from '@playwright/test';
+import { onMac, openView } from './helpers.js';
 
 async function openReadingRoom(page: Page): Promise<void> {
-	await page.goto('/?mock&view=new&photos');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', '&photos');
 	await page.getByRole('main').getByRole('button', { name: 'Add a folder' }).click();
 }
 
@@ -56,7 +56,7 @@ test('a blurred photograph is kept or left out, as the researcher chooses', asyn
 	// Ctrl+Z (⌘Z on a Mac) undoes it as well, while the message shows.
 	await blurred.getByRole('button', { name: 'Leave it out' }).click();
 	await expect(main.getByRole('button', { name: 'Remove IMG_0150.jpg' })).toHaveCount(0);
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
+	const mac = await onMac(page);
 	await page.keyboard.press(mac ? 'Meta+z' : 'Control+z');
 	await expect(blurred).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
@@ -68,8 +68,7 @@ test('a blurred photograph is kept or left out, as the researcher chooses', asyn
 
 test('photographs with nothing to say about them show nothing new', async ({ page }) => {
 	// The sample folder without `?photos`: four pages, none taken twice, none blurred.
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Add a folder' }).click();
 	await expect(main.getByRole('button', { name: 'Remove IMG_10.jpg' })).toBeVisible();

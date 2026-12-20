@@ -12,7 +12,8 @@ import { messages } from './i18n/index.js';
 import { followingAnalysis, type NewJobForm, rulesFor } from './newJob.js';
 import type { JobChoices } from './newJobChoices.svelte.js';
 import type { Draft } from './newJobModels.js';
-import { app, hasKey } from './state.svelte.js';
+import { hasKey } from './readiness.js';
+import { app } from './state.svelte.js';
 import { emptyChoices } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 

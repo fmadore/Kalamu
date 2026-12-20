@@ -13,7 +13,9 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { JobDrag } from '#lib/jobDrag.svelte.js';
 	import { shortcut } from '#lib/platform.js';
-	import { app, canWorkOffline, go, refreshProjects, screenOf } from '#lib/state.svelte.js';
+	import { go, screenOf } from '#lib/nav.svelte.js';
+	import { canWorkOffline } from '#lib/readiness.js';
+	import { app, refreshProjects } from '#lib/state.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 
 	let {

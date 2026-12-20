@@ -3,12 +3,12 @@
 // the app the question is the browser's own confirm, which Playwright answers.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openMock } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function open(page: Page): Promise<void> {
-	await page.goto('/?mock&research&view=prompts');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'research&view=prompts');
 }
 
 test('Delete asks first, and No keeps the prompt', async ({ page }) => {

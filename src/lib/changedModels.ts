@@ -92,8 +92,8 @@ export async function mayUseChanged(used: UsedModel[]): Promise<boolean> {
 		cancel: s.tryFirst
 	});
 	if (go) return true;
-	const state = await import('./state.svelte.js');
-	state.go({ name: 'settings', tab: 'servers' });
+	const nav = await import('./nav.svelte.js');
+	nav.go({ name: 'settings', tab: 'servers' });
 	return false;
 }
 

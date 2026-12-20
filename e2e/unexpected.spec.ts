@@ -5,6 +5,7 @@
 // the log too, said once for a burst.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openMock } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -14,8 +15,7 @@ const logged = (page: Page) =>
 test('a screen that fails says so, the sidebar still works, and the log has the failure', async ({
 	page
 }) => {
-	await page.goto('/?mock&broken=prompts');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'broken=prompts');
 	const main = page.getByRole('main');
 	const sidebar = page.getByRole('navigation').first();
 
@@ -51,8 +51,7 @@ test('a screen that fails says so, the sidebar still works, and the log has the 
 });
 
 test('an error no code caught goes to the log, and is said once for a burst', async ({ page }) => {
-	await page.goto('/?mock');
-	await page.waitForLoadState('networkidle');
+	await openMock(page);
 	// The net is laid once the app is mounted: its first screen drawn.
 	await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
 	// From a script of the page's own: what is thrown from evaluated code never reaches the

@@ -6,7 +6,8 @@
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { api } from '#lib/tauri.js';
-	import { app, refreshOffline, sayFailure, toast } from '#lib/state.svelte.js';
+	import { app, refreshOffline } from '#lib/state.svelte.js';
+	import { sayFailure, toast } from '#lib/toast.svelte.js';
 
 	let {
 		graphics

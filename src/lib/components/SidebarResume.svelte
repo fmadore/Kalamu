@@ -15,7 +15,9 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { toResume } from '#lib/jobList.js';
 	import { api } from '#lib/tauri.js';
-	import { app, liveJob, refreshJobs, toast } from '#lib/state.svelte.js';
+	import { liveJob } from '#lib/progress.svelte.js';
+	import { app, refreshJobs } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 
 	let {
 		collapsed,

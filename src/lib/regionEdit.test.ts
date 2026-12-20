@@ -22,7 +22,7 @@ vi.mock('./tauri.js', async () => {
 		}
 	};
 });
-vi.mock('./state.svelte.js', () => ({
+vi.mock('./toast.svelte.js', () => ({
 	toast: (text: string, o: { action?: { run: () => void } } = {}) =>
 		shown.toasts.push({ text, undo: o.action?.run })
 }));

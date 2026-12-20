@@ -9,7 +9,8 @@ import type { UnreadableJob } from './bindings/UnreadableJob.js';
 import { ask } from './dialogs.js';
 import { describeError } from './errors.js';
 import { formatDate, listNames, messages } from './i18n/index.js';
-import { leaveThen, toast } from './state.svelte.js';
+import { leaveThen } from './nav.svelte.js';
+import { toast } from './toast.svelte.js';
 import { api, on, type Unlisten } from './tauri.js';
 
 /** The newest copy that can stand in for the database: a daily copy or one made before an

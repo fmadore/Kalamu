@@ -28,7 +28,7 @@
 		startPreset,
 		type Chosen
 	} from '#lib/passage.js';
-	import { hasKey } from '#lib/state.svelte.js';
+	import { hasKey } from '#lib/readiness.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { api } from '#lib/tauri.js';
 

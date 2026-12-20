@@ -4,19 +4,10 @@
 // page marked reviewed, all from the keyboard; and New job drawing such an analysis as it reads.
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
-}
-
-async function primary(page: Page): Promise<'Meta' | 'Control'> {
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
-	return mac ? 'Meta' : 'Control';
-}
+import { openView, primary } from './helpers.js';
 
 test('an analysis gives one row per entry, its fields becoming the columns', async ({ page }) => {
-	await open(page, 'prompts-analysis');
+	await openView(page, 'prompts-analysis');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /People, places and organisations/ }).click();
 	const editor = main
@@ -57,7 +48,7 @@ test('an analysis gives one row per entry, its fields becoming the columns', asy
 test('a page’s rows are corrected, added, removed and reviewed from the keyboard', async ({
 	page
 }) => {
-	await open(page, 'review-records');
+	await openView(page, 'review-records');
 	const main = page.getByRole('main');
 	const rows = main.getByRole('region', { name: 'Rows on this page' });
 	const table = rows.getByRole('table');
@@ -105,7 +96,7 @@ test('a page’s rows are corrected, added, removed and reviewed from the keyboa
 });
 
 test('New job draws a records analysis page by page, one row per entry', async ({ page }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	const diagram = main.getByRole('figure', { name: /How it works/ });
@@ -124,7 +115,7 @@ test('New job draws a records analysis page by page, one row per entry', async (
 test('New job ticks the spreadsheet for a records analysis, a choice made by hand kept', async ({
 	page
 }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	const sheet = main.getByRole('checkbox', { name: 'Spreadsheet for Excel (.xlsx)' });
@@ -157,7 +148,7 @@ test('New job ticks the spreadsheet for a records analysis, a choice made by han
 test('a page read with the page before shows the entry it continues and what was inferred', async ({
 	page
 }) => {
-	await open(page, 'review-records');
+	await openView(page, 'review-records');
 	const main = page.getByRole('main');
 	const rows = main.getByRole('region', { name: 'Rows on this page' });
 	await expect(rows).toContainText('First page of the document: there is no page before.');
@@ -191,7 +182,7 @@ test('a page read with the page before shows the entry it continues and what was
 });
 
 test('New job offers to read each page with the page before for records only', async ({ page }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	const box = main.getByRole('checkbox', { name: 'Read each page with the page before' });
@@ -209,7 +200,7 @@ test.describe('in French', () => {
 	test('why a page failed is said in French, the English sentence stored left unshown', async ({
 		page
 	}) => {
-		await open(page, 'review-records');
+		await openView(page, 'review-records');
 		const main = page.getByRole('main');
 		await main.getByRole('button', { name: 'Suivant', exact: true }).click();
 		const rows = main.getByRole('region', { name: 'Lignes de cette page' });

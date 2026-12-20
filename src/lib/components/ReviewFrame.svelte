@@ -32,7 +32,9 @@
 	import type { Rotation } from '#lib/pdf.js';
 	import type { Regions } from '#lib/regions.svelte.js';
 	import { columns, layout } from '#lib/review.svelte.js';
-	import { back, canGoBack, returnTo, shortcutsHeld, toast } from '#lib/state.svelte.js';
+	import { back, canGoBack, returnTo } from '#lib/nav.svelte.js';
+	import { shortcutsHeld } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { describeError } from '#lib/errors.js';
 	import { fitRow } from '#lib/fitRow.js';
 	import { baseName } from '#lib/paths.js';

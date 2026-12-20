@@ -4,6 +4,7 @@
 // window as the shell does (src/lib/dev/mockWindow.ts).
 
 import { expect, test, type Dialog, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -32,8 +33,7 @@ async function closeWindow(page: Page, leave: boolean): Promise<string | null> {
 test('closing the window asks before a correction not saved is lost, and keeps it on staying', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=review');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'review');
 	const main = page.getByRole('main');
 
 	await main.getByRole('button', { name: 'Correct', exact: true }).first().click();
@@ -58,8 +58,7 @@ test('closing the window asks before a correction not saved is lost, and keeps i
 });
 
 test('closing the window with nothing unsaved closes it without a question', async ({ page }) => {
-	await page.goto('/?mock&view=review');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'review');
 	const main = page.getByRole('main');
 	// A correction opened but not changed holds nothing to lose.
 	await main.getByRole('button', { name: 'Correct', exact: true }).first().click();

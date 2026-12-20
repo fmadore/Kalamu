@@ -1,0 +1,171 @@
+// The window's start: what every screen needs read once, the listeners to the app's events held
+// while the window lives, and the screen it opens on. The window (`+page.svelte`) draws what is
+// kept here: the failure of the first reading, with its way to try again.
+
+import { tellUnreadable, watchDatabase } from './databaseCopies.js';
+import { describeError } from './errors.js';
+import { messages } from './i18n/index.js';
+import { go, leaveThen } from './nav.svelte.js';
+import { applyProgress } from './progress.svelte.js';
+import { readyToWork } from './readiness.js';
+import {
+	app,
+	applyLanguage,
+	refreshJobs,
+	refreshKeys,
+	refreshOffline,
+	refreshProjects,
+	refreshRelease,
+	refreshWaiting,
+	shortcutsHeld,
+	type View
+} from './state.svelte.js';
+import { api, on, onDragging } from './tauri.js';
+import { sayFailure, toast } from './toast.svelte.js';
+import { installFaultNet } from './unexpected.js';
+
+/** The window closed or the app quit while changes are not saved or jobs run: the changes are
+ * asked about first, as leaving a screen does; once left, the jobs, or the app quits. */
+function onCloseRequested(jobs: boolean) {
+	leaveThen(() => {
+		if (jobs) app.closeRequested = true;
+		else
+			void api
+				.quitApp()
+				.catch((e: unknown) => toast(describeError(e, messages()), { kind: 'error' }));
+	});
+}
+
+export class Boot {
+	/** Why the start-up reading failed, shown with Try again until it succeeds. */
+	error = $state<string | null>(null);
+	/** While the start-up reading is tried again from its failure. */
+	retrying = $state(false);
+	/** `?mock&broken=<view>`: that screen fails as it is drawn, for the test of the net for
+	 * unexpected failures; development builds only. */
+	brokenView = $state<string | null>(null);
+
+	#startView: View | null = null;
+	readonly #unlisten: (() => void)[] = [];
+	/** Whether the listeners the first reading needs before it ends are registered. */
+	#listening = false;
+	/** Set once the page is gone: a listener registered after is let go at once. */
+	#gone = false;
+
+	/** Registers a listener, let go when the page goes, even if it went while registering. */
+	async #hold(subscribe: () => Promise<() => void>): Promise<void> {
+		const stop = await subscribe();
+		if (this.#gone) stop();
+		else this.#unlisten.push(stop);
+	}
+
+	/** Registers the listeners the first reading needs, all or none: one that fails lets go of
+	 * those registered before it, for Try again to register them afresh. */
+	async #listenFirst(): Promise<void> {
+		const held: (() => void)[] = [];
+		try {
+			// Before the first reading, so a graphics processor found meanwhile is not missed.
+			held.push(await on.offlineChanged(() => void refreshOffline().catch(sayFailure)));
+			// The model list refreshed at start-up may answer after the first reading.
+			held.push(
+				await on.catalogChanged(() => {
+					void (async () => {
+						app.catalog = await api.getCatalog();
+						app.rules = await api.taskRules();
+						await refreshRelease();
+					})().catch(() => undefined);
+				})
+			);
+			// Damage the job database's check after launch finds, said once (#275).
+			held.push(await watchDatabase());
+		} catch (e) {
+			held.forEach((stop) => stop());
+			throw e;
+		}
+		if (this.#gone) held.forEach((stop) => stop());
+		else this.#unlisten.push(...held);
+		this.#listening = true;
+	}
+
+	/** Reads what every screen needs, at start-up and again from its failure's Try again: kept
+	 * failing, the failure stays on screen. */
+	load = async (): Promise<void> => {
+		this.retrying = true;
+		try {
+			const [info, catalog, rules, settings] = await Promise.all([
+				api.appInfo(),
+				api.getCatalog(),
+				api.taskRules(),
+				api.getSettings()
+			]);
+			app.info = info;
+			app.catalog = catalog;
+			app.rules = rules;
+			app.settings = settings;
+			applyLanguage();
+			if (!this.#listening) await this.#listenFirst();
+			await Promise.all([
+				refreshKeys(),
+				refreshJobs(),
+				// Read here too, not only by the sidebar as it is drawn: whether a project is kept on
+				// this computer decides what every screen offers, from the first.
+				refreshProjects(),
+				refreshOffline(),
+				refreshWaiting(),
+				refreshRelease()
+			]);
+			this.error = null;
+			// Settings that could not be read were moved aside: said once, until dismissed.
+			if (info.settings_set_aside) {
+				toast(messages().settings.setAside(info.settings_set_aside), { kind: 'error' });
+			}
+			// Jobs the database holds that this version cannot read, named once (#275).
+			tellUnreadable(info.unreadable_jobs);
+			// Jobs cut short by the last close: show them first.
+			if (this.#startView) go(this.#startView);
+			else if (info.interrupted.length > 0) go({ name: 'jobs', jobId: info.interrupted[0] });
+			// Nothing to work with yet, neither a key nor anything installed offline: Settings,
+			// which opens with a welcome offering both.
+			else if (!readyToWork()) go({ name: 'settings' });
+		} catch (e) {
+			this.error = describeError(e, messages());
+		} finally {
+			this.retrying = false;
+		}
+	};
+
+	/** Starts the window, for it to call once mounted; the function returned lets go of every
+	 * listener, for when the page goes. */
+	start(): () => void {
+		// Failures no code caught: to the log, and said once.
+		this.#unlisten.push(installFaultNet());
+		void (async () => {
+			// Sample data for looking at the interface in a browser; development builds only.
+			if (
+				import.meta.env.DEV &&
+				location.search.includes('mock') &&
+				!('__TAURI_INTERNALS__' in window)
+			) {
+				const mock = await import('./dev/mock.js');
+				mock.installMock();
+				this.#startView = mock.mockView();
+				this.brokenView = mock.mockBroken();
+				app.filesOver = mock.mockDragging();
+			}
+			await this.load();
+			if (this.#gone) return;
+			await this.#hold(() => on.progress(applyProgress));
+			await this.#hold(() => onDragging((over) => (app.filesOver = over)));
+			await this.#hold(() => on.closeRequested(onCloseRequested));
+			await this.#hold(() =>
+				on.openSettings(() => {
+					if (!shortcutsHeld()) go({ name: 'settings' });
+				})
+			);
+		})();
+		return () => {
+			this.#gone = true;
+			this.#unlisten.forEach((u) => u());
+		};
+	}
+}

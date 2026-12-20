@@ -4,11 +4,7 @@
 // `crates/dictionary`; the mock follows it, simplified.
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
-}
+import { openView } from './helpers.js';
 
 async function dictionary(page: Page): Promise<void> {
 	await page
@@ -25,7 +21,7 @@ async function dictionary(page: Page): Promise<void> {
 test('the dictionary shows no pseudonyms until asked, then a replacement is suggested and saved', async ({
 	page
 }) => {
-	await open(page, 'project');
+	await openView(page, 'project');
 	await dictionary(page);
 	const main = page.getByRole('main');
 	const toggle = main.getByRole('button', { name: 'Pseudonyms' });
@@ -64,7 +60,7 @@ test('the dictionary shows no pseudonyms until asked, then a replacement is sugg
 });
 
 test('a document of a project with no replacement shows no copy', async ({ page }) => {
-	await open(page, 'document');
+	await openView(page, 'document');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { name: 'Results' })).toBeVisible();
 	await expect(main.getByRole('heading', { name: 'Pseudonymised copy' })).toHaveCount(0);
@@ -73,7 +69,7 @@ test('a document of a project with no replacement shows no copy', async ({ page 
 test('a document’s pseudonymised copy is checked, one name left as written, and exported', async ({
 	page
 }) => {
-	await open(page, 'document&pseudonyms');
+	await openView(page, 'document&pseudonyms');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { name: 'Pseudonymised copy' })).toBeVisible();
 	await expect(
@@ -114,7 +110,7 @@ test('a document’s pseudonymised copy is checked, one name left as written, an
 test('a name left as written is kept, and the export is refused once the dictionary changed', async ({
 	page
 }) => {
-	await open(page, 'document&pseudonyms');
+	await openView(page, 'document&pseudonyms');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Show the pseudonymised copy' }).click();
 	const copy = main.locator('.copy');
@@ -165,7 +161,7 @@ test.describe('in French', () => {
 	test.use({ locale: 'fr-FR' });
 
 	test('the dictionary’s control and the copy are named in French', async ({ page }) => {
-		await open(page, 'document&pseudonyms');
+		await openView(page, 'document&pseudonyms');
 		const main = page.getByRole('main');
 		await expect(main.getByRole('heading', { name: 'Copie pseudonymisée' })).toBeVisible();
 		await expect(main.getByRole('note').filter({ hasText: 'n’est pas anonyme' })).toBeVisible();

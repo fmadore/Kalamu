@@ -4,7 +4,7 @@
 	// review's masthead.
 	import Icon from './Icon.svelte';
 	import { messages } from '#lib/i18n/index.js';
-	import { openLink } from '#lib/state.svelte.js';
+	import { openLink } from '#lib/toast.svelte.js';
 	import { reportUrl } from '#lib/support.js';
 
 	let { iconOnly = false }: { iconOnly?: boolean } = $props();

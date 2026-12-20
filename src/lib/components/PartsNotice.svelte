@@ -7,7 +7,8 @@
 	import { mayResume } from '#lib/dialogs.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { app, toast } from '#lib/state.svelte.js';
+	import { app } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {

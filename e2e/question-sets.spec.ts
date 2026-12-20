@@ -4,19 +4,18 @@
 // set from being saved is shown beside what it concerns once Save is tried.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function open(page: Page): Promise<void> {
-	await page.goto('/?mock&view=prompts');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'prompts');
 	await page.getByRole('tab', { name: 'Question sets' }).click();
 	await expect(page.getByRole('heading', { name: 'Question sets' })).toBeVisible();
 }
 
 test('Prompts opens on its prompts, the question sets one tab away', async ({ page }) => {
-	await page.goto('/?mock&view=prompts');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'prompts');
 	await expect(page.getByRole('tab', { name: 'Prompts' })).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByRole('button', { name: 'New prompt' })).toBeVisible();
 	// Reached by the keyboard too.

@@ -9,7 +9,8 @@ import type { ListedMatch } from './components/SearchBar.svelte';
 import { messages, type Messages } from './i18n/index.js';
 import { clock } from './pieces.js';
 import { context, search, searchable, type Hit, type Searched } from './search.js';
-import { toast, type ReviewFind } from './state.svelte.js';
+import { type ReviewFind } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 
 /** Each piece as it is searched: the first set-up's text as shown, corrections included. */
 export function searchedPieces(

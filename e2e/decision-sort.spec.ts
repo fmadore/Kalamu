@@ -6,12 +6,12 @@
 // and applies the rest after a confirmation, a decision given by hand left unless asked.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function sortView(page: Page, extra = ''): Promise<void> {
-	await page.goto(`/?mock&view=jobs-decision${extra}`);
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'jobs-decision', extra);
 	await expect(page.getByRole('heading', { name: 'Answers', exact: true })).toBeVisible();
 	await page.getByRole('radio', { name: /Sort and decide/ }).check();
 	await expect(page.getByRole('heading', { name: 'Sort and decide' })).toBeVisible();
@@ -22,8 +22,7 @@ const cards = (page: Page) =>
 	page.getByRole('list', { name: 'Files, highest first' }).locator('> li');
 
 test('the table stays the first way to look, the other named beside it', async ({ page }) => {
-	await page.goto('/?mock&view=jobs-decision');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'jobs-decision');
 	await expect(page.getByRole('radio', { name: /Table/ })).toBeChecked();
 	await expect(page.getByRole('radio', { name: /Sort and decide/ })).not.toBeChecked();
 	await expect(page.getByRole('heading', { name: 'Answers', exact: true })).toBeVisible();

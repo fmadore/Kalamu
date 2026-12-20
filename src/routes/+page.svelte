@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import AllJobs from '#lib/components/AllJobs.svelte';
 	import AnalysisReview from '#lib/components/AnalysisReview.svelte';
@@ -16,41 +16,17 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ScreenFailed from '#lib/components/ScreenFailed.svelte';
 	import Sidebar from '#lib/components/Sidebar.svelte';
-	import { tellUnreadable, watchDatabase } from '#lib/databaseCopies.js';
-	import { describeError } from '#lib/errors.js';
+	import Toasts from '#lib/components/Toasts.svelte';
+	import { Boot } from '#lib/boot.svelte.js';
 	import { samePlace } from '#lib/history.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { isBack, primary } from '#lib/platform.js';
-	import { api, on, onDragging, zoomInterface } from '#lib/tauri.js';
-	import {
-		app,
-		applyLanguage,
-		applyProgress,
-		back,
-		dismissError,
-		draftHeld,
-		go,
-		holdToast,
-		readScrollWith,
-		leaveThen,
-		readyToWork,
-		refreshJobs,
-		refreshKeys,
-		refreshOffline,
-		refreshProjects,
-		refreshRelease,
-		refreshWaiting,
-		sayFailure,
-		shortcutsHeld,
-		takeReturnScroll,
-		takeToastAction,
-		toast,
-		undoFromToast,
-		type View
-	} from '#lib/state.svelte.js';
+	import { api, zoomInterface } from '#lib/tauri.js';
+	import { back, draftHeld, go, readScrollWith, takeReturnScroll } from '#lib/nav.svelte.js';
+	import { app, shortcutsHeld, type View } from '#lib/state.svelte.js';
+	import { toast, undoFromToast } from '#lib/toast.svelte.js';
 	import { scrollBack } from '#lib/scrollBack.js';
 	import { keep, recall } from '#lib/stored.js';
-	import { installFaultNet } from '#lib/unexpected.js';
 	import {
 		LARGEST_INTERFACE,
 		INTERFACE_SIZES,
@@ -63,13 +39,8 @@
 
 	// Read again when the language changes; the screens below are drawn anew with it.
 	const m = $derived.by(() => (app.locale, messages()));
-	let loadError = $state<string | null>(null);
-	/** While the start-up reading is tried again from its failure. */
-	let retrying = $state(false);
-	let startView: View | null = null;
-	/** `?mock&broken=<view>`: that screen fails as it is drawn, for the test of the net for
-	 * unexpected failures; development builds only. */
-	let brokenView = $state<string | null>(null);
+	/** The start-up reading, its failure and its way to try again (`boot.svelte.ts`). */
+	const boot = new Boot();
 	function breakScreen(): never {
 		throw new Error('A screen made to fail (?mock&broken)');
 	}
@@ -209,35 +180,6 @@
 		void api.setDraftOpen(held).catch(() => undefined);
 	});
 
-	/** The window closed or the app quit while changes are not saved or jobs run: the changes are
-	 * asked about first, as leaving a screen does; once left, the jobs, or the app quits. */
-	function onCloseRequested(jobs: boolean) {
-		leaveThen(() => {
-			if (jobs) app.closeRequested = true;
-			else void api.quitApp().catch((e: unknown) => toast(describeError(e, m), { kind: 'error' }));
-		});
-	}
-
-	let toasts = $state<HTMLElement | null>(null);
-	/** What had the focus before it went into the messages, to give it back to. */
-	let beforeToasts: HTMLElement | null = null;
-
-	function intoToasts(e: FocusEvent) {
-		const from = e.relatedTarget;
-		if (from instanceof HTMLElement && !toasts?.contains(from)) beforeToasts = from;
-	}
-
-	/** Puts the failure away; the focus, when it was on the message, goes back to where it came
-	 * from rather than to nothing. */
-	async function dismissFailure() {
-		const inside = toasts?.contains(document.activeElement) ?? false;
-		dismissError();
-		if (!inside) return;
-		await tick();
-		if (beforeToasts?.isConnected) beforeToasts.focus();
-		beforeToasts = null;
-	}
-
 	/** The mouse's back button goes back, as in a browser. */
 	function onMouseUp(e: MouseEvent) {
 		if (e.button !== 3 || shortcutsHeld()) return;
@@ -245,126 +187,7 @@
 		back();
 	}
 
-	const unlisten: (() => void)[] = [];
-	/** Whether the listeners the first reading needs before it ends are registered. */
-	let listening = false;
-	/** Set once the page is gone: a listener registered after is let go at once. */
-	let gone = false;
-
-	/** Registers a listener, let go when the page goes, even if it went while registering. */
-	async function hold(subscribe: () => Promise<() => void>): Promise<void> {
-		const stop = await subscribe();
-		if (gone) stop();
-		else unlisten.push(stop);
-	}
-
-	/** Registers the listeners the first reading needs, all or none: one that fails lets go of
-	 * those registered before it, for Try again to register them afresh. */
-	async function listenFirst(): Promise<void> {
-		const held: (() => void)[] = [];
-		try {
-			// Before the first reading, so a graphics processor found meanwhile is not missed.
-			held.push(await on.offlineChanged(() => void refreshOffline().catch(sayFailure)));
-			// The model list refreshed at start-up may answer after the first reading.
-			held.push(
-				await on.catalogChanged(() => {
-					void (async () => {
-						app.catalog = await api.getCatalog();
-						app.rules = await api.taskRules();
-						await refreshRelease();
-					})().catch(() => undefined);
-				})
-			);
-			// Damage the job database's check after launch finds, said once (#275).
-			held.push(await watchDatabase());
-		} catch (e) {
-			held.forEach((stop) => stop());
-			throw e;
-		}
-		if (gone) held.forEach((stop) => stop());
-		else unlisten.push(...held);
-		listening = true;
-	}
-
-	/** Reads what every screen needs, at start-up and again from its failure's Try again: kept
-	 * failing, the failure stays on screen. */
-	async function load() {
-		retrying = true;
-		try {
-			const [info, catalog, rules, settings] = await Promise.all([
-				api.appInfo(),
-				api.getCatalog(),
-				api.taskRules(),
-				api.getSettings()
-			]);
-			app.info = info;
-			app.catalog = catalog;
-			app.rules = rules;
-			app.settings = settings;
-			applyLanguage();
-			if (!listening) await listenFirst();
-			await Promise.all([
-				refreshKeys(),
-				refreshJobs(),
-				// Read here too, not only by the sidebar as it is drawn: whether a project is kept on
-				// this computer decides what every screen offers, from the first.
-				refreshProjects(),
-				refreshOffline(),
-				refreshWaiting(),
-				refreshRelease()
-			]);
-			loadError = null;
-			// Settings that could not be read were moved aside: said once, until dismissed.
-			if (info.settings_set_aside) {
-				toast(m.settings.setAside(info.settings_set_aside), { kind: 'error' });
-			}
-			// Jobs the database holds that this version cannot read, named once (#275).
-			tellUnreadable(info.unreadable_jobs);
-			// Jobs cut short by the last close: show them first.
-			if (startView) go(startView);
-			else if (info.interrupted.length > 0) go({ name: 'jobs', jobId: info.interrupted[0] });
-			// Nothing to work with yet, neither a key nor anything installed offline: Settings,
-			// which opens with a welcome offering both.
-			else if (!readyToWork()) go({ name: 'settings' });
-		} catch (e) {
-			loadError = describeError(e, m);
-		} finally {
-			retrying = false;
-		}
-	}
-
-	onMount(() => {
-		// Failures no code caught: to the log, and said once.
-		unlisten.push(installFaultNet());
-		void (async () => {
-			// Sample data for looking at the interface in a browser; development builds only.
-			if (
-				import.meta.env.DEV &&
-				location.search.includes('mock') &&
-				!('__TAURI_INTERNALS__' in window)
-			) {
-				const mock = await import('#lib/dev/mock.js');
-				mock.installMock();
-				startView = mock.mockView();
-				brokenView = mock.mockBroken();
-				app.filesOver = mock.mockDragging();
-			}
-			await load();
-			if (gone) return;
-			await hold(() => on.progress(applyProgress));
-			await hold(() => onDragging((over) => (app.filesOver = over)));
-			await hold(() => on.closeRequested(onCloseRequested));
-			await hold(() =>
-				on.openSettings(() => {
-					if (!shortcutsHeld()) go({ name: 'settings' });
-				})
-			);
-		})();
-		return () => {
-			gone = true;
-			unlisten.forEach((u) => u());
-		};
-	});
+	onMount(() => boot.start());
 </script>
 
 <svelte:window onkeydown={onKey} onmouseup={onMouseUp} />
@@ -385,12 +208,12 @@
 			     the sidebar beside it keeps working, and opening another screen draws it afresh.
 			     The failure goes to the log from `hooks.client.ts`, where it is still whole. -->
 			<svelte:boundary>
-				{#if import.meta.env.DEV && brokenView === app.view.name}{breakScreen()}{/if}
-				{#if loadError}
+				{#if import.meta.env.DEV && boot.brokenView === app.view.name}{breakScreen()}{/if}
+				{#if boot.error}
 					<div class="sheet">
 						<div class="start-failed">
-							<p class="chip danger">{loadError}</p>
-							<button class="btn sm" disabled={retrying} onclick={() => void load()}>
+							<p class="chip danger">{boot.error}</p>
+							<button class="btn sm" disabled={boot.retrying} onclick={() => void boot.load()}>
 								{m.unexpected.retry}
 							</button>
 						</div>
@@ -467,53 +290,7 @@
 	{/if}
 {/key}
 
-<!-- Mounted empty, so a message put into them is read out (VoiceOver misses a live region that
-     arrives with its text): a failure at once, and kept until dismissed; a confirmation politely. -->
-<div class="toasts" bind:this={toasts} onfocusin={intoToasts}>
-	<div role="alert">
-		{#if app.toastError}
-			{#key app.toastError.n}
-				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div
-					class="toast error"
-					onkeydown={(e) => {
-						if (e.key === 'Escape') void dismissFailure();
-					}}
-				>
-					<span class="dot" aria-hidden="true"></span>
-					<span class="message">{app.toastError.text}</span>
-					<button
-						class="dismiss"
-						aria-label={m.common.dismissMessage}
-						title={m.common.dismissMessage}
-						onclick={() => void dismissFailure()}
-					>
-						<Icon name="close" size={14} />
-					</button>
-				</div>
-			{/key}
-		{/if}
-	</div>
-	<div role="status">
-		{#if app.toast}
-			<!-- It stays while the pointer or the focus is on it, so its Undo is never taken away
-			     from under the mouse. -->
-			<!-- svelte-ignore a11y_no_static_element_interactions -->
-			<div
-				class="toast"
-				class:with-action={app.toastAction}
-				onpointerenter={() => holdToast('pointer', true)}
-				onpointerleave={() => holdToast('pointer', false)}
-				onfocusin={() => holdToast('focus', true)}
-				onfocusout={() => holdToast('focus', false)}
-			>
-				{app.toast}{#if app.toastAction}<button class="btn ghost sm" onclick={takeToastAction}>
-						{app.toastAction.label}
-					</button>{/if}
-			</div>
-		{/if}
-	</div>
-</div>
+<Toasts />
 
 <style>
 	.shell {
@@ -569,87 +346,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-3);
-	}
-	/* The messages, bottom right over the work: a failure kept above a passing confirmation. */
-	.toasts {
-		position: fixed;
-		bottom: var(--space-5);
-		right: var(--space-5);
-		z-index: 40;
-		display: grid;
-		justify-items: end;
-		gap: var(--space-2);
-		max-width: min(28rem, calc(100vw - 2 * var(--space-5)));
-	}
-	.toast {
-		padding: var(--space-3) var(--space-4);
-		background: var(--ink);
-		color: var(--on-ink);
-		border-radius: var(--radius-control);
-		box-shadow: var(--shadow-flyout);
-		font-size: var(--type-sm);
-	}
-	/* A failure: the same ink, marked by the danger dot, with its own way to put it away. */
-	.toast.error {
-		display: flex;
-		align-items: baseline;
-		gap: var(--space-3);
-		padding-right: var(--space-2);
-	}
-	.dot {
-		flex: none;
-		width: 6px;
-		height: 6px;
-		border-radius: 3px;
-		background: var(--on-ink-danger);
-		transform: translateY(-0.1em);
-	}
-	.message {
-		flex: 1;
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-	.dismiss {
-		flex: none;
-		display: grid;
-		place-items: center;
-		align-self: start;
-		width: var(--control-sm);
-		height: var(--control-sm);
-		margin: calc(-1 * var(--space-1)) 0;
-		padding: 0;
-		border: 0;
-		border-radius: var(--radius-tag);
-		background: transparent;
-		color: var(--on-ink-muted);
-		cursor: pointer;
-		transition: background-color 120ms ease-out;
-	}
-	.dismiss:hover {
-		color: var(--on-ink);
-		background: color-mix(in srgb, var(--on-ink) 14%, transparent);
-	}
-	.dismiss:focus-visible {
-		color: var(--on-ink);
-		outline-color: var(--on-ink);
-		outline-offset: -2px;
-	}
-	/* A confirmation's action, a ghost button in the toast's own colours. */
-	.toast.with-action {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-	}
-	.with-action .btn {
-		flex: none;
-		margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) auto;
-		color: var(--on-ink);
-	}
-	.with-action .btn:hover {
-		background: color-mix(in srgb, var(--on-ink) 14%, transparent);
-	}
-	.with-action .btn:focus-visible {
-		outline-color: var(--on-ink);
 	}
 	/* Over the work area, in the cell `main` takes: a dashed line, as a slot that adds
 	   something, and what dropping does. The window still takes the drop. */

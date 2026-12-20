@@ -30,7 +30,8 @@
 	} from '#lib/projects.js';
 	import { answeredDocuments, rowAnswers } from '#lib/screening.js';
 	import { Selection } from '#lib/selection.svelte.js';
-	import { go, toast } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { api } from '#lib/tauri.js';
 

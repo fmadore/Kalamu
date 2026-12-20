@@ -3,10 +3,10 @@
 // cannot be clicked again, and the other rows wait, saying why, until it ends.
 
 import { expect, test } from '@playwright/test';
+import { openMock } from './helpers.js';
 
 test('a download starting is shown at once, and no second one can be started', async ({ page }) => {
-	await page.goto('/?mock&idle&view=settings');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'idle&view=settings');
 	const main = page.getByRole('main');
 	await main.getByRole('tab', { name: 'Offline models' }).click();
 	const row = (name: string) =>

@@ -12,7 +12,7 @@ import type { Field } from './bindings/Field.js';
 import { messages } from './i18n/index.js';
 import { rovingTarget } from './keys.js';
 import type { Review } from './review.svelte.js';
-import { toast } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 
 /** The name whose menu is open, and where. */
 export interface ItemMenuAt {

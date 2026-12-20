@@ -6,6 +6,7 @@
 // Against the sample data (`?mock`), in both engines, at a usual window's size and a small one.
 
 import { expect, test, type Locator } from '@playwright/test';
+import { openView } from './helpers.js';
 
 // A laptop's window at its usual size, with the cost column beside the form.
 test.use({ viewport: { width: 1600, height: 900 } });
@@ -13,8 +14,7 @@ test.use({ viewport: { width: 1600, height: 900 } });
 test('the set-up’s fields share the card’s width, and a select leaves room for its chevron', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const setups = page
 		.getByRole('main')
 		.getByRole('region', { name: /^Which model should do the work\?/ });
@@ -67,8 +67,7 @@ test('the set-up’s fields share the card’s width, and a select leaves room f
 test('changing the thinking level keeps the model and thinking controls at one stable width', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const setups = page
 		.getByRole('main')
 		.getByRole('region', { name: /^Which model should do the work\?/ });
@@ -119,8 +118,7 @@ test.describe('in a window of 1280 pixels, the sidebar folded', () => {
 		page
 	}) => {
 		await page.addInitScript(() => localStorage.setItem('kalamu.sidebar.collapsed', '1'));
-		await page.goto('/?mock&view=new');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'new');
 		const setups = page
 			.getByRole('main')
 			.getByRole('region', { name: /^Which model should do the work\?/ });

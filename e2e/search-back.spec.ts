@@ -4,6 +4,7 @@
 // the sample data (`?mock&view=search&meaning=ready`, the text already prepared).
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 // A window small enough for the answer to lie below the fold.
@@ -16,8 +17,7 @@ test('back from a quotation’s review finds the question, its results, the answ
 	page
 }) => {
 	page.on('dialog', (d) => void d.accept());
-	await page.goto('/?mock&view=search&meaning=ready');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'search', '&meaning=ready');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Meaning', exact: true }).click();
 	const question = main.getByRole('searchbox', { name: 'Question or description' });
@@ -54,8 +54,7 @@ test('back from a quotation’s review finds the question, its results, the answ
 });
 
 test('back from a match’s review finds the search by words where it was left', async ({ page }) => {
-	await page.goto('/?mock&view=search');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'search');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Words', exact: true }).click();
 	const words = main.getByRole('searchbox').first();

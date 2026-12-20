@@ -36,7 +36,9 @@
 		offeredModels
 	} from '#lib/taskChoices.svelte.js';
 	import { startComparison } from '#lib/sampleNext.svelte.js';
-	import { app, canRun, go, isInstalled } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { canRun, isInstalled } from '#lib/readiness.js';
+	import { app } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { recallModelsBy } from '#lib/tiers.js';
 	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';

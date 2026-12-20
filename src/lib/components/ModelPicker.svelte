@@ -11,7 +11,7 @@
 	import { modelSummary, ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { serverSummary } from '#lib/servers.js';
-	import { hasKey, isInstalled } from '#lib/state.svelte.js';
+	import { hasKey, isInstalled } from '#lib/readiness.js';
 	import { acrossProviders, byTier, type ModelGroup, type ModelsBy } from '#lib/tiers.js';
 	import ModelMenu from './ModelMenu.svelte';
 

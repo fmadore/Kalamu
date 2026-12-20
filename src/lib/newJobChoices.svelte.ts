@@ -54,7 +54,9 @@ import {
 import { asking, askingAsFirst, startingFormats } from './newJobQuestions.js';
 import { SAMPLE_PAGES } from './newJobSample.js';
 import { allRecords, readingRule } from './records.js';
-import { app, missingLanguageData, refreshKeys, refreshOffline, toast } from './state.svelte.js';
+import { missingLanguageData } from './readiness.js';
+import { app, refreshKeys, refreshOffline } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 import { keep, recall } from './stored.js';
 import { emptyChoices } from './taskChoices.svelte.js';
 import { api } from './tauri.js';

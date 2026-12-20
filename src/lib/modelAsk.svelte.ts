@@ -16,7 +16,8 @@ import { describeError, isAppError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { catalogFor } from './keptHere.js';
 import { findModel } from './newJobModels.js';
-import { app, isInstalled } from './state.svelte.js';
+import { isInstalled } from './readiness.js';
+import { app } from './state.svelte.js';
 import { defaultForProvider, emptyChoices, offeredModels } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 

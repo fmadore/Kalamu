@@ -6,29 +6,21 @@
 // page; a small window.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { onMac, openView, pressTo } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function open(page: Page, view = 'review'): Promise<Locator> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
+	await openView(page, view);
 	const main = page.getByRole('main');
 	await expect(main.locator('.page-sheet canvas')).toBeVisible();
 	return main;
 }
 
-/** Whether the page runs as on a Mac, where WebKit's Tab stops at fields only and Option+Tab
- * at every control (see add-items.spec.ts). */
-const onMac = (page: Page) => page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
-
 /** Presses Tab (Shift+Tab going `back`), or Option+Tab on a Mac, until `target` has the focus, failing after `most`. */
 async function tabTo(page: Page, target: Locator, most = 60, back = false): Promise<void> {
 	const key = `${(await onMac(page)) ? 'Alt+' : ''}${back ? 'Shift+' : ''}Tab`;
-	for (let i = 0; i < most; i++) {
-		if (await target.evaluate((el) => el === document.activeElement)) return;
-		await page.keyboard.press(key);
-	}
-	await expect(target).toBeFocused();
+	await pressTo(page, target, key, most);
 }
 
 /** Goes to page 3 of the sample newspaper, which its model placed no text on. */
@@ -70,8 +62,7 @@ test('nothing new is shown until the regions are', async ({ page }) => {
 	}
 	// A text file has no scan: no switch at all.
 	const main = page.getByRole('main');
-	await page.goto('/?mock&view=review-analysis');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'review-analysis');
 	// A first visit to this review can take Vite a while on a cold server.
 	await expect(main.getByRole('region', { name: 'Answers' })).toBeVisible({ timeout: 20_000 });
 	await expect(main.getByRole('button', { name: /^Show (text )?regions$/ })).toHaveCount(0);

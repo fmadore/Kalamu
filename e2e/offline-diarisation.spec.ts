@@ -3,12 +3,12 @@
 // speakers), and let the researcher download it in Settings › Offline models.
 
 import { expect, test } from '@playwright/test';
+import { openMock } from './helpers.js';
 
 test('offline transcription warns when speaker labelling is not downloaded and downloads it in Settings', async ({
 	page
 }) => {
-	await page.goto('/?mock&idle&diarisation=none&view=new');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'idle&diarisation=none&view=new');
 	const main = page.getByRole('main');
 
 	await main.getByRole('button', { name: /^Transcribe audio/ }).click();

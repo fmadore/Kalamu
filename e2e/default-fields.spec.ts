@@ -4,23 +4,19 @@
 // are stored in English.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
-async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
-}
-
 test('the interview’s fields and a directory’s columns are named in English', async ({ page }) => {
-	await open(page, 'review-interview');
+	await openView(page, 'review-interview');
 	const answers = page.getByRole('main').getByRole('region', { name: 'Answers' });
 	for (const name of ['Summary', 'Themes', 'Keywords', 'Quotations']) {
 		await expect(answers.getByRole('heading', { name, exact: true })).toBeVisible();
 	}
 	await expect(answers.getByRole('group', { name: 'Themes', exact: true })).toBeVisible();
 
-	await open(page, 'review-records');
+	await openView(page, 'review-records');
 	const main = page.getByRole('main');
 	for (const name of ['Name', 'Occupation', 'Address']) {
 		await expect(main.getByRole('columnheader', { name, exact: true })).toBeVisible();
@@ -31,7 +27,7 @@ test.describe('in French', () => {
 	test.use({ locale: 'fr-FR' });
 
 	test('the same fields are named in French', async ({ page }) => {
-		await open(page, 'review-interview');
+		await openView(page, 'review-interview');
 		const answers = page.getByRole('main').getByRole('region', { name: 'Réponses' });
 		for (const name of ['Résumé', 'Thèmes', 'Mots-clés', 'Citations']) {
 			await expect(answers.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -43,7 +39,7 @@ test.describe('in French', () => {
 		await expect(header.getByText(/^Entretien\s:\sthèmes et citations$/)).toBeVisible();
 		await expect(header.getByText('Interview: themes and quotations')).toHaveCount(0);
 
-		await open(page, 'review-records');
+		await openView(page, 'review-records');
 		const main = page.getByRole('main');
 		for (const name of ['Nom', 'Profession', 'Adresse']) {
 			await expect(main.getByRole('columnheader', { name, exact: true })).toBeVisible();

@@ -47,19 +47,16 @@
 	import { parseCeiling } from '#lib/spending.js';
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { canRun, isInstalled, needsLocalDiarisation } from '#lib/readiness.js';
 	import {
 		app,
-		canRun,
-		go,
-		isInstalled,
-		needsLocalDiarisation,
 		refreshOffline,
-		sayFailure,
 		shortcutsHeld,
 		takeFiles,
-		toast,
 		type FromProject
 	} from '#lib/state.svelte.js';
+	import { sayFailure, toast } from '#lib/toast.svelte.js';
 
 	let {
 		opening = {}

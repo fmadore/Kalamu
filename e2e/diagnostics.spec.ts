@@ -3,10 +3,10 @@
 // What goes in and how it is cut down are Rust's, tested in `crates/diagnostics`.
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test('the diagnostics file lists what it holds, then is saved where chosen', async ({ page }) => {
-	await page.goto('/?mock&view=settings-about');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'settings-about');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('link', { name: 'Report a problem' })).toBeVisible();
 	await main.getByRole('button', { name: 'Save a diagnostics file…' }).click();

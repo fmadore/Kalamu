@@ -3,12 +3,7 @@
 // Ollama's documented `/api/ps` answer; once it has read pages, New job says how long a page took.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-
-async function open(page: Page): Promise<Locator> {
-	await page.goto('/?mock&view=settings-servers');
-	await page.waitForLoadState('networkidle');
-	return page.getByRole('main');
-}
+import { openView } from './helpers.js';
 
 /** Picks gemma3:12b of the servers in New job's first set-up, files added. */
 async function pickServerModel(page: Page, main: Locator) {
@@ -30,7 +25,7 @@ async function pickServerModel(page: Page, main: Locator) {
 test('a model partly in the graphics memory is said so after its trial, on its job, and its pace in New job', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await main.getByRole('button', { name: 'Add a server' }).click();
 	await main.getByRole('textbox', { name: 'Name' }).fill('Desk');
 	await main.getByRole('textbox', { name: 'Address' }).fill('http://localhost:11434');

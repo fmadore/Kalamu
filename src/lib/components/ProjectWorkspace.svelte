@@ -27,16 +27,9 @@
 	import { changed, type Draft } from '#lib/described.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDate, messages } from '#lib/i18n/index.js';
-	import {
-		app,
-		go,
-		refreshProjects,
-		returnTo,
-		settle,
-		takeFiles,
-		toast,
-		type ProjectPane
-	} from '#lib/state.svelte.js';
+	import { go, returnTo, settle } from '#lib/nav.svelte.js';
+	import { app, refreshProjects, takeFiles, type ProjectPane } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { ask, pickDocuments, pickFolder } from '#lib/dialogs.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';

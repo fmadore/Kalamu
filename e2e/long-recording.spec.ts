@@ -3,12 +3,12 @@
 // and a half, Gemini Transcribe 1 sent 12 minutes at a time with speakers and an hour without.
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test('a long recording’s pieces are counted with the model chosen, speakers or not', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Transcribe audio/ }).click();
 	await main.getByRole('button', { name: 'Add files' }).click();

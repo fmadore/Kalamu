@@ -7,7 +7,7 @@
 	import type { DictionaryRow } from '#lib/bindings/DictionaryRow.js';
 	import type { Evidence } from '#lib/bindings/Evidence.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {

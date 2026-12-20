@@ -4,13 +4,13 @@
 // the sample data keeps and reviews (`src/lib/dev/mockLabelled.ts`).
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 import type { NewJob } from '../src/lib/bindings/NewJob.js';
 
 test('a label typed for a page goes with the job and names the page in the review', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Add a folder' }).click();
 	await expect(main.getByRole('button', { name: 'Remove IMG_10.jpg' })).toBeVisible();

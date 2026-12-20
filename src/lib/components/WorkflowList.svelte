@@ -10,7 +10,9 @@
 	import type { Workflow } from '#lib/bindings/Workflow.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDateTime, messages, shownName } from '#lib/i18n/index.js';
-	import { app, go, toast, type FromProject } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app, type FromProject } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { pickPresetFile } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 	import { EXAMPLE_TASKS, EXAMPLES, exampleFits, startsOn, tone } from '#lib/workflows.js';

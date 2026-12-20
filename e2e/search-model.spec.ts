@@ -2,11 +2,11 @@
 // sample data (`?mock`): listed under a heading of its own, downloaded, then removable.
 
 import { expect, test } from '@playwright/test';
+import { openMock } from './helpers.js';
 
 test('the search by meaning model is listed apart and its download runs', async ({ page }) => {
 	// `idle`: no other download running, so this one can start.
-	await page.goto('/?mock&idle&view=settings');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'idle&view=settings');
 	const main = page.getByRole('main');
 	await main.getByRole('tab', { name: 'Offline models' }).click();
 

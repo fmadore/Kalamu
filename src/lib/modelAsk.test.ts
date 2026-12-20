@@ -105,10 +105,10 @@ vi.mock('./state.svelte.js', async () => {
 		app: {
 			catalog: JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8')),
 			rules
-		},
-		isInstalled: () => true
+		}
 	};
 });
+vi.mock('./readiness.js', () => ({ isInstalled: () => true }));
 
 const { ModelChoice, ModelRequest, readSetup } = await import('./modelAsk.svelte.js');
 const { IMAGES } = await import('./newJobModels.js');

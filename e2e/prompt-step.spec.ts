@@ -6,15 +6,10 @@
 // (`?mock`).
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 import type { NewJob } from '../src/lib/bindings/NewJob.js';
 
 const PROMPT = 'Which prompt should the model follow?';
-
-async function open(page: Page, extra = ''): Promise<ReturnType<Page['getByRole']>> {
-	await page.goto(`/?mock&view=new${extra}`);
-	await page.waitForLoadState('networkidle');
-	return page.getByRole('main');
-}
 
 /** The job New job asked for last, without its files, which the sample data names anew. */
 async function asked(page: Page) {
@@ -88,7 +83,7 @@ for (const [name, task, compare] of [
 	['compare', /^Extract text/, true]
 ] as const) {
 	test(`a form left at its defaults sends what it sent before (${name})`, async ({ page }) => {
-		const main = await open(page);
+		const main = await openView(page, 'new');
 		await main.getByRole('button', { name: task }).click();
 		await main.getByRole('button', { name: 'Add files' }).click();
 		if (compare) await main.getByRole('button', { name: 'Compare with another model' }).click();
@@ -97,7 +92,7 @@ for (const [name, task, compare] of [
 }
 
 test('the model comes first, then the prompts, each shown with what it does', async ({ page }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	const model = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	const prompt = main.getByRole('region', { name: new RegExp(`^${PROMPT.replace('?', '\\?')}`) });
 	await expect(model.getByRole('combobox', { name: 'Provider' })).toBeVisible();
@@ -130,7 +125,7 @@ test('the model comes first, then the prompts, each shown with what it does', as
 });
 
 test('an analysis’s step asks which analysis, and lists what it fills in', async ({ page }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	const step = main.getByRole('region', { name: /^Which analysis should the model make\?/ });
 	const group = step.getByRole('radiogroup', { name: 'Which analysis should the model make?' });
@@ -143,7 +138,7 @@ test('an analysis’s step asks which analysis, and lists what it fills in', asy
 });
 
 test('a model that takes no prompt is said so, in place of the choice', async ({ page }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	await main
 		.getByRole('combobox', { name: 'Provider' })
 		.first()
@@ -157,7 +152,7 @@ test('a model that takes no prompt is said so, in place of the choice', async ({
 });
 
 test('past ten prompts, a list with the chosen prompt’s description under it', async ({ page }) => {
-	const main = await open(page, '&many-prompts');
+	const main = await openView(page, 'new', '&many-prompts');
 	const step = main.getByRole('region', { name: /^Which prompt should the model follow\?/ });
 	await expect(step.getByRole('radio')).toHaveCount(0);
 	const list = step.getByRole('combobox', { name: PROMPT });
@@ -176,7 +171,7 @@ test('past ten prompts, a list with the chosen prompt’s description under it',
 test('Prompts opens on the chosen prompt, and Back returns to the form with its files', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	await main.getByRole('button', { name: 'Add files' }).click();
 	const files = main.getByRole('button', { name: /^Remove / });
@@ -219,7 +214,7 @@ test('Prompts opens on the chosen prompt, and Back returns to the form with its 
 });
 
 test('a comparison chooses the prompt once, or for each model', async ({ page }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	await main.getByRole('button', { name: 'Add files' }).click();
 	await main.getByRole('button', { name: 'Compare with another model' }).click();
 	const step = main.getByRole('region', { name: /^Which prompt should the model follow\?/ });
@@ -250,7 +245,7 @@ test('a comparison chooses the prompt once, or for each model', async ({ page })
 test('set-ups whose prompts differ open on a choice for each, and join on the first’s', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	await main.getByRole('button', { name: 'Compare with another model' }).click();
 	const step = main.getByRole('region', { name: /^Which prompt should the model follow\?/ });
 	await step.getByRole('button', { name: 'Choose separately for each model' }).click();
@@ -270,7 +265,7 @@ test('set-ups whose prompts differ open on a choice for each, and join on the fi
 test('a model compared that takes no prompt is named, and the choice is the others’', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	await main.getByRole('button', { name: 'Compare with another model' }).click();
 	await main
 		.getByRole('combobox', { name: 'Provider' })
@@ -288,7 +283,7 @@ test('a model compared that takes no prompt is named, and the choice is the othe
 });
 
 test('in French, the steps ask their questions in plain words', async ({ page }) => {
-	const main = await open(page, '&lang=fr');
+	const main = await openView(page, 'new', '&lang=fr');
 	await expect(
 		main.getByRole('heading', { name: 'Quel modèle doit faire le travail ?' })
 	).toBeVisible();
@@ -303,7 +298,7 @@ test('in French, the steps ask their questions in plain words', async ({ page })
 test('“Does it speak of my question?” asks for the question, and Start waits for it (#51)', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	await main.getByRole('button', { name: 'Add files' }).click();
 	const step = main.getByRole('region', { name: /^Which analysis should the model make\?/ });

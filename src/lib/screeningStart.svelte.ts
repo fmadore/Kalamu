@@ -23,7 +23,9 @@ import { catalogFor, isKept } from './keptHere.js';
 import { modelInfo, type Draft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
 import { SCREENING_PRESET } from './screening.js';
-import { app, go, hasKey, isInstalled, type FromProject } from './state.svelte.js';
+import { go } from './nav.svelte.js';
+import { hasKey, isInstalled } from './readiness.js';
+import { app, type FromProject } from './state.svelte.js';
 import { emptyChoices, emptyDraft } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 

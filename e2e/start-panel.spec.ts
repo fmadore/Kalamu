@@ -4,6 +4,7 @@
 // tall window keeps the footer as it was. Against the sample data (`?mock`), in both engines.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 /** The footer's share of the window's height. */
 async function share(page: Page): Promise<number> {
@@ -12,8 +13,7 @@ async function share(page: Page): Promise<number> {
 }
 
 async function withFiles(page: Page, task?: RegExp): Promise<void> {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	if (task) await main.getByRole('button', { name: task }).click();
 	await main.getByRole('button', { name: 'Add files' }).click();

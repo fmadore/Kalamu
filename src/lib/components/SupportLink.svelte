@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { messages } from '#lib/i18n/index.js';
-	import { openLink } from '#lib/state.svelte.js';
+	import { openLink } from '#lib/toast.svelte.js';
 	import { SUPPORT_URL } from '#lib/support.js';
 
 	/** The Buy Me a Coffee link. A real link, so it reads as one to a screen reader and shows
