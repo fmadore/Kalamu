@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 
 use kalamu_core::analysis::latest_labels;
 use kalamu_core::{
-    Correction, DocumentId, FieldValue, Job, JobId, Labels, PieceState, ProfileValue, ProjectError,
+    DocumentId, FieldValue, Job, JobId, JobReading, Labels, PieceState, ProfileValue, ProjectError,
     ProjectId, SetupId, SourceId, SpeakerIndex, StoreError, Task, TiedResult, TiedResults,
 };
 
@@ -19,8 +19,7 @@ use crate::profiled::Cell;
 
 /// What a job holds that a profile's columns read, read once for every document of an export.
 struct JobRead {
-    pieces: Vec<PieceState>,
-    corrections: Vec<Correction>,
+    reading: JobReading,
     speakers: SpeakerIndex,
 }
 
@@ -40,29 +39,21 @@ struct Chosen<'a> {
 }
 
 impl Chosen<'_> {
-    /// Its pages or segments, in reading order.
-    fn pieces(&self) -> Vec<&PieceState> {
-        let mut out: Vec<&PieceState> = self
-            .read
-            .pieces
-            .iter()
-            .filter(|p| p.setup_id == self.setup_id && p.source_id == self.source_id)
-            // A long text's parts stand behind the whole that brought them together.
-            .filter(|p| !p.piece.is_window())
-            .collect();
-        out.sort_by_key(|p| p.index);
-        out
+    /// Its pages or segments, in reading order: a long text's parts stand behind the whole
+    /// that brought them together.
+    fn pieces(&self) -> impl Iterator<Item = &PieceState> {
+        self.read.reading.of(self.setup_id, self.source_id)
     }
 
     fn status(&self) -> &'static str {
-        let pieces = self.pieces();
-        let reviewed = pieces
-            .iter()
-            .filter(|p| Correction::of(&self.read.corrections, p).is_some_and(|c| c.reviewed))
+        let pieces = self.pieces().count();
+        let reviewed = self
+            .pieces()
+            .filter(|p| self.read.reading.correction(p).is_some_and(|c| c.reviewed))
             .count();
         if reviewed == 0 {
             "not_reviewed"
-        } else if reviewed == pieces.len() {
+        } else if reviewed == pieces {
             "reviewed"
         } else {
             "partly_reviewed"
@@ -82,7 +73,7 @@ impl Chosen<'_> {
     fn text(&self, jobs: &dyn kalamu_core::JobStore) -> Result<String, StoreError> {
         let mut parts = Vec::new();
         for piece in self.pieces() {
-            let Some(text) = jobs.text(piece, &self.read.corrections, &self.read.speakers)? else {
+            let Some(text) = self.read.reading.text(jobs, piece, &self.read.speakers)? else {
                 continue;
             };
             if !text.trim().is_empty() {
@@ -104,7 +95,7 @@ impl Chosen<'_> {
     ) -> Result<Vec<FieldValue>, StoreError> {
         let mut out = Vec::new();
         for piece in self.pieces() {
-            if let Some(answers) = jobs.answers(piece, &self.read.corrections)? {
+            if let Some(answers) = self.read.reading.answers(jobs, piece)? {
                 out.extend(
                     answers
                         .into_iter()
@@ -184,7 +175,7 @@ impl Results {
             .of(document, task)
             .filter(|r| seen.insert((r.job_id, r.setup_id)))
             .filter_map(|r| self.chosen_of(r))
-            .filter(|c| c.pieces().iter().any(|p| p.status.is_finished()))
+            .filter(|c| c.pieces().any(|p| p.status.is_finished()))
             .collect();
         // A choice whose job has gone since chooses nothing: the app never picks another.
         match self.tied.preference(document, task) {
@@ -240,8 +231,7 @@ impl Projects {
             jobs.insert(
                 job.id,
                 JobRead {
-                    pieces: self.jobs.pieces(job.id)?,
-                    corrections: self.jobs.corrections(job.id)?,
+                    reading: JobReading::read(self.jobs.as_ref(), job.id)?,
                     speakers: self.jobs.speakers(job.id)?,
                 },
             );

@@ -32,7 +32,7 @@ impl Search {
                 continue;
             };
             let stored = self.stored(job)?;
-            for piece in self.jobs.pieces(id)? {
+            for piece in stored.reading.pieces() {
                 let key = PassageKey {
                     job_id: piece.job_id,
                     setup_id: piece.setup_id,

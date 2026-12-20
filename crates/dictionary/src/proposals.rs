@@ -9,7 +9,8 @@ use std::collections::{BTreeMap, HashSet};
 
 use kalamu_core::dictionary::proposal;
 use kalamu_core::{
-    DictionaryError, Entry, JobId, JobStatus, KeptApart, PieceRef, ProjectId, StoreError, Timestamp,
+    DictionaryError, Entry, JobId, JobReading, JobStatus, KeptApart, PieceRef, ProjectId,
+    StoreError, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -164,8 +165,7 @@ impl Dictionary {
                 Err(StoreError::NotFound) => continue,
                 Err(e) => return Err(e.into()),
             };
-            let pieces = self.jobs.pieces(job.id)?;
-            let corrections = self.jobs.corrections(job.id)?;
+            let reading = JobReading::read(self.jobs.as_ref(), job.id)?;
             let mut view = RequestView {
                 id: request.id.clone(),
                 namespace: request.namespace.clone(),
@@ -185,15 +185,13 @@ impl Dictionary {
                 };
                 let mut answered = false;
                 for setup in &job.setups {
-                    let Some(piece) = pieces.iter().find(|p| {
-                        p.setup_id == setup.id
-                            && p.source_id == source.id
-                            && p.piece == PieceRef::Whole
-                            && p.status.is_finished()
-                    }) else {
+                    let Some(piece) = reading
+                        .finished(setup.id, source.id)
+                        .find(|p| p.piece == PieceRef::Whole)
+                    else {
                         continue;
                     };
-                    let Some(answers) = self.jobs.answers(piece, &corrections)? else {
+                    let Some(answers) = reading.answers(self.jobs.as_ref(), piece)? else {
                         continue;
                     };
                     answered = true;
