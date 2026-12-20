@@ -10,7 +10,8 @@
 # a workspace of their own, `generator.rs` is appended to the release's store tests, and that
 # one test writes `jobs-<version>.sqlite` here. The store builds without the Whisper or
 # Tesseract environment. The scratch folder is deleted afterwards; set KALAMU_FIXTURE_WORK to
-# keep it elsewhere.
+# keep it elsewhere; outside the repository `rust-toolchain.toml` no longer applies there, so
+# name the toolchain too (`RUSTUP_TOOLCHAIN=1.100.1`).
 #
 # A fixture is added for each release that changed the schema (`src/migrations.rs`) or what a
 # stored record holds (the types in `crates/core` the store writes as JSON). Patch releases
@@ -39,19 +40,27 @@ for tag in "$@"; do
         -e 's|^members = .*|members = ["crates/core", "crates/store"]|' \
         -e 's|^default-members = .*|default-members = ["crates/core", "crates/store"]|' \
         "$src/Cargo.toml"
-    read_on_filter='cat'
-    if ! grep -q 'pub read_on' "$src/crates/core/src/result.rs"; then
-        read_on_filter='sed /READ-ON-BEGIN/,/READ-ON-END/d'
-    fi
+    # The generator's lines an earlier release cannot compile are left out: each pair of
+    # markers with what tells that the release has what they write.
+    drop=''
+    grep -q 'pub read_on' "$src/crates/core/src/result.rs" \
+        || drop="$drop -e /READ-ON-BEGIN/,/READ-ON-END/d"
+    [ -f "$src/crates/store/src/memos.rs" ] \
+        || drop="$drop -e /RECORDS-1.15-BEGIN/,/RECORDS-1.15-END/d"
+    grep -q 'pub with_page' "$src/crates/core/src/setup.rs" \
+        || drop="$drop -e /WITH-PAGE-BEGIN/,/WITH-PAGE-END/d"
+    [ -f "$src/crates/core/src/decision.rs" ] \
+        || drop="$drop -e /DECISIONS-BEGIN/,/DECISIONS-END/d"
     if [ -f "$src/crates/store/src/tests/projects.rs" ]; then
-        $read_on_filter "$here/generator.rs" >> "$src/crates/store/src/tests/projects.rs"
         test=tests::projects::write_fixture
+        into="$src/crates/store/src/tests/projects.rs"
     else
-        $read_on_filter "$here/generator.rs" \
-            | sed '/PROJECTS-BEGIN/,/PROJECTS-END/d' \
-            >> "$src/crates/store/src/tests.rs"
+        drop="$drop -e /PROJECTS-BEGIN/,/PROJECTS-END/d"
         test=tests::write_fixture
+        into="$src/crates/store/src/tests.rs"
     fi
+    # shellcheck disable=SC2086 # the expressions are separate words on purpose
+    sed $drop -e b "$here/generator.rs" >> "$into"
     out="$here/jobs-$version.sqlite"
     (cd "$src" && KALAMU_FIXTURE_OUT="$out" cargo test -p kalamu-store --lib \
         -- --ignored --exact "$test")

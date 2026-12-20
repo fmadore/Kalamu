@@ -1,8 +1,13 @@
 //! Databases written by earlier releases (`crates/store/fixtures`), each by that release's own
 //! store crate (`fixtures/make.sh`): migrated to the current schema, then their job, its
-//! answers, its correction and, from 1.1.0, its project read back whole.
+//! answers, its correction and, from 1.1.0, its project read back whole; and, from the release
+//! that first wrote each, a failed piece's reason, a speaker's role, a memo, a name left as
+//! written (1.15.0), a set-up's page sent with its text (1.16.0), and a quick decision's
+//! questions, answers and memo (2.0.0).
 
-use kalamu_core::{CacheKey, ProjectStore};
+use kalamu_core::{
+    CacheKey, DictionaryStore, MemoTarget, PieceStatus, Probabilities, ProjectStore, SpeakerRole,
+};
 
 use super::*;
 
@@ -10,11 +15,18 @@ use super::*;
 /// either adds its fixture (`fixtures/make.sh <tag>`) and its version here.
 const FIXTURES: &[&str] = &[
     "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.9.0",
-    "1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0",
+    "1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "2.0.0",
 ];
 
 /// The first release with projects.
 const PROJECTS_FROM: &str = "1.1.0";
+/// The first release with a failed piece's reason, speakers' roles, memos and the names left as
+/// written, whose fixtures hold one of each, and a third piece, failed.
+const RECORDS_FROM: &str = "1.15.0";
+/// The first release whose set-up may send a page with its text.
+const WITH_PAGE_FROM: &str = "1.16.0";
+/// The first release with quick decisions.
+const DECISIONS_FROM: &str = "2.0.0";
 
 fn fixture(version: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -49,9 +61,12 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
         let summary = &listed[0];
         assert_eq!(summary.name, "Letters", "{version}");
         assert_eq!(summary.status, JobStatus::Completed, "{version}");
+        let records = !version_before(version, RECORDS_FROM);
+        let decisions = !version_before(version, DECISIONS_FROM);
+        let failed = usize::from(records);
         assert_eq!(
             (summary.pieces_finished, summary.pieces_total),
-            (2, 2),
+            (2, 2 + failed as u32),
             "{version}"
         );
         assert!(
@@ -62,11 +77,41 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
         assert_eq!(job.sources[0].file_name, "letter.pdf", "{version}");
         assert_eq!(job.setups[0].model, "gemini-3.8-flash", "{version}");
         let pieces = store.pieces(job.id)?;
-        assert_eq!(pieces.len(), 2, "{version}");
+        assert_eq!(pieces.len(), 2 + failed, "{version}");
+        assert_eq!(
+            job.setups[0].options.with_page,
+            !version_before(version, WITH_PAGE_FROM),
+            "{version}"
+        );
+        let questions = job.setups[0].options.questions.as_ref();
+        assert_eq!(
+            questions.map(|q| q.questions[0].key.as_str()),
+            decisions.then_some("handwritten"),
+            "{version}"
+        );
+        assert_eq!(
+            job.setups[0].options.resolution.as_deref(),
+            decisions.then_some("low"),
+            "{version}"
+        );
         let answer = store
             .finished_result(&pieces[0])?
             .ok_or(StoreError::NotFound)?;
         assert_eq!(answer.output.text, "Page 1", "{version}");
+        assert_eq!(
+            answer
+                .output
+                .decisions
+                .iter()
+                .map(|d| (d.key.as_str(), &d.answer))
+                .collect::<Vec<_>>(),
+            if decisions {
+                vec![("handwritten", &Probabilities::YesNo { yes: 0.75 })]
+            } else {
+                Vec::new()
+            },
+            "{version}"
+        );
         assert!(
             store
                 .cached_result(&CacheKey("key-1".into()))?
@@ -82,6 +127,36 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
             (Some("Corrected page 1"), true),
             "{version}"
         );
+
+        // The piece that failed, with why, and the speaker's name and role.
+        if records {
+            let failed = &pieces[2];
+            assert_eq!(failed.status, PieceStatus::Failed, "{version}");
+            assert_eq!(
+                failed.error.as_deref(),
+                Some("The computer ran out of memory."),
+                "{version}"
+            );
+            assert_eq!(
+                failed.reason.as_ref().map(|r| r.id.as_str()),
+                Some("provider.out_of_memory"),
+                "{version}"
+            );
+        }
+        let speakers = store.speaker_names(job.id)?;
+        assert_eq!(speakers.len(), failed, "{version}");
+        if let Some(names) = speakers.first() {
+            assert_eq!(
+                names.names.get("Speaker 1").map(String::as_str),
+                Some("Awa"),
+                "{version}"
+            );
+            assert_eq!(
+                names.roles.get("Speaker 1"),
+                Some(&SpeakerRole::Interviewer),
+                "{version}"
+            );
+        }
 
         // The project, its collection, document, link and chosen result.
         let projects = store.projects()?;
@@ -111,6 +186,37 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
         let preferred = store.preferred(project.id)?;
         assert_eq!(preferred.len(), 1, "{version}");
         assert_eq!(preferred[0].task, Task::TextExtraction, "{version}");
+
+        // Its memos, the newest first, and the name left as written in its document.
+        let memos = store.memos(project.id)?;
+        let mut expected = Vec::new();
+        if decisions {
+            expected.push(("Sort", MemoTarget::Job { job_id: job.id }));
+        }
+        if records {
+            let document_id = documents[0].id;
+            expected.push(("Setting", MemoTarget::Document { document_id }));
+        }
+        assert_eq!(
+            memos
+                .iter()
+                .map(|m| (m.title.as_str(), m.target.clone()))
+                .collect::<Vec<_>>(),
+            expected,
+            "{version}"
+        );
+        let left = store.left_as_written(project.id, documents[0].id)?;
+        assert_eq!(
+            left.iter()
+                .map(|l| (l.sha256.as_str(), l.at, l.written.as_str()))
+                .collect::<Vec<_>>(),
+            if records {
+                vec![("abc", 12, "Bobo")]
+            } else {
+                Vec::new()
+            },
+            "{version}"
+        );
     }
     Ok(())
 }
