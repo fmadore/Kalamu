@@ -6,7 +6,7 @@ use kalamu_core::{Correction, PassageAsk, PassageProposal};
 use kalamu_engine::PassageEstimate;
 use tauri::State;
 
-use super::{AppState, consented, off_thread};
+use super::{AppState, off_thread};
 use crate::errors::CmdResult;
 
 /// What asking a model to correct a passage selected in the review would cost, and whether the
@@ -32,7 +32,6 @@ pub async fn ask_passage(
     state
         .engine
         .check_kept_ask(ask.job_id, ask.source_id, &ask.provider)?;
-    consented(&state, &ask.provider)?;
     let engine = state.engine.clone();
     Ok(engine.ask_passage(ask).await?)
 }

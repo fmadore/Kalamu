@@ -211,6 +211,7 @@ fn bench(address: &str) -> Bench {
             ..test_config(dir.path())
         },
     );
+    crate::consent::testing::Told::everything(&engine);
     Bench { engine, dir }
 }
 

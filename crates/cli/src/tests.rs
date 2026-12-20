@@ -325,6 +325,46 @@ async fn allow_send_agrees_for_this_run_only() {
     assert!(matches!(refused, Err(CliError::Consent(_))), "{refused:?}");
 }
 
+/// The engine is the guard (`tests/consent.rs` in the engine): it reads the settings this
+/// shell holds as they are now, and `--allow-send` only for as long as the command's shell
+/// lives. The command line's own question comes first, to say how to agree.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_engine_refuses_without_consent_whatever_a_command_asked() {
+    let gemini = [ProviderId::new("gemini")];
+    // How the engine's own refusal ends a command: the consent's exit code.
+    let refused = |shell: &Shell| {
+        shell
+            .engine
+            .check_consent(&gemini)
+            .err()
+            .map(|e| CliError::from(e).code())
+    };
+    let f = Folder::new();
+    let shell = f.shell();
+    // Nothing agreed to: the engine refuses on its own, with the consent's exit code.
+    assert_eq!(refused(&shell), Some(Code::Consent));
+    // Agreed for this run: it holds while this shell does, and not for another.
+    let code = commands::run(&shell, f.run(true, None), OUT).await.unwrap();
+    assert_eq!(code, Code::Done);
+    assert!(shell.engine.check_consent(&gemini).is_ok());
+    drop(shell);
+
+    // Agreed to in the app's Settings: read from them, and withdrawn with them at once.
+    f.agree_in_settings();
+    let mut shell = f.shell();
+    assert!(shell.engine.check_consent(&gemini).is_ok());
+    shell
+        .change_settings(|now| {
+            let mut next = now.clone();
+            next.ai_consent.clear();
+            Ok(next)
+        })
+        .unwrap();
+    assert_eq!(refused(&shell), Some(Code::Consent));
+    let job = shell.engine.jobs().unwrap()[0].id;
+    assert!(shell.engine.start(job).is_ok(), "nothing left to send");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_project_kept_on_this_computer_is_refused_whatever_the_consent() {
     let f = Folder::new();

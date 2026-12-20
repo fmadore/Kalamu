@@ -316,10 +316,14 @@ fn assemble(
     // The engine with Settings' pages at once, limits a minute and spending rules, and the
     // projects (whose documents a source is, which are kept on this computer), as `kalamu-cli`
     // makes it.
+    // The settings as the window's commands change them, under this lock: the engine asks
+    // them for the researcher's consent whenever work would leave this computer.
+    let shared_settings = Arc::new(Mutex::new(settings.clone()));
     let engine = launch::engine(
         &data,
         &settings,
         launch::Parts {
+            settings_now: shared_settings.clone(),
             store: store.clone(),
             providers,
             catalog,
@@ -383,7 +387,7 @@ fn assemble(
         exports: Arc::new(crate::exports::ExportLedger::open(
             data.join("exports.json"),
         )),
-        settings: Arc::new(Mutex::new(settings)),
+        settings: shared_settings,
         settings_writes: tokio::sync::Mutex::new(()),
         servers: Mutex::new(servers),
         server_edits: tokio::sync::Mutex::new(()),

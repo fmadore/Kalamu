@@ -6,6 +6,8 @@
 //!
 //! - refused for a project kept on this computer when the model is not on it
 //!   ([`Engine::check_kept_project_provider`]);
+//! - refused without the researcher's consent to send to the model's provider
+//!   ([`Engine::check_consent`]);
 //! - taken from the result cache for nothing when the same was asked before;
 //! - refused once the month's ceiling is reached, before the first attempt and before each
 //!   attempt after it;
@@ -131,6 +133,9 @@ impl Engine {
                 EngineError::Store(e) => ProjectCallError::Store(e),
                 e => ProjectCallError::Refused(e),
             })?;
+        // Nor is anything sent without the researcher's consent, an answer kept included.
+        self.check_consent(std::slice::from_ref(&call.setup.provider))
+            .map_err(ProjectCallError::Refused)?;
         if let Some(stored) = self.store.cached_result(&call.key)? {
             return Ok(from_cache(stored));
         }

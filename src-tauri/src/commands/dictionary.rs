@@ -57,7 +57,6 @@ pub async fn dictionary_propose(
         Ok(setup)
     })
     .await?;
-    super::require_consent(&state, [&setup])?;
     let dictionary = state.dictionary.clone();
     let engine = state.engine.clone();
     let data = state.paths.data.clone();

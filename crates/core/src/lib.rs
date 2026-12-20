@@ -12,6 +12,7 @@ pub mod attention;
 pub mod batch;
 pub mod citation;
 pub mod collate;
+pub mod consent;
 pub mod contents;
 pub mod correction;
 pub mod cut_off;
@@ -90,6 +91,7 @@ pub use batch::{
     BATCH_WINDOW_MS, BatchCleanup, BatchContext, BatchItem, BatchLimits, BatchPhase, BatchProgress,
     BatchRecord, UploadList, UploadLog,
 };
+pub use consent::Consents;
 pub use decision::{
     Decision, DecisionError, DecisionLimits, Probabilities, Question, QuestionKind, QuestionSet,
 };

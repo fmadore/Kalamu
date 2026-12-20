@@ -88,9 +88,12 @@ impl Engine {
     /// Starts or resumes a job in the background. Progress arrives through [`Engine::subscribe`].
     /// Call it from within the Tokio runtime, which runs the job.
     /// Refused when it would send the files of a project kept on this computer elsewhere
-    /// ([`Engine::check_kept_job`]): a workflow step started when the one before ends is too.
+    /// ([`Engine::check_kept_job`]), or would send to a provider without the researcher's
+    /// consent ([`Engine::check_consent_job`]): a workflow step started when the one before
+    /// ends is too, and a job Kalamu resumes itself once a connection is back.
     pub fn start(self: &Arc<Self>, id: JobId) -> Result<(), EngineError> {
         self.check_kept_job(id)?;
+        self.check_consent_job(id)?;
         // Started by the researcher after Kalamu paused it past its estimate: their word.
         if !self.is_running(id) {
             self.accept_hold(id)?;
@@ -266,30 +269,6 @@ impl Engine {
         Ok(out)
     }
 
-    /// The providers among `providers` that send files off this computer and that the
-    /// researcher has not agreed to send their files to (`agreed`, kept by the shell), each once,
-    /// in order: a company's service, or a server of the researcher's own on the network. An
-    /// engine inside Kalamu, or a server at an address on this computer, sends nothing out. A
-    /// provider the engine does not know (a server since removed) is not listed: it can be sent
-    /// nothing, and the shells refuse the work that names it. The one rule both shells ask
-    /// before they create, start, resume or retry work.
-    pub fn unconsented(
-        &self,
-        agreed: &[ProviderId],
-        providers: impl IntoIterator<Item = ProviderId>,
-    ) -> Vec<ProviderId> {
-        let mut out: Vec<ProviderId> = Vec::new();
-        for provider in providers {
-            let leaves = self
-                .provider(&provider)
-                .is_ok_and(|p| p.reach() != kalamu_core::Reach::ThisComputer);
-            if leaves && !agreed.contains(&provider) && !out.contains(&provider) {
-                out.push(provider);
-            }
-        }
-        out
-    }
-
     /// The providers going on with the run `id` may send to: its steps that have no job yet,
     /// started once a step is approved.
     pub fn run_providers_ahead(&self, id: RunId) -> Result<Vec<ProviderId>, EngineError> {
@@ -320,6 +299,7 @@ impl Engine {
         }
         // And before a piece is touched: a refused retry leaves the job as it was.
         self.check_kept_job(id)?;
+        self.check_consent_job(id)?;
         let mut failed: Vec<PieceState> = self
             .store
             .pieces(id)?

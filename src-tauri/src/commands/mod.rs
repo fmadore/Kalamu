@@ -243,52 +243,16 @@ pub fn remember_settings_reset(set_aside: Option<PathBuf>) {
 }
 
 /// The providers among `providers` that send files off this computer and that the researcher
-/// has not agreed to send their files to, each once, in order: a company's service, or a
-/// server of the researcher's own on the network. An engine inside Kalamu, or a server at an
-/// address on this computer, sends nothing out. A provider the engine does not know (a server
-/// since removed) is not asked about: it can be sent nothing, and [`require_agreed`] refuses
-/// the work that names it.
+/// has not agreed to send their files to, each once, in order: what the interface asks about
+/// (`askConsent`) before it makes or starts work. The engine's rule, read from the settings as
+/// they are now, which `kalamu-cli` asks too; the engine itself refuses the work without
+/// consent on every path that makes or starts it (`provider.consent`, [`AppError`]'s wording of
+/// `EngineError::Consent`), so no command here checks it again.
 fn unconsented(
     state: &AppState,
     providers: impl IntoIterator<Item = ProviderId>,
 ) -> Vec<ProviderId> {
-    let agreed = crate::lock(&state.settings).ai_consent.clone();
-    // The engine's rule, which `kalamu-cli` asks too.
-    state.engine.unconsented(&agreed, providers)
-}
-
-/// Refuses work that would send files to a provider the researcher has not agreed to, or that
-/// names one the engine does not know (a server removed: `server.removed`): the interface asks
-/// first (`askConsent`), and this keeps any other path from skipping it. Every path that makes
-/// the engine send for new or existing work passes here: a job created, started, resumed or
-/// retried, a workflow run started or a step approved, a dictionary proposal, a passage or a
-/// region asked.
-fn require_agreed(
-    state: &AppState,
-    providers: impl IntoIterator<Item = ProviderId>,
-) -> Result<(), AppError> {
-    let providers: Vec<ProviderId> = providers.into_iter().collect();
-    for provider in &providers {
-        state.engine.provider(provider)?;
-    }
-    match unconsented(state, providers).first() {
-        Some(provider) => Err(AppError::new(crate::errors::id::CONSENT, provider)),
-        None => Ok(()),
-    }
-}
-
-/// [`require_agreed`] for the providers of new work's set-ups, the step that combines included.
-fn require_consent<'a>(
-    state: &AppState,
-    setups: impl IntoIterator<Item = &'a kalamu_core::SetupRequest>,
-) -> Result<(), AppError> {
-    require_agreed(state, kalamu_engine::NewJob::providers_of(setups))
-}
-
-/// Refuses a request from the review (a passage corrected, a region read again) that would send
-/// to `provider` without the researcher's consent.
-fn consented(state: &AppState, provider: &ProviderId) -> Result<(), AppError> {
-    require_agreed(state, [provider.clone()])
+    state.engine.unconsented(providers)
 }
 
 /// Runs work that reads or writes files off the window's thread, where a synchronous command

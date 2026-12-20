@@ -105,6 +105,7 @@ impl Engine {
             .collect();
         let project = self.job_project(sample)?;
         self.refuse_leaving(project, Some(sample), &job.sources, &providers)?;
+        self.check_consent(&providers)?;
         chosen.id = SetupId::new();
         let mut settings = job.settings.clone();
         settings.sample_pages = None;

@@ -118,6 +118,15 @@ impl Engine {
     /// that read the files. Call it from within the Tokio runtime.
     pub fn start_run(self: &Arc<Self>, start: StartRun) -> Result<WorkflowRun, EngineError> {
         self.check_kept_start(&start)?;
+        // Consent to every step's providers before anything is frozen or made; a provider
+        // not known any more is refused below, with its step.
+        self.check_consent_of_known(&crate::NewJob::providers_of(
+            start
+                .workflow
+                .steps
+                .iter()
+                .flat_map(|step| step.pipeline.setups.iter()),
+        ))?;
         let StartRun {
             workflow,
             name,
@@ -355,6 +364,7 @@ impl Engine {
     /// that were read when some could not be. Recorded with the time, and in provenance.
     pub fn approve_step(self: &Arc<Self>, id: RunId, index: u32) -> Result<(), EngineError> {
         self.check_kept_run(id)?;
+        self.check_consent_run(id)?;
         let run = self.store.run(id)?;
         let step = run
             .steps

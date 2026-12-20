@@ -162,9 +162,7 @@ async fn rest(
     } else {
         format!("about {}", usd(price))
     };
-    let needs_consent = shell
-        .engine
-        .unconsented(&shell.settings.ai_consent, providers.clone());
+    let needs_consent = shell.engine.unconsented(providers.clone());
     for provider in &needs_consent {
         out.note(format!(
             "  sends the files to {}: running it needs --allow-send, or your consent in Kalamu",

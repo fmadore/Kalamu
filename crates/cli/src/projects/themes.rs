@@ -282,29 +282,30 @@ pub(super) fn agree_to_send(
     allow_send: bool,
     out: Out,
 ) -> Result<(), CliError> {
-    shell.engine.provider(provider)?;
-    let ask = shell
-        .engine
-        .unconsented(&shell.settings.ai_consent, vec![provider.clone()]);
-    if ask.is_empty() || allow_send {
+    let ask = kalamu_shell::consent::to_ask(&shell.engine, vec![provider.clone()])?;
+    if ask.is_empty() {
         return Ok(());
     }
-    let catalog = shell.engine.catalog();
-    let name = catalog
-        .providers
-        .iter()
-        .find(|p| p.id == *provider)
-        .map_or_else(|| provider.as_str().to_string(), |p| p.name.clone());
-    if confirmed(
-        out,
-        &format!("This sends {what} to {name}. Send it? [y/N] "),
-    ) {
-        return Ok(());
+    if !allow_send {
+        let catalog = shell.engine.catalog();
+        let name = catalog
+            .providers
+            .iter()
+            .find(|p| p.id == *provider)
+            .map_or_else(|| provider.as_str().to_string(), |p| p.name.clone());
+        if !confirmed(
+            out,
+            &format!("This sends {what} to {name}. Send it? [y/N] "),
+        ) {
+            return Err(CliError::SendRefused(format!(
+                "this sends {what} to {name}, which you have not agreed to in Kalamu: run \
+                 again with --allow-send to agree for this run"
+            )));
+        }
     }
-    Err(CliError::SendRefused(format!(
-        "this sends {what} to {name}, which you have not agreed to in Kalamu: run again with \
-         --allow-send to agree for this run"
-    )))
+    // For this run alone, as the engine's own check reads it.
+    shell.agree_for_now(&ask);
+    Ok(())
 }
 
 fn estimated(estimate: &CrossInterviewEstimate, items: &str, out: Out) {

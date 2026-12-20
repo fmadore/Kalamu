@@ -210,7 +210,6 @@ pub async fn synthesise_theme(
     state
         .engine
         .check_kept_project_provider(project, &provider)?;
-    super::consented(&state, &provider)?;
     let built = Built::of(&state);
     let request = super::off_thread(move || {
         built.synthesis(project, &theme, provider, model, counter_reading)
@@ -254,7 +253,6 @@ pub async fn next_interview_brief(
     state
         .engine
         .check_kept_project_provider(project, &provider)?;
-    super::consented(&state, &provider)?;
     let built = Built::of(&state);
     let typed = [research_question, guide, leads];
     let request = super::off_thread(move || built.brief(project, typed, provider, model)).await?;
