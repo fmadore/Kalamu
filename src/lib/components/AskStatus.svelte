@@ -30,6 +30,8 @@
 
 {#if !choice.keyed}
 	<p class="notice" role="status">{texts.noKey(choice.providerName)}</p>
+{:else if choice.cannot === 'unavailable'}
+	<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
 {:else if !choice.installed}
 	<p class="notice" role="status">{texts.notInstalled(choice.modelName)}</p>
 {/if}

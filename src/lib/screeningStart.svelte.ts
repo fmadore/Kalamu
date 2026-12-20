@@ -19,14 +19,13 @@ import { mayStart } from './dialogs.js';
 import { draftOf, dropDraft, keepDraft } from './drafts.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
-import { catalogFor, isKept } from './keptHere.js';
+import { isKept } from './keptHere.js';
 import { modelInfo, type Draft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
 import { SCREENING_PRESET } from './screening.js';
 import { go } from './nav.svelte.js';
-import { hasKey, isInstalled } from './readiness.js';
 import { app, type FromProject } from './state.svelte.js';
-import { emptyChoices, emptyDraft } from './taskChoices.svelte.js';
+import { emptyChoices, emptyDraft, runsNow, whyNot } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 
 /** A question kept with the project, to be asked again as it was asked. */
@@ -125,13 +124,17 @@ export class Screening {
 	 * was edited since, or the language of the answers changed, so the answers will stand apart. */
 	promptChanged = $state(false);
 
-	readonly catalog = $derived(catalogFor(app.catalog!, isKept(app.projects, this.#projectId)));
+	readonly catalog = $derived(app.catalog!);
 	readonly model = $derived(modelInfo(this.catalog, this.draft));
 	readonly providerName = $derived(providerNameOf(this.catalog, this.draft.provider));
+	/** Why the model chosen cannot run now, as Rust said of those it offers (`task_choices`). */
+	readonly cannot = $derived(whyNot(this.taskChoices, this.draft.provider, this.draft.model));
 	/** The provider can be sent the text: its key is saved. */
-	readonly keyed = $derived(hasKey(this.draft.provider));
+	readonly keyed = $derived(this.cannot !== 'key_missing');
 	/** The model can run: an offline one is downloaded (#379). */
-	readonly installed = $derived(isInstalled(this.draft.provider, this.draft.model));
+	readonly installed = $derived(this.cannot !== 'not_downloaded');
+	/** The model is offered and can run now. */
+	readonly runs = $derived(runsNow(this.taskChoices, this.draft.provider, this.draft.model));
 	/** The texts the job will read: those the model chosen can read. */
 	readonly readable: SourceFile[] = $derived(
 		(this.sources ?? []).filter((s) => !this.tooLong?.sources.includes(s.id))
@@ -141,12 +144,7 @@ export class Screening {
 	made = $state<NewJob | null>(null);
 	/** Start can be pressed: a question, texts to read, a model the provider can be sent to. */
 	readonly ready = $derived(
-		!!this.question.trim() &&
-			this.readable.length > 0 &&
-			this.keyed &&
-			this.installed &&
-			!!this.model &&
-			!this.busy
+		!!this.question.trim() && this.readable.length > 0 && this.runs && !!this.model && !this.busy
 	);
 
 	/** Keeps the question typed for the dialog's next opening, as it closes without starting;

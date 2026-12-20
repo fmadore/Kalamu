@@ -1,8 +1,8 @@
 // New job's choices: the task and the engine's rules for it, the set-ups (model and prompt),
 // the languages, how the text is read, the pace, the sample and the formats, as the researcher
 // leaves them; filled from a task picked or a saved pipeline, and given as the settings a job
-// and a pipeline store. Model selection, defaults, request building and offered formats come
-// from Rust (`task_choices`, `resolve_setups`, #498).
+// and a pipeline store. Model selection, defaults, request building, offered formats and whether
+// the set-ups can start come from Rust (`task_choices`, `resolve_setups`, #498).
 
 import { untrack } from 'svelte';
 import type { ExportFormat } from './bindings/ExportFormat.js';
@@ -15,12 +15,14 @@ import type { Pipeline } from './bindings/Pipeline.js';
 import type { Preset } from './bindings/Preset.js';
 import type { ResolvedSetups } from './bindings/ResolvedSetups.js';
 import type { SavedQuestions } from './bindings/SavedQuestions.js';
+import type { SetupBlocker } from './bindings/SetupBlocker.js';
 import type { SetupRequest } from './bindings/SetupRequest.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
 import type { TaskChoices } from './bindings/TaskChoices.js';
+import { staysHere } from './catalogText.js';
 import { messages } from './i18n/index.js';
-import { catalogFor, isKept } from './keptHere.js';
+import { isKept } from './keptHere.js';
 import { languageBlocker, takesLanguage } from './languages.js';
 import {
 	askOf,
@@ -58,7 +60,7 @@ import { missingLanguageData } from './readiness.js';
 import { app, refreshKeys, refreshOffline } from './state.svelte.js';
 import { toast } from './toast.svelte.js';
 import { keep, recall } from './stored.js';
-import { emptyChoices } from './taskChoices.svelte.js';
+import { emptyChoices, emptyResolved } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 import { YOUTUBE_LINK } from './youtube.js';
 
@@ -104,8 +106,11 @@ export class JobChoices {
 	readonly extraNeeds = $derived(this.mode === 'youtube' ? [YOUTUBE_LINK] : []);
 	/** Offered providers, models, defaults and next fresh choice from Rust (`task_choices`, #498). */
 	taskChoices = $state<TaskChoices>(emptyChoices());
-	/** Resolved requests and offered formats from Rust (`resolve_setups`, #498). */
-	resolved = $state<ResolvedSetups>({ setups: [], requests: [], offered_formats: [] });
+	/** Resolved requests, offered formats and what keeps the set-ups from starting, from Rust
+	 * (`resolve_setups`, #498). */
+	resolved = $state<ResolvedSetups>(emptyResolved());
+	/** What `resolved` was asked of, of what decides whether the set-ups can start. */
+	#resolvedFor = $state('');
 	/** What every model must read, as Rust settled it (`task_choices.needs`). */
 	readonly input = $derived(this.taskChoices.needs.length > 0 ? this.taskChoices.needs : undefined);
 	/** Resolved `SetupRequest`s matching `activeDrafts`, for live cost estimation. */
@@ -171,15 +176,32 @@ export class JobChoices {
 	/** Opened from a project kept on this computer, or given a kept project's files, only the
 	 * engines on it are offered. */
 	readonly kept = $derived(isKept(app.projects, this.#projectId) || this.keptBy !== null);
-	readonly catalog = $derived(catalogFor(app.catalog!, this.kept));
-	/** A set-up names an engine the catalogue offered does not list: from a project kept on this
-	 * computer, one off it, which Start refuses and says why. */
+	readonly catalog = $derived(app.catalog!);
+	/** A set-up names an engine off this computer while the project is kept on it (before Rust
+	 * has moved it onto one that is), which Start refuses and says why. */
 	readonly offCatalog = $derived(
-		this.kept &&
-			this.drafts.some(
-				(d) => d.provider !== '' && !this.catalog.providers.some((p) => p.id === d.provider)
-			)
+		this.kept && this.drafts.some((d) => d.provider !== '' && !staysHere(this.catalog, d.provider))
 	);
+	/** What of the form decides whether its set-ups can start: the task, the files' kinds, the
+	 * models and whether speakers are labelled. A name or a word typed changes none of it, so the
+	 * answer held stays the one shown. */
+	readonly #startKey = $derived.by(() =>
+		JSON.stringify([
+			this.task,
+			this.kept,
+			this.extraNeeds,
+			this.#files.sources.map((s) => s.kind),
+			this.drafts.map((d) => [d.provider, d.model, d.mergeProvider, d.mergeModel, d.diarize])
+		])
+	);
+	/** Rust's answer is about the set-ups as they stand, not about ones chosen before. */
+	readonly #answered = $derived(this.#resolvedFor === this.#startKey);
+	/** Every set-up can start, as Rust said of them as they stand: a model chosen that can run
+	 * now and reads the files, and what it needs downloaded. Off while a changed choice waits
+	 * for its answer, so an earlier answer never starts a job. */
+	readonly setupsReady = $derived(this.#answered && this.resolved.ready);
+	/** What keeps the set-ups from starting, each with its set-up's place. */
+	readonly blockers = $derived<SetupBlocker[]>(this.#answered ? this.resolved.blockers : []);
 	readonly models = $derived(this.drafts.map((d) => modelInfo(this.catalog, d)));
 	/** Text correction *with the page* (#262): offered when a source has scan/PDF pages and
 	 * at least one chosen model reads images. */
@@ -315,9 +337,11 @@ export class JobChoices {
 			const needs = this.extraNeeds;
 			const keptHere = this.kept;
 			void [app.keys, app.offline, app.catalog];
+			const asked = untrack(() => this.#startKey);
 			const ticket = ++this.#resolveTicket;
 			if (setups.length === 0) {
-				this.resolved = { setups: [], requests: [], offered_formats: this.rule.formats };
+				this.resolved = { ...emptyResolved(), offered_formats: this.rule.formats };
+				this.#resolvedFor = asked;
 				return;
 			}
 			api
@@ -331,6 +355,7 @@ export class JobChoices {
 				.then((found) => {
 					if (ticket !== this.#resolveTicket) return;
 					this.resolved = found;
+					this.#resolvedFor = asked;
 					if (
 						found.setups.length === this.drafts.length &&
 						found.setups.some((s, i) => !sameDraftChoice(s, this.drafts[i]))
@@ -453,7 +478,7 @@ export class JobChoices {
 		const video = this.mode === 'youtube' && videoTask(p.task);
 		if (video) this.youtubeAsk = askOf(p.task, p.setups[0]?.preset_id);
 		await this.loadTask(video ? 'youtube' : p.task);
-		this.drafts = draftsOf(p, this.catalog);
+		this.drafts = draftsOf(p);
 		this.languageMode = p.settings.languages.mode;
 		this.languages =
 			p.settings.languages.mode === 'explicit' ? [...p.settings.languages.languages] : [];

@@ -16,14 +16,12 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { askForFolders, pickQdaSave, pickTableSave, tableExported } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { catalogFor } from '#lib/keptHere.js';
 	import { clock } from '#lib/pieces.js';
 	import { folded } from '#lib/search.js';
 	import { go } from '#lib/nav.svelte.js';
-	import { canRun } from '#lib/readiness.js';
 	import { app } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { defaultForProvider, emptyChoices } from '#lib/taskChoices.svelte.js';
+	import { defaultForProvider, emptyChoices, runsNow } from '#lib/taskChoices.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { citedApi } from '#lib/tauriCited.js';
 
@@ -49,7 +47,7 @@
 	let openQuotationMemo = $state<string | null>(null);
 
 	// Model picker for cross-interview synthesis & next-interview brief.
-	const catalog = $derived(app.catalog ? catalogFor(app.catalog, keptHere) : null);
+	const catalog = $derived(app.catalog);
 	let taskChoices = $state<TaskChoices>(emptyChoices());
 	let choicesTicket = 0;
 	$effect(() => {
@@ -72,7 +70,7 @@
 					model = '';
 				} else if (!provider || !found.providers.includes(provider)) {
 					const usable =
-						found.providers.find((id) => canRun(id, defaultForProvider(found, id))) ??
+						found.providers.find((id) => runsNow(found, id, defaultForProvider(found, id))) ??
 						found.providers[0];
 					provider = usable;
 					model = defaultForProvider(found, usable);

@@ -27,7 +27,7 @@
 	import { NEW_RESEARCH } from '#lib/research.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { type FromProject } from '#lib/state.svelte.js';
-	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
+	import { defaultForProvider, offeredModels, onReadinessChange } from '#lib/taskChoices.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {
@@ -53,6 +53,7 @@
 	const t = m.interview;
 
 	const a = new InterviewAnalysis();
+	onReadinessChange(() => void a.refreshChoices());
 	// svelte-ignore state_referenced_locally
 	const hasFixedPreset = Boolean(initialPreset && initialPreset !== INTERVIEW_PRESET);
 	// svelte-ignore state_referenced_locally
@@ -249,6 +250,8 @@
 					{m.newJob.openSettings}
 				</button>
 			</p>
+		{:else if a.cannot === 'unavailable'}
+			<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
 		{:else if a.draft.model && !a.installed}
 			<p class="notice" role="status">
 				{m.newJob.notDownloaded}
@@ -281,6 +284,7 @@
 			{/if}
 			{#if providers.length > 0}
 				<ModelPicker
+					choices={a.taskChoices}
 					catalog={a.catalog}
 					by="tier"
 					{providers}
@@ -320,12 +324,7 @@
 		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
-			disabled={!a.sources ||
-				!a.keyed ||
-				!a.installed ||
-				!a.draft.model ||
-				a.busy ||
-				a.tooLong !== null}
+			disabled={!a.sources || !a.runs || a.busy || a.tooLong !== null}
 			onclick={start}
 		>
 			{t.start}

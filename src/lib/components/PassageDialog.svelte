@@ -28,7 +28,7 @@
 		startPreset,
 		type Chosen
 	} from '#lib/passage.js';
-	import { hasKey } from '#lib/readiness.js';
+	import { onReadinessChange } from '#lib/taskChoices.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { api } from '#lib/tauri.js';
 
@@ -76,13 +76,13 @@
 	const choice = new ModelChoice(
 		'text_correction',
 		TEXT,
-		hasKey,
 		[
 			last ? { ...last, preset: startPreset(last.preset, fitting) } : null,
 			own ? { provider: own.provider, model: own.model, preset: own.prompt.preset_id } : null
 		],
 		fitting
 	);
+	onReadinessChange(() => choice.refresh());
 	const request = new ModelRequest<PassageProposal, Correction>(p, {
 		cancel: api.cancelPassage,
 		accept: api.acceptPassage,
@@ -224,8 +224,7 @@
 					request.estimateError !== null ||
 					choice.none ||
 					!choice.model ||
-					!choice.keyed ||
-					!choice.installed}
+					!choice.runs}
 				onclick={ask}
 			>
 				{p.ask}

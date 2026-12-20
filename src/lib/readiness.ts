@@ -1,5 +1,8 @@
-// What can run now, read from what the app knows of this computer (`app.keys`, `app.offline`,
-// `app.catalog`): a provider's key saved, an offline model downloaded, language data present.
+// What the app was told of this computer (`app.keys`, `app.offline`), read for what is shown:
+// a provider's key saved, something installed offline, language data present, an offline
+// model's pace. Whether a model can run now is not worked out here: Rust says it of each model
+// a form is offered and of each set-up chosen (`task_choices`, `resolve_setups`, #498; read
+// through `taskChoices.svelte.ts`).
 
 import { app } from './state.svelte.js';
 
@@ -30,47 +33,6 @@ export function canWorkOffline(): boolean {
  * Until then it opens on Settings, with a welcome there. */
 export function readyToWork(): boolean {
 	return app.keys.some((k) => k.saved) || canWorkOffline();
-}
-
-/**
- * Whether a model can run now: always for cloud models, once downloaded for offline ones. An
- * offline engine built into the app (Tesseract) has nothing of its own to download; its
- * language data is checked by `missingLanguageData`.
- */
-export function isInstalled(provider: string, model: string): boolean {
-	if (!app.catalog?.providers.find((p) => p.id === provider)?.local) return true;
-	const status = [
-		...(app.offline?.models ?? []),
-		...(app.offline?.cohere_models ?? []),
-		...(app.offline?.ocr_models ?? []),
-		...(app.offline?.llm_models ?? []),
-		...(app.offline?.decision_models ?? []),
-		...(app.offline?.embedding_models ?? [])
-	].find((m) => m.id === model);
-	return status ? status.installed : app.offline !== null;
-}
-
-/** Whether the offline speaker-labelling models shared by Whisper and Cohere Transcribe 2 are
- * downloaded on this computer. */
-export function isDiarisationInstalled(): boolean {
-	const list = app.offline?.diarisation_models ?? [];
-	return list.length > 0 && list.some((m) => m.installed);
-}
-
-/** Whether a transcription set-up asks for offline speaker labelling whose models are not yet
- * downloaded on this computer. */
-export function needsLocalDiarisation(provider: string, diarize: boolean): boolean {
-	if (!diarize) return false;
-	if (!app.catalog?.providers.find((p) => p.id === provider)?.local) return false;
-	return !isDiarisationInstalled();
-}
-
-/**
- * Whether a model can be chosen to run now: its provider's key is saved (or it needs none), and,
- * for an offline model, it is downloaded. What New job and the other forms start from (#379).
- */
-export function canRun(provider: string, model: string): boolean {
-	return hasKey(provider) && isInstalled(provider, model);
 }
 
 /** The languages a download of language data reads, by its id (`tesseract-fra`); `null` for an

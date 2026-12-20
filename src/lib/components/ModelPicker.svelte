@@ -5,19 +5,23 @@
 	// too. A provider without a key is offered but cannot be chosen, either way. A server of the
 	// researcher's own is a provider like the others, under its name; its models, which no tier
 	// describes, are listed under a heading of their own, each saying what serves it and where.
-	// An offline model not yet downloaded says so after its name (#379).
+	// An offline model not yet downloaded says so after its name (#379), as Rust's `task_choices`
+	// said of it (`choices.cannot_run`).
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import { modelSummary, ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { serverSummary } from '#lib/servers.js';
-	import { hasKey, isInstalled } from '#lib/readiness.js';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
+	import { hasKey } from '#lib/readiness.js';
+	import { toDownload } from '#lib/taskChoices.svelte.js';
 	import { acrossProviders, byTier, type ModelGroup, type ModelsBy } from '#lib/tiers.js';
 	import ModelMenu from './ModelMenu.svelte';
 
 	let {
 		catalog,
 		by,
+		choices,
 		providers,
 		models,
 		defaultFor,
@@ -27,6 +31,8 @@
 	}: {
 		catalog: Catalog;
 		by: ModelsBy;
+		/** What Rust offered, which says of each model whether it can run now. */
+		choices: TaskChoices;
 		/** The providers offered, in order. */
 		providers: string[];
 		/** A provider's models for this set-up, in the catalogue's order. */
@@ -64,7 +70,7 @@
 	/** A model's name in the list: marked when it is not downloaded. Very expensive models are
 	 * flagged once chosen by the warning banner under the card rather than in the list itself. */
 	const nameOf = (mod: ModelInfo) =>
-		`${mod.name}${suffix(mod)}${isInstalled(mod.provider, mod.id) ? '' : ` (${m.common.notDownloaded})`}`;
+		`${mod.name}${suffix(mod)}${toDownload(choices, mod.provider, mod.id) ? ` (${m.common.notDownloaded})` : ''}`;
 	const isLocal = (mod: ModelInfo) =>
 		catalog.providers.some((p) => p.id === mod.provider && p.local);
 </script>

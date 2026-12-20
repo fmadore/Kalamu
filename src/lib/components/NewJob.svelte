@@ -18,6 +18,7 @@
 	import StartPanel from './StartPanel.svelte';
 	import TaskStep from './TaskStep.svelte';
 	import ThenStep from './ThenStep.svelte';
+	import type { Blocker } from '#lib/bindings/Blocker.js';
 	import type { Estimate } from '#lib/bindings/Estimate.js';
 	import type { EstimateRow } from '#lib/bindings/EstimateRow.js';
 	import type { Pace } from '#lib/bindings/Pace.js';
@@ -34,13 +35,7 @@
 	import LibraryDialog from './LibraryDialog.svelte';
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobFiles } from '#lib/newJobFiles.svelte.js';
-	import {
-		asksQuestion,
-		dictionaryNames,
-		findModel,
-		modelInfo,
-		readsInput
-	} from '#lib/newJobModels.js';
+	import { asksQuestion, dictionaryNames, findModel, modelInfo } from '#lib/newJobModels.js';
 	import { longest, offersSample, SAMPLE_PAGES } from '#lib/newJobSample.js';
 	import { startJob } from '#lib/newJobStart.svelte.js';
 	import { pageBeforeCost } from '#lib/records.js';
@@ -48,7 +43,6 @@
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
 	import { go } from '#lib/nav.svelte.js';
-	import { canRun, isInstalled, needsLocalDiarisation } from '#lib/readiness.js';
 	import {
 		app,
 		refreshOffline,
@@ -122,24 +116,26 @@
 	/** A text too long for a model chosen, which the engine would refuse: Start stays off. */
 	const tooLong = $derived(tooLongOf(estimate, catalog, m));
 
+	/** The name of the model a blocker Rust named is about: a set-up's own, or the one that
+	 * combines its table of contents. */
+	const blockedName = (reason: Blocker) => {
+		const found = choices.blockers.find((b) => b.reason === reason);
+		const d = found && choices.drafts[found.setup];
+		if (!found || !d) return null;
+		const [provider, model] = found.merge ? [d.mergeProvider, d.mergeModel] : [d.provider, d.model];
+		return findModel(catalog, provider, model)?.name ?? model;
+	};
 	/** The name of the first offline model chosen that is not downloaded, which Start waits for
 	 * (#379); none when every one is on this computer. Also covers offline speaker labelling when
 	 * Label speakers is on for Whisper or Cohere Transcribe 2 (#310). */
-	const diarisationMissing = $derived(
-		task === 'audio_transcription' &&
-			choices.drafts.some((d) => d.model && needsLocalDiarisation(d.provider, d.diarize))
+	const notDownloaded = $derived(
+		blockedName('not_downloaded') ??
+			(choices.blockers.some((b) => b.reason === 'speakers_not_downloaded')
+				? m.settings.diarisationName
+				: null)
 	);
-	const notDownloaded = $derived.by(() => {
-		const chosen = choices.drafts.flatMap((d) => [
-			{ provider: d.provider, model: d.model },
-			...(task === 'contents' ? [{ provider: d.mergeProvider, model: d.mergeModel }] : [])
-		]);
-		const missing = chosen.find((c) => c.model && !isInstalled(c.provider, c.model));
-		if (missing) {
-			return findModel(catalog, missing.provider, missing.model)?.name ?? missing.model;
-		}
-		return diarisationMissing ? m.settings.diarisationName : null;
-	});
+	/** The name of the first model chosen that nothing on this computer runs. */
+	const cannotRunHere = $derived(blockedName('unavailable'));
 
 	/** A quick decision: its question set in place of the prompt, its model named when it is the
 	 * only one. */
@@ -156,13 +152,9 @@
 			!choices.offCatalog &&
 			choices.languagesReady &&
 			choices.drafts.length > 0 &&
-			choices.drafts.every((d) => d.model && canRun(d.provider, d.model)) &&
-			(task !== 'contents' ||
-				choices.drafts.every((d) => d.mergeModel && canRun(d.mergeProvider, d.mergeModel))) &&
-			choices.models.every((model) => readsInput(model, choices.input)) &&
+			choices.setupsReady &&
 			(!needsFolder || choices.destination.kind === 'folder') &&
 			choices.formats.length > 0 &&
-			!diarisationMissing &&
 			tooLong === null &&
 			!questionMissing &&
 			!choices.needsQuestions
@@ -198,20 +190,22 @@
 		tooLong ??
 			(notDownloaded !== null
 				? m.newJob.notDownloadedStart(notDownloaded)
-				: choices.offCatalog
-					? choices.keptBy && !from.project
-						? m.newJob.keptStartOf(choices.keptBy.name)
-						: m.newJob.keptStart
-					: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
-						? m.newJob.needFolder
-						: sources.length > 0
-							? (choices.languageBlocker ??
-								(questionMissing
-									? m.newJob.promptStep.questionNeeded
-									: choices.needsQuestions
-										? m.decisions.chooseSet
-										: null))
-							: null)
+				: cannotRunHere !== null
+					? m.newJob.cannotRunHereStart(cannotRunHere)
+					: choices.offCatalog
+						? choices.keptBy && !from.project
+							? m.newJob.keptStartOf(choices.keptBy.name)
+							: m.newJob.keptStart
+						: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
+							? m.newJob.needFolder
+							: sources.length > 0
+								? (choices.languageBlocker ??
+									(questionMissing
+										? m.newJob.promptStep.questionNeeded
+										: choices.needsQuestions
+											? m.decisions.chooseSet
+											: null))
+								: null)
 	);
 
 	async function savePipeline() {
@@ -482,6 +476,7 @@
 				{catalog}
 				{task}
 				taskChoices={choices.taskChoices}
+				blockers={choices.blockers}
 				onadd={() => choices.addSetup()}
 				projectNames={from.project
 					? () =>

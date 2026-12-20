@@ -291,7 +291,7 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
 
     // Quick decision on this computer offers local decision models (d1-2B first for text/images,
     // d1-Omni-2B only for audio, none for video files).
-    let local_qd = local_only.task_choices(Task::QuickDecision, &[], &|_| true, &[], None, None);
+    let local_qd = local_only.task_choices(Task::QuickDecision, &[], &|_| None, &[], None, None);
     assert!(local_qd.providers.iter().all(|p| p.as_str() == "local-llm"));
     assert_eq!(local_qd.first_choice.provider.as_str(), "local-llm");
     assert_eq!(local_qd.first_choice.model, "d1-2b");
@@ -301,7 +301,7 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
     let audio_qd = catalog.task_choices(
         Task::QuickDecision,
         &[kalamu_catalog::AUDIOS.to_string()],
-        &|_| true,
+        &|_| None,
         &[],
         None,
         None,
@@ -314,7 +314,7 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
     let local_audio = local_only.task_choices(
         Task::QuickDecision,
         &[kalamu_catalog::AUDIOS.to_string()],
-        &|_| true,
+        &|_| None,
         &[],
         None,
         None,
@@ -325,7 +325,7 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
     let video_qd = catalog.task_choices(
         Task::QuickDecision,
         &[kalamu_catalog::VIDEOS.to_string()],
-        &|_| true,
+        &|_| None,
         &[],
         None,
         None,
@@ -335,7 +335,7 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
     let yt_qd = catalog.task_choices(
         Task::QuickDecision,
         &[kalamu_core::YOUTUBE_LINK.to_string()],
-        &|_| true,
+        &|_| None,
         &[],
         None,
         None,
@@ -348,7 +348,7 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
     let with_last = catalog.task_choices(
         Task::TextExtraction,
         &[],
-        &|_| true,
+        &|_| None,
         &[],
         Some("text_extraction.printed"),
         Some((&tesseract, "tesseract-5")),
@@ -361,16 +361,26 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
     let not_usable = catalog.task_choices(
         Task::TextExtraction,
         &[],
-        &|m| m.provider != tesseract,
+        &|m| (m.provider == tesseract).then_some(kalamu_catalog::CannotRun::NotDownloaded),
         &[],
         Some("text_extraction.printed"),
         Some((&tesseract, "tesseract-5")),
     );
     assert!(!not_usable.used_last_offline);
     assert_ne!(not_usable.first_choice.provider, tesseract);
+    // The form is told which offered models cannot run, and why.
+    assert_eq!(
+        not_usable
+            .cannot_run
+            .get("tesseract")
+            .and_then(|models| models.get("tesseract-5")),
+        Some(&kalamu_catalog::CannotRun::NotDownloaded)
+    );
+    assert_eq!(not_usable.cannot_run.len(), 1);
+    assert!(with_last.cannot_run.is_empty());
 
     // Table of contents populates merge providers, offered lists, and defaults.
-    let toc = catalog.task_choices(Task::Contents, &[], &|_| true, &[], None, None);
+    let toc = catalog.task_choices(Task::Contents, &[], &|_| None, &[], None, None);
     assert!(!toc.merge_providers.is_empty());
     assert!(!toc.merge_defaults.is_empty());
     for p in &toc.merge_providers {

@@ -25,8 +25,9 @@ mod own;
 mod release;
 pub use checks::MAX_BYTES;
 pub use choice::{
-    AUDIOS, IMAGES, SetupChoice, TaskChoices, VIDEOS, merge_needs, needs_of, reads_input,
-    vocabulary_of,
+    AUDIOS, Blocker, CannotRun, IMAGES, LastOfflineChoice, Readiness, ResolvedSetups,
+    ResolvedSetupsAsk, SetupBlocker, SetupChoice, TaskChoices, TaskChoicesAsk, VIDEOS, merge_needs,
+    needs_of, reads_input, vocabulary_of,
 };
 pub use cost::{CostEstimate, Workload, embedding_cost};
 pub use decision::{DecisionEntry, DecisionModel, Resolution};

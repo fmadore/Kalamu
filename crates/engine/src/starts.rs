@@ -17,7 +17,6 @@ mod interview;
 #[cfg(test)]
 mod tests;
 
-pub use choices::{LastOfflineChoice, ResolvedSetups, ResolvedSetupsAsk, TaskChoicesAsk};
 pub use examples::{
     ExampleWorkflowAsk, PresetPipelineAsk, WorkflowExample, example_workflow, preset_pipeline,
 };
@@ -25,6 +24,7 @@ pub use interview::{
     INTERVIEW_FORMATS, INTERVIEW_NAME, InterviewAsk, ScreeningAsk, interview_formats,
     interview_job, interview_setup, screening_job, screening_setup, suggested_name,
 };
+pub use kalamu_catalog::{LastOfflineChoice, ResolvedSetups, ResolvedSetupsAsk, TaskChoicesAsk};
 
 /// The researcher's usual choices a start takes from Settings.
 #[derive(Debug, Clone, Default)]

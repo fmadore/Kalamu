@@ -571,6 +571,15 @@ formats suit it) from `src/lib/dev/taskRules.json`, which `cargo test` writes fr
 `task_rules` for the bundled catalogue, as it writes the TypeScript bindings. Run `cargo test`
 after changing the catalogue or the rules, and commit the file.
 
+Which models a form is offered, which of them can run now and what keeps a set-up from starting
+are Rust's to say (`task_choices` and `resolve_setups`, in `crates/catalog/src/choice.rs` and
+`choice/ready.rs`). The sample data answers the two itself (`src/lib/dev/mockChoices.ts`), on its
+own stand-in computer (which keys are saved, which models are downloaded), and is held to
+Rust's answers: `cargo test` writes them to `src/lib/dev/choiceAnswers.json` for the bundled
+catalogue on three stand-in computers, and `mockChoices.test.ts` asks the same of the sample
+data. A rule changed in Rust and not in `mockChoices.ts` fails `npm test`; run `cargo test`,
+commit the file, then bring `mockChoices.ts` to it.
+
 ## The model list
 
 `crates/catalog/catalog.json` is read by every installed copy from `main`, so a merge reaches

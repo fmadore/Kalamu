@@ -15,6 +15,15 @@ use ts_rs::TS;
 
 use crate::{Catalog, ModelInfo, ProviderInfo};
 
+mod ready;
+#[cfg(test)]
+mod tests;
+
+pub use ready::{
+    Blocker, CannotRun, LastOfflineChoice, Readiness, ResolvedSetups, ResolvedSetupsAsk,
+    SetupBlocker, TaskChoicesAsk,
+};
+
 /// Any image format, as [`needs_of`] asks for one: the engine converts an image into one the
 /// model reads.
 pub const IMAGES: &str = "image/*";
@@ -153,6 +162,9 @@ pub struct TaskChoices {
     pub merge_offered: BTreeMap<String, Vec<String>>,
     /// For `Task::Contents`: each provider's default (cheapest output) merge model ID.
     pub merge_defaults: BTreeMap<String, String>,
+    /// The offered models, and the offered merge models, that cannot run now, each with why
+    /// (`provider_id -> model_id -> reason`); a model offered and not listed here can run.
+    pub cannot_run: BTreeMap<String, BTreeMap<String, CannotRun>>,
 }
 
 /// Combines source-derived requirements (`needs_of`) with explicit extra input requirements
@@ -526,16 +538,28 @@ impl Catalog {
     }
 
     /// Everything a form needs to pick models for `task` and `needs`, computed once (#498).
+    /// `why_not` says why a model cannot run now, nothing for one that can.
     pub fn task_choices(
         &self,
         task: Task,
         needs: &[String],
-        usable: &dyn Fn(&ModelInfo) -> bool,
+        why_not: &dyn Fn(&ModelInfo) -> Option<CannotRun>,
         used: &[String],
         preset_id: Option<&str>,
         last_offline: Option<(&ProviderId, &str)>,
     ) -> TaskChoices {
+        let usable = &|m: &ModelInfo| why_not(m).is_none();
         let all_offered = self.offered_for(task, needs);
+        let mut cannot_run: BTreeMap<String, BTreeMap<String, CannotRun>> = BTreeMap::new();
+        let mut note = |m: &ModelInfo| {
+            if let Some(reason) = why_not(m) {
+                cannot_run
+                    .entry(m.provider.as_str().to_string())
+                    .or_default()
+                    .insert(m.id.clone(), reason);
+            }
+        };
+        all_offered.iter().for_each(|m| note(m));
         let offered_count = all_offered.len();
         let mut providers = Vec::new();
         let mut offered = BTreeMap::new();
@@ -579,6 +603,7 @@ impl Catalog {
                 let list: Vec<String> = all_merge
                     .iter()
                     .filter(|m| m.provider == p.id && self.replacement(m).is_none() && !m.retired)
+                    .inspect(|m| note(m))
                     .map(|m| m.id.clone())
                     .collect();
                 if list.is_empty() {
@@ -604,6 +629,7 @@ impl Catalog {
             merge_providers,
             merge_offered,
             merge_defaults,
+            cannot_run,
         }
     }
 }

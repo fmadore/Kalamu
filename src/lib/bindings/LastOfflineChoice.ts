@@ -2,7 +2,8 @@
 import type { ProviderId } from "./ProviderId";
 
 /**
- * The offline model a job of a task was last started with (#379), sent to [`Engine::task_choices`]
- * so a new job starts from it again while it is still offered and downloaded.
+ * The offline model a job of a task was last started with (#379), sent with
+ * [`TaskChoicesAsk`] so a new job starts from it again while it is still offered and
+ * downloaded.
  */
 export type LastOfflineChoice = { provider: ProviderId, model: string, };
