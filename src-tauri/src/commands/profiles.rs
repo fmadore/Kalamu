@@ -6,7 +6,7 @@ use tauri::State;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::profiles::{self as shared, NotShared};
+use kalamu_shell::profiles::{self as shared, NotShared};
 
 #[tauri::command]
 pub fn list_export_profiles(state: State<'_, AppState>) -> Vec<ExportProfile> {

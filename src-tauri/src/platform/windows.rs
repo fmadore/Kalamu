@@ -25,8 +25,8 @@ use windows_sys::Win32::System::Threading::{
 
 use super::Moved;
 use crate::grants::Access;
-use crate::headless::folders;
 use crate::start_failure::Webview;
+use kalamu_shell::folders;
 
 /// The app a job's JSON files open in: Windows often has none for them, and every PC has
 /// Notepad.
@@ -326,7 +326,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::{Job, missing, webview_missing};
-    use crate::headless::folders::{EARLIER_FOLDERS, package_family};
+    use kalamu_shell::folders::{EARLIER_FOLDERS, package_family};
 
     /// The variable WebView2's loader reads for a folder of its own; one that does not exist
     /// stands for WebView2 missing.

@@ -1,7 +1,7 @@
 //! What the researcher's work cost (`spending`, `spending export`): Settings › Spending's report,
 //! read from the ledger in the job database as the app reads it, and its export, the ledger's
 //! lines as a workbook and a CSV beside it, written by the code the app's export writes with
-//! (`headless::exports`), so the files are the same and an export never replaces a file of the
+//! (`kalamu_shell::exports`), so the files are the same and an export never replaces a file of the
 //! researcher's. Nothing is sent.
 
 use std::path::{Path, PathBuf};
@@ -10,9 +10,9 @@ use clap::Subcommand;
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::exports::{Asked, ExportLedger, TableNotWritten, write_table};
 use crate::output::{Out, usd};
 use crate::shell::Shell;
+use kalamu_shell::exports::{Asked, ExportLedger, TableNotWritten, write_table};
 
 #[derive(Subcommand)]
 pub enum SpendingAction {

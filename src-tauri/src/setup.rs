@@ -15,7 +15,6 @@ use tracing_appender::non_blocking::WorkerGuard;
 use tracing_subscriber::prelude::*;
 
 use crate::commands::{self, AppState, Paths};
-use crate::headless;
 use crate::secrets::CredentialKeys;
 use crate::settings::Settings;
 use crate::start_failure::{self, Cause, StartError};
@@ -245,11 +244,12 @@ fn assemble(
     let dictionary =
         kalamu_dictionary::Dictionary::new(store.clone(), store.clone(), store.clone());
     // The search index and the search by meaning's vectors, each a file of its own made again
-    // from the job database when lost (`headless::search`, as `kalamu-cli` opens them).
-    let index = headless::search::index(&data).map_err(|e| StartError::new(Cause::Database, e))?;
+    // from the job database when lost (`kalamu_shell::search`, as `kalamu-cli` opens them).
+    let index =
+        kalamu_shell::search::index(&data).map_err(|e| StartError::new(Cause::Database, e))?;
     let vectors =
-        headless::search::vectors(&data).map_err(|e| StartError::new(Cause::Database, e))?;
-    let search = headless::search::search(&store, index, vectors.clone());
+        kalamu_shell::search::vectors(&data).map_err(|e| StartError::new(Cause::Database, e))?;
+    let search = kalamu_shell::search::search(&store, index, vectors.clone());
     // Passages of jobs deleted while the index could not be told.
     let pruning = search.clone();
     std::thread::spawn(move || match pruning.prune() {
@@ -263,8 +263,8 @@ fn assemble(
         kalamu_prompts::PipelineLibrary::open(&data.join("pipelines")).map_err(library)?;
     let workflows =
         kalamu_prompts::WorkflowLibrary::open(&data.join("workflows")).map_err(library)?;
-    let profiles = headless::profiles::open(&data).map_err(library)?;
-    let questions = headless::questions::open(&data).map_err(library)?;
+    let profiles = kalamu_shell::profiles::open(&data).map_err(library)?;
+    let questions = kalamu_shell::questions::open(&data).map_err(library)?;
     // The researcher's servers, merged into the model list the engine starts with, and each a
     // provider beside the fixed ones.
     let servers = commands::servers::load(&paths.servers);
@@ -288,16 +288,16 @@ fn assemble(
         tracing::warn!("test build: the cloud providers are reached at the stand-in's address");
     }
     // The bundled FFmpeg and llama.cpp: next to the executable (Tauri's sidecar layout), or on
-    // Linux in Kalamu's own folder (`headless::folders::PROGRAM_FOLDERS`).
+    // Linux in Kalamu's own folder (`kalamu_shell::folders::PROGRAM_FOLDERS`).
     let app_dir: Vec<std::path::PathBuf> = crate::platform::program_folders();
     let ffmpeg = kalamu_media::Ffmpeg::locate(&app_dir);
     if ffmpeg.is_none() {
         tracing::warn!("FFmpeg not found: recordings are sent whole and video is unavailable");
     }
-    // The engines inside Kalamu, as `kalamu-cli` makes them too (`headless::providers`); the
+    // The engines inside Kalamu, as `kalamu-cli` makes them too (`kalamu_shell::providers`); the
     // graphics processor llama.cpp finds is asked once the app is set up
     // (`find_graphics_processor`).
-    let offline = headless::providers::offline(
+    let offline = kalamu_shell::providers::offline(
         &data,
         &app_dir,
         settings.ocr_graphics_processor,
@@ -307,8 +307,8 @@ fn assemble(
     let embedding_models = catalog.embedding_models().to_vec();
     // The providers that never change while the app runs; the servers' are added to them here
     // and again whenever the servers change (`commands::servers`).
-    let fixed_providers = headless::providers::fixed(&http, &addresses, &offline);
-    let headless::providers::Offline {
+    let fixed_providers = kalamu_shell::providers::fixed(&http, &addresses, &offline);
+    let kalamu_shell::providers::Offline {
         models,
         tessdata,
         llama,
@@ -327,7 +327,7 @@ fn assemble(
         catalog,
         prompts,
         keys.clone(),
-        headless::engine::config(
+        kalamu_shell::engine::config(
             &data,
             &settings,
             ffmpeg,
@@ -336,9 +336,9 @@ fn assemble(
         ),
     );
     // Limits a minute, spending rules, and the projects (whose documents a source is, which are
-    // kept on this computer), as `kalamu-cli` gives them (`headless::engine`).
-    headless::engine::configure(&engine, &settings, &store);
-    let fixed_embedders = headless::search::embedders(&http, &addresses, &embedder);
+    // kept on this computer), as `kalamu-cli` gives them (`kalamu_shell::engine`).
+    kalamu_shell::engine::configure(&engine, &settings, &store);
+    let fixed_embedders = kalamu_shell::search::embedders(&http, &addresses, &embedder);
     let meaning = kalamu_engine::Meaning::new(
         engine.clone(),
         search.clone(),

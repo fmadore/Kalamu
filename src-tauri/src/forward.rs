@@ -158,7 +158,7 @@ pub(crate) fn progress(app: &tauri::App, engine: &Arc<Engine>, store: &Arc<Sqlit
                         let (runs, linker, run, job) =
                             (runs.clone(), linker.clone(), *run_id, *job_id);
                         if let Err(e) = tauri::async_runtime::spawn_blocking(move || {
-                            crate::headless::starts::link_step(&runs, &linker, run, job);
+                            kalamu_shell::starts::link_step(&runs, &linker, run, job);
                         })
                         .await
                         {

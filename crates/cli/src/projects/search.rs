@@ -1,6 +1,6 @@
 //! `kalamu-cli projects search`, `prepare-search` and `rebuild-search-index`: a project's text,
 //! as the review shows it corrected, searched with the filters of the *Search* tab, by the same
-//! code (`kalamu_search`, opened through `headless/search.rs` as the app opens it). Nothing is
+//! code (`kalamu_search`, opened through `crates/shell/src/search.rs` as the app opens it). Nothing is
 //! sent: the index is a file of its own in the data folder, brought up to date with the job
 //! database before each search, and emptied without losing anything.
 
@@ -15,7 +15,6 @@ use serde_json::json;
 use super::{Ctx, find};
 use crate::choose;
 use crate::exit::{CliError, Code};
-use crate::headless;
 use crate::output::{Out, short};
 use crate::shell::Shell;
 
@@ -140,9 +139,9 @@ pub(super) fn open_search(shell: &Shell) -> Result<Arc<Search>, CliError> {
 }
 
 pub(super) fn open(shell: &Shell) -> Result<Opened, CliError> {
-    let index = headless::search::index(&shell.data)?;
-    let vectors = headless::search::vectors(&shell.data)?;
-    let search = headless::search::search(&shell.store, index, vectors.clone());
+    let index = kalamu_shell::search::index(&shell.data)?;
+    let vectors = kalamu_shell::search::vectors(&shell.data)?;
+    let search = kalamu_shell::search::search(&shell.store, index, vectors.clone());
     if let Err(e) = search.prune() {
         tracing::warn!(error = %e, "search index not pruned");
     }
@@ -196,7 +195,7 @@ pub fn search(ctx: &Ctx, args: SearchArgs, out: Out) -> Result<Code, CliError> {
     let mut found = search
         .search(view.project.id, &request, &|| false, &|_, _| {})
         .map_err(refused)?;
-    headless::search::mark_stale(&ctx.shell.engine, &mut found);
+    kalamu_shell::search::mark_stale(&ctx.shell.engine, &mut found);
     for document in &found.documents {
         out.note(format!(
             "{} ({})",

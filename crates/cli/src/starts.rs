@@ -1,5 +1,5 @@
 //! The analyses the app starts from somewhere other than New job, made by the same code
-//! (`kalamu_engine::interview_job` and `screening_job`, through `headless/starts.rs`):
+//! (`kalamu_engine::interview_job` and `screening_job`, through `crates/shell/src/starts.rs`):
 //! *Analyse this interview* on a finished job's transcript (`kalamu-cli interview`) or on a
 //! document's pseudonymised copy (`projects pseudonyms <project> analyse`), and *Which of these
 //! speak of my question?* on a project's documents (`projects screen`). Each is refused as the
@@ -154,7 +154,7 @@ pub async fn interview(
         languages,
         name: None,
     };
-    let new = crate::headless::starts::interview_job(&shell.engine, &shell.settings, &ask);
+    let new = kalamu_shell::starts::interview_job(&shell.engine, &shell.settings, &ask);
     start(shell, new, project, how.go, out).await
 }
 
@@ -189,7 +189,7 @@ pub async fn screening(
         question: question.to_string(),
         languages,
     };
-    let new = crate::headless::starts::screening_job(&shell.engine, &shell.settings, &ask);
+    let new = kalamu_shell::starts::screening_job(&shell.engine, &shell.settings, &ask);
     let estimate = commands::estimate(shell, &new);
     let long: Vec<_> = estimate.rows.iter().flat_map(|r| &r.too_long).collect();
     if !long.is_empty() {
@@ -208,7 +208,7 @@ pub async fn screening(
             )));
         }
     }
-    let new = crate::headless::starts::screening_job(&shell.engine, &shell.settings, &ask);
+    let new = kalamu_shell::starts::screening_job(&shell.engine, &shell.settings, &ask);
     start(shell, new, Some(project), go, out).await
 }
 

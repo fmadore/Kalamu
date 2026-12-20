@@ -44,7 +44,7 @@ pub async fn project_search(
     off_thread(move || {
         let stop = || generation.load(Ordering::SeqCst) != mine;
         let mut view = search.search(project, &request, &stop, &tell(&app, project))?;
-        crate::headless::search::mark_stale(&engine, &mut view);
+        kalamu_shell::search::mark_stale(&engine, &mut view);
         Ok(view)
     })
     .await

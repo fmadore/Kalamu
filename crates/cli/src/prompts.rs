@@ -640,7 +640,7 @@ pub fn export(
         .engine
         .with_prompts(|l| l.export(&ids))
         .map_err(|e| CliError::Other(format!("the prompts cannot be exported: {e}")))?;
-    crate::headless::exports::write_whole(&to, text.as_bytes())
+    kalamu_shell::exports::write_whole(&to, text.as_bytes())
         .map_err(|e| CliError::Other(format!("{} cannot be written: {e}", to.display())))?;
     out.say(
         format!("Exported {} prompt(s) to {}.", ids.len(), to.display()),

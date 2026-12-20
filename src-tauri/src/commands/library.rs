@@ -1,7 +1,7 @@
 //! **Add from a digital library (IIIF)** (#286): a IIIF manifest read, its thumbnails shown,
 //! and the pages chosen fetched into the data folder and made one ordered document. Wiring only:
 //! the reading, the address rule and the polite fetching are `kalamu-iiif`'s, the document the
-//! engine's, and what both shells do around them `headless/library.rs`'s, which
+//! engine's, and what both shells do around them `crates/shell/src/library.rs`'s, which
 //! `kalamu-cli run --library` calls too
 //! ([decision](../../../docs/decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md)).
 //!
@@ -22,7 +22,7 @@ use ts_rs::TS;
 use super::{AppState, InspectedFile};
 use crate::LIBRARY_PROGRESS_EVENT;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::library as shared;
+use kalamu_shell::library as shared;
 
 /// The one client to libraries, so its few requests at a time hold for the whole app.
 fn library() -> &'static Library {

@@ -126,7 +126,7 @@ pub fn dispatch(shell: &Shell, action: StepAction, out: Out) -> Result<Code, Cli
                     ];
                     let presets = shell.engine.with_prompts(|p| p.list(None));
                     let preset = choose::prompt(&presets, &asked, &tasks)?;
-                    crate::headless::starts::preset_pipeline(
+                    kalamu_shell::starts::preset_pipeline(
                         &shell.engine,
                         &shell.settings,
                         &PresetPipelineAsk {
@@ -206,7 +206,7 @@ pub fn new(shell: &Shell, name: &str, pipelines: &[String], out: Out) -> Result<
 }
 
 /// A workflow started from one of Kalamu's ready-made examples, built on the models New job
-/// would offer (`headless::starts::example_workflow`) and saved as its first version (#498).
+/// would offer (`kalamu_shell::starts::example_workflow`) and saved as its first version (#498).
 pub fn new_example(
     shell: &Shell,
     asked_name: Option<&str>,
@@ -244,7 +244,7 @@ pub fn new_example(
         }
         None => None,
     };
-    let mut workflow = crate::headless::starts::example_workflow(
+    let mut workflow = kalamu_shell::starts::example_workflow(
         &shell.engine,
         &shell.settings,
         &ExampleWorkflowAsk {

@@ -9,7 +9,7 @@ use tauri::State;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::dictionary::{self as shared, NotProposed, ProposalPlan};
+use kalamu_shell::dictionary::{self as shared, NotProposed, ProposalPlan};
 
 /// A request for proposals refused as the interface says it.
 fn not_proposed(e: NotProposed) -> AppError {

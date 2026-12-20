@@ -11,8 +11,8 @@ use kalamu_prompts::{QuestionEdit, QuestionLibrary, SavedQuestions};
 
 use super::{file_error, find, said_saved};
 use crate::exit::{CliError, Code};
-use crate::headless::questions as shared;
 use crate::output::Out;
+use kalamu_shell::questions as shared;
 
 /// A question's kind of answer, as `new`, `add` and `change` take it.
 #[derive(clap::Args, Default)]

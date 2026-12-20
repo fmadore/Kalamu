@@ -158,7 +158,7 @@ function sameTarget(a: MemoTarget, b: MemoTarget): boolean {
 }
 
 /** The sample theme's quotations as a synthesis sends them (the shell's
- * `headless::themes::passages`). */
+ * `kalamu_shell::themes::passages`). */
 function samplePassages(projectId: string, theme: string): CrossPassage[] {
 	const row = sampleMatrix(projectId).themes.find((r) => r.name === theme);
 	return Object.values(row?.cells ?? {})

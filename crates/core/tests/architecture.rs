@@ -31,6 +31,7 @@ const STORAGE: &str = "kalamu-storage";
 const IIIF: &str = "kalamu-iiif";
 const REFERENCES: &str = "kalamu-references";
 const CLI: &str = "kalamu-cli";
+const SHELL: &str = "kalamu-shell";
 
 /// The engine may use every library crate; the app, everything.
 const LIBRARIES: &[&str] = &[
@@ -49,10 +50,13 @@ fn allowed(member: &str) -> Option<Vec<&'static str>> {
         OFFLINE => vec![CORE, MEDIA],
         STORAGE => vec![CORE],
         ENGINE => LIBRARIES.to_vec(),
-        "kalamu" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE, CLI]].concat(),
+        // What both shells do without a window: wires the engine and the library crates, and
+        // knows neither shell.
+        SHELL => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE]].concat(),
+        "kalamu" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE, SHELL, CLI]].concat(),
         // A second shell beside the app, wiring the engine as the app does; only the app uses
         // its runner over the local IPC channel (#345).
-        "kalamu-cli" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE]].concat(),
+        "kalamu-cli" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE, SHELL]].concat(),
         // Programs beside the crates: they include `offline`'s shared speech protocol/engine
         // files by path instead of depending on `offline`.
         "whisper-vulkan" | "transcribe-helper" => vec![],

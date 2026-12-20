@@ -1,5 +1,5 @@
 //! A quick decision's questions and resolution, as `run` and `pipelines new` take them: a set
-//! saved in Kalamu, by its name or id (`--questions`, read by `headless::questions::saved_set`,
+//! saved in Kalamu, by its name or id (`--questions`, read by `kalamu_shell::questions::saved_set`,
 //! the same library Prompts › Question sets keeps), or a set of a file of question sets as
 //! Kalamu exports it (`--questions-file`, read by `kalamu_prompts::read_questions_file`, the
 //! same reading the app's import uses); and the resolution among those the catalogue lists for
@@ -13,7 +13,7 @@ use kalamu_core::{QuestionSet, Task};
 
 use super::Choices;
 use crate::exit::CliError;
-use crate::headless::questions::{self as saved, QuestionsError};
+use kalamu_shell::questions::{self as saved, QuestionsError};
 
 /// The questions asked and the name of the set they are, which the job's record keeps.
 pub struct Asked {

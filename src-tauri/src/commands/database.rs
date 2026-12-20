@@ -306,7 +306,7 @@ pub async fn open_database_copy(
 
 /// `folder` checked as a second place against the places this system knows.
 fn second_checked(data: &Path, folder: &Path) -> Result<SyncedBy, SecondRefusal> {
-    crate::headless::second_place::checked(data, folder)
+    kalamu_shell::second_place::checked(data, folder)
 }
 
 /// The projects kept on this computer, by name, which refuse a second place.

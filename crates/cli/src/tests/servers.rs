@@ -148,7 +148,7 @@ async fn chats(mock: &MockServer) -> usize {
 }
 
 fn saved(f: &Folder) -> kalamu_catalog::OwnServers {
-    crate::headless::servers::load(&f.data().join("servers.json"))
+    kalamu_shell::servers::load(&f.data().join("servers.json"))
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -216,7 +216,7 @@ async fn a_new_address_is_tried_again_and_withdraws_the_consent_given() {
         .unwrap();
     let id = saved(&f).servers[0].id.clone();
     // The researcher agreed in the app to send files there.
-    let mut settings = crate::headless::settings::Settings::load(&f.data().join("settings.json")).0;
+    let mut settings = kalamu_shell::settings::Settings::load(&f.data().join("settings.json")).0;
     settings.ai_consent.push(id.clone());
     settings.save(&f.data().join("settings.json")).unwrap();
     let mut shell = f.shell();
@@ -263,7 +263,7 @@ async fn a_new_address_is_tried_again_and_withdraws_the_consent_given() {
             .any(|r| r.url.path() == "/api/chat"),
         "its model tried at the new address"
     );
-    let settings = crate::headless::settings::Settings::load(&f.data().join("settings.json")).0;
+    let settings = kalamu_shell::settings::Settings::load(&f.data().join("settings.json")).0;
     assert!(
         !settings.ai_consent.contains(&id),
         "asked again before sending there"
@@ -434,12 +434,12 @@ async fn a_server_said_to_lead_to_another_computer_is_saved_so_with_its_memory()
     let id = server.id.clone();
     let agree = || {
         let mut settings =
-            crate::headless::settings::Settings::load(&f.data().join("settings.json")).0;
+            kalamu_shell::settings::Settings::load(&f.data().join("settings.json")).0;
         settings.ai_consent.push(id.clone());
         settings.save(&f.data().join("settings.json")).unwrap();
     };
     let consented = || {
-        crate::headless::settings::Settings::load(&f.data().join("settings.json"))
+        kalamu_shell::settings::Settings::load(&f.data().join("settings.json"))
             .0
             .ai_consent
             .contains(&id)

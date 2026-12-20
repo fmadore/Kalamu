@@ -41,7 +41,7 @@ pub struct Launch {
     pub second: Option<Second>,
 }
 
-pub use crate::headless::second_place::Second;
+pub use kalamu_shell::second_place::Second;
 
 /// Opens the job database at launch: what the store's protection does, the researcher asked
 /// in a native message when the file cannot be read. What was done is logged.
@@ -120,7 +120,7 @@ pub fn kept_projects(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
     let state = app
         .try_state::<crate::commands::AppState>()
         .ok_or("the projects are not open yet")?;
-    crate::headless::second_place::kept_projects(&state.projects)
+    kalamu_shell::second_place::kept_projects(&state.projects)
 }
 
 /// Sends the newest daily copy to the second place, unless a project is kept on this
@@ -128,7 +128,7 @@ pub fn kept_projects(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
 pub fn send_second(app: &tauri::AppHandle) -> Option<Second> {
     let database = app.state::<Database>();
     database.protection.second_place()?;
-    let second = crate::headless::second_place::send(&database.protection, kept_projects(app))?;
+    let second = kalamu_shell::second_place::send(&database.protection, kept_projects(app))?;
     crate::lock(&database.launch).second = Some(second.clone());
     Some(second)
 }

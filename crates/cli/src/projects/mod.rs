@@ -1,5 +1,5 @@
 //! `kalamu-cli projects`: the app's projects, organised from the command line by the same code
-//! as the *Projects* page (`kalamu_projects`, and `headless/projects.rs` for what the app's
+//! as the *Projects* page (`kalamu_projects`, and `crates/shell/src/projects.rs` for what the app's
 //! commands do around each call): listed, made, renamed, archived, kept on this computer and
 //! deleted; their documents added, renamed, merged and deleted; jobs tied to them; collections,
 //! tags, memos; a project saved as one file and opened; its descriptions, answers and review

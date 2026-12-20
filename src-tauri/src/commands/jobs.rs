@@ -391,7 +391,7 @@ pub async fn prompt_fingerprints(app: tauri::AppHandle, job: NewJob) -> CmdResul
 }
 
 /// The job *Analyse this interview* makes of what the researcher chose, nothing created or
-/// sent: the engine decides its set-up, settings, formats and name (`headless/starts.rs`), as
+/// sent: the engine decides its set-up, settings, formats and name (`crates/shell/src/starts.rs`), as
 /// `kalamu-cli interview` does.
 #[tauri::command]
 pub async fn interview_job(
@@ -401,7 +401,7 @@ pub async fn interview_job(
     super::with_state(app, move |state| {
         Ok({
             let settings = crate::lock(&state.settings).clone();
-            crate::headless::starts::interview_job(&state.engine, &settings, &ask)
+            kalamu_shell::starts::interview_job(&state.engine, &settings, &ask)
         })
     })
     .await
@@ -417,7 +417,7 @@ pub async fn screening_job(
     super::with_state(app, move |state| {
         Ok({
             let settings = crate::lock(&state.settings).clone();
-            crate::headless::starts::screening_job(&state.engine, &settings, &ask)
+            kalamu_shell::starts::screening_job(&state.engine, &settings, &ask)
         })
     })
     .await

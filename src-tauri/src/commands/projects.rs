@@ -20,14 +20,14 @@ use crate::errors::CmdResult;
 
 /// Writes again, away from the command, the provenance of these job sources' results, so that
 /// it names their documents as they now stand
-/// ([`crate::headless::projects::rewrite_provenance`], which the command line runs too).
+/// ([`kalamu_shell::projects::rewrite_provenance`], which the command line runs too).
 pub(super) fn refresh_provenance(state: &AppState, sources: Vec<(JobId, SourceId)>) {
     if sources.is_empty() {
         return;
     }
     let engine = state.engine.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        crate::headless::projects::rewrite_provenance(&engine, &sources);
+        kalamu_shell::projects::rewrite_provenance(&engine, &sources);
     });
 }
 
@@ -36,8 +36,8 @@ fn refresh_job(state: &AppState, job: JobId) {
     refresh_provenance(state, sources_of_job(&state.engine, job));
 }
 
-use crate::headless::projects::sources_of_job;
-use crate::headless::starts::DocumentSources;
+use kalamu_shell::projects::sources_of_job;
+use kalamu_shell::starts::DocumentSources;
 
 #[tauri::command]
 pub async fn list_projects(state: State<'_, AppState>) -> CmdResult<Vec<ProjectSummary>> {
@@ -147,9 +147,9 @@ pub async fn delete_project(
     })
     .await?;
     let archive = state.archive.clone();
-    let places = crate::headless::projects::places(&state.paths.data);
+    let places = kalamu_shell::projects::places(&state.paths.data);
     tauri::async_runtime::spawn_blocking(move || {
-        crate::headless::projects::remove_copied_originals(archive.as_ref(), id, &places);
+        kalamu_shell::projects::remove_copied_originals(archive.as_ref(), id, &places);
     });
     refresh_provenance(&state, sources);
     crate::database::kept_changed(&app);
@@ -161,13 +161,13 @@ pub async fn delete_project(
 pub async fn project_view(state: State<'_, AppState>, id: ProjectId) -> CmdResult<ProjectView> {
     let projects = state.projects.clone();
     let archive = state.archive.clone();
-    let places = crate::headless::projects::places(&state.paths.data);
+    let places = kalamu_shell::projects::places(&state.paths.data);
     super::off_thread(move || {
         let mut view = projects.view(id)?;
         // Read in every language's words; which one decisions are given in does not matter.
-        view.read_decisions(&crate::headless::decided::words("en"));
+        view.read_decisions(&kalamu_shell::decided::words("en"));
         view.copied_originals =
-            crate::headless::projects::copied_originals(archive.as_ref(), id, &places);
+            kalamu_shell::projects::copied_originals(archive.as_ref(), id, &places);
         Ok(view)
     })
     .await
@@ -376,7 +376,7 @@ pub async fn export_descriptions(
     let ledger = state.exports.clone();
     super::off_thread(move || {
         let path = std::path::Path::new(&path);
-        let (json, table) = crate::headless::projects::descriptions(
+        let (json, table) = kalamu_shell::projects::descriptions(
             &projects,
             &dictionary,
             project,
@@ -447,7 +447,7 @@ fn write_answers(
     write_table(path, super::Asked::Workbook, table, ledger)
 }
 
-/// Freezes the text of each chosen document, as `headless/starts.rs` does it for both shells:
+/// Freezes the text of each chosen document, as `crates/shell/src/starts.rs` does it for both shells:
 /// its preferred (or only) reading's corrected text, or its own words when it is a text file
 /// nothing has read. Nothing is sent.
 #[tauri::command]
@@ -459,7 +459,7 @@ pub async fn document_sources(
     let projects = state.projects.clone();
     let engine = state.engine.clone();
     super::off_thread(move || {
-        crate::headless::starts::document_sources(&projects, &engine, project, &documents)
+        kalamu_shell::starts::document_sources(&projects, &engine, project, &documents)
             .map_err(not_read)
     })
     .await
@@ -608,8 +608,8 @@ pub async fn detach_job(
 }
 
 /// A queue, a manifest or descriptions not read, as the interface says it.
-fn not_read(e: crate::headless::projects::NotRead) -> crate::errors::AppError {
-    use crate::headless::projects::NotRead;
+fn not_read(e: kalamu_shell::projects::NotRead) -> crate::errors::AppError {
+    use kalamu_shell::projects::NotRead;
     match e {
         NotRead::Project(e) => e.into(),
         NotRead::Engine(e) => e.into(),
@@ -650,7 +650,7 @@ async fn queue_view(
     let selection = selection.clone();
     super::off_thread(move || {
         let (plan, queue) =
-            crate::headless::projects::review_queue(&projects, &engine, project, &selection)
+            kalamu_shell::projects::review_queue(&projects, &engine, project, &selection)
                 .map_err(not_read)?;
         Ok(QueueView {
             queue,
@@ -740,7 +740,7 @@ pub async fn export_review_manifest(
     let ledger = state.exports.clone();
     super::off_thread(move || {
         let manifest =
-            crate::headless::projects::review_manifest(&projects, &engine, project, &selection)
+            kalamu_shell::projects::review_manifest(&projects, &engine, project, &selection)
                 .map_err(not_read)?;
         write_manifest(
             std::path::Path::new(&path),

@@ -15,9 +15,9 @@ use super::search::wait;
 use super::{Ctx, find};
 use crate::compare::{self, Go};
 use crate::exit::{CliError, Code};
-use crate::headless::projects::NotRead;
 use crate::output::{Out, short};
 use crate::shell::Shell;
+use kalamu_shell::projects::NotRead;
 
 /// What `projects compare` takes.
 #[derive(Args)]
@@ -176,7 +176,7 @@ pub fn draw(shell: &Shell, asked: DrawArgs, out: Out) -> Result<Code, CliError> 
         .draw_sample(project, &selection, size, asked.seed)
         .map_err(find::refused)?;
     let (_, queue) =
-        crate::headless::projects::review_queue(&ctx.projects, &shell.engine, project, &selection)
+        kalamu_shell::projects::review_queue(&ctx.projects, &shell.engine, project, &selection)
             .map_err(not_read)?;
     let counts: Option<SampleCounts> = queue.sample;
     let drawn = counts.map_or(0, |c| c.drawn);

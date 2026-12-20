@@ -143,7 +143,7 @@ French, and the [privacy policy](https://kalamu.frederickmadore.com/privacy) (ef
 
 ## Behind the scenes
 
-- **Shared `headless/` application layer** across `app` and `kalamu-cli` so projects, settings,
+- **Shared application layer (`kalamu-shell`)** across `app` and `kalamu-cli` so projects, settings,
   keychain, servers, search, themes, dictionary, references, REFI-QDA, IIIF, question sets and
   quick decisions share one Rust implementation rather than duplicating logic between shells.
 - **Release architecture checkpoint**

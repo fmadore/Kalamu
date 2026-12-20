@@ -2,7 +2,7 @@
 //! goes to, as Settings › Storage › *Safety copies* lists them; and a copy brought in from
 //! another folder (`copies bring-in`), checked before it is listed, through the store's
 //! protection as the app brings one in; a second place checked and chosen, or given up
-//! (`copies second-place`), through `headless::second_place` as Settings does, never while a
+//! (`copies second-place`), through `kalamu_shell::second_place` as Settings does, never while a
 //! project is kept on this computer. Opening a copy in place of the database stays the app's,
 //! which restarts on it.
 
@@ -14,10 +14,10 @@ use kalamu_store::protect::{Brought, Copy, CopyKind, Protection, Sending};
 use serde_json::{Value, json};
 
 use crate::exit::{CliError, Code};
-use crate::headless::second_place::{self, Second};
 use crate::output::Out;
 use crate::shell::Shell;
 use crate::storage::size;
+use kalamu_shell::second_place::{self, Second};
 
 #[derive(Subcommand)]
 pub enum CopiesAction {

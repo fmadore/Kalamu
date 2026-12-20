@@ -14,10 +14,9 @@ use tokio::net::TcpStream;
 
 use super::*;
 use crate::handshake;
-use crate::headless;
-use crate::headless::settings::Settings;
 use crate::ipc::{self, Changed, ENDPOINT_FILE, Host, Keychain, LiveApp, ServersKept};
 use crate::session::{ClientMsg, PROTOCOL_VERSION, ServerMsg};
+use kalamu_shell::settings::Settings;
 
 /// The open app's state as these tests hold it: the settings and the servers in memory, saved
 /// to the folder's files as the app saves them; a keychain in memory, which the stand-in's
@@ -94,7 +93,7 @@ impl Host for StandInHost {
     }
 
     fn offline(&self) -> ipc::OfflineEngines {
-        headless::providers::offline(&self.data, &[], false, None)
+        kalamu_shell::providers::offline(&self.data, &[], false, None)
     }
 
     fn embedders(&self) -> Vec<Arc<dyn kalamu_core::Embedder>> {
@@ -188,9 +187,9 @@ async fn start_live_with_host(
         },
     )
     .unwrap();
-    let index = headless::search::index(&f.data()).unwrap();
-    let vectors = headless::search::vectors(&f.data()).unwrap();
-    let search = headless::search::search(&shell.store, index, vectors.clone());
+    let index = kalamu_shell::search::index(&f.data()).unwrap();
+    let vectors = kalamu_shell::search::vectors(&f.data()).unwrap();
+    let search = kalamu_shell::search::search(&shell.store, index, vectors.clone());
     let models = shell.engine.catalog().embedding_models().to_vec();
     let meaning = kalamu_engine::Meaning::new(
         shell.engine.clone(),

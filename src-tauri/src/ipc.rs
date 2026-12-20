@@ -15,7 +15,6 @@ use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::{self, AppState};
-use crate::headless;
 use crate::secrets::CredentialKeys;
 use crate::settings::Settings;
 use crate::{
@@ -124,7 +123,7 @@ impl Host for AppHost {
         if *lock(&state.servers) != *from {
             return Err(ServersKept::Changed);
         }
-        headless::servers::write(&state.paths.servers, next)
+        kalamu_shell::servers::write(&state.paths.servers, next)
             .map_err(|e| ServersKept::Write(e.to_string()))?;
         *lock(&state.servers) = next.clone();
         commands::servers::hand_over(&self.app, &state);
@@ -238,12 +237,12 @@ fn reload(app: &AppHandle, changed: Changed) {
         *lock(&state.workflows) = fresh;
     }
     if changed.profiles
-        && let Ok(fresh) = headless::profiles::open(&state.paths.data)
+        && let Ok(fresh) = kalamu_shell::profiles::open(&state.paths.data)
     {
         *lock(&state.profiles) = fresh;
     }
     if changed.questions
-        && let Ok(fresh) = headless::questions::open(&state.paths.data)
+        && let Ok(fresh) = kalamu_shell::questions::open(&state.paths.data)
     {
         *lock(&state.questions) = fresh;
     }

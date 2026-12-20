@@ -6,7 +6,7 @@
 //! What a model does comes from its trial, kept here until the server is saved
 //! ([`kalamu_catalog::Trials`]); the checks and the merging are the catalogue's, the finding and
 //! the trial the providers', and what a shell does around them (the key a request carries, a
-//! trial's outcome kept, a save or removal prepared, consent withdrawn) is `headless::servers`'s,
+//! trial's outcome kept, a save or removal prepared, consent withdrawn) is `kalamu_shell::servers`'s,
 //! which `kalamu-cli servers` runs too. Here: the window's thread, its stop of a trial, the
 //! keychain written, the engine handed the servers and every open screen told. Only the
 //! downloaded model list is ever written to its cache: the catalogue with the servers merged in
@@ -22,12 +22,12 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::servers::{self as shared, ConsentKept, KeyStep, ServerRefused};
 use crate::{CATALOG_CHANGED_EVENT, lock};
+use kalamu_shell::servers::{self as shared, ConsentKept, KeyStep, ServerRefused};
 
-// Read at launch by both shells (`headless`): the file, and the entries as the providers take
+// Read at launch by both shells (`kalamu-shell`): the file, and the entries as the providers take
 // them.
-pub(crate) use crate::headless::servers::{configs, embedders, load, providers};
+pub(crate) use kalamu_shell::servers::{configs, embedders, load, providers};
 
 /// A server refused, by the id the interface words it with and the values it names.
 impl From<ServerRefused> for AppError {
@@ -247,7 +247,7 @@ pub async fn save_server(
         let provider = &prepared.saved.server.id;
         let keys = &state.keys;
         if let KeyStep::Save(typed) = &prepared.key {
-            crate::headless::keychain::checked(typed)
+            kalamu_shell::keychain::checked(typed)
                 .map_err(|e| AppError::new(id::KEY_FORMAT, e))?;
         }
         prepared.publish(

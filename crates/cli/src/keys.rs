@@ -1,12 +1,12 @@
 //! Where the command line's keys come from: `KALAMU_<PROVIDER>_API_KEY` when it is set and not
 //! blank (`KALAMU_GEMINI_API_KEY`, `KALAMU_OWN_0000ABCD_API_KEY` for a server of one's own), else
-//! the system keychain's entry the app's Settings wrote (`headless::keychain`), unless
+//! the system keychain's entry the app's Settings wrote (`kalamu_shell::keychain`), unless
 //! `--no-keychain`. Each key is read once, when a request first needs it, and kept in memory
 //! only: never printed, logged or written.
 //!
 //! `keys` says which providers have a key and where it comes from; `keys save`, `keys test` and
 //! `keys remove` do what Settings › API keys' Save, Test and Remove do, through the same entries
-//! and checks (`headless::keychain`). A key to save is read from the standard input, or typed
+//! and checks (`kalamu_shell::keychain`). A key to save is read from the standard input, or typed
 //! unseen at a terminal: never an argument, which the shell's history and the process list
 //! would keep.
 
@@ -19,10 +19,10 @@ use kalamu_engine::KeySource;
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::keychain;
 use crate::output::Out;
 use crate::session;
 use crate::shell::Shell;
+use kalamu_shell::keychain;
 
 /// The environment variable that holds a provider's key: `KALAMU_GEMINI_API_KEY`.
 pub fn env_name(provider: &ProviderId) -> String {

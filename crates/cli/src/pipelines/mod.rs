@@ -176,7 +176,7 @@ pub fn import(shell: &mut Shell, file: &Path, out: Out) -> Result<Code, CliError
 }
 
 /// A pipeline's or a workflow's record written at `file` (`.json` added) and beside it as
-/// Markdown, through the app's code ([`crate::headless::exports::write_record`]). The JSON file
+/// Markdown, through the app's code ([`kalamu_shell::exports::write_record`]). The JSON file
 /// is the researcher's choice, replaced only with `replace` as the app's save dialog asks
 /// first; the Markdown never replaces a file an export did not write.
 pub(crate) fn write_record(
@@ -185,7 +185,7 @@ pub(crate) fn write_record(
     json: &str,
     markdown: &str,
 ) -> Result<(PathBuf, PathBuf), CliError> {
-    use crate::headless::exports::RecordNotWritten;
+    use kalamu_shell::exports::RecordNotWritten;
     let file = crate::session::resolve(file);
     let json_path = file.with_extension("json");
     if json_path.exists() && !replace {
@@ -194,7 +194,7 @@ pub(crate) fn write_record(
             json_path.display()
         )));
     }
-    crate::headless::exports::write_record(&file, json, markdown).map_err(|e| match e {
+    kalamu_shell::exports::write_record(&file, json, markdown).map_err(|e| match e {
         RecordNotWritten::NoName(path) => CliError::Other(format!(
             "no free name is left beside {} for the Markdown",
             path.display()

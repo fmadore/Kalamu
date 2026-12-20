@@ -1,7 +1,7 @@
 //! What a project reads or writes as files: the project saved as one file, opened and checked;
 //! its originals found again in a folder; its memos; its descriptions, an analysis's answers
 //! and its review list exported. Each is the app's work, from the job database
-//! (`ProjectArchive`), `kalamu_projects` and `headless/` (the room on the disk asked first, the
+//! (`ProjectArchive`), `kalamu_projects` and `kalamu-shell` (the room on the disk asked first, the
 //! table written beside a file without replacing one Kalamu did not write). Nothing is sent.
 
 use std::path::{Path, PathBuf};
@@ -14,9 +14,9 @@ use serde_json::json;
 use super::find::{self, refused};
 use super::{Ctx, ExportAction, MemoAction};
 use crate::exit::{CliError, Code};
-use crate::headless::exports::{Asked, ExportLedger, TableNotWritten, write_table, write_whole};
-use crate::headless::projects::{self as shared, FileRefused, NotLookedFor, NotRead};
 use crate::output::{Out, short};
+use kalamu_shell::exports::{Asked, ExportLedger, TableNotWritten, write_table, write_whole};
+use kalamu_shell::projects::{self as shared, FileRefused, NotLookedFor, NotRead};
 
 /// No progress is drawn: a command waits for the file, then says what it holds.
 fn quiet(_: ProjectFileProgress) {}

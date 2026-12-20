@@ -22,7 +22,7 @@ fn the_diagnostics_file_holds_the_logs_and_is_saved_where_asked() {
     );
     // What both shells gather: the day's log among the files, the command line named as the
     // copy that made it.
-    let gathered = crate::headless::diagnostics::Gathered::new(
+    let gathered = kalamu_shell::diagnostics::Gathered::new(
         logs.clone(),
         &shell.settings,
         &Default::default(),

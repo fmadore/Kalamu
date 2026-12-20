@@ -17,9 +17,9 @@ use serde_json::json;
 
 use super::{Ctx, find};
 use crate::exit::{CliError, Code};
-use crate::headless::exports::Asked;
 use crate::output::{Out, short};
 use crate::shell::Shell;
+use kalamu_shell::exports::Asked;
 pub use proposals::ProposeArgs;
 use rows::refused;
 

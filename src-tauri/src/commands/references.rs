@@ -2,7 +2,7 @@
 //! computer, matched to a project's documents and shown before anything is written; the
 //! descriptions then filled, and taken back if asked. Reading and matching are
 //! `kalamu-references`', the rule for what a fill writes `kalamu-projects`', put together in
-//! `headless/references.rs` for both shells. Nothing is sent anywhere, and the file's paths are
+//! `crates/shell/src/references.rs` for both shells. Nothing is sent anywhere, and the file's paths are
 //! not kept.
 
 use kalamu_core::ProjectId;
@@ -11,7 +11,7 @@ use tauri::State;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::references::{self as shared, NotFilled, ReferencesRead};
+use kalamu_shell::references::{self as shared, NotFilled, ReferencesRead};
 
 fn not_filled(e: NotFilled) -> AppError {
     match e {

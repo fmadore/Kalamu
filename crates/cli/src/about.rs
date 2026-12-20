@@ -12,7 +12,7 @@ use crate::shell::Shell;
 
 pub fn about(shell: &Shell, logs: &std::path::Path, out: Out) -> Result<Code, CliError> {
     let version = env!("CARGO_PKG_VERSION");
-    let release = if crate::headless::folders::updated_by_store() {
+    let release = if kalamu_shell::folders::updated_by_store() {
         None
     } else {
         shell.engine.catalog().newer_release(version)

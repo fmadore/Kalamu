@@ -18,9 +18,9 @@ use kalamu_engine::KeySource;
 use kalamu_store::protect::Protection;
 use serde_json::Value;
 
-pub use crate::headless::providers::Offline as OfflineEngines;
 use crate::ipc::Changed;
 pub use crate::keys::Keychain;
+pub use kalamu_shell::providers::Offline as OfflineEngines;
 
 /// The open app's own state, as a handed command reads and changes it.
 pub trait Host: Send + Sync {

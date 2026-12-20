@@ -3,7 +3,7 @@
 //! (`servers find`); added, each model tried and only those that earned a task saved
 //! (`servers add`); tried again, changed, its models added or taken off (`servers try`); removed
 //! with its key and the consent given to it (`servers remove`). Each step goes through the code
-//! the app's Settings runs (`headless::servers`, the catalogue's checks, the providers' trial):
+//! the app's Settings runs (`kalamu_shell::servers`, the catalogue's checks, the providers' trial):
 //! a model is offered for what its trial showed, never for what is declared
 //! ([decision](../../../docs/decisions/2026-11-26-a-server-of-the-researchers-own.md)).
 //!
@@ -24,11 +24,11 @@ use kalamu_core::{ApiKey, EmbeddingLog, ProviderId};
 use serde_json::{Value, json};
 
 use crate::exit::{CliError, Code};
-use crate::headless::keychain;
-use crate::headless::servers::{self as shared, KeyStep, ServerRefused};
 use crate::keys::KeyPlaces;
 use crate::output::Out;
 use crate::shell::Shell;
+use kalamu_shell::keychain;
+use kalamu_shell::servers::{self as shared, KeyStep, ServerRefused};
 
 #[derive(Subcommand)]
 pub enum ServersAction {
@@ -1022,7 +1022,7 @@ fn clear_key(provider: &ProviderId, reach: &Reach<'_>, out: Out) {
 
 /// The consent given to send to `provider` withdrawn, files and the search by meaning's text.
 fn forget_consent(shell: &mut Shell, provider: &ProviderId) -> Result<(), CliError> {
-    // The search by meaning's first, as `headless::servers::forget_consent` orders them.
+    // The search by meaning's first, as `kalamu_shell::servers::forget_consent` orders them.
     shell.store.withdraw_consent(provider)?;
     // Inside the open app the settings in hand may already be behind the app's: asked of the
     // settings as they are in its turn. Standing alone, nothing is written for nothing.
