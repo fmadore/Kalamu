@@ -32,6 +32,7 @@ mod decisions;
 mod decisions_saved;
 mod diagnostics;
 mod dictionary;
+mod events;
 mod exports;
 mod help;
 mod ipc;

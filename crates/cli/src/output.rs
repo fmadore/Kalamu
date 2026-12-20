@@ -17,6 +17,8 @@ pub struct Out {
 impl Out {
     /// A line: `human` for a person, `machine` with `--json`.
     pub fn say(&self, human: impl Display, machine: Value) {
+        #[cfg(test)]
+        listed(&machine);
         if self.json {
             print(machine);
         } else {
@@ -38,6 +40,25 @@ impl Out {
             print(json!({ "event": "error", "message": message.to_string(), "exit_code": code }));
         }
     }
+}
+
+/// Every event name `--json` can print, as `tests/events.txt` lists them: the contract scripts
+/// read, held to the code by `tests/events.rs`.
+#[cfg(test)]
+pub(crate) fn known_events() -> std::collections::BTreeSet<&'static str> {
+    include_str!("tests/events.txt").lines().collect()
+}
+
+/// In the tests, a `--json` line names its event, and one the list holds: a name handed in as
+/// a value, which reading the source does not find, is caught when a test prints it.
+#[cfg(test)]
+fn listed(machine: &Value) {
+    let event = machine.get("event").and_then(Value::as_str);
+    assert!(
+        event.is_some_and(|name| known_events().contains(name)),
+        "a --json line with no event, or one crates/cli/src/tests/events.txt does not list: \
+         {machine}"
+    );
 }
 
 /// One line on the standard output. A reader that went away (`| head`) is no error: the
