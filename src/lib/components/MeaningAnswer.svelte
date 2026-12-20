@@ -25,7 +25,7 @@
 	import { answerText, quoteFind } from '#lib/projectAnswer.js';
 	import { hitPlace } from '#lib/projectSearch.js';
 	import { go } from '#lib/nav.svelte.js';
-	import { hasKey } from '#lib/readiness.js';
+	import { onReadinessChange } from '#lib/taskChoices.svelte.js';
 	import { app } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
@@ -39,7 +39,8 @@
 	const TEXT = ['text/plain'];
 	const LAST_KEY = 'kalamu.answer.setup';
 
-	const choice = new ModelChoice('analysis', TEXT, hasKey, [recall(LAST_KEY, readSetup, null)], '');
+	const choice = new ModelChoice('analysis', TEXT, [recall(LAST_KEY, readSetup, null)], '');
+	onReadinessChange(() => choice.refresh());
 	// A project kept on this computer: only the engines on it are offered.
 	const kept = app.projects.find((p) => p.project.id === projectId && p.project.kept_here != null);
 	if (kept) choice.keepTo({ id: kept.project.id, name: kept.project.name });
@@ -195,11 +196,7 @@
 				<button class="btn sm" onclick={close}>{m.common.cancel}</button>
 				<button
 					class="btn primary sm"
-					disabled={estimateError !== null ||
-						choice.none ||
-						!choice.model ||
-						!choice.keyed ||
-						!choice.installed}
+					disabled={estimateError !== null || choice.none || !choice.model || !choice.runs}
 					onclick={write}
 				>
 					{t.write}

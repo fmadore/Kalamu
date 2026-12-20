@@ -4,18 +4,9 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { Catalog } from './bindings/Catalog.js';
 import type { SetupRequest } from './bindings/SetupRequest.js';
-import decisionModels from './dev/decisionModels.json';
 import { draftsOf, formPipeline } from './newJob.js';
 import type { Draft } from './newJobModels.js';
-
-const bundled = JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8')) as Catalog;
-const catalog: Catalog = {
-	...bundled,
-	models: [...bundled.models, ...(decisionModels as unknown as Catalog['models'])],
-	decision_models: []
-};
 
 interface Fixture {
 	requests: { choice: Draft; request: SetupRequest }[];
@@ -42,7 +33,7 @@ describe('a quick decision in New job', () => {
 		});
 		expect(pipeline.setups[0].question_set).toBe('Archive pages');
 		expect(pipeline.setups[0].options.resolution).toBe('high');
-		const [back] = draftsOf(pipeline, catalog);
+		const [back] = draftsOf(pipeline);
 		expect(back.questions).toEqual(choice.questions);
 		expect(back.questionSet).toBe('Archive pages');
 		expect(back.resolution).toBe('high');

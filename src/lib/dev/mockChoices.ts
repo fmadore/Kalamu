@@ -2,7 +2,14 @@
 // and `example_workflow` commands (`kalamu_catalog::choice` and `kalamu_engine::starts`), so
 // browser-only `?mock` development and Playwright end-to-end tests work without Tauri.
 // Never loaded in the desktop app or a production build.
+//
+// `task_choices` and `resolve_setups` are held to Rust's answers: `cargo test` writes them to
+// `choiceAnswers.json` (`crates/catalog/src/choice/tests.rs`) and `mockChoices.test.ts` asks the
+// same of this file, so a rule changed in Rust and not here fails the interface's tests. What a
+// stand-in computer has (`readinessOf`: which keys, which downloads) is the sample data's own.
 
+import type { Blocker } from '../bindings/Blocker.js';
+import type { CannotRun } from '../bindings/CannotRun.js';
 import type { Catalog } from '../bindings/Catalog.js';
 import type { ExampleWorkflowAsk } from '../bindings/ExampleWorkflowAsk.js';
 import type { ExportFormat } from '../bindings/ExportFormat.js';
@@ -15,6 +22,7 @@ import type { QuestionSet } from '../bindings/QuestionSet.js';
 import type { ResolvedSetups } from '../bindings/ResolvedSetups.js';
 import type { ResolvedSetupsAsk } from '../bindings/ResolvedSetupsAsk.js';
 import type { Settings } from '../bindings/Settings.js';
+import type { SetupBlocker } from '../bindings/SetupBlocker.js';
 import type { SetupChoice } from '../bindings/SetupChoice.js';
 import type { SetupRequest } from '../bindings/SetupRequest.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
@@ -25,7 +33,7 @@ import type { TaskRules } from '../bindings/TaskRules.js';
 import type { Workflow } from '../bindings/Workflow.js';
 import type { WorkflowExample } from '../bindings/WorkflowExample.js';
 import type { WorkflowStep } from '../bindings/WorkflowStep.js';
-import { onThisComputer } from '../keptHere.js';
+import { staysHere } from '../catalogText.js';
 import { LAYOUT_FORMATS, rulesFor, TIMED_FORMATS } from '../newJob.js';
 import {
 	acceptsPrompt,
@@ -36,7 +44,6 @@ import {
 	IMAGES,
 	labelsSpeakers,
 	readsImages,
-	readsInput,
 	takesVocabulary,
 	translates,
 	VIDEOS,
@@ -44,36 +51,122 @@ import {
 } from '../newJobModels.js';
 import { YOUTUBE_LINK } from '../youtube.js';
 
-export interface MockChoiceContext {
+/** What a stand-in computer can run: why a model cannot, and whether a transcription waits for
+ * the models that tell speakers apart. */
+export interface MockReadiness {
+	whyNot: (provider: string, model: string) => CannotRun | null;
+	speakersMissing: (request: SetupRequest) => boolean;
+}
+
+export interface MockChoiceContext extends MockReadiness {
 	catalog: () => Catalog;
 	rules: () => TaskRules[];
-	keys: () => KeyStatus[];
-	offline: () => OfflineStatus;
 	settings: () => Settings;
 }
 
 type Usable = (provider: string, model: string) => boolean;
 
-function usableFrom(ctx: MockChoiceContext): Usable {
-	const keys = ctx.keys();
-	const offline = ctx.offline();
-	const installedIds = new Set<string>([
-		...offline.models.filter((m) => m.installed).map((m) => m.id),
-		...offline.cohere_models.filter((m) => m.installed).map((m) => m.id),
-		...offline.ocr_models.filter((m) => m.installed).map((m) => m.id),
-		...offline.llm_models.filter((m) => m.installed).map((m) => m.id),
-		...offline.decision_models.filter((m) => m.installed).map((m) => m.id)
-	]);
-	return (provider: string, model: string) => {
-		const k = keys.find((x) => x.provider === provider);
-		const keyed = k ? k.saved : false;
-		if (!keyed) return false;
-		if (provider === 'whisper') return installedIds.has(model);
-		if (provider === 'cohere-transcribe') return offline.cohere_engine && installedIds.has(model);
-		if (provider === 'local-ocr') return offline.ocr_engine && installedIds.has(model);
-		if (provider === 'local-llm') return offline.llm_engine && installedIds.has(model);
-		return true;
+/** The sample data's computer, read from its keys and downloads as the engine reads its
+ * providers: a provider it does not have, a key not saved, an engine this copy lacks, a model
+ * not downloaded. */
+export function readinessOf(
+	catalog: Catalog,
+	keys: KeyStatus[],
+	offline: OfflineStatus
+): MockReadiness {
+	const installed = new Set<string>(
+		[
+			...offline.models,
+			...offline.cohere_models,
+			...offline.ocr_models,
+			...offline.llm_models,
+			...offline.decision_models
+		]
+			.filter((m) => m.installed)
+			.map((m) => m.id)
+	);
+	const engines: Record<string, boolean> = {
+		whisper: true,
+		'cohere-transcribe': offline.cohere_engine,
+		'local-ocr': offline.ocr_engine,
+		'local-llm': offline.llm_engine
 	};
+	const local = (provider: string) => catalog.providers.some((p) => p.id === provider && p.local);
+	return {
+		whyNot: (provider, model) => {
+			const key = keys.find((k) => k.provider === provider);
+			if (!key) return 'unavailable';
+			if (!key.saved) return 'key_missing';
+			if (!(provider in engines)) return null;
+			if (!engines[provider]) return 'unavailable';
+			return installed.has(model) ? null : 'not_downloaded';
+		},
+		speakersMissing: (request) =>
+			local(request.provider) && !offline.diarisation_models.some((m) => m.installed)
+	};
+}
+
+/** The catalogue with only the providers on this computer and their models, as
+ * `Catalog::on_this_computer` keeps them for a project kept here. */
+function onThisComputer(catalog: Catalog): Catalog {
+	const kept = new Set(catalog.providers.filter((p) => staysHere(catalog, p.id)).map((p) => p.id));
+	return {
+		...catalog,
+		providers: catalog.providers.filter((p) => kept.has(p.id)),
+		models: catalog.models.filter((m) => kept.has(m.provider))
+	};
+}
+
+/** Whether a model reads every format in `needs`, as `reads_input` says. */
+function readsInput(model: ModelInfo | undefined, needs: string[]): boolean {
+	return needs.every((need) => {
+		if (need === IMAGES) return model?.inputs.some((i) => i.startsWith('image/')) ?? false;
+		if (need === AUDIOS) return model?.inputs.some((i) => i.startsWith('audio/')) ?? false;
+		if (need === VIDEOS)
+			return model?.inputs.some((i) => i.startsWith('video/') && i !== YOUTUBE_LINK) ?? false;
+		return model?.inputs.includes(need) ?? false;
+	});
+}
+
+/** What keeps each set-up from starting, as `Catalog::blockers` lists it. */
+function blockersOf(
+	catalog: Catalog,
+	task: Task,
+	setups: SetupChoice[],
+	requests: SetupRequest[],
+	needs: string[],
+	ready: MockReadiness
+): SetupBlocker[] {
+	const found: SetupBlocker[] = [];
+	setups.forEach((s, setup) => {
+		const block = (merge: boolean, reason: Blocker) => found.push({ setup, merge, reason });
+		if (!s.model) {
+			block(false, 'no_model');
+		} else {
+			const cannot = ready.whyNot(s.provider, s.model);
+			if (cannot) block(false, cannot);
+			if (needs.length > 0 && !readsInput(findModel(catalog, s.provider, s.model), needs)) {
+				block(false, 'cannot_read');
+			}
+			const request = requests[setup];
+			if (
+				!cannot &&
+				task === 'audio_transcription' &&
+				request.options.diarize &&
+				ready.speakersMissing(request)
+			) {
+				block(false, 'speakers_not_downloaded');
+			}
+		}
+		if (task !== 'contents') return;
+		if (!s.mergeModel) {
+			block(true, 'no_model');
+		} else {
+			const cannot = ready.whyNot(s.mergeProvider, s.mergeModel);
+			if (cannot) block(true, cannot);
+		}
+	});
+	return found;
 }
 
 function mergeNeeds(task: Task, sources: SourceFile[], extra: string[]): string[] {
@@ -311,6 +404,14 @@ function buildPresetPipeline(
 	};
 }
 
+/** The commands `choicesCommand` answers. */
+export const CHOICE_COMMANDS = [
+	'task_choices',
+	'resolve_setups',
+	'preset_pipeline',
+	'example_workflow'
+];
+
 /** Answers `task_choices`, `resolve_setups`, `preset_pipeline` and `example_workflow`. */
 export function choicesCommand(
 	cmd: string,
@@ -324,7 +425,7 @@ export function choicesCommand(
 			const catalog = ask.kept_here ? onThisComputer(full) : full;
 			const rule = rulesFor(ctx.rules(), ask.task);
 			const needs = mergeNeeds(ask.task, ask.sources ?? [], ask.needs ?? []);
-			const usable = usableFrom(ctx);
+			const usable: Usable = (provider, model) => ctx.whyNot(provider, model) === null;
 			const used = ask.used ?? [];
 			const allOffered = offeredFor(catalog, rule, needs);
 			const providers: string[] = [];
@@ -372,6 +473,13 @@ export function choicesCommand(
 					if (def) merge_defaults[p.id] = def;
 				}
 			}
+			const cannot_run: TaskChoices['cannot_run'] = {};
+			const note = (m: ModelInfo) => {
+				const reason = ctx.whyNot(m.provider, m.id);
+				if (reason) (cannot_run[m.provider] ??= {})[m.id] = reason;
+			};
+			allOffered.forEach(note);
+			for (const id of merge_providers) mergeModelsFor(catalog, rule, id).forEach(note);
 			const out: TaskChoices = {
 				needs,
 				providers,
@@ -383,7 +491,8 @@ export function choicesCommand(
 				used_last_offline,
 				merge_providers,
 				merge_offered,
-				merge_defaults
+				merge_defaults,
+				cannot_run
 			};
 			return out;
 		}
@@ -393,7 +502,7 @@ export function choicesCommand(
 			const catalog = ask.kept_here ? onThisComputer(full) : full;
 			const rule = rulesFor(ctx.rules(), ask.task);
 			const needs = mergeNeeds(ask.task, ask.sources ?? [], ask.needs ?? []);
-			const usable = usableFrom(ctx);
+			const usable: Usable = (provider, model) => ctx.whyNot(provider, model) === null;
 			const setups: SetupChoice[] = ask.setups.map((s) => ({ ...s }));
 			if (ask.kept_here) {
 				const listed = (p: string) => p === '' || catalog.providers.some((x) => x.id === p);
@@ -420,29 +529,41 @@ export function choicesCommand(
 					};
 				}
 			}
-			if (needs.length > 0) {
-				for (const s of setups) {
-					if (!s.model || readsInput(findModel(catalog, s.provider, s.model), needs)) continue;
-					const next = providerDefault(catalog, rule, s.provider, needs, usable);
-					if (next) s.model = next;
-				}
+			for (const s of setups) {
+				// A model under an id the catalogue once gave it is written as it is now.
+				s.model = findModel(catalog, s.provider, s.model)?.id ?? s.model;
+				s.mergeModel = findModel(catalog, s.mergeProvider, s.mergeModel)?.id ?? s.mergeModel;
+				if (needs.length === 0 || !s.model) continue;
+				if (readsInput(findModel(catalog, s.provider, s.model), needs)) continue;
+				const next = providerDefault(catalog, rule, s.provider, needs, usable);
+				if (next) s.model = next;
 			}
+			const requests = setups.map((s) => mockToRequest(catalog, ask.task, s));
+			const blockers = blockersOf(catalog, ask.task, setups, requests, needs, ctx);
 			const out: ResolvedSetups = {
 				setups,
-				requests: setups.map((s) => mockToRequest(catalog, ask.task, s)),
-				offered_formats: mockOfferedFormats(catalog, rule, setups, ask.sources ?? undefined)
+				requests,
+				offered_formats: mockOfferedFormats(catalog, rule, setups, ask.sources ?? undefined),
+				ready: setups.length > 0 && blockers.length === 0,
+				blockers
 			};
 			return out;
 		}
 		case 'preset_pipeline': {
 			const ask = a.ask as PresetPipelineAsk;
-			return buildPresetPipeline(ask, ctx.catalog(), ctx.rules(), usableFrom(ctx), ctx.settings());
+			return buildPresetPipeline(
+				ask,
+				ctx.catalog(),
+				ctx.rules(),
+				(provider, model) => ctx.whyNot(provider, model) === null,
+				ctx.settings()
+			);
 		}
 		case 'example_workflow': {
 			const ask = a.ask as ExampleWorkflowAsk;
 			const catalog = ctx.catalog();
 			const rules = ctx.rules();
-			const usable = usableFrom(ctx);
+			const usable: Usable = (provider, model) => ctx.whyNot(provider, model) === null;
 			const settings = ctx.settings();
 			const specs = EXAMPLES[ask.kind];
 			const steps: WorkflowStep[] = specs.map((spec, i) => {

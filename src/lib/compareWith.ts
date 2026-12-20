@@ -12,7 +12,7 @@ import type { ReviewedSource } from './bindings/ReviewedSource.js';
 import type { SelectionComparison } from './bindings/SelectionComparison.js';
 import { modelNameOf } from './catalogText.js';
 import { formatUsd, listNames, type Messages } from './i18n/index.js';
-import { canonicalId } from './newJobModels.js';
+import { findModel } from './newJobModels.js';
 
 /** Whether a job can be compared with another model: it is not running and has read something.
  * The job's page offers it then (a sample's in its banner), and so does the job's menu. */
@@ -68,14 +68,14 @@ export function comparisonAsked(
  * refuse it as the same set-up unless its earlier thinking differs, so the dialog says how to
  * ask it otherwise. */
 export function sameAsBefore(job: Job, choice: CompareChoice, catalog: Catalog): boolean {
-	const model = canonicalId(catalog, choice.provider, choice.model);
+	// The same model under an id the catalogue once gave it is the same model.
+	const id = (provider: string, model: string) => findModel(catalog, provider, model)?.id ?? model;
+	const model = id(choice.provider, choice.model);
 	const unchanged =
 		choice.reasoning === null && (!choice.presetId || choice.presetId === earlierPreset(job));
 	return (
 		unchanged &&
-		job.setups.some(
-			(s) => s.provider === choice.provider && canonicalId(catalog, s.provider, s.model) === model
-		)
+		job.setups.some((s) => s.provider === choice.provider && id(s.provider, s.model) === model)
 	);
 }
 

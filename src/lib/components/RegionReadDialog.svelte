@@ -27,8 +27,7 @@
 	import { IMAGES } from '#lib/newJobModels.js';
 	import { SourcePage } from '#lib/pdf.js';
 	import { pageWidthFor, pixelsOf } from '#lib/regionReading.js';
-	import { hasKey } from '#lib/readiness.js';
-	import { app } from '#lib/state.svelte.js';
+	import { onReadinessChange } from '#lib/taskChoices.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { api } from '#lib/tauri.js';
 
@@ -65,9 +64,6 @@
 	const PICTURES = [IMAGES];
 	const LAST_KEY = 'kalamu.regionReading.setup';
 
-	/** A provider can be used when it runs on this computer or has its key. */
-	const usable = (provider: string) =>
-		app.catalog?.providers.find((pr) => pr.id === provider)?.local === true || hasKey(provider);
 	// The model to start from: the job's own when it reads pictures, the last one used here, else
 	// the first provider that can be used and its usual model.
 	// svelte-ignore state_referenced_locally
@@ -77,13 +73,13 @@
 	const choice = new ModelChoice(
 		'text_extraction',
 		PICTURES,
-		usable,
 		[
 			own ? { provider: own.provider, model: own.model, preset: ownPreset } : null,
 			recall(LAST_KEY, readSetup, null)
 		],
 		''
 	);
+	onReadinessChange(() => choice.refresh());
 	const request = new ModelRequest<RegionReading, ReadingEffect>(r, {
 		cancel: api.cancelRegionReading,
 		accept: api.acceptRegionReading,
@@ -269,10 +265,7 @@
 			<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 			<button
 				class="btn primary"
-				disabled={request.estimateError !== null ||
-					!choice.model ||
-					!choice.keyed ||
-					!choice.installed}
+				disabled={request.estimateError !== null || !choice.model || !choice.runs}
 				onclick={read}
 			>
 				{r.read}

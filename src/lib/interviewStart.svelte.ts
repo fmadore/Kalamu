@@ -22,7 +22,7 @@ import { modelNameOf, providerNameOf } from './catalogText.js';
 import { mayStart } from './dialogs.js';
 import { describeError } from './errors.js';
 import { messages, type Messages } from './i18n/index.js';
-import { catalogFor, isKept } from './keptHere.js';
+import { isKept } from './keptHere.js';
 import { raiseContext, withRaise } from './servers.js';
 import { modelInfo, type Draft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
@@ -36,9 +36,8 @@ import {
 	suggestedName
 } from './research.js';
 import { go } from './nav.svelte.js';
-import { hasKey, isInstalled } from './readiness.js';
 import { app, type FromProject } from './state.svelte.js';
-import { emptyChoices, emptyDraft } from './taskChoices.svelte.js';
+import { emptyChoices, emptyDraft, runsNow, whyNot } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 
 /** The ready-made prompt that reads an interview for its themes and quotations. */
@@ -115,13 +114,17 @@ export class InterviewAnalysis {
 	error = $state<string | null>(null);
 	busy = $state(false);
 
-	readonly catalog = $derived(catalogFor(app.catalog!, this.keptProject !== null));
+	readonly catalog = $derived(app.catalog!);
 	readonly model = $derived(modelInfo(this.catalog, this.draft));
 	readonly providerName = $derived(providerNameOf(this.catalog, this.draft.provider));
+	/** Why the model chosen cannot run now, as Rust said of those it offers (`task_choices`). */
+	readonly cannot = $derived(whyNot(this.taskChoices, this.draft.provider, this.draft.model));
 	/** The provider can be sent the text: its key is saved. */
-	readonly keyed = $derived(hasKey(this.draft.provider));
+	readonly keyed = $derived(this.cannot !== 'key_missing');
 	/** The model can run: an offline one is downloaded (#379). */
-	readonly installed = $derived(isInstalled(this.draft.provider, this.draft.model));
+	readonly installed = $derived(this.cannot !== 'not_downloaded');
+	/** The model is offered and can run now. */
+	readonly runs = $derived(runsNow(this.taskChoices, this.draft.provider, this.draft.model));
 	/** The kept descriptions the dialog offers; none on first use. */
 	readonly kept = $derived(researchPrompts(this.presets));
 	/** The kept description chosen, if one is. */

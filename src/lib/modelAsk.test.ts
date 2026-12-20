@@ -14,7 +14,7 @@ vi.mock('./tauri.js', async () => {
 	const { readFileSync } = await import('node:fs');
 	const rules = (await import('./dev/taskRules.json')).default as TaskRules[];
 	const catalog = JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8')) as Catalog;
-	const { choicesCommand } = await import('./dev/mockChoices.js');
+	const { choicesCommand, readinessOf } = await import('./dev/mockChoices.js');
 	const keys = catalog.providers.map((p) => ({
 		provider: p.id,
 		saved: p.id !== 'openai'
@@ -83,8 +83,7 @@ vi.mock('./tauri.js', async () => {
 					{
 						catalog: () => catalog,
 						rules: () => rules,
-						keys: () => keys,
-						offline: () => offline,
+						...readinessOf(catalog, keys, offline),
 						settings: () => ({}) as Settings
 					}
 				),
@@ -108,7 +107,6 @@ vi.mock('./state.svelte.js', async () => {
 		}
 	};
 });
-vi.mock('./readiness.js', () => ({ isInstalled: () => true }));
 
 const { ModelChoice, ModelRequest, readSetup } = await import('./modelAsk.svelte.js');
 const { IMAGES } = await import('./newJobModels.js');
@@ -130,7 +128,7 @@ describe('the model a review asks', () => {
 	it('starts from the first set-up still offered, its preset or the one given', async () => {
 		const gone = { provider: 'google', model: 'no-such-model', preset: 'x' };
 		const kept = { provider: 'anthropic', model: 'claude-sonnet-5-5', preset: null };
-		const c = new ModelChoice('text_correction', TEXT, keyed, [null, gone, kept], 'fallback');
+		const c = new ModelChoice('text_correction', TEXT, [null, gone, kept], 'fallback');
 		await vi.waitFor(() => expect(c.provider).toBe('anthropic'));
 		expect(c.model).toBe('claude-sonnet-5-5');
 		expect(c.preset).toBe('fallback');
@@ -139,31 +137,32 @@ describe('the model a review asks', () => {
 	});
 
 	it('else the first provider that can be used, and its usual model', async () => {
-		const c = new ModelChoice('text_extraction', [IMAGES], keyed, [null], '');
+		const c = new ModelChoice('text_extraction', [IMAGES], [null], '');
 		await vi.waitFor(() => expect(c.providers.length).toBeGreaterThan(0));
 		expect(c.provider).toBe(c.providers.find((p) => keyed(p.id))?.id);
 		expect(c.models.some((m) => m.id === c.model)).toBe(true);
 	});
 
 	it('takes another provider’s usual model with it, and says when its key is missing', async () => {
-		const c = new ModelChoice('text_extraction', [IMAGES], keyed, [null], '');
+		const c = new ModelChoice('text_extraction', [IMAGES], [null], '');
 		await vi.waitFor(() => expect(c.providers.length).toBeGreaterThan(0));
 		c.provider = 'anthropic';
 		c.providerChanged();
 		expect(c.model).toBe('claude-sonnet-5-5');
 		c.provider = 'openai';
+		c.providerChanged();
 		expect(c.keyed).toBe(false);
 	});
 
 	it('reads the task’s prompt presets', async () => {
-		const c = new ModelChoice('text_correction', TEXT, keyed, [null], '');
+		const c = new ModelChoice('text_correction', TEXT, [null], '');
 		c.loadPresets();
 		await vi.waitFor(() => expect(c.presets).toHaveLength(1));
 	});
 
 	it('offers only engines on this computer for a kept project’s document', async () => {
 		const cloud = { provider: 'anthropic', model: 'claude-sonnet-5-5', preset: 'mine' };
-		const c = new ModelChoice('text_extraction', [IMAGES], keyed, [cloud], '');
+		const c = new ModelChoice('text_extraction', [IMAGES], [cloud], '');
 		await vi.waitFor(() => expect(c.provider).toBe('anthropic'));
 		c.loadKept('open', null);
 		await Promise.resolve();
@@ -182,7 +181,7 @@ describe('the model a review asks', () => {
 
 	it('says so when no engine on this computer does the task', async () => {
 		// No engine bundled with Kalamu reads a PDF whole; companies' models do.
-		const c = new ModelChoice('text_extraction', ['application/pdf'], keyed, [null], '');
+		const c = new ModelChoice('text_extraction', ['application/pdf'], [null], '');
 		await vi.waitFor(() => expect(c.providers.length).toBeGreaterThan(0));
 		expect(c.none).toBe(false);
 		c.keepTo({ id: 'p1', name: 'Entretiens' });

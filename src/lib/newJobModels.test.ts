@@ -13,14 +13,11 @@ import { type Rules, rulesFor } from './newJob.js';
 import {
 	acceptsPrompt,
 	asksQuestion,
-	canonicalId,
 	dictionaryNames,
 	findModel,
-	IMAGES,
 	lastOfflineOf,
 	readLastOffline,
 	readsImages,
-	readsInput,
 	replacedModel,
 	vocabularyOf
 } from './newJobModels.js';
@@ -59,12 +56,10 @@ describe('model display and capability helpers', () => {
 		const rep = replacedModel(catalog, rule('analysis').models, old);
 		expect(rep?.retired).toBe(false);
 		expect(rep?.replacement?.id).toBe('gemini-4-carbon');
-		expect(canonicalId(catalog, 'gemini', 'gemini-helium')).toBe('gemini-helium');
 	});
 
 	it('checks input capabilities, prompts, screening questions and vocabulary deduplication', () => {
 		const helium = findModel(catalog, 'gemini', 'gemini-helium');
-		expect(readsInput(helium, [IMAGES])).toBe(true);
 		expect(readsImages(helium)).toBe(true);
 		expect(acceptsPrompt(helium)).toBe(true);
 

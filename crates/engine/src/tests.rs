@@ -20,6 +20,7 @@ mod answers;
 mod attention;
 mod batch;
 mod broken_run;
+mod choosing;
 mod cited;
 mod compare_asked;
 mod compare_with;

@@ -8,7 +8,6 @@ import type { SetupChoice } from './bindings/SetupChoice.js';
 import type { Task } from './bindings/Task.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import { SCREENING_PRESET } from './screening.js';
-import { YOUTUBE_LINK } from './youtube.js';
 
 /** One model set-up as edited in the New job form; its shape is Rust's `SetupChoice`. */
 export type Draft = SetupChoice;
@@ -19,23 +18,6 @@ export const IMAGES = 'image/*';
 export const AUDIOS = 'audio/*';
 /** Any video file format (not a YouTube link): sent whole to a model that reads video. */
 export const VIDEOS = 'video/*';
-
-/** What every chosen model must read: one format, several, or nothing beyond the task. */
-export type Needs = string | string[] | undefined;
-
-/** Whether a model reads every format in `input`: a listed format, or any image/audio/video for
- * `IMAGES`, `AUDIOS` and `VIDEOS` (excluding YouTube links from `VIDEOS`). */
-export function readsInput(model: ModelInfo | undefined, input: Needs): boolean {
-	if (!input) return true;
-	const needs = typeof input === 'string' ? [input] : input;
-	return needs.every((need) => {
-		if (need === IMAGES) return model?.inputs.some((i) => i.startsWith('image/')) ?? false;
-		if (need === AUDIOS) return model?.inputs.some((i) => i.startsWith('audio/')) ?? false;
-		if (need === VIDEOS)
-			return model?.inputs.some((i) => i.startsWith('video/') && i !== YOUTUBE_LINK) ?? false;
-		return model?.inputs.includes(need) ?? false;
-	});
-}
 
 /** A model replaced by a newer one or retired, as New job shows it, with the model offered in
  * its place. */
@@ -64,11 +46,6 @@ export function findModel(catalog: Catalog, provider: string, id: string): Model
 	const of = (mid: string) => catalog.models.find((m) => m.provider === provider && m.id === mid);
 	const alias = catalog.aliases?.find((a) => a.provider === provider && a.id === id);
 	return of(id) ?? (alias ? of(alias.model) : undefined);
-}
-
-/** The id the catalogue writes now for `id`, resolving any alias. */
-export function canonicalId(catalog: Catalog, provider: string, id: string): string {
-	return findModel(catalog, provider, id)?.id ?? id;
 }
 
 export function modelInfo(catalog: Catalog, d: Draft): ModelInfo | undefined {
