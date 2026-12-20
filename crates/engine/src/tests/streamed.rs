@@ -208,11 +208,7 @@ fn bench(address: &str) -> Bench {
         EngineConfig {
             concurrency: 1,
             max_attempts: 2,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     Bench { engine, dir }

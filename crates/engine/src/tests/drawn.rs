@@ -61,20 +61,14 @@ impl Provider for Drawing {
 async fn each_page_keeps_the_resolution_it_was_drawn_at_and_provenance_lists_each_once() {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![Arc::new(Drawing)],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 2,
             max_attempts: 1,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     // A4, a poster drawn 7,000 pixels wide (252 dpi), and A4 again.

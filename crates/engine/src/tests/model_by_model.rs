@@ -151,20 +151,14 @@ fn bench(costly: bool, concurrency: usize) -> Bench {
             memory_gb: None,
         }],
     };
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![Fake::new(), swapper.clone()],
         Catalog::bundled().with_servers(&servers),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency,
             max_attempts: 2,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     Bench {

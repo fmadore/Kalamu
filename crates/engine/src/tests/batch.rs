@@ -353,12 +353,10 @@ fn engine_with(
     batchy: Arc<Batchy>,
     max_batch_bytes: usize,
 ) -> Arc<Engine> {
-    Engine::new(
+    test_engine(
         store,
         vec![batchy],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             base_delay: Duration::from_millis(5),
             app_version: "test".into(),
@@ -448,15 +446,7 @@ impl Economy {
         id: JobId,
         mut events: tokio::sync::broadcast::Receiver<ProgressEvent>,
     ) -> JobStatus {
-        loop {
-            match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-                Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == id => {
-                    return status;
-                }
-                Ok(Ok(_)) => {}
-                other => panic!("no JobFinished event: {other:?}"),
-            }
-        }
+        finished(&mut events, id).await
     }
 }
 

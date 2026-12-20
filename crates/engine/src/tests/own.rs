@@ -183,20 +183,14 @@ struct Bench {
 fn engine_with(own: Arc<Own>, concurrency: usize) -> Bench {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![Fake::new(), own.clone()],
         Catalog::bundled().with_servers(&servers(&own.address)),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency,
             max_attempts: 2,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     Bench {
@@ -238,19 +232,7 @@ impl Bench {
     }
 
     async fn finished(&self, id: JobId) -> JobStatus {
-        let mut events = self.engine.subscribe();
-        self.engine
-            .start(id)
-            .unwrap_or_else(|e| panic!("start: {e}"));
-        loop {
-            match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-                Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == id => {
-                    return status;
-                }
-                Ok(Ok(_)) => {}
-                other => panic!("no JobFinished event: {other:?}"),
-            }
-        }
+        run_to_end(&self.engine, id).await
     }
 
     fn provenance(&self) -> serde_json::Value {
@@ -486,15 +468,7 @@ async fn a_server_removed_while_its_job_runs_stops_the_job_at_its_next_page() {
         .unwrap_or_else(|_| panic!("the first page was never sent"));
     s.engine.set_providers(vec![Fake::new()]);
     s.own.release.add_permits(10);
-    let status = loop {
-        match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-            Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == job.id => {
-                break status;
-            }
-            Ok(Ok(_)) => {}
-            other => panic!("no JobFinished event: {other:?}"),
-        }
-    };
+    let status = finished(&mut events, job.id).await;
     // Stopped by an engine error, as for a key removed while a job runs: resumable.
     assert_eq!(status, JobStatus::Interrupted);
     assert_eq!(s.own.calls.load(Ordering::SeqCst), 1);

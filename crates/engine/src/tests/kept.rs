@@ -535,20 +535,14 @@ fn with_server(reach: Reach, address: &str) -> Own2 {
 fn with_provider(server: Arc<dyn kalamu_core::Provider>, own: Arc<Own>, address: &str) -> Own2 {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![Fake::new(), server],
         Catalog::bundled().with_servers(&servers(address)),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 1,
             max_attempts: 2,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     let projects = Projects::new(store.clone(), store);

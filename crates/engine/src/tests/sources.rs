@@ -8,36 +8,14 @@ use super::*;
 impl Fixture {
     /// The engine started again on the same store, as after the app was closed and opened.
     fn restarted(&self) -> Arc<Engine> {
-        Engine::new(
+        test_engine(
             self.store.clone(),
             vec![self.fake.clone()],
             kalamu_catalog::Catalog::bundled(),
-            PromptLibrary::in_memory(),
-            Arc::new(Keys),
             EngineConfig {
-                base_delay: Duration::from_millis(5),
-                app_version: "test".into(),
-                listening_cache: self.dir.path().join("listening"),
-                snapshots: self.dir.path().join("snapshots"),
-                ..EngineConfig::default()
+                ..test_config(self.dir.path())
             },
         )
-    }
-}
-
-/// Waits for the job's run to end, and says how.
-async fn finished(
-    events: &mut tokio::sync::broadcast::Receiver<ProgressEvent>,
-    id: JobId,
-) -> JobStatus {
-    loop {
-        match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-            Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == id => {
-                return status;
-            }
-            Ok(Ok(_)) => {}
-            other => panic!("no JobFinished event: {other:?}"),
-        }
     }
 }
 

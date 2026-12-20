@@ -135,12 +135,10 @@ async fn a_ceiling_outlives_a_restart() {
     );
 
     // The app started again, on the same database.
-    let engine = Engine::new(
+    let engine = test_engine(
         f.store.clone(),
         vec![f.fake.clone()],
         f.engine.catalog(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             base_delay: Duration::from_millis(5),
             snapshots: f.dir.path().join("snapshots"),
@@ -299,12 +297,10 @@ async fn a_ceilings_hold_says_what_the_job_cost_by_now() {
     f.store
         .put_job_limits(&limits)
         .unwrap_or_else(|e| panic!("{e}"));
-    let engine = Engine::new(
+    let engine = test_engine(
         f.store.clone(),
         vec![f.fake.clone()],
         f.engine.catalog(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             base_delay: Duration::from_millis(5),
             snapshots: f.dir.path().join("snapshots"),

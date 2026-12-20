@@ -124,12 +124,10 @@ fn engine_with(
     providers: Vec<Arc<dyn Provider>>,
     dir: &Path,
 ) -> Arc<Engine> {
-    Engine::new(
+    test_engine(
         store,
         providers,
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             max_attempts: 1,
             base_delay: Duration::from_millis(5),
