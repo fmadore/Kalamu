@@ -14,7 +14,7 @@ fn page() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(1),
         mime: "application/pdf".into(),
-        bytes: b"%PDF-1.5 fake".to_vec(),
+        bytes: b"%PDF-1.5 fake".to_vec().into(),
         file_name: "lettre-p1.pdf".into(),
     }
 }
@@ -27,7 +27,7 @@ fn audio() -> PreparedInput {
             end_ms: 60_000,
         },
         mime: "audio/mpeg".into(),
-        bytes: vec![0u8; 64],
+        bytes: vec![0u8; 64].into(),
         file_name: "entretien.mp3".into(),
     }
 }
@@ -36,7 +36,7 @@ fn text() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::Whole,
         mime: "text/plain".into(),
-        bytes: "Réunion à Bamako.".as_bytes().to_vec(),
+        bytes: "Réunion à Bamako.".as_bytes().to_vec().into(),
         file_name: "rapport.txt".into(),
     }
 }
@@ -398,7 +398,7 @@ async fn mistral_routes_text_extraction_by_catalogue_ability_not_name() {
     // researcher's prompt, no analysis schema, and rendered page images rather than PDFs.
     let picture = PreparedInput {
         mime: "image/png".into(),
-        bytes: vec![0x89, 0x50, 0x4E, 0x47],
+        bytes: vec![0x89, 0x50, 0x4E, 0x47].into(),
         file_name: "lettre-p1.png".into(),
         ..page()
     };

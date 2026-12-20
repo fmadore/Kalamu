@@ -87,7 +87,7 @@ impl VideoSource {
             piece: PieceRef::Whole,
             file_name: format!("{file_stem}.{ext}"),
             mime: mime.to_owned(),
-            bytes,
+            bytes: bytes.into(),
         })
     }
 }

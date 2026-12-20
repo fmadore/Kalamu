@@ -110,7 +110,7 @@ fn picture() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(1),
         mime: "image/png".into(),
-        bytes: b"\x89PNG".to_vec(),
+        bytes: b"\x89PNG".to_vec().into(),
         file_name: "notes-p1.png".into(),
     }
 }
@@ -197,7 +197,7 @@ async fn a_recording_is_refused_before_anything_is_sent() {
     let recording = PreparedInput {
         piece: PieceRef::Whole,
         mime: "audio/wav".into(),
-        bytes: vec![0; 16],
+        bytes: vec![0; 16].into(),
         file_name: "talk.wav".into(),
     };
     let refused = decide(&server, &recording, &questions()).await;

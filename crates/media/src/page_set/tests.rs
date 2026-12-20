@@ -49,7 +49,11 @@ fn a_document_of_images_is_read_page_by_page_in_its_order() -> Result<(), MediaE
         "a sample of the first pages"
     );
     let second = open.prepare(&PieceRef::page(2), &["image/png"], "Letters")?;
-    assert_eq!(second.bytes, png(1600, 1000), "the original file, as it is");
+    assert_eq!(
+        second.bytes,
+        png(1600, 1000).into(),
+        "the original file, as it is"
+    );
     assert_eq!(second.file_name, "Letters-p2.png");
     assert!(
         open.warnings(SourceId::new())

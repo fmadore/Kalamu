@@ -205,7 +205,7 @@ impl Engine {
         let input = PreparedInput {
             piece: state.piece.clone(),
             mime: "text/plain".into(),
-            bytes: input.into_bytes(),
+            bytes: input.into_bytes().into(),
             file_name: "passage.txt".into(),
         };
         let call = Call {

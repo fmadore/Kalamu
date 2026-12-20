@@ -56,7 +56,7 @@ fn input(mime: &str, bytes: &[u8]) -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(1),
         mime: mime.into(),
-        bytes: bytes.to_vec(),
+        bytes: bytes.to_vec().into(),
         file_name: "notes-p1.png".into(),
     }
 }

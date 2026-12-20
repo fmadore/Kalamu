@@ -184,7 +184,7 @@ fn a_youtube_video_is_one_piece_sent_as_its_link() -> Result<(), MediaError> {
     assert!(open.warnings(source.id).is_empty());
     let sent = open.prepare(&PieceRef::Whole, &["audio/mpeg", YOUTUBE_LINK], "video")?;
     assert_eq!(sent.mime, YOUTUBE_LINK);
-    assert_eq!(sent.bytes, b"https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    assert_eq!(*sent.bytes, *b"https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     let refused = open.prepare(&PieceRef::Whole, &["audio/mpeg"], "video");
     assert!(matches!(refused, Err(MediaError::NeedsConversion(_))));
     Ok(())
@@ -290,7 +290,7 @@ fn a_photographed_page_is_analysed_as_one_image() -> Result<(), MediaError> {
         (whole.mime.as_str(), whole.file_name.as_str()),
         ("image/png", "letter.png")
     );
-    assert_eq!(whole.bytes, bytes);
+    assert_eq!(whole.bytes, bytes.into());
     Ok(())
 }
 

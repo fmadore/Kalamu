@@ -211,7 +211,7 @@ impl Meaning {
             input: PreparedInput {
                 piece: PieceRef::Whole,
                 mime: "text/plain".into(),
-                bytes: numbered.into_bytes(),
+                bytes: numbered.into_bytes().into(),
                 file_name: "passages.txt".into(),
             },
             key,

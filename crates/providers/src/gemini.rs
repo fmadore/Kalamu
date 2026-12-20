@@ -61,7 +61,7 @@ use serde_json::{Value, json};
 use crate::analysis;
 use wording::{cut_reason, decision_refusal, refusal, youtube_error};
 
-use crate::http::{STREAMED_LIMIT, base64, receive_streamed, send_json, upload_timeout};
+use crate::http::{STREAMED_LIMIT, base64, receive_streamed, send_json, shared, upload_timeout};
 
 const BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -359,7 +359,7 @@ impl Provider for Gemini {
                         key,
                         &request.input.mime,
                         &request.input.file_name,
-                        request.input.bytes.clone(),
+                        shared(&request.input.bytes),
                     )
                     .await?,
                 )

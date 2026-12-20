@@ -1,4 +1,5 @@
 use std::fmt;
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -66,7 +67,10 @@ pub struct PreparedInput {
     pub piece: PieceRef,
     /// `application/pdf`, `image/png`, `audio/mpeg`…
     pub mime: String,
-    pub bytes: Vec<u8>,
+    /// The piece's bytes, shared: an input cloned for a retry, a batch or a second set-up
+    /// counts a reference and never copies a page or a recording. Made from a `Vec<u8>` with
+    /// `.into()`.
+    pub bytes: Arc<[u8]>,
     /// File name to give the provider where it asks for one.
     pub file_name: String,
 }

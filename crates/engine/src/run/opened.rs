@@ -407,7 +407,7 @@ impl Engine {
                                     None => Input::Ready(kalamu_core::PreparedInput {
                                         piece: state.piece.clone(),
                                         mime: "text/plain".into(),
-                                        bytes: text.into_bytes(),
+                                        bytes: text.into_bytes().into(),
                                         file_name: format!(
                                             "{stem}-{}.txt",
                                             state.piece.descriptor().replace(':', "-")
@@ -419,7 +419,7 @@ impl Engine {
                                 Input::Ready(kalamu_core::PreparedInput {
                                     piece: state.piece.clone(),
                                     mime: "text/plain".into(),
-                                    bytes: text.into_bytes(),
+                                    bytes: text.into_bytes().into(),
                                     file_name: format!(
                                         "{stem}-{}.txt",
                                         state.piece.descriptor().replace(':', "-")

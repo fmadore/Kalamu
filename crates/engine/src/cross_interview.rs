@@ -356,7 +356,7 @@ impl Engine {
                 input: PreparedInput {
                     piece: PieceRef::Whole,
                     mime: "text/plain".into(),
-                    bytes: numbered.into_bytes(),
+                    bytes: numbered.into_bytes().into(),
                     file_name: "theme-passages.txt".into(),
                 },
                 languages: language_choice,
@@ -467,7 +467,7 @@ impl Engine {
                 input: PreparedInput {
                     piece: PieceRef::Whole,
                     mime: "text/plain".into(),
-                    bytes: corpus.into_bytes(),
+                    bytes: corpus.into_bytes().into(),
                     file_name: "fieldwork-coverage.txt".into(),
                 },
                 languages: language_choice,

@@ -81,7 +81,7 @@ fn page() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(4),
         mime: "image/png".into(),
-        bytes: vec![0x89, b'P', b'N', b'G', 0, 0, 0, 0],
+        bytes: vec![0x89, b'P', b'N', b'G', 0, 0, 0, 0].into(),
         file_name: "annuaire-p4.png".into(),
     }
 }

@@ -154,7 +154,7 @@ async fn process_refuses_translation_and_wrong_mime() {
     let pcm_input = PreparedInput {
         piece: PieceRef::Whole,
         mime: PCM_16K_MONO.into(),
-        bytes: vec![0; 32],
+        bytes: vec![0; 32].into(),
         file_name: "a.pcm".into(),
     };
     let req = ProcessRequest {
@@ -178,7 +178,7 @@ async fn process_refuses_translation_and_wrong_mime() {
     let bad_input = PreparedInput {
         piece: PieceRef::Whole,
         mime: "audio/mpeg".into(),
-        bytes: vec![0; 32],
+        bytes: vec![0; 32].into(),
         file_name: "a.mp3".into(),
     };
     let default_options = SetupOptions::default();
@@ -250,7 +250,7 @@ async fn smoke() {
     let input = PreparedInput {
         piece: PieceRef::Whole,
         mime: PCM_16K_MONO.into(),
-        bytes: pcm.to_vec(),
+        bytes: pcm.to_vec().into(),
         file_name: "interview.wav".into(),
     };
     let languages = LanguageChoice::Explicit(vec![LanguageCode::new("en")]);

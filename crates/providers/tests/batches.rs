@@ -25,7 +25,7 @@ fn page(number: u32) -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(number),
         mime: "application/pdf".into(),
-        bytes: b"%PDF-1.5 fake".to_vec(),
+        bytes: b"%PDF-1.5 fake".to_vec().into(),
         file_name: format!("lettre-p{number}.pdf"),
     }
 }
@@ -363,7 +363,7 @@ fn photographed_page(number: u32) -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(number),
         mime: "image/jpeg".into(),
-        bytes: vec![0xFF; 1_840_941],
+        bytes: vec![0xFF; 1_840_941].into(),
         file_name: format!("dodington-p{number}.jpg"),
     }
 }
@@ -558,7 +558,7 @@ async fn mistral_batches_chat_text_extraction_through_chat_completions() {
     let pages = [PreparedInput {
         piece: PieceRef::page(1),
         mime: "image/png".into(),
-        bytes: vec![0x89, 0x50, 0x4E, 0x47],
+        bytes: vec![0x89, 0x50, 0x4E, 0x47].into(),
         file_name: "page-1.png".into(),
     }];
     let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
@@ -982,7 +982,7 @@ async fn an_inline_gemini_batch_uploads_nothing_and_is_deleted_once_ended() {
 /// A page large enough that two of them pass the 20 MB a batch may carry inline.
 fn large_page(number: u32) -> PreparedInput {
     PreparedInput {
-        bytes: vec![b'%'; 8 * 1024 * 1024],
+        bytes: vec![b'%'; 8 * 1024 * 1024].into(),
         ..page(number)
     }
 }
@@ -1218,7 +1218,7 @@ fn recording(index: u32) -> PreparedInput {
             end_ms: u64::from(index + 1) * 60_000,
         },
         mime: "audio/mpeg".into(),
-        bytes: vec![index as u8; 64],
+        bytes: vec![index as u8; 64].into(),
         file_name: format!("entretien-{index}.mp3"),
     }
 }

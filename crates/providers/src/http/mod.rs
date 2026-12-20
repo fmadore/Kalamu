@@ -2,10 +2,13 @@
 //! or streamed; turning HTTP failures into [`ProviderError`]s the engine knows how to handle is
 //! [`errors`]'s.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
-use kalamu_core::ProviderError;
+use bytes::Bytes;
+use kalamu_core::{PreparedInput, ProviderError};
+use reqwest::multipart::Part;
 use reqwest::{Client, RequestBuilder, Response, StatusCode};
 use serde_json::Value;
 
@@ -72,6 +75,27 @@ const KEEPALIVE_IDLE: Duration = Duration::from_secs(30);
 const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(10);
 /// Questions unanswered before the connection is called lost.
 const KEEPALIVE_PROBES: u32 = 3;
+
+/// A prepared piece's bytes as a request's body takes them: the same allocation, shared with
+/// the input, so a file is not copied for each attempt at uploading it.
+pub(crate) fn shared(bytes: &Arc<[u8]>) -> Bytes {
+    Bytes::from_owner(Arc::clone(bytes))
+}
+
+/// A multipart form's part holding `bytes` under a file name and a type, its length known.
+pub(crate) fn part(bytes: Bytes, file_name: &str, mime: &str) -> Result<Part, ProviderError> {
+    let length = bytes.len() as u64;
+    Part::stream_with_length(bytes, length)
+        .file_name(file_name.to_string())
+        .mime_str(mime)
+        .map_err(|e| ProviderError::InvalidRequest(e.to_string()))
+}
+
+/// The "file" part of a form that sends a prepared piece as it is (a recording to transcribe):
+/// its bytes shared, under its file name and type.
+pub(crate) fn file_part(input: &PreparedInput) -> Result<Part, ProviderError> {
+    part(shared(&input.bytes), &input.file_name, &input.mime)
+}
 
 pub(crate) fn base64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -397,6 +421,14 @@ pub(crate) fn ids(response: &Value) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_piece_s_bytes_are_shared_with_the_request_not_copied() {
+        let bytes: Arc<[u8]> = b"OggS a recording".to_vec().into();
+        let body = shared(&bytes);
+        assert_eq!(body.as_ptr(), bytes.as_ptr(), "the same allocation");
+        assert_eq!(&body[..], &bytes[..]);
+    }
 
     #[test]
     fn an_upload_has_time_in_proportion_to_its_size() {

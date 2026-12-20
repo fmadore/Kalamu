@@ -145,7 +145,7 @@ mod tests {
         PreparedInput {
             piece: PieceRef::page(1),
             mime: mime.into(),
-            bytes,
+            bytes: bytes.into(),
             file_name: "p1".into(),
         }
     }

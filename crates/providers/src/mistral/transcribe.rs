@@ -17,9 +17,10 @@ use kalamu_core::{
     LanguageChoice, LanguageCode, PieceRef, ProcessOutput, ProcessRequest, ProviderError,
     RequestSetting, Segment, SetupOptions, Usage,
 };
-use reqwest::multipart::{Form, Part};
+use reqwest::multipart::Form;
 use serde_json::{Value, json};
 
+use crate::http::file_part;
 use crate::turns::{check_transcript, join_turns, secs_to_ms, speaker_label};
 
 /// The most characters of names and words sent as `context_bias`: about 2,000 tokens at three
@@ -87,10 +88,7 @@ pub(super) fn settings(request: &ProcessRequest<'_>) -> Vec<RequestSetting> {
 /// The multipart form of a request sent at once: the recording, the model, then [`fields`].
 pub(super) fn form(request: &ProcessRequest<'_>) -> Result<Form, ProviderError> {
     let input = request.input;
-    let file = Part::bytes(input.bytes.clone())
-        .file_name(input.file_name.clone())
-        .mime_str(&input.mime)
-        .map_err(|e| ProviderError::InvalidRequest(e.to_string()))?;
+    let file = file_part(input)?;
     let mut form = Form::new()
         .part("file", file)
         .text("model", request.model.to_string());

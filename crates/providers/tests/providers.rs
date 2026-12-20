@@ -22,7 +22,7 @@ fn page() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(1),
         mime: "application/pdf".into(),
-        bytes: b"%PDF-1.5 fake".to_vec(),
+        bytes: b"%PDF-1.5 fake".to_vec().into(),
         file_name: "lettre-p1.pdf".into(),
     }
 }
@@ -33,7 +33,8 @@ fn document() -> PreparedInput {
         mime: "text/plain".into(),
         bytes: "Réunion à la mosquée de Bamako, 3 mai 1957."
             .as_bytes()
-            .to_vec(),
+            .to_vec()
+            .into(),
         file_name: "rapport.txt".into(),
     }
 }
@@ -76,7 +77,7 @@ fn audio() -> PreparedInput {
             end_ms: 60_000,
         },
         mime: "audio/mpeg".into(),
-        bytes: vec![0u8; 64],
+        bytes: vec![0u8; 64].into(),
         file_name: "entretien.mp3".into(),
     }
 }
@@ -213,7 +214,7 @@ async fn gemini_refuses_a_piece_above_its_inline_limit_before_sending() {
     let gemini = Gemini::with_base_url(client(), &server.uri());
     let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
     let pdf = PreparedInput {
-        bytes: vec![b'%'; 50_000_001],
+        bytes: vec![b'%'; 50_000_001].into(),
         ..page()
     };
     let refused = gemini
@@ -233,7 +234,7 @@ async fn gemini_refuses_a_piece_above_its_inline_limit_before_sending() {
     };
     assert!(message.contains("a PDF of up to 50 MB"), "{message}");
     let picture = PreparedInput {
-        bytes: vec![0; 72_000_001],
+        bytes: vec![0; 72_000_001].into(),
         mime: "image/png".into(),
         ..page()
     };
@@ -405,7 +406,9 @@ fn youtube() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::Whole,
         mime: YOUTUBE_LINK.into(),
-        bytes: b"https://www.youtube.com/watch?v=dQw4w9WgXcQ".to_vec(),
+        bytes: b"https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+            .to_vec()
+            .into(),
         file_name: "youtube-dQw4w9WgXcQ".into(),
     }
 }
@@ -1019,7 +1022,7 @@ async fn openai_sends_pictures_at_the_detail_the_catalogue_asks() {
     png.extend([8, 2, 0, 0, 0]);
     let input = PreparedInput {
         mime: "image/png".into(),
-        bytes: png,
+        bytes: png.into(),
         file_name: "lettre-p1.png".into(),
         ..page()
     };
@@ -1084,7 +1087,7 @@ async fn mistral_ocr_returns_markdown_without_image_links() {
 async fn mistral_chat_models_extract_text_with_prompt_and_read_text_chunks() {
     let picture = PreparedInput {
         mime: "image/jpeg".into(),
-        bytes: vec![0xff, 0xd8, 0xff],
+        bytes: vec![0xff, 0xd8, 0xff].into(),
         file_name: "bulletin-page.jpg".into(),
         ..page()
     };
@@ -1662,7 +1665,7 @@ async fn the_settings_a_provider_reports_are_the_ones_it_sends() {
     ];
     let picture = PreparedInput {
         mime: "image/jpeg".into(),
-        bytes: vec![0xff, 0xd8, 0xff],
+        bytes: vec![0xff, 0xd8, 0xff].into(),
         file_name: "lettre-p1.jpg".into(),
         ..page()
     };

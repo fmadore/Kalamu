@@ -169,7 +169,7 @@ impl Provider for Fake {
         // A YouTube video arrives as its link, and is transcribed with times in the text (or,
         // for an analysis, answered below).
         if mime == kalamu_core::YOUTUBE_LINK && request.analysis.is_none() {
-            assert_eq!(bytes, b"https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+            assert_eq!(&bytes[..], b"https://www.youtube.com/watch?v=dQw4w9WgXcQ");
             return Ok(ProcessOutput {
                 text: "[00:00:05] Speaker 1: Bonjour.
 [00:01:10] Speaker 2: Merci."

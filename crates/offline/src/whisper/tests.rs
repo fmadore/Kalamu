@@ -138,7 +138,7 @@ fn the_settings_sent_say_whether_voice_detection_was_on() {
     let input = kalamu_core::PreparedInput {
         piece: kalamu_core::PieceRef::Whole,
         mime: PCM_16K_MONO.into(),
-        bytes: Vec::new(),
+        bytes: Vec::new().into(),
         file_name: "interview.wav".into(),
     };
     let (languages, options, stop) = (
@@ -461,7 +461,7 @@ async fn turbo_refuses_translation_in_the_provider() {
     let input = kalamu_core::PreparedInput {
         piece: kalamu_core::PieceRef::Whole,
         mime: PCM_16K_MONO.into(),
-        bytes: Vec::new(),
+        bytes: Vec::new().into(),
         file_name: "clip.wav".into(),
     };
     let options = kalamu_core::SetupOptions {

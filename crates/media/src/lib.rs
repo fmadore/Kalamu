@@ -398,7 +398,7 @@ impl OpenSource {
             piece: PieceRef::page(first),
             file_name: format!("{file_stem}-p{first}-{last}.pdf"),
             mime: "application/pdf".into(),
-            bytes: pdf.pages_pdf(first, last)?,
+            bytes: pdf.pages_pdf(first, last)?.into(),
         })
     }
 
@@ -447,7 +447,7 @@ impl OpenSource {
                 piece: piece.clone(),
                 file_name: format!("{file_stem}-{label}.txt"),
                 mime: "text/plain".into(),
-                bytes: text.into_bytes(),
+                bytes: text.into_bytes().into(),
             });
         }
         let PieceRef::Page { number, half } = piece else {
@@ -484,7 +484,7 @@ impl OpenSource {
             piece: piece.clone(),
             file_name: format!("{file_stem}-p{number}{suffix}.{ext}"),
             mime,
-            bytes,
+            bytes: bytes.into(),
         })
     }
 
@@ -552,7 +552,7 @@ impl OpenSource {
             piece: piece.clone(),
             file_name: format!("{file_stem}-p{number}{suffix}-region.{ext}"),
             mime,
-            bytes,
+            bytes: bytes.into(),
         })
     }
 
@@ -665,7 +665,7 @@ impl OpenSource {
             piece: PieceRef::Whole,
             file_name: format!("{file_stem}.{ext}"),
             mime,
-            bytes,
+            bytes: bytes.into(),
         })
     }
 }
@@ -706,7 +706,7 @@ fn youtube_link(
     Ok(PreparedInput {
         piece: piece.clone(),
         mime: YOUTUBE_LINK.to_string(),
-        bytes: url.as_bytes().to_vec(),
+        bytes: url.as_bytes().to_vec().into(),
         file_name: file_stem.to_string(),
     })
 }

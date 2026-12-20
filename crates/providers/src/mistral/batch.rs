@@ -27,17 +27,18 @@
 //! record later, as the engine cleans up an ended batch
 //! ([decision](../../../../docs/decisions/2026-12-04-reliability-before-release.md)).
 
+use bytes::Bytes;
 use kalamu_core::{
     ApiKey, BatchContext, BatchProgress, ProcessOutput, ProcessRequest, ProviderError, Task,
     UploadList, UploadLog,
 };
-use reqwest::multipart::{Form, Part};
+use reqwest::multipart::Form;
 use serde_json::{Value, json};
 
 use super::{Mistral, chat, transcribe};
 use crate::analysis;
 use crate::batch::{self, Answer, Body};
-use crate::http::{send_json, upload_timeout};
+use crate::http::{part, send_json, shared, upload_timeout};
 
 /// The endpoint a transcription job names, as its status gives it back.
 const TRANSCRIPTIONS: &str = "/v1/audio/transcriptions";
@@ -106,7 +107,7 @@ impl Mistral {
                             "audio",
                             &input.file_name,
                             &input.mime,
-                            input.bytes.clone(),
+                            shared(&input.bytes),
                         )
                         .await?;
                     log.uploaded(&file)?;
@@ -118,7 +119,13 @@ impl Mistral {
         }
         let jsonl = jsonl.finish("");
         let file_id = self
-            .upload(key, "batch", "batch.jsonl", "application/jsonl", jsonl)
+            .upload(
+                key,
+                "batch",
+                "batch.jsonl",
+                "application/jsonl",
+                jsonl.into(),
+            )
             .await?;
         log.uploaded(&file_id)?;
         Ok(file_id)
@@ -160,13 +167,10 @@ impl Mistral {
         purpose: &str,
         name: &str,
         mime: &str,
-        bytes: Vec<u8>,
+        bytes: Bytes,
     ) -> Result<String, ProviderError> {
         let timeout = upload_timeout(bytes.len());
-        let file = Part::bytes(bytes)
-            .file_name(name.to_string())
-            .mime_str(mime)
-            .map_err(|e| ProviderError::InvalidRequest(e.to_string()))?;
+        let file = part(bytes, name, mime)?;
         let uploaded = send_json(
             self.client
                 .post(format!("{}/files", self.base_url))

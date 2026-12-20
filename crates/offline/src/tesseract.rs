@@ -635,7 +635,7 @@ mod tests {
         let poster = drawn((2000.0, 1000.0));
         assert_eq!(resolution(&sent(&poster)), Some("252 dpi"));
         let scan = kalamu_core::PreparedInput {
-            bytes: without_ancillary_chunks(&a4.bytes),
+            bytes: without_ancillary_chunks(&a4.bytes).into(),
             ..a4.clone()
         };
         assert_eq!(resolution(&sent(&scan)), None);
@@ -740,7 +740,7 @@ mod tests {
         let input = kalamu_core::PreparedInput {
             piece: kalamu_core::PieceRef::page(1),
             mime: "image/jpeg".into(),
-            bytes: page,
+            bytes: page.into(),
             file_name: "bulletin-p1.jpg".into(),
         };
         let options = kalamu_core::SetupOptions::default();

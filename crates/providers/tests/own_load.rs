@@ -72,7 +72,7 @@ fn page() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(1),
         mime: "image/png".into(),
-        bytes: b"\x89PNG fake".to_vec(),
+        bytes: b"\x89PNG fake".to_vec().into(),
         file_name: "lettre-p1.png".into(),
     }
 }

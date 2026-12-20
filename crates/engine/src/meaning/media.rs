@@ -434,7 +434,7 @@ impl Meaning {
                 .map_err(|e| ProviderError::Other(e.to_string()))?
                 .map_err(|e| ProviderError::Other(e.to_string()))?;
                 Ok(Some(MediaEmbedItem::Image {
-                    bytes: prepared.bytes,
+                    bytes: prepared.bytes.to_vec(),
                 }))
             }
             MediaKind::Audio => {

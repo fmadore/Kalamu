@@ -21,6 +21,7 @@ use reqwest::multipart::{Form, Part};
 use serde_json::Value;
 
 use super::OwnServer;
+use crate::http::file_part;
 use crate::turns::{check_transcript, join_turns, secs_to_ms, speaker_label};
 
 /// Audio MIME types accepted by OpenAI-compatible transcription servers.
@@ -75,10 +76,7 @@ pub(super) fn settings() -> Vec<RequestSetting> {
 /// Multipart form for `POST {base}/audio/transcriptions`.
 fn form(request: &ProcessRequest<'_>, response_format: &str) -> Result<Form, ProviderError> {
     let input = request.input;
-    let file = Part::bytes(input.bytes.clone())
-        .file_name(input.file_name.clone())
-        .mime_str(&input.mime)
-        .map_err(|e| ProviderError::InvalidRequest(e.to_string()))?;
+    let file = file_part(input)?;
     let mut form = Form::new()
         .part("file", file)
         .text("model", request.model.to_string())
