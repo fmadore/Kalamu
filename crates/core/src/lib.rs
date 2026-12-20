@@ -121,7 +121,7 @@ pub use language::{LanguageChoice, LanguageCode};
 pub use library::PageOrigin;
 pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
-    MediaKind, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex,
+    MediaKind, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex, VectorPlace,
 };
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};

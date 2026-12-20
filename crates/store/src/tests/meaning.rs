@@ -427,3 +427,78 @@ fn media_vectors_round_trip_replace_stale_sha_and_preserve_text_chunks() {
     // Text chunks unaffected by removing media space alone.
     assert_eq!(reopened.vectors(&s, &[job]).unwrap().len(), 1);
 }
+
+/// The vectors handed over one at a time are the vectors listed, in their order, with where
+/// each stands; and the count asked first is at least as many.
+#[test]
+fn vectors_handed_one_at_a_time_are_the_vectors_listed() {
+    let index = SqliteVectors::in_memory().unwrap();
+    let s = space("embed", 3);
+    let other_space = space("embed", 2);
+    let (job, other, unasked) = (JobId::new(), JobId::new(), JobId::new());
+    index
+        .put(
+            &s,
+            &[
+                chunk(key(job, 0), 0, 2, "a", vec![1.0, 0.0, 0.0]),
+                chunk(key(job, 0), 1, 2, "a", vec![0.0, 1.0, 0.0]),
+                chunk(key(job, 1), 0, 1, "b", vec![0.5, -0.5, 3.0e-7]),
+                // Nothing worth embedding: kept without a vector, and not handed over.
+                chunk(key(job, 2), 0, 0, "blank", Vec::new()),
+                chunk(key(other, 0), 0, 1, "c", vec![0.0, 0.0, 1.0]),
+                chunk(key(unasked, 0), 0, 1, "d", vec![1.0, 1.0, 1.0]),
+            ],
+        )
+        .unwrap();
+    index
+        .put(
+            &other_space,
+            &[chunk(key(job, 0), 0, 1, "a", vec![1.0, 0.0])],
+        )
+        .unwrap();
+
+    let listed = index.vectors(&s, &[job, other]).unwrap();
+    assert_eq!(listed.len(), 4);
+    let mut handed = Vec::new();
+    index
+        .each_vector(&s, &[job, other], &mut |place, vector| {
+            handed.push((place, vector.to_vec()));
+        })
+        .unwrap();
+    assert_eq!(handed.len(), listed.len());
+    for ((place, vector), chunk) in handed.iter().zip(&listed) {
+        assert_eq!(
+            (place.key, &place.stamp, place.start, place.end),
+            (chunk.key, &chunk.stamp, chunk.start, chunk.end)
+        );
+        assert_eq!(vector, &chunk.vector);
+    }
+    let most = index.vectors_at_most(&s, &[job, other]).unwrap();
+    assert_eq!(most, 5, "the one without a vector counted too");
+    assert!(most >= handed.len());
+    assert_eq!(index.vectors_at_most(&s, &[]).unwrap(), 0);
+    index
+        .each_vector(&s, &[], &mut |_, _| panic!("no job, no vector"))
+        .unwrap();
+}
+
+/// A stamp given again changes what a search holds in memory beside the vectors, so it is
+/// read again; a stamp given to a passage that has no chunk of that text changes nothing, and
+/// nothing is read again for it.
+#[test]
+fn a_stamp_that_changes_no_chunk_leaves_what_is_held_in_memory() {
+    let index = SqliteVectors::in_memory().unwrap();
+    let s = space("embed", 3);
+    let job = JobId::new();
+    let k = key(job, 0);
+    index
+        .put(&s, &[chunk(k, 0, 1, "a", vec![1.0, 0.0, 0.0])])
+        .unwrap();
+    let before = index.generation();
+    index.restamp(&s, &k, "another text", "stamp-2").unwrap();
+    index.restamp(&s, &key(job, 9), "a", "stamp-2").unwrap();
+    assert_eq!(index.generation(), before);
+    index.restamp(&s, &k, "a", "stamp-2").unwrap();
+    assert!(index.generation() > before);
+    assert_eq!(index.stamps(&s, job).unwrap()[0].stamp, "stamp-2");
+}
