@@ -123,7 +123,7 @@ describe('live progress', () => {
 		expect(app.live.loading.loads).toEqual({ 'own-1a2b3c4d/gemma3:12b': load });
 	});
 
-	it('reads one job\'s row again as its pieces come in, not the whole list', async () => {
+	it("reads one job's row again as its pieces come in, not the whole list", async () => {
 		// The rows the tests above left to read are read first, on the real clock.
 		await new Promise((done) => setTimeout(done, 1100));
 		vi.useFakeTimers();

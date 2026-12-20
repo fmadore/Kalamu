@@ -83,21 +83,28 @@
 		});
 	}
 
-	// Progress after each batch, and the status read again while a run goes on, so a missed
-	// event or a run started elsewhere still shows.
+	/** How long after a run's last event its status is read once more. */
+	const ENDED_AFTER = 1000;
+
+	// Progress after each batch. A run's last event is sent a moment before the run is let go,
+	// so the status is read once more after it; and events dropped on their way
+	// (`meaning-resync`) have it read again, so a run started elsewhere still shows.
 	onMount(() => {
+		let after: ReturnType<typeof setTimeout> | null = null;
 		const stop = listenWhileMounted(() =>
 			on.meaningProgress((p) => {
 				if (p.project_id !== projectId) return;
 				void reload();
+				if (p.run.state === 'running') return;
+				if (after) clearTimeout(after);
+				after = setTimeout(() => void reload(), ENDED_AFTER);
 			})
 		);
-		const timer = setInterval(() => {
-			if (status.running) void reload();
-		}, 1500);
+		const stopResync = listenWhileMounted(() => on.meaningResync(() => void reload()));
 		return () => {
 			stop();
-			clearInterval(timer);
+			stopResync();
+			if (after) clearTimeout(after);
 		};
 	});
 </script>

@@ -19,8 +19,15 @@
 	import { describeError } from '#lib/errors.js';
 	import { listNames, messages, readerOrder } from '#lib/i18n/index.js';
 	import { languageLabel } from '#lib/languages.js';
-	import { allOf, downloadedSummary, isKept, keptFirst, keptIds } from '#lib/offlineList.js';
-	import { api } from '#lib/tauri.js';
+	import {
+		allOf,
+		downloadedSummary,
+		isKept,
+		keptFirst,
+		keptIds,
+		withDownload
+	} from '#lib/offlineList.js';
+	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 	import { onGraphics, secondsPerPage } from '#lib/readiness.js';
 	import { app, refreshOffline } from '#lib/state.svelte.js';
 	import { sayFailure, toast } from '#lib/toast.svelte.js';
@@ -237,18 +244,28 @@
 		first = keptIds(offline);
 	});
 
-	let poll: ReturnType<typeof setInterval> | null = null;
+	// A download says how far it has come twice a second (`offline-download`): the one figure is
+	// put in the status held, in place of the whole status read again, which lists every
+	// engine's folder on the disk.
+	let said = 0;
+	onMount(() =>
+		listenWhileMounted(() =>
+			on.offlineDownload((progress) => {
+				said = Date.now();
+				if (app.offline) app.offline = withDownload(app.offline, progress);
+			})
+		)
+	);
+
+	// A download that says nothing (one `kalamu-cli` started through the app, or one waiting
+	// for its server) is still followed, by the status read again every few seconds.
+	const SILENT_FOR = 3000;
 	$effect(() => {
-		if (downloading && !poll) {
-			poll = setInterval(() => void reread(), 500);
-		} else if (!downloading && poll) {
-			clearInterval(poll);
-			poll = null;
-		}
-		return () => {
-			if (poll) clearInterval(poll);
-			poll = null;
-		};
+		if (!downloading) return;
+		const quiet = setInterval(() => {
+			if (Date.now() - said >= SILENT_FOR) void reread();
+		}, SILENT_FOR);
+		return () => clearInterval(quiet);
 	});
 
 	/** Asks first when a model is rated red (`unlikely`) for this computer's memory. */

@@ -3,7 +3,14 @@ import type { OfflineModel } from './bindings/OfflineModel.js';
 import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import { settings as en } from './i18n/en/settings.js';
 import { settings as fr } from './i18n/fr/settings.js';
-import { allOf, downloadedSummary, isKept, keptFirst, keptIds } from './offlineList.js';
+import {
+	allOf,
+	downloadedSummary,
+	isKept,
+	keptFirst,
+	keptIds,
+	withDownload
+} from './offlineList.js';
 
 const file = (id: string, over: Partial<OfflineModel> = {}): OfflineModel => ({
 	id,
@@ -120,5 +127,20 @@ describe('the summary line in words', () => {
 		expect(fr.offlineSummary(4, 1, fr.size(8_300_000_000))).toBe(
 			`Sur cet ordinateur\u00a0: 4 modèles et 1 langue pour Tesseract, ${fr.size(8_300_000_000)}.`
 		);
+	});
+});
+
+describe('a download saying how far it has come', () => {
+	it('moves the one model, whichever engine lists it, and leaves the others as they are', () => {
+		const before = status({
+			models: [file('base'), file('small')],
+			embedding_models: [file('gemma')]
+		});
+		const after = withDownload(before, { id: 'gemma', downloaded_bytes: 500 });
+		expect(after.embedding_models[0]).toMatchObject({ downloading: true, downloaded_bytes: 500 });
+		expect(after.models).toBe(before.models);
+		// The same figure again changes nothing, nor does a model the status does not list.
+		expect(withDownload(after, { id: 'gemma', downloaded_bytes: 500 })).toBe(after);
+		expect(withDownload(after, { id: 'unknown', downloaded_bytes: 1 })).toBe(after);
 	});
 });

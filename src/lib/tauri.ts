@@ -14,6 +14,7 @@ import type { LibraryRead } from './bindings/LibraryRead.js';
 import type { PullProgress } from './bindings/PullProgress.js';
 import type { ComparisonReport } from './bindings/ComparisonReport.js';
 import type { Correction } from './bindings/Correction.js';
+import type { DownloadProgress } from './bindings/DownloadProgress.js';
 import type { PassageAsk } from './bindings/PassageAsk.js';
 import type { PassageEstimate } from './bindings/PassageEstimate.js';
 import type { PassageProposal } from './bindings/PassageProposal.js';
@@ -460,6 +461,11 @@ export const on = {
 		listen('meaning-progress', handler),
 	/** The offline status changed outside a command: read it again. */
 	offlineChanged: (handler: () => void) => listen<null>('offline-changed', handler),
+	/** How many bytes of an offline model's download have come, twice a second while it runs. */
+	offlineDownload: (handler: (event: DownloadProgress) => void) =>
+		listen('offline-download', handler),
+	/** Progress of the search by meaning was dropped on its way: its status is read again. */
+	meaningResync: (handler: () => void) => listen<null>('meaning-resync', handler),
 	/** The model list was refreshed at start-up: read it again, with the release it names. */
 	catalogChanged: (handler: () => void) => listen<null>('catalog-changed', handler),
 	/** How far a project file is written or opened, in bytes of the files it carries. */

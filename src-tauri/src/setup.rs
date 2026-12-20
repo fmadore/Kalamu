@@ -425,7 +425,10 @@ fn forward_meaning(app: &tauri::App, meaning: &Arc<kalamu_engine::Meaning>) {
                 Ok(progress) => {
                     let _ = handle.emit(MEANING_PROGRESS_EVENT, &progress);
                 }
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                // What was dropped cannot be sent: the interface reads the preparation again.
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
+                    let _ = handle.emit(crate::MEANING_RESYNC_EVENT, ());
+                }
                 Err(_) => break,
             }
         }

@@ -245,6 +245,19 @@ pub struct ModelManager {
     releasers: Arc<Mutex<Vec<Weak<dyn Release>>>>,
 }
 
+/// The bytes of `model` the download under way has received, when it is this model's or its
+/// paired file's: a paired file is downloaded first, so the model's own bytes come after it.
+fn received(state: &State, model: &ModelFile) -> Option<u64> {
+    let pair = model.pair.map_or(0, |p| p.bytes);
+    state.download.as_ref().and_then(|d| {
+        if d.0 == model.id {
+            Some(pair + d.2)
+        } else {
+            model.pair.filter(|p| p.id == d.0).map(|_| d.2)
+        }
+    })
+}
+
 pub(crate) fn io(e: impl std::fmt::Display) -> OfflineError {
     OfflineError::Io(e.to_string())
 }
@@ -292,6 +305,14 @@ impl ModelManager {
         self.is_installed(model) && model.pair.is_none_or(|pair| self.is_installed(pair))
     }
 
+    /// The bytes received so far of the model `id` being downloaded, its paired file counted
+    /// as [`ModelManager::list`] counts it; none when no file of it is coming now. Read from
+    /// memory alone, for progress said while a download runs.
+    pub fn receiving(&self, id: &str) -> Option<u64> {
+        let model = self.find(id)?;
+        received(&lock(&self.state), model)
+    }
+
     pub fn list(&self) -> Vec<ModelStatus> {
         let state = lock(&self.state);
         self.set
@@ -299,14 +320,7 @@ impl ModelManager {
             .iter()
             .map(|model| {
                 let pair = model.pair.map_or(0, |p| p.bytes);
-                // A paired file is downloaded first, so the model's own bytes come after it.
-                let downloaded = state.download.as_ref().and_then(|d| {
-                    if d.0 == model.id {
-                        Some(pair + d.2)
-                    } else {
-                        model.pair.filter(|p| p.id == d.0).map(|_| d.2)
-                    }
-                });
+                let downloaded = received(&state, model);
                 let installed = self.is_ready(model);
                 let kept = || {
                     if installed {

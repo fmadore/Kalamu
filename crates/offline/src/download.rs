@@ -817,6 +817,11 @@ mod tests {
             }
         }
         assert_eq!(shown, 15, "the bytes kept and those received since");
+        // The same count read from memory alone, for progress said while it runs; none for a
+        // model that is not coming.
+        assert_eq!(manager.receiving(BASE.id), Some(15));
+        assert_eq!(manager.receiving(VAD.id), None);
+        assert_eq!(manager.receiving("no-such-model"), None);
         manager.cancel_download();
         let error = download.await.unwrap().unwrap_err();
         assert!(matches!(error, OfflineError::Cancelled), "{error}");
@@ -832,6 +837,7 @@ mod tests {
             .unwrap();
         assert!(!status.downloading && !status.installed);
         assert_eq!(status.downloaded_bytes, 15);
+        assert_eq!(manager.receiving(BASE.id), None);
     }
 
     /// Asked for a model, the file it needs first comes before it: the model's row reads as

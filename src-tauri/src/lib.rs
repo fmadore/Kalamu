@@ -60,6 +60,12 @@ pub const MEANING_PROGRESS_EVENT: &str = "meaning-progress";
 /// Sent when what the offline status reports changed outside a command: the graphics processor
 /// the OCR models use, found after start-up.
 pub const OFFLINE_CHANGED_EVENT: &str = "offline-changed";
+/// Name of the event carrying [`commands::offline::DownloadProgress`]: how many bytes of an
+/// offline model's download have come, twice a second while it runs.
+pub const OFFLINE_DOWNLOAD_EVENT: &str = "offline-download";
+/// Sent when events of the search by meaning's progress were dropped on their way: the
+/// interface reads the project's preparation again.
+pub const MEANING_RESYNC_EVENT: &str = "meaning-resync";
 /// Sent when the catalogue was refreshed at start-up, after the interface first read it: the
 /// models it lists and the release it names are read again.
 pub const CATALOG_CHANGED_EVENT: &str = "catalog-changed";
