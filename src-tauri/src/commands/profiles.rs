@@ -14,25 +14,34 @@ pub fn list_export_profiles(state: State<'_, AppState>) -> Vec<ExportProfile> {
 }
 
 #[tauri::command]
-pub fn save_export_profile(
-    state: State<'_, AppState>,
+pub async fn save_export_profile(
+    app: tauri::AppHandle,
     profile: ExportProfile,
 ) -> CmdResult<ExportProfile> {
-    Ok(crate::lock(&state.profiles).save(profile)?)
+    super::with_state(app, move |state| {
+        Ok(crate::lock(&state.profiles).save(profile)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn duplicate_export_profile(
-    state: State<'_, AppState>,
+pub async fn duplicate_export_profile(
+    app: tauri::AppHandle,
     id: String,
     name: String,
 ) -> CmdResult<ExportProfile> {
-    Ok(crate::lock(&state.profiles).duplicate(&id, &name)?)
+    super::with_state(app, move |state| {
+        Ok(crate::lock(&state.profiles).duplicate(&id, &name)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn delete_export_profile(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    Ok(crate::lock(&state.profiles).delete(&id)?)
+pub async fn delete_export_profile(app: tauri::AppHandle, id: String) -> CmdResult<()> {
+    super::with_state(app, move |state| {
+        Ok(crate::lock(&state.profiles).delete(&id)?)
+    })
+    .await
 }
 
 /// What keeps the profile from being saved, if anything: checked as it is edited.

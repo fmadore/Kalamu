@@ -13,19 +13,32 @@ pub fn list_presets(state: State<'_, AppState>, task: Option<Task>) -> Vec<Prese
 }
 
 #[tauri::command]
-pub fn save_preset(state: State<'_, AppState>, preset: Preset) -> CmdResult<Preset> {
-    Ok(state.engine.with_prompts(|p| p.save(preset))?)
+pub async fn save_preset(app: tauri::AppHandle, preset: Preset) -> CmdResult<Preset> {
+    super::with_state(app, move |state| {
+        Ok(state.engine.with_prompts(|p| p.save(preset))?)
+    })
+    .await
 }
 
 /// Deletes a user preset, or resets an edited default.
 #[tauri::command]
-pub fn delete_preset(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    Ok(state.engine.with_prompts(|p| p.delete(&id))?)
+pub async fn delete_preset(app: tauri::AppHandle, id: String) -> CmdResult<()> {
+    super::with_state(app, move |state| {
+        Ok(state.engine.with_prompts(|p| p.delete(&id))?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn duplicate_preset(state: State<'_, AppState>, id: String, name: String) -> CmdResult<Preset> {
-    Ok(state.engine.with_prompts(|p| p.duplicate(&id, &name))?)
+pub async fn duplicate_preset(
+    app: tauri::AppHandle,
+    id: String,
+    name: String,
+) -> CmdResult<Preset> {
+    super::with_state(app, move |state| {
+        Ok(state.engine.with_prompts(|p| p.duplicate(&id, &name))?)
+    })
+    .await
 }
 
 #[tauri::command]

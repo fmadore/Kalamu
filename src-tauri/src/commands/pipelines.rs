@@ -12,13 +12,19 @@ pub fn list_pipelines(state: State<'_, AppState>) -> Vec<Pipeline> {
 }
 
 #[tauri::command]
-pub fn save_pipeline(state: State<'_, AppState>, pipeline: Pipeline) -> CmdResult<Pipeline> {
-    Ok(crate::lock(&state.pipelines).save(pipeline)?)
+pub async fn save_pipeline(app: tauri::AppHandle, pipeline: Pipeline) -> CmdResult<Pipeline> {
+    super::with_state(app, move |state| {
+        Ok(crate::lock(&state.pipelines).save(pipeline)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn delete_pipeline(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    Ok(crate::lock(&state.pipelines).delete(&id)?)
+pub async fn delete_pipeline(app: tauri::AppHandle, id: String) -> CmdResult<()> {
+    super::with_state(app, move |state| {
+        Ok(crate::lock(&state.pipelines).delete(&id)?)
+    })
+    .await
 }
 
 /// Writes the pipeline's record twice, side by side: the JSON file another Kalamu imports

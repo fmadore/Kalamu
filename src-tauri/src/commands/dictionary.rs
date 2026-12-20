@@ -90,26 +90,32 @@ pub async fn dictionary_proposals(
 }
 
 #[tauri::command]
-pub fn dictionary_dismiss(
-    state: State<'_, AppState>,
+pub async fn dictionary_dismiss(
+    app: tauri::AppHandle,
     project: ProjectId,
     namespace: String,
     key: String,
     dismissed: bool,
 ) -> CmdResult<()> {
-    Ok(state
-        .dictionary
-        .dismiss(project, &namespace, &key, dismissed)?)
+    super::with_state(app, move |state| {
+        Ok(state
+            .dictionary
+            .dismiss(project, &namespace, &key, dismissed)?)
+    })
+    .await
 }
 
 /// Forgets a request and its proposals; the job stays among the jobs.
 #[tauri::command]
-pub fn dictionary_forget_request(
-    state: State<'_, AppState>,
+pub async fn dictionary_forget_request(
+    app: tauri::AppHandle,
     project: ProjectId,
     request: String,
 ) -> CmdResult<()> {
-    Ok(state.dictionary.forget_request(project, &request)?)
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.forget_request(project, &request)?)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -134,70 +140,88 @@ pub async fn dictionary_evidence(
 }
 
 #[tauri::command]
-pub fn dictionary_merge(
-    state: State<'_, AppState>,
+pub async fn dictionary_merge(
+    app: tauri::AppHandle,
     project: ProjectId,
     namespace: String,
     items: Vec<Item>,
     label: String,
 ) -> CmdResult<Entry> {
-    Ok(state
-        .dictionary
-        .merge(project, &namespace, &items, &label)?)
+    super::with_state(app, move |state| {
+        Ok(state
+            .dictionary
+            .merge(project, &namespace, &items, &label)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn dictionary_split(
-    state: State<'_, AppState>,
+pub async fn dictionary_split(
+    app: tauri::AppHandle,
     project: ProjectId,
     entry: EntryId,
     forms: Vec<String>,
 ) -> CmdResult<()> {
-    Ok(state.dictionary.split(project, entry, &forms)?)
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.split(project, entry, &forms)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn dictionary_relabel(
-    state: State<'_, AppState>,
+pub async fn dictionary_relabel(
+    app: tauri::AppHandle,
     project: ProjectId,
     entry: EntryId,
     label: String,
 ) -> CmdResult<Entry> {
-    Ok(state.dictionary.relabel(project, entry, &label)?)
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.relabel(project, entry, &label)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn dictionary_set_reviewed(
-    state: State<'_, AppState>,
+pub async fn dictionary_set_reviewed(
+    app: tauri::AppHandle,
     project: ProjectId,
     namespace: String,
     items: Vec<Item>,
     reviewed: bool,
 ) -> CmdResult<()> {
-    Ok(state
-        .dictionary
-        .set_reviewed(project, &namespace, &items, reviewed)?)
+    super::with_state(app, move |state| {
+        Ok(state
+            .dictionary
+            .set_reviewed(project, &namespace, &items, reviewed)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn dictionary_keep_apart(
-    state: State<'_, AppState>,
+pub async fn dictionary_keep_apart(
+    app: tauri::AppHandle,
     project: ProjectId,
     namespace: String,
     a: Item,
     b: Item,
 ) -> CmdResult<()> {
-    Ok(state.dictionary.keep_apart(project, &namespace, &a, &b)?)
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.keep_apart(project, &namespace, &a, &b)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn dictionary_undo_apart(
-    state: State<'_, AppState>,
+pub async fn dictionary_undo_apart(
+    app: tauri::AppHandle,
     project: ProjectId,
     a: EntryId,
     b: EntryId,
 ) -> CmdResult<()> {
-    Ok(state.dictionary.undo_apart(project, a, b)?)
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.undo_apart(project, a, b)?)
+    })
+    .await
 }
 
 /// Writes the entries as `.json` at the path chosen and every listed form with its entry as

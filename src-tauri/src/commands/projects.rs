@@ -46,35 +46,39 @@ pub async fn list_projects(state: State<'_, AppState>) -> CmdResult<Vec<ProjectS
 }
 
 #[tauri::command]
-pub fn create_project(
-    state: State<'_, AppState>,
-    name: String,
-    description: String,
-) -> CmdResult<Project> {
-    Ok(state.projects.create(&name, &description)?)
-}
-
-#[tauri::command]
-pub fn update_project(
+pub async fn create_project(
     app: AppHandle,
-    state: State<'_, AppState>,
+    name: String,
+    description: String,
+) -> CmdResult<Project> {
+    super::with_state(app, move |state| {
+        Ok(state.projects.create(&name, &description)?)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn update_project(
+    app: AppHandle,
     id: ProjectId,
     name: String,
     description: String,
 ) -> CmdResult<Project> {
-    let project = state.projects.update(id, &name, &description)?;
-    refresh_provenance(&state, state.projects.sources_of(id, None)?);
-    crate::database::kept_changed(&app);
-    Ok(project)
+    super::with_app(app, move |app, state| {
+        let project = state.projects.update(id, &name, &description)?;
+        refresh_provenance(state, state.projects.sources_of(id, None)?);
+        crate::database::kept_changed(app);
+        Ok(project)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn archive_project(
-    state: State<'_, AppState>,
-    id: ProjectId,
-    archived: bool,
-) -> CmdResult<Project> {
-    Ok(state.projects.set_archived(id, archived)?)
+pub async fn archive_project(app: AppHandle, id: ProjectId, archived: bool) -> CmdResult<Project> {
+    super::with_state(app, move |state| {
+        Ok(state.projects.set_archived(id, archived)?)
+    })
+    .await
 }
 
 /// Keeps the project on this computer, or lifts that (#282). Nothing is sent or read again;
@@ -170,146 +174,185 @@ pub async fn project_view(state: State<'_, AppState>, id: ProjectId) -> CmdResul
 }
 
 #[tauri::command]
-pub fn create_collection(
-    state: State<'_, AppState>,
+pub async fn create_collection(
+    app: AppHandle,
     project: ProjectId,
     name: String,
 ) -> CmdResult<Collection> {
-    Ok(state.projects.create_collection(project, &name)?)
+    super::with_state(app, move |state| {
+        Ok(state.projects.create_collection(project, &name)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn rename_collection(
-    state: State<'_, AppState>,
+pub async fn rename_collection(
+    app: AppHandle,
     project: ProjectId,
     id: CollectionId,
     name: String,
 ) -> CmdResult<()> {
-    Ok(state.projects.rename_collection(project, id, &name)?)
+    super::with_state(app, move |state| {
+        Ok(state.projects.rename_collection(project, id, &name)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn delete_collection(
-    state: State<'_, AppState>,
+pub async fn delete_collection(
+    app: AppHandle,
     project: ProjectId,
     id: CollectionId,
 ) -> CmdResult<()> {
-    Ok(state.projects.delete_collection(project, id)?)
+    super::with_state(app, move |state| {
+        Ok(state.projects.delete_collection(project, id)?)
+    })
+    .await
 }
 
 /// Files inspected by `inspect_files`, added as documents.
 #[tauri::command]
-pub fn add_documents(
-    state: State<'_, AppState>,
+pub async fn add_documents(
+    app: AppHandle,
     project: ProjectId,
     sources: Vec<SourceFile>,
     collection: Option<CollectionId>,
 ) -> CmdResult<Vec<DocumentId>> {
-    Ok(state.projects.add_documents(project, sources, collection)?)
+    super::with_state(app, move |state| {
+        Ok(state.projects.add_documents(project, sources, collection)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn rename_document(
-    state: State<'_, AppState>,
+pub async fn rename_document(
+    app: AppHandle,
     project: ProjectId,
     id: DocumentId,
     title: String,
 ) -> CmdResult<()> {
-    state.projects.rename_document(project, id, &title)?;
-    refresh_provenance(&state, state.projects.sources_of(project, Some(&[id]))?);
-    Ok(())
+    super::with_state(app, move |state| {
+        state.projects.rename_document(project, id, &title)?;
+        refresh_provenance(state, state.projects.sources_of(project, Some(&[id]))?);
+        Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn delete_documents(
-    state: State<'_, AppState>,
+pub async fn delete_documents(
+    app: AppHandle,
     project: ProjectId,
     ids: Vec<DocumentId>,
 ) -> CmdResult<()> {
-    let sources = state.projects.sources_of(project, Some(&ids))?;
-    state.projects.delete_documents(project, &ids)?;
-    refresh_provenance(&state, sources);
-    Ok(())
+    super::with_state(app, move |state| {
+        let sources = state.projects.sources_of(project, Some(&ids))?;
+        state.projects.delete_documents(project, &ids)?;
+        refresh_provenance(state, sources);
+        Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn add_to_collection(
-    state: State<'_, AppState>,
-    project: ProjectId,
-    collection: CollectionId,
-    ids: Vec<DocumentId>,
-) -> CmdResult<()> {
-    Ok(state
-        .projects
-        .add_to_collection(project, collection, &ids)?)
-}
-
-#[tauri::command]
-pub fn remove_from_collection(
-    state: State<'_, AppState>,
+pub async fn add_to_collection(
+    app: AppHandle,
     project: ProjectId,
     collection: CollectionId,
     ids: Vec<DocumentId>,
 ) -> CmdResult<()> {
-    Ok(state
-        .projects
-        .remove_from_collection(project, collection, &ids)?)
+    super::with_state(app, move |state| {
+        Ok(state
+            .projects
+            .add_to_collection(project, collection, &ids)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn tag_documents(
-    state: State<'_, AppState>,
+pub async fn remove_from_collection(
+    app: AppHandle,
+    project: ProjectId,
+    collection: CollectionId,
+    ids: Vec<DocumentId>,
+) -> CmdResult<()> {
+    super::with_state(app, move |state| {
+        Ok(state
+            .projects
+            .remove_from_collection(project, collection, &ids)?)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn tag_documents(
+    app: AppHandle,
     project: ProjectId,
     ids: Vec<DocumentId>,
     tag: String,
 ) -> CmdResult<()> {
-    Ok(state.projects.tag_documents(project, &ids, &tag)?)
+    super::with_state(app, move |state| {
+        Ok(state.projects.tag_documents(project, &ids, &tag)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn untag_documents(
-    state: State<'_, AppState>,
+pub async fn untag_documents(
+    app: AppHandle,
     project: ProjectId,
     ids: Vec<DocumentId>,
     tag: String,
 ) -> CmdResult<()> {
-    Ok(state.projects.untag_documents(project, &ids, &tag)?)
+    super::with_state(app, move |state| {
+        Ok(state.projects.untag_documents(project, &ids, &tag)?)
+    })
+    .await
 }
 
 /// Sets a document's own description of its source.
 #[tauri::command]
-pub fn describe_document(
-    state: State<'_, AppState>,
+pub async fn describe_document(
+    app: AppHandle,
     project: ProjectId,
     id: DocumentId,
     description: SourceDescription,
 ) -> CmdResult<()> {
-    state.projects.describe_document(project, id, description)?;
-    refresh_provenance(&state, state.projects.sources_of(project, Some(&[id]))?);
-    Ok(())
+    super::with_state(app, move |state| {
+        state.projects.describe_document(project, id, description)?;
+        refresh_provenance(state, state.projects.sources_of(project, Some(&[id]))?);
+        Ok(())
+    })
+    .await
 }
 
 /// Sets the parts of the description a project's documents share.
 #[tauri::command]
-pub fn set_source_defaults(
-    state: State<'_, AppState>,
+pub async fn set_source_defaults(
+    app: AppHandle,
     id: ProjectId,
     defaults: SourceDescription,
 ) -> CmdResult<Project> {
-    let project = state.projects.set_source_defaults(id, defaults)?;
-    refresh_provenance(&state, state.projects.sources_of(id, None)?);
-    Ok(project)
+    super::with_state(app, move |state| {
+        let project = state.projects.set_source_defaults(id, defaults)?;
+        refresh_provenance(state, state.projects.sources_of(id, None)?);
+        Ok(project)
+    })
+    .await
 }
 
 /// Renames a tag on every document of the project; returns how many changed and its name now.
 #[tauri::command]
-pub fn rename_tag(
-    state: State<'_, AppState>,
+pub async fn rename_tag(
+    app: AppHandle,
     project: ProjectId,
     from: String,
     to: String,
 ) -> CmdResult<kalamu_projects::TagRenamed> {
-    Ok(state.projects.rename_tag(project, &from, &to)?)
+    super::with_state(app, move |state| {
+        Ok(state.projects.rename_tag(project, &from, &to)?)
+    })
+    .await
 }
 
 /// Writes the documents' descriptions where the researcher chose, as `.json`, with `.xlsx` and
@@ -435,75 +478,93 @@ pub async fn selection_comparison(
 }
 
 #[tauri::command]
-pub fn merge_documents(
-    state: State<'_, AppState>,
+pub async fn merge_documents(
+    app: AppHandle,
     project: ProjectId,
     from: DocumentId,
     into: DocumentId,
 ) -> CmdResult<()> {
-    state.projects.merge_documents(project, from, into)?;
-    refresh_provenance(&state, state.projects.sources_of(project, Some(&[into]))?);
-    Ok(())
+    super::with_state(app, move |state| {
+        state.projects.merge_documents(project, from, into)?;
+        refresh_provenance(state, state.projects.sources_of(project, Some(&[into]))?);
+        Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn document_detail(
-    state: State<'_, AppState>,
+pub async fn document_detail(
+    app: AppHandle,
     project: ProjectId,
     id: DocumentId,
 ) -> CmdResult<DocumentDetail> {
-    Ok(state.projects.document(project, id)?)
+    super::with_state(app, move |state| {
+        Ok(state.projects.document(project, id)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn set_preferred(
-    state: State<'_, AppState>,
+pub async fn set_preferred(
+    app: AppHandle,
     project: ProjectId,
     document: DocumentId,
     task: Task,
     job: Option<JobId>,
     setup: Option<SetupId>,
 ) -> CmdResult<()> {
-    let choice = job.zip(setup);
-    Ok(state
-        .projects
-        .set_preferred(project, document, task, choice)?)
+    super::with_state(app, move |state| {
+        let choice = job.zip(setup);
+        Ok(state
+            .projects
+            .set_preferred(project, document, task, choice)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn attach_plan(
-    state: State<'_, AppState>,
+pub async fn attach_plan(
+    app: AppHandle,
     project: ProjectId,
     job: JobId,
 ) -> CmdResult<Vec<SourceMatch>> {
-    Ok(state.projects.attach_plan(project, job)?)
+    super::with_state(app, move |state| {
+        Ok(state.projects.attach_plan(project, job)?)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn attach_job(
-    state: State<'_, AppState>,
+pub async fn attach_job(
+    app: AppHandle,
     project: ProjectId,
     job: JobId,
     choices: Vec<AttachChoice>,
     collection: Option<CollectionId>,
 ) -> CmdResult<Vec<DocumentId>> {
-    let documents = state.projects.attach(project, job, &choices, collection)?;
-    refresh_job(&state, job);
-    Ok(documents)
+    super::with_state(app, move |state| {
+        let documents = state.projects.attach(project, job, &choices, collection)?;
+        refresh_job(state, job);
+        Ok(documents)
+    })
+    .await
 }
 
 /// Ties a job just created from the project to its documents.
 #[tauri::command]
-pub fn link_job(
-    state: State<'_, AppState>,
+pub async fn link_job(
+    app: AppHandle,
     project: ProjectId,
     job: JobId,
     collection: Option<CollectionId>,
 ) -> CmdResult<Vec<DocumentId>> {
-    let documents = state.projects.link_job(project, job, collection)?;
-    // A job already run, added from its menu; one just created has written nothing yet.
-    refresh_job(&state, job);
-    Ok(documents)
+    super::with_state(app, move |state| {
+        let documents = state.projects.link_job(project, job, collection)?;
+        // A job already run, added from its menu; one just created has written nothing yet.
+        refresh_job(state, job);
+        Ok(documents)
+    })
+    .await
 }
 
 /// Ties several jobs to their documents as [`link_job`] ties one, all or none: the jobs chosen
@@ -531,16 +592,19 @@ pub async fn link_jobs(
 }
 
 #[tauri::command]
-pub fn detach_job(
-    state: State<'_, AppState>,
+pub async fn detach_job(
+    app: AppHandle,
     project: ProjectId,
     document: DocumentId,
     job: JobId,
     source: SourceId,
 ) -> CmdResult<()> {
-    state.projects.detach(project, document, job, source)?;
-    refresh_provenance(&state, vec![(job, source)]);
-    Ok(())
+    super::with_state(app, move |state| {
+        state.projects.detach(project, document, job, source)?;
+        refresh_provenance(state, vec![(job, source)]);
+        Ok(())
+    })
+    .await
 }
 
 /// A queue, a manifest or descriptions not read, as the interface says it.
@@ -600,54 +664,63 @@ async fn queue_view(
 /// Draws a new random sample of `size` pages nothing flags in the queue over `selection` (with
 /// `seed`, or a new one), kept with the project; without a size, removes the sample.
 #[tauri::command]
-pub fn set_review_sample(
-    state: State<'_, AppState>,
+pub async fn set_review_sample(
+    app: AppHandle,
     project: ProjectId,
     selection: QueueSelection,
     size: Option<u32>,
     seed: Option<u32>,
 ) -> CmdResult<Option<SampleSpec>> {
-    Ok(match size {
-        Some(size) => Some(
-            state
-                .projects
-                .draw_sample(project, &selection, size, seed)?,
-        ),
-        None => {
-            state.projects.clear_sample(project, &selection)?;
-            None
-        }
+    super::with_state(app, move |state| {
+        Ok(match size {
+            Some(size) => Some(
+                state
+                    .projects
+                    .draw_sample(project, &selection, size, seed)?,
+            ),
+            None => {
+                state.projects.clear_sample(project, &selection)?;
+                None
+            }
+        })
     })
+    .await
 }
 
 /// Sets a result aside from the queue over `selection`, kept with the project for that scope;
 /// with `aside` false, brings it back. The sample is drawn from what the queue reads.
 #[tauri::command]
-pub fn set_result_aside(
-    state: State<'_, AppState>,
+pub async fn set_result_aside(
+    app: AppHandle,
     project: ProjectId,
     selection: QueueSelection,
     result: ResultKey,
     aside: bool,
 ) -> CmdResult<()> {
-    Ok(state
-        .projects
-        .set_result_aside(project, &selection, result, aside)?)
+    super::with_state(app, move |state| {
+        Ok(state
+            .projects
+            .set_result_aside(project, &selection, result, aside)?)
+    })
+    .await
 }
 
 /// Keeps an item of the queue aside with a note, for the answer it holds; without a note,
 /// puts it back among the others.
 #[tauri::command]
-pub fn keep_aside(
-    state: State<'_, AppState>,
+pub async fn keep_aside(
+    app: AppHandle,
     project: ProjectId,
     item: QueueItemKey,
     revision: Option<String>,
     note: Option<String>,
 ) -> CmdResult<()> {
-    Ok(state
-        .projects
-        .keep_aside(project, &item, revision, note.as_deref())?)
+    super::with_state(app, move |state| {
+        Ok(state
+            .projects
+            .keep_aside(project, &item, revision, note.as_deref())?)
+    })
+    .await
 }
 
 /// Writes the review manifest of the queue over `selection` where the researcher chose, as

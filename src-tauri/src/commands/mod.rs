@@ -296,6 +296,29 @@ async fn off_thread<T: Send + 'static>(
         .map_err(|e| AppError::new(crate::errors::id::INTERNAL, e))?
 }
 
+/// [`off_thread`] for a command whose work needs the app's state: every command that reads or
+/// writes the job database, the engine's stored work or the disk goes through here or through
+/// [`off_thread`], so that none of it runs on the window's thread (a test in `lib.rs` holds the
+/// commands to it).
+async fn with_state<T: Send + 'static>(
+    app: tauri::AppHandle,
+    work: impl FnOnce(&AppState) -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
+    with_app(app, move |_, state| work(state)).await
+}
+
+/// [`with_state`] for work that also tells the app something (an event, the second place).
+async fn with_app<T: Send + 'static>(
+    app: tauri::AppHandle,
+    work: impl FnOnce(&tauri::AppHandle, &AppState) -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
+    off_thread(move || {
+        let state = tauri::Manager::state::<AppState>(&app);
+        work(&app, &state)
+    })
+    .await
+}
+
 /// Writes an exported file (a record, a dictionary) where the researcher chose, whole through
 /// a temporary file beside it ([`write_whole`]): a failure leaves what stood there.
 fn write_text(path: PathBuf, text: String) -> Result<(), AppError> {

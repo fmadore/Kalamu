@@ -265,10 +265,15 @@ pub async fn cancel_data_move(state: State<'_, AppState>) -> CmdResult<()> {
 /// Restarts Kalamu to finish a move whose copy waits: the switch is made before anything opens
 /// a file. Refused while a job runs.
 #[tauri::command]
-pub fn restart_to_move(app: AppHandle, state: State<'_, AppState>) -> CmdResult<()> {
-    if super::window::jobs_running(&state) {
-        return Err(AppError::new(id::JOBS_RUNNING, "move the data folder"));
-    }
+pub async fn restart_to_move(app: AppHandle) -> CmdResult<()> {
+    // The running jobs are asked of the job database: off the window's thread.
+    super::with_state(app.clone(), |state| {
+        if super::window::jobs_running(state) {
+            return Err(AppError::new(id::JOBS_RUNNING, "move the data folder"));
+        }
+        Ok(())
+    })
+    .await?;
     tracing::info!("restarting to move the data folder");
     // Files left out of date are written, and Whisper let go, as at any exit.
     app.request_restart();
