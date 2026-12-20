@@ -28,8 +28,8 @@ use std::time::Duration;
 use base64::Engine as _;
 use kalamu_core::decision::system_one;
 use kalamu_core::{
-    ModelIdentity, ProcessOutput, ProcessRequest, ProviderError, QuestionSet, RequestSetting,
-    Usage, structured,
+    ModelIdentity, PreparedInput, ProcessOutput, ProcessRequest, ProviderError, QuestionSet,
+    RequestSetting, Usage, structured,
 };
 use serde_json::{Value, json};
 
@@ -298,8 +298,12 @@ impl Decider {
         })?;
         ensure_cpu()?;
         let (model, recipe) = self.inner.find(request.model)?;
-        let body = serde_json::to_vec(&body(request, recipe, questions)?)
-            .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
+        // What cannot be read is refused here, before anything waits or starts; the request
+        // itself (a picture decoded and resized, a recording encoded) is made on the blocking
+        // thread, off the runtime's workers.
+        let piece = Piece::of(request, recipe)?;
+        let input = request.input.clone();
+        let asked = Value::Object(system_one::questions(questions));
         self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
@@ -310,6 +314,9 @@ impl Decider {
             }
             // Under way from here: a pause lets it finish, only a stop at once ends it.
             let stop = stop.in_flight();
+            let body = serde_json::to_vec(&body(piece, &input, asked)?)
+                .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
+            drop(input);
             let leases = inner.checked.leases(&inner.models, model)?;
             let (program, mut command) = inner.host.llama()?.server_command().ok_or_else(|| {
                 ProviderError::Unsupported(
@@ -386,52 +393,72 @@ fn arguments(model: &str, encoder: &str) -> Vec<String> {
     .collect()
 }
 
+/// What a piece is, for the request made of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Piece {
+    Text,
+    Recording,
+    Picture,
+}
+
+impl Piece {
+    /// What `request`'s piece is to `recipe`'s model, or why the model does not read it.
+    fn of(request: &ProcessRequest<'_>, recipe: &Recipe) -> Result<Self, ProviderError> {
+        let mime = request.input.mime.as_str();
+        if mime == "text/plain" {
+            Ok(Self::Text)
+        } else if mime.starts_with("audio/") {
+            if recipe.audio {
+                Ok(Self::Recording)
+            } else {
+                Err(ProviderError::Unsupported(format!(
+                    "{} reads texts and pictures, not audio; choose d1-Omni-2B or Gemini Decision 2",
+                    request.model
+                )))
+            }
+        } else if mime.starts_with("image/") {
+            Ok(Self::Picture)
+        } else {
+            Err(ProviderError::Unsupported(format!(
+                "The offline decision model reads texts, pictures and audio, not {mime}"
+            )))
+        }
+    }
+}
+
 /// The request for one piece: a text as its state, a picture as an image with no state, or an
 /// audio recording as a data URI in `files` with no state (for models whose encoder decodes audio,
-/// `d1-Omni-2B`); the questions by their keys.
-fn body(
-    request: &ProcessRequest<'_>,
-    recipe: &Recipe,
-    questions: &QuestionSet,
-) -> Result<Value, ProviderError> {
-    let input = request.input;
-    let asked = Value::Object(system_one::questions(questions));
-    if input.mime == "text/plain" {
-        let state = structured::document_text(input);
-        return Ok(json!({ "state": state, "questions": asked }));
-    }
-    if input.mime.starts_with("audio/") {
-        if !recipe.audio {
-            return Err(ProviderError::Unsupported(format!(
-                "{} reads texts and pictures, not audio; choose d1-Omni-2B or Gemini Decision 2",
-                request.model
-            )));
+/// `d1-Omni-2B`); `asked` being the questions by their keys. Decodes and resizes a picture: run
+/// on a blocking thread.
+fn body(piece: Piece, input: &PreparedInput, asked: Value) -> Result<Value, ProviderError> {
+    match piece {
+        Piece::Text => {
+            let state = structured::document_text(input);
+            Ok(json!({ "state": state, "questions": asked }))
         }
-        let data = base64::engine::general_purpose::STANDARD.encode(&input.bytes);
-        return Ok(json!({
-            "state": NO_STATE,
-            "files": [format!("data:{};base64,{data}", input.mime)],
-            "questions": asked,
-        }));
+        Piece::Recording => {
+            let data = base64::engine::general_purpose::STANDARD.encode(&input.bytes);
+            Ok(json!({
+                "state": NO_STATE,
+                "files": [format!("data:{};base64,{data}", input.mime)],
+                "questions": asked,
+            }))
+        }
+        Piece::Picture => {
+            let (picture, extension) = page_image(&input.bytes, &input.mime, IMAGE_MAX_SIDE)?;
+            let mime = if extension == "png" {
+                "image/png"
+            } else {
+                "image/jpeg"
+            };
+            let data = base64::engine::general_purpose::STANDARD.encode(picture);
+            Ok(json!({
+                "state": NO_STATE,
+                "images": [format!("data:{mime};base64,{data}")],
+                "questions": asked,
+            }))
+        }
     }
-    if !input.mime.starts_with("image/") {
-        return Err(ProviderError::Unsupported(format!(
-            "The offline decision model reads texts, pictures and audio, not {}",
-            input.mime
-        )));
-    }
-    let (picture, extension) = page_image(&input.bytes, &input.mime, IMAGE_MAX_SIDE)?;
-    let mime = if extension == "png" {
-        "image/png"
-    } else {
-        "image/jpeg"
-    };
-    let data = base64::engine::general_purpose::STANDARD.encode(picture);
-    Ok(json!({
-        "state": NO_STATE,
-        "images": [format!("data:{mime};base64,{data}")],
-        "questions": asked,
-    }))
 }
 
 /// The server's reply read: the answers as probabilities, and the tokens it read; a refusal in

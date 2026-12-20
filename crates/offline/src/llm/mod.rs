@@ -25,6 +25,8 @@ use kalamu_core::{
     ProviderId, RequestSetting, Task, Tuning, structured,
 };
 
+use serde_json::Value;
+
 use crate::cpu::{self, threads};
 use crate::decide::{self, Decider};
 use crate::device::{Backend, Placement};
@@ -394,16 +396,19 @@ enum Reading {
         system: String,
         user: String,
     },
+    /// A page image as it was given: sized for the model when the request is made, on the
+    /// blocking thread ([`Reading::body`]).
     Page {
         system: String,
         user: String,
-        image: Vec<u8>,
-        mime: &'static str,
+        bytes: Vec<u8>,
+        mime: String,
     },
 }
 
 impl Reading {
-    fn of(request: &ProcessRequest<'_>, recipe: &Recipe) -> Result<Self, ProviderError> {
+    /// What `request` reads, refused at once when the models do not read it or it is too long.
+    fn of(request: &ProcessRequest<'_>) -> Result<Self, ProviderError> {
         let system = request.prompt.to_owned();
         let input = request.input;
         if input.mime == "text/plain" {
@@ -419,23 +424,50 @@ impl Reading {
             );
             Ok(Self::Text { system, user })
         } else if input.mime.starts_with("image/") {
-            let (image, extension) = page_image(&input.bytes, &input.mime, recipe.image_max_side)?;
-            let mime = if extension == "png" {
-                "image/png"
-            } else {
-                "image/jpeg"
-            };
             Ok(Self::Page {
                 system,
                 user: request.user_prompt.to_owned(),
-                image,
-                mime,
+                bytes: input.bytes.clone(),
+                mime: input.mime.clone(),
             })
         } else {
             Err(ProviderError::Unsupported(format!(
                 "Offline language models read texts and page images, not {}",
                 input.mime
             )))
+        }
+    }
+}
+
+impl Reading {
+    /// The request's body. A page is decoded and resized here to what the model reads: run on
+    /// a blocking thread.
+    fn body(&self, recipe: &Recipe, schema: &Value, limit: u32) -> Result<Vec<u8>, ProviderError> {
+        match self {
+            Self::Text { system, user } => {
+                chat_body(recipe.model, system, user, None, schema, limit)
+            }
+            Self::Page {
+                system,
+                user,
+                bytes,
+                mime,
+            } => {
+                let (image, extension) = page_image(bytes, mime, recipe.image_max_side)?;
+                let mime = if extension == "png" {
+                    "image/png"
+                } else {
+                    "image/jpeg"
+                };
+                chat_body(
+                    recipe.model,
+                    system,
+                    user,
+                    Some((image.as_slice(), mime)),
+                    schema,
+                    limit,
+                )
+            }
         }
     }
 }
@@ -564,33 +596,17 @@ impl Provider for LocalLlm {
             .ok_or_else(|| ProviderError::InvalidRequest("an analysis needs fields".into()))?;
         ensure_cpu()?;
         let (model, recipe) = find(request.model)?;
-        let reading = Reading::of(&request, recipe)?;
+        let reading = Reading::of(&request)?;
         let schema_value = structured::schema(fields);
         let limit = output_limit(request.tuning);
-        let body = match &reading {
-            Reading::Text { system, user } => {
-                chat_body(recipe.model, system, user, None, &schema_value, limit)?
-            }
-            Reading::Page {
-                system,
-                user,
-                image,
-                mime,
-            } => chat_body(
-                recipe.model,
-                system,
-                user,
-                Some((image.as_slice(), mime)),
-                &schema_value,
-                limit,
-            )?,
-        };
-        let req_fp = fingerprint(&[recipe.model.as_bytes(), &body]);
-        let planned = self.inner.placement(recipe, true);
         self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
         let (answer, version) = tokio::task::spawn_blocking(move || {
+            // Where `sent_settings` said, just before, that this request would run. Asked here,
+            // off the runtime's workers: it may wait for the graphics builds to list their
+            // devices.
+            let planned = inner.placement(recipe, true);
             let turn = inner.host.turn();
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
@@ -604,6 +620,9 @@ impl Provider for LocalLlm {
                         .into(),
                 ));
             }
+            let body = reading.body(recipe, &schema_value, limit)?;
+            drop(reading);
+            let req_fp = fingerprint(&[recipe.model.as_bytes(), &body]);
             let leases = inner.checked.leases(&inner.models, model)?;
             let (program, mut command) = inner
                 .host
@@ -883,11 +902,9 @@ mod tests {
             bytes: "Le conseil s'est réuni.".as_bytes().to_vec(),
             file_name: "lettre.txt".into(),
         };
-        let Reading::Text { system, user } = Reading::of(
-            &request(&input, &fields, &options, &tuning, &stop),
-            &RECIPES[0],
-        )
-        .unwrap() else {
+        let Reading::Text { system, user } =
+            Reading::of(&request(&input, &fields, &options, &tuning, &stop)).unwrap()
+        else {
             panic!("a text reads as a text");
         };
         assert_eq!(system, "You analyse historical documents.");
@@ -899,10 +916,9 @@ mod tests {
             bytes: "mot ".repeat(MAX_CHARS / 4 + 1).into_bytes(),
             ..input
         };
-        let Err(ProviderError::InvalidRequest(message)) = Reading::of(
-            &request(&long, &fields, &options, &tuning, &stop),
-            &RECIPES[0],
-        ) else {
+        let Err(ProviderError::InvalidRequest(message)) =
+            Reading::of(&request(&long, &fields, &options, &tuning, &stop))
+        else {
             panic!("a long text is refused");
         };
         assert!(message.contains("too long"), "{message}");

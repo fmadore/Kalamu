@@ -520,14 +520,16 @@ impl Provider for Vision {
         }
         ensure_cpu()?;
         let (model, recipe) = find(request.model)?;
-        // Where `sent_settings` said, just before, that this page would be read.
-        let planned = self.inner.placement(recipe, true);
         self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let bytes = request.input.bytes.clone();
         let mime = request.input.mime.clone();
         let stop = request.stop.clone();
         let (raw_text, truncated, version) = tokio::task::spawn_blocking(move || {
+            // Where `sent_settings` said, just before, that this page would be read. Asked here,
+            // off the runtime's workers: it may wait for the graphics builds to list their
+            // devices.
+            let planned = inner.placement(recipe, true);
             let turn = inner.host.turn();
             // A pause that came while waiting for the turn.
             if stop.is_stopped() {

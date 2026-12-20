@@ -106,12 +106,19 @@ pub fn page_image(
     mime: &str,
     max_side: u32,
 ) -> Result<(Vec<u8>, &'static str), ProviderError> {
-    let image = image::load_from_memory(bytes)
-        .map_err(|e| ProviderError::InvalidRequest(format!("The page image is unreadable: {e}")))?;
-    if image.width().max(image.height()) <= max_side {
+    let unreadable =
+        |e: String| ProviderError::InvalidRequest(format!("The page image is unreadable: {e}"));
+    // Its size is in its header: a page small enough already is sent as it is, never decoded.
+    let (width, height) = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| unreadable(e.to_string()))?
+        .into_dimensions()
+        .map_err(|e| unreadable(e.to_string()))?;
+    if width.max(height) <= max_side {
         let extension = if mime == "image/png" { "png" } else { "jpg" };
         return Ok((bytes.to_vec(), extension));
     }
+    let image = image::load_from_memory(bytes).map_err(|e| unreadable(e.to_string()))?;
     let resized = image.resize(max_side, max_side, image::imageops::FilterType::Lanczos3);
     let mut png = std::io::Cursor::new(Vec::new());
     resized
@@ -123,6 +130,33 @@ pub fn page_image(
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    /// A page small enough is told by its header alone and sent as it is; only one that must
+    /// be made smaller is decoded.
+    #[test]
+    fn a_page_small_enough_is_sent_as_it_is_without_being_decoded() {
+        let page = image::DynamicImage::new_luma8(64, 48);
+        let mut png = std::io::Cursor::new(Vec::new());
+        page.write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let png = png.into_inner();
+        // Cut short inside its pixels: enough to know its size, not to decode it.
+        let head = &png[..png.len() - 20];
+        assert!(image::load_from_memory(head).is_err());
+        let (same, extension) = page_image(head, "image/png", 64).unwrap();
+        assert_eq!((same.as_slice(), extension), (head, "png"));
+        // Too large: decoded, so a damaged one is refused in words.
+        let Err(ProviderError::InvalidRequest(message)) = page_image(head, "image/png", 32) else {
+            panic!("a damaged page cannot be resized");
+        };
+        assert!(message.contains("unreadable"), "{message}");
+        let (small, extension) = page_image(&png, "image/png", 32).unwrap();
+        let small = image::load_from_memory(&small).unwrap();
+        assert_eq!((small.width(), small.height(), extension), (32, 24, "png"));
+        assert!(matches!(
+            page_image(b"not a picture", "image/png", 32),
+            Err(ProviderError::InvalidRequest(_))
+        ));
+    }
 
     #[test]
     fn run_files_go_in_the_scratch_folder_and_what_a_crash_left_is_swept() {
