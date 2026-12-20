@@ -63,7 +63,7 @@ export function serverJobCommand(
 			if (s === undefined) return askCompanies && !agreed.has(p);
 			return !thisComputer(s.address) && !agreed.has(p);
 		});
-	/** As the shell's `require_agreed`: a server removed, then consent. */
+	/** As the engine's consent check: a server removed, then consent. */
 	const refuseUnagreed = (j: Job) => {
 		for (const p of providersOf(j))
 			if (p.startsWith('own-') && !server(p)) throw { id: 'server.removed' };
