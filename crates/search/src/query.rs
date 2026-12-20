@@ -173,7 +173,10 @@ impl Search {
         }
         let mut grouped: HashMap<DocumentId, Grouped> = HashMap::new();
         let mut label_cache: HashMap<(JobId, SetupId), HashMap<String, String>> = HashMap::new();
-        for passage in self.index.find(&query.index_terms())? {
+        let mut jobs: Vec<JobId> = by_result.keys().map(|(job, _, _)| *job).collect();
+        jobs.sort();
+        jobs.dedup();
+        for passage in self.index.find(&query.index_terms(), &jobs)? {
             let k = passage.key;
             let Some(results) = by_result.get(&(k.job_id, k.setup_id, k.source_id)) else {
                 continue;

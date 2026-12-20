@@ -569,7 +569,10 @@ fn an_index_prepared_before_words_of_two_letters_is_made_again() {
     // in it.
     let mut old = f
         .index
-        .find(&[vec!["bamako".to_string()]])
+        .find(
+            &[vec!["bamako".to_string()]],
+            &f.index.indexed_jobs().unwrap(),
+        )
         .unwrap()
         .remove(0);
     old.stamp = old.stamp.replacen("4:", "2:", 1);
@@ -577,7 +580,10 @@ fn an_index_prepared_before_words_of_two_letters_is_made_again() {
     f.index.put_passages(&[(old, text)]).unwrap();
     assert!(
         f.index
-            .find(&[vec![" ba ".to_string()]])
+            .find(
+                &[vec![" ba ".to_string()]],
+                &f.index.indexed_jobs().unwrap()
+            )
             .unwrap()
             .is_empty()
     );

@@ -6,7 +6,7 @@ use kalamu_core::{
 };
 use rusqlite::{params, params_from_iter};
 
-use super::{SqliteStore, corrupt, db, outdated, scoped, to_json};
+use super::{Cached, SqliteStore, corrupt, db, outdated, scoped, to_json};
 
 pub(crate) fn add_charge(store: &SqliteStore, charge: &Charge) -> Result<(), StoreError> {
     store
@@ -93,7 +93,7 @@ pub(crate) fn put_correction_on(
     tx: &rusqlite::Connection,
     correction: &Correction,
 ) -> Result<(), StoreError> {
-    tx.execute(
+    tx.execute_cached(
         "INSERT INTO corrections
             (job_id, setup_id, source_id, idx, text, reviewed, updated_at, fields)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
@@ -207,7 +207,7 @@ pub(crate) fn put_speaker_names(
         if name.is_empty() && role.is_none() {
             continue;
         }
-        tx.execute(
+        tx.execute_cached(
             "INSERT INTO speaker_names (job_id, setup_id, source_id, label, name, role)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![key[0], key[1], key[2], label, name, role],

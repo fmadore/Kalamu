@@ -5,7 +5,9 @@
 //! stamps are read without reading any answer, so checking a project costs little, and only
 //! the pieces whose stamp changed are read and indexed again.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use kalamu_core::analysis::answer_text;
 use kalamu_core::contents::TITLE;
@@ -13,8 +15,8 @@ use kalamu_core::fingerprint::sha256_hex;
 use kalamu_core::list_items::by_hand;
 use kalamu_core::speakers::{rename_segments, text_as_left};
 use kalamu_core::{
-    Correction, FieldAnswer, FieldValue, Job, Passage, PassageKey, PassagePart, PieceRef,
-    PieceState, SetupId, SourceId, SpeakerIndex, Task,
+    Correction, CorrectionIndex, FieldAnswer, FieldValue, Job, Passage, PassageKey, PassagePart,
+    PieceRef, PieceState, SetupId, SourceId, SpeakerIndex, Task,
 };
 
 use crate::fold::{self, folded};
@@ -43,27 +45,50 @@ pub(crate) fn searched(task: Task, piece: &PieceRef) -> bool {
 
 /// What one job holds that its passages are made from.
 pub(crate) struct Stored {
-    pub(crate) corrections: Vec<Correction>,
+    pub(crate) corrections: CorrectionIndex,
     pub(crate) speakers: SpeakerIndex,
+    /// The speakers' names of each result as a stamp holds them, made once for all its pieces.
+    names: RefCell<HashMap<(SetupId, SourceId), Rc<str>>>,
 }
 
 impl Stored {
+    pub(crate) fn new(corrections: Vec<Correction>, speakers: SpeakerIndex) -> Self {
+        Self {
+            corrections: CorrectionIndex::new(corrections),
+            speakers,
+            names: RefCell::default(),
+        }
+    }
+
     pub(crate) fn stamp(&self, task: Task, piece: &PieceState) -> Option<String> {
         let key = piece.cache_key.as_deref()?;
         if !piece.status.is_finished() {
             return None;
         }
-        let corrected = Correction::of(&self.corrections, piece).map_or(0, |c| c.updated_at.0);
-        let names = self.speakers.of(piece.setup_id, piece.source_id);
-        let names = if names.is_empty() {
-            String::new()
-        } else {
-            sha256_hex(serde_json::to_string(names).unwrap_or_default().as_bytes())
-        };
+        let corrected = self.corrections.of(piece).map_or(0, |c| c.updated_at.0);
+        let names = self.names_stamp(piece.setup_id, piece.source_id);
         Some(format!(
             "{VERSION}:{}:{key}:{corrected}:{names}",
             task.as_str()
         ))
+    }
+
+    /// The hash of the names given to one result's speakers; empty when none was given.
+    fn names_stamp(&self, setup: SetupId, source: SourceId) -> Rc<str> {
+        Rc::clone(
+            self.names
+                .borrow_mut()
+                .entry((setup, source))
+                .or_insert_with(|| {
+                    let names = self.speakers.of(setup, source);
+                    if names.is_empty() {
+                        Rc::from("")
+                    } else {
+                        let written = serde_json::to_string(names).unwrap_or_default();
+                        Rc::from(sha256_hex(written.as_bytes()))
+                    }
+                }),
+        )
     }
 }
 
@@ -152,10 +177,10 @@ pub(crate) fn index_text(passage: &Passage) -> String {
 impl Search {
     /// What a job's passages are made from besides its answers.
     pub(crate) fn stored(&self, job: &Job) -> Result<Stored, SearchError> {
-        Ok(Stored {
-            corrections: self.jobs.corrections(job.id)?,
-            speakers: self.jobs.speakers(job.id)?,
-        })
+        Ok(Stored::new(
+            self.jobs.corrections(job.id)?,
+            self.jobs.speakers(job.id)?,
+        ))
     }
 
     /// The piece as the review shows it; none when its answer is no longer stored.
@@ -169,7 +194,7 @@ impl Search {
         let Some(result) = self.jobs.finished_result(piece)? else {
             return Ok(None);
         };
-        let correction = Correction::of(&stored.corrections, piece);
+        let correction = stored.corrections.of(piece);
         let parts = if job.task.yields_text() {
             let names = stored.speakers.of(piece.setup_id, piece.source_id);
             let corrected = correction.and_then(|c| c.text.as_deref());

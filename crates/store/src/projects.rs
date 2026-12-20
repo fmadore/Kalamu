@@ -11,7 +11,7 @@ use kalamu_core::{
 };
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
-use super::{SqliteStore, checks, corrupt, db, to_json};
+use super::{Cached, SqliteStore, checks, corrupt, db, to_json};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE projects (
@@ -190,7 +190,7 @@ fn document(
 
 /// Inserts or updates a document on `conn`, which may be a transaction's.
 fn put_document_on(conn: &Connection, document: &Document) -> Result<(), StoreError> {
-    conn.execute(
+    conn.execute_cached(
         "INSERT INTO documents
             (id, project_id, title, source, created_at, tags, source_description)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
@@ -212,7 +212,7 @@ fn put_document_on(conn: &Connection, document: &Document) -> Result<(), StoreEr
 
 /// Puts a document in a collection on `conn`, which may be a transaction's; once only.
 fn add_member_on(conn: &Connection, cid: CollectionId, did: DocumentId) -> Result<(), StoreError> {
-    conn.execute(
+    conn.execute_cached(
         "INSERT OR IGNORE INTO collection_documents (collection_id, document_id)
          VALUES (?1, ?2)",
         params![cid.to_string(), did.to_string()],
@@ -223,7 +223,7 @@ fn add_member_on(conn: &Connection, cid: CollectionId, did: DocumentId) -> Resul
 
 /// Ties a job's source to a document on `conn`, which may be a transaction's; once only.
 fn put_link_on(conn: &Connection, link: &DocumentLink) -> Result<(), StoreError> {
-    conn.execute(
+    conn.execute_cached(
         "INSERT OR IGNORE INTO document_links (document_id, job_id, source_id, linked_at)
          VALUES (?1, ?2, ?3, ?4)",
         params![

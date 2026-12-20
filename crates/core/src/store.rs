@@ -26,7 +26,8 @@ pub struct Correction {
 }
 
 impl Correction {
-    /// The correction made to `piece`, among its job's corrections.
+    /// The correction made to `piece`, among its job's corrections. For many pieces of one
+    /// job, a [`CorrectionIndex`] answers the same without reading the list each time.
     pub fn of<'a>(corrections: &'a [Correction], piece: &PieceState) -> Option<&'a Correction> {
         corrections.iter().find(|c| {
             c.setup_id == piece.setup_id && c.source_id == piece.source_id && c.index == piece.index
@@ -41,6 +42,34 @@ impl Correction {
             (Some(answers), Some(schema)) => Some(schema.render(answers)),
             _ => self.text.clone(),
         }
+    }
+}
+
+/// A job's corrections by the piece each was made to, read once from the job's list: what a
+/// loop over many pieces asks of, where [`Correction::of`] would read the whole list again for
+/// each piece.
+#[derive(Debug, Clone, Default)]
+pub struct CorrectionIndex {
+    by_piece: std::collections::HashMap<(SetupId, SourceId, u32), Correction>,
+}
+
+impl CorrectionIndex {
+    /// One job's corrections, as [`JobStore::corrections`] gives them.
+    pub fn new(corrections: Vec<Correction>) -> Self {
+        let mut by_piece = std::collections::HashMap::with_capacity(corrections.len());
+        for c in corrections {
+            // The first of a piece, as `Correction::of` finds it.
+            by_piece
+                .entry((c.setup_id, c.source_id, c.index))
+                .or_insert(c);
+        }
+        Self { by_piece }
+    }
+
+    /// The correction made to `piece`: what [`Correction::of`] answers.
+    pub fn of(&self, piece: &PieceState) -> Option<&Correction> {
+        self.by_piece
+            .get(&(piece.setup_id, piece.source_id, piece.index))
     }
 }
 
@@ -459,4 +488,71 @@ pub trait JobStore: Send + Sync {
     fn delete_run(&self, id: crate::RunId) -> Result<(), StoreError>;
     /// The run and step a job belongs to, if it was started by a workflow.
     fn run_of_job(&self, job: JobId) -> Result<Option<(crate::RunId, u32)>, StoreError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{PieceRef, PieceStatus};
+
+    fn correction(setup: SetupId, source: SourceId, index: u32, text: &str) -> Correction {
+        Correction {
+            job_id: JobId::new(),
+            setup_id: setup,
+            source_id: source,
+            index,
+            text: Some(text.into()),
+            fields: None,
+            reviewed: false,
+            updated_at: Timestamp(1),
+        }
+    }
+
+    fn piece(setup: SetupId, source: SourceId, index: u32) -> PieceState {
+        PieceState {
+            job_id: JobId::new(),
+            setup_id: setup,
+            source_id: source,
+            index,
+            piece: PieceRef::page(index + 1),
+            status: PieceStatus::Done,
+            cache_key: None,
+            error: None,
+            reason: None,
+            attempts: 1,
+            updated_at: Timestamp(1),
+            alone: false,
+        }
+    }
+
+    /// The index answers what the scan answers, for every piece: by set-up, source and
+    /// position, the first when a list holds two of one piece, none where none was made.
+    #[test]
+    fn the_index_finds_what_the_scan_finds() {
+        let (setup, other_setup) = (SetupId::new(), SetupId::new());
+        let (source, other_source) = (SourceId::new(), SourceId::new());
+        let list = vec![
+            correction(setup, source, 0, "first"),
+            correction(setup, source, 1, "second"),
+            correction(other_setup, source, 0, "another set-up's"),
+            correction(setup, other_source, 0, "another source's"),
+            correction(setup, source, 0, "the same piece again"),
+        ];
+        let index = CorrectionIndex::new(list.clone());
+        for s in [setup, other_setup] {
+            for f in [source, other_source] {
+                for i in 0..3 {
+                    let p = piece(s, f, i);
+                    assert_eq!(index.of(&p), Correction::of(&list, &p));
+                }
+            }
+        }
+        assert_eq!(
+            index
+                .of(&piece(setup, source, 0))
+                .and_then(|c| c.text.as_deref()),
+            Some("first")
+        );
+        assert!(index.of(&piece(other_setup, other_source, 0)).is_none());
+    }
 }

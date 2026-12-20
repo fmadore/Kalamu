@@ -562,3 +562,18 @@ fn a_database_open_for_writing_is_copied_whole_and_checked() -> Result<(), Store
     assert!(crate::protect::check_database(&not).is_err());
     Ok(())
 }
+
+/// Every connection waits for another's write rather than fail at once: rusqlite sets five
+/// seconds on each connection it opens, which the job database's own connection and the
+/// protection's second ones both rely on. A version of it that stopped doing so fails here.
+#[test]
+fn a_connection_waits_for_a_writer() -> Result<(), StoreError> {
+    let dir = tempfile::tempdir().map_err(|e| StoreError::Database(e.to_string()))?;
+    let store = SqliteStore::open(&dir.path().join("jobs.sqlite"))?;
+    let waits: i64 = store
+        .conn()
+        .pragma_query_value(None, "busy_timeout", |row| row.get(0))
+        .map_err(db)?;
+    assert!(waits >= 5_000, "{waits} ms");
+    Ok(())
+}

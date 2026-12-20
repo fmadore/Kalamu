@@ -44,6 +44,7 @@ impl SqliteStore {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
+        conn.set_prepared_statement_cache_capacity(STATEMENTS_KEPT);
         forget_deleted(&conn)?;
         migrate_to(&conn, up_to)?;
         Ok(Self {
@@ -64,6 +65,7 @@ impl SqliteStore {
 
     fn init(conn: Connection) -> Result<Self, StoreError> {
         conn.pragma_update(None, "foreign_keys", "ON").map_err(db)?;
+        conn.set_prepared_statement_cache_capacity(STATEMENTS_KEPT);
         migrate(&conn)?;
         Ok(Self {
             conn: Mutex::new(conn),
@@ -89,6 +91,24 @@ impl SqliteStore {
 /// index and the vectors, which all hold the documents' text, are opened so.
 pub(crate) fn forget_deleted(conn: &Connection) -> rusqlite::Result<()> {
     conn.pragma_update(None, "secure_delete", "ON")
+}
+
+/// How many compiled statements the job database's connection keeps: more than the statements
+/// it runs row by row, so none of them pushes another out.
+const STATEMENTS_KEPT: usize = 64;
+
+/// A statement run through the connection's cache of prepared statements: what is run once per
+/// row of a batch (a job's pieces, a search's passages, a preparation's chunks) is compiled
+/// once per connection rather than once per row.
+pub(crate) trait Cached {
+    /// [`Connection::execute`], the statement kept compiled for the next row.
+    fn execute_cached<P: rusqlite::Params>(&self, sql: &str, params: P) -> rusqlite::Result<usize>;
+}
+
+impl Cached for Connection {
+    fn execute_cached<P: rusqlite::Params>(&self, sql: &str, params: P) -> rusqlite::Result<usize> {
+        self.prepare_cached(sql)?.execute(params)
+    }
 }
 
 /// Brings a database's schema up to date, one migration at a time; a project file's too, on
