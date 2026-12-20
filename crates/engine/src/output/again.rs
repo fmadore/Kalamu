@@ -1,0 +1,134 @@
+//! A job's files written again outside its run: one format copied into a chosen folder
+//! ([`Engine::export_to`]), and a source's `provenance.json` after something it records changed
+//! ([`Engine::rewrite_provenance`]), through the names and the writes of the job's own files.
+
+use std::path::{Path, PathBuf};
+
+use kalamu_core::{ExportFormat, JobId, OutputDestination, PieceRef, SourceId, Task};
+
+use super::{OutputNames, existing_output, write_atomic, write_format, write_provenance};
+use crate::control::lock;
+use crate::{Engine, EngineError};
+
+/// What [`Engine::export_to`] wrote, and why any file could not be made.
+#[derive(Debug, Default)]
+pub struct Exported {
+    /// Every file written, in the job's order of sources and set-ups.
+    pub files: Vec<PathBuf>,
+    /// A file that could not be made from its results, with its source's name.
+    pub problems: Vec<String>,
+}
+
+impl Engine {
+    /// A finished job's results written again in one format into `folder`, from what is stored,
+    /// the researcher's corrections applied, nothing sent: what `kalamu-cli export` does. Each
+    /// file is named as the job's own writes name it ([`OutputNames::base`]), worked out as if
+    /// the job wrote into `folder`, so sources whose names meet only there are numbered there;
+    /// never the source itself, and written whole or not at all ([`write_atomic`]).
+    ///
+    /// A copy, not the job's output: no `provenance.json` is written beside it, and the job's
+    /// marks (files out of date, formats left unwritten) are left as they are. A source and
+    /// set-up with nothing done yet write nothing; a format the task does not have, or that
+    /// needs positions the set-up's model does not give, writes nothing either. A file that
+    /// cannot be made from its results is reported in [`Exported::problems`], the others written
+    /// all the same; a file that cannot be written to the disk fails the call.
+    ///
+    /// `only` writes one source's files alone, as the app's export of one source does, named as
+    /// they are when the whole job is written.
+    pub fn export_to(
+        &self,
+        job_id: JobId,
+        format: ExportFormat,
+        folder: &Path,
+        only: Option<SourceId>,
+    ) -> Result<Exported, EngineError> {
+        let mut job = self.store.job(job_id)?;
+        if only.is_some_and(|id| !job.sources.iter().any(|s| s.id == id)) {
+            return Err(EngineError::Store(kalamu_core::StoreError::NotFound));
+        }
+        job.output.destination = OutputDestination::Folder(folder.display().to_string());
+        let names = OutputNames::of(&job);
+        let mut exported = Exported::default();
+        let mut seen = std::collections::HashSet::new();
+        for source in &job.sources {
+            // A source listed twice is written once.
+            if only.is_some_and(|id| id != source.id) || !seen.insert(source.id) {
+                continue;
+            }
+            for setup in &job.setups {
+                let pieces = self.store.source_pieces(job.id, setup.id, source.id)?;
+                let stepped =
+                    job.task == Task::Contents || pieces.iter().any(|p| p.piece.is_window());
+                let ready = if stepped {
+                    pieces
+                        .iter()
+                        .any(|p| p.piece == PieceRef::Whole && p.status.is_finished())
+                } else {
+                    pieces.iter().any(|p| p.status.is_finished())
+                };
+                if !ready {
+                    continue;
+                }
+                let document = self.export_document(&job, setup.id, source.id)?;
+                let (dir, base) = names.base(&job, &document.source, &setup.label);
+                let layout = self.has_layout(&job, setup.id, &document.source);
+                match write_format(format, job.task, layout, &document, &dir, &base)? {
+                    Ok(files) => exported.files.extend(files),
+                    Err(problem) => exported
+                        .problems
+                        .push(format!("{}: {problem}", source.file_name)),
+                }
+            }
+        }
+        Ok(exported)
+    }
+
+    /// Writes again a source's `provenance.json`, and the `.json` result that holds it, under
+    /// each set-up that wrote them: after something they record changed outside the job, such
+    /// as the project documents the source is. The other files are left as they are, nothing is
+    /// read again, and a running job is left to write its own.
+    pub fn rewrite_provenance(
+        &self,
+        job_id: JobId,
+        source_id: SourceId,
+    ) -> Result<Vec<String>, EngineError> {
+        // Read and written under the lock the job's own writes take, so whichever comes last
+        // writes from what is stored then.
+        let _writing = lock(&self.writing);
+        if self.is_running(job_id) {
+            return Ok(Vec::new());
+        }
+        let job = self.store.job(job_id)?;
+        let Some(source) = job.sources.iter().find(|s| s.id == source_id) else {
+            return Ok(Vec::new());
+        };
+        let names = OutputNames::of_source(&job, source_id);
+        let mut written = Vec::new();
+        for setup in &job.setups {
+            let (dir, base) = names.base(&job, source, &setup.label);
+            if existing_output(&dir, &base, "provenance.json", &source.path).is_none() {
+                continue;
+            }
+            let document = self.export_document(&job, setup.id, source_id)?;
+            // Only a `.json` the job wrote: a file of the same name it did not choose is not
+            // its own.
+            let json = job
+                .output
+                .formats
+                .contains(&ExportFormat::Json)
+                .then(|| existing_output(&dir, &base, "json", &source.path))
+                .flatten();
+            if let (Some(path), Some(exporter)) =
+                (json, kalamu_export::exporter(ExportFormat::Json))
+            {
+                let bytes = exporter
+                    .export(&document)
+                    .map_err(|e| EngineError::Output(e.to_string()))?;
+                write_atomic(&path, &bytes)?;
+                written.push(path.display().to_string());
+            }
+            written.push(write_provenance(&dir, &base, &document)?);
+        }
+        Ok(written)
+    }
+}
