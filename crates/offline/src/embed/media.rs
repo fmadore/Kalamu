@@ -269,7 +269,15 @@ mod tests {
         assert_eq!(data[0], "ZnJhbWUx");
         assert_eq!(data[1], "ZnJhbWUy");
 
-        assert!(build_request_body(marker, &MediaEmbedItem::Image { bytes: Vec::new() }).is_err());
+        assert!(
+            build_request_body(
+                marker,
+                &MediaEmbedItem::Image {
+                    bytes: Vec::new().into()
+                }
+            )
+            .is_err()
+        );
         assert!(build_request_body(marker, &MediaEmbedItem::Frames(Vec::new())).is_err());
     }
 

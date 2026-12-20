@@ -329,7 +329,7 @@ impl Call for Sending<'_> {
             questions: None,
             stop: self.stop,
         };
-        let sent = call.provider.sent_settings(&request, false);
+        let sent = crate::sent::sent_settings(call.provider.as_ref(), &request);
         let answer = call.provider.process(self.api_key, request).await;
         Ok(answer.map(|output| (output, sent)))
     }

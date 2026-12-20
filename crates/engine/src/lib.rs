@@ -61,6 +61,7 @@ mod rules;
 mod run;
 mod sample;
 mod scores;
+mod sent;
 mod served;
 mod setup;
 mod snapshot;
