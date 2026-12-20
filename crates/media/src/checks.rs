@@ -2,7 +2,8 @@
 
 use kalamu_core::WarningKind;
 
-use crate::{ImageSource, PdfSource};
+use crate::PdfSource;
+use crate::image_source::Shape;
 
 /// Wider than tall by this much looks like two pages side by side. A4 landscape is 1.41; a
 /// double spread of A4 portrait pages is 1.41 too, so this flags both and lets the user decide.
@@ -73,7 +74,7 @@ pub(crate) fn pdf_warnings(pdf: &PdfSource) -> Vec<WarningKind> {
     out
 }
 
-pub(crate) fn image_warnings(img: &ImageSource) -> Vec<WarningKind> {
+pub(crate) fn image_warnings(img: &Shape) -> Vec<WarningKind> {
     let mut out = Vec::new();
     if !img.is_decodable() {
         out.push(WarningKind::UnsupportedImage {

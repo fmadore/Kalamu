@@ -614,7 +614,7 @@ impl OpenSource {
     pub fn warnings(&self, source_id: SourceId) -> Vec<InputWarning> {
         let kinds = match self {
             Self::Pdf(pdf) => checks::pdf_warnings(pdf),
-            Self::Image(img) => checks::image_warnings(img),
+            Self::Image(img) => checks::image_warnings(img.shape()),
             Self::Pages(set) => set.warnings(),
             // Recordings are checked with FFmpeg by `recording_warnings`; a YouTube video is not
             // seen before the provider reads it.
