@@ -6,7 +6,7 @@
 	// rested a moment. A new page, a turn or a resized pane draw it straight away. What is drawn
 	// over the page (its text regions) lies in the page's own box, so it follows all of this.
 	import { untrack, type Snippet } from 'svelte';
-	import type { PagePreview } from '#lib/bindings/PagePreview.js';
+	import type { PageShown } from '#lib/pageShown.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { type Rotation, SourcePage } from '#lib/pdf.js';
 
@@ -16,7 +16,7 @@
 		rotation = 0,
 		overlay
 	}: {
-		preview: PagePreview | null;
+		preview: PageShown | null;
 		zoom?: number;
 		rotation?: Rotation;
 		/** Drawn over the page, once it is drawn. */
@@ -44,7 +44,7 @@
 		if (!current || !drawable) return;
 		let opened: SourcePage | null = null;
 		let gone = false;
-		SourcePage.open(current.mime, current.data)
+		SourcePage.open(current.mime, current.bytes)
 			.then((p) => {
 				if (gone) void p.destroy();
 				else page = opened = p;
@@ -115,8 +115,8 @@
 			{#if drawn}{@render overlay?.()}{/if}
 		</div>
 	{:else if preview.mime === 'error'}
-		<!-- The page could not be read: `data` holds why, in words. -->
-		<p class="muted">{preview.data}</p>
+		<!-- The page could not be read: `error` holds why, in words. -->
+		<p class="muted">{preview.error}</p>
 	{:else}
 		<p class="muted">{m.review.noPreview}</p>
 	{/if}

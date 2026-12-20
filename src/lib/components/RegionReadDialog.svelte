@@ -15,7 +15,7 @@
 	import ModelPickers from './ModelPickers.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
 	import type { PageHalf } from '#lib/bindings/PageHalf.js';
-	import type { PagePreview } from '#lib/bindings/PagePreview.js';
+	import type { PageShown } from '#lib/pageShown.js';
 	import type { ReadingEffect } from '#lib/bindings/ReadingEffect.js';
 	import type { ReadingTarget } from '#lib/bindings/ReadingTarget.js';
 	import type { RegionAsk } from '#lib/bindings/RegionAsk.js';
@@ -54,7 +54,7 @@
 		target: ReadingTarget;
 		/** The page as the review shows it, to draw the region's picture from; without it the
 		 * dialog says in words what will be read. */
-		preview?: PagePreview | null;
+		preview?: PageShown | null;
 		/** The reading written: its id and what it replaced, for Undo. */
 		onaccepted: (readingId: string, before: ReadingEffect) => void;
 		onclose: () => void;
@@ -127,7 +127,7 @@
 		let gone = false;
 		let opened: SourcePage | null = null;
 		const whole = document.createElement('canvas');
-		SourcePage.open(shown.mime, shown.data)
+		SourcePage.open(shown.mime, shown.bytes)
 			.then(async (p) => {
 				opened = p;
 				if (gone || !(await p.draw(whole, pageWidthFor(region)))) return;

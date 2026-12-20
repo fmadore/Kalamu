@@ -17,6 +17,7 @@
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { pageOfText } from '#lib/pageShown.js';
 	import { isMac } from '#lib/platform.js';
 	import {
 		type Draft,
@@ -68,6 +69,8 @@
 
 	const opened = $derived(pages[page] ?? null);
 	const draft = $derived(opened?.draft ?? null);
+	/** The photograph as the page's picture draws it, made once for each page opened. */
+	const picture = $derived(opened ? pageOfText(opened.view.preview) : null);
 
 	// Each page is asked for once, the first time it is shown.
 	$effect(() => {
@@ -350,7 +353,7 @@
 				aria-label={p.picture(opened.view.page.file_name)}
 				style:width="min(100%, calc(40vh * {aspect}))"
 			>
-				<PageImage preview={opened.view.preview} rotation={rotationOf(draft)} overlay={marks} />
+				<PageImage preview={picture} rotation={rotationOf(draft)} overlay={marks} />
 			</div>
 		{:else if !error}
 			<p class="muted">{m.common.loading}</p>

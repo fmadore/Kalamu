@@ -25,7 +25,7 @@
 	import ReportLink from './ReportLink.svelte';
 	import SourcePane from './SourcePane.svelte';
 	import Splitter from './Splitter.svelte';
-	import type { PagePreview } from '#lib/bindings/PagePreview.js';
+	import type { PageShown } from '#lib/pageShown.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { FIELDS, pageKeysStay, scrollableByKeys } from '#lib/keys.js';
 	import { backShortcut, primary, shortcut } from '#lib/platform.js';
@@ -104,7 +104,7 @@
 		original?: string | null;
 		/** Buttons to turn the scan's pages over it, where there is no strip. */
 		paging?: { at: number; count: number } | null;
-		preview?: PagePreview | null;
+		preview?: PageShown | null;
 		text?: string | null;
 		/** Words to find in a text file, marked where they occur. */
 		find?: string;

@@ -6,13 +6,13 @@ import type { Correction } from './bindings/Correction.js';
 import type { FieldAnswer } from './bindings/FieldAnswer.js';
 import type { Job } from './bindings/Job.js';
 import type { ListedAdded } from './bindings/ListedAdded.js';
-import type { PagePreview } from './bindings/PagePreview.js';
 import type { PieceCorrected } from './bindings/PieceCorrected.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { RowEdit } from './bindings/RowEdit.js';
 import type { Setup } from './bindings/Setup.js';
 import { describeError } from './errors.js';
 import { localisePrompt, messages } from './i18n/index.js';
+import { PageReader, readPage, unreadPage, type PageShown } from './pageShown.js';
 import { toast } from './toast.svelte.js';
 import { keep, recall } from './stored.js';
 import { api } from './tauri.js';
@@ -81,6 +81,12 @@ export function corrected(views: PieceView[], saved: PieceCorrected): PieceView[
 	);
 }
 
+/** The pages the reviews showed last, whichever review asked: a page turned back to, or a
+ * review opened again on the same page, does not have the app cut it out of its file again. */
+const pages = new PageReader(async ({ jobId, sourceId, index }) =>
+	readPage(await api.piecePreview(jobId, sourceId, index))
+);
+
 /** One source of a job under review. */
 export class Review {
 	readonly jobId: string;
@@ -93,7 +99,7 @@ export class Review {
 	/** The set-ups' error rates on this source, for reviews that give them. */
 	report = $state.raw<ComparisonReport | null>(null);
 	/** The page of a scan on the lightbox: null while it loads. */
-	preview = $state.raw<PagePreview | null>(null);
+	preview = $state.raw<PageShown | null>(null);
 	error = $state<string | null>(null);
 	readonly #lead: string | undefined;
 	readonly source = $derived(this.job?.sources.find((s) => s.id === this.sourceId));
@@ -151,21 +157,28 @@ export class Review {
 		this.#rescore().catch((e) => (this.error = describeError(e, messages())));
 	}, RESCORE_AFTER);
 
-	/** Shows page `index` of a scan; only the last page asked for is shown. */
+	/** Shows page `index` of a scan; only the last page asked for is shown. A page shown lately
+	 * is shown at once from those kept, and the pages beside it are read ahead. */
 	showPage(index: number) {
 		this.#page = index;
 		this.preview = null;
 		if (!this.paged) return;
-		api
-			.piecePreview(this.jobId, this.sourceId, index)
+		const at = (index: number) => ({ jobId: this.jobId, sourceId: this.sourceId, index });
+		const kept = pages.kept(at(index));
+		if (kept) this.preview = kept;
+		const shown = kept ? Promise.resolve(kept) : pages.page(at(index));
+		shown
 			.then((p) => {
-				if (this.#page === index) this.preview = p;
+				if (this.#page !== index) return;
+				this.preview = p;
+				// The neighbours, once this one is here: turning the page finds it ready.
+				const last = this.views.reduce((most, v) => Math.max(most, v.index), index);
+				if (index < last) pages.ahead(at(index + 1));
+				if (index > 0) pages.ahead(at(index - 1));
 			})
 			// Not drawable: `PageImage` shows the error (a file moved or deleted, say) in its place.
 			.catch((e) => {
-				if (this.#page === index) {
-					this.preview = { mime: 'error', data: describeError(e, messages()) };
-				}
+				if (this.#page === index) this.preview = unreadPage(describeError(e, messages()));
 			});
 	}
 

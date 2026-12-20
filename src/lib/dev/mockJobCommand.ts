@@ -327,7 +327,16 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			return { path: toneUrl, start_ms: 2_000, end_ms: 8_000, original: true };
 		case 'page_regions':
 			return mockRegions(String(a.jobId), String(a.setupId), Number(a.index));
-		case 'piece_preview':
+		case 'piece_preview': {
+			// As the app sends a page: its media type counted and named, then its bytes.
+			const mime = 'image/jpeg';
+			const raw = atob(SAMPLE_SCAN.split(',')[1] ?? '');
+			const answer = new Uint8Array(1 + mime.length + raw.length);
+			answer[0] = mime.length;
+			for (let i = 0; i < mime.length; i++) answer[1 + i] = mime.charCodeAt(i);
+			for (let i = 0; i < raw.length; i++) answer[1 + mime.length + i] = raw.charCodeAt(i);
+			return answer.buffer;
+		}
 		case 'piece_thumbnail':
 			// A synthetic scan as an image: shown everywhere, headless browsers included.
 			return { mime: 'image/jpeg', data: SAMPLE_SCAN.split(',')[1] ?? '' };

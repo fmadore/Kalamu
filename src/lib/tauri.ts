@@ -326,8 +326,9 @@ export const api = {
 	/** The start of one piece's text as the researcher left it, for the job page's latest result. */
 	pieceAsLeft: (jobId: string, setupId: string, sourceId: string, index: number) =>
 		invoke<PieceAsLeft | null>('piece_as_left', { jobId, setupId, sourceId, index }),
+	/** One page of a scan, its bytes as they are: read with `readPage` (`pageShown.ts`). */
 	piecePreview: (jobId: string, sourceId: string, index: number) =>
-		invoke<PagePreview>('piece_preview', { jobId, sourceId, index }),
+		invoke<ArrayBuffer | Uint8Array | number[]>('piece_preview', { jobId, sourceId, index }),
 	/** Where the text of a piece sits on it, under one set-up, placed in the text shown. */
 	pageRegions: (jobId: string, sourceId: string, setupId: string, index: number) =>
 		invoke<PageRegions>('page_regions', { jobId, sourceId, setupId, index }),
