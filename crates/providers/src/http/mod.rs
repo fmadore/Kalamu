@@ -11,6 +11,7 @@ use serde_json::Value;
 
 mod errors;
 
+use crate::frames::{EVENT, Frames};
 pub(crate) use errors::{
     Heard, account_spent, error_message, failed, proxy_refusal, shortened, status_error,
     with_request_id,
@@ -268,10 +269,40 @@ pub(crate) async fn next_chunk(
 }
 
 /// Reassembles a provider's server-sent events into the JSON message a non-streamed response
-/// would have returned.
+/// would have returned. A provider says where its bytes wait ([`SseCollector::frames`]), what one
+/// event's data changes ([`SseCollector::event`]) and what the events read make
+/// ([`SseCollector::end`]); cutting the bytes into events and reading their `data:` lines is
+/// written once, here.
 pub(crate) trait SseCollector: Default {
-    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError>;
-    fn finish(self) -> Result<Value, ProviderError>;
+    /// The bytes received and not yet read as a whole event.
+    fn frames(&mut self) -> &mut Frames;
+
+    /// One event's data, its `data:` lines joined.
+    fn event(&mut self, data: &str) -> Result<(), ProviderError>;
+
+    /// The message the events read make, or the error of a stream that ended too soon.
+    fn end(self) -> Result<Value, ProviderError>;
+
+    /// Reads the bytes received, event by event; an incomplete event waits for the next bytes.
+    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
+        self.frames().push(bytes);
+        while let Some(event) = self.frames().next(EVENT) {
+            if let Some(data) = Frames::data(&event) {
+                self.event(&data)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The message once the stream has ended, a last event without its blank line read first.
+    fn finish(mut self) -> Result<Value, ProviderError> {
+        if let Some(rest) = self.frames().rest()
+            && let Some(data) = Frames::data(&rest)
+        {
+            self.event(&data)?;
+        }
+        self.end()
+    }
 }
 
 /// Sends a streamed request and reassembles its answer through `S`, failing after
