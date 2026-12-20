@@ -4,6 +4,9 @@
 //! It lives here because every crate depends on `core`, which is also the cheapest to build, so
 //! the check runs in every `cargo test`. Dev-dependencies are not checked: a crate's tests may
 //! use a real store or exporter as a fixture without the crate itself depending on it.
+//!
+//! The table also says which crates do no I/O: those name no dependency that would bring a
+//! runtime, a network client, a database or a decoder with it (`no_io_crates_stay_light`).
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -57,8 +60,8 @@ fn allowed(member: &str) -> Option<Vec<&'static str>> {
     })
 }
 
-#[test]
-fn dependencies_point_inwards() {
+/// The workspace's members as `cargo metadata` lists them, their own dependencies only.
+fn workspace() -> serde_json::Value {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.toml");
     let output = Command::new(env!("CARGO"))
         .args([
@@ -77,7 +80,12 @@ fn dependencies_point_inwards() {
         "cargo metadata failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let metadata: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn dependencies_point_inwards() {
+    let metadata = workspace();
     let packages = metadata["packages"].as_array().unwrap();
     let members: BTreeSet<&str> = packages
         .iter()
@@ -102,4 +110,71 @@ fn dependencies_point_inwards() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The crates the table says do no I/O: they are handed bytes and values, and hand values back.
+const NO_IO: &[&str] = &[CORE, DIAGNOSTICS, REFERENCES, SEARCH, PROJECTS, DICTIONARY];
+
+/// What a crate that does no I/O never names: an async runtime, a network client or server, a
+/// database, an index kept in files, a shell, a decoder of pictures, sound or PDF.
+const HEAVY: &[&str] = &[
+    "tokio",
+    "tokio-util",
+    "tokio-stream",
+    "async-std",
+    "futures",
+    "reqwest",
+    "hyper",
+    "h2",
+    "rustls",
+    "rusqlite",
+    "tantivy",
+    "tauri",
+    "image",
+    "lopdf",
+    "hayro",
+    "tempfile",
+    "walkdir",
+    "keyring",
+    "tracing-appender",
+];
+
+#[test]
+fn no_io_crates_stay_light() {
+    let metadata = workspace();
+    let mut wrong = Vec::new();
+    for package in metadata["packages"].as_array().unwrap() {
+        let name = package["name"].as_str().unwrap();
+        if !NO_IO.contains(&name) {
+            continue;
+        }
+        for dependency in package["dependencies"].as_array().unwrap() {
+            let dependency_name = dependency["name"].as_str().unwrap();
+            let is_dev = dependency["kind"].as_str() == Some("dev");
+            let heavy = HEAVY.contains(&dependency_name) || dependency_name.starts_with("tauri-");
+            if heavy && !is_dev {
+                wrong.push(format!(
+                    "{name} does no I/O and may not depend on {dependency_name}"
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn every_no_io_crate_is_a_member() {
+    let metadata = workspace();
+    let members: BTreeSet<&str> = metadata["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["name"].as_str().unwrap())
+        .collect();
+    for name in NO_IO {
+        assert!(
+            members.contains(name),
+            "{name} is no longer a workspace member"
+        );
+    }
 }
