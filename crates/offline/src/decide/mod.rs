@@ -22,7 +22,7 @@
 //! them under Liquid AI's licence (the LFM Open License v1.0), which Settings and the command
 //! line name before the download.
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -36,11 +36,11 @@ use serde_json::{Value, json};
 use crate::cpu::{self, threads};
 use crate::device::Placement;
 use crate::hardware::MemoryRequirement;
-use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, lock};
-use crate::llama::{SILENCE, page_image};
-use crate::models::{ModelFile, ModelManager, ModelSet, Release};
+use crate::host::{Checked, LlamaHost};
+use crate::llama::{RunError, SILENCE, page_image};
+use crate::models::{ModelFile, ModelManager, ModelSet};
 
-use crate::llama_server::{Reply, Server};
+use crate::llama_server::{Reply, Server, Wanted, Warm};
 
 /// Liquid AI's GGUF conversion of d1-2B, reconverted on 17 December 2026 with the calibration
 /// tables the model's answers are scaled by. Under the LFM Open License v1.0, not a free licence:
@@ -142,6 +142,8 @@ const BATCH: u32 = 8192;
 /// The longest side a picture is sent at: a page of A4's proportions then holds just under the
 /// 1,638,400 pixels the image encoder reads, so it is not shrunk a second time.
 const IMAGE_MAX_SIDE: u32 = 1520;
+/// The engine, as the log and its failures name it.
+const ENGINE_LABEL: &str = "offline decision model's engine";
 /// How long the server may take to load its model: two gigabytes from a slow disk.
 const START_LIMIT: Duration = SILENCE;
 /// How long one request may take: a long text with many questions on a slow processor.
@@ -184,21 +186,17 @@ struct Inner {
     host: Arc<LlamaHost>,
     checked: Checked,
     /// The server, while one runs.
-    server: Mutex<Option<Server>>,
-    janitor: Mutex<bool>,
+    warm: Warm,
 }
 
 impl Decider {
     pub fn new(models: ModelManager, host: Arc<LlamaHost>) -> Self {
         let inner = Arc::new(Inner {
+            warm: Warm::new(&host, &models, ENGINE_LABEL),
             models,
             host,
             checked: Checked::default(),
-            server: Mutex::new(None),
-            janitor: Mutex::new(false),
         });
-        let releaser: std::sync::Weak<dyn Release> = Arc::downgrade(&inner) as _;
-        inner.models.on_remove(releaser);
         Self { inner }
     }
 
@@ -302,50 +300,40 @@ impl Decider {
         let (model, recipe) = self.inner.find(request.model)?;
         let body = serde_json::to_vec(&body(request, recipe, questions)?)
             .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
-        host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
+        self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
         let (reply, version) = tokio::task::spawn_blocking(move || {
-            let _turn = inner.host.turn();
+            let turn = inner.host.turn();
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
             }
             // Under way from here: a pause lets it finish, only a stop at once ends it.
             let stop = stop.in_flight();
             let leases = inner.checked.leases(&inner.models, model)?;
-            let mut slot = lock(&inner.server);
-            if slot.as_ref().is_some_and(|s| s.model != model.id) {
-                // Another model's server: ended, its memory given back first.
-                drop(slot.take());
-            }
-            if slot.is_none() {
-                let llama = inner.host.llama()?;
-                let (program, mut command) = llama.server_command().ok_or_else(|| {
-                    ProviderError::Unsupported(
-                        "This copy of Kalamu has no engine for the offline decision model".into(),
-                    )
-                })?;
-                let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
-                command.args(arguments(&path(leases[0].path()), &path(leases[1].path())));
-                *slot = Some(Server::start(
-                    program,
-                    command,
-                    model.id,
-                    "offline decision model's engine",
-                    &stop,
-                    START_LIMIT,
-                )?);
-            }
-            let Some(server) = slot.as_mut() else {
-                return Err(ProviderError::Other(
-                    "The offline decision model did not start".into(),
-                ));
-            };
-            let asked = server.ask(&body, &stop, ASK_LIMIT);
-            if asked.is_err() {
-                // Ended, or not to be asked again.
-                drop(slot.take());
-            }
+            let (program, mut command) = inner.host.llama()?.server_command().ok_or_else(|| {
+                ProviderError::Unsupported(
+                    "This copy of Kalamu has no engine for the offline decision model".into(),
+                )
+            })?;
+            let asked = inner.warm.with(
+                &turn,
+                Wanted::of(model, &leases, Placement::built_in()),
+                || {
+                    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                    command.args(arguments(&path(leases[0].path()), &path(leases[1].path())));
+                    let server = Server::start(
+                        program,
+                        command,
+                        model.id,
+                        ENGINE_LABEL,
+                        &stop,
+                        START_LIMIT,
+                    )?;
+                    Ok::<_, RunError>((server, ()))
+                },
+                |server, ()| server.ask(&body, &stop, ASK_LIMIT),
+            );
             Ok((asked?, inner.host.version().to_owned()))
         })
         .await
@@ -362,35 +350,6 @@ impl Decider {
             )),
             ..answer
         })
-    }
-}
-
-impl Inner {
-    /// Ends the server once nothing has asked it for [`IDLE_UNLOAD`], to give its memory back.
-    fn sweep(&self) {
-        let mut slot = lock(&self.server);
-        if slot
-            .as_ref()
-            .is_some_and(|s| s.last_used.elapsed() >= IDLE_UNLOAD)
-        {
-            drop(slot.take());
-            tracing::info!("offline decision model's engine stopped after it was left unused");
-        }
-    }
-}
-
-impl Release for Inner {
-    /// A model removed in Settings: the server that holds it open ends first, so its file can
-    /// go (Windows refuses to delete a file open elsewhere).
-    fn release(&self, id: &'static str) {
-        let mut slot = lock(&self.server);
-        let holds = slot.as_ref().is_some_and(|s| {
-            self.find(s.model)
-                .is_ok_and(|(file, _)| file.id == id || file.pair.is_some_and(|p| p.id == id))
-        });
-        if holds {
-            drop(slot.take());
-        }
     }
 }
 
@@ -524,4 +483,4 @@ fn read(reply: Reply, questions: &QuestionSet) -> Result<ProcessOutput, Provider
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

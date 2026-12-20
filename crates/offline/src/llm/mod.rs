@@ -16,7 +16,7 @@
 
 mod command;
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -29,10 +29,10 @@ use crate::cpu::{self, threads};
 use crate::decide::{self, Decider};
 use crate::device::{Backend, Placement};
 use crate::hardware::MemoryRequirement;
-use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, Work, fingerprint, lock};
-use crate::llama::{Run, RunError, SILENCE, page_image};
-use crate::llama_server::Server;
-use crate::models::{ModelFile, ModelManager, ModelSet, Release};
+use crate::host::{Checked, LlamaHost, Work, fingerprint};
+use crate::llama::{RunError, SILENCE, page_image};
+use crate::llama_server::{Server, Wanted, Warm};
+use crate::models::{ModelFile, ModelManager, ModelSet};
 
 use command::{chat_body, is_context_overflow, parse_reply, server_arguments};
 
@@ -293,10 +293,8 @@ pub const CHARS_PER_WORD: usize = 6;
 
 const ENGINE_LABEL: &str = "offline language model's engine";
 
-struct RunningServer {
-    server: Server,
-    placement: Placement,
-}
+/// A request whose text passed the model's context: its own fault, with the server sound.
+struct TooLong;
 
 pub struct LocalLlm {
     inner: Arc<Inner>,
@@ -309,21 +307,17 @@ struct Inner {
     host: Arc<LlamaHost>,
     checked: Checked,
     /// Warm `llama-server` holding the active language model and its multimodal projector.
-    server: Mutex<Option<RunningServer>>,
-    janitor: Mutex<bool>,
+    warm: Warm,
 }
 
 impl LocalLlm {
     pub fn new(models: ModelManager, host: Arc<LlamaHost>) -> Self {
         let inner = Arc::new(Inner {
+            warm: Warm::new(&host, &models, ENGINE_LABEL),
             models,
             host,
             checked: Checked::default(),
-            server: Mutex::new(None),
-            janitor: Mutex::new(false),
         });
-        let releaser: std::sync::Weak<dyn Release> = Arc::downgrade(&inner) as _;
-        inner.models.on_remove(releaser);
         Self {
             inner,
             decider: None,
@@ -377,34 +371,6 @@ impl LocalLlm {
 impl Inner {
     fn placement(&self, recipe: &Recipe, wait: bool) -> Placement {
         self.host.server_placement(recipe.graphics, wait)
-    }
-
-    /// Unloads the warm language model server once idle for [`IDLE_UNLOAD`], returning its RAM
-    /// and VRAM to the system.
-    fn sweep(&self) {
-        let mut slot = lock(&self.server);
-        if slot
-            .as_ref()
-            .is_some_and(|r| r.server.last_used.elapsed() >= IDLE_UNLOAD)
-        {
-            drop(slot.take());
-            tracing::info!("offline language model's engine stopped after it was left unused");
-        }
-    }
-}
-
-impl Release for Inner {
-    /// Removing a model in Settings stops the warm server first so Windows can unlink the files
-    /// and memory is freed immediately.
-    fn release(&self, id: &'static str) {
-        let mut slot = lock(&self.server);
-        let holds = slot.as_ref().is_some_and(|r| {
-            find(r.server.model)
-                .is_ok_and(|(file, _)| file.id == id || file.pair.is_some_and(|p| p.id == id))
-        });
-        if holds {
-            drop(slot.take());
-        }
     }
 }
 
@@ -621,11 +587,11 @@ impl Provider for LocalLlm {
         };
         let req_fp = fingerprint(&[recipe.model.as_bytes(), &body]);
         let planned = self.inner.placement(recipe, true);
-        host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
+        self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
         let (answer, version) = tokio::task::spawn_blocking(move || {
-            let _turn = inner.host.turn();
+            let turn = inner.host.turn();
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
             }
@@ -639,94 +605,74 @@ impl Provider for LocalLlm {
                 ));
             }
             let leases = inner.checked.leases(&inner.models, model)?;
-            let mut slot = lock(&inner.server);
-            if slot
-                .as_ref()
-                .is_some_and(|r| r.server.model != model.id || r.placement != placement)
-            {
-                // Different model or device: unload the previous server first to free memory.
-                drop(slot.take());
-            }
-            if slot.is_none() {
-                let llama = inner.host.program(&placement)?;
-                let (program, mut command) = llama.server_command().ok_or_else(|| {
+            let (program, mut command) = inner
+                .host
+                .program(&placement)?
+                .server_command()
+                .ok_or_else(|| {
                     ProviderError::Unsupported(
                         "This copy of Kalamu has no engine for offline language models".into(),
                     )
                 })?;
-                let logical = std::thread::available_parallelism().map_or(2, usize::from);
-                let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
-                command.args(server_arguments(
-                    &path(leases[0].path()),
-                    &path(leases[1].path()),
-                    recipe,
-                    threads(logical),
-                ));
-                command.args(placement.arguments());
-                let started = Server::start(
-                    program,
-                    command,
-                    model.id,
-                    ENGINE_LABEL,
-                    &stop,
-                    START_LIMIT,
-                );
-                let server = match started {
-                    Ok(server) => server,
-                    Err(err) => {
-                        let _ = inner.host.settle(&placement, req_fp, Err(err), Work::Request)?;
-                        unreachable!("settle returns Err for Err input");
+            let asked = inner.warm.with(
+                &turn,
+                Wanted::of(model, &leases, placement.clone()),
+                || {
+                    let logical = std::thread::available_parallelism().map_or(2, usize::from);
+                    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                    command.args(server_arguments(
+                        &path(leases[0].path()),
+                        &path(leases[1].path()),
+                        recipe,
+                        threads(logical),
+                    ));
+                    command.args(placement.arguments());
+                    let server = Server::start(
+                        program,
+                        command,
+                        model.id,
+                        ENGINE_LABEL,
+                        &stop,
+                        START_LIMIT,
+                    )?;
+                    Ok((server, ()))
+                },
+                |server, ()| {
+                    let reply = server.post("/v1/chat/completions", &body, &stop, ASK_LIMIT)?;
+                    if is_context_overflow(reply.status, &reply.body) {
+                        // The server is sound, and kept: the request was too long for it.
+                        return Ok(Err(TooLong));
                     }
-                };
-                *slot = Some(RunningServer {
-                    server,
-                    placement: placement.clone(),
-                });
-            }
-            let Some(running) = slot.as_mut() else {
-                return Err(ProviderError::Other(
-                    "The offline language model did not start".into(),
-                ));
-            };
-            let replied = running
-                .server
-                .post("/v1/chat/completions", &body, &stop, ASK_LIMIT);
-            if let Ok(reply) = &replied
-                && is_context_overflow(reply.status, &reply.body)
-            {
-                // Prompt exceeded the 32K window: the request's own fault, never the GPU's.
-                if inner.host.graphics(&placement).is_none() {
-                    let _ = inner.host.settle(
-                        &placement,
-                        req_fp,
-                        Err(RunError::Failed("too long".into())),
-                        Work::Request,
-                    );
+                    // An answer that cannot be read: the server is ended, so the next attempt
+                    // starts clean.
+                    parse_reply(&reply, limit).map(Ok)
+                },
+            );
+            let asked = match asked {
+                Ok(Err(TooLong)) => {
+                    // Prompt exceeded the 32K window: the request's own fault, never the GPU's.
+                    if inner.host.graphics(&placement).is_none() {
+                        let _ = inner.host.settle::<()>(
+                            &placement,
+                            req_fp,
+                            Err(RunError::Failed("too long".into())),
+                            Work::Request,
+                        );
+                    }
+                    return Err(ProviderError::InvalidRequest(
+                        "This text is too long for the offline language models. Split it into \
+                         shorter documents, or choose a cloud model."
+                            .into(),
+                    ));
                 }
-                return Err(ProviderError::InvalidRequest(
-                    "This text is too long for the offline language models. Split it into \
-                     shorter documents, or choose a cloud model."
-                        .into(),
-                ));
-            }
-            let parsed = replied.and_then(|reply| parse_reply(&reply, limit));
-            if parsed.is_err() {
-                // Ended or broken: drop the server so the next attempt starts clean.
-                drop(slot.take());
-            }
-            let run_outcome = match &parsed {
-                Ok(_) => Ok(Run {
-                    text: String::new(),
-                    generated: None,
-                    read: None,
-                    elapsed: Duration::ZERO,
-                }),
-                Err(e) => Err(e.clone()),
+                Ok(Ok(answer)) => Ok(answer),
+                Err(e) => Err(e),
             };
-            let _ = inner
+            // A failure on the graphics processor sends the request back to the engine, which
+            // runs it again on the processor (`device::verdict`).
+            let answer = inner
                 .host
-                .settle(&placement, req_fp, run_outcome, Work::Request)?;
-            let answer = parsed.map_err(ProviderError::from)?;
+                .settle(&placement, req_fp, asked, Work::Request)?;
             Ok((answer, inner.host.version().to_owned()))
         })
         .await

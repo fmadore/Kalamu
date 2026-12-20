@@ -54,8 +54,6 @@ pub(crate) struct Server {
     program: PathBuf,
     label: &'static str,
     stderr: Arc<Mutex<VecDeque<String>>>,
-    /// The model it holds, by its catalogue id.
-    pub model: &'static str,
     /// When it last answered, for the idle sweep.
     pub last_used: Instant,
     ended: bool,
@@ -65,7 +63,7 @@ impl Server {
     /// Starts `command` (the server, its arguments given but the address's) and waits until its
     /// model is loaded and it answers `/health`, at most `limit`; ended at once when `stop` is
     /// raised. `label` names the engine in user-facing error messages (for example `"offline
-    /// decision model's engine"`).
+    /// decision model's engine"`), and `model` the model it loads in the log.
     pub fn start(
         program: PathBuf,
         mut command: Command,
@@ -108,7 +106,6 @@ impl Server {
             program,
             label,
             stderr,
-            model,
             last_used: Instant::now(),
             ended: false,
         };

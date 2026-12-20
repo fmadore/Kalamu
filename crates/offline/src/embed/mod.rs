@@ -17,7 +17,7 @@
 mod command;
 mod media;
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Instant;
 
 use async_trait::async_trait;
@@ -27,13 +27,14 @@ use kalamu_core::{
 };
 
 use crate::cpu::{self, threads};
+use crate::device::Placement;
 use crate::hardware::MemoryRequirement;
-use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, lock};
+use crate::host::{Checked, LlamaHost};
 use crate::llama::{RunError, Scratch};
-use crate::models::{ModelFile, ModelManager, ModelSet, Release};
+use crate::llama_server::{Wanted, Warm};
+use crate::models::{ModelFile, ModelManager, ModelSet};
 
 use command::{arguments, finish, prompt, texts_file, vectors};
-use media::MediaServer;
 
 /// The provider's id in the catalogue.
 pub const EMBEDDING_ID: &str = "local-llm";
@@ -101,9 +102,9 @@ struct Inner {
     models: ModelManager,
     host: Arc<LlamaHost>,
     checked: Checked,
-    /// Warm multimodal `llama-server`, while images/audio/video are being embedded.
-    media_server: Mutex<Option<MediaServer>>,
-    janitor: Mutex<bool>,
+    /// Warm multimodal `llama-server`, while images/audio/video are being embedded, with the
+    /// media marker of its start.
+    media: Warm<String>,
 }
 
 impl LocalEmbedder {
@@ -111,14 +112,11 @@ impl LocalEmbedder {
     /// which the OCR and language models share.
     pub fn new(models: ModelManager, host: Arc<LlamaHost>) -> Self {
         let inner = Arc::new(Inner {
+            media: Warm::new(&host, &models, media::ENGINE_LABEL),
             models,
             host,
             checked: Checked::default(),
-            media_server: Mutex::new(None),
-            janitor: Mutex::new(false),
         });
-        let releaser: std::sync::Weak<dyn Release> = Arc::downgrade(&inner) as _;
-        inner.models.on_remove(releaser);
         Self { inner }
     }
 
@@ -137,25 +135,7 @@ impl LocalEmbedder {
     }
 }
 
-impl Release for Inner {
-    fn release(&self, _id: &'static str) {
-        // Removing either the base text weights or the multimodal projector stops the warm server
-        // before the file is unlinked (required on Windows and frees memory immediately).
-        drop(lock(&self.media_server).take());
-    }
-}
-
 impl Inner {
-    fn sweep(&self) {
-        let mut slot = lock(&self.media_server);
-        if slot
-            .as_ref()
-            .is_some_and(|s| s.server.last_used.elapsed() >= IDLE_UNLOAD)
-        {
-            tracing::info!("releasing idle offline multimodal embedding engine");
-            drop(slot.take());
-        }
-    }
     /// The model's file, from this manager's list (which tests replace).
     fn find(&self, model: &str) -> Result<&'static ModelFile, ProviderError> {
         self.models.find(model).ok_or_else(|| {
@@ -344,54 +324,54 @@ impl Embedder for LocalEmbedder {
         let items = request.items.to_vec();
         let stop = request.stop.clone();
         let inner = self.inner.clone();
-        host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
+        self.inner.media.keep_swept();
         let raw = tokio::task::spawn_blocking(move || {
-            let _turn = inner.host.turn();
+            let turn = inner.host.turn();
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
             }
-            let base_leases = inner.checked.leases(&inner.models, base)?;
-            let proj_leases = inner.checked.leases(&inner.models, projector)?;
-            let mut slot = lock(&inner.media_server);
-            if slot.is_none() {
-                let llama = inner.host.llama()?;
-                let (program, command) = llama.server_command().ok_or_else(|| {
-                    ProviderError::Unsupported(
-                        "This copy of Kalamu has no engine for offline multimodal search by meaning"
-                            .into(),
-                    )
-                })?;
-                let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
-                let logical = std::thread::available_parallelism().map_or(2, usize::from);
-                *slot = Some(MediaServer::start(
-                    program,
-                    command,
-                    base.id,
-                    &path(base_leases[0].path()),
-                    &path(proj_leases[0].path()),
-                    threads(logical),
-                    &stop,
-                )?);
-            }
-            let Some(server) = slot.as_mut() else {
-                return Err(ProviderError::Other(
-                    "The offline multimodal embedding engine did not start".into(),
-                ));
-            };
+            let mut leases = inner.checked.leases(&inner.models, base)?;
+            leases.extend(inner.checked.leases(&inner.models, projector)?);
+            let (program, command) = inner.host.llama()?.server_command().ok_or_else(|| {
+                ProviderError::Unsupported(
+                    "This copy of Kalamu has no engine for offline multimodal search by meaning"
+                        .into(),
+                )
+            })?;
             let started = Instant::now();
-            let mut raw = Vec::with_capacity(items.len());
-            for item in &items {
-                if stop.is_stopped() {
-                    return Err(ProviderError::Interrupted);
-                }
-                match server.embed_one(item, &stop) {
-                    Ok(vec) => raw.push(vec),
-                    Err(e) => {
-                        drop(slot.take());
-                        return Err(e);
+            let wanted = Wanted {
+                // The memory the two files take together is the projector's entry.
+                memory_gib: projector.memory.map(|memory| memory.working_memory_gib),
+                ..Wanted::of(base, &leases, Placement::built_in())
+            };
+            let raw = inner.media.with(
+                &turn,
+                wanted,
+                || {
+                    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                    let logical = std::thread::available_parallelism().map_or(2, usize::from);
+                    media::start(
+                        program,
+                        command,
+                        base.id,
+                        &path(leases[0].path()),
+                        &path(leases[1].path()),
+                        threads(logical),
+                        &stop,
+                    )
+                },
+                |server, marker| {
+                    let mut raw = Vec::with_capacity(items.len());
+                    for item in &items {
+                        if stop.is_stopped() {
+                            // Between two items: the server is sound, and kept.
+                            return Ok(Err(ProviderError::Interrupted));
+                        }
+                        raw.push(media::embed_one(server, marker, item, &stop)?);
                     }
-                }
-            }
+                    Ok::<_, ProviderError>(Ok(raw))
+                },
+            )??;
             tracing::debug!(
                 items = raw.len(),
                 seconds = started.elapsed().as_secs_f32(),

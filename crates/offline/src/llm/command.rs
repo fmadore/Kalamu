@@ -8,53 +8,24 @@ use serde_json::{Value, json};
 use super::{BATCH, Recipe};
 use crate::llama::RunError;
 use crate::llama_server::Reply;
+use crate::llama_server::chat::{self, ChatServer};
 
-/// The server's arguments: model + multimodal projector, Jinja chat template, fixed context and
-/// batch sizes, single slot (`-np 1`), greedy-ready `--reasoning off`, fixed image-token budget,
-/// GPU layer auto-fitting (`-ngl auto --fit on`), and loopback-only isolation (`--offline`,
-/// `--no-webui`, `--no-slots`, `--no-warmup`).
+/// The server's arguments for `recipe`, as every chat server's (`llama_server/chat.rs`).
 pub(super) fn server_arguments(
     model: &str,
     encoder: &str,
     recipe: &Recipe,
     threads: i32,
 ) -> Vec<String> {
-    let context = recipe.context_tokens.to_string();
-    let batch = BATCH.to_string();
-    let threads = threads.to_string();
-    let image_tokens = recipe.image_max_tokens.to_string();
-    [
-        "-m",
+    ChatServer {
         model,
-        "--mmproj",
         encoder,
-        "--jinja",
-        "-c",
-        &context,
-        "-b",
-        &batch,
-        "-ub",
-        &batch,
-        "-np",
-        "1",
-        "-t",
-        &threads,
-        "-ngl",
-        "auto",
-        "--fit",
-        "on",
-        "--reasoning",
-        "off",
-        "--image-max-tokens",
-        &image_tokens,
-        "--no-warmup",
-        "--offline",
-        "--no-webui",
-        "--no-slots",
-    ]
-    .iter()
-    .map(|a| (*a).to_owned())
-    .collect()
+        context: recipe.context_tokens,
+        batch: BATCH,
+        image_max_tokens: recipe.image_max_tokens,
+        threads,
+    }
+    .arguments()
 }
 
 /// Request body for `POST /v1/chat/completions` with strict JSON schema output and greedy
@@ -126,54 +97,15 @@ pub(super) fn is_context_overflow(status: u16, body: &[u8]) -> bool {
 
 /// Reads the JSON answer and token counts from `POST /v1/chat/completions`.
 pub(super) fn parse_reply(reply: &Reply, limit: u32) -> Result<ChatAnswer, RunError> {
-    if reply.status != 200 {
-        let detail = String::from_utf8_lossy(&reply.body);
-        let detail = detail.trim();
-        return Err(RunError::Failed(if detail.is_empty() {
-            format!(
-                "The offline language model's engine returned HTTP {}",
-                reply.status
-            )
-        } else {
-            format!(
-                "The offline language model's engine returned HTTP {}: {detail}",
-                reply.status
-            )
-        }));
-    }
-    let parsed: Value = serde_json::from_slice(&reply.body).map_err(|e| {
-        RunError::Failed(format!(
-            "The offline language model's engine sent unreadable JSON: {e}"
-        ))
-    })?;
-    let choice = parsed
-        .pointer("/choices/0")
-        .ok_or_else(|| RunError::Failed("The offline language model returned no answer".into()))?;
-    let content = choice
-        .pointer("/message/content")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let finish_reason = choice
-        .get("finish_reason")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let prompt_tokens = parsed
-        .pointer("/usage/prompt_tokens")
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
-    let completion_tokens = parsed
-        .pointer("/usage/completion_tokens")
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
-    let truncated = finish_reason == "length" || completion_tokens >= u64::from(limit);
+    let completion = chat::parse_reply(reply, limit, "offline language model")?;
     Ok(ChatAnswer {
-        text: answer(content).to_owned(),
+        text: answer(&completion.content).to_owned(),
         usage: Usage {
-            input_tokens: prompt_tokens,
-            output_tokens: completion_tokens,
+            input_tokens: completion.prompt_tokens.unwrap_or(0),
+            output_tokens: completion.completion_tokens.unwrap_or(0),
             ..Usage::default()
         },
-        truncated,
+        truncated: completion.truncated,
     })
 }
 

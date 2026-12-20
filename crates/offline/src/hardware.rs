@@ -82,6 +82,23 @@ impl HardwareProfile {
     }
 }
 
+/// The memory, in GiB, the offline models kept loaded together may take on `hw` without
+/// squeezing the system: the comfortable share of its memory, and no more than the comfortable
+/// share of a separate graphics processor's when one is used. `None` when the memory could not
+/// be read.
+pub(crate) fn resident_budget_gib(hw: &HardwareProfile) -> Option<f64> {
+    if hw.system_memory_bytes == 0 {
+        return None;
+    }
+    let ram = hw.system_memory_bytes as f64 / GIB * COMFORTABLE_RAM_SHARE;
+    Some(match hw.graphics_memory_bytes {
+        Some(vram) if hw.graphics_active && !hw.unified_memory => {
+            ram.min(vram as f64 / GIB * COMFORTABLE_VRAM_SHARE)
+        }
+        _ => ram,
+    })
+}
+
 /// Total physical system RAM in bytes, read once per process.
 pub fn total_system_memory_bytes() -> u64 {
     static TOTAL: OnceLock<u64> = OnceLock::new();
