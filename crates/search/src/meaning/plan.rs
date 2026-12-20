@@ -32,7 +32,7 @@ impl Search {
                 continue;
             };
             let stored = self.stored(job)?;
-            for piece in self.jobs.pieces(id)? {
+            for piece in stored.reading.pieces() {
                 let key = PassageKey {
                     job_id: piece.job_id,
                     setup_id: piece.setup_id,
@@ -42,10 +42,10 @@ impl Search {
                 if !keys.contains(&key) {
                     continue;
                 }
-                let Some(stamp) = stored.stamp(job.task, &piece) else {
+                let Some(stamp) = stored.stamp(job.task, piece) else {
                     continue;
                 };
-                if let Some(passage) = self.passage(job, &piece, &stored, stamp)? {
+                if let Some(passage) = self.passage(job, piece, &stored, stamp)? {
                     out.insert(key, passage);
                 }
             }

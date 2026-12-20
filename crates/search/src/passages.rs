@@ -15,8 +15,8 @@ use kalamu_core::fingerprint::sha256_hex;
 use kalamu_core::list_items::by_hand;
 use kalamu_core::speakers::{rename_segments, text_as_left};
 use kalamu_core::{
-    Correction, CorrectionIndex, FieldAnswer, FieldValue, Job, Passage, PassageKey, PassagePart,
-    PieceRef, PieceState, SetupId, SourceId, SpeakerIndex, Task,
+    FieldAnswer, FieldValue, Job, JobReading, Passage, PassageKey, PassagePart, PieceRef,
+    PieceState, SetupId, SourceId, SpeakerIndex, Task,
 };
 
 use crate::fold::{self, folded};
@@ -45,16 +45,17 @@ pub(crate) fn searched(task: Task, piece: &PieceRef) -> bool {
 
 /// What one job holds that its passages are made from.
 pub(crate) struct Stored {
-    pub(crate) corrections: CorrectionIndex,
+    /// Its pieces, every one, and its corrections by piece.
+    pub(crate) reading: JobReading,
     pub(crate) speakers: SpeakerIndex,
     /// The speakers' names of each result as a stamp holds them, made once for all its pieces.
     names: RefCell<HashMap<(SetupId, SourceId), Rc<str>>>,
 }
 
 impl Stored {
-    pub(crate) fn new(corrections: Vec<Correction>, speakers: SpeakerIndex) -> Self {
+    pub(crate) fn new(reading: JobReading, speakers: SpeakerIndex) -> Self {
         Self {
-            corrections: CorrectionIndex::new(corrections),
+            reading,
             speakers,
             names: RefCell::default(),
         }
@@ -65,7 +66,7 @@ impl Stored {
         if !piece.status.is_finished() {
             return None;
         }
-        let corrected = self.corrections.of(piece).map_or(0, |c| c.updated_at.0);
+        let corrected = self.reading.correction(piece).map_or(0, |c| c.updated_at.0);
         let names = self.names_stamp(piece.setup_id, piece.source_id);
         Some(format!(
             "{VERSION}:{}:{key}:{corrected}:{names}",
@@ -175,10 +176,11 @@ pub(crate) fn index_text(passage: &Passage) -> String {
 }
 
 impl Search {
-    /// What a job's passages are made from besides its answers.
+    /// What a job's passages are made from besides its answers: its pieces and corrections,
+    /// and the names given to its speakers.
     pub(crate) fn stored(&self, job: &Job) -> Result<Stored, SearchError> {
         Ok(Stored::new(
-            self.jobs.corrections(job.id)?,
+            JobReading::read(self.jobs.as_ref(), job.id)?,
             self.jobs.speakers(job.id)?,
         ))
     }
@@ -194,7 +196,7 @@ impl Search {
         let Some(result) = self.jobs.finished_result(piece)? else {
             return Ok(None);
         };
-        let correction = stored.corrections.of(piece);
+        let correction = stored.reading.correction(piece);
         let parts = if job.task.yields_text() {
             let names = stored.speakers.of(piece.setup_id, piece.source_id);
             let corrected = correction.and_then(|c| c.text.as_deref());
@@ -242,8 +244,8 @@ impl Search {
     /// sources) needs: passages of pieces no longer read are removed at once, and those whose
     /// stamp changed are listed, to be made again by [`Search::apply`].
     fn plan(&self, job: &Job, wanted: &HashSet<(SetupId, SourceId)>) -> Result<Plan, SearchError> {
-        let pieces = self.jobs.pieces(job.id)?;
         let stored = self.stored(job)?;
+        let pieces = stored.reading.pieces();
         let indexed: HashMap<PassageKey, String> = self.index.stamps(job.id)?.into_iter().collect();
         let mut current = HashMap::new();
         for (i, piece) in pieces.iter().enumerate() {
@@ -284,11 +286,7 @@ impl Search {
             let p = &pieces[*i];
             (p.setup_id, p.source_id, p.index)
         });
-        Ok(Plan {
-            pieces,
-            stored,
-            changed,
-        })
+        Ok(Plan { stored, changed })
     }
 
     /// Makes again the passages a plan lists, in batches, telling `prepared` how many after
@@ -306,7 +304,7 @@ impl Search {
             }
             let mut passages = Vec::with_capacity(batch.len());
             for (i, stamp) in batch {
-                let piece = &plan.pieces[*i];
+                let piece = &plan.stored.reading.pieces()[*i];
                 if let Some(passage) = self.passage(job, piece, &plan.stored, stamp.clone())? {
                     let text = index_text(&passage);
                     passages.push((passage, text));
@@ -345,14 +343,18 @@ impl Search {
                 progress(done, total);
             })?;
         }
-        Ok(plans.into_iter().map(|p| p.pieces).collect())
+        Ok(plans
+            .into_iter()
+            .map(|p| p.stored.reading.into_pieces())
+            .collect())
     }
 }
 
 /// What bringing the index up to date with one job needs.
 struct Plan {
-    pieces: Vec<PieceState>,
+    /// The job's pieces, with what their passages are made from.
     stored: Stored,
-    /// The pieces whose passage must be made again, by position in `pieces`, with their stamp.
+    /// The pieces whose passage must be made again, by position among the job's pieces, with
+    /// their stamp.
     changed: Vec<(usize, String)>,
 }

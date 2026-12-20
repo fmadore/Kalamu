@@ -19,9 +19,9 @@ use std::collections::HashMap;
 
 use kalamu_core::analysis::cited::Evidence;
 use kalamu_core::{
-    Correction, DocumentId, DocumentLink, Field, FieldAnswer, FieldKind, FieldValue, InputKind,
-    Job, JobId, LanguageChoice, PieceState, ProjectError, ProjectId, ProviderId, Setup, SetupId,
-    SourceFile, SourceId, StoreError, Task, Timestamp,
+    DocumentId, DocumentLink, Field, FieldAnswer, FieldKind, FieldValue, InputKind, Job, JobId,
+    JobReading, LanguageChoice, ProjectError, ProjectId, ProviderId, ResultCounts, Setup, SetupId,
+    SourceFile, SourceId, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -91,35 +91,28 @@ pub struct DocumentAnswer {
     pub passages: Vec<Evidence>,
 }
 
-/// The jobs a project's links name, each with its pieces and corrections.
-pub(crate) type LoadedJobs = HashMap<JobId, (Job, Vec<PieceState>, Vec<Correction>)>;
+/// A job a project's links name, read once for the project's screens: its record, each of its
+/// results counted, and, when its answers are read (an analysis that asked a choice, for the
+/// project's table), its pieces and corrections.
+pub(crate) struct LoadedJob {
+    pub(crate) job: Job,
+    pub(crate) counts: HashMap<(SetupId, SourceId), ResultCounts>,
+    pub(crate) reading: Option<JobReading>,
+}
 
-/// The answers of a set-up over one source, corrected: those of its first piece read (an
-/// analysis reads a document whole, in one piece; a long one in parts, whose answers stand only
-/// through the step that brought them together, after them).
-pub(crate) fn answers_of(
-    projects: &Projects,
-    pieces: &[PieceState],
-    corrections: &[Correction],
-    setup: SetupId,
-    source: SourceId,
-) -> Result<Option<Vec<FieldAnswer>>, StoreError> {
-    let mut mine: Vec<&PieceState> = pieces
-        .iter()
-        .filter(|p| {
-            p.setup_id == setup
-                && p.source_id == source
-                && p.status.is_finished()
-                && !p.piece.is_window()
+/// The jobs a project's links name.
+pub(crate) type LoadedJobs = HashMap<JobId, LoadedJob>;
+
+/// Whether a job's answers are read for the project's table: an analysis that asked a choice.
+pub(crate) fn asks_a_choice(job: &Job) -> bool {
+    job.task == Task::Analysis
+        && job.setups.iter().any(|setup| {
+            setup
+                .prompt
+                .schema
+                .as_ref()
+                .is_some_and(|schema| choices(&schema.fields).next().is_some())
         })
-        .collect();
-    mine.sort_by_key(|p| p.index);
-    for piece in mine {
-        if let Some(answers) = projects.jobs.answers(piece, corrections)? {
-            return Ok(Some(answers));
-        }
-    }
-    Ok(None)
 }
 
 /// A set-up's top-level choice fields.
@@ -205,14 +198,24 @@ impl Projects {
         loaded: &LoadedJobs,
         links: &[DocumentLink],
     ) -> Result<Vec<ChoiceAnswers>, ProjectError> {
-        let mut jobs: Vec<&(Job, Vec<PieceState>, Vec<Correction>)> = loaded
+        let mut jobs: Vec<&LoadedJob> = loaded
             .values()
-            .filter(|(job, _, _)| job.task == Task::Analysis)
+            .filter(|read| read.job.task == Task::Analysis)
             .collect();
-        jobs.sort_by_key(|(job, _, _)| std::cmp::Reverse(job.created_at));
+        // Two jobs made in the same millisecond keep one order, as the project's list of jobs does.
+        jobs.sort_by_key(|read| std::cmp::Reverse((read.job.created_at, read.job.id)));
+        // Each job's links, in the order they are listed.
+        let mut tied: HashMap<JobId, Vec<&DocumentLink>> = HashMap::new();
+        for link in links {
+            tied.entry(link.job_id).or_default().push(link);
+        }
         // Each group with the set-up that heads it.
         let mut out: Vec<(ChoiceAnswers, &Setup)> = Vec::new();
-        for (job, pieces, corrections) in jobs {
+        for LoadedJob { job, reading, .. } in jobs {
+            let Some(reading) = reading else {
+                continue;
+            };
+            let tied = tied.get(&job.id).map_or(&[][..], Vec::as_slice);
             for setup in &job.setups {
                 let Some(schema) = &setup.prompt.schema else {
                     continue;
@@ -221,11 +224,14 @@ impl Projects {
                 if fields.is_empty() {
                     continue;
                 }
+                // Every document's answers under this set-up, read together.
+                let answered = reading.first_answers_of(
+                    self.jobs.as_ref(),
+                    tied.iter().map(|link| (setup.id, link.source_id)),
+                )?;
                 let mut groups: Vec<Vec<DocumentAnswer>> = vec![Vec::new(); fields.len()];
-                for link in links.iter().filter(|l| l.job_id == job.id) {
-                    let Some(answers) =
-                        answers_of(self, pieces, corrections, setup.id, link.source_id)?
-                    else {
+                for link in tied {
+                    let Some(answers) = answered.get(&(setup.id, link.source_id)) else {
                         continue;
                     };
                     for (field, group) in fields.iter().zip(&mut groups) {
@@ -237,7 +243,7 @@ impl Projects {
                         if value.trim().is_empty() {
                             continue;
                         }
-                        let (reason, passages) = beside(field, &schema.fields, &answers);
+                        let (reason, passages) = beside(field, &schema.fields, answers);
                         group.push(DocumentAnswer {
                             document: link.document_id,
                             value,
@@ -348,8 +354,8 @@ fn read_by<'a>(
     let link = links
         .iter()
         .find(|l| l.job_id == answer.job_id && l.document_id == answer.document)?;
-    let (job, _, _) = loaded.get(&answer.job_id)?;
-    job.sources.iter().find(|s| s.id == link.source_id)
+    let read = loaded.get(&answer.job_id)?;
+    read.job.sources.iter().find(|s| s.id == link.source_id)
 }
 
 /// Whether a document's text now is another than the one its answer read: a text frozen from
@@ -363,7 +369,7 @@ fn read_again(now: &TextOf, read: Option<&SourceFile>, loaded: &LoadedJobs) -> b
     let reading = |job: &JobId| {
         loaded
             .get(job)
-            .is_some_and(|(j, _, _)| TEXT_TASKS.contains(&j.task))
+            .is_some_and(|read| TEXT_TASKS.contains(&read.job.task))
     };
     match (now, &read.derived_from) {
         (
