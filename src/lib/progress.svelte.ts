@@ -122,6 +122,17 @@ async function refreshRow(id: string): Promise<void> {
 	if (reads.waiting > 0) scheduleRow(id);
 }
 
+/** Progress events were dropped before they reached the window (`progress-resync`): what they
+ * would have changed is read again, the jobs, the runs, what waits and what is in use. The
+ * pieces followed are let go, their states no longer sure; the events that follow fill them. */
+export function resync(): void {
+	for (const live of Object.values(app.live)) live.pieces = {};
+	app.runs++;
+	void refreshJobs().catch(sayFailure);
+	void refreshWaiting();
+	void refreshOffline().catch(() => undefined);
+}
+
 export function applyProgress(event: ProgressEvent): void {
 	if (event.type === 'run_changed') {
 		runsChanged();

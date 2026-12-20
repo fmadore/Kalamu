@@ -33,7 +33,7 @@ vi.mock('./tauri.js', () => ({
 }));
 
 const { app } = await import('./state.svelte.js');
-const { applyProgress, forgetJobs } = await import('./progress.svelte.js');
+const { applyProgress, forgetJobs, resync } = await import('./progress.svelte.js');
 
 describe('live progress', () => {
 	it('reads the offline status again when a job ends, so what it held can be removed', async () => {
@@ -202,5 +202,27 @@ describe('live progress', () => {
 			jobs.slow = null;
 			vi.useRealTimers();
 		}
+	});
+
+	it('reads everything again when events were dropped on their way', async () => {
+		jobs.list = [{ id: 'missed', pieces_finished: 9 }];
+		app.jobs = [];
+		const runs = app.runs;
+		applyProgress({
+			type: 'piece_updated',
+			job_id: 'missed',
+			setup_id: 'setup',
+			source_id: 'source',
+			index: 0,
+			piece: { kind: 'page', number: 1 },
+			status: 'running',
+			error: null,
+			preview: null
+		});
+		resync();
+		expect(app.runs).toBe(runs + 1);
+		// A piece whose end may have been missed is no longer counted as running.
+		expect(app.live.missed.pieces).toEqual({});
+		await vi.waitFor(() => expect(app.jobs.map((j) => j.id)).toEqual(['missed']));
 	});
 });

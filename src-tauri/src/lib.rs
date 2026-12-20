@@ -7,6 +7,7 @@ mod command_names;
 mod commands;
 mod database;
 mod errors;
+mod forward;
 mod grants;
 mod headless;
 mod ipc;
@@ -42,6 +43,9 @@ pub(crate) fn lock<T: ?Sized>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGu
 
 /// Name of the event carrying [`kalamu_core::ProgressEvent`]s.
 pub const PROGRESS_EVENT: &str = "progress";
+/// Sent when the follower of the engine's events fell behind and some were dropped: what they
+/// said cannot be sent, so the interface reads the jobs, the runs and what waits again.
+pub const PROGRESS_RESYNC_EVENT: &str = "progress-resync";
 /// Sent when the window is closed or the app quit while jobs run or changes are not saved, so
 /// the interface can ask first; it carries whether jobs run, to ask about them next.
 pub const CLOSE_REQUESTED_EVENT: &str = "close-requested";

@@ -447,6 +447,8 @@ export const api = {
 
 export const on = {
 	progress: (handler: (event: ProgressEvent) => void) => listen('progress', handler),
+	/** Progress events were dropped on their way: everything they tell of is read again. */
+	progressResync: (handler: () => void) => listen<null>('progress-resync', handler),
 	/** The window closed or the app quit while jobs run or changes are not saved: whether jobs
 	 * run, to ask about them once the changes are settled. */
 	closeRequested: (handler: (jobs: boolean) => void) => listen<boolean>('close-requested', handler),

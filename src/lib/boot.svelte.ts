@@ -6,7 +6,7 @@ import { tellUnreadable, watchDatabase } from './databaseCopies.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { go, leaveThen } from './nav.svelte.js';
-import { applyProgress } from './progress.svelte.js';
+import { applyProgress, resync } from './progress.svelte.js';
 import { readyToWork } from './readiness.js';
 import {
 	app,
@@ -155,6 +155,7 @@ export class Boot {
 			await this.load();
 			if (this.#gone) return;
 			await this.#hold(() => on.progress(applyProgress));
+			await this.#hold(() => on.progressResync(resync));
 			await this.#hold(() => onDragging((over) => (app.filesOver = over)));
 			await this.#hold(() => on.closeRequested(onCloseRequested));
 			await this.#hold(() =>

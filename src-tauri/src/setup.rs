@@ -20,8 +20,8 @@ use crate::secrets::CredentialKeys;
 use crate::settings::Settings;
 use crate::start_failure::{self, Cause, StartError};
 use crate::{
-    CATALOG_CHANGED_EVENT, MEANING_PROGRESS_EVENT, OFFLINE_CHANGED_EVENT, PROGRESS_EVENT, activity,
-    grants, platform, tray,
+    CATALOG_CHANGED_EVENT, MEANING_PROGRESS_EVENT, OFFLINE_CHANGED_EVENT, activity, grants,
+    platform, tray,
 };
 
 type SetupResult<T> = Result<T, Box<dyn std::error::Error>>;
@@ -55,7 +55,7 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
         Err(e) => fail(app, &e, Some(logs.as_path())),
     };
     app.manage(database);
-    forward_progress(app, &state.engine, &store);
+    crate::forward::progress(app, &state.engine, &store);
     forward_meaning(app, &state.meaning);
     keep_awake(&state.engine);
     // The tray, the taskbar and the notifications follow the engine here, not in the webview.
@@ -426,31 +426,6 @@ fn forward_meaning(app: &tauri::App, meaning: &Arc<kalamu_engine::Meaning>) {
                     let _ = handle.emit(MEANING_PROGRESS_EVENT, &progress);
                 }
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
-                Err(_) => break,
-            }
-        }
-    });
-}
-
-/// Progress to the interface. A workflow step started from a project is tied to its documents as
-/// a job started from the project is.
-fn forward_progress(app: &tauri::App, engine: &Arc<Engine>, store: &Arc<SqliteStore>) {
-    let mut events = engine.subscribe();
-    let handle = app.handle().clone();
-    let linker = kalamu_projects::Projects::new(store.clone(), store.clone());
-    let runs = engine.clone();
-    tauri::async_runtime::spawn(async move {
-        loop {
-            match events.recv().await {
-                Ok(event) => {
-                    if let kalamu_core::ProgressEvent::StepStarted { run_id, job_id, .. } = &event {
-                        crate::headless::starts::link_step(&runs, &linker, *run_id, *job_id);
-                    }
-                    let _ = handle.emit(PROGRESS_EVENT, &event);
-                }
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
-                    tracing::warn!(n, "progress events dropped");
-                }
                 Err(_) => break,
             }
         }
