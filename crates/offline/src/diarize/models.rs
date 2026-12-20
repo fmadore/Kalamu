@@ -1,5 +1,6 @@
 //! The two pinned ONNX models speaker diarisation downloads, and how provenance names them.
 
+use crate::hardware::MemoryRequirement;
 use crate::models::{ModelFile, ModelSet};
 
 /// Model id shown in Settings › Offline models and carried in `JobHold::NotDownloaded`.
@@ -36,9 +37,10 @@ pub static DIARISATION_MODELS: [ModelFile; 1] = [ModelFile {
     source: EMBEDDING_REPO,
     languages: &[],
     pair: Some(&SEGMENTATION_MODEL),
-    // No estimate is shown for it: about 0.5 GiB on the processor, which every computer Kalamu
-    // runs on has.
-    memory: None,
+    // The pair together, on the processor: stated as every other model states its own, so the
+    // list of offline models says of it what it says of them (it fits, on any computer Kalamu
+    // runs on).
+    memory: Some(MemoryRequirement::new(0.5, 4, false)),
 }];
 
 pub static DIARISATION: ModelSet = ModelSet {

@@ -391,6 +391,25 @@ mod tests {
         assert_eq!(model_requirement("nothing"), None);
     }
 
+    /// Speaker labelling states its requirement under the id Settings lists it by: the table
+    /// this replaced named it `diarisation`, which no model is, so nothing was shown for it.
+    #[test]
+    fn speaker_labelling_states_a_requirement_every_computer_meets() {
+        let req = model_requirement(crate::DIARISER_ID).unwrap();
+        assert!(!req.benefits_from_gpu);
+        assert_eq!(model_requirement("diarisation"), None);
+        let small = HardwareProfile {
+            system_memory_bytes: 4 * ONE_GIB,
+            graphics_name: None,
+            graphics_memory_bytes: None,
+            unified_memory: false,
+            graphics_active: false,
+        };
+        let fit = estimate_model(&small, crate::DIARISER_ID).unwrap();
+        assert_eq!(fit.level, UsabilityLevel::Good);
+        assert_eq!(fit.reason, UsabilityReason::FitsProcessor);
+    }
+
     #[test]
     fn apple_silicon_tiers_match_unified_memory() {
         let m8 = mac(8);
