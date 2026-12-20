@@ -20,6 +20,7 @@ use kalamu_store::protect::{Choice, Protection};
 
 use crate::exit::CliError;
 use kalamu_shell::exports::ExportLedger;
+use kalamu_shell::launch;
 use kalamu_shell::settings::Settings;
 
 /// How often, and how far apart, the folder's lock is tried: an app quitting may take a moment
@@ -154,48 +155,38 @@ impl Shell {
         let catalog = Catalog::newest(kept.as_deref()).with_servers(&servers);
         let programs = kalamu_shell::folders::program_folders();
         let ffmpeg = kalamu_media::Ffmpeg::locate(&programs);
-        let mut embedders = Vec::new();
-        let providers = match wiring.providers {
-            Some(providers) => providers,
+        // The providers, the embedders and the engine as the app makes them at launch
+        // (`kalamu_shell::launch`); a test gives its stand-ins and has no embedder.
+        let (providers, embedders) = match wiring.providers {
+            Some(providers) => (providers, Vec::new()),
             None => {
-                let http = kalamu_providers::client();
-                let offline = kalamu_shell::providers::offline(
+                let made = launch::providers(
                     &data,
+                    &settings,
+                    &servers,
                     &programs,
-                    settings.ocr_graphics_processor,
-                    settings.graphics_processor.clone(),
-                );
-                let fixed = kalamu_shell::providers::fixed(
-                    &http,
                     &kalamu_providers::Addresses::default(),
-                    &offline,
                 );
-                embedders = kalamu_shell::search::embedders(
-                    &http,
-                    &kalamu_providers::Addresses::default(),
-                    &offline.embedder,
-                );
-                embedders.extend(kalamu_shell::servers::embedders(&http, &servers));
-                kalamu_shell::servers::providers(&fixed, &http, &servers)
+                let mut embedders = made.fixed_embedders;
+                embedders.extend(kalamu_shell::servers::embedders(&made.http, &servers));
+                (made.providers, embedders)
             }
         };
-        let mut config = kalamu_shell::engine::config(
+        let engine = launch::engine(
             &data,
             &settings,
-            ffmpeg,
-            kalamu_media::Playback::default(),
-            Some(free_space as kalamu_engine::FreeSpace),
+            launch::Parts {
+                store: store.clone(),
+                providers,
+                catalog,
+                prompts,
+                keys: wiring.keys,
+                ffmpeg,
+                playback: kalamu_media::Playback::default(),
+                free_space,
+                interface: Some(INTERFACE.into()),
+            },
         );
-        config.interface = Some(INTERFACE.into());
-        let engine = Engine::new(
-            store.clone(),
-            providers,
-            catalog,
-            prompts,
-            wiring.keys,
-            config,
-        );
-        kalamu_shell::engine::configure(&engine, &settings, &store);
         // No other Kalamu uses the folder (its lock is held), so a job left running is one a
         // crash or a closed terminal cut short: resumable, as at the app's launch.
         engine.recover()?;

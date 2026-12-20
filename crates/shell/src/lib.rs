@@ -33,6 +33,7 @@ pub mod engine;
 pub mod exports;
 pub mod folders;
 pub mod keychain;
+pub mod launch;
 pub mod library;
 pub mod offline;
 pub mod ollama;

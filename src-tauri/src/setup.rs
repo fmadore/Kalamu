@@ -9,6 +9,7 @@ use kalamu_catalog::Catalog;
 use kalamu_core::JobId;
 use kalamu_engine::Engine;
 use kalamu_prompts::PromptLibrary;
+use kalamu_shell::launch;
 use kalamu_store::SqliteStore;
 use tauri::{Emitter, Manager};
 use tracing_appender::non_blocking::WorkerGuard;
@@ -272,7 +273,6 @@ fn assemble(
         &commands::settings::cached_catalog(&paths.catalog_cache),
         &servers,
     );
-    let http = kalamu_providers::client();
     // Each provider at its own service's address; in the test build, under the stand-in.
     #[cfg(not(feature = "test-overrides"))]
     let (addresses, keys) = (
@@ -294,51 +294,50 @@ fn assemble(
     if ffmpeg.is_none() {
         tracing::warn!("FFmpeg not found: recordings are sent whole and video is unavailable");
     }
-    // The engines inside Kalamu, as `kalamu-cli` makes them too (`kalamu_shell::providers`); the
-    // graphics processor llama.cpp finds is asked once the app is set up
-    // (`find_graphics_processor`).
-    let offline = kalamu_shell::providers::offline(
-        &data,
-        &app_dir,
-        settings.ocr_graphics_processor,
-        settings.graphics_processor.clone(),
-    );
+    // The engines inside Kalamu, the providers and the embedders, as `kalamu-cli` makes them too
+    // (`kalamu_shell::launch`); the graphics processor llama.cpp finds is asked once the app is
+    // set up (`find_graphics_processor`). The fixed providers never change while the app runs;
+    // the servers' are added to them here and again whenever the servers change
+    // (`commands::servers`).
+    let launch::Made {
+        http,
+        offline:
+            kalamu_shell::providers::Offline {
+                models,
+                tessdata,
+                llama,
+                vision,
+                llm,
+                decisions,
+                embedder,
+                whisper,
+                cohere,
+                diarizer,
+            },
+        fixed_providers,
+        providers,
+        fixed_embedders,
+    } = launch::providers(&data, &settings, &servers, &app_dir, &addresses);
     // Read before the engine takes the catalogue.
     let embedding_models = catalog.embedding_models().to_vec();
-    // The providers that never change while the app runs; the servers' are added to them here
-    // and again whenever the servers change (`commands::servers`).
-    let fixed_providers = kalamu_shell::providers::fixed(&http, &addresses, &offline);
-    let kalamu_shell::providers::Offline {
-        models,
-        tessdata,
-        llama,
-        vision,
-        llm,
-        decisions,
-        embedder,
-        whisper,
-        cohere,
-        diarizer,
-    } = offline;
-    let providers = commands::servers::providers(&fixed_providers, &http, &servers);
-    let engine = Engine::new(
-        store.clone(),
-        providers,
-        catalog,
-        prompts,
-        keys.clone(),
-        kalamu_shell::engine::config(
-            &data,
-            &settings,
+    // The engine with Settings' pages at once, limits a minute and spending rules, and the
+    // projects (whose documents a source is, which are kept on this computer), as `kalamu-cli`
+    // makes it.
+    let engine = launch::engine(
+        &data,
+        &settings,
+        launch::Parts {
+            store: store.clone(),
+            providers,
+            catalog,
+            prompts,
+            keys: keys.clone(),
             ffmpeg,
-            platform::PLAYBACK,
-            Some(crate::storage::free_space as kalamu_engine::FreeSpace),
-        ),
+            playback: platform::PLAYBACK,
+            free_space: crate::storage::free_space,
+            interface: None,
+        },
     );
-    // Limits a minute, spending rules, and the projects (whose documents a source is, which are
-    // kept on this computer), as `kalamu-cli` gives them (`kalamu_shell::engine`).
-    kalamu_shell::engine::configure(&engine, &settings, &store);
-    let fixed_embedders = kalamu_shell::search::embedders(&http, &addresses, &embedder);
     let meaning = kalamu_engine::Meaning::new(
         engine.clone(),
         search.clone(),
