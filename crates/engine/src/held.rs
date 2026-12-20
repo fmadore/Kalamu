@@ -127,27 +127,15 @@ impl Engine {
     /// uses none.
     pub(crate) fn not_downloaded(&self, job: &Job) -> Option<JobHold> {
         job.setups.iter().find_map(|setup| {
-            let checks =
-                std::iter::once((&setup.provider, setup.model.as_str(), Some(&setup.options)))
-                    .chain(setup.merge_step().map(|m| (m.provider, m.model, None)));
-            for (provider_id, model, options) in checks {
-                let Ok(provider) = self.provider(provider_id) else {
-                    continue;
-                };
-                let ready = match options {
-                    Some(opts) => {
-                        provider.check_ready_with_options(model, &job.settings.languages, opts)
-                    }
-                    None => provider.check_ready(model, &job.settings.languages),
-                };
-                if let Err(ProviderError::NotInstalled(missing)) = ready {
-                    return Some(JobHold::NotDownloaded {
-                        provider: provider_id.clone(),
+            self.readiness(job, setup)
+                .flatten()
+                .find_map(|call| match call.ready {
+                    Err(ProviderError::NotInstalled(missing)) => Some(JobHold::NotDownloaded {
+                        provider: call.provider.clone(),
                         model: missing,
-                    });
-                }
-            }
-            None
+                    }),
+                    _ => None,
+                })
         })
     }
 

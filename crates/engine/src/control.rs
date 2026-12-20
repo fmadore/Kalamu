@@ -193,35 +193,46 @@ impl Engine {
         if job.sources.is_empty() {
             return false;
         }
+        // What the pieces' rows say alone, first: a source with no piece yet, a piece failed or
+        // under way, or one with no key, and no stored answer is read.
         for source in &job.sources {
-            let mut any = false;
-            for piece in pieces
+            let mut own = pieces
                 .iter()
                 .filter(|p| p.setup_id == setup.id && p.source_id == source.id)
-            {
-                any = true;
-                if !piece.status.is_finished() && piece.status != PieceStatus::Pending {
-                    return false;
-                }
-                let held = piece.cache_key.as_ref().is_some_and(|key| {
-                    self.would_serve(
-                        job.task,
-                        &setup.provider,
-                        &setup.model,
-                        setup.options.reasoning.as_deref(),
-                        &CacheKey(key.clone()),
-                    )
-                    .unwrap_or(false)
-                });
-                if !held {
-                    return false;
-                }
+                .peekable();
+            if own.peek().is_none() {
+                return false;
             }
-            if !any {
+            if own.any(|p| {
+                p.cache_key.is_none()
+                    || !(p.status.is_finished() || p.status == PieceStatus::Pending)
+            }) {
                 return false;
             }
         }
-        true
+        // Then the answers, which reading costs: the pieces still to do before the finished
+        // ones, as a job stopped part-way most often has theirs missing.
+        let held = |piece: &PieceState| {
+            piece.cache_key.as_ref().is_some_and(|key| {
+                self.would_serve(
+                    job.task,
+                    &setup.provider,
+                    &setup.model,
+                    setup.options.reasoning.as_deref(),
+                    &CacheKey(key.clone()),
+                )
+                .unwrap_or(false)
+            })
+        };
+        let own = || {
+            pieces.iter().filter(|p| {
+                p.setup_id == setup.id && job.sources.iter().any(|s| s.id == p.source_id)
+            })
+        };
+        own()
+            .filter(|p| !p.status.is_finished())
+            .chain(own().filter(|p| p.status.is_finished()))
+            .all(held)
     }
 
     /// The providers starting `id` now would send to: its own set-ups that still have work left to

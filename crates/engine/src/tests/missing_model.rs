@@ -71,3 +71,33 @@ async fn a_stopped_job_whose_model_is_gone_says_so() {
         .unwrap_or_else(|e| panic!("status: {e}"));
     assert!(listed(&f, job.id).hold.is_none());
 }
+
+#[tokio::test]
+async fn a_job_wholly_read_needs_no_model_to_start_again() {
+    let f = fixture();
+    let job = f.new_job(vec![f.pdf("letters.pdf", 2)], &["fake-model"]);
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls(), 2);
+
+    // Its model since removed: every answer is held, so nothing is asked of it (#497).
+    f.fake.not_downloaded.store(true, Ordering::SeqCst);
+    assert_eq!(
+        f.engine
+            .providers_ahead(job.id)
+            .unwrap_or_else(|e| panic!("{e}")),
+        Vec::<ProviderId>::new(),
+        "nothing would be sent"
+    );
+    assert_eq!(f.run(job.id).await, JobStatus::Completed, "not paused");
+    assert_eq!(f.fake.calls(), 2, "nothing read again");
+
+    // A page to read again does need it: the job waits for the model.
+    let mut pieces = f.store.pieces(job.id).unwrap_or_else(|e| panic!("{e}"));
+    pieces[1].status = PieceStatus::Failed;
+    pieces[1].cache_key = None;
+    f.store
+        .upsert_pieces(&pieces)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    assert_eq!(listed(&f, job.id).hold, waiting_for("fake-model"));
+}
