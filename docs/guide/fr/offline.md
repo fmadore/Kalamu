@@ -110,6 +110,7 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
   Sous Linux, le pilote Vulkan de la carte doit être installé : celui de Mesa pour Intel et AMD,
   que la plupart des distributions installent, ou celui de NVIDIA pour ses cartes.
 - Tesseract, Cohere Transcribe 2 et Identification des locuteurs tournent toujours sur le processeur ; Tesseract est rapide partout, Cohere Transcribe 2 Nano est généralement plus rapide que Whisper Large v3 Turbo sur le processeur, et Identification des locuteurs ajoute quelques secondes par minute d’enregistrement (les numéros de locuteurs restent cohérents dans chaque partie de 20 minutes d’un enregistrement découpé, mais peuvent s’échanger à une coupure de 20 minutes, comme avec les modèles en ligne).
+- Quand un modèle ne peut pas du tout fonctionner sur cet ordinateur (un processeur sans les instructions dont Whisper a besoin, par exemple), **Nouveau traitement** le dit sous le modèle, *Ce modèle ne peut pas fonctionner sur cet ordinateur.*, et **Lancer** reste inactif tant que vous n’avez pas choisi un autre modèle.
 
 Sous Windows et Linux, **Paramètres** › **Modèles hors ligne** a, en haut de la page sous
 **Processeur graphique**, avant le premier moteur, une case qui nomme le processeur graphique
