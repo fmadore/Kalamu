@@ -27,8 +27,12 @@ import {
 	emptyDraft,
 	mergeDefaultForProvider,
 	mergePickerModelsOf,
+	emptyResolved,
 	offeredModels,
-	pickerModelsOf
+	pickerModelsOf,
+	runsNow,
+	toDownload,
+	whyNot
 } from './taskChoices.svelte.js';
 
 const catalog = JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8')) as Catalog;
@@ -120,5 +124,34 @@ describe('model display and capability helpers', () => {
 			'gemini-4-argon',
 			'gemini-helium'
 		]);
+	});
+
+	it('reads from Rust whether a model can run, and never says so before Rust has', () => {
+		const choices: TaskChoices = {
+			...emptyChoices(),
+			providers: ['gemini', 'openai', 'local-llm'],
+			offered: {
+				gemini: ['gemini-helium'],
+				openai: ['gpt-6.2-sol'],
+				'local-llm': ['gemma-4-e4b', 'gemma-4-e2b']
+			},
+			cannot_run: {
+				openai: { 'gpt-6.2-sol': 'key_missing' },
+				'local-llm': { 'gemma-4-e2b': 'not_downloaded' }
+			}
+		};
+		expect(whyNot(choices, 'gemini', 'gemini-helium')).toBeNull();
+		expect(runsNow(choices, 'gemini', 'gemini-helium')).toBe(true);
+		expect(whyNot(choices, 'openai', 'gpt-6.2-sol')).toBe('key_missing');
+		expect(runsNow(choices, 'openai', 'gpt-6.2-sol')).toBe(false);
+		expect(toDownload(choices, 'openai', 'gpt-6.2-sol')).toBe(false);
+		expect(toDownload(choices, 'local-llm', 'gemma-4-e2b')).toBe(true);
+		expect(runsNow(choices, 'local-llm', 'gemma-4-e4b')).toBe(true);
+		// A model Rust does not offer is not said to run, nor to be missing.
+		expect(runsNow(choices, 'gemini', 'gemini-4-argon')).toBe(false);
+		expect(whyNot(choices, 'gemini', 'gemini-4-argon')).toBeNull();
+		// Nothing answered yet: nothing runs, and no set-up is ready.
+		expect(runsNow(emptyChoices(), 'gemini', 'gemini-helium')).toBe(false);
+		expect(emptyResolved().ready).toBe(false);
 	});
 });
