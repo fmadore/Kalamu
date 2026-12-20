@@ -17,7 +17,7 @@ pub(crate) fn answer_timings(
     task: Task,
     most: usize,
 ) -> Result<Vec<AnswerTiming>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut statement = conn
         .prepare(
             "SELECT output FROM results

@@ -13,7 +13,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use kalamu_core::{
     ChunkStamp, ChunkVector, DocumentId, EmbeddingSpace, JobId, MediaKind, MediaStamp, MediaVector,
-    PassageKey, ProviderId, SpaceSize, StoreError, VectorIndex,
+    PassageKey, ProviderId, SpaceSize, StoreError, VectorIndex, VectorPlace,
 };
 use rusqlite::{Connection, params};
 
@@ -76,6 +76,18 @@ pub fn from_blob(blob: &[u8]) -> Result<Vec<f32>, StoreError> {
         return Err(StoreError::Corrupt("a vector of broken length".into()));
     }
     Ok(numbers.iter().map(|b| f32::from_le_bytes(*b)).collect())
+}
+
+/// [`from_blob`] into `numbers`, in place of what it held: one vector's room serves every row
+/// read in turn.
+fn read_blob(blob: &[u8], numbers: &mut Vec<f32>) -> Result<(), StoreError> {
+    let (stored, rest) = blob.as_chunks::<4>();
+    if !rest.is_empty() {
+        return Err(StoreError::Corrupt("a vector of broken length".into()));
+    }
+    numbers.clear();
+    numbers.extend(stored.iter().map(|b| f32::from_le_bytes(*b)));
+    Ok(())
 }
 
 impl SqliteVectors {
@@ -285,7 +297,8 @@ impl VectorIndex for SqliteVectors {
         content: &str,
         stamp: &str,
     ) -> Result<(), StoreError> {
-        self.conn()
+        let changed = self
+            .conn()
             .execute(
                 "UPDATE chunks SET stamp = ?9 WHERE provider = ?1 AND model = ?2
                  AND dimensions = ?3 AND job_id = ?4 AND setup_id = ?5 AND source_id = ?6
@@ -303,7 +316,11 @@ impl VectorIndex for SqliteVectors {
                 ],
             )
             .map_err(db)?;
-        self.changed();
+        // A stamp that changed is held in memory beside the vectors (a search compares it with
+        // the passage's own), so what is held is read again; no row changed, nothing is.
+        if changed > 0 {
+            self.changed();
+        }
         Ok(())
     }
 
@@ -365,6 +382,68 @@ impl VectorIndex for SqliteVectors {
             }
         }
         Ok(out)
+    }
+
+    fn each_vector(
+        &self,
+        space: &EmbeddingSpace,
+        jobs: &[JobId],
+        visit: &mut dyn FnMut(VectorPlace, &[f32]),
+    ) -> Result<(), StoreError> {
+        let conn = self.conn();
+        // One vector's room, filled again for each row: neither the rows nor their contents
+        // are kept here.
+        let mut numbers: Vec<f32> = Vec::with_capacity(space.dimensions as usize);
+        for some in jobs.chunks(JOBS_AT_ONCE) {
+            let sql = format!(
+                "SELECT job_id, setup_id, source_id, idx, stamp, start, end, vector FROM chunks
+                 WHERE provider = ?1 AND model = ?2 AND dimensions = ?3 AND of > 0
+                 AND job_id IN ({})",
+                placeholders(3, some.len())
+            );
+            let mut stmt = conn.prepare(&sql).map_err(db)?;
+            let mut rows = stmt
+                .query(rusqlite::params_from_iter(space_and_jobs(space, some)))
+                .map_err(db)?;
+            while let Some(row) = rows.next().map_err(db)? {
+                let job = row.get_ref(0).map_err(db)?.as_str().map_err(corrupt)?;
+                let setup = row.get_ref(1).map_err(db)?.as_str().map_err(corrupt)?;
+                let source = row.get_ref(2).map_err(db)?.as_str().map_err(corrupt)?;
+                let place = VectorPlace {
+                    key: parse_key(job, setup, source, row.get(3).map_err(db)?)?,
+                    stamp: row.get(4).map_err(db)?,
+                    start: row.get(5).map_err(db)?,
+                    end: row.get(6).map_err(db)?,
+                };
+                let blob = row.get_ref(7).map_err(db)?.as_blob().map_err(corrupt)?;
+                read_blob(blob, &mut numbers)?;
+                visit(place, &numbers);
+            }
+        }
+        Ok(())
+    }
+
+    fn vectors_at_most(&self, space: &EmbeddingSpace, jobs: &[JobId]) -> Result<usize, StoreError> {
+        let conn = self.conn();
+        let mut most = 0usize;
+        for some in jobs.chunks(JOBS_AT_ONCE) {
+            // Counted in the table's key alone: a passage kept without a vector is counted
+            // too, which makes this the most there can be.
+            let sql = format!(
+                "SELECT COUNT(*) FROM chunks
+                 WHERE provider = ?1 AND model = ?2 AND dimensions = ?3 AND job_id IN ({})",
+                placeholders(3, some.len())
+            );
+            let count: i64 = conn
+                .query_row(
+                    &sql,
+                    rusqlite::params_from_iter(space_and_jobs(space, some)),
+                    |row| row.get(0),
+                )
+                .map_err(db)?;
+            most = most.saturating_add(usize::try_from(count).unwrap_or_default());
+        }
+        Ok(most)
     }
 
     fn indexed_jobs(&self) -> Result<Vec<JobId>, StoreError> {

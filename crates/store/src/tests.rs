@@ -8,10 +8,12 @@ use super::*;
 use kalamu_core::{PieceRef, PieceStatus, ProviderId, SetupId, SourceId, Timestamp};
 
 mod ahead;
+mod counted;
 mod fixtures;
 mod forgotten;
 mod full;
 mod left_as_written;
+mod light;
 mod meaning;
 mod passages;
 mod preparations;
@@ -19,6 +21,7 @@ mod progress;
 mod project_file;
 mod projects;
 mod protect;
+mod reader;
 mod reasons;
 mod region_readings;
 mod regions;
@@ -133,7 +136,8 @@ fn wound_back(from: &Path, to: &Path, up_to: usize) -> Result<(), StoreError> {
         .into_iter()
         .map(|(name, _)| name)
         .collect();
-    let store = SqliteStore::open_at(to, up_to)?;
+    // On one connection: the journal mode is set at the end, which a second one would forbid.
+    let store = SqliteStore::open_at(to, up_to)?.alone();
     let conn = store.conn();
     conn.execute(
         "ATTACH DATABASE ?1 AS newer",

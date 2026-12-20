@@ -108,6 +108,18 @@ pub struct ChunkVector {
     pub vector: Vec<f32>,
 }
 
+/// Where a chunk's vector stands, without its numbers: what a search keeps beside the block of
+/// vectors it holds in memory ([`VectorIndex::each_vector`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VectorPlace {
+    pub key: PassageKey,
+    /// The passage's stamp when it was cut.
+    pub stamp: String,
+    /// Where the chunk stands in the passage's text, in characters: `[start, end)`.
+    pub start: u32,
+    pub end: u32,
+}
+
 /// What the index holds of one chunk, without its vector.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChunkStamp {
@@ -214,6 +226,35 @@ pub trait VectorIndex: Send + Sync {
         space: &EmbeddingSpace,
         jobs: &[JobId],
     ) -> Result<Vec<ChunkVector>, StoreError>;
+    /// Every chunk of `jobs` in `space` that has a vector, handed to `visit` one at a time, in
+    /// the order [`VectorIndex::vectors`] lists them: where it stands, and its numbers, lent
+    /// for the call. What fills a block of vectors without every chunk held at once beside it.
+    fn each_vector(
+        &self,
+        space: &EmbeddingSpace,
+        jobs: &[JobId],
+        visit: &mut dyn FnMut(VectorPlace, &[f32]),
+    ) -> Result<(), StoreError> {
+        for c in self.vectors(space, jobs)? {
+            let place = VectorPlace {
+                key: c.key,
+                stamp: c.stamp,
+                start: c.start,
+                end: c.end,
+            };
+            visit(place, &c.vector);
+        }
+        Ok(())
+    }
+    /// At most how many chunks [`VectorIndex::each_vector`] hands over for `jobs` in `space`,
+    /// for room to be made for them once; 0 from an index that does not count them.
+    fn vectors_at_most(
+        &self,
+        _space: &EmbeddingSpace,
+        _jobs: &[JobId],
+    ) -> Result<usize, StoreError> {
+        Ok(0)
+    }
     /// The jobs that have chunks, so that those of deleted jobs can be forgotten.
     fn indexed_jobs(&self) -> Result<Vec<JobId>, StoreError>;
     fn forget_job(&self, job: JobId) -> Result<(), StoreError>;

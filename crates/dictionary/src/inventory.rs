@@ -6,9 +6,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use kalamu_core::analysis::latest_labels;
 use kalamu_core::list_items::by_hand as by_hand_items;
 use kalamu_core::{
-    CollectionId, Correction, DictionaryError, DocumentId, Entry, EntryId, Field, FieldAnswer,
-    FieldKind, FieldValue, JobId, KeptApart, PieceState, ProjectId, SetupId, SourceId, Task,
-    TiedResults, Timestamp, dictionary::form_of,
+    CollectionId, DictionaryError, DocumentId, Entry, EntryId, Field, FieldAnswer, FieldKind,
+    FieldValue, JobId, JobReading, KeptApart, ProjectId, SetupId, SourceId, Task, TiedResults,
+    Timestamp, dictionary::form_of,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -149,7 +149,7 @@ impl Dictionary {
             titles: HashMap::new(),
         };
         // Each analysis's pieces and corrections, read once however many documents it read.
-        let mut read: HashMap<JobId, (Vec<PieceState>, Vec<Correction>)> = HashMap::new();
+        let mut read: HashMap<JobId, JobReading> = HashMap::new();
         for result in tied.all().iter().filter(|r| r.task == Task::Analysis) {
             let Some(job) = tied.job(result.job_id) else {
                 continue;
@@ -169,21 +169,16 @@ impl Dictionary {
             if dict_fields.is_empty() {
                 continue;
             }
-            let (pieces, corrections) = match read.entry(job.id) {
+            let reading = match read.entry(job.id) {
                 std::collections::hash_map::Entry::Occupied(known) => known.into_mut(),
                 std::collections::hash_map::Entry::Vacant(slot) => {
-                    slot.insert((self.jobs.pieces(job.id)?, self.jobs.corrections(job.id)?))
+                    slot.insert(JobReading::read(self.jobs.as_ref(), job.id)?)
                 }
             };
             let mut fields: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
             let mut by_hand: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-            for piece in pieces.iter().filter(|p| {
-                p.setup_id == setup.id
-                    && p.source_id == result.source_id
-                    && p.status.is_finished()
-                    && !p.piece.is_window()
-            }) {
-                let Some(answers) = self.jobs.answers(piece, corrections)? else {
+            for piece in reading.finished(setup.id, result.source_id) {
+                let Some(answers) = reading.answers(self.jobs.as_ref(), piece)? else {
                     continue;
                 };
                 for answer in answers
@@ -194,8 +189,9 @@ impl Dictionary {
                     forms.extend(answer_forms(answer));
                 }
                 // A corrected answer: the forms the researcher wrote, against the model's own.
-                let corrected =
-                    Correction::of(corrections, piece).is_some_and(|c| c.fields.is_some());
+                let corrected = reading
+                    .correction(piece)
+                    .is_some_and(|c| c.fields.is_some());
                 if corrected && let Some(own) = self.jobs.answers(piece, &[])? {
                     for (key, items) in by_hand_items(&own, &answers) {
                         if dict_fields.contains(&key.as_str()) {

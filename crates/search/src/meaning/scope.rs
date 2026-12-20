@@ -231,13 +231,13 @@ impl Search {
                 continue;
             };
             let results = &wanted[id];
-            let pieces = self.jobs.pieces(job.id)?;
             let stored = self.stored(job)?;
+            let pieces = stored.reading.pieces();
             let mut rows: HashMap<PassageKey, Vec<ChunkStamp>> = HashMap::new();
             for row in index.stamps(space, job.id)? {
                 rows.entry(row.key).or_default().push(row);
             }
-            for piece in &pieces {
+            for piece in pieces {
                 if !results.contains(&(piece.setup_id, piece.source_id))
                     || !searched(job.task, &piece.piece)
                 {
@@ -282,7 +282,7 @@ impl Search {
                     out.texts.insert(key, passage);
                     status
                 };
-                let correction = stored.corrections.of(piece);
+                let correction = stored.reading.correction(piece);
                 out.read.insert((key.job_id, key.setup_id, key.source_id));
                 out.pieces.push(Piece {
                     key,

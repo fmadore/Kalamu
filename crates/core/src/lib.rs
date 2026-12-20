@@ -28,6 +28,7 @@ pub mod found;
 pub mod identity;
 pub mod ids;
 pub mod job;
+pub mod job_reading;
 pub mod kept;
 pub mod language;
 pub mod library;
@@ -111,15 +112,16 @@ pub use ids::{
     SourceId, Timestamp, UnitId,
 };
 pub use job::{
-    Job, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks, OutputDestination,
-    OutputSettings, Pace, UnreadableJob,
+    Job, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
+    OutputDestination, OutputSettings, Pace, UnreadableJob,
 };
+pub use job_reading::{JobReading, ResultCounts};
 pub use kept::{KeptHere, KeptProject};
 pub use language::{LanguageChoice, LanguageCode};
 pub use library::PageOrigin;
 pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
-    MediaKind, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex,
+    MediaKind, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex, VectorPlace,
 };
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};

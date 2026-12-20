@@ -263,7 +263,7 @@ impl ProjectStore for SqliteStore {
     }
 
     fn projects(&self) -> Result<Vec<Project>, StoreError> {
-        let conn = self.conn();
+        let conn = self.read();
         let mut stmt = conn
             .prepare(&format!(
                 "SELECT {PROJECT_COLUMNS} FROM projects ORDER BY updated_at DESC"
@@ -311,7 +311,7 @@ impl ProjectStore for SqliteStore {
     }
 
     fn collections(&self, pid: ProjectId) -> Result<Vec<Collection>, StoreError> {
-        let conn = self.conn();
+        let conn = self.read();
         let mut stmt = conn
             .prepare(
                 "SELECT id, name, created_at FROM collections WHERE project_id = ?1
@@ -352,7 +352,7 @@ impl ProjectStore for SqliteStore {
     }
 
     fn documents(&self, pid: ProjectId) -> Result<Vec<Document>, StoreError> {
-        let conn = self.conn();
+        let conn = self.read();
         let mut stmt = conn
             .prepare(&format!(
                 "SELECT {DOCUMENT_COLUMNS} FROM documents
@@ -401,7 +401,7 @@ impl ProjectStore for SqliteStore {
     }
 
     fn members(&self, pid: ProjectId) -> Result<Vec<(CollectionId, DocumentId)>, StoreError> {
-        let conn = self.conn();
+        let conn = self.read();
         let mut stmt = conn
             .prepare(
                 "SELECT m.collection_id, m.document_id FROM collection_documents m
@@ -457,7 +457,7 @@ impl ProjectStore for SqliteStore {
 
     fn links(&self, pid: ProjectId) -> Result<Vec<DocumentLink>, StoreError> {
         links_where(
-            &self.conn(),
+            &self.read(),
             "JOIN documents d ON d.id = l.document_id WHERE d.project_id = ?1",
             &[pid.to_string()],
         )
@@ -501,7 +501,7 @@ impl ProjectStore for SqliteStore {
     }
 
     fn preferred(&self, pid: ProjectId) -> Result<Vec<PreferredResult>, StoreError> {
-        let conn = self.conn();
+        let conn = self.read();
         let mut stmt = conn
             .prepare(
                 "SELECT p.document_id, p.task, p.job_id, p.setup_id FROM preferred_results p
