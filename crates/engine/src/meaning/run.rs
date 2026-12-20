@@ -152,6 +152,44 @@ impl Meaning {
         outcome
     }
 
+    /// Records how a run ended, and says it: failed with `failure`, stopped as `stopped` says
+    /// (paused or cancelled), or done. A failure is the one returned, whether or not its record
+    /// could be written; a run that ended well and could not be recorded returns that error.
+    pub(super) fn end_run(
+        &self,
+        mut run: EmbeddingRun,
+        failure: Option<MeaningError>,
+        stopped: Option<EmbeddingRunState>,
+        tell: &dyn Fn(&EmbeddingRun),
+    ) -> Result<EmbeddingRun, MeaningError> {
+        run.ended_at = Some(Timestamp::now());
+        run.state = match &failure {
+            Some(e) => {
+                run.error = Some(e.code().to_string());
+                run.detail = Some(e.to_string());
+                EmbeddingRunState::Failed
+            }
+            None => stopped.unwrap_or(EmbeddingRunState::Done),
+        };
+        let recorded = self.log.update_run(&run);
+        // A run's cost is written to the ledger with it: the month's total is read again.
+        self.engine.ledger_changed();
+        match failure {
+            Some(e) => {
+                if let Err(err) = recorded {
+                    tracing::warn!(error = %err, "a failed preparation was not recorded");
+                }
+                tell(&run);
+                Err(e)
+            }
+            None => {
+                recorded?;
+                tell(&run);
+                Ok(run)
+            }
+        }
+    }
+
     async fn run_claimed(&self, ready: Ready) -> Result<EmbeddingRun, MeaningError> {
         let (stop, asked) = match lock(&self.running).get(&ready.project) {
             Some(r) => (r.stop.clone(), r.asked.clone()),
@@ -241,14 +279,24 @@ impl Meaning {
                             vector,
                         })
                         .collect();
-                    // Written before anything else, so a crash after a call loses only it.
-                    self.vectors.put(&space, &chunks)?;
+                    // Written before anything else, so a crash after a call loses only it. Not
+                    // written: the run ends here as failed, never left recorded as running.
+                    if let Err(e) = self.vectors.put(&space, &chunks) {
+                        failure = Some(e.into());
+                        break;
+                    }
                     run.chunks += batch.len() as u32;
                     run.tokens += answer.input_tokens;
                     if !ready.model.local {
                         run.cost_usd = cost(run.tokens, ready.model.input_price);
                     }
-                    self.log.update_run(&run)?;
+                    let recorded = self.log.update_run(&run);
+                    // Its cost is written to the ledger with it.
+                    self.engine.ledger_changed();
+                    if let Err(e) = recorded {
+                        failure = Some(e.into());
+                        break;
+                    }
                     tell(&run);
                 }
                 Called::Stopped => break,
@@ -258,22 +306,10 @@ impl Meaning {
                 }
             }
         }
-        run.ended_at = Some(Timestamp::now());
-        run.state = match &failure {
-            Some(e) => {
-                run.error = Some(e.code().to_string());
-                run.detail = Some(e.to_string());
-                EmbeddingRunState::Failed
-            }
-            None if stop.is_stopped() => (*lock(&asked)).unwrap_or(EmbeddingRunState::Paused),
-            None => EmbeddingRunState::Done,
-        };
-        self.log.update_run(&run)?;
-        tell(&run);
-        match failure {
-            Some(e) => Err(e),
-            None => Ok(run),
-        }
+        let stopped = stop
+            .is_stopped()
+            .then(|| (*lock(&asked)).unwrap_or(EmbeddingRunState::Paused));
+        self.end_run(run, failure, stopped, &tell)
     }
 
     /// One call, tried again after a rate limit or a passing failure as the engine tries a
