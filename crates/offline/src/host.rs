@@ -7,18 +7,16 @@
 //! processor sends both engines back to the processor until Kalamu restarts (`device.rs`,
 //! [`LlamaHost::settle`]).
 
-use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hasher};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::time::{Duration, SystemTime};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
+use std::time::Duration;
 
 use kalamu_core::ProviderError;
 
 use crate::device::{self, Backend, Graphics, Outcome, Placement, Verdict};
-use crate::hardware::HardwareProfile;
-use crate::llama::{self, Llama, Run, RunError};
-use crate::models::{ModelFile, ModelLease, ModelManager};
+use crate::hardware::{self, HardwareProfile};
+use crate::llama::{self, Llama, RunError};
 
 pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -84,6 +82,22 @@ pub struct LlamaHost {
     /// leaves nothing of the researcher's material behind for long. Empty for the system's
     /// temporary folder.
     scratch: PathBuf,
+    /// The features' warm servers, each of which may hold a model loaded between requests:
+    /// asked, before one starts, to end when their models would not fit beside the new one
+    /// ([`Self::make_room`]). Held weakly, so a feature dropped is forgotten.
+    residents: Mutex<Vec<Weak<dyn Resident>>>,
+    /// In tests, the memory the loaded models may take together, in place of this computer's.
+    #[cfg(test)]
+    budget: Mutex<Option<f64>>,
+}
+
+/// Something that keeps a model loaded between requests (a feature's warm `llama-server`).
+pub(crate) trait Resident: Send + Sync {
+    /// `None` when nothing is loaded; else the working memory of what is, in GiB, when its
+    /// model states it.
+    fn loaded(&self) -> Option<Option<f64>>;
+    /// Ends what is loaded, to give its memory back.
+    fn end(&self);
 }
 
 /// What a run was, for the message after it failed on the graphics processor.
@@ -152,6 +166,9 @@ impl LlamaHost {
             version: OnceLock::new(),
             turn: Mutex::new(()),
             scratch,
+            residents: Mutex::default(),
+            #[cfg(test)]
+            budget: Mutex::new(None),
         }
     }
 
@@ -175,11 +192,6 @@ impl LlamaHost {
     /// Whether this copy of the app carries the multimodal program the OCR models run in.
     pub fn available(&self) -> bool {
         self.llama.is_some()
-    }
-
-    /// Whether it also carries the text program the language models read texts with.
-    pub fn reads_text(&self) -> bool {
-        self.llama.as_ref().is_some_and(Llama::reads_text)
     }
 
     /// Whether it also carries the embedding program the offline search by meaning runs in.
@@ -343,18 +355,74 @@ impl LlamaHost {
         lock(&self.turn)
     }
 
+    /// Counts `resident` among what may hold a model loaded.
+    pub(crate) fn resident(&self, resident: Weak<dyn Resident>) {
+        let mut residents = lock(&self.residents);
+        residents.retain(|r| r.strong_count() > 0);
+        residents.push(resident);
+    }
+
+    /// Called under the turn before `asking` starts a server whose model takes `needs` GiB: the
+    /// other features' servers are ended, unless every model loaded states its memory and they
+    /// fit together with the new one in what this computer can comfortably give
+    /// ([`hardware::resident_budget_gib`]). The turn serialises requests only: without this, a
+    /// workflow that reads pages and then analyses them would hold an OCR model and a language
+    /// model for [`IDLE_UNLOAD`] each, twelve gigabytes and more together. The speech engines'
+    /// models (`transcription/slot.rs`) are not asked: they are loaded in the app or its helpers
+    /// under a turn of their own, held for a whole recording.
+    pub(crate) fn make_room(&self, asking: &dyn Resident, needs: Option<f64>) {
+        let asking = std::ptr::from_ref(asking).cast::<()>();
+        let others: Vec<(Arc<dyn Resident>, Option<f64>)> = lock(&self.residents)
+            .iter()
+            .filter_map(Weak::upgrade)
+            .filter(|r| Arc::as_ptr(r).cast::<()>() != asking)
+            .filter_map(|r| r.loaded().map(|memory| (r, memory)))
+            .collect();
+        if others.is_empty() {
+            return;
+        }
+        let together = needs.and_then(|needs| {
+            others
+                .iter()
+                .try_fold(needs, |sum, (_, memory)| Some(sum + (*memory)?))
+        });
+        let fits = matches!(
+            (together, self.resident_budget()),
+            (Some(together), Some(budget)) if together <= budget
+        );
+        if !fits {
+            for (resident, _) in others {
+                resident.end();
+            }
+        }
+    }
+
+    fn resident_budget(&self) -> Option<f64> {
+        #[cfg(test)]
+        if let Some(budget) = *lock(&self.budget) {
+            return Some(budget);
+        }
+        hardware::resident_budget_gib(&self.hardware())
+    }
+
+    /// In tests: the loaded models may take `gib` together, whatever this computer has.
+    #[cfg(test)]
+    pub(crate) fn set_resident_budget(&self, gib: f64) {
+        *lock(&self.budget) = Some(gib);
+    }
+
     /// What a run that went to `placement` gives, once what it tells of the graphics builds is
     /// applied ([`device::verdict`]): a failure on the graphics processor comes back as
     /// transient, so the engine sends the request again and it runs on the processor; a run
     /// there of a request the device is suspected for settles whose fault it was. Called while
     /// the turn is held, so no other run comes between.
-    pub(crate) fn settle(
+    pub(crate) fn settle<T>(
         &self,
         placement: &Placement,
         request: u64,
-        ran: Result<Run, RunError>,
+        ran: Result<T, RunError>,
         work: Work,
-    ) -> Result<Run, ProviderError> {
+    ) -> Result<T, ProviderError> {
         let outcome = match &ran {
             Ok(_) => Outcome::Answered,
             Err(RunError::Stopped) => Outcome::Stopped,
@@ -396,40 +464,11 @@ impl LlamaHost {
     }
 }
 
-/// Model files whose hash was checked in this session, with the size and time they had then: a
-/// gigabyte is read once, not before every run.
-#[derive(Default)]
-pub(crate) struct Checked(Mutex<BTreeMap<&'static str, (u64, Option<SystemTime>)>>);
-
-impl Checked {
-    /// The model's file and the file it pairs with, leased against removal and checked against
-    /// their hashes, once per session unless they changed.
-    pub(crate) fn leases(
-        &self,
-        models: &ModelManager,
-        model: &'static ModelFile,
-    ) -> Result<Vec<ModelLease>, ProviderError> {
-        let mut leases = Vec::new();
-        for file in std::iter::once(model).chain(model.pair) {
-            let lease = models.lease(file)?;
-            let meta = std::fs::metadata(lease.path())
-                .map_err(|e| ProviderError::Other(format!("Could not read {}: {e}", file.file)))?;
-            let seen = (meta.len(), meta.modified().ok());
-            if lock(&self.0).get(file.id) != Some(&seen) {
-                lease.verify()?;
-                lock(&self.0).insert(file.id, seen);
-            }
-            leases.push(lease);
-        }
-        Ok(leases)
-    }
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::llama::Device;
+    use crate::llama::{Device, Run};
 
     fn answered() -> Result<Run, RunError> {
         Ok(Run {
@@ -503,10 +542,10 @@ mod tests {
         let gpu = Placement::Vulkan(device.clone());
         let graphics = host.graphics(&gpu).unwrap();
         graphics.listed(std::slice::from_ref(&device));
-        let stopped = host.settle(&gpu, 1, Err(RunError::Stopped), Work::Page);
+        let stopped = host.settle::<Run>(&gpu, 1, Err(RunError::Stopped), Work::Page);
         assert_eq!(stopped.unwrap_err(), ProviderError::Interrupted);
         assert!(graphics.placement(Some(&device)).is_some());
-        let hung = host.settle(
+        let hung = host.settle::<Run>(
             &gpu,
             1,
             Err(RunError::Hung(Duration::from_secs(600))),
@@ -547,7 +586,7 @@ mod tests {
         let now = host.placement(&[Backend::Vulkan], false);
         assert_eq!(now, Placement::Vulkan(radeon));
         assert_ne!(now, planned, "a page waiting for its turn is sent again");
-        let hung = host.settle(
+        let hung = host.settle::<Run>(
             &planned,
             1,
             Err(RunError::Hung(Duration::from_secs(600))),

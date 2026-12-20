@@ -31,43 +31,34 @@ pub(super) const START_LIMIT: Duration = SILENCE;
 pub(super) const EMBED_LIMIT: Duration = SILENCE;
 const PROPS_LIMIT: Duration = Duration::from_secs(30);
 
-/// A warm multimodal embedding server paired with the per-start `media_marker` read from `/props`.
-pub(super) struct MediaServer {
-    pub(super) server: Server,
-    pub(super) media_marker: String,
+/// Starts the multimodal embedding server and reads the `media_marker` of this start from
+/// `/props`, which every request to it must use.
+pub(super) fn start(
+    program: std::path::PathBuf,
+    mut command: std::process::Command,
+    model_id: &'static str,
+    model_path: &str,
+    projector_path: &str,
+    threads: i32,
+    stop: &StopSignal,
+) -> Result<(Server, String), ProviderError> {
+    command.args(arguments(model_path, projector_path, threads));
+    let mut server = Server::start(program, command, model_id, ENGINE_LABEL, stop, START_LIMIT)?;
+    let props = server.get("/props", stop, PROPS_LIMIT)?;
+    let media_marker = read_media_marker(&props)?;
+    Ok((server, media_marker))
 }
 
-impl MediaServer {
-    pub(super) fn start(
-        program: std::path::PathBuf,
-        mut command: std::process::Command,
-        model_id: &'static str,
-        model_path: &str,
-        projector_path: &str,
-        threads: i32,
-        stop: &StopSignal,
-    ) -> Result<Self, ProviderError> {
-        command.args(arguments(model_path, projector_path, threads));
-        let mut server =
-            Server::start(program, command, model_id, ENGINE_LABEL, stop, START_LIMIT)?;
-        let props = server.get("/props", stop, PROPS_LIMIT)?;
-        let media_marker = read_media_marker(&props)?;
-        Ok(Self {
-            server,
-            media_marker,
-        })
-    }
-
-    /// Embeds one non-text item, returning its raw 768-dimension vector before truncation/renorm.
-    pub(super) fn embed_one(
-        &mut self,
-        item: &MediaEmbedItem,
-        stop: &StopSignal,
-    ) -> Result<Vec<f32>, ProviderError> {
-        let body = build_request_body(&self.media_marker, item)?;
-        let reply = self.server.post("/embedding", &body, stop, EMBED_LIMIT)?;
-        parse_embedding_reply(&reply)
-    }
+/// Embeds one non-text item, returning its raw 768-dimension vector before truncation/renorm.
+pub(super) fn embed_one(
+    server: &mut Server,
+    media_marker: &str,
+    item: &MediaEmbedItem,
+    stop: &StopSignal,
+) -> Result<Vec<f32>, ProviderError> {
+    let body = build_request_body(media_marker, item)?;
+    let reply = server.post("/embedding", &body, stop, EMBED_LIMIT)?;
+    parse_embedding_reply(&reply)
 }
 
 /// Arguments for `llama-server` running EmbeddingGemma 2 with its multimodal projector.

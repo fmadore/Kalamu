@@ -16,7 +16,7 @@
 
 mod command;
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -25,13 +25,16 @@ use kalamu_core::{
     ProviderId, RequestSetting, Task, Tuning, structured,
 };
 
+use serde_json::Value;
+
 use crate::cpu::{self, threads};
 use crate::decide::{self, Decider};
 use crate::device::{Backend, Placement};
-use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, Work, fingerprint, lock};
-use crate::llama::{Run, RunError, SILENCE, page_image};
-use crate::llama_server::Server;
-use crate::models::{ModelFile, ModelManager, ModelSet, Release};
+use crate::hardware::MemoryRequirement;
+use crate::host::{LlamaHost, Work, fingerprint};
+use crate::llama::{RunError, SILENCE, page_image};
+use crate::llama_server::{Server, Wanted, Warm};
+use crate::models::{ModelFile, ModelManager, ModelSet};
 
 use command::{chat_body, is_context_overflow, parse_reply, server_arguments};
 
@@ -53,6 +56,7 @@ static E4B_ENCODER: ModelFile = ModelFile {
     source: E4B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static E2B_ENCODER: ModelFile = ModelFile {
@@ -63,6 +67,7 @@ static E2B_ENCODER: ModelFile = ModelFile {
     source: E2B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static G12B_ENCODER: ModelFile = ModelFile {
@@ -73,6 +78,7 @@ static G12B_ENCODER: ModelFile = ModelFile {
     source: G12B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static G26B_ENCODER: ModelFile = ModelFile {
@@ -83,6 +89,7 @@ static G26B_ENCODER: ModelFile = ModelFile {
     source: G26B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static G31B_ENCODER: ModelFile = ModelFile {
@@ -93,6 +100,7 @@ static G31B_ENCODER: ModelFile = ModelFile {
     source: G31B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static QWEN4_35B_ENCODER: ModelFile = ModelFile {
@@ -103,6 +111,7 @@ static QWEN4_35B_ENCODER: ModelFile = ModelFile {
     source: QWEN4_35B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// The curated offline language models, each paired with its multimodal projector.
@@ -116,6 +125,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: E4B,
         languages: &[],
         pair: Some(&E4B_ENCODER),
+        memory: Some(MemoryRequirement::new(7.0, 8, true)),
     },
     ModelFile {
         id: "gemma-4-e2b",
@@ -125,6 +135,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: E2B,
         languages: &[],
         pair: Some(&E2B_ENCODER),
+        memory: Some(MemoryRequirement::new(5.0, 8, true)),
     },
     ModelFile {
         id: "gemma-4-12b",
@@ -134,6 +145,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: G12B,
         languages: &[],
         pair: Some(&G12B_ENCODER),
+        memory: Some(MemoryRequirement::new(9.5, 16, true)),
     },
     ModelFile {
         id: "gemma-4-26b",
@@ -143,6 +155,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: G26B,
         languages: &[],
         pair: Some(&G26B_ENCODER),
+        memory: Some(MemoryRequirement::new(17.5, 32, true)),
     },
     ModelFile {
         id: "gemma-4-31b",
@@ -152,6 +165,9 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: G31B,
         languages: &[],
         pair: Some(&G31B_ENCODER),
+        // Peak RSS measured at 23.76 GiB on Apple Silicon at -c 32768: tight on 32 GB
+        // (24 GiB comfortable Metal budget), comfortable on 48–64 GB.
+        memory: Some(MemoryRequirement::new(24.5, 32, true)),
     },
     ModelFile {
         id: "qwen-4-35b-a3b",
@@ -161,6 +177,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: QWEN4_35B,
         languages: &[],
         pair: Some(&QWEN4_35B_ENCODER),
+        memory: Some(MemoryRequirement::new(38.0, 64, true)),
     },
 ];
 
@@ -278,10 +295,8 @@ pub const CHARS_PER_WORD: usize = 6;
 
 const ENGINE_LABEL: &str = "offline language model's engine";
 
-struct RunningServer {
-    server: Server,
-    placement: Placement,
-}
+/// A request whose text passed the model's context: its own fault, with the server sound.
+struct TooLong;
 
 pub struct LocalLlm {
     inner: Arc<Inner>,
@@ -292,23 +307,17 @@ pub struct LocalLlm {
 struct Inner {
     models: ModelManager,
     host: Arc<LlamaHost>,
-    checked: Checked,
     /// Warm `llama-server` holding the active language model and its multimodal projector.
-    server: Mutex<Option<RunningServer>>,
-    janitor: Mutex<bool>,
+    warm: Warm,
 }
 
 impl LocalLlm {
     pub fn new(models: ModelManager, host: Arc<LlamaHost>) -> Self {
         let inner = Arc::new(Inner {
+            warm: Warm::new(&host, &models, ENGINE_LABEL),
             models,
             host,
-            checked: Checked::default(),
-            server: Mutex::new(None),
-            janitor: Mutex::new(false),
         });
-        let releaser: std::sync::Weak<dyn Release> = Arc::downgrade(&inner) as _;
-        inner.models.on_remove(releaser);
         Self {
             inner,
             decider: None,
@@ -363,34 +372,6 @@ impl Inner {
     fn placement(&self, recipe: &Recipe, wait: bool) -> Placement {
         self.host.server_placement(recipe.graphics, wait)
     }
-
-    /// Unloads the warm language model server once idle for [`IDLE_UNLOAD`], returning its RAM
-    /// and VRAM to the system.
-    fn sweep(&self) {
-        let mut slot = lock(&self.server);
-        if slot
-            .as_ref()
-            .is_some_and(|r| r.server.last_used.elapsed() >= IDLE_UNLOAD)
-        {
-            drop(slot.take());
-            tracing::info!("offline language model's engine stopped after it was left unused");
-        }
-    }
-}
-
-impl Release for Inner {
-    /// Removing a model in Settings stops the warm server first so Windows can unlink the files
-    /// and memory is freed immediately.
-    fn release(&self, id: &'static str) {
-        let mut slot = lock(&self.server);
-        let holds = slot.as_ref().is_some_and(|r| {
-            find(r.server.model)
-                .is_ok_and(|(file, _)| file.id == id || file.pair.is_some_and(|p| p.id == id))
-        });
-        if holds {
-            drop(slot.take());
-        }
-    }
 }
 
 fn ensure_cpu() -> Result<(), ProviderError> {
@@ -413,16 +394,19 @@ enum Reading {
         system: String,
         user: String,
     },
+    /// A page image as it was given: sized for the model when the request is made, on the
+    /// blocking thread ([`Reading::body`]).
     Page {
         system: String,
         user: String,
-        image: Vec<u8>,
-        mime: &'static str,
+        bytes: Vec<u8>,
+        mime: String,
     },
 }
 
 impl Reading {
-    fn of(request: &ProcessRequest<'_>, recipe: &Recipe) -> Result<Self, ProviderError> {
+    /// What `request` reads, refused at once when the models do not read it or it is too long.
+    fn of(request: &ProcessRequest<'_>) -> Result<Self, ProviderError> {
         let system = request.prompt.to_owned();
         let input = request.input;
         if input.mime == "text/plain" {
@@ -438,23 +422,50 @@ impl Reading {
             );
             Ok(Self::Text { system, user })
         } else if input.mime.starts_with("image/") {
-            let (image, extension) = page_image(&input.bytes, &input.mime, recipe.image_max_side)?;
-            let mime = if extension == "png" {
-                "image/png"
-            } else {
-                "image/jpeg"
-            };
             Ok(Self::Page {
                 system,
                 user: request.user_prompt.to_owned(),
-                image,
-                mime,
+                bytes: input.bytes.clone(),
+                mime: input.mime.clone(),
             })
         } else {
             Err(ProviderError::Unsupported(format!(
                 "Offline language models read texts and page images, not {}",
                 input.mime
             )))
+        }
+    }
+}
+
+impl Reading {
+    /// The request's body. A page is decoded and resized here to what the model reads: run on
+    /// a blocking thread.
+    fn body(&self, recipe: &Recipe, schema: &Value, limit: u32) -> Result<Vec<u8>, ProviderError> {
+        match self {
+            Self::Text { system, user } => {
+                chat_body(recipe.model, system, user, None, schema, limit)
+            }
+            Self::Page {
+                system,
+                user,
+                bytes,
+                mime,
+            } => {
+                let (image, extension) = page_image(bytes, mime, recipe.image_max_side)?;
+                let mime = if extension == "png" {
+                    "image/png"
+                } else {
+                    "image/jpeg"
+                };
+                chat_body(
+                    recipe.model,
+                    system,
+                    user,
+                    Some((image.as_slice(), mime)),
+                    schema,
+                    limit,
+                )
+            }
         }
     }
 }
@@ -583,34 +594,18 @@ impl Provider for LocalLlm {
             .ok_or_else(|| ProviderError::InvalidRequest("an analysis needs fields".into()))?;
         ensure_cpu()?;
         let (model, recipe) = find(request.model)?;
-        let reading = Reading::of(&request, recipe)?;
+        let reading = Reading::of(&request)?;
         let schema_value = structured::schema(fields);
         let limit = output_limit(request.tuning);
-        let body = match &reading {
-            Reading::Text { system, user } => {
-                chat_body(recipe.model, system, user, None, &schema_value, limit)?
-            }
-            Reading::Page {
-                system,
-                user,
-                image,
-                mime,
-            } => chat_body(
-                recipe.model,
-                system,
-                user,
-                Some((image.as_slice(), mime)),
-                &schema_value,
-                limit,
-            )?,
-        };
-        let req_fp = fingerprint(&[recipe.model.as_bytes(), &body]);
-        let planned = self.inner.placement(recipe, true);
-        host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
+        self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
         let (answer, version) = tokio::task::spawn_blocking(move || {
-            let _turn = inner.host.turn();
+            // Where `sent_settings` said, just before, that this request would run. Asked here,
+            // off the runtime's workers: it may wait for the graphics builds to list their
+            // devices.
+            let planned = inner.placement(recipe, true);
+            let turn = inner.host.turn();
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
             }
@@ -623,95 +618,78 @@ impl Provider for LocalLlm {
                         .into(),
                 ));
             }
-            let leases = inner.checked.leases(&inner.models, model)?;
-            let mut slot = lock(&inner.server);
-            if slot
-                .as_ref()
-                .is_some_and(|r| r.server.model != model.id || r.placement != placement)
-            {
-                // Different model or device: unload the previous server first to free memory.
-                drop(slot.take());
-            }
-            if slot.is_none() {
-                let llama = inner.host.program(&placement)?;
-                let (program, mut command) = llama.server_command().ok_or_else(|| {
+            let body = reading.body(recipe, &schema_value, limit)?;
+            drop(reading);
+            let req_fp = fingerprint(&[recipe.model.as_bytes(), &body]);
+            let leases = inner.models.verified_leases(model)?;
+            let (program, mut command) = inner
+                .host
+                .program(&placement)?
+                .server_command()
+                .ok_or_else(|| {
                     ProviderError::Unsupported(
                         "This copy of Kalamu has no engine for offline language models".into(),
                     )
                 })?;
-                let logical = std::thread::available_parallelism().map_or(2, usize::from);
-                let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
-                command.args(server_arguments(
-                    &path(leases[0].path()),
-                    &path(leases[1].path()),
-                    recipe,
-                    threads(logical),
-                ));
-                command.args(placement.arguments());
-                let started = Server::start(
-                    program,
-                    command,
-                    model.id,
-                    ENGINE_LABEL,
-                    &stop,
-                    START_LIMIT,
-                );
-                let server = match started {
-                    Ok(server) => server,
-                    Err(err) => {
-                        let _ = inner.host.settle(&placement, req_fp, Err(err), Work::Request)?;
-                        unreachable!("settle returns Err for Err input");
+            let asked = inner.warm.with(
+                &turn,
+                Wanted::of(model, &leases, placement.clone()),
+                || {
+                    let logical = std::thread::available_parallelism().map_or(2, usize::from);
+                    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                    command.args(server_arguments(
+                        &path(leases[0].path()),
+                        &path(leases[1].path()),
+                        recipe,
+                        threads(logical),
+                    ));
+                    command.args(placement.arguments());
+                    let server = Server::start(
+                        program,
+                        command,
+                        model.id,
+                        ENGINE_LABEL,
+                        &stop,
+                        START_LIMIT,
+                    )?;
+                    Ok((server, ()))
+                },
+                |server, ()| {
+                    let reply = server.post("/v1/chat/completions", &body, &stop, ASK_LIMIT)?;
+                    if is_context_overflow(reply.status, &reply.body) {
+                        // The server is sound, and kept: the request was too long for it.
+                        return Ok(Err(TooLong));
                     }
-                };
-                *slot = Some(RunningServer {
-                    server,
-                    placement: placement.clone(),
-                });
-            }
-            let Some(running) = slot.as_mut() else {
-                return Err(ProviderError::Other(
-                    "The offline language model did not start".into(),
-                ));
-            };
-            let replied = running
-                .server
-                .post("/v1/chat/completions", &body, &stop, ASK_LIMIT);
-            if let Ok(reply) = &replied
-                && is_context_overflow(reply.status, &reply.body)
-            {
-                // Prompt exceeded the 32K window: the request's own fault, never the GPU's.
-                if inner.host.graphics(&placement).is_none() {
-                    let _ = inner.host.settle(
-                        &placement,
-                        req_fp,
-                        Err(RunError::Failed("too long".into())),
-                        Work::Request,
-                    );
+                    // An answer that cannot be read: the server is ended, so the next attempt
+                    // starts clean.
+                    parse_reply(&reply, limit).map(Ok)
+                },
+            );
+            let asked = match asked {
+                Ok(Err(TooLong)) => {
+                    // Prompt exceeded the 32K window: the request's own fault, never the GPU's.
+                    if inner.host.graphics(&placement).is_none() {
+                        let _ = inner.host.settle::<()>(
+                            &placement,
+                            req_fp,
+                            Err(RunError::Failed("too long".into())),
+                            Work::Request,
+                        );
+                    }
+                    return Err(ProviderError::InvalidRequest(
+                        "This text is too long for the offline language models. Split it into \
+                         shorter documents, or choose a cloud model."
+                            .into(),
+                    ));
                 }
-                return Err(ProviderError::InvalidRequest(
-                    "This text is too long for the offline language models. Split it into \
-                     shorter documents, or choose a cloud model."
-                        .into(),
-                ));
-            }
-            let parsed = replied.and_then(|reply| parse_reply(&reply, limit));
-            if parsed.is_err() {
-                // Ended or broken: drop the server so the next attempt starts clean.
-                drop(slot.take());
-            }
-            let run_outcome = match &parsed {
-                Ok(_) => Ok(Run {
-                    text: String::new(),
-                    generated: None,
-                    read: None,
-                    elapsed: Duration::ZERO,
-                }),
-                Err(e) => Err(e.clone()),
+                Ok(Ok(answer)) => Ok(answer),
+                Err(e) => Err(e),
             };
-            let _ = inner
+            // A failure on the graphics processor sends the request back to the engine, which
+            // runs it again on the processor (`device::verdict`).
+            let answer = inner
                 .host
-                .settle(&placement, req_fp, run_outcome, Work::Request)?;
-            let answer = parsed.map_err(ProviderError::from)?;
+                .settle(&placement, req_fp, asked, Work::Request)?;
             Ok((answer, inner.host.version().to_owned()))
         })
         .await
@@ -922,11 +900,9 @@ mod tests {
             bytes: "Le conseil s'est réuni.".as_bytes().to_vec(),
             file_name: "lettre.txt".into(),
         };
-        let Reading::Text { system, user } = Reading::of(
-            &request(&input, &fields, &options, &tuning, &stop),
-            &RECIPES[0],
-        )
-        .unwrap() else {
+        let Reading::Text { system, user } =
+            Reading::of(&request(&input, &fields, &options, &tuning, &stop)).unwrap()
+        else {
             panic!("a text reads as a text");
         };
         assert_eq!(system, "You analyse historical documents.");
@@ -938,10 +914,9 @@ mod tests {
             bytes: "mot ".repeat(MAX_CHARS / 4 + 1).into_bytes(),
             ..input
         };
-        let Err(ProviderError::InvalidRequest(message)) = Reading::of(
-            &request(&long, &fields, &options, &tuning, &stop),
-            &RECIPES[0],
-        ) else {
+        let Err(ProviderError::InvalidRequest(message)) =
+            Reading::of(&request(&long, &fields, &options, &tuning, &stop))
+        else {
             panic!("a long text is refused");
         };
         assert!(message.contains("too long"), "{message}");

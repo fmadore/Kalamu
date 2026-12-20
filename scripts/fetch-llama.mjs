@@ -1,9 +1,8 @@
 // Puts the bundled llama.cpp programs, which run the offline OCR and language models, where
 // `tauri build` expects them with the bundling configuration (src-tauri/tauri.ffmpeg.conf.json,
 // tauri.ffmpeg.windows-<arch>.conf.json on Windows, tauri.ffmpeg.linux.conf.json on Linux):
-// src-tauri/binaries/llama-mtmd-cli-<target> and llama-completion-<target> (with `.exe` on
-// Windows), on Windows and Linux also llama-mtmd-cli-vulkan-<target>,
-// llama-completion-vulkan-<target> and llama-server-vulkan-<target>, which use the graphics
+// src-tauri/binaries/llama-mtmd-cli-<target> (with `.exe` on Windows), on Windows and Linux also
+// llama-mtmd-cli-vulkan-<target> and llama-server-vulkan-<target>, which use the graphics
 // processor, and on Windows ARM64 llama-mtmd-cli-opencl-<target>.exe, for Snapdragon's
 // Adreno, plus their licences. The processor build also brings llama-embedding-<target>, which
 // runs the offline search by meaning's model, and llama-server-<target>, llama.cpp's server, which
@@ -35,7 +34,8 @@ const exe = windows ? '.exe' : '';
 
 // The processor build everywhere; the Vulkan build on Windows and Linux (a Mac's build already
 // uses the graphics processor through Metal); the OpenCL build on Windows ARM64 only.
-// `text`: the build's text program, for the language models; the OpenCL build has none.
+// The archives also hold each build's text program (`llama-completion`), which nothing runs
+// since the language models moved to the server: it is left in the archive, not installed.
 // `embedding`: the embedding program, for the search by meaning; the processor build's only.
 // `server`: llama.cpp's server, for offline language, decision and multimodal embedding models;
 // the processor and Vulkan builds carry it (OpenCL has none).
@@ -43,7 +43,6 @@ const builds = [
 	{
 		archive: 'llama',
 		program: 'llama-mtmd-cli',
-		text: 'llama-completion',
 		embedding: 'llama-embedding',
 		server: 'llama-server',
 		pins: pin.archives,
@@ -54,7 +53,6 @@ if (windows || target.includes('linux')) {
 	builds.push({
 		archive: 'llama-vulkan',
 		program: 'llama-mtmd-cli-vulkan',
-		text: 'llama-completion-vulkan',
 		server: 'llama-server-vulkan',
 		pins: pin.vulkan ?? {},
 		build: '-vulkan'
@@ -70,7 +68,7 @@ if (target === 'aarch64-pc-windows-msvc') {
 }
 
 mkdirSync('src-tauri/binaries/licenses', { recursive: true });
-for (const { archive, program, text, embedding, server, pins, build } of builds) {
+for (const { archive, program, embedding, server, pins, build } of builds) {
 	const expected = pins[target]?.sha256;
 	if (!expected) {
 		console.error(
@@ -84,7 +82,7 @@ for (const { archive, program, text, embedding, server, pins, build } of builds)
 	if (actual !== expected) throw new Error(`${name}: SHA-256 ${actual}, expected ${expected}`);
 
 	const work = mkdtempSync(join(tmpdir(), 'kalamu-llama-'));
-	const programs = [program, text, embedding, server].filter(Boolean);
+	const programs = [program, embedding, server].filter(Boolean);
 	try {
 		writeFileSync(join(work, name), bytes);
 		unzip(join(work, name), work);

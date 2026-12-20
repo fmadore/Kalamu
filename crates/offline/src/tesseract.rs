@@ -25,7 +25,7 @@ use kalamu_core::{
 };
 use kreuzberg_tesseract::{TessPageSegMode, TesseractAPI};
 
-use crate::host::{self, Checked, IDLE_UNLOAD, lock};
+use crate::host::{self, IDLE_UNLOAD, lock};
 use crate::models::{ModelFile, ModelLease, ModelManager, Release};
 use crate::tessdata::{self, DATA_REVISION};
 use kalamu_core::provenance::PAGE_RESOLUTION;
@@ -44,8 +44,6 @@ struct Inner {
     data: ModelManager,
     /// Engines not reading a page, keyed by the languages they loaded.
     idle: Mutex<Pool<TesseractAPI>>,
-    /// Language data whose hash was checked this session.
-    checked: Checked,
     /// One permit per page read at once.
     slots: Arc<Semaphore>,
     janitor: Mutex<bool>,
@@ -73,7 +71,6 @@ impl Tesseract {
         let inner = Arc::new(Inner {
             data,
             idle: Mutex::new(Pool::new(engines)),
-            checked: Checked::default(),
             slots: Arc::new(Semaphore::new(engines)),
             janitor: Mutex::new(false),
         });
@@ -139,7 +136,7 @@ impl Inner {
         // no longer, rather than read from memory.
         let mut leases = Vec::new();
         for file in files {
-            leases.extend(self.checked.leases(&self.data, file)?);
+            leases.extend(self.data.verified_leases(file)?);
         }
         if let Some(api) = lock(&self.idle).take(&wanted) {
             return Ok(Engine {

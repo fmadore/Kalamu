@@ -1,5 +1,6 @@
 //! Cohere Transcribe 2's model files, pinned, and the languages it reads.
 
+use crate::hardware::MemoryRequirement;
 use crate::models::{ModelFile, ModelSet, VAD};
 
 /// Pinned Hugging Face commits from `handy-computer` (Apache 2.0 GGUF conversions of Cohere
@@ -22,6 +23,7 @@ pub const COHERE_MODELS: [ModelFile; 2] = [
         sha256: "2afb16bce03e75f2c25aefc3dbc0eaba8734a98a6ddb3bba50147d6b6fcbcd89",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(1.5, 8, false)),
     },
     ModelFile {
         id: "cohere-transcribe-2",
@@ -31,6 +33,7 @@ pub const COHERE_MODELS: [ModelFile; 2] = [
         sha256: "27ce7f9d9a69bf00353e8d69a17a4a79f070fad993a3e836ab76514589da8890",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(4.5, 8, false)),
     },
 ];
 

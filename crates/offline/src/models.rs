@@ -5,18 +5,20 @@
 //! Downloads are in `download.rs`. Ported from Live Translation's `whisper/models.rs`, with the larger models a batch
 //! transcription app needs (Live Translation stops at Small for real-time captions).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
+use std::io::Read;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, Weak};
-use std::time::SystemTime;
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tokio_util::sync::CancellationToken;
 use ts_rs::TS;
 
 use crate::OfflineError;
+use crate::hardware::MemoryRequirement;
 use crate::host::lock;
 
 /// The `ggerganov/whisper.cpp` revision the speech models come from, as in Live Translation.
@@ -28,7 +30,7 @@ const VAD_REPO: &str =
     "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b";
 
 /// One downloadable model. `id` is the model id in the catalogue.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub struct ModelFile {
     pub id: &'static str,
     pub file: &'static str,
@@ -42,6 +44,10 @@ pub struct ModelFile {
     /// A file of its own this model cannot run without (a vision model's image encoder):
     /// downloaded before it, counted in its size, and removed with it.
     pub pair: Option<&'static ModelFile>,
+    /// What running it takes of this computer, for the estimate Settings shows before a
+    /// download and for how many models stay loaded at once (`hardware.rs`); `None` for a file
+    /// that is not a model of its own (an encoder, language data, the voice-activity model).
+    pub memory: Option<MemoryRequirement>,
 }
 
 /// The files one engine downloads into its own folder.
@@ -68,6 +74,7 @@ pub const MODELS: [ModelFile; 4] = [
         sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(1.8, 8, true)),
     },
     ModelFile {
         id: "whisper-large-v3",
@@ -77,6 +84,7 @@ pub const MODELS: [ModelFile; 4] = [
         sha256: "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(2.5, 8, true)),
     },
     ModelFile {
         id: "whisper-small",
@@ -86,6 +94,7 @@ pub const MODELS: [ModelFile; 4] = [
         sha256: "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(0.8, 4, false)),
     },
     ModelFile {
         id: "whisper-base",
@@ -95,6 +104,7 @@ pub const MODELS: [ModelFile; 4] = [
         sha256: "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(0.4, 4, false)),
     },
 ];
 
@@ -108,6 +118,7 @@ pub const VAD: ModelFile = ModelFile {
     source: VAD_REPO,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// A Whisper speech model.
@@ -169,6 +180,38 @@ fn stamp(path: &std::path::Path) -> Result<Stamp, OfflineError> {
     })
 }
 
+/// The file, beside the model files, that keeps which of them were checked against their
+/// SHA-256 and what they looked like then, so a session does not read tens of gigabytes again
+/// to learn what the last one knew (docs/decisions/2026-12-20-model-files-verified-once.md).
+const VERIFIED_FILE: &str = "verified.json";
+
+/// One file's line in [`VERIFIED_FILE`], under its file name: its length and last write time
+/// when its hash was found to be `sha256`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Verified {
+    bytes: u64,
+    modified_secs: u64,
+    modified_nanos: u32,
+    sha256: String,
+}
+
+impl Verified {
+    /// `None` for a file whose write time the system does not tell: it is hashed each session.
+    fn of(stamp: &Stamp, sha256: &str) -> Option<Self> {
+        let modified = stamp.modified?.duration_since(UNIX_EPOCH).ok()?;
+        Some(Self {
+            bytes: stamp.bytes,
+            modified_secs: modified.as_secs(),
+            modified_nanos: modified.subsec_nanos(),
+            sha256: sha256.to_owned(),
+        })
+    }
+}
+
+/// One at a time reads the records, changes them and writes them back, whichever manager asks:
+/// two engines may keep their files in one folder.
+static RECORDS: Mutex<()> = Mutex::new(());
+
 #[derive(Default)]
 pub(crate) struct State {
     /// The model being downloaded, its cancel token and the bytes received so far.
@@ -180,8 +223,9 @@ pub(crate) struct State {
     /// The files being removed, from before the engines are told to let go of them until they
     /// are deleted: none is leased, nor any download started, in between.
     pub(crate) removing: Vec<&'static str>,
-    /// Files already verified against their pinned SHA-256 in this session, by model id: a
-    /// reload after `IDLE_UNLOAD` skips re-hashing ~1 GB when length and write time match.
+    /// Files known to match their pinned SHA-256, by model id, with what they looked like
+    /// then: found so by hashing them in this session, or read from the folder's record of an
+    /// earlier one ([`VERIFIED_FILE`]). A load skips hashing when length and write time match.
     pub(crate) verified: HashMap<&'static str, Stamp>,
 }
 
@@ -327,9 +371,8 @@ impl ModelManager {
             }
         }
         // What an unfinished download kept goes with it, to give the space back.
-        let mut state = lock(&self.state);
         for file in files {
-            state.verified.remove(file.id);
+            self.forget_verified(file);
             for name in [file.file.to_owned(), file.partial()] {
                 match fs::remove_file(self.dir.join(name)) {
                     Ok(()) => {}
@@ -339,6 +382,95 @@ impl ModelManager {
             }
         }
         Ok(())
+    }
+
+    /// The folder's record of the files checked, empty when there is none or it cannot be read:
+    /// the files are then hashed again, which is always safe.
+    fn records(&self) -> BTreeMap<String, Verified> {
+        fs::read(self.dir.join(VERIFIED_FILE))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    /// Changes the folder's record: written beside it and renamed over it, so a reader sees the
+    /// old one or the new one. A record that cannot be written costs the next session a hash,
+    /// nothing else.
+    fn change_records(&self, change: impl FnOnce(&mut BTreeMap<String, Verified>) -> bool) {
+        let _one = lock(&RECORDS);
+        let mut records = self.records();
+        if !change(&mut records) {
+            return;
+        }
+        let path = self.dir.join(VERIFIED_FILE);
+        let part = self.dir.join(format!("{VERIFIED_FILE}.new"));
+        let written = serde_json::to_vec_pretty(&records)
+            .map_err(io)
+            .and_then(|bytes| fs::write(&part, bytes).map_err(io))
+            .and_then(|()| fs::rename(&part, &path).map_err(io));
+        if let Err(error) = written {
+            tracing::warn!(%error, "the record of checked model files could not be written");
+            let _ = fs::remove_file(&part);
+        }
+    }
+
+    /// Whether `model`'s file, looking as `stamp` says, is known to match its pinned SHA-256:
+    /// from this session, or from the folder's record when it was checked against the same hash
+    /// and has the same length and write time since.
+    fn is_verified(&self, model: &'static ModelFile, stamp: &Stamp) -> bool {
+        if lock(&self.state).verified.get(model.id) == Some(stamp) {
+            return true;
+        }
+        let recorded = Verified::of(stamp, model.sha256)
+            .is_some_and(|now| self.records().get(model.file) == Some(&now));
+        if recorded {
+            lock(&self.state).verified.insert(model.id, *stamp);
+        }
+        recorded
+    }
+
+    /// Remembers that `model`'s file, looking as `stamp` says, matches its pinned SHA-256: for
+    /// this session and, in the folder's record, for the next ones.
+    fn mark_verified(&self, model: &'static ModelFile, stamp: Stamp) {
+        lock(&self.state).verified.insert(model.id, stamp);
+        if let Some(now) = Verified::of(&stamp, model.sha256) {
+            self.change_records(|records| {
+                records.insert(model.file.to_owned(), now.clone()) != Some(now)
+            });
+        }
+    }
+
+    /// Forgets what was known of `model`'s file: it was removed, or found damaged.
+    fn forget_verified(&self, model: &ModelFile) {
+        lock(&self.state).verified.remove(model.id);
+        if self.dir.join(VERIFIED_FILE).exists() {
+            self.change_records(|records| records.remove(model.file).is_some());
+        }
+    }
+
+    /// A download just installed `model`'s file, its hash checked as it came: recorded, so its
+    /// first use does not read it all again.
+    pub(crate) fn installed(&self, model: &'static ModelFile) {
+        match stamp(&self.dir.join(model.file)) {
+            Ok(stamp) if stamp.bytes == model.bytes => self.mark_verified(model, stamp),
+            _ => {}
+        }
+    }
+
+    /// The model's file and the file it pairs with, leased against removal and known to match
+    /// their hashes ([`ModelLease::verify`]).
+    pub(crate) fn verified_leases(
+        &self,
+        model: &'static ModelFile,
+    ) -> Result<Vec<ModelLease>, OfflineError> {
+        std::iter::once(model)
+            .chain(model.pair)
+            .map(|file| {
+                let lease = self.lease(file)?;
+                lease.verify()?;
+                Ok(lease)
+            })
+            .collect()
     }
 
     /// Pins the file against removal or replacement while a job uses it.
@@ -401,63 +533,71 @@ impl ModelLease {
     }
 
     /// Checks the file is exactly the pinned model without holding it in memory: for engines
-    /// that open the file themselves, a gigabyte at a time. Hashed once per session; later calls
-    /// whose file has the same length and write time skip re-hashing.
+    /// that open the file themselves, a megabyte at a time. Hashed once, when it is installed
+    /// or first used; later calls, in this session or another, skip hashing a file that has the
+    /// same length and write time since.
     pub fn verify(&self) -> Result<(), OfflineError> {
         let before = stamp(&self.path)?;
         if before.bytes != self.model.bytes {
             return Err(OfflineError::Integrity);
         }
-        if lock(&self.manager.state).verified.get(self.model.id) == Some(&before) {
+        if self.manager.is_verified(self.model, &before) {
             return Ok(());
         }
         if sha256_of_file(&self.path)? != self.model.sha256 {
+            self.manager.forget_verified(self.model);
             return Err(OfflineError::Integrity);
         }
         if stamp(&self.path).is_ok_and(|now| now == before) {
-            lock(&self.manager.state)
-                .verified
-                .insert(self.model.id, before);
+            self.manager.mark_verified(self.model, before);
         }
         Ok(())
     }
 
     /// The whole file, provided it is exactly the pinned model: a damaged or replaced file must
     /// never reach native inference. Read through Rust's Unicode-aware file API, since Windows
-    /// user names may not be ASCII. Hashed once per session; a later load whose file has the
-    /// same length and write time skips hashing it again.
+    /// user names may not be ASCII. Hashed once, as [`Self::verify`] does; a later load whose
+    /// file has the same length and write time skips hashing it again.
     pub fn read_verified(&self) -> Result<Vec<u8>, OfflineError> {
         let before = stamp(&self.path)?;
         if before.bytes != self.model.bytes {
             return Err(OfflineError::Integrity);
         }
-        let cached = lock(&self.manager.state).verified.get(self.model.id) == Some(&before);
+        let known = self.manager.is_verified(self.model, &before);
         let data = fs::read(&self.path).map_err(io)?;
         if data.len() as u64 != self.model.bytes {
             return Err(OfflineError::Integrity);
         }
-        if cached && stamp(&self.path).is_ok_and(|now| now == before) {
+        if known && stamp(&self.path).is_ok_and(|now| now == before) {
             return Ok(data);
         }
         if hex::encode(Sha256::digest(&data)) != self.model.sha256 {
-            lock(&self.manager.state).verified.remove(self.model.id);
+            self.manager.forget_verified(self.model);
             return Err(OfflineError::Integrity);
         }
         if stamp(&self.path).is_ok_and(|now| now == before) {
-            lock(&self.manager.state)
-                .verified
-                .insert(self.model.id, before);
+            self.manager.mark_verified(self.model, before);
         }
         Ok(data)
     }
 }
 
-/// The SHA-256 of the file at `path` in hexadecimal, read a few kilobytes at a time: the same
-/// as hashing its bytes at once (`hex::encode(Sha256::digest(bytes))`) without holding them.
+/// The SHA-256 of the file at `path` in hexadecimal, read a megabyte at a time (the files run
+/// to tens of gigabytes, and a small buffer is a system call for every few kilobytes of them):
+/// the same as hashing its bytes at once (`hex::encode(Sha256::digest(bytes))`) without holding
+/// them.
 pub(crate) fn sha256_of_file(path: &std::path::Path) -> Result<String, OfflineError> {
     let mut file = fs::File::open(path).map_err(io)?;
     let mut hash = Sha256::new();
-    std::io::copy(&mut file, &mut hash).map_err(io)?;
+    let mut buffer = vec![0u8; 1 << 20];
+    loop {
+        match file.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(read) => hash.update(&buffer[..read]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(io(e)),
+        }
+    }
     Ok(hex::encode(hash.finalize()))
 }
 
@@ -514,15 +654,23 @@ mod tests {
         );
     }
 
-    /// The hash read a few kilobytes at a time is the hash of the bytes at once, byte for byte:
-    /// it is compared with the pinned SHA-256 of every model file, so any difference would
-    /// refuse files that are right. Sizes around `std::io::copy`'s 8 KiB buffer, and one of
-    /// several megabytes.
+    /// The hash read a megabyte at a time is the hash of the bytes at once, byte for byte: it
+    /// is compared with the pinned SHA-256 of every model file, so any difference would refuse
+    /// files that are right. Small sizes, sizes around the buffer's megabyte, and one of
+    /// several.
     #[test]
     fn the_streamed_hash_is_the_hash_of_the_whole_file() {
         let dir = tempfile::tempdir().unwrap();
         let mut seed = 0x2545_f491_4f6c_dd1du64;
-        for size in [0usize, 1, 8191, 8192, 8193, 65_537, 3 * 1024 * 1024 + 7] {
+        for size in [
+            0usize,
+            1,
+            8193,
+            (1 << 20) - 1,
+            1 << 20,
+            (1 << 20) + 1,
+            3 * 1024 * 1024 + 7,
+        ] {
             let bytes: Vec<u8> = (0..size)
                 .map(|_| {
                     seed ^= seed << 13;
@@ -615,6 +763,116 @@ mod tests {
         );
     }
 
+    static KEPT_FILES: [ModelFile; 1] = [ModelFile {
+        id: "test-kept",
+        file: "test-kept.bin",
+        source: "",
+        bytes: 3,
+        // SHA-256 of b"abc"
+        sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        languages: &[],
+        pair: None,
+        memory: None,
+    }];
+    static KEPT_SET: ModelSet = ModelSet {
+        files: &KEPT_FILES,
+        companion: None,
+    };
+
+    /// Other bytes of the same length under the same write time: what only a hash would tell
+    /// apart, so a check that passes did not hash.
+    fn swap_keeping_the_write_time(path: &std::path::Path, bytes: &[u8]) {
+        let modified = fs::metadata(path).unwrap().modified().unwrap();
+        fs::write(path, bytes).unwrap();
+        let file = fs::File::options().write(true).open(path).unwrap();
+        file.set_modified(modified).unwrap();
+    }
+
+    /// A file checked once is not hashed again by the sessions after it while its length and
+    /// write time stay what they were; anything else about it has it hashed again.
+    #[test]
+    fn a_file_checked_once_is_not_hashed_again_by_the_next_session_unless_it_changed() {
+        let model = &KEPT_FILES[0];
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(model.file);
+        fs::write(&path, b"abc").unwrap();
+        let session = || ModelManager::new(dir.path().to_owned(), &KEPT_SET);
+
+        // Never checked: hashed, and recorded beside the file.
+        let first = session();
+        first.lease(model).unwrap().verify().unwrap();
+        let records = first.records();
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[model.file].sha256, model.sha256);
+        assert_eq!(records[model.file].bytes, 3);
+
+        // The next session trusts the record: no hash, which would refuse these bytes.
+        swap_keeping_the_write_time(&path, b"xyz");
+        let second = session();
+        second.lease(model).unwrap().verify().unwrap();
+        assert_eq!(
+            second.lease(model).unwrap().read_verified().unwrap(),
+            b"xyz"
+        );
+
+        // Written since (another write time): hashed again, refused, and forgotten.
+        fs::write(&path, b"xyz").unwrap();
+        let file = fs::File::options().write(true).open(&path).unwrap();
+        file.set_modified(SystemTime::now() + std::time::Duration::from_secs(5))
+            .unwrap();
+        drop(file);
+        let third = session();
+        assert!(matches!(
+            third.lease(model).unwrap().verify(),
+            Err(OfflineError::Integrity)
+        ));
+        assert!(third.records().is_empty());
+
+        // A record made against another hash (an earlier release pinned another file under
+        // this name) is not this file's: hashed again.
+        fs::write(&path, b"abc").unwrap();
+        let fourth = session();
+        fourth.lease(model).unwrap().verify().unwrap();
+        fourth.change_records(|records| {
+            records.get_mut(model.file).unwrap().sha256 = "0".repeat(64);
+            true
+        });
+        swap_keeping_the_write_time(&path, b"xyz");
+        let fifth = session();
+        assert!(matches!(
+            fifth.lease(model).unwrap().read_verified(),
+            Err(OfflineError::Integrity)
+        ));
+
+        // A record that cannot be read is no record.
+        fs::write(&path, b"abc").unwrap();
+        fs::write(dir.path().join(VERIFIED_FILE), b"not json").unwrap();
+        let sixth = session();
+        sixth.lease(model).unwrap().verify().unwrap();
+        assert_eq!(sixth.records().len(), 1);
+    }
+
+    /// A download checks the hash as the file comes: its first use does not read it again.
+    #[test]
+    fn a_file_a_download_installed_is_recorded_and_a_removed_one_forgotten() {
+        let model = &KEPT_FILES[0];
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(model.file);
+        fs::write(&path, b"abc").unwrap();
+        let manager = ModelManager::new(dir.path().to_owned(), &KEPT_SET);
+        manager.installed(model);
+        swap_keeping_the_write_time(&path, b"xyz");
+        let next = ModelManager::new(dir.path().to_owned(), &KEPT_SET);
+        next.lease(model).unwrap().verify().unwrap();
+        next.remove(model.id).unwrap();
+        assert!(next.records().is_empty());
+        // Removing what was never recorded writes no record.
+        let empty = tempfile::tempdir().unwrap();
+        let none = ModelManager::new(empty.path().to_owned(), &KEPT_SET);
+        none.remove(model.id).unwrap();
+        assert!(files(empty.path()).is_empty());
+    }
+
     #[test]
     fn verify_caches_stamp_and_invalidates_when_file_changes_or_is_removed() {
         static TEST_FILES: [ModelFile; 1] = [ModelFile {
@@ -626,6 +884,7 @@ mod tests {
             sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
             languages: &[],
             pair: None,
+            memory: None,
         }];
         static TEST_SET: ModelSet = ModelSet {
             files: &TEST_FILES,

@@ -2,12 +2,13 @@
 
 Kalamu runs its offline OCR models (LightOnOCR-3, GLM-OCR) in llama.cpp's multimodal program,
 `llama-mtmd-cli`, shipped next to the app's executable as FFmpeg is and started once per page.
-Its offline language models (Gemma 4 E4B and E2B) read page images with the same program and
-texts with llama.cpp's text program, `llama-completion`, shipped beside it, which takes the
-instructions, the text and the answer's schema from files: the multimodal program answers once
-only about an image, and takes its request on the command line, which Windows limits to about
-32,000 characters ([decision](decisions/2026-11-07-offline-language-models.md)). Both engines
-share the programs and take turns (`crates/offline/src/host.rs`). The offline search by meaning
+Its offline language models read texts and page images in llama.cpp's server, `llama-server`,
+kept warm between requests
+([decision](decisions/2026-12-19-offline-language-models-server-and-tiers.md)), as the OCR models
+now do wherever a build has a server. They no longer use llama.cpp's text program,
+`llama-completion`, which is not shipped any more: the pinned archives still hold it, and
+`scripts/fetch-llama.mjs` leaves it there. Both engines share the programs and take turns
+(`crates/offline/src/host.rs`). The offline search by meaning
 runs Google's EmbeddingGemma 2 (its text model, Q8_0) in llama.cpp's embedding program,
 `llama-embedding`, shipped beside the processor build only: it reads every text of a call from
 one file, split at a marker of Kalamu's (`<#kalamu-text#>`) rather than at line ends, each with
@@ -25,7 +26,7 @@ copy would clash with it ([decision](decisions/2026-11-06-ocr-vision-models.md))
 MIT licensed; its licence, those of the libraries it builds in and the exact build line are
 installed in the app's licences folder.
 
-On Windows and Linux a second build, `llama-mtmd-cli-vulkan` with `llama-completion-vulkan`, runs on the
+On Windows and Linux a second build, `llama-mtmd-cli-vulkan` with `llama-server-vulkan`, runs on the
 graphics processor through Vulkan ([decision](decisions/2026-11-06-ocr-graphics-processor.md)), and on Windows ARM64 a
 third, `llama-mtmd-cli-opencl`, runs GLM-OCR's image encoder on Snapdragon's Adreno through
 OpenCL ([decision](decisions/2026-11-06-ocr-opencl-adreno.md)). On a Mac the one build already
@@ -36,9 +37,9 @@ uses the graphics processor through Metal.
 Next to the executable (Tauri's sidecar layout), and in release builds nowhere else, so no
 environment variable chooses the program run on a researcher's pages. Development builds also
 look in `KALAMU_LLAMA_DIR` first and on `PATH` last. Without it, Settings › Offline models says this copy has no engine for OCR
-models, and New job's readiness check refuses them; everything else works. Each build's text
-program is looked for beside its multimodal program, with the same suffix; without it the
-language models are refused the same way.
+models, and New job's readiness check refuses them; everything else works. Each build's server
+is looked for beside its multimodal program, with the same suffix; without the processor
+build's, the language and decision models are refused the same way.
 
 The Vulkan build is looked for in the same places. At start-up the app asks it, off the
 interface's thread, which devices it finds (`--list-devices`, given half a minute), and keeps

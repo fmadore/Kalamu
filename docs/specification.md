@@ -1867,7 +1867,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   32 GB+ (Gemma 4 26B A4B MoE, 15.6 GB; Gemma 4 31B dense, 18.9 GB), and 64 GB+ (Qwen 4 35B A3B
   MoE, 38.2 GB).
   Each model and its vision projector are downloaded once from a pinned revision on Hugging Face
-  and verified by size and SHA-256 before use. Settings and `kalamu-cli offline` read this
+  and verified by size and SHA-256 before use (hashed when installed, and again only when the
+  file's length or write time has changed since). Settings and `kalamu-cli offline` read this
   computer's physical RAM and detected graphics-processor memory locally and label each offline
   model with a green (*Good fit*), yellow (*Slow or tight*), or red (*Likely too large*) usability
   indicator, asking confirmation before downloading a red-tier model. All offline language models

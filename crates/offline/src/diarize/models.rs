@@ -23,6 +23,7 @@ pub const SEGMENTATION_MODEL: ModelFile = ModelFile {
     source: SEGMENTATION_REPO,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// The downloadable speaker-labelling entry: WeSpeaker ResNet34-LM paired with
@@ -35,6 +36,9 @@ pub static DIARISATION_MODELS: [ModelFile; 1] = [ModelFile {
     source: EMBEDDING_REPO,
     languages: &[],
     pair: Some(&SEGMENTATION_MODEL),
+    // No estimate is shown for it: about 0.5 GiB on the processor, which every computer Kalamu
+    // runs on has.
+    memory: None,
 }];
 
 pub static DIARISATION: ModelSet = ModelSet {
