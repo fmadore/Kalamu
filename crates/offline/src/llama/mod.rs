@@ -4,19 +4,16 @@
 //! clash with it (docs/decisions/2026-11-06-ocr-vision-models.md). A separate program also gives
 //! its memory back after each page and cannot take the app down if a page crashes it.
 //!
-//! Beside each build sits its text program (`llama-completion`, with the same suffix), which the
-//! offline language models read texts with: the multimodal program answers once only about an
-//! image, and takes its request on the command line, which Windows limits to about 32,000
-//! characters; the text program reads the instructions, the document and the answer's schema
-//! from files (docs/decisions/2026-11-07-offline-language-models.md).
-//!
 //! Beside the processor build sits also its embedding program (`llama-embedding`), which the
 //! offline embedding model for the search by meaning runs in (`embed/`): it reads several texts
 //! from one file, separated by a marker, and prints their vectors, the model loaded once.
 //!
-//! Beside the processor build sits last llama.cpp's server (`llama-server`), which the offline
-//! decision model for quick decisions runs in (`decide/`): it answers System One's questions
-//! with probabilities, a thing only the server does, and stays loaded for a job's pieces.
+//! Beside the processor build, and the Vulkan build, sits last llama.cpp's server
+//! (`llama-server`, with the build's suffix), which the offline language models, the OCR models,
+//! the decision models and the multimodal embeddings run in (`llama_server/`): it stays loaded
+//! for a job's pieces, and it alone answers System One's questions with probabilities. The
+//! language models once read texts with llama.cpp's text program (`llama-completion`); nothing
+//! runs it since they moved to the server, and it is no longer shipped.
 //!
 //! The program is built for the same processors as Whisper (`.cargo/config.toml`), on the
 //! processor on Windows and Linux and on the graphics processor with Metal on a Mac, by
@@ -42,9 +39,6 @@ pub use files::{PageFile, Scratch, page_image};
 
 /// The program's name, without the system's executable suffix.
 pub const PROGRAM: &str = "llama-mtmd-cli";
-
-/// The text program's name; each build's has the same suffix as its multimodal program.
-pub const TEXT_PROGRAM: &str = "llama-completion";
 
 /// The embedding program's name; only the processor build (Metal on a Mac) has one.
 pub const EMBEDDING_PROGRAM: &str = "llama-embedding";
@@ -92,8 +86,6 @@ const STDERR_KEPT: usize = 64 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Llama {
     program: PathBuf,
-    /// The same build's text program, when it was shipped.
-    text: Option<PathBuf>,
     /// The same build's embedding program, when it was shipped.
     embedding: Option<PathBuf>,
     /// The same build's server, when it was shipped.
@@ -189,11 +181,6 @@ impl Llama {
         self
     }
 
-    /// Whether this build also has its text program.
-    pub fn reads_text(&self) -> bool {
-        self.text.is_some()
-    }
-
     /// Whether this build also has its embedding program.
     pub fn embeds(&self) -> bool {
         self.embedding.is_some()
@@ -234,7 +221,6 @@ impl Llama {
                     path.is_file().then_some(path)
                 };
                 program.is_file().then(|| Self {
-                    text: beside(TEXT_PROGRAM),
                     embedding: beside(EMBEDDING_PROGRAM),
                     server: beside(SERVER_PROGRAM),
                     program,
@@ -248,7 +234,6 @@ impl Llama {
     pub(crate) fn at(program: PathBuf) -> Self {
         Self {
             program,
-            text: None,
             embedding: None,
             server: None,
             env: Vec::new(),
@@ -262,7 +247,6 @@ impl Llama {
     pub(crate) fn embedding_at(program: PathBuf, prefix: Vec<String>) -> Self {
         Self {
             program: program.clone(),
-            text: None,
             embedding: Some(program),
             server: None,
             env: Vec::new(),
@@ -276,7 +260,6 @@ impl Llama {
     pub(crate) fn server_at(program: PathBuf, prefix: Vec<String>) -> Self {
         Self {
             program: program.clone(),
-            text: None,
             embedding: None,
             server: Some(program),
             env: Vec::new(),
@@ -345,17 +328,6 @@ impl Llama {
     /// [`SILENCE`]. Nothing is kept from a run that did not end on its own.
     pub fn run(&self, args: &[String], stop: &StopSignal) -> Result<Run, RunError> {
         self.run_program(&self.program, args, stop)
-    }
-
-    /// Runs the text program the same way.
-    pub fn run_text(&self, args: &[String], stop: &StopSignal) -> Result<Run, RunError> {
-        let text = self.text.as_ref().ok_or_else(|| {
-            RunError::Missing(
-                "This copy of Kalamu has no engine for offline language models to read texts with"
-                    .into(),
-            )
-        })?;
-        self.run_program(text, args, stop)
     }
 
     /// Runs the embedding program the same way.
@@ -645,29 +617,25 @@ exiting
     }
 
     #[test]
-    fn the_text_program_is_found_beside_its_build() {
+    fn the_server_is_found_beside_its_build() {
         let dir = tempfile::tempdir().unwrap();
         let exe = std::env::consts::EXE_SUFFIX;
         std::fs::write(dir.path().join(format!("llama-mtmd-cli-vulkan{exe}")), b"").unwrap();
         let without = Llama::locate_program(VULKAN_PROGRAM, &[dir.path().to_owned()]).unwrap();
-        assert!(!without.reads_text());
-        std::fs::write(
-            dir.path().join(format!("llama-completion-vulkan{exe}")),
-            b"",
-        )
-        .unwrap();
+        assert!(!without.serves());
+        std::fs::write(dir.path().join(format!("llama-server-vulkan{exe}")), b"").unwrap();
         let with = Llama::locate_program(VULKAN_PROGRAM, &[dir.path().to_owned()]).unwrap();
-        assert!(with.reads_text());
+        assert!(with.serves());
         // Only the processor build ships an embedding program.
         assert!(!with.embeds());
         std::fs::write(dir.path().join(format!("llama-mtmd-cli{exe}")), b"").unwrap();
         std::fs::write(dir.path().join(format!("llama-embedding{exe}")), b"").unwrap();
         let processor = Llama::locate_program(PROGRAM, &[dir.path().to_owned()]).unwrap();
         assert!(processor.embeds());
-        assert!(!processor.reads_text());
+        assert!(!processor.serves());
         assert_eq!(
-            with.text.unwrap(),
-            dir.path().join(format!("llama-completion-vulkan{exe}"))
+            with.server.unwrap(),
+            dir.path().join(format!("llama-server-vulkan{exe}"))
         );
     }
 
@@ -679,10 +647,6 @@ exiting
             matches!(&ran, Err(RunError::Failed(m)) if m.contains("could not start")),
             "{ran:?}"
         );
-        assert!(matches!(
-            llama.run_text(&[], &StopSignal::default()),
-            Err(RunError::Missing(_))
-        ));
         assert!(matches!(
             llama.run_embedding(&[], &StopSignal::default()),
             Err(RunError::Missing(_))

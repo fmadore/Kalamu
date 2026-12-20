@@ -194,11 +194,6 @@ impl LlamaHost {
         self.llama.is_some()
     }
 
-    /// Whether it also carries the text program the language models read texts with.
-    pub fn reads_text(&self) -> bool {
-        self.llama.as_ref().is_some_and(Llama::reads_text)
-    }
-
     /// Whether it also carries the embedding program the offline search by meaning runs in.
     pub fn embeds(&self) -> bool {
         self.llama.as_ref().is_some_and(Llama::embeds)

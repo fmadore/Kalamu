@@ -49,10 +49,6 @@ pub fn offline(
     let llama = Llama::locate(programs);
     if llama.is_none() {
         tracing::warn!("llama.cpp not found: offline OCR and language models are unavailable");
-    } else if !llama.as_ref().is_some_and(Llama::reads_text) {
-        tracing::warn!(
-            "llama.cpp's text program not found: offline language models are unavailable"
-        );
     }
     if llama.is_some() && !llama.as_ref().is_some_and(Llama::serves) {
         tracing::warn!(
