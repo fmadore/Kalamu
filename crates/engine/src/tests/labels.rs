@@ -122,3 +122,19 @@ fn a_job_recorded_before_the_label_keeps_its_plain_names() {
     let written = serde_json::to_value(&settings).unwrap_or_default();
     assert!(written.get("labelled").is_none(), "{written}");
 }
+
+/// The jobs whose names could meet a new job's are found from their sources' names alone, and
+/// only those are loaded: a comparison's labelled name is still met by a file whose own name is
+/// that one, and a job on another file changes nothing.
+#[tokio::test]
+async fn a_name_met_through_another_job_s_label_is_still_found() {
+    let f = fixture();
+    // A comparison writes `letters.v2.*` and `letters.v3.*`.
+    f.new_job(vec![f.pdf("letters.pdf", 1)], &["v2", "v3"]);
+    // Unrelated: its names begin otherwise.
+    f.new_job(vec![f.pdf("minutes.pdf", 1)], &["v2"]);
+    let plain = f.new_job(vec![f.pdf("Letters.v2.pdf", 1)], &["other"]);
+    assert!(plain.output.labelled, "its plain name is the comparison's");
+    let apart = f.new_job(vec![f.pdf("lettersbook.pdf", 1)], &["v2"]);
+    assert!(!apart.output.labelled);
+}

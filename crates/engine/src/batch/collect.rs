@@ -367,7 +367,8 @@ impl Engine {
     /// Jobs with batches still at the provider, which the app collects at startup.
     pub fn jobs_waiting_for_batches(&self) -> Result<Vec<JobId>, EngineError> {
         let mut waiting = Vec::new();
-        for job in self.store.list_jobs()? {
+        // Which jobs there are and where each stands: no piece is counted for it.
+        for job in self.store.job_heads()? {
             if job.status.is_unfinished()
                 && self
                     .store

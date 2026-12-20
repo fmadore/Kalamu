@@ -42,6 +42,8 @@ pub(super) struct Fake {
     pub(super) misfit: std::sync::atomic::AtomicBool,
     /// The next `check_ready` panics, once: a run broken off in the engine's own task.
     pub(super) breaks_once: std::sync::atomic::AtomicBool,
+    /// How many times `check_ready` was asked.
+    pub(super) asked_ready: AtomicUsize,
 }
 
 impl Fake {
@@ -63,6 +65,7 @@ impl Fake {
             takes_audio: std::sync::atomic::AtomicBool::new(false),
             misfit: std::sync::atomic::AtomicBool::new(false),
             breaks_once: std::sync::atomic::AtomicBool::new(false),
+            asked_ready: AtomicUsize::new(0),
         })
     }
 
@@ -92,6 +95,7 @@ impl Provider for Fake {
         if self.breaks_once.swap(false, Ordering::SeqCst) {
             panic!("the run breaks off");
         }
+        self.asked_ready.fetch_add(1, Ordering::SeqCst);
         if self.not_downloaded.load(Ordering::SeqCst) {
             return Err(ProviderError::NotInstalled(model.into()));
         }

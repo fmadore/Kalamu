@@ -144,7 +144,7 @@ impl Engine {
     /// Run at launch, so a crash between collecting a batch and deleting its files, or files
     /// that could not be deleted then, are dealt with.
     pub async fn clean_up_batches(&self) -> Result<(), EngineError> {
-        for job in self.store.list_jobs()? {
+        for job in self.store.job_heads()? {
             if lock(&self.running).contains_key(&job.id) {
                 continue;
             }

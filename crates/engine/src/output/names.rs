@@ -41,7 +41,7 @@ impl Engine {
         if plain.is_empty() {
             return Ok(());
         }
-        let taken = self.names_taken(job.id, continues)?;
+        let taken = self.names_taken(job, continues)?;
         let meets =
             |names: &std::collections::HashSet<(String, String)>| !names.is_disjoint(&taken);
         if !meets(&plain) {
@@ -65,20 +65,35 @@ impl Engine {
         Ok(())
     }
 
-    /// The names every other kept job writes, or will write, worked out as its own writes work
-    /// them out; `continues`, the job a new one carries on, is left out, as its names may be
-    /// taken over.
+    /// The names every other kept job writes, or will write, that could meet one of `job`'s,
+    /// worked out as its own writes work them out; `continues`, the job a new one carries on,
+    /// is left out, as its names may be taken over.
+    ///
+    /// Read lightly: which jobs there are from their own rows ([`JobStore::job_heads`], no
+    /// piece counted), and only a job one of whose sources is named as one of this job's
+    /// begins, or the other way round ([`Stems`]), is loaded whole. Every name a job writes
+    /// begins with the name of one of its sources, so no other job's names can meet this one's.
+    ///
+    /// [`JobStore::job_heads`]: kalamu_core::JobStore::job_heads
     fn names_taken(
         &self,
-        this: JobId,
+        job: &Job,
         continues: Option<JobId>,
     ) -> Result<std::collections::HashSet<(String, String)>, EngineError> {
         let mut taken = std::collections::HashSet::new();
-        for summary in self.store.list_jobs()? {
-            if summary.id == this || Some(summary.id) == continues {
+        let mine = Stems::of_job(job);
+        let near: std::collections::HashSet<JobId> = self
+            .store
+            .job_sources()?
+            .into_iter()
+            .filter(|other| mine.meets(&other.names))
+            .map(|other| other.job_id)
+            .collect();
+        for head in self.store.job_heads()? {
+            if head.id == job.id || Some(head.id) == continues || !near.contains(&head.id) {
                 continue;
             }
-            let other = match self.store.job(summary.id) {
+            let other = match self.store.job(head.id) {
                 Ok(other) => other,
                 // Deleted meanwhile: it writes nothing.
                 Err(kalamu_core::StoreError::NotFound) => continue,
@@ -94,6 +109,46 @@ impl Engine {
         }
         Ok(taken)
     }
+}
+
+/// The names a job's sources start its files' names from, folded so that two names equal but
+/// for case ([`name_key`]) begin with stems one of which begins the other.
+struct Stems(Vec<String>);
+
+impl Stems {
+    fn of_job(job: &Job) -> Self {
+        Self(
+            job.sources
+                .iter()
+                .flat_map(|source| stems_of(&source.file_name))
+                .collect(),
+        )
+    }
+
+    /// Whether a job whose sources are named `names` (a file's name, a video's title) could
+    /// write a name this job writes: one of its stems begins one of these, or is begun by it.
+    fn meets(&self, names: &[String]) -> bool {
+        names.iter().flat_map(|name| stems_of(name)).any(|theirs| {
+            self.0
+                .iter()
+                .any(|mine| mine.starts_with(&theirs) || theirs.starts_with(mine.as_str()))
+        })
+    }
+}
+
+/// Both stems a source's name may give ([`place`]): the name whole (a video's title, a document
+/// of pages' name) and without its extension, folded letter by letter. `to_lowercase` on a whole
+/// name writes a capital sigma by what follows it, so a name and the same name with a label
+/// after it could differ there: both sigmas are read as one here, which only ever keeps a job
+/// that could have been left out.
+fn stems_of(name: &str) -> [String; 2] {
+    let fold = |s: &str| -> String {
+        s.chars()
+            .flat_map(char::to_lowercase)
+            .map(|c| if c == 'ς' { 'σ' } else { c })
+            .collect()
+    };
+    [fold(name), fold(&crate::source_stem(name, "result"))]
 }
 
 /// Where each source of a job writes its results, and the name they start from: the source's
@@ -244,4 +299,36 @@ fn place(job: &Job, source: &SourceFile) -> (PathBuf, String) {
         crate::source_stem(&source.file_name, "result")
     };
     (dir, stem)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stems(names: &[&str]) -> Stems {
+        Stems(names.iter().flat_map(|n| stems_of(n)).collect())
+    }
+
+    #[test]
+    fn a_job_is_near_when_a_stem_begins_another() {
+        let mine = stems(&["Scan.v2.pdf"]);
+        assert!(mine.meets(&["scan.pdf".into()]));
+        assert!(mine.meets(&["SCAN.V2.extra.tif".into()]));
+        assert!(!mine.meets(&["scar.pdf".into()]));
+        assert!(!mine.meets(&[]));
+        // A video's title, whose dots are no extension, is read whole too.
+        assert!(stems(&["A talk. Part 2"]).meets(&["a talk. part 2.analysis".into()]));
+    }
+
+    #[test]
+    fn every_pair_of_equal_names_is_near() {
+        // `to_lowercase` writes a last capital sigma another way than one inside a name.
+        let (plain, labelled) = ("ΟΔΟΣ", "ΟΔΟΣ.v2");
+        assert_ne!(
+            plain.to_lowercase(),
+            labelled.to_lowercase()[..plain.to_lowercase().len()]
+        );
+        assert!(stems(&["ΟΔΟΣ.pdf"]).meets(&["οδος.v2.pdf".into()]));
+        assert!(stems(&["οδοσ.v2.pdf"]).meets(&["ΟΔΟΣ.pdf".into()]));
+    }
 }

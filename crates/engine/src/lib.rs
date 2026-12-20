@@ -378,6 +378,9 @@ impl Engine {
         // Holds about spending outlive the app, in the job database; the others are in memory.
         let kept: HashMap<JobId, kalamu_core::JobHold> =
             self.store.kept_holds()?.into_iter().collect();
+        // Each provider is asked once for a model in this listing, however many stopped jobs
+        // read with it.
+        let mut asked = held::Asked::default();
         for job in &mut jobs {
             // What the job has cost by now, calls paid after the pause included.
             job.hold = self
@@ -401,7 +404,7 @@ impl Engine {
                     .store
                     .job(job.id)
                     .ok()
-                    .and_then(|full| self.not_downloaded(&full));
+                    .and_then(|full| self.not_downloaded(&full, &mut asked));
             }
         }
         Ok(jobs)

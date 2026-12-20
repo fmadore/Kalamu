@@ -42,6 +42,45 @@ pub(crate) struct Readiness<'a> {
     pub ready: Result<(), ProviderError>,
 }
 
+/// A call a set-up makes: its own with its options, or the step that brings a long text's
+/// parts together, which has none.
+#[derive(Clone, Copy)]
+pub(crate) struct Call<'a> {
+    pub provider: &'a ProviderId,
+    pub model: &'a str,
+    pub options: Option<&'a kalamu_core::SetupOptions>,
+}
+
+impl Call<'_> {
+    /// What `provider` says of reading with the call's model now, in the job's languages.
+    pub(crate) fn ready(
+        &self,
+        provider: &dyn kalamu_core::Provider,
+        job: &Job,
+    ) -> Result<(), ProviderError> {
+        match self.options {
+            Some(opts) => {
+                provider.check_ready_with_options(self.model, &job.settings.languages, opts)
+            }
+            None => provider.check_ready(self.model, &job.settings.languages),
+        }
+    }
+}
+
+/// The calls `setup` makes, in the order a run says what keeps them from being sent.
+pub(crate) fn calls(setup: &Setup) -> impl Iterator<Item = Call<'_>> {
+    std::iter::once(Call {
+        provider: &setup.provider,
+        model: setup.model.as_str(),
+        options: Some(&setup.options),
+    })
+    .chain(setup.merge_step().map(|m| Call {
+        provider: m.provider,
+        model: m.model,
+        options: None,
+    }))
+}
+
 impl Engine {
     /// Each call `setup` makes (its own, then the step that brings a long text's parts
     /// together) as its provider stands now, or the error of a provider not known any more (a
@@ -52,22 +91,14 @@ impl Engine {
         job: &'a Job,
         setup: &'a Setup,
     ) -> impl Iterator<Item = Result<Readiness<'a>, EngineError>> + 'a {
-        std::iter::once((&setup.provider, setup.model.as_str(), Some(&setup.options)))
-            .chain(setup.merge_step().map(|m| (m.provider, m.model, None)))
-            .map(|(provider_id, model, options)| {
-                let provider = self.provider(provider_id)?;
-                let ready = match options {
-                    Some(opts) => {
-                        provider.check_ready_with_options(model, &job.settings.languages, opts)
-                    }
-                    None => provider.check_ready(model, &job.settings.languages),
-                };
-                Ok(Readiness {
-                    provider: provider_id,
-                    no_key: provider.needs_key() && self.keys.key(provider_id).is_none(),
-                    ready,
-                })
+        calls(setup).map(|call| {
+            let provider = self.provider(call.provider)?;
+            Ok(Readiness {
+                provider: call.provider,
+                no_key: provider.needs_key() && self.keys.key(call.provider).is_none(),
+                ready: call.ready(provider.as_ref(), job),
             })
+        })
     }
 
     /// The first thing that keeps `setup` from being sent to now, in the order a run says
