@@ -969,9 +969,8 @@ fn save(
     busy?;
     let prepared = prepared.map_err(refused)?;
     let provider = prepared.saved.server.id.clone();
-    if prepared.saved.consent_lapses() {
-        forget_consent(shell, &provider)?;
-    }
+    // The shell is borrowed twice, in turn: by the consent withdrawn, then by the list written.
+    let shell = std::cell::RefCell::new(shell);
     let keys = || {
         reach.places.keychain.ok_or_else(|| {
             CliError::Usage(
@@ -986,10 +985,11 @@ fn save(
         ))
     };
     prepared.publish(
+        || forget_consent(&mut shell.borrow_mut(), &provider),
         || keys()?.read(&provider).map_err(failed),
         || keys()?.remove(&provider).map_err(failed),
         |key| keys()?.save(&provider, key).map_err(failed),
-        |next| shell.publish_servers(current, next),
+        |next| shell.borrow().publish_servers(current, next),
     )?;
     if prepared.key == KeyStep::Clear {
         clear_key(&provider, reach, out);
@@ -1067,9 +1067,15 @@ fn remove(
         busy.as_ref().cloned().unwrap_or_default()
     });
     busy?;
-    let (next, removed) = removed.map_err(refused)?;
-    forget_consent(shell, &removed.id)?;
-    shell.publish_servers(&servers, &next)?;
+    let to_remove = removed.map_err(refused)?;
+    let removed = &to_remove.removed;
+    {
+        let shell = std::cell::RefCell::new(&mut *shell);
+        to_remove.publish(
+            || forget_consent(&mut shell.borrow_mut(), &removed.id),
+            |next| shell.borrow().publish_servers(&servers, next),
+        )?;
+    }
     if removed.key {
         clear_key(&removed.id, reach, out);
     }

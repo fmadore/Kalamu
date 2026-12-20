@@ -137,7 +137,11 @@ fn export(
     let entries = shell
         .store
         .spending_entries(year, &shell.engine.engines_inside())?;
-    let written = write(&file, &kalamu_core::spending_table(&entries), &shell.exports)?;
+    let written = write(
+        &file,
+        &kalamu_core::spending_table(&entries),
+        &shell.exports,
+    )?;
     for path in &written {
         out.say(
             format!("Wrote {}", path.display()),

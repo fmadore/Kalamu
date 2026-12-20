@@ -238,10 +238,6 @@ pub async fn save_server(
     in_use?;
     let prepared = prepared?;
     let provider = prepared.saved.server.id.clone();
-    // A changed destination must never inherit consent, even across a crash.
-    if prepared.saved.consent_lapses() {
-        forget_consent(&state, &provider)?;
-    }
     let saved = super::off_thread(move || {
         let state = app.state::<AppState>();
         let provider = &prepared.saved.server.id;
@@ -251,6 +247,7 @@ pub async fn save_server(
                 .map_err(|e| AppError::new(id::KEY_FORMAT, e))?;
         }
         prepared.publish(
+            || forget_consent(&state, provider),
             || keys.before_replacement(provider),
             || keys.clear(provider),
             |key| keys.set(provider, key),
@@ -287,11 +284,16 @@ pub async fn remove_server(
         in_use.as_ref().cloned().unwrap_or_default()
     });
     in_use?;
-    let (next, removed) = removed?;
-    forget_consent(&state, &id)?;
-    write(&state, &next)?;
-    *lock(&state.servers) = next;
-    if removed.key {
+    let removed = removed?;
+    removed.publish(
+        || forget_consent(&state, &id),
+        |next| {
+            write(&state, next)?;
+            *lock(&state.servers) = next.clone();
+            Ok(())
+        },
+    )?;
+    if removed.removed.key {
         let keys = state.keys.clone();
         let provider = id.clone();
         if let Err(e) = super::off_thread(move || keys.clear(&provider)).await {
