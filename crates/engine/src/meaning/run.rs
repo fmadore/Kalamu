@@ -358,12 +358,15 @@ impl Meaning {
             Called::Stopped => return Err(MeaningError::Provider(ProviderError::Interrupted)),
             Called::Failed(e) => return Err(MeaningError::Provider(e)),
         };
-        self.log.add_query(
+        let recorded = self.log.add_query(
             choice.project_id,
             &choice.space,
             answer.input_tokens,
             cost(answer.input_tokens, price),
-        )?;
+        );
+        // A question's cost is written to the ledger with it.
+        self.engine.ledger_changed();
+        recorded?;
         let vector = answer
             .vectors
             .into_iter()

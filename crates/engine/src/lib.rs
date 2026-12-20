@@ -250,6 +250,8 @@ pub struct Engine {
     pub(crate) awake: tokio::sync::watch::Sender<u32>,
     /// The researcher's spending choices ([`spending`]).
     pub(crate) spending: spending::Rules,
+    /// This month's spending, kept between two readings of the ledger ([`spending`]).
+    pub(crate) month: spending::Month,
     /// Every job's calls in flight, counted against a ceiling before another is sent
     /// ([`in_flight`]).
     pub(crate) in_flight: Arc<in_flight::Book>,
@@ -296,6 +298,7 @@ impl Engine {
             paces: Mutex::default(),
             awake: tokio::sync::watch::channel(0).0,
             spending: spending::Rules::default(),
+            month: spending::Month::default(),
             in_flight: Arc::default(),
             project_calls: Mutex::default(),
             cross_interviews: Mutex::default(),
