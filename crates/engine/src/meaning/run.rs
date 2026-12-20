@@ -12,8 +12,7 @@ use kalamu_core::{
 
 use super::{Meaning, MeaningError, MeaningProgress, Running, cost};
 use crate::control::lock;
-use crate::gate::Told;
-use crate::retry::{Retry, wait_unless_stopped};
+use crate::retry::{Call, Next, Retry, Tried, usual};
 
 /// What a run needs, checked before it starts: the model, its embedder and key, the
 /// researcher's consent.
@@ -63,6 +62,44 @@ impl Meaning {
             Err(err) => tracing::warn!(error = %err, "a failed preparation was not recorded"),
         }
         e
+    }
+}
+
+/// A call for vectors, as [`crate::retry::send`] makes it.
+struct Embedding<'a> {
+    ready: &'a Ready,
+    role: EmbedRole,
+    texts: &'a [String],
+    stop: &'a StopSignal,
+}
+
+impl Call for Embedding<'_> {
+    type Answer = Embedded;
+    type Early = std::convert::Infallible;
+
+    async fn attempt(&mut self) -> Result<Result<Embedded, ProviderError>, Self::Early> {
+        let ready = self.ready;
+        let request = EmbedRequest {
+            model: &ready.model.id,
+            role: self.role,
+            texts: self.texts,
+            dimensions: ready.model.length_asked(ready.choice.space.dimensions),
+            stop: self.stop,
+        };
+        Ok(ready.embedder.embed(ready.key.as_ref(), request).await)
+    }
+
+    fn failed(
+        &mut self,
+        err: ProviderError,
+        _in_a_row: u32,
+        retry: &mut Retry,
+    ) -> Next<Self::Early> {
+        let next = usual(err, retry);
+        if let Next::Wait(delay, e) = &next {
+            tracing::info!(?delay, error = %e, "embedding retried");
+        }
+        next
     }
 }
 
@@ -321,7 +358,6 @@ impl Meaning {
         texts: &[String],
         stop: &StopSignal,
     ) -> Called {
-        let mut last = ProviderError::Other("no attempt".into());
         // The provider's pace, shared with its jobs' calls: a limit one of them meets holds
         // these too, and the other way round.
         let gate = self.engine.gate(&ready.embedder.id());
@@ -332,38 +368,20 @@ impl Meaning {
         if matches!(role, EmbedRole::Passage) {
             retry = retry.patient();
         }
-        while retry.may_send() {
-            if gate.ready(stop).await {
-                return Called::Stopped;
+        let mut embedding = Embedding {
+            ready,
+            role,
+            texts,
+            stop,
+        };
+        match crate::retry::send(&mut embedding, &gate, retry, stop).await {
+            Tried::Answer(answer) => Called::Answer(answer),
+            Tried::Stopped => Called::Stopped,
+            Tried::Failed(last) => {
+                Called::Failed(last.unwrap_or_else(|| ProviderError::Other("no attempt".into())))
             }
-            let request = EmbedRequest {
-                model: &ready.model.id,
-                role,
-                texts,
-                dimensions: ready.model.length_asked(ready.choice.space.dimensions),
-                stop,
-            };
-            let answer = ready.embedder.embed(ready.key.as_ref(), request).await;
-            gate.tell(match &answer {
-                Ok(_) => Told::Passed,
-                Err(e) => Told::Failed(e),
-            });
-            match answer {
-                Ok(answer) => return Called::Answer(answer),
-                Err(ProviderError::Interrupted) => return Called::Stopped,
-                Err(e) => {
-                    let Some(delay) = retry.after(&e) else {
-                        return Called::Failed(e);
-                    };
-                    tracing::info!(?delay, error = %e, "embedding retried");
-                    last = e;
-                    if wait_unless_stopped(delay, stop).await {
-                        return Called::Stopped;
-                    }
-                }
-            }
+            Tried::Ended(never) => match never {},
         }
-        Called::Failed(last)
     }
 
     /// The question's vector, with the project's model: refused without consent for a cloud

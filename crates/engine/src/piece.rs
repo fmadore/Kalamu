@@ -418,6 +418,39 @@ impl Engine {
             .map(|mb| u64::from(mb) * 1_000_000)
     }
 
+    /// Keeps an answer: stored under `key` with what it cost, as the catalogue prices its usage
+    /// for the provider and model it was read `by`, and returned as stored. What every path
+    /// that keeps an answer shares (a piece, a batch's, a project's single call); each then
+    /// writes its own line to the spending ledger.
+    pub(crate) fn keep_answer(
+        &self,
+        key: &str,
+        by: (&ProviderId, &str),
+        output: ProcessOutput,
+        request: Vec<RequestSetting>,
+        duration_ms: u64,
+        read_on: Option<kalamu_core::ReadOn>,
+    ) -> Result<StoredResult, kalamu_core::StoreError> {
+        let (provider, model) = by;
+        let catalog = self.current_catalog();
+        let cost_usd = catalog
+            .model(provider, model)
+            .and_then(|m| catalog.actual_cost(m, &output.usage));
+        let stored = StoredResult {
+            cache_key: key.to_string(),
+            provider: provider.clone(),
+            model: model.to_string(),
+            output,
+            request,
+            cost_usd,
+            duration_ms,
+            created_at: Timestamp::now(),
+            read_on,
+        };
+        self.store.put_result(&stored)?;
+        Ok(stored)
+    }
+
     /// Stores an answer under its key with what it cost, writes what it cost to the spending
     /// ledger for whom it was `paid`, and returns the cost.
     pub(crate) fn store_answer(
@@ -429,24 +462,12 @@ impl Engine {
         duration_ms: u64,
         paid: Paid,
     ) -> Result<Option<f64>, EngineError> {
-        let catalog = self.current_catalog();
-        let cost = catalog
-            .model(step.provider, step.model)
-            .and_then(|m| catalog.actual_cost(m, &output.usage));
-        let usage = output.usage.clone();
         let timed = output.timing.is_some();
-        self.store.put_result(&StoredResult {
-            cache_key: key.0.clone(),
-            provider: step.provider.clone(),
-            model: step.model.to_string(),
-            output,
-            request: sent,
-            cost_usd: cost,
-            duration_ms,
-            created_at: Timestamp::now(),
-            read_on: self.read_on(paid.job, step.provider, step.model),
-        })?;
-        self.record_spending(paid, step.provider, step.model, &usage, cost)?;
+        let read_on = self.read_on(paid.job, step.provider, step.model);
+        let by = (step.provider, step.model);
+        let stored = self.keep_answer(&key.0, by, output, sent, duration_ms, read_on)?;
+        let cost = stored.cost_usd;
+        self.record_spending(paid, step.provider, step.model, &stored.output.usage, cost)?;
         if timed {
             self.pace_changed(step.provider, step.model);
         }

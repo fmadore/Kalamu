@@ -8,8 +8,7 @@ use std::time::{Duration, Instant};
 
 use kalamu_core::{
     BATCH_WINDOW_MS, BatchContext, BatchPhase, BatchProgress, BatchRecord, InputKind, Job, JobId,
-    JobStatus, PieceState, PieceStatus, ProcessOutput, ProviderError, SetupId, SourceId,
-    StoredResult, Timestamp,
+    JobStatus, PieceState, PieceStatus, ProcessOutput, ProviderError, SetupId, SourceId, Timestamp,
 };
 
 use super::{BatchOutcome, waiting};
@@ -199,27 +198,23 @@ impl Engine {
                 Ok(output) => {
                     let mut output = crate::piece::finish(job.task, output);
                     output.usage.batch = true;
-                    let cost = model.and_then(|m| catalog.actual_cost(m, &output.usage));
                     let preview = crate::piece::preview(&output.text);
-                    let usage = output.usage.clone();
-                    self.store.put_result(&StoredResult {
-                        cache_key: state.cache_key.clone().unwrap_or_default(),
-                        provider: setup.provider.clone(),
-                        model: setup.model.clone(),
+                    let stored = self.keep_answer(
+                        state.cache_key.as_deref().unwrap_or_default(),
+                        (&setup.provider, &setup.model),
                         output,
-                        request: item.request.clone(),
-                        cost_usd: cost,
-                        duration_ms: waited,
-                        created_at: Timestamp::now(),
-                        read_on: self.read_on(job.id, &setup.provider, &setup.model),
-                    })?;
+                        item.request.clone(),
+                        waited,
+                        self.read_on(job.id, &setup.provider, &setup.model),
+                    )?;
+                    let (usage, cost) = (&stored.output.usage, stored.cost_usd);
                     // Paid when collected, at the batch's price.
                     let paid = crate::spending::Paid {
                         job: job.id,
                         source: state.source_id,
                         kind: kalamu_core::SpendingKind::Batch,
                     };
-                    self.record_spending(paid, &setup.provider, &setup.model, &usage, cost)?;
+                    self.record_spending(paid, &setup.provider, &setup.model, usage, cost)?;
                     state.status = PieceStatus::Done;
                     state.clear_error();
                     self.save(&mut state, Some(preview))?;
