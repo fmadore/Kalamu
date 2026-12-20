@@ -42,10 +42,10 @@ impl Search {
                 if !keys.contains(&key) {
                     continue;
                 }
-                let Some(stamp) = stored.stamp(job.task, &piece) else {
+                let Some(stamp) = stored.stamp(job.task, piece) else {
                     continue;
                 };
-                if let Some(passage) = self.passage(job, &piece, &stored, stamp)? {
+                if let Some(passage) = self.passage(job, piece, &stored, stamp)? {
                     out.insert(key, passage);
                 }
             }
