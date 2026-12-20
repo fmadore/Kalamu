@@ -17,6 +17,7 @@ use tokio_util::sync::CancellationToken;
 use ts_rs::TS;
 
 use crate::OfflineError;
+use crate::hardware::MemoryRequirement;
 use crate::host::lock;
 
 /// The `ggerganov/whisper.cpp` revision the speech models come from, as in Live Translation.
@@ -28,7 +29,7 @@ const VAD_REPO: &str =
     "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b";
 
 /// One downloadable model. `id` is the model id in the catalogue.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub struct ModelFile {
     pub id: &'static str,
     pub file: &'static str,
@@ -42,6 +43,10 @@ pub struct ModelFile {
     /// A file of its own this model cannot run without (a vision model's image encoder):
     /// downloaded before it, counted in its size, and removed with it.
     pub pair: Option<&'static ModelFile>,
+    /// What running it takes of this computer, for the estimate Settings shows before a
+    /// download and for how many models stay loaded at once (`hardware.rs`); `None` for a file
+    /// that is not a model of its own (an encoder, language data, the voice-activity model).
+    pub memory: Option<MemoryRequirement>,
 }
 
 /// The files one engine downloads into its own folder.
@@ -68,6 +73,7 @@ pub const MODELS: [ModelFile; 4] = [
         sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(1.8, 8, true)),
     },
     ModelFile {
         id: "whisper-large-v3",
@@ -77,6 +83,7 @@ pub const MODELS: [ModelFile; 4] = [
         sha256: "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(2.5, 8, true)),
     },
     ModelFile {
         id: "whisper-small",
@@ -86,6 +93,7 @@ pub const MODELS: [ModelFile; 4] = [
         sha256: "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(0.8, 4, false)),
     },
     ModelFile {
         id: "whisper-base",
@@ -95,6 +103,7 @@ pub const MODELS: [ModelFile; 4] = [
         sha256: "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(0.4, 4, false)),
     },
 ];
 
@@ -108,6 +117,7 @@ pub const VAD: ModelFile = ModelFile {
     source: VAD_REPO,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// A Whisper speech model.
@@ -626,6 +636,7 @@ mod tests {
             sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
             languages: &[],
             pair: None,
+            memory: None,
         }];
         static TEST_SET: ModelSet = ModelSet {
             files: &TEST_FILES,

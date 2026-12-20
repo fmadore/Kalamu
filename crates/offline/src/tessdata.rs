@@ -26,6 +26,7 @@ macro_rules! data {
             source: BEST,
             languages: &[$($lang),*],
             pair: None,
+            memory: None,
         }
     };
 }
@@ -225,6 +226,7 @@ pub static FILES: [ModelFile; 27] = [
             "mg",
         ],
         pair: None,
+        memory: None,
     },
 ];
 

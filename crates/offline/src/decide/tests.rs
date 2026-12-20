@@ -197,6 +197,7 @@ static TINY_ENCODER: ModelFile = ModelFile {
     source: "",
     languages: &[],
     pair: None,
+    memory: None,
 };
 static TINY_OMNI_ENCODER: ModelFile = ModelFile {
     id: "d1-omni-2b-encoder",
@@ -206,6 +207,7 @@ static TINY_OMNI_ENCODER: ModelFile = ModelFile {
     source: "",
     languages: &[],
     pair: None,
+    memory: None,
 };
 static TINY: [ModelFile; 2] = [
     ModelFile {
@@ -216,6 +218,7 @@ static TINY: [ModelFile; 2] = [
         source: "",
         languages: &[],
         pair: Some(&TINY_ENCODER),
+        memory: None,
     },
     ModelFile {
         id: "d1-omni-2b",
@@ -225,6 +228,7 @@ static TINY: [ModelFile; 2] = [
         source: "",
         languages: &[],
         pair: Some(&TINY_OMNI_ENCODER),
+        memory: None,
     },
 ];
 static TINY_SET: ModelSet = ModelSet {

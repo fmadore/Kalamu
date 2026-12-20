@@ -28,6 +28,7 @@ use kalamu_core::{
 use crate::cpu::{self, threads};
 use crate::decide::{self, Decider};
 use crate::device::{Backend, Placement};
+use crate::hardware::MemoryRequirement;
 use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, Work, fingerprint, lock};
 use crate::llama::{Run, RunError, SILENCE, page_image};
 use crate::llama_server::Server;
@@ -53,6 +54,7 @@ static E4B_ENCODER: ModelFile = ModelFile {
     source: E4B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static E2B_ENCODER: ModelFile = ModelFile {
@@ -63,6 +65,7 @@ static E2B_ENCODER: ModelFile = ModelFile {
     source: E2B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static G12B_ENCODER: ModelFile = ModelFile {
@@ -73,6 +76,7 @@ static G12B_ENCODER: ModelFile = ModelFile {
     source: G12B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static G26B_ENCODER: ModelFile = ModelFile {
@@ -83,6 +87,7 @@ static G26B_ENCODER: ModelFile = ModelFile {
     source: G26B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static G31B_ENCODER: ModelFile = ModelFile {
@@ -93,6 +98,7 @@ static G31B_ENCODER: ModelFile = ModelFile {
     source: G31B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static QWEN4_35B_ENCODER: ModelFile = ModelFile {
@@ -103,6 +109,7 @@ static QWEN4_35B_ENCODER: ModelFile = ModelFile {
     source: QWEN4_35B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// The curated offline language models, each paired with its multimodal projector.
@@ -116,6 +123,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: E4B,
         languages: &[],
         pair: Some(&E4B_ENCODER),
+        memory: Some(MemoryRequirement::new(7.0, 8, true)),
     },
     ModelFile {
         id: "gemma-4-e2b",
@@ -125,6 +133,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: E2B,
         languages: &[],
         pair: Some(&E2B_ENCODER),
+        memory: Some(MemoryRequirement::new(5.0, 8, true)),
     },
     ModelFile {
         id: "gemma-4-12b",
@@ -134,6 +143,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: G12B,
         languages: &[],
         pair: Some(&G12B_ENCODER),
+        memory: Some(MemoryRequirement::new(9.5, 16, true)),
     },
     ModelFile {
         id: "gemma-4-26b",
@@ -143,6 +153,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: G26B,
         languages: &[],
         pair: Some(&G26B_ENCODER),
+        memory: Some(MemoryRequirement::new(17.5, 32, true)),
     },
     ModelFile {
         id: "gemma-4-31b",
@@ -152,6 +163,9 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: G31B,
         languages: &[],
         pair: Some(&G31B_ENCODER),
+        // Peak RSS measured at 23.76 GiB on Apple Silicon at -c 32768: tight on 32 GB
+        // (24 GiB comfortable Metal budget), comfortable on 48–64 GB.
+        memory: Some(MemoryRequirement::new(24.5, 32, true)),
     },
     ModelFile {
         id: "qwen-4-35b-a3b",
@@ -161,6 +175,7 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         source: QWEN4_35B,
         languages: &[],
         pair: Some(&QWEN4_35B_ENCODER),
+        memory: Some(MemoryRequirement::new(38.0, 64, true)),
     },
 ];
 

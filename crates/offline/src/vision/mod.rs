@@ -31,6 +31,7 @@ use kalamu_core::{
 
 use crate::cpu::{self, threads};
 use crate::device::{Backend, Placement, Speeds};
+use crate::hardware::MemoryRequirement;
 use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, Work, fingerprint, lock};
 use crate::llama::{PageFile, Run, SILENCE, page_image};
 use crate::llama_server::Server;
@@ -77,6 +78,7 @@ static LIGHTON_ENCODER: ModelFile = ModelFile {
     source: LIGHTON,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static LIGHTON_4B_ENCODER: ModelFile = ModelFile {
@@ -87,6 +89,7 @@ static LIGHTON_4B_ENCODER: ModelFile = ModelFile {
     source: LIGHTON_4B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static GLM_ENCODER: ModelFile = ModelFile {
@@ -97,6 +100,7 @@ static GLM_ENCODER: ModelFile = ModelFile {
     source: GLM,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static SOMA_ENCODER: ModelFile = ModelFile {
@@ -107,6 +111,7 @@ static SOMA_ENCODER: ModelFile = ModelFile {
     source: SOMA,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// The models, each with its image encoder. `id` is the model id in the catalogue.
@@ -119,6 +124,7 @@ pub static VISION_MODELS: [ModelFile; 4] = [
         source: LIGHTON,
         languages: &[],
         pair: Some(&LIGHTON_ENCODER),
+        memory: Some(MemoryRequirement::new(3.0, 8, true)),
     },
     ModelFile {
         id: "lightonocr-3-4b",
@@ -128,6 +134,7 @@ pub static VISION_MODELS: [ModelFile; 4] = [
         source: LIGHTON_4B,
         languages: &[],
         pair: Some(&LIGHTON_4B_ENCODER),
+        memory: Some(MemoryRequirement::new(6.0, 16, true)),
     },
     ModelFile {
         id: "glm-ocr",
@@ -137,6 +144,7 @@ pub static VISION_MODELS: [ModelFile; 4] = [
         source: GLM,
         languages: &[],
         pair: Some(&GLM_ENCODER),
+        memory: Some(MemoryRequirement::new(2.5, 8, true)),
     },
     ModelFile {
         id: "soma-1x-lite",
@@ -146,6 +154,7 @@ pub static VISION_MODELS: [ModelFile; 4] = [
         source: SOMA,
         languages: &[],
         pair: Some(&SOMA_ENCODER),
+        memory: Some(MemoryRequirement::new(3.6, 8, true)),
     },
 ];
 

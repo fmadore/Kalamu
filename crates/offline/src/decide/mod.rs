@@ -35,6 +35,7 @@ use serde_json::{Value, json};
 
 use crate::cpu::{self, threads};
 use crate::device::Placement;
+use crate::hardware::MemoryRequirement;
 use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, lock};
 use crate::llama::{SILENCE, page_image};
 use crate::models::{ModelFile, ModelManager, ModelSet, Release};
@@ -64,6 +65,7 @@ static D1_2B_ENCODER: ModelFile = ModelFile {
     source: D1_2B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static D1_OMNI_2B_ENCODER: ModelFile = ModelFile {
@@ -74,6 +76,7 @@ static D1_OMNI_2B_ENCODER: ModelFile = ModelFile {
     source: D1_OMNI_2B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// The models, each with its multimodal encoder. `id` is the decision model's id in the catalogue.
@@ -87,6 +90,7 @@ pub static DECISION_MODELS: [ModelFile; 2] = [
         source: D1_2B,
         languages: &[],
         pair: Some(&D1_2B_ENCODER),
+        memory: Some(MemoryRequirement::new(3.0, 8, true)),
     },
     ModelFile {
         id: "d1-omni-2b",
@@ -96,6 +100,7 @@ pub static DECISION_MODELS: [ModelFile; 2] = [
         source: D1_OMNI_2B,
         languages: &[],
         pair: Some(&D1_OMNI_2B_ENCODER),
+        memory: Some(MemoryRequirement::new(3.0, 8, true)),
     },
 ];
 

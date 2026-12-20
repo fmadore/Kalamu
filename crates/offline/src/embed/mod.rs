@@ -27,6 +27,7 @@ use kalamu_core::{
 };
 
 use crate::cpu::{self, threads};
+use crate::hardware::MemoryRequirement;
 use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, lock};
 use crate::llama::{RunError, Scratch};
 use crate::models::{ModelFile, ModelManager, ModelSet, Release};
@@ -57,6 +58,7 @@ pub static EMBEDDING_MODELS: [ModelFile; 2] = [
         source: EMBEDDINGGEMMA_2,
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(1.0, 8, false)),
     },
     ModelFile {
         id: EMBEDDING_MEDIA_ID,
@@ -66,6 +68,7 @@ pub static EMBEDDING_MODELS: [ModelFile; 2] = [
         source: EMBEDDINGGEMMA_2,
         languages: &[],
         pair: None,
+        memory: Some(MemoryRequirement::new(1.8, 8, false)),
     },
 ];
 
@@ -522,6 +525,7 @@ mod tests {
         source: "",
         languages: &[],
         pair: None,
+        memory: None,
     }];
     static TINY_SET: ModelSet = ModelSet {
         files: &TINY,
