@@ -47,14 +47,10 @@ pub enum CopiesAction {
     },
 }
 
-/// The copies folder, as the app names it.
-fn protection(data: &Path) -> Protection {
-    Protection::new(data.join("jobs.sqlite"), data.join("backups"))
-}
-
 /// `copies`, or `copies bring-in`.
 pub fn dispatch(shell: &Shell, action: Option<CopiesAction>, out: Out) -> Result<Code, CliError> {
-    let protection = protection(&shell.data);
+    // Inside the open app, the app's own: one turn for a copy sent to the second place.
+    let protection = shell.protection();
     match action {
         None => {
             out.note(format!(

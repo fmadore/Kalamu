@@ -10,6 +10,13 @@
 //! provider rate gates and offline model memory.
 //!
 //! When the app is closed, `kalamu-cli` takes `kalamu.lock` as before and runs standalone.
+//!
+//! A connection, line by line: the client's `Hello` (the protocol it speaks, a nonce), the
+//! app's `Welcome` (its nonce, its proof that it holds the token), the client's `Auth` (its own
+//! proof), then `Run`. Neither end hands anything over before the other proved itself
+//! ([`crate::handshake`]), and until then the app reads only two short lines, within a moment,
+//! from a few connections at once. What the app does around the command, beyond its engine, it
+//! lends through [`Host`].
 
 use std::io::{BufRead, IsTerminal, Read, Write};
 use std::net::Ipv4Addr;
@@ -18,25 +25,38 @@ use std::process::ExitCode;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use kalamu_core::Embedder;
 use kalamu_engine::{Engine, Meaning};
 use kalamu_search::Search;
 use kalamu_store::SqliteStore;
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{mpsc as tokio_mpsc, watch};
+use tokio::sync::{Semaphore, mpsc as tokio_mpsc, oneshot, watch};
 use tokio::task::AbortHandle;
-use uuid::Uuid;
 
-use crate::exit::CliError;
-use crate::session::{ClientMsg, PROTOCOL_VERSION, ServerMsg, Session};
+use crate::exit::{CliError, Code};
+use crate::handshake;
+pub use crate::host::{Host, Keychain, OfflineEngines, ServersKept};
+use crate::session::{ClientMsg, OUTPUT_QUEUE, PROTOCOL_VERSION, ServerMsg, Session};
 
 /// Name of the per-launch IPC descriptor written inside the data folder.
 pub const ENDPOINT_FILE: &str = "kalamu-ipc.json";
 
-/// Maximum bytes read for a single NDJSON request/message line (16 MiB).
+/// Maximum bytes read for a single NDJSON request/message line (16 MiB), once both ends have
+/// proved themselves.
 const MAX_LINE_BYTES: usize = 16 * 1024 * 1024;
+
+/// The most a line may hold before then: a `Hello`, a `Welcome` or an `Auth`, a few hundred
+/// bytes each.
+const HANDSHAKE_LINE_BYTES: usize = 4096;
+
+/// How long the app waits for a connection's `Hello` and `Auth` together, and the client for the
+/// app's `Welcome`: both are written at once by a program on this computer.
+const HANDSHAKE_WAIT: Duration = Duration::from_secs(2);
+
+/// How many connections may be at their handshake at once; one more is closed unread. A
+/// command line proves itself in a moment, so only something else on this computer fills these.
+const UNPROVEN_AT_ONCE: usize = 8;
 
 /// How often `kalamu-cli` retries reading `kalamu-ipc.json` when the app has just acquired
 /// `kalamu.lock` and is still finishing start-up.
@@ -50,14 +70,18 @@ pub struct Endpoint {
     pub port: u16,
     pub token: String,
     pub pid: u32,
+    /// The version of the Kalamu that listens, which runs the command: `kalamu-cli` says so
+    /// when it is not its own.
+    #[serde(default)]
+    pub app_version: String,
 }
 
 /// Which on-disk app state a delegated CLI command may have mutated, so the running desktop app
-/// can reload its in-memory copies and notify its webview.
+/// can reload its in-memory copies and notify its webview. The settings, the servers and the
+/// keys are not here: a handed command changes those through the app's own state ([`Host`]),
+/// under its locks, so there is nothing to read again.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Changed {
-    pub settings: bool,
-    pub servers: bool,
     pub catalog: bool,
     pub offline: bool,
     pub pipelines: bool,
@@ -68,9 +92,7 @@ pub struct Changed {
 
 impl Changed {
     pub fn any(self) -> bool {
-        self.settings
-            || self.servers
-            || self.catalog
+        self.catalog
             || self.offline
             || self.pipelines
             || self.workflows
@@ -87,8 +109,10 @@ pub struct LiveApp {
     pub meaning: Arc<Meaning>,
     pub data: PathBuf,
     pub logs: PathBuf,
-    pub embedders: Vec<Arc<dyn Embedder>>,
-    pub on_changed: Arc<dyn Fn(Changed) + Send + Sync>,
+    /// The app's version, written in `kalamu-ipc.json`.
+    pub version: String,
+    /// What the app holds in memory beside its engine, changed under its own locks.
+    pub host: Arc<dyn Host>,
 }
 
 /// Running local IPC listener; removes `kalamu-ipc.json` and stops accepting on drop or [`stop`].
@@ -122,24 +146,31 @@ impl Drop for IpcServer {
 pub async fn serve(app: Arc<LiveApp>) -> std::io::Result<IpcServer> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
     let port = listener.local_addr()?.port();
-    let token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+    let token = handshake::fresh();
     let endpoint = Endpoint {
         version: PROTOCOL_VERSION,
         port,
         token: token.clone(),
         pid: std::process::id(),
+        app_version: app.version.clone(),
     };
     let endpoint_path = app.data.join(ENDPOINT_FILE);
     write_endpoint(&app.data, &endpoint)?;
     let expected = Arc::new(token);
+    let unproven = Arc::new(Semaphore::new(UNPROVEN_AT_ONCE));
     let task = tokio::spawn(async move {
         loop {
             match listener.accept().await {
                 Ok((stream, _peer)) => {
+                    // No room for one more handshake: closed unread, and the command line,
+                    // which finds no welcome, says so.
+                    let Ok(handshaking) = Arc::clone(&unproven).try_acquire_owned() else {
+                        continue;
+                    };
                     let app = Arc::clone(&app);
                     let expected = Arc::clone(&expected);
                     tokio::spawn(async move {
-                        handle_connection(stream, app, expected).await;
+                        handle_connection(stream, app, expected, handshaking).await;
                     });
                 }
                 Err(e) => {
@@ -156,8 +187,9 @@ pub async fn serve(app: Arc<LiveApp>) -> std::io::Result<IpcServer> {
     })
 }
 
-/// Removes any stale `kalamu-ipc.json` left by a crashed app (called once `kalamu-cli` holds
-/// `kalamu.lock` standalone).
+/// Removes any stale `kalamu-ipc.json` left by a crashed app: called by whoever takes
+/// `kalamu.lock`, the app as soon as it holds it (before anything can read the file as this
+/// launch's) and `kalamu-cli` standalone.
 pub fn remove_endpoint(data: &Path) {
     let _ = std::fs::remove_file(data.join(ENDPOINT_FILE));
 }
@@ -168,6 +200,14 @@ pub fn read_endpoint(data: &Path) -> Option<Endpoint> {
     let endpoint: Endpoint = serde_json::from_str(&text).ok()?;
     (endpoint.version == PROTOCOL_VERSION && endpoint.port != 0 && !endpoint.token.is_empty())
         .then_some(endpoint)
+}
+
+/// The app's version when `<data>/kalamu-ipc.json` is there but written for another version of
+/// the channel than this `kalamu-cli` speaks (an empty one when it did not say).
+fn other_protocol(data: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(data.join(ENDPOINT_FILE)).ok()?;
+    let endpoint: Endpoint = serde_json::from_str(&text).ok()?;
+    (endpoint.version != PROTOCOL_VERSION).then_some(endpoint.app_version)
 }
 
 fn write_endpoint(data: &Path, endpoint: &Endpoint) -> std::io::Result<()> {
@@ -188,28 +228,17 @@ fn write_endpoint(data: &Path, endpoint: &Endpoint) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Constant-time equality for comparing session tokens.
-fn ct_eq(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut diff = 0u8;
-    for (&x, &y) in a.iter().zip(b.iter()) {
-        diff |= x ^ y;
-    }
-    diff == 0
-}
-
 async fn read_bounded_line<R: tokio::io::AsyncBufRead + Unpin>(
     reader: &mut R,
+    most: usize,
 ) -> std::io::Result<Option<String>> {
     let mut buf = Vec::new();
-    let mut limited = reader.take((MAX_LINE_BYTES + 1) as u64);
+    let mut limited = reader.take((most + 1) as u64);
     let n = limited.read_until(b'\n', &mut buf).await?;
     if n == 0 {
         return Ok(None);
     }
-    if buf.len() > MAX_LINE_BYTES {
+    if buf.len() > most {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
             "IPC line exceeded size limit",
@@ -231,16 +260,69 @@ async fn write_msg<W: tokio::io::AsyncWrite + Unpin>(
     writer.flush().await
 }
 
-async fn handle_connection(stream: TcpStream, app: Arc<LiveApp>, expected_token: Arc<String>) {
+/// One handshake line, read as a message: `None` when it is too long, not a message, or the
+/// other end closed.
+async fn read_handshake<R, M>(reader: &mut R) -> Option<M>
+where
+    R: tokio::io::AsyncBufRead + Unpin,
+    M: serde::de::DeserializeOwned,
+{
+    let line = read_bounded_line(reader, HANDSHAKE_LINE_BYTES)
+        .await
+        .ok()??;
+    serde_json::from_str(&line).ok()
+}
+
+/// The app's side of the handshake: the client's `Hello` answered with the app's proof, then
+/// the client's own proof checked. `None`, and the connection is dropped without a word, when
+/// the client speaks another protocol or does not hold the token.
+async fn welcome<R, W>(reader: &mut R, writer: &mut W, token: &str) -> Option<()>
+where
+    R: tokio::io::AsyncBufRead + Unpin,
+    W: tokio::io::AsyncWrite + Unpin,
+{
+    let ClientMsg::Hello { version, nonce } = read_handshake(reader).await? else {
+        return None;
+    };
+    if version != PROTOCOL_VERSION {
+        return None;
+    }
+    let ours = handshake::fresh();
+    let welcome = ServerMsg::Welcome {
+        proof: handshake::app_proof(token, &nonce, &ours),
+        nonce: ours.clone(),
+    };
+    write_msg(writer, &welcome).await.ok()?;
+    let ClientMsg::Auth { proof } = read_handshake(reader).await? else {
+        return None;
+    };
+    handshake::same(&proof, &handshake::client_proof(token, &nonce, &ours)).then_some(())
+}
+
+async fn handle_connection(
+    stream: TcpStream,
+    app: Arc<LiveApp>,
+    expected_token: Arc<String>,
+    handshaking: tokio::sync::OwnedSemaphorePermit,
+) {
     let _ = stream.set_nodelay(true);
     let (read_half, mut write_half) = stream.into_split();
     let mut reader = BufReader::new(read_half);
-    let Ok(Some(first)) = read_bounded_line(&mut reader).await else {
+    // Both lines within a moment, or the connection is dropped: nothing waits on a program
+    // that connected and said nothing.
+    let proved = tokio::time::timeout(
+        HANDSHAKE_WAIT,
+        welcome(&mut reader, &mut write_half, &expected_token),
+    )
+    .await;
+    drop(handshaking);
+    if !matches!(proved, Ok(Some(()))) {
+        return;
+    }
+    let Ok(Some(first)) = read_bounded_line(&mut reader, MAX_LINE_BYTES).await else {
         return;
     };
     let Ok(ClientMsg::Run {
-        version,
-        token,
         args,
         cwd,
         stdin_is_tty,
@@ -250,16 +332,24 @@ async fn handle_connection(stream: TcpStream, app: Arc<LiveApp>, expected_token:
     else {
         return;
     };
-    if version != PROTOCOL_VERSION || !ct_eq(token.as_bytes(), expected_token.as_bytes()) {
-        return;
-    }
 
-    let (server_tx, mut server_rx) = tokio_mpsc::unbounded_channel::<ServerMsg>();
+    // What the command writes waits in a queue of [`OUTPUT_QUEUE`] messages for the terminal
+    // to read it; past that the command waits (`Session::send`). The queue is the standard
+    // library's, which code that is not `async` can wait on, pumped into the writer's task.
+    let (server_tx, queued) = mpsc::sync_channel::<ServerMsg>(OUTPUT_QUEUE);
+    let (pumped_tx, mut pumped) = tokio_mpsc::channel::<ServerMsg>(1);
+    let pump = tokio::task::spawn_blocking(move || {
+        while let Ok(msg) = queued.recv() {
+            if pumped_tx.blocking_send(msg).is_err() {
+                break;
+            }
+        }
+    });
     let (prompt_tx, prompt_rx) = mpsc::channel::<Option<String>>();
     let (cancel_tx, cancel_rx) = watch::channel(0u32);
 
     let writer_task = tokio::spawn(async move {
-        while let Some(msg) = server_rx.recv().await {
+        while let Some(msg) = pumped.recv().await {
             if write_msg(&mut write_half, &msg).await.is_err() {
                 break;
             }
@@ -268,7 +358,7 @@ async fn handle_connection(stream: TcpStream, app: Arc<LiveApp>, expected_token:
 
     let reader_task = tokio::spawn(async move {
         let mut cancels = 0u32;
-        while let Ok(Some(line)) = read_bounded_line(&mut reader).await {
+        while let Ok(Some(line)) = read_bounded_line(&mut reader, MAX_LINE_BYTES).await {
             match serde_json::from_str::<ClientMsg>(&line) {
                 Ok(ClientMsg::Cancel) => {
                     cancels = cancels.saturating_add(1);
@@ -294,11 +384,44 @@ async fn handle_connection(stream: TcpStream, app: Arc<LiveApp>, expected_token:
         stderr_is_tty,
         stdin_data,
     ));
-    let exit_code = crate::session::scope(session, crate::run_connected(&app, args)).await;
-    let _ = server_tx.send(ServerMsg::Done { exit_code });
-    drop(server_tx);
+    let exit_code = on_command_thread(async move {
+        crate::session::scope(session, crate::run_connected(&app, args)).await
+    })
+    .await
+    .unwrap_or(Code::Error.number());
+    // From a thread that may wait: the queue may be full of what the terminal has yet to read.
+    let _ = tokio::task::spawn_blocking(move || {
+        let _ = server_tx.send(ServerMsg::Done { exit_code });
+    })
+    .await;
     reader_task.abort();
+    let _ = pump.await;
     let _ = writer_task.await;
+}
+
+/// Runs a handed command on a thread of its own, with the stack the command line gives itself
+/// ([`crate::STACK`]): reading this many subcommands' arguments and holding the future of each
+/// overflows a smaller one, and the commands that are not `async` wait on their calls where
+/// they stand, which must not be one of the runtime's own threads. The command still runs in
+/// this runtime (its tasks, its timers, the engine's). `None` when the thread could not be
+/// started, or the command panicked.
+pub(crate) async fn on_command_thread<F>(command: F) -> Option<u8>
+where
+    F: std::future::Future<Output = u8> + Send + 'static,
+{
+    let runtime = tokio::runtime::Handle::current();
+    let (done_tx, done) = oneshot::channel();
+    let started = std::thread::Builder::new()
+        .name("kalamu-cli".into())
+        .stack_size(crate::STACK)
+        .spawn(move || {
+            let _ = done_tx.send(runtime.block_on(Box::pin(command)));
+        });
+    if let Err(e) = started {
+        tracing::warn!(error = %e, "no thread for a command handed over the local channel");
+        return None;
+    }
+    done.await.ok()
 }
 
 /// Connects to the running desktop app for `data`, delegates `args`, streams output and `Ctrl+C`,
@@ -323,6 +446,17 @@ pub async fn connect_and_run(
         }
     }
     let Some((stream, endpoint)) = connected else {
+        // An app of another release, whose channel this command line does not speak.
+        if let Some(theirs) = other_protocol(data) {
+            return Err(CliError::InUse(format!(
+                "Kalamu{} is open on {} and this is kalamu-cli {}, which does not speak the same \
+                 local channel: use the kalamu-cli installed with that Kalamu, close Kalamu \
+                 first, or pass --data-dir to use another folder",
+                version_said(&theirs),
+                data.display(),
+                env!("CARGO_PKG_VERSION"),
+            )));
+        }
         return Ok(None);
     };
     if no_keychain {
@@ -331,6 +465,11 @@ pub async fn connect_and_run(
              app uses its own keychain); close Kalamu or pass --data-dir"
                 .into(),
         ));
+    }
+
+    let keys = crate::keys::environment_keys(std::env::vars_os());
+    for line in notes_before_handing_over(&endpoint, env!("CARGO_PKG_VERSION"), &keys) {
+        let _ = writeln!(std::io::stderr().lock(), "kalamu-cli: {line}");
     }
 
     let stdin_is_tty = std::io::stdin().is_terminal();
@@ -361,6 +500,42 @@ pub async fn connect_and_run(
     Ok(Some(ExitCode::from(code)))
 }
 
+/// ` 1.2.3`, or nothing for an app that did not say its version.
+fn version_said(version: &str) -> String {
+    if version.is_empty() {
+        String::new()
+    } else {
+        format!(" {version}")
+    }
+}
+
+/// What the command line says, on its standard error, before it hands a command to the open
+/// app: that the app is another version than its own (the app runs the command, as its version
+/// does), and that the provider keys set in this terminal's environment are not read (the app's
+/// engine uses the keys saved in Settings; a key is never sent over the channel for a command's
+/// use). Each once a command, and never a key's value.
+pub(crate) fn notes_before_handing_over(
+    endpoint: &Endpoint,
+    own_version: &str,
+    keys_set: &[String],
+) -> Vec<String> {
+    let mut notes = Vec::new();
+    if !endpoint.app_version.is_empty() && endpoint.app_version != own_version {
+        notes.push(format!(
+            "note: Kalamu {} is open and runs this command; this kalamu-cli is {own_version}",
+            endpoint.app_version
+        ));
+    }
+    if !keys_set.is_empty() {
+        notes.push(format!(
+            "note: Kalamu is open and runs this command with the keys saved in its Settings: \
+             {} is not read (close Kalamu, or pass --data-dir, to use it)",
+            keys_set.join(", ")
+        ));
+    }
+    notes
+}
+
 /// Whether `args` expects piped standard input (`-` file argument or `keys save`).
 fn command_reads_stdin(args: &[String]) -> bool {
     args.iter().any(|a| a == "-")
@@ -382,6 +557,43 @@ pub(crate) async fn run_client_over_stream(
 ) -> Result<u8, CliError> {
     let _ = stream.set_nodelay(true);
     let (read_half, mut write_half) = stream.into_split();
+    let mut reader = BufReader::new(read_half);
+    // The app proves itself before anything is sent: the arguments, the folder and what was
+    // piped (a key, for `keys save`) go only to the Kalamu that wrote this launch's token.
+    let unproven = || {
+        CliError::InUse(
+            "what answers on Kalamu's local channel did not prove it is the Kalamu open on this \
+             data folder, so nothing was handed to it: close Kalamu and open it again, or pass \
+             --data-dir to use another folder"
+                .into(),
+        )
+    };
+    let nonce = handshake::fresh();
+    let hello = ClientMsg::Hello {
+        version: PROTOCOL_VERSION,
+        nonce: nonce.clone(),
+    };
+    write_msg(&mut write_half, &hello)
+        .await
+        .map_err(|_| unproven())?;
+    let welcome = tokio::time::timeout(HANDSHAKE_WAIT, read_handshake(&mut reader)).await;
+    let Ok(Some(ServerMsg::Welcome {
+        nonce: theirs,
+        proof,
+    })) = welcome
+    else {
+        return Err(unproven());
+    };
+    if !handshake::same(&proof, &handshake::app_proof(&token, &nonce, &theirs)) {
+        return Err(unproven());
+    }
+    let auth = ClientMsg::Auth {
+        proof: handshake::client_proof(&token, &nonce, &theirs),
+    };
+    write_msg(&mut write_half, &auth)
+        .await
+        .map_err(|_| unproven())?;
+
     let (client_tx, mut client_rx) = tokio_mpsc::unbounded_channel::<ClientMsg>();
     let writer_task = tokio::spawn(async move {
         while let Some(msg) = client_rx.recv().await {
@@ -393,8 +605,6 @@ pub(crate) async fn run_client_over_stream(
 
     client_tx
         .send(ClientMsg::Run {
-            version: PROTOCOL_VERSION,
-            token,
             args,
             cwd,
             stdin_is_tty,
@@ -416,9 +626,8 @@ pub(crate) async fn run_client_over_stream(
         None
     };
 
-    let mut reader = BufReader::new(read_half);
     let mut exit_code: Option<u8> = None;
-    while let Ok(Some(line)) = read_bounded_line(&mut reader).await {
+    while let Ok(Some(line)) = read_bounded_line(&mut reader, MAX_LINE_BYTES).await {
         let Ok(msg) = serde_json::from_str::<ServerMsg>(&line) else {
             continue;
         };
@@ -456,6 +665,8 @@ pub(crate) async fn run_client_over_stream(
                 exit_code = Some(code);
                 break;
             }
+            // Only the handshake's, read above.
+            ServerMsg::Welcome { .. } => {}
         }
     }
 

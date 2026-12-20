@@ -36,7 +36,7 @@ pub async fn refresh(shell: &Shell, url: &str, out: Out) -> Result<Code, CliErro
     let newer = downloaded.is_newer_than(&current);
     if newer {
         headless::catalog::keep(&shell.data.join("catalog.json"), &text);
-        let servers = headless::servers::load(&shell.data.join("servers.json"));
+        let servers = shell.servers();
         shell.engine.set_catalog(downloaded.with_servers(&servers));
     }
     let list = shell.engine.catalog();

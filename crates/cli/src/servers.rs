@@ -25,7 +25,7 @@ use serde_json::{Value, json};
 
 use crate::exit::{CliError, Code};
 use crate::headless::keychain;
-use crate::headless::servers::{self as shared, ConsentKept, KeyStep, ServerRefused};
+use crate::headless::servers::{self as shared, KeyStep, ServerRefused};
 use crate::keys::KeyPlaces;
 use crate::output::Out;
 use crate::shell::Shell;
@@ -196,14 +196,9 @@ pub async fn wired(
     keychain: bool,
     out: Out,
 ) -> Result<Code, CliError> {
-    let system = crate::keys::SystemKeychain;
-    let env = |name: &str| std::env::var(name).ok();
-    let keys = crate::keys::CliKeys::new(keychain);
-    let places = KeyPlaces {
-        keychain: keychain.then_some(&system as &dyn crate::keys::Keychain),
-        env: &env,
-        keys: &keys,
-    };
+    let held = shell.key_places(keychain);
+    let env = held.env();
+    let places = held.places(&env);
     let http = kalamu_providers::client();
     let reach = Reach {
         places: &places,
@@ -229,9 +224,9 @@ pub async fn dispatch(
     }
 }
 
-/// The servers as `servers.json` holds them now.
+/// The servers as they are now ([`Shell::servers`]).
 fn servers(shell: &Shell) -> OwnServers {
-    shared::load(&shell.data.join("servers.json"))
+    shell.servers()
 }
 
 /// A refusal of the shared code, as the command line says it.
@@ -944,10 +939,16 @@ async fn try_again(
     save(shell, &servers, draft, typed, &trials, reach, out)
 }
 
-/// The models of `provider` work running now sends to. A command line runs no job while
-/// another holds the folder, so this is what its own engine runs: nothing, today.
+/// The models of `provider` work running now sends to: a job's or a workflow run's, and a
+/// preparation for the search by meaning embedding with one. Standing alone, the command line
+/// runs no job while it changes a server, so this is nothing; handed to the open app, it is
+/// what the app's engine and its search by meaning run, as the app's own *Save* asks.
 fn in_use(shell: &Shell, provider: &ProviderId) -> Result<Vec<String>, CliError> {
-    Ok(shell.engine.models_in_use(provider)?)
+    let mut models = shell.engine.models_in_use(provider)?;
+    if let Some(meaning) = &shell.meaning {
+        models.extend(meaning.models_in_use(provider));
+    }
+    Ok(models)
 }
 
 /// Withdraw any lapsed consent before saving the key and publishing the change in `servers.json`.
@@ -988,13 +989,7 @@ fn save(
         || keys()?.read(&provider).map_err(failed),
         || keys()?.remove(&provider).map_err(failed),
         |key| keys()?.save(&provider, key).map_err(failed),
-        |next| {
-            shared::write(&shell.data.join("servers.json"), next).map_err(|e| {
-                CliError::Other(format!(
-                    "the list of your servers could not be written: {e}"
-                ))
-            })
-        },
+        |next| shell.publish_servers(current, next),
     )?;
     if prepared.key == KeyStep::Clear {
         clear_key(&provider, reach, out);
@@ -1027,19 +1022,17 @@ fn clear_key(provider: &ProviderId, reach: &Reach<'_>, out: Out) {
 
 /// The consent given to send to `provider` withdrawn, files and the search by meaning's text.
 fn forget_consent(shell: &mut Shell, provider: &ProviderId) -> Result<(), CliError> {
-    let store = shell.store.clone();
-    let path = shell.data.join("settings.json");
-    shared::forget_consent(
-        provider,
-        |p| store.withdraw_consent(p).map(|_| ()),
-        &mut shell.settings,
-        &path,
-    )
-    .map_err(|e| match e {
-        ConsentKept::Meaning(e) => CliError::from(e),
-        ConsentKept::Settings(e) => {
-            CliError::Other(format!("the settings could not be saved: {e}"))
-        }
+    // The search by meaning's first, as `headless::servers::forget_consent` orders them.
+    shell.store.withdraw_consent(provider)?;
+    // Inside the open app the settings in hand may already be behind the app's: asked of the
+    // settings as they are in its turn. Standing alone, nothing is written for nothing.
+    if shell.host.is_none() && !shell.settings.ai_consent.contains(provider) {
+        return Ok(());
+    }
+    shell.change_settings(|now| {
+        let mut next = now.clone();
+        next.ai_consent.retain(|p| p != provider);
+        Ok(next)
     })
 }
 
@@ -1076,11 +1069,7 @@ fn remove(
     busy?;
     let (next, removed) = removed.map_err(refused)?;
     forget_consent(shell, &removed.id)?;
-    shared::write(&shell.data.join("servers.json"), &next).map_err(|e| {
-        CliError::Other(format!(
-            "the list of your servers could not be written: {e}"
-        ))
-    })?;
+    shell.publish_servers(&servers, &next)?;
     if removed.key {
         clear_key(&removed.id, reach, out);
     }

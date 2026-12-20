@@ -1,7 +1,9 @@
-//! Local loopback channel between a running desktop app and `kalamu-cli` (#345):
-//! authentication, relative-path resolution against the terminal's working directory, live job
-//! creation on the shared engine, side-effect reload notifications, `Ctrl+C` pause relay,
-//! `--no-keychain` refusal, and stale endpoint cleanup.
+//! Local loopback channel between a running desktop app and `kalamu-cli` (#345): the handshake
+//! (each end proves it holds the launch's token before anything is handed over, within a moment
+//! and in short lines), relative-path resolution against the terminal's working directory, live
+//! job creation on the shared engine, the app's own state changed through its [`Host`] (settings,
+//! keys), side-effect reload notifications, `Ctrl+C` pause relay, `--no-keychain` refusal, what
+//! the command line says before it hands a command over, and stale endpoint cleanup.
 
 use std::net::Ipv4Addr;
 use std::sync::Mutex;
@@ -11,9 +13,105 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 
 use super::*;
+use crate::handshake;
 use crate::headless;
-use crate::ipc::{self, Changed, ENDPOINT_FILE, LiveApp};
+use crate::headless::settings::Settings;
+use crate::ipc::{self, Changed, ENDPOINT_FILE, Host, Keychain, LiveApp, ServersKept};
 use crate::session::{ClientMsg, PROTOCOL_VERSION, ServerMsg};
+
+/// The open app's state as these tests hold it: the settings and the servers in memory, saved
+/// to the folder's files as the app saves them; a keychain in memory, which the stand-in's
+/// engine does not read; what each command said it changed.
+struct StandInHost {
+    data: PathBuf,
+    settings: Mutex<Settings>,
+    servers: Mutex<kalamu_catalog::OwnServers>,
+    keychain: Arc<InMemory>,
+    changes: Arc<Mutex<Vec<Changed>>>,
+}
+
+#[derive(Default)]
+struct InMemory(Mutex<std::collections::HashMap<ProviderId, String>>);
+
+impl Keychain for InMemory {
+    fn read(&self, provider: &ProviderId) -> Result<Option<String>, String> {
+        Ok(self.0.lock().unwrap().get(provider).cloned())
+    }
+
+    fn save(&self, provider: &ProviderId, key: &str) -> Result<(), String> {
+        self.0.lock().unwrap().insert(provider.clone(), key.into());
+        Ok(())
+    }
+
+    fn remove(&self, provider: &ProviderId) -> Result<(), String> {
+        self.0.lock().unwrap().remove(provider);
+        Ok(())
+    }
+}
+
+impl Host for StandInHost {
+    fn settings(&self) -> serde_json::Value {
+        serde_json::to_value(&*self.settings.lock().unwrap()).unwrap()
+    }
+
+    fn change_settings(
+        &self,
+        change: &mut dyn FnMut(serde_json::Value) -> Result<serde_json::Value, String>,
+    ) -> Result<serde_json::Value, String> {
+        let mut current = self.settings.lock().unwrap();
+        let next: Settings =
+            serde_json::from_value(change(serde_json::to_value(&*current).unwrap())?)
+                .map_err(|e| e.to_string())?;
+        next.save(&self.data.join("settings.json"))
+            .map_err(|e| e.to_string())?;
+        *current = next;
+        Ok(serde_json::to_value(&*current).unwrap())
+    }
+
+    fn servers(&self) -> kalamu_catalog::OwnServers {
+        self.servers.lock().unwrap().clone()
+    }
+
+    fn publish_servers(
+        &self,
+        from: &kalamu_catalog::OwnServers,
+        next: &kalamu_catalog::OwnServers,
+    ) -> Result<(), ServersKept> {
+        let mut current = self.servers.lock().unwrap();
+        if *current != *from {
+            return Err(ServersKept::Changed);
+        }
+        *current = next.clone();
+        Ok(())
+    }
+
+    fn keychain(&self) -> Arc<dyn Keychain> {
+        self.keychain.clone()
+    }
+
+    fn keys(&self) -> Arc<dyn kalamu_engine::KeySource> {
+        Arc::new(CliKeys::given(&[("gemini", "test-key")]))
+    }
+
+    fn offline(&self) -> ipc::OfflineEngines {
+        headless::providers::offline(&self.data, &[], false, None)
+    }
+
+    fn embedders(&self) -> Vec<Arc<dyn kalamu_core::Embedder>> {
+        Vec::new()
+    }
+
+    fn protection(&self) -> Arc<kalamu_store::protect::Protection> {
+        Arc::new(kalamu_store::protect::Protection::new(
+            self.data.join("jobs.sqlite"),
+            self.data.join("backups"),
+        ))
+    }
+
+    fn changed(&self, changed: Changed) {
+        self.changes.lock().unwrap().push(changed);
+    }
+}
 
 /// Stand-in Gemini provider with an optional per-page delay so `Ctrl+C` cancellation can land
 /// mid-job.
@@ -65,6 +163,20 @@ async fn start_live(
     Arc<kalamu_engine::Engine>,
     Arc<Mutex<Vec<Changed>>>,
 ) {
+    let (f, server, engine, host) = start_live_with_host(delay).await;
+    let changes = host.changes.clone();
+    (f, server, engine, changes)
+}
+
+/// [`start_live`], with the stand-in for the app's own state.
+async fn start_live_with_host(
+    delay: Duration,
+) -> (
+    Folder,
+    ipc::IpcServer,
+    Arc<kalamu_engine::Engine>,
+    Arc<StandInHost>,
+) {
     let f = Folder::new();
     f.agree_in_settings();
     let shell = Shell::assemble(
@@ -88,8 +200,13 @@ async fn start_live(
         Vec::new(),
         models,
     );
-    let recorded = Arc::new(Mutex::new(Vec::new()));
-    let hook = Arc::clone(&recorded);
+    let host = Arc::new(StandInHost {
+        data: f.data(),
+        settings: Mutex::new(Settings::load(&f.data().join("settings.json")).0),
+        servers: Mutex::default(),
+        keychain: Arc::default(),
+        changes: Arc::default(),
+    });
     let live = Arc::new(LiveApp {
         engine: shell.engine.clone(),
         store: shell.store.clone(),
@@ -97,13 +214,56 @@ async fn start_live(
         meaning,
         data: f.data(),
         logs: f.data().join("logs"),
-        embedders: Vec::new(),
-        on_changed: Arc::new(move |c| {
-            hook.lock().unwrap().push(c);
-        }),
+        version: env!("CARGO_PKG_VERSION").into(),
+        host: host.clone(),
     });
     let server = ipc::serve(live).await.unwrap();
-    (f, server, shell.engine, recorded)
+    (f, server, shell.engine, host)
+}
+
+async fn write_line(to: &mut (impl AsyncWriteExt + Unpin), msg: &ClientMsg) {
+    let mut bytes = serde_json::to_vec(msg).unwrap();
+    bytes.push(b'\n');
+    to.write_all(&bytes).await.unwrap();
+    to.flush().await.unwrap();
+}
+
+/// A connection to the app on `port` taken through the handshake with `token`, as the command
+/// line takes it: `None` when the app closed it instead of welcoming or after the proof.
+async fn connect(
+    port: u16,
+    token: &str,
+) -> (
+    BufReader<tokio::net::tcp::OwnedReadHalf>,
+    tokio::net::tcp::OwnedWriteHalf,
+) {
+    let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
+        .await
+        .unwrap();
+    let (read_half, mut write_half) = stream.into_split();
+    let mut reader = BufReader::new(read_half);
+    let nonce = handshake::fresh();
+    let hello = ClientMsg::Hello {
+        version: PROTOCOL_VERSION,
+        nonce: nonce.clone(),
+    };
+    write_line(&mut write_half, &hello).await;
+    let mut line = String::new();
+    reader.read_line(&mut line).await.unwrap();
+    let ServerMsg::Welcome {
+        nonce: theirs,
+        proof,
+    } = serde_json::from_str(&line).unwrap()
+    else {
+        panic!("no welcome: {line}");
+    };
+    // The app proved itself whatever this client holds: only one that holds the token can tell.
+    let _ = proof;
+    let auth = ClientMsg::Auth {
+        proof: handshake::client_proof(token, &nonce, &theirs),
+    };
+    write_line(&mut write_half, &auth).await;
+    (reader, write_half)
 }
 
 /// Sends one `ClientMsg::Run` over loopback TCP and collects stdout lines, stderr text and the
@@ -114,39 +274,45 @@ async fn send_command(
     args: &[&str],
     cwd: &Path,
 ) -> (Vec<String>, String, Option<u8>) {
-    let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
-        .await
-        .unwrap();
-    let (read_half, mut write_half) = stream.into_split();
+    send_command_with(port, token, args, cwd, None).await
+}
+
+/// [`send_command`], with what was piped to the command line.
+async fn send_command_with(
+    port: u16,
+    token: &str,
+    args: &[&str],
+    cwd: &Path,
+    stdin_data: Option<String>,
+) -> (Vec<String>, String, Option<u8>) {
+    let (mut reader, mut write_half) = connect(port, token).await;
     let msg = ClientMsg::Run {
-        version: PROTOCOL_VERSION,
-        token: token.into(),
         args: args.iter().map(|s| (*s).to_string()).collect(),
         cwd: cwd.to_path_buf(),
         stdin_is_tty: false,
         stderr_is_tty: false,
-        stdin_data: None,
+        stdin_data,
     };
+    // A client the app turned away finds the connection closed: nothing more to write.
     let mut bytes = serde_json::to_vec(&msg).unwrap();
     bytes.push(b'\n');
-    write_half.write_all(&bytes).await.unwrap();
-    write_half.flush().await.unwrap();
+    let _ = write_half.write_all(&bytes).await;
+    let _ = write_half.flush().await;
 
-    let mut reader = BufReader::new(read_half);
     let mut stdout = Vec::new();
     let mut stderr = String::new();
     let mut code = None;
     let mut line = String::new();
     loop {
         line.clear();
-        let n = reader.read_line(&mut line).await.unwrap();
+        let n = reader.read_line(&mut line).await.unwrap_or(0);
         if n == 0 {
             break;
         }
         match serde_json::from_str::<ServerMsg>(&line).unwrap() {
             ServerMsg::Stdout { line } => stdout.push(line),
             ServerMsg::Stderr { text } => stderr.push_str(&text),
-            ServerMsg::Prompt { .. } => {}
+            ServerMsg::Prompt { .. } | ServerMsg::Welcome { .. } => {}
             ServerMsg::Done { exit_code } => {
                 code = Some(exit_code);
                 break;
@@ -239,9 +405,11 @@ async fn delegates_run_export_and_reload_hooks_with_client_cwd() {
     )
     .await;
     assert_eq!(p_code, Some(0), "{p_err}");
+    // The pipeline is read again by the app; the setting was changed in the app's own state,
+    // so there is nothing of it to read again.
     let seen = changes.lock().unwrap().clone();
-    assert!(seen.iter().any(|c| c.settings), "{seen:?}");
-    assert!(seen.iter().any(|c| c.pipelines), "{seen:?}");
+    assert_eq!(seen.len(), 1, "{seen:?}");
+    assert!(seen[0].pipelines, "{seen:?}");
 
     // `--no-keychain` is refused while the live app is open.
     let err = ipc::connect_and_run(&f.data(), vec!["jobs".into()], true)
@@ -279,13 +447,8 @@ async fn cancel_signal_pauses_a_running_job_over_ipc() {
     let pdf = kalamu_media::sample_pdf(&[(595.0, 842.0); 4], false);
     std::fs::write(work.join("multi.pdf"), pdf).unwrap();
 
-    let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
-        .await
-        .unwrap();
-    let (read_half, mut write_half) = stream.into_split();
+    let (mut reader, mut write_half) = connect(endpoint.port, &endpoint.token).await;
     let run = ClientMsg::Run {
-        version: PROTOCOL_VERSION,
-        token: endpoint.token,
         args: vec![
             "run".into(),
             "--pipeline".into(),
@@ -299,12 +462,8 @@ async fn cancel_signal_pauses_a_running_job_over_ipc() {
         stderr_is_tty: false,
         stdin_data: None,
     };
-    let mut bytes = serde_json::to_vec(&run).unwrap();
-    bytes.push(b'\n');
-    write_half.write_all(&bytes).await.unwrap();
-    write_half.flush().await.unwrap();
+    write_line(&mut write_half, &run).await;
 
-    let mut reader = BufReader::new(read_half);
     let mut line = String::new();
     let mut sent_cancel = false;
     let mut exit_code = None;
@@ -318,10 +477,7 @@ async fn cancel_signal_pauses_a_running_job_over_ipc() {
             ServerMsg::Stdout { line } => {
                 if !sent_cancel && line.starts_with("Started:") {
                     sent_cancel = true;
-                    let mut c = serde_json::to_vec(&ClientMsg::Cancel).unwrap();
-                    c.push(b'\n');
-                    write_half.write_all(&c).await.unwrap();
-                    write_half.flush().await.unwrap();
+                    write_line(&mut write_half, &ClientMsg::Cancel).await;
                 }
             }
             ServerMsg::Done { exit_code: code } => {
@@ -343,7 +499,7 @@ fn open_or_delegate_clears_stale_ipc_file_when_lock_is_free() {
     let f = Folder::new();
     std::fs::write(
         f.data().join(ENDPOINT_FILE),
-        r#"{"version":1,"port":9,"token":"stale","pid":1}"#,
+        r#"{"version":2,"port":9,"token":"stale","pid":1}"#,
     )
     .unwrap();
     let opened = Shell::open_or_delegate(&crate::shell::Choices {
@@ -353,4 +509,343 @@ fn open_or_delegate_clears_stale_ipc_file_when_lock_is_free() {
     .unwrap();
     assert!(matches!(opened, crate::shell::OpenedShell::Local(_)));
     assert!(!f.data().join(ENDPOINT_FILE).exists());
+}
+
+/// What the window would have changed since a handed command read the settings stays, and the
+/// command's own change is made on it: the settings are the app's, changed in its turn, never a
+/// copy read from the disk and written back over the app's.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_handed_command_changes_the_apps_own_settings() {
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    // The window agreed to send to a provider, held in the app's memory and not yet in the
+    // file a command line standing alone would read.
+    let agreed = ProviderId::new("mistral");
+    host.settings
+        .lock()
+        .unwrap()
+        .ai_consent
+        .push(agreed.clone());
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["settings", "set", "default_ceiling_usd", "12.5"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    let now = host.settings.lock().unwrap().clone();
+    assert_eq!(now.default_ceiling_usd, Some(12.5));
+    assert!(
+        now.ai_consent.contains(&agreed),
+        "the window's consent stays"
+    );
+    // Saved by the app, as it holds them.
+    let (saved, _) = Settings::load(&f.data().join("settings.json"));
+    assert_eq!(saved.default_ceiling_usd, Some(12.5));
+    assert!(saved.ai_consent.contains(&agreed));
+}
+
+/// `keys save` and `keys remove` handed to the app go through the app's keychain, the one its
+/// engine's keys are read through, and `keys` reads it back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_handed_key_is_saved_and_removed_through_the_apps_keychain() {
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let gemini = ProviderId::new("gemini");
+    let (out, err, code) = send_command_with(
+        endpoint.port,
+        &endpoint.token,
+        &["keys", "save", "gemini"],
+        f.dir.path(),
+        Some("AIza-a-key-typed-in-the-terminal\n".into()),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err} {out:?}");
+    assert_eq!(
+        host.keychain.read(&gemini).unwrap().as_deref(),
+        Some("AIza-a-key-typed-in-the-terminal")
+    );
+    assert!(!format!("{out:?}{err}").contains("AIza"), "never said back");
+    let (out, _, _) = send_command(endpoint.port, &endpoint.token, &["keys"], f.dir.path()).await;
+    assert!(
+        out.iter()
+            .any(|l| l.starts_with("gemini") && l.contains("saved in the system keychain")),
+        "{out:?}"
+    );
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["keys", "remove", "gemini"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(host.keychain.read(&gemini).unwrap(), None);
+}
+
+/// A connection that says nothing, or too much, before it proved itself is dropped: within a
+/// moment, and before more than a short line is read.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_connection_that_does_not_prove_itself_is_dropped() {
+    let (f, _server, _engine, _) = start_live(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    // Silent: closed by the app once the handshake's moment is over.
+    let mut silent = TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
+        .await
+        .unwrap();
+    let mut rest = Vec::new();
+    let closed = tokio::time::timeout(
+        Duration::from_secs(10),
+        tokio::io::AsyncReadExt::read_to_end(&mut silent, &mut rest),
+    )
+    .await;
+    assert!(matches!(closed, Ok(Ok(0))), "{closed:?}");
+
+    // A first line far longer than a `Hello`: closed without a welcome.
+    let mut long = TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
+        .await
+        .unwrap();
+    let _ = long.write_all(&vec![b'x'; 64 * 1024]).await;
+    let mut rest = Vec::new();
+    let closed = tokio::time::timeout(
+        Duration::from_secs(10),
+        tokio::io::AsyncReadExt::read_to_end(&mut long, &mut rest),
+    )
+    .await;
+    // Closed, or reset with what it wrote unread: never welcomed.
+    assert!(closed.is_ok(), "the connection was left open");
+    assert!(rest.is_empty(), "{}", String::from_utf8_lossy(&rest));
+
+    // Connections held open at their handshake do not keep a command line out for long.
+    let mut held = Vec::new();
+    for _ in 0..32 {
+        held.push(
+            TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
+                .await
+                .unwrap(),
+        );
+    }
+    tokio::time::sleep(Duration::from_millis(2500)).await;
+    let (out, err, code) =
+        send_command(endpoint.port, &endpoint.token, &["jobs"], f.dir.path()).await;
+    assert_eq!(code, Some(0), "{err} {out:?}");
+}
+
+/// The command line hands nothing to a program that answers on the port without proving it
+/// holds the launch's token (a stale file's port taken by something else).
+#[tokio::test(flavor = "multi_thread")]
+async fn nothing_is_handed_to_what_does_not_prove_it_is_the_app() {
+    let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+        .await
+        .unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let impostor = tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        let (read_half, mut write_half) = stream.into_split();
+        let mut reader = BufReader::new(read_half);
+        let mut hello = String::new();
+        reader.read_line(&mut hello).await.unwrap();
+        let welcome = ServerMsg::Welcome {
+            nonce: handshake::fresh(),
+            proof: handshake::app_proof("not the token", "nor the nonce", "at all"),
+        };
+        let mut bytes = serde_json::to_vec(&welcome).unwrap();
+        bytes.push(b'\n');
+        write_half.write_all(&bytes).await.unwrap();
+        // Everything the command line sends after the welcome.
+        let mut rest = String::new();
+        let _ = tokio::io::AsyncReadExt::read_to_string(&mut reader, &mut rest).await;
+        (hello, rest)
+    });
+    let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
+        .await
+        .unwrap();
+    let refused = ipc::run_client_over_stream(
+        stream,
+        "the launch's token".into(),
+        vec!["keys".into(), "save".into(), "gemini".into()],
+        PathBuf::from("/a/private/folder"),
+        false,
+        false,
+        Some("AIza-a-key".into()),
+        false,
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(refused.code(), Code::InUse);
+    let (hello, rest) = impostor.await.unwrap();
+    assert!(hello.contains("\"hello\""), "{hello}");
+    assert!(rest.is_empty(), "handed over: {rest}");
+    assert!(!hello.contains("the launch's token"));
+}
+
+/// A whole command through the client the command line runs: both proofs, then the output.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_command_lines_own_client_proves_itself_and_runs() {
+    let (f, _server, _engine, _) = start_live(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    assert_eq!(endpoint.app_version, env!("CARGO_PKG_VERSION"));
+    let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
+        .await
+        .unwrap();
+    let code = ipc::run_client_over_stream(
+        stream,
+        endpoint.token,
+        vec!["jobs".into()],
+        f.dir.path().to_path_buf(),
+        false,
+        false,
+        None,
+        false,
+    )
+    .await
+    .unwrap();
+    assert_eq!(code, 0);
+}
+
+/// A handed command runs on a thread of its own with the command line's stack, where waiting
+/// on a call from code that is not `async` holds no thread of the runtime's.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_handed_command_runs_on_a_thread_of_its_own() {
+    let code = ipc::on_command_thread(async {
+        assert_eq!(std::thread::current().name(), Some("kalamu-cli"));
+        // More than a runtime thread's 2 MiB of stack, used.
+        let deep = std::hint::black_box([1u8; 6 * 1024 * 1024]);
+        // A wait where it stands, as the commands that are not `async` wait, with the tasks
+        // it spawned run by the runtime meanwhile.
+        let handle = tokio::runtime::Handle::current();
+        let waited = tokio::task::block_in_place(|| {
+            handle.block_on(async { tokio::spawn(async { 7u8 }).await.unwrap() })
+        });
+        waited + deep[deep.len() - 1]
+    })
+    .await;
+    assert_eq!(code, Some(8));
+    // A command that panics ends as an error, the app's connection with it.
+    let panicked =
+        ipc::on_command_thread(async { panic!("a command panicked (expected in this test)") })
+            .await;
+    assert_eq!(panicked, None);
+}
+
+#[test]
+fn the_command_line_says_what_the_open_app_will_not_read_or_is() {
+    let endpoint = |version: &str| ipc::Endpoint {
+        version: PROTOCOL_VERSION,
+        port: 1,
+        token: "t".into(),
+        pid: 1,
+        app_version: version.into(),
+    };
+    // The same version, no key in the environment: nothing to say.
+    assert!(ipc::notes_before_handing_over(&endpoint("1.2.3"), "1.2.3", &[]).is_empty());
+    // An app that did not say its version is not called another one.
+    assert!(ipc::notes_before_handing_over(&endpoint(""), "1.2.3", &[]).is_empty());
+    let notes = ipc::notes_before_handing_over(
+        &endpoint("1.3.0"),
+        "1.2.3",
+        &["KALAMU_GEMINI_API_KEY".into()],
+    );
+    assert_eq!(notes.len(), 2, "{notes:?}");
+    assert!(notes[0].contains("1.3.0") && notes[0].contains("1.2.3"));
+    assert!(notes[1].contains("KALAMU_GEMINI_API_KEY") && notes[1].contains("not read"));
+
+    // The keys an environment holds, by name: set and not blank, Kalamu's own variables only.
+    let vars = [
+        ("KALAMU_OPENAI_API_KEY", "sk-secret"),
+        ("KALAMU_GEMINI_API_KEY", "AIza-secret"),
+        ("KALAMU_MISTRAL_API_KEY", "  "),
+        ("KALAMU__API_KEY", "x"),
+        ("GEMINI_API_KEY", "x"),
+        ("KALAMU_PANIC_TEST", "1"),
+    ]
+    .map(|(name, value)| (name.into(), value.into()));
+    let named = crate::keys::environment_keys(vars.into_iter());
+    assert_eq!(named, ["KALAMU_GEMINI_API_KEY", "KALAMU_OPENAI_API_KEY"]);
+}
+
+/// An app of a release whose channel this command line does not speak is told apart from one
+/// with no channel at all.
+#[tokio::test]
+async fn an_app_speaking_another_channel_is_said_so() {
+    let f = Folder::new();
+    std::fs::write(
+        f.data().join(ENDPOINT_FILE),
+        r#"{"version":1,"port":9,"token":"t","pid":1}"#,
+    )
+    .unwrap();
+    assert!(ipc::read_endpoint(&f.data()).is_none());
+    let refused = ipc::connect_and_run(&f.data(), vec!["jobs".into()], false)
+        .await
+        .unwrap_err();
+    assert_eq!(refused.code(), Code::InUse);
+    assert!(refused.to_string().contains("local channel"), "{refused}");
+}
+
+fn a_server() -> kalamu_catalog::OwnServers {
+    kalamu_catalog::OwnServers {
+        servers: vec![kalamu_catalog::OwnServer {
+            id: ProviderId::new("own-0000abcd"),
+            name: "Mac mini".into(),
+            address: "http://192.168.1.20:11434".into(),
+            dialect: kalamu_core::Dialect::Ollama,
+            key: false,
+            at_once: 1,
+            models: Vec::new(),
+            another_computer: false,
+            memory_gb: None,
+        }],
+    }
+}
+
+/// A server removed by a handed command is removed from the app's own list, and the consent
+/// given to it withdrawn from the app's own settings: a save from the window, made on those,
+/// cannot bring it back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_removed_by_a_handed_command_leaves_the_apps_own_state() {
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let id = ProviderId::new("own-0000abcd");
+    *host.servers.lock().unwrap() = a_server();
+    // Agreed in the window, in the app's memory only.
+    host.settings.lock().unwrap().ai_consent.push(id.clone());
+    let (out, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["servers", "remove", "Mac mini", "--yes"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err} {out:?}");
+    assert!(host.servers.lock().unwrap().servers.is_empty());
+    assert!(!host.settings.lock().unwrap().ai_consent.contains(&id));
+    let (saved, _) = Settings::load(&f.data().join("settings.json"));
+    assert!(!saved.ai_consent.contains(&id));
+    // Nothing for the app to read again: it was the app's state that changed.
+    assert!(host.changes.lock().unwrap().is_empty());
+}
+
+/// Servers the window changed while a handed command worked are not written over.
+#[tokio::test(flavor = "multi_thread")]
+async fn servers_changed_in_the_window_meanwhile_are_kept() {
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let mut shell = f.shell();
+    shell.host = Some(host.clone());
+    let read = shell.servers();
+    *host.servers.lock().unwrap() = a_server();
+    let refused = shell
+        .publish_servers(&read, &kalamu_catalog::OwnServers::default())
+        .unwrap_err();
+    assert!(
+        refused.to_string().contains("run the command again"),
+        "{refused}"
+    );
+    assert_eq!(*host.servers.lock().unwrap(), a_server());
+    // From the list as it now is, the change goes through.
+    let read = shell.servers();
+    shell
+        .publish_servers(&read, &kalamu_catalog::OwnServers::default())
+        .unwrap();
+    assert!(host.servers.lock().unwrap().servers.is_empty());
 }

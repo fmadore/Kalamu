@@ -66,7 +66,12 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
     let refresh = crate::lock(&state.settings).refresh_catalog && !cfg!(feature = "test-overrides");
     app.manage(state);
     app.manage(crate::ipc::CliChannel::default());
-    crate::ipc::start(app.handle());
+    // Never in the test build: a command handed to it would run against the stand-in's
+    // addresses and the keys held in memory, which no `kalamu-cli` on the same folder expects.
+    // `kalamu-cli` then finds the folder in use and no channel, and says so.
+    if !cfg!(feature = "test-overrides") {
+        crate::ipc::start(app.handle());
+    }
     // Checked whole, and copied for the day, once the window is up (#275); the copy then sent
     // to the second place, which asks the projects first (#304).
     crate::database::check_after_launch(app.handle());
@@ -333,13 +338,13 @@ fn assemble(
     // Limits a minute, spending rules, and the projects (whose documents a source is, which are
     // kept on this computer), as `kalamu-cli` gives them (`headless::engine`).
     headless::engine::configure(&engine, &settings, &store);
-    let embedders = headless::search::embedders(&http, &addresses, &embedder);
+    let fixed_embedders = headless::search::embedders(&http, &addresses, &embedder);
     let meaning = kalamu_engine::Meaning::new(
         engine.clone(),
         search.clone(),
         vectors,
         store.clone(),
-        embedders,
+        fixed_embedders.clone(),
         embedding_models,
     );
     // The servers' embedders, handed in again whenever the servers change (#373).
@@ -393,6 +398,7 @@ fn assemble(
         trials: Mutex::default(),
         trials_running: Mutex::default(),
         fixed_providers,
+        fixed_embedders,
         paths,
         http,
         preview: Mutex::new(None),

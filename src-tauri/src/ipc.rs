@@ -1,14 +1,23 @@
 //! Starts the local loopback IPC listener so `kalamu-cli` can delegate commands to the running
-//! desktop app's engine instead of failing on `kalamu.lock` (#345), and reloads in-memory app
-//! state when a CLI command modifies settings, servers, libraries or offline models on disk.
+//! desktop app's engine instead of failing on `kalamu.lock` (#345), and lends a handed command
+//! the app's own state ([`AppHost`]): its settings, servers and keys changed under the app's
+//! locks and through the functions its window's commands call, its offline engines, its
+//! embedders, the job database's protection. What a command changed on the disk that the app
+//! holds a copy of (a library, the model list) is read again when it ends ([`reload`]).
 
 use std::sync::{Arc, Mutex};
 
-use kalamu_cli::ipc::{Changed, IpcServer, LiveApp};
+use kalamu_catalog::OwnServers;
+use kalamu_cli::ipc::{Changed, Host, IpcServer, Keychain, LiveApp, OfflineEngines, ServersKept};
+use kalamu_core::ProviderId;
+use kalamu_engine::KeySource;
+use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::{self, AppState};
 use crate::headless;
+use crate::secrets::CredentialKeys;
+use crate::settings::Settings;
 use crate::{CATALOG_CHANGED_EVENT, OFFLINE_CHANGED_EVENT, lock};
 
 /// Managed Tauri state holding the running IPC server guard so [`stop`] removes `kalamu-ipc.json`
@@ -19,15 +28,6 @@ pub(crate) struct CliChannel(Mutex<Option<IpcServer>>);
 /// Spawns the loopback IPC listener on `127.0.0.1:0` for the running app's data folder.
 pub(crate) fn start(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let servers = lock(&state.servers).clone();
-    let mut embedders = headless::search::embedders(
-        &state.http,
-        &kalamu_providers::Addresses::default(),
-        &state.embedder,
-    );
-    embedders.extend(headless::servers::embedders(&state.http, &servers));
-
-    let handle = app.clone();
     let live = Arc::new(LiveApp {
         engine: state.engine.clone(),
         store: state.result_cache.clone(),
@@ -35,8 +35,8 @@ pub(crate) fn start(app: &AppHandle) {
         meaning: state.meaning.clone(),
         data: state.paths.data.clone(),
         logs: state.paths.logs.clone(),
-        embedders,
-        on_changed: Arc::new(move |changed| reload(&handle, changed)),
+        version: env!("CARGO_PKG_VERSION").into(),
+        host: Arc::new(AppHost { app: app.clone() }),
     });
 
     let app_handle = app.clone();
@@ -67,23 +67,136 @@ pub(crate) fn stop(app: &AppHandle) {
     }
 }
 
-/// Reloads any in-memory app libraries or settings a CLI command updated on disk.
+/// The app's state as a command handed by `kalamu-cli` reads and changes it.
+struct AppHost {
+    app: AppHandle,
+}
+
+/// Waits for one of the app's turns (`settings_writes`, `server_edits`) from the thread a handed
+/// command runs on, which is not one of the runtime's own (`kalamu_cli::ipc`): the runtime is
+/// told first where it is entered, as the command line's own waits tell it.
+fn wait<F: std::future::Future>(turn: F) -> F::Output {
+    tokio::task::block_in_place(|| tauri::async_runtime::block_on(turn))
+}
+
+/// An error as a terminal reads it: what happened, rather than the interface's id for it.
+fn said(e: crate::errors::AppError) -> String {
+    e.detail.unwrap_or(e.id)
+}
+
+impl Host for AppHost {
+    fn settings(&self) -> Value {
+        let state = self.app.state::<AppState>();
+        serde_json::to_value(&*lock(&state.settings)).unwrap_or(Value::Null)
+    }
+
+    /// In a turn of `settings_writes` and with the settings' lock held to the end, as
+    /// `save_settings` and `consent_providers` hold them, then saved and made what runs by the
+    /// function `save_settings` calls: a save from the window lands before or after, never
+    /// across, so consent withdrawn here does not come back with it.
+    fn change_settings(
+        &self,
+        change: &mut dyn FnMut(Value) -> Result<Value, String>,
+    ) -> Result<Value, String> {
+        let state = self.app.state::<AppState>();
+        let _turn = wait(state.settings_writes.lock());
+        let mut current = lock(&state.settings);
+        let now = serde_json::to_value(&*current).map_err(|e| e.to_string())?;
+        let next: Settings = serde_json::from_value(change(now)?).map_err(|e| e.to_string())?;
+        commands::settings::put(&state, &mut current, next).map_err(said)?;
+        serde_json::to_value(&*current).map_err(|e| e.to_string())
+    }
+
+    fn servers(&self) -> OwnServers {
+        lock(&self.app.state::<AppState>().servers).clone()
+    }
+
+    /// In a turn of `server_edits`, as `save_server` and `remove_server` take it, and handed
+    /// to the engine by the function they call.
+    fn publish_servers(&self, from: &OwnServers, next: &OwnServers) -> Result<(), ServersKept> {
+        let state = self.app.state::<AppState>();
+        let _edit = wait(state.server_edits.lock());
+        if *lock(&state.servers) != *from {
+            return Err(ServersKept::Changed);
+        }
+        headless::servers::write(&state.paths.servers, next)
+            .map_err(|e| ServersKept::Write(e.to_string()))?;
+        *lock(&state.servers) = next.clone();
+        commands::servers::hand_over(&self.app, &state);
+        Ok(())
+    }
+
+    fn keychain(&self) -> Arc<dyn Keychain> {
+        Arc::new(AppKeychain(self.app.state::<AppState>().keys.clone()))
+    }
+
+    fn keys(&self) -> Arc<dyn KeySource> {
+        self.app.state::<AppState>().keys.clone()
+    }
+
+    fn offline(&self) -> OfflineEngines {
+        let state = self.app.state::<AppState>();
+        OfflineEngines {
+            models: state.models.clone(),
+            tessdata: state.tessdata.clone(),
+            llama: state.llama.clone(),
+            vision: state.vision.clone(),
+            llm: state.llm.clone(),
+            decisions: state.decisions.clone(),
+            embedder: state.embedder.clone(),
+            whisper: state.whisper.clone(),
+            cohere: state.cohere.clone(),
+            diarizer: state.diarizer.clone(),
+        }
+    }
+
+    fn embedders(&self) -> Vec<Arc<dyn kalamu_core::Embedder>> {
+        let state = self.app.state::<AppState>();
+        let servers = lock(&state.servers).clone();
+        let mut embedders = state.fixed_embedders.clone();
+        embedders.extend(commands::servers::embedders(&state.http, &servers));
+        embedders
+    }
+
+    fn protection(&self) -> Arc<kalamu_store::protect::Protection> {
+        self.app
+            .state::<crate::database::Database>()
+            .protection
+            .clone()
+    }
+
+    fn changed(&self, changed: Changed) {
+        reload(&self.app, changed);
+    }
+}
+
+/// The keychain as a handed command reads and writes it: through the keys the app holds in
+/// memory, by the functions Settings' *Save* and *Remove* call (`set_api_key`,
+/// `clear_api_key`), so the app's engine never goes on with a key replaced or removed.
+struct AppKeychain(Arc<CredentialKeys>);
+
+impl Keychain for AppKeychain {
+    fn read(&self, provider: &ProviderId) -> Result<Option<String>, String> {
+        self.0.before_replacement(provider).map_err(said)
+    }
+
+    fn save(&self, provider: &ProviderId, key: &str) -> Result<(), String> {
+        self.0.set(provider, key).map_err(said)
+    }
+
+    fn remove(&self, provider: &ProviderId) -> Result<(), String> {
+        self.0.clear(provider).map_err(said)
+    }
+}
+
+/// Reads again what a CLI command changed on the disk that the app holds a copy of. The
+/// settings, the servers and the keys are not among them: those a handed command changes
+/// through [`AppHost`], in the app's own turns.
 fn reload(app: &AppHandle, changed: Changed) {
     let state = app.state::<AppState>();
-    if changed.settings {
-        let (settings, _) = crate::settings::Settings::load(&state.paths.settings);
-        headless::engine::configure(&state.engine, &settings, &state.result_cache);
-        *lock(&state.settings) = settings;
-    }
-    if changed.servers {
-        let servers = commands::servers::load(&state.paths.servers);
-        *lock(&state.servers) = servers;
-        commands::servers::hand_over(app, &state);
-    } else if changed.catalog {
+    if changed.catalog {
         let kept = commands::settings::cached_catalog(&state.paths.catalog_cache);
-        let servers = lock(&state.servers).clone();
-        let catalog = commands::servers::catalogue(&kept, &servers);
-        state.engine.set_catalog(catalog);
+        commands::servers::use_catalog(&state, &kept);
         let _ = app.emit(CATALOG_CHANGED_EVENT, ());
     }
     if changed.offline {

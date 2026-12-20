@@ -305,11 +305,11 @@ fn set(shell: &mut Shell, name: &str, value: &str, out: Out) -> Result<Code, Cli
             )));
         }
     }
-    let saved = asked.into_saved(&shell.settings);
-    saved
-        .save(&shell.data.join("settings.json"))
-        .map_err(|e| CliError::Other(format!("the settings could not be saved: {e}")))?;
-    shell.settings = saved;
+    // What was asked, made on the settings as they are when they are saved: inside the open
+    // app those are the app's own, in its turn, which the window may have changed since this
+    // command read them.
+    let before = shell.settings.clone();
+    shell.change_settings(|now| Ok(changed_onto(&before, &asked, now)?.into_saved(now)))?;
     let values = as_map(&shell.settings);
     let value = match provider {
         // The provider's limit as saved; none once cleared.
@@ -321,6 +321,20 @@ fn set(shell: &mut Shell, name: &str, value: &str, out: Out) -> Result<Code, Cli
     };
     say(entry, &value, "setting_saved", out);
     Ok(Code::Done)
+}
+
+/// `now` with every setting `asked` holds otherwise than `before`: one command's change, made
+/// on settings that may have moved on since the command read them.
+fn changed_onto(before: &Settings, asked: &Settings, now: &Settings) -> Result<Settings, CliError> {
+    let before = as_map(before);
+    let mut next = as_map(now);
+    for (name, value) in as_map(asked) {
+        if before.get(&name) != Some(&value) {
+            next.insert(name, value);
+        }
+    }
+    serde_json::from_value(Value::Object(next))
+        .map_err(|e| CliError::Other(format!("the settings could not be saved: {e}")))
 }
 
 /// `none` (or nothing, or `off` for a limit) for a setting that may be empty.

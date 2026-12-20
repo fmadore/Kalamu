@@ -94,7 +94,7 @@ pub fn dispatch(
 
 /// What both shells gather, with what the command line adds: that it made the file.
 fn gathered(shell: &Shell, logs: &Path) -> Gathered {
-    let servers = headless::servers::load(&shell.data.join("servers.json"));
+    let servers = shell.servers();
     let home = std::env::home_dir();
     let mut gathered = Gathered::new(
         logs.to_path_buf(),

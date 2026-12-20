@@ -50,12 +50,9 @@ pub async fn dispatch(
     action: Option<OfflineAction>,
     out: Out,
 ) -> Result<Code, CliError> {
-    let offline = crate::headless::providers::offline(
-        &shell.data,
-        &crate::headless::folders::program_folders(),
-        shell.settings.ocr_graphics_processor,
-        shell.settings.graphics_processor.clone(),
-    );
+    // Inside the open app, the app's own engines: a model its engine has loaded is not removed
+    // under it, and one downloaded is there for it at once.
+    let offline = shell.offline();
     match action {
         None => status(&offline, out),
         Some(OfflineAction::Download { model, yes }) => {

@@ -127,6 +127,10 @@ pub struct AppState {
     /// The providers that never change while the app runs, the companies' and Kalamu's own
     /// engines: the engine is handed these and one per server whenever the servers change.
     pub fixed_providers: Vec<Arc<dyn kalamu_core::Provider>>,
+    /// The search by meaning's embedders that never change while the app runs, the companies'
+    /// and Kalamu's own: with the servers' they are all of them, as a command `kalamu-cli`
+    /// hands the app is given them (`ipc.rs`).
+    pub fixed_embedders: Vec<Arc<dyn kalamu_core::Embedder>>,
     pub paths: Paths,
     pub http: reqwest::Client,
     /// The last source opened for page previews, so flipping pages does not parse a large PDF

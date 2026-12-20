@@ -57,6 +57,8 @@ reqwest.workspace = true
 rpassword = "7.5.5"
 serde.workspace = true
 serde_json.workspace = true
+# The proofs the app and the command line exchange over the local channel (`handshake.rs`).
+sha2.workspace = true
 # The system's languages, for the interface language a synthesis is written in when none is
 # asked, as the app reads them (`src-tauri/src/headless/settings.rs`; MIT OR Apache-2.0).
 sys-locale = "0.3.2"

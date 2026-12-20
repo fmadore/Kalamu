@@ -40,6 +40,25 @@ pub fn env_name(provider: &ProviderId) -> String {
     format!("KALAMU_{id}_API_KEY")
 }
 
+/// The provider keys an environment holds, by their variables' names and never their values:
+/// every `KALAMU_<PROVIDER>_API_KEY` set and not blank, in order. `kalamu-cli` names them when
+/// it hands a command to the open app, whose engine does not read them.
+pub fn environment_keys(
+    vars: impl Iterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
+) -> Vec<String> {
+    let mut names: Vec<String> = vars
+        .filter(|(_, value)| !value.to_string_lossy().trim().is_empty())
+        .filter_map(|(name, _)| name.into_string().ok())
+        .filter(|name| {
+            name.strip_prefix("KALAMU_")
+                .and_then(|rest| rest.strip_suffix("_API_KEY"))
+                .is_some_and(|provider| !provider.is_empty())
+        })
+        .collect();
+    names.sort();
+    names
+}
+
 /// How the keychain is read for a provider; tests give their own.
 type ReadKeychain = Box<dyn Fn(&ProviderId) -> Option<String> + Send + Sync>;
 /// How the environment is read; tests give their own.
