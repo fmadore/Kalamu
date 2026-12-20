@@ -1,4 +1,5 @@
 use super::*;
+use crate::model::rank;
 
 /// The flags New job reads must match what the provider modules send: OpenAI's and Mistral's
 /// transcriptions take two-letter codes, and Whisper, Voxtral and the diarizing model one
