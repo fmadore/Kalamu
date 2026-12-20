@@ -255,7 +255,7 @@ async fn a_block_placed_whole_is_wrapped_by_the_page_s_proportions() {
     assert_eq!(regions().lines.len(), expected.len());
     // Unread, and the file gone, the page's proportions are unknown: the block alone, with no
     // lines guessed.
-    *crate::control::lock(&engine.page_sizes) = crate::regions::PageSizes::default();
+    *crate::control::lock(&engine.review.page_sizes) = crate::regions::PageSizes::default();
     let alone = regions();
     assert_eq!(alone.blocks.len(), 1);
     assert!(alone.lines.is_empty() && alone.words.is_empty());
