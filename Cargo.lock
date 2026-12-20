@@ -3078,6 +3078,7 @@ dependencies = [
  "kalamu-catalog",
  "kalamu-core",
  "kalamu-media",
+ "kalamu-speech-protocol",
  "kreuzberg-tesseract",
  "reqwest",
  "rustfft",
@@ -3167,6 +3168,14 @@ dependencies = [
  "ts-rs",
  "unicode-normalization",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "kalamu-speech-protocol"
+version = "2.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -6658,6 +6667,7 @@ name = "transcribe-helper"
 version = "2.0.0"
 dependencies = [
  "hex",
+ "kalamu-speech-protocol",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -7186,6 +7196,7 @@ name = "whisper-vulkan"
 version = "2.0.0"
 dependencies = [
  "hex",
+ "kalamu-speech-protocol",
  "serde",
  "serde_json",
  "sha2 0.10.9",

@@ -2,16 +2,12 @@
 //!
 //! The app starts this program beside itself (`crates/offline/src/cohere/mod.rs`), sends it the
 //! model to load, then each window to decode, over standard input and output. It speaks the same
-//! length-prefixed JSON + float32 protocol as `whisper-vulkan` (`speech_protocol.rs`, shared by
-//! path), so the app drives both with `speech_helper::Worker`. It answers each request in turn
+//! length-prefixed JSON + float32 protocol as `whisper-vulkan` (the `kalamu-speech-protocol`
+//! crate), so the app drives both with `speech_helper::Worker`. It answers each request in turn
 //! and ends when the app closes its input.
 //!
 //! It runs on the processor only. transcribe.cpp links its own ggml, which shares 632 global
 //! symbols with whisper.cpp's and therefore cannot share a process with the app.
-
-#[allow(dead_code, reason = "the app's half of the shared file")]
-#[path = "../../../crates/offline/src/speech_protocol.rs"]
-mod speech_protocol;
 
 use std::io::{self, Read, Write};
 use std::path::Path;
@@ -22,7 +18,7 @@ use transcribe_cpp::{
     Backend, Model, ModelOptions, RunOptions, Session, SessionOptions, TimestampKind, Transcript,
 };
 
-use speech_protocol::{Decode, RawSegment, Request, Response};
+use kalamu_speech_protocol::{self as speech_protocol, Decode, RawSegment, Request, Response};
 
 /// The architecture transcribe.cpp names Cohere Transcribe 2 by. Any other model is refused: the
 /// app pins the files it downloads, and this program decodes no other family.
