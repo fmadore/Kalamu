@@ -271,14 +271,20 @@ impl Engine {
                 check = Some(own);
                 Ok(input)
             }
-            Input::Open(opened) => self.cut(job, source, step, &state, opened).await?,
+            Input::Open(opened) => {
+                let accepted = self.accepted(job, step)?;
+                self.cut(source, step, &state, opened, accepted).await?
+            }
             Input::OpenChecked { opened, check: own } => {
                 check = Some(own);
-                self.cut(job, source, step, &state, opened).await?
+                let accepted = self.accepted(job, step)?;
+                self.cut(source, step, &state, opened, accepted).await?
             }
+            // A vision-assisted correction (*with the page*, #262): the page as a picture.
             Input::WithPage { opened, check: own } => {
                 check = Some(own);
-                self.cut_image(source, step, &state, opened).await?
+                let accepted = self.accepted_pictures(step)?;
+                self.cut(source, step, &state, opened, accepted).await?
             }
         };
         let input = match prepared {
@@ -363,17 +369,17 @@ impl Engine {
         }
     }
 
-    /// Cuts a piece from its source in the formats the set-up's model reads, off the async
-    /// threads.
+    /// Cuts a piece from its source in one of the formats `accepted`, off the async threads:
+    /// those the set-up's model reads ([`Engine::accepted`]), or the pictures it reads, for a
+    /// page sent beside its text ([`Engine::accepted_pictures`]).
     async fn cut(
         &self,
-        job: &Job,
         source: &SourceFile,
         step: Step<'_>,
         state: &PieceState,
         opened: Arc<OpenSource>,
+        accepted: Vec<&'static str>,
     ) -> Result<Result<PreparedInput, MediaError>, EngineError> {
-        let accepted = self.accepted(job, step)?;
         let most = self.most_request_bytes(step.provider, step.model);
         let side = self.image_max_side(step.provider, step.model);
         let stem = crate::source_stem(&source.file_name, "page");
@@ -387,29 +393,12 @@ impl Engine {
         .map_err(|e| EngineError::Output(e.to_string()))
     }
 
-    /// Cuts a page image from `opened` for a vision-assisted correction (*with the page*, #262).
-    async fn cut_image(
-        &self,
-        source: &SourceFile,
-        step: Step<'_>,
-        state: &PieceState,
-        opened: Arc<OpenSource>,
-    ) -> Result<Result<PreparedInput, MediaError>, EngineError> {
+    /// The picture formats the step's model reads ([`accepted_images`]).
+    fn accepted_pictures(&self, step: Step<'_>) -> Result<Vec<&'static str>, EngineError> {
         let provider = self.provider(step.provider)?;
         let catalog = self.current_catalog();
         let model = catalog.model(step.provider, step.model);
-        let accepted = accepted_images(provider.as_ref(), model);
-        let most = self.most_request_bytes(step.provider, step.model);
-        let side = self.image_max_side(step.provider, step.model);
-        let stem = crate::source_stem(&source.file_name, "page");
-        let piece = state.piece.clone();
-        tokio::task::spawn_blocking(move || {
-            opened
-                .prepare_within(&piece, &accepted, &stem, most)
-                .and_then(|input| fitted(input, side))
-        })
-        .await
-        .map_err(|e| EngineError::Output(e.to_string()))
+        Ok(accepted_images(provider.as_ref(), model))
     }
 
     /// The longest side, in pixels, of a picture sent to `model`, as the catalogue's
