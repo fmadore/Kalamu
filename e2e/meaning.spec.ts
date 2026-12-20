@@ -5,11 +5,7 @@
 // found by their accessible names, as a screen reader finds them.
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page, query: string): Promise<void> {
-	await page.goto(`/?mock&${query}`);
-	await page.waitForLoadState('networkidle');
-}
+import { openMock } from './helpers.js';
 
 async function meaning(page: Page) {
 	const main = page.getByRole('main');
@@ -24,7 +20,7 @@ async function meaning(page: Page) {
 test('a cloud model asks first, shows what preparing will send, and a passage found by meaning opens the review', async ({
 	page
 }) => {
-	await open(page, 'view=search');
+	await openMock(page, 'view=search');
 	const main = await meaning(page);
 	const setup = main.getByRole('region', { name: 'Set-up' });
 	// Nothing prepared: the question waits.
@@ -61,7 +57,7 @@ test('a cloud model asks first, shows what preparing will send, and a passage fo
 });
 
 test('a preparation can be paused, and the record keeps what it cost', async ({ page }) => {
-	await open(page, 'view=search');
+	await openMock(page, 'view=search');
 	const main = await meaning(page);
 	const setup = main.getByRole('region', { name: 'Set-up' });
 	await setup.getByRole('combobox', { name: 'Model' }).selectOption({ label: 'Gemini Embedding' });
@@ -75,7 +71,7 @@ test('a preparation can be paused, and the record keeps what it cost', async ({ 
 });
 
 test('a model on this computer not yet downloaded points to Offline models', async ({ page }) => {
-	await open(page, 'view=search');
+	await openMock(page, 'view=search');
 	const main = await meaning(page);
 	const setup = main.getByRole('region', { name: 'Set-up' });
 	await setup.getByRole('combobox', { name: 'Model' }).selectOption({ label: 'EmbeddingGemma' });
@@ -89,7 +85,7 @@ test('a server’s embedding model on the network is offered, asking first with 
 	page
 }) => {
 	// #373: `server-embeds` has a server at 192.168.1.20 saved with an embedding model.
-	await open(page, 'view=search&server-embeds');
+	await openMock(page, 'view=search&server-embeds');
 	const main = await meaning(page);
 	const setup = main.getByRole('region', { name: 'Set-up' });
 	await setup
@@ -106,7 +102,7 @@ test('a server’s embedding model on the network is offered, asking first with 
 test('the map’s list and points are reached by keyboard, each showing its nearest documents', async ({
 	page
 }) => {
-	await open(page, 'view=map&docs=12&meaning=ready');
+	await openMock(page, 'view=map&docs=12&meaning=ready');
 	const main = page.getByRole('main');
 	await expect(main).toContainText('Positions are approximate and the axes mean nothing');
 	await expect(main).toContainText('A long document’s point is the average of everything in it');
@@ -140,7 +136,7 @@ test('the map’s list and points are reached by keyboard, each showing its near
 test('the map fits the window at the Store’s size, its points apart', async ({ page }) => {
 	// 1920 × 1080 at 125 %, the size the Store's screenshots are taken at.
 	await page.setViewportSize({ width: 1536, height: 864 });
-	await open(page, 'view=map&docs=12&meaning=ready');
+	await openMock(page, 'view=map&docs=12&meaning=ready');
 	const map = page.getByRole('main').getByRole('group', { name: /Map of the documents/ });
 	await expect(map).toBeVisible();
 	const box = await map.boundingBox();
@@ -167,7 +163,7 @@ test('the map fits the window at the Store’s size, its points apart', async ({
 test('the map says why it is not drawn: no model, or too few documents placed', async ({
 	page
 }) => {
-	await open(page, 'view=map');
+	await openMock(page, 'view=map');
 	const main = page.getByRole('main');
 	await expect(main).toContainText('Choose a model and prepare the text in Search');
 	await main.getByRole('button', { name: 'Open the search by meaning' }).click();
@@ -176,7 +172,7 @@ test('the map says why it is not drawn: no model, or too few documents placed', 
 		'true'
 	);
 
-	await open(page, 'view=map&meaning=ready');
+	await openMock(page, 'view=map&meaning=ready');
 	await expect(page.getByRole('main')).toContainText(
 		'A map needs at least five documents placed, and only 3 are'
 	);

@@ -3,10 +3,10 @@
 // stays off while one is chosen, saying why and opening Settings › Offline models.
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test('a model not downloaded is marked, and Start waits for it', async ({ page }) => {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
@@ -43,8 +43,7 @@ test('a model not downloaded is marked, and Start waits for it', async ({ page }
 test('Cohere Transcribe 2 appears in Settings and New job for audio transcription', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Transcribe audio/ }).click();
 	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });

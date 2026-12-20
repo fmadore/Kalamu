@@ -5,10 +5,10 @@
 // sample data (`?mock`).
 
 import { expect, test, type Page } from '@playwright/test';
+import { openMock } from './helpers.js';
 
 async function open(page: Page, view: string): Promise<ReturnType<Page['getByRole']>> {
-	await page.goto(`/?mock&idle&view=${view}`);
-	await page.waitForLoadState('networkidle');
+	await openMock(page, `idle&view=${view}`);
 	const main = page.getByRole('main');
 	await expect(main.getByRole('tablist', { name: 'Settings sections' })).toBeVisible();
 	return main;
@@ -101,8 +101,7 @@ for (const locale of ['en-US', 'fr-FR']) {
 		test.describe(`the tab row, ${locale}, ${label}`, () => {
 			test.use({ locale, viewport, deviceScaleFactor: scale });
 			test('wraps inside the window', async ({ page }) => {
-				await page.goto('/?mock&idle&view=settings-storage');
-				await page.waitForLoadState('networkidle');
+				await openMock(page, 'idle&view=settings-storage');
 				const row = page.getByRole('tablist');
 				await expect(row.getByRole('tab')).toHaveCount(7);
 				const storage = locale === 'fr-FR' ? 'Stockage' : 'Storage';

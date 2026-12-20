@@ -5,6 +5,7 @@
 // stored English whatever the interface language.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openMock } from './helpers.js';
 import type { NewJob } from '../src/lib/bindings/NewJob.js';
 import type { Preset } from '../src/lib/bindings/Preset.js';
 import shippedPrompts from '../src/lib/i18n/defaultPrompts.json' with { type: 'json' };
@@ -14,8 +15,7 @@ test.describe.configure({ timeout: 60_000 });
 const SHIPPED = shippedPrompts as Record<string, { instructions: string; user_prompt: string }>;
 
 async function open(page: Page, view = 'prompts'): Promise<void> {
-	await page.goto(`/?mock&research&view=${view}`);
-	await page.waitForLoadState('networkidle');
+	await openMock(page, `research&view=${view}`);
 }
 
 /** The prompts Prompts asked the app to save, as sent. */

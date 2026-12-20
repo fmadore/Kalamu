@@ -5,12 +5,12 @@
 // by their accessible names, as a screen reader finds them.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { onMac, openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function open(page: Page): Promise<Locator> {
-	await page.goto('/?mock&view=review-analysis');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'review-analysis');
 	const answers = page.getByRole('main').getByRole('region', { name: 'Answers' });
 	await expect(answers.locator('[data-field="places"]')).toContainText('Dakar');
 	return answers;
@@ -76,7 +76,7 @@ test('a name is added from the keyboard, Escape closes the field, and the name i
 	// fields only unless the system's keyboard navigation is on, and Option+Tab stops at every
 	// control, buttons included.
 	await people.locator('[data-item][tabindex="0"]').focus();
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
+	const mac = await onMac(page);
 	await page.keyboard.press(mac ? 'Alt+Tab' : 'Tab');
 	const add = people.getByRole('button', { name: 'Add to “People”' });
 	await expect(add).toBeFocused();

@@ -6,13 +6,13 @@
 //   correction keeping layout).
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe('OCR correction keeping layout (#262)', () => {
 	test('offers layout preset and page-image option with disclosure in New job', async ({
 		page
 	}) => {
-		await page.goto('/?mock&view=new');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'new');
 		const main = page.getByRole('main');
 
 		// Switch to Correct existing text.
@@ -41,8 +41,7 @@ test.describe('OCR correction keeping layout (#262)', () => {
 	});
 
 	test('Workflows lists Read and correct, keeping positions example', async ({ page }) => {
-		await page.goto('/?mock&view=workflows');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'workflows');
 		await expect(
 			page.getByRole('main').getByText('Read and correct, keeping positions', { exact: false })
 		).toBeVisible();

@@ -5,6 +5,7 @@
 // where the system's dialog is the browser's.
 
 import { expect, test, type Dialog, type Page } from '@playwright/test';
+import { onMac, openView } from './helpers.js';
 
 /** Clicks Remove on a provider's key, answering the question with `agree`; gives the question. */
 async function remove(page: Page, provider: string, agree: boolean): Promise<string> {
@@ -20,11 +21,10 @@ async function remove(page: Page, provider: string, agree: boolean): Promise<str
 }
 
 test('removing a key asks first: Cancel keeps it, Remove deletes it', async ({ page }) => {
-	await page.goto('/?mock&view=settings');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'settings');
 	const row = page.getByRole('main').locator('.key').filter({ hasText: 'Google Gemini' });
 	await expect(row.getByText('Saved', { exact: true })).toBeVisible();
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
+	const mac = await onMac(page);
 	const keychain = mac ? 'the macOS Keychain' : 'Windows Credential Manager';
 
 	const question = await remove(page, 'Google Gemini', false);

@@ -4,13 +4,13 @@
 // narrows, fits, widens and overflows again without end.
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
 test('the page keeps one width whether or not it overflows the pane', async ({ page }) => {
 	await page.setViewportSize({ width: 1100, height: 900 });
-	await page.goto('/?mock&view=review');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'review');
 	const desk = page.locator('.desk.scan');
 	await expect(desk.locator('canvas')).toBeVisible();
 

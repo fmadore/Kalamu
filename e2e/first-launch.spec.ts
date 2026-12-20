@@ -3,10 +3,10 @@
 // there is either, so a researcher who works offline is never sent to the API keys.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openMock } from './helpers.js';
 
 async function launch(page: Page, query: string): Promise<void> {
-	await page.goto(`/?mock&${query}`);
-	await page.waitForLoadState('networkidle');
+	await openMock(page, query);
 }
 
 const welcome = (page: Page) => page.getByRole('region', { name: 'Welcome to Kalamu' });

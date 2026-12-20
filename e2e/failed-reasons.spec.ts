@@ -3,13 +3,13 @@
 // job's page, the library's own words after the sentence, the English sentence stored unshown.
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe('in French', () => {
 	test.use({ locale: 'fr-FR' });
 
 	test('a page not cut from its file says why in French', async ({ page }) => {
-		await page.goto('/?mock&view=jobs&failed=cut');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'jobs', '&failed=cut');
 		const main = page.getByRole('main');
 		await expect(
 			main.getByText('Le PDF n’a pas pu être ouvert. (invalid cross-reference table)')

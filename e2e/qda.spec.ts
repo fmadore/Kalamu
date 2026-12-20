@@ -3,10 +3,10 @@
 // in `crates/export` (against the standard's schema) and `crates/engine`.
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test('an interview analysis’s page saves it as a REFI-QDA project', async ({ page }) => {
-	await page.goto('/?mock&view=jobs-interview');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'jobs-interview');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { name: 'For NVivo, MAXQDA or ATLAS.ti' })).toBeVisible();
 	await main.getByRole('button', { name: 'Export as a REFI-QDA project…' }).click();
@@ -19,8 +19,7 @@ test('an interview analysis’s page saves it as a REFI-QDA project', async ({ p
 });
 
 test('a job that quotes nothing offers no REFI-QDA project', async ({ page }) => {
-	await page.goto('/?mock&view=jobs-analysis');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'jobs-analysis');
 	await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
 	await expect(
 		page.getByRole('main').getByRole('heading', { name: 'For NVivo, MAXQDA or ATLAS.ti' })
@@ -31,8 +30,7 @@ test.describe('in French', () => {
 	test.use({ locale: 'fr-FR' });
 
 	test('the button is named in French', async ({ page }) => {
-		await page.goto('/?mock&view=jobs-interview');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'jobs-interview');
 		await expect(
 			page.getByRole('main').getByRole('button', { name: 'Exporter comme projet REFI-QDA…' })
 		).toBeVisible();

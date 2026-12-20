@@ -4,14 +4,10 @@
 // damaged file is refused in plain words.
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page, query = ''): Promise<void> {
-	await page.goto(`/?mock&view=projects${query}`);
-	await page.waitForLoadState('networkidle');
-}
+import { openView } from './helpers.js';
 
 test('a project is saved to one file, its original files only when chosen', async ({ page }) => {
-	await open(page);
+	await openView(page, 'projects');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'New project' }).click();
 	await main.getByRole('textbox', { name: 'Name' }).fill('Letters from Kayes');
@@ -53,7 +49,7 @@ test('a project is saved to one file, its original files only when chosen', asyn
 });
 
 test('a project file opens as a new project, said in a sentence', async ({ page }) => {
-	await open(page);
+	await openView(page, 'projects');
 	const main = page.getByRole('main');
 	const finished = page
 		.getByRole('navigation', { name: 'Jobs' })
@@ -76,7 +72,7 @@ test('a file saved without a corrected text a job read says which, and who read 
 	page
 }) => {
 	// As 1.10.0 could save it (#239): it opens, and the texts missing are named.
-	await open(page, '&missing-text');
+	await openView(page, 'projects', '&missing-text');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Open a project file…' }).click();
 	const said = main.getByRole('status').filter({ hasText: 'is open' });
@@ -85,7 +81,7 @@ test('a file saved without a corrected text a job read says which, and who read 
 });
 
 test('a complete project file names no missing text', async ({ page }) => {
-	await open(page);
+	await openView(page, 'projects');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Open a project file…' }).click();
 	const said = main.getByRole('status').filter({ hasText: 'is open' });
@@ -94,7 +90,7 @@ test('a complete project file names no missing text', async ({ page }) => {
 });
 
 test('a project file is checked without opening it, the verdict first', async ({ page }) => {
-	await open(page, '&renamed');
+	await openView(page, 'projects', '&renamed');
 	const main = page.getByRole('main');
 	// The list is there before it is counted: a count does not wait for it. The preview opens on
 	// New job for a moment, whose list items are not projects.
@@ -120,7 +116,7 @@ test('a project file is checked without opening it, the verdict first', async ({
 });
 
 test('a check names what is damaged or missing', async ({ page }) => {
-	await open(page, '&altered-file');
+	await openView(page, 'projects', '&altered-file');
 	let main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Check a project file…' }).click();
 	let dialog = page.getByRole('dialog', { name: 'Check a project file' });
@@ -131,14 +127,14 @@ test('a check names what is damaged or missing', async ({ page }) => {
 		dialog.getByRole('listitem').filter({ hasText: 'Letter of 1915' }).first()
 	).toBeVisible();
 
-	await open(page, '&missing-text');
+	await openView(page, 'projects', '&missing-text');
 	main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Check a project file…' }).click();
 	dialog = page.getByRole('dialog', { name: 'Check a project file' });
 	await expect(dialog).toContainText('This file opens, but some texts are missing from it.');
 	await expect(dialog).toContainText('Letter of 1915, read by Mission letters, summary');
 
-	await open(page, '&newer-file');
+	await openView(page, 'projects', '&newer-file');
 	main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Check a project file…' }).click();
 	dialog = page.getByRole('dialog', { name: 'Check a project file' });
@@ -148,7 +144,7 @@ test('a check names what is damaged or missing', async ({ page }) => {
 });
 
 test('a damaged project file is refused in plain words', async ({ page }) => {
-	await open(page, '&damaged-file');
+	await openView(page, 'projects', '&damaged-file');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Open a project file…' }).click();
 	await expect(main.getByRole('alert')).toContainText('This project file is damaged');

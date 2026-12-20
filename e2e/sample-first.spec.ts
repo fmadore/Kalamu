@@ -4,6 +4,7 @@
 // the pages already read at no cost, or compares another model on the same pages.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 type Asked = { cmd: string; args: Record<string, unknown> }[];
 
@@ -11,8 +12,7 @@ const asked = (page: Page) =>
 	page.evaluate(() => (window as unknown as { __kalamuSample?: Asked }).__kalamuSample ?? []);
 
 async function openLong(page: Page): Promise<void> {
-	await page.goto('/?mock&view=new&long');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', '&long');
 	await page.getByRole('main').getByRole('button', { name: 'Add files' }).click();
 }
 
@@ -66,8 +66,7 @@ test('the suggestion is taken back with Read every page, and a short document ha
 	await expect(offer.getByRole('button', { name: 'Try on 3 pages', exact: true })).toBeVisible();
 
 	// The sample data's own files are three pages and one: nothing is suggested.
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	await page.getByRole('main').getByRole('button', { name: 'Add files' }).click();
 	await expect(
 		page.getByRole('main').getByRole('button', { name: 'Remove', exact: true })
@@ -76,8 +75,7 @@ test('the suggestion is taken back with Read every page, and a short document ha
 });
 
 async function openSample(page: Page): Promise<void> {
-	await page.goto('/?mock&view=new&sample');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', '&sample');
 	await page
 		.getByRole('button', { name: /Bulletin, January 1958/ })
 		.first()

@@ -7,13 +7,13 @@
 // answered; and the same in French.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { onMac, openView } from './helpers.js';
 import type { NewJob } from '../src/lib/bindings/NewJob.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function open(page: Page, extra = ''): Promise<Locator> {
-	await page.goto(`/?mock&view=project${extra}`);
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'project', extra);
 	const main = page.getByRole('main');
 	await expect(main.getByRole('table')).toBeVisible();
 	return main;
@@ -94,8 +94,7 @@ test('the estimate prices the model the dialog names, and again when it is chang
 
 test('a model on this computer says nothing to pay rather than $0.000', async ({ page }) => {
 	// Add a local Ollama server first, then screen with its model in the project.
-	await page.goto('/?mock&view=settings-servers');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'settings-servers');
 	const settingsMain = page.getByRole('main');
 	await settingsMain.getByRole('button', { name: 'Add a server' }).click();
 	await settingsMain.getByRole('textbox', { name: 'Name' }).fill('Desk');
@@ -209,7 +208,7 @@ test('each row shows its answer, reason and passages, kept or set aside by keybo
 	await row.getByRole('button', { name: 'Bulletin, May 1957', exact: true }).focus();
 	// On macOS, WebKit's Tab stops at fields only unless the system's keyboard navigation is on,
 	// and Option+Tab stops at every control, buttons included.
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
+	const mac = await onMac(page);
 	for (let i = 0; i < 6 && !(await keep.evaluate((b) => b === document.activeElement)); i++)
 		await page.keyboard.press(mac ? 'Alt+Tab' : 'Tab');
 	await expect(keep).toBeFocused();

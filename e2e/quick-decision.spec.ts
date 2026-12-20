@@ -6,13 +6,13 @@
 // or a key on a header, a row opened on each page's answers, a page Google refused said so.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 import type { NewJob } from '../src/lib/bindings/NewJob.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function newJob(page: Page, extra = ''): Promise<void> {
-	await page.goto(`/?mock&view=new${extra}`);
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', extra);
 	await page.getByRole('button', { name: /^Quick decision/ }).click();
 	await expect(page.getByRole('heading', { name: 'Question set' })).toBeVisible();
 	// The sample's documents, PDFs a quick decision reads page by page.
@@ -100,8 +100,7 @@ test('Start asks consent to send the files to Google and sends the set and its n
 });
 
 test('with no saved set, one sentence says what one is and where to make it', async ({ page }) => {
-	await page.goto('/?mock&view=prompts');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'prompts');
 	await page.getByRole('tab', { name: 'Question sets' }).click();
 	page.on('dialog', (d) => void d.accept());
 	await page.getByRole('button', { name: 'Delete' }).click();
@@ -122,8 +121,7 @@ test('with no saved set, one sentence says what one is and where to make it', as
 });
 
 async function decisionJob(page: Page): Promise<void> {
-	await page.goto('/?mock&view=jobs-decision');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'jobs-decision');
 	await expect(page.getByRole('heading', { name: 'Answers', exact: true })).toBeVisible();
 }
 

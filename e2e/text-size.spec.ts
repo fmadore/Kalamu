@@ -9,6 +9,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openView, primary } from './helpers.js';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -63,17 +64,10 @@ async function open(page: Page, view: string, extra = ''): Promise<void> {
 	// The diagrams' steps fade in one after the other: axe would read a step half faded as
 	// too pale. Reduced motion draws them at rest at once.
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.goto(`/?mock&view=${view}${extra}`);
-	await page.waitForLoadState('networkidle');
+	await openView(page, view, extra);
 	await expect(page.getByRole('main')).toBeVisible();
 	// Animations (How it works, the readings) settled, so axe reads the screen at rest.
 	await page.waitForTimeout(400);
-}
-
-/** The key the window's shortcuts go with where the page runs. */
-async function primary(page: Page): Promise<'Meta' | 'Control'> {
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
-	return mac ? 'Meta' : 'Control';
 }
 
 /** The violations axe finds on the page, less the exceptions written down above. */

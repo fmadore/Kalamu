@@ -7,12 +7,12 @@
 // `crates/iiif/src/volume/tests.rs`.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function openDialog(page: Page) {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	await page
 		.getByRole('main')
 		.getByRole('button', { name: 'Add from a digital library (IIIF)' })

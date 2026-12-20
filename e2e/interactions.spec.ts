@@ -4,22 +4,10 @@
 // are found by their accessible names, as a screen reader finds them.
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
-}
-
-/** The key the window's shortcuts go with where the page runs: ⌘ where it takes itself for a Mac
- * (src/lib/platform.ts reads the user agent, which Playwright's Safari gives as a Mac's on every
- * system), Ctrl elsewhere. */
-async function primary(page: Page): Promise<'Meta' | 'Control'> {
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
-	return mac ? 'Meta' : 'Control';
-}
+import { openView, primary } from './helpers.js';
 
 test('a correction is saved and found again on coming back to the page', async ({ page }) => {
-	await open(page, 'review');
+	await openView(page, 'review');
 	const main = page.getByRole('main');
 	const text = main.getByRole('region', { name: 'Reading text' });
 	await expect(text).toContainText('deux cents fidèles');
@@ -50,7 +38,7 @@ test('the correction’s Save and Discard stay in view at 1280 × 720, the text 
 	page
 }) => {
 	await page.setViewportSize({ width: 1280, height: 720 });
-	await open(page, 'review');
+	await openView(page, 'review');
 	const main = page.getByRole('main');
 	const pane = main.getByRole('region', { name: 'Reading text' }).locator('.page');
 	await main.getByRole('button', { name: 'Correct', exact: true }).first().click();
@@ -79,7 +67,7 @@ test('the correction’s Save and Discard stay in view at 1280 × 720, the text 
 test('a PDF’s corrected text shows the text the model read beside it, the page a click away', async ({
 	page
 }) => {
-	await open(page, 'review-correction');
+	await openView(page, 'review-correction');
 	const main = page.getByRole('main');
 	const source = main.getByRole('region', { name: 'Source' });
 	await expect(source.getByRole('group', { name: /^Page image/ })).toBeVisible();
@@ -93,7 +81,7 @@ test('a PDF’s corrected text shows the text the model read beside it, the page
 });
 
 test('a dialog keeps the focus inside until Escape closes it', async ({ page }) => {
-	await open(page, 'project');
+	await openView(page, 'project');
 	// Opened from the keyboard: WebKit, as Safari does, leaves a clicked button without the
 	// focus, so there would be nothing for the dialog to give it back to.
 	const opener = page.getByRole('button', { name: 'Add an existing job' });
@@ -133,7 +121,7 @@ test('a dialog keeps the focus inside until Escape closes it', async ({ page }) 
 test('the window’s shortcuts focus the screen’s search field and open New job', async ({
 	page
 }) => {
-	await open(page, 'project');
+	await openView(page, 'project');
 	const key = await primary(page);
 	const find = page.getByRole('textbox', { name: 'Find a document' });
 	await expect(find).toBeVisible();
@@ -152,7 +140,7 @@ test('the window’s shortcuts focus the screen’s search field and open New jo
 test('a project search finds a passage, accents aside, and opens it in the review', async ({
 	page
 }) => {
-	await open(page, 'project');
+	await openView(page, 'project');
 	await page
 		.getByRole('navigation', { name: 'Collections' })
 		.getByRole('button', { name: 'Search' })
@@ -174,7 +162,7 @@ test('a project search finds a passage, accents aside, and opens it in the revie
 test('a project search finds one phrase or another, and a word of two letters', async ({
 	page
 }) => {
-	await open(page, 'project');
+	await openView(page, 'project');
 	await page
 		.getByRole('navigation', { name: 'Collections' })
 		.getByRole('button', { name: 'Search' })
@@ -200,7 +188,7 @@ test('a project search finds one phrase or another, and a word of two letters', 
 });
 
 test('New job keeps what was chosen across a visit to Settings', async ({ page }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('textbox', { name: 'Name of the job' }).fill('Bulletins de Dakar');
 	await main.getByRole('checkbox', { name: 'Markdown (.md)' }).check();
@@ -223,7 +211,7 @@ test('New job keeps what was chosen across a visit to Settings', async ({ page }
 });
 
 test('a Tesseract language not downloaded is offered at once in Settings', async ({ page }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main
 		.getByRole('combobox', { name: 'Provider' })
@@ -248,7 +236,7 @@ test('a Tesseract language not downloaded is offered at once in Settings', async
 });
 
 test('New job lists models by tier across providers, and remembers it', async ({ page }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	const model = setups.getByRole('combobox', { name: 'Model' }).first();
@@ -306,7 +294,7 @@ test('New job lists models by tier across providers, and remembers it', async ({
 
 test('a large job’s failed files are listed alone, however far down they sit', async ({ page }) => {
 	// A thousand files more, one in fifty failing under the second set-up (src/lib/dev/mockLarge.ts).
-	await open(page, 'jobs&rows=1000');
+	await openView(page, 'jobs&rows=1000');
 	const main = page.getByRole('main');
 	const far = main.getByText('page-00208.pdf', { exact: true });
 	await expect(main.getByText('page-00009.pdf', { exact: true })).toBeVisible();
@@ -327,7 +315,7 @@ test('a large job’s failed files are listed alone, however far down they sit',
 
 test('a folder of photographs becomes one document, its pages put in order', async ({ page }) => {
 	// The sample folder holds IMG_10, IMG_2, IMG_1 and IMG_3 (src/lib/dev/mockPages.ts).
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Add a folder' }).click();
 	await expect(main.getByRole('button', { name: 'Remove IMG_10.jpg' })).toBeVisible();
@@ -390,7 +378,7 @@ test('a folder of photographs becomes one document, its pages put in order', asy
 });
 
 test('New job says why Start waits for the language to translate into', async ({ page }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Translate a text/ }).click();
 	await main.getByRole('button', { name: 'Add files' }).click();
@@ -403,7 +391,7 @@ test('New job says why Start waits for a model that cannot detect the language',
 	page
 }) => {
 	// rc2's test pass: Start was off with nothing said under it.
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Add files' }).click();
 	await main
@@ -428,8 +416,7 @@ test('New job names a text too long for the model chosen, and Start stays off', 
 	page
 }) => {
 	// B15: the engine would refuse the job (`job.text_too_long`), so it is said before Start.
-	await page.goto('/?mock&view=new&text-long');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', '&text-long');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	await main.getByRole('button', { name: 'Add files' }).click();
@@ -443,7 +430,7 @@ test('New job names a text too long for the model chosen, and Start stays off', 
 test('New job offers a translation of text without times no subtitles, and says why', async ({
 	page
 }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Translate a text/ }).click();
 	await main.getByRole('button', { name: 'Add files' }).click();
@@ -463,7 +450,7 @@ test('New job says a searchable PDF is made only from a PDF, and offers none for
 	page
 }) => {
 	// #388: it could be ticked for an image, which the engine skips without a word.
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Add files' }).click();
 	await main
@@ -490,7 +477,7 @@ test('New job says a searchable PDF is made only from a PDF, and offers none for
 test('the language box opens its list, moves through it with the arrows and takes the first found with Enter', async ({
 	page
 }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Translate a text/ }).click();
 	await main.getByRole('button', { name: 'Add files' }).click();
@@ -566,7 +553,7 @@ for (const scheme of ['light', 'dark'] as const) {
 		test('the language ↓ moves to is drawn with the focus ring, inside its row', async ({
 			page
 		}) => {
-			await open(page, 'new');
+			await openView(page, 'new');
 			const main = page.getByRole('main');
 			await main.getByRole('button', { name: /^Translate a text/ }).click();
 			await main.getByRole('button', { name: 'Add files' }).click();
@@ -604,7 +591,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('the language data box takes the same keys, in Settings', async ({ page }) => {
-	await open(page, 'settings');
+	await openView(page, 'settings');
 	const main = page.getByRole('main');
 	await main.getByRole('tab', { name: 'Offline models' }).click();
 	const box = main.getByRole('searchbox', { name: 'Find a language by its name' }).first();
@@ -637,7 +624,7 @@ test('a difference’s readings show whole in a short text pane, wherever its wo
 	page
 }) => {
 	await page.setViewportSize({ width: 1100, height: 480 });
-	await open(page, 'review');
+	await openView(page, 'review');
 	const text = page.getByRole('main').getByRole('region', { name: 'Reading text' });
 	const pane = text.locator('.page');
 	const readings = page.getByRole('dialog', { name: 'Choose the correct reading' });
@@ -666,7 +653,7 @@ test('a difference stepped to shows its readings whole at 1280 × 720, under the
 	// The Store's 1920 × 1080 at 150 %. Stepping scrolls the words into view after the readings
 	// are placed: they must end in the part of the pane that shows, not under its bar.
 	await page.setViewportSize({ width: 1280, height: 720 });
-	await open(page, 'review');
+	await openView(page, 'review');
 	const text = page.getByRole('main').getByRole('region', { name: 'Reading text' });
 	const pane = text.locator('.page');
 	const readings = page.getByRole('dialog', { name: 'Choose the correct reading' });
@@ -698,7 +685,7 @@ test('a difference stepped to shows its readings whole at 1280 × 720, under the
 
 test('Add an existing job fits a small window, its buttons in reach', async ({ page }) => {
 	await page.setViewportSize({ width: 560, height: 700 });
-	await open(page, 'project');
+	await openView(page, 'project');
 	await page.getByRole('button', { name: 'Add an existing job' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Add an existing job' });
 	const job = dialog.getByRole('combobox').first();
@@ -716,7 +703,7 @@ test('Add an existing job fits a small window, its buttons in reach', async ({ p
 test('a place where a model read nothing says so in plain words, apart from what was read', async ({
 	page
 }) => {
-	await open(page, 'review');
+	await openView(page, 'review');
 	const main = page.getByRole('main');
 	const text = main.getByRole('region', { name: 'Reading text' });
 	await text.locator('[data-entry]', { hasText: 'ce matin' }).click();
@@ -743,7 +730,7 @@ test('a name pointed at in an analysis is brought into view in the text beside i
 }) => {
 	// A short window, so the text runs past the foot of its pane.
 	await page.setViewportSize({ width: 1100, height: 420 });
-	await open(page, 'review-analysis');
+	await openView(page, 'review-analysis');
 	const main = page.getByRole('main');
 	const source = main.getByRole('region', { name: 'Source', exact: true });
 	const text = source.locator('.document');
@@ -788,7 +775,7 @@ test('a name pointed at in an analysis is brought into view in the text beside i
 test('what to check draws a sample at random and keeps an item aside with a note', async ({
 	page
 }) => {
-	await open(page, 'queue');
+	await openView(page, 'queue');
 	const main = page.getByRole('main');
 	const sample = main.getByRole('region', { name: /^Drawn at random/ });
 	await sample.getByRole('spinbutton', { name: 'Pages' }).fill('2');
@@ -816,7 +803,7 @@ test('the note box of an item kept aside goes under it, its lines kept clear of 
 	page
 }) => {
 	await page.setViewportSize({ width: 800, height: 900 });
-	await open(page, 'queue');
+	await openView(page, 'queue');
 	const main = page.getByRole('main');
 	const sample = main.getByRole('region', { name: /^Drawn at random/ });
 	await sample.getByRole('button', { name: 'Draw at random' }).click();
@@ -851,7 +838,7 @@ test('the note box of an item kept aside goes under it, its lines kept clear of 
 });
 
 test('what to check draws the same sample again from a seed typed by hand', async ({ page }) => {
-	await open(page, 'queue');
+	await openView(page, 'queue');
 	const main = page.getByRole('main');
 	const sample = main.getByRole('region', { name: /^Drawn at random/ });
 	const seed = sample.getByRole('textbox', { name: 'Seed' });
@@ -872,7 +859,7 @@ test('what to check draws the same sample again from a seed typed by hand', asyn
 });
 
 test('an item of what to check opens on its own set-up, not the job’s first', async ({ page }) => {
-	await open(page, 'queue');
+	await openView(page, 'queue');
 	const main = page.getByRole('main');
 	const witness = main.locator('.pane.text .pane-bar .witness');
 	// Page 1 of the bulletin is listed for its second set-up's reading.
@@ -903,7 +890,7 @@ test('an item of what to check opens on its own set-up, not the job’s first', 
 test('a result set aside from what to check stays aside on coming back, until brought back', async ({
 	page
 }) => {
-	await open(page, 'queue');
+	await openView(page, 'queue');
 	const main = page.getByRole('main');
 	const choice = () => main.getByRole('checkbox', { name: /Bulletin, people and places/ }).first();
 	const items = () => main.getByRole('button', { name: /^Open Bulletin, May 1957/ });
@@ -931,7 +918,7 @@ test('a result set aside from what to check stays aside on coming back, until br
 test('a right click in the text compared offers its reading, its readings and a copy', async ({
 	page
 }) => {
-	await open(page, 'review');
+	await openView(page, 'review');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Compare', exact: true }).click();
 	const compared = main.getByRole('region', { name: 'Text compared' });
@@ -980,7 +967,7 @@ test('a right click in the text compared offers its reading, its readings and a 
 test('typing in the model list narrows it, and the keys choose among what is left', async ({
 	page
 }) => {
-	await open(page, 'new');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	await setups.getByRole('button', { name: 'Tier', exact: true }).click();
