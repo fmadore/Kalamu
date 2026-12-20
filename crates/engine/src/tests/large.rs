@@ -164,12 +164,10 @@ fn on_disk() -> Fixture {
         SqliteStore::open(&dir.path().join("kalamu.db")).unwrap_or_else(|e| panic!("store: {e}")),
     );
     let fake = Fake::new();
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![fake.clone()],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             app_version: "test".into(),
             listening_cache: dir.path().join("listening"),

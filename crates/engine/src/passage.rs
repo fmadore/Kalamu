@@ -200,7 +200,7 @@ impl Engine {
         if self.asked_or_cached(&mut proposal, &key)? {
             return Ok(proposal);
         }
-        let waiting = Waiting::new(&self.passages, &ask.id);
+        let waiting = Waiting::new(&self.waiting.passages, &ask.id);
         job.task = Task::TextCorrection;
         let input = PreparedInput {
             piece: state.piece.clone(),
@@ -221,7 +221,7 @@ impl Engine {
 
     /// Stops waiting for a passage's answer; nothing when it is not waiting.
     pub fn cancel_passage(&self, id: &str) {
-        Waiting::cancel(&self.passages, id);
+        Waiting::cancel(&self.waiting.passages, id);
     }
 
     /// Writes a proposal into the researcher's corrections of its piece, exactly as a typed

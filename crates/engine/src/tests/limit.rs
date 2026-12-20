@@ -59,20 +59,14 @@ fn gated() -> (Fixture, Arc<Gate>) {
         most: AtomicUsize::new(0),
         calls: AtomicUsize::new(0),
     });
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![gate.clone()],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: LIMIT,
             max_attempts: 1,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     let fixture = Fixture {

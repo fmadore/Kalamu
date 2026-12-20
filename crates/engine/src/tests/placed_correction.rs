@@ -13,9 +13,7 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use kalamu_core::{
-    JobSettings, PieceRef, ProgressEvent, SetupOptions, TextLine, TextRegion, TextWord,
-};
+use kalamu_core::{JobSettings, PieceRef, SetupOptions, TextLine, TextRegion, TextWord};
 
 use super::*;
 
@@ -157,12 +155,10 @@ fn text_answer(text: &str) -> ProcessOutput {
 }
 
 fn engine_with(dir: &std::path::Path, providers: Vec<Arc<dyn Provider>>) -> Arc<Engine> {
-    Engine::new(
+    test_engine(
         Arc::new(SqliteStore::in_memory().unwrap()),
         providers,
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 1,
             max_attempts: 2,
@@ -178,15 +174,7 @@ fn engine_with(dir: &std::path::Path, providers: Vec<Arc<dyn Provider>>) -> Arc<
 async fn run_job(engine: &Arc<Engine>, id: JobId) -> JobStatus {
     let mut events = engine.subscribe();
     engine.start(id).unwrap();
-    loop {
-        match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-            Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == id => {
-                return status;
-            }
-            Ok(Ok(_)) => {}
-            other => panic!("no JobFinished event: {other:?}"),
-        }
-    }
+    finished(&mut events, id).await
 }
 
 fn two_page_pdf(dir: &std::path::Path, name: &str) -> SourceFile {

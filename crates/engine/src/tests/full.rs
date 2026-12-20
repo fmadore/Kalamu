@@ -256,12 +256,10 @@ fn engine_over(
 ) -> Fixture {
     let fake = Fake::new();
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store,
         vec![fake.clone()],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 2,
             max_attempts: 2,

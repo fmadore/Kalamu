@@ -32,12 +32,10 @@ impl Provider for Mixed {
 
 fn engine() -> Arc<Engine> {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
-    Engine::new(
+    test_engine(
         store,
         vec![Arc::new(Mixed)],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig::default(),
     )
 }

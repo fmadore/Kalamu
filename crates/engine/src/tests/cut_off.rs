@@ -102,20 +102,14 @@ fn bench(longest: u32) -> Bench {
         calls: AtomicUsize::new(0),
     });
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![Fake::new(), cutter.clone()],
         catalog(32_768, longest),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 1,
             max_attempts: 2,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     Bench {

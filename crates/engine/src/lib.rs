@@ -227,15 +227,11 @@ pub struct Engine {
     pub(crate) later: Arc<later::Later>,
     /// The engine itself, for the task that writes them.
     pub(crate) me: Weak<Engine>,
-    /// The pages' sizes of the source last shown in the review, for estimated lines.
-    pub(crate) page_sizes: Mutex<regions::PageSizes>,
-    /// Passages asked about from the review and still waiting, by id, to stop waiting for.
-    pub(crate) passages: Mutex<HashMap<String, kalamu_core::StopSignal>>,
-    /// Regions asked to be read again from the review and still waiting, by id.
-    pub(crate) region_readings: Mutex<HashMap<String, kalamu_core::StopSignal>>,
-    /// The last region cut from a page, by what it was cut from: the estimate cuts it, and the
-    /// request that follows sends the same picture without cutting it again.
-    pub(crate) region_cut: Mutex<Option<(String, kalamu_core::PreparedInput)>>,
+    /// What the review keeps between two of its requests ([`regions::Review`]).
+    pub(crate) review: regions::Review,
+    /// The single calls waited on for the researcher, by kind and id, to stop waiting for
+    /// ([`asked::WaitingCalls`]).
+    pub(crate) waiting: asked::WaitingCalls,
     /// Each provider's pace, shared by every call to it ([`gate`]).
     pub(crate) gates: Mutex<gate::Gates>,
     /// Jobs Kalamu paused itself, by id, with why ([`held`]).
@@ -257,9 +253,6 @@ pub struct Engine {
     pub(crate) in_flight: Arc<in_flight::Book>,
     /// The call under way for each project call's cache key ([`project_call`]).
     pub(crate) project_calls: project_call::InFlightCalls,
-    /// Cross-interview calls still waited for, by id, to stop waiting for
-    /// ([`cross_interview`]).
-    pub(crate) cross_interviews: Mutex<HashMap<String, kalamu_core::StopSignal>>,
 }
 
 impl Engine {
@@ -287,10 +280,8 @@ impl Engine {
             documents: OnceLock::new(),
             later: Arc::default(),
             me: me.clone(),
-            page_sizes: Mutex::default(),
-            passages: Mutex::default(),
-            region_readings: Mutex::default(),
-            region_cut: Mutex::default(),
+            review: regions::Review::default(),
+            waiting: asked::WaitingCalls::default(),
             gates: Mutex::default(),
             holds: Mutex::default(),
             identities: Mutex::default(),
@@ -301,7 +292,6 @@ impl Engine {
             month: spending::Month::default(),
             in_flight: Arc::default(),
             project_calls: Mutex::default(),
-            cross_interviews: Mutex::default(),
         })
     }
 

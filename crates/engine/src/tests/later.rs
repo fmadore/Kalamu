@@ -10,12 +10,10 @@ use super::*;
 /// An engine over a database file in `dir`, as the app opens it, writing files `delay` after
 /// the last save.
 fn engine_on(store: Arc<SqliteStore>, fake: Arc<Fake>, dir: &Path, delay: Duration) -> Arc<Engine> {
-    Engine::new(
+    test_engine(
         store,
         vec![fake],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             base_delay: Duration::from_millis(5),
             app_version: "test".into(),

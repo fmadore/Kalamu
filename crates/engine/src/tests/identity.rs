@@ -136,20 +136,14 @@ fn bench(digest: Option<&str>, longest: u32) -> Bench {
         failing: Mutex::new(None),
     });
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![Fake::new(), pulled.clone()],
         catalog(longest),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 1,
             max_attempts: 1,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     Bench {
@@ -216,15 +210,7 @@ impl Bench {
     async fn ended(&self, id: JobId, start: impl FnOnce() -> Result<(), EngineError>) -> JobStatus {
         let mut events = self.engine.subscribe();
         start().unwrap_or_else(|e| panic!("start: {e}"));
-        loop {
-            match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-                Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == id => {
-                    return status;
-                }
-                Ok(Ok(_)) => {}
-                other => panic!("no JobFinished event: {other:?}"),
-            }
-        }
+        finished(&mut events, id).await
     }
 
     /// Each page's answer as the job holds it.

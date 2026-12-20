@@ -1,0 +1,110 @@
+//! Listening to a recording in the review: the file itself when the player plays it, a
+//! converted piece otherwise.
+
+use super::*;
+
+impl Fixture {
+    /// A job over one recording named `name`, with one piece from `start_ms` to `end_ms`.
+    fn recording_piece(&self, name: &str, start_ms: u64, end_ms: u64) -> (Job, SourceFile) {
+        let path = self.dir.path().join(name);
+        std::fs::write(&path, tone_wav()).unwrap_or_else(|_| panic!("write recording"));
+        let source = kalamu_media::inspect(&path, None).unwrap_or_else(|_| panic!("inspect"));
+        let job = self.new_job_for(
+            Task::AudioTranscription,
+            vec![source.clone()],
+            &["fake-model"],
+        );
+        self.store
+            .upsert_piece(&kalamu_core::PieceState {
+                job_id: job.id,
+                setup_id: job.setups[0].id,
+                source_id: source.id,
+                index: 1,
+                piece: kalamu_core::PieceRef::Segment {
+                    index: 1,
+                    start_ms,
+                    end_ms,
+                },
+                status: PieceStatus::Done,
+                cache_key: None,
+                error: None,
+                reason: None,
+                attempts: 1,
+                updated_at: Timestamp(0),
+                alone: false,
+            })
+            .unwrap_or_else(|_| panic!("piece"));
+        (job, source)
+    }
+}
+
+#[test]
+fn a_recording_the_player_plays_is_heard_from_the_file_itself() {
+    let f = fixture();
+    let (job, source) = f.recording_piece("interview.mp3", 1_200_000, 2_400_000);
+    let audio = f
+        .engine
+        .piece_audio(job.id, source.id, 1, false)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        audio,
+        PieceAudio {
+            path: source.path,
+            start_ms: 1_200_000,
+            end_ms: 2_400_000,
+            original: true,
+        }
+    );
+    assert!(
+        !f.dir.path().join("listening").exists(),
+        "nothing converted"
+    );
+}
+
+#[test]
+fn a_recording_the_player_cannot_play_is_never_offered_as_it_is() {
+    // Without FFmpeg it cannot be converted either, so it says so.
+    let f = fixture();
+    let (job, source) = f.recording_piece("interview.wma", 0, 1_000);
+    let err = f.engine.piece_audio(job.id, source.id, 1, false);
+    assert!(matches!(err, Err(EngineError::Media(_))), "{err:?}");
+}
+
+#[test]
+fn a_converted_piece_is_kept_and_found_again() {
+    let Some(ffmpeg) = kalamu_media::Ffmpeg::locate(&[]) else {
+        eprintln!("skipped: no FFmpeg on PATH");
+        return;
+    };
+    let f = fixture_with(Some(ffmpeg));
+    // As if the player had failed on a WAV it should have played.
+    let (job, source) = f.recording_piece("interview.wav", 250, 750);
+    let first = f
+        .engine
+        .piece_audio(job.id, source.id, 1, true)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(!first.original);
+    assert_eq!(
+        (first.start_ms, first.end_ms),
+        (0, 0),
+        "the copy is the piece"
+    );
+    assert!(
+        first
+            .path
+            .starts_with(&*f.dir.path().join("listening").to_string_lossy())
+    );
+    let bytes = std::fs::read(&first.path).unwrap_or_default();
+    assert!(bytes.starts_with(b"OggS") || bytes.starts_with(b"RIFF"));
+    std::fs::write(&first.path, b"kept").unwrap_or_else(|_| panic!("mark"));
+    let again = f
+        .engine
+        .piece_audio(job.id, source.id, 1, true)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(again, first);
+    assert_eq!(
+        std::fs::read(&again.path).unwrap_or_default(),
+        b"kept",
+        "not converted twice"
+    );
+}

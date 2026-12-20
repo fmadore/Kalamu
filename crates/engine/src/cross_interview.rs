@@ -163,7 +163,7 @@ impl Engine {
         id: &str,
         req: ThemeSynthesisRequest,
     ) -> Result<ThemeSynthesisResult, EngineError> {
-        let waiting = Waiting::new(&self.cross_interviews, id);
+        let waiting = Waiting::new(&self.waiting.cross_interviews, id);
         self.synthesise_theme_until(req, &waiting.stop).await
     }
 
@@ -218,7 +218,7 @@ impl Engine {
         id: &str,
         req: NextInterviewRequest,
     ) -> Result<NextInterviewBrief, EngineError> {
-        let waiting = Waiting::new(&self.cross_interviews, id);
+        let waiting = Waiting::new(&self.waiting.cross_interviews, id);
         self.next_interview_brief_until(req, &waiting.stop).await
     }
 
@@ -246,7 +246,7 @@ impl Engine {
     /// waiting. The call goes on, and an answer that comes is kept, so asking again costs
     /// nothing: asked again before it comes, the same waits for that call.
     pub fn cancel_cross_interview(&self, id: &str) {
-        Waiting::cancel(&self.cross_interviews, id);
+        Waiting::cancel(&self.waiting.cross_interviews, id);
     }
 
     fn analysis_model(

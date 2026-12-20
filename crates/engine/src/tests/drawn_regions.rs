@@ -41,12 +41,10 @@ fn engine_with(
     provider: Arc<dyn Provider>,
     dir: &std::path::Path,
 ) -> Arc<Engine> {
-    Engine::new(
+    test_engine(
         store,
         vec![provider],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 1,
             max_attempts: 1,

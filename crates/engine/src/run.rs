@@ -88,7 +88,7 @@ impl Engine {
         job_id: JobId,
         control: Arc<Mutex<Control>>,
     ) -> Result<JobStatus, EngineError> {
-        let job = self.store.job(job_id)?;
+        let job = Arc::new(self.store.job(job_id)?);
         let stop = lock(&control).stop.clone();
         let existing_pieces = self.store.pieces(job_id)?;
         // Check keys and offline models before touching anything, so a missing key or an
@@ -181,7 +181,8 @@ impl Engine {
         // What the job may spend: checked before anything more is sent ([`crate::spending`]).
         let limits = self.limits_for_run(&job)?;
         // The names of the job's files, worked out once for every source the run writes.
-        let names = OutputNames::of(&job);
+        let names = Arc::new(OutputNames::of(&job));
+        let setups = crate::plan::shared_setups(&job);
         let mut tally = Tally::default();
         // Model by model where changing model is costly ([`passes`]); otherwise one pass.
         for (n, pass) in self.passes(&job).iter().enumerate() {
@@ -203,6 +204,7 @@ impl Engine {
             };
             let run = Shared {
                 job: &job,
+                setups: &setups,
                 control: &control,
                 stop: &stop,
                 existing,
@@ -275,7 +277,11 @@ impl Engine {
                         }
                     }
                 }
-                failed |= self.export_finished(&job, &names, source.id, &setups)?;
+                let ids = setups.iter().map(|s| s.id).collect();
+                failed |= self
+                    .export_finished_apart(&job, &names, source.id, ids)
+                    .await
+                    .map_err(|e| EngineError::Output(e.to_string()))??;
             }
             failed |= batch_outcome.failed;
             interrupted |= batch_outcome.waiting;

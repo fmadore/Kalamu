@@ -21,8 +21,8 @@ use crate::{Engine, EngineError};
 pub(crate) type Existing = HashMap<(SetupId, SourceId, u32), PieceState>;
 
 /// A piece still to read for one set-up, recorded as pending, with the key its answer is
-/// stored under.
-pub(crate) type Work = (Setup, PieceState, CacheKey);
+/// stored under. The set-up is the run's one copy: a piece never copies its prompt or schema.
+pub(crate) type Work = (Arc<Setup>, PieceState, CacheKey);
 
 /// A source's planned pieces: shared by every set-up for documents and fresh jobs, or per
 /// set-up when an audio comparison preserves an earlier set-up's cached segment cuts beside a
@@ -70,6 +70,11 @@ impl SourcePlan {
         }
         self
     }
+}
+
+/// A job's set-ups as a run shares them: copied once, then counted by every piece's work.
+pub(crate) fn shared_setups(job: &Job) -> Vec<Arc<Setup>> {
+    job.setups.iter().cloned().map(Arc::new).collect()
 }
 
 impl Engine {
@@ -204,15 +209,18 @@ impl Engine {
         lines: Option<&Lines>,
     ) -> Result<Vec<Work>, EngineError> {
         let plan = SourcePlan::Shared(pieces.to_vec());
-        self.record_pieces_quoting(job, source, &plan, existing, lines, None, None)
+        let setups = shared_setups(job);
+        self.record_pieces_quoting(job, &setups, source, &plan, existing, lines, None, None)
     }
 
     /// [`Engine::record_pieces`], with the text a cited analysis quotes and any frozen
-    /// extraction pages a correction reads.
+    /// extraction pages a correction reads. `setups` are the job's, shared by the run
+    /// ([`shared_setups`]).
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn record_pieces_quoting(
         &self,
         job: &Job,
+        setups: &[Arc<Setup>],
         source: &SourceFile,
         plan: &SourcePlan,
         existing: &Existing,
@@ -224,7 +232,7 @@ impl Engine {
         // Written together, so a close part-way never leaves a recording's plan recorded in
         // part, which a resume would take for the whole plan.
         let mut rows = Vec::new();
-        for setup in &job.setups {
+        for setup in setups {
             let pieces = plan.for_setup(setup.id);
             // Pages read several at a time are answered in another context than alone: their
             // keys say so, and an answer read one way is never reused for the other.
@@ -295,7 +303,7 @@ impl Engine {
                         &job.settings.languages,
                         &fixes,
                     );
-                    work.push((setup.clone(), state, key));
+                    work.push((Arc::clone(setup), state, key));
                 }
                 continue;
             }
@@ -347,7 +355,7 @@ impl Engine {
                     if s.status.is_finished() {
                         continue;
                     }
-                    work.push((setup.clone(), s.clone(), stored_key));
+                    work.push((Arc::clone(setup), s.clone(), stored_key));
                     continue;
                 }
                 let state = match existing.get(&(setup.id, source.id, index)) {
@@ -371,7 +379,7 @@ impl Engine {
                     None => pending(job, setup, source, index, piece, Some(key.0.clone())),
                 };
                 rows.push(state.clone());
-                work.push((setup.clone(), state, key));
+                work.push((Arc::clone(setup), state, key));
             }
         }
         self.store.upsert_pieces(&rows)?;

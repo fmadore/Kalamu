@@ -3,6 +3,7 @@
 //! is running; then, for a table of contents whose combining step waits for the pass's end,
 //! every document combined.
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 
 use futures::StreamExt;
@@ -33,6 +34,12 @@ impl Engine {
         let mut all_opened = false;
         let mut open: Vec<Opened> = Vec::new();
         let mut in_flight = FuturesUnordered::new();
+        // Sources finished whose files wait to be written, and the one being written: off the
+        // runtime's threads, one source after another in the order they finished, while units
+        // go on being sent. The pass ends only once every write has.
+        let mut to_write: VecDeque<(kalamu_core::SourceId, Vec<kalamu_core::SetupId>)> =
+            VecDeque::new();
+        let mut writing: Option<tokio::task::JoinHandle<Result<bool, EngineError>>> = None;
         let mut stopped = false;
         let mut engine_error: Option<EngineError> = None;
         loop {
@@ -90,16 +97,52 @@ impl Engine {
                     break;
                 };
                 let done = open.remove(i);
-                if let Err(e) = self.finish_source(run, tally, &done, stopped).await {
-                    halt(stop, &mut stopped, &mut engine_error, e);
+                match self.finish_source(run, tally, &done, stopped).await {
+                    Ok(setups) => to_write.push_back((done.source.id, setups)),
+                    Err(e) => halt(stop, &mut stopped, &mut engine_error, e),
                 }
             }
+            // After an engine error no further source is written, as none is finished.
+            if writing.is_none()
+                && engine_error.is_none()
+                && let Some((source, setups)) = to_write.pop_front()
+            {
+                writing = Some(self.export_finished_apart(run.job, run.names, source, setups));
+            }
 
-            let Some((index, done)) = in_flight.next().await else {
-                if stopped || engine_error.is_some() || (all_opened && open.is_empty()) {
-                    break;
+            // What comes back first: a source's files written, or a unit's call. A write under
+            // way is always waited for, a stop or an error notwithstanding.
+            let (index, done) = tokio::select! {
+                biased;
+                written = async {
+                    match writing.as_mut() {
+                        Some(write) => write.await,
+                        None => std::future::pending().await,
+                    }
+                }, if writing.is_some() => {
+                    writing = None;
+                    match written {
+                        Ok(Ok(failed)) => tally.failed |= failed,
+                        Ok(Err(e)) => halt(stop, &mut stopped, &mut engine_error, e),
+                        Err(e) => halt(
+                            stop,
+                            &mut stopped,
+                            &mut engine_error,
+                            EngineError::Output(e.to_string()),
+                        ),
+                    }
+                    continue;
                 }
-                continue;
+                Some(back) = in_flight.next() => back,
+                else => {
+                    let written = to_write.is_empty() || engine_error.is_some();
+                    if written
+                        && (stopped || engine_error.is_some() || (all_opened && open.is_empty()))
+                    {
+                        break;
+                    }
+                    continue;
+                }
             };
             if let Some(from) = open.iter_mut().find(|o| o.index == index) {
                 from.running -= 1;
@@ -125,11 +168,16 @@ impl Engine {
     /// The tables of contents of the pass whose combining step waited for its end: each
     /// document's pages combined, at the job's limits as any call, then its files written.
     pub(super) async fn merge_after_pass(
-        &self,
+        self: &Arc<Self>,
         run: &Shared<'_>,
         tally: &mut Tally,
     ) -> Result<(), EngineError> {
-        let job = run.job;
+        let job: &kalamu_core::Job = run.job;
+        let write = |source, setups: &[&kalamu_core::Setup]| {
+            let ids = setups.iter().map(|s| s.id).collect();
+            let task = self.export_finished_apart(run.job, run.names, source, ids);
+            async move { task.await.map_err(|e| EngineError::Output(e.to_string()))? }
+        };
         let setups: Vec<&kalamu_core::Setup> = job
             .setups
             .iter()
@@ -148,8 +196,7 @@ impl Engine {
                     || self.hold_if_over(job.id, run.limits, run.spent, run.stop)
                 {
                     if !completed.is_empty() {
-                        tally.failed |=
-                            self.export_finished(job, run.names, source.id, &completed)?;
+                        tally.failed |= write(source.id, &completed).await?;
                     }
                     tally.interrupted = true;
                     return Ok(());
@@ -163,8 +210,7 @@ impl Engine {
                     Outcome::Failed => tally.failed = true,
                     Outcome::Fatal(message) => {
                         if !completed.is_empty() {
-                            tally.failed |=
-                                self.export_finished(job, run.names, source.id, &completed)?;
+                            tally.failed |= write(source.id, &completed).await?;
                         }
                         stop_for(run.control, job.id, &message);
                         tally.failed = true;
@@ -172,7 +218,7 @@ impl Engine {
                     }
                 }
             }
-            tally.failed |= self.export_finished(job, run.names, source.id, &setups)?;
+            tally.failed |= write(source.id, &setups).await?;
         }
         Ok(())
     }

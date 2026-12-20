@@ -26,14 +26,17 @@ use crate::{Control, Engine, EngineError};
 
 /// What every source of a run reads.
 pub(super) struct Shared<'j> {
-    pub(super) job: &'j Job,
+    /// Counted, never copied, by each call sent and each write of a source's files.
+    pub(super) job: &'j Arc<Job>,
+    /// The job's set-ups, one copy for the run ([`crate::plan::shared_setups`]).
+    pub(super) setups: &'j [Arc<Setup>],
     pub(super) control: &'j Mutex<Control>,
     pub(super) stop: &'j StopSignal,
     pub(super) existing: &'j Existing,
     /// Set-ups sent as batches.
     pub(super) batched: &'j HashSet<SetupId>,
     pub(super) spent: &'j Arc<Mutex<f64>>,
-    pub(super) names: &'j OutputNames,
+    pub(super) names: &'j Arc<OutputNames>,
     /// What the job may spend, checked between the pages of a chain as before every call.
     pub(super) limits: &'j JobLimits,
     /// The set-ups this pass over the sources sends ([`super::passes`]): every one but where
@@ -112,16 +115,17 @@ impl Engine {
         index: usize,
         source: &'j SourceFile,
     ) -> Result<Prepared<'j>, EngineError> {
-        let (job, existing) = (run.job, run.existing);
+        let (job, existing): (&Job, _) = (run.job, run.existing);
         // A file changed since it was added is refused: its pieces would be cached under the
         // fingerprint of what it held then.
         // Opened with the job's stop signal, so a pause ends FFmpeg's work on a recording.
         let open = || {
-            let (task, source, stop) = (job.task, source.clone(), run.stop.clone());
+            let (job, stop) = (run.job.clone(), run.stop.clone());
             let ffmpeg = self.config.ffmpeg.clone();
             tokio::task::spawn_blocking(move || {
-                kalamu_media::check_unchanged(&source)?;
-                OpenSource::open_for_task(task, &source, ffmpeg.as_ref(), &stop)
+                let source = &job.sources[index];
+                kalamu_media::check_unchanged(source)?;
+                OpenSource::open_for_task(job.task, source, ffmpeg.as_ref(), &stop)
             })
         };
         let mut opened = open()
@@ -225,6 +229,7 @@ impl Engine {
 
         let mut work = self.record_pieces_quoting(
             job,
+            run.setups,
             source,
             &plan,
             existing,
@@ -302,9 +307,10 @@ impl Engine {
         let unit = from.queue.next()?;
         from.running += 1;
         let engine = self.clone();
+        // The job is counted and its source reached by its place: a call copies neither.
         let (
             job,
-            source,
+            index,
             opened,
             spent,
             stop,
@@ -315,7 +321,7 @@ impl Engine {
             page_images_error,
         ) = (
             run.job.clone(),
-            from.source.clone(),
+            from.index,
             from.opened.clone(),
             run.spent.clone(),
             run.stop.clone(),
@@ -327,6 +333,7 @@ impl Engine {
         );
         let limits = run.limits.clone();
         Some(async move {
+            let (job, source): (&Job, _) = (&job, &job.sources[index]);
             match unit {
                 Unit::One(work) => {
                     let (setup, state, key) = *work;
@@ -425,19 +432,19 @@ impl Engine {
                         Input::Open(opened)
                     };
                     engine
-                        .process_piece(&job, &source, setup.step(), state, key, input, spent, &stop)
+                        .process_piece(job, source, setup.step(), state, key, input, spent, &stop)
                         .await
                 }
                 Unit::Group(setup, items) => {
                     let _reserved = reserved;
                     engine
-                        .process_group(&job, &source, &setup, items, opened, spent, &stop, &limits)
+                        .process_group(job, source, &setup, items, opened, spent, &stop, &limits)
                         .await
                 }
                 Unit::Chain(setup, pages) => {
                     engine
                         .process_chain(
-                            &job, &source, &setup, pages, opened, spent, &stop, &limits, reserved,
+                            job, source, &setup, pages, opened, spent, &stop, &limits, reserved,
                         )
                         .await
                 }
@@ -446,16 +453,17 @@ impl Engine {
     }
 
     /// Finishes a source none of whose units is running: combines its pages and brings its
-    /// parts together unless the job `stopped`, then writes the outputs of every set-up whose
-    /// pieces of it are all done.
+    /// parts together unless the job `stopped`. Returns the set-ups of the pass, whose outputs
+    /// the caller then writes where all their pieces of the source are done
+    /// ([`Engine::export_finished_apart`]).
     pub(super) async fn finish_source(
         &self,
         run: &Shared<'_>,
         tally: &mut Tally,
         done: &Opened<'_>,
         stopped: bool,
-    ) -> Result<(), EngineError> {
-        let (job, source) = (run.job, done.source);
+    ) -> Result<Vec<SetupId>, EngineError> {
+        let (job, source): (&Job, _) = (run.job, done.source);
         let settle = |outcome: Outcome, tally: &mut Tally| match outcome {
             Outcome::Finished => {}
             Outcome::Interrupted => tally.interrupted = true,
@@ -539,8 +547,6 @@ impl Engine {
         }
         drop(reserved);
 
-        // Write outputs for every set-up of the pass whose pieces of this source are all done.
-        tally.failed |= self.export_finished(job, run.names, source.id, &mine)?;
-        Ok(())
+        Ok(mine.iter().map(|s| s.id).collect())
     }
 }

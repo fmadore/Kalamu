@@ -121,12 +121,10 @@ async fn setting() -> Setting {
     let fake = Fake::new();
     let corrector = Corrector::new();
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![fake.clone(), corrector.clone()],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             max_attempts: 2,
             base_delay: Duration::from_millis(5),
