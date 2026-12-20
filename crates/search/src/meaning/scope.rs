@@ -11,8 +11,8 @@ use std::collections::{HashMap, HashSet};
 
 use kalamu_core::fingerprint::sha256_hex;
 use kalamu_core::{
-    ChunkStamp, CollectionId, Correction, Document, DocumentId, EmbeddingSpace, JobId, Passage,
-    PassageKey, ProjectId, SetupId, SourceId, Task, TiedResult, TiedResults, VectorIndex,
+    ChunkStamp, CollectionId, Document, DocumentId, EmbeddingSpace, JobId, Passage, PassageKey,
+    ProjectId, SetupId, SourceId, Task, TiedResult, TiedResults, VectorIndex,
 };
 
 use super::chunks::{self, TARGET};
@@ -282,7 +282,7 @@ impl Search {
                     out.texts.insert(key, passage);
                     status
                 };
-                let correction = Correction::of(&stored.corrections, piece);
+                let correction = stored.corrections.of(piece);
                 out.read.insert((key.job_id, key.setup_id, key.source_id));
                 out.pieces.push(Piece {
                     key,

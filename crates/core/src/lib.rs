@@ -176,7 +176,9 @@ pub use spending::{
     JobLimits, SpendingEntry, SpendingKind, SpendingLine, SpendingReport, SpendingRow,
     spending_table,
 };
-pub use store::{Correction, JobStore, OutdatedFiles, PrunedResults, StoreError, UnusedResults};
+pub use store::{
+    Correction, CorrectionIndex, JobStore, OutdatedFiles, PrunedResults, StoreError, UnusedResults,
+};
 pub use task::Task;
 pub use tied::{TiedResult, TiedResults};
 pub use units::{DocumentUnit, FrozenUnit, PagesError, SeedProblem, SharedPage, UnitError};
