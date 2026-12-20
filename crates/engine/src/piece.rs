@@ -198,6 +198,19 @@ impl Engine {
         Ok(accepted_inputs(provider.as_ref(), model, job.task))
     }
 
+    /// A piece whose answer the cache serves ([`Engine::served`], which gave `state` its key):
+    /// recorded as taken from it, nothing sent.
+    pub(crate) fn take_cached(
+        &self,
+        mut state: PieceState,
+        cached: &StoredResult,
+    ) -> Result<Outcome, EngineError> {
+        state.status = PieceStatus::Cached;
+        state.clear_error();
+        self.save(&mut state, Some(preview(&cached.output.text)))?;
+        Ok(Outcome::Finished)
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn process_piece(
         &self,
@@ -230,10 +243,7 @@ impl Engine {
         )?;
         state.cache_key = Some(key.0.clone());
         if let Some(cached) = cached {
-            state.status = PieceStatus::Cached;
-            state.clear_error();
-            self.save(&mut state, Some(preview(&cached.output.text)))?;
-            return Ok(Outcome::Finished);
+            return self.take_cached(state, &cached);
         }
 
         // Looked up for each piece, so a server the researcher removed while the job ran stops
@@ -314,11 +324,12 @@ impl Engine {
                     source: state.source_id,
                     kind: SpendingKind::Piece,
                 };
-                let cost =
-                    self.store_answer(&key, step, output.clone(), sent, duration_ms, paid)?;
+                // Its first lines taken before the answer is handed over, not a copy of it.
+                let shown = preview(&output.text);
+                let cost = self.store_answer(&key, step, output, sent, duration_ms, paid)?;
                 state.status = PieceStatus::Done;
                 state.clear_error();
-                self.save(&mut state, Some(preview(&output.text)))?;
+                self.save(&mut state, Some(shown))?;
                 self.add_cost(job.id, &spent, cost);
                 Ok(Outcome::Finished)
             }

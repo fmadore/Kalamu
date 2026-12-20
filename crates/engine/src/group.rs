@@ -213,12 +213,8 @@ impl Engine {
                 self.digest_of(job.id, step.provider, step.model).as_deref(),
             )?;
             state.cache_key = Some(key.0.clone());
-            if cached.is_some() {
-                let input = Input::Open(opened.clone());
-                outcomes.push(
-                    self.process_piece(job, source, step, state, key, input, spent.clone(), stop)
-                        .await?,
-                );
+            if let Some(cached) = cached {
+                outcomes.push(self.take_cached(state, &cached)?);
             } else {
                 left.push((state, key));
             }

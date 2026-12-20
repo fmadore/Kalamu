@@ -320,14 +320,21 @@ impl Engine {
         }
         // And before a piece is touched: a refused retry leaves the job as it was.
         self.check_kept_job(id)?;
-        for mut piece in self.store.pieces(id)? {
-            if piece.status == PieceStatus::Failed {
-                piece.status = PieceStatus::Pending;
-                piece.clear_error();
-                piece.attempts = 0;
-                piece.updated_at = Timestamp::now();
-                self.store.upsert_piece(&piece)?;
-            }
+        let mut failed: Vec<PieceState> = self
+            .store
+            .pieces(id)?
+            .into_iter()
+            .filter(|p| p.status == PieceStatus::Failed)
+            .collect();
+        for piece in &mut failed {
+            piece.status = PieceStatus::Pending;
+            piece.clear_error();
+            piece.attempts = 0;
+            piece.updated_at = Timestamp::now();
+        }
+        // In one write, so that a retry never leaves some pieces put back and others not.
+        if !failed.is_empty() {
+            self.store.upsert_pieces(&failed)?;
         }
         self.start(id)
     }
