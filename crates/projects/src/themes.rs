@@ -7,12 +7,11 @@ use std::collections::{BTreeMap, HashMap};
 
 use kalamu_core::{
     Anchor, CsvCells, DescriptionField, DocumentId, FieldAnswer, FieldKind, FieldValue, JobId,
-    ProjectError, ProjectId, SetupId, SourceId, Table, Task, TiedResults,
+    JobReading, ProjectError, ProjectId, Setup, SetupId, SourceId, Table, Task, TiedResults,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::answered::answers_of;
 use crate::{Projects, missing};
 
 /// Where a coded theme came from in an interview analysis.
@@ -160,19 +159,27 @@ impl Projects {
             |id| self.jobs.job(id),
         )?;
 
-        let mut unique_jobs: Vec<JobId> = tied
-            .all()
-            .iter()
-            .filter(|r| r.task == Task::Analysis)
-            .map(|r| r.job_id)
-            .collect();
-        unique_jobs.sort();
-        unique_jobs.dedup();
-        let mut job_cache = HashMap::with_capacity(unique_jobs.len());
-        for job_id in unique_jobs {
-            job_cache.insert(
+        // Each analysis that asked for themes, read once: its pieces and corrections, and the
+        // answers of every result tied to a document, read together.
+        let mut wanted: HashMap<JobId, Vec<(SetupId, SourceId)>> = HashMap::new();
+        for result in tied.all().iter().filter(|r| r.task == Task::Analysis) {
+            let asks = tied
+                .job(result.job_id)
+                .and_then(|job| job.setups.iter().find(|s| s.id == result.setup_id))
+                .is_some_and(has_themes);
+            if asks {
+                wanted
+                    .entry(result.job_id)
+                    .or_default()
+                    .push((result.setup_id, result.source_id));
+            }
+        }
+        let mut answered = HashMap::with_capacity(wanted.len());
+        for (job_id, results) in wanted {
+            let reading = JobReading::read(self.jobs.as_ref(), job_id)?;
+            answered.insert(
                 job_id,
-                (self.jobs.pieces(job_id)?, self.jobs.corrections(job_id)?),
+                reading.first_answers_of(self.jobs.as_ref(), results)?,
             );
         }
 
@@ -207,24 +214,19 @@ impl Projects {
                 let Some(setup) = job.setups.iter().find(|s| s.id == cand.setup_id) else {
                     continue;
                 };
-                let has_themes = setup.prompt.schema.as_ref().is_some_and(|s| {
-                    s.fields
-                        .iter()
-                        .any(|f| f.key == "themes" && matches!(f.kind, FieldKind::Cited { .. }))
-                });
-                if !has_themes {
+                if !has_themes(setup) {
                     continue;
                 }
-                let (pieces, corrections) = &job_cache[&job.id];
-                if let Some(answers) =
-                    answers_of(self, pieces, corrections, setup.id, cand.source_id)?
-                {
+                let answers = answered
+                    .get(&job.id)
+                    .and_then(|of| of.get(&(setup.id, cand.source_id)));
+                if let Some(answers) = answers {
                     chosen = Some((
                         job.id,
                         setup.id,
                         setup.label.clone(),
                         cand.source_id,
-                        answers,
+                        answers.clone(),
                     ));
                     break;
                 }
@@ -453,6 +455,15 @@ pub fn theme_quotations_table(matrix: &ThemeMatrix, theme_filter: Option<&str>) 
         rows,
         cells: CsvCells::Guarded,
     }
+}
+
+/// Whether a set-up asks for themes cited from the text.
+fn has_themes(setup: &Setup) -> bool {
+    setup.prompt.schema.as_ref().is_some_and(|s| {
+        s.fields
+            .iter()
+            .any(|f| f.key == "themes" && matches!(f.kind, FieldKind::Cited { .. }))
+    })
 }
 
 fn normalise_theme(raw: &str, labels: &BTreeMap<String, String>) -> Option<String> {

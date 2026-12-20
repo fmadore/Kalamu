@@ -5,15 +5,17 @@
 //! the table of documents shows them (`answered`); one asked under a prompt edited since is
 //! never written with them (#241).
 
-use std::collections::HashSet;
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
 
 use kalamu_core::analysis::cited;
 use kalamu_core::{
-    CsvCells, Document, Field, FieldAnswer, FieldValue, Job, JobId, Project, ProjectError,
-    ProjectId, Setup, SetupId, SourceId, StoreError, Table, Task,
+    CsvCells, Document, DocumentId, DocumentLink, Field, FieldAnswer, FieldValue, Job, JobId,
+    JobReading, Project, ProjectError, ProjectId, Setup, SetupId, SourceId, StoreError, Table,
+    Task,
 };
 
-use crate::answered::{alike, answers_of};
+use crate::answered::alike;
 use crate::{Projects, missing};
 
 impl Projects {
@@ -141,36 +143,50 @@ impl Projects {
             }
         }
         jobs.sort_by_key(|j| std::cmp::Reverse(j.created_at));
+        // Each job's links, and each job that asked alike read once: its pieces and
+        // corrections, and the answers of every document tied to it, read together.
+        let mut tied: HashMap<JobId, Vec<&DocumentLink>> = HashMap::new();
+        for link in &links {
+            tied.entry(link.job_id).or_default().push(link);
+        }
+        let mut readings: HashMap<JobId, JobReading> = HashMap::new();
         let mut read = Vec::new();
         for other in &jobs {
             for s in &other.setups {
                 if s.id == setup_id || alike(s, &setup) {
-                    read.push((
-                        other.id,
-                        s.id,
-                        s.prompt.short_fingerprint(),
-                        self.jobs.pieces(other.id)?,
-                        self.jobs.corrections(other.id)?,
-                    ));
+                    let reading = match readings.entry(other.id) {
+                        Entry::Occupied(known) => known.into_mut(),
+                        Entry::Vacant(slot) => {
+                            slot.insert(JobReading::read(self.jobs.as_ref(), other.id)?)
+                        }
+                    };
+                    let sources = tied.get(&other.id).into_iter().flatten();
+                    let answers = reading.first_answers_of(
+                        self.jobs.as_ref(),
+                        sources.map(|link| (s.id, link.source_id)),
+                    )?;
+                    read.push((other.id, s.id, s.prompt.short_fingerprint(), answers));
                 }
             }
+        }
+        // A document's link to each job: the first, as the links are listed.
+        let mut link_of: HashMap<(DocumentId, JobId), &DocumentLink> = HashMap::new();
+        for link in &links {
+            link_of
+                .entry((link.document_id, link.job_id))
+                .or_insert(link);
         }
 
         let mut out = Vec::new();
         for document in documents {
-            for (job, setup, prompt, pieces, corrections) in &read {
-                let Some(link) = links
-                    .iter()
-                    .find(|l| l.document_id == document.id && l.job_id == *job)
-                else {
+            for (job, setup, prompt, answers) in &read {
+                let Some(link) = link_of.get(&(document.id, *job)) else {
                     continue;
                 };
-                if let Some(answers) =
-                    answers_of(self, pieces, corrections, *setup, link.source_id)?
-                {
-                    let checked = corrections.iter().any(|c| {
-                        c.setup_id == *setup && c.source_id == link.source_id && c.reviewed
-                    });
+                if let Some(answers) = answers.get(&(*setup, link.source_id)).cloned() {
+                    let checked = readings
+                        .get(job)
+                        .is_some_and(|r| r.any_reviewed(*setup, link.source_id));
                     out.push(AnalysedDocument {
                         job: *job,
                         setup: *setup,
