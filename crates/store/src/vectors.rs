@@ -18,7 +18,7 @@ use kalamu_core::{
 use rusqlite::{Connection, params};
 
 use super::index_file::{Unreadable, open_index};
-use super::{corrupt, db};
+use super::{Cached, corrupt, db};
 
 /// Raised whenever the layout below changes: an index of another version is emptied.
 const VERSION: i64 = 1;
@@ -228,7 +228,7 @@ impl VectorIndex for SqliteVectors {
             ];
             // Chunks cut from another text of the passage are stale: gone. Those of the same
             // text take the newer stamp.
-            tx.execute(
+            tx.execute_cached(
                 "DELETE FROM chunks WHERE provider = ?1 AND model = ?2 AND dimensions = ?3
                  AND job_id = ?4 AND setup_id = ?5 AND source_id = ?6 AND idx = ?7
                  AND content <> ?8",
@@ -239,7 +239,7 @@ impl VectorIndex for SqliteVectors {
                 ),
             )
             .map_err(db)?;
-            tx.execute(
+            tx.execute_cached(
                 "UPDATE chunks SET stamp = ?8 WHERE provider = ?1 AND model = ?2
                  AND dimensions = ?3 AND job_id = ?4 AND setup_id = ?5 AND source_id = ?6
                  AND idx = ?7",
@@ -250,7 +250,7 @@ impl VectorIndex for SqliteVectors {
                 ),
             )
             .map_err(db)?;
-            tx.execute(
+            tx.execute_cached(
                 "INSERT OR REPLACE INTO chunks (provider, model, dimensions, job_id, setup_id,
                  source_id, idx, chunk, of, stamp, content, start, end, vector)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
@@ -311,7 +311,7 @@ impl VectorIndex for SqliteVectors {
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(db)?;
         for k in keys {
-            tx.execute(
+            tx.execute_cached(
                 "DELETE FROM chunks WHERE job_id = ?1 AND setup_id = ?2 AND source_id = ?3
                  AND idx = ?4",
                 params![
@@ -506,7 +506,7 @@ impl VectorIndex for SqliteVectors {
                 let doc_id = item.document_id.to_string();
                 let kind = item.kind.as_str();
                 // Drop stale vectors from an older version of the same document file.
-                tx.execute(
+                tx.execute_cached(
                     "DELETE FROM media_vectors
                      WHERE provider = ?1 AND model = ?2 AND dimensions = ?3
                      AND document_id = ?4 AND kind = ?5 AND sha256 <> ?6",
@@ -520,7 +520,7 @@ impl VectorIndex for SqliteVectors {
                     ],
                 )
                 .map_err(db)?;
-                tx.execute(
+                tx.execute_cached(
                     "INSERT OR REPLACE INTO media_vectors
                      (provider, model, dimensions, document_id, sha256, kind, part, of,
                       page, start_ms, end_ms, vector)

@@ -5,7 +5,7 @@
 use kalamu_core::{JobId, OutdatedFiles, SetupId, SourceId, StoreError};
 use rusqlite::{Connection, params};
 
-use super::{SqliteStore, corrupt, db};
+use super::{Cached, SqliteStore, corrupt, db};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE outdated_files (
@@ -25,7 +25,7 @@ pub(crate) fn mark(
     setup: SetupId,
     source: SourceId,
 ) -> Result<(), StoreError> {
-    conn.execute(
+    conn.execute_cached(
         "INSERT INTO outdated_files (job_id, setup_id, source_id) VALUES (?1, ?2, ?3)
          ON CONFLICT (job_id, setup_id, source_id) DO UPDATE SET generation = generation + 1",
         params![job.to_string(), setup.to_string(), source.to_string()],

@@ -5,7 +5,7 @@
 use kalamu_core::{DocumentUnit, JobId, StoreError, UnitId};
 use rusqlite::{OptionalExtension, params};
 
-use super::{SqliteStore, corrupt, db, to_json};
+use super::{Cached, SqliteStore, corrupt, db, to_json};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE units (
@@ -33,7 +33,7 @@ pub(crate) fn replace(
     let mut conn = store.conn();
     let tx = conn.transaction().map_err(db)?;
     for unit in put {
-        tx.execute(
+        tx.execute_cached(
             PUT,
             params![
                 unit.id.to_string(),
@@ -45,7 +45,7 @@ pub(crate) fn replace(
         .map_err(db)?;
     }
     for id in delete {
-        tx.execute("DELETE FROM units WHERE id = ?1", [id.to_string()])
+        tx.execute_cached("DELETE FROM units WHERE id = ?1", [id.to_string()])
             .map_err(db)?;
     }
     tx.commit().map_err(db)

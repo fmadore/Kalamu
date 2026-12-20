@@ -91,6 +91,19 @@ pub(crate) fn forget_deleted(conn: &Connection) -> rusqlite::Result<()> {
     conn.pragma_update(None, "secure_delete", "ON")
 }
 
+/// A statement run through the connection's cache of prepared statements: what is run once per
+/// row of a batch (a job's pieces, a search's passages, a preparation's chunks) is compiled
+/// once per connection rather than once per row.
+pub(crate) trait Cached {
+    fn execute_cached<P: rusqlite::Params>(&self, sql: &str, params: P) -> rusqlite::Result<usize>;
+}
+
+impl Cached for Connection {
+    fn execute_cached<P: rusqlite::Params>(&self, sql: &str, params: P) -> rusqlite::Result<usize> {
+        self.prepare_cached(sql)?.execute(params)
+    }
+}
+
 /// Brings a database's schema up to date, one migration at a time; a project file's too, on
 /// a copy, when an older Kalamu saved it.
 fn migrate(conn: &Connection) -> Result<(), StoreError> {

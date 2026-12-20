@@ -8,7 +8,7 @@ use kalamu_core::{
 };
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
-use super::{SqliteStore, corrupt, db, scoped, to_json};
+use super::{Cached, SqliteStore, corrupt, db, scoped, to_json};
 
 pub(crate) fn parse_status(s: &str) -> Result<JobStatus, StoreError> {
     JobStatus::parse(s).ok_or_else(|| corrupt(format!("unknown job status {s}")))
@@ -286,7 +286,7 @@ pub(crate) fn delete_jobs(store: &SqliteStore, ids: &[JobId]) -> Result<(), Stor
         super::batches::keep_leftovers(&tx, *id)?;
         // A comparison's reference goes with it; the earlier job's own snapshots stay.
         super::frozen_references::forget(&tx, *id)?;
-        tx.execute("DELETE FROM jobs WHERE id = ?1", [id.to_string()])
+        tx.execute_cached("DELETE FROM jobs WHERE id = ?1", [id.to_string()])
             .map_err(db)?;
     }
     tx.commit().map_err(db)
@@ -336,7 +336,7 @@ pub(crate) fn upsert_pieces(store: &SqliteStore, pieces: &[PieceState]) -> Resul
 
 /// Records a piece on `conn`, which may be a transaction's.
 fn upsert_piece_on(conn: &Connection, piece: &PieceState) -> Result<(), StoreError> {
-    conn.execute(
+    conn.execute_cached(
         "INSERT INTO pieces
                 (job_id, setup_id, source_id, idx, piece, status, cache_key, error, attempts,
                  updated_at, alone, error_reason)
