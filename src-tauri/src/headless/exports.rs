@@ -26,7 +26,10 @@ struct Written {
 
 pub struct ExportLedger {
     file: PathBuf,
-    /// Oldest first.
+    /// Oldest first. The file is the list: it is read again before each use ([`Self::current`]),
+    /// since more than one ledger may be open on it (the app's, and one for each command
+    /// `kalamu-cli` hands the app or runs beside it). What is held here stands in only while
+    /// the file cannot be read.
     written: Mutex<Vec<Written>>,
 }
 
@@ -46,7 +49,7 @@ impl ExportLedger {
     /// Whether the file at `path` is one an export wrote, its bytes unchanged since.
     pub fn wrote(&self, path: &Path) -> bool {
         let Some(sha256) = self
-            .lock()
+            .current()
             .iter()
             .rev()
             .find(|w| w.path == path)
@@ -60,7 +63,7 @@ impl ExportLedger {
     /// Remembers that an export wrote `bytes` at `path`. A list that cannot be saved is said in
     /// the log only: the export itself succeeded.
     pub fn record(&self, path: &Path, bytes: &[u8]) {
-        let mut written = self.lock();
+        let mut written = self.current();
         written.retain(|w| w.path != path);
         written.push(Written {
             path: path.to_path_buf(),
@@ -73,8 +76,17 @@ impl ExportLedger {
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, Vec<Written>> {
-        self.written.lock().unwrap_or_else(PoisonError::into_inner)
+    /// The list as the file holds it now, what another ledger recorded included; as it was
+    /// last known when the file is missing or cannot be read.
+    fn current(&self) -> MutexGuard<'_, Vec<Written>> {
+        let mut written = self.written.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(on_disk) = std::fs::read_to_string(&self.file)
+            .ok()
+            .and_then(|text| serde_json::from_str(&text).ok())
+        {
+            *written = on_disk;
+        }
+        written
     }
 }
 
@@ -212,6 +224,31 @@ mod tests {
         assert!(!ledger.wrote(&csv));
     }
 
+    /// The app's ledger and the one a command `kalamu-cli` hands it opens are two on one file:
+    /// neither forgets what the other recorded, whichever writes last.
+    #[test]
+    fn two_ledgers_on_one_file_keep_each_others_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let list = dir.path().join("exports.json");
+        let (app, command) = (
+            ExportLedger::open(list.clone()),
+            ExportLedger::open(list.clone()),
+        );
+        let (first, second, third) = (
+            dir.path().join("first.csv"),
+            dir.path().join("second.csv"),
+            dir.path().join("third.csv"),
+        );
+        for (ledger, file) in [(&app, &first), (&command, &second), (&app, &third)] {
+            std::fs::write(file, "x").unwrap();
+            ledger.record(file, b"x");
+        }
+        for file in [&first, &second, &third] {
+            assert!(app.wrote(file) && command.wrote(file), "{}", file.display());
+            assert!(ExportLedger::open(list.clone()).wrote(file));
+        }
+    }
+
     #[test]
     fn the_oldest_files_are_forgotten_first() {
         let dir = tempfile::tempdir().unwrap();
@@ -223,6 +260,6 @@ mod tests {
             ledger.record(&dir.path().join(format!("{n}.csv")), b"y");
         }
         assert!(!ledger.wrote(&first));
-        assert_eq!(ledger.lock().len(), KEPT);
+        assert_eq!(ledger.current().len(), KEPT);
     }
 }
