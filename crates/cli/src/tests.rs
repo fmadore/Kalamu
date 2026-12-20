@@ -77,10 +77,6 @@ impl Provider for StandIn {
         ProviderId::new("gemini")
     }
 
-    fn batches(&self, _task: Task, _model: &str) -> bool {
-        self.batching.load(Ordering::SeqCst)
-    }
-
     fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
         &["application/pdf", kalamu_core::YOUTUBE_LINK]
     }
@@ -117,6 +113,39 @@ impl Provider for StandIn {
 
     async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
         Ok(vec![MODEL.into()])
+    }
+
+    fn batching(&self) -> Option<&dyn kalamu_core::Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait::async_trait]
+impl kalamu_core::Batching for StandIn {
+    fn batches(&self, _task: Task, _model: &str) -> bool {
+        self.batching.load(Ordering::SeqCst)
+    }
+
+    async fn submit_batch(
+        &self,
+        _key: &ApiKey,
+        _requests: &[(String, ProcessRequest<'_>)],
+    ) -> Result<String, ProviderError> {
+        Err(ProviderError::Unsupported("batches".into()))
+    }
+
+    async fn poll_batch(
+        &self,
+        _key: &ApiKey,
+        _batch_id: &str,
+        _context: kalamu_core::BatchContext<'_>,
+        _ids: &[String],
+    ) -> Result<kalamu_core::BatchProgress, ProviderError> {
+        Err(ProviderError::Unsupported("batches".into()))
+    }
+
+    async fn cancel_batch(&self, _key: &ApiKey, _batch_id: &str) -> Result<(), ProviderError> {
+        Err(ProviderError::Unsupported("batches".into()))
     }
 }
 

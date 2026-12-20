@@ -22,9 +22,9 @@ mod stream;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, BatchContext, BatchLimits, BatchProgress, CutReason, LanguageChoice, PieceRef,
-    ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId, RequestSetting, Segment,
-    SetupOptions, Task, Tuning, Usage,
+    ApiKey, BatchContext, BatchLimits, BatchProgress, Batching, CutReason, LanguageChoice,
+    PieceRef, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId, RequestSetting,
+    Segment, SetupOptions, Task, Tuning, Usage,
 };
 use reqwest::Client;
 use reqwest::multipart::{Form, Part};
@@ -493,6 +493,13 @@ impl Provider for OpenAi {
         Ok(ids(&response))
     }
 
+    fn batching(&self) -> Option<&dyn Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait]
+impl Batching for OpenAi {
     fn batches(&self, task: Task, _model: &str) -> bool {
         !matches!(task, Task::AudioTranscription | Task::QuickDecision)
     }

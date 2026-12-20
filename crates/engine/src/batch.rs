@@ -15,8 +15,8 @@ mod collect;
 mod send;
 
 use kalamu_core::{
-    ApiKey, BATCH_WINDOW_MS, BatchRecord, PieceState, PreparedInput, ProgressEvent, ProviderId,
-    Setup, Timestamp,
+    ApiKey, BATCH_WINDOW_MS, BatchRecord, Batching, PieceState, PreparedInput, ProgressEvent,
+    Provider, ProviderError, ProviderId, Setup, Timestamp,
 };
 
 use crate::{Engine, EngineError};
@@ -75,4 +75,12 @@ pub(super) fn waiting(batch: &BatchRecord, finished: u32) -> ProgressEvent {
         submitted_at: batch.submitted_at,
         due_by: Timestamp(batch.submitted_at.0 + BATCH_WINDOW_MS),
     }
+}
+
+/// A provider's batch service, asked once for a call; a provider without one refuses the call,
+/// in the words such a provider has always answered with.
+fn service(provider: &dyn Provider) -> Result<&dyn Batching, ProviderError> {
+    provider
+        .batching()
+        .ok_or_else(|| ProviderError::Unsupported("batches".into()))
 }

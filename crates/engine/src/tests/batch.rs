@@ -116,6 +116,13 @@ impl Provider for Batchy {
         Ok(Vec::new())
     }
 
+    fn batching(&self) -> Option<&dyn kalamu_core::Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait]
+impl kalamu_core::Batching for Batchy {
     fn batches(&self, _task: Task, _model: &str) -> bool {
         true
     }

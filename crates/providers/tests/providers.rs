@@ -1783,6 +1783,8 @@ async fn the_settings_recorded_for_a_batch_are_the_ones_it_sends() {
             .map(|s| s.name)
             .collect();
         let _ = provider
+            .batching()
+            .unwrap_or_else(|| panic!("{model} has a batch service"))
             .submit_batch(&ApiKey::new("k"), &[("p0".into(), request)])
             .await;
         let received = server.received_requests().await.unwrap_or_default();

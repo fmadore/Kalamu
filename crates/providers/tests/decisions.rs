@@ -6,9 +6,9 @@
 
 use kalamu_core::decision::ChoiceOption;
 use kalamu_core::{
-    ApiKey, LanguageChoice, PieceRef, PreparedInput, Probabilities, ProcessRequest, Provider,
-    ProviderError, Question, QuestionKind, QuestionSet, SetupOptions, StopSignal, Task, Tuning,
-    YOUTUBE_LINK,
+    ApiKey, Batching, LanguageChoice, PieceRef, PreparedInput, Probabilities, ProcessRequest,
+    Provider, ProviderError, Question, QuestionKind, QuestionSet, SetupOptions, StopSignal, Task,
+    Tuning, YOUTUBE_LINK,
 };
 use kalamu_providers::{Gemini, client};
 use serde_json::{Value, json};

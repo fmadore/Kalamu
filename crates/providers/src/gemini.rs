@@ -51,8 +51,9 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, BatchContext, BatchLimits, BatchProgress, ProcessOutput, ProcessRequest, Provider,
-    ProviderError, ProviderId, RequestSetting, Task, Tuning, UploadLog, Usage, YOUTUBE_LINK,
+    ApiKey, BatchContext, BatchLimits, BatchProgress, Batching, ProcessOutput, ProcessRequest,
+    Provider, ProviderError, ProviderId, RequestSetting, Task, Tuning, UploadLog, Usage,
+    YOUTUBE_LINK,
 };
 use reqwest::Client;
 use serde_json::{Value, json};
@@ -437,6 +438,33 @@ impl Provider for Gemini {
         }
     }
 
+    async fn list_models(&self, key: &ApiKey) -> Result<Vec<String>, ProviderError> {
+        let response = send_json(
+            self.client
+                .get(format!("{}/models?pageSize=1000", self.base_url))
+                .header("x-goog-api-key", key.expose()),
+        )
+        .await?;
+        Ok(response
+            .get("models")
+            .and_then(Value::as_array)
+            .map(|models| {
+                models
+                    .iter()
+                    .filter_map(|m| m.get("name").and_then(Value::as_str))
+                    .map(|n| n.trim_start_matches("models/").to_string())
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
+    fn batching(&self) -> Option<&dyn Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait]
+impl Batching for Gemini {
     fn batches(&self, task: Task, _model: &str) -> bool {
         !matches!(task, Task::AudioTranscription | Task::QuickDecision)
     }
@@ -510,26 +538,6 @@ impl Provider for Gemini {
 
     async fn delete_batch_file(&self, key: &ApiKey, file_id: &str) -> Result<(), ProviderError> {
         self.delete_file(key, file_id).await
-    }
-
-    async fn list_models(&self, key: &ApiKey) -> Result<Vec<String>, ProviderError> {
-        let response = send_json(
-            self.client
-                .get(format!("{}/models?pageSize=1000", self.base_url))
-                .header("x-goog-api-key", key.expose()),
-        )
-        .await?;
-        Ok(response
-            .get("models")
-            .and_then(Value::as_array)
-            .map(|models| {
-                models
-                    .iter()
-                    .filter_map(|m| m.get("name").and_then(Value::as_str))
-                    .map(|n| n.trim_start_matches("models/").to_string())
-                    .collect()
-            })
-            .unwrap_or_default())
     }
 }
 

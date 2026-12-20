@@ -3,7 +3,7 @@
 //! it, and one named like a model that has it, without it, is not.
 
 use kalamu_core::{
-    AnalysisSchema, ApiKey, Field, FieldKind, LanguageChoice, LanguageCode, PieceRef,
+    AnalysisSchema, ApiKey, Batching, Field, FieldKind, LanguageChoice, LanguageCode, PieceRef,
     PreparedInput, ProcessRequest, Provider, SetupOptions, StopSignal, Task, Tuning,
 };
 use kalamu_providers::{Anthropic, Gemini, Mistral, OpenAi, client};

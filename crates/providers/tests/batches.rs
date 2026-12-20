@@ -3,8 +3,8 @@
 //! bodies follow each batch API's documented shape.
 
 use kalamu_core::{
-    ApiKey, BatchContext, BatchProgress, LanguageChoice, PieceRef, PreparedInput, ProcessRequest,
-    Provider, ProviderError, SetupOptions, StopSignal, Task, Tuning, UploadList,
+    ApiKey, BatchContext, BatchProgress, Batching, LanguageChoice, PieceRef, PreparedInput,
+    ProcessRequest, Provider, ProviderError, SetupOptions, StopSignal, Task, Tuning, UploadList,
 };
 use kalamu_providers::{Anthropic, Gemini, Mistral, OpenAi, client};
 use wiremock::matchers::{body_partial_json, body_string_contains, header, method, path};
