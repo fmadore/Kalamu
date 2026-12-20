@@ -138,26 +138,33 @@ impl Engine {
             self.release_watch(id);
         }
         let engine = self.clone();
-        let work = work(self.clone(), control.clone());
+        // A task of its own, so that a panic in the run comes back here as an error: what
+        // follows the run (the job no longer running, its status, the event, its workflow)
+        // then happens whatever happened.
+        let work = tokio::spawn(work(self.clone(), control.clone()));
         tokio::spawn(async move {
             let status = match work.await {
-                Ok(status) => status,
+                Ok(Ok(status)) => status,
                 // A disk with no room left: paused, saying so, rather than failed; what was
                 // finished is kept and Start goes on once space is freed.
-                Err(e) if e.is_disk_full() => {
+                Ok(Err(e)) if e.is_disk_full() => {
                     tracing::warn!(job = %id, error = %e, "job paused: the disk is full");
                     lock(&control).hold = Some(crate::disk::full_hold(&e));
                     JobStatus::Paused
                 }
-                Err(e) => {
+                Ok(Err(e)) => {
                     tracing::error!(job = %id, error = %e, "job stopped");
+                    JobStatus::Interrupted
+                }
+                // The run panicked, or was dropped with the runtime: stopped like any other
+                // run that could not go on, what was finished kept, and Start resumes it.
+                Err(e) => {
+                    tracing::error!(job = %id, error = %e, "job stopped: its run broke off");
                     JobStatus::Interrupted
                 }
             };
             let _ = engine.store.set_job_status(id, status);
-            lock(&engine.running).remove(&id);
-            engine.forget_identities(id);
-            engine.forget_loads(id);
+            engine.forget_run(id);
             // Paused by Kalamu: said why, and watched for the moment it can go on.
             let hold = lock(&control).hold.take();
             if let Some(hold) = hold
@@ -169,6 +176,15 @@ impl Engine {
             engine.job_ended(id, then_start);
         });
         Ok(())
+    }
+
+    /// Forgets what the engine held for the run of `id` that just ended: the job is no longer
+    /// running, and the next run asks its providers again which models they hold and how they
+    /// run. A hold outlives the run ([`Engine::keep_held`]).
+    fn forget_run(&self, id: JobId) {
+        lock(&self.running).remove(&id);
+        self.forget_identities(id);
+        self.forget_loads(id);
     }
 
     /// Whether every source of `job` already has all of `setup`'s pieces finished and still held

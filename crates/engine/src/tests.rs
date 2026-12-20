@@ -23,6 +23,7 @@ mod agreement;
 mod answers;
 mod attention;
 mod batch;
+mod broken_run;
 mod cited;
 mod compare_asked;
 mod compare_with;
@@ -103,6 +104,8 @@ struct Fake {
     takes_audio: std::sync::atomic::AtomicBool,
     /// Quick decisions answer a scale with one level too few, as no question asked.
     misfit: std::sync::atomic::AtomicBool,
+    /// The next `check_ready` panics, once: a run broken off in the engine's own task.
+    breaks_once: std::sync::atomic::AtomicBool,
 }
 
 impl Fake {
@@ -123,6 +126,7 @@ impl Fake {
             slow_ms: std::sync::atomic::AtomicU64::new(0),
             takes_audio: std::sync::atomic::AtomicBool::new(false),
             misfit: std::sync::atomic::AtomicBool::new(false),
+            breaks_once: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -149,6 +153,9 @@ impl Provider for Fake {
         model: &str,
         _languages: &kalamu_core::LanguageChoice,
     ) -> Result<(), ProviderError> {
+        if self.breaks_once.swap(false, Ordering::SeqCst) {
+            panic!("the run breaks off");
+        }
         if self.not_downloaded.load(Ordering::SeqCst) {
             return Err(ProviderError::NotInstalled(model.into()));
         }
