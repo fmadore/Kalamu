@@ -125,6 +125,7 @@ pub const COMMANDS: &[&str] = &[
     "delete_job",
     "delete_jobs",
     "list_jobs",
+    "job_summary",
     "job_sources",
     "get_job",
     "job_progress",

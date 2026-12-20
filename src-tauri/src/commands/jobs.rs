@@ -528,6 +528,14 @@ pub async fn list_jobs(state: State<'_, AppState>) -> CmdResult<Vec<JobSummary>>
     off_thread(move || Ok(engine.jobs()?)).await
 }
 
+/// One job as [`list_jobs`] lists it, read alone: the row the job list patches while the job
+/// runs, so progress does not count every other job's pieces again.
+#[tauri::command]
+pub async fn job_summary(state: State<'_, AppState>, id: JobId) -> CmdResult<JobSummary> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.job_summary(id)?)).await
+}
+
 /// The names of every job's sources, for the Jobs page's search.
 #[tauri::command]
 pub async fn job_sources(state: State<'_, AppState>) -> CmdResult<Vec<JobSources>> {

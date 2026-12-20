@@ -132,6 +132,7 @@
     "allow-delete-job",
     "allow-delete-jobs",
     "allow-list-jobs",
+    "allow-job-summary",
     "allow-job-sources",
     "allow-get-job",
     "allow-job-progress",

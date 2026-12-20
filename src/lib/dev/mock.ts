@@ -286,6 +286,13 @@ export function installMock(): void {
 		const libraryAnswer = libraryCommand(cmd, a);
 		if (libraryAnswer !== undefined) return libraryAnswer;
 		switch (cmd) {
+			// One job's row, as the list gives it.
+			case 'job_summary': {
+				const listed = answer('list_jobs', {}) as import('../bindings/JobSummary.js').JobSummary[];
+				const row = listed.find((j) => j.id === a.id);
+				if (!row) throw { id: 'job.not_found', detail: null };
+				return row;
+			}
 			// The kept project a job's work would touch, by the job as the mock gives it.
 			case 'job_kept_here': {
 				const found = answer('get_job', { id: a.jobId }) as Job | undefined;

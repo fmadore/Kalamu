@@ -263,6 +263,7 @@ pub fn run() {
             commands::jobs::delete_job,
             commands::jobs::delete_jobs,
             commands::jobs::list_jobs,
+            commands::jobs::job_summary,
             commands::jobs::job_sources,
             commands::jobs::get_job,
             commands::jobs::job_progress,

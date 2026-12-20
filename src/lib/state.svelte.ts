@@ -278,8 +278,22 @@ export async function refreshProjects(): Promise<void> {
 	app.projects = await api.listProjects().catch(() => app.projects);
 }
 
+/** The whole list's readings: how many were asked, and how many have not answered yet. A row
+ * read alone (`progress.svelte.ts`) is checked against them, so it never replaces a newer one. */
+const listReads = { asked: 0, waiting: 0 };
+
+export function jobListReads(): Readonly<{ asked: number; waiting: number }> {
+	return listReads;
+}
+
 export async function refreshJobs(): Promise<void> {
-	app.jobs = await api.listJobs();
+	listReads.asked++;
+	listReads.waiting++;
+	try {
+		app.jobs = await api.listJobs();
+	} finally {
+		listReads.waiting--;
+	}
 }
 
 /** Which workflow steps wait for the researcher, for the job list, the job's page and review. */

@@ -147,6 +147,15 @@ async fn a_ceiling_outlives_a_restart() {
     );
     let listed = engine.jobs().unwrap_or_default();
     assert!(matches!(listed[0].hold, Some(JobHold::Ceiling { .. })));
+    // One job read alone says what the list says of it, its hold included.
+    assert_eq!(
+        engine.job_summary(listed[0].id).ok().as_ref(),
+        Some(&listed[0])
+    );
+    assert!(matches!(
+        engine.job_summary(JobId::new()),
+        Err(EngineError::Store(kalamu_core::StoreError::NotFound))
+    ));
     assert_eq!(
         listed[0].ceiling_usd,
         Some(CALL / 2.0),

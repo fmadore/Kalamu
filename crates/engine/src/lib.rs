@@ -380,32 +380,48 @@ impl Engine {
         let kept: HashMap<JobId, kalamu_core::JobHold> =
             self.store.kept_holds()?.into_iter().collect();
         for job in &mut jobs {
-            // What the job has cost by now, calls paid after the pause included.
-            job.hold = self
-                .hold_of(job.id)
-                .or_else(|| kept.get(&job.id).cloned())
-                .map(|hold| hold.spent_by_now(job.cost_usd));
-            // Held, so not running: a disk too full to record the pause leaves the stored
-            // status behind.
-            if job.hold.is_some() && job.status == kalamu_core::JobStatus::Running {
-                job.status = kalamu_core::JobStatus::Paused;
-            }
-            // A stopped job whose offline model is not downloaded says so (#379), whoever
-            // stopped it and however long ago: after a restart, or the model removed since.
-            if job.hold.is_none()
-                && matches!(
-                    job.status,
-                    kalamu_core::JobStatus::Paused | kalamu_core::JobStatus::Interrupted
-                )
-            {
-                job.hold = self
-                    .store
-                    .job(job.id)
-                    .ok()
-                    .and_then(|full| self.not_downloaded(&full));
-            }
+            self.listed(job, &kept);
         }
         Ok(jobs)
+    }
+
+    /// One job as [`Engine::jobs`] lists it, read for that job alone: what a list already shown
+    /// patches while the job runs, without counting every other job's pieces again.
+    pub fn job_summary(&self, id: JobId) -> Result<JobSummary, EngineError> {
+        let mut job = self.store.job_summary(id)?;
+        let kept: HashMap<JobId, kalamu_core::JobHold> =
+            self.store.kept_holds()?.into_iter().collect();
+        self.listed(&mut job, &kept);
+        Ok(job)
+    }
+
+    /// What the engine adds to a stored summary: why Kalamu paused the job, or the offline
+    /// model a stopped one waits for.
+    fn listed(&self, job: &mut JobSummary, kept: &HashMap<JobId, kalamu_core::JobHold>) {
+        // What the job has cost by now, calls paid after the pause included.
+        job.hold = self
+            .hold_of(job.id)
+            .or_else(|| kept.get(&job.id).cloned())
+            .map(|hold| hold.spent_by_now(job.cost_usd));
+        // Held, so not running: a disk too full to record the pause leaves the stored
+        // status behind.
+        if job.hold.is_some() && job.status == kalamu_core::JobStatus::Running {
+            job.status = kalamu_core::JobStatus::Paused;
+        }
+        // A stopped job whose offline model is not downloaded says so (#379), whoever
+        // stopped it and however long ago: after a restart, or the model removed since.
+        if job.hold.is_none()
+            && matches!(
+                job.status,
+                kalamu_core::JobStatus::Paused | kalamu_core::JobStatus::Interrupted
+            )
+        {
+            job.hold = self
+                .store
+                .job(job.id)
+                .ok()
+                .and_then(|full| self.not_downloaded(&full));
+        }
     }
 
     /// The jobs whose record this version cannot read, left out of [`Engine::jobs`].

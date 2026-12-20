@@ -290,6 +290,8 @@ export const api = {
 	deleteJobs: (ids: string[]) => invoke<void>('delete_jobs', { ids }),
 	renameJob: (id: string, name: string) => invoke<void>('rename_job', { id, name }),
 	listJobs: () => invoke<JobSummary[]>('list_jobs'),
+	/** One job's row of that list, read alone while the job runs. */
+	jobSummary: (id: string) => invoke<JobSummary>('job_summary', { id }),
 	/** The names of every job's sources, for finding a job by a file it read. */
 	jobSources: () => invoke<JobSources[]>('job_sources'),
 	getJob: (id: string) => invoke<Job>('get_job', { id }),

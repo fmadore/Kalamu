@@ -4,10 +4,29 @@ import type { OfflineStatus } from './bindings/OfflineStatus.js';
 // The engine's answers, as the app would give them: the offline status read again shows the
 // language data a job held released.
 const offline = vi.hoisted(() => ({ status: null as unknown }));
+const jobs = vi.hoisted(() => ({
+	list: [] as { id: string; pieces_finished: number }[],
+	listed: 0,
+	rows: [] as string[],
+	finished: 0,
+	/** What a row's answer waits for, to arrive after a list asked later. */
+	slow: null as Promise<void> | null
+}));
 vi.mock('./tauri.js', () => ({
 	api: {
 		offlineStatus: async () => offline.status,
-		listJobs: async () => [],
+		listJobs: async () => {
+			jobs.listed++;
+			return jobs.list;
+		},
+		jobSummary: async (id: string) => {
+			jobs.rows.push(id);
+			const row = jobs.list.find((j) => j.id === id);
+			if (!row) throw { id: 'job.not_found' };
+			const answer = { ...row, pieces_finished: jobs.finished };
+			await jobs.slow;
+			return answer;
+		},
 		listRuns: async () => []
 	},
 	openUrl: async () => undefined
@@ -102,5 +121,86 @@ describe('live progress', () => {
 			load
 		});
 		expect(app.live.loading.loads).toEqual({ 'own-1a2b3c4d/gemma3:12b': load });
+	});
+
+	it('reads one job\'s row again as its pieces come in, not the whole list', async () => {
+		// The rows the tests above left to read are read first, on the real clock.
+		await new Promise((done) => setTimeout(done, 1100));
+		vi.useFakeTimers();
+		try {
+			const piece = (job: string, index: number) =>
+				applyProgress({
+					type: 'piece_updated',
+					job_id: job,
+					setup_id: 'setup',
+					source_id: 'source',
+					index,
+					piece: { kind: 'page', number: index + 1 },
+					status: 'done',
+					error: null,
+					preview: null
+				});
+			jobs.list = [
+				{ id: 'other', pieces_finished: 0 },
+				{ id: 'reading', pieces_finished: 0 }
+			];
+			app.jobs = jobs.list as unknown as typeof app.jobs;
+			jobs.listed = 0;
+			jobs.rows = [];
+			jobs.finished = 3;
+			// A burst of pieces: one reading of the row, half a second on.
+			piece('reading', 0);
+			piece('reading', 1);
+			piece('reading', 2);
+			expect(jobs.rows).toEqual([]);
+			await vi.advanceTimersByTimeAsync(500);
+			expect(jobs.rows).toEqual(['reading']);
+			expect(jobs.listed).toBe(0);
+			expect(app.jobs.map((j) => [j.id, j.pieces_finished])).toEqual([
+				['other', 0],
+				['reading', 3]
+			]);
+			// A job the list does not show (made by the command line) has the list read whole.
+			piece('unlisted', 0);
+			await vi.advanceTimersByTimeAsync(500);
+			expect(jobs.rows).toEqual(['reading', 'unlisted']);
+			await vi.advanceTimersByTimeAsync(500);
+			expect(jobs.listed).toBe(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('leaves a row read before the whole list out, the list being the newer', async () => {
+		vi.useFakeTimers();
+		try {
+			jobs.list = [{ id: 'ending-soon', pieces_finished: 0 }];
+			app.jobs = jobs.list as unknown as typeof app.jobs;
+			jobs.finished = 1;
+			applyProgress({
+				type: 'piece_updated',
+				job_id: 'ending-soon',
+				setup_id: 'setup',
+				source_id: 'source',
+				index: 0,
+				piece: { kind: 'page', number: 1 },
+				status: 'done',
+				error: null,
+				preview: null
+			});
+			// The row is asked, and the job ends before it answers: the list read then holds it.
+			let arrive = (): void => undefined;
+			jobs.slow = new Promise<void>((done) => (arrive = done));
+			vi.advanceTimersByTime(500);
+			jobs.list = [{ id: 'ending-soon', pieces_finished: 2 }];
+			const { refreshJobs } = await import('./state.svelte.js');
+			await refreshJobs();
+			arrive();
+			await vi.advanceTimersByTimeAsync(0);
+			expect(app.jobs[0].pieces_finished).toBe(2);
+		} finally {
+			jobs.slow = null;
+			vi.useRealTimers();
+		}
 	});
 });

@@ -1,10 +1,12 @@
 // Live progress: each job's pieces, cost and messages, built from the engine's events as they
 // arrive and kept in `app.live` (`state.svelte.ts`).
 
+import type { JobSummary } from './bindings/JobSummary.js';
 import type { ModelLoad } from './bindings/ModelLoad.js';
 import type { PieceStatus } from './bindings/PieceStatus.js';
 import type { ProgressEvent } from './bindings/ProgressEvent.js';
-import { app, refreshJobs, refreshOffline, refreshWaiting } from './state.svelte.js';
+import { app, jobListReads, refreshJobs, refreshOffline, refreshWaiting } from './state.svelte.js';
+import { api } from './tauri.js';
 import { sayFailure } from './toast.svelte.js';
 
 export interface LivePiece {
@@ -67,8 +69,57 @@ function scheduleRefresh(): void {
 	if (refreshTimer) return;
 	refreshTimer = setTimeout(() => {
 		refreshTimer = null;
+		// The whole list holds every row waiting to be read alone.
+		changed.clear();
 		void refreshJobs().catch(sayFailure);
 	}, 500);
+}
+
+/** How often one running job's row is read again while its pieces come in. */
+const ROW_EVERY = 500;
+/** The jobs whose row changed since it was last read. */
+const changed = new Set<string>();
+let rowTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Reads one job's row again, at most every half second: the list is read whole only when a
+ * job starts, ends or is deleted, not at each piece of each running job. */
+function scheduleRow(jobId: string): void {
+	changed.add(jobId);
+	if (rowTimer) return;
+	rowTimer = setTimeout(() => {
+		rowTimer = null;
+		const ids = [...changed];
+		changed.clear();
+		for (const id of ids) void refreshRow(id);
+	}, ROW_EVERY);
+}
+
+/** One job's row put in the list in place of the one shown. A job the list does not show yet
+ * (one `kalamu-cli` made) has the whole list read; one deleted meanwhile is left out. */
+async function refreshRow(id: string): Promise<void> {
+	const reads = jobListReads();
+	const asked = reads.asked;
+	let row: JobSummary;
+	try {
+		row = await api.jobSummary(id);
+	} catch {
+		// Deleted since, or a record this version cannot read: the list says which.
+		scheduleRefresh();
+		return;
+	}
+	// The whole list was asked since: it is the newer of the two, and holds this row.
+	if (reads.asked !== asked && reads.waiting === 0) return;
+	const at = app.jobs.findIndex((j) => j.id === id);
+	if (at < 0) {
+		scheduleRefresh();
+		return;
+	}
+	const next = app.jobs.slice();
+	next[at] = row;
+	app.jobs = next;
+	// A list still on its way may have been read before this row: the row is read once more
+	// after it, so the older reading never stays.
+	if (reads.waiting > 0) scheduleRow(id);
 }
 
 export function applyProgress(event: ProgressEvent): void {
@@ -87,7 +138,7 @@ export function applyProgress(event: ProgressEvent): void {
 			scheduleRefresh();
 			break;
 		case 'source_prepared':
-			scheduleRefresh();
+			scheduleRow(event.job_id);
 			break;
 		case 'job_pausing':
 			live.pausing = true;
@@ -106,7 +157,7 @@ export function applyProgress(event: ProgressEvent): void {
 				};
 			}
 			if (event.status === 'failed' && event.error) live.problems.push(event.error);
-			scheduleRefresh();
+			scheduleRow(event.job_id);
 			break;
 		case 'source_exported':
 			live.written.push(...event.files);

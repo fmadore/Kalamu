@@ -27,7 +27,7 @@ project's documents and a library's volume, export profiles, QDA files and items
 | --- | --- | --- |
 | Run a saved pipeline on files, follow it to the end | `create_job`, `start_job`, `job_progress` | **Done**: `run --pipeline` |
 | Read the files first: warnings (spreads, resolution, levels), the estimate | `inspect_files`, `source_warnings`, `estimate_cost` | **Done**: `run` prints both before sending |
-| List jobs; one job's state | `list_jobs`, `get_job`, `job_sources` | **Done**: `jobs`, `status` |
+| List jobs; one job's state | `list_jobs`, `job_summary`, `get_job`, `job_sources` | **Done**: `jobs`, `status` |
 | Resume a paused or interrupted job; raise its ceiling | `start_job`, `set_job_ceiling`, `job_ceiling` | **Done**: `resume`, `resume --ceiling` |
 | Pause a running job | `pause_job` | **Done**: Ctrl+C pauses (exit 130) |
 | Batch mode (Cheaper), collected later | `create_job` (pace), `start_job` | **Done**: `pipelines new --pace economy`, `resume` |
