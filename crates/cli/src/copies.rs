@@ -121,6 +121,9 @@ pub fn dispatch(shell: &Shell, action: Option<CopiesAction>, out: Out) -> Result
                     .forget_second_place()
                     .map_err(|e| CliError::Other(e.to_string()))?;
                 tracing::info!("no second place for the copies any more");
+                if let Some(host) = &shell.host {
+                    host.second_place_changed(None);
+                }
                 out.say(
                     "No second place for the copies any more: the copy there stays",
                     json!({ "event": "second_place_given_up" }),
@@ -197,7 +200,12 @@ fn second(
     tracing::info!("a second place chosen for the copies");
     // Read again just before sending, as the app does.
     let kept = second_place::kept_projects(&projects);
-    match second_place::send(protection, kept) {
+    let sent = second_place::send(protection, kept);
+    // The open app's Settings shows what became of the copy, whatever it is.
+    if let Some(host) = &shell.host {
+        host.second_place_changed(sent.clone());
+    }
+    match sent {
         Some(Second::Sending(Sending::Sent(sent))) => out.say(
             format!("Second place chosen; {} sent there ({})", sent.name, size(sent.bytes)),
             json!({ "event": "second_place_set", "sent": sent.name, "bytes": sent.bytes }),

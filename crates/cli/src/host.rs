@@ -16,6 +16,7 @@ use kalamu_catalog::OwnServers;
 use kalamu_core::Embedder;
 use kalamu_engine::KeySource;
 use kalamu_shell::exports::ExportLedger;
+use kalamu_shell::second_place::Second;
 use kalamu_shell::settings::Settings;
 use kalamu_store::protect::Protection;
 
@@ -63,6 +64,11 @@ pub trait Host: Send + Sync {
     /// The job database's protection the app holds: its copies, and the one turn in which a
     /// copy goes to the second place.
     fn protection(&self) -> Arc<Protection>;
+
+    /// Told that the second place of the safety copies was chosen, with what became of the
+    /// newest copy sent there (`sent`), or given up (`None`): the app keeps it for Settings,
+    /// which would otherwise show what the launch found until the next one.
+    fn second_place_changed(&self, sent: Option<Second>);
 
     /// The list of the files exports wrote, the one the app's window records in and asks: a
     /// table a handed command writes is recognised by the window's next export, and the other

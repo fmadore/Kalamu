@@ -27,6 +27,8 @@ struct StandInHost {
     servers: Mutex<kalamu_catalog::OwnServers>,
     keychain: Arc<InMemory>,
     exports: Arc<kalamu_shell::exports::ExportLedger>,
+    /// What the app was told of the copies' second place, in order.
+    second: Mutex<Vec<Option<kalamu_shell::second_place::Second>>>,
     changes: Arc<Mutex<Vec<Changed>>>,
 }
 
@@ -104,6 +106,10 @@ impl Host for StandInHost {
             self.data.join("jobs.sqlite"),
             self.data.join("backups"),
         ))
+    }
+
+    fn second_place_changed(&self, sent: Option<kalamu_shell::second_place::Second>) {
+        self.second.lock().unwrap().push(sent);
     }
 
     fn exports(&self) -> Arc<kalamu_shell::exports::ExportLedger> {
@@ -210,6 +216,7 @@ async fn start_live_with_host(
         exports: Arc::new(kalamu_shell::exports::ExportLedger::open(
             f.data().join("exports.json"),
         )),
+        second: Mutex::default(),
         changes: Arc::default(),
     });
     let live = Arc::new(LiveApp {
@@ -567,6 +574,53 @@ async fn a_handed_export_is_recorded_in_the_apps_own_list() {
     assert_eq!(code, Some(0), "{err}");
     assert!(host.exports.wrote(&f.dir.path().join("spent.xlsx")));
     assert!(host.exports.wrote(&f.dir.path().join("spent.csv")));
+}
+
+/// `copies second-place` handed to the app tells it what became of the copy, and that the place
+/// was given up: Settings in the open window would otherwise show the launch's answer.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_second_place_chosen_by_a_handed_command_is_told_to_the_app() {
+    use kalamu_shell::second_place::Second;
+    use kalamu_store::protect::Sending;
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let place = f.dir.path().join("usb");
+    std::fs::create_dir_all(&place).unwrap();
+    let place = place.to_string_lossy().to_string();
+    // Only checked: nothing is chosen, and the app is told nothing.
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["copies", "second-place", &place, "--check"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    assert!(host.second.lock().unwrap().is_empty());
+
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["copies", "second-place", &place, "--yes"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    // No daily copy is made in this folder yet: said so, rather than left as it was.
+    assert_eq!(
+        *host.second.lock().unwrap(),
+        [Some(Second::Sending(Sending::NoCopy))]
+    );
+
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["copies", "second-place", "--none"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(host.second.lock().unwrap().last(), Some(&None));
 }
 
 /// `keys save` and `keys remove` handed to the app go through the app's keychain, the one its

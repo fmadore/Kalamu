@@ -170,6 +170,15 @@ impl Host for AppHost {
             .clone()
     }
 
+    /// Kept where `send_second` keeps it, and Settings' *Safety copies* told as it is after
+    /// the launch's check and when a project is kept on this computer or no longer
+    /// (`database::kept_changed`): it reads the copies again.
+    fn second_place_changed(&self, sent: Option<kalamu_shell::second_place::Second>) {
+        let database = self.app.state::<crate::database::Database>();
+        lock(&database.launch).second = sent;
+        let _ = self.app.emit(crate::database::DATABASE_CHECKED_EVENT, ());
+    }
+
     fn exports(&self) -> Arc<kalamu_shell::exports::ExportLedger> {
         self.app.state::<AppState>().exports.clone()
     }
