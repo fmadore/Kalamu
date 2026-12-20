@@ -58,33 +58,35 @@ fn a_term_of_each_group_is_required() {
         passage(job, 2, "Le marché de Bobo"),
     );
     index.put_passages(&[a.clone(), b.clone(), c]).unwrap();
-    let mut found = index
-        .find(&groups(&[&["catholique", "protestante"]]))
-        .unwrap();
+    let mut found = every(&index, &groups(&[&["catholique", "protestante"]])).unwrap();
     found.sort_by_key(|p| p.key.index);
     assert_eq!(found, vec![a.0.clone(), b.0.clone()]);
     assert_eq!(
-        index
-            .find(&groups(&[&["catholique", "protestante"], &["bobo"]]))
-            .unwrap(),
+        every(
+            &index,
+            &groups(&[&["catholique", "protestante"], &["bobo"]])
+        )
+        .unwrap(),
         vec![b.0]
     );
     // A group with nothing in it, or a term too short, finds nothing.
     assert!(
-        index
-            .find(&groups(&[&["mission"], &[]]))
+        every(&index, &groups(&[&["mission"], &[]]))
             .unwrap()
             .is_empty()
     );
     assert!(
-        index
-            .find(&groups(&[&["mission", "de"]]))
+        every(&index, &groups(&[&["mission", "de"]]))
             .unwrap()
             .is_empty()
     );
     // Quotes and the words of FTS5's syntax are text, not operators.
-    assert!(index.find(&groups(&[&["\" or \""]])).unwrap().is_empty());
-    assert!(index.find(&groups(&[&["NOT", "AND"]])).unwrap().is_empty());
+    assert!(every(&index, &groups(&[&["\" or \""]])).unwrap().is_empty());
+    assert!(
+        every(&index, &groups(&[&["NOT", "AND"]]))
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[test]
@@ -97,21 +99,20 @@ fn a_phrase_is_found_anywhere_in_the_text() {
     );
     index.put_passages(&[a.clone(), b]).unwrap();
     assert_eq!(
-        index.find(&terms(&["mission cath"])).unwrap(),
+        every(&index, &terms(&["mission cath"])).unwrap(),
         vec![a.0.clone()]
     );
     // Inside a word, as the review's search finds it.
-    assert_eq!(index.find(&terms(&["tholiq"])).unwrap(), vec![a.0]);
+    assert_eq!(every(&index, &terms(&["tholiq"])).unwrap(), vec![a.0]);
     assert!(
-        index
-            .find(&terms(&["catholique mission"]))
+        every(&index, &terms(&["catholique mission"]))
             .unwrap()
             .is_empty()
     );
     // Two letters are too few for the index.
-    assert!(index.find(&terms(&["la"])).unwrap().is_empty());
+    assert!(every(&index, &terms(&["la"])).unwrap().is_empty());
     // Quotes in the words are words.
-    assert!(index.find(&terms(&["\"mission"])).unwrap().is_empty());
+    assert!(every(&index, &terms(&["\"mission"])).unwrap().is_empty());
 }
 
 #[test]
@@ -124,24 +125,27 @@ fn several_terms_are_all_required_anywhere_in_the_passage() {
     );
     index.put_passages(&[a.clone(), b]).unwrap();
     assert_eq!(
-        index.find(&terms(&["ouagadougou", "mission"])).unwrap(),
+        every(&index, &terms(&["ouagadougou", "mission"])).unwrap(),
         vec![a.0.clone()]
     );
     // In any order, a phrase among them.
     assert_eq!(
-        index.find(&terms(&["catholique", "la mission"])).unwrap(),
+        every(&index, &terms(&["catholique", "la mission"])).unwrap(),
         vec![a.0]
     );
-    assert_eq!(index.find(&terms(&["ouagadougou"])).unwrap().len(), 2);
+    assert_eq!(every(&index, &terms(&["ouagadougou"])).unwrap().len(), 2);
     assert!(
-        index
-            .find(&terms(&["mission", "mosquée"]))
+        every(&index, &terms(&["mission", "mosquée"]))
             .unwrap()
             .is_empty()
     );
     // A term too short finds nothing rather than everything.
-    assert!(index.find(&terms(&["mission", "la"])).unwrap().is_empty());
-    assert!(index.find(&[]).unwrap().is_empty());
+    assert!(
+        every(&index, &terms(&["mission", "la"]))
+            .unwrap()
+            .is_empty()
+    );
+    assert!(every(&index, &[]).unwrap().is_empty());
 }
 
 #[test]
@@ -157,9 +161,9 @@ fn passages_are_replaced_removed_and_forgotten() {
     index
         .put_passages(&[(first.clone(), "union des musulmans".into())])
         .unwrap();
-    assert!(index.find(&terms(&["culturelle"])).unwrap().is_empty());
+    assert!(every(&index, &terms(&["culturelle"])).unwrap().is_empty());
     assert_eq!(
-        index.find(&terms(&["des musulmans"])).unwrap(),
+        every(&index, &terms(&["des musulmans"])).unwrap(),
         vec![first.clone()]
     );
     assert_eq!(
@@ -178,11 +182,11 @@ fn passages_are_replaced_removed_and_forgotten() {
 
     index.remove_passages(&[first.key]).unwrap();
     assert_eq!(
-        index.find(&terms(&["musulmans"])).unwrap(),
+        every(&index, &terms(&["musulmans"])).unwrap(),
         vec![second.clone()]
     );
     index.forget_job(other).unwrap();
-    assert!(index.find(&terms(&["musulmans"])).unwrap().is_empty());
+    assert!(every(&index, &terms(&["musulmans"])).unwrap().is_empty());
     assert_eq!(index.size().unwrap().passages, 0);
 }
 
@@ -193,7 +197,7 @@ fn clearing_empties_the_index() {
         .put_passages(&[passage(JobId::new(), 0, "abc def")])
         .unwrap();
     index.clear().unwrap();
-    assert!(index.find(&terms(&["abc"])).unwrap().is_empty());
+    assert!(every(&index, &terms(&["abc"])).unwrap().is_empty());
     assert_eq!(index.size().unwrap().passages, 0);
 }
 
@@ -210,7 +214,7 @@ fn a_damaged_file_is_made_again() {
     index
         .put_passages(&[passage(JobId::new(), 0, "kept again")])
         .unwrap();
-    assert_eq!(index.find(&terms(&["kept"])).unwrap().len(), 1);
+    assert_eq!(every(&index, &terms(&["kept"])).unwrap().len(), 1);
     drop(index);
     // Opened again, it keeps what it holds.
     let index = SqliteIndex::open(&path).unwrap();
@@ -239,4 +243,43 @@ fn a_file_that_fails_to_open_for_another_reason_is_kept() {
         SqliteIndex::open(&path).unwrap().size().unwrap().passages,
         1
     );
+}
+
+/// What every job's passages hold of `terms`: the search of a project that has them all.
+fn every(
+    index: &SqliteIndex,
+    terms: &[Vec<String>],
+) -> Result<Vec<Passage>, kalamu_core::StoreError> {
+    index.find(terms, &index.indexed_jobs()?)
+}
+
+#[test]
+fn only_the_jobs_asked_are_searched() {
+    let index = SqliteIndex::in_memory().unwrap();
+    let (mine, other) = (JobId::new(), JobId::new());
+    let (a, b) = (
+        passage(mine, 0, "La mission catholique"),
+        passage(other, 0, "La mission protestante"),
+    );
+    index.put_passages(&[a.clone(), b.clone()]).unwrap();
+    assert_eq!(
+        index.find(&terms(&["mission"]), &[mine]).unwrap(),
+        vec![a.0.clone()]
+    );
+    assert_eq!(
+        index.find(&terms(&["mission"]), &[other]).unwrap(),
+        vec![b.0]
+    );
+    // No job, nothing; a job with no passage beside one with, only the latter's.
+    assert!(index.find(&terms(&["mission"]), &[]).unwrap().is_empty());
+    assert_eq!(
+        index
+            .find(&terms(&["mission"]), &[JobId::new(), mine])
+            .unwrap(),
+        vec![a.0]
+    );
+    // More jobs than a statement takes arguments.
+    let mut many: Vec<JobId> = (0..40_000).map(|_| JobId::new()).collect();
+    many.push(other);
+    assert_eq!(index.find(&terms(&["mission"]), &many).unwrap().len(), 1);
 }

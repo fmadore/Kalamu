@@ -250,24 +250,31 @@ impl SearchIndex for SqliteIndex {
         tx.commit().map_err(db)
     }
 
-    fn find(&self, terms: &[Vec<String>]) -> Result<Vec<Passage>, StoreError> {
+    fn find(&self, terms: &[Vec<String>], jobs: &[JobId]) -> Result<Vec<Passage>, StoreError> {
         // A term too short finds nothing rather than everything; so does a group without any.
-        if terms.is_empty()
+        if jobs.is_empty()
+            || terms.is_empty()
             || terms
                 .iter()
                 .any(|g| g.is_empty() || g.iter().any(|t| t.chars().count() < 3))
         {
             return Ok(Vec::new());
         }
+        // The jobs as one argument, a JSON list, so that any number of them is one statement
+        // and SQLite's limit of arguments is never met.
+        let jobs: Vec<String> = jobs.iter().map(ToString::to_string).collect();
         let conn = self.conn();
         let mut stmt = conn
-            .prepare(
+            .prepare_cached(
                 "SELECT p.data FROM passage_text t JOIN passages p ON p.id = t.rowid
-                 WHERE passage_text MATCH ?1",
+                 WHERE passage_text MATCH ?1
+                 AND p.job_id IN (SELECT value FROM json_each(?2))",
             )
             .map_err(db)?;
         let rows = stmt
-            .query_map([all_of(terms)], |row| row.get::<_, String>(0))
+            .query_map(params![all_of(terms), to_json(&jobs)?], |row| {
+                row.get::<_, String>(0)
+            })
             .map_err(db)?;
         let mut out = Vec::new();
         for row in rows {
