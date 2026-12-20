@@ -72,7 +72,7 @@ pub(crate) fn job_progress(
     job: JobId,
     sources: &[SourceId],
 ) -> Result<JobProgress, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let held: u32 = conn
         .query_row(HELD, [job.to_string()], |row| row.get(0))
         .map_err(db)?;

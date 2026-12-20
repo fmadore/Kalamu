@@ -51,7 +51,7 @@ pub(crate) fn result_counts(
     store: &SqliteStore,
     job: JobId,
 ) -> Result<HashMap<(SetupId, SourceId), ResultCounts>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut out: HashMap<(SetupId, SourceId), ResultCounts> = HashMap::new();
     let mut stmt = conn.prepare_cached(PIECES).map_err(db)?;
     let rows = stmt
@@ -98,7 +98,7 @@ pub(crate) fn result_cost(
     setup: SetupId,
     source: SourceId,
 ) -> Result<Option<f64>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut stmt = conn.prepare_cached(COSTS).map_err(db)?;
     let rows = stmt
         .query_map(
@@ -123,7 +123,7 @@ pub(crate) fn stored_fields(
         return Ok(HashMap::new());
     }
     let wanted = to_json(&keys.iter().map(CacheKey::as_str).collect::<Vec<_>>())?;
-    let conn = store.conn();
+    let conn = store.read();
     let mut stmt = conn.prepare_cached(FIELDS).map_err(db)?;
     let rows = stmt
         .query_map([wanted], |row| {

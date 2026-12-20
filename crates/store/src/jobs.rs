@@ -189,7 +189,7 @@ fn summary_of(row: JobRow) -> Option<JobSummary> {
 }
 
 pub(crate) fn list_jobs(store: &SqliteStore) -> Result<Vec<JobSummary>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut stmt = conn.prepare(LIST_JOBS).map_err(db)?;
     let rows = stmt.query_map([], job_row).map_err(db)?;
     let mut jobs = Vec::new();
@@ -203,7 +203,7 @@ pub(crate) fn list_jobs(store: &SqliteStore) -> Result<Vec<JobSummary>, StoreErr
 /// this version cannot read, which the list leaves out.
 pub(crate) fn job_summary(store: &SqliteStore, id: JobId) -> Result<JobSummary, StoreError> {
     let row = store
-        .conn()
+        .read()
         .prepare_cached(JOB_SUMMARY)
         .map_err(db)?
         .query_row([id.to_string()], job_row)
@@ -215,7 +215,7 @@ pub(crate) fn job_summary(store: &SqliteStore, id: JobId) -> Result<JobSummary, 
 /// The jobs the list holds, in its order, without their pieces: a record this version cannot
 /// read is left out as the list leaves it out.
 pub(crate) fn job_heads(store: &SqliteStore) -> Result<Vec<JobHead>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut stmt = conn.prepare(JOB_HEADS).map_err(db)?;
     let rows = stmt
         .query_map([], |row| {
@@ -249,7 +249,7 @@ pub(crate) fn job_heads(store: &SqliteStore) -> Result<Vec<JobHead>, StoreError>
 pub(crate) fn unreadable_jobs(
     store: &SqliteStore,
 ) -> Result<Vec<kalamu_core::UnreadableJob>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut stmt = conn
         .prepare("SELECT id, name, status, data FROM jobs ORDER BY created_at DESC, id")
         .map_err(db)?;
@@ -277,7 +277,7 @@ pub(crate) fn unreadable_jobs(
 }
 
 pub(crate) fn job_sources(store: &SqliteStore) -> Result<Vec<JobSources>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut stmt = conn
         .prepare(
             "SELECT j.id, json_extract(s.value, '$.file_name'), json_extract(s.value, '$.title')
@@ -599,7 +599,7 @@ pub(crate) const COUNT_UNUSED_RESULTS: &str = concat!(
 /// What clearing the unused answers would remove, without removing anything.
 pub(crate) fn unused_results(store: &SqliteStore) -> Result<UnusedResults, StoreError> {
     let (results, bytes): (i64, i64) = store
-        .conn()
+        .read()
         .query_row(COUNT_UNUSED_RESULTS, [], |row| {
             Ok((row.get(0)?, row.get(1)?))
         })
