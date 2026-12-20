@@ -2,8 +2,8 @@
 //! with the researcher's corrections and speaker names applied, and its `provenance.json`.
 
 use kalamu_core::{
-    CacheKey, Correction, ExportDocument, ExportPart, Job, PieceRef, PieceStatus, Setup, SetupId,
-    Snapshot, SourceFile, SourceId, Task,
+    CacheKey, CorrectionIndex, ExportDocument, ExportPart, Job, PieceRef, PieceStatus, Setup,
+    SetupId, Snapshot, SourceFile, SourceId, Task,
 };
 
 use crate::{Engine, EngineError};
@@ -20,7 +20,8 @@ struct Read<'a> {
     job: &'a Job,
     setup: &'a Setup,
     source: &'a SourceFile,
-    corrections: &'a [Correction],
+    /// The researcher's corrections of this source, by piece.
+    corrections: &'a CorrectionIndex,
     /// The researcher's names for this recording's speakers, applied to every part.
     speaker_names: &'a std::collections::BTreeMap<String, String>,
     /// The snapshot the source was frozen in, when it derives from an earlier result.
@@ -53,7 +54,8 @@ impl Engine {
             .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
         // Only this source's rows are read: a job of thousands of sources writes each one's
         // files without reading the others'.
-        let corrections = self.store.source_corrections(job.id, setup_id, source_id)?;
+        let corrections =
+            CorrectionIndex::new(self.store.source_corrections(job.id, setup_id, source_id)?);
         // The researcher's names for this recording's speakers, applied to every part.
         let speakers = kalamu_core::SpeakerIndex::new(
             self.store

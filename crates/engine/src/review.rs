@@ -117,7 +117,7 @@ impl Engine {
         source_id: SourceId,
     ) -> Result<Vec<PieceView>, EngineError> {
         let job = self.store.job(job_id)?;
-        let corrections = self.store.corrections(job_id)?;
+        let corrections = kalamu_core::CorrectionIndex::new(self.store.corrections(job_id)?);
         let speakers = self.store.speakers(job_id)?;
         // A correction's or a translation's source is read once, for the text each piece had
         // before.
@@ -139,7 +139,7 @@ impl Engine {
                 continue;
             }
             let result = self.store.finished_result(&state)?;
-            let correction = Correction::of(&corrections, &state);
+            let correction = corrections.of(&state);
             let diarized = job
                 .setups
                 .iter()

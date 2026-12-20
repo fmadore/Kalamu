@@ -395,15 +395,17 @@ impl Engine {
 
     /// The unit's pages the researcher marked as reviewed in the table of contents.
     fn reviewed_pages(&self, unit: &DocumentUnit) -> Result<Vec<PieceRef>, EngineError> {
-        let corrections =
-            self.store
-                .source_corrections(unit.job_id, unit.setup_id, unit.source_id)?;
+        let corrections = kalamu_core::CorrectionIndex::new(self.store.source_corrections(
+            unit.job_id,
+            unit.setup_id,
+            unit.source_id,
+        )?);
         Ok(self
             .store
             .source_pieces(unit.job_id, unit.setup_id, unit.source_id)?
             .into_iter()
             .filter(|p| p.status.is_finished())
-            .filter(|p| kalamu_core::Correction::of(&corrections, p).is_some_and(|c| c.reviewed))
+            .filter(|p| corrections.of(p).is_some_and(|c| c.reviewed))
             .map(|p| p.piece)
             .filter(|piece| unit.pages.contains(piece))
             .collect())

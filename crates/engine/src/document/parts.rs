@@ -79,7 +79,7 @@ impl Engine {
         if let Some(lang) = &result.output.detected_language {
             detected.insert(lang.clone());
         }
-        let correction = kalamu_core::Correction::of(corrections, state);
+        let correction = corrections.of(state);
         // An analysis's corrected answers replace the model's, and its text is set out from
         // them again.
         let corrected_text = correction.and_then(|c| c.text_left(setup.prompt.schema.as_ref()));

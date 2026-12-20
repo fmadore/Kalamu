@@ -14,7 +14,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use kalamu_core::speakers::rename_text;
-use kalamu_core::{Correction, Job, JobId, PieceRef, Setup, SetupId, SourceId, Task};
+use kalamu_core::{Job, JobId, PieceRef, Setup, SetupId, SourceId, Task};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -198,7 +198,9 @@ impl Engine {
         // Only this source's rows, set-up by set-up: scoring every source of a large job reads
         // each row once.
         for setup in &job.setups {
-            let corrections = self.store.source_corrections(job.id, setup.id, source_id)?;
+            let corrections = kalamu_core::CorrectionIndex::new(
+                self.store.source_corrections(job.id, setup.id, source_id)?,
+            );
             let speakers = kalamu_core::SpeakerIndex::new(
                 self.store
                     .source_speaker_names(job.id, setup.id, source_id)?,
@@ -207,7 +209,7 @@ impl Engine {
             let speaker_names = speakers.of(setup.id, source_id);
             for state in self.store.source_pieces(job.id, setup.id, source_id)? {
                 let result = self.store.finished_result(&state)?;
-                let correction = Correction::of(&corrections, &state);
+                let correction = corrections.of(&state);
                 out.push(Scored {
                     setup_id: state.setup_id,
                     index: state.index,
