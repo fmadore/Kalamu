@@ -310,6 +310,19 @@ export async function refreshWaiting(): Promise<void> {
 	app.waiting = waiting;
 }
 
+/** The settings read again after something other than the window changed them (a command
+ * `kalamu-cli` handed to the app): every save from the window sends the settings it holds, so
+ * holding the old ones would put back what was changed. The language follows when it moved. */
+export async function refreshSettings(): Promise<void> {
+	const before = app.settings?.language;
+	app.settings = await api.getSettings();
+	if (app.settings.language !== before) applyLanguage();
+}
+
+/** How many times the researcher's servers were changed from outside the window: what lists
+ * them reads them again when it moves. */
+export const serversChanged = $state({ times: 0 });
+
 export async function refreshKeys(): Promise<void> {
 	app.keys = await api.keyStatus();
 }

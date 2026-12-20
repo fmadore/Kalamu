@@ -2,6 +2,7 @@
 // while the window lives, and the screen it opens on. The window (`+page.svelte`) draws what is
 // kept here: the failure of the first reading, with its way to try again.
 
+import type { StateChanged } from './bindings/StateChanged.js';
 import { tellUnreadable, watchDatabase } from './databaseCopies.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
@@ -16,13 +17,22 @@ import {
 	refreshOffline,
 	refreshProjects,
 	refreshRelease,
+	refreshSettings,
 	refreshWaiting,
+	serversChanged,
 	shortcutsHeld,
 	type View
 } from './state.svelte.js';
 import { api, on, onDragging } from './tauri.js';
 import { sayFailure, toast } from './toast.svelte.js';
 import { installFaultNet } from './unexpected.js';
+
+/** A command `kalamu-cli` handed to the app changed `what`: the window's copy is read again. */
+export function applyStateChanged(what: StateChanged): void {
+	if (what === 'settings') void refreshSettings().catch(sayFailure);
+	else if (what === 'keys') void refreshKeys().catch(sayFailure);
+	else serversChanged.times++;
+}
 
 /** The window closed or the app quit while changes are not saved or jobs run: the changes are
  * asked about first, as leaving a screen does; once left, the jobs, or the app quits. */
@@ -76,6 +86,8 @@ export class Boot {
 					})().catch(() => undefined);
 				})
 			);
+			// What `kalamu-cli` changed through the app, read again by what holds a copy of it.
+			held.push(await on.stateChanged(applyStateChanged));
 			// Damage the job database's check after launch finds, said once (#275).
 			held.push(await watchDatabase());
 		} catch (e) {

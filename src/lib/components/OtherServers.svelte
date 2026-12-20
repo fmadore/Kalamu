@@ -24,7 +24,7 @@
 		offeredFor,
 		trialModel
 	} from '#lib/servers.js';
-	import { app, refreshKeys } from '#lib/state.svelte.js';
+	import { app, refreshKeys, serversChanged } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import type { OllamaHere } from '#lib/bindings/OllamaHere.js';
@@ -101,6 +101,15 @@
 		askHere();
 		await reread();
 		lookAgain();
+	});
+
+	// The servers changed by a command `kalamu-cli` handed to the app: listed again. The
+	// catalogue is read again on the app's own word (`catalog-changed`).
+	let seen = serversChanged.times;
+	$effect(() => {
+		if (serversChanged.times === seen) return;
+		seen = serversChanged.times;
+		void reread().then(lookAgain);
 	});
 
 	/** A server saved or removed: the list, and the catalogue every picker reads, read again. */

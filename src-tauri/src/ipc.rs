@@ -18,7 +18,9 @@ use crate::commands::{self, AppState};
 use crate::headless;
 use crate::secrets::CredentialKeys;
 use crate::settings::Settings;
-use crate::{CATALOG_CHANGED_EVENT, OFFLINE_CHANGED_EVENT, lock};
+use crate::{
+    CATALOG_CHANGED_EVENT, OFFLINE_CHANGED_EVENT, STATE_CHANGED_EVENT, StateChanged, lock,
+};
 
 /// Managed Tauri state holding the running IPC server guard so [`stop`] removes `kalamu-ipc.json`
 /// cleanly on exit.
@@ -104,6 +106,9 @@ impl Host for AppHost {
         let now = serde_json::to_value(&*current).map_err(|e| e.to_string())?;
         let next: Settings = serde_json::from_value(change(now)?).map_err(|e| e.to_string())?;
         commands::settings::put(&state, &mut current, next).map_err(said)?;
+        // The window holds the settings it read: it reads them again, so a save from it does
+        // not put back what this command changed.
+        tell(&self.app, StateChanged::Settings);
         serde_json::to_value(&*current).map_err(|e| e.to_string())
     }
 
@@ -123,11 +128,15 @@ impl Host for AppHost {
             .map_err(|e| ServersKept::Write(e.to_string()))?;
         *lock(&state.servers) = next.clone();
         commands::servers::hand_over(&self.app, &state);
+        tell(&self.app, StateChanged::Servers);
         Ok(())
     }
 
     fn keychain(&self) -> Arc<dyn Keychain> {
-        Arc::new(AppKeychain(self.app.state::<AppState>().keys.clone()))
+        Arc::new(AppKeychain {
+            keys: self.app.state::<AppState>().keys.clone(),
+            app: self.app.clone(),
+        })
     }
 
     fn keys(&self) -> Arc<dyn KeySource> {
@@ -173,20 +182,34 @@ impl Host for AppHost {
 /// The keychain as a handed command reads and writes it: through the keys the app holds in
 /// memory, by the functions Settings' *Save* and *Remove* call (`set_api_key`,
 /// `clear_api_key`), so the app's engine never goes on with a key replaced or removed.
-struct AppKeychain(Arc<CredentialKeys>);
+struct AppKeychain {
+    keys: Arc<CredentialKeys>,
+    /// The window is told of a key saved or removed, so Settings shows it.
+    app: AppHandle,
+}
 
 impl Keychain for AppKeychain {
     fn read(&self, provider: &ProviderId) -> Result<Option<String>, String> {
-        self.0.before_replacement(provider).map_err(said)
+        self.keys.before_replacement(provider).map_err(said)
     }
 
     fn save(&self, provider: &ProviderId, key: &str) -> Result<(), String> {
-        self.0.set(provider, key).map_err(said)
+        self.keys.set(provider, key).map_err(said)?;
+        tell(&self.app, StateChanged::Keys);
+        Ok(())
     }
 
     fn remove(&self, provider: &ProviderId) -> Result<(), String> {
-        self.0.clear(provider).map_err(said)
+        self.keys.clear(provider).map_err(said)?;
+        tell(&self.app, StateChanged::Keys);
+        Ok(())
     }
+}
+
+/// Tells the window that a handed command changed what it holds a copy of
+/// ([`STATE_CHANGED_EVENT`]): it reads that again.
+fn tell(app: &AppHandle, what: StateChanged) {
+    let _ = app.emit(STATE_CHANGED_EVENT, what);
 }
 
 /// Reads again what a CLI command changed on the disk that the app holds a copy of. The

@@ -66,6 +66,21 @@ pub const OFFLINE_DOWNLOAD_EVENT: &str = "offline-download";
 /// Sent when events of the search by meaning's progress were dropped on their way: the
 /// interface reads the project's preparation again.
 pub const MEANING_RESYNC_EVENT: &str = "meaning-resync";
+/// Name of the event carrying [`StateChanged`]: a command `kalamu-cli` handed to the running app
+/// changed its settings, its keys or its servers, which the window holds a copy of.
+pub const STATE_CHANGED_EVENT: &str = "state-changed";
+
+/// What a command handed by `kalamu-cli` changed of the app's state, for the window to read
+/// again ([`STATE_CHANGED_EVENT`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, ts_rs::TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum StateChanged {
+    Settings,
+    Keys,
+    Servers,
+}
+
 /// Sent when the catalogue was refreshed at start-up, after the interface first read it: the
 /// models it lists and the release it names are read again.
 pub const CATALOG_CHANGED_EVENT: &str = "catalog-changed";

@@ -22,6 +22,7 @@ import type { ReadingEffect } from './bindings/ReadingEffect.js';
 import type { RegionAsk } from './bindings/RegionAsk.js';
 import type { RegionReading } from './bindings/RegionReading.js';
 import type { SpeakerNames } from './bindings/SpeakerNames.js';
+import type { StateChanged } from './bindings/StateChanged.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import type { Pipeline } from './bindings/Pipeline.js';
 import type { ExportProfile } from './bindings/ExportProfile.js';
@@ -468,6 +469,8 @@ export const on = {
 	meaningResync: (handler: () => void) => listen<null>('meaning-resync', handler),
 	/** The model list was refreshed at start-up: read it again, with the release it names. */
 	catalogChanged: (handler: () => void) => listen<null>('catalog-changed', handler),
+	/** A command `kalamu-cli` handed to the app changed its settings, keys or servers. */
+	stateChanged: (handler: (what: StateChanged) => void) => listen('state-changed', handler),
 	/** How far a project file is written or opened, in bytes of the files it carries. */
 	projectFileProgress: (handler: (event: ProjectFileProgress) => void) =>
 		listen('project-file-progress', handler),
