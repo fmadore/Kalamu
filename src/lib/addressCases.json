@@ -1,0 +1,237 @@
+[
+  {
+    "address": "http://localhost:11434",
+    "here": true,
+    "host": "localhost"
+  },
+  {
+    "address": "http://LOCALHOST.:11434",
+    "here": true,
+    "host": "localhost."
+  },
+  {
+    "address": " http://127.0.0.1:11434/ ",
+    "here": true,
+    "host": "127.0.0.1"
+  },
+  {
+    "address": "http://127.255.255.254",
+    "here": true,
+    "host": "127.255.255.254"
+  },
+  {
+    "address": "http://[::1]:8080",
+    "here": true,
+    "host": "::1"
+  },
+  {
+    "address": "http://[0:0:0:0:0:0:0:1]:8080",
+    "here": true,
+    "host": "0:0:0:0:0:0:0:1"
+  },
+  {
+    "address": "http://[0000:0000:0000:0000:0000:0000:0000:0001]",
+    "here": true,
+    "host": "0000:0000:0000:0000:0000:0000:0000:0001"
+  },
+  {
+    "address": "http://[::0001]",
+    "here": true,
+    "host": "::0001"
+  },
+  {
+    "address": "http://[::ffff:127.0.0.1]:11434",
+    "here": true,
+    "host": "::ffff:127.0.0.1"
+  },
+  {
+    "address": "http://[::FFFF:7f00:1]",
+    "here": true,
+    "host": "::ffff:7f00:1"
+  },
+  {
+    "address": "http://[0:0:0:0:0:ffff:127.8.9.10]",
+    "here": true,
+    "host": "0:0:0:0:0:ffff:127.8.9.10"
+  },
+  {
+    "address": "https://user@localhost/v1",
+    "here": true,
+    "host": "localhost"
+  },
+  {
+    "address": "http://localhost\\v1",
+    "here": true,
+    "host": "localhost"
+  },
+  {
+    "address": "localhost:11434",
+    "here": true,
+    "host": "localhost"
+  },
+  {
+    "address": "LocalHost",
+    "here": true,
+    "host": "localhost"
+  },
+  {
+    "address": "ssh+http://localhost:1",
+    "here": true,
+    "host": "localhost"
+  },
+  {
+    "address": "http://192.168.1.20:11434",
+    "here": false,
+    "host": "192.168.1.20"
+  },
+  {
+    "address": "https://uni.example/v1",
+    "here": false,
+    "host": "uni.example"
+  },
+  {
+    "address": " HTTP://Uni.example/v1 ",
+    "here": false,
+    "host": "uni.example"
+  },
+  {
+    "address": "http://user@llm.example:8080/v1",
+    "here": false,
+    "host": "llm.example"
+  },
+  {
+    "address": "http://localhost@llm.example",
+    "here": false,
+    "host": "llm.example"
+  },
+  {
+    "address": "http://127.999.1.1",
+    "here": false,
+    "host": "127.999.1.1"
+  },
+  {
+    "address": "http://127.0.0.256",
+    "here": false,
+    "host": "127.0.0.256"
+  },
+  {
+    "address": "http://127.1:11434",
+    "here": false,
+    "host": "127.1"
+  },
+  {
+    "address": "http://127.0.0.01",
+    "here": false,
+    "host": "127.0.0.01"
+  },
+  {
+    "address": "http://127.0.0.1.",
+    "here": false,
+    "host": "127.0.0.1."
+  },
+  {
+    "address": "http://0127.0.0.1",
+    "here": false,
+    "host": "0127.0.0.1"
+  },
+  {
+    "address": "http://128.0.0.1",
+    "here": false,
+    "host": "128.0.0.1"
+  },
+  {
+    "address": "http://[::2]",
+    "here": false,
+    "host": "::2"
+  },
+  {
+    "address": "http://[::ffff:128.0.0.1]",
+    "here": false,
+    "host": "::ffff:128.0.0.1"
+  },
+  {
+    "address": "http://[::ffff:8000:1]",
+    "here": false,
+    "host": "::ffff:8000:1"
+  },
+  {
+    "address": "http://[1::1]",
+    "here": false,
+    "host": "1::1"
+  },
+  {
+    "address": "http://[::1%eth0]",
+    "here": false,
+    "host": "::1%eth0"
+  },
+  {
+    "address": "http://[0:0:0:0:0:0:0:0:1]",
+    "here": false,
+    "host": "0:0:0:0:0:0:0:0:1"
+  },
+  {
+    "address": "http://[:::1]",
+    "here": false,
+    "host": ":::1"
+  },
+  {
+    "address": "http://[::1::]",
+    "here": false,
+    "host": "::1::"
+  },
+  {
+    "address": "http://[00001::1]",
+    "here": false,
+    "host": "00001::1"
+  },
+  {
+    "address": "http://::1",
+    "here": false,
+    "host": ""
+  },
+  {
+    "address": "http://localhost.example",
+    "here": false,
+    "host": "localhost.example"
+  },
+  {
+    "address": "http://local host:11434",
+    "here": false,
+    "host": "local host"
+  },
+  {
+    "address": "http://localhost :11434",
+    "here": false,
+    "host": "localhost "
+  },
+  {
+    "address": "http://localhost:11434/a b",
+    "here": false,
+    "host": "localhost"
+  },
+  {
+    "address": "http://local\thost",
+    "here": false,
+    "host": "local\thost"
+  },
+  {
+    "address": "http://localhost\u0000",
+    "here": false,
+    "host": "localhost\u0000"
+  },
+  {
+    "address": "http://localhost..",
+    "here": false,
+    "host": "localhost.."
+  },
+  {
+    "address": "http://",
+    "here": false,
+    "host": ""
+  },
+  {
+    "address": "",
+    "here": false,
+    "host": ""
+  }
+]
