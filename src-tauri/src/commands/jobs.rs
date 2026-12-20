@@ -370,7 +370,6 @@ pub async fn create_job(
         Ok(job)
     })
     .await?;
-    super::require_consent(&state, &job.setups)?;
     let engine = state.engine.clone();
     let grants = state.grants.clone();
     off_thread(move || {
@@ -453,7 +452,6 @@ pub async fn resolve_setups(
 pub async fn start_job(state: State<'_, AppState>, id: JobId) -> CmdResult<()> {
     // A project kept on this computer first: its refusal says more than the consent's.
     state.engine.check_kept_job(id)?;
-    super::require_agreed(&state, state.engine.providers_ahead(id)?)?;
     Ok(state.engine.start(id)?)
 }
 
@@ -492,7 +490,6 @@ pub async fn providers_ahead(app: tauri::AppHandle, id: JobId) -> CmdResult<Vec<
 #[tauri::command]
 pub async fn retry_failed(state: State<'_, AppState>, id: JobId) -> CmdResult<()> {
     state.engine.check_kept_job(id)?;
-    super::require_agreed(&state, state.engine.providers_ahead(id)?)?;
     Ok(state.engine.retry_failed(id)?)
 }
 

@@ -7,11 +7,11 @@
 //! by the commands that search (`projects/search.rs`), through the same `kalamu-shell` code.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use kalamu_catalog::Catalog;
-use kalamu_core::{Embedder, Provider};
+use kalamu_core::{Embedder, Provider, ProviderId};
 use kalamu_engine::{Engine, KeySource};
 use kalamu_prompts::{PipelineLibrary, PromptLibrary};
 use kalamu_storage::lock::{Held, InUse};
@@ -57,6 +57,13 @@ pub struct Shell {
     /// The open app's own state when running inside it over IPC ([`crate::host`]); `None`
     /// standalone, where the disk and the keychain are the only copies.
     pub host: Option<Arc<dyn crate::host::Host>>,
+    /// The settings as the engine asks them for the researcher's consent
+    /// ([`kalamu_shell::consent::Agreed`]), kept equal to `settings` by
+    /// [`Shell::change_settings`]; `None` inside the open app, whose engine asks the app's own.
+    consents: Option<Arc<Mutex<Settings>>>,
+    /// Consent given for this run alone (`--allow-send`, a yes at a terminal), held until the
+    /// command ends and never written ([`Shell::agree_for_now`]).
+    agreed_for_now: Mutex<Vec<kalamu_engine::AgreedForNow>>,
     /// Kept for as long as the command runs; `None` in tests or when running inside the open app.
     _held: Option<Held>,
 }
@@ -172,10 +179,12 @@ impl Shell {
                 (made.providers, embedders)
             }
         };
+        let consents = Arc::new(Mutex::new(settings.clone()));
         let engine = launch::engine(
             &data,
             &settings,
             launch::Parts {
+                settings_now: consents.clone(),
                 store: store.clone(),
                 providers,
                 catalog,
@@ -202,6 +211,8 @@ impl Shell {
             exports: Arc::new(ExportLedger::open(data.join("exports.json"))),
             host: None,
             data,
+            consents: Some(consents),
+            agreed_for_now: Mutex::default(),
             _held: held,
         })
     }
@@ -225,6 +236,8 @@ impl Shell {
             meaning: Some(live.meaning.clone()),
             exports: live.host.exports(),
             host: Some(live.host.clone()),
+            consents: None,
+            agreed_for_now: Mutex::default(),
             _held: None,
         })
     }
@@ -245,6 +258,11 @@ impl Shell {
             let next = change(&self.settings)?;
             next.save(&self.data.join("settings.json"))
                 .map_err(|e| not_saved(&e))?;
+            // What the engine asks for consent follows at once: consent withdrawn here (a
+            // server's address changed) refuses the next request.
+            if let Some(consents) = &self.consents {
+                *consents.lock().unwrap_or_else(PoisonError::into_inner) = next.clone();
+            }
             self.settings = next;
             return Ok(());
         };
@@ -263,6 +281,16 @@ impl Shell {
         }
         self.settings = saved.map_err(|e| not_saved(&e))?;
         Ok(())
+    }
+
+    /// Agrees to send files to `providers` for this run alone: held by the engine's checks
+    /// until this shell, and so the command, ends; never written, and never the app's consent.
+    pub fn agree_for_now(&self, providers: &[ProviderId]) {
+        let agreed = self.engine.consent_for_now(providers);
+        self.agreed_for_now
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(agreed);
     }
 
     /// The researcher's servers: as the open app holds them, or as `servers.json` does.

@@ -16,6 +16,7 @@ mod cited;
 mod compare;
 mod compare_asked;
 mod compare_with;
+mod consent;
 mod contents;
 mod control;
 mod cross_interview;
@@ -92,6 +93,7 @@ pub use cited::{CitedSource, TextTooLong};
 pub use compare::{DiffKind, DiffSpan, diff, error_rate};
 pub use compare_asked::{CompareAsked, CompareDocuments};
 pub use compare_with::{CompareEstimate, CompareRequest};
+pub use consent::AgreedForNow;
 pub(crate) use control::Control;
 pub use cross_interview::{
     CrossInterviewEstimate, CrossPassage, NextInterviewBrief, NextInterviewRequest,
@@ -224,6 +226,12 @@ pub struct Engine {
     /// The project documents a source is, named in its results' provenance; none until the app
     /// gives them.
     pub(crate) documents: OnceLock<Arc<dyn SourceDocuments>>,
+    /// What the researcher agreed to send their files to, as the shell keeps it; nothing is
+    /// agreed until the shell gives it ([`consent`]).
+    pub(crate) consents: OnceLock<Arc<dyn kalamu_core::Consents>>,
+    /// Consent given for now and never recorded, by provider, counted by who holds it
+    /// ([`Engine::consent_for_now`]).
+    pub(crate) agreed_for_now: Mutex<HashMap<ProviderId, u32>>,
     /// Files out of date, written once the researcher stops saving.
     pub(crate) later: Arc<later::Later>,
     /// The engine itself, for the task that writes them.
@@ -279,6 +287,8 @@ impl Engine {
             workflows: Mutex::new(()),
             writing: Mutex::new(()),
             documents: OnceLock::new(),
+            consents: OnceLock::new(),
+            agreed_for_now: Mutex::default(),
             later: Arc::default(),
             me: me.clone(),
             review: regions::Review::default(),

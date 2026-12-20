@@ -317,6 +317,9 @@ fn meaning_error(e: ProjectCallError) -> MeaningError {
         ProjectCallError::Refused(EngineError::KeptHere { project, provider }) => {
             MeaningError::KeptHere { project, provider }
         }
+        ProjectCallError::Refused(EngineError::Consent { provider, name }) => {
+            MeaningError::Consent { provider, name }
+        }
         ProjectCallError::Refused(e) => MeaningError::Provider(ProviderError::Other(e.to_string())),
         ProjectCallError::Store(e) => MeaningError::Store(e),
         ProjectCallError::MonthCeiling => MeaningError::MonthCeiling,

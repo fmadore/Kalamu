@@ -8,7 +8,7 @@
 //! line's jobs recovered, and only the run it is asked about.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use kalamu_catalog::{Catalog, OwnServers};
 use kalamu_core::{Embedder, Provider};
@@ -82,11 +82,16 @@ pub struct Parts {
     pub free_space: FreeSpace,
     /// What provenance says wrote the files, when it is not the app's window.
     pub interface: Option<String>,
+    /// The settings as the shell holds and changes them, which the engine asks for the
+    /// researcher's consent before work leaves this computer ([`crate::consent::Agreed`]).
+    /// Required: an engine that is not handed them sends nothing off this computer.
+    pub settings_now: Arc<Mutex<Settings>>,
 }
 
 /// The engine made and configured as both shells run it: its working folders in `data`,
-/// Settings' pages at once, limits a minute and spending rules, and the projects (whose
-/// documents a source is, which are kept on this computer). Nothing is recovered or resumed
+/// Settings' pages at once, limits a minute and spending rules, the projects (whose
+/// documents a source is, which are kept on this computer), and the researcher's consent to
+/// each provider, read from the settings the shell holds whenever work is made or started. Nothing is recovered or resumed
 /// here: each shell picks up its own.
 pub fn engine(data: &Path, settings: &Settings, parts: Parts) -> Arc<Engine> {
     let mut config = super::engine::config(
@@ -106,5 +111,6 @@ pub fn engine(data: &Path, settings: &Settings, parts: Parts) -> Arc<Engine> {
         config,
     );
     super::engine::configure(&engine, settings, &parts.store);
+    engine.set_consents(super::consent::Agreed::new(parts.settings_now));
     engine
 }

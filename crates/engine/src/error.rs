@@ -1,6 +1,6 @@
 //! The engine's errors, each with the stable id the interface translates.
 
-use kalamu_core::{ProviderError, StoreError};
+use kalamu_core::{ProviderError, ProviderId, StoreError};
 use kalamu_media::MediaError;
 use kalamu_prompts::PromptError;
 use thiserror::Error;
@@ -117,6 +117,13 @@ pub enum EngineError {
          Choose an engine on this computer, or lift the lock in the project"
     )]
     KeptHere { project: String, provider: String },
+    /// Work that would send files to a provider off this computer without the researcher's
+    /// consent: the provider, and its name in the catalogue.
+    #[error(
+        "{name} would be sent your files, which you have not agreed to: agree in Kalamu, or \
+         run kalamu-cli again with --allow-send to agree for one run"
+    )]
+    Consent { provider: ProviderId, name: String },
     /// A comparison whose new set-up asks the same model the same thing as one it copies: it
     /// would compare a model with itself. The new set-up's label.
     #[error(
@@ -212,6 +219,7 @@ impl EngineError {
             Self::TextTooLong { .. } => "job.text_too_long",
             Self::Cited(e) => e.code(),
             Self::KeptHere { .. } => "project.kept_here",
+            Self::Consent { .. } => "provider.consent",
             Self::SameSetup(_) => "job.same_setup",
             Self::MonthCeiling => "spending.month_ceiling",
             Self::Questions(_) => "questions.invalid",

@@ -168,6 +168,7 @@ impl Engine {
     /// stored, so asking again costs nothing.
     pub async fn ask_passage(&self, ask: PassageAsk) -> Result<PassageProposal, EngineError> {
         self.check_kept_ask(ask.job_id, ask.source_id, &ask.provider)?;
+        self.check_consent(std::slice::from_ref(&ask.provider))?;
         let Prepared {
             mut job,
             state,

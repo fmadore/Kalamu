@@ -17,7 +17,8 @@
 //! documents frozen for a screening (`starts`); a volume's pages fetched from a library's IIIF
 //! manifest and made one document (`library`); Keep and Set aside given to a project's
 //! documents by hand or by a quick decision at a threshold, in every interface language's words
-//! (`decided`).
+//! (`decided`); the researcher's consent to send their files to a provider, as the engine asks
+//! it of the settings and as the command line asks before it agrees for one run (`consent`).
 //! A crate of its own that the app (`src-tauri`) and `kalamu-cli` (`crates/cli`) both depend on,
 //! so that the two shells cannot drift and hold one set of types
 //! ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
@@ -25,6 +26,7 @@
 //! Nothing here uses Tauri. What differs between systems is in `folders/`, one file per system.
 
 pub mod catalog;
+pub mod consent;
 pub mod decided;
 pub mod diagnostics;
 pub mod dictionary;

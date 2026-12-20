@@ -465,7 +465,19 @@ fn engine(
             ..EngineConfig::default()
         },
     );
+    // The live check is run by the maintainer, by hand, to send its own files to each
+    // provider: that is the consent. An engine handed none would send nothing.
+    engine.set_consents(Arc::new(Agreed));
     Ok((engine, store))
+}
+
+/// The maintainer's consent to every provider the live check calls.
+struct Agreed;
+
+impl kalamu_core::Consents for Agreed {
+    fn agreed(&self, _provider: &ProviderId) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]

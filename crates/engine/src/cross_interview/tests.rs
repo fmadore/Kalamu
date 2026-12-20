@@ -187,6 +187,7 @@ async fn theme_synthesis_checks_quotes_caches_and_records_spending() {
         Arc::new(NoKeys),
         EngineConfig::default(),
     );
+    crate::consent::testing::Told::everything(&engine);
 
     let project_id = ProjectId::new();
     let req = ThemeSynthesisRequest {
@@ -293,6 +294,7 @@ async fn theme_synthesis_respects_language_and_rejects_retired_or_non_analysis_m
         Arc::new(NoKeys),
         EngineConfig::default(),
     );
+    crate::consent::testing::Told::everything(&engine);
 
     let project_id = ProjectId::new();
     let base_req = ThemeSynthesisRequest {
@@ -366,6 +368,7 @@ fn engine_with(mock: &Arc<CrossMock>) -> (Arc<Engine>, Arc<SqliteStore>) {
         Arc::new(NoKeys),
         EngineConfig::default(),
     );
+    crate::consent::testing::Told::everything(&engine);
     (engine, store)
 }
 

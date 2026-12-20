@@ -56,6 +56,9 @@ pub(crate) struct Fixture {
     local: Arc<FakeEmbedder>,
     pub(crate) store: Arc<SqliteStore>,
     pub(crate) project: ProjectId,
+    /// The providers the researcher agreed to send their files to: every one, until a test
+    /// says otherwise. An answer from the passages asks it beside the project's own consent.
+    pub(crate) files: Arc<crate::consent::testing::Told>,
 }
 
 pub(crate) fn fixture(pages: usize) -> Fixture {
@@ -91,6 +94,7 @@ fn fixture_over(
             ..EngineConfig::default()
         },
     );
+    let files = crate::consent::testing::Told::everything(&engine);
     let vectors = Arc::new(SqliteVectors::in_memory().unwrap());
     let search = Arc::new(
         Search::new(
@@ -125,6 +129,7 @@ fn fixture_over(
         local,
         store,
         project,
+        files,
     }
 }
 

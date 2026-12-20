@@ -80,6 +80,8 @@ impl From<EngineError> for AppError {
             EngineError::UnknownProvider(provider) if kalamu_catalog::is_own_id(&provider) => {
                 Self::with(id::SERVER_REMOVED, [])
             }
+            // Refused for want of consent: the provider's id, which the interface asks about.
+            EngineError::Consent { provider, .. } => Self::new(id::CONSENT, provider),
             // A project kept on this computer: the interface words it, naming both.
             EngineError::KeptHere { project, provider } => Self::with(
                 id::KEPT_HERE,
@@ -227,6 +229,9 @@ impl From<kalamu_engine::MeaningError> for AppError {
                 id::KEPT_HERE,
                 [("project", project), ("provider", provider)],
             ),
+            kalamu_engine::MeaningError::Consent { provider, .. } => {
+                Self::new(id::CONSENT, provider)
+            }
             e => Self::new(e.code(), e),
         }
     }

@@ -157,7 +157,6 @@ pub async fn meaning_answer(
     state
         .engine
         .check_kept_project_provider(project, &ask.provider)?;
-    super::consented(&state, &ask.provider)?;
     let meaning = state.meaning.clone();
     Ok(meaning.answer(project, ask).await?)
 }

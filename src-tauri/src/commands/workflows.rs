@@ -131,10 +131,6 @@ pub async fn import_workflow(state: State<'_, AppState>, path: String) -> CmdRes
 #[tauri::command]
 pub async fn start_run(state: State<'_, AppState>, start: StartRun) -> CmdResult<RunView> {
     state.engine.check_kept_start(&start)?;
-    super::require_consent(
-        &state,
-        start.workflow.steps.iter().flat_map(|s| &s.pipeline.setups),
-    )?;
     let folders = start
         .workflow
         .steps
@@ -177,7 +173,6 @@ pub async fn run_providers_ahead(app: tauri::AppHandle, id: RunId) -> CmdResult<
 #[tauri::command]
 pub async fn approve_step(state: State<'_, AppState>, id: RunId, step: u32) -> CmdResult<()> {
     state.engine.check_kept_run(id)?;
-    super::require_agreed(&state, state.engine.run_providers_ahead(id)?)?;
     Ok(state.engine.approve_step(id, step)?)
 }
 

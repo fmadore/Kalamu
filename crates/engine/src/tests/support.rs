@@ -343,6 +343,14 @@ pub(super) fn fixture() -> Fixture {
 }
 
 pub(super) fn fixture_with(ffmpeg: Option<kalamu_media::Ffmpeg>) -> Fixture {
+    fixture_asking(ffmpeg).0
+}
+
+/// The fixture, whose provider is a company's service, with what the researcher agreed to:
+/// every provider, until the test says otherwise (`tests/consent.rs`).
+pub(super) fn fixture_asking(
+    ffmpeg: Option<kalamu_media::Ffmpeg>,
+) -> (Fixture, Arc<crate::consent::testing::Told>) {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let fake = Fake::new();
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
@@ -363,12 +371,14 @@ pub(super) fn fixture_with(ffmpeg: Option<kalamu_media::Ffmpeg>) -> Fixture {
             ..EngineConfig::default()
         },
     );
-    Fixture {
+    let consents = crate::consent::testing::Told::everything(&engine);
+    let fixture = Fixture {
         engine,
         fake,
         store,
         dir,
-    }
+    };
+    (fixture, consents)
 }
 
 impl Fixture {
@@ -461,21 +471,25 @@ pub(super) async fn run_to_end(engine: &Arc<Engine>, id: JobId) -> JobStatus {
     finished(&mut events, id).await
 }
 
-/// An engine for a test on `store`, with the prompts shipped and a key for every provider.
+/// An engine for a test on `store`, with the prompts shipped, a key for every provider and the
+/// researcher's consent to each.
 pub(super) fn test_engine(
     store: Arc<dyn JobStore>,
     providers: Vec<Arc<dyn Provider>>,
     catalog: kalamu_catalog::Catalog,
     config: EngineConfig,
 ) -> Arc<Engine> {
-    Engine::new(
+    let engine = Engine::new(
         store,
         providers,
         catalog,
         PromptLibrary::in_memory(),
         Arc::new(Keys),
         config,
-    )
+    );
+    // The researcher agreed to every provider: `tests/consent.rs` holds the refusals.
+    crate::consent::testing::Told::everything(&engine);
+    engine
 }
 
 /// The settings a test's engine starts from: short waits between retries, and its folders in

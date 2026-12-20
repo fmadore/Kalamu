@@ -206,9 +206,7 @@ fn say_estimate(
             estimate.read_again_pieces
         ));
     }
-    let needs_consent: Vec<ProviderId> = shell
-        .engine
-        .unconsented(&shell.settings.ai_consent, providers.to_vec());
+    let needs_consent: Vec<ProviderId> = shell.engine.unconsented(providers.to_vec());
     for provider in &needs_consent {
         out.note(format!(
             "  sends the files to {}: running it needs --allow-send, or your consent in Kalamu",

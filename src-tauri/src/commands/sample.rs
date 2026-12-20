@@ -34,7 +34,7 @@ pub async fn rest_of_sample(
     name: String,
 ) -> CmdResult<Job> {
     let engine = state.engine.clone();
-    let (sample, providers) = off_thread(move || {
+    let sample = off_thread(move || {
         let sample = engine.job(job)?;
         let providers: Vec<ProviderId> = sample
             .setups
@@ -49,12 +49,9 @@ pub async fn rest_of_sample(
         if !providers.is_empty() {
             engine.check_kept_from_job(job, None, &providers)?;
         }
-        Ok((sample, providers))
+        Ok(sample)
     })
     .await?;
-    for provider in &providers {
-        super::consented(&state, provider)?;
-    }
     let engine = state.engine.clone();
     let projects = state.projects.clone();
     off_thread(move || {
@@ -82,7 +79,6 @@ pub async fn compare_sample(
         Ok(())
     })
     .await?;
-    super::consented(&state, &provider)?;
     let engine = state.engine.clone();
     let projects = state.projects.clone();
     off_thread(move || {
@@ -111,7 +107,6 @@ pub async fn compare_job(state: State<'_, AppState>, asked: CompareAsked) -> Cmd
         Ok(request)
     })
     .await?;
-    super::consented(&state, &request.provider)?;
     let engine = state.engine.clone();
     let projects = state.projects.clone();
     off_thread(move || {

@@ -116,6 +116,9 @@ fn refused(e: MeaningError) -> CliError {
         MeaningError::KeptHere { project, provider } => {
             CliError::Engine(EngineError::KeptHere { project, provider })
         }
+        MeaningError::Consent { provider, name } => {
+            CliError::Engine(EngineError::Consent { provider, name })
+        }
         MeaningError::MonthCeiling | MeaningError::PreparationAtCeiling => {
             CliError::Engine(EngineError::MonthCeiling)
         }
