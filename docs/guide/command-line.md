@@ -203,6 +203,12 @@ For a server of your own that asks for a key, the variable is named after its pr
 machine without a screen whose keyring is locked. A key is never printed, logged or saved by
 `kalamu-cli`; [`keys save`](command-line-settings.md#keys-keys) saves one where the app reads it.
 
+These variables are read only when `kalamu-cli` runs on its own. While Kalamu is open on the same
+data folder, the open app runs the command with the keys saved in its Settings, and a key in your
+terminal's environment is not read: it is never sent to the app. `kalamu-cli` says so in one line
+on the standard error, naming the variables it found set
+([Working beside the open app](#one-kalamu-at-a-time)).
+
 ## What it costs
 
 Costs are the app's, from the same price list ([Costs and privacy](costs.md)). Every command that
@@ -228,7 +234,11 @@ model memory stay unified:
   folder). Relative paths resolve from your terminal's working directory, `Ctrl+C` pauses or stops
   the job, and jobs started from the terminal appear live in the app's **Jobs** list.
   (`--no-keychain` is refused while the app is open, because the running app uses its own keychain:
-  close Kalamu or pass `--data-dir` if you want environment-only keys.)
+  close Kalamu or pass `--data-dir` if you want environment-only keys.) The open app runs the
+  command, so it runs with the app's keys, settings and servers as they are at that moment: a
+  `KALAMU_…_API_KEY` variable set in the terminal is not read, and `kalamu-cli` says so in one line;
+  `keys save`, `settings set` and `servers` change what the app itself holds, at once. If the open
+  Kalamu is another version than your `kalamu-cli`, one line says which runs the command.
 - **While a standalone `kalamu-cli` is running**, opening Kalamu (or a second standalone
   `kalamu-cli`) says so and waits for it to finish (exit code `3` for another `kalamu-cli`).
 - If a move of the data folder waits for Kalamu's next launch, or a moved folder's disk is not

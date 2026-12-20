@@ -50,3 +50,34 @@ without closing the window first.
   connection with a per-launch random token. Documented in `docs/privacy.md`.
 - An older Kalamu release without `kalamu-ipc.json` still fails cleanly with exit code 3 when
   `kalamu-cli` runs against its folder.
+
+## Amended 2026-12-20 · the app's own state, and the handshake
+
+The release checkpoint's review found that a handed command still went behind the app's back for
+everything but the engine: it read `settings.json` and `servers.json` from the disk and wrote
+them back, wrote the keychain directly, and made a second set of offline engines.
+
+- **A handed command changes the app's own state.** `LiveApp` carries a `Host`
+  (`crates/cli/src/host.rs`), which the app implements over its state (`src-tauri/src/ipc.rs`):
+  the settings changed in a turn of `settings_writes` under their lock and saved by the function
+  the window's save calls; the servers published in a turn of `server_edits` and handed to the
+  engine, refused when the window changed them meanwhile; keys read, saved and removed through
+  the keys the app holds in memory; the app's offline engines, its embedders as they are now, and
+  the job database's protection. Nothing of these is read again afterwards: `Changed` keeps only
+  what a command still writes to the disk itself (the libraries, the model list, offline models).
+  The list of exported files is read from its file before each use instead of being shared.
+- **Keys in the terminal's environment are not forwarded.** `KALAMU_<PROVIDER>_API_KEY` is read
+  only when `kalamu-cli` runs standalone. Handing a command over, it names the variables it found
+  set in one line on the standard error and says the app's keys are used: a key never crosses
+  the channel for a command's use.
+- **Each end proves itself first** (protocol version 2, `crates/cli/src/handshake.rs`): the
+  client's `Hello` with a nonce, the app's `Welcome` with its nonce and an HMAC-SHA-256 of both
+  under the token, the client's `Auth` with its own, then `Run`. The token never crosses the
+  channel, and the arguments, the working directory and anything piped (a key, for `keys save`)
+  go only to the Kalamu that wrote this launch's token. Before a client is proved the app reads
+  two lines of at most 4 KiB within two seconds, from at most eight connections at once.
+- **The app removes a stale `kalamu-ipc.json` as soon as it holds `kalamu.lock`**, and writes its
+  version in the new one: `kalamu-cli` says in one line when the open app is another version.
+- **A handed command runs on a thread of its own** with the command line's 16 MiB stack, and its
+  output waits in a queue of 1024 messages, past which the command waits for the terminal.
+- **The test build (`test-overrides`) starts no channel.**
