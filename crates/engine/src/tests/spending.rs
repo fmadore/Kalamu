@@ -434,7 +434,7 @@ fn page_estimate(f: &Fixture, job: &Job) -> f64 {
     let pages = source.page_count.unwrap_or(1) as usize;
     let plan = crate::plan::SourcePlan::Shared(vec![kalamu_core::PieceRef::page(1); pages]);
     let costs = f.engine.source_costs(job, source, &plan);
-    let unit = crate::group::Unit::Chain(job.setups[0].clone(), Vec::new());
+    let unit = crate::group::Unit::Chain(Arc::new(job.setups[0].clone()), Vec::new());
     costs
         .unit(&unit)
         .unwrap_or_else(|| panic!("a page's estimate"))

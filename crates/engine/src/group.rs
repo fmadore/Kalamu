@@ -45,16 +45,16 @@ fn request_bytes(file: usize, prompts: usize) -> usize {
 }
 
 /// Pages of one set-up gathered for a call, in order.
-type Gathering = (Setup, Vec<(PieceState, CacheKey)>);
+type Gathering = (Arc<Setup>, Vec<(PieceState, CacheKey)>);
 
 /// What the run loop sends: one piece, or several pages of one set-up together.
 pub(crate) enum Unit {
     /// Boxed: a piece's state is large beside a group's list.
     One(Box<Work>),
-    Group(Setup, Vec<(PieceState, CacheKey)>),
+    Group(Arc<Setup>, Vec<(PieceState, CacheKey)>),
     /// Every page of a document for a set-up that reads each with the page before, in order,
     /// sent one after another ([`crate::page_before`]).
-    Chain(Setup, Vec<PieceState>),
+    Chain(Arc<Setup>, Vec<PieceState>),
 }
 
 /// The most pages `setup`'s model reads in one call: as many as its answer has room for, within
@@ -138,7 +138,7 @@ impl Engine {
                 }
             }
         };
-        let mut chains: Vec<(Setup, Vec<PieceState>)> = Vec::new();
+        let mut chains: Vec<(Arc<Setup>, Vec<PieceState>)> = Vec::new();
         for (setup, state, key) in work {
             if crate::page_before::chained(&setup, source) {
                 match chains.iter_mut().find(|(s, _)| s.id == setup.id) {
