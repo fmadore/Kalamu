@@ -19,6 +19,7 @@ use kalamu_store::SqliteStore;
 use kalamu_store::protect::{Choice, Protection};
 
 use crate::exit::CliError;
+use kalamu_shell::exports::ExportLedger;
 use kalamu_shell::settings::Settings;
 
 /// How often, and how far apart, the folder's lock is tried: an app quitting may take a moment
@@ -49,6 +50,9 @@ pub struct Shell {
     /// Shared search-by-meaning runner when running inside the open app over IPC; `None`
     /// standalone.
     pub meaning: Option<Arc<kalamu_engine::Meaning>>,
+    /// The list of the files exports wrote: the open app's own when running inside it, else
+    /// read from `exports.json` once, this command line being the folder's only user.
+    pub exports: Arc<ExportLedger>,
     /// The open app's own state when running inside it over IPC ([`crate::host`]); `None`
     /// standalone, where the disk and the keychain are the only copies.
     pub host: Option<Arc<dyn crate::host::Host>>,
@@ -200,12 +204,13 @@ impl Shell {
             store,
             settings,
             pipelines,
-            data,
             logs: None,
             embedders,
             search: None,
             meaning: None,
+            exports: Arc::new(ExportLedger::open(data.join("exports.json"))),
             host: None,
+            data,
             _held: held,
         })
     }
@@ -214,11 +219,7 @@ impl Shell {
     /// indices (#345); takes no folder lock because the app holds `kalamu.lock`. The settings
     /// are the app's own as it holds them now, not the file's.
     pub fn from_live(live: &crate::ipc::LiveApp) -> Result<Self, CliError> {
-        let settings: Settings = serde_json::from_value(live.host.settings()).map_err(|e| {
-            CliError::Other(format!(
-                "Kalamu's settings cannot be read from the app: {e}"
-            ))
-        })?;
+        let settings = live.host.settings();
         let pipelines = PipelineLibrary::open(&live.data.join("pipelines"))
             .map_err(|e| CliError::Other(format!("the saved pipelines cannot be opened: {e}")))?;
         Ok(Self {
@@ -231,6 +232,7 @@ impl Shell {
             embedders: live.host.embedders(),
             search: Some(live.search.clone()),
             meaning: Some(live.meaning.clone()),
+            exports: live.host.exports(),
             host: Some(live.host.clone()),
             _held: None,
         })
@@ -258,22 +260,17 @@ impl Shell {
         let mut change = Some(change);
         let mut refused = None;
         let saved = host.change_settings(&mut |now| {
-            let now: Settings = serde_json::from_value(now).map_err(|e| e.to_string())?;
             let change = change.take().ok_or("asked twice")?;
-            match change(&now) {
-                Ok(next) => serde_json::to_value(next).map_err(|e| e.to_string()),
-                Err(e) => {
-                    let said = e.to_string();
-                    refused = Some(e);
-                    Err(said)
-                }
-            }
+            change(now).map_err(|e| {
+                let said = e.to_string();
+                refused = Some(e);
+                said
+            })
         });
         if let Some(refused) = refused {
             return Err(refused);
         }
-        let saved = saved.map_err(|e| not_saved(&e))?;
-        self.settings = serde_json::from_value(saved).map_err(|e| not_saved(&e))?;
+        self.settings = saved.map_err(|e| not_saved(&e))?;
         Ok(())
     }
 

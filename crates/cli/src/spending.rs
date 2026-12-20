@@ -137,8 +137,7 @@ fn export(
     let entries = shell
         .store
         .spending_entries(year, &shell.engine.engines_inside())?;
-    let ledger = ExportLedger::open(shell.data.join("exports.json"));
-    let written = write(&file, &kalamu_core::spending_table(&entries), &ledger)?;
+    let written = write(&file, &kalamu_core::spending_table(&entries), &shell.exports)?;
     for path in &written {
         out.say(
             format!("Wrote {}", path.display()),

@@ -11,7 +11,6 @@ use kalamu_catalog::OwnServers;
 use kalamu_cli::ipc::{Changed, Host, IpcServer, Keychain, LiveApp, OfflineEngines, ServersKept};
 use kalamu_core::ProviderId;
 use kalamu_engine::KeySource;
-use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::{self, AppState};
@@ -86,9 +85,8 @@ fn said(e: crate::errors::AppError) -> String {
 }
 
 impl Host for AppHost {
-    fn settings(&self) -> Value {
-        let state = self.app.state::<AppState>();
-        serde_json::to_value(&*lock(&state.settings)).unwrap_or(Value::Null)
+    fn settings(&self) -> Settings {
+        lock(&self.app.state::<AppState>().settings).clone()
     }
 
     /// In a turn of `settings_writes` and with the settings' lock held to the end, as
@@ -97,18 +95,17 @@ impl Host for AppHost {
     /// across, so consent withdrawn here does not come back with it.
     fn change_settings(
         &self,
-        change: &mut dyn FnMut(Value) -> Result<Value, String>,
-    ) -> Result<Value, String> {
+        change: &mut dyn FnMut(&Settings) -> Result<Settings, String>,
+    ) -> Result<Settings, String> {
         let state = self.app.state::<AppState>();
         let _turn = wait(state.settings_writes.lock());
         let mut current = lock(&state.settings);
-        let now = serde_json::to_value(&*current).map_err(|e| e.to_string())?;
-        let next: Settings = serde_json::from_value(change(now)?).map_err(|e| e.to_string())?;
+        let next = change(&current)?;
         commands::settings::put(&state, &mut current, next).map_err(said)?;
         // The window holds the settings it read: it reads them again, so a save from it does
         // not put back what this command changed.
         tell(&self.app, StateChanged::Settings);
-        serde_json::to_value(&*current).map_err(|e| e.to_string())
+        Ok(current.clone())
     }
 
     fn servers(&self) -> OwnServers {
@@ -171,6 +168,10 @@ impl Host for AppHost {
             .state::<crate::database::Database>()
             .protection
             .clone()
+    }
+
+    fn exports(&self) -> Arc<kalamu_shell::exports::ExportLedger> {
+        self.app.state::<AppState>().exports.clone()
     }
 
     fn changed(&self, changed: Changed) {

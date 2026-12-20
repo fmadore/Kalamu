@@ -26,6 +26,7 @@ struct StandInHost {
     settings: Mutex<Settings>,
     servers: Mutex<kalamu_catalog::OwnServers>,
     keychain: Arc<InMemory>,
+    exports: Arc<kalamu_shell::exports::ExportLedger>,
     changes: Arc<Mutex<Vec<Changed>>>,
 }
 
@@ -49,22 +50,20 @@ impl Keychain for InMemory {
 }
 
 impl Host for StandInHost {
-    fn settings(&self) -> serde_json::Value {
-        serde_json::to_value(&*self.settings.lock().unwrap()).unwrap()
+    fn settings(&self) -> Settings {
+        self.settings.lock().unwrap().clone()
     }
 
     fn change_settings(
         &self,
-        change: &mut dyn FnMut(serde_json::Value) -> Result<serde_json::Value, String>,
-    ) -> Result<serde_json::Value, String> {
+        change: &mut dyn FnMut(&Settings) -> Result<Settings, String>,
+    ) -> Result<Settings, String> {
         let mut current = self.settings.lock().unwrap();
-        let next: Settings =
-            serde_json::from_value(change(serde_json::to_value(&*current).unwrap())?)
-                .map_err(|e| e.to_string())?;
+        let next = change(&current)?;
         next.save(&self.data.join("settings.json"))
             .map_err(|e| e.to_string())?;
         *current = next;
-        Ok(serde_json::to_value(&*current).unwrap())
+        Ok(current.clone())
     }
 
     fn servers(&self) -> kalamu_catalog::OwnServers {
@@ -105,6 +104,10 @@ impl Host for StandInHost {
             self.data.join("jobs.sqlite"),
             self.data.join("backups"),
         ))
+    }
+
+    fn exports(&self) -> Arc<kalamu_shell::exports::ExportLedger> {
+        self.exports.clone()
     }
 
     fn changed(&self, changed: Changed) {
@@ -204,6 +207,9 @@ async fn start_live_with_host(
         settings: Mutex::new(Settings::load(&f.data().join("settings.json")).0),
         servers: Mutex::default(),
         keychain: Arc::default(),
+        exports: Arc::new(kalamu_shell::exports::ExportLedger::open(
+            f.data().join("exports.json"),
+        )),
         changes: Arc::default(),
     });
     let live = Arc::new(LiveApp {
@@ -543,6 +549,24 @@ async fn a_handed_command_changes_the_apps_own_settings() {
     let (saved, _) = Settings::load(&f.data().join("settings.json"));
     assert_eq!(saved.default_ceiling_usd, Some(12.5));
     assert!(saved.ai_consent.contains(&agreed));
+}
+
+/// A table a handed command writes is recorded in the app's own list of exported files, the
+/// one its window asks before the next export replaces a file: no second list is opened.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_handed_export_is_recorded_in_the_apps_own_list() {
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let (_, err, code) = send_command(
+        endpoint.port,
+        &endpoint.token,
+        &["spending", "export", "spent.xlsx"],
+        f.dir.path(),
+    )
+    .await;
+    assert_eq!(code, Some(0), "{err}");
+    assert!(host.exports.wrote(&f.dir.path().join("spent.xlsx")));
+    assert!(host.exports.wrote(&f.dir.path().join("spent.csv")));
 }
 
 /// `keys save` and `keys remove` handed to the app go through the app's keychain, the one its

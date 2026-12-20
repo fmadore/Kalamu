@@ -15,7 +15,7 @@ use super::find::{self, refused};
 use super::{Ctx, ExportAction, MemoAction};
 use crate::exit::{CliError, Code};
 use crate::output::{Out, short};
-use kalamu_shell::exports::{Asked, ExportLedger, TableNotWritten, write_table, write_whole};
+use kalamu_shell::exports::{Asked, TableNotWritten, write_table, write_whole};
 use kalamu_shell::projects::{self as shared, FileRefused, NotLookedFor, NotRead};
 
 /// No progress is drawn: a command waits for the file, then says what it holds.
@@ -351,9 +351,8 @@ pub(super) fn table(
     table: &kalamu_core::Table,
     out: Out,
 ) -> Result<Code, CliError> {
-    let ledger = ExportLedger::open(ctx.shell.data.join("exports.json"));
     let file = absolute(file);
-    let files = write_table(&file, asked, table, &ledger).map_err(|e| match e {
+    let files = write_table(&file, asked, table, &ctx.shell.exports).map_err(|e| match e {
         TableNotWritten::Made(m) => CliError::Other(format!("the table cannot be made: {m}")),
         TableNotWritten::NoName(p) => {
             CliError::Other(format!("no free name is left beside {}", p.display()))
