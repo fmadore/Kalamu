@@ -2,9 +2,10 @@
 //! programs (`helpers/whisper-vulkan`, `helpers/transcribe-helper`) share: how one window is
 //! asked for, what each decoded line carries, and the framing over standard input and output.
 //!
-//! Compiled into `kalamu-offline` and included by path into both helpers, with no dependency on
+//! A crate of its own, used by `kalamu-offline` and by both helpers, with no dependency on
 //! `whisper-rs` or `transcribe-cpp`, so the two ggml libraries never meet in one program and the
-//! wire format cannot drift.
+//! wire format cannot drift. It does no I/O of its own: it reads and writes the streams it is
+//! handed.
 //!
 //! The messages are frames: a 32-bit little-endian length, then that many bytes. A request or a
 //! response is JSON; `Detect` and `Decode` are followed by one more frame holding the samples as

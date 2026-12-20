@@ -16,9 +16,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use kalamu_core::sample::page_identity;
 use kalamu_core::{
-    AnalysisSchema, Correction, DocumentId, FieldAnswer, FieldKind, FieldValue, Job, JobId,
-    PieceRef, PieceState, PieceStatus, QueueCounts, QueueItem, ReviewQueue, ReviewScope,
-    ReviewTarget, Setup, Signal, SourceId, StoreError, StoredResult, Task,
+    AnalysisSchema, DocumentId, FieldAnswer, FieldKind, FieldValue, Job, JobId, PieceRef,
+    PieceState, PieceStatus, QueueCounts, QueueItem, ReviewQueue, ReviewScope, ReviewTarget, Setup,
+    Signal, SourceId, StoreError, StoredResult, Task,
 };
 
 use crate::compare::{DiffKind, diff};
@@ -33,7 +33,8 @@ const REVISION: usize = 12;
 pub(crate) struct Loaded {
     pub job: Job,
     pub pieces: Vec<PieceState>,
-    pub corrections: Vec<Correction>,
+    /// Its corrections, by the piece each was made to.
+    pub corrections: kalamu_core::CorrectionIndex,
     /// The stored answers of its finished pieces, by fingerprint.
     pub results: HashMap<String, StoredResult>,
     /// Sources read from a frozen text, and how that text stands.
@@ -118,7 +119,7 @@ impl Engine {
             HashMap::new()
         };
         Ok(Some(Loaded {
-            corrections: self.store.corrections(id)?,
+            corrections: kalamu_core::CorrectionIndex::new(self.store.corrections(id)?),
             job,
             pieces,
             results,
@@ -153,7 +154,7 @@ pub(crate) fn assess(
 
     let item = |piece: Option<&PieceState>, signals: Vec<Signal>| {
         let result = piece.and_then(|p| loaded.result(p));
-        let correction = piece.and_then(|p| Correction::of(&loaded.corrections, p));
+        let correction = piece.and_then(|p| loaded.corrections.of(p));
         QueueItem {
             document_id: target.document_id,
             document: target.document.clone(),
@@ -205,14 +206,14 @@ pub(crate) fn assess(
         && pieces
             .iter()
             .find(|p| p.piece == PieceRef::Whole)
-            .and_then(|p| Correction::of(&loaded.corrections, p))
+            .and_then(|p| loaded.corrections.of(p))
             .is_some_and(|c| c.reviewed);
 
     let mut any_read = false;
     for piece in &pieces {
         let reviewable = job.task != Task::Contents || piece.piece == PieceRef::Whole;
         let reviewed = if reviewable {
-            Correction::of(&loaded.corrections, piece).is_some_and(|c| c.reviewed)
+            loaded.corrections.of(piece).is_some_and(|c| c.reviewed)
         } else {
             combined_reviewed
         };

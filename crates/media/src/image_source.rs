@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::io::Cursor;
+use std::io::{BufRead, Cursor, Read, Seek};
 use std::path::Path;
 
 use image::{DynamicImage, GenericImageView, ImageDecoder, ImageFormat, ImageReader};
@@ -11,9 +11,11 @@ use crate::{MediaError, Unprepared};
 /// Longest side sent to a provider; larger scans are scaled down (Claude refuses above 8000 px).
 const MAX_SIDE: u32 = 7_680;
 
-/// An image file: one page, or several for a multi-page TIFF.
-pub struct ImageSource {
-    bytes: Vec<u8>,
+/// What an image file's header says of it, with its pages' preparations: how many pages it
+/// has, their sizes and how each is read (whole, or as two at a fold). Enough to plan a
+/// document's pieces and to check it, without the file's pixels: a document of hundreds of
+/// photographs is planned from the first kilobytes of each ([`Shape::read`]).
+pub(crate) struct Shape {
     mime: String,
     /// Width and height of each page, as stored (before EXIF orientation).
     sizes: Vec<(u32, u32)>,
@@ -27,21 +29,10 @@ pub struct ImageSource {
     prepared: HashMap<u32, Preparation>,
 }
 
-impl ImageSource {
-    pub fn open(path: &Path) -> Result<Self, MediaError> {
-        let bytes = std::fs::read(path).map_err(|e| MediaError::Read {
-            path: path.display().to_string(),
-            message: e.to_string(),
-        })?;
-        let ext = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or_default()
-            .to_ascii_lowercase();
-        Self::from_bytes(bytes, &ext)
-    }
-
-    pub fn from_bytes(bytes: Vec<u8>, ext: &str) -> Result<Self, MediaError> {
+impl Shape {
+    /// The shape of the image `reader` gives, a file named with the extension `ext`: read from
+    /// its header, and for a TIFF from each page's directory, never from its pixels.
+    pub(crate) fn read<R: BufRead + Seek>(reader: R, ext: &str) -> Result<Self, MediaError> {
         let mime = match ext {
             "jpg" | "jpeg" => "image/jpeg",
             "png" => "image/png",
@@ -54,28 +45,21 @@ impl ImageSource {
         }
         .to_string();
         let (sizes, quarter_turn, oriented) = if mime == "image/tiff" {
-            (tiff_sizes(&bytes)?, false, false)
+            (tiff_sizes(reader)?, false, false)
         } else if mime.starts_with("image/hei") {
             // No decoder for HEIC here; providers that accept it get the file as it is.
             (vec![(0, 0)], false, false)
         } else {
-            let mut decoder = ImageReader::new(Cursor::new(&bytes))
+            let reader = ImageReader::new(reader)
                 .with_guessed_format()
-                .map_err(|e| MediaError::Image(e.to_string()))?
-                .into_decoder()
                 .map_err(|e| MediaError::Image(e.to_string()))?;
-            let size = decoder.dimensions();
-            let orientation = decoder.orientation().ok();
-            let turn = orientation.is_some_and(|o| {
-                use image::metadata::Orientation::*;
-                matches!(o, Rotate90 | Rotate270 | Rotate90FlipH | Rotate270FlipH)
-            });
-            let oriented =
-                orientation.is_some_and(|o| o != image::metadata::Orientation::NoTransforms);
-            (vec![size], turn, oriented)
+            if reader.format() == Some(ImageFormat::Jpeg) {
+                jpeg_header(reader.into_inner())?
+            } else {
+                header(reader)?
+            }
         };
         Ok(Self {
-            bytes,
             mime,
             sizes,
             quarter_turn,
@@ -84,9 +68,9 @@ impl ImageSource {
         })
     }
 
-    /// The image with the preparations among `prepared` that belong to this file, found by its
-    /// content (`sha256`): each page of it then read as its preparation says.
-    pub fn prepared_by(mut self, prepared: &[PreparedPage], sha256: &str) -> Self {
+    /// The shape with the preparations among `prepared` that belong to this file, found by its
+    /// content (`sha256`).
+    pub(crate) fn prepared_by(mut self, prepared: &[PreparedPage], sha256: &str) -> Self {
         self.prepared = prepared
             .iter()
             .filter(|p| p.sha256 == sha256 && !p.preparation.is_as_photographed())
@@ -95,26 +79,25 @@ impl ImageSource {
         self
     }
 
-    /// The preparation of page `number`, if it has one.
-    pub fn preparation(&self, number: u32) -> Option<&Preparation> {
+    /// See [`ImageSource::preparation`].
+    pub(crate) fn preparation(&self, number: u32) -> Option<&Preparation> {
         self.prepared.get(&number)
     }
 
-    /// Whether page `number` is read as two pages: as its preparation says, or, without one,
-    /// when the file's spreads are split and it is one.
-    pub fn splits(&self, number: u32, split_spreads: bool) -> bool {
+    /// See [`ImageSource::splits`].
+    pub(crate) fn splits(&self, number: u32, split_spreads: bool) -> bool {
         match self.preparation(number) {
             Some(prep) => prep.fold.is_some(),
             None => split_spreads && self.is_spread(number),
         }
     }
 
-    pub fn page_count(&self) -> u32 {
+    pub(crate) fn page_count(&self) -> u32 {
         self.sizes.len() as u32
     }
 
-    /// Width and height as displayed, in pixels; `None` when the format cannot be read here.
-    pub fn display_size(&self, number: u32) -> Option<(u32, u32)> {
+    /// See [`ImageSource::display_size`].
+    pub(crate) fn display_size(&self, number: u32) -> Option<(u32, u32)> {
         let &(w, h) = self.sizes.get(number.checked_sub(1)? as usize)?;
         if w == 0 {
             return None;
@@ -122,19 +105,14 @@ impl ImageSource {
         Some(if self.quarter_turn { (h, w) } else { (w, h) })
     }
 
-    /// Whether page `number`, as photographed, is wider than a page: what a page without a
-    /// preparation is split by, when its file's spreads are.
-    pub fn is_spread(&self, number: u32) -> bool {
+    /// See [`ImageSource::is_spread`].
+    pub(crate) fn is_spread(&self, number: u32) -> bool {
         self.display_size(number)
             .is_some_and(|(w, h)| crate::checks::looks_like_a_spread(w, h))
     }
 
-    /// The width and height of each piece page `number` is read as (#53): one, or two halves
-    /// when its preparation splits it at a fold, each turned and cropped as its preparation
-    /// says. Worked out from the page's size with the same arithmetic as [`Self::upright`]
-    /// cuts the picture, so nothing is decoded. `None` when the format cannot be read here.
-    /// A page without a preparation is its size as photographed.
-    pub fn read_sizes(&self, number: u32) -> Option<Vec<(u32, u32)>> {
+    /// See [`ImageSource::read_sizes`].
+    pub(crate) fn read_sizes(&self, number: u32) -> Option<Vec<(u32, u32)>> {
         let size = self.display_size(number)?;
         let Some(prep) = self.preparation(number) else {
             return Some(vec![size]);
@@ -159,8 +137,138 @@ impl ImageSource {
         })
     }
 
-    pub fn is_decodable(&self) -> bool {
+    pub(crate) fn is_decodable(&self) -> bool {
         !self.mime.starts_with("image/hei")
+    }
+}
+
+/// How much of a JPEG is read for its header at first: its size and its EXIF orientation come
+/// before its pixels, after what the camera wrote about the photograph (a thumbnail, a colour
+/// profile), which this takes but for a rare file.
+const JPEG_HEADER: u64 = 512 * 1024;
+
+/// An image's size as stored, whether its EXIF orientation turns it a quarter turn, and whether
+/// it changes it at all, from the header its decoder reads.
+fn header<R: BufRead + Seek>(reader: ImageReader<R>) -> Result<Header, MediaError> {
+    let mut decoder = reader
+        .into_decoder()
+        .map_err(|e| MediaError::Image(e.to_string()))?;
+    let size = decoder.dimensions();
+    let orientation = decoder.orientation().ok();
+    let turn = orientation.is_some_and(|o| {
+        use image::metadata::Orientation::*;
+        matches!(o, Rotate90 | Rotate270 | Rotate90FlipH | Rotate270FlipH)
+    });
+    let oriented = orientation.is_some_and(|o| o != image::metadata::Orientation::NoTransforms);
+    Ok((vec![size], turn, oriented))
+}
+
+/// The pages' sizes, a quarter turn, any orientation.
+type Header = (Vec<(u32, u32)>, bool, bool);
+
+/// A JPEG's [`header`]. Its decoder takes the whole file into memory before it reads the
+/// header, megabytes for a photograph: it is given the file's beginning, which holds the
+/// header, and the whole file only when that beginning does not.
+fn jpeg_header<R: BufRead + Seek>(mut file: R) -> Result<Header, MediaError> {
+    let unread = |e: std::io::Error| MediaError::Image(e.to_string());
+    file.seek(std::io::SeekFrom::Start(0)).map_err(unread)?;
+    let mut bytes = Vec::new();
+    file.by_ref()
+        .take(JPEG_HEADER)
+        .read_to_end(&mut bytes)
+        .map_err(unread)?;
+    let read = |bytes: &[u8]| {
+        let mut reader = ImageReader::new(Cursor::new(bytes));
+        reader.set_format(ImageFormat::Jpeg);
+        header(reader)
+    };
+    match read(&bytes) {
+        Ok(found) => Ok(found),
+        // The header runs past the beginning, or the file cannot be read: the whole says.
+        Err(_) => {
+            file.read_to_end(&mut bytes).map_err(unread)?;
+            read(&bytes)
+        }
+    }
+}
+
+/// An image file: one page, or several for a multi-page TIFF.
+pub struct ImageSource {
+    bytes: Vec<u8>,
+    /// What its header says of it, and its pages' preparations.
+    shape: Shape,
+}
+
+impl ImageSource {
+    pub fn open(path: &Path) -> Result<Self, MediaError> {
+        let bytes = std::fs::read(path).map_err(|e| MediaError::Read {
+            path: path.display().to_string(),
+            message: e.to_string(),
+        })?;
+        let ext = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        Self::from_bytes(bytes, &ext)
+    }
+
+    pub fn from_bytes(bytes: Vec<u8>, ext: &str) -> Result<Self, MediaError> {
+        let shape = Shape::read(Cursor::new(&bytes), ext)?;
+        Ok(Self { bytes, shape })
+    }
+
+    /// What the file's header says of it, with its pages' preparations.
+    pub(crate) fn shape(&self) -> &Shape {
+        &self.shape
+    }
+
+    /// The image with the preparations among `prepared` that belong to this file, found by its
+    /// content (`sha256`): each page of it then read as its preparation says.
+    pub fn prepared_by(self, prepared: &[PreparedPage], sha256: &str) -> Self {
+        Self {
+            bytes: self.bytes,
+            shape: self.shape.prepared_by(prepared, sha256),
+        }
+    }
+
+    /// The preparation of page `number`, if it has one.
+    pub fn preparation(&self, number: u32) -> Option<&Preparation> {
+        self.shape.preparation(number)
+    }
+
+    /// Whether page `number` is read as two pages: as its preparation says, or, without one,
+    /// when the file's spreads are split and it is one.
+    pub fn splits(&self, number: u32, split_spreads: bool) -> bool {
+        self.shape.splits(number, split_spreads)
+    }
+
+    pub fn page_count(&self) -> u32 {
+        self.shape.page_count()
+    }
+
+    /// Width and height as displayed, in pixels; `None` when the format cannot be read here.
+    pub fn display_size(&self, number: u32) -> Option<(u32, u32)> {
+        self.shape.display_size(number)
+    }
+
+    /// Whether page `number`, as photographed, is wider than a page: what a page without a
+    /// preparation is split by, when its file's spreads are.
+    pub fn is_spread(&self, number: u32) -> bool {
+        self.shape.is_spread(number)
+    }
+
+    /// The width and height of each piece page `number` is read as (#53): one, or two halves
+    /// when its preparation splits it at a fold, each turned and cropped as its preparation
+    /// says. Worked out from the page's size with the same arithmetic as [`Self::upright`]
+    /// cuts the picture, so nothing is decoded. `None` when the format cannot be read here.
+    /// A page without a preparation is its size as photographed.
+    pub fn read_sizes(&self, number: u32) -> Option<Vec<(u32, u32)>> {
+        self.shape.read_sizes(number)
+    }
+
+    pub fn is_decodable(&self) -> bool {
+        self.shape.is_decodable()
     }
 
     /// The page as bytes in an accepted format: the original file when possible, otherwise
@@ -171,18 +279,18 @@ impl ImageSource {
         half: Option<PageHalf>,
         accepted: &[&str],
     ) -> Result<(String, Vec<u8>), MediaError> {
-        let single_page = self.sizes.len() == 1;
+        let single_page = self.shape.sizes.len() == 1;
         let oversized = self
             .display_size(number)
             .is_some_and(|(w, h)| w.max(h) > MAX_SIDE);
         if single_page
             && half.is_none()
             && !oversized
-            && !self.oriented
+            && !self.shape.oriented
             && self.preparation(number).is_none()
-            && accepted.contains(&self.mime.as_str())
+            && accepted.contains(&self.shape.mime.as_str())
         {
-            return Ok((self.mime.clone(), self.bytes.clone()));
+            return Ok((self.shape.mime.clone(), self.bytes.clone()));
         }
         let mut img = self.upright(number, half)?;
         let (w, h) = img.dimensions();
@@ -247,7 +355,7 @@ impl ImageSource {
     pub fn photographed(&self, number: u32) -> Result<DynamicImage, MediaError> {
         if !self.is_decodable() {
             return Err(MediaError::NeedsConversion(Unprepared::ImageFormat(
-                self.mime.trim_start_matches("image/").to_uppercase(),
+                self.shape.mime.trim_start_matches("image/").to_uppercase(),
             )));
         }
         // A single image has page 1 only; `decode` reads it whatever the number asked.
@@ -258,7 +366,7 @@ impl ImageSource {
     }
 
     fn decode(&self, number: u32) -> Result<DynamicImage, MediaError> {
-        if self.mime == "image/tiff" {
+        if self.shape.mime == "image/tiff" {
             return tiff_page(&self.bytes, number);
         }
         let mut decoder = ImageReader::new(Cursor::new(&self.bytes))
@@ -341,20 +449,21 @@ fn tiff_err(e: tiff::TiffError) -> MediaError {
 /// decodes to more than 256 MiB, which a colour A3 page at 600 dpi in 16 bits per channel
 /// (7,016 × 9,921 pixels, 418 MB) passes; a gigabyte takes an A2 page so scanned, and a strip
 /// read at once up to half that.
-fn tiff_decoder(bytes: &[u8]) -> Result<tiff::decoder::Decoder<Cursor<&[u8]>>, MediaError> {
+fn tiff_decoder<R: Read + Seek>(reader: R) -> Result<tiff::decoder::Decoder<R>, MediaError> {
     let limits = {
         let mut limits = tiff::decoder::Limits::default();
         limits.decoding_buffer_size = 1 << 30;
         limits.intermediate_buffer_size = 1 << 29;
         limits
     };
-    Ok(tiff::decoder::Decoder::new(Cursor::new(bytes))
+    Ok(tiff::decoder::Decoder::new(reader)
         .map_err(tiff_err)?
         .with_limits(limits))
 }
 
-fn tiff_sizes(bytes: &[u8]) -> Result<Vec<(u32, u32)>, MediaError> {
-    let mut decoder = tiff_decoder(bytes)?;
+/// The size of each page of a TIFF, read from the pages' directories alone.
+fn tiff_sizes<R: Read + Seek>(reader: R) -> Result<Vec<(u32, u32)>, MediaError> {
+    let mut decoder = tiff_decoder(reader)?;
     let mut sizes = vec![decoder.dimensions().map_err(tiff_err)?];
     while decoder.more_images() {
         decoder.next_image().map_err(tiff_err)?;
@@ -367,7 +476,7 @@ fn tiff_sizes(bytes: &[u8]) -> Result<Vec<(u32, u32)>, MediaError> {
 /// Every bit depth of grey up to 16 bits, palette colour and CMYK are converted: a microfilm's
 /// or a library's black-and-white scan is 1-bit, usually compressed as CCITT Group 4.
 fn tiff_page(bytes: &[u8], number: u32) -> Result<DynamicImage, MediaError> {
-    let mut decoder = tiff_decoder(bytes)?;
+    let mut decoder = tiff_decoder(Cursor::new(bytes))?;
     let index = number
         .checked_sub(1)
         .ok_or_else(|| MediaError::NoSuchPage(number.to_string()))?;
@@ -514,7 +623,7 @@ fn palette_page(
     let Some(grey) = called_grey(bytes, decoder.byte_order(), ifd.0) else {
         return Ok(None);
     };
-    let mut indices = tiff_decoder(&grey)?;
+    let mut indices = tiff_decoder(Cursor::new(&grey[..]))?;
     indices.seek_to_image(index as usize).map_err(tiff_err)?;
     let tiff::decoder::DecodingResult::U8(buf) = indices.read_image().map_err(tiff_err)? else {
         return Ok(None);
@@ -691,11 +800,109 @@ mod tests {
             default.read_image(),
             Err(tiff::TiffError::LimitsExceeded)
         ));
-        let mut ours = tiff_decoder(&header).unwrap();
+        let mut ours = tiff_decoder(Cursor::new(&header[..])).unwrap();
         let read = ours.read_image();
         assert!(
             !matches!(read, Err(tiff::TiffError::LimitsExceeded) | Ok(_)),
             "{read:?}"
         );
+    }
+
+    /// A reader that counts what is read from the file under it.
+    struct Counted<R> {
+        inner: R,
+        read: std::rc::Rc<std::cell::Cell<usize>>,
+    }
+
+    impl<R: Read> Read for Counted<R> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.inner.read(buf)?;
+            self.read.set(self.read.get() + n);
+            Ok(n)
+        }
+    }
+
+    impl<R: Seek> Seek for Counted<R> {
+        fn seek(&mut self, pos: std::io::SeekFrom) -> std::io::Result<u64> {
+            self.inner.seek(pos)
+        }
+    }
+
+    /// A photograph's shape is read from its header: a file of megabytes gives its size, its
+    /// turn and its pages from a few kilobytes, and the same answers as the file read whole.
+    #[test]
+    fn a_shape_is_read_from_the_header_not_the_pixels() {
+        // Noise, so neither format packs it small.
+        let mut seed = 7u32;
+        let noisy = image::RgbImage::from_fn(1800, 1200, |_, _| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            image::Rgb([(seed >> 24) as u8, (seed >> 16) as u8, (seed >> 8) as u8])
+        });
+        let noisy = DynamicImage::ImageRgb8(noisy);
+        for (ext, accepted) in [("png", "image/png"), ("jpg", "image/jpeg")] {
+            let (_, bytes) = encode(&noisy, &[accepted]).unwrap();
+            assert!(bytes.len() > 500_000, "{ext}: {} bytes", bytes.len());
+            let read = std::rc::Rc::new(std::cell::Cell::new(0));
+            let counted = Counted {
+                inner: Cursor::new(&bytes[..]),
+                read: read.clone(),
+            };
+            let shape = Shape::read(std::io::BufReader::new(counted), ext).unwrap();
+            assert!(
+                read.get() <= 600 * 1024,
+                "{ext}: {} of {} bytes read",
+                read.get(),
+                bytes.len()
+            );
+            let whole = ImageSource::from_bytes(bytes, ext).unwrap();
+            assert_eq!(shape.display_size(1), Some((1800, 1200)));
+            assert_eq!(shape.display_size(1), whole.display_size(1));
+            assert_eq!(shape.page_count(), whole.page_count());
+            assert_eq!(shape.is_spread(1), whole.is_spread(1));
+        }
+    }
+
+    /// `jpeg` with an EXIF segment after its first marker giving orientation 6 (a quarter
+    /// turn), as a phone writes a photograph held upright, and `padding` bytes of another
+    /// segment after it, as a camera's own notes take.
+    fn turned_jpeg(jpeg: &[u8], padding: usize) -> Vec<u8> {
+        let exif: [u8; 32] = [
+            b'E', b'x', b'i', b'f', 0, 0, b'M', b'M', 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0,
+            0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0,
+        ];
+        let mut out = jpeg[..2].to_vec();
+        out.extend_from_slice(&[0xFF, 0xE1]);
+        out.extend_from_slice(&(exif.len() as u16 + 2).to_be_bytes());
+        out.extend_from_slice(&exif);
+        let mut left = padding;
+        while left > 0 {
+            let len = left.min(60_000);
+            out.extend_from_slice(&[0xFF, 0xE5]);
+            out.extend_from_slice(&(len as u16 + 2).to_be_bytes());
+            out.extend(std::iter::repeat_n(0u8, len));
+            left -= len;
+        }
+        out.extend_from_slice(&jpeg[2..]);
+        out
+    }
+
+    /// A JPEG's turn is read from its beginning as from the whole file, and a header that runs
+    /// past that beginning is still read, from the whole file.
+    #[test]
+    fn a_jpeg_s_orientation_is_read_from_its_beginning_or_the_whole() {
+        let page = DynamicImage::ImageRgb8(image::RgbImage::new(1600, 1000));
+        let (_, jpeg) = encode(&page, &["image/jpeg"]).unwrap();
+        for padding in [0, JPEG_HEADER as usize + 10_000] {
+            let bytes = turned_jpeg(&jpeg, padding);
+            let shape = Shape::read(Cursor::new(&bytes[..]), "jpg").unwrap();
+            assert_eq!(shape.display_size(1), Some((1000, 1600)), "{padding}");
+            assert!(shape.oriented && shape.quarter_turn, "{padding}");
+            assert!(!shape.is_spread(1), "{padding}: upright, it is one page");
+            // The picture decoded is the one the shape describes.
+            let whole = ImageSource::from_bytes(bytes, "jpg").unwrap();
+            assert_eq!(whole.photographed(1).unwrap().dimensions(), (1000, 1600));
+        }
+        // Not a JPEG at all, whatever its name: refused as before.
+        assert!(Shape::read(Cursor::new(&b"\xFF\xD8\xFFnothing"[..]), "jpg").is_err());
     }
 }

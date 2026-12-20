@@ -399,7 +399,7 @@ enum Reading {
     Page {
         system: String,
         user: String,
-        bytes: Vec<u8>,
+        bytes: std::sync::Arc<[u8]>,
         mime: String,
     },
 }
@@ -425,7 +425,7 @@ impl Reading {
             Ok(Self::Page {
                 system,
                 user: request.user_prompt.to_owned(),
-                bytes: input.bytes.to_vec(),
+                bytes: input.bytes.clone(),
                 mime: input.mime.clone(),
             })
         } else {

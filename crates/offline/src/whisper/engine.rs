@@ -5,8 +5,8 @@
 //! from Live Translation's `whisper-vulkan/src/engine.rs`, with Kalamu's decoding: beam search,
 //! subtitle-length lines.
 //!
-//! The wire framing and message types live in `speech_protocol.rs` (no `whisper-rs` dependency)
-//! so `helpers/transcribe-helper` shares them without linking whisper.cpp.
+//! The wire framing and message types live in the `kalamu-speech-protocol` crate (no `whisper-rs`
+//! dependency) so `helpers/transcribe-helper` shares them without linking whisper.cpp.
 
 use whisper_rs::{FullParams, SamplingStrategy, WhisperError, WhisperSegment, WhisperState};
 
@@ -14,7 +14,7 @@ use whisper_rs::{FullParams, SamplingStrategy, WhisperError, WhisperSegment, Whi
     unused_imports,
     reason = "re-exported for helpers/whisper-vulkan which includes this file by path"
 )]
-pub use crate::speech_protocol::{
+pub use kalamu_speech_protocol::{
     Decode, Devices, MAX_LINE_CHARS, RawSegment, Request, Response, bytes_to_samples, read_frame,
     receive, samples_to_bytes, send, write_frame,
 };

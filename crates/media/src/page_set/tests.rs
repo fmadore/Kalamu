@@ -104,3 +104,40 @@ fn a_page_replaced_by_a_file_of_the_same_size_is_found_by_its_hash() -> Result<(
     ));
     Ok(())
 }
+
+/// Planning a document and checking it read each file's header, and answer as reading the
+/// file whole did: a spread whose time moved but whose content is the one added is still
+/// split (its hash is checked), and one replaced by other content is not planned from what
+/// it holds now.
+#[test]
+fn a_document_is_planned_from_its_files_headers_as_from_the_files() -> Result<(), MediaError> {
+    let dir = tempfile::tempdir().map_err(io)?;
+    let mut doc = three_pages(dir.path(), [(1600, 1000), (1600, 1000), (1600, 1000)])?;
+    // The second's time is not known: its hash is read, and is the one added.
+    doc.pages[1].modified_ms = None;
+    // The third's is not, and its hash is another's.
+    doc.pages[2].modified_ms = None;
+    doc.pages[2].sha256 = "0".repeat(64);
+    let open = OpenSource::open(&doc, None)?;
+    assert_eq!(
+        open.pieces(true, PageSample::All, 0).len(),
+        5,
+        "two spreads split, the changed file left whole to fail when read"
+    );
+    assert!(
+        open.warnings(SourceId::new())
+            .iter()
+            .any(|w| w.kind == WarningKind::DoublePageSpread { pages: vec![1, 2] })
+    );
+    // Asked again, and then read: the same answers, and the page as it is.
+    assert_eq!(open.pieces(true, PageSample::All, 0).len(), 5);
+    assert!(
+        open.prepare(&PieceRef::page(2), &["image/png"], "x")
+            .is_ok()
+    );
+    assert!(matches!(
+        open.prepare(&PieceRef::page(3), &["image/png"], "x"),
+        Err(MediaError::PageChanged(_))
+    ));
+    Ok(())
+}

@@ -31,6 +31,7 @@ const STORAGE: &str = "kalamu-storage";
 const IIIF: &str = "kalamu-iiif";
 const REFERENCES: &str = "kalamu-references";
 const CLI: &str = "kalamu-cli";
+const SPEECH_PROTOCOL: &str = "kalamu-speech-protocol";
 
 /// The engine may use every library crate; the app, everything.
 const LIBRARIES: &[&str] = &[
@@ -41,21 +42,22 @@ const LIBRARIES: &[&str] = &[
 /// The internal crates each workspace member may depend on, as the table in `AGENTS.md` says.
 fn allowed(member: &str) -> Option<Vec<&'static str>> {
     Some(match member {
-        CORE | DIAGNOSTICS => vec![],
+        CORE | DIAGNOSTICS | SPEECH_PROTOCOL => vec![],
         CATALOG | PROMPTS | MEDIA | PROVIDERS | STORE | PROJECTS | DICTIONARY | SEARCH | EXPORT
         | IIIF | REFERENCES => {
             vec![CORE]
         }
-        OFFLINE => vec![CORE, MEDIA],
+        OFFLINE => vec![CORE, MEDIA, SPEECH_PROTOCOL],
         STORAGE => vec![CORE],
         ENGINE => LIBRARIES.to_vec(),
         "kalamu" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE, CLI]].concat(),
         // A second shell beside the app, wiring the engine as the app does; only the app uses
         // its runner over the local IPC channel (#345).
         "kalamu-cli" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE]].concat(),
-        // Programs beside the crates: they include `offline`'s shared speech protocol/engine
-        // files by path instead of depending on `offline`.
-        "whisper-vulkan" | "transcribe-helper" => vec![],
+        // Programs beside the crates: they speak to `offline` through the speech protocol's
+        // crate, and never depend on `offline` itself (`whisper-vulkan` includes its
+        // `whisper/engine.rs` by path).
+        "whisper-vulkan" | "transcribe-helper" => vec![SPEECH_PROTOCOL],
         _ => return None,
     })
 }
@@ -113,7 +115,15 @@ fn dependencies_point_inwards() {
 }
 
 /// The crates the table says do no I/O: they are handed bytes and values, and hand values back.
-const NO_IO: &[&str] = &[CORE, DIAGNOSTICS, REFERENCES, SEARCH, PROJECTS, DICTIONARY];
+const NO_IO: &[&str] = &[
+    CORE,
+    DIAGNOSTICS,
+    REFERENCES,
+    SEARCH,
+    PROJECTS,
+    DICTIONARY,
+    SPEECH_PROTOCOL,
+];
 
 /// What a crate that does no I/O never names: an async runtime, a network client or server, a
 /// database, an index kept in files, a shell, a decoder of pictures, sound or PDF.
