@@ -94,13 +94,20 @@
 <style>
 	.pipelines {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 	}
 	.head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--space-3);
+		gap: var(--space-1) var(--space-3);
+	}
+	.head h2 {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
 	}
 	ul {
 		list-style: none;
@@ -112,6 +119,7 @@
 	}
 	li {
 		display: flex;
+		max-width: 100%;
 		align-items: stretch;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-control);
@@ -122,6 +130,8 @@
 	}
 	.pipeline {
 		display: grid;
+		min-width: 0;
+		overflow-wrap: anywhere;
 		text-align: left;
 		gap: 1px;
 		padding: var(--space-2) var(--space-3);
@@ -150,5 +160,19 @@
 	}
 	.x:hover {
 		color: var(--text-bright);
+	}
+	@media (max-width: 520px) {
+		ul {
+			max-height: 8.5rem;
+			overflow-y: auto;
+			padding: var(--space-1);
+		}
+		li {
+			width: 100%;
+		}
+		.pipeline {
+			flex: 1;
+			padding-block: var(--space-1);
+		}
 	}
 </style>

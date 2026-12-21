@@ -21,10 +21,18 @@ ont été faites.
 ![Un nouveau projet encore sans documents : Ajouter des fichiers, Ajouter un dossier et Ajouter un traitement existant](../images/fr/empty-project.png)
 *Un nouveau projet commence par demander ses documents : les autres sections se remplissent seules.*
 
-- Ajoutez des fichiers avant de les faire lire (**Ajouter des fichiers**), ou des traitements
-  que vous avez déjà lancés (**Ajouter un traitement existant**) : rien n’est payé une seconde
-  fois. Vous pouvez aussi faire glisser un traitement terminé de la barre latérale sur un projet.
-- **Ajouter depuis une bibliothèque numérique (IIIF)** lit un volume numérisé depuis son manifeste
+- Ajoutez des fichiers avant de les faire lire (**Ajouter des fichiers**), ou ouvrez **Ajouter**
+  à côté pour choisir **Ajouter un dossier** ou **Ajouter un traitement existant** pour des
+  traitements que vous avez déjà lancés : rien n’est payé une seconde fois. Vous pouvez aussi
+  faire glisser un traitement terminé de la barre latérale sur un projet.
+  Pour ajouter un seul traitement, ouvrez son menu **⋯** ou faites un clic droit dessus
+  (Contrôle-clic sur Mac). Vérifiez son nom en haut du menu et choisissez un projet sous
+  **Ajouter à un projet**. Le menu ne concerne que ce traitement. Pour en ajouter plusieurs,
+  cochez leurs lignes dans **Tous les traitements** et utilisez **Ajouter à un projet…**
+  au-dessus du tableau. Les deux listes excluent les projets archivés. L’ajout n’envoie rien
+  à un modèle et ne coûte rien. [En ligne de commande](command-line-projects.md#traitements-lies),
+  passez à `kalamu-cli projects link` le projet et les identifiants des traitements.
+- Sous **Ajouter**, **Ajouter depuis une bibliothèque numérique (IIIF)** lit un volume numérisé depuis son manifeste
   IIIF, comme dans [Nouveau traitement](first-job.md), et
   l’ajoute comme un seul document. La fenêtre propose aussi la description du manifeste (dépôt,
   cote, auteur ou producteur, date, droits et adresse du manifeste), en indiquant l’origine de
@@ -34,11 +42,31 @@ ont été faites.
   documents du projet, et le volume, une fois ajouté, n’est lu que par des moteurs de cet
   ordinateur.
 - Rangez les documents dans des **collections** ; un même document peut être dans plusieurs. Les
-  **étiquettes**, elles, valent pour toutes les collections.
-- **Lancez un traitement sur une sélection** : cochez quelques documents et lancez sur eux une
-  extraction, une analyse ou une chaîne de traitement.
-- **Demandez quels documents parlent de votre question** : cochez des documents déjà lus,
-  choisissez **Lesquels parlent de ma question ?** et écrivez votre question de recherche (si
+  **étiquettes**, elles, valent pour toutes les collections. Utilisez le champ de recherche, les
+  filtres d’étiquette ou de réponse et **Trier par** au-dessus du tableau pour restreindre la
+  liste, et **Effacer les filtres** pour réinitialiser les filtres actifs. Pour classer plusieurs
+  documents à la fois, cochez-les et choisissez **Organiser** au-dessus du tableau pour les
+  ajouter à une collection, les retirer de la collection courante, ou ajouter et retirer des
+  étiquettes.
+- **Lancez un traitement sur une sélection** : cochez quelques documents et choisissez **Nouveau
+  traitement avec ceux-ci** ou **Exécuter une chaîne** au-dessus du tableau. Ouvrez **Plus** à
+  côté pour **Comparer avec un autre modèle**, **Ce qu’il faut vérifier**, **Lesquels parlent de
+  ma question ?** ou **Retirer du projet** (qui les retire du projet tout en conservant vos
+  fichiers, vos traitements et leurs résultats).
+- **Pour agir sur un seul document**, cliquez sur **⋯** à côté de son titre ou faites un clic
+  droit sur la ligne (Contrôle-clic sur Mac). Au clavier, placez-vous sur le titre ou sur
+  **⋯** et appuyez sur `Maj+F10` ou sur la touche de menu. La commande concerne uniquement le
+  document nommé en haut du menu, même si d’autres lignes sont cochées.
+  - **Ouvrir le document** et **Ce qu’il faut vérifier** permettent de consulter le document
+    et les points à vérifier sans envoi ni frais.
+  - **Nouveau traitement** et **Exécuter une chaîne** ouvrent les réglages. Vous décidez
+    ensuite de lancer le travail. Ces commandes sont indisponibles pour un fichier
+    introuvable ou un lien YouTube.
+  - **Retirer du projet** demande confirmation. Le fichier d’origine, les traitements et leurs
+    résultats sont conservés. Le retrait est local et gratuit.
+- **Demandez quels documents parlent de votre question** : cochez des documents déjà lus, ouvrez
+  **Plus** au-dessus du tableau et choisissez **Lesquels parlent de ma question ?**, puis écrivez
+  votre question de recherche (si
   vous fermez la fenêtre sans lancer le traitement, Kalamu conserve votre question jusqu’à sa
   prochaine ouverture). Chaque document est classé comme pertinent, en partie pertinent, non
   pertinent ou incertain, avec une justification et les passages exacts retrouvés dans le texte
@@ -66,16 +94,22 @@ ont été faites.
   **Analyser des textes**, choisissez **Parle-t-il de ma question ?** et écrivez la question
   dans **Votre question de recherche**, en dessous. **Lancer** attend la question. Chaque
   modèle comparé reçoit la même.
+- Sur la fiche du document, vérifiez la tâche et le modèle sous le titre, puis cliquez sur
+  **Ouvrir la relecture**. Kalamu propose d’abord le résultat retenu, puis une lecture dont
+  vous avez relu des pages. Si plusieurs lectures conviennent, utilisez **Choisir une lecture**.
+  **Tous les résultats** mène à la liste complète. Ouvrir une lecture enregistrée ne coûte
+  rien, n’envoie rien et ne change pas votre choix. Le texte reste accessible même si
+  l’original est introuvable.
 - Quand un document a été lu plusieurs fois, choisissez le résultat auquel vous vous fiez avec
   **Retenir**. La recherche, les exports et les analyses utilisent alors celui-là.
-- **Comparez une sélection avec un autre modèle** : cochez des documents et choisissez
-  **Comparer avec un autre modèle**. Cela fonctionne quand leur texte (le résultat retenu, ou le
-  seul) a été lu par un même traitement : la comparaison est faite à partir de ce traitement,
-  sur les documents cochés, comme depuis la page du traitement
+- **Comparez une sélection avec un autre modèle** : cochez des documents, ouvrez **Plus**
+  au-dessus du tableau et choisissez **Comparer avec un autre modèle**. Cela fonctionne quand leur
+  texte (le résultat retenu, ou le seul) a été lu par un même traitement : la comparaison est
+  faite à partir de ce traitement, sur les documents cochés, comme depuis la page du traitement
   ([Comparer un traitement terminé avec un autre modèle](review.md#comparer-un-traitement-termine)).
   Seul le nouveau modèle reçoit les documents et est payé. Quand les documents ont été lus par
   des traitements différents, lus plusieurs fois sans résultat retenu, ou pas encore lus en
-  texte, le bouton reste dans la barre, estompé, et dit pourquoi quand vous le pointez ou
+  texte, l’entrée reste dans **Plus**, estompée, et dit pourquoi quand vous la pointez ou
   l’activez.
 
 ![La question de recherche posée à dix documents, avec le modèle et le coût estimé](../images/fr/screening-dialog.png)
@@ -91,16 +125,16 @@ commande](command-line-projects.md#projets-et-documents).
 ## Garder un projet sur cet ordinateur
 
 Pour des documents qui ne doivent pas quitter votre ordinateur (des entretiens dont la
-confidentialité a été promise, des archives qu’un comité d’éthique encadre), cliquez sur
-**Garder sur cet ordinateur** en haut du projet. C’est immédiat et ne coûte rien. Dès lors, les
+confidentialité a été promise, des archives qu’un comité d’éthique encadre), ouvrez **Projet** en
+haut du projet et choisissez **Garder sur cet ordinateur**. C’est immédiat et ne coûte rien. Dès lors, les
 documents du projet ne sont lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les
 modèles de vision et de langue téléchargés dans **Paramètres › Modèles hors ligne**, et un serveur à vous
 à une adresse de cet ordinateur (`localhost`). Le service d’une entreprise (Gemini, OpenAI,
 Anthropic Claude, Mistral) et un serveur ailleurs sur le réseau, y compris celui d’une
 université, sont refusés.
 
-- Un avis sous le titre du projet indique depuis quand il est gardé, et sa carte dans la liste
-  des projets porte **Sur cet ordinateur seulement**.
+- L’en-tête du projet et sa carte dans la liste des projets portent **Sur cet ordinateur
+  seulement**, et un avis sous le titre du projet indique depuis quand il est gardé.
 - Nouveau traitement ouvert depuis le projet, **Lesquels parlent de ma question ?**, les
   propositions du dictionnaire et la recherche par le sens ne proposent que des moteurs sur cet
   ordinateur. La relecture aussi, quand vous demandez à un modèle de corriger un passage ou de
@@ -128,13 +162,13 @@ université, sont refusés.
 - Le `provenance.json` de chaque résultat indique que son projet était gardé, et depuis quand.
   Un projet enregistré dans un fichier s’ouvre gardé sur un autre ordinateur.
 
-**Lever le verrou** demande d’abord confirmation, et rappelle que les documents pourraient alors
+**Lever le verrou** (également sous **Projet**) demande d’abord confirmation, et rappelle que les documents pourraient alors
 être envoyés au service d’une entreprise ou à un serveur du réseau dès qu’un modèle y est
 choisi.
 
 ## Enregistrer un projet dans un fichier
 
-**Enregistrer dans un fichier…** écrit tout le projet dans un seul fichier qui finit par
+Sous **Projet**, **Enregistrer dans un fichier…** écrit tout le projet dans un seul fichier qui finit par
 `.kalamu` : pour l’ouvrir sur un nouvel ordinateur, le confier à un collègue qui vérifie avec
 vous, ou en garder une copie en lieu sûr. Le fichier contient le texte lu dans vos documents,
 vos corrections, ce que vous avez marqué comme vérifié, les étiquettes, les descriptions et le
@@ -191,7 +225,7 @@ Sur l’autre ordinateur (Windows, macOS ou Linux), choisissez **Ouvrir un fichi
 liste des projets. Il s’ouvre comme un nouveau projet, à côté des autres : rien de ce que
 vous avez déjà n’est modifié. Quand le fichier contient les fichiers originaux, Kalamu les
 copie dans son dossier de données, dans un dossier propre au nouveau projet. **Supprimer le
-projet** les supprime avec lui, et le dit avant que vous confirmiez ; les traitements apportés
+projet** (au bas du menu **Projet**) les supprime avec lui, et le dit avant que vous confirmiez ; les traitements apportés
 par le fichier gardent leurs résultats et indiquent ces fichiers comme manquants. Les fichiers
 que vous gardez ailleurs ne sont jamais touchés.
 
@@ -242,7 +276,8 @@ archivistique** : dépôt, fonds, cote, auteur, date, référence, droits) et p
 d’enquête (**Contexte de terrain et d’entretien** : interlocuteur, rôle ou position sociale,
 lieu d’enquête, cadre et conditions, langues parlées, interprète, consentement et accès, numéro
 d’entretien). Ce que tous les documents d’un projet ont en
-commun se saisit une seule fois, pour le projet. **Exporter les descriptions** les écrit dans
+commun se saisit une seule fois, pour le projet (ouvrez **Projet** et choisissez **Modifier**).
+Sous **Projet**, **Exporter les descriptions** les écrit dans
 trois fichiers portant le nom que vous choisissez : un fichier JSON (`nom.json`), un tableur
 pour Excel (`nom.xlsx`) et un CSV (`nom.csv`), dans les colonnes de Kalamu ou dans les vôtres,
 que vous pouvez enregistrer pour le projet suivant, à côté du texte corrigé de chaque document,
@@ -271,7 +306,7 @@ sur votre ordinateur.
    lu aussi, mais Zotero n’y met pas le nom des PDF : Kalamu ne peut alors relier une référence
    qu’à un document qui porte le même titre (ou à un PDF que Zotero a renommé
    *Auteur - Année - Titre*).
-2. Sur la page du projet, cliquez sur **Remplir les descriptions depuis Zotero**, puis sur
+2. Sur la page du projet, ouvrez **Projet**, choisissez **Remplir les descriptions depuis Zotero**, puis cliquez sur
    **Choisir le fichier…**.
 3. Kalamu montre chaque document qu’il a relié à une référence, comment (**Même nom de
    fichier** ou **Même titre**), et ce qu’il remplirait : **Auteur ou producteur** (les
@@ -290,6 +325,13 @@ Une entrée illisible est écartée sans empêcher la lecture des autres. La cl�
 affichée, mais pas encore gardée ni exportée.
 
 ## Chercher dans un projet
+
+Choisissez **Mots**, saisissez votre requête et sélectionnez une collection ou tout le projet.
+Ouvrez **Filtres** pour choisir le mode de recherche, les étiquettes, les tâches, l’état de
+relecture ou les résultats à parcourir. Les filtres actifs restent visibles une fois le panneau
+fermé. **Réinitialiser les filtres** conserve les mots et la collection. Après avoir ouvert un
+passage, utilisez **Retour** pour retrouver la même occurrence.
+Pour reconstruire l’index local, dépliez **Comment Kalamu prépare le texte pour la recherche**.
 
 La **Recherche** trouve tous les passages des documents du projet qui contiennent vos mots, dans
 le texte tel que vous l’avez corrigé. Elle ne tient pas compte des majuscules, des accents ni
@@ -503,6 +545,12 @@ le projet au format `.qdpx` (**Exporter le projet (.qdpx)…**).
   comme notes dans l’export `.qdpx` complet du projet sans être envoyés à un modèle.
 
 ## Ce qu’il faut vérifier {#ce-quil-faut-verifier}
+
+Dans **À vérifier**, choisissez les motifs qui vous intéressent. **Réinitialiser les filtres**
+rétablit les motifs de départ sans changer les documents sélectionnés. En cas d’échec,
+**Ouvrir le traitement** vous amène aux commandes de reprise. Ouvrir la liste ou le traitement
+ne coûte rien et n’envoie rien. Relancer le traitement peut envoyer les pages au fournisseur
+choisi et entraîner des frais.
 
 **À vérifier** rassemble en une seule liste, pour tout le projet, les pages et les réponses qui
 ont besoin de vous : celles qui ont échoué ou ont été tronquées, celles que deux modèles ont lues

@@ -88,17 +88,27 @@
 			</button>
 		{/if}
 	</div>
-	{#if drafts.length === 1}
+	{#snippet comparison()}
 		<div class="add">
 			<button class="btn" onclick={() => void onadd()}>
 				<Icon name="plus" size={16} />{m.newJob.compareAdd}
 			</button>
 			<p class="muted small">{m.newJob.setupsHint}</p>
 		</div>
+	{/snippet}
+	{#if drafts.length === 1}
+		<details class="compare-options">
+			<summary>{m.newJob.compareDisclosure}</summary>{@render comparison()}
+		</details>
 	{/if}
 </section>
 
 <style>
+	.compare-options summary {
+		cursor: pointer;
+		font-weight: 600;
+		padding-block: var(--space-2);
+	}
 	.block {
 		display: grid;
 		gap: var(--space-3);

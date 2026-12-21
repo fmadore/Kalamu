@@ -14,6 +14,24 @@ description: "Relire, corriger et comparer les résultats de l’IA face à leur
 Ouvrez n’importe quel traitement pour le relire. La source est à gauche : le scan sur un fond
 sombre, ou le lecteur pour un enregistrement. Le texte est à droite.
 
+Dans une fenêtre étroite, le résultat s’affiche en premier. Choisissez **Source** pour voir
+le scan ou le lecteur, **Texte** pour revenir à la transcription ou au texte extrait, ou
+**Vue partagée** pour voir les deux. Pour les autres tâches, le bouton indique ce que vous
+relisez, par exemple **Réponses**. Lors d’une comparaison, **Texte comparé** affiche l’autre
+lecture. Vous pouvez consulter la source en pleine correction et retrouver votre brouillon.
+Changer de vue n’envoie rien à un modèle et ne coûte rien.
+
+Sur un petit écran, la barre latérale se replie pendant la relecture. Vous pouvez la rouvrir
+avec <kbd>Ctrl</kbd> <kbd>B</kbd> (<kbd>⌘</kbd> <kbd>B</kbd> sur Mac). Si la fenêtre est
+peu haute, les numéros de page et les coches remplacent les vignettes et les commandes de
+zoom passent sous le scan.
+
+Si une chaîne attend votre accord, dépliez l’étape au-dessus de la source pour lire la suite
+prévue. **Marquer comme relu** concerne la page ou la partie affichée. **Continuer** autorise
+la chaîne à poursuivre le travail avec les résultats tels que vous les avez laissés. L’étape
+suivante peut envoyer des données à son fournisseur et entraîner des frais. Cliquez sur
+**Voir la chaîne** pour vérifier les étapes avant de continuer.
+
 - **Passez d’une page à l’autre** avec <kbd>Pg suiv</kbd> et <kbd>Pg préc</kbd>, ou avec la
   liste des pages.
 - **Zoomez** sur le scan autour du pointeur, et faites-le glisser pour le déplacer. <kbd>Ctrl</kbd>

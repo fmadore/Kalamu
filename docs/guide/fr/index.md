@@ -78,8 +78,16 @@ Kalamu, après vous avoir demandé s’il faut poursuivre un traitement en cours
 ## Le premier lancement
 
 À sa première ouverture, sans clé enregistrée ni rien d’installé sur l’ordinateur, Kalamu
-s’ouvre sur **Paramètres**, avec **Bienvenue dans Kalamu**. Deux façons de commencer vous sont
-proposées, et vous pourrez ajouter l’autre plus tard :
+s’ouvre sur **Paramètres**, avec **Bienvenue dans Kalamu**. Choisissez **Enregistrement**,
+**Scan ou photo**, **Texte existant** ou **Lien YouTube** pour connaître la destination
+de vos données et le coût du traitement. Consulter ces choix ne déclenche aucun envoi
+ni téléchargement. Un lien YouTube public nécessite un service en ligne. Lorsque vous
+ajoutez le lien dans **Nouveau traitement**, Kalamu demande le titre à YouTube.
+Google facture la durée de la vidéo lors du traitement.
+
+**Aller directement aux paramètres** permet de passer cette étape. **Afficher les choix
+de départ** vous y ramène tant que vous n’avez ni clé ni modèle installé. Pour les
+fichiers sur votre ordinateur, vous avez deux possibilités.
 
 - **Utiliser un modèle sur cet ordinateur** : gratuit, sans compte, et rien ne quitte votre
   ordinateur. Le modèle est téléchargé une fois ; il est plus lent qu’un modèle en ligne. Voir
@@ -92,14 +100,27 @@ Dès que l’un ou l’autre est en place, Kalamu ne s’ouvre plus sur Paramèt
 dans l’écran d’accueil, le **Glossaire** et **Paramètres › À propos**, ouvre ce guide dans la
 langue de l’interface.
 
+## Trouver un paramètre
+
+Dans **Paramètres**, saisissez *sauvegarde* ou *plafond mensuel* dans **Chercher un paramètre**,
+puis choisissez un résultat. Cette recherche locale est gratuite et ne change aucun réglage.
+Dans une fenêtre étroite, choisissez une section dans la liste. **Général** commence par le
+thème, la langue et les deux réglages de taille du texte.
+
+Dans **Stockage**, vérifiez la date de la dernière copie de sécurité avant d’en ouvrir une.
+Dans **Dépenses**, le montant près du plafond mensuel reste celui du mois en cours, même
+quand vous consultez une autre année.
+
 ## Ajouter une clé d’API
 
 1. Ouvrez **Paramètres** (<kbd>Ctrl</kbd> <kbd>,</kbd> sous Windows et Linux, <kbd>⌘</kbd>
    <kbd>,</kbd> sur un Mac), puis **Clés d’API**.
 2. À côté du fournisseur choisi, **Obtenir une clé** ouvre la page du fournisseur, où vous créez
    la clé. Copiez-la.
-3. Collez-la dans Kalamu, cliquez sur **Enregistrer**, puis sur **Tester** : Kalamu répond en
-   indiquant le nombre de modèles auxquels la clé donne accès.
+3. Collez la clé et cliquez sur **Enregistrer**. Kalamu la teste et indique le nombre de
+   modèles accessibles. Pour une clé enregistrée, **Tester** interroge de nouveau le
+   fournisseur sans envoyer vos documents. **Modifier** permet de saisir une nouvelle clé.
+   **Annuler** conserve la clé enregistrée.
 
 La clé est gardée dans le Gestionnaire d’identification de Windows, dans le Trousseau de macOS
 ou, sous Linux, dans le trousseau de votre bureau (GNOME Keyring ou KWallet, par le Secret
@@ -129,14 +150,31 @@ Tout se trouve dans la barre latérale, à gauche :
 | **Nouveau traitement** | Choisir les fichiers, un modèle et un prompt, voir le coût estimé, et lancer. |
 | **Projets** | Vos documents regroupés par projet de recherche, avec tout ce qui en a été lu, une recherche, un dictionnaire des noms et la liste de ce qui reste à vérifier. |
 | **Chaînes de traitement** | Plusieurs étapes à la suite : lire le texte, le vérifier, puis l’analyser. |
-| **Traitements** | Tous les traitements que vous avez lancés, pour les retrouver, les trier, les renommer ou les supprimer. |
+| **Tous les traitements** | Retrouver, trier, renommer ou supprimer les traitements que vous avez lancés. |
 | **Prompts** | Les consignes données aux modèles : celles que fournit Kalamu et les vôtres. Son onglet **Jeux de questions** contient les questions d’une [décision rapide](quick-decision.md). |
 | **Paramètres** | Les clés d’API, les modèles hors ligne, les autres serveurs, les dépenses, le stockage, la langue, l’apparence et la taille du texte. |
 | **Glossaire** | Des explications simples des mots qu’emploient ces outils, de l’OCR à l’hallucination. |
 
-En dessous, la barre latérale liste vos traitements : *En cours*, *Inachevés*, *À vérifier* et
-*Terminés*. Un traitement mis en pause, ou interrompu parce que l’application a été fermée,
-apparaît en bas de la barre latérale avec un bouton **Reprendre**.
+**Tous les traitements** et le nombre de traitements restent visibles au-dessus de la liste
+quand vous la faites défiler. Un traitement en pause ou interrompu visible sous **À reprendre**
+n’apparaît qu’une fois dans la barre latérale. Cliquez sur son nom pour voir où il s’est arrêté.
+Cette consultation est gratuite et rien n’est envoyé. **Reprendre** poursuit le traitement
+avec le même fournisseur, qui peut recevoir et facturer le travail restant.
+
+Dans **Tous les traitements**, cochez deux lignes et choisissez un projet sous
+**Ajouter à un projet…**. Quand la barre d’actions disparaît, le clavier revient à
+la première ligne sélectionnée. Pour renommer un traitement, ouvrez son menu et
+choisissez **Renommer**. Appuyez sur <kbd>Entrée</kbd> pour enregistrer ou sur
+<kbd>Échap</kbd> pour annuler. Le focus revient au bouton du menu de la ligne,
+ou au champ de recherche si le nouveau nom ne correspond plus à la recherche.
+
+Dans **Chaînes de traitement**, la rubrique **Exécutions** affiche les étapes qui vous
+attendent avant les exemples. Même si un traitement est terminé, l’étape suivante peut
+attendre votre relecture. Si Kalamu propose de remplacer le même modèle à plusieurs
+étapes, un seul avis les énumère. Vous décidez du remplacement pour chaque étape.
+
+Choisissez **Clavier** dans le **Glossaire**, dans la bulle d’aide d’un terme ou dans
+**Paramètres › À propos** pour accéder aux raccourcis de votre système.
 
 Au clavier, la première pression sur <kbd>Tab</kbd> fait apparaître **Aller au contenu
 principal** : appuyez sur <kbd>Entrée</kbd> pour passer la barre latérale et arriver directement

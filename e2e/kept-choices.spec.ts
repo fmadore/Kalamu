@@ -95,10 +95,8 @@ test('a kept project’s finished job, and its selection, are compared only with
 		.filter({ hasText: 'Bulletin, May 1957' })
 		.getByRole('checkbox')
 		.check();
-	await main
-		.getByRole('toolbar')
-		.getByRole('button', { name: 'Compare with another model' })
-		.click();
+	await main.getByRole('toolbar').getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Compare with another model' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
 	await expect(dialog).toContainText(NOTE);
 	const providers = await options(page, dialog.getByRole('combobox', { name: 'Provider' }));

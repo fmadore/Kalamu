@@ -16,9 +16,58 @@ export const settings: Messages['settings'] = {
 		spending: 'Dépenses',
 		about: 'À propos'
 	},
+	searchLabel: 'Chercher un paramètre',
+	searchPlaceholder: 'Chercher un paramètre…',
+	searchClear: 'Effacer la recherche',
+	searchResults: 'Paramètres correspondants',
+	searchNoMatch: 'Aucun paramètre correspondant.',
+	searchCount: (n: number) =>
+		n === 1 ? '1 paramètre correspondant' : `${n} paramètres correspondants`,
+	searchKeywords: {
+		keys: 'clé api jeton identifiants trousseau fournisseur en ligne nuage',
+		rateLimit: 'limite requêtes par minute débit quota ralentir api',
+		offline: 'hors ligne local privé confidentiel télécharger modèle sur cet ordinateur',
+		graphics: 'gpu carte graphique processeur graphique cuda vulkan metal accélération matérielle',
+		whisper: 'whisper audio parole transcription enregistrement voix entretien local',
+		cohere: 'cohere transcribe audio parole transcription enregistrement entretien',
+		diarisation: 'locuteurs diarisation identification entretien qui parle pyannote',
+		tesseract: 'tesseract ocr imprimé numérisation scan pdf langue données de langue extraction',
+		ocr: 'ocr htr vision numérisation scan manuscrit journal colonnes tableaux extraction',
+		llm: 'llm modèle de langue analyse table des matières correction gemma ia locale',
+		decision: 'décision rapide tri filtrage classification d1-2b liquid licence',
+		embedding:
+			'recherche par le sens recherche sémantique plongements vecteurs carte embeddinggemma',
+		ollama: 'ollama serveur local université établissement auto-hébergé openai tunnel ssh adresse',
+		addServer: 'ajouter un serveur connecter ollama compatible openai adresse',
+		theme: 'apparence mode sombre mode clair thème couleur système',
+		language: 'langue interface français anglais traduction',
+		interfaceSize:
+			'taille interface taille du texte police zoom échelle agrandir réduire accessibilité',
+		readingSize:
+			'taille lecture taille du texte relu police relecture transcription agrandir réduire',
+		concurrency: 'traitement concurrence parallèle simultané pages en même temps vitesse',
+		catalog: 'liste des modèles catalogue mise à jour actualiser prix démarrage',
+		commandLine: 'cli kalamu-cli ligne de commande terminal path automatisation script',
+		storage: 'stockage espace disque dossier des données fichiers taille copies pour l’écoute',
+		moveData: 'déplacer dossier des données changer de dossier disque externe chiffré',
+		storedAnswers: 'réponses conservées cache supprimer résultats inutilisés nettoyer base espace',
+		safetyCopies:
+			'sauvegarde sauvegardes copie de sécurité copies de sécurité restaurer récupération base de données backup',
+		secondPlace:
+			'sauvegarde second endroit synchroniser onedrive google drive icloud dropbox proton drive clé usb importer restaurer backup',
+		defaultCeiling: 'budget plafond limite arrêter traitement coût maximal dépenses dollars',
+		monthCeiling:
+			'budget budget mensuel plafond plafond mensuel limite mensuelle mois dépenses dollars',
+		pastEstimate: 'pause estimation dépassement coût budget limite',
+		spendingReport:
+			'dépenses coût historique relevé rapport exporter tableur excel csv facture budget',
+		about: 'à propos version mise à jour citation doi licence confidentialité crédits guide',
+		diagnostics: 'diagnostic journaux logs bogue bug signaler plantage problème zip',
+		support: 'soutenir développement don café financement'
+	},
 	welcomeTitle: 'Bienvenue dans Kalamu',
 	welcomeLede:
-		'Pour lire vos documents et vos enregistrements, Kalamu a besoin d’un modèle. Choisissez l’une des deux façons de commencer ; vous pourrez ajouter l’autre plus tard.',
+		'Choisissez votre type de document pour voir les modèles compatibles, la destination de vos données et le coût.',
 	welcomeOffline: 'Utiliser un modèle sur cet ordinateur',
 	welcomeOfflineHint:
 		'Gratuit, sans compte. Rien ne quitte votre ordinateur. Le modèle se télécharge une seule fois ; il est plus lent qu’un modèle en ligne.',
@@ -26,6 +75,55 @@ export const settings: Messages['settings'] = {
 	welcomeKeyHint:
 		'Plus rapide et souvent plus juste. Vous ouvrez un compte chez le fournisseur, qui facture ce que vous utilisez, et vos fichiers lui sont envoyés.',
 	welcomeGuide: 'Vous découvrez ces outils ? Le guide explique chaque étape.',
+	welcome: {
+		startWith: 'Avec quoi commencez-vous ?',
+		intents: {
+			recording: 'Enregistrement',
+			scan: 'Scan ou photo',
+			text: 'Texte existant',
+			youtube: 'Lien YouTube'
+		},
+		formats: {
+			recording: 'Fichiers audio ou vidéo sur cet ordinateur : MP3, M4A, WAV, MP4…',
+			scan: 'Pages imprimées ou manuscrites : PDF, JPEG, PNG, TIFF…',
+			text: 'Textes à analyser, corriger ou traduire : TXT, Word, Markdown, CSV, ou PDF avec couche texte.',
+			youtube:
+				'Liens YouTube publics (watch, youtu.be, Shorts, direct). Les listes de lecture et les chaînes ne sont pas prises en charge.'
+		},
+		localTitle: 'Sur cet ordinateur',
+		onlineTitle: 'Service en ligne',
+		filesLabel: 'Destination',
+		costLabel: 'Coût',
+		caveatLabel: 'Limites',
+		localDestination: 'Vos fichiers restent sur cet ordinateur.',
+		localCost: 'Aucun frais. Le modèle fonctionne hors ligne après le téléchargement.',
+		localCaveats: {
+			recording: 'L’identification des locuteurs nécessite un téléchargement supplémentaire.',
+			scan: 'Tesseract convient aux imprimés nets. Essayez un modèle OCR pour les pages abîmées.',
+			text: 'La vitesse dépend de la mémoire et du processeur disponibles.'
+		},
+		localUnavailableYoutube:
+			'Aucun modèle hors ligne ne lit les liens YouTube, et Kalamu ne télécharge pas de vidéos YouTube.',
+		localYoutubeHint:
+			'Si vous avez déjà un fichier audio ou vidéo sur cet ordinateur, transcrivez-le hors ligne dans Enregistrement.',
+		switchToRecording: 'Passer à Enregistrement',
+		onlineProviders: (names: string, count: number) =>
+			count === 1 ? `Fournisseur compatible : ${names}` : `Fournisseurs compatibles : ${names}`,
+		onlineDestination: 'Le fournisseur choisi reçoit vos fichiers directement.',
+		onlineCost: 'Paiement à l’usage. Vous pouvez fixer un plafond avant l’envoi.',
+		onlineCaveats: {
+			recording: 'Vérifiez la prise en charge de la langue et des locuteurs.',
+			scan: 'Testez quelques pages pour vérifier la lecture de l’écriture manuscrite.',
+			text: 'La longueur maximale du texte dépend du modèle.'
+		},
+		onlineDestinationYoutube:
+			'Kalamu demande le titre à YouTube à l’ajout du lien. Au lancement, Google lit la vidéo publique.',
+		onlineCostYoutube: 'Google facture la durée. Le coût apparaît pendant le traitement.',
+		onlineCaveatYoutube: 'Le modèle lit le son et l’image ensemble.',
+		openSettings: 'Aller directement aux paramètres',
+		collapsedNote: 'Aucun modèle ni aucune clé d’API n’est encore configuré.',
+		showWelcome: 'Afficher les choix de départ'
+	},
 	aboutGuide: 'Pas à pas, de l’installation de Kalamu à l’export des résultats vérifiés.',
 	aboutCite: 'Pour citer Kalamu dans une publication, indiquez la version ci-dessus et son DOI :',
 	keysTitle: 'Clés d’API',
@@ -34,8 +132,10 @@ export const settings: Messages['settings'] = {
 	keySaved: 'Enregistrée',
 	keyMissing: 'Aucune clé',
 	keyPlaceholder: 'Collez la clé',
+	addKey: 'Ajouter une clé',
 	save: 'Enregistrer',
 	test: 'Tester',
+	changeKey: 'Modifier',
 	remove: 'Retirer',
 	removeKeyAsk: (provider: string, keychain: string) =>
 		`Retirer la clé ${provider} ? La clé enregistrée dans ${keychain} sera supprimée. Pour utiliser de nouveau ${provider}, il faudra coller une clé.`,

@@ -23,6 +23,8 @@ export const projects: Messages['projects'] = {
 		} · ${jobs === 1 ? '1 traitement' : `${jobs} traitements`}`,
 	updated: (date: string) => `Modifié le ${date}`,
 	back: 'Projets',
+	projectMenu: 'Projet',
+	projectMenuLabel: (name: string) => `Actions du projet « ${name} »`,
 	edit: 'Modifier',
 	archive: 'Archiver',
 	restore: 'Restaurer',
@@ -92,6 +94,8 @@ export const projects: Messages['projects'] = {
 	activityCost: (cost: string) => `${cost} dépensés`,
 	activityUnpriced: (n: number) => `${n} sans prix (hors ligne ou pas encore de réponse)`,
 	addFiles: 'Ajouter des fichiers',
+	addMenu: 'Ajouter',
+	addMenuLabel: 'Ajouter à ce projet',
 	addFolder: 'Ajouter un dossier',
 	addedFiles: (n: number) => (n === 1 ? '1 document ajouté' : `${n} documents ajoutés`),
 	dropHere: 'Déposez-les ici pour les ajouter au projet',
@@ -107,14 +111,15 @@ export const projects: Messages['projects'] = {
 	/** In a project with no documents yet, in place of the table: what to do first. */
 	start: {
 		title: 'Commencez par ajouter vos documents',
-		first: (files: string, folder: string, job: string) =>
-			`Choisissez « ${files} » ou « ${folder} » pour les sources que vous voulez lire. Vous avez déjà lancé un traitement sur ces sources ? « ${job} » en reprend les résultats, sans rien payer une seconde fois.`,
+		first: (files: string, folder: string, job: string, addMenu: string) =>
+			`Choisissez « ${files} » pour commencer. Ouvrez « ${addMenu} » pour choisir « ${folder} » ou « ${job} ». Réutiliser des résultats ne coûte rien.`,
 		rest: 'Rien d’autre n’est à remplir. Les autres sections se remplissent d’elles-mêmes à mesure que des traitements lisent vos documents : la recherche, la carte, ce qui est à vérifier, le dictionnaire et l’activité.',
 		/** Above a project's search while nothing in it has been read. */
 		nothingToSearch:
 			'Rien n’a encore été lu dans ce projet. Une fois ses documents lus par un traitement, leur texte pourra être cherché ici, par les mots ou par le sens.'
 	},
 	search: 'Chercher un document',
+	clearDocumentFilters: 'Effacer les filtres',
 	noMatch: 'Aucun document ne correspond.',
 	sortBy: 'Trier par',
 	sortTitle: 'Titre',
@@ -267,11 +272,23 @@ export const projects: Messages['projects'] = {
 	select: (title: string) => `Sélectionner ${title}`,
 	selected: (n: number) => (n <= 1 ? `${n} sélectionné` : `${n} sélectionnés`),
 	clearSelection: 'Désélectionner',
+	organise: 'Organiser',
+	organiseTitle: (n: number) => (n === 1 ? 'Organiser 1 document' : `Organiser ${n} documents`),
+	moreActions: 'Plus',
+	moreActionsLabel: (n: number) =>
+		n === 1
+			? 'Plus d’actions pour 1 document sélectionné'
+			: `Plus d’actions pour ${n} documents sélectionnés`,
 	addTo: 'Ajouter à une collection…',
 	removeFromCollection: 'Retirer de cette collection',
 	newJobWith: 'Nouveau traitement avec ceux-ci',
 	workflowWith: 'Exécuter une chaîne',
+	documentMenu: (title: string) => `Actions pour « ${title} »`,
+	openDocument: 'Ouvrir le document',
+	newJobForDocument: 'Nouveau traitement',
 	removeDocuments: 'Retirer du projet',
+	removeDocumentConfirm: (title: string) =>
+		`Retirer « ${title} » du projet ? Le fichier d’origine, les traitements qui l’ont lu et leurs résultats sont conservés.`,
 	removeDocumentsConfirm: (n: number) =>
 		`Retirer ${n === 1 ? 'ce document' : `ces ${n} documents`} du projet ? Les fichiers, les traitements qui les ont lus et leurs résultats sont conservés.`,
 	missing: 'Fichier introuvable',
@@ -339,6 +356,29 @@ export const projects: Messages['projects'] = {
 			'Le résultat sur lequel vous vous appuyez pour cette tâche. Un traitement plus récent ne le remplace jamais.',
 		open: 'Relire',
 		openJob: 'Page du traitement',
+		readingRegion: 'Relecture',
+		openReading: 'Ouvrir la relecture',
+		openReadingLabel: (task: string, model: string) => `Ouvrir la relecture : ${task}, ${model}`,
+		notReviewed: 'Non relu',
+		reviewedSummary: (reviewed: number, total: number, corrected: number) =>
+			`${reviewed} sur ${total} relu${reviewed > 1 ? 's' : ''}${corrected > 0 ? `, ${corrected} corrigé${corrected > 1 ? 's' : ''}` : ''}`,
+		readSummary: (finished: number, total: number, failed: number) =>
+			`${finished} sur ${total} lu${finished > 1 ? 's' : ''}${failed > 0 ? `, ${failed} en échec` : ''}`,
+		allResults: (n: number) => `Tous les résultats (${n})`,
+		seeResults: (n: number) => (n === 1 ? 'Voir le résultat' : `Voir les résultats (${n})`),
+		chooseReading: 'Choisir une lecture',
+		chooseReadingLabel: 'Choisir une lecture à relire',
+		severalPreferred: (n: number) => `${n} résultats retenus. Choisissez quelle lecture ouvrir.`,
+		severalReviewed: (n: number) =>
+			`${n} résultats relus, aucun retenu. Choisissez une lecture ou retenez-en un ci-dessous.`,
+		severalUnreviewed: (n: number) =>
+			`${n} résultats, aucun retenu ni relu. Choisissez une lecture ou comparez-les ci-dessous.`,
+		onlyDecisions: (n: number) =>
+			n === 1 ? '1 résultat de décision rapide.' : `${n} résultats de décision rapide.`,
+		missingOriginalReview:
+			'L’original est introuvable : les lectures enregistrées s’ouvrent encore, sans la source.',
+		missingOriginalUnread:
+			'Pas encore lu. L’original est introuvable : retrouvez-le sur la page du projet pour le lire.',
 		detach: 'Détacher',
 		detachConfirm:
 			'Détacher ce résultat du document ? Le traitement et ses résultats sont conservés.',
@@ -544,8 +584,8 @@ export const projectFile: Messages['projectFile'] = {
 export const originals: Messages['originals'] = {
 	notice: (n: number) =>
 		n === 1
-			? 'Le fichier d’1 document est introuvable : ses résultats sont conservés, mais ses pages ne peuvent être ni affichées ni relues.'
-			: `Les fichiers de ${n} documents sont introuvables : leurs résultats sont conservés, mais leurs pages ne peuvent être ni affichées ni relues.`,
+			? '1 fichier introuvable. Résultats conservés. Retrouvez le fichier pour afficher ou relire les pages.'
+			: `${n} fichiers introuvables. Résultats conservés. Retrouvez les fichiers pour afficher ou relire les pages.`,
 	find: 'Retrouver les fichiers…',
 	title: 'Retrouver les fichiers introuvables',
 	lede: 'Choisissez un dossier : Kalamu y cherche, et dans ses sous-dossiers, les fichiers dont le contenu est exactement celui des fichiers introuvables, quel que soit leur nom. Rien n’est déplacé, copié ni modifié.',

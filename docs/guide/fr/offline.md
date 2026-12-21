@@ -12,6 +12,12 @@ description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper
 ![Paramètres : les modèles hors ligne, chacun avec sa taille et un bouton de téléchargement](../../store/screenshots/windows/fr/10-offline.png)
 *Paramètres › Modèles hors ligne : téléchargez ce dont vous avez besoin, retirez ce qui ne vous sert plus.*
 
+Dans **Paramètres › Modèles hors ligne**, utilisez **Par tâche** pour trouver un modèle.
+Vérifiez sa taille et ses limites avant de le télécharger. Filtrez la liste avec **Installés**,
+**Disponibles** ou **Interrompus**. **Afficher** mène aux commandes du téléchargement.
+Consulter la liste est gratuit et n’envoie aucun document. Le téléchargement utilise votre
+connexion Internet et de l’espace disque.
+
 ## Ce qui fonctionne hors ligne
 
 | Pour | Modèle | À quoi s’attendre |

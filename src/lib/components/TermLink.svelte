@@ -43,9 +43,9 @@
 		if (!(e.target as HTMLElement).closest('a, button')) e.preventDefault();
 	}
 
-	function openGlossary() {
+	function openGlossary(target: typeof term | 'keyboard') {
 		bubble?.hidePopover();
-		go({ name: 'glossary', term });
+		go({ name: 'glossary', term: target });
 	}
 
 	/** Where the thing the word names is kept, such as the prompts. */
@@ -102,7 +102,12 @@
 				{m.glossary.openPrompts}
 			</button>
 		{/if}
-		<button type="button" class="more" onclick={openGlossary}>{m.glossary.openGlossary}</button>
+		<button type="button" class="more" onclick={() => openGlossary(term)}>
+			{m.glossary.openGlossary}
+		</button>
+		<button type="button" class="more" onclick={() => openGlossary('keyboard')}>
+			{m.glossary.keysTitle}
+		</button>
 	</span>
 </span>
 

@@ -92,9 +92,15 @@
 	// there; the choice made in a wide window is kept for when the window widens again.
 	const narrow = new MediaQuery('max-width: 760px');
 	let narrowOpen = $state(false);
-	const folded = $derived(narrow.current ? !narrowOpen : collapsed);
+	// Give review the width of the job list on a laptop. Opening it here never changes
+	// the preference for other screens or a wider window.
+	const laptop = new MediaQuery('max-width: 1080px');
+	const reading = $derived(app.view.name === 'review' && laptop.current && !narrow.current);
+	let readingOpen = $state(false);
+	const folded = $derived(narrow.current ? !narrowOpen : reading ? !readingOpen : collapsed);
 	function fold(to: boolean) {
 		if (narrow.current) narrowOpen = !to;
+		else if (reading) readingOpen = !to;
 		else collapsed = to;
 	}
 

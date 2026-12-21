@@ -1,35 +1,45 @@
 <script lang="ts">
 	// The sidebar's list of jobs, grouped by what they need from the researcher: workflow steps
 	// that wait for them first, since nothing moves until they act. Finished jobs are the most
-	// recent few, then a link to the Jobs page, which lists them all; what runs, stopped early or
-	// waits is always listed in full, and so is the job open in the main area. A job's menu (its
-	// ⋯ button, shown on hover or focus and always reached by Tab; a right click or the keyboard's
-	// menu key) renames it, adds it to a project or deletes it; a finished job can be dragged onto
-	// a project.
+	// recent few, while the permanent All jobs control above lists them all; what runs, stopped
+	// early or waits is listed in full (except resumable jobs already offered in the foot), and so is
+	// the job open in the main area. A job's menu (its ⋯ button, shown on hover or focus and
+	// always reached by Tab; a right click or the keyboard's menu key) renames it, adds it to a
+	// project or deletes it; a finished job can be dragged onto a project.
 	import Icon from './Icon.svelte';
 	import JobMenu from './JobMenu.svelte';
 	import type { JobSummary } from '#lib/bindings/JobSummary.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { focusName, RowRename } from '#lib/jobActions.svelte.js';
+	import { focusName, jobMenuAt, RowRename } from '#lib/jobActions.svelte.js';
 	import type { JobDrag } from '#lib/jobDrag.svelte.js';
 	import { UNFINISHED, finishedShown, groupOf, type GroupKey } from '#lib/jobList.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { app } from '#lib/state.svelte.js';
 
-	let { collapsed, drag }: { collapsed: boolean; drag: JobDrag } = $props();
+	let {
+		collapsed,
+		drag,
+		omit
+	}: {
+		collapsed: boolean;
+		drag: JobDrag;
+		/** Resumable jobs already shown in the foot (`SidebarResume`), omitted here to avoid repeats. */
+		omit: ReadonlySet<string>;
+	} = $props();
 	const m = messages();
 
 	/** The job whose menu is open, and where. */
 	let menu = $state<{ job: JobSummary; x: number; y: number } | null>(null);
-	const rename = new RowRename();
+	let list = $state<HTMLDivElement | null>(null);
+	const rename = new RowRename((id) =>
+		collapsed
+			? null
+			: (list?.querySelector<HTMLButtonElement>(`button[data-job-menu="${CSS.escape(id)}"]`) ??
+				null)
+	);
 
 	function openMenu(e: MouseEvent, job: JobSummary) {
-		e.preventDefault();
-		// From the ⋯ button or the keyboard's menu key there is no pointer to open at: under the
-		// button or the job.
-		const at = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		const pointer = e.type === 'contextmenu' && (e.clientX !== 0 || e.clientY !== 0);
-		menu = { job, x: pointer ? e.clientX : at.left, y: pointer ? e.clientY : at.bottom };
+		menu = jobMenuAt(e, job);
 	}
 
 	/** The job the main area shows, whether as its detail or in review. */
@@ -54,7 +64,10 @@
 			unfinished: [],
 			finished: []
 		};
-		for (const job of app.jobs) by[groupOf(job, app.waiting)].push(job);
+		for (const job of app.jobs) {
+			if (omit.has(job.id)) continue;
+			by[groupOf(job, app.waiting)].push(job);
+		}
 		return (Object.keys(by) as GroupKey[])
 			.filter((key) => by[key].length > 0)
 			.map((key) => ({
@@ -64,9 +77,8 @@
 				jobs: key === 'finished' ? finishedShown(by[key], openJob) : by[key]
 			}));
 	});
-	const allJobsOpen = $derived(app.view.name === 'allJobs');
 	/** Whether there is a project to drag a finished job onto. */
-	const droppable = $derived(app.projects.some((p) => !p.project.archived));
+	const droppable = $derived(app.activeProjects.length > 0);
 
 	const share = (j: JobSummary) => (100 * j.pieces_finished) / Math.max(j.pieces_total, 1);
 </script>
@@ -82,7 +94,7 @@
 	/>
 {/if}
 
-<div class="jobs" id="job-list" hidden={collapsed}>
+<div class="jobs" id="job-list" bind:this={list} hidden={collapsed}>
 	{#each groups as group (group.key)}
 		<section class="group" aria-labelledby="group-{group.key}">
 			<h2 class="group-head" id="group-{group.key}">
@@ -142,6 +154,7 @@
 							</button>
 							<button
 								class="more btn ghost sm icon"
+								data-job-menu={job.id}
 								aria-label={m.shell.jobMenu(job.name)}
 								title={m.shell.jobMenu(job.name)}
 								aria-haspopup="menu"
@@ -155,18 +168,10 @@
 			</ul>
 		</section>
 	{:else}
-		<p class="no-jobs">{m.shell.noJobs}</p>
+		{#if app.jobs.length === 0}
+			<p class="no-jobs">{m.shell.noJobs}</p>
+		{/if}
 	{/each}
-	{#if app.jobs.length > 0}
-		<button
-			class="all-jobs"
-			class:current={allJobsOpen}
-			aria-current={allJobsOpen ? 'page' : undefined}
-			onclick={() => go({ name: 'allJobs' })}
-		>
-			<Icon name="list" size={14} /><span class="ellipsis">{m.allJobs.link(app.jobs.length)}</span>
-		</button>
-	{/if}
 </div>
 
 <style>
@@ -176,9 +181,12 @@
 		overflow: auto;
 		display: grid;
 		align-content: start;
-		gap: var(--space-4);
+		gap: var(--space-2);
 		margin: 0 calc(-1 * var(--space-1));
 		padding: 0 var(--space-1);
+	}
+	.jobs:has(.group) {
+		min-height: min(7rem, 25vh);
 	}
 	.jobs[hidden] {
 		display: none;
@@ -229,7 +237,7 @@
 		width: 100%;
 		display: grid;
 		gap: 0.3rem;
-		padding: var(--space-2) 0.625rem;
+		padding: 0.375rem 0.625rem;
 		border: 0;
 		border-radius: var(--radius-control);
 		background: transparent;
@@ -289,34 +297,6 @@
 		height: 100%;
 		background: var(--ink);
 		transition: width 400ms ease-out;
-	}
-	/* The way to every job, under the most recent: quiet, like a group's heading. */
-	.all-jobs {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-width: 0;
-		min-height: var(--control-sm);
-		margin-top: calc(-1 * var(--space-2));
-		padding: 0 0.625rem;
-		border: 0;
-		border-radius: var(--radius-control);
-		background: transparent;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		text-align: left;
-		cursor: pointer;
-		transition: background-color 120ms ease-out;
-	}
-	.all-jobs:hover {
-		background: var(--wash);
-		color: var(--text-bright);
-	}
-	.all-jobs.current {
-		background: var(--surface-0);
-		box-shadow: var(--shadow-raised);
-		color: var(--text-bright);
-		font-weight: 500;
 	}
 	.no-jobs {
 		padding: 0 var(--space-2);

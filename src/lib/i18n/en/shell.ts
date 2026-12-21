@@ -35,7 +35,8 @@ export const shell = {
 	/** The menu a right click (Control-click on a Mac) opens on a job in the list. */
 	jobMenu: (name: string) => `Actions for “${name}”`,
 	addToProject: 'Add to a project',
-	noProjects: 'No project yet. Create one under Projects.',
+	noProjects: 'No active projects. Create or restore one under Projects.',
+	projectsUnavailable: 'Could not load projects. Open Projects to try again.',
 	addedTo: (project: string) => `Added to the project “${project}”.`,
 	pauseFirst: 'Pause or cancel the job before deleting it.',
 	showProjects: 'Show the projects',
@@ -141,6 +142,7 @@ export const common = {
 	quoted: (text: string) => `“${text}”`,
 	/** What the file picker calls the files Kalamu reads. */
 	sources: 'Sources',
+	allSources: 'All supported files',
 	unknown: 'Not known',
 	/** Said for a value left empty, such as the cost of a job nothing was paid for. */
 	none: 'None',

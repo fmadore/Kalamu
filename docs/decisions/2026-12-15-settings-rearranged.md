@@ -1,5 +1,18 @@
 # 2026-12-15 · Settings rearranged
 
+**Update, 20 December.** [A5](../design/ui-evolution.md) keeps the seven destinations.
+Users looking for a single control can search directly in either interface language.
+The narrow layout now uses a section picker so translations and large text do not push
+the current control below several rows of tabs. General starts with appearance and
+language so interface and reading sizes are immediately available. Secret values stay
+out of the index. Opening a search result never tests, changes or removes a key.
+
+**Architecture check.** Search matches translated labels and keywords locally.
+The download summary reads existing model status and links to the model’s own
+controls for resuming a transfer. Spending and safety copies use the same ledger
+and copy records as their detailed views. No new IPC, storage or CLI operations
+are needed.
+
 ## Context
 
 Settings had six tabs: *API keys*, *Offline models*, *Other servers*, *General*, *Spending* and

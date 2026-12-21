@@ -199,7 +199,9 @@
 			<p class="muted small">{m.storage.moveHint}</p>
 			{#if ended}<p class="notice" role="status">{ended}</p>{/if}
 			<div class="row">
-				<button class="btn sm" disabled={jobsRunning} onclick={move}>{m.storage.move}</button>
+				<button class="btn sm" id="storage-move" disabled={jobsRunning} onclick={move}>
+					{m.storage.move}
+				</button>
 				{#if jobsRunning}<span class="muted small">{m.storage.moveBusy}</span>{/if}
 			</div>
 		{/if}

@@ -11,12 +11,17 @@ description: A first text extraction in Kalamu, from choosing files to exporting
 Start small. Take three or four pages that are typical of your material, not the cleanest ones:
 a first job is there to show you how well a model reads *your* documents and what it costs.
 
-## 1. Choose the task and the files
+## 1. Add your files and check the task
 
-Open **New job** (<kbd>Ctrl</kbd> <kbd>N</kbd>, or <kbd>⌘</kbd> <kbd>N</kbd> on a Mac) and choose
-**Extract text**. Add a PDF or some images (JPEG, PNG, TIFF) by choosing them or dropping them
-on the window. A folder of photographed pages can be read as one document, its pages in the
-order of their names.
+Open **New job** (<kbd>Ctrl</kbd> <kbd>N</kbd>, or <kbd>⌘</kbd> <kbd>N</kbd> on a Mac).
+Choose **Add files** or drop a PDF or some images (JPEG, PNG, TIFF) on the window.
+Check that **Extract text** is selected. A folder of photographed pages can be read
+as one document, its pages in the order of their names.
+
+If a recording is missing from the file picker, choose **All supported files**.
+When you add a recording and a PDF together, Kalamu tells you which file the current
+task cannot read and offers a task for it. Adding local files and checking these
+suggestions costs nothing and sends nothing to a provider.
 
 ### Naming the pages of a document of photos
 
@@ -190,6 +195,11 @@ goes back to one.
 know them.
 
 ## 4. Check the estimate and start
+
+Check the file count, **Destination** and **Output** beside the estimate. An installed
+model can be available even when the current job will send files to an online provider.
+To compare results, expand **Compare models** in the model section. If a provider
+offers batches, expand **Speed and batching** to compare prices before starting.
 
 At the bottom, **Estimated cost** is worked out from the number of pages and the provider's
 published prices. It is an estimate; the provider's invoice is what counts, and it is usually

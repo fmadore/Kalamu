@@ -3,7 +3,7 @@
 
 export const queue = {
 	title: 'To check',
-	lede: 'The pages and answers across these documents that need you, each with its reason. It is read from what Kalamu already keeps: nothing is sent to a model. Only you mark a page as reviewed; models agreeing is not a review.',
+	lede: 'Read from stored results — nothing is sent to a model. Only you mark a page as reviewed.',
 	scope: 'Documents',
 	wholeProject: 'The whole project',
 	selection: (n: number) => (n === 1 ? 'The selected document' : `The ${n} selected documents`),
@@ -21,6 +21,7 @@ export const queue = {
 	coverageHint:
 		'Counted over every result read below, whatever is shown. The reviewed pages are the only ones checked; flagged pages are not a sample of the whole.',
 	results: 'Results read',
+	resultsExcluded: (n: number) => `${n} set aside`,
 	resultsHint:
 		'Where you chose a preferred result for a document, only it is read. Elsewhere every result is read and listed here: set aside those you do not want to check. The project keeps what you set aside for this list, and pages are drawn at random without them. A document read by several models is still one document.',
 	preferred: (n: number) =>
@@ -39,10 +40,15 @@ export const queue = {
 		not_reviewed: 'Not reviewed'
 	},
 	showResolved: 'Include reviewed',
+	resetFilters: 'Reset filters',
+	showUnreviewed: (n: number) => `Show unreviewed items (${n})`,
+	showWholeProject: 'Show the whole project',
 	processing: 'Failed or not read',
 	processingHint:
-		'Nothing was read here, so there is nothing to check yet: retry the failed pages on the job’s page, or start the job.',
+		'Open the job to start it or retry failed pages. Select the row to inspect the source.',
 	answers: 'Answers to check',
+	allFlaggedResolved: 'All flagged items here are reviewed.',
+	nothingFlagged: 'Nothing is flagged here.',
 	none: 'Nothing needs you for the reasons shown.',
 	empty:
 		'Nothing has been read here yet. Once a job has read these documents, this list shows the pages that failed or were cut off, that two models read differently, or that are not yet reviewed.',
@@ -66,10 +72,13 @@ export const queue = {
 	},
 	wholeResult: 'The whole result',
 	preferredBadge: 'Preferred',
+	correctedBadge: 'Corrected',
 	reviewedBadge: 'Reviewed',
 	answered: (when: string) => `Answered ${when}`,
 	answeredHint: 'When the answer was stored. A new answer is reviewed afresh.',
 	open: (document: string, place: string) => `Open ${document}, ${place}, in the review`,
+	openJob: 'Open job',
+	openJobLabel: (job: string) => `Open job ${job}`,
 	more: (n: number) => `Show ${n} more`,
 	export: 'Export the list',
 	exported: 'The list was saved as JSON, with an Excel spreadsheet and a CSV beside it.',
@@ -135,7 +144,7 @@ export const jobs = {
 	save: 'Save',
 	retry: 'Retry failed pages',
 	delete: 'Delete',
-	deleteConfirm: 'Delete this job? Files already written stay on disk.',
+	deleteConfirm: (name: string) => `Delete “${name}”? Files already written stay on disk.`,
 	review: 'Review',
 	summarise: 'Analyse the results',
 	analyseSetup: 'Text from',

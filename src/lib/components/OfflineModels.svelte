@@ -34,6 +34,18 @@
 	import LanguageDataPicker from './LanguageDataPicker.svelte';
 	import LanguageModelPicker from './LanguageModelPicker.svelte';
 	import OfflineGraphics from './OfflineGraphics.svelte';
+	import {
+		HARDWARE_ANCHOR,
+		OLLAMA_ANCHOR,
+		buildDownloadActivity,
+		buildTaskIndex,
+		matchesOfflineFilter,
+		modelAnchor,
+		taskAnchor,
+		type OfflineFilter,
+		type OfflineTaskKey
+	} from '#lib/offlineIndex.js';
+	import OfflineIndex from './OfflineIndex.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import UsabilityBadge from './UsabilityBadge.svelte';
 
@@ -118,18 +130,21 @@
 			byId
 		)
 	);
-	/** OCR vision models, each with its image encoder. */
-	const ocr = $derived(
+	const matches = (s: OfflineModel | undefined) =>
+		matchesOfflineFilter(s, filter, s !== undefined && s.id === starting);
+	/** Language models for analyses, each with its encoder. */
+	const languageModels = $derived(
 		keptFirst(
-			local.filter((mod) => ocrStatus(mod.id)),
+			local.filter((mod) => llmStatus(mod.id)),
 			first,
 			byId
 		)
 	);
-	/** Language models for analyses, each with its encoder. */
-	const llm = $derived(
+	const llm = $derived(languageModels.filter((mod) => matches(llmStatus(mod.id))));
+	/** OCR vision models, each with its image encoder. */
+	const ocr = $derived(
 		keptFirst(
-			local.filter((mod) => llmStatus(mod.id)),
+			local.filter((mod) => ocrStatus(mod.id)),
 			first,
 			byId
 		)
@@ -207,9 +222,16 @@
 			})
 			.sort((a, b) => Number(a.script) - Number(b.script) || collator.compare(a.name, b.name));
 	});
-	/** Downloaded or downloading, or asked for by New job: listed as rows. */
+	/** Downloaded, downloading, stopped part-way, or asked for by New job: listed as rows. */
 	const languagesKept = $derived(
-		languageData.filter(({ s }) => s.installed || s.downloading || s.id === starting || isWanted(s))
+		languageData.filter(
+			({ s }) =>
+				s.installed ||
+				s.downloading ||
+				s.id === starting ||
+				Number(s.downloaded_bytes) > 0 ||
+				isWanted(s)
+		)
 	);
 	/** What the page lists as downloaded: models (Whisper's and Cohere's, the speaker labelling,
 	 *  the OCR, language and embedding models) and Tesseract's languages, counted and summed. */
@@ -221,7 +243,7 @@
 					...cohere.map((mod) => cohereStatus(mod.id)),
 					...diarisation,
 					...ocr.map((mod) => ocrStatus(mod.id)),
-					...llm.map((mod) => llmStatus(mod.id)),
+					...languageModels.map((mod) => llmStatus(mod.id)),
 					...decision.map((mod) => decisionStatus(mod.id)),
 					...embedding
 				],
@@ -231,9 +253,124 @@
 	/** The others, found by name. */
 	const languagesOffered = $derived(
 		languageData
-			.filter(({ s }) => !s.installed && !s.downloading && s.id !== starting && !isWanted(s))
+			.filter(
+				({ s }) =>
+					!s.installed &&
+					!s.downloading &&
+					s.id !== starting &&
+					Number(s.downloaded_bytes) === 0 &&
+					!isWanted(s)
+			)
 			.map(({ s, name }) => ({ id: s.id, name, bytes: Number(s.bytes) }))
 	);
+
+	let filter = $state<OfflineFilter>('all');
+	let marked = $state<string | null>(null);
+	let allFilterButton = $state<HTMLButtonElement | null>(null);
+
+	const nameLookup = $derived({
+		diarisationName: m.settings.diarisationName,
+		embeddingName: m.settings.embeddingName,
+		embeddingMediaName: m.settings.embeddingMediaName,
+		languageName: (id: string) => languageData.find(({ s }) => s.id === id)?.name ?? id
+	});
+	const taskIndex = $derived(
+		app.catalog && app.offline ? buildTaskIndex(app.catalog, app.offline, starting, nameLookup) : []
+	);
+	const downloadActivity = $derived(
+		app.catalog && app.offline
+			? buildDownloadActivity(app.catalog, app.offline, starting, nameLookup)
+			: { active: [], interrupted: [] }
+	);
+	const installedCount = $derived(downloaded ? downloaded.models + downloaded.languages : 0);
+	const interruptedCount = $derived(downloadActivity.interrupted.length);
+
+	const visibleDownloadable = $derived(downloadable.filter((mod) => matches(status(mod.id))));
+	const visibleCohere = $derived(cohere.filter((mod) => matches(cohereStatus(mod.id))));
+	const visibleDiarisation = $derived(diarisation.filter((s) => matches(s)));
+	const visibleLanguagesKept = $derived(languagesKept.filter(({ s }) => matches(s)));
+	const showLanguagePicker = $derived(
+		(filter === 'all' || filter === 'available') && languagesOffered.length > 0
+	);
+	const showTesseract = $derived(
+		builtIn.length > 0 &&
+			languageData.length > 0 &&
+			(filter === 'all' || visibleLanguagesKept.length > 0 || showLanguagePicker)
+	);
+	const visibleOcr = $derived(ocr.filter((mod) => matches(ocrStatus(mod.id))));
+	const visibleDecision = $derived(decision.filter((mod) => matches(decisionStatus(mod.id))));
+	const visibleEmbedding = $derived(embedding.filter((s) => matches(s)));
+	const showTranscription = $derived(
+		visibleDownloadable.length > 0 || visibleCohere.length > 0 || visibleDiarisation.length > 0
+	);
+	const showExtraction = $derived(showTesseract || visibleOcr.length > 0);
+	const hasVisibleModels = $derived(
+		showTranscription ||
+			showExtraction ||
+			llm.length > 0 ||
+			visibleDecision.length > 0 ||
+			visibleEmbedding.length > 0
+	);
+
+	$effect(() => {
+		if (filter === 'interrupted' && interruptedCount === 0) filter = 'all';
+	});
+
+	function taskVisible(key: OfflineTaskKey): boolean {
+		switch (key) {
+			case 'audio_transcription':
+				return showTranscription;
+			case 'text_extraction':
+				return showExtraction;
+			case 'analysis':
+				return llm.length > 0;
+			case 'quick_decision':
+				return visibleDecision.length > 0;
+			case 'meaning':
+				return visibleEmbedding.length > 0;
+		}
+	}
+
+	async function jumpTo(anchor: string, task?: OfflineTaskKey) {
+		const isModel = anchor.startsWith('offline-model-');
+		if (
+			(task && !taskVisible(task)) ||
+			(isModel && !section?.querySelector<HTMLElement>(`#${CSS.escape(anchor)}`))
+		) {
+			filter = 'all';
+			await tick();
+		}
+		const target = section?.querySelector<HTMLElement>(`#${CSS.escape(anchor)}`);
+		if (!target) return;
+		marked = isModel ? anchor : null;
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		target.scrollIntoView({
+			block: isModel ? 'center' : 'start',
+			behavior: still ? 'auto' : 'smooth'
+		});
+		const focusable = isModel
+			? (target.closest('.model')?.querySelector<HTMLElement>('.actions button:not(:disabled)') ??
+				target)
+			: (target.querySelector<HTMLElement>('h3[tabindex="-1"]') ?? target);
+		focusable.focus({ preventScroll: true });
+	}
+
+	/** A search result can point to an engine excluded by the current filter. */
+	export function showAllModels() {
+		filter = 'all';
+	}
+
+	async function resetFilter() {
+		showAllModels();
+		await tick();
+		allFilterButton?.focus({ preventScroll: true });
+	}
+
+	function cancelDownload() {
+		void api
+			.cancelModelDownload()
+			.catch((e: unknown) => toast(describeError(e, m), { kind: 'error' }));
+	}
 
 	/** Whether `first` was read once: while a download runs it is not read again. */
 	let settled = false;
@@ -324,7 +461,7 @@
 	{@const pending = starting === id && !s?.downloading}
 	{@const fit = usabilityOf(id)}
 	<div class="model" data-wanted={asked || undefined}>
-		<div class="name">
+		<div class="name" id={modelAnchor(id)} class:marked={marked === modelAnchor(id)} tabindex="-1">
 			<strong>{name}</strong>
 			<span class="muted small">{m.settings.size(Number(s?.bytes ?? 0))}</span>
 			{#if fit}
@@ -406,92 +543,138 @@
 	{/if}
 	<!-- The graphics processor governs Whisper, the OCR and the language models alike: above them
 	     all, wherever one of their engines found a device this processor can run them on. -->
+	{#if app.catalog && app.offline}
+		<OfflineIndex
+			tasks={taskIndex}
+			activeDownloads={downloadActivity.active}
+			interruptedDownloads={downloadActivity.interrupted}
+			bind:filter
+			bind:allFilterButton
+			{installedCount}
+			{interruptedCount}
+			hasGraphics={Boolean(graphics && !missingCpu)}
+			hasOllama={Boolean(onservers)}
+			onjump={(anchor, task) => void jumpTo(anchor, task)}
+			oncancel={cancelDownload}
+		/>
+	{/if}
 	{#if graphics && !missingCpu}
-		<h3>{m.settings.graphicsTitle}</h3>
-		<OfflineGraphics {graphics} />
+		<div class="task-group" id={HARDWARE_ANCHOR}>
+			<h3 tabindex="-1">{m.settings.graphicsTitle}</h3>
+			<OfflineGraphics {graphics} />
+		</div>
 	{/if}
-	{#if downloadable.length > 0}
-		<h3>{m.settings.whisperTitle}</h3>
-		<p class="muted small">{m.settings.offlineHint}</p>
-		{#if missingCpu}
-			<p class="warning small">
-				{m.settings.offlineCpu(app.offline?.missing_cpu.join(', ') ?? '')}
+	{#if filter !== 'all' && !hasVisibleModels}
+		<div class="empty-filter">
+			<p class="muted small">
+				{filter === 'installed'
+					? m.offlineIndex.emptyInstalled
+					: filter === 'interrupted'
+						? m.offlineIndex.emptyInterrupted
+						: m.offlineIndex.emptyAvailable}
 			</p>
-		{/if}
-		{#each downloadable as mod (mod.id)}
-			{@render row(status(mod.id), mod.id, mod.name, modelDescription(mod), missingCpu)}
-		{/each}
+			<button type="button" class="btn sm" onclick={() => void resetFilter()}>
+				{m.offlineIndex.showAll}
+			</button>
+		</div>
 	{/if}
-	{#if cohere.length > 0}
-		<h3>{m.settings.cohereTitle}</h3>
-		<p class="muted small">{m.settings.cohereHint}</p>
-		{#if noCohereEngine}
-			<p class="warning small">{m.settings.cohereNoEngine}</p>
-		{:else if missingCpu}
-			<p class="warning small">
-				{m.settings.offlineCpu(app.offline?.missing_cpu.join(', ') ?? '')}
-			</p>
-		{/if}
-		{#each cohere as mod (mod.id)}
-			{@render row(
-				cohereStatus(mod.id),
-				mod.id,
-				mod.name,
-				modelDescription(mod),
-				missingCpu || noCohereEngine
-			)}
-		{/each}
+	{#if showTranscription}
+		<div class="task-group" id={taskAnchor('audio_transcription')}>
+			{#if visibleDownloadable.length > 0}
+				<h3 id="offline-whisper" tabindex="-1">{m.settings.whisperTitle}</h3>
+				<p class="muted small">{m.settings.offlineHint}</p>
+				{#if missingCpu}
+					<p class="warning small">
+						{m.settings.offlineCpu(app.offline?.missing_cpu.join(', ') ?? '')}
+					</p>
+				{/if}
+				{#each visibleDownloadable as mod (mod.id)}
+					{@render row(status(mod.id), mod.id, mod.name, modelDescription(mod), missingCpu)}
+				{/each}
+			{/if}
+			{#if visibleCohere.length > 0}
+				<h3 id="offline-cohere" tabindex="-1">{m.settings.cohereTitle}</h3>
+				<p class="muted small">{m.settings.cohereHint}</p>
+				{#if noCohereEngine}
+					<p class="warning small">{m.settings.cohereNoEngine}</p>
+				{:else if missingCpu}
+					<p class="warning small">
+						{m.settings.offlineCpu(app.offline?.missing_cpu.join(', ') ?? '')}
+					</p>
+				{/if}
+				{#each visibleCohere as mod (mod.id)}
+					{@render row(
+						cohereStatus(mod.id),
+						mod.id,
+						mod.name,
+						modelDescription(mod),
+						missingCpu || noCohereEngine
+					)}
+				{/each}
+			{/if}
+			{#if visibleDiarisation.length > 0}
+				<h3 id="offline-diarisation" tabindex="-1">{m.settings.diarisationTitle}</h3>
+				<p class="muted small">{m.settings.diarisationHint}</p>
+				{#each visibleDiarisation as s (s.id)}
+					{@render row(s, s.id, m.settings.diarisationName, '', false)}
+				{/each}
+			{/if}
+		</div>
 	{/if}
-	{#if diarisation.length > 0}
-		<h3>{m.settings.diarisationTitle}</h3>
-		<p class="muted small">{m.settings.diarisationHint}</p>
-		{#each diarisation as s (s.id)}
-			{@render row(s, s.id, m.settings.diarisationName, '', false)}
-		{/each}
-	{/if}
-	{#if builtIn.length > 0 && languageData.length > 0}
-		<h3>{m.settings.tesseractTitle}</h3>
-		<p class="muted small">{m.settings.tesseractHint(app.offline?.tesseract_version ?? '')}</p>
-		{#if !languagesKept.some(({ s }) => s.installed || s.downloading)}
-			<p class="muted small">{m.settings.noLanguageData}</p>
-		{/if}
-		{#each languagesKept as { s, name } (s.id)}
-			{@render row(s, s.id, name, isWanted(s) ? m.settings.askedByNewJob : '', false, isWanted(s))}
-		{/each}
-		{#if languagesOffered.length > 0}
-			<div class="add-language">
-				<h4>{m.settings.addLanguageData}</h4>
-				<LanguageDataPicker
-					items={languagesOffered}
-					disabled={downloading}
-					onpick={(id) => void download(id)}
-				/>
-			</div>
-		{/if}
-	{/if}
-	{#if ocr.length > 0}
-		<h3>{m.settings.ocrTitle}</h3>
-		<p class="muted small">{m.settings.ocrHint}</p>
-		{#if noOcrEngine}
-			<p class="warning small">{m.settings.ocrNoEngine}</p>
-		{:else if missingCpu}
-			<p class="warning small">
-				{m.settings.ocrCpu(app.offline?.missing_cpu.join(', ') ?? '')}
-			</p>
-		{/if}
-		{#each ocr as mod (mod.id)}
-			{@const s = ocrStatus(mod.id)}
-			{@render row(
-				s,
-				mod.id,
-				mod.name,
-				`${modelDescription(mod)}${s?.installed ? ` ${ocrSpeed(mod.id)}` : ''}`,
-				missingCpu || noOcrEngine
-			)}
-		{/each}
+	{#if showExtraction}
+		<div class="task-group" id={taskAnchor('text_extraction')}>
+			{#if showTesseract}
+				<h3 id="offline-tesseract" tabindex="-1">{m.settings.tesseractTitle}</h3>
+				<p class="muted small">{m.settings.tesseractHint(app.offline?.tesseract_version ?? '')}</p>
+				{#if filter === 'all' && !languagesKept.some(({ s }) => s.installed || s.downloading)}
+					<p class="muted small">{m.settings.noLanguageData}</p>
+				{/if}
+				{#each visibleLanguagesKept as { s, name } (s.id)}
+					{@render row(
+						s,
+						s.id,
+						name,
+						isWanted(s) ? m.settings.askedByNewJob : '',
+						false,
+						isWanted(s)
+					)}
+				{/each}
+				{#if showLanguagePicker}
+					<div class="add-language">
+						<h4>{m.settings.addLanguageData}</h4>
+						<LanguageDataPicker
+							items={languagesOffered}
+							disabled={downloading}
+							onpick={(id) => void download(id)}
+						/>
+					</div>
+				{/if}
+			{/if}
+			{#if visibleOcr.length > 0}
+				<h3 id="offline-ocr" tabindex="-1">{m.settings.ocrTitle}</h3>
+				<p class="muted small">{m.settings.ocrHint}</p>
+				{#if noOcrEngine}
+					<p class="warning small">{m.settings.ocrNoEngine}</p>
+				{:else if missingCpu}
+					<p class="warning small">
+						{m.settings.ocrCpu(app.offline?.missing_cpu.join(', ') ?? '')}
+					</p>
+				{/if}
+				{#each visibleOcr as mod (mod.id)}
+					{@const s = ocrStatus(mod.id)}
+					{@render row(
+						s,
+						mod.id,
+						mod.name,
+						`${modelDescription(mod)}${s?.installed ? ` ${ocrSpeed(mod.id)}` : ''}`,
+						missingCpu || noOcrEngine
+					)}
+				{/each}
+			{/if}
+		</div>
 	{/if}
 	{#if llm.length > 0}
-		<h3>{m.settings.llmTitle}</h3>
+		<h3 id={taskAnchor('analysis')} tabindex="-1">{m.settings.llmTitle}</h3>
 		<p class="muted small">{m.settings.llmHint}</p>
 		{#if noLlmEngine}
 			<p class="warning small">{m.settings.llmNoEngine}</p>
@@ -539,61 +722,67 @@
 			</div>
 		{/if}
 	{/if}
-	{#if decision.length > 0}
-		<h3>{m.settings.decisionTitle}</h3>
-		<p class="muted small">{m.settings.decisionHint}</p>
-		{#if noDecisionEngine}
-			<p class="warning small">{m.settings.decisionNoEngine}</p>
-		{:else if missingCpu}
-			<p class="warning small">
-				{m.settings.decisionCpu(app.offline?.missing_cpu.join(', ') ?? '')}
-			</p>
-		{/if}
-		{#if app.offline}
-			<!-- Not a free licence: said before the download, with the licence itself. -->
-			<p class="notice small" data-testid="decision-licence">
-				{m.settings.decisionLicence(app.offline.decision_licence.name)}
-				<ExternalLink href={app.offline.decision_licence.url}>
-					{m.settings.decisionLicenceLink}
-				</ExternalLink>
-			</p>
-		{/if}
-		{#each decision as mod (mod.id)}
-			{@render row(
-				decisionStatus(mod.id),
-				mod.id,
-				mod.name,
-				modelDescription(mod),
-				missingCpu || noDecisionEngine
-			)}
-		{/each}
+	{#if visibleDecision.length > 0}
+		<div class="task-group" id={taskAnchor('quick_decision')}>
+			<h3 id="offline-decision" tabindex="-1">{m.settings.decisionTitle}</h3>
+			<p class="muted small">{m.settings.decisionHint}</p>
+			{#if noDecisionEngine}
+				<p class="warning small">{m.settings.decisionNoEngine}</p>
+			{:else if missingCpu}
+				<p class="warning small">
+					{m.settings.decisionCpu(app.offline?.missing_cpu.join(', ') ?? '')}
+				</p>
+			{/if}
+			{#if app.offline}
+				<!-- Not a free licence: said before the download, with the licence itself. -->
+				<p class="notice small" data-testid="decision-licence">
+					{m.settings.decisionLicence(app.offline.decision_licence.name)}
+					<ExternalLink href={app.offline.decision_licence.url}>
+						{m.settings.decisionLicenceLink}
+					</ExternalLink>
+				</p>
+			{/if}
+			{#each visibleDecision as mod (mod.id)}
+				{@render row(
+					decisionStatus(mod.id),
+					mod.id,
+					mod.name,
+					modelDescription(mod),
+					missingCpu || noDecisionEngine
+				)}
+			{/each}
+		</div>
 	{/if}
-	{#if embedding.length > 0}
-		<h3>{m.settings.embeddingTitle}</h3>
-		<p class="muted small">{m.settings.embeddingHint}</p>
-		{#if noEmbeddingEngine}
-			<p class="warning small">{m.settings.embeddingNoEngine}</p>
-		{:else if missingCpu}
-			<p class="warning small">
-				{m.settings.embeddingCpu(app.offline?.missing_cpu.join(', ') ?? '')}
-			</p>
-		{/if}
-		{#each embedding as s (s.id)}
-			{@const isMedia = s.id === 'embeddinggemma-2-media'}
-			{@render row(
-				s,
-				s.id,
-				isMedia ? m.settings.embeddingMediaName : m.settings.embeddingName,
-				isMedia ? m.settings.embeddingMediaDescription : m.settings.embeddingDescription,
-				missingCpu || (isMedia ? noDecisionEngine : noEmbeddingEngine)
-			)}
-		{/each}
+	{#if visibleEmbedding.length > 0}
+		<div class="task-group" id={taskAnchor('meaning')}>
+			<h3 id="offline-embedding" tabindex="-1">{m.settings.embeddingTitle}</h3>
+			<p class="muted small">{m.settings.embeddingHint}</p>
+			{#if noEmbeddingEngine}
+				<p class="warning small">{m.settings.embeddingNoEngine}</p>
+			{:else if missingCpu}
+				<p class="warning small">
+					{m.settings.embeddingCpu(app.offline?.missing_cpu.join(', ') ?? '')}
+				</p>
+			{/if}
+			{#each visibleEmbedding as s (s.id)}
+				{@const isMedia = s.id === 'embeddinggemma-2-media'}
+				{@render row(
+					s,
+					s.id,
+					isMedia ? m.settings.embeddingMediaName : m.settings.embeddingName,
+					isMedia ? m.settings.embeddingMediaDescription : m.settings.embeddingDescription,
+					missingCpu || (isMedia ? noDecisionEngine : noEmbeddingEngine)
+				)}
+			{/each}
+		</div>
 	{/if}
 	{#if onservers}
-		<h3>{m.settings.ollamaTitle}</h3>
-		<p class="muted small">{m.settings.ollamaHint}</p>
-		<div class="actions">
-			<button class="btn sm" onclick={onservers}>{m.settings.ollamaOpen}</button>
+		<div class="task-group" id={OLLAMA_ANCHOR}>
+			<h3 tabindex="-1">{m.settings.ollamaTitle}</h3>
+			<p class="muted small">{m.settings.ollamaHint}</p>
+			<div class="actions">
+				<button class="btn sm" onclick={onservers}>{m.settings.ollamaOpen}</button>
+			</div>
 		</div>
 	{/if}
 </section>
@@ -636,6 +825,35 @@
 		gap: var(--space-2);
 		align-items: baseline;
 		flex-wrap: wrap;
+	}
+	.task-group {
+		display: grid;
+		gap: var(--space-3);
+		scroll-margin-top: var(--space-4);
+		min-width: 0;
+	}
+	h3[tabindex='-1']:focus:not(:focus-visible),
+	.name[tabindex='-1']:focus:not(:focus-visible) {
+		outline: none;
+	}
+	.model:has(.marked) {
+		background: var(--surface-1);
+		box-shadow: inset 3px 0 0 var(--marker);
+		padding-left: var(--space-3);
+	}
+	.empty-filter {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		padding-top: var(--space-3);
+		border-top: 1px solid var(--line);
+	}
+	@media (forced-colors: active) {
+		.model:has(.marked) {
+			box-shadow: none;
+			border-left: 3px solid Highlight;
+		}
 	}
 	.actions {
 		display: flex;

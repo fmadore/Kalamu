@@ -150,6 +150,7 @@ test('a name added by hand is found in the project search as written by the rese
 		.click();
 	const search = page.getByRole('search');
 	const main = page.getByRole('main');
+	await main.getByRole('button', { name: /^Filters/ }).click();
 	await main.getByRole('checkbox', { name: /^Also search what models wrote about them/ }).check();
 	const box = search.getByRole('searchbox', { name: 'Words to find' });
 	const result = main.locator('.result');

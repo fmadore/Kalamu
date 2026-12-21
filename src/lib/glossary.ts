@@ -92,7 +92,8 @@ export const FORMATS: (ExportFormat | 'provenance')[] = [
 ];
 
 /** The anchor of a term on the page, which links from elsewhere in the app go to. */
-export const anchor = (term: Term | 'formats') => `glossary-${term}`;
+export type GlossaryTarget = Term | 'formats' | 'keyboard';
+export const anchor = (term: GlossaryTarget) => `glossary-${term}`;
 
 /** Where a shortcut works, in the order the page lists them. */
 export type KeyPlace = keyof Messages['glossary']['keyPlaces'];

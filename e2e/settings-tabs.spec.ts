@@ -1,7 +1,7 @@
 // Settings rearranged (docs/decisions/2026-12-15-settings-rearranged.md): Storage is a tab of its
 // own after General, holding the data folder, the stored answers and the safety copies; text size
 // sits under Appearance and language; the servers' tab is Ollama and other servers. Seven tabs
-// wrap in a narrow window rather than scroll, and the arrow keys reach each of them. Against the
+// become a single picker in a narrow window. The arrow keys reach each tab. Against the
 // sample data (`?mock`).
 
 import { expect, test, type Page } from '@playwright/test';
@@ -38,7 +38,7 @@ test('General keeps processing, the model list, appearance and the command line,
 	const main = await open(page, 'settings-general');
 	await expect
 		.poll(() => sections(page))
-		.toEqual(['Processing', 'Models', 'Appearance and language', 'Command line']);
+		.toEqual(['Appearance and language', 'Processing', 'Models', 'Command line']);
 	await expect(main.getByRole('heading', { name: 'Text size' })).toHaveCount(0);
 	await expect(main.getByRole('button', { name: 'Clear unused results' })).toHaveCount(0);
 	await expect(main.getByRole('button', { name: 'Move…' })).toHaveCount(0);
@@ -91,7 +91,7 @@ for (const [view, tab] of [
 }
 
 // 640 × 560 at 150%, the smallest window at the largest size, and 900 wide at 100%: the seven
-// tabs wrap onto more rows, never past the window, in English and in French.
+// sections stay reachable without horizontal scrolling in English and French.
 for (const locale of ['en-US', 'fr-FR']) {
 	for (const [label, viewport, scale] of [
 		['640 at 150 %', { width: 427, height: 373 }, 1.5],
@@ -100,11 +100,28 @@ for (const locale of ['en-US', 'fr-FR']) {
 	] as const) {
 		test.describe(`the tab row, ${locale}, ${label}`, () => {
 			test.use({ locale, viewport, deviceScaleFactor: scale });
-			test('wraps inside the window', async ({ page }) => {
+			test('uses one navigation control that fits the window', async ({ page }) => {
 				await openMock(page, 'idle&view=settings-storage');
-				const row = page.getByRole('tablist');
-				await expect(row.getByRole('tab')).toHaveCount(7);
+				const main = page.getByRole('main');
+				const row = main.getByRole('tablist');
 				const storage = locale === 'fr-FR' ? 'Stockage' : 'Storage';
+				if (viewport.width <= 640 || !(await row.isVisible())) {
+					await expect(row).toBeHidden();
+					const picker = main
+						.getByRole('combobox')
+						.filter({ has: page.locator('option[value="storage"]') });
+					await expect(picker).toBeVisible();
+					await expect(picker.locator('option')).toHaveCount(7);
+					await expect(picker.locator('option:checked')).toHaveText(storage);
+					await picker.selectOption('general');
+					await expect(main.locator('#look-settings')).toBeVisible();
+					await expect(picker).toHaveValue('general');
+					expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(
+						1
+					);
+					return;
+				}
+				await expect(row.getByRole('tab')).toHaveCount(7);
 				await expect(row.getByRole('tab', { name: storage })).toBeVisible();
 				const { overflow, right } = await row.evaluate((el) => ({
 					overflow: el.scrollWidth - el.clientWidth,

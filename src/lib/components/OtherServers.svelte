@@ -347,6 +347,7 @@
 			<button
 				type="button"
 				class="btn"
+				id="servers-add"
 				class:primary={servers.length === 0 && here === null}
 				onclick={() => {
 					prefill = null;

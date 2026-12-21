@@ -23,6 +23,71 @@ export const newJob: Messages['newJob'] = {
 	title: 'Nouveau traitement',
 	lede: 'Choisissez les fichiers, un modèle et un prompt. Le coût est estimé avant tout envoi.',
 	taskLabel: 'Que voulez-vous faire ?',
+	taskFits: 'Convient à ces fichiers',
+	taskFitsVideos: 'Convient à ces vidéos',
+	taskCompatibleNote: (count: number, videos: boolean) =>
+		videos
+			? count === 1
+				? '1 tâche convient à ces vidéos. Toutes les tâches restent accessibles.'
+				: `${count} tâches conviennent à ces vidéos. Toutes les tâches restent accessibles.`
+			: count === 1
+				? '1 tâche convient à ces fichiers. Toutes les tâches restent accessibles.'
+				: `${count} tâches conviennent à ces fichiers. Toutes les tâches restent accessibles.`,
+	compareDisclosure: 'Comparer des modèles',
+	batchDisclosure: 'Rapidité et traitement par lots',
+	batchFastShort: 'Plus rapide',
+	batchEconomyShort: 'Moins cher (par lots)',
+	batchSaveHint: (usd: string) => `Par lots : ${usd}`,
+	summary: {
+		inputLabel: 'Entrée',
+		destinationLabel: 'Destination',
+		outputLabel: 'Résultats',
+		paceLabel: 'Mode',
+		noFilesYet: 'Aucun fichier',
+		noVideosYet: 'Aucune vidéo',
+		files: (n: number) => (n === 1 ? '1 fichier' : `${n} fichiers`),
+		videos: (n: number) => (n === 1 ? '1 vidéo' : `${n} vidéos`),
+		documentPages: (pages: number) =>
+			pages === 1 ? '1 document (1 page)' : `1 document (${pages} pages)`,
+		sampleFirst: (n: number) => (n === 1 ? 'essai : 1re page' : `essai : ${n} premières pages`),
+		sampleSpread: (n: number) => (n === 1 ? 'essai : 1 page' : `essai : ${n} pages réparties`),
+		staysHere: 'Reste sur cet ordinateur',
+		staysHereVia: (servers: string) => `Reste sur cet ordinateur (${servers})`,
+		sentTo: (targets: string) => `Envoi à ${targets}`,
+		linkSentTo: (targets: string) => `Lien YouTube envoyé à ${targets}`,
+		hereAndSentTo: (targets: string) => `Sur cet ordinateur et envoyé à ${targets}`,
+		hereViaAndSentTo: (servers: string, targets: string) =>
+			`Sur cet ordinateur (${servers}) et envoyé à ${targets}`,
+		serverAt: (name: string, where: string) => `${name} (${where})`,
+		forMerge: (target: string) => `${target} (regroupement des pages)`,
+		forAnalysis: (target: string) => `${target} (analyse suivante)`,
+		noModelChosen: 'Aucun modèle choisi',
+		keptLocked: 'Sur cet ordinateur seulement',
+		keptLockedOf: (name: string) => `Sur cet ordinateur seulement · ${name}`,
+		keptBlocked: 'Bloqué : projet gardé sur cet ordinateur',
+		noFormat: 'Aucun format choisi',
+		folderNotChosen: 'Dossier non choisi',
+		addFilesForCost: 'Ajoutez des fichiers pour estimer le coût.',
+		freeHere: 'Rien à payer',
+		needLinks: 'Ajoutez au moins un lien YouTube pour lancer le traitement.',
+		needFormat: 'Choisissez au moins un format de résultat pour lancer le traitement.',
+		needModel: 'Choisissez un modèle capable de lire ces fichiers pour lancer le traitement.',
+		openKeys: 'Ouvrir Paramètres › Clés d’API',
+		openServers: 'Ouvrir Paramètres › Ollama et autres serveurs',
+		shortFormat: {
+			txt: '.txt',
+			markdown: '.md',
+			docx: '.docx',
+			json: 'JSON',
+			srt: '.srt',
+			vtt: '.vtt',
+			xlsx: '.xlsx',
+			csv: '.csv',
+			searchable_pdf: 'PDF interrogeable',
+			alto: 'ALTO XML',
+			page_xml: 'PAGE XML'
+		}
+	},
 	filesTitle: 'Fichiers',
 	addFiles: 'Ajouter des fichiers',
 	addFolder: 'Ajouter un dossier',

@@ -14,11 +14,56 @@ export const settings = {
 		spending: 'Spending',
 		about: 'About'
 	},
+	/** Settings search: finds a control across all seven tabs and moves focus to it. */
+	searchLabel: 'Find a setting',
+	searchPlaceholder: 'Find a setting…',
+	searchClear: 'Clear search',
+	searchResults: 'Matching settings',
+	searchNoMatch: 'No matching setting.',
+	searchCount: (n: number) => (n === 1 ? '1 matching setting' : `${n} matching settings`),
+	/** Synonyms indexed for each setting (never user secrets or keys). */
+	searchKeywords: {
+		keys: 'api key token credentials keychain provider cloud online',
+		rateLimit: 'rate limit requests per minute throttle quota slow down api',
+		offline: 'offline local private confidential download model on this computer',
+		graphics: 'gpu graphics card video card cuda vulkan metal hardware acceleration',
+		whisper: 'whisper audio speech transcription recording voice interview local',
+		cohere: 'cohere transcribe audio speech transcription recording interview',
+		diarisation: 'speaker speakers diarization diarisation labels interview who speaks pyannote',
+		tesseract: 'tesseract ocr print scan pdf language data text extraction',
+		ocr: 'ocr htr vision scan handwriting newspaper columns tables text extraction',
+		llm: 'llm language model analysis table of contents correction gemma local ai',
+		decision: 'quick decision screening triage classification d1-2b liquid licence license',
+		embedding: 'search by meaning semantic search embeddings vector map embeddinggemma',
+		ollama: 'ollama local server university institution self-hosted openai ssh tunnel endpoint',
+		addServer: 'add server connect ollama openai compatible custom endpoint',
+		theme: 'appearance dark mode light mode theme colour color system',
+		language: 'interface language locale english french français translation',
+		interfaceSize: 'interface size text size font size zoom scale ui larger smaller accessibility',
+		readingSize: 'reading size text size font size review transcript serif larger smaller',
+		concurrency: 'processing concurrency parallel simultaneous pages at once speed',
+		catalog: 'models list catalog catalogue update refresh prices startup',
+		commandLine: 'cli kalamu-cli command line terminal shell path automation script',
+		storage: 'storage disk space data folder files size listening copies audio cache',
+		moveData: 'move data folder relocate change folder external drive disk encrypted',
+		storedAnswers: 'stored answers cache clear unused results compact database free space',
+		safetyCopies: 'backup backups safety copy safety copies restore recovery database snapshot',
+		secondPlace:
+			'backup second place sync cloud backup onedrive google drive icloud dropbox proton drive usb import restore',
+		defaultCeiling: 'budget ceiling limit cap stop job max cost spending usd',
+		monthCeiling: 'budget monthly budget ceiling monthly ceiling limit cap month spending usd',
+		pastEstimate: 'pause estimate overrun runaway cost budget limit',
+		spendingReport:
+			'spending cost history ledger report export excel csv spreadsheet invoice budget',
+		about: 'about version update release citation doi licence license privacy credits guide',
+		diagnostics: 'diagnostics logs bug report crash troubleshooting zip problem',
+		support: 'support development donate coffee funding'
+	},
 	/** The welcome at the top of Settings, only while no key is saved and nothing is
 	 * installed offline: two ways to start, each opening its tab. */
 	welcomeTitle: 'Welcome to Kalamu',
 	welcomeLede:
-		'To read your documents and recordings, Kalamu needs a model. Choose one of two ways to start; you can add the other later.',
+		'Choose your material to see which models can read it, where your data goes and what it costs.',
 	welcomeOffline: 'Use a model on this computer',
 	welcomeOfflineHint:
 		'Free, with no account. Nothing leaves your computer. The model is downloaded once; it is slower than an online one.',
@@ -26,6 +71,56 @@ export const settings = {
 	welcomeKeyHint:
 		'Faster and often more accurate. You open an account with the provider, which charges for what you use, and your files are sent to it.',
 	welcomeGuide: 'New to these tools? The guide explains each step.',
+	/** First-launch welcome: intent-based guide to compatible local and online routes. */
+	welcome: {
+		startWith: 'What are you starting with?',
+		intents: {
+			recording: 'Recording',
+			scan: 'Scan or photo',
+			text: 'Existing text',
+			youtube: 'YouTube link'
+		},
+		formats: {
+			recording: 'Audio or video files on this computer: MP3, M4A, WAV, MP4…',
+			scan: 'Printed or handwritten pages: PDF, JPEG, PNG, TIFF…',
+			text: 'Texts to analyse, correct or translate: TXT, Word, Markdown, CSV, or PDFs with a text layer.',
+			youtube:
+				'Public YouTube links (watch, youtu.be, Shorts, live). Playlists and channels are not supported.'
+		},
+		localTitle: 'On this computer',
+		onlineTitle: 'Online provider',
+		filesLabel: 'Destination',
+		costLabel: 'Cost',
+		caveatLabel: 'Trade-off',
+		localDestination: 'Your files stay on this computer.',
+		localCost: 'Free to use. Download the model once to work offline.',
+		localCaveats: {
+			recording: 'Speaker labels require an additional download.',
+			scan: 'Use Tesseract for clean print. Try an OCR model for damaged pages.',
+			text: 'Speed depends on your processor and available memory.'
+		},
+		localUnavailableYoutube:
+			'No offline model reads YouTube links, and Kalamu does not download YouTube videos.',
+		localYoutubeHint:
+			'If you already have an audio or video file on this computer, transcribe it offline under Recording.',
+		switchToRecording: 'Switch to Recording',
+		onlineProviders: (names: string, count: number) =>
+			count === 1 ? `Compatible provider: ${names}` : `Compatible providers: ${names}`,
+		onlineDestination: 'Your files go directly to the provider you choose.',
+		onlineCost: 'Pay per use. You can set a spending limit before sending files.',
+		onlineCaveats: {
+			recording: 'Check support for your language and speaker labels.',
+			scan: 'Try a few pages to check how well the model reads handwriting.',
+			text: 'The maximum text length depends on the model.'
+		},
+		onlineDestinationYoutube:
+			'Kalamu asks YouTube for the title when you add a link. Google reads the public video when you start.',
+		onlineCostYoutube: 'Google bills by duration. The cost appears while the job runs.',
+		onlineCaveatYoutube: 'The model reads sound and picture together.',
+		openSettings: 'Go straight to settings',
+		collapsedNote: 'No model or API key is set up yet.',
+		showWelcome: 'Show setup choices'
+	},
 	/** Settings › About, before the guide's link. */
 	aboutGuide: 'Step by step, from installing Kalamu to exporting checked results.',
 	/** Settings › About, before Kalamu's DOI; shown only once Kalamu has one. */
@@ -36,8 +131,10 @@ export const settings = {
 	keySaved: 'Saved',
 	keyMissing: 'No key',
 	keyPlaceholder: 'Paste the key',
+	addKey: 'Add key',
 	save: 'Save',
 	test: 'Test',
+	changeKey: 'Change',
 	remove: 'Remove',
 	/** Asked before a provider's key is removed, naming where the system keeps it. */
 	removeKeyAsk: (provider: string, keychain: string) =>

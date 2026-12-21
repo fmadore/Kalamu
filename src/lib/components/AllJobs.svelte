@@ -21,7 +21,7 @@
 		type JobSort,
 		type StatusFilter
 	} from '#lib/jobList.js';
-	import { focusName, RowRename } from '#lib/jobActions.svelte.js';
+	import { focusName, jobMenuAt, RowRename } from '#lib/jobActions.svelte.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
 	import { Selection } from '#lib/selection.svelte.js';
 	import { go } from '#lib/nav.svelte.js';
@@ -84,6 +84,8 @@
 	const paging = new Paging();
 	const drawn = $derived(paging.of(shown));
 	let table = $state<HTMLTableElement | null>(null);
+	let search = $state<HTMLInputElement | null>(null);
+	let toolbar = $state<HTMLDivElement | null>(null);
 	$effect(() => {
 		void [query, taskShown, statusShown, sort];
 		paging.reset();
@@ -91,25 +93,35 @@
 	const chosen = $derived(selection.of(shown, (j) => j.id));
 	const allChosen = $derived(shown.length > 0 && chosen.length === shown.length);
 	const anyRunning = $derived(chosen.some((j) => j.status === 'running'));
-	const projects = $derived(app.projects.filter((p) => !p.project.archived));
+	const projects = $derived(app.activeProjects);
 
 	/** The job whose menu is open, and where. */
 	let menu = $state<{ job: JobSummary; x: number; y: number } | null>(null);
-	const rename = new RowRename();
+	const rename = new RowRename(
+		(id) =>
+			table?.querySelector<HTMLButtonElement>(`button[data-job-menu="${CSS.escape(id)}"]`) ?? search
+	);
 
 	function openMenu(e: MouseEvent, job: JobSummary) {
-		e.preventDefault();
-		e.stopPropagation();
-		const at = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		// From the ⋯ button or the keyboard's menu key there is no pointer to open at.
-		const pointer = e.type === 'contextmenu' && (e.clientX !== 0 || e.clientY !== 0);
-		menu = { job, x: pointer ? e.clientX : at.left, y: pointer ? e.clientY : at.bottom };
+		menu = jobMenuAt(e, job);
 	}
 
 	/** A click on a row opens its job, unless it was on one of the row's own controls. */
 	function openRow(e: MouseEvent, job: JobSummary) {
 		if ((e.target as HTMLElement).closest('input, button, select, a')) return;
 		go({ name: 'jobs', jobId: job.id });
+	}
+
+	/** Moves focus out of the disappearing selection bar before clearing it. */
+	function clearSelection() {
+		if (toolbar?.contains(document.activeElement)) {
+			(
+				table?.querySelector<HTMLInputElement>('tbody tr.chosen td.check input[type="checkbox"]') ??
+				table?.querySelector<HTMLInputElement>('tbody td.check input[type="checkbox"]') ??
+				search
+			)?.focus();
+		}
+		selection.clear();
 	}
 
 	async function addTo(projectId: string) {
@@ -120,7 +132,7 @@
 		await action.run(async () => {
 			await api.linkJobs(projectId, ids, null);
 			toast(m.allJobs.addedTo(ids.length, project.project.name));
-			selection.clear();
+			clearSelection();
 			await refreshProjects();
 		});
 	}
@@ -174,6 +186,7 @@
 				<Icon name="search" size={14} />
 				<input
 					type="text"
+					bind:this={search}
 					bind:value={query}
 					data-find
 					placeholder={m.allJobs.search}
@@ -207,9 +220,14 @@
 		</div>
 
 		{#if chosen.length > 0}
-			<div class="selection-bar" role="toolbar" aria-label={m.allJobs.selected(chosen.length)}>
+			<div
+				class="selection-bar"
+				bind:this={toolbar}
+				role="toolbar"
+				aria-label={m.allJobs.selected(chosen.length)}
+			>
 				<span class="num">{m.allJobs.selected(chosen.length)}</span>
-				<button class="btn ghost sm" onclick={() => selection.clear()}>
+				<button class="btn ghost sm" onclick={clearSelection}>
 					{m.allJobs.clearSelection}
 				</button>
 				<span class="grow"></span>
@@ -337,6 +355,7 @@
 							<td class="more">
 								<button
 									class="btn ghost sm icon"
+									data-job-menu={job.id}
 									aria-label={m.shell.jobMenu(job.name)}
 									title={m.shell.jobMenu(job.name)}
 									aria-haspopup="menu"

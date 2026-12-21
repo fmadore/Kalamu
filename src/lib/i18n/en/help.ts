@@ -24,7 +24,7 @@ export const glossary = {
 	keys: {
 		newJob: 'Open New job',
 		sidebar: 'Fold or unfold the sidebar',
-		find: 'Go to the filter or search field: on Jobs, a project’s documents, its search and dictionary, and here',
+		find: 'Go to the filter or search field in All jobs, a project’s documents, search or dictionary, or the Glossary',
 		back: (pageBack: string) =>
 			`Go back to the screen you came from, as the mouse’s back button does. In a review ${pageBack} turns to the previous page instead.`,
 		escape: 'Close a menu or a dialog, or put away a failure message that has the focus',

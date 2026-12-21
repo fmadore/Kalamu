@@ -55,7 +55,7 @@ const SCREENS = [
 const EXCEPTIONS: { rule: string; target: RegExp; why: string }[] = [
 	{
 		rule: 'label-content-name-mismatch',
-		target: /\.row(:nth-child\(\d+\))? > \.item$/,
+		target: /\.row(:nth-child\(\d+\))? > \.item(\[type="button"\])?$/,
 		why: 'the row is named for what it does; its document and place are in the name'
 	}
 ];
@@ -131,7 +131,8 @@ test.describe('at the largest size, from the smallest window', () => {
 
 	test('Export descriptions modal fits the smallest window at 150%', async ({ page }) => {
 		await open(page, 'project');
-		await page.getByRole('button', { name: 'Export descriptions' }).click();
+		await page.getByRole('button', { name: 'Project', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Export descriptions' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Export descriptions' });
 		await expect(dialog).toBeVisible();
 		const width = page.viewportSize()?.width ?? 0;
@@ -184,6 +185,10 @@ for (const [label, viewport, scale, view] of [
 		test.use({ viewport, deviceScaleFactor: scale });
 		test(`${view} keeps room for the page above the zoom bar`, async ({ page }) => {
 			await open(page, view);
+			// A narrow review now starts on the result. Exercise the same stacked layout
+			// as before, including its minimum space for the scan at enlarged text sizes.
+			const split = page.getByRole('button', { name: 'Split view', exact: true });
+			if (await split.isVisible()) await split.click();
 			const room = await scanRoom(page);
 			expect(room.above).toBeGreaterThanOrEqual(90);
 			if (viewport.height >= 640) expect(room.reviewScrolls).toBe(false);

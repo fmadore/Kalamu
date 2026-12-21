@@ -18,7 +18,7 @@ import type { ShellLabels } from './bindings/ShellLabels.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { StepState } from './bindings/StepState.js';
 import type { Task } from './bindings/Task.js';
-import type { Term } from './glossary.js';
+import type { GlossaryTarget } from './glossary.js';
 import type { Example } from './workflows.js';
 import type { QueueFilter } from './queue.js';
 import { messages, resolveLocale, setLocale, type Locale } from './i18n/index.js';
@@ -111,7 +111,7 @@ export type View =
 			/** Languages New job asked for whose data is not downloaded: Settings offers them at once. */
 			languages?: string[];
 	  }
-	| { name: 'glossary'; term?: Term | 'formats' };
+	| { name: 'glossary'; term?: GlossaryTarget };
 
 /** The panes of a project, down its side. */
 export type ProjectPane =
@@ -140,6 +140,7 @@ let catalog = $state.raw<Catalog | null>(null);
 let rules = $state.raw<TaskRules[]>([]);
 let jobs = $state.raw<JobSummary[]>([]);
 let projects = $state.raw<ProjectSummary[]>([]);
+const activeProjects = $derived(projects.filter((p) => !p.project.archived));
 
 export const app = $state({
 	view: { name: 'new' } as View,
@@ -175,6 +176,11 @@ export const app = $state({
 	set projects(value: ProjectSummary[]) {
 		projects = value;
 	},
+	/** The same destinations for drag and drop, a job's menu and the selection toolbar. */
+	get activeProjects(): ProjectSummary[] {
+		return activeProjects;
+	},
+	projectListStatus: 'loading' as 'loading' | 'ready' | 'failed',
 	live: {} as Record<string, LiveJob>,
 	/** Raised whenever a workflow run changes, so its views read it again. */
 	runs: 0,
@@ -275,7 +281,12 @@ export function shellLabels(): ShellLabels {
 
 /** The projects as the sidebar lists them; left as they were when they cannot be read. */
 export async function refreshProjects(): Promise<void> {
-	app.projects = await api.listProjects().catch(() => app.projects);
+	try {
+		app.projects = await api.listProjects();
+		app.projectListStatus = 'ready';
+	} catch {
+		app.projectListStatus = 'failed';
+	}
 }
 
 /** The whole list's readings: how many were asked, and how many have not answered yet. A row

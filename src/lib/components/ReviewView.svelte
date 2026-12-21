@@ -70,7 +70,8 @@
 	} = $props();
 	const m = messages();
 	// svelte-ignore state_referenced_locally
-	const review = new Review(jobId, sourceId, { scored: true, lead: leadSetup });
+	// A match can belong to a different reading of the same file. Lead with its text.
+	const review = new Review(jobId, sourceId, { scored: true, lead: leadSetup ?? opening?.setupId });
 
 	// svelte-ignore state_referenced_locally
 	let index = $state(start ?? 0);
@@ -526,6 +527,7 @@
 	{actions}
 	search={searchBar}
 	bind:searching={finder.searching}
+	showResult={editing !== null || readings.pinned}
 	reviewed={lead && lead.ai_text !== null && !editing ? lead.reviewed : null}
 	onreviewed={toggleReviewed}
 	onstep={step}

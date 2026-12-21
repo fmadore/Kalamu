@@ -5,7 +5,7 @@ import type { Messages } from '../en/index.js';
 
 export const queue: Messages['queue'] = {
 	title: 'À vérifier',
-	lede: 'Les pages et les réponses de ces documents qui demandent votre attention, chacune avec son motif. La liste est tirée de ce que Kalamu conserve déjà : rien n’est envoyé à un modèle. Vous seul marquez une page comme relue ; l’accord des modèles ne vaut pas relecture.',
+	lede: 'Cette liste utilise les résultats enregistrés. Rien n’est envoyé à un modèle. Vous décidez quelles pages marquer comme relues.',
 	scope: 'Documents',
 	wholeProject: 'Tout le projet',
 	selection: (n: number) =>
@@ -27,6 +27,7 @@ export const queue: Messages['queue'] = {
 	coverageHint:
 		'Compté sur tous les résultats lus ci-dessous, quel que soit l’affichage. Seules les pages relues sont vérifiées ; les pages signalées ne sont pas un échantillon de l’ensemble.',
 	results: 'Résultats lus',
+	resultsExcluded: (n: number) => (n === 1 ? '1 écarté' : `${n} écartés`),
 	resultsHint:
 		'Là où vous avez retenu un résultat pour un document, seul celui-ci est lu. Ailleurs, chaque résultat est lu et listé ici : écartez ceux que vous ne voulez pas vérifier. Le projet garde ce que vous écartez pour cette liste, et les pages sont tirées au hasard sans eux. Un document lu par plusieurs modèles reste un seul document.',
 	preferred: (n: number) =>
@@ -45,10 +46,15 @@ export const queue: Messages['queue'] = {
 		not_reviewed: 'Non relu'
 	},
 	showResolved: 'Inclure les pages relues',
+	resetFilters: 'Réinitialiser les filtres',
+	showUnreviewed: (n: number) => `Afficher les éléments non relus (${n})`,
+	showWholeProject: 'Afficher tout le projet',
 	processing: 'En échec ou non lu',
 	processingHint:
-		'Rien n’a été lu ici, il n’y a donc encore rien à vérifier : relancez les pages en échec sur la page du traitement, ou lancez le traitement.',
+		'Ouvrez le traitement pour le démarrer ou réessayer les pages en échec. Cliquez sur la ligne pour consulter la source.',
 	answers: 'Réponses à vérifier',
+	allFlaggedResolved: 'Tous les éléments signalés ici sont relus.',
+	nothingFlagged: 'Rien n’est signalé ici.',
 	none: 'Rien ne demande votre attention pour les motifs affichés.',
 	empty:
 		'Rien n’a encore été lu ici. Une fois ces documents lus par un traitement, cette liste montre les pages en échec ou tronquées, celles que deux modèles lisent différemment, et celles qui ne sont pas encore relues.',
@@ -72,11 +78,14 @@ export const queue: Messages['queue'] = {
 	},
 	wholeResult: 'Le résultat entier',
 	preferredBadge: 'Retenu',
+	correctedBadge: 'Corrigé',
 	reviewedBadge: 'Relu',
 	answered: (when: string) => `Réponse du ${when}`,
 	answeredHint:
 		'La date d’enregistrement de la réponse. Une nouvelle réponse est à relire de nouveau.',
 	open: (document: string, place: string) => `Ouvrir ${document}, ${place}, en relecture`,
+	openJob: 'Ouvrir le traitement',
+	openJobLabel: (job: string) => `Ouvrir le traitement ${job}`,
 	more: (n: number) => `Afficher ${n} de plus`,
 	export: 'Exporter la liste',
 	exported: 'La liste a été enregistrée en JSON, avec un tableur Excel et un CSV à côté.',
@@ -142,7 +151,8 @@ export const jobs: Messages['jobs'] = {
 	save: 'Enregistrer',
 	retry: 'Relancer les pages en échec',
 	delete: 'Supprimer',
-	deleteConfirm: 'Supprimer ce traitement ? Les fichiers déjà écrits restent sur le disque.',
+	deleteConfirm: (name: string) =>
+		`Supprimer « ${name} » ? Les fichiers déjà écrits restent sur le disque.`,
 	review: 'Relire',
 	summarise: 'Analyser les résultats',
 	analyseSetup: 'Texte de',

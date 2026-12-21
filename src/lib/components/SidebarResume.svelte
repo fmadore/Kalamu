@@ -9,30 +9,57 @@
 	// icon named by its tooltip.
 	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
+	import JobMenu from './JobMenu.svelte';
 	import type { JobSummary } from '#lib/bindings/JobSummary.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { mayResume } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { toResume } from '#lib/jobList.js';
+	import { focusName, jobMenuAt, RowRename } from '#lib/jobActions.svelte.js';
+
 	import { api } from '#lib/tauri.js';
+	import { go } from '#lib/nav.svelte.js';
 	import { liveJob } from '#lib/progress.svelte.js';
 	import { app, refreshJobs } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 
 	let {
+		jobs,
 		collapsed,
+		showOthers = $bindable(false),
 		fallback
 	}: {
+		jobs: JobSummary[];
 		collapsed: boolean;
+		/** Whether the remaining resumable jobs are unfolded under the latest. */
+		showOthers?: boolean;
 		/** Where the focus goes when nothing nearer is left to take it. */
 		fallback: () => HTMLElement | null;
 	} = $props();
 	const m = messages();
 
-	const jobs = $derived(toResume(app.jobs, app.waiting));
 	const others = $derived(jobs.slice(1));
-	let showOthers = $state(false);
 	const shown = $derived(showOthers ? jobs : jobs.slice(0, 1));
+
+	/** The job whose row menu is open, and where; keeps paused jobs manageable here too. */
+	let menu = $state<{ job: JobSummary; x: number; y: number } | null>(null);
+	let list = $state<HTMLUListElement | null>(null);
+	const rename = new RowRename(
+		(id) =>
+			list?.querySelector<HTMLButtonElement>(`button[data-job-menu="${CSS.escape(id)}"]`) ?? null
+	);
+
+	function openMenu(e: MouseEvent, job: JobSummary) {
+		menu = jobMenuAt(e, job);
+	}
+
+	/** The job the main area shows, whether as its detail or in review. */
+	const openJob = $derived(
+		app.view.name === 'review'
+			? app.view.jobId
+			: app.view.name === 'jobs'
+				? (app.view.jobId ?? app.jobs[0]?.id)
+				: undefined
+	);
 
 	/** The job being resumed, while the engine is asked. */
 	let busy = $state<string | null>(null);
@@ -92,6 +119,17 @@
 	}
 </script>
 
+{#if menu}
+	{@const at = menu}
+	<JobMenu
+		job={at.job}
+		x={at.x}
+		y={at.y}
+		onrename={() => rename.start(at.job)}
+		onclose={() => (menu = null)}
+	/>
+{/if}
+
 {#if jobs.length > 0}
 	{#if collapsed}
 		{@const job = jobs[0]}
@@ -127,20 +165,58 @@
 					</button>
 				{/if}
 			</div>
-			<ul id="resume-list">
+			<ul id="resume-list" bind:this={list}>
 				{#each shown as job (job.id)}
-					<li>
-						<span class="name">
-							<Icon name={job.task} size={14} />
-							<span class="ellipsis">{job.name}</span>
-						</span>
-						<span class="meta" id="resume-meta-{job.id}">
-							{m.status[job.status]} ·
-							<span class="num">{m.jobs.progress(job.pieces_finished, job.pieces_total)}</span>
-						</span>
+					<li class:menu-open={menu?.job.id === job.id}>
+						{#if rename.editing?.id === job.id}
+							<input
+								class="rename"
+								aria-label={m.jobs.nameLabel}
+								bind:value={rename.editing.name}
+								onkeydown={rename.keys}
+								onblur={rename.commit}
+								{@attach focusName}
+							/>
+							<span class="meta" id="resume-meta-{job.id}">
+								{m.status[job.status]} ·
+								<span class="num">{m.jobs.progress(job.pieces_finished, job.pieces_total)}</span>
+							</span>
+						{:else}
+							<div class="row">
+								<button
+									class="job"
+									data-job={job.id}
+									class:current={openJob === job.id}
+									aria-current={openJob === job.id ? 'page' : undefined}
+									onclick={() => go({ name: 'jobs', jobId: job.id })}
+									oncontextmenu={(e) => openMenu(e, job)}
+								>
+									<span class="name">
+										<Icon name={job.task} size={14} />
+										<span class="ellipsis">{job.name}</span>
+									</span>
+									<span class="meta" id="resume-meta-{job.id}">
+										{m.status[job.status]} ·
+										<span class="num">
+											{m.jobs.progress(job.pieces_finished, job.pieces_total)}
+										</span>
+									</span>
+								</button>
+								<button
+									class="more btn ghost sm icon"
+									data-job-menu={job.id}
+									aria-label={m.shell.jobMenu(job.name)}
+									title={m.shell.jobMenu(job.name)}
+									aria-haspopup="menu"
+									onclick={(e) => openMenu(e, job)}
+								>
+									<Icon name="more" size={16} />
+								</button>
+							</div>
+						{/if}
 						<button
 							bind:this={buttons[job.id]}
-							class="btn sm"
+							class="btn sm resume-btn"
 							aria-label={m.shell.resumeJob(job.name)}
 							aria-describedby="resume-meta-{job.id} resume-failure"
 							aria-disabled={busy === job.id}
@@ -171,8 +247,7 @@
 	.resume {
 		display: grid;
 		gap: var(--space-1);
-		padding-bottom: var(--space-3);
-		margin-bottom: var(--space-1);
+		padding-bottom: var(--space-2);
 		border-bottom: 1px solid var(--line);
 	}
 	.head {
@@ -190,22 +265,70 @@
 		color: var(--text-muted);
 	}
 	ul {
+		max-height: min(28vh, 18rem);
+		overflow-y: auto;
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
 		gap: var(--space-2);
 	}
-	/* The name, how far the job got, then its Resume under them: each as wide as the foot, so
+	/* The job row (opening it or its menu), then its Resume under it: each as wide as the foot, so
 	   neither the name nor the state is cut beside the button. */
 	li {
 		display: grid;
 		gap: 0.2rem;
-		padding: 0 0 0 0.625rem;
 	}
-	li .btn {
+	.row {
+		position: relative;
+		min-width: 0;
+	}
+	.job {
+		width: 100%;
+		display: grid;
+		gap: 0.2rem;
+		padding: var(--space-1) 0.625rem;
+		border: 0;
+		border-radius: var(--radius-control);
+		background: transparent;
+		color: var(--text-bright);
+		text-align: left;
+		cursor: pointer;
+		transition: background-color 120ms ease-out;
+	}
+	.job:hover {
+		background: var(--wash);
+	}
+	.job.current {
+		background: var(--surface-0);
+		box-shadow: var(--shadow-raised);
+	}
+	.more {
+		position: absolute;
+		top: var(--space-1);
+		right: var(--space-1);
+		opacity: 0;
+		transition: opacity 120ms ease-out;
+	}
+	.row:hover .more,
+	.row:focus-within .more,
+	li.menu-open .more {
+		opacity: 1;
+	}
+	.row:hover .job,
+	.row:focus-within .job,
+	li.menu-open .job {
+		padding-right: calc(var(--control-sm) + var(--space-1));
+	}
+	.rename {
+		width: 100%;
+		min-height: 2.25rem;
+		font-size: var(--type-sm);
+		font-weight: 500;
+	}
+	.resume-btn {
 		justify-self: start;
-		margin: 0.2rem 0 0 1.375rem;
+		margin: 0.1rem 0 0 calc(0.625rem + 1.375rem);
 	}
 	.name {
 		display: flex;
@@ -224,6 +347,9 @@
 		padding-left: 1.375rem;
 		font-size: var(--type-xs);
 		color: var(--warn-text);
+	}
+	li > .meta {
+		padding-left: calc(0.625rem + 1.375rem);
 	}
 	.btn[aria-disabled='true'] {
 		opacity: 0.45;

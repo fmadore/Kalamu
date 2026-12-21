@@ -25,12 +25,15 @@ test('with no key and nothing offline, Settings opens on a welcome offering both
 	// Nothing installed: the sidebar does not say models are ready.
 	await expect(page.getByText('Models ready on this computer')).toHaveCount(0);
 
-	// Each way opens its tab.
+	await expect(main.getByRole('textbox', { name: /Paste the key/ })).toHaveCount(0);
+	// Each way opens its tab. Return to the welcome to change routes.
 	await welcome(page).getByRole('button', { name: 'Use a model on this computer' }).click();
 	await expect(main.getByRole('tab', { name: 'Offline models' })).toHaveAttribute(
 		'aria-selected',
 		'true'
 	);
+	await main.getByRole('button', { name: 'Show setup choices' }).click();
+	await expect(welcome(page).getByRole('heading', { name: 'Welcome to Kalamu' })).toBeFocused();
 	await welcome(page).getByRole('button', { name: 'Add a key from an online provider' }).click();
 	await expect(main.getByRole('tab', { name: 'API keys' })).toHaveAttribute(
 		'aria-selected',
@@ -42,6 +45,26 @@ test('with no key and nothing offline, Settings opens on a welcome offering both
 	await field.fill('sk-test');
 	await field.locator('xpath=..').getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(welcome(page)).toBeHidden();
+});
+
+test('first launch distinguishes YouTube links and lets users skip setup without exposing keys', async ({
+	page
+}) => {
+	await launch(page, 'keys=none&offline=none');
+	const intro = welcome(page);
+	const providers = intro.getByText(/^Compatible providers?:/);
+	await expect(providers).toContainText('OpenAI');
+	await intro.getByRole('button', { name: 'Recording', exact: true }).focus();
+	await page.keyboard.press('End');
+	await expect(intro.getByRole('button', { name: 'YouTube link' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(intro.getByRole('button', { name: 'Use a model on this computer' })).toHaveCount(0);
+	await expect(providers).toHaveText('Compatible provider: Google Gemini');
+	await intro.getByRole('button', { name: 'Go straight to settings' }).click();
+	await expect(page.getByRole('tab', { name: 'API keys' })).toBeFocused();
+	await expect(page.getByRole('textbox', { name: /Paste the key/ })).toHaveCount(0);
 });
 
 test('with no key and one offline model, New job opens and the sidebar says so', async ({

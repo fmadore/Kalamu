@@ -84,9 +84,9 @@ test('a dialog keeps the focus inside until Escape closes it', async ({ page }) 
 	await openView(page, 'project');
 	// Opened from the keyboard: WebKit, as Safari does, leaves a clicked button without the
 	// focus, so there would be nothing for the dialog to give it back to.
-	const opener = page.getByRole('button', { name: 'Add an existing job' });
-	await opener.focus();
-	await page.keyboard.press('Enter');
+	const opener = page.getByRole('button', { name: 'Add', exact: true });
+	await opener.press('Enter');
+	await page.getByRole('menuitem', { name: 'Add an existing job' }).press('Enter');
 	const dialog = page.getByRole('dialog', { name: 'Add an existing job' });
 	await expect(dialog).toBeVisible();
 
@@ -686,7 +686,8 @@ test('a difference stepped to shows its readings whole at 1280 × 720, under the
 test('Add an existing job fits a small window, its buttons in reach', async ({ page }) => {
 	await page.setViewportSize({ width: 560, height: 700 });
 	await openView(page, 'project');
-	await page.getByRole('button', { name: 'Add an existing job' }).click();
+	await page.getByRole('button', { name: 'Add', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Add an existing job' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Add an existing job' });
 	const job = dialog.getByRole('combobox').first();
 	const first = await job.locator('option').nth(1).getAttribute('value');

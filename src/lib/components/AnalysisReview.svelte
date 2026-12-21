@@ -330,6 +330,7 @@
 		search={searchBar}
 		bind:searching
 		bind:textPane={answersPane}
+		showResult={editing !== null}
 		reviewed={lead && lead.status !== 'failed' && !editing ? lead.reviewed : null}
 		onreviewed={toggleReviewed}
 		onstep={pages > 1 ? step : undefined}

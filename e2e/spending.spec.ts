@@ -5,6 +5,19 @@
 import { expect, test } from '@playwright/test';
 import { openMock, openView } from './helpers.js';
 
+test('the monthly ceiling keeps this month’s spend when the report changes year', async ({
+	page
+}) => {
+	await page.clock.setFixedTime(new Date(2026, 10, 15, 12));
+	await page.goto('/?mock&idle&view=settings-spending');
+	const main = page.getByRole('main');
+	const limits = main.getByRole('region', { name: 'Limits' });
+	await expect(limits).toContainText('$2.06');
+	await main.getByRole('combobox', { name: 'Year' }).selectOption('2025');
+	await expect(main).toContainText('$0.97 in all');
+	await expect(limits).toContainText('$2.06');
+});
+
 test('Settings › Spending shows each month, by provider and project, and exports it', async ({
 	page
 }) => {

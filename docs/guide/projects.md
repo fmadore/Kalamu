@@ -19,9 +19,16 @@ recording) with every transcription, extraction and analysis made of it.
 ![A new project with no documents yet: Add files, Add a folder and Add an existing job](images/en/empty-project.png)
 *A new project starts by asking for its documents; the other sections fill themselves.*
 
-- **Add files** before reading them, or use **Add an existing job** for jobs you already ran: nothing is paid again.
+- **Add files** before reading them, or open **Add** beside it to choose **Add a folder** or
+  **Add an existing job** for jobs you already ran: nothing is paid again.
   You can also drag a finished job from the sidebar onto a project.
-- **Add from a digital library (IIIF)** reads a digitised volume from its IIIF manifest, as in
+  To add one job, open its **⋯** menu or right-click it (Control-click on a Mac). Check the
+  job name at the top and choose a project under **Add to a project**. The menu acts on
+  that job alone. To add several, tick their rows in **All jobs** and use **Add to a project…**
+  above the table. Both lists omit archived projects. Adding jobs sends nothing to a model
+  and costs nothing. [From the command line](command-line-projects.md#jobs-tied-to-documents),
+  give `kalamu-cli projects link` the project and one or more job IDs.
+- Under **Add**, **Add from a digital library (IIIF)** reads a digitised volume from its IIIF manifest, as in
   [New job](first-job.md), and adds it as one document. The
   dialog also offers the manifest's description (repository, shelfmark, creator, date, rights
   and the manifest's address), each value saying where in the manifest it came from: untick
@@ -29,11 +36,26 @@ recording) with every transcription, extraction and analysis made of it.
   left empty. Fetching is allowed in a project kept on this computer: it sends none of the
   project's documents, and the volume, once added, is read only by engines on this computer.
 - Group documents in **collections**; one document can be in several. **Tags** work across
-  collections.
-- **Start a job on a selection**: tick some documents and run an extraction, an analysis or a
-  workflow on them.
+  collections. Use the search box, tag or answer filter and **Sort by** above the table to narrow
+  the list, and **Clear filters** to reset active filters. To file several documents at once, tick
+  them and choose **Organise** above the table to add them to a collection, remove them from the
+  current collection, or add and remove tags.
+- **Start a job on a selection**: tick some documents and choose **New job with these** or **Run
+  a workflow** above the table. Open **More** beside them for **Compare with another model**,
+  **What to check**, **Which of these speak of my question?**, or **Remove from project** (which
+  removes them from the project while keeping your files, jobs and results).
+- **To act on one document**, choose **⋯** beside its title or right-click the row
+  (Control-click on a Mac). With the title or **⋯** focused, press `Shift+F10` or the menu key.
+  The menu acts only on the document named at the top, even when other rows are ticked.
+  - **Open document** and **What to check** show the document and its review list without
+    sending anything or incurring a charge.
+  - **New job** and **Run a workflow** open the settings before you decide whether to start.
+    Both are unavailable for a missing file or a YouTube link.
+  - **Remove from project** asks first and keeps your original file, jobs and results.
+    Removal is local and free.
 - **Ask which documents speak of your question**: select documents that have already been read,
-  choose **Which of these speak of my question?**, and type your research question (if you close
+  open **More** above the table and choose **Which of these speak of my question?**, and type your
+  research question (if you close
   the dialog without starting, Kalamu remembers your question until you reopen it). Each
   document comes back rated as relevant, partly relevant, not relevant, or unsure, with an
   explanation and verbatim passages with page numbers. Filter the table by rating, check the
@@ -57,16 +79,21 @@ recording) with every transcription, extraction and analysis made of it.
   The same reading is in New job for files outside a project: in **Analyse texts**, choose
   **Does it speak of my question?** and write the question in **Your research question**,
   under it. **Start** waits for the question. Every model compared is asked the same one.
+- Open a document and choose **Open review** just below its title. Check the task and model
+  shown there. Kalamu offers the preferred reading first, then a reading with reviewed pages.
+  If several qualify, **Choose a reading** lets you decide. **All results** takes you to the
+  full list. Opening a saved reading costs nothing, sends nothing and leaves your preference
+  alone. If the original is missing, you can still read the saved text.
 - When a document has been read several times, **mark the result you rely on** as preferred.
   Search, exports and analyses then use that one.
-- **Compare a selection with another model**: tick documents and choose **Compare with another
-  model**. It works when their text (the result you marked as preferred, or the only one) was
-  read by one job: the comparison is made from that job, on the documents you ticked, as from
-  the job's page
+- **Compare a selection with another model**: tick documents, open **More** above the table and
+  choose **Compare with another model**. It works when their text (the result you marked as
+  preferred, or the only one) was read by one job: the comparison is made from that job, on the
+  documents you ticked, as from the job's page
   ([Compare a finished job with another model](review.md#compare-a-finished-job-with-another-model)).
   Only the new model is sent the documents and paid for. When the documents were read by
-  different jobs, read more than once with none preferred, or not read into text yet, the
-  button stays in the bar, dimmed, and says why when you point at it or press it.
+  different jobs, read more than once with none preferred, or not read into text yet, the item
+  stays in **More**, dimmed, and says why when you point at it or choose it.
 
 ![The research question asked of ten documents, with the model and the estimated cost](images/en/screening-dialog.png)
 *Which of these speak of my question? The question, how many documents will be read, and what it should cost.*
@@ -81,15 +108,15 @@ line](command-line-projects.md#projects-and-their-documents).
 ## Keep a project on this computer
 
 For material that must not leave your computer (interviews promised confidentiality, records an
-ethics board restricts), click **Keep on this computer** at the top of the project. It takes
-effect at once and costs nothing. From then on the project's documents are read only by engines
+ethics board restricts), open **Project** at the top of the project and choose **Keep on this
+computer**. It takes effect at once and costs nothing. From then on the project's documents are read only by engines
 on this computer: Tesseract, Whisper, the vision and language models you downloaded in
 **Settings › Offline models**, and a server of your own at an address on this computer (`localhost`).
 A company's service (Gemini, OpenAI, Anthropic Claude, Mistral) and a server elsewhere on the
 network, a university's included, are refused.
 
-- A notice under the project's title says since when it is kept, and its card in the list of
-  projects reads **On this computer only**.
+- The project's header and its card in the list of projects read **On this computer only**, and a
+  notice under the project's title says since when it is kept.
 - New job opened from the project, **Which of these speak of my question?**, the dictionary's
   proposals and the search by meaning offer only engines on this computer. So do the review, when
   you ask a model to correct a passage or read a region again, a sample's page, for the rest
@@ -113,12 +140,12 @@ network, a university's included, are refused.
 - Each result's `provenance.json` records that its project was kept, and since when. A project
   saved to a file opens kept on another computer.
 
-**Lift the lock** asks first, and says that the documents could then be sent to a company's
+**Lift the lock** (also under **Project**) asks first, and says that the documents could then be sent to a company's
 service or a server on the network once a model there is chosen.
 
 ## Save a project to a file
 
-**Save to a file…** writes the whole project as one file ending in `.kalamu`: to open it on a
+Under **Project**, **Save to a file…** writes the whole project as one file ending in `.kalamu`: to open it on a
 new computer, to give it to a colleague who shares the checking, or to keep a copy somewhere
 safe. The file holds the text read from your documents, your corrections, what you marked as
 checked, the tags, the descriptions and the dictionary, and how you turned, cropped or split
@@ -168,7 +195,7 @@ A file saved by a newer version of Kalamu is refused as when opening it.
 On the other computer (Windows, macOS or Linux), choose **Open a project file…** in the list of
 projects. It opens as a new project beside the others: nothing you already have is changed.
 When the file holds the original files, Kalamu copies them into its data folder, in a folder
-of the new project's own. **Delete project** removes them with it, and says so before you
+of the new project's own. **Delete project** (at the foot of the **Project** menu) removes them with it, and says so before you
 confirm; the jobs the file brought keep their results and show those files as missing. Files
 you keep elsewhere are never touched.
 
@@ -213,7 +240,7 @@ Each document can be described both as an archive would describe it (**Archival 
 repository, fonds, shelfmark, creator, date, citation, rights) and by its fieldwork context
 (**Fieldwork and interview context**: interlocutor, social position or role, field site,
 setting and conditions, languages spoken, interpreter, consent and access, interview number).
-What all the documents of a project share is given once for the project. **Export descriptions** writes them as three files under the name you choose: a
+What all the documents of a project share is given once for the project (open **Project** and choose **Edit**). Under **Project**, **Export descriptions** writes them as three files under the name you choose: a
 JSON file (`name.json`), a spreadsheet for Excel (`name.xlsx`) and a CSV (`name.csv`), in
 Kalamu's columns or in columns of your own that you can save for the next project, beside each
 document's corrected text, review status or analysis answers.
@@ -238,7 +265,7 @@ and no Zotero account is needed: Kalamu reads the file on your computer.
    the file). **CSL JSON** is read too, but Zotero does not put the PDFs' names in it, so Kalamu can
    only match a reference to a document with the same title (or to a PDF Zotero renamed
    *Author - Year - Title*).
-2. On the project's page, press **Fill descriptions from Zotero**, then **Choose the file…**.
+2. On the project's page, open **Project**, choose **Fill descriptions from Zotero**, then **Choose the file…**.
 3. Kalamu shows each document it matched, how (**Same file name** or **Same title**), and what
    it would fill: the **Creator** (the authors), the **Date**, the **Web address** (the DOI's
    address, or the URL), a **Citation**, and for archival items the **Repository** and the
@@ -254,6 +281,12 @@ no document, and entries of the file it could not read. An unreadable entry is s
 the rest of the file is still read. The reference's citation key is shown, but not yet kept or exported.
 
 ## Search a project
+
+Choose **Words**, enter the words and pick a collection or the whole project. Open **Filters**
+for matching options, tags, tasks, review status and other readings. Active choices stay
+visible when you close the panel. **Reset filters** keeps the words and collection. After
+opening a passage, use **Back** to return to the match.
+To rebuild the local index, expand **How Kalamu prepares the text for search**.
 
 **Search** finds every passage across the project's documents that matches your words in the
 text as you corrected it. Capitals, accents, and Arabic diacritics are ignored. Search for words
@@ -449,6 +482,11 @@ quotations to Excel/CSV or the whole project as `.qdpx` (**Export project (.qdpx
   yourself.
 
 ## What to check
+
+In **To check**, choose the reasons you want to see. **Reset filters** restores the initial
+reasons without changing the documents in scope. For a failure, **Open job** takes you to the
+retry controls. Opening the list or job costs nothing and sends nothing. Retrying may send
+pages to the chosen provider and incur charges.
 
 **To check** is one list, across the whole project, of the pages and answers that need
 you: those that failed or were cut off, those two models read differently, analyses read from

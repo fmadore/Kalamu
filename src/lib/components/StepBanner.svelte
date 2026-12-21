@@ -56,25 +56,40 @@
 
 {#if found && (waits || !inReview)}
 	{@const { run } = found.view}
-	<div class="step-banner" class:waits role="status">
+	{@const compact = inReview && where === 'review'}
+	<div class="step-banner" class:waits class:compact role="status">
 		<Icon name="workflow" size={16} />
-		<p>
-			<strong>{w.banner.step(found.step + 1, run.steps.length, shownName(run.name))}</strong>
-			{#if where === 'review'}
-				{w.banner.review(next.join(', '))}
-			{:else if where === 'attention'}
-				{w.banner.attention(next.join(', '))}
-			{:else if next.length > 0 && where !== 'done' && where !== 'done_with_errors'}
-				{run.steps[found.step].review
-					? w.banner.nextAfterCheck(next.join(', '))
-					: w.banner.next(next.join(', '))}
-			{/if}
-			{#if action.error}<span class="error">{action.error}</span>{/if}
-		</p>
+		{#if compact}
+			<details>
+				<summary>
+					<strong>{w.banner.position(found.step + 1, run.steps.length)}</strong>
+					{next.join(', ')}
+				</summary>
+				<p>
+					{w.banner.step(found.step + 1, run.steps.length, shownName(run.name))}
+					{w.banner.review(next.join(', '))}
+				</p>
+			</details>
+		{:else}
+			<p>
+				<strong>{w.banner.step(found.step + 1, run.steps.length, shownName(run.name))}</strong>
+				{#if where === 'review'}
+					{w.banner.review(next.join(', '))}
+				{:else if where === 'attention'}
+					{w.banner.attention(next.join(', '))}
+				{:else if next.length > 0 && where !== 'done' && where !== 'done_with_errors'}
+					{run.steps[found.step].review
+						? w.banner.nextAfterCheck(next.join(', '))
+						: w.banner.next(next.join(', '))}
+				{/if}
+			</p>
+		{/if}
 		<span class="buttons">
 			{#if where === 'review'}
-				<button class="btn sm primary" onclick={proceed} disabled={action.busy}>
-					<Icon name="check" size={14} />{w.continue}
+				<button class="btn sm" class:primary={!compact} onclick={proceed} disabled={action.busy}>
+					{#if !compact}<Icon name="check" size={14} />{/if}
+					{w.continue}
+					{#if compact}<Icon name="chevron" size={14} />{/if}
 				</button>
 			{:else if where === 'attention'}
 				<button class="btn sm primary" onclick={proceed} disabled={action.busy}>
@@ -85,6 +100,7 @@
 				{w.banner.see}
 			</button>
 		</span>
+		{#if action.error}<span class="error">{action.error}</span>{/if}
 	</div>
 {/if}
 
@@ -103,6 +119,23 @@
 		background: var(--warn-wash);
 		border-bottom-color: var(--warn-border);
 		color: var(--warn-text);
+	}
+	.compact {
+		flex-wrap: wrap;
+		padding: var(--space-1) var(--space-4);
+		gap: var(--space-1) var(--space-2);
+	}
+	details {
+		flex: 1 1 12rem;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	summary {
+		cursor: pointer;
+		padding-block: var(--space-1);
+	}
+	details p {
+		padding-block: var(--space-2);
 	}
 	/* At least 16rem for the sentence: in a narrow (or zoomed) window the buttons go under it
 	   rather than squeeze it to a column of single words. */

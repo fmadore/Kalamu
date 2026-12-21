@@ -25,6 +25,21 @@ export const search = {
 		`Preparing the text for searching: ${done} of ${total === 1 ? '1 page or part' : `${total} pages or parts`}…`,
 	scope: 'Documents',
 	wholeProject: 'The whole project',
+	filters: 'Filters',
+	indexHelp: 'How Kalamu prepares the text for search',
+	activeFilters: 'Active filters',
+	activeNear: (n: number) =>
+		n === 1 ? 'Near (at most 1 word apart)' : `Near (at most ${n} words apart)`,
+	activeGenerated: 'Analyses and tables of contents',
+	resetFilters: 'Reset filters',
+	emptyTitle: 'Search the text read in this project',
+	emptyNote:
+		'Searches your corrected text on this computer: nothing is sent. Capitals, accents and Arabic vowel marks are ignored.',
+	noMatchesFiltered:
+		'Active filters are narrowing this search. Reset filters to keep your words and scope.',
+	noMatchesHint:
+		'Try fewer or different words, switch Find to “All these words” under Filters, or check the coverage below.',
+	searchWholeProject: 'Search the whole project',
 	tag: 'Tag',
 	anyTag: 'Any tag',
 	task: 'Results of',

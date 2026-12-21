@@ -28,7 +28,8 @@ test('the page says what is downloaded, then the graphics processor, then the en
 });
 
 test('with nothing downloaded, the summary says so', async ({ page }) => {
-	const main = await offline(page, '&keys=none&offline=none');
+	const main = await openMock(page, 'idle&keys=none&offline=none&view=settings');
+	await main.getByRole('button', { name: 'Use a model on this computer' }).click();
 	await expect(main).toContainText('Nothing downloaded yet.');
 });
 
@@ -96,5 +97,7 @@ test('the decision model names its licence, which is not a free one, before its 
 		'href',
 		/^https:\/\/huggingface\.co\/LiquidAI\/d1-2B-GGUF\/blob\/[0-9a-f]{40}\/LICENSE$/
 	);
-	await expect(main.getByText('d1-2B', { exact: true })).toBeVisible();
+	const decision = main.locator('.model').filter({ has: page.getByText('d1-2B', { exact: true }) });
+	await expect(decision).toBeVisible();
+	await expect(decision.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
 });

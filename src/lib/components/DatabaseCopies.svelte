@@ -11,9 +11,15 @@
 
 	const m = messages();
 	let view = $state<DatabaseCopies | null>(null);
+	let unavailable = $state(false);
 
 	async function load() {
-		view = await api.databaseCopies().catch(() => null);
+		try {
+			view = await api.databaseCopies();
+			unavailable = false;
+		} catch {
+			if (!view) unavailable = true;
+		}
 	}
 
 	$effect(() => {
@@ -47,14 +53,23 @@
 				{m.database.skipped(m.settings.size(view.skipped.free))}
 			</p>
 		{/if}
+		{#if newest}
+			<p class="small">
+				<span class="summary-label">{m.settingsSummary.latestCopy}{m.common.colon}</span>
+				<span class="num">{formatDateTime(newest.made)}</span>
+				<span class="muted num">· {m.settings.size(newest.bytes)}</span>
+			</p>
+		{:else if view.copies.length === 0}
+			<p class="muted small">{m.database.none}</p>
+		{:else}
+			<p class="muted small">{m.settingsSummary.noSafetyCopy}</p>
+		{/if}
 		<p class="muted small">{m.database.hint}</p>
 		<div class="row">
 			<span class="path small">{view.folder}</span>
 			<button class="btn sm ghost" onclick={show}>{forSystem(m.database.show)}</button>
 		</div>
-		{#if view.copies.length === 0}
-			<p class="muted small">{m.database.none}</p>
-		{:else}
+		{#if view.copies.length > 0}
 			<ul class="copies" aria-label={m.database.listLabel}>
 				{#each view.copies as copy (copy.name)}
 					<li>
@@ -80,6 +95,8 @@
 			{#if hasSetAside}<p class="muted small">{m.database.setAsideHint}</p>{/if}
 		{/if}
 		<SecondPlace {view} onchange={(next) => (view = next)} />
+	{:else if unavailable}
+		<p class="muted small" role="status">{m.settingsSummary.safetyCopyUnavailable}</p>
 	{/if}
 </section>
 
@@ -96,6 +113,10 @@
 	}
 	.small {
 		font-size: var(--type-sm);
+	}
+	.summary-label {
+		color: var(--text-secondary);
+		font-weight: 500;
 	}
 	.path {
 		overflow-wrap: anywhere;

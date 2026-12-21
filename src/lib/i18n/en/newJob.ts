@@ -22,6 +22,73 @@ export const newJob = {
 	title: 'New job',
 	lede: 'Choose the files, a model and a prompt. The cost is estimated before anything is sent.',
 	taskLabel: 'What do you want to do?',
+	/** Badge on a task compatible with the files or videos already added. */
+	taskFits: 'Fits these files',
+	taskFitsVideos: 'Fits these videos',
+	taskCompatibleNote: (count: number, videos: boolean) =>
+		videos
+			? count === 1
+				? '1 task fits these videos. All tasks remain available.'
+				: `${count} tasks fit these videos. All tasks remain available.`
+			: count === 1
+				? '1 task fits these files. All tasks remain available.'
+				: `${count} tasks fit these files. All tasks remain available.`,
+	compareDisclosure: 'Compare models',
+	batchDisclosure: 'Speed and batching',
+	batchFastShort: 'Faster',
+	batchEconomyShort: 'Cheaper (batch)',
+	batchSaveHint: (usd: string) => `Cheaper batch: ${usd}`,
+	/** Compact Start summary and inline blockers. */
+	summary: {
+		inputLabel: 'Input',
+		destinationLabel: 'Destination',
+		outputLabel: 'Output',
+		paceLabel: 'Pace',
+		noFilesYet: 'No files yet',
+		noVideosYet: 'No videos yet',
+		files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
+		videos: (n: number) => (n === 1 ? '1 video' : `${n} videos`),
+		documentPages: (pages: number) =>
+			pages === 1 ? '1 document (1 page)' : `1 document (${pages} pages)`,
+		sampleFirst: (n: number) => (n === 1 ? 'sample: first page' : `sample: first ${n} pages`),
+		sampleSpread: (n: number) => (n === 1 ? 'sample: 1 page' : `sample: ${n} pages spread`),
+		staysHere: 'Stays on this computer',
+		staysHereVia: (servers: string) => `Stays on this computer (${servers})`,
+		sentTo: (targets: string) => `Will send to ${targets}`,
+		linkSentTo: (targets: string) => `YouTube link sent to ${targets}`,
+		hereAndSentTo: (targets: string) => `On this computer and sent to ${targets}`,
+		hereViaAndSentTo: (servers: string, targets: string) =>
+			`On this computer (${servers}) and sent to ${targets}`,
+		serverAt: (name: string, where: string) => `${name} (${where})`,
+		forMerge: (target: string) => `${target} (combining pages)`,
+		forAnalysis: (target: string) => `${target} (following analysis)`,
+		noModelChosen: 'No model chosen',
+		keptLocked: 'On this computer only',
+		keptLockedOf: (name: string) => `On this computer only · ${name}`,
+		keptBlocked: 'Blocked: project kept on this computer',
+		noFormat: 'No format selected',
+		folderNotChosen: 'Folder not chosen yet',
+		addFilesForCost: 'Add files to estimate cost.',
+		freeHere: 'Nothing to pay',
+		needLinks: 'Add at least one YouTube link to start.',
+		needFormat: 'Choose at least one output format to start.',
+		needModel: 'Choose a model that can read these files to start.',
+		openKeys: 'Open Settings › API keys',
+		openServers: 'Open Settings › Ollama and other servers',
+		shortFormat: {
+			txt: '.txt',
+			markdown: '.md',
+			docx: '.docx',
+			json: 'JSON',
+			srt: '.srt',
+			vtt: '.vtt',
+			xlsx: '.xlsx',
+			csv: '.csv',
+			searchable_pdf: 'Searchable PDF',
+			alto: 'ALTO XML',
+			page_xml: 'PAGE XML'
+		}
+	},
 	filesTitle: 'Files',
 	addFiles: 'Add files',
 	addFolder: 'Add a folder',

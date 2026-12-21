@@ -94,8 +94,9 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
 
 - **Work in projects**: group documents into collections (a document can belong to several) and
   keep every extraction, transcription and analysis tied to its source, whichever job produced it.
-  Add files before running anything, attach earlier jobs without paying again, launch a job on a
-  selection and mark the preferred result for each document. Record archival metadata (repository,
+  Add files before running anything and attach earlier jobs without paying again. Start a job
+  from a document's menu or check several rows and use the selection toolbar. Mark the preferred
+  result for each document. Record archival metadata (repository,
   fonds, shelfmark, citation), fill it from a Zotero export (BibTeX, RIS or CSL JSON, nothing sent), or
   enter shared fields once for the whole project. Save a whole project as a single `.kalamu` file
   to move or share with a colleague, and export everything as an Excel workbook, CSV or JSON
@@ -132,7 +133,8 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
 ### Review, compare and export
 
 - **Check every result against its source** side by side, keeping your edits separate from the
-  immutable AI output. Zoom the scan around the cursor, click a difference in one pane to align it
+  immutable AI output. In a narrow window, switch between the source and your result without
+  losing a correction in progress. Zoom the scan around the cursor, click a difference in one pane to align it
   in the other, and inspect word or block regions overlaid on the scan where the model provides
   them (Tesseract, Mistral OCR, LightOnOCR-3). Draw a custom box on any scan to re-read just a
   marginal note or faint line, search across all pages or timestamps (`Ctrl+F` / `⌘F`), and report

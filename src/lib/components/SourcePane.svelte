@@ -588,11 +588,13 @@
 	.tool:focus-visible {
 		outline-color: var(--on-stage);
 	}
-	/* A narrow window stacks the panes: the source on top. */
-	@media (max-width: 1000px) {
-		.source {
-			border-right: 0;
-			border-bottom: 1px solid var(--line);
+	@media (max-height: 680px), (max-width: 1000px) {
+		.stage .desk {
+			padding: var(--space-2);
+		}
+		/* The same hint remains on the zoom percentage. */
+		.zoom-hint {
+			display: none;
 		}
 	}
 	/* The words read in the region chosen, in the theme's highlight (`MarkedText.svelte`). */

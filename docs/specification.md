@@ -494,7 +494,9 @@ Still to come: thresholds calibrated on a labelled sample.
 - **One file or a whole folder.** Choose files from the PC or drop a folder; the app processes
   them one by one, shows progress, and picks up where it stopped after an interruption. Files
   the task chosen does not read, and folders holding none it reads, are named rather than
-  dropped unseen, with the task that reads them offered instead.
+  dropped unseen, with the task that reads them offered instead. The file picker offers
+  the current task's formats and *All supported files*. Files and the drop hint precede
+  the task catalogue. Choosing a suggested task is explicit and never starts a job.
 - **Several images, one document** ([#52](https://github.com/fmadore/Kalamu/issues/52),
   [decision](decisions/2026-11-11-ordered-image-documents.md)). With two images or more, an
   extraction or a table of contents asks whether they are separate documents (as before) or the
@@ -644,6 +646,10 @@ Still to come: thresholds calibrated on a labelled sample.
   so on its page and in its review, with what comes next and, when the next step waits for
   them, a *Continue* button; such jobs are listed first in the sidebar, under *For you to
   check*, and the notification says the text is ready to check rather than done.
+  A finished job can also carry a separate *Pending review* label. Workflows lists
+  active and waiting runs above the examples. A shared example explains prompts,
+  pipelines and workflows. A model replacement notice lists all affected steps,
+  with each change still chosen on its own step.
 - **Works without an API key.** An offline mode keeps the app useful without an account, a key
   or an internet connection, and keeps sensitive material on the PC; so does a server of the
   researcher's own at an address of this computer.
@@ -902,7 +908,13 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   dragging it, and a strip of pages,
   thumbnails for scans and images, showing which are reviewed. A page of a document of images
   opens its original file from the masthead. The boundary between them can be
-  dragged, and the job list folded away (Ctrl B), for more room.
+  dragged, and the job list folded away (Ctrl B), for more room. On smaller laptops review
+  folds the list temporarily. A narrow review opens on the result, with controls to show the
+  source, the result, a comparison when open, or all panes together. Switching keeps the same
+  page, player, zoom and correction draft. In a short window numbers and review marks take
+  the place of thumbnails and zoom controls sit below the scan. A waiting workflow shows the
+  step and what follows, with details on request. Approving it remains a separate action from
+  marking one page reviewed. Warnings about missing pages stay visible.
 - **Markdown read as the formatting it is.** The OCR engines that answer in Markdown (Mistral
   OCR, LightOnOCR-3, GLM-OCR; LightOnOCR-3 takes no instruction to write plain text) keep their
   answer as written, marks and all, in the stored text, the files and the correction editor.
@@ -1195,14 +1207,23 @@ pieces the provider holds and when they are due.
 
 - **The sidebar's list of jobs** is grouped by what each needs from the researcher: *For you to
   check* (workflow steps waiting for them), *Running*, *Unfinished* (interrupted, paused or not
-  yet started) and *Finished*. The first three are always listed in full. *Finished* lists the
+  yet started) and *Finished*. A row visible under *To resume* is omitted from these
+  groups until it leaves that section or is folded away. *Finished* lists the
   8 most recent, and the job open in the main area when it is older, so the one being read or
-  reviewed is never hidden; its heading counts them all, and a link under the list,
-  *All jobs (243)*, opens the Jobs page. Folded to a rail, the sidebar keeps that page as an
-  icon. A right click on a job opens its menu: rename, add to a project, delete.
+  reviewed is never hidden. Its heading counts them all. *All jobs (243)* stays above
+  the scrolling list and opens the Jobs page. Folded to a rail, the sidebar keeps that page as an
+  icon. A right click on a job opens its menu, headed by the job's name. The menu acts on
+  that job alone, even when other rows are checked. The menu, the selection toolbar and drag
+  and drop offer the same unarchived projects. Deleting a single job from its menu or page
+  asks for confirmation by name. Escape from a menu opened on a plain table cell returns
+  focus to that row's actions. Enter and Escape after a keyboard rename return
+  focus to the same job’s menu button, or to the search field if the job leaves
+  the results. After filing selected jobs, focus in the disappearing toolbar
+  returns to the first selected visible checkbox. Moving away takes precedence.
 - **The sidebar's foot, *To resume***: a job that is paused, or was cut short by a quit or a
   crash, is named there from any screen, with how far it got and **Resume**; with several,
-  the one stopped last is shown and the others are a click away. Once it runs, the row goes
+  the one stopped last is shown and the others are a click away. Its name opens the
+  job and its menu offers the same actions as in the list. Once it runs, the row goes
   and the focus moves to the next job to resume or to the job in the list; a failure is said
   under the row and read out. A workflow step waiting for a check is not offered there.
 - **The Jobs page** lists every job in a table: name (with how many files and the workflow it
@@ -1226,6 +1247,12 @@ analysed, compared. A **project** keeps it together
   out but stay two documents until the researcher merges them, since a copy and a second item
   can share their bytes. Images read as the pages of one document are one document, missing
   when any of its files is.
+- **Document actions.** The menu beside a document's title acts on that document alone.
+  A right click on the row, the menu key or Shift+F10 opens the same menu. Its heading
+  identifies the document even when other rows are checked. Removing the document asks
+  for confirmation by name and keeps the original files, jobs and results. The remaining
+  checked documents stay checked. The toolbar acts on checked rows matching the filters.
+  Clearing the filters brings the other checked rows back into scope.
 - **In the sidebar**, the projects are listed under *Projects*. A finished job dragged onto one
   is added to it, as its menu's *Add to a project* does.
 - **Collections** group documents as the researcher likes (correspondence, a newspaper's
@@ -1311,7 +1338,10 @@ analysed, compared. A **project** keeps it together
 - **Every result of a document together**, whatever job made it: each set-up of each job that
   read it, with its progress, how much was reviewed and corrected, what it cost, opening its
   review. The researcher can mark one per task as **preferred**: never chosen by the app, and
-  a newer run does not take its place.
+  a newer run does not take its place. The document heading offers preferred readings first,
+  then readings with reviewed pages, then the remaining readings if none qualify. It names
+  the task and model and offers a choice among ties. Opening a result leads with that set-up
+  and leaves every preference unchanged.
 - **Adding work.** Files and folders are added before anything is read. A selection opens New
   job, and the job is tied to those documents when it starts. A job run before is added after
   its files are matched to documents, shown for the researcher to confirm: the same file is
@@ -1523,6 +1553,10 @@ the copy to a model is not built yet, and a project kept on this computer stays 
 pseudonymised or not ([decision](decisions/2026-12-02-assisted-pseudonymisation.md)).
 
 ### Project search
+
+The word search keeps the query and collection visible beside the choice of search method.
+Optional filters can be folded away. Their values remain visible, and clearing them keeps the
+query and collection. Opening a match leads with its reading. Back restores the match.
 
 Every passage of a project's documents that holds some words, found without opening each
 document and opened where it stands
@@ -2308,6 +2342,9 @@ the results, and keep the originals.
 
 ## Glossary
 
+*Keyboard* in the glossary, term help and Settings › About moves focus to the system’s
+shortcuts in the glossary. Jumping there within the glossary keeps its search text.
+
 Many researchers meet these tools for the first time. A glossary beside Settings explains the
 words the app uses, from OCR and tokens to ground truth, error rates and hallucination, and the
 words of its later features (IIIF, open models, a server of the researcher's own, the search by
@@ -2321,21 +2358,30 @@ interface text, it is written in the translation files.
 The guide (`docs/guide/`, published on GitHub Pages) is opened in the system's browser from the top
 of the glossary, from Settings › About and from the first launch's welcome, in the interface
 language when the guide is written in it. Kalamu opens on Settings only while no key is saved and
-nothing that runs a job is installed offline; that first launch shows a short welcome above the
-tabs offering the two ways to start, each opening its tab, and it goes by itself once either is
-done. Otherwise Kalamu opens on New job.
+nothing that runs a job is installed offline. The welcome offers routes for a recording,
+a scan, existing text or a public YouTube link. It explains where the data goes and
+how it is billed. Exploring the routes never sends material or starts a download.
+Key entry is explicit. Settings, its search and direct links remain available.
+Once a key or usable model is in place Kalamu opens on New job. The Start panel
+shows the selected job’s input, destinations, output, estimate and applicable limit.
 
-Settings is in seven tabs, in this order: *API keys*; *Offline models*; *Ollama and other
-servers*; *General*, which holds *Processing*, *Models* (the model list) and *Appearance and
-language* (the theme, the interface's language, then the size of the interface and of the text
-being read); *Storage*, which holds the data folder and what each part takes, with *Move…*,
-then *Stored answers* with *Clear unused results*, then *Safety copies*; *Spending*; and
-*About*. In a narrow window the tabs wrap onto more rows rather than scroll; the arrow keys,
-Home and End move between them. A link from elsewhere opens the tab it is about
-([decision](decisions/2026-12-15-settings-rearranged.md)).
+Settings keeps seven sections in order. *API keys* shows whether each key is saved and
+lets the researcher test it before opening the replacement field. *Offline models* and
+*Ollama and other servers* follow. *General* starts with *Appearance and language* (theme,
+language, interface size and reading size), then *Processing*, *Models* and *Command line*.
+*Storage* holds the data folder and its contents with *Move…*, then *Stored answers* with
+*Clear unused results*, then *Safety copies* with the latest copy identified. *Spending*
+shows this month's spending beside its ceiling. *About* comes last.
+
+The tabs support arrow keys, Home and End. A narrow window offers a single section picker.
+Existing links still open their section. A local search of translated labels and related
+terms opens the section and moves focus to the setting without changing it. It searches
+neither keys nor researchers' data ([design history](decisions/2026-12-15-settings-rearranged.md)).
 
 *Offline models* says once, at the top, what every engine there shares (nothing is sent, no key
-or account, no connection once downloaded), then what is downloaded, counted and summed; then
+or account, no connection once downloaded). It shows what is downloaded, counted and summed,
+and any download under way. A task index and filters for installed and available models
+help narrow the list. The page retains
 the graphics processor's choice, which Whisper, the OCR and the language models follow; then
 each engine, its introduction saying only what is particular to it, its downloaded or
 part-downloaded models before those on offer, each model's description saying only what tells it

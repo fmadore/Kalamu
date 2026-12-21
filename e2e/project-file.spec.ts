@@ -14,7 +14,8 @@ test('a project is saved to one file, its original files only when chosen', asyn
 	await main.getByRole('button', { name: 'Create' }).click();
 	await expect(main.getByRole('heading', { level: 1, name: 'Letters from Kayes' })).toBeVisible();
 
-	await main.getByRole('button', { name: 'Save to a file…' }).click();
+	await main.getByRole('button', { name: 'Project', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Save to a file…' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Save this project to a file' });
 	await expect(dialog).toBeVisible();
 	// What goes in, what never does, and what it weighs, before anything is written.

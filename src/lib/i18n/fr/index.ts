@@ -37,6 +37,8 @@ import { passage, regionReading, review } from './review.js';
 import { fields, prompts } from './prompts.js';
 import { questions } from './questions.js';
 import { decisions } from './decisions.js';
+import { offlineIndex } from './offlineIndex.js';
+import { settingsSummary } from './settingsSummary.js';
 import { commandLine, database, secondPlace, settings, spending, storage } from './settings.js';
 import { ollamaHere, servers } from './servers.js';
 import { diagnostics, glossary, report, support, unexpected } from './help.js';
@@ -86,6 +88,8 @@ export const fr: Messages = {
 	decisions,
 	qda,
 	spending,
+	offlineIndex,
+	settingsSummary,
 	settings,
 	database,
 	secondPlace,

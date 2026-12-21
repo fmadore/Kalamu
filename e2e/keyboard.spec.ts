@@ -265,6 +265,7 @@ test('Back from a review returns to the project search it was opened from, as it
 	await backFromReview(page);
 	await expect(main.getByRole('searchbox', { name: 'Words to find' })).toHaveValue('pelerinage');
 	await expect(main.getByText('1 match in 1 document')).toBeVisible();
+	await expect(passage).toBeFocused();
 });
 
 test('Back from a review returns to the list of what to check, as it was set', async ({ page }) => {
@@ -319,10 +320,16 @@ test('Back from a review returns to the document it was opened from', async ({ p
 	await review.first().focus();
 	await page.keyboard.press('Enter');
 	await expect(main.getByRole('heading', { level: 1, name: 'bulletin-1957-05.pdf' })).toBeVisible();
+	await expect(main.getByRole('region', { name: 'Reading text' })).toContainText('deux cents');
 
 	await backFromReview(page);
 	await expect(main.getByRole('heading', { level: 1, name: 'Bulletin, May 1957' })).toBeVisible();
 	await expect(main.getByRole('region', { name: 'Results' })).toBeVisible();
+	// Both readings share a job and source. The second must lead when opened explicitly.
+	await review.nth(1).press('Enter');
+	await expect(main.getByRole('region', { name: 'Reading text' })).toContainText('trois cents');
+	await backFromReview(page);
+	await expect(main.getByRole('heading', { level: 1, name: 'Bulletin, May 1957' })).toBeVisible();
 
 	// Out of a review, Alt ← (⌘[ on a Mac) goes back too: to the project the document is in.
 	await main.getByRole('heading', { level: 1 }).click();

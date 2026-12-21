@@ -85,7 +85,7 @@
 	}
 </script>
 
-<h3 class="sub">{m.secondPlace.title}</h3>
+<h3 id="storage-second-place" class="sub">{m.secondPlace.title}</h3>
 {#if place}
 	{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 	<p class="muted small">{m.secondPlace.on}</p>

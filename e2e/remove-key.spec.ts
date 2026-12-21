@@ -36,5 +36,6 @@ test('removing a key asks first: Cancel keeps it, Remove deletes it', async ({ p
 
 	await remove(page, 'Google Gemini', true);
 	await expect(row.getByText('No key', { exact: true }).first()).toBeVisible();
-	await expect(row.getByRole('button', { name: 'Remove', exact: true })).toBeDisabled();
+	await expect(row.getByRole('button', { name: 'Remove', exact: true })).toHaveCount(0);
+	await expect(row.getByRole('textbox', { name: 'Google Gemini Paste the key' })).toHaveValue('');
 });
