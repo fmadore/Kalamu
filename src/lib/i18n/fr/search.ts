@@ -27,6 +27,21 @@ export const search: Messages['search'] = {
 		`Préparation du texte pour la recherche : ${done} sur ${total <= 1 ? `${total} page ou partie` : `${total} pages ou parties`}…`,
 	scope: 'Documents',
 	wholeProject: 'Tout le projet',
+	filters: 'Filtres',
+	indexHelp: 'Comment Kalamu prépare le texte pour la recherche',
+	activeFilters: 'Filtres actifs',
+	activeNear: (n: number) =>
+		n <= 1 ? `Proches (au plus ${n} mot d’écart)` : `Proches (au plus ${n} mots d’écart)`,
+	activeGenerated: 'Analyses et tables des matières',
+	resetFilters: 'Réinitialiser les filtres',
+	emptyTitle: 'Chercher dans le texte lu de ce projet',
+	emptyNote:
+		'Cherche dans votre texte corrigé, sur cet ordinateur : rien n’est envoyé. Les majuscules, les accents et les signes vocaliques de l’arabe sont ignorés.',
+	noMatchesFiltered:
+		'Des filtres actifs restreignent cette recherche. Réinitialisez les filtres pour garder vos mots et le même périmètre.',
+	noMatchesHint:
+		'Essayez moins de mots ou d’autres mots, passez « Trouver » à « Tous ces mots » dans Filtres, ou consultez la couverture ci-dessous.',
+	searchWholeProject: 'Chercher dans tout le projet',
 	tag: 'Étiquette',
 	anyTag: 'Toute étiquette',
 	task: 'Résultats de',

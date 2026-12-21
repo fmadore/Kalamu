@@ -1,23 +1,26 @@
 <script lang="ts">
 	// One line of what to check: the document, place and set-up, each reason in words, and the
-	// researcher's decisions on it (reviewed, kept aside with a note, drawn at random). The line
-	// opens the review at its page; beside it, the item is kept aside with a note or put back,
-	// which changes no answer and resolves nothing.
+	// researcher's decisions on it (reviewed, corrected, kept aside with a note, drawn at random).
+	// The line opens the review at its page; beside it, processing or stale items can jump straight
+	// to their job to recover, and any item can be kept aside with a note or put back, which
+	// changes no answer and resolves nothing.
 	import Icon from './Icon.svelte';
 	import type { QueueItem } from '#lib/bindings/QueueItem.js';
-	import type { Signal } from '#lib/bindings/Signal.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
 	import { isKept, itemKey, placeOf, reasonText } from '#lib/queue.js';
 
 	let {
 		item,
 		onopen,
-		onkeep
+		onkeep,
+		onopenjob
 	}: {
 		item: QueueItem;
 		onopen: (item: QueueItem) => void;
 		/** Keeps the item aside with a note, or with `null` puts it back. */
 		onkeep: (item: QueueItem, note: string | null) => Promise<void>;
+		/** Opens the job that produced this item, for recovery (retry, start, re-analyse). */
+		onopenjob?: (item: QueueItem) => void;
 	} = $props();
 	const m = messages();
 	const q = m.queue;
@@ -26,15 +29,10 @@
 	let draft = $state<string | null>(null);
 	let busy = $state(false);
 	const kept = $derived(isKept(item));
-
-	const tone = (s: Signal) =>
-		s.kind === 'failed'
-			? 'danger'
-			: s.kind === 'not_reviewed' || s.kind === 'not_read'
-				? ''
-				: s.kind === 'disagrees'
-					? 'hand'
-					: 'warn';
+	const canOpenJob = $derived(
+		onopenjob !== undefined &&
+			(item.processing || item.signals.some((s) => s.kind === 'stale' && !s.gone))
+	);
 
 	async function keep(note: string | null) {
 		busy = true;
@@ -54,6 +52,7 @@
 
 <li class="row" class:writing={draft !== null}>
 	<button
+		type="button"
 		class="item"
 		class:resolved={!item.open}
 		data-item={itemKey(item)}
@@ -62,16 +61,32 @@
 	>
 		<span class="body">
 			<span class="line">
-				<strong>{item.document}</strong>
+				<strong dir="auto">{item.document}</strong>
 				<span>{placeOf(item, m)}</span>
-				<span class="muted">{item.setup_label} · {item.job_name}</span>
-				{#if item.preferred}<span class="chip ok">{q.preferredBadge}</span>{/if}
+				<span class="meta muted">
+					<span class="mono" dir="auto">{item.setup_label}</span> ·
+					<span dir="auto">{item.job_name}</span>
+				</span>
+				{#if item.preferred}
+					<span class="chip preferred"><Icon name="star" size={11} />{q.preferredBadge}</span>
+				{/if}
 			</span>
 			<span class="line">
 				{#if item.sample}<span class="chip sample">{q.sample.badge}</span>{/if}
 				{#each item.signals as s, i (i)}
-					<span class="chip {tone(s)}">{reasonText(s, m, item.piece === null)}</span>
+					<span
+						class="chip"
+						class:danger={s.kind === 'failed'}
+						class:warn={s.kind === 'truncated' || s.kind === 'stale'}
+						class:stale={s.kind === 'stale'}
+						class:marker={s.kind === 'disagrees'}
+						class:not-read={s.kind === 'not_read'}
+						class:unreviewed={s.kind === 'not_reviewed'}
+					>
+						{reasonText(s, m, item.piece === null)}
+					</span>
 				{/each}
+				{#if item.corrected}<span class="chip hand">{q.correctedBadge}</span>{/if}
 				{#if item.reviewed}<span class="chip ok">{q.reviewedBadge}</span>{/if}
 				{#if item.kept && !item.kept.current}
 					<span class="chip muted" title={q.keep.earlierHint(item.kept.note)}>
@@ -89,7 +104,7 @@
 			{#if kept && item.kept}
 				<span class="line note">
 					<span class="chip">{q.keep.badge}</span>
-					{#if item.kept.note}<span>{item.kept.note}</span>{/if}
+					{#if item.kept.note}<span class="own-direction">{item.kept.note}</span>{/if}
 				</span>
 			{/if}
 		</span>
@@ -112,18 +127,32 @@
 					{q.keep.cancel}
 				</button>
 			</form>
-		{:else if kept}
-			<button class="btn ghost sm" disabled={busy} onclick={() => keep(null)}>
-				{q.keep.putBack}
-			</button>
 		{:else}
-			<button
-				class="btn ghost sm"
-				aria-label={q.keep.label(item.document, placeOf(item, m))}
-				onclick={() => (draft = item.kept?.note ?? '')}
-			>
-				{q.keep.action}
-			</button>
+			{#if canOpenJob}
+				<button
+					type="button"
+					class="btn sm"
+					class:ghost={!item.processing}
+					aria-label={q.openJobLabel(item.job_name)}
+					onclick={() => onopenjob?.(item)}
+				>
+					{q.openJob}
+				</button>
+			{/if}
+			{#if kept}
+				<button type="button" class="btn ghost sm" disabled={busy} onclick={() => keep(null)}>
+					{q.keep.putBack}
+				</button>
+			{:else}
+				<button
+					type="button"
+					class="btn ghost sm"
+					aria-label={q.keep.label(item.document, placeOf(item, m))}
+					onclick={() => (draft = item.kept?.note ?? '')}
+				>
+					{q.keep.action}
+				</button>
+			{/if}
 		{/if}
 	</div>
 </li>
@@ -156,7 +185,10 @@
 		color: var(--text-bright);
 	}
 	.item.resolved {
-		opacity: 0.75;
+		color: var(--text-muted);
+	}
+	.item.resolved strong {
+		color: var(--text-secondary);
 	}
 	.body {
 		display: grid;
@@ -175,20 +207,71 @@
 		font-weight: 500;
 		overflow-wrap: anywhere;
 	}
+	.meta {
+		overflow-wrap: anywhere;
+	}
 	.line .chip {
 		white-space: normal;
+		overflow-wrap: anywhere;
+		max-width: 100%;
 	}
 	.note {
 		color: var(--text-body);
 		overflow-wrap: anywhere;
 	}
+	/* Model disagreements keep the highlighter mark, distinct from amber warnings and blue hand. */
+	.chip.marker {
+		background: color-mix(in srgb, var(--marker) 28%, var(--surface-0));
+		color: var(--text-bright);
+	}
+	:global([data-theme='dark']) .chip.marker {
+		background: color-mix(in srgb, var(--marker) 16%, var(--surface-0));
+	}
+	.chip.marker::before {
+		content: '';
+		width: 7px;
+		height: 7px;
+		border-radius: 2px;
+		background: var(--marker);
+		box-shadow: inset 0 0 0 1px rgba(23, 22, 18, 0.22);
+		flex: none;
+	}
+	.chip.not-read {
+		background: var(--surface-1);
+		color: var(--text-secondary);
+		box-shadow: inset 0 0 0 1px var(--line-strong);
+	}
+	.chip.not-read::before {
+		content: '';
+		width: 6px;
+		height: 6px;
+		border-radius: 3px;
+		border: 1.5px solid var(--text-muted);
+		flex: none;
+	}
+	.chip.unreviewed {
+		background: var(--chrome);
+		color: var(--text-secondary);
+	}
+	.chip.stale {
+		box-shadow: inset 0 0 0 1px var(--warn-border);
+	}
+	.chip.preferred {
+		background: var(--surface-1);
+		color: var(--text-secondary);
+		box-shadow: inset 0 0 0 1px var(--line);
+	}
 	.chip.sample {
-		border-style: dashed;
+		border: 1px dashed var(--line-strong);
 	}
 	.revision {
 		font-size: var(--type-xs);
 	}
 	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1);
 		padding: 0 var(--space-2);
 	}
 	/* The note box on a line of its own under the item: beside it, it took the room the item's
@@ -209,6 +292,25 @@
 	.keep input {
 		width: 16rem;
 		max-width: 100%;
+	}
+	@media (forced-colors: active) {
+		.chip.marker::before {
+			forced-color-adjust: none;
+			background: Highlight;
+			border: 1px solid CanvasText;
+		}
+		.chip.not-read::before {
+			forced-color-adjust: none;
+			border-color: CanvasText;
+		}
+	}
+	@container (max-width: 34rem) {
+		.row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.actions {
+			padding: 0 var(--space-2) var(--space-2);
+		}
 	}
 	@media (max-width: 40rem) {
 		.row {

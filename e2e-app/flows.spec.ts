@@ -171,6 +171,7 @@ test('a batch sent in the cheaper mode is collected after a restart', async () =
 	await page.getByRole('button', { name: /^Extract text/ }).click();
 	app?.answerDialogs([join(dirs.work, 'daily-nebraskan-1911-issue.pdf')]);
 	await page.getByRole('button', { name: 'Add files' }).click();
+	await page.getByText('Speed and batching', { exact: true }).click();
 	await page.getByRole('radio', { name: /^Cheaper/ }).check();
 	await page
 		.getByRole('complementary')
@@ -224,7 +225,8 @@ test('a project saved to a file is opened again as a project of its own', async 
 	await sections.getByRole('button', { name: 'To check' }).click();
 	await expect(main).toContainText('Nothing has been read here yet. Once a job has read');
 	await sections.getByRole('button', { name: /^All documents/ }).click();
-	await main.getByRole('button', { name: 'Add an existing job' }).click();
+	await main.getByRole('button', { name: 'Add', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Add an existing job' }).click();
 	const attach = page.getByRole('dialog', { name: 'Add an existing job' });
 	await attach.getByRole('combobox', { name: 'Job' }).selectOption({ index: 1 });
 	await expect(attach.getByRole('combobox', { name: 'bulletin-page.jpg' })).toBeVisible();
@@ -232,7 +234,8 @@ test('a project saved to a file is opened again as a project of its own', async 
 	await expect(main.getByRole('button', { name: /^All documents 1/ })).toBeVisible();
 
 	const file = join(dirs.work, 'Bulletins.kalamu');
-	await main.getByRole('button', { name: 'Save to a file…' }).click();
+	await main.getByRole('button', { name: 'Project', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Save to a file…' }).click();
 	const save = page.getByRole('dialog', { name: 'Save this project to a file' });
 	app?.answerDialogs(file);
 	await save.getByRole('button', { name: 'Save…' }).click();

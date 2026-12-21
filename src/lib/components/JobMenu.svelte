@@ -14,7 +14,7 @@
 	import { offersComparison } from '#lib/compareWith.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { deleteJob } from '#lib/jobActions.svelte.js';
-	import { refreshProjects } from '#lib/state.svelte.js';
+	import { app, refreshProjects } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -37,15 +37,8 @@
 	const action = new Action({ report: (message) => toast(message, { kind: 'error' }) });
 
 	let menu = $state<ContextMenu | null>(null);
-	let projects = $state<ProjectSummary[] | null>(null);
+	const projects = $derived(app.activeProjects);
 	const running = $derived(job.status === 'running');
-
-	$effect(() => {
-		void api
-			.listProjects()
-			.then((p) => (projects = p))
-			.catch(() => (projects = []));
-	});
 
 	function close() {
 		menu?.close();
@@ -89,9 +82,10 @@
 	{x}
 	{y}
 	label={m.shell.jobMenu(job.name)}
-	width="15rem"
+	width="min(21rem, calc(100vw - 16px))"
 	onclose={closed}
 >
+	<div class="target" aria-hidden="true">{m.shell.jobMenu(job.name)}</div>
 	<button
 		type="button"
 		role="menuitem"
@@ -111,15 +105,17 @@
 		<span class="label" aria-hidden="true">
 			<Icon name="project" size={14} />{m.shell.addToProject}
 		</span>
-		{#if projects === null}
+		{#if app.projectListStatus === 'loading'}
 			<span class="note">{m.common.loading}</span>
+		{:else if app.projectListStatus === 'failed' && projects.length === 0}
+			<span class="note">{m.shell.projectsUnavailable}</span>
 		{:else if projects.length === 0}
 			<span class="note">{m.shell.noProjects}</span>
 		{:else}
 			<div class="projects">
 				{#each projects as p (p.project.id)}
 					<button type="button" role="menuitem" class="project" onclick={() => addTo(p)}>
-						<span class="ellipsis">{p.project.name}</span>
+						<bdi>{p.project.name}</bdi>
 					</button>
 				{/each}
 			</div>
@@ -142,6 +138,12 @@
 {/if}
 
 <style>
+	.target {
+		padding: var(--space-2);
+		border-bottom: 1px solid var(--line-soft);
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
 	button {
 		display: flex;
 		align-items: center;
@@ -202,7 +204,7 @@
 			calc(var(--space-2) + 14px + var(--space-2));
 		color: var(--text-muted);
 	}
-	.ellipsis {
-		min-width: 0;
+	bdi {
+		overflow-wrap: anywhere;
 	}
 </style>

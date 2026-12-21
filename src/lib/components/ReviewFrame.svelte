@@ -6,7 +6,7 @@
 	// with their switch, their card and the researcher's own drawn and adjusted), the text or
 	// answers beside it, and a third pane while a
 	// compared text is open, with handles on the boundaries; the strip of pages at the foot. In a
-	// narrow window the panes stack. Ctrl Enter marks the piece reviewed; Page Up and Page Down,
+	// narrow window ReviewPanes can show one pane at a time. Ctrl Enter marks the piece reviewed; Page Up and Page Down,
 	// or Alt and the arrows, turn the pages, except that Page Up and Page Down scroll a pane
 	// focused to be scrolled; Ctrl F opens the search, under the masthead. The masthead keeps
 	// one row as the window narrows (`fitRow`): the job's name over the file's, then the
@@ -23,6 +23,7 @@
 	import RegionReading from './RegionReading.svelte';
 	import RegionTools from './RegionTools.svelte';
 	import ReportLink from './ReportLink.svelte';
+	import ReviewPanes from './ReviewPanes.svelte';
 	import SourcePane from './SourcePane.svelte';
 	import Splitter from './Splitter.svelte';
 	import type { PageShown } from '#lib/pageShown.js';
@@ -50,6 +51,7 @@
 		actions,
 		search,
 		searching = $bindable(false),
+		showResult = false,
 		reviewed = null,
 		onreviewed,
 		onstep,
@@ -91,6 +93,8 @@
 		/** The search, under the masthead while it is open. */
 		search?: Snippet;
 		searching?: boolean;
+		/** A correction or a pinned reading just opened in the result. */
+		showResult?: boolean;
 		/** Whether the piece is reviewed; null where it cannot be marked (while correcting). */
 		reviewed?: boolean | null;
 		onreviewed?: () => void;
@@ -286,7 +290,7 @@
 
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
-	<div class="work" class:comparing style:--columns={columns(cuts)} bind:clientWidth={width}>
+	<ReviewPanes bind:width columns={columns(cuts)} {label} {comparing} {showResult} {searching}>
 		<SourcePane
 			kind={source}
 			{sourceId}
@@ -343,7 +347,7 @@
 				</div>
 			</section>
 		{/if}
-	</div>
+	</ReviewPanes>
 
 	{@render strip?.()}
 </div>
@@ -460,14 +464,6 @@
 		color: var(--danger-text);
 		padding: var(--space-2) var(--space-5);
 	}
-	.work {
-		--columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-		flex: 1 1 0;
-		min-height: 12rem;
-		display: grid;
-		grid-template-columns: var(--columns);
-		position: relative;
-	}
 	.text {
 		background: var(--paper);
 	}
@@ -520,39 +516,12 @@
 		border-left: 1px solid var(--line);
 		background: var(--paper);
 	}
-	/* A narrow window: the panes stack, at fixed shares, with no handles between them. The text
-	   keeps room enough to read and correct in, and a scan room enough to see the page around
-	   its zoom bar below its own bar, never a strip (#388: 60 pt at 640 pt wide and 150 %); when
-	   both do not fit, the panes scroll together above the page strip. In a window too short
-	   even for the scan and a few lines of text, the work area keeps that much and the whole
-	   review scrolls, its bars with it. */
-	@media (max-width: 1000px) {
-		.work {
-			/* The least the source pane takes (`SourcePane.svelte`), its row sized from it. */
-			--source-least: min(16rem, 26vh);
-			--scan-least: 10rem;
-			grid-template-columns: 1fr;
-			grid-template-rows: minmax(auto, 42vh) minmax(16rem, 1fr);
-			min-height: calc(var(--scan-least) + 8rem);
-			overflow-y: auto;
-		}
-		.work.comparing {
-			--source-least: min(14rem, 22vh);
-			grid-template-rows: minmax(auto, 34vh) minmax(16rem, 1fr) minmax(12rem, 1fr);
-		}
-		.work :global(.splitter) {
-			display: none;
-		}
-		.third {
-			border-left: 0;
-			border-top: 1px solid var(--line);
-		}
-	}
 	@media (max-width: 820px) {
 		.page {
 			padding: var(--space-4) var(--space-4) var(--space-6);
 		}
 		.panel {
+			max-height: 16vh;
 			padding: var(--space-3) var(--space-4);
 		}
 	}

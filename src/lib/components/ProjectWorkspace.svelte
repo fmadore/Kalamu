@@ -12,6 +12,7 @@
 	import FindOriginalsDialog from './FindOriginalsDialog.svelte';
 	import Icon from './Icon.svelte';
 	import TermLink from './TermLink.svelte';
+	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import ProjectActivity from './ProjectActivity.svelte';
 	import ProjectEditForm from './ProjectEditForm.svelte';
 	import ProjectSearch from './ProjectSearch.svelte';
@@ -265,45 +266,64 @@
 </script>
 
 <header class="masthead">
-	<div>
-		<button class="back" onclick={() => returnTo({ name: 'projects' })}>
+	<div class="identity">
+		<button type="button" class="back" onclick={() => returnTo({ name: 'projects' })}>
 			<Icon name="back" size={14} />{m.projects.back}
 		</button>
 		<h1>{project?.name ?? ''}</h1>
+		{#if project?.kept_here != null}
+			<span class="chip kept-badge"><Icon name="lock" size={12} />{m.projects.keptBadge}</span>
+		{/if}
 		{#if project?.description}<p class="lede">{project.description}</p>{/if}
 	</div>
 	{#if project}
 		<div class="tools">
-			<button class="btn ghost sm" onclick={startEdit}>
-				<Icon name="edit" size={14} />{m.projects.edit}
-			</button>
-			<button class="btn ghost sm" onclick={() => (exporting = true)}>
-				<Icon name="download" size={14} />{m.projects.describe.export}
-			</button>
-			<button
-				class="btn ghost sm"
-				title={m.references.openHint}
-				onclick={() => (referencing = true)}
-			>
-				<Icon name="glossary" size={14} />{m.references.open}
-			</button>
-			<button class="btn ghost sm" onclick={() => (saving = true)}>
-				<Icon name="download" size={14} />{m.projectFile.save}
-			</button>
-			<button class="btn ghost sm" onclick={() => setKept(project.kept_here == null)}>
-				<Icon name="lock" size={14} />{project.kept_here == null
-					? m.projects.keep
-					: m.projects.lift}
-			</button>
-			<button
-				class="btn ghost sm"
-				onclick={() => action.run(() => api.archiveProject(projectId, !project.archived))}
-			>
-				<Icon name={project.archived ? 'restore' : 'archive'} size={14} />{project.archived
-					? m.projects.restore
-					: m.projects.archive}
-			</button>
-			<button class="btn ghost danger sm" onclick={remove}>{m.projects.delete}</button>
+			<ProjectActionMenu
+				label={m.projects.projectMenu}
+				menuLabel={m.projects.projectMenuLabel(project.name)}
+				items={[
+					{ id: 'edit', label: m.projects.edit, icon: 'edit', run: startEdit },
+					{
+						id: 'export',
+						label: m.projects.describe.export,
+						icon: 'download',
+						run: () => (exporting = true)
+					},
+					{
+						id: 'zotero',
+						label: m.references.open,
+						icon: 'glossary',
+						title: m.references.openHint,
+						run: () => (referencing = true)
+					},
+					{
+						id: 'save',
+						label: m.projectFile.save,
+						icon: 'download',
+						run: () => (saving = true)
+					},
+					{
+						id: 'keep',
+						label: project.kept_here == null ? m.projects.keep : m.projects.lift,
+						icon: 'lock',
+						run: () => void setKept(project.kept_here == null)
+					},
+					{
+						id: 'archive',
+						label: project.archived ? m.projects.restore : m.projects.archive,
+						icon: project.archived ? 'restore' : 'archive',
+						separated: true,
+						run: () => void action.run(() => api.archiveProject(projectId, !project.archived))
+					},
+					{
+						id: 'delete',
+						label: m.projects.delete,
+						danger: true,
+						separated: true,
+						run: () => void remove()
+					}
+				]}
+			/>
 		</div>
 	{/if}
 </header>
@@ -408,32 +428,48 @@
 						<h2>{m.projects.allDocuments}</h2>
 					{/if}
 					<span class="grow"></span>
-					<button
-						class="btn sm"
-						disabled={adding}
-						onclick={async () => addPaths(await pickDocuments())}
-					>
-						<Icon name="add-file" size={14} />{m.projects.addFiles}
-					</button>
-					<button class="btn sm" disabled={adding} onclick={addFolder}>
-						<Icon name="folder" size={14} />{m.projects.addFolder}
-					</button>
-					<button
-						class="btn sm"
-						disabled={adding}
-						title={m.library.openHint}
-						onclick={() => (fromLibrary = true)}
-					>
-						<Icon name="download" size={14} />{m.library.open}
-					</button>
-					<button class="btn sm" onclick={() => (attaching = true)}>
-						<Icon name="link" size={14} />{m.projects.attachJob}
-					</button>
+					<div class="add-actions">
+						<button
+							type="button"
+							class="btn sm"
+							disabled={adding}
+							onclick={async () => addPaths(await pickDocuments())}
+						>
+							<Icon name="add-file" size={14} />{m.projects.addFiles}
+						</button>
+						<ProjectActionMenu
+							label={m.projects.addMenu}
+							menuLabel={m.projects.addMenuLabel}
+							items={[
+								{
+									id: 'folder',
+									label: m.projects.addFolder,
+									icon: 'folder',
+									disabled: adding,
+									run: () => void addFolder()
+								},
+								{
+									id: 'library',
+									label: m.library.open,
+									icon: 'download',
+									title: m.library.openHint,
+									disabled: adding,
+									run: () => (fromLibrary = true)
+								},
+								{
+									id: 'attach',
+									label: m.projects.attachJob,
+									icon: 'link',
+									run: () => (attaching = true)
+								}
+							]}
+						/>
+					</div>
 				</div>
 				{#if missing > 0}
 					<p class="notice missing">
 						<span>{m.originals.notice(missing)}</span>
-						<button class="btn sm" onclick={() => (finding = true)}>
+						<button type="button" class="btn sm" onclick={() => (finding = true)}>
 							<Icon name="folder" size={14} />{m.originals.find}
 						</button>
 					</p>
@@ -503,10 +539,21 @@
 {/if}
 
 <style>
+	.identity {
+		flex: 1 1 14rem;
+	}
+	.identity h1 {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.kept-badge {
+		max-width: 100%;
+	}
 	.tools {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1);
+		flex: none;
 	}
 	.banner {
 		margin: var(--space-3) var(--space-5) 0;
@@ -531,7 +578,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
-		gap: var(--space-4);
+		gap: var(--space-3);
 		padding: var(--space-4) var(--space-5) var(--space-7);
 		min-width: 0;
 	}
@@ -543,17 +590,44 @@
 	}
 	.toolbar h2 {
 		font-size: var(--type-lg);
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
-	.missing {
+	.add-actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2);
 	}
+	.missing {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-1) var(--space-3);
+		padding: var(--space-2) var(--space-3);
+		font-size: var(--type-xs);
+		line-height: 1.35;
+	}
+	.missing span {
+		flex: 1 1 16rem;
+		min-width: 0;
+	}
+	.missing button {
+		flex: none;
+	}
 	@media (max-width: 900px) {
 		.workspace {
 			grid-template-columns: minmax(0, 1fr);
 			grid-template-rows: auto 1fr;
+		}
+	}
+	@media (max-width: 820px) {
+		.banner {
+			margin: var(--space-3) var(--space-4) 0;
+		}
+		.main {
+			padding: var(--space-4) var(--space-4) var(--space-6);
 		}
 	}
 </style>

@@ -65,6 +65,10 @@
 	 * video. */
 	const fetched = $derived(mode !== 'youtube' && sources.some(fromLibrary));
 
+	export function selectedFormats() {
+		return offered.filter((f) => formats.includes(f) && !pdfSkipped(f));
+	}
+
 	async function chooseDestination() {
 		const folder = await pickFolder();
 		if (!folder) return;

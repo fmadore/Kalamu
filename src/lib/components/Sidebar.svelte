@@ -1,9 +1,9 @@
 <script lang="ts">
 	// The sidebar: the app's name, New job, Projects with the projects listed under it
-	// (SidebarProjects), the list of jobs (SidebarJobs), and the tools at its foot (Prompts,
-	// Settings, Glossary, support), above them the job to resume (SidebarResume). A finished job
-	// dragged onto a listed project is added to it, as its menu's Add to a project does. It folds to a rail of icons named by their tooltips,
-	// leaving the room to the work.
+	// (SidebarProjects), Workflows, All jobs, the list of jobs (SidebarJobs), and the tools at its
+	// foot (Prompts, Settings, Glossary, support), above them the job to resume (SidebarResume). A
+	// finished job dragged onto a listed project is added to it, as its menu's Add to a project
+	// does. It folds to a rail of icons named by their tooltips, leaving the room to the work.
 	import ExternalLink from './ExternalLink.svelte';
 	import Icon from './Icon.svelte';
 	import SidebarJobs from './SidebarJobs.svelte';
@@ -12,6 +12,7 @@
 	import SupportLink from './SupportLink.svelte';
 	import { messages } from '#lib/i18n/index.js';
 	import { JobDrag } from '#lib/jobDrag.svelte.js';
+	import { toResume } from '#lib/jobList.js';
 	import { shortcut } from '#lib/platform.js';
 	import { go, screenOf } from '#lib/nav.svelte.js';
 	import { canWorkOffline } from '#lib/readiness.js';
@@ -30,6 +31,13 @@
 	const allJobsOpen = $derived(app.view.name === 'allJobs');
 	const offlineReady = $derived(canWorkOffline());
 
+	// Keep every stopped job reachable once, whether the recovery list is expanded or not.
+	let showMoreResume = $state(false);
+	const resumable = $derived(toResume(app.jobs, app.waiting));
+	const inFoot = $derived(
+		new Set((showMoreResume ? resumable : resumable.slice(0, 1)).map((job) => job.id))
+	);
+
 	// The projects under Projects, unfolded unless the researcher folded them on this computer;
 	// read again whenever the researcher goes to another screen, so one created, renamed or
 	// deleted shows; not as a screen changes inside (a project's pane, a review's page). What
@@ -42,7 +50,7 @@
 		void screen;
 		void refreshProjects();
 	});
-	const listed = $derived(app.projects.filter((p) => !p.project.archived));
+	const listed = $derived(app.activeProjects);
 	const openProject = $derived(app.view.name === 'projects' ? app.view.projectId : undefined);
 
 	/** A finished job carried onto a project: the projects unfold to take it. */
@@ -176,24 +184,30 @@
 	>
 		<Icon name="workflow" size={16} />{#if !collapsed}{m.nav.workflows}{/if}
 	</button>
-	{#if collapsed}
-		<!-- The rail hides the job list; the Jobs page stays one click away. -->
-		<button
-			class="tool"
-			class:current={allJobsOpen}
-			aria-current={allJobsOpen ? 'page' : undefined}
-			aria-label={m.allJobs.title}
-			title={m.allJobs.title}
-			onclick={() => go({ name: 'allJobs' })}
-		>
-			<Icon name="list" size={16} />
-		</button>
-	{/if}
+	<!-- Permanently reachable in the expanded sidebar without scrolling the job list, and in the
+	     folded rail where the list is hidden. -->
+	<button
+		class="tool"
+		class:current={allJobsOpen}
+		aria-current={allJobsOpen ? 'page' : undefined}
+		aria-label={collapsed ? m.allJobs.title : undefined}
+		title={collapsed ? m.allJobs.title : undefined}
+		onclick={() => go({ name: 'allJobs' })}
+	>
+		<Icon name="list" size={16} />{#if !collapsed}<span class="ellipsis num">
+				{app.jobs.length > 0 ? m.allJobs.link(app.jobs.length) : m.allJobs.title}
+			</span>{/if}
+	</button>
 
-	<SidebarJobs {collapsed} {drag} />
+	<SidebarJobs {collapsed} {drag} omit={inFoot} />
 
 	<div class="tools">
-		<SidebarResume {collapsed} fallback={() => firstTool} />
+		<SidebarResume
+			jobs={resumable}
+			{collapsed}
+			bind:showOthers={showMoreResume}
+			fallback={() => firstTool}
+		/>
 		<button
 			bind:this={firstTool}
 			class="tool"
@@ -359,7 +373,16 @@
 	.nav-group {
 		display: grid;
 		gap: 2px;
-		margin-bottom: calc(-1 * var(--space-3));
+	}
+	/* Only the expanded navigation stack needs tighter spacing between Projects, Workflows and
+	   All jobs. A negative margin in the horizontal bar shifts icons below the other controls. */
+	.side:not(.collapsed) {
+		gap: var(--space-2);
+		padding-block: var(--space-2);
+	}
+	.side:not(.collapsed) .nav-group,
+	.side:not(.collapsed) .workflows {
+		margin-bottom: calc(-1 * var(--space-1));
 	}
 	.tool-row {
 		display: flex;
@@ -401,7 +424,7 @@
 		display: grid;
 		gap: 2px;
 		margin-top: auto;
-		padding-top: var(--space-3);
+		padding-top: var(--space-2);
 		border-top: 1px solid var(--line);
 	}
 	/* The rail: the same controls as icons, named by their tooltips. */
@@ -429,6 +452,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.625rem;
+		min-width: 0;
 		min-height: var(--control-md);
 		padding: 0 0.625rem;
 		border: 0;

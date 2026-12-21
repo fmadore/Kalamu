@@ -806,6 +806,19 @@ export function installMock(): void {
 	mockIPC(
 		(cmd, args) => {
 			const a = (args ?? {}) as Record<string, unknown>;
+			if (cmd === 'plugin:dialog|open') {
+				// Simulate choosing a PDF and recording from the second, broader filter.
+				const filters = (a.options as { filters?: { extensions: string[] }[] })?.filters;
+				if (params.has('mixed-input') && filters?.[1]?.extensions.includes('m4a'))
+					return [
+						'C:\\Archives\\Bulletin\\bulletin-1957-06.pdf',
+						'C:\\Archives\\Entretiens\\imam-2024-03.m4a'
+					];
+
+				// By default the simulated picker uses the first filter, as before.
+				if (filters && filters.length > 1)
+					args = { ...a, options: { ...(a.options as object), filters: filters.slice(0, 1) } };
+			}
 			const result = answer(cmd, args);
 			return result instanceof Promise
 				? result.then((r) => copied(enlarge(cmd, a, r, rows, job)))

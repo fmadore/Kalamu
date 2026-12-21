@@ -5,6 +5,7 @@
 	import DescriptionFields from './DescriptionFields.svelte';
 	import MemoPanel from './MemoPanel.svelte';
 	import Missing from './Missing.svelte';
+	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import PseudonymisedCopy from './PseudonymisedCopy.svelte';
 	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
@@ -39,6 +40,7 @@
 	let draftTitle = $state<string | null>(null);
 	/** The description as the researcher edits it, from what is kept. */
 	let draftDescription = $state<Draft>({});
+	let resultsHeading = $state<HTMLHeadingElement | null>(null);
 	const describing = $derived(
 		!!detail && changed(draftDescription, detail.document.source_description)
 	);
@@ -52,6 +54,83 @@
 		}
 		return [...groups.entries()];
 	});
+
+	type ReadingPlan =
+		| { kind: 'none' }
+		| { kind: 'unreviewable'; count: number }
+		| { kind: 'direct'; basis: 'preferred' | 'reviewed' | 'only'; result: DocumentResult }
+		| {
+				kind: 'ambiguous';
+				basis: 'preferred' | 'reviewed' | 'unreviewed';
+				choices: DocumentResult[];
+		  };
+
+	/** What the direct review strip near the heading offers: the single preferred or reviewed
+	 *  reading (or the sole reviewable result) with explicit identity, an explicit chooser when
+	 *  several candidates compete, or an honest empty state. Never changes preferences. */
+	const reading = $derived.by((): ReadingPlan => {
+		const results = detail?.results ?? [];
+		if (results.length === 0) return { kind: 'none' };
+		const reviewable = results.filter((r) => r.task !== 'quick_decision');
+		if (reviewable.length === 0) return { kind: 'unreviewable', count: results.length };
+		const preferred = reviewable.filter((r) => r.preferred);
+		if (preferred.length === 1) return { kind: 'direct', basis: 'preferred', result: preferred[0] };
+		if (preferred.length > 1) return { kind: 'ambiguous', basis: 'preferred', choices: preferred };
+		const reviewed = reviewable.filter((r) => r.reviewed > 0);
+		if (reviewed.length === 1) return { kind: 'direct', basis: 'reviewed', result: reviewed[0] };
+		if (reviewed.length > 1) return { kind: 'ambiguous', basis: 'reviewed', choices: reviewed };
+		if (reviewable.length === 1) return { kind: 'direct', basis: 'only', result: reviewable[0] };
+		return { kind: 'ambiguous', basis: 'unreviewed', choices: reviewable };
+	});
+
+	function modelIdentity(r: DocumentResult): string {
+		return r.setup_label && r.setup_label !== r.model ? `${r.model} (${r.setup_label})` : r.model;
+	}
+
+	function readingProgress(r: DocumentResult): string | null {
+		const d = m.projects.document;
+		if (r.reviewed > 0) return d.reviewedSummary(r.reviewed, r.pieces, r.corrected);
+		if (r.finished < r.pieces || r.failed > 0) return d.readSummary(r.finished, r.pieces, r.failed);
+		return null;
+	}
+
+	function directProgress(
+		r: DocumentResult,
+		basis: 'preferred' | 'reviewed' | 'only'
+	): string | null {
+		const progress = readingProgress(r);
+		if (progress) return progress;
+		return basis === 'preferred' ? m.projects.document.notReviewed : null;
+	}
+
+	function choiceLabel(r: DocumentResult, choices: DocumentResult[]): string {
+		const model = modelIdentity(r);
+		const duplicate = choices.some(
+			(other) => other !== r && other.task === r.task && modelIdentity(other) === model
+		);
+		const parts = [m.task[r.task], model];
+		if (duplicate) parts.push(r.job_name);
+		const progress = readingProgress(r);
+		if (progress) parts.push(progress);
+		return parts.join(' · ');
+	}
+
+	function openReview(r: DocumentResult) {
+		go({ name: 'review', jobId: r.job_id, sourceId: r.source_id, setupId: r.setup_id });
+	}
+
+	function jumpToResults() {
+		if (!resultsHeading) return;
+		resultsHeading.scrollIntoView({
+			behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+			block: 'start'
+		});
+		resultsHeading.tabIndex = -1;
+		resultsHeading.addEventListener('blur', () => resultsHeading?.removeAttribute('tabindex'), {
+			once: true
+		});
+		resultsHeading.focus({ preventScroll: true });
+	}
 
 	/** Reads the document again. A description being edited is kept, unless `fresh` (the first
 	 * reading, or once the description is saved): a tag or a collection changed meanwhile does not
@@ -168,6 +247,113 @@
 
 {#if detail && project}
 	{@const doc = detail.document}
+	{@const totalResults = detail.results.length}
+	<section class="reading-bar" aria-label={m.projects.document.readingRegion}>
+		<div class="reading-summary">
+			{#if reading.kind === 'direct'}
+				{@const target = reading.result}
+				{@const model = modelIdentity(target)}
+				{@const progress = directProgress(target, reading.basis)}
+				<div class="reading-identity">
+					{#if reading.basis === 'preferred'}
+						<span class="chip preferred">
+							<Icon name="star" size={12} filled />{m.projects.document.preferred}
+						</span>
+					{:else if reading.basis === 'reviewed'}
+						<span class="chip reviewed">
+							<Icon name="check" size={12} />{m.projects.document.reviewed}
+						</span>
+					{:else}
+						<span class="chip">{m.projects.document.notReviewed}</span>
+					{/if}
+					<span class="reading-task">
+						<Icon name={target.task} size={14} />{m.task[target.task]}
+					</span>
+					<span class="reading-sep" aria-hidden="true">·</span>
+					<span class="mono reading-model">{model}</span>
+					{#if progress}
+						<span class="reading-sep" aria-hidden="true">·</span>
+						<span class="muted small num">{progress}</span>
+					{/if}
+				</div>
+			{:else if reading.kind === 'ambiguous'}
+				<div class="reading-identity">
+					{#if reading.basis === 'preferred'}
+						<span class="chip preferred">
+							<Icon name="star" size={12} filled />{m.projects.document.preferred}
+						</span>
+						<span class="reading-note">
+							{m.projects.document.severalPreferred(reading.choices.length)}
+						</span>
+					{:else if reading.basis === 'reviewed'}
+						<span class="chip reviewed">
+							<Icon name="check" size={12} />{m.projects.document.reviewed}
+						</span>
+						<span class="reading-note">
+							{m.projects.document.severalReviewed(reading.choices.length)}
+						</span>
+					{:else}
+						<span class="reading-note">
+							{m.projects.document.severalUnreviewed(reading.choices.length)}
+						</span>
+					{/if}
+				</div>
+			{:else if reading.kind === 'unreviewable'}
+				<p class="reading-note">{m.projects.document.onlyDecisions(reading.count)}</p>
+			{:else if detail.missing}
+				<p class="reading-missing">{m.projects.document.missingOriginalUnread}</p>
+			{:else}
+				<p class="muted">{m.projects.noResults}</p>
+			{/if}
+			{#if detail.missing && reading.kind !== 'none'}
+				<p class="reading-missing">{m.projects.document.missingOriginalReview}</p>
+			{/if}
+		</div>
+
+		{#if reading.kind !== 'none'}
+			<div class="reading-actions">
+				{#if reading.kind === 'direct'}
+					{@const target = reading.result}
+					<button
+						type="button"
+						class="btn sm"
+						aria-label={m.projects.document.openReadingLabel(
+							m.task[target.task],
+							modelIdentity(target)
+						)}
+						onclick={() => openReview(target)}
+					>
+						{m.projects.document.openReading}
+					</button>
+					{#if totalResults > 1}
+						<button type="button" class="btn ghost sm" onclick={jumpToResults}>
+							{m.projects.document.allResults(totalResults)}
+						</button>
+					{/if}
+				{:else if reading.kind === 'ambiguous'}
+					{@const choices = reading.choices}
+					<ProjectActionMenu
+						label={m.projects.document.chooseReading}
+						menuLabel={m.projects.document.chooseReadingLabel}
+						items={choices.map((r) => ({
+							id: `${r.job_id}/${r.setup_id}`,
+							label: choiceLabel(r, choices),
+							icon: r.task,
+							run: () => openReview(r)
+						}))}
+					/>
+					<button type="button" class="btn ghost sm" onclick={jumpToResults}>
+						{m.projects.document.allResults(totalResults)}
+					</button>
+				{:else if reading.kind === 'unreviewable'}
+					<button type="button" class="btn ghost sm" onclick={jumpToResults}>
+						{m.projects.document.seeResults(totalResults)}
+					</button>
+				{/if}
+			</div>
+		{/if}
+	</section>
+
 	<div class="sheet">
 		<section class="card block" aria-labelledby="source-title">
 			<h2 id="source-title">{m.projects.document.source}</h2>
@@ -274,7 +460,7 @@
 		{/if}
 
 		<section class="card block" aria-labelledby="results-title">
-			<h2 id="results-title">{m.projects.document.results}</h2>
+			<h2 id="results-title" bind:this={resultsHeading}>{m.projects.document.results}</h2>
 			{#if byTask.length === 0}
 				<p class="muted">{m.projects.document.noResults}</p>
 			{/if}
@@ -329,11 +515,7 @@
 											</button>
 										</td>
 										<td class="open">
-											<button
-												class="btn sm"
-												onclick={() =>
-													go({ name: 'review', jobId: r.job_id, sourceId: r.source_id })}
-											>
+											<button class="btn sm" onclick={() => openReview(r)}>
 												{m.projects.document.open}
 											</button>
 											<button
@@ -402,8 +584,84 @@
 	.banner {
 		margin: var(--space-3) var(--space-5) 0;
 	}
+	.masthead h1 {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
 	.title-input {
 		min-width: 18rem;
+	}
+	.reading-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-4);
+		padding: var(--space-3) var(--space-5);
+		background: var(--surface-1);
+		border-bottom: 1px solid var(--line);
+		font-size: var(--type-sm);
+	}
+	.reading-summary {
+		display: grid;
+		gap: var(--space-1);
+		flex: 1 1 16rem;
+		min-width: 0;
+	}
+	.reading-identity {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-2);
+		min-width: 0;
+		color: var(--text-body);
+	}
+	.reading-task {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		color: var(--text-bright);
+		font-weight: 500;
+	}
+	.reading-model {
+		color: var(--text-bright);
+		overflow-wrap: anywhere;
+	}
+	.reading-sep {
+		color: var(--text-muted);
+	}
+	.reading-note {
+		color: var(--text-secondary);
+		overflow-wrap: anywhere;
+	}
+	.reading-missing {
+		color: var(--warn-text);
+		font-size: var(--type-xs);
+		overflow-wrap: anywhere;
+	}
+	.reading-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		flex: none;
+		max-width: 100%;
+	}
+	.chip.preferred {
+		background: var(--hand-wash);
+		color: var(--hand);
+	}
+	.chip.reviewed {
+		background: var(--ok-wash);
+		color: var(--ok-text);
+	}
+	@media (max-width: 820px) {
+		.banner {
+			margin: var(--space-3) var(--space-4) 0;
+		}
+		.reading-bar {
+			padding: var(--space-3) var(--space-4);
+		}
 	}
 	.block {
 		display: grid;

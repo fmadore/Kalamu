@@ -272,7 +272,16 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 		case 'rename_job': {
 			const name = String(a.name).trim();
 			if (!name) return null;
-			for (const j of [job, audioJob, videoJob, analysisJob]) if (j.id === a.id) j.name = name;
+			for (const j of [
+				job,
+				audioJob,
+				videoJob,
+				analysisJob,
+				contentsJob,
+				correctionJob,
+				recordsJob
+			])
+				if (j.id === a.id) j.name = name;
 			for (const s of [...summaries, ...archiveJobs]) if (s.id === a.id) s.name = name;
 			return null;
 		}
@@ -324,7 +333,11 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 		case 'piece_audio':
 			// The tone stands in for a whole recording, the piece for a span of it.
 			toneUrl ??= URL.createObjectURL(new Blob([toneWav()], { type: 'audio/wav' }));
-			return { path: toneUrl, start_ms: 2_000, end_ms: 8_000, original: true };
+			// A decoder that rejects the tone gets one converted copy, as in the app.
+			// Reporting the fallback as original would retry forever.
+			return a.convert
+				? { path: toneUrl, start_ms: 0, end_ms: 6_000, original: false }
+				: { path: toneUrl, start_ms: 2_000, end_ms: 8_000, original: true };
 		case 'page_regions':
 			return mockRegions(String(a.jobId), String(a.setupId), Number(a.index));
 		case 'piece_preview': {

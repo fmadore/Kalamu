@@ -152,8 +152,18 @@
 <section class="step block" aria-labelledby="files-title">
 	<div class="head">
 		<h2 id="files-title">{m.newJob.filesTitle}</h2>
-		<span class="hint">{m.newJob.dropHint}</span>
-		<div class="row">
+		{#if files.length > 0}
+			<!-- Both messages occupy one slot so the delayed photo check cannot move
+			     the page order list under the pointer during a drag. -->
+			<span class="hint file-status">
+				<span class:inactive={photos?.checking && !inspecting}>{m.newJob.dropHint}</span>
+				<span class="inactive" aria-hidden="true">{m.warning.photos.checking}</span>
+				<span role="status">
+					{photos?.checking && !inspecting ? m.warning.photos.checking : ''}
+				</span>
+			</span>
+		{/if}
+		<div class="row file-actions">
 			<button class="btn sm" onclick={async () => onadd(await pickFiles(task))}>
 				<Icon name="plus" size={14} />{m.newJob.addFiles}
 			</button>
@@ -176,12 +186,11 @@
 	{#if inspecting}
 		<p class="hint">{m.newJob.inspecting}</p>
 	{/if}
-	<!-- Always there, so the words put in are read out in every webview. -->
-	<p class="hint" role="status">
-		{#if photos?.checking && !inspecting}{m.warning.photos.checking}{/if}
-	</p>
 	{#if files.length === 0 && !inspecting}
-		<p class="empty">{m.newJob.noFiles}</p>
+		<div class="empty">
+			<p class="empty-title">{m.newJob.noFiles}</p>
+			<p class="hint">{m.newJob.dropHint}</p>
+		</div>
 	{:else if files.length > 0}
 		<ul class="files" bind:this={list}>
 			{#each files as file, i (file.source?.id ?? file.path)}
@@ -351,6 +360,15 @@
 	.head h2 {
 		flex: 1 1 auto;
 	}
+	.file-status {
+		display: grid;
+	}
+	.file-status > span {
+		grid-area: 1 / 1;
+	}
+	.inactive {
+		visibility: hidden;
+	}
 	.row {
 		display: flex;
 		flex-wrap: wrap;
@@ -388,7 +406,7 @@
 	/* Keep the file name at a readable width: when page counts, preparation notes and
 	   *Turn or crop…* do not fit beside it, the controls wrap cleanly onto a second line. */
 	.file-name {
-		flex: 1 1 12rem;
+		flex: 1 1 min(12rem, 100%);
 		min-width: 0;
 		overflow-wrap: anywhere;
 		color: var(--text-bright);
@@ -449,12 +467,26 @@
 		color: var(--danger-text);
 	}
 	.empty {
-		padding: var(--space-5);
+		display: grid;
+		gap: var(--space-1);
+		padding: var(--space-4);
 		text-align: center;
 		border: 1px dashed var(--line-strong);
 		border-radius: var(--radius-card);
 		color: var(--text-muted);
 		font-size: var(--type-sm);
+	}
+	.empty-title {
+		color: var(--text-secondary);
+		font-weight: 500;
+	}
+	@media (max-width: 520px) {
+		.file-actions .btn {
+			white-space: normal;
+			text-align: left;
+			height: auto;
+			padding-block: var(--space-1);
+		}
 	}
 	.inline {
 		display: inline-flex;

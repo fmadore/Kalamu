@@ -21,12 +21,15 @@ test('a new project says what to do first, and the orientation leaves once a doc
 	const main = page.getByRole('main');
 	const start = main.getByRole('region', { name: 'Start by adding your documents' });
 	await expect(start).toBeVisible();
-	// It names the buttons that are there, above it.
-	await expect(start).toContainText('“Add files” or “Add a folder”');
+	// Explain where the less common sources live, including the menu's name.
+	await expect(start).toContainText('“Add files”');
+	await expect(start).toContainText('Open “Add” to choose “Add a folder”');
 	await expect(start).toContainText('“Add an existing job”');
 	await expect(start).toContainText('Nothing else has to be filled in.');
 	await expect(main.getByRole('button', { name: 'Add files' })).toBeVisible();
-	await expect(main.getByRole('button', { name: 'Add an existing job' })).toBeVisible();
+	await main.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(page.getByRole('menuitem', { name: 'Add an existing job' })).toBeVisible();
+	await page.keyboard.press('Escape');
 	// Nothing to dismiss.
 	await expect(start.getByRole('button')).toHaveCount(0);
 
@@ -78,6 +81,7 @@ test.describe('in French', () => {
 		const start = main.getByRole('region', { name: 'Commencez par ajouter vos documents' });
 		await expect(start).toBeVisible();
 		await expect(start).toContainText('Ajouter des fichiers');
+		await expect(start).toContainText('« Ajouter »');
 		await expect(start).toContainText('Ajouter un traitement existant');
 	});
 });

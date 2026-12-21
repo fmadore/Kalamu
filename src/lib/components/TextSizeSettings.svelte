@@ -28,6 +28,7 @@
 	<select
 		value={textSize.interface}
 		onchange={(e) => setInterfaceSize(Number(e.currentTarget.value))}
+		id="settings-interface-size"
 		aria-describedby="interface-size-hint"
 	>
 		{#each INTERFACE_SIZES as size (size)}
@@ -43,6 +44,7 @@
 	<select
 		value={textSize.reading}
 		onchange={(e) => setReadingSize(Number(e.currentTarget.value))}
+		id="settings-reading-size"
 		aria-describedby="reading-size-hint"
 	>
 		{#each READING_SIZES as size (size)}

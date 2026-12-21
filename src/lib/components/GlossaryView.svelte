@@ -8,22 +8,29 @@
 	import ExternalLink from './ExternalLink.svelte';
 	import Icon from './Icon.svelte';
 	import { guideUrl } from '#lib/guide.js';
-	import { anchor, FORMATS, filterTerms, keyboard, SEE_ALSO, type Term } from '#lib/glossary.js';
+	import {
+		anchor,
+		FORMATS,
+		filterTerms,
+		keyboard,
+		SEE_ALSO,
+		type GlossaryTarget
+	} from '#lib/glossary.js';
 	import { messages } from '#lib/i18n/index.js';
 
 	/** The view as opened: a new object on every link followed, so the same word can be gone to
 	 * again. */
-	let { opening = {} }: { opening?: { term?: Term | 'formats' } } = $props();
+	let { opening = {} }: { opening?: { term?: GlossaryTarget } } = $props();
 	const m = messages();
 
 	let query = $state('');
 	const shown = $derived(filterTerms(m, query));
 	const shortcuts = keyboard(m);
 	/** The word gone to, from a link or a "See also". */
-	let marked = $state<Term | 'formats' | null>(null);
+	let marked = $state<GlossaryTarget | null>(null);
 
-	async function show(target: Term | 'formats') {
-		query = '';
+	async function show(target: GlossaryTarget) {
+		if (target !== 'keyboard') query = '';
 		marked = target;
 		await tick();
 		const el = document.getElementById(anchor(target));
@@ -43,6 +50,7 @@
 		<h1>{m.glossary.title}</h1>
 		<p class="lede">{m.glossary.lede}</p>
 	</div>
+	<button class="btn sm" onclick={() => void show('keyboard')}>{m.glossary.keysTitle}</button>
 </header>
 
 <div class="sheet glossary">
@@ -114,7 +122,13 @@
 		</dl>
 	</section>
 
-	<section class="card block" aria-labelledby="glossary-keys">
+	<section
+		class="card block"
+		aria-labelledby="glossary-keys"
+		id={anchor('keyboard')}
+		tabindex="-1"
+		class:marked={marked === 'keyboard'}
+	>
 		<h2 id="glossary-keys">{m.glossary.keysTitle}</h2>
 		<p class="muted keys-lede">{m.glossary.keysLede}</p>
 		{#each shortcuts as group (group.place)}
@@ -179,6 +193,9 @@
 		border-top: 0;
 	}
 	/* The word gone to, marked with the highlighter's edge, as a table of contents marks its page. */
+	.block.marked {
+		padding-inline: var(--space-3);
+	}
 	.marked:is(.entry, .block) {
 		background: var(--surface-1);
 		box-shadow: inset 3px 0 0 var(--marker);

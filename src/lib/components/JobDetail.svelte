@@ -83,6 +83,8 @@
 	const summary = $derived(app.jobs.find((j) => j.id === jobId));
 	const live = $derived(app.live[jobId]);
 	const running = $derived(summary?.status === 'running');
+	const waitingStep = $derived(app.waiting[jobId]?.state);
+	const needsCheck = $derived(summary?.status === 'completed' && summary.pieces_truncated > 0);
 	/** Cancel pressed: the pages already sent finish before the job ends, so it says so. */
 	let cancelling = $state(false);
 	$effect(() => {
@@ -321,12 +323,21 @@
 			<span
 				class="chip"
 				class:warn={stopped || summary.status === 'pending'}
-				class:ok={summary.status === 'completed'}
+				class:ok={summary.status === 'completed' && !needsCheck && !waitingStep}
 				class:danger={summary.status === 'completed_with_errors'}
 				class:hand={running}
 			>
 				{m.status[summary.status]}
 			</span>
+			{#if waitingStep || needsCheck}
+				<span class="chip warn">
+					{waitingStep === 'review'
+						? m.workflows.runState.pendingReview
+						: waitingStep
+							? m.workflows.stepState[waitingStep]
+							: m.shell.toCheck}
+				</span>
+			{/if}
 		</div>
 		<div class="actions">
 			{#if running}

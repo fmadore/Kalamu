@@ -8,7 +8,9 @@
 		for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const) {
 			window.addEventListener(type, held, true);
 		}
-		window.addEventListener('blur', clear, true);
+		// Only leaving the window releases the press. Capturing a row's blur when focus
+		// moves to another row opens its menu too soon and WebKit closes it on pointerup.
+		window.addEventListener('blur', clear);
 		window.addEventListener('keydown', clear, true);
 	}
 </script>

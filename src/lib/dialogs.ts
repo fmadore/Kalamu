@@ -15,19 +15,24 @@ import { dialogPlugin } from './dialogPlugin.js';
 import { api, isTauri, PRIVACY_URL } from './tauri.js';
 
 /** Files with these extensions, several at once. */
-async function pickSources(extensions: string[]): Promise<string[]> {
+async function pickSources(extensions: string[], task?: Task): Promise<string[]> {
 	if (!isTauri()) return [];
 	const { open } = await dialogPlugin();
+	const m = messages();
+	const filters = [{ name: task ? m.task[task] : m.common.sources, extensions }];
+	// The initial task is only a default. Let someone starting with a recording
+	// choose it here and follow the existing suggestion to switch tasks.
+	if (task) filters.push({ name: m.common.allSources, extensions: documentExtensions() });
 	const picked = await open({
 		multiple: true,
-		filters: [{ name: messages().common.sources, extensions }]
+		filters
 	});
 	return picked === null ? [] : Array.isArray(picked) ? picked : [picked];
 }
 
 /** The files a task reads. */
 export function pickFiles(task: Task): Promise<string[]> {
-	return pickSources(taskExtensions(task));
+	return pickSources(taskExtensions(task), task);
 }
 
 /** Files of any kind Kalamu reads, for a project's documents. */

@@ -1,13 +1,15 @@
 <script lang="ts">
 	// What can be done with the documents chosen in a project's table: send them to New job or a
-	// workflow, check them, ask which of them speak of the researcher's question, group, tag,
-	// ungroup or remove them. While the table is filtered by an answer, the researcher's own
-	// decision on them, Keep or Set aside, is one click: one of two tags, the other taken off, so
-	// the model's answer is never changed.
+	// workflow, organise their collections and tags (`DocumentOrganiseDialog`), or open More for
+	// comparison, what to check, screening and removal (`ProjectActionMenu`). While the table is
+	// filtered by an answer, the researcher's own decision on them, Keep or Set aside, is one
+	// click: one of two tags, the other taken off, so the model's answer is never changed.
+	import type { ComponentProps } from 'svelte';
 	import CompareDialog from './CompareDialog.svelte';
+	import DocumentOrganiseDialog from './DocumentOrganiseDialog.svelte';
 	import Icon from './Icon.svelte';
+	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import ScreeningDialog from './ScreeningDialog.svelte';
-	import TagInput from './TagInput.svelte';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
 	import type { Job } from '#lib/bindings/Job.js';
@@ -48,16 +50,17 @@
 		onchange: () => Promise<void>;
 	} = $props();
 	const m = messages();
+	const compareWhyId = $props.id();
 
-	let target = $state('');
-	let untagging = $state('');
+	let organising = $state(false);
 	let screening = $state<string[] | null>(null);
+
 	const chosenTags = $derived(tagsOf(chosen));
+	const paths = $derived(selectionPaths(chosen));
 	const ids = () => chosen.map((r) => r.document.id);
 	const project = $derived({ id: projectId, name: projectName, collectionId });
 
 	async function addTo(id: string) {
-		target = '';
 		if (!id) return;
 		const of = ids();
 		await action.run(() => api.addToCollection(projectId, id, of));
@@ -69,7 +72,6 @@
 	}
 
 	async function removeTag(name: string) {
-		untagging = '';
 		if (!name) return;
 		const of = ids();
 		await action.run(() => api.untagDocuments(projectId, of, name));
@@ -147,84 +149,103 @@
 	}
 
 	function newJob() {
-		go({ name: 'new', task: taskFor(chosen), paths: selectionPaths(chosen), project });
+		go({ name: 'new', task: taskFor(chosen), paths, project });
 	}
+
+	const moreItems: ComponentProps<typeof ProjectActionMenu>['items'] = $derived([
+		// Not hidden when it cannot be done: why is said on it, and in a toast when chosen.
+		{
+			id: 'compare',
+			label: m.newJob.compareAdd,
+			icon: 'compare',
+			ariaDisabled: comparable?.kind !== 'one_job',
+			title: whyNot ?? undefined,
+			describedBy: whyNot ? compareWhyId : undefined,
+			run: () => void compare()
+		},
+		{
+			id: 'check',
+			label: m.queue.checkSelection,
+			icon: 'flag',
+			run: () => go({ name: 'projects', projectId, collectionId, pane: 'queue', selection: ids() })
+		},
+		{
+			id: 'screen',
+			label: m.screening.action,
+			icon: 'search',
+			run: () => (screening = ids())
+		},
+		{
+			id: 'remove',
+			label: m.projects.removeDocuments,
+			danger: true,
+			separated: true,
+			run: () => void removeDocuments()
+		}
+	]);
 </script>
 
 <div class="selection-bar" role="toolbar" aria-label={m.projects.selected(chosen.length)}>
-	<span class="num">{m.projects.selected(chosen.length)}</span>
-	<button class="btn ghost sm" onclick={onclear}>{m.projects.clearSelection}</button>
-	<span class="grow"></span>
-	{#if deciding}
-		<button class="btn sm" onclick={() => decide(true)}>
-			<Icon name="check" size={14} />{m.screening.keep}
+	<div class="summary">
+		<span class="num">{m.projects.selected(chosen.length)}</span>
+		<button type="button" class="btn ghost sm" onclick={onclear}>
+			{m.projects.clearSelection}
 		</button>
-		<button class="btn sm" onclick={() => decide(false)}>{m.screening.setAside}</button>
-	{/if}
-	<button class="btn primary sm" disabled={selectionPaths(chosen).length === 0} onclick={newJob}>
-		<Icon name="plus" size={14} />{m.projects.newJobWith}
-	</button>
-	<button
-		class="btn sm"
-		disabled={selectionPaths(chosen).length === 0}
-		onclick={() => go({ name: 'workflows', paths: selectionPaths(chosen), project })}
-	>
-		<Icon name="workflow" size={14} />{m.projects.workflowWith}
-	</button>
-	<!-- Not hidden when it cannot be done: why is said on it, and in a toast when pressed. -->
-	<button
-		class="btn sm"
-		aria-disabled={comparable?.kind !== 'one_job'}
-		title={whyNot ?? undefined}
-		aria-describedby={whyNot ? 'compare-why' : undefined}
-		onclick={compare}
-	>
-		<Icon name="compare" size={14} />{m.newJob.compareAdd}
-	</button>
-	{#if whyNot}<span id="compare-why" class="sr-only">{whyNot}</span>{/if}
-	<button
-		class="btn sm"
-		onclick={() =>
-			go({ name: 'projects', projectId, collectionId, pane: 'queue', selection: ids() })}
-	>
-		<Icon name="flag" size={14} />{m.queue.checkSelection}
-	</button>
-	<button class="btn sm" onclick={() => (screening = ids())}>
-		<Icon name="search" size={14} />{m.screening.action}
-	</button>
-	{#if collections.length > 0}
-		<select
-			class="sm"
-			bind:value={target}
-			onchange={() => addTo(target)}
-			aria-label={m.projects.addTo}
+	</div>
+	<div class="actions">
+		{#if deciding}
+			<button type="button" class="btn sm" onclick={() => decide(true)}>
+				<Icon name="check" size={14} />{m.screening.keep}
+			</button>
+			<button type="button" class="btn sm" onclick={() => decide(false)}>
+				{m.screening.setAside}
+			</button>
+		{/if}
+		<button type="button" class="btn primary sm" disabled={paths.length === 0} onclick={newJob}>
+			<Icon name="plus" size={14} />{m.projects.newJobWith}
+		</button>
+		<button
+			type="button"
+			class="btn sm"
+			disabled={paths.length === 0}
+			onclick={() => go({ name: 'workflows', paths, project })}
 		>
-			<option value="">{m.projects.addTo}</option>
-			{#each collections.filter((c) => c.collection.id !== collectionId) as c (c.collection.id)}
-				<option value={c.collection.id}>{c.collection.name}</option>
-			{/each}
-		</select>
-	{/if}
-	<TagInput known={tags.map((t) => t.name)} onadd={addTag} />
-	{#if chosenTags.length > 0}
-		<select
-			bind:value={untagging}
-			onchange={() => removeTag(untagging)}
-			aria-label={m.projects.removeTag}
+			<Icon name="workflow" size={14} />{m.projects.workflowWith}
+		</button>
+		<button
+			type="button"
+			class="btn sm"
+			aria-haspopup="dialog"
+			aria-expanded={organising}
+			onclick={() => (organising = true)}
 		>
-			<option value="">{m.projects.removeTag}</option>
-			{#each chosenTags as name (name)}
-				<option value={name}>{name}</option>
-			{/each}
-		</select>
-	{/if}
-	{#if collectionId}
-		<button class="btn sm" onclick={removeFromCollection}>{m.projects.removeFromCollection}</button>
-	{/if}
-	<button class="btn ghost danger sm" onclick={removeDocuments}>
-		{m.projects.removeDocuments}
-	</button>
+			<Icon name="tag" size={14} />{m.projects.organise}
+		</button>
+		<ProjectActionMenu
+			label={m.projects.moreActions}
+			menuLabel={m.projects.moreActionsLabel(chosen.length)}
+			items={moreItems}
+		/>
+	</div>
 </div>
+
+{#if whyNot}<span id={compareWhyId} class="sr-only">{whyNot}</span>{/if}
+
+{#if organising}
+	<DocumentOrganiseDialog
+		count={chosen.length}
+		{collections}
+		{collectionId}
+		{tags}
+		{chosenTags}
+		busy={action.busy}
+		onaddtocollection={addTo}
+		onremovefromcollection={removeFromCollection}
+		onaddtag={addTag}
+		onremovetag={removeTag}
+		onclose={() => (organising = false)}
+	/>
+{/if}
 
 {#if comparing}
 	<CompareDialog
@@ -239,11 +260,40 @@
 {/if}
 
 <style>
-	.selection-bar select {
-		min-height: var(--control-sm);
+	.selection-bar {
+		position: sticky;
+		top: var(--space-2);
+		z-index: 3;
+		gap: var(--space-1) var(--space-2);
+		padding: var(--space-2) var(--space-3);
 		font-size: var(--type-xs);
 	}
-	.grow {
-		flex: 1;
+	.summary,
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1);
+		min-width: 0;
+	}
+	.summary {
+		margin-right: auto;
+		gap: var(--space-2);
+	}
+	@media (max-width: 680px) {
+		.actions > button :global(svg.icon) {
+			display: none;
+		}
+	}
+	@media (max-width: 640px) {
+		.actions :global(.btn) {
+			white-space: normal;
+			text-align: left;
+		}
+	}
+	@media (max-height: 420px) {
+		.selection-bar {
+			position: static;
+		}
 	}
 </style>

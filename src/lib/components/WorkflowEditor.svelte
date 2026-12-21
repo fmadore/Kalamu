@@ -91,10 +91,32 @@
 		});
 	}
 
-	/** A set-up's model as the step lists it, marked when it was replaced or retired. */
-	function stepModel(pipeline: Pipeline, at: number): string {
-		const s = pipeline.setups[at];
-		const old = replacedIn(pipeline).find((r) => r.at === at)?.old;
+	// Explain each change once, but keep the choice to switch local to each set-up.
+	const changes = $derived(workflow.steps.map((step) => replacedIn(step.pipeline)));
+	const notices = $derived.by(() => {
+		const groups = new Map<string, { text: string; steps: number[] }>();
+		changes.forEach((rows, i) => {
+			for (const { old } of rows) {
+				const key = JSON.stringify([
+					old.model.provider,
+					old.model.id,
+					old.retired,
+					old.replacement?.id
+				]);
+				const text = old.retired
+					? m.newJob.modelRetired(old.model.name)
+					: m.newJob.modelReplaced(old.model.name, old.replacement?.name ?? '');
+				const group = groups.get(key) ?? { text, steps: [] };
+				if (!group.steps.includes(i)) group.steps.push(i);
+				groups.set(key, group);
+			}
+		});
+		return [...groups.entries()];
+	});
+
+	function stepModel(i: number, at: number): string {
+		const s = workflow.steps[i].pipeline.setups[at];
+		const old = changes[i].find((r) => r.at === at)?.old;
 		const name = modelName(s.provider, s.model);
 		if (!old) return name;
 		return `${name} (${old.retired ? m.common.retired : m.common.replaced})`;
@@ -370,6 +392,12 @@
 		{#if loaded && workflow.steps.length === 0}
 			<p class="muted">{w.noSteps}</p>
 		{/if}
+		{#each notices as [key, notice] (key)}
+			<p class="warning small">
+				<strong>{notice.steps.map((index) => w.stepNumber(index + 1)).join(' · ')}</strong>
+				{notice.text}
+			</p>
+		{/each}
 		<ol class="steps">
 			{#each workflow.steps as step, i (i)}
 				{@const choices = offers[i]?.inputs ?? []}
@@ -411,25 +439,21 @@
 							</button>
 						</span>
 					</div>
-					<p class="models">
-						{step.pipeline.setups.map((_, at) => stepModel(step.pipeline, at)).join(' · ')}
-					</p>
-					{#each replacedIn(step.pipeline) as { at, old } (at)}
-						<p class="warning small">
-							{old.retired
-								? m.newJob.modelRetired(old.model.name)
-								: m.newJob.modelReplaced(old.model.name, old.replacement?.name ?? '')}
-							{#if old.replacement}
-								{@const next = old.replacement}
+					<div class="models">
+						{#each step.pipeline.setups as _, at (at)}
+							{@const next = changes[i].find((row) => row.at === at)?.old.replacement}
+							<span>{stepModel(i, at)}</span>
+							{#if next}
 								<button
 									class="btn sm"
+									aria-label={`${m.newJob.useModel(next.name)} · ${w.stepNumber(i + 1)} · ${stepModel(i, at)}`}
 									onclick={() => (workflow.steps[i].pipeline.setups[at].model = next.id)}
 								>
 									{m.newJob.useModel(next.name)}
 								</button>
 							{/if}
-						</p>
-					{/each}
+						{/each}
+					</div>
 					{#if prompt !== null && offered.length > 0}
 						<label class="field">
 							<span>{w.prompt}</span>
@@ -593,6 +617,11 @@
 		font-size: var(--type-sm);
 	}
 	.models {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-3);
+		overflow-wrap: anywhere;
 		margin: 0;
 		color: var(--text-secondary);
 		font-size: var(--type-sm);

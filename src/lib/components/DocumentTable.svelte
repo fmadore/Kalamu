@@ -7,9 +7,11 @@
 	// by one that shows the answer, its reason and its passages across the row's width, from under
 	// the title, with Keep and Set aside (`DocumentAnswer`). A question asked of the documents is
 	// asked again of those added since (`AskAgain`).
+	import { tick } from 'svelte';
 	import AnswerFilter from './AnswerFilter.svelte';
 	import AskAgain from './AskAgain.svelte';
 	import DocumentAnswer from './DocumentAnswer.svelte';
+	import DocumentMenu from './DocumentMenu.svelte';
 	import DocumentSelectionBar from './DocumentSelectionBar.svelte';
 	import Icon from './Icon.svelte';
 	import MoreRows from './MoreRows.svelte';
@@ -20,6 +22,12 @@
 	import type { TagView } from '#lib/bindings/TagView.js';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Action } from '#lib/action.svelte.js';
+	import { ask } from '#lib/dialogs.js';
+	import {
+		DocumentMenuController,
+		focusAfterDocumentRemoval,
+		type OpenDocumentMenu
+	} from '#lib/documentMenu.svelte.js';
 	import { formatDate, formatDateTime, listNames, messages } from '#lib/i18n/index.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
 	import {
@@ -72,6 +80,10 @@
 		after: async () => {
 			selection.clear();
 			await onchange();
+			await tick();
+			if (!document.activeElement || document.activeElement === document.body) {
+				(selectAll ?? searchInput)?.focus({ preventScroll: true });
+			}
 		},
 		report: (message) => onerror(message)
 	});
@@ -101,10 +113,13 @@
 	const paging = new Paging();
 	const drawn = $derived(paging.of(shown));
 	let table = $state<HTMLTableElement | null>(null);
+	let searchInput = $state<HTMLInputElement | null>(null);
+	let selectAll = $state<HTMLInputElement | null>(null);
 	$effect(() => {
 		void [query, filterTag, filterAnswer, sort, collectionId];
 		paging.reset();
 	});
+	const hasFilters = $derived(query.trim().length > 0 || filterTag !== '' || filterAnswer !== '');
 	const chosen = $derived(selection.of(shown, (r) => r.document.id));
 	const allChosen = $derived(shown.length > 0 && chosen.length === shown.length);
 	const names = $derived(new Map(collections.map((c) => [c.collection.id, c.collection.name])));
@@ -165,10 +180,94 @@
 		);
 	}
 
+	function clearFilters() {
+		query = '';
+		tag = '';
+		answer = '';
+		renaming = null;
+		searchInput?.focus({ preventScroll: true });
+	}
+
+	function clearSelection() {
+		selection.clear();
+		selectAll?.focus({ preventScroll: true });
+	}
+
+	/** Toggles a row's selection; on the first selection (when the selection bar mounts above the
+	 *  table), keeps its row in view so it is not pushed past the viewport, falling back to the
+	 *  checkbox when the row is taller than the available viewport. */
+	async function toggleRow(id: string, target: HTMLInputElement) {
+		const wasEmpty = chosen.length === 0;
+		selection.toggle(id);
+		if (!wasEmpty || !selection.has(id)) return;
+		await tick();
+		if (!target.isConnected) return;
+		const row = target.closest('tr');
+		const scroller = target.closest('main');
+		const viewport =
+			scroller && scroller.clientHeight > 0 ? scroller.clientHeight : window.innerHeight;
+		const bar = table?.parentElement?.querySelector<HTMLElement>('.selection-bar');
+		const stickyHeight =
+			bar && getComputedStyle(bar).position === 'sticky' ? bar.getBoundingClientRect().height : 0;
+		const available = viewport - stickyHeight;
+		const scrollTarget = row && row.getBoundingClientRect().height <= available ? row : target;
+		scrollTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	}
+
 	function open(id: string) {
 		go({ name: 'projects', projectId, collectionId, documentId: id });
 	}
+
+	const rowMenu = new DocumentMenuController();
+
+	/** Removes only the document named by the row menu, keeping any other ticked boxes intact
+	 * (including those hidden by filters), then moves focus to a neighbouring row or remaining
+	 * control. */
+	async function removeDocument(at: OpenDocumentMenu) {
+		if (action.busy) return;
+		const doc = at.row.document;
+		if (at.opener?.isConnected) at.opener.focus({ preventScroll: true });
+		if (!(await ask(m.projects.removeDocumentConfirm(doc.title)))) {
+			if (at.opener?.isConnected) at.opener.focus({ preventScroll: true });
+			return;
+		}
+		const removedIndex = drawn.findIndex((r) => r.document.id === doc.id);
+		const main = table?.closest('main') ?? null;
+		await action.run(
+			() => api.deleteDocuments(projectId, [doc.id]),
+			async () => {
+				if (selection.has(doc.id)) selection.toggle(doc.id);
+				await onchange();
+				await tick();
+				if (searchInput?.isConnected) selection.prune(rows.map((r) => r.document.id));
+				focusAfterDocumentRemoval({
+					table,
+					rowCount: table?.isConnected ? drawn.length : 0,
+					removedIndex,
+					openerKind: at.openerKind,
+					searchInput,
+					main
+				});
+			}
+		);
+	}
 </script>
+
+{#key rowMenu.current}
+	{#if rowMenu.current}
+		{@const at = rowMenu.current}
+		<DocumentMenu
+			{projectId}
+			{projectName}
+			{collectionId}
+			row={at.row}
+			x={at.x}
+			y={at.y}
+			onremove={() => void removeDocument(at)}
+			onclose={() => rowMenu.close(at)}
+		/>
+	{/if}
+{/key}
 
 {#if rows.length === 0}
 	<p class="muted">{m.projects.noDocuments}</p>
@@ -177,6 +276,7 @@
 		<label class="table-search">
 			<Icon name="search" size={14} />
 			<input
+				bind:this={searchInput}
 				type="text"
 				bind:value={query}
 				data-find
@@ -205,7 +305,7 @@
 					<button class="btn sm" disabled={!renaming.trim()}>{m.projects.renameTag}</button>
 				</form>
 			{:else if filterTag}
-				<button class="btn ghost sm" onclick={() => (renaming = filterTag)}>
+				<button type="button" class="btn ghost sm" onclick={() => (renaming = filterTag)}>
 					<Icon name="edit" size={14} />{m.projects.renameTag}
 				</button>
 			{/if}
@@ -226,6 +326,11 @@
 				<option value="run">{m.projects.sortRun}</option>
 			</select>
 		</label>
+		{#if hasFilters}
+			<button type="button" class="btn ghost sm" onclick={clearFilters}>
+				{m.projects.clearDocumentFilters}
+			</button>
+		{/if}
 	</div>
 
 	<AskAgain project={{ id: projectId, name: projectName, collectionId }} {choices} />
@@ -240,7 +345,7 @@
 			{chosen}
 			{action}
 			deciding={!!filterAnswer}
-			onclear={() => selection.clear()}
+			onclear={clearSelection}
 			{onchange}
 		/>
 	{/if}
@@ -253,6 +358,7 @@
 				<tr aria-rowindex={1}>
 					<th class="check">
 						<input
+							bind:this={selectAll}
 							type="checkbox"
 							checked={allChosen}
 							aria-label={m.projects.selectAll}
@@ -275,18 +381,41 @@
 						aria-rowindex={places.at[i]}
 						class:chosen={selection.has(doc.id)}
 						class:answered={!!said}
+						oncontextmenu={(e) => rowMenu.open(e, row)}
 					>
 						<td class="check">
 							<input
 								type="checkbox"
 								checked={selection.has(doc.id)}
 								aria-label={m.projects.select(doc.title)}
-								onchange={() => selection.toggle(doc.id)}
+								onchange={(e) => void toggleRow(doc.id, e.currentTarget)}
 							/>
 						</td>
 						<td>
 							<div class="title">
-								<button class="link" onclick={() => open(doc.id)}>{doc.title}</button>
+								<div class="title-head">
+									<button
+										type="button"
+										class="link"
+										onclick={() => open(doc.id)}
+										onkeydown={(e) => rowMenu.key(e, row)}
+									>
+										{doc.title}
+									</button>
+									<button
+										type="button"
+										class="btn ghost row-menu"
+										aria-label={m.projects.documentMenu(doc.title)}
+										title={m.projects.documentMenu(doc.title)}
+										aria-haspopup="menu"
+										aria-expanded={rowMenu.isOpen(doc.id)}
+										onpointerdown={(e) => rowMenu.press(e, doc.id)}
+										onclick={(e) => rowMenu.open(e, row)}
+										onkeydown={(e) => rowMenu.key(e, row)}
+									>
+										<Icon name="more" size={14} />
+									</button>
+								</div>
 								<span class="file mono" title={doc.source.path}>{doc.source.file_name}</span>
 								{#if row.missing}
 									<span class="chip danger" title={m.projects.missingHint}>
@@ -395,20 +524,47 @@
 {/if}
 
 <style>
+	.table-filters {
+		gap: var(--space-2);
+	}
+	.table-search {
+		flex: 1 1 12rem;
+		min-width: 0;
+		max-width: 20rem;
+	}
+	.table-search input {
+		min-width: 0;
+	}
+	.table-filters :global(input[type='text']),
+	.table-filters :global(select) {
+		min-height: var(--control-sm);
+		font-size: var(--type-xs);
+		max-width: 100%;
+	}
+	.table-filters :global(select) {
+		min-width: 0;
+	}
 	.rename-tag {
 		display: inline-flex;
 		gap: var(--space-2);
 		align-items: center;
+		max-width: 100%;
 	}
 	.rename-tag input {
-		width: 14rem;
+		width: min(14rem, 100%);
+		min-width: 0;
 	}
 	.sort {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
-		font-size: var(--type-sm);
+		font-size: var(--type-xs);
 		color: var(--text-secondary);
+		min-width: 0;
+		max-width: 100%;
+	}
+	.sort span {
+		white-space: nowrap;
 	}
 	/* Collections and tags in one row that wraps, centred on each other: in the line of text a
 	   chip that starts with an icon sat lower than one without. */
@@ -434,21 +590,51 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: var(--space-1) var(--space-2);
+		min-width: 0;
+	}
+	.title-head {
+		display: flex;
+		flex: 1 0 100%;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--space-2);
+		width: 100%;
+		min-width: 0;
 	}
 	.link {
+		min-width: 0;
 		padding: 0;
 		border: 0;
 		background: none;
 		color: var(--text-bright);
 		font-weight: 500;
 		text-align: left;
+		overflow-wrap: anywhere;
 		cursor: pointer;
 	}
 	.link:hover {
 		text-decoration: underline;
 		text-underline-offset: 0.18em;
 	}
+	button.row-menu {
+		flex: none;
+		width: 1.5rem;
+		height: 1.5rem;
+		min-width: 1.5rem;
+		min-height: 1.5rem;
+		padding: 0;
+		margin-block: calc((var(--type-sm) * 1.45 - 1.5rem) / 2);
+		color: var(--text-secondary);
+	}
+	button.row-menu:hover,
+	button.row-menu[aria-expanded='true'] {
+		background: var(--wash);
+		color: var(--text-bright);
+	}
 	.file {
+		min-width: 0;
+		max-width: 100%;
+		overflow-wrap: anywhere;
 		color: var(--text-muted);
 		font-size: var(--type-xs);
 	}

@@ -10,7 +10,9 @@
 
 <section class="start" aria-labelledby="project-start">
 	<h3 id="project-start">{s.title}</h3>
-	<p>{s.first(m.projects.addFiles, m.projects.addFolder, m.projects.attachJob)}</p>
+	<p>
+		{s.first(m.projects.addFiles, m.projects.addFolder, m.projects.attachJob, m.projects.addMenu)}
+	</p>
 	<p class="muted">{s.rest}</p>
 </section>
 

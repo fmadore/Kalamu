@@ -1,41 +1,68 @@
 <script lang="ts">
 	// The tasks of a new job as one joined choice, two by two in New job's order: reading pages,
 	// working on texts, spoken sources; an odd one out at the end takes the whole row. Each is
-	// named and explained in a line.
+	// named and explained in a line. When files or videos are already added, compatible tasks are
+	// marked without hiding any task or switching automatically.
 	import { messages } from '#lib/i18n/index.js';
 	import { type Mode, MODES } from '#lib/newJob.js';
 
 	let {
 		mode,
+		suggested = [],
+		forVideos = false,
 		onpick
 	}: {
 		/** The task chosen. */
 		mode: Mode;
+		/** Tasks compatible with the files or videos already added. */
+		suggested?: Mode[];
+		/** Whether the current input consists of YouTube links. */
+		forVideos?: boolean;
 		/** A task was picked, the one already chosen included. */
 		onpick: (mode: Mode) => void;
 	} = $props();
 	const m = messages();
+	const suggestedSet = $derived(new Set(suggested));
+	const hasSuggestions = $derived(suggested.length > 0);
 </script>
+
+{#if hasSuggestions}
+	<p class="suggested-note">{m.newJob.taskCompatibleNote(suggested.length, forVideos)}</p>
+{/if}
 
 <div class="tasks">
 	{#each MODES as t (t)}
+		{@const fits = suggestedSet.has(t)}
 		<button
 			class="task"
 			class:selected={mode === t}
+			class:fits
+			class:other={hasSuggestions && !fits && mode !== t}
 			aria-pressed={mode === t}
 			onclick={() => onpick(t)}
 		>
-			<span class="task-name"><span class="radio" aria-hidden="true"></span>{m.task[t]}</span>
+			<span class="task-name">
+				<span class="radio" aria-hidden="true"></span>
+				<span>{m.task[t]}</span>
+				{#if fits}
+					<span class="chip fit">{forVideos ? m.newJob.taskFitsVideos : m.newJob.taskFits}</span>
+				{/if}
+			</span>
 			<span class="task-hint">{m.task[`${t}Hint`]}</span>
 		</button>
 	{/each}
 </div>
 
 <style>
+	.suggested-note {
+		margin-top: var(--space-2);
+		font-size: var(--type-xs);
+		color: var(--text-secondary);
+	}
 	.tasks {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		margin-top: var(--space-3);
+		margin-top: var(--space-2);
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
 	}
@@ -43,7 +70,8 @@
 		display: grid;
 		align-content: start;
 		gap: var(--space-1);
-		padding: var(--space-3) var(--space-4) var(--space-4);
+		min-width: 0;
+		padding: var(--space-2) var(--space-3) var(--space-3);
 		border: 0;
 		background: transparent;
 		color: var(--text-body);
@@ -82,14 +110,24 @@
 	}
 	.task-name {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-2);
+		gap: var(--space-1) var(--space-2);
 		font-size: var(--type-md);
 		font-weight: 500;
 		color: var(--text-bright);
+		overflow-wrap: anywhere;
+	}
+	.task.other .task-name {
+		color: var(--text-secondary);
 	}
 	.selected .task-name {
 		font-weight: 600;
+	}
+	.fit {
+		font-size: 0.75rem;
+		font-weight: 500;
+		padding: 0.0625rem 0.375rem;
 	}
 	.radio {
 		width: 0.875rem;
@@ -122,6 +160,11 @@
 		}
 		.task:last-child {
 			border-radius: 0 0 var(--radius-card) var(--radius-card);
+		}
+	}
+	@media (forced-colors: active) {
+		.fit {
+			border: 1px solid CanvasText;
 		}
 	}
 </style>

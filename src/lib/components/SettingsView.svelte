@@ -4,6 +4,8 @@
 	// The tab is part of the view, so a link from elsewhere ("Download in Settings") opens the
 	// section it is about. Above the tabs, at the first launch only, a welcome offers the two ways
 	// to start: a model on this computer, or a provider's key.
+	import { tick } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { AUTHOR_URL, CREDIT_URLS } from '#lib/credits.js';
 	import { doiUrl } from '#lib/citation.js';
 	import { Action } from '#lib/action.svelte.js';
@@ -11,8 +13,14 @@
 	import { guideUrl } from '#lib/guide.js';
 	import settingsLimits from '#lib/settingsLimits.json';
 	import { formatDay, localeNames, messages, placeholders } from '#lib/i18n/index.js';
+	import type { OfflineTaskKey } from '#lib/offlineIndex.js';
 	import { osNames } from '#lib/platform.js';
 	import { ask } from '#lib/dialogs.js';
+	import {
+		buildSettingsIndex,
+		resolveSettingsTarget,
+		type SettingsSearchEntry
+	} from '#lib/settingsSearch.js';
 	import { api } from '#lib/tauri.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { hasKey, readyToWork } from '#lib/readiness.js';
@@ -28,10 +36,12 @@
 	import DatabaseCopies from './DatabaseCopies.svelte';
 	import DiagnosticsDialog from './DiagnosticsDialog.svelte';
 	import ExternalLink from './ExternalLink.svelte';
+	import FirstLaunch from './FirstLaunch.svelte';
 	import Icon from './Icon.svelte';
 	import OfflineModels from './OfflineModels.svelte';
 	import OtherServers from './OtherServers.svelte';
 	import ReportLink from './ReportLink.svelte';
+	import SettingsSearch from './SettingsSearch.svelte';
 	import SpendingSettings from './SpendingSettings.svelte';
 	import StorageSection from './StorageSection.svelte';
 	import StoredAnswers from './StoredAnswers.svelte';
@@ -49,12 +59,45 @@
 		'spending',
 		'about'
 	];
+	/** Narrow windows replace the seven tabs with a single compact section picker. */
+	const narrow = new MediaQuery('max-width: 760px');
 	/** Kalamu's DOI as a link, for About; `null` until it has one. */
 	const citeUrl = doiUrl();
 	const tab = $derived<SettingsTab>((app.view.name === 'settings' && app.view.tab) || 'keys');
+	const firstLaunch = $derived(!readyToWork());
+	const explicitTab = $derived<SettingsTab | undefined>(
+		app.view.name === 'settings' ? app.view.tab : undefined
+	);
+	/** The researcher stepped past the first-launch welcome into Settings tabs. */
+	let enteredSettings = $state(false);
+	/** Key entry forms were explicitly asked for while the first-launch welcome is active. */
+	let keysRequested = $state(false);
+	/** Full first-launch welcome stands in for the tabs until the researcher picks a route,
+	 *  opens settings directly, searches, or arrives via a tab deep link. */
+	const showWelcome = $derived(firstLaunch && !enteredSettings && !explicitTab);
+	/** Configured users see empty key inputs ready to fill; while unconfigured, key forms stay
+	 *  closed until explicitly requested. */
+	const allowAutoKeyForms = $derived(!firstLaunch || keysRequested || explicitTab === 'keys');
+	const cloudProviders = $derived((app.catalog?.providers ?? []).filter((p) => !p.local && !p.own));
+	const searchEntries = $derived(
+		buildSettingsIndex(m, {
+			providers: cloudProviders.map(({ id, name }) => ({ id, name })),
+			includeSupport: !app.info?.app_store
+		})
+	);
 	let storageRefresh = $state(0);
+	let panel = $state<HTMLElement | null>(null);
+	let offline = $state<ReturnType<typeof OfflineModels> | undefined>();
+	let focusRun = 0;
+
+	$effect(() => {
+		return () => {
+			focusRun++;
+		};
+	});
 
 	function choose(next: SettingsTab) {
+		focusRun++;
 		go({ name: 'settings', tab: next });
 	}
 
@@ -62,7 +105,123 @@
 	 *  was in: focus moves to the tab opened, as a tab chosen with the arrow keys has it. */
 	function chooseAndFocus(next: SettingsTab) {
 		choose(next);
-		document.getElementById(`settings-tab-${next}`)?.focus();
+		const id = narrow.current ? 'settings-section-picker' : `settings-tab-${next}`;
+		document.getElementById(id)?.focus();
+	}
+
+	/** Scrolls a target control or section heading into view and focuses it. */
+	function focusTargetElement(el: HTMLElement) {
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		el.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+		if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) {
+			el.tabIndex = -1;
+			el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true });
+		}
+		el.focus({ preventScroll: true });
+	}
+
+	/** Opens the result's tab and moves keyboard focus to the matching control. */
+	async function selectSearch(entry: SettingsSearchEntry) {
+		const run = ++focusRun;
+		if (firstLaunch) {
+			enteredSettings = true;
+			if (entry.tab === 'keys') {
+				if (entry.id.startsWith('key-')) {
+					editing = { ...editing, [entry.id.slice(4)]: true };
+				} else if (entry.id === 'keys-section') {
+					keysRequested = true;
+				}
+			}
+		}
+		if (tab !== entry.tab) go({ name: 'settings', tab: entry.tab });
+		else if (entry.tab === 'offline') offline?.showAllModels();
+		await tick();
+		const attempts = 6;
+		for (let attempt = 0; attempt < attempts; attempt++) {
+			if (run !== focusRun || !panel) return;
+			const target = resolveSettingsTarget(panel, entry, attempt === attempts - 1);
+			if (target) {
+				const details = target.closest('details');
+				if (details && target.tagName !== 'SUMMARY') details.open = true;
+				focusTargetElement(target);
+				return;
+			}
+			await new Promise<void>((resolve) => setTimeout(resolve, 45));
+		}
+	}
+
+	/** Opens Offline models from the first-launch welcome, focusing the matching task heading. */
+	async function openOffline(task?: OfflineTaskKey) {
+		const run = ++focusRun;
+		enteredSettings = true;
+		if (tab !== 'offline') go({ name: 'settings', tab: 'offline' });
+		await tick();
+		if (run !== focusRun || !panel) return;
+		if (task) {
+			offline?.showAllModels();
+			await tick();
+			if (run !== focusRun || !panel) return;
+			const anchor = panel.querySelector<HTMLElement>(`#offline-task-${task}`);
+			if (anchor) {
+				const heading = anchor.matches('h3')
+					? anchor
+					: (anchor.querySelector<HTMLElement>('h3[tabindex="-1"]') ?? anchor);
+				focusTargetElement(heading);
+				return;
+			}
+		}
+		const id = narrow.current ? 'settings-section-picker' : 'settings-tab-offline';
+		document.getElementById(id)?.focus();
+	}
+
+	/** Opens API keys from the first-launch welcome, exposing only requested provider forms. */
+	async function openKeys(providerIds?: string[]) {
+		const run = ++focusRun;
+		enteredSettings = true;
+		const wanted = providerIds?.filter(Boolean) ?? [];
+		if (wanted.length > 0) {
+			const next = { ...editing };
+			for (const id of wanted) next[id] = true;
+			editing = next;
+		} else {
+			keysRequested = true;
+		}
+		if (tab !== 'keys') go({ name: 'settings', tab: 'keys' });
+		await tick();
+		if (run !== focusRun) return;
+		const firstId = wanted[0] ?? cloudProviders[0]?.id;
+		const input = firstId ? document.getElementById(`settings-key-input-${firstId}`) : null;
+		if (input instanceof HTMLElement) {
+			focusTargetElement(input);
+			return;
+		}
+		const id = narrow.current ? 'settings-section-picker' : 'settings-tab-keys';
+		document.getElementById(id)?.focus();
+	}
+
+	/** Steps straight from the first-launch welcome into Settings tabs without opening key forms. */
+	async function enterSettings() {
+		const run = ++focusRun;
+		enteredSettings = true;
+		await tick();
+		if (run !== focusRun) return;
+		const id = narrow.current ? 'settings-section-picker' : `settings-tab-${tab}`;
+		document.getElementById(id)?.focus();
+	}
+
+	/** Returns to the first-launch welcome while no key or offline model is set up yet. */
+	async function showWelcomeAgain() {
+		const run = ++focusRun;
+		enteredSettings = false;
+		keysRequested = false;
+		editing = {};
+		if (app.view.name === 'settings' && app.view.tab !== undefined) {
+			go({ name: 'settings' });
+		}
+		await tick();
+		if (run !== focusRun) return;
+		const heading = document.getElementById('welcome-title');
+		if (heading instanceof HTMLElement) focusTargetElement(heading);
 	}
 
 	/** Arrow keys, Home and End move between tabs, as for any tab list. */
@@ -84,6 +243,8 @@
 	}
 
 	let drafts = $state<Record<string, string>>({});
+	/** Providers with a saved key whose entry field is currently open for replacement. */
+	let editing = $state<Record<string, boolean>>({});
 	let status = $state<Record<string, { ok: boolean; text: string }>>({});
 	let busy = $state<string | null>(null);
 
@@ -99,6 +260,48 @@
 		}
 	}
 
+	async function startEditing(id: string) {
+		editing = { ...editing, [id]: true };
+		drafts = { ...drafts, [id]: '' };
+		await tick();
+		document.getElementById(`settings-key-input-${id}`)?.focus();
+	}
+
+	async function cancelEditing(id: string) {
+		editing = { ...editing, [id]: false };
+		drafts = { ...drafts, [id]: '' };
+		await tick();
+		const target = hasKey(id) ? `settings-key-change-${id}` : `settings-key-add-${id}`;
+		document.getElementById(target)?.focus();
+	}
+
+	async function saveKey(id: string) {
+		const value = drafts[id];
+		if (!value?.trim() || busy === id) return;
+		await withProvider(id, async () => {
+			await api.setApiKey(id, value);
+			drafts = { ...drafts, [id]: '' };
+			editing = { ...editing, [id]: false };
+			const models = await api.testApiKey(id);
+			return m.settings.testOk(models.length);
+		});
+		if (hasKey(id) && !editing[id]) {
+			await tick();
+			document.getElementById(`settings-key-test-${id}`)?.focus();
+		}
+	}
+
+	function onKeyInputKey(event: KeyboardEvent, id: string, canCancel: boolean) {
+		if (event.key === 'Enter' && drafts[id]?.trim() && busy !== id) {
+			event.preventDefault();
+			void saveKey(id);
+		} else if (event.key === 'Escape' && canCancel) {
+			event.preventDefault();
+			event.stopPropagation();
+			void cancelEditing(id);
+		}
+	}
+
 	/** Removes a provider's key from the system's keychain once the researcher has said so: a key
 	 *  removed cannot be brought back, only pasted again (rc2's test pass). */
 	async function removeKey(id: string, name: string) {
@@ -107,10 +310,20 @@
 			cancel: m.common.cancel
 		});
 		if (!agreed) return;
+		enteredSettings = true;
 		await withProvider(id, async () => {
 			await api.clearApiKey(id);
+			drafts = { ...drafts, [id]: '' };
+			editing = { ...editing, [id]: false };
 			return m.settings.keyMissing;
 		});
+		if (!hasKey(id)) {
+			await tick();
+			(
+				document.getElementById(`settings-key-input-${id}`) ??
+				document.getElementById(`settings-key-add-${id}`)
+			)?.focus();
+		}
 	}
 
 	/** Saving the settings and refreshing the catalogue, what went wrong said in an error toast. */
@@ -184,317 +397,428 @@
 <header class="masthead">
 	<div>
 		<h1>{m.settings.title}</h1>
-		<p class="lede">{m.settings.lede}</p>
+	</div>
+	<div class="search-slot">
+		<SettingsSearch entries={searchEntries} onselect={(entry) => void selectSearch(entry)} />
 	</div>
 </header>
 
 <div class="sheet settings">
 	<!-- The first launch: no key and nothing installed offline. Gone by itself once either is. -->
-	{#if !readyToWork()}
-		<section class="welcome" aria-labelledby="welcome-title">
-			<h2 id="welcome-title">{m.settings.welcomeTitle}</h2>
-			<p>{m.settings.welcomeLede}</p>
-			<div class="ways">
-				<div class="way">
-					<button class="btn" onclick={() => choose('offline')}>{m.settings.welcomeOffline}</button>
-					<p class="muted small">{m.settings.welcomeOfflineHint}</p>
-				</div>
-				<div class="way">
-					<button class="btn" onclick={() => choose('keys')}>{m.settings.welcomeKey}</button>
-					<p class="muted small">{m.settings.welcomeKeyHint}</p>
-				</div>
+	{#if showWelcome}
+		<FirstLaunch
+			onoffline={(task) => void openOffline(task)}
+			onkeys={(ids) => void openKeys(ids)}
+			onsettings={() => void enterSettings()}
+		/>
+	{:else}
+		{#if firstLaunch}
+			<div class="welcome-strip">
+				<p class="muted small">{m.settings.welcome.collapsedNote}</p>
+				<button type="button" class="btn sm ghost" onclick={() => void showWelcomeAgain()}>
+					{m.settings.welcome.showWelcome}
+				</button>
 			</div>
-			<p class="small">
-				{m.settings.welcomeGuide}
-				<ExternalLink href={guideUrl()}>{m.shell.guideLink}</ExternalLink>
-			</p>
-		</section>
-	{/if}
+		{/if}
 
-	<div
-		class="tabs"
-		role="tablist"
-		aria-label={m.settings.tabsLabel}
-		tabindex="-1"
-		onkeydown={onTabKey}
-	>
-		{#each TABS as t (t)}
-			<button
-				id="settings-tab-{t}"
-				class="tab"
-				role="tab"
-				aria-selected={tab === t}
-				aria-controls="settings-panel"
-				tabindex={tab === t ? 0 : -1}
-				onclick={() => choose(t)}
-			>
-				{m.settings.tabs[t]}
-			</button>
-		{/each}
-	</div>
-
-	<div id="settings-panel" role="tabpanel" aria-labelledby="settings-tab-{tab}" class="panel">
-		{#if tab === 'keys'}
-			<section class="card block" aria-labelledby="keys-title">
-				<h2 id="keys-title">{m.settings.keysTitle}</h2>
-				<p class="muted small">{m.settings.keysHint(osNames().keychain)}</p>
-				<!-- A server's key is set with the server, under Ollama and other servers. -->
-				{#each (app.catalog?.providers ?? []).filter((p) => !p.local && !p.own) as p (p.id)}
-					<div class="key">
-						<div class="key-name">
-							<strong>{p.name}</strong>
-							<span class="chip" class:ok={hasKey(p.id)}>
-								{hasKey(p.id) ? m.settings.keySaved : m.settings.keyMissing}
-							</span>
-						</div>
-						<input
-							type="password"
-							autocomplete="off"
-							spellcheck="false"
-							placeholder={m.settings.keyPlaceholder}
-							aria-label="{p.name} {m.settings.keyPlaceholder}"
-							bind:value={drafts[p.id]}
-						/>
-						<div class="key-actions">
-							<button
-								class="btn sm primary"
-								disabled={!drafts[p.id]?.trim() || busy === p.id}
-								onclick={() =>
-									withProvider(p.id, async () => {
-										await api.setApiKey(p.id, drafts[p.id]);
-										drafts[p.id] = '';
-										const models = await api.testApiKey(p.id);
-										return m.settings.testOk(models.length);
-									})}
-							>
-								{m.settings.save}
-							</button>
-							<button
-								class="btn sm"
-								disabled={!hasKey(p.id) || busy === p.id}
-								onclick={() =>
-									withProvider(p.id, async () =>
-										m.settings.testOk((await api.testApiKey(p.id)).length)
-									)}
-							>
-								{m.settings.test}
-							</button>
-							<button
-								class="btn sm ghost danger"
-								disabled={!hasKey(p.id) || busy === p.id}
-								onclick={() => void removeKey(p.id, p.name)}
-							>
-								{m.settings.remove}
-							</button>
-							<button class="btn sm ghost" onclick={() => openLink(p.key_url)}>
-								{m.settings.getKey}
-							</button>
-						</div>
-						<!-- Mounted empty, so the result of a test is read out when it comes. -->
-						<p
-							class="small result"
-							role="status"
-							class:ok={status[p.id]?.ok}
-							class:err={status[p.id] && !status[p.id].ok}
-						>
-							{status[p.id]?.text ?? ''}
-						</p>
-						<!-- For a tier that allows few requests a minute: Kalamu slows down by itself
-						     when the provider refuses, and this keeps it under the limit from the start. -->
-						{#if app.settings}
-							<details class="more" open={perMinute(p.id) !== null}>
-								<summary>{m.settings.more}</summary>
-								<label class="field narrow">
-									<span>{m.settings.perMinute}</span>
-									<input
-										type="number"
-										min="1"
-										max={MOST_PER_MINUTE}
-										step="1"
-										placeholder={m.settings.perMinuteNone}
-										value={perMinute(p.id) ?? ''}
-										onchange={(e) => setPerMinute(p.id, e.currentTarget.value)}
-									/>
-									<small class="muted">{m.settings.perMinuteHint}</small>
-								</label>
-							</details>
-						{/if}
-					</div>
-				{/each}
-			</section>
-		{:else if tab === 'offline'}
-			<OfflineModels
-				wanted={app.view.name === 'settings' ? (app.view.languages ?? []) : []}
-				onservers={() => chooseAndFocus('servers')}
-			/>
-		{:else if tab === 'servers'}
-			<OtherServers />
-		{:else if tab === 'general' && app.settings}
-			<section class="card block" aria-labelledby="jobs-settings">
-				<h2 id="jobs-settings">{m.settings.jobsTitle}</h2>
-				<label class="field narrow">
-					<span>{m.settings.concurrency}</span>
-					<input
-						type="number"
-						min="1"
-						max={MOST_AT_ONCE}
-						bind:value={app.settings.concurrency}
-						onchange={setConcurrency}
-					/>
-				</label>
-				<p class="muted small">{m.settings.concurrencyHint}</p>
-			</section>
-
-			<section class="card block" aria-labelledby="catalog-settings">
-				<h2 id="catalog-settings">{m.settings.catalogTitle}</h2>
-				<p>
-					{m.settings.catalogUpdated(
-						app.catalog ? formatDay(app.catalog.updated) : m.common.unknown.toLowerCase()
-					)}
-				</p>
-				{#if catalogRefused}<p class="notice" role="status">{m.settings.catalogRefused}</p>{/if}
-				<div class="row">
-					<button class="btn sm" onclick={refreshCatalog}>{m.settings.catalogRefresh}</button>
-					<label class="inline small">
-						<input
-							type="checkbox"
-							bind:checked={app.settings.refresh_catalog}
-							onchange={saveSettings}
-						/>
-						{m.settings.catalogAuto}
-					</label>
-				</div>
-				<p class="muted small">{m.settings.catalogNote}</p>
-			</section>
-
-			<section class="card block" aria-labelledby="look-settings">
-				<h2 id="look-settings">{m.settings.appearanceTitle}</h2>
-				<label class="field narrow">
-					<span>{m.settings.theme}</span>
-					<select bind:value={app.settings.theme} onchange={saveSettings}>
-						<option value="system">{m.settings.themeSystem}</option>
-						<option value="light">{m.settings.themeLight}</option>
-						<option value="dark">{m.settings.themeDark}</option>
-					</select>
-				</label>
-				<label class="field narrow">
-					<span>{m.settings.language}</span>
-					<select bind:value={app.settings.language} onchange={changeLanguage}>
-						<option value="system">{m.settings.languageSystem}</option>
-						{#each localeNames() as { locale, name } (locale)}
-							<option value={locale} lang={locale}>{name}</option>
+		{#if narrow.current}
+			<div class="settings-nav narrow-nav">
+				<div class="nav-row">
+					<select
+						id="settings-section-picker"
+						class="section-picker"
+						aria-label={m.settings.tabsLabel}
+						value={tab}
+						onchange={(e) => choose(e.currentTarget.value as SettingsTab)}
+					>
+						{#each TABS as t (t)}
+							<option value={t}>{m.settings.tabs[t]}</option>
 						{/each}
 					</select>
-				</label>
-				<p class="muted small">{m.settings.languageHint}</p>
-				<TextSizeSettings />
-			</section>
-
-			<CommandLineSection />
-		{:else if tab === 'storage'}
-			<StorageSection refresh={storageRefresh} />
-			<StoredAnswers oncleared={() => storageRefresh++} />
-			<DatabaseCopies />
-		{:else if tab === 'spending'}
-			<SpendingSettings onsave={saveSettings} />
-		{:else if tab === 'about'}
-			<section class="card block" aria-labelledby="about">
-				<h2 id="about">{m.settings.aboutTitle}</h2>
-				<p>{m.settings.version(app.info?.version ?? '')}</p>
-				{#if app.release}
-					<p class="small">
-						{m.settings.newerRelease(app.release.version)}
-						<ExternalLink href={app.release.url}>{m.settings.releasePage}</ExternalLink>
-					</p>
-				{/if}
-				<p class="small">
-					{m.settings.dataFolder}{m.common.colon} <span class="path">{app.info?.data_dir}</span>
-				</p>
-				<p class="small">
-					{m.settings.aboutGuide}
-					<ExternalLink href={guideUrl()}>{m.shell.guideLink}</ExternalLink>
-				</p>
-				<!-- Nothing until Kalamu has a DOI (#291): never a placeholder. -->
-				{#if citeUrl}
-					<p class="small">
-						{m.settings.aboutCite}
-						<ExternalLink href={citeUrl}>{citeUrl}</ExternalLink>
-					</p>
-				{/if}
-				<p class="muted small">{m.settings.privacy}</p>
-				<p class="muted small">
-					{#each placeholders(m.settings.credits) as part, i (i)}{#if 'name' in part}<ExternalLink
-								href={CREDIT_URLS[part.name] ?? ''}
-							>
-								{m.settings.creditNames[part.name as keyof typeof m.settings.creditNames] ??
-									part.name}
-							</ExternalLink>{:else}{part.text}{/if}{/each}
-				</p>
-				<p class="muted small">{m.report.note}</p>
-				<!-- The diagnostics file beside it, in every build, the Mac App Store's too: it is
-				     saved where the researcher chooses and sent by nobody. -->
-				<div class="report">
-					<ReportLink />
-					<button class="btn sm" onclick={() => (diagnosticsOpen = true)}>
-						<Icon name="download" size={14} />{m.diagnostics.button}
-					</button>
 				</div>
-				{#if diagnosticsOpen}
-					<DiagnosticsDialog onclose={() => (diagnosticsOpen = false)} />
-				{/if}
-			</section>
+			</div>
+		{:else}
+			<div class="settings-nav">
+				<div
+					class="tabs"
+					role="tablist"
+					aria-label={m.settings.tabsLabel}
+					tabindex="-1"
+					onkeydown={onTabKey}
+				>
+					{#each TABS as t (t)}
+						<button
+							type="button"
+							id="settings-tab-{t}"
+							class="tab"
+							role="tab"
+							aria-selected={tab === t}
+							aria-controls="settings-panel"
+							tabindex={tab === t ? 0 : -1}
+							onclick={() => choose(t)}
+						>
+							{m.settings.tabs[t]}
+						</button>
+					{/each}
+				</div>
+			</div>
+		{/if}
 
-			<!-- Last, so it is there for anyone who looks and in the way of nobody. Not in the
-			     Mac App Store's build, whose rules allow tips only through Apple's payments. -->
-			{#if !app.info?.app_store}
-				<section class="card block" aria-labelledby="support">
-					<h2 id="support">{m.support.title}</h2>
+		<div
+			bind:this={panel}
+			id="settings-panel"
+			role={narrow.current ? 'region' : 'tabpanel'}
+			aria-labelledby={narrow.current ? undefined : `settings-tab-${tab}`}
+			aria-label={narrow.current ? m.settings.tabs[tab] : undefined}
+			class="panel"
+		>
+			{#if tab === 'keys'}
+				<section class="card block" aria-labelledby="keys-title">
+					<h2 id="keys-title">{m.settings.keysTitle}</h2>
+					<p class="muted small">{m.settings.keysHint(osNames().keychain)}</p>
+					<!-- A server's key is set with the server, under Ollama and other servers. -->
+					{#each cloudProviders as p, i (p.id)}
+						{@const saved = hasKey(p.id)}
+						{@const revealing = editing[p.id] || (!saved && allowAutoKeyForms)}
+						{@const canCancel = saved || !allowAutoKeyForms}
+						<div
+							id="settings-key-{p.id}"
+							class="key"
+							role="group"
+							aria-labelledby="settings-key-name-{p.id}"
+						>
+							<div class="key-name">
+								<strong id="settings-key-name-{p.id}">{p.name}</strong>
+								<span class="chip" class:ok={saved}>
+									{saved ? m.settings.keySaved : m.settings.keyMissing}
+								</span>
+							</div>
+							{#if revealing}
+								<input
+									id="settings-key-input-{p.id}"
+									type="password"
+									autocomplete="off"
+									spellcheck="false"
+									placeholder={m.settings.keyPlaceholder}
+									aria-label="{p.name} {m.settings.keyPlaceholder}"
+									bind:value={drafts[p.id]}
+									onkeydown={(e) => onKeyInputKey(e, p.id, canCancel)}
+								/>
+								<div class="key-actions">
+									<button
+										type="button"
+										class="btn sm primary"
+										disabled={!drafts[p.id]?.trim() || busy === p.id}
+										onclick={() => void saveKey(p.id)}
+									>
+										{m.settings.save}
+									</button>
+									{#if canCancel}
+										<button
+											type="button"
+											class="btn sm ghost"
+											disabled={busy === p.id}
+											onclick={() => void cancelEditing(p.id)}
+										>
+											{m.common.cancel}
+										</button>
+									{/if}
+									<button type="button" class="btn sm ghost" onclick={() => openLink(p.key_url)}>
+										{m.settings.getKey}
+									</button>
+								</div>
+							{:else if saved}
+								<div class="key-actions">
+									<button
+										type="button"
+										id="settings-key-test-{p.id}"
+										class="btn sm"
+										disabled={busy === p.id}
+										onclick={() =>
+											void withProvider(p.id, async () =>
+												m.settings.testOk((await api.testApiKey(p.id)).length)
+											)}
+									>
+										{m.settings.test}
+									</button>
+									<button
+										type="button"
+										id="settings-key-change-{p.id}"
+										class="btn sm"
+										disabled={busy === p.id}
+										onclick={() => void startEditing(p.id)}
+									>
+										{m.settings.changeKey}
+									</button>
+									<button
+										type="button"
+										class="btn sm ghost danger remove-key"
+										disabled={busy === p.id}
+										onclick={() => void removeKey(p.id, p.name)}
+									>
+										{m.settings.remove}
+									</button>
+								</div>
+							{:else}
+								<div class="key-actions">
+									<button
+										type="button"
+										id="settings-key-add-{p.id}"
+										class="btn sm"
+										disabled={busy === p.id}
+										onclick={() => void startEditing(p.id)}
+									>
+										{m.settings.addKey}
+									</button>
+									<button type="button" class="btn sm ghost" onclick={() => openLink(p.key_url)}>
+										{m.settings.getKey}
+									</button>
+								</div>
+							{/if}
+							<!-- Mounted empty, so the result of a test is read out when it comes. -->
+							<p
+								class="small result"
+								role="status"
+								class:ok={status[p.id]?.ok}
+								class:err={status[p.id] && !status[p.id].ok}
+							>
+								{status[p.id]?.text ?? ''}
+							</p>
+							<!-- For a tier that allows few requests a minute: Kalamu slows down by itself
+						     when the provider refuses, and this keeps it under the limit from the start. -->
+							{#if app.settings}
+								<details class="more" open={perMinute(p.id) !== null}>
+									<summary>
+										{m.settings.more}
+									</summary>
+									<label class="field narrow">
+										<span>{m.settings.perMinute}</span>
+										<input
+											type="number"
+											min="1"
+											max={MOST_PER_MINUTE}
+											id={i === 0 ? 'settings-rate-limit' : undefined}
+											step="1"
+											placeholder={m.settings.perMinuteNone}
+											value={perMinute(p.id) ?? ''}
+											onchange={(e) => setPerMinute(p.id, e.currentTarget.value)}
+										/>
+										<small class="muted">{m.settings.perMinuteHint}</small>
+									</label>
+								</details>
+							{/if}
+						</div>
+					{/each}
+				</section>
+			{:else if tab === 'offline'}
+				<OfflineModels
+					bind:this={offline}
+					wanted={app.view.name === 'settings' ? (app.view.languages ?? []) : []}
+					onservers={() => chooseAndFocus('servers')}
+				/>
+			{:else if tab === 'servers'}
+				<OtherServers />
+			{:else if tab === 'general' && app.settings}
+				<section class="card block" aria-labelledby="look-settings">
+					<h2 id="look-settings">{m.settings.appearanceTitle}</h2>
+					<label class="field narrow">
+						<span>{m.settings.theme}</span>
+						<select id="settings-theme" bind:value={app.settings.theme} onchange={saveSettings}>
+							<option value="system">{m.settings.themeSystem}</option>
+							<option value="light">{m.settings.themeLight}</option>
+							<option value="dark">{m.settings.themeDark}</option>
+						</select>
+					</label>
+					<label class="field narrow">
+						<span>{m.settings.language}</span>
+						<select
+							id="settings-language"
+							bind:value={app.settings.language}
+							onchange={changeLanguage}
+						>
+							<option value="system">{m.settings.languageSystem}</option>
+							{#each localeNames() as { locale, name } (locale)}
+								<option value={locale} lang={locale}>{name}</option>
+							{/each}
+						</select>
+					</label>
+					<p class="muted small">{m.settings.languageHint}</p>
+					<TextSizeSettings />
+				</section>
+
+				<section class="card block" aria-labelledby="jobs-settings">
+					<h2 id="jobs-settings">{m.settings.jobsTitle}</h2>
+					<label class="field narrow">
+						<span>{m.settings.concurrency}</span>
+						<input
+							id="settings-concurrency"
+							type="number"
+							min="1"
+							max={MOST_AT_ONCE}
+							bind:value={app.settings.concurrency}
+							onchange={setConcurrency}
+						/>
+					</label>
+					<p class="muted small">{m.settings.concurrencyHint}</p>
+				</section>
+
+				<section class="card block" aria-labelledby="catalog-settings">
+					<h2 id="catalog-settings">{m.settings.catalogTitle}</h2>
+					<p>
+						{m.settings.catalogUpdated(
+							app.catalog ? formatDay(app.catalog.updated) : m.common.unknown.toLowerCase()
+						)}
+					</p>
+					{#if catalogRefused}<p class="notice" role="status">{m.settings.catalogRefused}</p>{/if}
+					<div class="row">
+						<button
+							type="button"
+							id="settings-catalog-refresh"
+							class="btn sm"
+							onclick={refreshCatalog}
+						>
+							{m.settings.catalogRefresh}
+						</button>
+						<label class="inline small">
+							<input
+								id="settings-catalog-auto"
+								type="checkbox"
+								bind:checked={app.settings.refresh_catalog}
+								onchange={saveSettings}
+							/>
+							{m.settings.catalogAuto}
+						</label>
+					</div>
+					<p class="muted small">{m.settings.catalogNote}</p>
+				</section>
+
+				<CommandLineSection />
+			{:else if tab === 'storage'}
+				<StorageSection refresh={storageRefresh} />
+				<StoredAnswers oncleared={() => storageRefresh++} />
+				<DatabaseCopies />
+			{:else if tab === 'spending'}
+				<SpendingSettings onsave={saveSettings} />
+			{:else if tab === 'about'}
+				<section class="card block" aria-labelledby="about">
+					<h2 id="about">{m.settings.aboutTitle}</h2>
+					<p>{m.settings.version(app.info?.version ?? '')}</p>
+					{#if app.release}
+						<p class="small">
+							{m.settings.newerRelease(app.release.version)}
+							<ExternalLink href={app.release.url}>{m.settings.releasePage}</ExternalLink>
+						</p>
+					{/if}
+					<p class="small">
+						{m.settings.dataFolder}{m.common.colon} <span class="path">{app.info?.data_dir}</span>
+					</p>
+					<p class="small">
+						{m.settings.aboutGuide}
+						<ExternalLink href={guideUrl()}>{m.shell.guideLink}</ExternalLink>
+						<button class="btn ghost sm" onclick={() => go({ name: 'glossary', term: 'keyboard' })}>
+							{m.glossary.keysTitle}
+						</button>
+					</p>
+					<!-- Nothing until Kalamu has a DOI (#291): never a placeholder. -->
+					{#if citeUrl}
+						<p class="small">
+							{m.settings.aboutCite}
+							<ExternalLink href={citeUrl}>{citeUrl}</ExternalLink>
+						</p>
+					{/if}
+					<p class="muted small">{m.settings.privacy}</p>
 					<p class="muted small">
-						{#each placeholders(m.support.note) as part, i (i)}{#if 'name' in part}<ExternalLink
-									href={AUTHOR_URL}
+						{#each placeholders(m.settings.credits) as part, i (i)}{#if 'name' in part}<ExternalLink
+									href={CREDIT_URLS[part.name] ?? ''}
 								>
-									Frédérick Madore
+									{m.settings.creditNames[part.name as keyof typeof m.settings.creditNames] ??
+										part.name}
 								</ExternalLink>{:else}{part.text}{/if}{/each}
 					</p>
-					<SupportLink />
+					<p class="muted small">{m.report.note}</p>
+					<!-- The diagnostics file beside it, in every build, the Mac App Store's too: it is
+				     saved where the researcher chooses and sent by nobody. -->
+					<div class="report">
+						<ReportLink />
+						<button
+							type="button"
+							id="settings-diagnostics"
+							class="btn sm"
+							onclick={() => (diagnosticsOpen = true)}
+						>
+							<Icon name="download" size={14} />{m.diagnostics.button}
+						</button>
+					</div>
+					{#if diagnosticsOpen}
+						<DiagnosticsDialog onclose={() => (diagnosticsOpen = false)} />
+					{/if}
 				</section>
+
+				<!-- Last, so it is there for anyone who looks and in the way of nobody. Not in the
+			     Mac App Store's build, whose rules allow tips only through Apple's payments. -->
+				{#if !app.info?.app_store}
+					<section class="card block" aria-labelledby="support">
+						<h2 id="support">{m.support.title}</h2>
+						<p class="muted small">
+							{#each placeholders(m.support.note) as part, i (i)}{#if 'name' in part}<ExternalLink
+										href={AUTHOR_URL}
+									>
+										Frédérick Madore
+									</ExternalLink>{:else}{part.text}{/if}{/each}
+						</p>
+						<SupportLink />
+					</section>
+				{/if}
 			{/if}
-		{/if}
-	</div>
+		</div>
+	{/if}
 </div>
 
 <style>
+	.settings {
+		gap: var(--space-4);
+	}
+	.settings-nav {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-3);
+		min-width: 0;
+	}
+	.search-slot {
+		flex: 1 1 14rem;
+		max-width: 26rem;
+		min-width: 0;
+	}
+	.nav-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-2);
+		align-items: center;
+		padding-bottom: var(--space-3);
+		border-bottom: 1px solid var(--line);
+	}
+	.section-picker {
+		width: 100%;
+		min-width: 0;
+	}
 	/* Report a problem and the diagnostics file beside it, wrapping in a narrow window. */
 	.report {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
 	}
-	/* The first launch's welcome: a section like the others, a heading and no box, its two ways
-	   side by side, stacked when the window is narrow. */
-	.welcome {
-		display: grid;
-		gap: var(--space-3);
+	/* Compact return strip shown when browsing Settings tabs before a model or key is set up. */
+	.welcome-strip {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-3);
+		padding-bottom: var(--space-2);
+		border-bottom: 1px solid var(--line);
+		min-width: 0;
 	}
-	.welcome > * {
-		margin: 0;
-	}
-	.ways {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-		gap: var(--space-3) var(--space-5);
-		max-width: 56rem;
-	}
-	.way {
-		display: grid;
-		align-content: start;
-		justify-items: start;
-		gap: var(--space-2);
-	}
-	.way p {
-		margin: 0;
-	}
-	.way .btn {
+	.welcome-strip .btn {
 		white-space: normal;
 		text-align: left;
 	}
@@ -563,18 +887,26 @@
 	}
 	/* As wide as the server form's key field, however wide the window (#388). */
 	.key > input {
+		width: 100%;
+		min-width: 0;
 		max-width: 28rem;
 	}
 	.key-name {
 		display: flex;
+		flex-direction: column;
 		gap: var(--space-2);
-		align-items: center;
+		align-items: start;
 	}
 	.key-actions {
 		grid-column: 2;
 		display: flex;
 		gap: var(--space-2);
 		flex-wrap: wrap;
+		align-items: center;
+	}
+	/* Deliberately set apart from Test and Change so removal takes an intentional reach. */
+	.remove-key {
+		margin-inline-start: var(--space-2);
 	}
 	.key p,
 	.key .more {
@@ -591,7 +923,7 @@
 	}
 	/* No result yet: the row takes no room, and no gap above it. */
 	.result:empty {
-		margin-top: calc(-1 * var(--space-2));
+		position: absolute;
 	}
 	.ok {
 		color: var(--ok);
@@ -619,12 +951,21 @@
 		align-items: center;
 	}
 	@media (max-width: 700px) {
+		.key-name {
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: center;
+		}
 		.key {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
 		.key-actions,
-		.key p {
+		.key p,
+		.key .more {
 			grid-column: 1;
+		}
+		.remove-key {
+			margin-inline-start: 0;
 		}
 	}
 </style>

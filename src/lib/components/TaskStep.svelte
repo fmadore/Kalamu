@@ -1,5 +1,5 @@
 <script lang="ts">
-	// New job's first step: the task, and the diagram of its work drawn with the form's own files,
+	// New job's task step: the task, and the diagram of its work drawn with the form's own files,
 	// prompt and models.
 	import PipelineDiagram from './PipelineDiagram.svelte';
 	import TaskPicker from './TaskPicker.svelte';
@@ -19,6 +19,8 @@
 	let {
 		mode,
 		ask = 'transcript',
+		suggested = [],
+		forVideos = false,
 		files,
 		sources,
 		presets,
@@ -36,6 +38,8 @@
 		mode: Mode;
 		/** What a YouTube video is asked for, which the diagram draws. */
 		ask?: YoutubeAsk;
+		suggested?: Mode[];
+		forVideos?: boolean;
 		files: InspectedFile[];
 		/** The files as the job reads them: images read as one document are one source. */
 		sources: SourceFile[];
@@ -93,7 +97,7 @@
 
 <section class="step" aria-labelledby="task-label">
 	<h2 id="task-label">{m.newJob.taskLabel}</h2>
-	<TaskPicker {mode} {onpick} />
+	<TaskPicker {mode} {suggested} {forVideos} {onpick} />
 	<PipelineDiagram
 		{mode}
 		{ask}

@@ -11,6 +11,11 @@ import type { NewJob } from '../src/lib/bindings/NewJob.js';
 
 const PROMPT = 'Which prompt should the model follow?';
 
+async function compareModels(main: import('@playwright/test').Locator) {
+	await main.getByText('Compare models', { exact: true }).click();
+	await main.getByRole('button', { name: 'Compare with another model' }).click();
+}
+
 /** The job New job asked for last, without its files, which the sample data names anew. */
 async function asked(page: Page) {
 	await expect.poll(() => page.evaluate(() => window.__kalamuJobAsked !== undefined)).toBe(true);
@@ -86,7 +91,7 @@ for (const [name, task, compare] of [
 		const main = await openView(page, 'new');
 		await main.getByRole('button', { name: task }).click();
 		await main.getByRole('button', { name: 'Add files' }).click();
-		if (compare) await main.getByRole('button', { name: 'Compare with another model' }).click();
+		if (compare) await compareModels(main);
 		expect(await start(page)).toEqual(BEFORE[name]);
 	});
 }
@@ -216,7 +221,7 @@ test('Prompts opens on the chosen prompt, and Back returns to the form with its 
 test('a comparison chooses the prompt once, or for each model', async ({ page }) => {
 	const main = await openView(page, 'new');
 	await main.getByRole('button', { name: 'Add files' }).click();
-	await main.getByRole('button', { name: 'Compare with another model' }).click();
+	await compareModels(main);
 	const step = main.getByRole('region', { name: /^Which prompt should the model follow\?/ });
 	await expect(step).toContainText('Every model compared gets the same instructions.');
 	await expect(step.getByRole('radiogroup')).toHaveCount(1);
@@ -246,7 +251,7 @@ test('set-ups whose prompts differ open on a choice for each, and join on the fi
 	page
 }) => {
 	const main = await openView(page, 'new');
-	await main.getByRole('button', { name: 'Compare with another model' }).click();
+	await compareModels(main);
 	const step = main.getByRole('region', { name: /^Which prompt should the model follow\?/ });
 	await step.getByRole('button', { name: 'Choose separately for each model' }).click();
 	await step
@@ -266,7 +271,7 @@ test('a model compared that takes no prompt is named, and the choice is the othe
 	page
 }) => {
 	const main = await openView(page, 'new');
-	await main.getByRole('button', { name: 'Compare with another model' }).click();
+	await compareModels(main);
 	await main
 		.getByRole('combobox', { name: 'Provider' })
 		.nth(1)

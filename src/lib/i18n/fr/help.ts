@@ -23,7 +23,7 @@ export const glossary: Messages['glossary'] = {
 	keys: {
 		newJob: 'Ouvrir Nouveau traitement',
 		sidebar: 'Replier ou déplier la barre latérale',
-		find: 'Aller au champ de filtre ou de recherche : dans Traitements, les documents d’un projet, sa recherche et son dictionnaire, et ici',
+		find: 'Aller au champ de filtre ou de recherche dans Tous les traitements, les documents, la recherche ou le dictionnaire d’un projet, ou le Glossaire',
 		back: (pageBack: string) =>
 			`Revenir à l’écran d’où vous venez, comme le bouton Précédent de la souris. En relecture, ${pageBack} tourne plutôt à la page précédente.`,
 		escape: 'Fermer un menu ou une boîte de dialogue, ou ranger un message d’échec qui a le focus',

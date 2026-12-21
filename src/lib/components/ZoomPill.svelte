@@ -86,6 +86,18 @@
 			0 8px 24px rgba(0, 0, 0, 0.35);
 		color: var(--on-stage);
 	}
+	/* In a short pane reserve a row below the scan instead of covering its last lines. */
+	@media (max-height: 680px), (max-width: 1000px) {
+		.zoom {
+			position: static;
+			transform: none;
+			justify-content: center;
+			flex-wrap: wrap;
+			border-radius: 0;
+			box-shadow: none;
+			border-top: 1px solid var(--stage-line);
+		}
+	}
 	.tool {
 		display: grid;
 		place-items: center;

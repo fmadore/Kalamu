@@ -21,6 +21,8 @@ export const projects = {
 		} · ${jobs === 1 ? '1 job' : `${jobs} jobs`}`,
 	updated: (date: string) => `Changed ${date}`,
 	back: 'Projects',
+	projectMenu: 'Project',
+	projectMenuLabel: (name: string) => `Project actions for “${name}”`,
 	edit: 'Edit',
 	archive: 'Archive',
 	restore: 'Restore',
@@ -88,6 +90,8 @@ export const projects = {
 	activityUnpriced: (n: number) =>
 		`${n === 1 ? '1' : n} without a price (offline or not yet answered)`,
 	addFiles: 'Add files',
+	addMenu: 'Add',
+	addMenuLabel: 'Add to this project',
 	addFolder: 'Add a folder',
 	addedFiles: (n: number) => (n === 1 ? '1 document added' : `${n} documents added`),
 	/** Over the project while files are dragged over the window. */
@@ -104,14 +108,15 @@ export const projects = {
 	/** In a project with no documents yet, in place of the table: what to do first. */
 	start: {
 		title: 'Start by adding your documents',
-		first: (files: string, folder: string, job: string) =>
-			`Choose “${files}” or “${folder}” for the sources you want to read. Already ran a job on them? “${job}” brings in its results, without paying again.`,
+		first: (files: string, folder: string, job: string, addMenu: string) =>
+			`Choose “${files}” to start. Open “${addMenu}” to choose “${folder}” or “${job}”. Reusing results costs nothing.`,
 		rest: 'Nothing else has to be filled in. The other sections fill themselves as jobs read your documents: the search, the map, what to check, the dictionary and the activity.',
 		/** Above a project's search while nothing in it has been read. */
 		nothingToSearch:
 			'Nothing has been read in this project yet. Once a job has read its documents, their text can be searched here, by words or by meaning.'
 	},
 	search: 'Find a document',
+	clearDocumentFilters: 'Clear filters',
 	noMatch: 'No document matches.',
 	sortBy: 'Sort by',
 	sortTitle: 'Title',
@@ -262,11 +267,21 @@ export const projects = {
 	select: (title: string) => `Select ${title}`,
 	selected: (n: number) => (n === 1 ? '1 selected' : `${n} selected`),
 	clearSelection: 'Clear',
+	organise: 'Organise',
+	organiseTitle: (n: number) => (n === 1 ? 'Organise 1 document' : `Organise ${n} documents`),
+	moreActions: 'More',
+	moreActionsLabel: (n: number) =>
+		n === 1 ? 'More actions for 1 selected document' : `More actions for ${n} selected documents`,
 	addTo: 'Add to a collection…',
 	removeFromCollection: 'Remove from this collection',
 	newJobWith: 'New job with these',
 	workflowWith: 'Run a workflow',
+	documentMenu: (title: string) => `Actions for “${title}”`,
+	openDocument: 'Open document',
+	newJobForDocument: 'New job',
 	removeDocuments: 'Remove from project',
+	removeDocumentConfirm: (title: string) =>
+		`Remove “${title}” from the project? The original file, the jobs that read it and their results stay.`,
 	removeDocumentsConfirm: (n: number) =>
 		`Remove ${n === 1 ? 'this document' : `these ${n} documents`} from the project? The files, the jobs that read them and their results stay.`,
 	missing: 'File missing',
@@ -332,6 +347,29 @@ export const projects = {
 		preferHint: 'The result you rely on for this task. A newer run never replaces it.',
 		open: 'Review',
 		openJob: 'Job page',
+		readingRegion: 'Review',
+		openReading: 'Open review',
+		openReadingLabel: (task: string, model: string) => `Open review: ${task}, ${model}`,
+		notReviewed: 'Not reviewed',
+		reviewedSummary: (reviewed: number, total: number, corrected: number) =>
+			`${reviewed} of ${total} reviewed${corrected > 0 ? `, ${corrected} corrected` : ''}`,
+		readSummary: (finished: number, total: number, failed: number) =>
+			`${finished} of ${total} read${failed > 0 ? `, ${failed} failed` : ''}`,
+		allResults: (n: number) => `All results (${n})`,
+		seeResults: (n: number) => (n === 1 ? 'See result' : `See results (${n})`),
+		chooseReading: 'Choose a reading',
+		chooseReadingLabel: 'Choose a reading to review',
+		severalPreferred: (n: number) => `${n} preferred results. Choose which reading to open.`,
+		severalReviewed: (n: number) =>
+			`${n} reviewed results, none preferred. Choose a reading or mark one preferred below.`,
+		severalUnreviewed: (n: number) =>
+			`${n} results, none preferred or reviewed. Choose a reading or compare them below.`,
+		onlyDecisions: (n: number) =>
+			n === 1 ? '1 quick decision result.' : `${n} quick decision results.`,
+		missingOriginalReview:
+			'The original is missing: saved readings still open, without the source.',
+		missingOriginalUnread:
+			'Not read yet. The original is missing: find it on the project’s page to read it.',
 		detach: 'Untie',
 		detachConfirm: 'Untie this result from the document? The job and its results stay.',
 		pieces: (finished: number, total: number, failed: number) =>
@@ -538,8 +576,8 @@ export const projectFile = {
 export const originals = {
 	notice: (n: number) =>
 		n === 1
-			? 'The file of 1 document is missing: its results are kept, but its pages cannot be shown or read again.'
-			: `The files of ${n} documents are missing: their results are kept, but their pages cannot be shown or read again.`,
+			? '1 file missing: results are kept, pages cannot be shown or read again.'
+			: `${n} files missing: results are kept, pages cannot be shown or read again.`,
 	find: 'Find the files…',
 	title: 'Find the missing files',
 	lede: 'Choose a folder: Kalamu looks through it and its sub-folders for files with exactly the same content as the missing ones, whatever their names. Nothing is moved, copied or changed.',

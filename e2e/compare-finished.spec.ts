@@ -165,7 +165,9 @@ test('a project’s selection is compared when one job read it, and says why not
 	await row('Bulletin, May 1957').getByRole('checkbox').check();
 	await row('Interview with the imam').getByRole('checkbox').check();
 	const bar = main.getByRole('toolbar');
-	const compare = bar.getByRole('button', { name: 'Compare with another model' });
+	const more = bar.getByRole('button', { name: 'More', exact: true });
+	await more.click();
+	const compare = page.getByRole('menuitem', { name: 'Compare with another model' });
 	await expect(compare).toHaveAttribute('aria-disabled', 'true');
 	await expect(compare).toHaveAttribute(
 		'title',
@@ -180,7 +182,9 @@ test('a project’s selection is compared when one job read it, and says why not
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 
 	// The bulletin alone: read by one job.
+	if (await compare.isVisible()) await page.keyboard.press('Escape');
 	await row('Interview with the imam').getByRole('checkbox').uncheck();
+	await more.click();
 	await expect(compare).toHaveAttribute('aria-disabled', 'false');
 	await compare.click();
 	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
@@ -201,9 +205,8 @@ test('a document with no text read says so on the action', async ({ page }) => {
 	const main = page.getByRole('main');
 	await expect(main.getByRole('table')).toBeVisible();
 	await main.getByRole('checkbox', { name: 'Select all documents shown' }).check();
-	const compare = main
-		.getByRole('toolbar')
-		.getByRole('button', { name: 'Compare with another model' });
+	await main.getByRole('toolbar').getByRole('button', { name: 'More', exact: true }).click();
+	const compare = page.getByRole('menuitem', { name: 'Compare with another model' });
 	await expect(compare).toHaveAttribute('title', /^Nothing has been read into text from /);
 });
 

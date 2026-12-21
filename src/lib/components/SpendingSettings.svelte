@@ -8,7 +8,7 @@
 	import { providerNameOf } from '#lib/catalogText.js';
 	import { askForFolders, pickTableSave, tableExported } from '#lib/dialogs.js';
 	import { formatDate, formatUsd, messages } from '#lib/i18n/index.js';
-	import { byMonth, monthName, parseCeiling, totalOf } from '#lib/spending.js';
+	import { byMonth, monthName, parseCeiling, totalOf, type Month } from '#lib/spending.js';
 	import { app } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
@@ -16,22 +16,95 @@
 	let { onsave }: { onsave: () => Promise<void> } = $props();
 	const m = messages();
 
+	type CurrentMonthState =
+		| { kind: 'loading' }
+		| { kind: 'unavailable' }
+		| { kind: 'ready'; monthKey: string; month: Month | null };
+
+	/** Current calendar month in this computer's local time zone (`YYYY-MM`), matching SQLite's
+	 *  `localtime` in the spending ledger. */
+	function localMonthNow(): { key: string; year: number } {
+		const now = new Date();
+		const y = now.getFullYear();
+		const mo = String(now.getMonth() + 1).padStart(2, '0');
+		return { key: `${String(y).padStart(4, '0')}-${mo}`, year: y };
+	}
+
 	/** The year shown, `null` for every year. */
 	let year = $state<number | null>(null);
 	let report = $state<SpendingReport | null>(null);
+	let currentMonthState = $state<CurrentMonthState>({ kind: 'loading' });
+	let loadSeq = 0;
 	const months = $derived(report ? byMonth(report.rows) : []);
 	const total = $derived(totalOf(months));
 	const action = new Action({ report: (message) => toast(message, { kind: 'error' }) });
 
 	async function load() {
-		await action.run(
-			() => api.spendingReport(year),
-			(read) => (report = read)
+		const seq = ++loadSeq;
+		const requestedYear = year;
+		const now = localMonthNow();
+		const coversCurrentMonth = requestedYear === null || requestedYear === now.year;
+		const ok = await action.run(
+			() => api.spendingReport(requestedYear),
+			(read) => {
+				if (seq !== loadSeq) return;
+				report = read;
+				if (coversCurrentMonth) {
+					const found = byMonth(read.rows).find((entry) => entry.month === now.key) ?? null;
+					currentMonthState = { kind: 'ready', monthKey: now.key, month: found };
+				}
+			}
 		);
+		if (!ok && seq === loadSeq && coversCurrentMonth && currentMonthState.kind !== 'ready') {
+			currentMonthState = { kind: 'unavailable' };
+		}
 	}
 	$effect(() => {
 		void year;
 		void load();
+	});
+
+	const currentMonth = $derived(
+		currentMonthState.kind === 'ready' ? currentMonthState.month : null
+	);
+	const monthCeiling = $derived(
+		app.settings?.month_ceiling_usd != null &&
+			Number.isFinite(app.settings.month_ceiling_usd) &&
+			app.settings.month_ceiling_usd > 0
+			? app.settings.month_ceiling_usd
+			: null
+	);
+	const monthCeilingReached = $derived(
+		monthCeiling !== null &&
+			currentMonth !== null &&
+			currentMonth.priced > 0 &&
+			currentMonth.cost >= monthCeiling
+	);
+	const currentMonthLabel = $derived(
+		currentMonthState.kind === 'ready'
+			? m.settingsSummary.thisMonth(monthName(currentMonthState.monthKey, m.locale.tag))
+			: ''
+	);
+	const currentMonthFigure = $derived.by(() => {
+		if (!currentMonth || currentMonth.priced === 0) return null;
+		const spent = formatUsd(currentMonth.cost);
+		return monthCeiling !== null
+			? m.settingsSummary.ofCeiling(spent, formatUsd(monthCeiling))
+			: spent;
+	});
+	const currentMonthExtra = $derived.by(() => {
+		if (!currentMonth || currentMonth.priced === 0 || currentMonth.unpriced === 0) return null;
+		return m.settingsSummary.plusUnpriced(m.spending.calls(currentMonth.unpriced));
+	});
+	const currentMonthEmpty = $derived.by(() => {
+		if (currentMonth && currentMonth.priced > 0) return null;
+		if (currentMonth && currentMonth.unpriced > 0) {
+			return m.settingsSummary.unpricedOnly(m.spending.calls(currentMonth.unpriced));
+		}
+		if (currentMonth && currentMonth.here > 0) {
+			return m.settingsSummary.hereOnly(m.spending.calls(currentMonth.here));
+		}
+		return m.settingsSummary.nothingThisMonth;
 	});
 
 	/** The default ceiling as typed: left empty, or nothing, for none. */
@@ -74,17 +147,55 @@
 		<h2 id="spending-limits">{m.spending.limitsTitle}</h2>
 		<label class="field narrow">
 			<span>{m.spending.defaultCeiling}</span>
-			<input type="text" inputmode="decimal" bind:value={typed} onchange={setCeiling} />
+			<input
+				type="text"
+				inputmode="decimal"
+				id="spending-default-ceiling"
+				bind:value={typed}
+				onchange={setCeiling}
+			/>
 		</label>
 		<p class="muted small">{m.spending.defaultCeilingHint}</p>
-		<label class="field narrow">
-			<span>{m.spending.monthCeiling}</span>
-			<input type="text" inputmode="decimal" bind:value={typedMonth} onchange={setMonthCeiling} />
-		</label>
+		<div class="ceiling-row">
+			<label class="field narrow">
+				<span>{m.spending.monthCeiling}</span>
+				<input
+					type="text"
+					inputmode="decimal"
+					aria-describedby={currentMonthState.kind !== 'loading'
+						? 'month-spending-summary'
+						: undefined}
+					id="spending-month-ceiling"
+					bind:value={typedMonth}
+					onchange={setMonthCeiling}
+				/>
+			</label>
+			{#if currentMonthState.kind === 'unavailable'}
+				<p id="month-spending-summary" class="muted small ceiling-summary" role="status">
+					{m.settingsSummary.monthSpendingUnavailable}
+				</p>
+			{:else if currentMonthState.kind === 'ready'}
+				<p id="month-spending-summary" class="small ceiling-summary" aria-live="polite">
+					<span class="summary-label">{currentMonthLabel}{m.common.colon}</span>
+					{#if currentMonthFigure !== null}
+						<span class="num">{currentMonthFigure}</span>
+						{#if currentMonthExtra}
+							<span class="muted">{currentMonthExtra}</span>
+						{/if}
+						{#if monthCeilingReached}
+							<span class="chip warn">{m.settingsSummary.ceilingReached}</span>
+						{/if}
+					{:else if currentMonthEmpty}
+						<span class="muted">{currentMonthEmpty}</span>
+					{/if}
+				</p>
+			{/if}
+		</div>
 		<p class="muted small">{m.spending.monthCeilingHint}</p>
 		<label class="inline small">
 			<input
 				type="checkbox"
+				id="spending-past-estimate"
 				bind:checked={app.settings.pause_past_estimate}
 				onchange={() => void onsave()}
 			/>
@@ -208,6 +319,30 @@
 	}
 	.narrow {
 		max-width: 18rem;
+	}
+	.ceiling-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-4);
+		align-items: end;
+	}
+	.ceiling-row > .narrow {
+		flex: 0 1 18rem;
+		min-width: 0;
+		width: 100%;
+	}
+	.ceiling-summary {
+		flex: 1 1 16rem;
+		min-width: 0;
+		padding: 0.375rem 0;
+	}
+	.ceiling-summary .chip {
+		margin-inline-start: var(--space-2);
+		vertical-align: middle;
+	}
+	.summary-label {
+		color: var(--text-secondary);
+		font-weight: 500;
 	}
 	.inline {
 		display: inline-flex;

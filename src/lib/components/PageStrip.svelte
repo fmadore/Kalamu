@@ -183,6 +183,19 @@
 		height: 100%;
 		background: var(--ok);
 	}
+	@media (max-height: 680px) {
+		.pages {
+			padding-block: var(--space-1);
+		}
+		.piece.paged :global(.thumb) {
+			display: none;
+		}
+		.piece.paged {
+			min-width: 2.25rem;
+			height: 2rem;
+			padding-block: 0;
+		}
+	}
 	@media (max-width: 820px) {
 		.tally {
 			display: none;

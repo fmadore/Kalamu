@@ -236,6 +236,37 @@
 			overflow-wrap: anywhere;
 		}
 	}
+	/* In a compact example, five columns can break even ordinary words mid-line.
+	   Keep the order and put the caption beside its icon instead. */
+	@container (max-width: 32rem) {
+		.compact .stages {
+			flex-direction: column;
+			gap: var(--space-2);
+		}
+		.compact .stage {
+			flex: none;
+			grid-template-columns: 2.25rem minmax(0, 1fr);
+			justify-items: start;
+			align-items: center;
+			text-align: left;
+			gap: 0 var(--space-3);
+		}
+		.compact .tile {
+			grid-row: 1 / span 2;
+		}
+		.compact .caption:last-child {
+			grid-row: 1 / span 2;
+		}
+		.compact .connector {
+			top: calc(-1 * var(--space-2));
+			left: calc(1.125rem - 1px);
+			width: 2px;
+			height: var(--space-2);
+		}
+		.compact .dot {
+			display: none;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.stage,
 		.dot,

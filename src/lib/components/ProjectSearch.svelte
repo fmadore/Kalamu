@@ -1,3 +1,9 @@
+<script module lang="ts">
+	/** The match or document opened last from a project's word search, so Back returns focus to
+	 * it once the view mounts again. Kept in memory only. */
+	const lastOpened = new Map<string, string>();
+</script>
+
 <script lang="ts">
 	// A project's search: every passage of its documents that holds some words, in the text as the
 	// researcher corrected it, grouped by document and by reading, each opening its review where
@@ -5,7 +11,7 @@
 	// as absence. The search runs in Rust on a local copy of the results' text, prepared as soon as
 	// the search opens, its progress shown. Above it, the choice of the search by meaning
 	// (`MeaningSearch`), the words staying the default.
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import Icon from './Icon.svelte';
 	import TermLink from './TermLink.svelte';
 	import MeaningSearch from './MeaningSearch.svelte';
@@ -62,6 +68,7 @@
 	const MODES: MatchMode[] = ['phrase', 'all_words', 'near'];
 	const KINDS = ['words', 'meaning'] as const;
 	const KIND_KEY = 'kalamu.search.kind';
+	const FILTERS_ID = 'project-search-filters';
 	/** Words or meaning, as last chosen for this project on this computer; words at first. */
 	let kind = $state<'words' | 'meaning'>(
 		// svelte-ignore state_referenced_locally
@@ -79,16 +86,71 @@
 	let view = $state.raw<SearchView | null>(kept?.view ?? null);
 	let error = $state<string | null>(null);
 	let busy = $state(false);
+	let filtersOpen = $state(false);
 	/** How far the project's text is prepared for searching, while it is. */
 	let preparing = $state<{ done: number; total: number } | null>(null);
+
+	let root = $state<HTMLDivElement | null>(null);
+	let searchInput = $state<HTMLInputElement | null>(null);
+	let scopeSelect = $state<HTMLSelectElement | null>(null);
+	let filtersToggle = $state<HTMLButtonElement | null>(null);
 
 	const tasks = $derived(request.generated ? [...TEXT_TASKS, ...GENERATED_TASKS] : TEXT_TASKS);
 	const ready = $derived(searchableQuery(request.query, request.mode));
 
+	/** Active optional filters (excluding query and collection scope), summarised when collapsed. */
+	const activeFilters = $derived.by(() => {
+		const items: { key: string; label: string }[] = [];
+		if (request.mode === 'all_words') {
+			items.push({
+				key: 'mode',
+				label: `${m.search.mode}${m.common.colon} ${m.search.modes.all_words}`
+			});
+		} else if (request.mode === 'near') {
+			items.push({
+				key: 'mode',
+				label: `${m.search.mode}${m.common.colon} ${m.search.activeNear(request.near)}`
+			});
+		}
+		if (request.tag !== null) {
+			items.push({
+				key: 'tag',
+				label: `${m.search.tag}${m.common.colon} ${request.tag}`
+			});
+		}
+		if (request.task !== null) {
+			items.push({
+				key: 'task',
+				label: `${m.search.task}${m.common.colon} ${m.task[request.task]}`
+			});
+		}
+		if (request.review !== 'any') {
+			items.push({
+				key: 'review',
+				label: `${m.search.review}${m.common.colon} ${m.search.reviewFilter[request.review]}`
+			});
+		}
+		if (request.results !== 'preferred') {
+			items.push({
+				key: 'results',
+				label: `${m.search.results}${m.common.colon} ${m.search.resultChoice[request.results]}`
+			});
+		}
+		if (request.generated) {
+			items.push({
+				key: 'generated',
+				label: m.search.activeGenerated
+			});
+		}
+		return items;
+	});
+
 	/** Raised by each search, so only the newest one's answer, failure or end is shown. */
 	let ticket = 0;
+	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	async function run() {
+		clearTimeout(timer);
 		if (!ready) return;
 		const asked = $state.snapshot(request);
 		const mine = ++ticket;
@@ -110,11 +172,18 @@
 	}
 
 	// Typing searches once the words settle; a filter changed searches again at once.
-	let timer: ReturnType<typeof setTimeout> | undefined;
 	$effect(() => {
-		void request.query;
 		clearTimeout(timer);
-		if (searchableQuery(request.query, request.mode)) timer = setTimeout(() => void run(), 400);
+		if (searchableQuery(request.query, request.mode)) {
+			timer = setTimeout(() => void run(), 400);
+		} else {
+			// A late answer must not replace the empty state after the query was cleared.
+			ticket++;
+			view = null;
+			busy = false;
+			error = null;
+			keepSearch(projectId, $state.snapshot(request), null);
+		}
 		return () => clearTimeout(timer);
 	});
 
@@ -124,7 +193,36 @@
 		void run();
 	}
 
+	/** Resets optional filters while keeping the query and collection scope intact. */
+	function resetFilters() {
+		const fresh = blankRequest();
+		request.mode = fresh.mode;
+		request.near = fresh.near;
+		request.tag = fresh.tag;
+		request.task = fresh.task;
+		request.review = fresh.review;
+		request.results = fresh.results;
+		request.generated = fresh.generated;
+		clearTimeout(timer);
+		if (searchableQuery(request.query, request.mode)) {
+			void run();
+		}
+		(filtersToggle ?? searchInput)?.focus({ preventScroll: true });
+	}
+
+	function searchWholeProject() {
+		request.collection = null;
+		clearTimeout(timer);
+		void run();
+		(scopeSelect ?? searchInput)?.focus({ preventScroll: true });
+	}
+
+	function hitKey(result: ResultHits, hit: Hit): string {
+		return `${result.job_id}/${result.setup_id}/${hit.index}/${hit.term}/${hit.nth}`;
+	}
+
 	function open(result: ResultHits, hit: Hit) {
+		lastOpened.set(projectId, `hit:${hitKey(result, hit)}`);
 		go({
 			name: 'review',
 			jobId: result.job_id,
@@ -133,9 +231,28 @@
 		});
 	}
 
+	function openDocument(documentId: string) {
+		lastOpened.set(projectId, `doc:${documentId}`);
+		go({ name: 'projects', projectId, documentId });
+	}
+
 	// The text prepared before the first search, so that it need not wait; a search begun
 	// meanwhile carries on from where the preparation got to.
 	onMount(() => {
+		const returned = kind === 'words' && view ? lastOpened.get(projectId) : undefined;
+		if (returned) {
+			lastOpened.delete(projectId);
+			void tick().then(() => {
+				const target = root?.querySelector<HTMLElement>(
+					`[data-return-target="${CSS.escape(returned)}"]`
+				);
+				if (target?.isConnected) {
+					target.focus({ preventScroll: true });
+					target.scrollIntoView({ block: 'center', inline: 'nearest' });
+				}
+			});
+		}
+
 		const stop = listenWhileMounted(() =>
 			on.searchProgress((p) => {
 				if (p.project_id !== projectId) return;
@@ -169,22 +286,25 @@
 			.join(' · ');
 </script>
 
-<div class="search-view">
+<div class="search-view" bind:this={root}>
 	<div class="kinds" role="group" aria-label={m.meaning.kind}>
 		<span class="muted">{m.meaning.kind}</span>
 		{#each KINDS as k (k)}
-			<button class="btn sm kind" aria-pressed={kind === k} onclick={() => chooseKind(k)}>
+			<button
+				type="button"
+				class="btn sm kind"
+				aria-pressed={kind === k}
+				onclick={() => chooseKind(k)}
+			>
 				{m.meaning.kinds[k]}
 			</button>
 		{/each}
 		<TermLink term="meaning" />
 	</div>
-	{#if unread}<p class="muted">{m.projects.start.nothingToSearch}</p>{/if}
+	{#if unread}<p class="muted unread-note">{m.projects.start.nothingToSearch}</p>{/if}
 	{#if kind === 'meaning'}
 		<MeaningSearch {projectId} {collections} {tags} />
 	{:else}
-		<p class="lede muted">{m.search.lede}</p>
-
 		<form
 			class="query"
 			role="search"
@@ -196,46 +316,19 @@
 			<label class="table-search">
 				<Icon name="search" size={14} />
 				<input
+					bind:this={searchInput}
 					type="search"
+					dir="auto"
 					bind:value={request.query}
 					data-find
 					placeholder={m.search.placeholder}
 					aria-label={m.search.query}
 				/>
 			</label>
-			<button class="btn primary sm" disabled={!ready || busy}>{m.search.go}</button>
-		</form>
-
-		<div class="table-filters">
-			<label class="pick">
-				<span>{m.search.mode}</span>
-				<select bind:value={request.mode} onchange={refilter}>
-					{#each MODES as mode (mode)}
-						<option value={mode}>{m.search.modes[mode]}</option>
-					{/each}
-				</select>
-			</label>
-			{#if request.mode === 'near'}
-				<label class="pick">
-					<span>{m.search.near}</span>
-					<input
-						class="distance num"
-						type="number"
-						min="0"
-						max="100"
-						bind:value={request.near}
-						onchange={() => {
-							request.near = Math.min(Math.max(Math.round(request.near) || 0, 0), 100);
-							refilter();
-						}}
-					/>
-					<span>{m.search.nearWords}</span>
-				</label>
-			{/if}
 			{#if collections.length > 0}
-				<label class="pick">
+				<label class="pick scope">
 					<span>{m.search.scope}</span>
-					<select bind:value={request.collection} onchange={refilter}>
+					<select bind:this={scopeSelect} bind:value={request.collection} onchange={refilter}>
 						<option value={null}>{m.search.wholeProject}</option>
 						{#each collections as c (c.collection.id)}
 							<option value={c.collection.id}>{c.collection.name}</option>
@@ -243,46 +336,112 @@
 					</select>
 				</label>
 			{/if}
-			{#if tags.length > 0}
-				<label class="pick">
-					<span>{m.search.tag}</span>
-					<select bind:value={request.tag} onchange={refilter}>
-						<option value={null}>{m.search.anyTag}</option>
-						{#each tags as t (t.name)}
-							<option value={t.name}>{t.name}</option>
-						{/each}
-					</select>
-				</label>
+			<button type="submit" class="btn primary sm" disabled={!ready || busy}>{m.search.go}</button>
+		</form>
+
+		<div class="controls-bar">
+			<button
+				bind:this={filtersToggle}
+				type="button"
+				class="btn sm filters-toggle"
+				aria-expanded={filtersOpen}
+				aria-controls={filtersOpen ? FILTERS_ID : undefined}
+				onclick={() => (filtersOpen = !filtersOpen)}
+			>
+				<Icon name={filtersOpen ? 'expand' : 'chevron'} size={14} />
+				<span>{m.search.filters}</span>
+				{#if activeFilters.length > 0}
+					<span class="filter-count num">({activeFilters.length})</span>
+				{/if}
+			</button>
+
+			{#if activeFilters.length > 0}
+				<ul class="active-filters" aria-label={m.search.activeFilters}>
+					{#each activeFilters as item (item.key)}
+						<li class="chip active-filter">{item.label}</li>
+					{/each}
+				</ul>
+				<button type="button" class="btn ghost sm" onclick={resetFilters}>
+					{m.search.resetFilters}
+				</button>
+			{:else if collections.length === 0}
+				<span class="scope-note muted">
+					{m.search.scope}{m.common.colon}
+					{m.search.wholeProject}
+				</span>
 			{/if}
-			<label class="pick">
-				<span>{m.search.task}</span>
-				<select bind:value={request.task} onchange={refilter}>
-					<option value={null}>{m.search.anyTask}</option>
-					{#each tasks as t (t)}
-						<option value={t}>{m.task[t]}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="pick">
-				<span>{m.search.review}</span>
-				<select bind:value={request.review} onchange={refilter}>
-					{#each REVIEW as r (r)}
-						<option value={r}>{m.search.reviewFilter[r]}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="pick">
-				<span>{m.search.results}</span>
-				<select bind:value={request.results} onchange={refilter}>
-					<option value="preferred">{m.search.resultChoice.preferred}</option>
-					<option value="all">{m.search.resultChoice.all}</option>
-				</select>
-			</label>
-			<label class="check">
-				<input type="checkbox" bind:checked={request.generated} onchange={refilter} />
-				<span>{m.search.generated}</span>
-			</label>
 		</div>
+
+		{#if filtersOpen}
+			<div id={FILTERS_ID} class="filters-panel" role="group" aria-label={m.search.filters}>
+				<div class="table-filters">
+					<label class="pick">
+						<span>{m.search.mode}</span>
+						<select bind:value={request.mode} onchange={refilter}>
+							{#each MODES as mode (mode)}
+								<option value={mode}>{m.search.modes[mode]}</option>
+							{/each}
+						</select>
+					</label>
+					{#if request.mode === 'near'}
+						<label class="pick">
+							<span>{m.search.near}</span>
+							<input
+								class="distance num"
+								type="number"
+								min="0"
+								max="100"
+								bind:value={request.near}
+								onchange={() => {
+									request.near = Math.min(Math.max(Math.round(request.near) || 0, 0), 100);
+									refilter();
+								}}
+							/>
+							<span>{m.search.nearWords}</span>
+						</label>
+					{/if}
+					{#if tags.length > 0}
+						<label class="pick">
+							<span>{m.search.tag}</span>
+							<select bind:value={request.tag} onchange={refilter}>
+								<option value={null}>{m.search.anyTag}</option>
+								{#each tags as t (t.name)}
+									<option value={t.name}>{t.name}</option>
+								{/each}
+							</select>
+						</label>
+					{/if}
+					<label class="pick">
+						<span>{m.search.task}</span>
+						<select bind:value={request.task} onchange={refilter}>
+							<option value={null}>{m.search.anyTask}</option>
+							{#each tasks as t (t)}
+								<option value={t}>{m.task[t]}</option>
+							{/each}
+						</select>
+					</label>
+					<label class="pick">
+						<span>{m.search.review}</span>
+						<select bind:value={request.review} onchange={refilter}>
+							{#each REVIEW as r (r)}
+								<option value={r}>{m.search.reviewFilter[r]}</option>
+							{/each}
+						</select>
+					</label>
+					<label class="pick">
+						<span>{m.search.results}</span>
+						<select bind:value={request.results} onchange={refilter}>
+							<option value="preferred">{m.search.resultChoice.preferred}</option>
+							<option value="all">{m.search.resultChoice.all}</option>
+						</select>
+					</label>
+				</div>
+				<label class="check">
+					<input type="checkbox" bind:checked={request.generated} onchange={refilter} />
+					<span>{m.search.generated}</span>
+				</label>
+			</div>
+		{/if}
 
 		<p class="hint muted">
 			{request.mode === 'phrase' ? m.search.orHint : m.search.quotesHint}
@@ -298,9 +457,16 @@
 			<p class="muted" role="status">{m.search.searching}</p>
 		{/if}
 
+		{#if !view && !unread && !preparing && !busy && !error && !request.query.trim()}
+			<div class="empty-state">
+				<p class="empty-title">{m.search.emptyTitle}</p>
+				<p class="muted">{m.search.emptyNote}</p>
+			</div>
+		{/if}
+
 		{#if view}
-			<div class="summary" aria-live="polite">
-				<p class="num">
+			<div class="summary" class:empty-state={view.matches === 0} aria-live="polite">
+				<p class="summary-head num">
 					{view.matches === 0
 						? m.search.none
 						: m.search.matches(view.matches, view.documents_matched)}
@@ -310,6 +476,18 @@
 				{/if}
 				{#if view.ignored.length > 0}
 					<p class="muted">{m.search.ignored(view.ignored.join(', '))}</p>
+				{/if}
+				{#if view.matches === 0}
+					<p class="muted">
+						{activeFilters.length > 0 ? m.search.noMatchesFiltered : m.search.noMatchesHint}
+					</p>
+					{#if request.collection !== null}
+						<div class="empty-actions">
+							<button type="button" class="btn sm" onclick={searchWholeProject}>
+								{m.search.searchWholeProject}
+							</button>
+						</div>
+					{/if}
 				{/if}
 				<ul class="coverage muted num">
 					<li>{m.search.coverage(view.coverage.searched, view.coverage.documents)}</li>
@@ -328,8 +506,10 @@
 				<section class="document">
 					<h3>
 						<button
+							type="button"
 							class="link"
-							onclick={() => go({ name: 'projects', projectId, documentId: d.document_id })}
+							data-return-target={`doc:${d.document_id}`}
+							onclick={() => openDocument(d.document_id)}
 						>
 							{d.title}
 						</button>
@@ -350,7 +530,9 @@
 									{@const origin = hitOrigin(h, m)}
 									<li>
 										<button
+											type="button"
 											class="hit"
+											data-return-target={`hit:${hitKey(r, h)}`}
 											aria-label={m.search.open(place)}
 											onclick={() => open(r, h)}
 										>
@@ -380,10 +562,11 @@
 			{/each}
 		{/if}
 
-		<p class="rebuild muted">
-			{m.search.rebuildHint}
-			<button class="link" onclick={rebuild}>{m.search.rebuild}</button>
-		</p>
+		<details class="rebuild muted">
+			<summary>{m.search.indexHelp}</summary>
+			<p>{m.search.rebuildHint}</p>
+			<button type="button" class="link" onclick={rebuild}>{m.search.rebuild}</button>
+		</details>
 	{/if}
 </div>
 
@@ -391,11 +574,11 @@
 	.search-view {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-4);
+		gap: var(--space-3);
 		align-content: start;
 		min-width: 0;
 	}
-	.lede {
+	.unread-note {
 		max-width: 44rem;
 		font-size: var(--type-sm);
 	}
@@ -419,15 +602,82 @@
 	.query {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2);
+		gap: var(--space-2) var(--space-3);
 		align-items: center;
+		min-width: 0;
 	}
 	.query .table-search {
-		max-width: 32rem;
+		flex: 1 1 14rem;
+		min-width: 0;
+		max-width: 28rem;
+	}
+	.query .table-search input {
+		min-width: 0;
+		width: 100%;
+		min-height: var(--control-md);
+		padding: var(--space-1) var(--space-3);
+		border: 1px solid var(--control-line);
+		border-radius: var(--radius-control);
+		background: var(--surface-2);
+		color: var(--text-bright);
+		font-size: var(--type-sm);
+	}
+	.query .table-search input:hover {
+		border-color: var(--control-line-hover);
+	}
+	.scope {
+		min-width: 0;
+	}
+	.scope select {
+		max-width: min(100%, 16rem);
+	}
+	.controls-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		min-width: 0;
+	}
+	.filters-toggle {
+		gap: var(--space-1);
+	}
+	.filters-toggle[aria-expanded='true'] {
+		background: var(--wash);
+		border-color: var(--control-line-hover);
+	}
+	.filter-count {
+		color: var(--text-muted);
+	}
+	.active-filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		min-width: 0;
+	}
+	.active-filter {
+		white-space: normal;
+		overflow-wrap: anywhere;
+		max-width: 100%;
+	}
+	.scope-note {
+		font-size: var(--type-xs);
+	}
+	.filters-panel {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-3) 0;
+		border-top: 1px solid var(--line);
+		border-bottom: 1px solid var(--line);
+		min-width: 0;
 	}
 	.pick {
 		display: inline-flex;
 		flex-wrap: wrap;
+		min-width: 0;
 		max-width: 100%;
 		align-items: center;
 		gap: var(--space-2);
@@ -435,6 +685,7 @@
 		color: var(--text-secondary);
 	}
 	.pick select {
+		min-width: 0;
 		max-width: 100%;
 	}
 	.distance {
@@ -451,18 +702,38 @@
 	}
 	.check {
 		display: inline-flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: var(--space-2);
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
+		max-width: 44rem;
+	}
+	.check input {
+		margin-top: 0.2rem;
+		flex: none;
 	}
 	.summary {
 		display: grid;
 		gap: var(--space-1);
 	}
-	.summary > p:first-child {
+	.summary-head,
+	.empty-title {
 		color: var(--text-bright);
 		font-weight: 500;
+	}
+	.empty-state {
+		display: grid;
+		gap: var(--space-2);
+		max-width: 44rem;
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--line);
+		font-size: var(--type-sm);
+	}
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding-top: var(--space-1);
 	}
 	.coverage {
 		margin: 0;
@@ -560,7 +831,19 @@
 		font-size: var(--type-xs);
 		max-width: 44rem;
 	}
+	.rebuild summary {
+		cursor: pointer;
+		width: fit-content;
+	}
+	.rebuild p {
+		margin-block: var(--space-2);
+	}
 	@media (max-width: 640px) {
+		.query .table-search,
+		.scope,
+		.scope select {
+			max-width: 100%;
+		}
 		.hit {
 			grid-template-columns: minmax(0, 1fr);
 		}

@@ -9,7 +9,8 @@ import { openView } from './helpers.js';
 
 async function openDialog(page: Page) {
 	await openView(page, 'project');
-	await page.getByRole('button', { name: 'Fill descriptions from Zotero' }).click();
+	await page.getByRole('button', { name: 'Project', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Fill descriptions from Zotero' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Fill descriptions from Zotero' });
 	await expect(dialog).toBeVisible();
 	return dialog;
@@ -77,7 +78,8 @@ test.describe('in French', () => {
 
 	test('the button and the dialog are in French', async ({ page }) => {
 		await openView(page, 'project');
-		await page.getByRole('button', { name: 'Remplir les descriptions depuis Zotero' }).click();
+		await page.getByRole('button', { name: 'Projet', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Remplir les descriptions depuis Zotero' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Remplir les descriptions depuis Zotero' });
 		await dialog.getByRole('button', { name: 'Choisir le fichier…' }).click();
 		await expect(dialog.getByRole('button', { name: 'Remplir 2 descriptions' })).toBeVisible();

@@ -15,8 +15,23 @@ export const workflows: Messages['workflows'] = {
 	steps: (n: number) => (n === 1 ? '1 étape' : `${n} étapes`),
 	version: (n: number) => `version ${n}`,
 	runs: 'Exécutions',
+	activeRuns: 'En cours et en attente',
+	pastRuns: 'Exécutions passées',
 	noRuns: 'Les chaînes que vous exécutez apparaissent ici, avec le traitement de chaque étape.',
 	started: (when: string) => `Lancée le ${when}`,
+	concepts: {
+		toggle: 'Différence entre prompt, configuration enregistrée et chaîne de traitement',
+		lead: 'Par exemple, avec un dossier de lettres numérisées :',
+		prompt: 'Prompt',
+		promptText:
+			'Les instructions envoyées à un modèle pour une tâche, comme « Document imprimé ou dactylographié » pour transcrire une page, ou « Personnes, lieux et organisations » pour relever les noms.',
+		pipeline: 'Configuration enregistrée',
+		pipelineText:
+			'Les réglages réutilisables d’un seul traitement (tâche, modèle, prompt, langues et formats), par exemple lire ces lettres en français et enregistrer en .txt et .docx.',
+		workflow: 'Chaîne de traitement',
+		workflowText:
+			'Plusieurs étapes exécutées à la suite sur les mêmes fichiers : lancer cette configuration de lecture, marquer une pause pour vérifier et corriger le texte, puis exécuter « Personnes, lieux et organisations » sur votre texte corrigé.'
+	},
 	back: 'Toutes les chaînes',
 	name: 'Nom de la chaîne',
 	stepsTitle: 'Étapes',
@@ -137,6 +152,39 @@ export const workflows: Messages['workflows'] = {
 		finished: 'Terminée',
 		stopped: 'Arrêtée'
 	},
+	runState: {
+		pendingReview: 'En attente de relecture'
+	},
+	runDetail: {
+		review: (n: number, of: number, name: string, next: string) =>
+			next
+				? `Étape ${n} sur ${of} (${name}) terminée · Étape suivante → ${next}`
+				: `Étape ${n} sur ${of} (${name}) terminée`,
+		attention: (n: number, of: number, name: string, next: string) =>
+			next
+				? `Étape ${n} sur ${of} (${name}) : pages non lues · Relancez ou continuez avant ${next}`
+				: `Étape ${n} sur ${of} (${name}) : pages non lues · Relancez ou continuez`,
+		paused: (n: number, of: number, name: string) =>
+			`Étape ${n} sur ${of} (${name}) · Ouvrez pour lancer ou reprendre`,
+		running: (n: number, of: number, name: string, progress: string | null) =>
+			progress
+				? `Étape ${n} sur ${of} (${name}) : ${progress}`
+				: `Étape ${n} sur ${of} (${name}) en cours`,
+		waiting: (n: number, of: number, name: string) =>
+			`Étape ${n} sur ${of} (${name}) en attente de démarrage`,
+		stepsWaiting: (n: number) => (n === 1 ? '1 étape en attente' : `${n} étapes en attente`),
+		finished: (n: number) => (n === 1 ? '1 étape terminée' : `Les ${n} étapes terminées`),
+		finishedWithErrors: (n: number) =>
+			n === 1
+				? '1 étape terminée, avec des pages non lues'
+				: `Les ${n} étapes terminées, avec des pages non lues`,
+		stoppedCancelled: (done: number, of: number) =>
+			done > 0
+				? `Arrêtée · ${done} ${done === 1 ? 'étape terminée' : 'étapes terminées'} sur ${of}`
+				: 'Arrêtée avant la fin',
+		stoppedStep: (n: number, of: number, name: string, state: string) =>
+			`Étape ${n} sur ${of} (${name}) : ${state}`
+	},
 	waitingFor: (n: number) => `Démarre quand l’étape ${n} est terminée.`,
 	reviewNotice:
 		'Relisez et corrigez ses résultats, puis continuez : les étapes suivantes lisent le texte tel que vous le laissez.',
@@ -158,6 +206,7 @@ export const workflows: Messages['workflows'] = {
 	forgetConfirm:
 		'Retirer cette exécution de la liste ? Ses traitements et leurs résultats sont conservés.',
 	banner: {
+		position: (n: number, of: number) => `Étape ${n} sur ${of} · Ensuite`,
 		step: (n: number, of: number, run: string) => `Étape ${n} sur ${of} de « ${run} ».`,
 		review: (next: string) =>
 			`Quand vous aurez vérifié et corrigé le texte, cliquez sur Continuer : ${next} le lira alors tel que vous l’aurez laissé.`,

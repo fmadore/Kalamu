@@ -84,7 +84,10 @@ test('a refusal at the foot goes once what it depended on changes, as a projectâ
 	await expect(said).toBeVisible();
 	// The project's lock changed (here, kept): the refusal no longer says what Resume would do.
 	const main = page.getByRole('main');
-	await main.getByRole('button', { name: 'Keep on this computer' }).click();
-	await expect(main.getByRole('button', { name: 'Lift the lock' })).toBeVisible();
+	await main.getByRole('button', { name: 'Project', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Keep on this computer' }).click();
+	await expect(main.locator('.masthead')).toContainText('On this computer only');
+	await main.getByRole('button', { name: 'Project', exact: true }).click();
+	await expect(page.getByRole('menuitem', { name: 'Lift the lock' })).toBeVisible();
 	await expect(said).toHaveCount(0);
 });

@@ -32,7 +32,8 @@ test('the dialog asks one question, leaves out what has no text, and starts the 
 	const bar = main.getByRole('toolbar');
 	// Keep and Set aside wait for the table to be filtered by an answer.
 	await expect(bar.getByRole('button', { name: 'Keep', exact: true })).toHaveCount(0);
-	await bar.getByRole('button', { name: 'Which of these speak of my question?' }).click();
+	await main.getByRole('toolbar').getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Which of these speak of my question?' }).click();
 
 	const dialog = page.getByRole('dialog', {
 		name: 'Which of these documents speak of my question?'
@@ -71,10 +72,8 @@ test('the estimate prices the model the dialog names, and again when it is chang
 	const main = await open(page);
 	await main.getByRole('checkbox', { name: 'Select all documents shown' }).check();
 	await page.evaluate(() => (window.__kalamuEstimates = []));
-	await main
-		.getByRole('toolbar')
-		.getByRole('button', { name: 'Which of these speak of my question?' })
-		.click();
+	await main.getByRole('toolbar').getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Which of these speak of my question?' }).click();
 	const dialog = page.getByRole('dialog', {
 		name: 'Which of these documents speak of my question?'
 	});
@@ -111,10 +110,8 @@ test('a model on this computer says nothing to pay rather than $0.000', async ({
 	const main = page.getByRole('main');
 	await expect(main.getByRole('table')).toBeVisible();
 	await main.getByRole('checkbox', { name: 'Select all documents shown' }).check();
-	await main
-		.getByRole('toolbar')
-		.getByRole('button', { name: 'Which of these speak of my question?' })
-		.click();
+	await main.getByRole('toolbar').getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Which of these speak of my question?' }).click();
 	const dialog = page.getByRole('dialog', {
 		name: 'Which of these documents speak of my question?'
 	});
@@ -134,10 +131,8 @@ test('a document too long for the model even in parts is left out, the others re
 }) => {
 	const main = await open(page, '&screening-long');
 	await main.getByRole('checkbox', { name: 'Select all documents shown' }).check();
-	await main
-		.getByRole('toolbar')
-		.getByRole('button', { name: 'Which of these speak of my question?' })
-		.click();
+	await main.getByRole('toolbar').getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Which of these speak of my question?' }).click();
 	const dialog = page.getByRole('dialog', {
 		name: 'Which of these documents speak of my question?'
 	});
@@ -409,7 +404,8 @@ test.describe('in French', () => {
 		const bar = main.getByRole('toolbar');
 		await expect(bar.getByRole('button', { name: 'Garder', exact: true })).toBeVisible();
 		await expect(bar.getByRole('button', { name: 'Écarter', exact: true })).toBeVisible();
-		await bar.getByRole('button', { name: 'Lesquels parlent de ma question ?' }).click();
+		await main.getByRole('toolbar').getByRole('button', { name: 'Plus', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Lesquels parlent de ma question ?' }).click();
 		const dialog = page.getByRole('dialog', {
 			name: 'Lesquels de ces documents parlent de ma question ?'
 		});

@@ -297,6 +297,7 @@
 	search={searchBar}
 	bind:searching
 	reviewed={combined && done && !editing ? combined.reviewed : null}
+	showResult={editing !== null}
 	onreviewed={() => combined && save(combined.corrected_fields, !combined.reviewed)}
 	onstep={step}
 	source="scan"

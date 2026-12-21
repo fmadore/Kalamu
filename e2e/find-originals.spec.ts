@@ -14,7 +14,7 @@ test('a missing file is found by its content and used once confirmed', async ({ 
 	await openView(page, 'project');
 	const main = page.getByRole('main');
 	await expect(main).toContainText(
-		'The file of 1 document is missing: its results are kept, but its pages cannot be shown or read again.'
+		'1 file missing: results are kept, pages cannot be shown or read again.'
 	);
 	await expect(missingRow(page)).toContainText('File missing');
 	await main.getByRole('button', { name: 'Find the files…' }).click();

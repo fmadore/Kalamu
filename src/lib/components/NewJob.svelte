@@ -4,6 +4,7 @@
 	import FileList from './FileList.svelte';
 	import LanguageStep from './LanguageStep.svelte';
 	import LinkList from './LinkList.svelte';
+	import TaskStep from './TaskStep.svelte';
 	import VideoAskStep from './VideoAskStep.svelte';
 	import OutputStep from './OutputStep.svelte';
 	import PaceStep from './PaceStep.svelte';
@@ -16,7 +17,6 @@
 	import SetAsideNotice from './SetAsideNotice.svelte';
 	import SetupList from './SetupList.svelte';
 	import StartPanel from './StartPanel.svelte';
-	import TaskStep from './TaskStep.svelte';
 	import ThenStep from './ThenStep.svelte';
 	import type { Blocker } from '#lib/bindings/Blocker.js';
 	import type { Estimate } from '#lib/bindings/Estimate.js';
@@ -26,7 +26,7 @@
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { describeError } from '#lib/errors.js';
-	import { messages } from '#lib/i18n/index.js';
+	import { formatUsd, messages } from '#lib/i18n/index.js';
 	import { followEstimate, tooLongOf } from '#lib/newJobEstimate.svelte.js';
 	import { primary } from '#lib/platform.js';
 	import { type Mode, nameOfFile, forgetForm, formToOpen, keepForm } from '#lib/newJob.js';
@@ -38,6 +38,13 @@
 	import { asksQuestion, dictionaryNames, findModel, modelInfo } from '#lib/newJobModels.js';
 	import { longest, offersSample, SAMPLE_PAGES } from '#lib/newJobSample.js';
 	import { startJob } from '#lib/newJobStart.svelte.js';
+	import {
+		compatibleModes,
+		describeDestinations,
+		resolveStartBlocker,
+		summarizeInput,
+		summarizeOutput
+	} from '#lib/newJobSummary.js';
 	import { pageBeforeCost } from '#lib/records.js';
 	import { parseCeiling } from '#lib/spending.js';
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
@@ -147,6 +154,8 @@
 		choices.drafts.some((d) => asksQuestion(catalog, task, d) && !d.question?.trim())
 	);
 
+	let outputStep = $state<ReturnType<typeof OutputStep>>();
+	const selectedFormats = $derived(outputStep?.selectedFormats() ?? []);
 	const ready = $derived(
 		sources.length > 0 &&
 			!choices.offCatalog &&
@@ -154,7 +163,7 @@
 			choices.drafts.length > 0 &&
 			choices.setupsReady &&
 			(!needsFolder || choices.destination.kind === 'folder') &&
-			choices.formats.length > 0 &&
+			selectedFormats.length > 0 &&
 			tooLong === null &&
 			!questionMissing &&
 			!choices.needsQuestions
@@ -176,6 +185,11 @@
 		choices.mode !== 'youtube' && estimates.some((r) => r.estimate.economy_usd !== null)
 	);
 	const chosenPace = $derived<Pace>(economyOffered ? choices.pace : 'fast');
+	/** Disclosed batching stays open whenever economy batching is active (from a pipeline or user). */
+	let paceOpen = $state(false);
+	$effect(() => {
+		if (choices.pace === 'economy') paceOpen = true;
+	});
 	/** A model's cost at a pace; one without a batch service costs the same either way. */
 	const rowCost = (row: EstimateRow, at: Pace) =>
 		at === 'economy' ? (row.estimate.economy_usd ?? row.estimate.usd) : row.estimate.usd;
@@ -184,29 +198,91 @@
 	const totalFor = (at: Pace) =>
 		(at === 'economy' ? estimate?.total_economy_usd : estimate?.total_usd) ?? null;
 	const totalEstimate = $derived(totalFor(chosenPace));
+	const batchSummary = $derived.by(() => {
+		if (chosenPace === 'economy') return m.newJob.batchEconomyShort;
+		const economy = totalFor('economy');
+		const fast = totalFor('fast');
+		if (economy !== null && (fast === null || economy < fast)) {
+			return `${m.newJob.batchFastShort} · ${m.newJob.batchSaveHint(formatUsd(economy))}`;
+		}
+		return m.newJob.batchFastShort;
+	});
 
-	/** Why Start is unavailable, when the form cannot say it where the user is looking. */
-	const blocker = $derived(
-		tooLong ??
-			(notDownloaded !== null
-				? m.newJob.notDownloadedStart(notDownloaded)
-				: cannotRunHere !== null
-					? m.newJob.cannotRunHereStart(cannotRunHere)
-					: choices.offCatalog
-						? choices.keptBy && !from.project
-							? m.newJob.keptStartOf(choices.keptBy.name)
-							: m.newJob.keptStart
-						: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
-							? m.newJob.needFolder
-							: sources.length > 0
-								? (choices.languageBlocker ??
-									(questionMissing
-										? m.newJob.promptStep.questionNeeded
-										: choices.needsQuestions
-											? m.decisions.chooseSet
-											: null))
-								: null)
+	/** Tasks compatible with the files or videos already added, using shared eligibility rules. */
+	const compatibleTasks = $derived(compatibleModes(app.rules, files.list));
+	const lengthUnknown = $derived(
+		sources.some((s) => (s.kind === 'audio' || s.kind === 'video') && s.duration_ms === null)
 	);
+	const keptProjectName = $derived(
+		from.project && isKept(app.projects, from.project.id)
+			? from.project.name
+			: (choices.keptBy?.name ?? null)
+	);
+	const destinationSummary = $derived(
+		describeDestinations({
+			catalog,
+			fullCatalog: app.catalog,
+			drafts: choices.activeDrafts,
+			task,
+			mode: choices.mode,
+			followingDraft: following.chosen() ? following.draft : null,
+			kept: choices.kept,
+			keptName: keptProjectName,
+			offCatalog: choices.offCatalog,
+			m
+		})
+	);
+	const inputSummary = $derived(
+		summarizeInput({
+			sources,
+			mode: choices.mode,
+			sample: choices.sample,
+			paged: choices.paged,
+			samplePages: choices.samplePages,
+			sampleSpread: choices.sampleSpread,
+			lengthUnknown,
+			m
+		})
+	);
+	const outputSummary = $derived(
+		summarizeOutput({
+			formats: selectedFormats,
+			destination: choices.destination,
+			needsFolder,
+			m
+		})
+	);
+
+	/** Why Start is unavailable, explained inline at Start. */
+	const startBlock = $derived(
+		resolveStartBlocker({
+			tooLong,
+			notDownloaded,
+			offCatalog: choices.offCatalog,
+			kept: choices.kept,
+			keptBy: choices.keptBy,
+			fromProject: !!from.project,
+			catalog,
+			mode: choices.mode,
+			drafts: choices.drafts,
+			blockers: choices.blockers,
+			cannotRunHere,
+			sourcesCount: sources.length,
+			needsFolder,
+			destination: choices.destination,
+			languageBlocker: choices.languageBlocker,
+			questionMissing,
+			needsQuestions: choices.needsQuestions,
+			formatsCount: selectedFormats.length,
+			m
+		})
+	);
+	const startUnblock = $derived.by(() => {
+		const target = startBlock?.unblock;
+		return target
+			? { label: target.label, open: () => go({ name: 'settings', tab: target.tab }) }
+			: null;
+	});
 
 	async function savePipeline() {
 		const pipelineName = naming?.trim();
@@ -349,6 +425,67 @@
 	});
 </script>
 
+{#snippet inputs()}
+	{#if choices.mode === 'youtube'}
+		<LinkList
+			bind:links={files.list}
+			onadd={(added) => {
+				const titled = added.find((l) => l.source?.title)?.source?.title;
+				if (titled) files.suggest(titled);
+			}}
+			onerror={(e) => (error = e)}
+		/>
+	{:else}
+		<FileList
+			bind:files={files.list}
+			{task}
+			inspecting={files.inspecting}
+			onadd={(paths) => files.add(paths)}
+			photos={files.photos}
+			onleaveout={(id) => files.leaveOut(id)}
+			onlibrary={rule.page_documents ? () => (libraryOpen = true) : undefined}
+			onextracttext={rule.reads_text_layer
+				? () => {
+						picked++;
+						void choices.loadTask('text_extraction');
+					}
+				: undefined}
+			recordings={estimate?.recording_pieces ?? []}
+		/>
+		{#if files.oneOffered}
+			<PageOrder
+				bind:grouping={files.grouping}
+				bind:doc={files.pageDoc}
+				bind:name={files.docName}
+				bind:byHand={files.byHand}
+				sorting={files.sorting}
+				onnatural={() => void files.orderPages(true)}
+			/>
+		{/if}
+		<!-- A long document: a few pages first, a sample the results step also shows. -->
+		{#if offersSample(task, choices.paged, sources) && (!choices.sample || choices.sampleSpread)}
+			<SampleOffer
+				pages={longest(sources)}
+				n={choices.sample ? choices.samplePages : SAMPLE_PAGES}
+				chosen={choices.sample}
+				two={choices.drafts.length > 1}
+				comparable={choices.drafts.length > 1 || choices.secondDraft() !== null}
+				ontry={(two) => choices.trySample(two)}
+				onevery={() => choices.readEveryPage()}
+			/>
+		{/if}
+	{/if}
+
+	{#if files.setAside}
+		<SetAsideNotice
+			aside={files.setAside}
+			mode={choices.mode}
+			onswitch={(reader) => switchTo(reader).catch((e: unknown) => (error = describeError(e, m)))}
+			ondismiss={() => (files.setAside = null)}
+		/>
+	{/if}
+{/snippet}
+
 <svelte:window onkeydown={onKey} />
 
 <header class="masthead">
@@ -384,9 +521,13 @@
 			onerror={(e) => (error = e)}
 		/>
 
+		{@render inputs()}
+
 		<TaskStep
 			mode={choices.mode}
 			ask={choices.youtubeAsk}
+			suggested={compatibleTasks}
+			forVideos={choices.mode === 'youtube'}
 			files={files.list}
 			{sources}
 			presets={choices.presets}
@@ -406,68 +547,12 @@
 		/>
 
 		{#if choices.mode === 'youtube'}
-			<LinkList
-				bind:links={files.list}
-				onadd={(added) => {
-					const titled = added.find((l) => l.source?.title)?.source?.title;
-					if (titled) files.suggest(titled);
-				}}
-				onerror={(e) => (error = e)}
-			/>
 			<VideoAskStep
 				ask={choices.youtubeAsk}
 				onask={(next) => {
 					picked++;
 					choices.askVideo(next).catch((e: unknown) => (error = describeError(e, m)));
 				}}
-			/>
-		{:else}
-			<FileList
-				bind:files={files.list}
-				{task}
-				inspecting={files.inspecting}
-				onadd={(paths) => files.add(paths)}
-				photos={files.photos}
-				onleaveout={(id) => files.leaveOut(id)}
-				onlibrary={rule.page_documents ? () => (libraryOpen = true) : undefined}
-				onextracttext={rule.reads_text_layer
-					? () => {
-							picked++;
-							void choices.loadTask('text_extraction');
-						}
-					: undefined}
-				recordings={estimate?.recording_pieces ?? []}
-			/>
-			{#if files.oneOffered}
-				<PageOrder
-					bind:grouping={files.grouping}
-					bind:doc={files.pageDoc}
-					bind:name={files.docName}
-					bind:byHand={files.byHand}
-					sorting={files.sorting}
-					onnatural={() => void files.orderPages(true)}
-				/>
-			{/if}
-			<!-- A long document: a few pages first, a sample the results step also shows. -->
-			{#if offersSample(task, choices.paged, sources) && (!choices.sample || choices.sampleSpread)}
-				<SampleOffer
-					pages={longest(sources)}
-					n={choices.sample ? choices.samplePages : SAMPLE_PAGES}
-					chosen={choices.sample}
-					two={choices.drafts.length > 1}
-					comparable={choices.drafts.length > 1 || choices.secondDraft() !== null}
-					ontry={(two) => choices.trySample(two)}
-					onevery={() => choices.readEveryPage()}
-				/>
-			{/if}
-		{/if}
-
-		{#if files.setAside}
-			<SetAsideNotice
-				aside={files.setAside}
-				mode={choices.mode}
-				onswitch={(reader) => switchTo(reader).catch((e: unknown) => (error = describeError(e, m)))}
-				ondismiss={() => (files.setAside = null)}
 			/>
 		{/if}
 
@@ -528,10 +613,20 @@
 		/>
 
 		{#if economyOffered}
-			<PaceStep bind:pace={choices.pace} {estimates} {catalog} {totalFor} />
+			<details class="pace-disclosure" bind:open={paceOpen}>
+				<summary>
+					<Icon name="chevron" size={14} />
+					<span>{m.newJob.batchDisclosure}</span>
+					<span class="disclosure-meta">{batchSummary}</span>
+				</summary>
+				<div class="pace-body">
+					<PaceStep bind:pace={choices.pace} {estimates} {catalog} {totalFor} />
+				</div>
+			</details>
 		{/if}
 
 		<OutputStep
+			bind:this={outputStep}
 			bind:sample={choices.sample}
 			bind:samplePages={choices.samplePages}
 			bind:sampleSpread={choices.sampleSpread}
@@ -557,20 +652,21 @@
 		{/if}
 	</div>
 
-	<!-- Stays in view while the form scrolls: what it costs, and the one action. -->
+	<!-- Stays in view while the form scrolls: count, destination, output, cost, and the one action. -->
 	<StartPanel
 		{estimates}
 		cost={(row) => rowCost(row, chosenPace)}
 		total={totalEstimate}
-		video={choices.mode === 'youtube' && sources.length > 0}
-		lengthUnknown={sources.some(
-			(s) => (s.kind === 'audio' || s.kind === 'video') && s.duration_ms === null
-		)}
+		video={choices.mode === 'youtube'}
+		{lengthUnknown}
+		{inputSummary}
+		destination={destinationSummary}
+		{outputSummary}
+		paceLabel={economyOffered && chosenPace === 'economy' ? m.newJob.batchEconomyShort : null}
+		hasSources={sources.length > 0}
 		{error}
-		{blocker}
-		unblock={notDownloaded !== null && tooLong === null
-			? { label: m.newJob.openSettings, open: () => go({ name: 'settings', tab: 'offline' }) }
-			: null}
+		blocker={startBlock?.text ?? null}
+		unblock={startUnblock}
 		{ready}
 		{starting}
 		canSave={choices.drafts.length > 0}
@@ -594,6 +690,11 @@
 {/if}
 
 <style>
+	@media (max-width: 700px) {
+		.masthead .lede {
+			display: none;
+		}
+	}
 	.from-project {
 		margin: var(--space-3) var(--space-5) 0;
 	}
@@ -620,6 +721,50 @@
 		gap: var(--space-6);
 		padding: var(--space-5) var(--space-6) var(--space-7);
 	}
+	.pace-disclosure {
+		margin-left: 2.75rem;
+		min-width: 0;
+		max-width: calc(100% - 2.75rem);
+	}
+	.pace-disclosure summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-2);
+		min-height: var(--control-sm);
+		list-style: none;
+		color: var(--text-secondary);
+		font-size: var(--type-sm);
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.pace-disclosure summary::-webkit-details-marker {
+		display: none;
+	}
+	.pace-disclosure summary:hover {
+		color: var(--text-bright);
+	}
+	.pace-disclosure summary :global(.icon) {
+		transition: transform 120ms ease-out;
+	}
+	.pace-disclosure[open] summary :global(.icon) {
+		transform: rotate(90deg);
+	}
+	.disclosure-meta {
+		font-size: var(--type-xs);
+		font-weight: 400;
+		color: var(--text-muted);
+	}
+	.pace-body {
+		margin-top: var(--space-3);
+	}
+	.pace-body :global(.step) {
+		padding-left: 0;
+	}
+	.pace-body :global(.step::before) {
+		content: none;
+		counter-increment: none;
+	}
 	@media (max-width: 1100px) {
 		.layout {
 			grid-template-columns: minmax(0, 1fr);
@@ -629,6 +774,15 @@
 	@media (max-width: 760px) {
 		.form {
 			padding: var(--space-4) var(--space-4) var(--space-6);
+		}
+	}
+	@media (max-width: 520px) {
+		.form {
+			padding: var(--space-3) var(--space-3) var(--space-5);
+			gap: var(--space-5);
+		}
+		.from-project {
+			margin: var(--space-2) var(--space-3) 0;
 		}
 	}
 </style>

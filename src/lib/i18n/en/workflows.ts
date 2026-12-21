@@ -12,8 +12,23 @@ export const workflows = {
 	steps: (n: number) => (n === 1 ? '1 step' : `${n} steps`),
 	version: (n: number) => `version ${n}`,
 	runs: 'Runs',
+	activeRuns: 'Active and waiting',
+	pastRuns: 'Past runs',
 	noRuns: 'Workflows you run appear here, with each step’s job.',
 	started: (when: string) => `Started ${when}`,
+	concepts: {
+		toggle: 'How prompts, saved pipelines and workflows differ',
+		lead: 'For example, with a folder of scanned letters:',
+		prompt: 'Prompt',
+		promptText:
+			'The instructions sent to a model for one task, such as “Printed or typed document” to transcribe a page, or “People, places and organisations” to list names.',
+		pipeline: 'Saved pipeline',
+		pipelineText:
+			'One reusable job set-up (task, model, prompt, languages and formats), such as reading those letters in French and saving .txt and .docx.',
+		workflow: 'Workflow',
+		workflowText:
+			'Several steps run in order on the same files: run that reading pipeline, pause so you can check and correct the text, then run “People, places and organisations” on your corrected text.'
+	},
 	back: 'All workflows',
 	name: 'Name of the workflow',
 	stepsTitle: 'Steps',
@@ -132,6 +147,39 @@ export const workflows = {
 		finished: 'Finished',
 		stopped: 'Stopped'
 	},
+	runState: {
+		pendingReview: 'Pending review'
+	},
+	runDetail: {
+		review: (n: number, of: number, name: string, next: string) =>
+			next
+				? `Step ${n} of ${of} (${name}) finished · Next step → ${next}`
+				: `Step ${n} of ${of} (${name}) finished`,
+		attention: (n: number, of: number, name: string, next: string) =>
+			next
+				? `Step ${n} of ${of} (${name}): some pages not read · Retry or continue before ${next}`
+				: `Step ${n} of ${of} (${name}): some pages not read · Retry or continue`,
+		paused: (n: number, of: number, name: string) =>
+			`Step ${n} of ${of} (${name}) · Open to start or resume`,
+		running: (n: number, of: number, name: string, progress: string | null) =>
+			progress
+				? `Step ${n} of ${of} (${name}): ${progress}`
+				: `Step ${n} of ${of} (${name}) running`,
+		waiting: (n: number, of: number, name: string) =>
+			`Step ${n} of ${of} (${name}) waiting to start`,
+		stepsWaiting: (n: number) => (n === 1 ? '1 step waiting' : `${n} steps waiting`),
+		finished: (n: number) => (n === 1 ? '1 step finished' : `All ${n} steps finished`),
+		finishedWithErrors: (n: number) =>
+			n === 1
+				? '1 step finished, with pages not read'
+				: `All ${n} steps finished, with pages not read`,
+		stoppedCancelled: (done: number, of: number) =>
+			done > 0
+				? `Stopped · ${done} of ${of} ${of === 1 ? 'step' : 'steps'} finished`
+				: 'Stopped before finishing',
+		stoppedStep: (n: number, of: number, name: string, state: string) =>
+			`Step ${n} of ${of} (${name}): ${state}`
+	},
 	waitingFor: (n: number) => `Starts when step ${n} is done.`,
 	reviewNotice:
 		'Review and correct its results, then continue: the next steps read the text as you leave it.',
@@ -152,6 +200,7 @@ export const workflows = {
 	forget: 'Remove from this list',
 	forgetConfirm: 'Remove this run from the list? Its jobs and their results are kept.',
 	banner: {
+		position: (n: number, of: number) => `Step ${n} of ${of} · Next`,
 		step: (n: number, of: number, run: string) => `Step ${n} of ${of} in “${run}”.`,
 		review: (next: string) =>
 			`When you have checked and corrected the text, press Continue: ${next} will then read it as you left it.`,
