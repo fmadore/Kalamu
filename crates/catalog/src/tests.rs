@@ -845,7 +845,7 @@ fn reasoning_suggests_the_lowest_for_reading_and_keeps_to_the_levels_a_model_has
             );
         }
     }
-    let opus = model("claude-opus-5-5");
+    let opus = model("claude-opus-5-6");
     assert_eq!(opus.limits.max_output_tokens, Some(128_000));
     let level = |m: &ModelInfo, task, chosen| m.tuning(task, chosen).reasoning;
     // Reading a page: the lowest; an analysis: `low`; a choice the model has: kept.
@@ -906,8 +906,8 @@ fn reasoning_suggests_the_lowest_for_reading_and_keeps_to_the_levels_a_model_has
 }
 
 /// The abilities providers read from the catalogue (#147) are, for today's models, exactly what
-/// they decided by name before: Claude's fallback for Opus and Sonnet 5.5, and since
-/// 2 December 2026 for Fable 5.1 and 5.2 (Haiku has none), OpenAI's speakers
+/// they decided by name before: Claude's fallback for Opus and Sonnet 5.5 and 5.6, and
+/// since 2 December 2026 for Fable 5.1 and 5.2 (Haiku has none), OpenAI's speakers
 /// for the diarizing model, Gemini's speech request for its transcribe model, and the lowest
 /// thinking level Mistral's hosted GLM and DeepSeek accept.
 #[test]
@@ -922,7 +922,9 @@ fn abilities_are_what_providers_once_read_from_names() -> Result<(), CatalogErro
                 [
                     "claude-fable-5-2",
                     "claude-fable-5-1",
+                    "claude-opus-5-6",
                     "claude-opus-5-5",
+                    "claude-sonnet-5-6",
                     "claude-sonnet-5-5"
                 ]
                 .contains(&id),

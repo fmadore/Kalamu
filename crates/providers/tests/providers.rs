@@ -1968,6 +1968,37 @@ async fn an_analysis_cut_off_at_the_output_limit_fails_without_retry() {
     );
 }
 
+/// Claude Opus and Sonnet 5.6 may stop with `schema_enforcement_failed`, over HTTP 200, when the
+/// answer does not keep to the form asked for. Another try can give a good one and this one was
+/// billed: the error is the one the engine asks again after, with what it consumed.
+#[tokio::test]
+async fn an_analysis_claude_could_not_keep_to_its_form_is_asked_again() {
+    let server = MockServer::start().await;
+    let mut message = fixture("anthropic_ok.json");
+    message["stop_reason"] = "schema_enforcement_failed".into();
+    Mock::given(method("POST"))
+        .and(path("/messages"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(message))
+        .mount(&server)
+        .await;
+    let claude = Anthropic::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+    let error = claude
+        .process(
+            &ApiKey::new("k"),
+            request(Task::Analysis, "claude-opus-5-6", &input, &langs, &opts),
+        )
+        .await
+        .err()
+        .unwrap_or_else(|| panic!("an answer out of its form is not an analysis"));
+    assert!(error.is_retryable());
+    assert!(
+        matches!(&error, ProviderError::InvalidAnswer { usage, .. }
+            if usage.output_tokens == 31 && usage.input_tokens == 2105),
+        "{error:?}"
+    );
+}
+
 /// An analysis's answer a filter stopped half-way fails as the limit's does, but says it was
 /// the filter: the researcher is not told to send fewer pages.
 #[tokio::test]

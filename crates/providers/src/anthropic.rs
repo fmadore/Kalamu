@@ -283,6 +283,14 @@ impl Anthropic {
                 usage: Self::usage(response).reported(),
             });
         }
+        // Claude's own check of an analysis's form failed (Opus and Sonnet 5.6, with HTTP 200):
+        // what came is not the form asked for, and asking again can succeed.
+        if stop == "schema_enforcement_failed" {
+            return Err(ProviderError::InvalidAnswer {
+                reason: "Claude could not write its answer in the form asked for".into(),
+                usage: Self::usage(response),
+            });
+        }
         let text: String = response
             .get("content")
             .and_then(Value::as_array)

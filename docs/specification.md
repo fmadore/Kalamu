@@ -543,7 +543,7 @@ Still to come: thresholds calibrated on a labelled sample.
   languages are chosen, and their data downloaded once in Settings › Offline models. Where a provider publishes no list
   (GPT Transcribe, Voxtral), every language is offered and the model's description says so.
   New job says when a model's API takes fewer than were chosen: Whisper, Voxtral and OpenAI's
-  diarizing model take one, so with several they detect the language (Voxtral 3 takes it with
+  diarizing model take one, so with several they detect the language (Voxtral takes it with
   speakers and times too, and is asked to say the language it detected when none is given);
   OpenAI's speech-to-text takes only two-letter codes and the few longer ones OpenAI documents
   (`yue`, `zh-tw`), Voxtral only two-letter codes, so Mooré is not passed on
@@ -1795,8 +1795,10 @@ workbook by default. The same table gives the same workbook, byte for byte
   before it is chosen; the chosen model's full description stays under the field. A tier compares a provider's models with each other, never with another provider's
   ([decision](decisions/2026-11-12-gemini-4-hydrogen.md)).
 - **Only the newest model of each line is offered.** When a provider names a newer model as the
-  replacement of an older one (Claude Fable 5.2 for 5.1), the older entry stays in the catalogue
-  with a `successor` and is no longer offered for new work; models of separate lines (Gemini 4
+  replacement of an older one (Claude Fable 5.2 for 5.1, Claude Opus and Sonnet 5.6 for 5.5), or
+  releases one that improves on it at the same price (Voxtral 3.1 on 3,
+  [decision](decisions/2026-12-21-claude-5-6-and-voxtral-3-1.md)), the older entry stays in the
+  catalogue with a `successor` and is no longer offered for new work; models of separate lines (Gemini 4
   Carbon, Neon and Hydrogen, Claude Opus and Sonnet) are all offered. A pipeline, comparison, workflow or
   job that names a replaced model keeps it, shows its name, and runs it while its provider
   serves it, so its results stay comparable; New job marks it and offers its replacement in one

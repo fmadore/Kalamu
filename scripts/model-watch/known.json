@@ -131,15 +131,15 @@
 			"seeded_on": "2026-12-12",
 			"patterns": [],
 			"ids": {
-				"claude-fable-5": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5), and Fable 5.1 for saved pipelines (seen 2026-12-11)",
-				"claude-haiku-4-5-20251001": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
-				"claude-opus-4-5-20251101": "deprecated by Anthropic, retired on 2027-01-22 (replacement: claude-opus-5-5, catalogued) (seen 2026-12-11)",
-				"claude-opus-4-6": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
-				"claude-opus-4-7": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
-				"claude-opus-4-8": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
-				"claude-opus-5": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
-				"claude-sonnet-4-6": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
-				"claude-sonnet-5": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)"
+				"claude-fable-5": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5), and Fable 5.1, Opus 5.5 and Sonnet 5.5 for saved pipelines (seen 2026-12-11)",
+				"claude-haiku-4-5-20251001": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5) (seen 2026-12-11)",
+				"claude-opus-4-5-20251101": "deprecated by Anthropic, retired on 2027-01-22 (replacement: claude-opus-5-6, catalogued) (seen 2026-12-11)",
+				"claude-opus-4-6": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5) (seen 2026-12-11)",
+				"claude-opus-4-7": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5) (seen 2026-12-11)",
+				"claude-opus-4-8": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5) (seen 2026-12-11)",
+				"claude-opus-5": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5) (seen 2026-12-11)",
+				"claude-sonnet-4-6": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5) (seen 2026-12-11)",
+				"claude-sonnet-5": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5) (seen 2026-12-11)"
 			}
 		},
 		"mistral": {
@@ -162,13 +162,14 @@
 				"mistral-ocr-3-0": "Mistral OCR 3, an earlier OCR model: Mistral OCR 4.1 is catalogued (seen 2026-12-11)",
 				"voxtral-mini-2602": "Voxtral Mini Transcribe 2, deprecated by Mistral, retired on 2027-04-30 (replacement: Voxtral Mini Transcribe 3, catalogued) (seen 2026-12-11)",
 				"voxtral-mini-latest": "Voxtral Mini Transcribe 2, deprecated by Mistral, retired on 2027-04-30 (replacement: Voxtral Mini Transcribe 3, catalogued) (seen 2026-12-11)",
-				"voxtral-mini-realtime-2602": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
-				"voxtral-mini-realtime-latest": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
-				"voxtral-mini-transcribe-realtime-2602": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
-				"voxtral-mini-transcribe-realtime-3": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
-				"voxtral-mini-transcribe-realtime-3-0": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
-				"voxtral-small-2507": "Voxtral Small, an earlier audio chat model: Voxtral Small Transcribe 3 is catalogued (seen 2026-12-11)",
-				"voxtral-small-latest": "Voxtral Small, an earlier audio chat model: Voxtral Small Transcribe 3 is catalogued (seen 2026-12-11)"
+				"voxtral-mini-realtime-2602": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3.1 is catalogued) (seen 2026-12-11)",
+				"voxtral-mini-realtime-latest": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3.1 is catalogued) (seen 2026-12-11)",
+				"voxtral-mini-transcribe-realtime-2602": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3.1 is catalogued) (seen 2026-12-11)",
+				"voxtral-mini-transcribe-realtime-3": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3.1 is catalogued) (seen 2026-12-11)",
+				"voxtral-mini-transcribe-realtime-3-0": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3.1 is catalogued) (seen 2026-12-11)",
+				"voxtral-mini-transcribe-realtime-3-1": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3.1 is catalogued) (seen 2026-12-21)",
+				"voxtral-small-2507": "Voxtral Small, an earlier audio chat model: Voxtral Small Transcribe 3.1 is catalogued (seen 2026-12-11)",
+				"voxtral-small-latest": "Voxtral Small, an earlier audio chat model: Voxtral Small Transcribe 3.1 is catalogued (seen 2026-12-11)"
 			}
 		}
 	},

@@ -104,7 +104,7 @@ In priority order: keeping shipped workflows reliable comes before new features.
   - `LIVE_SET=roadmap` (`cargo run --example live`, [development.md](development.md#live-checks)):
     offline Whisper and Tesseract with networking off, GLM 5.4 batch, GPT-6.1 Terra / GPT-6.2 Sol
     / Gemini 4 Neon quality checks, mixed-provider tables of contents, OpenAI/Claude/Gemini batch
-    file deletion, Voxtral 3 live batch, and cloud search-by-meaning embeddings.
+    file deletion, Voxtral 3.1 live batch, and cloud search-by-meaning embeddings.
   - Real-world interoperability: real Zotero `.bib`/`.json`/`.ris` exports ([#217](https://github.com/fmadore/Kalamu/issues/217)),
     `interviews.qdpx` and whole-project `.qdpx` opened in two of NVivo, MAXQDA and ATLAS.ti
     ([#285](https://github.com/fmadore/Kalamu/issues/285)), PAGE XML imported into Transkribus /

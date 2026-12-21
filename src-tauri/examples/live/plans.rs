@@ -128,7 +128,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             vec![
                 setup("gemini", "gemini-helium", None, interview()),
                 setup("openai", "gpt-4o-transcribe-diarize", None, interview()),
-                setup("mistral", "voxtral-mini-transcribe-3-0", None, interview()),
+                setup("mistral", "voxtral-mini-transcribe-3-1", None, interview()),
             ],
             JobSettings::default(),
             vec![ExportFormat::Txt, ExportFormat::Srt, ExportFormat::Json],
@@ -418,7 +418,7 @@ pub fn roadmap(whisper: bool, offline_ocr: bool) -> Vec<Step> {
             JobSettings::default(),
             vec![ExportFormat::Txt, ExportFormat::Json],
         ),
-        // A table of contents in economy mode with Claude Sonnet 5.5, at `low`, where the first
+        // A table of contents in economy mode with Claude Sonnet 5.6, at `low`, where the first
         // run found articles on two pages only, and at a higher effort.
         plan(
             "roadmap-contents-economy",
@@ -427,14 +427,14 @@ pub fn roadmap(whisper: bool, offline_ocr: bool) -> Vec<Step> {
             vec![
                 labelled(
                     "anthropic",
-                    "claude-sonnet-5-5",
+                    "claude-sonnet-5-6",
                     Some("contents.periodical"),
                     at("low"),
                     "sonnet-low",
                 ),
                 labelled(
                     "anthropic",
-                    "claude-sonnet-5-5",
+                    "claude-sonnet-5-6",
                     Some("contents.periodical"),
                     at("medium"),
                     "sonnet-medium",
