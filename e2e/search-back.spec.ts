@@ -70,6 +70,7 @@ test('back from a match’s review finds the search by words where it was left',
 	await main.getByRole('button', { name: 'Back', exact: true }).click();
 	await expect(words).toHaveValue('mosquée');
 	await expect(matches.first()).toBeVisible();
+	await expect(last).toBeFocused();
 	await expect.poll(() => scrolled(page)).toBeGreaterThan(left - 2);
 	expect(await scrolled(page)).toBeLessThan(left + 2);
 });

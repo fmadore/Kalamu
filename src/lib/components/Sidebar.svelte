@@ -267,6 +267,8 @@
 
 <style>
 	.side {
+		/* Keep absolutely positioned screen-reader text inside the scrolling sidebar. */
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4);

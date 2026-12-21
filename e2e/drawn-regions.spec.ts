@@ -366,7 +366,9 @@ test('on a turned page, a box is drawn where the pointer was', async ({ page }) 
 
 test('in a window of 640 by 560, the tools and the card stay within reach', async ({ page }) => {
 	await page.setViewportSize({ width: 640, height: 560 });
-	const main = await open(page);
+	const main = await openView(page, 'review');
+	await main.getByRole('button', { name: 'Source', exact: true }).click();
+	await expect(main.locator('.page-sheet canvas')).toBeVisible();
 	await main.getByRole('button', { name: 'Show text regions' }).click();
 	await pageThree(page, main);
 	const draw = main.getByRole('button', { name: 'Draw a region' });

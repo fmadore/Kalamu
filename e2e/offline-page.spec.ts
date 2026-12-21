@@ -28,7 +28,8 @@ test('the page says what is downloaded, then the graphics processor, then the en
 });
 
 test('with nothing downloaded, the summary says so', async ({ page }) => {
-	const main = await offline(page, '&keys=none&offline=none');
+	const main = await openMock(page, 'idle&keys=none&offline=none&view=settings');
+	await main.getByRole('button', { name: 'Use a model on this computer' }).click();
 	await expect(main).toContainText('Nothing downloaded yet.');
 });
 

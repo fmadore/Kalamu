@@ -248,7 +248,6 @@
 				);
 				if (target?.isConnected) {
 					target.focus({ preventScroll: true });
-					target.scrollIntoView({ block: 'center', inline: 'nearest' });
 				}
 			});
 		}

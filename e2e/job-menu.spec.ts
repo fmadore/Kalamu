@@ -22,7 +22,12 @@ test('a job menu names just its row, keeps the selection and returns focus after
 		const row = rows.nth(i);
 		const more = row.getByRole('button', { name: /^Actions for “/ });
 		const label = (await more.getAttribute('aria-label'))!;
-		await row.getByRole('cell').nth(2).click({ button: 'right' });
+		// Target the cell padding. A secondary click on a word can select it on
+		// macOS, where the native Copy menu then takes precedence.
+		await row
+			.getByRole('cell')
+			.nth(2)
+			.click({ button: 'right', position: { x: 4, y: 4 } });
 		const menu = page.getByRole('menu', { name: label });
 		await expect(menu.getByText(label, { exact: true })).toBeVisible();
 		await expect(menu.getByRole('group').getByRole('menuitem')).toHaveText([
@@ -45,6 +50,25 @@ test('a job menu names just its row, keeps the selection and returns focus after
 	await page.getByRole('menuitem', { name: 'Delete' }).click();
 	await expect.poll(() => question).toContain(`Delete “${title.trim()}”?`);
 	await expect(toolbar).toBeVisible();
+});
+
+test('selected job text keeps the native Copy menu', async ({ page }) => {
+	await page.goto('/?mock&idle&view=all-jobs');
+	const cell = page.getByRole('main').locator('tbody tr').first().getByRole('cell').nth(2);
+	const task = await cell.innerText();
+	expect(task.trim()).not.toBe('');
+	const result = await cell.evaluate((el) => {
+		const selection = window.getSelection()!;
+		selection.selectAllChildren(el);
+		const allowed = el.dispatchEvent(
+			new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+		);
+		const selected = selection.toString();
+		selection.removeAllRanges();
+		return { allowed, selected };
+	});
+	expect(result).toEqual({ allowed: true, selected: task });
+	await expect(page.getByRole('menu')).toBeHidden();
 });
 
 test('the French sidebar menu fits the minimum window and names the job', async ({ page }) => {
