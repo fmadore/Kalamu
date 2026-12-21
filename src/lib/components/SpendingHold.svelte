@@ -4,8 +4,8 @@
 	// away, saved from here; or past its estimate, resumed by Resume, the researcher's word to
 	// go on.
 	import type { JobHold } from '#lib/bindings/JobHold.js';
-	import { formatUsd, messages } from '#lib/i18n/index.js';
-	import { parseCeiling } from '#lib/spending.js';
+	import { currencyLabel, exchangeRate, formatUsd, messages } from '#lib/i18n/index.js';
+	import { parseCeilingInCurrency } from '#lib/spending.js';
 	import { app } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -22,7 +22,8 @@
 	const m = messages();
 
 	let typed = $state('');
-	const ceiling = $derived(parseCeiling(typed));
+	const ceiling = $derived(parseCeilingInCurrency(typed, exchangeRate()));
+	const codeLabel = currencyLabel();
 	const spent = $derived(hold.spent_usd);
 	/** A ceiling that would stop the job again at once. */
 	const tooLow = $derived(ceiling !== null && ceiling <= spent);
@@ -52,7 +53,7 @@
 			}}
 		>
 			<label class="field">
-				<span>{m.spending.newCeiling}</span>
+				<span>{m.spending.newCeiling(codeLabel)}</span>
 				<input type="text" inputmode="decimal" bind:value={typed} />
 			</label>
 			<button class="btn sm primary" type="submit" disabled={ceiling === null || tooLow}>
@@ -75,7 +76,7 @@
 			}}
 		>
 			<label class="field">
-				<span>{m.spending.newMonthCeiling}</span>
+				<span>{m.spending.newMonthCeiling(codeLabel)}</span>
 				<input type="text" inputmode="decimal" bind:value={typed} />
 			</label>
 			<button class="btn sm primary" type="submit" disabled={ceiling === null || tooLow}>

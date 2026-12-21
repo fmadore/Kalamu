@@ -26,6 +26,7 @@
 	import { hasKey, readyToWork } from '#lib/readiness.js';
 	import {
 		app,
+		applyCurrency,
 		applyLanguage,
 		refreshKeys,
 		refreshRelease,
@@ -374,6 +375,7 @@
 		await change.run(async () => {
 			const catalog = await api.refreshCatalog();
 			app.catalog = catalog;
+			applyCurrency();
 			// A model added or retired changes which models suit each task.
 			app.rules = await api.taskRules();
 			// The list may name a newer release.

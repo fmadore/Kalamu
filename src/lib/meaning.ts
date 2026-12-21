@@ -8,7 +8,7 @@ import type { MapPoint } from './bindings/MapPoint.js';
 import type { MeaningPassage } from './bindings/MeaningPassage.js';
 import type { MeaningRequest } from './bindings/MeaningRequest.js';
 import type { MeaningStatus } from './bindings/MeaningStatus.js';
-import { formatUsd, type Messages } from './i18n/index.js';
+import { exchangeRate, formatInCurrency, formatUsd, type Messages } from './i18n/index.js';
 import type { ReviewFind } from './state.svelte.js';
 
 /** The search by meaning a project opens with: every document, the preferred readings. */
@@ -37,10 +37,12 @@ export function meaningFind(passage: MeaningPassage): ReviewFind {
 	};
 }
 
-/** Dollars as shown: an amount too small for a tenth of a cent is said to be less than one,
- * rather than written as nothing. */
+/** Amount as shown: an amount too small for a tenth of a cent in the display currency is said to
+ * be less than one, rather than written as nothing. */
 export function usdText(value: number, m: Messages): string {
-	return value > 0 && value < 0.001 ? m.meaning.setup.under(formatUsd(0.001)) : formatUsd(value);
+	return value > 0 && value * exchangeRate() < 0.001
+		? m.meaning.setup.under(formatInCurrency(0.001))
+		: formatUsd(value);
 }
 
 /** A similarity as shown: two decimals, never a percentage, which would read as a probability. */

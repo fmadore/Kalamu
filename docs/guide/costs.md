@@ -23,6 +23,12 @@ Kalamu fetches a newer list from its repository at startup (**Check at startup**
 General**, under **Models**), and checks it before using it: a list that fails Kalamu's checks is not
 used, Settings says so under the list's date, and Kalamu keeps the list it has.
 
+Providers publish their prices in US dollars. Under **Settings › Spending › Currency**, **Display
+currency** lets you show estimates, ceilings and spending in another currency (`USD`, `EUR`,
+`GBP`, `CAD`, `CHF` or `AUD`), using approximate exchange rates carried in the model list (no
+extra network request). Stored records, ceiling limits and spreadsheet exports stay in US dollars;
+your provider's invoice is always the reference.
+
 A [server of your own](other-servers.md) costs nothing unless its owner charges. Unless you gave
 its models a price in Settings, its jobs read *nothing to pay, on this computer* when it runs on
 this computer, as Kalamu's own engines do, and *not priced* when it is on the network.

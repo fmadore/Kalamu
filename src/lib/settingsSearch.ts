@@ -2,7 +2,7 @@
 // matches with accent-insensitive word matching and synonyms, and resolves the DOM control to
 // focus once its tab opens. Never indexes user secrets, API key values, or personal server data.
 
-import type { Messages } from './i18n/index.js';
+import { currencyLabel, type Messages } from './i18n/index.js';
 import { searchKey } from './languages.js';
 import type { SettingsTab } from './state.svelte.js';
 
@@ -331,9 +331,19 @@ export function buildSettingsIndex(
 
 		// Spending
 		{
+			id: 'spending-currency',
+			tab: 'spending',
+			title: m.spending.currency,
+			section: tabs.spending,
+			description: m.spending.currencyTitle,
+			keywords: kw.currency,
+			targetId: 'spending-currency',
+			fallbackId: 'spending-currency-title'
+		},
+		{
 			id: 'spending-default-ceiling',
 			tab: 'spending',
-			title: m.spending.defaultCeiling,
+			title: m.spending.defaultCeiling(currencyLabel()),
 			section: tabs.spending,
 			description: m.spending.limitsTitle,
 			keywords: kw.defaultCeiling,
@@ -343,7 +353,7 @@ export function buildSettingsIndex(
 		{
 			id: 'spending-month-ceiling',
 			tab: 'spending',
-			title: m.spending.monthCeiling,
+			title: m.spending.monthCeiling(currencyLabel()),
 			section: tabs.spending,
 			description: m.spending.limitsTitle,
 			keywords: kw.monthCeiling,

@@ -56,7 +56,8 @@ const settings: Settings = {
 	// `?ceiling`: a default ceiling, offered at Start.
 	default_ceiling_usd: new URLSearchParams(location.search).has('ceiling') ? 5 : null,
 	pause_past_estimate: true,
-	month_ceiling_usd: null
+	month_ceiling_usd: null,
+	currency: new URLSearchParams(location.search).get('currency')?.toUpperCase() ?? 'USD'
 };
 
 /** The prompt a dictionary sends for proposed merges, as Prompts lists it. */

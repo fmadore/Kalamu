@@ -26,7 +26,7 @@
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { describeError } from '#lib/errors.js';
-	import { formatUsd, messages } from '#lib/i18n/index.js';
+	import { exchangeRate, formatUsd, messages } from '#lib/i18n/index.js';
 	import { followEstimate, tooLongOf } from '#lib/newJobEstimate.svelte.js';
 	import { primary } from '#lib/platform.js';
 	import { type Mode, nameOfFile, forgetForm, formToOpen, keepForm } from '#lib/newJob.js';
@@ -46,7 +46,7 @@
 		summarizeOutput
 	} from '#lib/newJobSummary.js';
 	import { pageBeforeCost } from '#lib/records.js';
-	import { parseCeiling } from '#lib/spending.js';
+	import { formatCeilingInput, parseCeilingInCurrency } from '#lib/spending.js';
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
 	import { go } from '#lib/nav.svelte.js';
@@ -299,7 +299,7 @@
 	}
 
 	/** Stop at…: the default ceiling from Settings › Spending, as typed at Start (#281). */
-	let ceiling = $state(app.settings?.default_ceiling_usd?.toString() ?? '');
+	let ceiling = $state(formatCeilingInput(app.settings?.default_ceiling_usd, exchangeRate()));
 
 	async function start() {
 		error = null;
@@ -311,7 +311,7 @@
 				following,
 				pace: () => chosenPace,
 				project: from.project,
-				ceiling: () => parseCeiling(ceiling),
+				ceiling: () => parseCeilingInCurrency(ceiling, exchangeRate()),
 				started
 			});
 		} catch (e) {

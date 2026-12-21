@@ -604,7 +604,12 @@ Still to come: thresholds calibrated on a labelled sample.
   the network given none), never added in as nothing; and exports the year's lines as an Excel
   workbook with a CSV file beside it. What was spent before
   the ledger was counted at the update from the jobs and projects still held. An answer from the
-  cache costs nothing and is not a line. Prices stay in US dollars, as the providers set them.
+  cache costs nothing and is not a line. Prices, stored records and spreadsheet exports stay in US
+  dollars, as the providers set them. In Settings › Spending, *Display currency* lets the
+  researcher show estimates, spending and ceiling inputs in another currency (`USD`, `EUR`, `GBP`,
+  `CAD`, `CHF`, `AUD`) using approximate exchange rates carried in the model catalogue
+  (`exchange_rates`, ignored by older builds; no extra network request;
+  [decision](decisions/2026-12-21-display-currency.md)).
 - **Faster or cheaper.** A job runs at once, page by page, or, for large collections, through
   the provider's batch service at about half the price, with answers within a day. Both costs
   are shown before starting; offline models and those without a batch service run at once
@@ -2384,7 +2389,8 @@ lets the researcher test it before opening the replacement field. *Offline model
 language, interface size and reading size), then *Processing*, *Models* and *Command line*.
 *Storage* holds the data folder and its contents with *Move…*, then *Stored answers* with
 *Clear unused results*, then *Safety copies* with the latest copy identified. *Spending*
-shows this month's spending beside its ceiling. *About* comes last.
+holds *Display currency*, *Limits* (showing this month's spending beside its ceiling) and *What
+was spent*. *About* comes last.
 
 The tabs support arrow keys, Home and End. A narrow window offers a single section picker.
 Existing links still open their section. A local search of translated labels and related

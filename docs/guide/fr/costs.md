@@ -26,6 +26,13 @@ plus récente sur son dépôt (**Vérifier au démarrage** dans **Paramètres �
 **Modèles**) et la vérifie avant de s’en servir : si elle contient des erreurs, elle n’est pas
 utilisée, **Paramètres** l’indique sous la date de la liste, et Kalamu garde celle qu’il a.
 
+Les fournisseurs publient leurs prix en dollars américains. Sous **Paramètres › Dépenses ›
+Devise**, **Devise d’affichage** permet d’afficher les estimations, les plafonds et les dépenses
+dans une autre devise (`USD`, `EUR`, `GBP`, `CAD`, `CHF` ou `AUD`), à l’aide des taux de change
+approximatifs intégrés à la liste des modèles (sans requête réseau supplémentaire). Les relevés
+enregistrés, les plafonds enregistrés et les exports en tableur restent en dollars américains ;
+la facture du fournisseur fait toujours foi.
+
 Une photographie ou un scan donné en image coûte plus cher sur certains anciens modèles qu’une
 page de PDF : l’ancien GPT-6 Astra (remplacé par GPT-6.3 Astra) lit les images à leur pleine
 taille, ce qui coûte environ quatre fois ce que les autres modèles d’OpenAI facturent pour la même

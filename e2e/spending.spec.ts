@@ -152,3 +152,26 @@ test('New job offers the default ceiling at Start', async ({ page }) => {
 	await openMock(page, 'ceiling&view=new');
 	await expect(page.getByRole('textbox', { name: 'Stop at (USD)' })).toHaveValue('5');
 });
+
+test('changing the display currency converts amounts and ceiling labels across screens', async ({
+	page
+}) => {
+	await openView(page, 'settings-spending');
+	const main = page.getByRole('main');
+	const picker = main.getByRole('combobox', { name: 'Display currency' });
+	await expect(picker).toHaveValue('USD');
+	await expect(main).toContainText('$5.42 in all');
+
+	await picker.selectOption('EUR');
+	await expect(main.getByRole('combobox', { name: 'Display currency' })).toHaveValue('EUR');
+	await expect(main).toContainText('€5.06 in all');
+	await expect(main).toContainText('Approximate conversion from US dollars');
+	await expect(main.getByRole('textbox', { name: 'Stop a job at (EUR)' })).toBeVisible();
+	await expect(
+		main.getByRole('textbox', { name: 'Stop all work in a month at (EUR)' })
+	).toBeVisible();
+
+	// New job reflects the chosen display currency too.
+	await page.getByRole('button', { name: 'New job' }).click();
+	await expect(page.getByRole('textbox', { name: 'Stop at (EUR)' })).toBeVisible();
+});

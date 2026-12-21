@@ -7,9 +7,25 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { providerNameOf } from '#lib/catalogText.js';
 	import { askForFolders, pickTableSave, tableExported } from '#lib/dialogs.js';
-	import { formatDate, formatUsd, messages } from '#lib/i18n/index.js';
-	import { byMonth, monthName, parseCeiling, totalOf, type Month } from '#lib/spending.js';
-	import { app } from '#lib/state.svelte.js';
+	import {
+		CURRENCIES,
+		currencyLabel,
+		currencyOptionLabel,
+		exchangeRate,
+		formatDate,
+		formatDay,
+		formatUsd,
+		messages
+	} from '#lib/i18n/index.js';
+	import {
+		byMonth,
+		formatCeilingInput,
+		monthName,
+		parseCeilingInCurrency,
+		totalOf,
+		type Month
+	} from '#lib/spending.js';
+	import { app, applyCurrency } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -107,25 +123,41 @@
 		return m.settingsSummary.nothingThisMonth;
 	});
 
-	/** The default ceiling as typed: left empty, or nothing, for none. */
-	let typed = $state(app.settings?.default_ceiling_usd?.toString() ?? '');
+	/** The default ceiling as typed (in the active display currency): left empty, or nothing, for none. */
+	let typed = $state(formatCeilingInput(app.settings?.default_ceiling_usd, exchangeRate()));
 	async function setCeiling() {
 		if (!app.settings) return;
-		const ceiling = parseCeiling(typed);
+		const ceiling = parseCeilingInCurrency(typed, exchangeRate());
 		app.settings.default_ceiling_usd = ceiling;
-		typed = ceiling?.toString() ?? '';
+		typed = formatCeilingInput(ceiling, exchangeRate());
 		await onsave();
 	}
 
 	/** The monthly ceiling as typed, likewise. */
-	let typedMonth = $state(app.settings?.month_ceiling_usd?.toString() ?? '');
+	let typedMonth = $state(formatCeilingInput(app.settings?.month_ceiling_usd, exchangeRate()));
 	async function setMonthCeiling() {
 		if (!app.settings) return;
-		const ceiling = parseCeiling(typedMonth);
+		const ceiling = parseCeilingInCurrency(typedMonth, exchangeRate());
 		app.settings.month_ceiling_usd = ceiling;
-		typedMonth = ceiling?.toString() ?? '';
+		typedMonth = formatCeilingInput(ceiling, exchangeRate());
 		await onsave();
 	}
+
+	/** Saved first, then applied: the screen is drawn again in the new display currency. */
+	async function changeCurrency() {
+		await onsave();
+		applyCurrency();
+	}
+
+	const codeLabel = currencyLabel();
+	const rateNote = $derived(
+		app.currency === 'USD'
+			? m.spending.currencyHintUsd
+			: m.spending.currencyHintConverted(
+					app.catalog ? formatDay(app.catalog.updated) : m.common.unknown.toLowerCase(),
+					formatUsd(1)
+				)
+	);
 
 	const provider = (id: string) => (app.catalog ? providerNameOf(app.catalog, id) : id);
 
@@ -143,10 +175,27 @@
 </script>
 
 {#if app.settings}
+	<section class="card block" aria-labelledby="spending-currency-title">
+		<h2 id="spending-currency-title">{m.spending.currencyTitle}</h2>
+		<label class="field narrow">
+			<span>{m.spending.currency}</span>
+			<select
+				id="spending-currency"
+				bind:value={app.settings.currency}
+				onchange={() => void changeCurrency()}
+			>
+				{#each CURRENCIES as code (code)}
+					<option value={code}>{currencyOptionLabel(code)}</option>
+				{/each}
+			</select>
+		</label>
+		<p class="muted small">{rateNote}</p>
+	</section>
+
 	<section class="card block" aria-labelledby="spending-limits">
 		<h2 id="spending-limits">{m.spending.limitsTitle}</h2>
 		<label class="field narrow">
-			<span>{m.spending.defaultCeiling}</span>
+			<span>{m.spending.defaultCeiling(codeLabel)}</span>
 			<input
 				type="text"
 				inputmode="decimal"
@@ -158,7 +207,7 @@
 		<p class="muted small">{m.spending.defaultCeilingHint}</p>
 		<div class="ceiling-row">
 			<label class="field narrow">
-				<span>{m.spending.monthCeiling}</span>
+				<span>{m.spending.monthCeiling(codeLabel)}</span>
 				<input
 					type="text"
 					inputmode="decimal"

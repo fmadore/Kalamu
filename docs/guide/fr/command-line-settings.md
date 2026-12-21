@@ -36,10 +36,11 @@ pages à la fois, une limite par minute de 10 000 au plus (`0` ou `none` pour au
 montant en centimes entiers (`none`, `0` ou moins pour aucun plafond).
 `requests_per_minute.<provider>` fixe la limite d’un seul fournisseur.
 
-- `theme` et `language` (**Thème** et **Langue de l’interface** dans **Paramètres › Général**) se
-  changent, mais ce sont ceux de la fenêtre : les messages de `kalamu-cli` restent en anglais.
-  `language` choisit aussi la langue d’une synthèse ou d’une note de préparation quand `--language`
-  n’est pas donné ([Les thèmes entre entretiens](command-line-projects.md#themes)).
+- `theme`, `language` et `currency` (**Thème** et **Langue de l’interface** dans **Paramètres ›
+  Général**, et **Devise d’affichage** dans **Paramètres › Dépenses**) se changent, mais ce sont
+  ceux de la fenêtre : les messages de `kalamu-cli` restent en anglais et les montants en dollars
+  américains. `language` choisit aussi la langue d’une synthèse ou d’une note de préparation quand
+  `--language` n’est pas donné ([Les thèmes entre entretiens](command-line-projects.md#themes)).
 - L’emploi du processeur graphique par les moteurs hors ligne est un paramètre :
   `kalamu-cli settings set ocr_graphics_processor on`.
 - Le consentement à envoyer vos fichiers à un fournisseur se donne dans l’application seulement ;

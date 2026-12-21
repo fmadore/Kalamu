@@ -21,7 +21,14 @@ import type { Task } from './bindings/Task.js';
 import type { GlossaryTarget } from './glossary.js';
 import type { Example } from './workflows.js';
 import type { QueueFilter } from './queue.js';
-import { messages, resolveLocale, setLocale, type Locale } from './i18n/index.js';
+import {
+	messages,
+	resolveLocale,
+	setCurrency,
+	setLocale,
+	type Currency,
+	type Locale
+} from './i18n/index.js';
 import type { LiveJob } from './progress.svelte.js';
 import { api } from './tauri.js';
 import type { ToastAction } from './toast.svelte.js';
@@ -201,7 +208,9 @@ export const app = $state({
 	/** The screen on view that takes files dropped on the window, and what it does with them. */
 	dropTarget: null as { id: number; label: string } | null,
 	/** The interface language in use; the screens are drawn again when it changes. */
-	locale: 'en' as Locale
+	locale: 'en' as Locale,
+	/** The display currency in use; the screens are drawn again when it changes. */
+	currency: 'USD' as Currency
 });
 
 let dialogs = 0;
@@ -242,6 +251,11 @@ export function applyLanguage(): void {
 	setLocale(locale);
 	app.locale = locale;
 	void api.setShellLabels(shellLabels()).catch(() => undefined);
+}
+
+/** Applies the chosen display currency using the catalogue's approximate exchange rates. */
+export function applyCurrency(): void {
+	app.currency = setCurrency(app.settings?.currency, app.catalog?.exchange_rates);
 }
 
 /** The words the app shows outside the window: the tray menu, and the notification when a job
@@ -325,9 +339,11 @@ export async function refreshWaiting(): Promise<void> {
  * `kalamu-cli` handed to the app): every save from the window sends the settings it holds, so
  * holding the old ones would put back what was changed. The language follows when it moved. */
 export async function refreshSettings(): Promise<void> {
-	const before = app.settings?.language;
+	const beforeLang = app.settings?.language;
+	const beforeCurrency = app.settings?.currency;
 	app.settings = await api.getSettings();
-	if (app.settings.language !== before) applyLanguage();
+	if (app.settings.language !== beforeLang) applyLanguage();
+	if (app.settings.currency !== beforeCurrency) applyCurrency();
 }
 
 /** How many times the researcher's servers were changed from outside the window: what lists

@@ -147,6 +147,21 @@ impl Catalog {
             problem("no language".into());
         }
 
+        for (code, rate) in &self.exchange_rates {
+            if code.len() != 3 || !code.bytes().all(|b| b.is_ascii_uppercase()) {
+                problem(format!(
+                    "exchange_rates key {code:?} is not a three-letter uppercase currency code"
+                ));
+            }
+            if !rate.is_finite() || *rate <= 0.0 {
+                problem(format!(
+                    "exchange_rates.{code} is not a positive finite number"
+                ));
+            } else if code == "USD" && (*rate - 1.0).abs() > f64::EPSILON {
+                problem("exchange_rates.USD must be 1".into());
+            }
+        }
+
         let mut providers = BTreeSet::new();
         for provider in &self.providers {
             let id = provider.id.as_str();

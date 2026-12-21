@@ -125,6 +125,27 @@ export function parseCeiling(typed: string | number | null | undefined): number 
 	return Math.max(0.01, Math.round(n * 100) / 100);
 }
 
+/** Converts a USD ceiling into the display currency (rounded to two decimal places) for editing
+ * in an input field; empty string for none. */
+export function formatCeilingInput(usd: number | null | undefined, rate = 1): string {
+	if (usd === null || usd === undefined || !Number.isFinite(usd) || usd <= 0) return '';
+	if (!Number.isFinite(rate) || rate <= 0 || rate === 1) return usd.toString();
+	return (Math.round(usd * rate * 100) / 100).toString();
+}
+
+/** Parses a ceiling typed in the display currency and converts it to US dollars (rounded to the
+ * cent, as the engine and settings store it); `null` for none. */
+export function parseCeilingInCurrency(
+	typed: string | number | null | undefined,
+	rate = 1
+): number | null {
+	if (typed === null || typed === undefined) return null;
+	const n = typeof typed === 'number' ? typed : Number(typed.trim().replace(',', '.'));
+	if (!Number.isFinite(n) || n <= 0) return null;
+	const usd = !Number.isFinite(rate) || rate <= 0 || rate === 1 ? n : n / rate;
+	return Math.max(0.01, Math.round(usd * 100) / 100);
+}
+
 /** The ceiling a job's page shows under what it has spent, before the ceiling is reached: the
  *  job's own, or `null` when it has none, is held by it (the hold's notice says it then), or
  *  can no longer run: finished whole or cancelled, it pauses at nothing (rc1's H6). A job

@@ -56,9 +56,10 @@ export const settings: Messages['settings'] = {
 			'sauvegarde sauvegardes copie de sécurité copies de sécurité restaurer récupération base de données backup',
 		secondPlace:
 			'sauvegarde second endroit synchroniser onedrive google drive icloud dropbox proton drive clé usb importer restaurer backup',
-		defaultCeiling: 'budget plafond limite arrêter traitement coût maximal dépenses dollars',
+		currency: 'devise monnaie euro eur usd dollar livre gbp cad chf aud taux de change',
+		defaultCeiling: 'budget plafond limite arrêter traitement coût maximal dépenses dollars euros',
 		monthCeiling:
-			'budget budget mensuel plafond plafond mensuel limite mensuelle mois dépenses dollars',
+			'budget budget mensuel plafond plafond mensuel limite mensuelle mois dépenses dollars euros',
 		pastEstimate: 'pause estimation dépassement coût budget limite',
 		spendingReport:
 			'dépenses coût historique relevé rapport exporter tableur excel csv facture budget',
@@ -368,12 +369,18 @@ export const settings: Messages['settings'] = {
 
 export const spending: Messages['spending'] = {
 	title: 'Dépenses',
-	lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont en dollars américains, tels que les fournisseurs les fixent ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',
+	lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont fixés par les fournisseurs en dollars américains ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',
+	currencyTitle: 'Devise',
+	currency: 'Devise d’affichage',
+	currencyHintUsd:
+		'Les fournisseurs publient leurs prix en dollars américains. Choisissez une autre devise pour afficher les estimations, les plafonds et les dépenses avec les taux de change approximatifs de la liste des modèles.',
+	currencyHintConverted: (date: string, rate: string) =>
+		`Conversion approximative depuis le dollar américain au taux de la liste des modèles du ${date} (1 $US ≈ ${rate}). Les relevés enregistrés et les exports en tableur restent en dollars américains ; la facture du fournisseur fait foi.`,
 	limitsTitle: 'Limites',
-	defaultCeiling: 'Arrêter un traitement à ($US)',
+	defaultCeiling: (code: string) => `Arrêter un traitement à (${code})`,
 	defaultCeilingHint:
 		'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’une chaîne de traitement, la suite d’un échantillon. Vide : aucun.',
-	monthCeiling: 'Arrêter tout travail dans un mois à ($US)',
+	monthCeiling: (code: string) => `Arrêter tout travail dans un mois à (${code})`,
 	monthCeilingHint:
 		'Quand ce qu’ont coûté ce mois-ci tous les traitements et la recherche par le sens atteint ce montant, chaque traitement se met en pause avant son prochain appel payant et dit pourquoi. Les appels déjà envoyés sont payés. Les mois suivent le calendrier de cet ordinateur. Vide : aucun.',
 	pastEstimate: 'Mettre en pause un traitement dont le coût dépasse nettement l’estimation',
@@ -402,14 +409,14 @@ export const spending: Messages['spending'] = {
 		'Chaque appel payé de l’année affichée, en classeur Excel accompagné d’un fichier CSV.',
 	exportName: 'Dépenses Kalamu',
 	exported: 'Dépenses exportées.',
-	ceiling: 'Arrêter à ($US)',
+	ceiling: (code: string) => `Arrêter à (${code})`,
 	ceilingHint:
 		'Le traitement se met en pause dès que son coût atteint ce montant ; les appels déjà envoyés sont payés, et un lot déjà envoyé l’est à son retour. Vide : aucun plafond.',
 	ceilingAnalysis:
 		'Chaque traitement de la lecture et de l’analyse qui la suit prend le plafond fixé dans Paramètres › Dépenses.',
 	ceilingNotice: (limit: string, spent: string) =>
 		`Mis en pause par Kalamu : ce traitement a coûté ${spent}, ce qui atteint son plafond de ${limit}. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, fixez un plafond plus élevé ou aucun.`,
-	newCeiling: 'Nouveau plafond ($US)',
+	newCeiling: (code: string) => `Nouveau plafond (${code})`,
 	resumeWith: 'Reprendre avec ce plafond',
 	resumeWithout: 'Reprendre sans plafond',
 	ceilingAbove: (spent: string) =>
@@ -418,7 +425,7 @@ export const spending: Messages['spending'] = {
 		`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`,
 	monthNotice: (limit: string, spent: string) =>
 		`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, ce qui atteint le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
-	newMonthCeiling: 'Nouveau plafond mensuel ($US)',
+	newMonthCeiling: (code: string) => `Nouveau plafond mensuel (${code})`,
 	resumeWithMonth: 'Reprendre avec ce plafond mensuel',
 	resumeWithoutMonth: 'Reprendre sans plafond mensuel',
 	monthCeilingAbove: (spent: string) =>

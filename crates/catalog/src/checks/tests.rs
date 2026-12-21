@@ -400,3 +400,42 @@ fn a_list_naming_a_server_of_ones_own_is_refused() {
         }
     });
 }
+
+/// Exchange rates carry three-letter uppercase ISO codes and strictly positive finite numbers;
+/// a catalogue written before them still passes and answers 1.0 for USD only.
+#[test]
+fn exchange_rates_are_checked_and_optional() {
+    refused("three-letter uppercase currency code", |l| {
+        l["exchange_rates"]["eur"] = json!(0.93);
+    });
+    refused("three-letter uppercase currency code", |l| {
+        l["exchange_rates"]["EURO"] = json!(0.93);
+    });
+    refused("positive finite number", |l| {
+        l["exchange_rates"]["EUR"] = json!(0.0);
+    });
+    refused("positive finite number", |l| {
+        l["exchange_rates"]["EUR"] = json!(-0.93);
+    });
+    refused("exchange_rates.USD must be 1", |l| {
+        l["exchange_rates"]["USD"] = json!(1.5);
+    });
+
+    let without = changed(|l| {
+        if let Some(obj) = l.as_object_mut() {
+            obj.remove("exchange_rates");
+        }
+    });
+    let catalog = Catalog::from_json(&without).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(catalog.exchange_rate("USD"), Some(1.0));
+    assert_eq!(catalog.exchange_rate("EUR"), None);
+
+    let bundled = Catalog::bundled();
+    assert_eq!(bundled.exchange_rate("usd"), Some(1.0));
+    for code in ["EUR", "GBP", "CAD", "CHF", "AUD"] {
+        assert!(
+            bundled.exchange_rate(code).is_some_and(|r| r > 0.0),
+            "bundled catalogue lacks an exchange rate for {code}"
+        );
+    }
+}

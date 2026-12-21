@@ -51,8 +51,9 @@ export const settings = {
 		safetyCopies: 'backup backups safety copy safety copies restore recovery database snapshot',
 		secondPlace:
 			'backup second place sync cloud backup onedrive google drive icloud dropbox proton drive usb import restore',
-		defaultCeiling: 'budget ceiling limit cap stop job max cost spending usd',
-		monthCeiling: 'budget monthly budget ceiling monthly ceiling limit cap month spending usd',
+		currency: 'currency money euro eur usd dollar pound gbp cad chf aud exchange rate',
+		defaultCeiling: 'budget ceiling limit cap stop job max cost spending usd eur',
+		monthCeiling: 'budget monthly budget ceiling monthly ceiling limit cap month spending usd eur',
 		pastEstimate: 'pause estimate overrun runaway cost budget limit',
 		spendingReport:
 			'spending cost history ledger report export excel csv spreadsheet invoice budget',
@@ -370,12 +371,18 @@ export const settings = {
 
 export const spending = {
 	title: 'Spending',
-	lede: 'What your work cost, month by month, from the record Kalamu keeps on this computer of every paid call. Prices are in US dollars, as the providers set them; the figures are what Kalamu worked out from them, not the providers’ invoices.',
+	lede: 'What your work cost, month by month, from the record Kalamu keeps on this computer of every paid call. Prices are set by providers in US dollars; the figures are what Kalamu worked out from them, not the providers’ invoices.',
+	currencyTitle: 'Currency',
+	currency: 'Display currency',
+	currencyHintUsd:
+		'Providers publish their prices in US dollars. Choose another currency to show estimates, ceilings and spending using approximate exchange rates from the model list.',
+	currencyHintConverted: (date: string, rate: string) =>
+		`Approximate conversion from US dollars using the rate in the model list from ${date} (1 USD ≈ ${rate}). Stored records and spreadsheet exports stay in US dollars; the provider’s invoice is the reference.`,
 	limitsTitle: 'Limits',
-	defaultCeiling: 'Stop a job at (USD)',
+	defaultCeiling: (code: string) => `Stop a job at (${code})`,
 	defaultCeilingHint:
 		'Offered at Start in New job, and taken by every job started without a ceiling of its own: a workflow’s steps, the rest of a sample. Empty for none.',
-	monthCeiling: 'Stop all work in a month at (USD)',
+	monthCeiling: (code: string) => `Stop all work in a month at (${code})`,
 	monthCeilingHint:
 		'Once what every job and the search by meaning cost this month reaches this, each job pauses before its next paid call, and says why. Calls already sent are paid. Months follow this computer’s calendar. Empty for none.',
 	pastEstimate: 'Pause a job whose cost runs well past its estimate',
@@ -405,7 +412,7 @@ export const spending = {
 	exportName: 'Kalamu spending',
 	exported: 'Spending exported.',
 	/** New job's Start. */
-	ceiling: 'Stop at (USD)',
+	ceiling: (code: string) => `Stop at (${code})`,
 	ceilingHint:
 		'The job pauses once its cost reaches this; calls already sent are paid, and a batch already sent is paid when it comes back. Empty for no ceiling.',
 	ceilingAnalysis:
@@ -413,7 +420,7 @@ export const spending = {
 	/** A job Kalamu paused at its ceiling, or past its estimate. */
 	ceilingNotice: (limit: string, spent: string) =>
 		`Paused by Kalamu: this job has cost ${spent}, which reached its ceiling of ${limit}. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, set a higher ceiling or none.`,
-	newCeiling: 'New ceiling (USD)',
+	newCeiling: (code: string) => `New ceiling (${code})`,
 	resumeWith: 'Resume with this ceiling',
 	resumeWithout: 'Resume without a ceiling',
 	ceilingAbove: (spent: string) => `Set a ceiling above ${spent}, what the job has cost.`,
@@ -422,7 +429,7 @@ export const spending = {
 	/** A job Kalamu paused at the month's ceiling, set in Settings › Spending. */
 	monthNotice: (limit: string, spent: string) =>
 		`Paused by Kalamu: your work has cost ${spent} this month, which reached the monthly ceiling of ${limit} set in Settings › Spending. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, raise the monthly ceiling or remove it; it applies to every job.`,
-	newMonthCeiling: 'New monthly ceiling (USD)',
+	newMonthCeiling: (code: string) => `New monthly ceiling (${code})`,
 	resumeWithMonth: 'Resume with this monthly ceiling',
 	resumeWithoutMonth: 'Resume without a monthly ceiling',
 	monthCeilingAbove: (spent: string) =>

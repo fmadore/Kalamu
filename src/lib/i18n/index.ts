@@ -12,9 +12,16 @@ import { fr } from './fr/index.js';
 export const LOCALES = ['en', 'fr'] as const;
 export type Locale = (typeof LOCALES)[number];
 
+/** Display currencies offered in Settings › Spending; held in step with
+ * `kalamu_shell::settings::CURRENCIES` by its test. */
+export const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'CHF', 'AUD'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
 const CATALOGS: Record<Locale, Messages> = { en, fr };
 
 let current: Locale = 'en';
+let currentCurrency: Currency = 'USD';
+let currentRate = 1;
 
 /** The interface language in use. */
 export function locale(): Locale {
@@ -54,6 +61,78 @@ export function messages(): Messages {
 export function setLocale(locale: Locale): void {
 	current = locale;
 	if (typeof document !== 'undefined') document.documentElement.lang = CATALOGS[locale].locale.tag;
+}
+
+/** The display currency in use (`USD`, `EUR`, …). */
+export function currency(): Currency {
+	return currentCurrency;
+}
+
+/** Units of the active display currency per 1 US dollar (`1` when showing USD). */
+export function exchangeRate(): number {
+	return currentRate;
+}
+
+/** Sets the display currency from a setting and the catalogue's approximate exchange rates.
+ * Falls back to `USD` when the code is unknown or the catalogue carries no positive rate for it. */
+export function setCurrency(
+	code: string | null | undefined,
+	rates?: Record<string, number> | null
+): Currency {
+	const upper = (code ?? 'USD').trim().toUpperCase();
+	if (upper === 'USD' || !(CURRENCIES as readonly string[]).includes(upper)) {
+		currentCurrency = 'USD';
+		currentRate = 1;
+		return 'USD';
+	}
+	const rate = rates?.[upper];
+	if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
+		currentCurrency = 'USD';
+		currentRate = 1;
+		return 'USD';
+	}
+	currentCurrency = upper as Currency;
+	currentRate = rate;
+	return currentCurrency;
+}
+
+/** Short currency label for ceiling fields: `$US` in French for USD (keeping existing labels),
+ * otherwise the ISO code (`USD`, `EUR`, `GBP`, …). */
+export function currencyLabel(code: Currency = currentCurrency): string {
+	return code === 'USD' && current === 'fr' ? '$US' : code;
+}
+
+/** Human-readable option label for Settings › Spending (`EUR — Euro (€)`). */
+export function currencyOptionLabel(code: Currency): string {
+	const tag = CATALOGS[current].locale.tag;
+	let name: string = code;
+	try {
+		const names = new Intl.DisplayNames([tag], { type: 'currency' });
+		name = names.of(code) ?? code;
+	} catch {
+		name = code;
+	}
+	let symbol: string = code;
+	try {
+		const parts = new Intl.NumberFormat(tag, { style: 'currency', currency: code }).formatToParts(
+			0
+		);
+		symbol = parts.find((p) => p.type === 'currency')?.value ?? code;
+	} catch {
+		symbol = code;
+	}
+	return symbol === code ? `${code} — ${name}` : `${code} — ${name} (${symbol})`;
+}
+
+/** Formats an amount already expressed in `code` (no conversion). */
+export function formatInCurrency(value: number, code: Currency = currentCurrency): string {
+	const digits = Math.abs(value) < 0.1 ? 3 : 2;
+	return new Intl.NumberFormat(CATALOGS[current].locale.tag, {
+		style: 'currency',
+		currency: code,
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits
+	}).format(value);
 }
 
 /**
@@ -346,14 +425,9 @@ export function fieldLabel(label: string, key?: string): string {
 	return label;
 }
 
+/** Formats an amount in US dollars using the active display currency and exchange rate. */
 export function formatUsd(value: number): string {
-	const digits = value < 0.1 ? 3 : 2;
-	return new Intl.NumberFormat(CATALOGS[current].locale.tag, {
-		style: 'currency',
-		currency: 'USD',
-		minimumFractionDigits: digits,
-		maximumFractionDigits: digits
-	}).format(value);
+	return formatInCurrency(value * currentRate, currentCurrency);
 }
 
 export function formatDateTime(ms: number): string {
