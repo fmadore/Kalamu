@@ -619,3 +619,89 @@ fn a_kept_project_is_offered_only_the_engines_on_this_computer_and_their_models(
         here.providers.len()
     );
 }
+
+#[test]
+fn contents_on_local_or_own_provider_combines_with_the_chosen_model() {
+    let mut catalog = Catalog::bundled();
+    // Choosing gemma-4-e2b offline must combine with gemma-4-e2b, never force un-downloaded e4b.
+    let offline = catalog.choice_of(
+        Task::Contents,
+        &ProviderId::new("local-llm"),
+        "gemma-4-e2b",
+        None,
+    );
+    assert_eq!(offline.merge_provider, ProviderId::new("local-llm"));
+    assert_eq!(offline.merge_model, "gemma-4-e2b");
+
+    // Own server likewise keeps the chosen model instead of swapping to another on the server.
+    catalog
+        .providers
+        .push(server("own-here", "localhost", true));
+    let base = catalog
+        .model(&ProviderId::new("local-llm"), "gemma-4-e4b")
+        .unwrap_or_else(|| panic!("gemma-4-e4b"))
+        .clone();
+    for id in ["alpha:4b", "beta:12b"] {
+        let mut m = base.clone();
+        m.id = id.into();
+        m.provider = ProviderId::new("own-here");
+        catalog.models.push(m);
+    }
+    let own = catalog.choice_of(
+        Task::Contents,
+        &ProviderId::new("own-here"),
+        "beta:12b",
+        None,
+    );
+    assert_eq!(own.merge_provider, ProviderId::new("own-here"));
+    assert_eq!(own.merge_model, "beta:12b");
+
+    // Cloud providers still pick their cheapest merge model.
+    let cloud = catalog.choice_of(
+        Task::Contents,
+        &ProviderId::new("gemini"),
+        "gemini-4-carbon",
+        None,
+    );
+    assert_eq!(
+        cloud.merge_model,
+        catalog
+            .merge_choice(Task::Contents, &ProviderId::new("gemini"))
+            .map_or("", |m| m.id.as_str())
+    );
+}
+
+#[test]
+fn merge_defaults_prefers_a_downloaded_local_model() {
+    let catalog = Catalog::bundled();
+    let only_e2b = Computer {
+        name: "only e2b",
+        keyless: vec![
+            "gemini".into(),
+            "openai".into(),
+            "anthropic".into(),
+            "mistral".into(),
+        ],
+        not_downloaded: not_downloaded(&catalog, &["gemma-4-e2b"]),
+        speakers_missing: false,
+    };
+    let found = only_e2b.answer_choices(
+        &catalog,
+        &TaskChoicesAsk {
+            task: Task::Contents,
+            sources: Vec::new(),
+            needs: Vec::new(),
+            used: Vec::new(),
+            preset_id: None,
+            kept_here: true,
+            last_offline: None,
+        },
+    );
+    assert_eq!(found.first_choice.provider, ProviderId::new("local-llm"));
+    assert_eq!(found.first_choice.model, "gemma-4-e2b");
+    assert_eq!(found.first_choice.merge_model, "gemma-4-e2b");
+    assert_eq!(
+        found.merge_defaults.get("local-llm").map(String::as_str),
+        Some("gemma-4-e2b")
+    );
+}
