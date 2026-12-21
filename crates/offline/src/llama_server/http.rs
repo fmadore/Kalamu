@@ -15,6 +15,29 @@ const POLL: Duration = Duration::from_millis(100);
 /// How long connecting may take: the server is on this computer, and listens before it is asked.
 const CONNECT: Duration = Duration::from_secs(5);
 
+/// How long an answer may take before the server is given up as hung.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Wait {
+    /// The whole answer, for a request the server answers in one go.
+    Answer(Duration),
+    /// A silence, for an answer the server writes piece by piece (`"stream": true`): the clock
+    /// starts again at each piece, so a slow computer that keeps writing is never cut off. The
+    /// comments the server sends to keep the connection open (`:`) are no piece: a graphics
+    /// driver that hung goes on sending them.
+    Silence(Duration),
+}
+
+impl Wait {
+    fn limit(self) -> Duration {
+        match self {
+            Self::Answer(limit) | Self::Silence(limit) => limit,
+        }
+    }
+}
+
+/// What opens each piece of a streamed answer.
+const PIECE: &[u8] = b"data:";
+
 /// What the server answered: its status and its body.
 #[derive(Debug)]
 pub(crate) struct Reply {
@@ -24,17 +47,18 @@ pub(crate) struct Reply {
 
 /// One request to the server on `port` of this computer: `GET` without a body, `POST` with a
 /// JSON one, with `key` as its bearer token. Between reads `between` is asked whether to go on
-/// (the job's stop signal, the server still running); after `limit` without an answer the
-/// request is given up as hung.
+/// (the job's stop signal, the server still running); past `wait` the request is given up as
+/// hung.
 pub(crate) fn exchange(
     label: &str,
     port: u16,
     path: &str,
     key: &str,
     body: Option<&[u8]>,
-    limit: Duration,
+    wait: Wait,
     between: &mut dyn FnMut() -> Result<(), RunError>,
 ) -> Result<Reply, RunError> {
+    let limit = wait.limit();
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let lost = |e: std::io::Error| RunError::Failed(format!("The {label} stopped answering: {e}"));
     let mut stream = TcpStream::connect_timeout(&address, CONNECT).map_err(lost)?;
@@ -57,21 +81,38 @@ pub(crate) fn exchange(
     }
     stream.flush().map_err(lost)?;
 
-    let started = Instant::now();
+    let mut heard = Instant::now();
+    let mut looked = heard;
     let mut received = Vec::new();
     let mut chunk = [0u8; 64 * 1024];
     loop {
         match stream.read(&mut chunk) {
             Ok(0) => break,
-            Ok(n) => received.extend_from_slice(&chunk[..n]),
-            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
-                between()?;
-                if started.elapsed() > limit {
-                    return Err(RunError::Hung(limit));
+            Ok(n) => {
+                // A piece's opening may straddle two reads.
+                let from = received.len().saturating_sub(PIECE.len() - 1);
+                received.extend_from_slice(&chunk[..n]);
+                if matches!(wait, Wait::Silence(_))
+                    && received[from..].windows(PIECE.len()).any(|w| w == PIECE)
+                {
+                    heard = Instant::now();
                 }
             }
-            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted
+                ) => {}
             Err(e) => return Err(lost(e)),
+        }
+        // Looked at by the clock, not only when a read waited: a streamed answer can come
+        // without a pause, and a stop must not wait for its end.
+        if looked.elapsed() >= POLL {
+            looked = Instant::now();
+            between()?;
+            if heard.elapsed() > limit {
+                return Err(RunError::Hung(limit));
+            }
         }
     }
     parse(&received)
@@ -145,5 +186,80 @@ mod tests {
         assert_eq!(parse(open).unwrap().body, b"loading");
         assert!(parse(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nshort").is_none());
         assert!(parse(b"not an answer").is_none());
+    }
+
+    /// A server on this computer that answers one request with `parts`, each after its pause.
+    fn answering(parts: Vec<(u64, &'static [u8])>) -> u16 {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            let (mut client, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let _ = client.read(&mut request);
+            for (pause, part) in parts {
+                std::thread::sleep(Duration::from_millis(pause));
+                if client.write_all(part).is_err() {
+                    return;
+                }
+            }
+        });
+        port
+    }
+
+    fn asked(port: u16, wait: Wait) -> Result<Reply, RunError> {
+        exchange(
+            "engine",
+            port,
+            "/",
+            "key",
+            Some(b"{}"),
+            wait,
+            &mut || Ok(()),
+        )
+    }
+
+    const HEAD: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n";
+
+    #[test]
+    fn an_answer_written_piece_by_piece_may_take_longer_than_the_silence_allowed() {
+        let mut parts = vec![(0, HEAD)];
+        parts.extend(std::iter::repeat_n((250, &b"data: {}\n\n"[..]), 8));
+        let limit = Duration::from_millis(900);
+        let reply = asked(answering(parts.clone()), Wait::Silence(limit)).unwrap();
+        assert_eq!(reply.body.len(), 8 * 10);
+        // The same answer, waited for as one, is past its limit.
+        assert_eq!(
+            asked(answering(parts), Wait::Answer(limit)).unwrap_err(),
+            RunError::Hung(limit)
+        );
+    }
+
+    #[test]
+    fn a_server_that_only_keeps_the_connection_open_is_hung() {
+        let mut parts = vec![(0, HEAD)];
+        parts.extend(std::iter::repeat_n((200, &b":\n\n"[..]), 15));
+        let limit = Duration::from_millis(900);
+        assert_eq!(
+            asked(answering(parts), Wait::Silence(limit)).unwrap_err(),
+            RunError::Hung(limit)
+        );
+    }
+
+    #[test]
+    fn a_stop_is_seen_while_an_answer_comes_without_a_pause() {
+        let mut parts = vec![(0, HEAD)];
+        parts.extend(std::iter::repeat_n((10, &b"data: {}\n\n"[..]), 400));
+        let started = Instant::now();
+        let stopped = exchange(
+            "engine",
+            answering(parts),
+            "/",
+            "key",
+            None,
+            Wait::Silence(Duration::from_secs(60)),
+            &mut || Err(RunError::Stopped),
+        );
+        assert_eq!(stopped.unwrap_err(), RunError::Stopped);
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 }

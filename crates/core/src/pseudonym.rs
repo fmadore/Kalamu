@@ -19,6 +19,7 @@ use ts_rs::TS;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
+use crate::timed::unspaced;
 use crate::{Entry, EntryId};
 
 /// An entry the researcher gave a replacement: every spelling of it, replaced by one text.
@@ -239,6 +240,14 @@ fn word_char(c: char) -> bool {
     c.is_alphanumeric()
 }
 
+/// Whether two characters side by side are of one word, so that a name does not start or end
+/// between them. In a script written without spaces (Chinese, Japanese, Thai, Lao, Khmer,
+/// Burmese, Tibetan) a name's neighbours are letters of other words and nothing marks where it
+/// ends, so next to such a character it always may.
+fn same_word(a: char, b: char) -> bool {
+    word_char(a) && word_char(b) && !unspaced(a) && !unspaced(b)
+}
+
 /// Applies the rules to a text. `kept` are the occurrences (numbered from 0 in the text's order)
 /// the researcher left as written.
 pub fn apply(text: &str, rules: &[Rule], kept: &BTreeSet<u32>) -> Applied {
@@ -271,7 +280,7 @@ pub fn apply(text: &str, rules: &[Rule], kept: &BTreeSet<u32>) -> Applied {
     let mut occurrence = 0u32;
     let mut i = 0usize;
     while i < f.len() {
-        let at_start = i == 0 || !word_char(f[i - 1].c);
+        let at_start = i == 0 || !same_word(f[i - 1].c, f[i].c);
         let matched = at_start
             .then(|| by_first.get(&f[i].c))
             .flatten()
@@ -280,7 +289,7 @@ pub fn apply(text: &str, rules: &[Rule], kept: &BTreeSet<u32>) -> Applied {
                     let end = i + w.chars.len();
                     end <= f.len()
                         && f[i..end].iter().zip(&w.chars).all(|(a, b)| a.c == *b)
-                        && (end == f.len() || !word_char(f[end].c))
+                        && (end == f.len() || !same_word(f[end - 1].c, f[end].c))
                 })
             });
         let Some(w) = matched else {
@@ -388,6 +397,32 @@ mod tests {
             ["MOUSSA OUÉDRAOGO", "M. Ouédraogo", "Moussa\n  Ouedraogo"]
         );
         assert_eq!(out.found[1].replaced, 2);
+    }
+
+    #[test]
+    fn a_name_is_found_where_words_are_written_without_spaces() {
+        // Chinese, Japanese, Thai: the letters beside a name are other words'.
+        for (text, name, copy) in [
+            (
+                "昨天王小明去了北京，王小明很高兴。",
+                "王小明",
+                "昨天P1去了北京，P1很高兴。",
+            ),
+            ("田中さんは田中太郎です。", "田中", "P1さんはP1太郎です。"),
+            ("เมื่อวานสมชายไปตลาด", "สมชาย", "เมื่อวานP1ไปตลาด"),
+            // A name in another script with no space around it.
+            ("我见到Moussa了。", "Moussa", "我见到P1了。"),
+        ] {
+            let out = applied(text, &[(entry("people", name, &[]), "P1")], &[]);
+            assert_eq!(out.text(), copy);
+        }
+        // Korean and every script with spaces keep whole words.
+        let out = applied(
+            "Moussabah 김철수가",
+            &[(entry("people", "Moussa", &["김철"]), "P1")],
+            &[],
+        );
+        assert_eq!(out.text(), "Moussabah 김철수가");
     }
 
     #[test]

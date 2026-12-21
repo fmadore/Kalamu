@@ -65,16 +65,16 @@ the analysis of a long text: the estimate and the cost count it.
   is the most all your work may cost in a calendar month, as your computer counts it: every job,
   and what the search by meaning cost, as **What was spent** adds them up. Once the month's
   spending reaches it, each job pauses before its next paid call, with what was already sent
-  saved and paid for; near it, as near a job's ceiling, pages that would pass it together are
+  saved and paid for (a job whose models cost nothing, such as the offline ones, goes on); near it, as near a job's ceiling, pages that would pass it together are
   sent one at a time. The job's page says *Paused by Kalamu* with what the month has cost; type a
   higher amount under **New monthly ceiling (USD)** and press **Resume with this monthly
   ceiling**, or press **Resume without a monthly ceiling**: either changes the setting for every
   job. A job paused this way can also be resumed in the next month. Preparing a project's text
   for the search by meaning stops between two batches once the month reaches it, keeping what
   it prepared: raise the ceiling, then press **Update** to go on from there. Writing an answer
-  from a search by meaning's passages is also stopped once the month's ceiling is reached.
-  Search-by-meaning queries themselves, and passages or regions read again from a review, count
-  towards the month but are not stopped by it.
+  from a search by meaning's passages, a question of that search, and a passage or a region read
+  again from a review are refused before anything is sent once the month's ceiling is reached,
+  unless the model costs nothing.
 - **A job that costs far more than its estimate pauses.** When a job has cost half as much again
   as its estimate, and at least ten cents more, Kalamu pauses it and says so: look at what the
   finished pages cost before going on. **Resume** lets it go on, and it is not paused for this

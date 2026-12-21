@@ -278,6 +278,11 @@ impl Engine {
                 let outcome = self.wait_for_batches(&job, &control, &spent).await?;
                 batch_outcome.merge(outcome);
             }
+            // The key or the account is refused: the job is paused, not ended, since batches sent
+            // before may still be with the provider, to be collected once it is started again.
+            if let Some(message) = &batch_outcome.fatal {
+                stop_for(&control, job_id, message);
+            }
             let _awake = self.stay_awake();
             // Pieces refused in a batch for a model with server-side fallback are sent once more
             // on their own at the usual price, before exporting.
@@ -304,7 +309,11 @@ impl Engine {
                         match self.merge_pages(&job, source, setup, &spent, &stop).await? {
                             Outcome::Finished => {}
                             Outcome::Interrupted => interrupted = true,
-                            Outcome::Failed | Outcome::Fatal(_) => failed = true,
+                            Outcome::Failed => failed = true,
+                            Outcome::Fatal(message) => {
+                                stop_for(&control, job_id, &message);
+                                failed = true;
+                            }
                         }
                     }
                 }

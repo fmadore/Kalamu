@@ -253,8 +253,8 @@ impl Engine {
     }
 
     /// Pauses the running job `id` when what it has spent reaches its ceiling or passes its
-    /// estimate, or what every job spent this month reaches the monthly ceiling; true when it is
-    /// paused. `stop` is its run's own signal.
+    /// estimate, or what every job spent this month reaches the monthly ceiling and it pays for a
+    /// model; true when it is paused. `stop` is its run's own signal.
     pub(crate) fn hold_if_over(
         &self,
         id: JobId,
@@ -265,7 +265,7 @@ impl Engine {
         let spent = *lock(spent);
         let rules = self.spending_rules();
         let hold = hold_for(limits, spent, rules.pause_past_estimate)
-            .or_else(|| self.month_hold(rules.month_ceiling_usd));
+            .or_else(|| self.month_hold_of(id, rules.month_ceiling_usd));
         match hold {
             Some(hold) => self.hold_job(id, hold, stop),
             None => false,
@@ -277,6 +277,24 @@ impl Engine {
     /// nothing back, and is said in the log.
     fn month_hold(&self, ceiling_usd: Option<f64>) -> Option<JobHold> {
         month_hold(ceiling_usd, self.month_spent_against(ceiling_usd)?)
+    }
+
+    /// The monthly ceiling's hold on the job `id`: none for one whose models all cost nothing
+    /// (offline ones, a server on this computer), which adds nothing to the month.
+    pub(crate) fn month_hold_of(&self, id: JobId, ceiling_usd: Option<f64>) -> Option<JobHold> {
+        self.month_hold(ceiling_usd).filter(|_| self.pays(id))
+    }
+
+    /// Whether any call of the job `id` is paid for; taken to be when the job cannot be read.
+    fn pays(&self, id: JobId) -> bool {
+        self.store.job(id).map_or(true, |job| {
+            job.setups.iter().any(|s| {
+                self.priced(&s.provider, &s.model)
+                    || s.merge
+                        .as_ref()
+                        .is_some_and(|m| self.priced(&m.provider, &m.model))
+            })
+        })
     }
 
     /// What this month has spent, to be measured against `ceiling_usd`; `None` without a

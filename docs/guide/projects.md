@@ -424,7 +424,9 @@ every place it did so.
    text the project reads the document in (the reading you made preferred, your corrections and
    the speakers' names included), and every name it replaced is marked where it stands and listed
    under *What was replaced*. Click a marked name to leave it as written at that place (a person
-   called Rose, and a rose in the garden); click it again to replace it. Kalamu keeps these
+   called Rose, and a rose in the garden); click it again to replace it. In a language written
+   without spaces, such as Chinese, Japanese or Thai, a short name can also stand inside a longer
+   word: look at what was replaced. Kalamu keeps these
    choices for the document's text, so the copy shows them again the next time you open it.
 4. Click **Export the pseudonymised copy…** to save it as a text file. The file holds the copy's
    text and nothing else.

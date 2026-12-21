@@ -167,9 +167,11 @@ impl Engine {
         // Re-check holds against the snapshot read under the in-flight lock so a call that
         // finished between `hold_if_over` above and locking `jobs` cannot let the next call go
         // alone past the ceiling.
-        if let Some(hold) = hold_for(limits, paid, rules.pause_past_estimate)
-            .or_else(|| month.and_then(|m| month_hold(rules.month_ceiling_usd, m)))
-        {
+        if let Some(hold) = hold_for(limits, paid, rules.pause_past_estimate).or_else(|| {
+            month
+                .filter(|m| month_hold(rules.month_ceiling_usd, *m).is_some())
+                .and_then(|_| self.month_hold_of(id, rules.month_ceiling_usd))
+        }) {
             drop(jobs);
             self.hold_job(id, hold, stop);
             return Check::Held;
@@ -182,8 +184,9 @@ impl Engine {
                 own,
                 next_usd,
             )
-            && month
-                .is_none_or(|m| may_send(rules.month_ceiling_usd, m, Book::all(&jobs), next_usd));
+            // A call that costs nothing never passes the month's ceiling, whatever else is out.
+            && (next_usd == Some(0.0) || month
+                .is_none_or(|m| may_send(rules.month_ceiling_usd, m, Book::all(&jobs), next_usd)));
         if !fits {
             return Check::Wait;
         }

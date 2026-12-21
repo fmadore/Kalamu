@@ -291,7 +291,6 @@ pub(super) const BATCH: u32 = 4096;
 
 const ENGINE_LABEL: &str = "offline OCR model's engine";
 const START_LIMIT: Duration = SILENCE;
-const ASK_LIMIT: Duration = SILENCE;
 
 pub struct Vision {
     inner: Arc<Inner>,
@@ -586,7 +585,7 @@ impl Provider for Vision {
                         Ok((server, ()))
                     },
                     |server, ()| {
-                        let reply = server.post("/v1/chat/completions", &body, &stop, ASK_LIMIT)?;
+                        let reply = server.chat(&body, &stop, SILENCE)?;
                         parse_reply(&reply, recipe.max_tokens)
                     },
                 );

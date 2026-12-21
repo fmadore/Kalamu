@@ -1,12 +1,14 @@
 <script lang="ts">
 	// Analytic memos and fieldwork notes attached to a document, theme or quotation: kept locally
 	// in SQLite, never altered by models, exported to Markdown when asked.
+	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
 	import type { Memo } from '#lib/bindings/Memo.js';
 	import type { MemoTarget } from '#lib/bindings/MemoTarget.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { ask, askForFolders, pickMarkdownSave } from '#lib/dialogs.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
+	import { guardDraft, leaveThen } from '#lib/nav.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { citedApi } from '#lib/tauriCited.js';
 
@@ -57,12 +59,23 @@
 		};
 	});
 
+	/** What the note being written was opened with, to tell whether it changed. */
+	let opened = { title: '', body: '' };
+	const unsaved = $derived(
+		!!editing && (editing.title !== opened.title || editing.body !== opened.body)
+	);
+	onMount(() => guardDraft({ dirty: () => unsaved, discard: () => (editing = null) }));
+
 	function startNew() {
-		editing = { id: null, title: '', body: '' };
+		opened = { title: '', body: '' };
+		editing = { id: null, ...opened };
 	}
 
 	function startEdit(memo: Memo) {
-		editing = { id: memo.id, title: memo.title, body: memo.body };
+		leaveThen(() => {
+			opened = { title: memo.title, body: memo.body };
+			editing = { id: memo.id, ...opened };
+		});
 	}
 
 	async function save(e: SubmitEvent) {

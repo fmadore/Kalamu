@@ -3,11 +3,13 @@
 // across filters and sorting.
 
 export class Selection<K = string> {
-	/** The keys ticked, in the order they were ticked. */
-	keys = $state<K[]>([]);
+	/** The keys ticked, in the order they were ticked. Only ever replaced whole, so it is kept raw:
+	 * a proxy read once a row for thousands of rows would hold the screen for seconds. */
+	keys = $state.raw<K[]>([]);
+	readonly #ticked = $derived(new Set(this.keys));
 
 	has(key: K): boolean {
-		return this.keys.includes(key);
+		return this.#ticked.has(key);
 	}
 
 	/** Ticks a row, or unticks it. */

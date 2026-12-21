@@ -18,7 +18,7 @@
 	import { MODES, rulesFor, taskOf } from '#lib/newJob.js';
 	import { acceptsPrompt, findModel, readsImages, replacedModel } from '#lib/newJobModels.js';
 	import { messages, shownName } from '#lib/i18n/index.js';
-	import { go, guardDraft, returnTo } from '#lib/nav.svelte.js';
+	import { forget, go, guardDraft, returnTo } from '#lib/nav.svelte.js';
 	import { app, type FromProject } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { baseName } from '#lib/paths.js';
@@ -337,7 +337,7 @@
 			await api.deleteWorkflow(workflow.id);
 			// Deleted on purpose: nothing left to ask about.
 			openedAs = JSON.stringify(workflow);
-			go({ name: 'workflows' });
+			forget((v) => v.name === 'workflows' && v.workflowId === workflow.id, { name: 'workflows' });
 		} catch (e) {
 			error = describeError(e, m);
 		}

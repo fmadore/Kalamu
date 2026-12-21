@@ -86,10 +86,9 @@ le coût en tiennent compte.
   aussi reprendre le mois suivant. La préparation du texte d’un projet pour la recherche par le
   sens s’arrête entre deux lots quand le mois l’atteint, en gardant ce qu’elle a préparé :
   relevez le plafond, puis appuyez sur **Mettre à jour** pour reprendre là où elle s’est arrêtée.
-  L’écriture d’une réponse à partir des passages d’une recherche par le sens s’arrête elle aussi
-  une fois le plafond mensuel atteint. Les questions posées à la recherche par le sens, et les
-  passages ou zones relus depuis une relecture, sont comptés dans le total du mois, mais ne sont
-  pas bloqués par ce plafond.
+  L’écriture d’une réponse à partir des passages d’une recherche par le sens, une question posée à
+  cette recherche, et un passage ou une zone relus depuis une relecture sont refusés avant tout
+  envoi une fois le plafond mensuel atteint, sauf si le modèle ne coûte rien.
 - **Un traitement qui coûte bien plus que son estimation se met en pause.** Quand un traitement a
   coûté la moitié de plus que son estimation, et au moins dix cents de plus, Kalamu le met en
   pause et le dit : regardez ce qu’ont coûté les pages terminées avant de continuer.

@@ -573,6 +573,13 @@ async fn month_ceiling_blocks_priced_models_only_and_not_free_ones() {
             .month_ceiling_blocks(&ProviderId::new("fake"), "zero-price-model"),
         "a zero-price model is never blocked by the monthly spending ceiling"
     );
+
+    // Nor is a job that reads with it alone, however much the month has spent.
+    let free = f.new_job(vec![f.pdf("b.pdf", 3)], &["zero-price-model"]);
+    assert_eq!(f.run(free.id).await, JobStatus::Completed);
+    assert_eq!(hold(&f, free.id), None);
+    let paid = f.new_job(vec![f.pdf("c.pdf", 1)], &["priced-model"]);
+    assert_eq!(f.run(paid.id).await, JobStatus::Paused);
 }
 
 /// The month's total is kept in memory between two readings of the ledger: what the engine pays

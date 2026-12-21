@@ -4,7 +4,7 @@
 
 import { SvelteSet } from 'svelte/reactivity';
 import { ask } from './dialogs.js';
-import { leaving, samePlace } from './history.js';
+import { leaving, samePlace, without } from './history.js';
 import { messages } from './i18n/index.js';
 import { app, type View } from './state.svelte.js';
 
@@ -91,6 +91,26 @@ export function go(view: View, { replace = false } = {}): void {
 		}
 		returnScroll = null;
 		app.view = view;
+	});
+}
+
+/** Leaves out of what Back goes through the screens of something deleted (a job, a project, a
+ * document), which would open empty. A screen of it still on view is replaced by `instead`. */
+export function forget(gone: (view: View) => boolean, instead: View): void {
+	if (gone(app.view)) {
+		returnScroll = null;
+		app.view = instead;
+	}
+	const left = without(past, app.view, gone);
+	pastScroll = left.map(({ at }) => pastScroll[at] ?? 0);
+	past = left.map(({ view }) => view);
+}
+
+/** Leaves out the screens of documents taken out of a project, or merged into another. */
+export function forgetDocuments(projectId: string, ids: readonly string[]): void {
+	forget((v) => v.name === 'projects' && !!v.documentId && ids.includes(v.documentId), {
+		name: 'projects',
+		projectId
 	});
 }
 

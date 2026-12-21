@@ -60,13 +60,12 @@ pub(super) fn chat_body(
             }
         ]
     }));
-    serde_json::to_vec(&json!({
+    chat::streamed(json!({
         "model": recipe.model,
         "messages": messages,
         "temperature": 0,
         "max_tokens": recipe.max_tokens,
     }))
-    .map_err(|e| ProviderError::Other(format!("Could not write the OCR request: {e}")))
 }
 
 /// A parsed OCR completion from `llama-server`.

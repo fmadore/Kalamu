@@ -6,9 +6,9 @@
 use std::sync::Arc;
 
 use kalamu_core::{
-    Correction, InputKind, Job, JobSettings, JobStatus, JobStore, OutputSettings, PieceRef,
-    PieceState, PieceStatus, ProcessOutput, PromptSnapshot, ProviderId, Setup, SetupId,
-    SetupOptions, SourceFile, SourceId, StoredResult, Task, Timestamp,
+    Correction, DescriptionField, InputKind, Job, JobSettings, JobStatus, JobStore, MemoTarget,
+    OutputSettings, PieceRef, PieceState, PieceStatus, ProcessOutput, PromptSnapshot, ProviderId,
+    Setup, SetupId, SetupOptions, SourceFile, SourceId, StoredResult, Task, Timestamp,
 };
 use kalamu_store::SqliteStore;
 
@@ -483,8 +483,30 @@ fn two_documents_found_to_be_one_are_merged_without_reading_again() {
         .collect();
     let job = f.job(Task::TextExtraction, vec![sources[1].clone()]);
     f.projects.link_job(p.id, job.id, None).unwrap();
+    let describe = |document, parts: &[(DescriptionField, &str)]| {
+        let parts = parts.iter().map(|(f, v)| (*f, (*v).to_string())).collect();
+        f.projects.describe_document(p.id, document, parts).unwrap();
+    };
+    describe(docs[0], &[(DescriptionField::Fonds, "19G")]);
+    describe(
+        docs[1],
+        &[
+            (DescriptionField::Fonds, "20G"),
+            (DescriptionField::Citation, "ANS, 19G 1"),
+        ],
+    );
+    let note = |document_id| MemoTarget::Document { document_id };
+    f.projects
+        .save_memo(p.id, note(docs[1]), "Setting", "At home", None)
+        .unwrap();
 
     f.projects.merge_documents(p.id, docs[1], docs[0]).unwrap();
+    let kept = f.store.document(docs[0]).unwrap().source_description;
+    assert_eq!(kept[&DescriptionField::Fonds], "19G", "its own is kept");
+    assert_eq!(kept[&DescriptionField::Citation], "ANS, 19G 1");
+    let memos = f.projects.memos(p.id, Some(&note(docs[0]))).unwrap();
+    assert_eq!(memos.len(), 1);
+    assert_eq!(memos[0].body, "At home");
     let view = f.projects.view(p.id).unwrap();
     assert_eq!(view.documents.len(), 1);
     assert_eq!(view.documents[0].document.id, docs[0]);
@@ -574,8 +596,8 @@ fn a_project_and_its_organisation_survive_a_restart() {
 fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
     use kalamu_core::analysis::cited::{CitedEntry, CitedValue, Evidence};
     use kalamu_core::{
-        Anchor, DescriptionField, FieldAnswer, FieldKind, FieldValue, MemoTarget, PieceRef,
-        PieceState, PieceStatus, ProcessOutput, StoredResult,
+        Anchor, FieldAnswer, FieldKind, FieldValue, PieceRef, PieceState, PieceStatus,
+        ProcessOutput, StoredResult,
     };
     use std::collections::BTreeMap;
 

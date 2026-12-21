@@ -11,6 +11,7 @@
 	import Icon from './Icon.svelte';
 	import PageStrip from './PageStrip.svelte';
 	import ReviewFrame from './ReviewFrame.svelte';
+	import { growWithText } from '#lib/caret.js';
 	import type { Field } from '#lib/bindings/Field.js';
 	import type { RowEdit } from '#lib/bindings/RowEdit.js';
 	import { failureText } from '#lib/errors.js';
@@ -91,11 +92,18 @@
 		void edit({ kind: 'cell', row, key: column.key, value });
 	}
 
+	/** Enter saves a cell, as it does in a box of one line; the focus stays. */
+	function keepOnEnter(e: KeyboardEvent, row: number, column: Field) {
+		if (e.key !== 'Enter' || e.isComposing || e.ctrlKey || e.metaKey) return;
+		e.preventDefault();
+		commit(row, column, (e.currentTarget as HTMLTextAreaElement).value);
+	}
+
 	/** Adds an empty row at `at`, its first cell then given the focus. */
 	async function addRow(at: number) {
 		if (!(await edit({ kind: 'add', at }))) return;
 		await tick();
-		table?.querySelector<HTMLElement>(`[data-row="${at}"] :is(input, select)`)?.focus();
+		table?.querySelector<HTMLElement>(`[data-row="${at}"] :is(textarea, select)`)?.focus();
 	}
 
 	/** Removes a row, the focus going to the row that takes its place, or the last. */
@@ -105,7 +113,7 @@
 		const next = Math.min(row, rows.length - 1);
 		const target =
 			next >= 0
-				? table?.querySelector<HTMLElement>(`[data-row="${next}"] :is(input, select)`)
+				? table?.querySelector<HTMLElement>(`[data-row="${next}"] :is(textarea, select)`)
 				: table?.querySelector<HTMLElement>('.add');
 		target?.focus();
 	}
@@ -262,14 +270,20 @@
 												{/each}
 											</select>
 										{:else}
-											<input
-												class="cell"
-												type="text"
+											<!-- A long value wraps in its cell, so it is read whole against the page. -->
+											<textarea
+												class="cell own-direction"
+												rows="1"
 												dir="auto"
 												aria-label={m.review.cell(column.label, r + 1)}
 												{value}
+												onkeydown={(e) => keepOnEnter(e, r, column)}
 												onchange={(e) => commit(r, column, e.currentTarget.value)}
-											/>
+												{@attach (cell) => {
+													// Another page's value in the same cell is measured again.
+													void value;
+													return growWithText(cell);
+												}}></textarea>
 										{/if}
 										{#if inferred}
 											<p class="inferred small">
@@ -348,6 +362,7 @@
 		justify-items: start;
 	}
 	.rows table {
+		min-width: 100%;
 		font-family: var(--font-text);
 	}
 	.n {
@@ -361,12 +376,23 @@
 	}
 	/* A cell reads as the text it holds until it is pointed at or edited. */
 	.cell {
-		width: 100%;
-		min-width: 4rem;
+		/* Its text lines up with the column's heading, its edge standing outside it. */
+		--edge: calc(var(--space-2) + 1px);
+		width: calc(100% + 2 * var(--edge));
+		min-width: 7rem;
+		margin-inline: calc(-1 * var(--edge));
+		padding: var(--space-1) var(--space-2);
 		border-color: transparent;
 		background: transparent;
 		font: inherit;
 		color: var(--text-body);
+	}
+	textarea.cell {
+		display: block;
+		min-height: 0;
+		field-sizing: content;
+		resize: none;
+		overflow-wrap: anywhere;
 	}
 	.cell:hover {
 		border-color: var(--control-line);

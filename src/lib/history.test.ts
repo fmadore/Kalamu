@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HISTORY, kept, leaving, samePlace } from './history.js';
+import { HISTORY, kept, leaving, samePlace, without } from './history.js';
 import type { View } from './state.svelte.js';
 
 const review: View = { name: 'review', jobId: 'j1', sourceId: 's1' };
@@ -32,6 +32,19 @@ describe('going back', () => {
 		const opened: View = { name: 'new', paths: ['/a.pdf'], task: 'analysis' };
 		expect(kept(opened)).toEqual({ name: 'new' });
 		expect(kept(search)).toBe(search);
+	});
+
+	it('leaves out what was deleted, and places that then follow themselves', () => {
+		const jobs: View = { name: 'jobs' };
+		const job: View = { name: 'jobs', jobId: 'j1' };
+		const gone = (v: View) => 'jobId' in v && v.jobId === 'j1';
+		expect(without([jobs, job, search, review], { name: 'settings' }, gone)).toEqual([
+			{ view: jobs, at: 0 },
+			{ view: search, at: 2 }
+		]);
+		// Deleted from its own page, the jobs shown in its place: Back goes past them.
+		expect(without([search, jobs, job], jobs, gone)).toEqual([{ view: search, at: 0 }]);
+		expect(without([jobs, job, jobs], search, gone)).toEqual([{ view: jobs, at: 2 }]);
 	});
 
 	it('keeps only the most recent screens', () => {

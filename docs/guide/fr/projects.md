@@ -485,7 +485,9 @@ vous, nom par nom, en vous montrant chaque endroit où il l’a fait.
    retenue, avec vos corrections et les noms des personnes qui parlent), et chaque nom remplacé est
    marqué à sa place et listé sous *Ce qui a été remplacé*. Cliquez sur un nom marqué pour le
    laisser tel quel à cet endroit (une personne appelée Rose, et une rose du jardin) ; cliquez de
-   nouveau pour le remplacer. Kalamu garde ces choix pour le texte du document : la copie les
+   nouveau pour le remplacer. Dans une langue écrite sans espaces, comme le chinois, le japonais ou
+   le thaï, un nom court peut aussi se trouver à l’intérieur d’un mot plus long : regardez ce qui a
+   été remplacé. Kalamu garde ces choix pour le texte du document : la copie les
    montre de nouveau la prochaine fois que vous l’ouvrez.
 4. Cliquez sur **Exporter la copie pseudonymisée…** pour l’enregistrer en fichier texte. Le fichier
    ne contient que le texte de la copie.

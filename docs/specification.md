@@ -591,10 +591,10 @@ Still to come: thresholds calibrated on a labelled sample.
   time zone: once the ledger's priced lines of the month (every job's, the search by meaning's,
   the review's, an answer from passages') reach it, every job pauses before its next paid call,
   its page saying what the month cost and resuming it with a higher monthly ceiling or none,
-  which changes the setting. A preparation for the search by meaning stops between two batches,
-  keeping what it embedded, and an answer from passages is refused before it is sent. A question
-  of the search by meaning and the review's requests, each one short request asked there and
-  then, count towards it and are not stopped by it.
+  which changes the setting; a job whose models all cost nothing goes on. A preparation for the search by meaning stops between two batches,
+  keeping what it embedded, and an answer from passages, a question of the search by meaning and
+  the review's requests (a passage, a region) are refused before they are sent, unless their
+  model costs nothing.
 - **What was spent, month by month.** Every paid call or batch answer is a line of a ledger in
   the job database: its date, provider, model, job and project, tokens and the price applied,
   kept after the job or project is deleted and never following a later price list. Settings ›
@@ -1260,7 +1260,8 @@ analysed, compared. A **project** keeps it together
   lies on the PC (never copied, moved or changed), its title, and every result read from it.
   The same file at the same place is added once; two files with the same content are pointed
   out but stay two documents until the researcher merges them, since a copy and a second item
-  can share their bytes. Images read as the pages of one document are one document, missing
+  can share their bytes; merged, the one kept takes the other's results, collections, tags and
+  memos, and its description for the parts it leaves empty. Images read as the pages of one document are one document, missing
   when any of its files is.
 - **Document actions.** The menu beside a document's title acts on that document alone.
   A right click on the row, the menu key or Shift+F10 opens the same menu. Its heading
@@ -1548,7 +1549,8 @@ The names and terms a project's analyses listed, gathered for the researcher to 
 on, a *Replace with* column and a replacement per entry, typed or suggested by rule (the kind
 of name and the next free number, *Person 3*), never by a model. A document's page then offers
 a *Pseudonymised copy*: the text the project reads the document in, corrected, with every
-spelling an entry holds replaced, whole words only, capitals, accents and apostrophes set
+spelling an entry holds replaced, whole words only (in a script written without spaces, such as
+Chinese, Japanese or Thai, wherever the name stands), capitals, accents and apostrophes set
 aside. The copy is made each time it is shown and never stored; every replacement is listed
 and marked, and each can be left as written, a choice kept in the job database with the text it
 was made on (the place in that text, the entry and the spelling) and applied only while the text and all

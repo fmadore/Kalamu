@@ -212,9 +212,8 @@ pub(super) const BATCH: u32 = 2048;
 /// on Qwen 4 35B-A3B as well on `samples/bulletin-page.jpg`).
 const IMAGE_TOKENS: u32 = 1120;
 const IMAGE_MAX_SIDE: u32 = 1536;
-/// How long `llama-server` may take to load up to ~38 GB weights from disk, or answer one piece.
+/// How long `llama-server` may take to load up to ~38 GB weights from disk.
 const START_LIMIT: Duration = SILENCE;
-const ASK_LIMIT: Duration = SILENCE;
 
 pub(super) const RECIPES: [Recipe; 6] = [
     Recipe {
@@ -655,7 +654,7 @@ impl Provider for LocalLlm {
                     Ok((server, ()))
                 },
                 |server, ()| {
-                    let reply = server.post("/v1/chat/completions", &body, &stop, ASK_LIMIT)?;
+                    let reply = server.chat(&body, &stop, SILENCE)?;
                     if is_context_overflow(reply.status, &reply.body) {
                         // The server is sound, and kept: the request was too long for it.
                         return Ok(Err(TooLong));

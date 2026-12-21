@@ -626,6 +626,10 @@ pub(crate) fn prune_results(store: &SqliteStore) -> Result<PrunedResults, StoreE
     // Gives the space back to the system, as clearing the search index does.
     conn.execute_batch("VACUUM;").map_err(db)?;
     let after = size(&conn)?;
+    // The rewrite went through the write-ahead log, which keeps the size of the whole database
+    // until it is cut. The results are cleared either way, so a reader still on it only leaves
+    // the log to be cut the next time.
+    let _ = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
     Ok(PrunedResults {
         results: results as u64,
         bytes: before.saturating_sub(after),

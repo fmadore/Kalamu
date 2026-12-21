@@ -19,7 +19,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { rulesFor } from '#lib/newJob.js';
-	import { go, returnTo } from '#lib/nav.svelte.js';
+	import { forgetDocuments, go, guardDraft, returnTo } from '#lib/nav.svelte.js';
 	import { app, refreshProjects } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { ask } from '#lib/dialogs.js';
@@ -201,10 +201,19 @@
 
 	async function merge(id: string, title: string) {
 		if (!(await ask(m.projects.document.mergeConfirm(title)))) return;
-		await action.run(() => api.mergeDocuments(projectId, id, documentId));
+		await action.run(async () => {
+			await api.mergeDocuments(projectId, id, documentId);
+			forgetDocuments(projectId, [id]);
+		});
 	}
 
-	onMount(() => void load(true));
+	onMount(() => {
+		void load(true);
+		return guardDraft({
+			dirty: () => describing,
+			discard: () => (draftDescription = { ...detail?.document.source_description })
+		});
+	});
 </script>
 
 <header class="masthead">

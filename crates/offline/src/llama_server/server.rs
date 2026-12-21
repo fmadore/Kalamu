@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 use kalamu_core::StopSignal;
 use kalamu_media::program;
 
-use super::http::{self, Reply};
+use super::http::{self, Reply, Wait};
 use crate::host::lock;
 use crate::llama::{RunError, last_error, out_of_memory};
 use crate::speech_helper::{keep_last_lines_watching, log_stderr};
@@ -122,7 +122,7 @@ impl Server {
             }
         };
         server.port = port;
-        let health = server.exchange("/health", None, stop, HEALTH)?;
+        let health = server.exchange("/health", None, stop, Wait::Answer(HEALTH))?;
         if health.status != 200 {
             server.end();
             return Err(RunError::Failed(format!(
@@ -141,7 +141,7 @@ impl Server {
         stop: &StopSignal,
         limit: Duration,
     ) -> Result<Reply, RunError> {
-        let reply = self.exchange(path, None, stop, limit)?;
+        let reply = self.exchange(path, None, stop, Wait::Answer(limit))?;
         self.last_used = Instant::now();
         Ok(reply)
     }
@@ -154,7 +154,21 @@ impl Server {
         stop: &StopSignal,
         limit: Duration,
     ) -> Result<Reply, RunError> {
-        let reply = self.exchange(path, Some(body), stop, limit)?;
+        let reply = self.exchange(path, Some(body), stop, Wait::Answer(limit))?;
+        self.last_used = Instant::now();
+        Ok(reply)
+    }
+
+    /// Asks for a chat completion with a `body` that has it streamed (`chat::streamed`), given
+    /// up after `silence` without a word of it, however long it takes in all.
+    pub fn chat(
+        &mut self,
+        body: &[u8],
+        stop: &StopSignal,
+        silence: Duration,
+    ) -> Result<Reply, RunError> {
+        let wait = Wait::Silence(silence);
+        let reply = self.exchange("/v1/chat/completions", Some(body), stop, wait)?;
         self.last_used = Instant::now();
         Ok(reply)
     }
@@ -174,10 +188,10 @@ impl Server {
         path: &str,
         body: Option<&[u8]>,
         stop: &StopSignal,
-        limit: Duration,
+        wait: Wait,
     ) -> Result<Reply, RunError> {
         let (label, port, key) = (self.label, self.port, self.key.clone());
-        let result = http::exchange(label, port, path, &key, body, limit, &mut || {
+        let result = http::exchange(label, port, path, &key, body, wait, &mut || {
             self.going_on(stop)
         });
         if let Err(RunError::Hung(_) | RunError::Failed(_)) = &result

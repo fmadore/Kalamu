@@ -56,6 +56,8 @@ struct Batchy {
     submitted_at_delete: Mutex<Vec<usize>>,
     /// Batches go as a file uploaded first (as Gemini's large ones do).
     uploads: AtomicBool,
+    /// Batches taken before the account is said to be out of credit; 0 for never.
+    out_of_credit_after: AtomicUsize,
     /// Files uploaded, in order.
     uploaded: Mutex<Vec<String>>,
     /// Each batch made from a file, with that file, which the ended batch names.
@@ -153,6 +155,11 @@ impl kalamu_core::Batching for Batchy {
                 retry_after: Some(wait),
                 message: "slow down".into(),
             });
+        }
+        let taken = self.submitted();
+        let credit = self.out_of_credit_after.load(Ordering::SeqCst);
+        if credit > 0 && taken >= credit {
+            return Err(ProviderError::QuotaExhausted("no credit left".into()));
         }
         let items = requests
             .iter()
@@ -487,6 +494,27 @@ async fn an_economy_job_sends_its_pages_in_batches_and_collects_them() {
     );
     let batches = e.f.store.batches(job.id).unwrap_or_default();
     assert!(batches.iter().all(|b| b.phase == BatchPhase::Collected));
+}
+
+/// The account runs out of credit at the last batch, sent once every page is prepared: the job is
+/// paused, not ended, so the batch paid for before it is collected once the job is started again.
+#[tokio::test]
+async fn a_batch_already_sent_is_collected_after_the_last_one_is_refused() {
+    let e = economy();
+    e.batchy.out_of_credit_after.store(1, Ordering::SeqCst);
+    let job = e.job(3, Pace::Economy);
+    assert_eq!(e.f.run(job.id).await, JobStatus::Paused);
+    assert_eq!(e.batchy.submitted(), 1);
+    assert_eq!(
+        e.f.engine.jobs_waiting_for_batches().unwrap_or_default(),
+        [job.id],
+        "collected at the next launch, or once started again"
+    );
+
+    // Credit added: the paid batch is collected, and only the page refused is sent again.
+    e.batchy.out_of_credit_after.store(0, Ordering::SeqCst);
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(e.batchy.pages_sent(), vec![1, 2, 3], "nothing sent twice");
 }
 
 /// A batched answer refused for breaking its fields was billed, at the batch's price: it is

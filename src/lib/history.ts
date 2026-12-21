@@ -41,6 +41,25 @@ export function samePlace(a: View, b: View): boolean {
 	return placeOf(a) === placeOf(b);
 }
 
+/** The screens left once what `gone` names no longer exists (a job deleted, a project), with
+ * where each stood in `past`. A screen that now follows its own place, or that is the one on view,
+ * goes too: going back to it would change nothing. */
+export function without(
+	past: View[],
+	current: View,
+	gone: (view: View) => boolean
+): { view: View; at: number }[] {
+	const left: { view: View; at: number }[] = [];
+	past.forEach((view, at) => {
+		if (gone(view)) return;
+		const last = left[left.length - 1];
+		if (last && samePlace(last.view, view)) left.pop();
+		left.push({ view, at });
+	});
+	while (left.length > 0 && samePlace(left[left.length - 1].view, current)) left.pop();
+	return left;
+}
+
 /** How a screen left is kept to come back to: New job as the form was left, since an opening
  * with files or a project would start it afresh. */
 export function kept(view: View): View {

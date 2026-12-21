@@ -6,7 +6,7 @@ import type { JobSummary } from './bindings/JobSummary.js';
 import { giveFocusBack } from './keys.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
-import { go } from './nav.svelte.js';
+import { forget } from './nav.svelte.js';
 import { forgetJobs } from './progress.svelte.js';
 import { app, refreshJobs } from './state.svelte.js';
 import { toast } from './toast.svelte.js';
@@ -53,8 +53,7 @@ export async function deleteJob(id: string): Promise<boolean> {
 	if (!job || !(await ask(messages().jobs.deleteConfirm(job.name)))) return false;
 	await api.deleteJob(id);
 	forgetJobs([id]);
-	const shown = app.view.name === 'jobs' || app.view.name === 'review' ? app.view.jobId : null;
-	if (shown === id) go({ name: 'jobs' });
+	forget((view) => 'jobId' in view && view.jobId === id, { name: 'jobs' });
 	await refreshJobs();
 	return true;
 }

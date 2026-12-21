@@ -3,8 +3,8 @@
 use std::path::Path;
 
 use kalamu_core::{
-    CollectionId, Document, DocumentId, DocumentLink, JobId, ProjectError, ProjectId, SetupId,
-    SourceFile, Task, Timestamp, same_tag, tag_name,
+    CollectionId, Document, DocumentId, DocumentLink, JobId, Memo, MemoTarget, ProjectError,
+    ProjectId, SetupId, SourceFile, Task, Timestamp, same_tag, tag_name,
 };
 
 use crate::{Projects, missing, named};
@@ -201,8 +201,10 @@ impl Projects {
     }
 
     /// Makes two documents one, when the researcher decides they are the same item: `from`'s
-    /// links, collections and tags move to `into`, which keeps its own title and preferred results
-    /// (taking `from`'s where it has none), and `from` is removed. Nothing is read again.
+    /// links, collections, tags and memos move to `into`, which keeps its own title, preferred
+    /// results and description (taking `from`'s for each part it leaves empty), and `from` is
+    /// removed, last, so a merge stopped part-way is finished by asking again. Nothing is read
+    /// again.
     pub fn merge_documents(
         &self,
         project: ProjectId,
@@ -217,6 +219,16 @@ impl Projects {
         let mut changed = false;
         for tag in &merged.tags {
             changed |= kept.tag(tag);
+        }
+        for (field, value) in &merged.source_description {
+            let described = kept
+                .source_description
+                .get(field)
+                .is_some_and(|v| !v.trim().is_empty());
+            if !described && !value.trim().is_empty() {
+                kept.source_description.insert(*field, value.clone());
+                changed = true;
+            }
         }
         if changed {
             self.store.put_document(&kept)?;
@@ -245,6 +257,14 @@ impl Projects {
                     choice.task,
                     Some((choice.job_id, choice.setup_id)),
                 )?;
+            }
+        }
+        for memo in self.store.memos(project)? {
+            if memo.target == (MemoTarget::Document { document_id: from }) {
+                self.store.put_memo(&Memo {
+                    target: MemoTarget::Document { document_id: into },
+                    ..memo
+                })?;
             }
         }
         self.store.delete_document(from)?;

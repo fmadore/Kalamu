@@ -188,8 +188,11 @@ const IMAGE_MAX_SIDE: u32 = 1520;
 const ENGINE_LABEL: &str = "offline decision model's engine";
 /// How long the server may take to load its model: two gigabytes from a slow disk.
 const START_LIMIT: Duration = SILENCE;
-/// How long one request may take: a long text with many questions on a slow processor.
-const ASK_LIMIT: Duration = SILENCE;
+/// How long one request may take: a text of the model's whole context, read in one batch with
+/// many questions on a slow processor. The server answers in one go and says nothing before, so
+/// this bounds the whole answer, where a chat's only bounds a silence; on the processor alone,
+/// where no graphics driver can hang.
+const ASK_LIMIT: Duration = Duration::from_secs(3600);
 /// What a picture is read as, without a state of its own: the picture is the whole state.
 const NO_STATE: Value = Value::Null;
 

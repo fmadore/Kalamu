@@ -55,7 +55,7 @@ pub(super) fn chat_body(
             ])
         }
     };
-    serde_json::to_vec(&json!({
+    chat::streamed(json!({
         "model": model,
         "messages": [
             { "role": "system", "content": system },
@@ -72,7 +72,6 @@ pub(super) fn chat_body(
             }
         }
     }))
-    .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))
 }
 
 /// A parsed completion from `llama-server`.
