@@ -193,8 +193,8 @@ runs:
         dpkg-deb -x "$deb" "$RUNNER_TEMP/deb-root"
         (cd "$RUNNER_TEMP" && "$OLDPWD/$appimage" --appimage-extract >/dev/null)
         for root in "$RUNNER_TEMP/deb-root/usr/lib/Kalamu" "$RUNNER_TEMP/squashfs-root/usr/lib/Kalamu"; do
-          for program in ffmpeg ffprobe llama-mtmd-cli llama-completion llama-embedding llama-server \
-            llama-mtmd-cli-vulkan llama-completion-vulkan llama-server-vulkan whisper-vulkan transcribe-helper; do
+          for program in ffmpeg ffprobe llama-mtmd-cli llama-embedding llama-server \
+            llama-mtmd-cli-vulkan llama-server-vulkan whisper-vulkan transcribe-helper; do
             test -x "$root/bin/$program" \
               || { echo "::error::$program is not executable in $root/bin"; exit 1; }
           done
@@ -226,7 +226,7 @@ runs:
           fi
         done
         "$RUNNER_TEMP/deb-root/usr/lib/Kalamu/bin/ffmpeg" -hide_banner -version | sed -n 1p
-        "$RUNNER_TEMP/deb-root/usr/lib/Kalamu/bin/llama-completion" --version
+        "$RUNNER_TEMP/deb-root/usr/lib/Kalamu/bin/llama-server" --version
         carried=$(ls "$RUNNER_TEMP/squashfs-root/usr/lib/gstreamer-1.0" | sort)
         chosen=$( (ls "$RUNNER_TEMP/gstreamer-plugins"; echo libgsttauriasset.so) | sort)
         if [ "$carried" != "$chosen" ]; then

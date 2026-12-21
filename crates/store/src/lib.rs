@@ -15,6 +15,17 @@ use kalamu_core::{
 use rusqlite::Connection;
 
 pub struct SqliteStore {
+    /// A second connection to the same file, which only reads: the lists and counts the screens
+    /// ask for ([`Self::read`]) run on it, so they neither wait behind a running job's writes
+    /// nor make them wait. In write-ahead mode a reader sees every transaction committed before
+    /// it began, so a read that follows a write sees it, whichever connection made it. None for
+    /// a database in memory, which two connections cannot share, and for a file SQLite could
+    /// not put in write-ahead mode, where a reader and a writer would wait for each other:
+    /// everything then runs on the one connection, as it did before there were two.
+    ///
+    /// Declared first, so it is closed first: the connection that writes is the last to close,
+    /// and folds the log into the file as it always did.
+    reader: Option<Mutex<Connection>>,
     conn: Mutex<Connection>,
 }
 
@@ -38,15 +49,33 @@ impl SqliteStore {
         Self::open_to(path, up_to).map_err(OpenFailure::into_store)
     }
 
+    /// The store on its writing connection alone, the reading one closed: for a test that
+    /// changes what a second open connection forbids (the file's journal mode).
+    #[cfg(test)]
+    pub(crate) fn alone(mut self) -> Self {
+        self.reader = None;
+        self
+    }
+
     /// [`Self::open_telling`], with no migration past the first `up_to` run.
     fn open_to(path: &Path, up_to: usize) -> Result<Self, OpenFailure> {
         let conn = Connection::open(path)?;
-        conn.pragma_update(None, "journal_mode", "WAL")?;
+        let mode: String =
+            conn.pragma_update_and_check(None, "journal_mode", "WAL", |row| row.get(0))?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
+        conn.set_prepared_statement_cache_capacity(STATEMENTS_KEPT);
         forget_deleted(&conn)?;
         migrate_to(&conn, up_to)?;
+        // Once the schema is this version's, and only beside a log both can read at once. One
+        // that cannot be opened is done without: the database works on its one connection.
+        let reader = if mode.eq_ignore_ascii_case("wal") {
+            open_reader(path).ok().map(Mutex::new)
+        } else {
+            None
+        };
         Ok(Self {
+            reader,
             conn: Mutex::new(conn),
         })
     }
@@ -64,8 +93,10 @@ impl SqliteStore {
 
     fn init(conn: Connection) -> Result<Self, StoreError> {
         conn.pragma_update(None, "foreign_keys", "ON").map_err(db)?;
+        conn.set_prepared_statement_cache_capacity(STATEMENTS_KEPT);
         migrate(&conn)?;
         Ok(Self {
+            reader: None,
             conn: Mutex::new(conn),
         })
     }
@@ -77,6 +108,37 @@ impl SqliteStore {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
+
+    /// The connection a list or a count is read on: the one that only reads, where there is
+    /// one, else the one connection. For a function that reads and writes nothing, called with
+    /// neither connection held: it sees every write that returned before it was called.
+    fn read(&self) -> MutexGuard<'_, Connection> {
+        match &self.reader {
+            Some(reader) => reader
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+            None => self.conn(),
+        }
+    }
+}
+
+/// A second connection to the database at `path`, which the first has opened, migrated and
+/// put in write-ahead mode: it never creates the file and can change nothing in it
+/// (`query_only`). Not opened read-only, as the protection's own connections are not: such a
+/// connection cannot always join a database's write-ahead log.
+fn open_reader(path: &Path) -> rusqlite::Result<Connection> {
+    use rusqlite::OpenFlags;
+    let conn = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )?;
+    conn.pragma_update(None, "query_only", "ON")?;
+    conn.set_prepared_statement_cache_capacity(STATEMENTS_KEPT);
+    // Asked once, so a file it cannot read is found here and not at the first list.
+    conn.query_row("SELECT COUNT(*) FROM sqlite_master", [], |row| {
+        row.get::<_, i64>(0)
+    })?;
+    Ok(conn)
 }
 
 /// What is deleted is overwritten with zeros as it is deleted (`secure_delete`), rather than
@@ -89,6 +151,24 @@ impl SqliteStore {
 /// index and the vectors, which all hold the documents' text, are opened so.
 pub(crate) fn forget_deleted(conn: &Connection) -> rusqlite::Result<()> {
     conn.pragma_update(None, "secure_delete", "ON")
+}
+
+/// How many compiled statements the job database's connection keeps: more than the statements
+/// it runs row by row, so none of them pushes another out.
+const STATEMENTS_KEPT: usize = 64;
+
+/// A statement run through the connection's cache of prepared statements: what is run once per
+/// row of a batch (a job's pieces, a search's passages, a preparation's chunks) is compiled
+/// once per connection rather than once per row.
+pub(crate) trait Cached {
+    /// [`Connection::execute`], the statement kept compiled for the next row.
+    fn execute_cached<P: rusqlite::Params>(&self, sql: &str, params: P) -> rusqlite::Result<usize>;
+}
+
+impl Cached for Connection {
+    fn execute_cached<P: rusqlite::Params>(&self, sql: &str, params: P) -> rusqlite::Result<usize> {
+        self.prepare_cached(sql)?.execute(params)
+    }
 }
 
 /// Brings a database's schema up to date, one migration at a time; a project file's too, on
@@ -234,6 +314,14 @@ impl JobStore for SqliteStore {
         jobs::list_jobs(self)
     }
 
+    fn job_summary(&self, id: JobId) -> Result<JobSummary, StoreError> {
+        jobs::job_summary(self, id)
+    }
+
+    fn job_heads(&self) -> Result<Vec<kalamu_core::JobHead>, StoreError> {
+        jobs::job_heads(self)
+    }
+
     fn unreadable_jobs(&self) -> Result<Vec<kalamu_core::UnreadableJob>, StoreError> {
         jobs::unreadable_jobs(self)
     }
@@ -299,6 +387,30 @@ impl JobStore for SqliteStore {
 
     fn cached_result(&self, key: &CacheKey) -> Result<Option<StoredResult>, StoreError> {
         jobs::cached_result(self, key)
+    }
+
+    fn result_counts(
+        &self,
+        job: JobId,
+    ) -> Result<std::collections::HashMap<(SetupId, SourceId), kalamu_core::ResultCounts>, StoreError>
+    {
+        counted::result_counts(self, job)
+    }
+
+    fn result_cost(
+        &self,
+        job: JobId,
+        setup: SetupId,
+        source: SourceId,
+    ) -> Result<Option<f64>, StoreError> {
+        counted::result_cost(self, job, setup, source)
+    }
+
+    fn stored_fields(
+        &self,
+        keys: &[CacheKey],
+    ) -> Result<std::collections::HashMap<String, Vec<kalamu_core::FieldAnswer>>, StoreError> {
+        counted::stored_fields(self, keys)
     }
 
     fn spent(&self, job: JobId) -> Result<f64, StoreError> {
@@ -584,6 +696,7 @@ impl JobStore for SqliteStore {
 
 mod batches;
 mod checks;
+mod counted;
 mod dictionary;
 mod frozen_references;
 mod index_file;

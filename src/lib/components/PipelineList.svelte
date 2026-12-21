@@ -9,7 +9,7 @@
 	import { baseName } from '#lib/paths.js';
 	import { ask, askForFolders, pickJsonSave, pickPresetFile } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 
 	let {
 		pipelines = $bindable(),

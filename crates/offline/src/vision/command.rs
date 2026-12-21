@@ -3,58 +3,29 @@
 
 use base64::Engine as _;
 use kalamu_core::ProviderError;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::{BATCH, Recipe};
 use crate::llama::RunError;
 use crate::llama_server::Reply;
+use crate::llama_server::chat::{self, ChatServer};
 
-/// The server's arguments: model + vision projector, Jinja chat template, fixed context and
-/// batch sizes, single slot (`-np 1`), `--reasoning off` (keeps Qwen3.5-based OCR models such as
-/// LightOnOCR-3 4B and Soma-1X Lite from emitting `<think>` reasoning), full page image-token
-/// budget, GPU layer auto-fitting (`-ngl auto --fit on`), and loopback-only isolation.
+/// The server's arguments for `recipe`, as every chat server's (`llama_server/chat.rs`).
 pub(super) fn server_arguments(
     model: &str,
     encoder: &str,
     recipe: &Recipe,
     threads: i32,
 ) -> Vec<String> {
-    let context = recipe.context.to_string();
-    let batch = BATCH.to_string();
-    let threads = threads.to_string();
-    let image_tokens = recipe.image_max_tokens.to_string();
-    [
-        "-m",
+    ChatServer {
         model,
-        "--mmproj",
         encoder,
-        "--jinja",
-        "-c",
-        &context,
-        "-b",
-        &batch,
-        "-ub",
-        &batch,
-        "-np",
-        "1",
-        "-t",
-        &threads,
-        "-ngl",
-        "auto",
-        "--fit",
-        "on",
-        "--reasoning",
-        "off",
-        "--image-max-tokens",
-        &image_tokens,
-        "--no-warmup",
-        "--offline",
-        "--no-webui",
-        "--no-slots",
-    ]
-    .iter()
-    .map(|a| (*a).to_owned())
-    .collect()
+        context: recipe.context,
+        batch: BATCH,
+        image_max_tokens: recipe.image_max_tokens,
+        threads,
+    }
+    .arguments()
 }
 
 /// Request body for `POST /v1/chat/completions` with an inline base64 page image and greedy
@@ -107,47 +78,13 @@ pub(super) struct PageAnswer {
 
 /// Reads the page text, generated token count, and truncation state from `POST /v1/chat/completions`.
 pub(super) fn parse_reply(reply: &Reply, limit: u32) -> Result<PageAnswer, RunError> {
-    if reply.status != 200 {
-        let detail = String::from_utf8_lossy(&reply.body);
-        let detail = detail.trim();
-        return Err(RunError::Failed(if detail.is_empty() {
-            format!(
-                "The offline OCR model's engine returned HTTP {}",
-                reply.status
-            )
-        } else {
-            format!(
-                "The offline OCR model's engine returned HTTP {}: {detail}",
-                reply.status
-            )
-        }));
-    }
-    let parsed: Value = serde_json::from_slice(&reply.body).map_err(|e| {
-        RunError::Failed(format!(
-            "The offline OCR model's engine sent unreadable JSON: {e}"
-        ))
-    })?;
-    let choice = parsed
-        .pointer("/choices/0")
-        .ok_or_else(|| RunError::Failed("The offline OCR model returned no answer".into()))?;
-    let content = choice
-        .pointer("/message/content")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    let finish_reason = choice
-        .get("finish_reason")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let generated = parsed
-        .pointer("/usage/completion_tokens")
-        .and_then(Value::as_u64)
-        .and_then(|n| u32::try_from(n).ok());
-    let truncated = finish_reason == "length" || generated.is_some_and(|n| n >= limit);
+    let completion = chat::parse_reply(reply, limit, "offline OCR model")?;
     Ok(PageAnswer {
-        text: content,
-        generated,
-        truncated,
+        text: completion.content,
+        generated: completion
+            .completion_tokens
+            .and_then(|n| u32::try_from(n).ok()),
+        truncated: completion.truncated,
     })
 }
 
@@ -156,6 +93,7 @@ pub(super) fn parse_reply(reply: &Reply, limit: u32) -> Result<PageAnswer, RunEr
 mod tests {
     use super::*;
     use crate::vision::recipe;
+    use serde_json::Value;
 
     #[test]
     fn server_arguments_configure_warm_loopback_ocr_server() {

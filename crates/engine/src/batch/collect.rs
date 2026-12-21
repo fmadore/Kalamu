@@ -8,8 +8,7 @@ use std::time::{Duration, Instant};
 
 use kalamu_core::{
     BATCH_WINDOW_MS, BatchContext, BatchPhase, BatchProgress, BatchRecord, InputKind, Job, JobId,
-    JobStatus, PieceState, PieceStatus, ProcessOutput, ProviderError, Setup, SourceId,
-    StoredResult, Timestamp,
+    JobStatus, PieceState, PieceStatus, ProcessOutput, ProviderError, SetupId, SourceId, Timestamp,
 };
 
 use super::{BatchOutcome, waiting};
@@ -89,7 +88,10 @@ impl Engine {
                 };
                 let ids: Vec<String> = batch.items.iter().map(|i| i.id.clone()).collect();
                 let remote = batch.remote_id.clone().unwrap_or_default();
-                let polled = provider.poll_batch(&api_key, &remote, context, &ids).await;
+                let polled = match super::service(provider.as_ref()) {
+                    Ok(service) => service.poll_batch(&api_key, &remote, context, &ids).await,
+                    Err(err) => Err(err),
+                };
                 if polled.is_ok() {
                     unreadable.remove(&batch.id);
                 }
@@ -199,27 +201,23 @@ impl Engine {
                 Ok(output) => {
                     let mut output = crate::piece::finish(job.task, output);
                     output.usage.batch = true;
-                    let cost = model.and_then(|m| catalog.actual_cost(m, &output.usage));
                     let preview = crate::piece::preview(&output.text);
-                    let usage = output.usage.clone();
-                    self.store.put_result(&StoredResult {
-                        cache_key: state.cache_key.clone().unwrap_or_default(),
-                        provider: setup.provider.clone(),
-                        model: setup.model.clone(),
+                    let stored = self.keep_answer(
+                        state.cache_key.as_deref().unwrap_or_default(),
+                        (&setup.provider, &setup.model),
                         output,
-                        request: item.request.clone(),
-                        cost_usd: cost,
-                        duration_ms: waited,
-                        created_at: Timestamp::now(),
-                        read_on: self.read_on(job.id, &setup.provider, &setup.model),
-                    })?;
+                        item.request.clone(),
+                        waited,
+                        self.read_on(job.id, &setup.provider, &setup.model),
+                    )?;
+                    let (usage, cost) = (&stored.output.usage, stored.cost_usd);
                     // Paid when collected, at the batch's price.
                     let paid = crate::spending::Paid {
                         job: job.id,
                         source: state.source_id,
                         kind: kalamu_core::SpendingKind::Batch,
                     };
-                    self.record_spending(paid, &setup.provider, &setup.model, &usage, cost)?;
+                    self.record_spending(paid, &setup.provider, &setup.model, usage, cost)?;
                     state.status = PieceStatus::Done;
                     state.clear_error();
                     self.save(&mut state, Some(preview))?;
@@ -275,10 +273,14 @@ impl Engine {
                 batch.remote_id.as_deref(),
                 job.setups.iter().find(|s| s.id == batch.setup_id),
             )
-            && let Err(err) = self
-                .provider(&setup.provider)?
-                .cancel_batch(&self.api_key(setup)?, remote)
-                .await
+            && let Err(err) = {
+                let provider = self.provider(&setup.provider)?;
+                let key = self.api_key(setup)?;
+                match super::service(provider.as_ref()) {
+                    Ok(service) => service.cancel_batch(&key, remote).await,
+                    Err(err) => Err(err),
+                }
+            }
         {
             tracing::warn!(batch = remote, error = %err, "batch not cancelled");
         }
@@ -327,16 +329,20 @@ impl Engine {
         job_id: JobId,
         control: Arc<Mutex<Control>>,
     ) -> Result<JobStatus, EngineError> {
-        let job = self.store.job(job_id)?;
+        let job = Arc::new(self.store.job(job_id)?);
         self.store.set_job_status(job_id, JobStatus::Running)?;
         self.reopen_unsent(job_id)?;
         let spent = Mutex::new(self.store.spent(job_id)?);
         let outcome = self.wait_for_batches(&job, &control, &spent).await?;
-        let setups: Vec<&Setup> = job.setups.iter().collect();
+        let setups: Vec<SetupId> = job.setups.iter().map(|s| s.id).collect();
         let mut failed = outcome.failed;
-        let names = crate::output::OutputNames::of(&job);
+        let names = Arc::new(crate::output::OutputNames::of(&job));
+        // Written off the runtime's threads, as a run writes them, and waited for here.
         for source in &job.sources {
-            failed |= self.export_finished(&job, &names, source.id, &setups)?;
+            failed |= self
+                .export_finished_apart(&job, &names, source.id, setups.clone())
+                .await
+                .map_err(|e| EngineError::Output(e.to_string()))??;
         }
         let pieces = self.store.pieces(job_id)?;
         let left = pieces
@@ -361,7 +367,8 @@ impl Engine {
     /// Jobs with batches still at the provider, which the app collects at startup.
     pub fn jobs_waiting_for_batches(&self) -> Result<Vec<JobId>, EngineError> {
         let mut waiting = Vec::new();
-        for job in self.store.list_jobs()? {
+        // Which jobs there are and where each stands: no piece is counted for it.
+        for job in self.store.job_heads()? {
             if job.status.is_unfinished()
                 && self
                     .store

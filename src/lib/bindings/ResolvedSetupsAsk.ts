@@ -4,7 +4,7 @@ import type { SourceFile } from "./SourceFile";
 import type { Task } from "./Task";
 
 /**
- * What a form sends to [`Engine::resolve_setups`] to turn chosen set-ups into requests, offered
- * formats, and (when `kept_here` or inputs changed) adjusted set-ups (#498).
+ * What a form sends to turn chosen set-ups into requests, offered formats, and (when
+ * `kept_here` or inputs changed) adjusted set-ups (#498), answered by [`Catalog::resolved`].
  */
 export type ResolvedSetupsAsk = { task: Task, setups: Array<SetupChoice>, sources?: Array<SourceFile>, needs: Array<string>, kept_here: boolean, };

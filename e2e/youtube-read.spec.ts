@@ -5,12 +5,7 @@
 // reduced motion.
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page): Promise<ReturnType<Page['getByRole']>> {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
-	return page.getByRole('main');
-}
+import { openView } from './helpers.js';
 
 /** The vertical middle of an element, in pixels. */
 async function middle(page: Page, selector: string): Promise<number> {
@@ -38,7 +33,7 @@ async function onOneLine(page: Page) {
 test('a video is asked for a transcript, notes of what is seen, a description or a summary', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	await main.getByRole('button', { name: /^Read a YouTube video/ }).click();
 	const ask = main.getByRole('region', { name: 'What to ask of the video' });
 	await expect(ask).toContainText('Google reads the video itself from its link');
@@ -74,7 +69,7 @@ test('a video is asked for a transcript, notes of what is seen, a description or
 test('the diagram’s laptop, wire and cloud are on one line, playing or at rest', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'new');
 	await main.getByRole('button', { name: /^Read a YouTube video/ }).click();
 	// While it plays: the step has appeared and is still settling.
 	await page.waitForTimeout(800);
@@ -87,8 +82,7 @@ test.describe('in French', () => {
 	test.use({ locale: 'fr-FR' });
 
 	test('the longer names keep the icons on one line', async ({ page }) => {
-		await page.goto('/?mock&view=new');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'new');
 		const main = page.getByRole('main');
 		await main.getByRole('button', { name: /^Lire une vidéo YouTube/ }).click();
 		await expect(main.locator('.send')).toContainText('Cet ordinateur');
@@ -104,7 +98,7 @@ test.describe('with reduced motion', () => {
 	test.use({ reducedMotion: 'reduce' });
 
 	test('the last frame keeps them on one line', async ({ page }) => {
-		const main = await open(page);
+		const main = await openView(page, 'new');
 		await main.getByRole('button', { name: /^Read a YouTube video/ }).click();
 		await onOneLine(page);
 	});

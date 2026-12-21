@@ -20,7 +20,7 @@ use kalamu_core::{IndexSize, JobId, Passage, PassageKey, SearchIndex, StoreError
 use rusqlite::{Connection, OptionalExtension, params};
 
 use super::index_file::{Unreadable, open_index};
-use super::{corrupt, db, to_json};
+use super::{Cached, corrupt, db, to_json};
 
 /// Raised whenever the layout below changes: an index of another version is made again.
 const VERSION: i64 = 1;
@@ -102,23 +102,28 @@ fn create_tables(conn: &Connection) -> rusqlite::Result<()> {
 /// Removes one passage and its text, on `conn`, which may be a transaction's.
 fn remove(conn: &Connection, key: &PassageKey) -> Result<(), StoreError> {
     let id: Option<i64> = conn
-        .query_row(
+        .prepare_cached(
             "SELECT id FROM passages
              WHERE job_id = ?1 AND setup_id = ?2 AND source_id = ?3 AND idx = ?4",
-            params![
-                key.job_id.to_string(),
-                key.setup_id.to_string(),
-                key.source_id.to_string(),
-                key.index,
-            ],
-            |row| row.get(0),
         )
-        .optional()
+        .and_then(|mut found| {
+            found
+                .query_row(
+                    params![
+                        key.job_id.to_string(),
+                        key.setup_id.to_string(),
+                        key.source_id.to_string(),
+                        key.index,
+                    ],
+                    |row| row.get(0),
+                )
+                .optional()
+        })
         .map_err(db)?;
     if let Some(id) = id {
-        conn.execute("DELETE FROM passage_text WHERE rowid = ?1", [id])
+        conn.execute_cached("DELETE FROM passage_text WHERE rowid = ?1", [id])
             .map_err(db)?;
-        conn.execute("DELETE FROM passages WHERE id = ?1", [id])
+        conn.execute_cached("DELETE FROM passages WHERE id = ?1", [id])
             .map_err(db)?;
     }
     Ok(())
@@ -185,7 +190,7 @@ impl SearchIndex for SqliteIndex {
         for (passage, folded) in passages {
             remove(&tx, &passage.key)?;
             let key = &passage.key;
-            tx.execute(
+            tx.execute_cached(
                 "INSERT INTO passages (job_id, setup_id, source_id, idx, stamp, data)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params![
@@ -199,7 +204,7 @@ impl SearchIndex for SqliteIndex {
             )
             .map_err(db)?;
             let id = tx.last_insert_rowid();
-            tx.execute(
+            tx.execute_cached(
                 "INSERT INTO passage_text (rowid, text) VALUES (?1, ?2)",
                 params![id, folded],
             )
@@ -245,24 +250,31 @@ impl SearchIndex for SqliteIndex {
         tx.commit().map_err(db)
     }
 
-    fn find(&self, terms: &[Vec<String>]) -> Result<Vec<Passage>, StoreError> {
+    fn find(&self, terms: &[Vec<String>], jobs: &[JobId]) -> Result<Vec<Passage>, StoreError> {
         // A term too short finds nothing rather than everything; so does a group without any.
-        if terms.is_empty()
+        if jobs.is_empty()
+            || terms.is_empty()
             || terms
                 .iter()
                 .any(|g| g.is_empty() || g.iter().any(|t| t.chars().count() < 3))
         {
             return Ok(Vec::new());
         }
+        // The jobs as one argument, a JSON list, so that any number of them is one statement
+        // and SQLite's limit of arguments is never met.
+        let jobs: Vec<String> = jobs.iter().map(ToString::to_string).collect();
         let conn = self.conn();
         let mut stmt = conn
-            .prepare(
+            .prepare_cached(
                 "SELECT p.data FROM passage_text t JOIN passages p ON p.id = t.rowid
-                 WHERE passage_text MATCH ?1",
+                 WHERE passage_text MATCH ?1
+                 AND p.job_id IN (SELECT value FROM json_each(?2))",
             )
             .map_err(db)?;
         let rows = stmt
-            .query_map([all_of(terms)], |row| row.get::<_, String>(0))
+            .query_map(params![all_of(terms), to_json(&jobs)?], |row| {
+                row.get::<_, String>(0)
+            })
             .map_err(db)?;
         let mut out = Vec::new();
         for row in rows {

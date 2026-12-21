@@ -31,10 +31,11 @@ use kalamu_core::{
 
 use crate::cpu::{self, threads};
 use crate::device::{Backend, Placement, Speeds};
-use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, Work, fingerprint, lock};
-use crate::llama::{PageFile, Run, SILENCE, page_image};
-use crate::llama_server::Server;
-use crate::models::{ModelFile, ModelManager, ModelSet, Release};
+use crate::hardware::MemoryRequirement;
+use crate::host::{LlamaHost, Work, fingerprint, lock};
+use crate::llama::{PageFile, SILENCE, page_image};
+use crate::llama_server::{Server, Wanted, Warm};
+use crate::models::{ModelFile, ModelManager, ModelSet};
 
 use answer::{blocks, grounded, without_runaway};
 use command::{chat_body, parse_reply, server_arguments};
@@ -77,6 +78,7 @@ static LIGHTON_ENCODER: ModelFile = ModelFile {
     source: LIGHTON,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static LIGHTON_4B_ENCODER: ModelFile = ModelFile {
@@ -87,6 +89,7 @@ static LIGHTON_4B_ENCODER: ModelFile = ModelFile {
     source: LIGHTON_4B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static GLM_ENCODER: ModelFile = ModelFile {
@@ -97,6 +100,7 @@ static GLM_ENCODER: ModelFile = ModelFile {
     source: GLM,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static SOMA_ENCODER: ModelFile = ModelFile {
@@ -107,6 +111,7 @@ static SOMA_ENCODER: ModelFile = ModelFile {
     source: SOMA,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// The models, each with its image encoder. `id` is the model id in the catalogue.
@@ -119,6 +124,7 @@ pub static VISION_MODELS: [ModelFile; 4] = [
         source: LIGHTON,
         languages: &[],
         pair: Some(&LIGHTON_ENCODER),
+        memory: Some(MemoryRequirement::new(3.0, 8, true)),
     },
     ModelFile {
         id: "lightonocr-3-4b",
@@ -128,6 +134,7 @@ pub static VISION_MODELS: [ModelFile; 4] = [
         source: LIGHTON_4B,
         languages: &[],
         pair: Some(&LIGHTON_4B_ENCODER),
+        memory: Some(MemoryRequirement::new(6.0, 16, true)),
     },
     ModelFile {
         id: "glm-ocr",
@@ -137,6 +144,7 @@ pub static VISION_MODELS: [ModelFile; 4] = [
         source: GLM,
         languages: &[],
         pair: Some(&GLM_ENCODER),
+        memory: Some(MemoryRequirement::new(2.5, 8, true)),
     },
     ModelFile {
         id: "soma-1x-lite",
@@ -146,6 +154,7 @@ pub static VISION_MODELS: [ModelFile; 4] = [
         source: SOMA,
         languages: &[],
         pair: Some(&SOMA_ENCODER),
+        memory: Some(MemoryRequirement::new(3.6, 8, true)),
     },
 ];
 
@@ -284,11 +293,6 @@ const ENGINE_LABEL: &str = "offline OCR model's engine";
 const START_LIMIT: Duration = SILENCE;
 const ASK_LIMIT: Duration = SILENCE;
 
-struct RunningServer {
-    server: Server,
-    placement: Placement,
-}
-
 pub struct Vision {
     inner: Arc<Inner>,
 }
@@ -298,12 +302,10 @@ struct Inner {
     /// The llama.cpp programs, shared with the offline language models, which take turns with
     /// these.
     host: Arc<LlamaHost>,
-    checked: Checked,
     /// Seconds a page took on this computer, per device and model, kept in the models' folder.
     speeds: Mutex<Speeds>,
     /// Warm `llama-server` holding the active OCR model and its image encoder.
-    server: Mutex<Option<RunningServer>>,
-    janitor: Mutex<bool>,
+    warm: Warm,
 }
 
 const SPEEDS_FILE: &str = "speeds.json";
@@ -312,15 +314,11 @@ impl Vision {
     pub fn new(models: ModelManager, host: Arc<LlamaHost>) -> Self {
         let speeds = Speeds::load(models.dir().join(SPEEDS_FILE));
         let inner = Arc::new(Inner {
+            warm: Warm::new(&host, &models, ENGINE_LABEL),
             models,
             host,
-            checked: Checked::default(),
             speeds: Mutex::new(speeds),
-            server: Mutex::new(None),
-            janitor: Mutex::new(false),
         });
-        let releaser: std::sync::Weak<dyn Release> = Arc::downgrade(&inner) as _;
-        inner.models.on_remove(releaser);
         Self { inner }
     }
 
@@ -367,33 +365,6 @@ impl Inner {
     /// Keeps a running average of the seconds a page takes there, weighted to the latest pages.
     fn record_speed(&self, placement: &Placement, model: &str, seconds: f32) {
         lock(&self.speeds).record(placement, model, seconds);
-    }
-
-    /// Unloads the warm OCR server once idle for [`IDLE_UNLOAD`], returning its RAM and VRAM.
-    fn sweep(&self) {
-        let mut slot = lock(&self.server);
-        if slot
-            .as_ref()
-            .is_some_and(|r| r.server.last_used.elapsed() >= IDLE_UNLOAD)
-        {
-            drop(slot.take());
-            tracing::info!("offline OCR model's engine stopped after it was left unused");
-        }
-    }
-}
-
-impl Release for Inner {
-    /// Removing an OCR model in Settings stops the warm server first so Windows can unlink the
-    /// files and memory is freed immediately.
-    fn release(&self, id: &'static str) {
-        let mut slot = lock(&self.server);
-        let holds = slot.as_ref().is_some_and(|r| {
-            find(r.server.model)
-                .is_ok_and(|(file, _)| file.id == id || file.pair.is_some_and(|p| p.id == id))
-        });
-        if holds {
-            drop(slot.take());
-        }
     }
 }
 
@@ -547,15 +518,17 @@ impl Provider for Vision {
         }
         ensure_cpu()?;
         let (model, recipe) = find(request.model)?;
-        // Where `sent_settings` said, just before, that this page would be read.
-        let planned = self.inner.placement(recipe, true);
-        host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
+        self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let bytes = request.input.bytes.clone();
         let mime = request.input.mime.clone();
         let stop = request.stop.clone();
         let (raw_text, truncated, version) = tokio::task::spawn_blocking(move || {
-            let _turn = inner.host.turn();
+            // Where `sent_settings` said, just before, that this page would be read. Asked here,
+            // off the runtime's workers: it may wait for the graphics builds to list their
+            // devices.
+            let planned = inner.placement(recipe, true);
+            let turn = inner.host.turn();
             // A pause that came while waiting for the turn.
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
@@ -573,95 +546,57 @@ impl Provider for Vision {
                 ));
             }
             let llama = inner.host.program(&placement)?;
-            let leases = inner.checked.leases(&inner.models, model)?;
+            let leases = inner.models.verified_leases(model)?;
             let (image, extension) = page_image(&bytes, &mime, recipe.max_side)?;
             let logical = std::thread::available_parallelism().map_or(2, usize::from);
             let request_fp = fingerprint(&[recipe.model.as_bytes(), &bytes]);
 
             // Warm `llama-server` for CPU, Metal, and Vulkan; fall back to `llama-mtmd-cli` for
             // OpenCL (Adreno, which has no server build) or server-less test fixtures.
-            if !placement.encoder_only() && llama.server_command().is_some() {
+            if let Some((program, mut command)) =
+                llama.server_command().filter(|_| !placement.encoder_only())
+            {
                 let image_mime = if extension == "png" {
                     "image/png"
                 } else {
                     "image/jpeg"
                 };
                 let body = chat_body(recipe, &image, image_mime)?;
-                let mut slot = lock(&inner.server);
-                if slot
-                    .as_ref()
-                    .is_some_and(|r| r.server.model != model.id || r.placement != placement)
-                {
-                    drop(slot.take());
-                }
                 let started = Instant::now();
-                if slot.is_none() {
-                    let Some((program, mut command)) = llama.server_command() else {
-                        unreachable!("checked llama.server_command().is_some() above");
-                    };
-                    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
-                    command.args(server_arguments(
-                        &path(leases[0].path()),
-                        &path(leases[1].path()),
-                        recipe,
-                        threads(logical),
-                    ));
-                    command.args(placement.arguments());
-                    let server = match Server::start(
-                        program,
-                        command,
-                        model.id,
-                        ENGINE_LABEL,
-                        &stop,
-                        START_LIMIT,
-                    ) {
-                        Ok(server) => server,
-                        Err(err) => {
-                            let _ =
-                                inner
-                                    .host
-                                    .settle(&placement, request_fp, Err(err), Work::Page)?;
-                            unreachable!("settle returns Err for Err input");
-                        }
-                    };
-                    *slot = Some(RunningServer {
-                        server,
-                        placement: placement.clone(),
-                    });
-                }
-                let Some(running) = slot.as_mut() else {
-                    return Err(ProviderError::Other(
-                        "The offline OCR model did not start".into(),
-                    ));
-                };
-                let replied = running
-                    .server
-                    .post("/v1/chat/completions", &body, &stop, ASK_LIMIT);
-                let parsed = replied.and_then(|reply| parse_reply(&reply, recipe.max_tokens));
-                if parsed.is_err() {
-                    drop(slot.take());
-                }
+                let asked = inner.warm.with(
+                    &turn,
+                    Wanted::of(model, &leases, placement.clone()),
+                    || {
+                        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                        command.args(server_arguments(
+                            &path(leases[0].path()),
+                            &path(leases[1].path()),
+                            recipe,
+                            threads(logical),
+                        ));
+                        command.args(placement.arguments());
+                        let server = Server::start(
+                            program,
+                            command,
+                            model.id,
+                            ENGINE_LABEL,
+                            &stop,
+                            START_LIMIT,
+                        )?;
+                        Ok((server, ()))
+                    },
+                    |server, ()| {
+                        let reply = server.post("/v1/chat/completions", &body, &stop, ASK_LIMIT)?;
+                        parse_reply(&reply, recipe.max_tokens)
+                    },
+                );
                 let elapsed = started.elapsed();
-                let run_outcome = match &parsed {
-                    Ok(answer) => Ok(Run {
-                        text: String::new(),
-                        generated: answer.generated,
-                        read: None,
-                        elapsed,
-                    }),
-                    Err(e) => Err(e.clone()),
-                };
-                let _ = inner
+                // A failure on the graphics processor sends the page back to the engine, which
+                // reads it again on the processor; any other comes back in the engine's own
+                // words, as a researcher reads them.
+                let answer = inner
                     .host
-                    .settle(&placement, request_fp, run_outcome, Work::Page)?;
-                let answer = match parsed {
-                    Ok(answer) => answer,
-                    Err(e) => {
-                        return Err(ProviderError::Other(format!(
-                            "The offline OCR model failed: {e:?}"
-                        )));
-                    }
-                };
+                    .settle(&placement, request_fp, asked, Work::Page)?;
                 inner.record_speed(&placement, recipe.model, elapsed.as_secs_f32());
                 tracing::info!(
                     model = recipe.model,
@@ -981,7 +916,7 @@ mod tests {
         let input = kalamu_core::PreparedInput {
             piece: kalamu_core::PieceRef::page(1),
             mime: "image/jpeg".into(),
-            bytes: page,
+            bytes: page.into(),
             file_name: "bulletin-p1.jpg".into(),
         };
         for model in VISION_MODELS.iter().filter(|m| vision.models().is_ready(m)) {

@@ -3,7 +3,6 @@
 // `task_rules` command); the engine checks them again when the job is created. Model choice is
 // in newJobModels.ts.
 
-import type { Catalog } from './bindings/Catalog.js';
 import type { ExportFormat } from './bindings/ExportFormat.js';
 import type { ImageDocument } from './bindings/ImageDocument.js';
 import type { InputKind } from './bindings/InputKind.js';
@@ -21,7 +20,7 @@ import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import lists from './coreLists.json';
-import { canonicalId, type Draft } from './newJobModels.js';
+import type { Draft } from './newJobModels.js';
 import type { FromProject } from './state.svelte.js';
 import type { Grouping } from './pageOrder.js';
 import { baseName, pathParts } from './paths.js';
@@ -382,14 +381,13 @@ export function followingAnalysis(
 	};
 }
 
-/** A saved pipeline's set-ups as the form edits them, each model under the id the catalogue
- * writes now (a model replaced by a newer one is kept: New job offers its replacement). */
-export function draftsOf(p: Pipeline, catalog?: Catalog): Draft[] {
-	const id = (provider: string, model: string) =>
-		catalog ? canonicalId(catalog, provider, model) : model;
+/** A saved pipeline's set-ups as the form edits them. A model under an id the catalogue once
+ * gave it is written as it is now by Rust (`resolve_setups`), and a model replaced by a newer
+ * one is kept: New job offers its replacement. */
+export function draftsOf(p: Pipeline): Draft[] {
 	return p.setups.map((s) => ({
 		provider: s.provider,
-		model: id(s.provider, s.model),
+		model: s.model,
 		presetId: s.preset_id,
 		label: s.label ?? '',
 		diarize: s.options.diarize,
@@ -404,7 +402,7 @@ export function draftsOf(p: Pipeline, catalog?: Catalog): Draft[] {
 		...(s.question_set ? { questionSet: s.question_set } : {}),
 		...(s.options.resolution ? { resolution: s.options.resolution } : {}),
 		mergeProvider: s.merge?.provider ?? s.provider,
-		mergeModel: id(s.merge?.provider ?? s.provider, s.merge?.model ?? s.model)
+		mergeModel: s.merge?.model ?? s.model
 	}));
 }
 

@@ -1,5 +1,5 @@
 // Where the researcher has been, for Back: the screens left, most recent last. Pure, so it is
-// tested without the app; `state.svelte.ts` keeps the list and decides when it changes.
+// tested without the app; `nav.svelte.ts` keeps the list and decides when it changes.
 
 import type { View } from './state.svelte.js';
 

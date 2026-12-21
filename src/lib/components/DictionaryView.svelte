@@ -23,7 +23,7 @@
 	import { fieldLabel, messages } from '#lib/i18n/index.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
 	import { Selection } from '#lib/selection.svelte.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { askForFolders, pickJsonSave, tableExported } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 

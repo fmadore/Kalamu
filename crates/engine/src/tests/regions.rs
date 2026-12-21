@@ -86,20 +86,14 @@ impl Provider for Placing {
 async fn regions_come_from_the_store_and_follow_a_correction() {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![Arc::new(Placing)],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 1,
             max_attempts: 1,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     let fixture = Fixture {
@@ -203,20 +197,14 @@ impl Provider for Blocks {
 async fn a_block_placed_whole_is_wrapped_by_the_page_s_proportions() {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![Arc::new(Blocks)],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 1,
             max_attempts: 1,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     let fixture = Fixture {
@@ -255,7 +243,7 @@ async fn a_block_placed_whole_is_wrapped_by_the_page_s_proportions() {
     assert_eq!(regions().lines.len(), expected.len());
     // Unread, and the file gone, the page's proportions are unknown: the block alone, with no
     // lines guessed.
-    *crate::control::lock(&engine.page_sizes) = crate::regions::PageSizes::default();
+    *crate::control::lock(&engine.review.page_sizes) = crate::regions::PageSizes::default();
     let alone = regions();
     assert_eq!(alone.blocks.len(), 1);
     assert!(alone.lines.is_empty() && alone.words.is_empty());
@@ -278,20 +266,14 @@ async fn page_xml_is_written_and_listed_one_file_per_page() {
     model.id = "fake-model".into();
     model.layout = true;
     catalog.models.push(model);
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![Arc::new(Placing)],
         catalog,
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 1,
             max_attempts: 1,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     let fixture = Fixture {

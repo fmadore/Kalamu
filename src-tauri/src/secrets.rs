@@ -16,7 +16,7 @@ use kalamu_engine::KeySource;
 
 use crate::errors::{AppError, id};
 
-use crate::headless::keychain;
+use kalamu_shell::keychain;
 
 /// A keychain error as the interface tells it: no keychain at all is told apart, with what to do.
 fn keychain_error(error: keyring::Error) -> AppError {

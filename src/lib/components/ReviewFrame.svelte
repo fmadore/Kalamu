@@ -25,14 +25,16 @@
 	import ReportLink from './ReportLink.svelte';
 	import SourcePane from './SourcePane.svelte';
 	import Splitter from './Splitter.svelte';
-	import type { PagePreview } from '#lib/bindings/PagePreview.js';
+	import type { PageShown } from '#lib/pageShown.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { FIELDS, pageKeysStay, scrollableByKeys } from '#lib/keys.js';
 	import { backShortcut, primary, shortcut } from '#lib/platform.js';
 	import type { Rotation } from '#lib/pdf.js';
 	import type { Regions } from '#lib/regions.svelte.js';
 	import { columns, layout } from '#lib/review.svelte.js';
-	import { back, canGoBack, returnTo, shortcutsHeld, toast } from '#lib/state.svelte.js';
+	import { back, canGoBack, returnTo } from '#lib/nav.svelte.js';
+	import { shortcutsHeld } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { describeError } from '#lib/errors.js';
 	import { fitRow } from '#lib/fitRow.js';
 	import { baseName } from '#lib/paths.js';
@@ -102,7 +104,7 @@
 		original?: string | null;
 		/** Buttons to turn the scan's pages over it, where there is no strip. */
 		paging?: { at: number; count: number } | null;
-		preview?: PagePreview | null;
+		preview?: PageShown | null;
 		text?: string | null;
 		/** Words to find in a text file, marked where they occur. */
 		find?: string;

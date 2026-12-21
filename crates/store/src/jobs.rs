@@ -2,13 +2,13 @@
 //! call.
 
 use kalamu_core::{
-    CacheKey, FailureReason, Job, JobId, JobSources, JobStatus, JobSummary, PieceRef, PieceState,
-    PieceStatus, ProviderId, PrunedResults, SetupId, SourceId, StoreError, StoredResult, Timestamp,
-    UnusedResults,
+    CacheKey, FailureReason, Job, JobHead, JobId, JobSources, JobStatus, JobSummary, PieceRef,
+    PieceState, PieceStatus, ProviderId, PrunedResults, SetupId, SourceId, StoreError,
+    StoredResult, Timestamp, UnusedResults,
 };
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
-use super::{SqliteStore, corrupt, db, scoped, to_json};
+use super::{Cached, SqliteStore, corrupt, db, scoped, to_json};
 
 pub(crate) fn parse_status(s: &str) -> Result<JobStatus, StoreError> {
     JobStatus::parse(s).ok_or_else(|| corrupt(format!("unknown job status {s}")))
@@ -54,11 +54,14 @@ pub(crate) fn job(store: &SqliteStore, id: JobId) -> Result<Job, StoreError> {
     Ok(job)
 }
 
-/// Every job with its pieces' progress and cost, and the sources whose pieces are recorded. A
-/// result's cost and cut-off mark are read from `results_costs`, named because SQLite otherwise
-/// takes the table's key and walks through each stored answer, which comes before them in the
-/// row, to reach them.
-pub(crate) const LIST_JOBS: &str = "SELECT j.data, j.status, j.updated_at,
+/// A job's row as the list reads it, with its pieces' progress and cost and the sources whose
+/// pieces are recorded, up to the jobs it is read for. A result's cost and cut-off mark are read
+/// from `results_costs`, named because SQLite otherwise takes the table's key and walks through
+/// each stored answer, which comes before them in the row, to reach them. A macro, so the list
+/// and one job's line hold the same words.
+macro_rules! job_rows {
+    () => {
+        "SELECT j.data, j.status, j.updated_at,
         COUNT(p.idx),
         COALESCE(SUM(p.status IN ('done', 'cached')), 0),
         COALESCE(SUM(p.status = 'failed'), 0),
@@ -74,9 +77,29 @@ pub(crate) const LIST_JOBS: &str = "SELECT j.data, j.status, j.updated_at,
         GROUP_CONCAT(DISTINCT p.source_id),
         (SELECT l.ceiling_usd FROM job_limits l WHERE l.job_id = j.id)
     FROM jobs j LEFT JOIN pieces p ON p.job_id = j.id
-    LEFT JOIN results r INDEXED BY results_costs ON r.cache_key = p.cache_key
+    LEFT JOIN results r INDEXED BY results_costs ON r.cache_key = p.cache_key"
+    };
+}
+
+/// Every job with its pieces' progress and cost, newest first.
+pub(crate) const LIST_JOBS: &str = concat!(
+    job_rows!(),
+    "
     GROUP BY j.id
-    ORDER BY j.created_at DESC";
+    ORDER BY j.created_at DESC"
+);
+
+/// One job's line of [`LIST_JOBS`]: the same columns, counted over that job's pieces alone.
+pub(crate) const JOB_SUMMARY: &str = concat!(
+    job_rows!(),
+    "
+    WHERE j.id = ?1
+    GROUP BY j.id"
+);
+
+/// The jobs' own rows, newest first as [`LIST_JOBS`] lists them: no piece and no result read.
+pub(crate) const JOB_HEADS: &str =
+    "SELECT data, status, updated_at FROM jobs ORDER BY created_at DESC";
 
 /// What a job's own calls cost: a piece done by this job paid for its result; a cached one
 /// reused another's. Answers refused after being billed were paid for too, and so were the
@@ -89,84 +112,136 @@ pub(crate) const SPENT: &str = "SELECT (SELECT COALESCE(SUM(r.cost_usd), 0) FROM
           + (SELECT COALESCE(SUM(cost_usd), 0) FROM passages WHERE job_id = ?1)
           + (SELECT COALESCE(SUM(cost_usd), 0) FROM region_readings WHERE job_id = ?1)";
 
+/// A row of [`LIST_JOBS`] as SQLite gives it.
+type JobRow = (
+    (String, String, i64),
+    (u32, u32, u32, u32),
+    (Option<f64>, Option<f64>),
+    Option<String>,
+    Option<String>,
+    Option<f64>,
+);
+
+fn job_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<JobRow> {
+    Ok((
+        (row.get(0)?, row.get(1)?, row.get(2)?),
+        (row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?),
+        (row.get(7)?, row.get(8)?),
+        row.get(9)?,
+        row.get(10)?,
+        row.get(11)?,
+    ))
+}
+
+/// A job's record and status as this version reads them; none for a record it cannot read,
+/// which costs its own row and not the list ([`unreadable_jobs`] names it).
+fn readable(data: &str, status: &str) -> Option<(Job, JobStatus)> {
+    match (serde_json::from_str::<Job>(data), parse_status(status)) {
+        (Ok(job), Ok(status)) => Some((job, status)),
+        _ => None,
+    }
+}
+
+/// A row of [`LIST_JOBS`] as the list shows it; none for a record this version cannot read.
+fn summary_of(row: JobRow) -> Option<JobSummary> {
+    let (
+        (data, status, updated_at),
+        (recorded, finished, failed, truncated),
+        (kept, refused),
+        workflow,
+        opened,
+        ceiling,
+    ) = row;
+    // What its results cost, and the answers billed but refused.
+    let cost = match (kept, refused) {
+        (None, None) => None,
+        (kept, refused) => Some(kept.unwrap_or(0.0) + refused.unwrap_or(0.0)),
+    };
+    let (job, status) = readable(&data, &status)?;
+    // Counted from the start: a source not opened yet counts the pieces it is sure to give,
+    // not none.
+    let opened: Vec<SourceId> = opened
+        .as_deref()
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|id| id.parse().ok())
+        .collect();
+    let total = job.pieces_total(recorded, &opened);
+    Some(JobSummary {
+        models: job.models(),
+        workflow,
+        id: job.id,
+        name: job.name,
+        task: job.task,
+        status,
+        created_at: job.created_at,
+        updated_at: Timestamp(updated_at),
+        source_count: job.sources.len() as u32,
+        setup_count: job.setups.len() as u32,
+        pieces_total: total,
+        pieces_finished: finished,
+        pieces_failed: failed,
+        pieces_truncated: truncated,
+        cost_usd: cost,
+        ceiling_usd: ceiling,
+        hold: None,
+    })
+}
+
 pub(crate) fn list_jobs(store: &SqliteStore) -> Result<Vec<JobSummary>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut stmt = conn.prepare(LIST_JOBS).map_err(db)?;
+    let rows = stmt.query_map([], job_row).map_err(db)?;
+    let mut jobs = Vec::new();
+    for row in rows {
+        jobs.extend(summary_of(row.map_err(db)?));
+    }
+    Ok(jobs)
+}
+
+/// One job's line of the list; not found for a job that is not there, and for one whose record
+/// this version cannot read, which the list leaves out.
+pub(crate) fn job_summary(store: &SqliteStore, id: JobId) -> Result<JobSummary, StoreError> {
+    let row = store
+        .read()
+        .prepare_cached(JOB_SUMMARY)
+        .map_err(db)?
+        .query_row([id.to_string()], job_row)
+        .optional()
+        .map_err(db)?;
+    row.and_then(summary_of).ok_or(StoreError::NotFound)
+}
+
+/// The jobs the list holds, in its order, without their pieces: a record this version cannot
+/// read is left out as the list leaves it out.
+pub(crate) fn job_heads(store: &SqliteStore) -> Result<Vec<JobHead>, StoreError> {
+    let conn = store.read();
+    let mut stmt = conn.prepare(JOB_HEADS).map_err(db)?;
     let rows = stmt
         .query_map([], |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,
                 row.get::<_, i64>(2)?,
-                row.get::<_, u32>(3)?,
-                row.get::<_, u32>(4)?,
-                row.get::<_, u32>(5)?,
-                row.get::<_, u32>(6)?,
-                row.get::<_, Option<f64>>(7)?,
-                row.get::<_, Option<f64>>(8)?,
-                row.get::<_, Option<String>>(9)?,
-                row.get::<_, Option<String>>(10)?,
-                row.get::<_, Option<f64>>(11)?,
             ))
         })
         .map_err(db)?;
-    let mut jobs = Vec::new();
+    let mut heads = Vec::new();
     for row in rows {
-        let (
-            data,
-            status,
-            updated_at,
-            recorded,
-            finished,
-            failed,
-            truncated,
-            kept,
-            refused,
-            workflow,
-            opened,
-            ceiling,
-        ) = row.map_err(db)?;
-        // What its results cost, and the answers billed but refused.
-        let cost = match (kept, refused) {
-            (None, None) => None,
-            (kept, refused) => Some(kept.unwrap_or(0.0) + refused.unwrap_or(0.0)),
-        };
-        // A record this version cannot read costs its own row, not the list
-        // (`unreadable_jobs` names it).
-        let (Ok(job), Ok(status)) = (serde_json::from_str::<Job>(&data), parse_status(&status))
-        else {
+        let (data, status, updated_at) = row.map_err(db)?;
+        let Some((job, status)) = readable(&data, &status) else {
             continue;
         };
-        // Counted from the start: a source not opened yet counts the pieces it is sure to give,
-        // not none.
-        let opened: Vec<SourceId> = opened
-            .as_deref()
-            .unwrap_or_default()
-            .split(',')
-            .filter_map(|id| id.parse().ok())
-            .collect();
-        let total = job.pieces_total(recorded, &opened);
-        jobs.push(JobSummary {
-            models: job.models(),
-            workflow,
+        heads.push(JobHead {
             id: job.id,
             name: job.name,
             task: job.task,
             status,
             created_at: job.created_at,
             updated_at: Timestamp(updated_at),
-            source_count: job.sources.len() as u32,
-            setup_count: job.setups.len() as u32,
-            pieces_total: total,
-            pieces_finished: finished,
-            pieces_failed: failed,
-            pieces_truncated: truncated,
-            cost_usd: cost,
-            ceiling_usd: ceiling,
-            hold: None,
         });
     }
-    Ok(jobs)
+    Ok(heads)
 }
 
 /// The jobs [`list_jobs`] leaves out: their record, or their status, cannot be read by this
@@ -174,7 +249,7 @@ pub(crate) fn list_jobs(store: &SqliteStore) -> Result<Vec<JobSummary>, StoreErr
 pub(crate) fn unreadable_jobs(
     store: &SqliteStore,
 ) -> Result<Vec<kalamu_core::UnreadableJob>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut stmt = conn
         .prepare("SELECT id, name, status, data FROM jobs ORDER BY created_at DESC, id")
         .map_err(db)?;
@@ -202,7 +277,7 @@ pub(crate) fn unreadable_jobs(
 }
 
 pub(crate) fn job_sources(store: &SqliteStore) -> Result<Vec<JobSources>, StoreError> {
-    let conn = store.conn();
+    let conn = store.read();
     let mut stmt = conn
         .prepare(
             "SELECT j.id, json_extract(s.value, '$.file_name'), json_extract(s.value, '$.title')
@@ -286,7 +361,7 @@ pub(crate) fn delete_jobs(store: &SqliteStore, ids: &[JobId]) -> Result<(), Stor
         super::batches::keep_leftovers(&tx, *id)?;
         // A comparison's reference goes with it; the earlier job's own snapshots stay.
         super::frozen_references::forget(&tx, *id)?;
-        tx.execute("DELETE FROM jobs WHERE id = ?1", [id.to_string()])
+        tx.execute_cached("DELETE FROM jobs WHERE id = ?1", [id.to_string()])
             .map_err(db)?;
     }
     tx.commit().map_err(db)
@@ -336,7 +411,7 @@ pub(crate) fn upsert_pieces(store: &SqliteStore, pieces: &[PieceState]) -> Resul
 
 /// Records a piece on `conn`, which may be a transaction's.
 fn upsert_piece_on(conn: &Connection, piece: &PieceState) -> Result<(), StoreError> {
-    conn.execute(
+    conn.execute_cached(
         "INSERT INTO pieces
                 (job_id, setup_id, source_id, idx, piece, status, cache_key, error, attempts,
                  updated_at, alone, error_reason)
@@ -524,7 +599,7 @@ pub(crate) const COUNT_UNUSED_RESULTS: &str = concat!(
 /// What clearing the unused answers would remove, without removing anything.
 pub(crate) fn unused_results(store: &SqliteStore) -> Result<UnusedResults, StoreError> {
     let (results, bytes): (i64, i64) = store
-        .conn()
+        .read()
         .query_row(COUNT_UNUSED_RESULTS, [], |row| {
             Ok((row.get(0)?, row.get(1)?))
         })

@@ -1,0 +1,18 @@
+[package]
+name = "kalamu-speech-protocol"
+description = "What Kalamu's offline speech engines and their helper programs say to each other over standard input and output."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# Used by `kalamu-offline` and by both helper programs (`helpers/whisper-vulkan`,
+# `helpers/transcribe-helper`), which must not depend on `kalamu-offline`: it links whisper.cpp,
+# whose ggml cannot share a program with transcribe.cpp's. Nothing here but the messages and
+# their framing, so it brings neither.
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

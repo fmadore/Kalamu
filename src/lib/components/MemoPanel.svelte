@@ -7,7 +7,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { ask, askForFolders, pickMarkdownSave } from '#lib/dialogs.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { citedApi } from '#lib/tauriCited.js';
 
 	let {

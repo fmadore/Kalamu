@@ -14,10 +14,15 @@ import { ownOf, providerName as providerNameOf, staysHere } from './catalogText.
 import { askConsent } from './dialogs.js';
 import { describeError, isAppError } from './errors.js';
 import { messages } from './i18n/index.js';
-import { catalogFor } from './keptHere.js';
 import { findModel } from './newJobModels.js';
-import { app, isInstalled } from './state.svelte.js';
-import { defaultForProvider, emptyChoices, offeredModels } from './taskChoices.svelte.js';
+import { app } from './state.svelte.js';
+import {
+	defaultForProvider,
+	emptyChoices,
+	offeredModels,
+	runsNow,
+	whyNot
+} from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 
 /** A model chosen to ask, as it is remembered between requests. */
@@ -39,7 +44,6 @@ export type AskTask = 'text_correction' | 'text_extraction' | 'analysis';
 export class ModelChoice {
 	readonly task: AskTask;
 	readonly inputs: string[];
-	readonly #usable: (provider: string) => boolean;
 	readonly #candidates: (Setup | null)[];
 	readonly #preset: string;
 	provider = $state('');
@@ -53,9 +57,7 @@ export class ModelChoice {
 	#loaded = $state(false);
 	#ticket = 0;
 
-	readonly catalog = $derived(
-		app.catalog ? catalogFor(app.catalog, this.kept !== null) : app.catalog
-	);
+	readonly catalog = $derived(app.catalog);
 	/** The providers with a model that does the task over these inputs, from Rust (`task_choices`). */
 	readonly providers = $derived(
 		(this.catalog?.providers ?? []).filter((pr) => this.taskChoices.providers.includes(pr.id))
@@ -75,26 +77,25 @@ export class ModelChoice {
 	readonly local = $derived(staysHere(this.catalog, this.provider));
 	/** The provider is a server of the researcher's own: where it is and how it is reached. */
 	readonly server = $derived(ownOf(this.catalog, this.provider));
-	/** The provider can be asked: its key is saved (or, where `usable` says so, it is local). */
-	readonly keyed = $derived.by(() => this.#usable(this.provider));
-	readonly installed = $derived(isInstalled(this.provider, this.model));
+	/** Why the model chosen cannot run now, as Rust said of those it offers (`task_choices`). */
+	readonly cannot = $derived(whyNot(this.taskChoices, this.provider, this.model));
+	/** The provider can be asked: its key is saved, or it needs none. */
+	readonly keyed = $derived(this.cannot !== 'key_missing');
+	/** An offline model is downloaded (#379). */
+	readonly installed = $derived(this.cannot !== 'not_downloaded');
+	/** The model is offered and can run now. */
+	readonly runs = $derived(runsNow(this.taskChoices, this.provider, this.model));
 	/** Kept on this computer, and no engine on it does the task: nothing can be offered. */
 	readonly none = $derived(this.kept !== null && this.#loaded && this.providers.length === 0);
 
 	/**
-	 * Starts from the first of `candidates` still offered, else the first usable provider (or the
-	 * first at all) and its usual model; `preset` stands where the start names none.
+	 * Starts from the first of `candidates` still offered, else the first provider whose usual
+	 * model can run now (or the first at all) and that model; `preset` stands where the start
+	 * names none.
 	 */
-	constructor(
-		task: AskTask,
-		inputs: string[],
-		usable: (provider: string) => boolean,
-		candidates: (Setup | null)[],
-		preset: string
-	) {
+	constructor(task: AskTask, inputs: string[], candidates: (Setup | null)[], preset: string) {
 		this.task = task;
 		this.inputs = inputs;
-		this.#usable = usable;
 		this.#candidates = candidates;
 		this.#preset = preset;
 		void this.#loadChoices(false);
@@ -149,13 +150,21 @@ export class ModelChoice {
 		void this.#loadChoices(true);
 	}
 
+	/** Asks Rust again what is offered and what can run, as this computer changes (a key saved,
+	 * a model downloaded); the model chosen stays while it is still offered. */
+	refresh(): void {
+		void this.#loadChoices(true);
+	}
+
 	/** Whether `s`'s model is still offered for the task. */
 	offers(s: Setup): boolean {
 		return (this.taskChoices.offered[s.provider] ?? []).includes(s.model);
 	}
 
 	#fallback(): Setup {
-		const first = this.providers.find((pr) => this.#usable(pr.id)) ?? this.providers[0];
+		const first =
+			this.providers.find((pr) => runsNow(this.taskChoices, pr.id, this.#usualModel(pr.id))) ??
+			this.providers[0];
 		const id = first?.id ?? '';
 		return { provider: id, model: this.#usualModel(id), preset: null };
 	}

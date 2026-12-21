@@ -34,7 +34,8 @@
 		searchableQuery,
 		writtenByModel
 	} from '#lib/projectSearch.js';
-	import { go, toast } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 

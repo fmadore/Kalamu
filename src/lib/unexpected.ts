@@ -10,7 +10,8 @@ import type { InterfaceError } from './bindings/InterfaceError.js';
 import type { InterfaceErrorKind } from './bindings/InterfaceErrorKind.js';
 import { describeError, isAppError } from './errors.js';
 import { messages } from './i18n/index.js';
-import { app, toast } from './state.svelte.js';
+import { app } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 import { api } from './tauri.js';
 
 /** How much of a message and a stack is sent; the shell keeps less. */

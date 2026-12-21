@@ -1,17 +1,17 @@
 //! The command line's shell, made as the app's `setup.rs` makes the app's: the data folder the
 //! app uses (or `--data-dir`), held against the app and another command line, the job database
 //! opened through the store's protection, the researcher's settings, libraries and servers, the
-//! providers and the engine, each from the same code the app runs (`headless`). Nothing the app
+//! providers and the engine, each from the same code the app runs (`kalamu-shell`). Nothing the app
 //! does only for its window is done here: no tray, no day's copy of the database, no workflow
 //! run resumed, no batch collected at launch. The search index and the vectors are opened only
-//! by the commands that search (`projects/search.rs`), through the same `headless` code.
+//! by the commands that search (`projects/search.rs`), through the same `kalamu-shell` code.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use kalamu_catalog::Catalog;
-use kalamu_core::{Embedder, Provider};
+use kalamu_core::{Embedder, Provider, ProviderId};
 use kalamu_engine::{Engine, KeySource};
 use kalamu_prompts::{PipelineLibrary, PromptLibrary};
 use kalamu_storage::lock::{Held, InUse};
@@ -19,7 +19,9 @@ use kalamu_store::SqliteStore;
 use kalamu_store::protect::{Choice, Protection};
 
 use crate::exit::CliError;
-use crate::headless::{self, settings::Settings};
+use kalamu_shell::exports::ExportLedger;
+use kalamu_shell::launch;
+use kalamu_shell::settings::Settings;
 
 /// How often, and how far apart, the folder's lock is tried: an app quitting may take a moment
 /// to let go of it.
@@ -49,6 +51,19 @@ pub struct Shell {
     /// Shared search-by-meaning runner when running inside the open app over IPC; `None`
     /// standalone.
     pub meaning: Option<Arc<kalamu_engine::Meaning>>,
+    /// The list of the files exports wrote: the open app's own when running inside it, else
+    /// read from `exports.json` once, this command line being the folder's only user.
+    pub exports: Arc<ExportLedger>,
+    /// The open app's own state when running inside it over IPC ([`crate::host`]); `None`
+    /// standalone, where the disk and the keychain are the only copies.
+    pub host: Option<Arc<dyn crate::host::Host>>,
+    /// The settings as the engine asks them for the researcher's consent
+    /// ([`kalamu_shell::consent::Agreed`]), kept equal to `settings` by
+    /// [`Shell::change_settings`]; `None` inside the open app, whose engine asks the app's own.
+    consents: Option<Arc<Mutex<Settings>>>,
+    /// Consent given for this run alone (`--allow-send`, a yes at a terminal), held until the
+    /// command ends and never written ([`Shell::agree_for_now`]).
+    agreed_for_now: Mutex<Vec<kalamu_engine::AgreedForNow>>,
     /// Kept for as long as the command runs; `None` in tests or when running inside the open app.
     _held: Option<Held>,
 }
@@ -106,7 +121,7 @@ impl Shell {
         shell.logs = choices
             .data_dir
             .is_none()
-            .then(headless::folders::logs)
+            .then(kalamu_shell::folders::logs)
             .flatten();
         Ok(OpenedShell::Local(Box::new(shell)))
     }
@@ -142,53 +157,45 @@ impl Shell {
         let prompts = PromptLibrary::open(&data.join("presets")).map_err(library)?;
         let pipelines = PipelineLibrary::open(&data.join("pipelines")).map_err(library)?;
         // The model list in use, kept current by the app and by `models --refresh`.
-        let servers = headless::servers::load(&data.join("servers.json"));
+        let servers = kalamu_shell::servers::load(&data.join("servers.json"));
         let kept = std::fs::read_to_string(data.join("catalog.json")).ok();
         let catalog = Catalog::newest(kept.as_deref()).with_servers(&servers);
-        let programs = headless::folders::program_folders();
+        let programs = kalamu_shell::folders::program_folders();
         let ffmpeg = kalamu_media::Ffmpeg::locate(&programs);
-        let mut embedders = Vec::new();
-        let providers = match wiring.providers {
-            Some(providers) => providers,
+        // The providers, the embedders and the engine as the app makes them at launch
+        // (`kalamu_shell::launch`); a test gives its stand-ins and has no embedder.
+        let (providers, embedders) = match wiring.providers {
+            Some(providers) => (providers, Vec::new()),
             None => {
-                let http = kalamu_providers::client();
-                let offline = headless::providers::offline(
+                let made = launch::providers(
                     &data,
+                    &settings,
+                    &servers,
                     &programs,
-                    settings.ocr_graphics_processor,
-                    settings.graphics_processor.clone(),
-                );
-                let fixed = headless::providers::fixed(
-                    &http,
                     &kalamu_providers::Addresses::default(),
-                    &offline,
                 );
-                embedders = headless::search::embedders(
-                    &http,
-                    &kalamu_providers::Addresses::default(),
-                    &offline.embedder,
-                );
-                embedders.extend(headless::servers::embedders(&http, &servers));
-                headless::servers::providers(&fixed, &http, &servers)
+                let mut embedders = made.fixed_embedders;
+                embedders.extend(kalamu_shell::servers::embedders(&made.http, &servers));
+                (made.providers, embedders)
             }
         };
-        let mut config = headless::engine::config(
+        let consents = Arc::new(Mutex::new(settings.clone()));
+        let engine = launch::engine(
             &data,
             &settings,
-            ffmpeg,
-            kalamu_media::Playback::default(),
-            Some(free_space as kalamu_engine::FreeSpace),
+            launch::Parts {
+                settings_now: consents.clone(),
+                store: store.clone(),
+                providers,
+                catalog,
+                prompts,
+                keys: wiring.keys,
+                ffmpeg,
+                playback: kalamu_media::Playback::default(),
+                free_space,
+                interface: Some(INTERFACE.into()),
+            },
         );
-        config.interface = Some(INTERFACE.into());
-        let engine = Engine::new(
-            store.clone(),
-            providers,
-            catalog,
-            prompts,
-            wiring.keys,
-            config,
-        );
-        headless::engine::configure(&engine, &settings, &store);
         // No other Kalamu uses the folder (its lock is held), so a job left running is one a
         // crash or a closed terminal cut short: resumable, as at the app's launch.
         engine.recover()?;
@@ -197,19 +204,24 @@ impl Shell {
             store,
             settings,
             pipelines,
-            data,
             logs: None,
             embedders,
             search: None,
             meaning: None,
+            exports: Arc::new(ExportLedger::open(data.join("exports.json"))),
+            host: None,
+            data,
+            consents: Some(consents),
+            agreed_for_now: Mutex::default(),
             _held: held,
         })
     }
 
     /// A shell attached to the already-open desktop app's engine, store, search and meaning
-    /// indices (#345); takes no folder lock because the app holds `kalamu.lock`.
+    /// indices (#345); takes no folder lock because the app holds `kalamu.lock`. The settings
+    /// are the app's own as it holds them now, not the file's.
     pub fn from_live(live: &crate::ipc::LiveApp) -> Result<Self, CliError> {
-        let (settings, _) = Settings::load(&live.data.join("settings.json"));
+        let settings = live.host.settings();
         let pipelines = PipelineLibrary::open(&live.data.join("pipelines"))
             .map_err(|e| CliError::Other(format!("the saved pipelines cannot be opened: {e}")))?;
         Ok(Self {
@@ -219,11 +231,170 @@ impl Shell {
             pipelines,
             data: live.data.clone(),
             logs: Some(live.logs.clone()),
-            embedders: live.embedders.clone(),
+            embedders: live.host.embedders(),
             search: Some(live.search.clone()),
             meaning: Some(live.meaning.clone()),
+            exports: live.host.exports(),
+            host: Some(live.host.clone()),
+            consents: None,
+            agreed_for_now: Mutex::default(),
             _held: None,
         })
+    }
+
+    /// THE ONE WAY the command line changes the settings. `change` is handed the settings as
+    /// they are and answers what to save. Standing alone they are saved to `settings.json`;
+    /// inside the open app they are changed in the app's own turn, under its lock, saved and
+    /// made what runs by the app ([`crate::host::Host::change_settings`]), so that a save from
+    /// the window never brings back what this changed. Nothing is saved when `change` refuses.
+    pub fn change_settings(
+        &mut self,
+        change: impl FnOnce(&Settings) -> Result<Settings, CliError>,
+    ) -> Result<(), CliError> {
+        let not_saved = |e: &dyn std::fmt::Display| {
+            CliError::Other(format!("the settings could not be saved: {e}"))
+        };
+        let Some(host) = self.host.clone() else {
+            let next = change(&self.settings)?;
+            next.save(&self.data.join("settings.json"))
+                .map_err(|e| not_saved(&e))?;
+            // What the engine asks for consent follows at once: consent withdrawn here (a
+            // server's address changed) refuses the next request.
+            if let Some(consents) = &self.consents {
+                *consents.lock().unwrap_or_else(PoisonError::into_inner) = next.clone();
+            }
+            self.settings = next;
+            return Ok(());
+        };
+        let mut change = Some(change);
+        let mut refused = None;
+        let saved = host.change_settings(&mut |now| {
+            let change = change.take().ok_or("asked twice")?;
+            change(now).map_err(|e| {
+                let said = e.to_string();
+                refused = Some(e);
+                said
+            })
+        });
+        if let Some(refused) = refused {
+            return Err(refused);
+        }
+        self.settings = saved.map_err(|e| not_saved(&e))?;
+        Ok(())
+    }
+
+    /// Agrees to send files to `providers` for this run alone: held by the engine's checks
+    /// until this shell, and so the command, ends; never written, and never the app's consent.
+    pub fn agree_for_now(&self, providers: &[ProviderId]) {
+        let agreed = self.engine.consent_for_now(providers);
+        self.agreed_for_now
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(agreed);
+    }
+
+    /// The researcher's servers: as the open app holds them, or as `servers.json` does.
+    pub fn servers(&self) -> kalamu_catalog::OwnServers {
+        match &self.host {
+            Some(host) => host.servers(),
+            None => kalamu_shell::servers::load(&self.data.join("servers.json")),
+        }
+    }
+
+    /// Makes `next` the researcher's servers, `from` being the list the command started from:
+    /// written to `servers.json`, or, inside the open app, published by the app in its own
+    /// turn and handed to its engine ([`crate::host::Host::publish_servers`]).
+    pub fn publish_servers(
+        &self,
+        from: &kalamu_catalog::OwnServers,
+        next: &kalamu_catalog::OwnServers,
+    ) -> Result<(), CliError> {
+        match &self.host {
+            Some(host) => host
+                .publish_servers(from, next)
+                .map_err(|e| CliError::Other(e.to_string())),
+            None => {
+                kalamu_shell::servers::write(&self.data.join("servers.json"), next).map_err(|e| {
+                    CliError::Other(format!(
+                        "the list of your servers could not be written: {e}"
+                    ))
+                })
+            }
+        }
+    }
+
+    /// The offline engines and their model folders: the open app's own, or ones made for this
+    /// command as the app makes its own at launch.
+    pub fn offline(&self) -> kalamu_shell::providers::Offline {
+        match &self.host {
+            Some(host) => host.offline(),
+            None => kalamu_shell::providers::offline(
+                &self.data,
+                &kalamu_shell::folders::program_folders(),
+                self.settings.ocr_graphics_processor,
+                self.settings.graphics_processor.clone(),
+            ),
+        }
+    }
+
+    /// The job database's protection: the open app's own, or one on this folder.
+    pub fn protection(&self) -> Arc<Protection> {
+        match &self.host {
+            Some(host) => host.protection(),
+            None => Arc::new(Protection::new(
+                self.data.join("jobs.sqlite"),
+                self.data.join("backups"),
+            )),
+        }
+    }
+
+    /// Where the key commands read and write, and the keys they test with: the open app's
+    /// keychain and its engine's keys, the environment unread; or, standing alone, the system
+    /// keychain (none with `--no-keychain`) and the environment's variables then the keychain.
+    pub fn key_places(&self, keychain: bool) -> KeysHeld {
+        match &self.host {
+            Some(host) => KeysHeld {
+                keychain: Some(host.keychain()),
+                keys: host.keys(),
+                environment: false,
+            },
+            None => KeysHeld {
+                keychain: keychain.then(|| {
+                    Arc::new(crate::keys::SystemKeychain) as Arc<dyn crate::keys::Keychain>
+                }),
+                keys: Arc::new(crate::keys::CliKeys::new(keychain)),
+                environment: true,
+            },
+        }
+    }
+}
+
+/// What [`Shell::key_places`] answers, held while a key command borrows it
+/// ([`KeysHeld::places`]).
+pub struct KeysHeld {
+    keychain: Option<Arc<dyn crate::keys::Keychain>>,
+    keys: Arc<dyn KeySource>,
+    /// Whether this process's environment is where keys are read first: not inside the open
+    /// app, whose engine reads none.
+    environment: bool,
+}
+
+impl KeysHeld {
+    /// The environment as the key commands read it.
+    pub fn env(&self) -> impl Fn(&str) -> Option<String> + Sync + use<> {
+        let read = self.environment;
+        move |name: &str| read.then(|| std::env::var(name).ok()).flatten()
+    }
+
+    pub fn places<'a>(
+        &'a self,
+        env: &'a (dyn Fn(&str) -> Option<String> + Sync),
+    ) -> crate::keys::KeyPlaces<'a> {
+        crate::keys::KeyPlaces {
+            keychain: self.keychain.as_deref(),
+            env,
+            keys: self.keys.as_ref(),
+        }
     }
 }
 
@@ -252,14 +423,14 @@ pub fn data_folder(asked: Option<&Path>) -> Result<PathBuf, CliError> {
             ))
         });
     }
-    let usual = headless::folders::usual().ok_or_else(|| {
+    let usual = kalamu_shell::folders::usual().ok_or_else(|| {
         CliError::InUse(
             "Kalamu's data folder cannot be found (the home folder is not known): give one with \
              --data-dir"
                 .into(),
         )
     })?;
-    let (folder, _) = headless::folders::settle(usual.data, &usual.earlier);
+    let (folder, _) = kalamu_shell::folders::settle(usual.data, &usual.earlier);
     let pointer = kalamu_storage::pointer::beside(&folder);
     let (current, _) = kalamu_storage::in_use(&folder, &pointer).map_err(|missing| {
         CliError::InUse(format!(

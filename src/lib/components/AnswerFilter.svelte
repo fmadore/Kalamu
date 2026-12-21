@@ -9,7 +9,7 @@
 	import { distinctTitles } from '#lib/answerGroups.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
 	import { answerOptions, chosenAnswer, tableName } from '#lib/screening.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {

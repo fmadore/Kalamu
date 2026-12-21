@@ -26,17 +26,19 @@
 	} from '#lib/compareWith.js';
 	import { describeError } from '#lib/errors.js';
 	import { listNames, messages } from '#lib/i18n/index.js';
-	import { catalogFor } from '#lib/keptHere.js';
 	import { rulesFor } from '#lib/newJob.js';
 	import { acceptsPrompt, modelInfo, suggestedReasoning } from '#lib/newJobModels.js';
 	import {
 		defaultForProvider,
 		emptyChoices,
 		emptyDraft,
-		offeredModels
+		offeredModels,
+		runsNow,
+		whyNot
 	} from '#lib/taskChoices.svelte.js';
 	import { startComparison } from '#lib/sampleNext.svelte.js';
-	import { app, canRun, go, isInstalled } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { recallModelsBy } from '#lib/tiers.js';
 	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
@@ -60,7 +62,7 @@
 
 	// svelte-ignore state_referenced_locally
 	let kept = $state<KeptProject | null>(keptGiven ?? null);
-	const catalog = $derived(catalogFor(app.catalog!, kept !== null));
+	const catalog = $derived(app.catalog!);
 	const rule = $derived(rulesFor(app.rules, job.task));
 	const earlierPreset = $derived(
 		job.setups.find((s) => s.prompt.preset_id)?.prompt.preset_id ?? null
@@ -82,6 +84,8 @@
 	const providers = $derived(taskChoices.providers);
 	/** The model chosen is among those offered (a kept project's: on this computer). */
 	const offered = $derived(providers.includes(draft.provider));
+	/** Why the model chosen cannot run now, as Rust said of those it offered. */
+	const cannot = $derived(whyNot(taskChoices, draft.provider, draft.model));
 	const info = $derived(modelInfo(catalog, draft));
 	const takesPrompt = $derived(acceptsPrompt(info));
 	const earlierModels = $derived(
@@ -222,6 +226,7 @@
 	{:else}
 		<div class="picker">
 			<ModelPicker
+				choices={taskChoices}
 				{catalog}
 				{by}
 				{providers}
@@ -264,7 +269,9 @@
 		{/if}
 		{#if same}<p class="notice" role="status">{t.sameModel}</p>{/if}
 	{/if}
-	{#if draft.model && !isInstalled(draft.provider, draft.model)}
+	{#if cannot === 'unavailable'}
+		<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
+	{:else if cannot === 'not_downloaded'}
 		<p class="notice" role="status">
 			{m.newJob.notDownloaded}
 			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
@@ -306,7 +313,7 @@
 		<button class="btn" disabled={busy} onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
-			disabled={busy || !draft.model || !canRun(draft.provider, draft.model) || !offered}
+			disabled={busy || !draft.model || !runsNow(taskChoices, draft.provider, draft.model)}
 			onclick={start}
 		>
 			{m.jobs.sample.compareStart}

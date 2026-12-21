@@ -7,6 +7,7 @@
 // project's selection offers it when one job read the documents, and says why not otherwise.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -17,8 +18,7 @@ const asked = (page: Page) =>
 const LETTERS = 'Letters 1957';
 
 async function openLetters(page: Page, extra = ''): Promise<void> {
-	await page.goto(`/?mock&view=new&letters${extra}`);
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', `&letters${extra}`);
 	await page
 		.getByRole('button', { name: new RegExp(LETTERS) })
 		.first()
@@ -140,8 +140,7 @@ test('a finished job with nothing corrected compares every document, without err
 }) => {
 	// The sample analysis: one document, nothing scored; the bulletin read twice has one page
 	// corrected.
-	await page.goto('/?mock&view=new&letters');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', '&letters');
 	await page
 		.getByRole('button', { name: /Bulletin, May 1957/ })
 		.first()
@@ -159,8 +158,7 @@ test('a finished job with nothing corrected compares every document, without err
 test('a project’s selection is compared when one job read it, and says why not otherwise', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=project');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'project');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('table')).toBeVisible();
 	const row = (title: string) => main.getByRole('row').filter({ hasText: title });
@@ -199,8 +197,7 @@ test('a project’s selection is compared when one job read it, and says why not
 });
 
 test('a document with no text read says so on the action', async ({ page }) => {
-	await page.goto('/?mock&view=project');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'project');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('table')).toBeVisible();
 	await main.getByRole('checkbox', { name: 'Select all documents shown' }).check();
@@ -211,8 +208,7 @@ test('a document with no text read says so on the action', async ({ page }) => {
 });
 
 test('a finished job’s menu in the sidebar opens the same comparison', async ({ page }) => {
-	await page.goto('/?mock&view=new&letters');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', '&letters');
 	await page
 		.locator('#job-list')
 		.getByRole('button', { name: new RegExp(LETTERS) })
@@ -239,8 +235,7 @@ test('a finished job’s menu in the sidebar opens the same comparison', async (
 test('the Jobs page’s menu offers the comparison for the job it opened on, from the keyboard too', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=all-jobs&letters');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'all-jobs', '&letters');
 	const main = page.getByRole('main');
 	const row = main.getByRole('row').filter({ hasText: LETTERS });
 	// Rows chosen together: the menu still acts on the job it was opened on.

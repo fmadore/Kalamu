@@ -1,6 +1,6 @@
 //! A project and its documents organised: each action the call the app's command makes
 //! (`src-tauri/src/commands/projects.rs`), then what it does around it, from
-//! `headless/projects.rs`: the provenance of results already written made to name their
+//! `crates/shell/src/projects.rs`: the provenance of results already written made to name their
 //! documents as they now stand, and a deleted project's copied-in originals removed.
 
 use std::path::PathBuf;
@@ -11,8 +11,8 @@ use serde_json::json;
 use super::find::{self, refused};
 use super::{CollectionAction, Ctx};
 use crate::exit::{CliError, Code};
-use crate::headless::projects as shared;
 use crate::output::{Out, short};
+use kalamu_shell::projects as shared;
 
 /// The provenance of these results written again, as the app writes it after the same change.
 fn rewrite(ctx: &Ctx, sources: &[(JobId, SourceId)]) {
@@ -485,7 +485,7 @@ pub fn decide(
 ) -> Result<Code, CliError> {
     let view = find::view(ctx, asked)?;
     let ids = find::documents(&view, docs)?;
-    let words = crate::headless::decided::words_for_setting(&ctx.shell.settings.language);
+    let words = kalamu_shell::decided::words_for_setting(&ctx.shell.settings.language);
     let decided = ctx
         .projects
         .decide(view.project.id, &ids, decision, &words)

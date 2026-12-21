@@ -185,7 +185,7 @@ impl SecondStep for BringTogether<'_> {
         let input = PreparedInput {
             piece: PieceRef::Whole,
             mime: "text/plain".into(),
-            bytes: findings.input.clone().into_bytes(),
+            bytes: findings.input.clone().into_bytes().into(),
             file_name: format!("{stem}-parts.json"),
         };
         Ok(Input::Checked {

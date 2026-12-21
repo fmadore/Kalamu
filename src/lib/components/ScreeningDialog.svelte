@@ -15,8 +15,9 @@
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
 	import { tooLongOf } from '#lib/screening.js';
 	import { Screening, type Again } from '#lib/screeningStart.svelte.js';
-	import { go, type FromProject } from '#lib/state.svelte.js';
-	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { type FromProject } from '#lib/state.svelte.js';
+	import { defaultForProvider, offeredModels, onReadinessChange } from '#lib/taskChoices.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {
@@ -37,6 +38,7 @@
 
 	// svelte-ignore state_referenced_locally
 	const s = new Screening(again, project.id);
+	onReadinessChange(() => void s.refreshChoices());
 	// svelte-ignore state_referenced_locally
 	void s.prepare(project.id, documents);
 
@@ -140,6 +142,8 @@
 				{m.newJob.openSettings}
 			</button>
 		</p>
+	{:else if s.cannot === 'unavailable'}
+		<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
 	{:else if s.draft.model && !s.installed}
 		<p class="notice" role="status">
 			{m.newJob.notDownloaded}
@@ -153,6 +157,7 @@
 		<summary>{t.more}</summary>
 		<div class="choices">
 			<ModelPicker
+				choices={s.taskChoices}
 				catalog={s.catalog}
 				by="tier"
 				{providers}

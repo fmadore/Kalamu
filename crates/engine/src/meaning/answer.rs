@@ -211,7 +211,7 @@ impl Meaning {
             input: PreparedInput {
                 piece: PieceRef::Whole,
                 mime: "text/plain".into(),
-                bytes: numbered.into_bytes(),
+                bytes: numbered.into_bytes().into(),
                 file_name: "passages.txt".into(),
             },
             key,
@@ -316,6 +316,9 @@ fn meaning_error(e: ProjectCallError) -> MeaningError {
     match e {
         ProjectCallError::Refused(EngineError::KeptHere { project, provider }) => {
             MeaningError::KeptHere { project, provider }
+        }
+        ProjectCallError::Refused(EngineError::Consent { provider, name }) => {
+            MeaningError::Consent { provider, name }
         }
         ProjectCallError::Refused(e) => MeaningError::Provider(ProviderError::Other(e.to_string())),
         ProjectCallError::Store(e) => MeaningError::Store(e),

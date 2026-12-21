@@ -5,34 +5,15 @@
 // are found by their accessible names, as a screen reader finds them.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openView, primary, tabTo } from './helpers.js';
 
 // WebKit opens the dev server's pages slowly while other workers start.
 test.describe.configure({ timeout: 60_000 });
 
-async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
-}
-
-/** The key the window's shortcuts go with where the page runs (see interactions.spec.ts). */
-async function primary(page: Page): Promise<'Meta' | 'Control'> {
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
-	return mac ? 'Meta' : 'Control';
-}
-
-/** Presses Tab until `target` has the focus, as a researcher would, failing after `most`. */
-async function tabTo(page: Page, target: Locator, most = 60): Promise<void> {
-	for (let i = 0; i < most; i++) {
-		if (await target.evaluate((el) => el === document.activeElement)) return;
-		await page.keyboard.press('Tab');
-	}
-	await expect(target).toBeFocused();
-}
-
 test('a text page is reviewed, corrected and marked as reviewed from the keyboard', async ({
 	page
 }) => {
-	await open(page, 'review');
+	await openView(page, 'review');
 	const main = page.getByRole('main');
 	const text = main.getByRole('region', { name: 'Reading text' });
 	await expect(text).toContainText('deux cents fidèles');
@@ -103,7 +84,7 @@ function foundInSource(page: Page): Promise<string[]> {
 test('a name in an analysis is located, renamed and removed from the keyboard', async ({
 	page
 }) => {
-	await open(page, 'review-analysis');
+	await openView(page, 'review-analysis');
 	const main = page.getByRole('main');
 	const answers = main.getByRole('region', { name: 'Answers' });
 	const places = answers.locator('[data-field="places"]');
@@ -160,7 +141,7 @@ test('a name in an analysis is located, renamed and removed from the keyboard', 
 test('a job’s menu moves round its items, goes to either end, and gives the focus back', async ({
 	page
 }) => {
-	await open(page, 'all-jobs');
+	await openView(page, 'all-jobs');
 	const more = page
 		.getByRole('main')
 		.getByRole('button', { name: /^Actions for “/ })
@@ -198,7 +179,7 @@ test('a job’s menu moves round its items, goes to either end, and gives the fo
 test('a name’s menu moves round its two items, Home and End as in the job’s, and gives the focus back', async ({
 	page
 }) => {
-	await open(page, 'review-analysis');
+	await openView(page, 'review-analysis');
 	const places = page
 		.getByRole('main')
 		.getByRole('region', { name: 'Answers' })
@@ -266,7 +247,7 @@ async function backFromReview(page: Page): Promise<void> {
 test('Back from a review returns to the project search it was opened from, as it was', async ({
 	page
 }) => {
-	await open(page, 'project');
+	await openView(page, 'project');
 	const main = page.getByRole('main');
 	await main
 		.getByRole('navigation', { name: 'Collections' })
@@ -287,7 +268,7 @@ test('Back from a review returns to the project search it was opened from, as it
 });
 
 test('Back from a review returns to the list of what to check, as it was set', async ({ page }) => {
-	await open(page, 'queue');
+	await openView(page, 'queue');
 	const main = page.getByRole('main');
 	const reviewed = main.getByRole('checkbox', { name: 'Include reviewed' });
 	await reviewed.check();
@@ -307,7 +288,7 @@ test('Back from a review returns to the list of what to check, as it was set', a
 test('back from reviewing an item that left the list, the focus is on the next one', async ({
 	page
 }) => {
-	await open(page, 'queue');
+	await openView(page, 'queue');
 	const main = page.getByRole('main');
 	const opened = main.getByRole('button', {
 		name: 'Open Bulletin, May 1957, Page 1, in the review'
@@ -328,7 +309,7 @@ test('back from reviewing an item that left the list, the focus is on the next o
 });
 
 test('Back from a review returns to the document it was opened from', async ({ page }) => {
-	await open(page, 'project');
+	await openView(page, 'project');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Bulletin, May 1957', exact: true }).click();
 	await expect(main.getByRole('heading', { level: 1, name: 'Bulletin, May 1957' })).toBeVisible();
@@ -355,7 +336,7 @@ test('Back from a review returns to the document it was opened from', async ({ p
 
 test('a failure stays until it is dismissed, in the region read out at once', async ({ page }) => {
 	// Settings that could not be read were moved aside: said as a failure (src/lib/dev/mock.ts).
-	await open(page, 'jobs&set-aside');
+	await openView(page, 'jobs&set-aside');
 	const alert = page.getByRole('alert');
 	await expect(alert).toContainText('settings');
 	// Longer than a confirmation stays.
@@ -390,7 +371,7 @@ test('Ctrl F (⌘F on a Mac) goes to the filter of Jobs, a project’s dictionar
 		['glossary', 'Find a word', null]
 	];
 	for (const [view, name, before] of fields) {
-		await open(page, view);
+		await openView(page, view);
 		await before?.();
 		const field = main.getByRole('textbox', { name }).or(main.getByRole('searchbox', { name }));
 		// WebKit may take a while to draw a screen while other workers start.
@@ -404,7 +385,7 @@ test('Ctrl F (⌘F on a Mac) goes to the filter of Jobs, a project’s dictionar
 test('a shortcut answers only to its own modifiers: ⌃⌘F, AltGr F and Ctrl Shift F are not ⌘F', async ({
 	page
 }) => {
-	await open(page, 'review');
+	await openView(page, 'review');
 	const key = await primary(page);
 	const main = page.getByRole('main');
 	const search = main.getByRole('button', { name: 'Search', exact: true });
@@ -425,7 +406,7 @@ test('the skip link is Tab’s first stop on every screen and takes the focus pa
 	page
 }) => {
 	for (const view of ['new', 'project', 'settings', 'review']) {
-		await open(page, view);
+		await openView(page, view);
 		const main = page.getByRole('main');
 		await expect(main.getByRole('heading', { level: 1 }).first()).toBeVisible();
 		const skip = page.getByRole('button', { name: 'Skip to main content' });
@@ -462,11 +443,11 @@ test('the choices remembered on this computer are there again after a restart', 
 }) => {
 	const main = page.getByRole('main');
 	// The Jobs page's filters and sort.
-	await open(page, 'all-jobs');
+	await openView(page, 'all-jobs');
 	await main.getByRole('combobox', { name: 'Task' }).selectOption({ label: 'Extract text' });
 	await main.getByRole('combobox', { name: 'Sort by' }).selectOption({ label: 'Name' });
 	// The pane a project was left on.
-	await open(page, 'project');
+	await openView(page, 'project');
 	await main
 		.getByRole('navigation', { name: 'Collections' })
 		.getByRole('button', { name: 'Dictionary' })
@@ -474,14 +455,14 @@ test('the choices remembered on this computer are there again after a restart', 
 	await expect(main.getByRole('textbox', { name: 'Find a name' })).toBeVisible();
 
 	// A page loaded again is a new launch: what is kept is the webview's storage.
-	await open(page, 'all-jobs');
+	await openView(page, 'all-jobs');
 	await expect(main.getByRole('combobox', { name: 'Task' }).locator('option:checked')).toHaveText(
 		'Extract text'
 	);
 	await expect(
 		main.getByRole('combobox', { name: 'Sort by' }).locator('option:checked')
 	).toHaveText('Name');
-	await open(page, 'project');
+	await openView(page, 'project');
 	await expect(main.getByRole('textbox', { name: 'Find a name' })).toBeVisible();
 });
 
@@ -490,7 +471,7 @@ test('a window of 640 by 560 sets the job list above the work, with no sideways 
 }) => {
 	await page.setViewportSize({ width: 640, height: 560 });
 	for (const view of ['jobs', 'review', 'project', 'new', 'settings']) {
-		await open(page, view);
+		await openView(page, view);
 		const bar = await page.getByRole('navigation', { name: 'Jobs' }).boundingBox();
 		const work = await page.getByRole('main').boundingBox();
 		expect(bar && work, view).toBeTruthy();
@@ -513,7 +494,7 @@ test('a newer release is told at the sidebar’s foot until hidden from the keyb
 }) => {
 	const sidebar = page.getByRole('navigation', { name: 'Jobs' });
 	// A copy the stores do not update, with a newer version in the model list (`?release`).
-	await open(page, 'jobs&release');
+	await openView(page, 'jobs&release');
 	await expect(sidebar.getByText(/^Kalamu [\d.]+ is available\./)).toBeVisible();
 	await expect(
 		sidebar.getByRole('link', { name: /^What’s new, and the download/ })
@@ -526,7 +507,7 @@ test('a newer release is told at the sidebar’s foot until hidden from the keyb
 	expect(await sidebar.evaluate((nav) => nav.contains(document.activeElement))).toBe(true);
 
 	// Hidden for that version across a restart.
-	await open(page, 'jobs&release');
+	await openView(page, 'jobs&release');
 	await expect(sidebar.getByRole('button', { name: /^Settings/ })).toBeVisible();
 	await expect(sidebar.getByText(/is available\./)).toHaveCount(0);
 });

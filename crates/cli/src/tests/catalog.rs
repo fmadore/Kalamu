@@ -70,6 +70,6 @@ async fn a_newer_list_is_kept_and_used_and_an_older_or_bad_one_is_not() {
             .unwrap()
             .contains(&format!("\"revision\": {},", current + 1))
     );
-    assert!(!crate::headless::catalog::kept_refused(&kept));
+    assert!(!kalamu_shell::catalog::kept_refused(&kept));
     commands::models(&shell, None, OUT).unwrap();
 }

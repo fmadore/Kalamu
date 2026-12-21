@@ -14,7 +14,7 @@ use tauri::{AppHandle, Emitter, State};
 use super::AppState;
 use crate::ORIGINALS_PROGRESS_EVENT;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::projects::NotLookedFor;
+use kalamu_shell::projects::NotLookedFor;
 
 /// The search under way, by its number, to stop it: one at a time, a new one stopping the one
 /// before.
@@ -47,7 +47,7 @@ pub async fn find_originals(
                 let _ = app.emit(ORIGINALS_PROGRESS_EVENT, p);
             }
         };
-        crate::headless::projects::find_originals(&projects, project, &folder, &signal, &mut tell)
+        kalamu_shell::projects::find_originals(&projects, project, &folder, &signal, &mut tell)
             .map_err(|e| match e {
                 NotLookedFor::Project(e) => e.into(),
                 NotLookedFor::Folder(e) => AppError::new(id::FILE, e),

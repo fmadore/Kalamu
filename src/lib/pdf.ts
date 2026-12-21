@@ -26,13 +26,6 @@ function pdfWorker(): Promise<Opened> {
 	});
 }
 
-function bytes(b64: string): Uint8Array {
-	const raw = atob(b64);
-	const out = new Uint8Array(raw.length);
-	for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-	return out;
-}
-
 /** A quarter turn clockwise, as the viewer counts them: 0, 90, 180 or 270 degrees. */
 export type Rotation = 0 | 90 | 180 | 270;
 
@@ -82,11 +75,18 @@ export class SourcePage {
 	) {}
 
 	/** Opens a preview: a single-page PDF, or an image in a format the browser draws. */
-	static async open(mime: string, data: string): Promise<SourcePage> {
+	static async open(mime: string, data: Uint8Array): Promise<SourcePage> {
 		if (mime !== 'application/pdf') {
 			const image = new Image();
-			image.src = `data:${mime};base64,${data}`;
-			await image.decode();
+			// The bytes as they are, by an address of their own, let go once the picture is
+			// decoded: the picture keeps what it drew.
+			const url = URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>], { type: mime }));
+			try {
+				image.src = url;
+				await image.decode();
+			} finally {
+				URL.revokeObjectURL(url);
+			}
 			return new SourcePage(null, image, async () => {});
 		}
 		const { pdfjs, worker } = await pdfWorker();
@@ -95,7 +95,9 @@ export class SourcePage {
 		// Destroying the document leaves the shared worker running for the next page.
 		const task = pdfjs.getDocument({
 			worker,
-			data: bytes(data),
+			// A copy: pdf.js hands its bytes to the worker, and these may be kept for the page
+			// to be shown again.
+			data: data.slice(),
 			wasmUrl: at('wasm'),
 			cMapUrl: at('cmaps'),
 			standardFontDataUrl: at('standard_fonts'),

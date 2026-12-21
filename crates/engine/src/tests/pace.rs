@@ -101,12 +101,10 @@ fn moody() -> (Fixture, Arc<Moody>) {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
     let moody = Moody::new();
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![moody.clone()],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 3,
             max_attempts: 3,

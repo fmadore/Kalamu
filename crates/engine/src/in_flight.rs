@@ -143,9 +143,11 @@ impl Engine {
     }
 
     /// Looks once whether the call may be sent, and reserves its estimate if so. What the job
-    /// paid, the month's ledger and the calls in flight are read under one lock, which a call
+    /// paid, the month's total and the calls in flight are read under one lock, which a call
     /// coming back takes only once its cost is added and written: each call is counted, once
-    /// as paid or once as in flight, or both for a moment, never neither.
+    /// as paid or once as in flight, or both for a moment, never neither. The month's total is
+    /// the one kept in memory ([`Engine::month_spent_against`]), which a call's cost joins as
+    /// its ledger line is written.
     fn check_to_send(
         &self,
         id: JobId,
@@ -161,7 +163,7 @@ impl Engine {
         let rules = self.spending_rules();
         let mut jobs = lock(&self.in_flight.jobs);
         let paid = *lock(spent);
-        let month = rules.month_ceiling_usd.and_then(|_| self.month_spent());
+        let month = self.month_spent_against(rules.month_ceiling_usd);
         // Re-check holds against the snapshot read under the in-flight lock so a call that
         // finished between `hold_if_over` above and locking `jobs` cannot let the next call go
         // alone past the ceiling.

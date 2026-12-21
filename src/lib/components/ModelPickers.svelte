@@ -7,7 +7,7 @@
 	import { providerName as providerNameOf } from '#lib/catalogText.js';
 	import { messages } from '#lib/i18n/index.js';
 	import type { ModelChoice } from '#lib/modelAsk.svelte.js';
-	import { isInstalled } from '#lib/state.svelte.js';
+	import { toDownload } from '#lib/taskChoices.svelte.js';
 
 	let {
 		choice,
@@ -41,7 +41,9 @@
 		<select bind:value={choice.model}>
 			{#each choice.models as md (md.id)}
 				<option value={md.id}>
-					{md.name}{isInstalled(md.provider, md.id) ? '' : ` (${m.common.notDownloaded})`}
+					{md.name}{toDownload(choice.taskChoices, md.provider, md.id)
+						? ` (${m.common.notDownloaded})`
+						: ''}
 				</option>
 			{/each}
 		</select>

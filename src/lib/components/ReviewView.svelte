@@ -45,7 +45,8 @@
 	import { ReviewSearch } from '#lib/reviewSearch.svelte.js';
 	import { FIELDS } from '#lib/keys.js';
 	import { describeScore } from '#lib/scores.js';
-	import { guardDraft, leaveThen, shortcutsHeld, type ReviewFind } from '#lib/state.svelte.js';
+	import { guardDraft, leaveThen } from '#lib/nav.svelte.js';
+	import { shortcutsHeld, type ReviewFind } from '#lib/state.svelte.js';
 	import { withReading } from '#lib/withReading.js';
 
 	let {

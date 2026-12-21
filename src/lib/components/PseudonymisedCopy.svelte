@@ -16,7 +16,8 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { askForFolders, pickTextSave } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { toast, type FromProject } from '#lib/state.svelte.js';
+	import { type FromProject } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { citedApi } from '#lib/tauriCited.js';
 

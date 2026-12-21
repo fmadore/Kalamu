@@ -79,8 +79,8 @@ cargo run -p kalamu-cli -- --data-dir /tmp/kalamu-try pipelines
 - Keys: `KALAMU_<PROVIDER>_API_KEY` (`KALAMU_GEMINI_API_KEY`…), then the keychain's entries
   Settings saved; `--no-keychain` for the environment only.
 - What it shares with the app's launch (the data folder's place, settings, keys, servers,
-  providers, the engine's configuration) lives in `src-tauri/src/headless/`, which `crates/cli`
-  compiles by path: change it there, and both shells follow. Its tests (`crates/cli/src/tests.rs`)
+  providers, the engine's configuration) lives in `crates/shell/` (`kalamu-shell`), a crate the
+  app and `crates/cli` both depend on: change it there, and both shells follow. Its tests (`crates/cli/src/tests.rs`)
   run a stand-in provider on a temporary data folder and never call a service.
 - llama.cpp's programs and FFmpeg are looked for beside the `kalamu-cli` program, as the app's
   are beside the app; a development build also looks in `KALAMU_LLAMA_DIR` and
@@ -570,6 +570,15 @@ The sample data and `src/lib/newJob.test.ts` take each task's rules (which files
 formats suit it) from `src/lib/dev/taskRules.json`, which `cargo test` writes from the engine's
 `task_rules` for the bundled catalogue, as it writes the TypeScript bindings. Run `cargo test`
 after changing the catalogue or the rules, and commit the file.
+
+Which models a form is offered, which of them can run now and what keeps a set-up from starting
+are Rust's to say (`task_choices` and `resolve_setups`, in `crates/catalog/src/choice.rs` and
+`choice/ready.rs`). The sample data answers the two itself (`src/lib/dev/mockChoices.ts`), on its
+own stand-in computer (which keys are saved, which models are downloaded), and is held to
+Rust's answers: `cargo test` writes them to `src/lib/dev/choiceAnswers.json` for the bundled
+catalogue on three stand-in computers, and `mockChoices.test.ts` asks the same of the sample
+data. A rule changed in Rust and not in `mockChoices.ts` fails `npm test`; run `cargo test`,
+commit the file, then bring `mockChoices.ts` to it.
 
 ## The model list
 

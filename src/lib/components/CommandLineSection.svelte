@@ -9,7 +9,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { copyText } from '#lib/menu.js';
 	import { forSystem } from '#lib/platform.js';
-	import { sayFailure, toast } from '#lib/state.svelte.js';
+	import { sayFailure, toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import ExternalLink from './ExternalLink.svelte';
 

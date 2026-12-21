@@ -4,17 +4,12 @@
 // to the guide shows.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-
-async function open(page: Page, query = ''): Promise<Locator> {
-	await page.goto(`/?mock&view=settings-servers${query}`);
-	await page.waitForLoadState('networkidle');
-	return page.getByRole('main');
-}
+import { openView } from './helpers.js';
 
 test('Ollama found on this computer fills the form, connects, and is no longer said once added', async ({
 	page
 }) => {
-	const main = await open(page, '&ollama-here');
+	const main = await openView(page, 'settings-servers', '&ollama-here');
 	await expect(main.getByText('Ollama is running on this computer.')).toBeVisible();
 	await main.getByRole('button', { name: 'Add it' }).click();
 
@@ -44,7 +39,7 @@ test('Ollama found on this computer fills the form, connects, and is no longer s
 test('a suggested model is downloaded by Ollama on this computer, then tried and added', async ({
 	page
 }) => {
-	const main = await open(page, '&ollama-here');
+	const main = await openView(page, 'settings-servers', '&ollama-here');
 	await main.getByRole('button', { name: 'Add it' }).click();
 	await expect(main.getByRole('heading', { name: 'Download a model' })).toBeVisible();
 	await expect(
@@ -96,7 +91,7 @@ test('a suggested model is downloaded by Ollama on this computer, then tried and
 });
 
 test('a download stopped says that Ollama keeps what came down', async ({ page }) => {
-	const main = await open(page, '&ollama-here&pull-slow');
+	const main = await openView(page, 'settings-servers', '&ollama-here&pull-slow');
 	await main.getByRole('button', { name: 'Add it' }).click();
 	await main.getByRole('button', { name: 'Download qwen3:4b' }).click();
 	await expect(main.getByText(/^Downloading… .* of 2\.5 GB$/)).toBeVisible();
@@ -111,7 +106,7 @@ test('a download stopped says that Ollama keeps what came down', async ({ page }
 });
 
 test('no download is offered for a server on the network', async ({ page }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await main.getByRole('button', { name: 'Add a server' }).click();
 	await main.getByRole('textbox', { name: 'Name' }).fill('Lab Ollama');
 	await main.getByRole('textbox', { name: 'Address' }).fill('http://192.168.1.20:11434');
@@ -121,7 +116,7 @@ test('no download is offered for a server on the network', async ({ page }) => {
 });
 
 test('nothing answering on this computer leaves only a link to the guide', async ({ page }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await expect(main.getByText('No server added yet.')).toBeVisible();
 	await expect(
 		main.getByRole('link', { name: 'Ollama on this computer: how to install it' })
@@ -136,7 +131,7 @@ test('nothing answering on this computer leaves only a link to the guide', async
 test('a server through an SSH tunnel is said to be on another computer, its download kept on its disk', async ({
 	page
 }) => {
-	const main = await open(page);
+	const main = await openView(page, 'settings-servers');
 	await main.getByRole('button', { name: 'Add a server' }).click();
 	await main.getByRole('textbox', { name: 'Name' }).fill('Mac mini');
 	const box = main.getByRole('checkbox', {

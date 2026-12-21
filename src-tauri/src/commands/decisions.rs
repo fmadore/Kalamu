@@ -2,7 +2,7 @@
 //! engine (`Engine::decision_table`, which `kalamu-cli` prints too), and the job's results
 //! written again in one format into a folder chosen, as `kalamu-cli export` writes them. Its
 //! files sorted at a threshold and the decisions given to the project's documents, by
-//! `headless/decided.rs` as `kalamu-cli decide` gives them; and Keep or Set aside given by hand
+//! `crates/shell/src/decided.rs` as `kalamu-cli decide` gives them; and Keep or Set aside given by hand
 //! to documents, from a file to check or a screening's table. Nothing here sends anything.
 
 use kalamu_core::decision::SortAsked;
@@ -13,7 +13,7 @@ use tauri::State;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::decided::{self, ApplyChoices, DecisionView, NotDecided};
+use kalamu_shell::decided::{self, ApplyChoices, DecisionView, NotDecided};
 
 /// A refusal to sort or decide, for the interface to word.
 fn not_decided(e: NotDecided) -> AppError {

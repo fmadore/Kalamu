@@ -511,7 +511,7 @@ async fn a_review_sample_is_drawn_with_its_seed_and_removed() {
     .unwrap();
     assert_eq!(code, Code::Done);
     let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
-    let (_, queue) = crate::headless::projects::review_queue(
+    let (_, queue) = kalamu_shell::projects::review_queue(
         &projects,
         &shell.engine,
         project,
@@ -539,7 +539,7 @@ async fn a_review_sample_is_drawn_with_its_seed_and_removed() {
         .await
         .unwrap();
     assert_eq!(code, Code::Done);
-    let (_, queue) = crate::headless::projects::review_queue(
+    let (_, queue) = kalamu_shell::projects::review_queue(
         &projects,
         &shell.engine,
         project,

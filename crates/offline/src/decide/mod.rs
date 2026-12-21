@@ -22,24 +22,25 @@
 //! them under Liquid AI's licence (the LFM Open License v1.0), which Settings and the command
 //! line name before the download.
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine as _;
 use kalamu_core::decision::system_one;
 use kalamu_core::{
-    ModelIdentity, ProcessOutput, ProcessRequest, ProviderError, QuestionSet, RequestSetting,
-    Usage, structured,
+    ModelIdentity, PreparedInput, ProcessOutput, ProcessRequest, ProviderError, QuestionSet,
+    RequestSetting, Usage, structured,
 };
 use serde_json::{Value, json};
 
 use crate::cpu::{self, threads};
 use crate::device::Placement;
-use crate::host::{self, Checked, IDLE_UNLOAD, LlamaHost, lock};
-use crate::llama::{SILENCE, page_image};
-use crate::models::{ModelFile, ModelManager, ModelSet, Release};
+use crate::hardware::MemoryRequirement;
+use crate::host::LlamaHost;
+use crate::llama::{RunError, SILENCE, page_image};
+use crate::models::{ModelFile, ModelManager, ModelSet};
 
-use crate::llama_server::{Reply, Server};
+use crate::llama_server::{Reply, Server, Wanted, Warm};
 
 /// Liquid AI's GGUF conversion of d1-2B, reconverted on 17 December 2026 with the calibration
 /// tables the model's answers are scaled by. Under the LFM Open License v1.0, not a free licence:
@@ -64,6 +65,7 @@ static D1_2B_ENCODER: ModelFile = ModelFile {
     source: D1_2B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 static D1_OMNI_2B_ENCODER: ModelFile = ModelFile {
@@ -74,6 +76,7 @@ static D1_OMNI_2B_ENCODER: ModelFile = ModelFile {
     source: D1_OMNI_2B,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// The models, each with its multimodal encoder. `id` is the decision model's id in the catalogue.
@@ -87,6 +90,7 @@ pub static DECISION_MODELS: [ModelFile; 2] = [
         source: D1_2B,
         languages: &[],
         pair: Some(&D1_2B_ENCODER),
+        memory: Some(MemoryRequirement::new(3.0, 8, true)),
     },
     ModelFile {
         id: "d1-omni-2b",
@@ -96,6 +100,7 @@ pub static DECISION_MODELS: [ModelFile; 2] = [
         source: D1_OMNI_2B,
         languages: &[],
         pair: Some(&D1_OMNI_2B_ENCODER),
+        memory: Some(MemoryRequirement::new(3.0, 8, true)),
     },
 ];
 
@@ -137,6 +142,8 @@ const BATCH: u32 = 8192;
 /// The longest side a picture is sent at: a page of A4's proportions then holds just under the
 /// 1,638,400 pixels the image encoder reads, so it is not shrunk a second time.
 const IMAGE_MAX_SIDE: u32 = 1520;
+/// The engine, as the log and its failures name it.
+const ENGINE_LABEL: &str = "offline decision model's engine";
 /// How long the server may take to load its model: two gigabytes from a slow disk.
 const START_LIMIT: Duration = SILENCE;
 /// How long one request may take: a long text with many questions on a slow processor.
@@ -177,23 +184,17 @@ pub(crate) struct Decider {
 struct Inner {
     models: ModelManager,
     host: Arc<LlamaHost>,
-    checked: Checked,
     /// The server, while one runs.
-    server: Mutex<Option<Server>>,
-    janitor: Mutex<bool>,
+    warm: Warm,
 }
 
 impl Decider {
     pub fn new(models: ModelManager, host: Arc<LlamaHost>) -> Self {
         let inner = Arc::new(Inner {
+            warm: Warm::new(&host, &models, ENGINE_LABEL),
             models,
             host,
-            checked: Checked::default(),
-            server: Mutex::new(None),
-            janitor: Mutex::new(false),
         });
-        let releaser: std::sync::Weak<dyn Release> = Arc::downgrade(&inner) as _;
-        inner.models.on_remove(releaser);
         Self { inner }
     }
 
@@ -295,52 +296,49 @@ impl Decider {
         })?;
         ensure_cpu()?;
         let (model, recipe) = self.inner.find(request.model)?;
-        let body = serde_json::to_vec(&body(request, recipe, questions)?)
-            .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
-        host::sweep_idle(&self.inner, &self.inner.janitor, Inner::sweep);
+        // What cannot be read is refused here, before anything waits or starts; the request
+        // itself (a picture decoded and resized, a recording encoded) is made on the blocking
+        // thread, off the runtime's workers.
+        let piece = Piece::of(request, recipe)?;
+        let input = request.input.clone();
+        let asked = Value::Object(system_one::questions(questions));
+        self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
         let (reply, version) = tokio::task::spawn_blocking(move || {
-            let _turn = inner.host.turn();
+            let turn = inner.host.turn();
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
             }
             // Under way from here: a pause lets it finish, only a stop at once ends it.
             let stop = stop.in_flight();
-            let leases = inner.checked.leases(&inner.models, model)?;
-            let mut slot = lock(&inner.server);
-            if slot.as_ref().is_some_and(|s| s.model != model.id) {
-                // Another model's server: ended, its memory given back first.
-                drop(slot.take());
-            }
-            if slot.is_none() {
-                let llama = inner.host.llama()?;
-                let (program, mut command) = llama.server_command().ok_or_else(|| {
-                    ProviderError::Unsupported(
-                        "This copy of Kalamu has no engine for the offline decision model".into(),
-                    )
-                })?;
-                let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
-                command.args(arguments(&path(leases[0].path()), &path(leases[1].path())));
-                *slot = Some(Server::start(
-                    program,
-                    command,
-                    model.id,
-                    "offline decision model's engine",
-                    &stop,
-                    START_LIMIT,
-                )?);
-            }
-            let Some(server) = slot.as_mut() else {
-                return Err(ProviderError::Other(
-                    "The offline decision model did not start".into(),
-                ));
-            };
-            let asked = server.ask(&body, &stop, ASK_LIMIT);
-            if asked.is_err() {
-                // Ended, or not to be asked again.
-                drop(slot.take());
-            }
+            let body = serde_json::to_vec(&body(piece, &input, asked)?)
+                .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
+            drop(input);
+            let leases = inner.models.verified_leases(model)?;
+            let (program, mut command) = inner.host.llama()?.server_command().ok_or_else(|| {
+                ProviderError::Unsupported(
+                    "This copy of Kalamu has no engine for the offline decision model".into(),
+                )
+            })?;
+            let asked = inner.warm.with(
+                &turn,
+                Wanted::of(model, &leases, Placement::built_in()),
+                || {
+                    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                    command.args(arguments(&path(leases[0].path()), &path(leases[1].path())));
+                    let server = Server::start(
+                        program,
+                        command,
+                        model.id,
+                        ENGINE_LABEL,
+                        &stop,
+                        START_LIMIT,
+                    )?;
+                    Ok::<_, RunError>((server, ()))
+                },
+                |server, ()| server.ask(&body, &stop, ASK_LIMIT),
+            );
             Ok((asked?, inner.host.version().to_owned()))
         })
         .await
@@ -357,35 +355,6 @@ impl Decider {
             )),
             ..answer
         })
-    }
-}
-
-impl Inner {
-    /// Ends the server once nothing has asked it for [`IDLE_UNLOAD`], to give its memory back.
-    fn sweep(&self) {
-        let mut slot = lock(&self.server);
-        if slot
-            .as_ref()
-            .is_some_and(|s| s.last_used.elapsed() >= IDLE_UNLOAD)
-        {
-            drop(slot.take());
-            tracing::info!("offline decision model's engine stopped after it was left unused");
-        }
-    }
-}
-
-impl Release for Inner {
-    /// A model removed in Settings: the server that holds it open ends first, so its file can
-    /// go (Windows refuses to delete a file open elsewhere).
-    fn release(&self, id: &'static str) {
-        let mut slot = lock(&self.server);
-        let holds = slot.as_ref().is_some_and(|s| {
-            self.find(s.model)
-                .is_ok_and(|(file, _)| file.id == id || file.pair.is_some_and(|p| p.id == id))
-        });
-        if holds {
-            drop(slot.take());
-        }
     }
 }
 
@@ -422,52 +391,72 @@ fn arguments(model: &str, encoder: &str) -> Vec<String> {
     .collect()
 }
 
+/// What a piece is, for the request made of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Piece {
+    Text,
+    Recording,
+    Picture,
+}
+
+impl Piece {
+    /// What `request`'s piece is to `recipe`'s model, or why the model does not read it.
+    fn of(request: &ProcessRequest<'_>, recipe: &Recipe) -> Result<Self, ProviderError> {
+        let mime = request.input.mime.as_str();
+        if mime == "text/plain" {
+            Ok(Self::Text)
+        } else if mime.starts_with("audio/") {
+            if recipe.audio {
+                Ok(Self::Recording)
+            } else {
+                Err(ProviderError::Unsupported(format!(
+                    "{} reads texts and pictures, not audio; choose d1-Omni-2B or Gemini Decision 2",
+                    request.model
+                )))
+            }
+        } else if mime.starts_with("image/") {
+            Ok(Self::Picture)
+        } else {
+            Err(ProviderError::Unsupported(format!(
+                "The offline decision model reads texts, pictures and audio, not {mime}"
+            )))
+        }
+    }
+}
+
 /// The request for one piece: a text as its state, a picture as an image with no state, or an
 /// audio recording as a data URI in `files` with no state (for models whose encoder decodes audio,
-/// `d1-Omni-2B`); the questions by their keys.
-fn body(
-    request: &ProcessRequest<'_>,
-    recipe: &Recipe,
-    questions: &QuestionSet,
-) -> Result<Value, ProviderError> {
-    let input = request.input;
-    let asked = Value::Object(system_one::questions(questions));
-    if input.mime == "text/plain" {
-        let state = structured::document_text(input);
-        return Ok(json!({ "state": state, "questions": asked }));
-    }
-    if input.mime.starts_with("audio/") {
-        if !recipe.audio {
-            return Err(ProviderError::Unsupported(format!(
-                "{} reads texts and pictures, not audio; choose d1-Omni-2B or Gemini Decision 2",
-                request.model
-            )));
+/// `d1-Omni-2B`); `asked` being the questions by their keys. Decodes and resizes a picture: run
+/// on a blocking thread.
+fn body(piece: Piece, input: &PreparedInput, asked: Value) -> Result<Value, ProviderError> {
+    match piece {
+        Piece::Text => {
+            let state = structured::document_text(input);
+            Ok(json!({ "state": state, "questions": asked }))
         }
-        let data = base64::engine::general_purpose::STANDARD.encode(&input.bytes);
-        return Ok(json!({
-            "state": NO_STATE,
-            "files": [format!("data:{};base64,{data}", input.mime)],
-            "questions": asked,
-        }));
+        Piece::Recording => {
+            let data = base64::engine::general_purpose::STANDARD.encode(&input.bytes);
+            Ok(json!({
+                "state": NO_STATE,
+                "files": [format!("data:{};base64,{data}", input.mime)],
+                "questions": asked,
+            }))
+        }
+        Piece::Picture => {
+            let (picture, extension) = page_image(&input.bytes, &input.mime, IMAGE_MAX_SIDE)?;
+            let mime = if extension == "png" {
+                "image/png"
+            } else {
+                "image/jpeg"
+            };
+            let data = base64::engine::general_purpose::STANDARD.encode(picture);
+            Ok(json!({
+                "state": NO_STATE,
+                "images": [format!("data:{mime};base64,{data}")],
+                "questions": asked,
+            }))
+        }
     }
-    if !input.mime.starts_with("image/") {
-        return Err(ProviderError::Unsupported(format!(
-            "The offline decision model reads texts, pictures and audio, not {}",
-            input.mime
-        )));
-    }
-    let (picture, extension) = page_image(&input.bytes, &input.mime, IMAGE_MAX_SIDE)?;
-    let mime = if extension == "png" {
-        "image/png"
-    } else {
-        "image/jpeg"
-    };
-    let data = base64::engine::general_purpose::STANDARD.encode(picture);
-    Ok(json!({
-        "state": NO_STATE,
-        "images": [format!("data:{mime};base64,{data}")],
-        "questions": asked,
-    }))
 }
 
 /// The server's reply read: the answers as probabilities, and the tokens it read; a refusal in
@@ -519,4 +508,4 @@ fn read(reply: Reply, questions: &QuestionSet) -> Result<ProcessOutput, Provider
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

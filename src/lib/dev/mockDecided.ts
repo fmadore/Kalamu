@@ -1,5 +1,5 @@
 // Keep and Set aside for the browser preview, as Rust gives and reads them
-// (`kalamu_projects::decided`, its words `headless/decided.rs`'s): one decision tag left on a
+// (`kalamu_projects::decided`, its words `crates/shell/src/decided.rs`'s): one decision tag left on a
 // document, whatever language the others were given in. Development builds only: the app asks
 // Rust (`decide_documents`).
 

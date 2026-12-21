@@ -5,6 +5,7 @@
 // the sample data (`?mock`), in both engines, in a laptop's window.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -13,8 +14,7 @@ const scrolled = (page: Page) => page.getByRole('main').evaluate((el) => el.scro
 test('a screen opened starts at its top, whatever the one left was scrolled to', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	const sidebar = page.getByRole('navigation', { name: 'Jobs' });
 	await expect(main.getByRole('heading', { level: 1, name: 'New job' })).toBeVisible();

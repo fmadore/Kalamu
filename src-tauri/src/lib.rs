@@ -7,9 +7,10 @@ mod command_names;
 mod commands;
 mod database;
 mod errors;
+mod forward;
 mod grants;
-mod headless;
 mod ipc;
+mod logging;
 mod platform;
 mod secrets;
 mod setup;
@@ -28,8 +29,8 @@ use tauri::{Emitter, Manager};
 
 use crate::commands::AppState;
 // The settings file and the list of files exports wrote, shared with `kalamu-cli`
-// (`headless`).
-use crate::headless::{exports, settings};
+// (`kalamu-shell`).
+use kalamu_shell::{exports, settings};
 
 /// Locks `mutex`, taking the value back from a thread that panicked while holding it: what
 /// the shell keeps behind a lock (settings, lists, a stop signal) is whole after each write,
@@ -42,6 +43,9 @@ pub(crate) fn lock<T: ?Sized>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGu
 
 /// Name of the event carrying [`kalamu_core::ProgressEvent`]s.
 pub const PROGRESS_EVENT: &str = "progress";
+/// Sent when the follower of the engine's events fell behind and some were dropped: what they
+/// said cannot be sent, so the interface reads the jobs, the runs and what waits again.
+pub const PROGRESS_RESYNC_EVENT: &str = "progress-resync";
 /// Sent when the window is closed or the app quit while jobs run or changes are not saved, so
 /// the interface can ask first; it carries whether jobs run, to ask about them next.
 pub const CLOSE_REQUESTED_EVENT: &str = "close-requested";
@@ -56,6 +60,27 @@ pub const MEANING_PROGRESS_EVENT: &str = "meaning-progress";
 /// Sent when what the offline status reports changed outside a command: the graphics processor
 /// the OCR models use, found after start-up.
 pub const OFFLINE_CHANGED_EVENT: &str = "offline-changed";
+/// Name of the event carrying [`commands::offline::DownloadProgress`]: how many bytes of an
+/// offline model's download have come, twice a second while it runs.
+pub const OFFLINE_DOWNLOAD_EVENT: &str = "offline-download";
+/// Sent when events of the search by meaning's progress were dropped on their way: the
+/// interface reads the project's preparation again.
+pub const MEANING_RESYNC_EVENT: &str = "meaning-resync";
+/// Name of the event carrying [`StateChanged`]: a command `kalamu-cli` handed to the running app
+/// changed its settings, its keys or its servers, which the window holds a copy of.
+pub const STATE_CHANGED_EVENT: &str = "state-changed";
+
+/// What a command handed by `kalamu-cli` changed of the app's state, for the window to read
+/// again ([`STATE_CHANGED_EVENT`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, ts_rs::TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum StateChanged {
+    Settings,
+    Keys,
+    Servers,
+}
+
 /// Sent when the catalogue was refreshed at start-up, after the interface first read it: the
 /// models it lists and the release it names are read again.
 pub const CATALOG_CHANGED_EVENT: &str = "catalog-changed";
@@ -263,6 +288,7 @@ pub fn run() {
             commands::jobs::delete_job,
             commands::jobs::delete_jobs,
             commands::jobs::list_jobs,
+            commands::jobs::job_summary,
             commands::jobs::job_sources,
             commands::jobs::get_job,
             commands::jobs::job_progress,
@@ -328,26 +354,26 @@ pub fn run() {
             commands::review::export_qda,
             commands::projects::delete_project,
             commands::projects::project_view,
-            commands::projects::create_collection,
-            commands::projects::rename_collection,
-            commands::projects::delete_collection,
-            commands::projects::add_documents,
-            commands::projects::rename_document,
-            commands::projects::delete_documents,
-            commands::projects::add_to_collection,
-            commands::projects::remove_from_collection,
-            commands::projects::tag_documents,
-            commands::projects::untag_documents,
-            commands::projects::describe_document,
-            commands::projects::set_source_defaults,
-            commands::projects::rename_tag,
+            commands::project_documents::create_collection,
+            commands::project_documents::rename_collection,
+            commands::project_documents::delete_collection,
+            commands::project_documents::add_documents,
+            commands::project_documents::rename_document,
+            commands::project_documents::delete_documents,
+            commands::project_documents::add_to_collection,
+            commands::project_documents::remove_from_collection,
+            commands::project_documents::tag_documents,
+            commands::project_documents::untag_documents,
+            commands::project_documents::describe_document,
+            commands::project_documents::set_source_defaults,
+            commands::project_documents::rename_tag,
             commands::projects::export_descriptions,
             commands::references::read_references,
             commands::references::fill_references,
             commands::references::unfill_references,
             commands::projects::export_answers,
-            commands::projects::document_sources,
-            commands::projects::selection_comparison,
+            commands::project_documents::document_sources,
+            commands::project_documents::selection_comparison,
             commands::profiles::list_export_profiles,
             commands::profiles::save_export_profile,
             commands::profiles::duplicate_export_profile,
@@ -371,19 +397,19 @@ pub fn run() {
             commands::decisions::decision_sort,
             commands::decisions::apply_decisions,
             commands::decisions::decide_documents,
-            commands::projects::merge_documents,
-            commands::projects::document_detail,
-            commands::projects::set_preferred,
-            commands::projects::attach_plan,
-            commands::projects::attach_job,
-            commands::projects::link_job,
-            commands::projects::link_jobs,
-            commands::projects::detach_job,
-            commands::projects::review_queue,
-            commands::projects::set_review_sample,
-            commands::projects::set_result_aside,
-            commands::projects::keep_aside,
-            commands::projects::export_review_manifest,
+            commands::project_documents::merge_documents,
+            commands::project_documents::document_detail,
+            commands::project_jobs::set_preferred,
+            commands::project_jobs::attach_plan,
+            commands::project_jobs::attach_job,
+            commands::project_jobs::link_job,
+            commands::project_jobs::link_jobs,
+            commands::project_jobs::detach_job,
+            commands::project_jobs::review_queue,
+            commands::project_jobs::set_review_sample,
+            commands::project_jobs::set_result_aside,
+            commands::project_jobs::keep_aside,
+            commands::project_jobs::export_review_manifest,
             commands::project_file::plan_project_file,
             commands::project_file::save_project_file,
             commands::project_file::open_project_file,
@@ -552,6 +578,108 @@ mod tests {
             [] as [&&str; 0],
             "permissions for commands that do not exist"
         );
+    }
+
+    /// The commands that are not `async` and are handed the app or its state, each with why
+    /// that is safe: Tauri runs them on the window's thread, so none may read or write the job
+    /// database, the disk or the keychain, nor wait on anything (`commands::off_thread`).
+    const ON_THE_WINDOWS_THREAD: &[(&str, &str)] = &[
+        ("get_settings", "the settings held in memory"),
+        ("get_catalog", "the catalogue held in memory"),
+        ("task_rules", "the catalogue held in memory"),
+        ("newer_release", "the catalogue held in memory"),
+        ("estimate_cost", "prices from the catalogue held in memory"),
+        (
+            "providers_to_consent",
+            "the settings and the providers held in memory",
+        ),
+        ("folders_to_ask", "the grants held in memory"),
+        ("list_servers", "the servers held in memory"),
+        ("list_pipelines", "the library held in memory"),
+        ("list_workflows", "the library held in memory"),
+        ("list_export_profiles", "the library held in memory"),
+        ("list_question_sets", "the library held in memory"),
+        ("get_question_set", "the library held in memory"),
+        ("list_presets", "the prompts held in memory"),
+        (
+            "edit_workflow",
+            "the editor's rules on the prompts held in memory",
+        ),
+        ("stop_photo_checks", "raises a stop signal"),
+        ("pause_meaning", "raises a stop signal"),
+        ("cancel_meaning", "raises a stop signal"),
+        ("cancel_meaning_answer", "raises a stop signal"),
+        ("cancel_model_download", "raises a stop signal"),
+        ("cancel_passage", "raises a stop signal"),
+        ("cancel_region_reading", "raises a stop signal"),
+        ("cancel_server_trial", "ends a task"),
+        ("set_draft_open", "sets a flag"),
+        (
+            "set_shell_labels",
+            "the tray's and the menus' words, which the system wants on this thread",
+        ),
+        ("hide_window", "the window itself"),
+    ];
+
+    /// Every command handed the app or its state is `async`, so that what it reads or writes
+    /// runs off the window's thread (`commands::off_thread`, `with_state`): a command written
+    /// without `async` runs there, and one that reads the job database freezes the window
+    /// while a job writes. Those that only read memory or raise a signal are listed, with why.
+    #[test]
+    fn a_command_handed_the_apps_state_is_async() {
+        use std::collections::BTreeSet;
+
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/commands");
+        let mut on_the_windows_thread = BTreeSet::new();
+        let mut commands = 0;
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).unwrap();
+            for after in source.split("#[tauri::command]").skip(1) {
+                // The signature: from the attribute to the body's brace.
+                let signature = &after[..after.find('{').unwrap()];
+                let Some(at) = signature.find("fn ") else {
+                    continue;
+                };
+                commands += 1;
+                let name: String = signature[at + 3..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                    .collect();
+                let is_async = signature[..at].contains("async");
+                let handed = ["State<", "AppHandle", "Window"]
+                    .iter()
+                    .any(|taken| signature[at..].contains(taken));
+                if handed && !is_async {
+                    on_the_windows_thread.insert(name);
+                }
+            }
+        }
+        assert!(commands >= COMMANDS.len(), "the commands were not found");
+        let allowed: BTreeSet<String> = ON_THE_WINDOWS_THREAD
+            .iter()
+            .map(|(name, _)| (*name).to_string())
+            .collect();
+        assert_eq!(
+            on_the_windows_thread
+                .difference(&allowed)
+                .collect::<Vec<_>>(),
+            [] as [&String; 0],
+            "not async: make each `async` and do its work through `commands::with_state` or \
+             `off_thread`, or list it in ON_THE_WINDOWS_THREAD with why it may run on the \
+             window's thread"
+        );
+        assert_eq!(
+            allowed
+                .difference(&on_the_windows_thread)
+                .collect::<Vec<_>>(),
+            [] as [&String; 0],
+            "listed in ON_THE_WINDOWS_THREAD, but async now or gone"
+        );
+        assert!(ON_THE_WINDOWS_THREAD.iter().all(|(_, why)| !why.is_empty()));
     }
 
     /// Tauri makes no window before setup, which makes them itself, so a webview that cannot be

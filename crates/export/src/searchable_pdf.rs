@@ -15,6 +15,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
+use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 
 use kalamu_core::{
     ExportDocument, ExportError, ExportFormat, Exporter, InputKind, Task, TextRegion,
@@ -58,8 +60,12 @@ impl Exporter for SearchablePdfExporter {
                  searchable PDF",
             ));
         }
-        let bytes = std::fs::read(&layout_source.path).map_err(error)?;
-        let mut pdf = Document::load_mem(&bytes).map_err(error)?;
+        let mut pdf = {
+            // The file's bytes are let go once read into the document: a large scan is then
+            // held once, not twice, while its text layer is written.
+            let bytes = std::fs::read(&layout_source.path).map_err(error)?;
+            Document::load_mem(&bytes).map_err(error)?
+        };
         let font = add_font(&mut pdf);
         let ids = pdf.get_pages();
         for (number, regions) in pages {
@@ -87,7 +93,7 @@ pub(crate) fn texts_by_page(doc: &ExportDocument) -> BTreeMap<u32, Vec<TextRegio
 pub(crate) type PageSize = (u32, (f32, f32));
 
 /// Each page's displayed width and height in points, after `/Rotate`, by page number.
-pub(crate) fn pdf_page_sizes(bytes: &[u8]) -> Result<Vec<PageSize>, ExportError> {
+fn pdf_page_sizes(bytes: &[u8]) -> Result<Vec<PageSize>, ExportError> {
     let pdf = Document::load_mem(bytes).map_err(error)?;
     let mut sizes = Vec::new();
     for (number, id) in pdf.get_pages() {
@@ -99,6 +105,46 @@ pub(crate) fn pdf_page_sizes(bytes: &[u8]) -> Result<Vec<PageSize>, ExportError>
         let (_, width, height) = display_space(page_box, rotate);
         sizes.push((number, (width, height)));
     }
+    Ok(sizes)
+}
+
+/// The PDF last measured: its path, its length and when it was last written, and its pages'
+/// sizes.
+type Measured = (String, (u64, SystemTime), Arc<Vec<PageSize>>);
+
+/// The sizes of the PDF last measured, kept for the next format written from the same file.
+static MEASURED: Mutex<Option<Measured>> = Mutex::new(None);
+
+/// [`pdf_page_sizes`] of the file at `path`, read and parsed once for the formats written one
+/// after the other from the same document (ALTO, then PAGE XML): the last file's sizes are
+/// kept, and given again while the file's length and time of writing stand. A file that cannot
+/// be read is `fail`'s error, in the words of the format being written.
+pub(crate) fn pdf_page_sizes_at(
+    path: &str,
+    fail: &dyn Fn(&dyn std::fmt::Display) -> ExportError,
+) -> Result<Arc<Vec<PageSize>>, ExportError> {
+    sizes_kept_in(&MEASURED, path, fail)
+}
+
+/// [`pdf_page_sizes_at`], with the place the last file's sizes are kept.
+fn sizes_kept_in(
+    kept: &Mutex<Option<Measured>>,
+    path: &str,
+    fail: &dyn Fn(&dyn std::fmt::Display) -> ExportError,
+) -> Result<Arc<Vec<PageSize>>, ExportError> {
+    let about = std::fs::metadata(path).map_err(|e| fail(&e))?;
+    // Where the system does not say when a file was written, nothing is kept.
+    let stamp = about.modified().ok().map(|at| (about.len(), at));
+    let mut measured = kept.lock().unwrap_or_else(|p| p.into_inner());
+    if let (Some(stamp), Some((of, at, sizes))) = (stamp, measured.as_ref())
+        && of == path
+        && *at == stamp
+    {
+        return Ok(Arc::clone(sizes));
+    }
+    let bytes = std::fs::read(path).map_err(|e| fail(&e))?;
+    let sizes = Arc::new(pdf_page_sizes(&bytes)?);
+    *measured = stamp.map(|stamp| (path.to_string(), stamp, Arc::clone(&sizes)));
     Ok(sizes)
 }
 
@@ -349,6 +395,66 @@ fn add_text_layer(
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    /// A PDF of one page per size, in points.
+    fn pdf_of(path: &std::path::Path, sizes: &[(i64, i64)]) {
+        let mut pdf = Document::with_version("1.7");
+        let pages = pdf.new_object_id();
+        let kids: Vec<Object> = sizes
+            .iter()
+            .map(|&(w, h)| {
+                pdf.add_object(dictionary! {
+                    "Type" => "Page",
+                    "Parent" => pages,
+                    "MediaBox" => vec![0.into(), 0.into(), w.into(), h.into()],
+                })
+                .into()
+            })
+            .collect();
+        pdf.objects.insert(
+            pages,
+            Object::Dictionary(dictionary! {
+                "Type" => "Pages",
+                "Kids" => kids,
+                "Count" => i64::try_from(sizes.len()).unwrap_or(0),
+            }),
+        );
+        let catalog = pdf.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages });
+        pdf.trailer.set("Root", catalog);
+        pdf.save(path).unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    #[test]
+    fn a_pdf_is_measured_once_for_the_formats_written_from_it_until_it_changes() {
+        let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+        let path = dir.path().join("registre.pdf");
+        pdf_of(&path, &[(600, 800), (800, 600)]);
+        let at = path.display().to_string();
+        let kept = Mutex::new(None);
+        let fail = |e: &dyn std::fmt::Display| error(e.to_string());
+
+        let first = sizes_kept_in(&kept, &at, &fail).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(*first, vec![(1, (600.0, 800.0)), (2, (800.0, 600.0))]);
+        let again = sizes_kept_in(&kept, &at, &fail).unwrap_or_else(|e| panic!("{e}"));
+        assert!(Arc::ptr_eq(&first, &again), "the file is not read twice");
+
+        // The file written again, with another page: its length differs, and it is read again.
+        pdf_of(&path, &[(600, 800), (800, 600), (500, 500)]);
+        let changed = sizes_kept_in(&kept, &at, &fail).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(changed.len(), 3);
+
+        // Another file takes its place; a file that is not there is the format's own error.
+        let other = dir.path().join("lettre.pdf");
+        pdf_of(&other, &[(300, 400)]);
+        let other = sizes_kept_in(&kept, &other.display().to_string(), &fail)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(*other, vec![(1, (300.0, 400.0))]);
+        let missing = dir.path().join("absent.pdf").display().to_string();
+        assert!(matches!(
+            sizes_kept_in(&kept, &missing, &fail),
+            Err(ExportError::Write { .. })
+        ));
+    }
 
     #[test]
     fn text_becomes_unicode_codes_and_lines_fit_their_box() {

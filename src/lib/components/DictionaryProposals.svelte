@@ -12,9 +12,18 @@
 	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDate, formatUsd, messages } from '#lib/i18n/index.js';
-	import { catalogFor, isKept } from '#lib/keptHere.js';
-	import { app, canRun, go, hasKey, isInstalled, refreshJobs } from '#lib/state.svelte.js';
-	import { defaultForProvider, emptyChoices, offeredModels } from '#lib/taskChoices.svelte.js';
+	import { isKept } from '#lib/keptHere.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { hasKey } from '#lib/readiness.js';
+	import { app, refreshJobs } from '#lib/state.svelte.js';
+	import {
+		defaultForProvider,
+		emptyChoices,
+		offeredModels,
+		runsNow,
+		toDownload,
+		whyNot
+	} from '#lib/taskChoices.svelte.js';
 	import { askConsent, providersOf } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 
@@ -56,7 +65,7 @@
 
 	/** Kept on this computer, the project's names go to no model off it. */
 	const keptHere = $derived(isKept(app.projects, projectId));
-	const catalog = $derived(app.catalog ? catalogFor(app.catalog, keptHere) : app.catalog);
+	const catalog = $derived(app.catalog);
 	let taskChoices = $state<TaskChoices>(emptyChoices());
 	let choicesTicket = 0;
 	$effect(() => {
@@ -263,7 +272,9 @@
 					<select bind:value={model}>
 						{#each models as md (md.id)}
 							<option value={md.id}>
-								{md.name}{isInstalled(md.provider, md.id) ? '' : ` (${m.common.notDownloaded})`}
+								{md.name}{toDownload(taskChoices, md.provider, md.id)
+									? ` (${m.common.notDownloaded})`
+									: ''}
 							</option>
 						{/each}
 					</select>
@@ -277,7 +288,9 @@
 			</div>
 			{#if provider && !hasKey(provider)}
 				<p class="warning">{p.noKey(providerName)}</p>
-			{:else if model && !isInstalled(provider, model)}
+			{:else if whyNot(taskChoices, provider, model) === 'unavailable'}
+				<p class="warning">{m.newJob.cannotRunHere}</p>
+			{:else if toDownload(taskChoices, provider, model)}
 				<p class="warning">
 					{m.newJob.notDownloaded}
 					<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
@@ -300,7 +313,7 @@
 			<div class="actions">
 				<button
 					class="btn primary sm"
-					disabled={starting || !model || !canRun(provider, model)}
+					disabled={starting || !model || !runsNow(taskChoices, provider, model)}
 					onclick={start}
 				>
 					{p.start}

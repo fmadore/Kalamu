@@ -32,7 +32,10 @@
 	import { Paging } from '#lib/paging.svelte.js';
 	import { isSample } from '#lib/sampleNext.svelte.js';
 	import { api } from '#lib/tauri.js';
-	import { app, go, languageDataOf, liveJob, refreshJobs } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { liveJob } from '#lib/progress.svelte.js';
+	import { languageDataOf } from '#lib/readiness.js';
+	import { app, refreshJobs } from '#lib/state.svelte.js';
 
 	let { jobId }: { jobId: string } = $props();
 	const m = messages();

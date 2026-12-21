@@ -168,6 +168,7 @@ impl Engine {
     /// stored, so asking again costs nothing.
     pub async fn ask_passage(&self, ask: PassageAsk) -> Result<PassageProposal, EngineError> {
         self.check_kept_ask(ask.job_id, ask.source_id, &ask.provider)?;
+        self.check_consent(std::slice::from_ref(&ask.provider))?;
         let Prepared {
             mut job,
             state,
@@ -200,12 +201,12 @@ impl Engine {
         if self.asked_or_cached(&mut proposal, &key)? {
             return Ok(proposal);
         }
-        let waiting = Waiting::new(&self.passages, &ask.id);
+        let waiting = Waiting::new(&self.waiting.passages, &ask.id);
         job.task = Task::TextCorrection;
         let input = PreparedInput {
             piece: state.piece.clone(),
             mime: "text/plain".into(),
-            bytes: input.into_bytes(),
+            bytes: input.into_bytes().into(),
             file_name: "passage.txt".into(),
         };
         let call = Call {
@@ -221,7 +222,7 @@ impl Engine {
 
     /// Stops waiting for a passage's answer; nothing when it is not waiting.
     pub fn cancel_passage(&self, id: &str) {
-        Waiting::cancel(&self.passages, id);
+        Waiting::cancel(&self.waiting.passages, id);
     }
 
     /// Writes a proposal into the researcher's corrections of its piece, exactly as a typed

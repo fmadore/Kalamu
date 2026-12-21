@@ -4,7 +4,8 @@
 	// loaded again). The failure itself went to the log (`unexpected.ts`). Opening another screen
 	// draws it afresh, so the sidebar always works.
 	import { messages } from '#lib/i18n/index.js';
-	import { app, back, canGoBack } from '#lib/state.svelte.js';
+	import { back, canGoBack } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
 
 	/** Draws the screen again, for when another is opened. */
 	let { reset }: { reset: () => void } = $props();

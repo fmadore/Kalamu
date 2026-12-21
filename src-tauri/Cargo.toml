@@ -21,12 +21,13 @@ tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
 anyhow.workspace = true
+# The keychain's errors told apart per system (`src/platform/`); the version `kalamu-shell`
+# reads the keychain with.
 keyring = "4.2.0"
 reqwest.workspace = true
 kalamu-catalog.workspace = true
 kalamu-core.workspace = true
 kalamu-engine.workspace = true
-kalamu-export.workspace = true
 # A volume read from a library's IIIF manifest address (`commands/library.rs`).
 kalamu-iiif.workspace = true
 kalamu-media.workspace = true
@@ -35,6 +36,8 @@ kalamu-prompts.workspace = true
 kalamu-projects.workspace = true
 kalamu-dictionary.workspace = true
 kalamu-search.workspace = true
+# What a shell does without a window, shared with `kalamu-cli` (`crates/shell`).
+kalamu-shell.workspace = true
 # The diagnostics file: what it holds and its lines cut down (`commands/diagnostics.rs`).
 kalamu-diagnostics.workspace = true
 kalamu-providers.workspace = true
@@ -44,13 +47,10 @@ kalamu-storage.workspace = true
 kalamu-store.workspace = true
 # Local IPC runner so `kalamu-cli` hands commands to the running app's engine (#345).
 kalamu-cli.workspace = true
-# Free space on a disk, asked before a job starts and before the data folder is moved; already
-# built for the store and the offline models.
-fs4.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-# The system's languages, for the interface's default: the webview's own list is unreliable on
-# macOS, where WebKit reports only the languages the app bundle declares.
+# The system's languages, for the message shown when the app cannot start
+# (`src/start_failure/`), before the settings are read.
 sys-locale = "0.3.2"
 base64.workspace = true
 # `tray-icon`: the notification-area icon in `src/tray.rs`, so jobs run with the window closed.
@@ -73,7 +73,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 ts-rs.workspace = true
 
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-# The message shown when the app cannot start (`src/start_failure.rs`), before the interface
+# The message shown when the app cannot start (`src/start_failure/`), before the interface
 # exists: the system's own message box, called directly on the main thread. The version and
 # features the dialog plugin already builds, so nothing new is compiled (0.18 is out; the plugin
 # is on 0.17).
@@ -104,8 +104,6 @@ windows-sys = { version = "0.61.2", features = [
 [target.'cfg(target_os = "macos")'.dependencies]
 # Ends the programs the app started when it quits (`src/platform/unix.rs`).
 libc = "0.2.191"
-# Whisper on the graphics processor (Metal), which every Apple Silicon Mac has.
-kalamu-offline = { workspace = true, features = ["metal"] }
 # Security-scoped bookmarks for the Mac App Store's sandboxed build (`src/platform/macos.rs`).
 objc2 = "0.6.5"
 objc2-foundation = { version = "0.3.2", default-features = false, features = [

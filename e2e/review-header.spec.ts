@@ -4,6 +4,7 @@
 // Narrower, its buttons give up their shortcut, then their labels, never their names.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 /** The reviews whose header holds the most, with whether the file's name is long enough that
  * it may be cut at its end. */
@@ -19,8 +20,7 @@ const VIEWS: { view: string; long?: boolean }[] = [
 
 async function open(page: Page, view: string): Promise<void> {
 	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
+	await openView(page, view);
 	await expect(page.locator('.masthead h1')).toBeVisible();
 	await page.evaluate(() => document.fonts.ready);
 }
@@ -104,8 +104,7 @@ test.describe('in French, the review', () => {
 	}) => {
 		// French, whose two labels are wider than the source pane at its narrowest.
 		await page.setViewportSize({ width: 1280, height: 800 });
-		await page.goto('/?mock&view=review');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'review');
 		const main = page.getByRole('main');
 		const source = main.getByRole('region', { name: 'Source' });
 		await source.getByRole('button', { name: 'Afficher les zones de texte' }).click();

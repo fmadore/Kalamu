@@ -6,14 +6,14 @@
 	// drew.
 	import RegionReadDialog from './RegionReadDialog.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
-	import type { PagePreview } from '#lib/bindings/PagePreview.js';
+	import type { PageShown } from '#lib/pageShown.js';
 	import type { ReadingEffect } from '#lib/bindings/ReadingEffect.js';
 	import type { ShownRegion } from '#lib/bindings/ShownRegion.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { targetFor } from '#lib/regionReading.js';
 	import type { Regions } from '#lib/regions.svelte.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {
@@ -23,7 +23,7 @@
 	}: {
 		regions: Regions;
 		/** The page as the review shows it, for the picture of the part to read. */
-		preview?: PagePreview | null;
+		preview?: PageShown | null;
 		/** The text review's page: the text shown beside the scan, and what reads it again once a
 		 * reading has replaced words in it. */
 		page?: { text: string; refresh: () => Promise<unknown> } | null;

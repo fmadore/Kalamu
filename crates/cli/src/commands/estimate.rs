@@ -95,10 +95,7 @@ pub(crate) fn estimate_only(
 
 /// The names of the providers `new` sends to that the researcher has not agreed to in Kalamu.
 fn providers_needing_consent(shell: &Shell, new: &NewJob) -> Vec<String> {
-    let ask = shell.engine.unconsented(
-        &shell.settings.ai_consent,
-        NewJob::providers_of(&new.setups),
-    );
+    let ask = shell.engine.unconsented(NewJob::providers_of(&new.setups));
     ask.iter()
         .map(|id| provider_names(&shell.engine, std::slice::from_ref(id)))
         .collect()

@@ -2,11 +2,11 @@
 // field keeps the width of the app's other key fields rather than stretching across the window.
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test('a key field keeps its width in a very wide window', async ({ page }) => {
 	await page.setViewportSize({ width: 2560, height: 1200 });
-	await page.goto('/?mock&view=settings');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'settings');
 	const field = page.getByRole('textbox', { name: 'Google Gemini Paste the key' });
 	await expect(field).toBeVisible();
 	const box = await field.boundingBox();

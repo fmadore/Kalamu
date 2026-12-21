@@ -327,7 +327,16 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			return { path: toneUrl, start_ms: 2_000, end_ms: 8_000, original: true };
 		case 'page_regions':
 			return mockRegions(String(a.jobId), String(a.setupId), Number(a.index));
-		case 'piece_preview':
+		case 'piece_preview': {
+			// As the app sends a page: its media type counted and named, then its bytes.
+			const mime = 'image/jpeg';
+			const raw = atob(SAMPLE_SCAN.split(',')[1] ?? '');
+			const answer = new Uint8Array(1 + mime.length + raw.length);
+			answer[0] = mime.length;
+			for (let i = 0; i < mime.length; i++) answer[1 + i] = mime.charCodeAt(i);
+			for (let i = 0; i < raw.length; i++) answer[1 + mime.length + i] = raw.charCodeAt(i);
+			return answer.buffer;
+		}
 		case 'piece_thumbnail':
 			// A synthetic scan as an image: shown everywhere, headless browsers included.
 			return { mime: 'image/jpeg', data: SAMPLE_SCAN.split(',')[1] ?? '' };
@@ -351,9 +360,19 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			const text = piece?.corrected_text ?? piece?.ai_text;
 			return text ? { text: text.slice(0, 400), corrected: !!piece?.corrected_text } : null;
 		}
-		case 'save_correction':
-			keepCorrection(a.correction as Correction);
-			return null;
+		case 'save_correction': {
+			// What the correction changed of the piece, as the engine says it.
+			const c = a.correction as Correction;
+			keepCorrection(c);
+			return {
+				setup_id: c.setup_id,
+				source_id: c.source_id,
+				index: c.index,
+				corrected_text: c.text,
+				corrected_fields: c.fields ?? null,
+				reviewed: c.reviewed
+			};
+		}
 		case 'save_corrections':
 			// One transaction in the store; here, each kept in turn.
 			for (const c of a.corrections as Correction[]) keepCorrection(c);

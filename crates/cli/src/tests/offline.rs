@@ -12,8 +12,8 @@ use crate::offline::{self, OfflineAction};
 const BASE: &str = "whisper-base";
 
 /// The engines as the command line makes them on the test's data folder.
-fn engines(f: &Folder) -> crate::headless::providers::Offline {
-    crate::headless::providers::offline(&f.data(), &[], false, None)
+fn engines(f: &Folder) -> kalamu_shell::providers::Offline {
+    kalamu_shell::providers::offline(&f.data(), &[], false, None)
 }
 
 /// Whisper Base, written whole at its length, as a download leaves it (unchecked: only its
@@ -136,11 +136,11 @@ async fn the_decision_model_is_one_of_the_offline_models_with_its_licence_named(
     let f = Folder::new();
     let offline = engines(&f);
     // Found among the engines' files, in its own folder, as the app's Settings finds them.
-    let models = crate::headless::offline::manager(&offline, "d1-2b");
+    let models = kalamu_shell::offline::manager(&offline, "d1-2b");
     assert!(models.find("d1-2b").is_some());
     assert!(offline.decisions.find("d1-2b").is_some());
     assert!(offline.models.find("d1-2b").is_none());
-    let omni = crate::headless::offline::manager(&offline, "d1-omni-2b");
+    let omni = kalamu_shell::offline::manager(&offline, "d1-omni-2b");
     assert!(omni.find("d1-omni-2b").is_some());
     assert!(offline.decisions.find("d1-omni-2b").is_some());
     // Its licence, named and linked where the download is asked.

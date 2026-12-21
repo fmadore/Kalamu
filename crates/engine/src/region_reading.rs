@@ -230,7 +230,7 @@ impl Engine {
             ask.half,
             planned.accepted.join(",")
         );
-        if let Some((cut, input)) = lock(&self.region_cut).as_ref()
+        if let Some((cut, input)) = lock(&self.review.region_cut).as_ref()
             && *cut == label
         {
             return Ok(input.clone());
@@ -257,7 +257,7 @@ impl Engine {
         })
         .await
         .map_err(|e| EngineError::Output(e.to_string()))??;
-        *lock(&self.region_cut) = Some((label, input.clone()));
+        *lock(&self.review.region_cut) = Some((label, input.clone()));
         Ok(input)
     }
 
@@ -304,13 +304,14 @@ impl Engine {
     /// arrives after is still stored, so asking again costs nothing.
     pub async fn ask_region_reading(&self, ask: RegionAsk) -> Result<RegionReading, EngineError> {
         self.check_kept_ask(ask.job_id, ask.source_id, &ask.provider)?;
+        self.check_consent(std::slice::from_ref(&ask.provider))?;
         let planned = self.plan_reading(&ask)?;
         let api_key = self.ready_key(
             &ask.provider,
             &planned.setup.model,
             &planned.settings.languages,
         )?;
-        let waiting = Waiting::new(&self.region_readings, &ask.id);
+        let waiting = Waiting::new(&self.waiting.region_readings, &ask.id);
         self.read_region(ask, planned, api_key, &waiting.stop).await
     }
 
@@ -383,6 +384,6 @@ impl Engine {
 
     /// Stops waiting for a region's reading; nothing when it is not waiting.
     pub fn cancel_region_reading(&self, id: &str) {
-        Waiting::cancel(&self.region_readings, id);
+        Waiting::cancel(&self.waiting.region_readings, id);
     }
 }

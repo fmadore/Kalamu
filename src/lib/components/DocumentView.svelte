@@ -18,7 +18,9 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { rulesFor } from '#lib/newJob.js';
-	import { app, go, refreshProjects, returnTo, toast } from '#lib/state.svelte.js';
+	import { go, returnTo } from '#lib/nav.svelte.js';
+	import { app, refreshProjects } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { ask } from '#lib/dialogs.js';
 	import { api, revealInFolder } from '#lib/tauri.js';
 

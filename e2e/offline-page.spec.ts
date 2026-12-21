@@ -3,10 +3,10 @@
 // downloaded models before those on offer, and Ollama pointed to at the end.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openMock } from './helpers.js';
 
 async function offline(page: Page, extra = '') {
-	await page.goto(`/?mock&idle${extra}&view=settings`);
-	await page.waitForLoadState('networkidle');
+	await openMock(page, `idle${extra}&view=settings`);
 	const main = page.getByRole('main');
 	await main.getByRole('tab', { name: 'Offline models' }).click();
 	return main;

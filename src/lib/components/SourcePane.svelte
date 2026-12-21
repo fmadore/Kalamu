@@ -13,7 +13,7 @@
 	import PageImage from './PageImage.svelte';
 	import ZoomPill from './ZoomPill.svelte';
 	import { findTerm } from '#lib/analysis.js';
-	import type { PagePreview } from '#lib/bindings/PagePreview.js';
+	import type { PageShown } from '#lib/pageShown.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { panStep, scrollableByKeys } from '#lib/keys.js';
 	import { isMac, modifier, primary, zoomsWithWheel } from '#lib/platform.js';
@@ -53,7 +53,7 @@
 		piece?: string | null;
 		paging?: { at: number; count: number } | null;
 		onstep?: (delta: number) => void;
-		preview?: PagePreview | null;
+		preview?: PageShown | null;
 		text?: string | null;
 		/** Words to find in a text file. */
 		find?: string;

@@ -206,9 +206,7 @@ fn say_estimate(
             estimate.read_again_pieces
         ));
     }
-    let needs_consent: Vec<ProviderId> = shell
-        .engine
-        .unconsented(&shell.settings.ai_consent, providers.to_vec());
+    let needs_consent: Vec<ProviderId> = shell.engine.unconsented(providers.to_vec());
     for provider in &needs_consent {
         out.note(format!(
             "  sends the files to {}: running it needs --allow-send, or your consent in Kalamu",
@@ -248,7 +246,7 @@ pub(crate) async fn started(
     out: Out,
 ) -> Result<Code, CliError> {
     let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
-    crate::headless::projects::join_projects(&projects, earlier, made);
+    kalamu_shell::projects::join_projects(&projects, earlier, made);
     if ceiling.is_some() {
         shell.engine.set_job_ceiling(made.id, ceiling)?;
     }

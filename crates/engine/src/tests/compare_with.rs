@@ -306,7 +306,7 @@ async fn a_retired_model_is_copied_from_the_cache_and_never_asked_again() {
     f.run(earlier.id).await;
     let calls = f.fake.calls();
     // Since then, its provider stopped serving the model.
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     for model in catalog.models.iter_mut().filter(|m| m.id == "priced-model") {
         model.retired = true;
     }
@@ -362,7 +362,7 @@ async fn an_audio_comparison_preserves_the_earlier_set_up_s_cached_segments() {
     let f = fixture();
     // Two audio models on `fake` with different piece lengths: `long-audio` sends up to 60 min
     // pieces, while `short-audio` is capped at 15 min (12 min pieces).
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut long_audio = catalog
         .models
         .iter()
@@ -572,7 +572,7 @@ async fn compare_starts_when_earlier_server_was_removed_and_pages_are_cached() {
     use kalamu_core::Reach;
 
     let f = fixture();
-    let base_catalog = f.engine.catalog();
+    let base_catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let address = "http://127.0.0.1:11434";
     let own = Own::new(Reach::ThisComputer, address, false);
     f.engine
@@ -633,7 +633,7 @@ async fn compare_refuses_before_creating_job_when_removed_server_has_uncached_pa
     use kalamu_core::Reach;
 
     let f = fixture();
-    let base_catalog = f.engine.catalog();
+    let base_catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let address = "http://127.0.0.1:11434";
     let own = Own::new(Reach::ThisComputer, address, false);
     f.engine

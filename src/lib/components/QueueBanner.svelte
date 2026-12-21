@@ -5,7 +5,8 @@
 	import Icon from './Icon.svelte';
 	import { messages } from '#lib/i18n/index.js';
 	import { placeOf, reasonText, reviewOf } from '#lib/queue.js';
-	import { app, go, returnTo } from '#lib/state.svelte.js';
+	import { go, returnTo } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
 
 	let { jobId }: { jobId: string } = $props();
 	const m = messages();

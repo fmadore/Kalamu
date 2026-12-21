@@ -1,7 +1,7 @@
 //! Ollama on this computer (`ollama`): whether it answers at its usual address and is already
 //! among your servers, as Settings › *Ollama and other servers* asks as it opens, and the models
 //! Kalamu suggests to download with it that it does not have yet; one of them downloaded by
-//! Ollama (`ollama pull`), checked first as Settings checks it (`headless::ollama`), its
+//! Ollama (`ollama pull`), checked first as Settings checks it (`kalamu_shell::ollama`), its
 //! progress a line at a time, Ctrl+C stopping it (Ollama keeps what came down). The download is
 //! Ollama's, from ollama.com: Kalamu sends Ollama nothing but the model's name.
 //!
@@ -21,10 +21,10 @@ use kalamu_providers::own::{self, PullError};
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::ollama::{PullRefused, checked_pull};
 use crate::output::Out;
 use crate::shell::Shell;
 use crate::storage::size;
+use kalamu_shell::ollama::{PullRefused, checked_pull};
 
 #[derive(Subcommand)]
 pub enum OllamaAction {
@@ -80,7 +80,7 @@ fn target(shell: &Shell, asked: Option<&str>, here: &str) -> Result<Target, CliE
             server: None,
         });
     };
-    let servers = crate::headless::servers::load(&shell.data.join("servers.json"));
+    let servers = shell.servers();
     let server = crate::servers::saved(&servers, asked)?.clone();
     if server.dialect != kalamu_core::Dialect::Ollama {
         return Err(CliError::Usage(format!(
@@ -140,7 +140,7 @@ async fn status(
     out: Out,
 ) -> Result<Code, CliError> {
     let here = target.address.as_str();
-    let servers = crate::headless::servers::load(&shell.data.join("servers.json"));
+    let servers = shell.servers();
     let Some(version) = own::ollama_version_at(http, here).await else {
         out.say(
             format!("Ollama does not answer at {here}"),
@@ -170,7 +170,7 @@ async fn status(
         }),
     );
     // The models it has, for the suggestions it does not have yet.
-    let present: Vec<String> = match crate::headless::servers::find(http, here, None, false).await {
+    let present: Vec<String> = match kalamu_shell::servers::find(http, here, None, false).await {
         Ok(found) => found.models.into_iter().map(|m| m.id).collect(),
         Err(e) => {
             tracing::warn!(error = %e, "Ollama's models could not be listed");
@@ -178,8 +178,8 @@ async fn status(
         }
     };
     let suggestions = match &target.server {
-        Some(server) => crate::headless::ollama::suggestions_for(server, &present),
-        None => crate::headless::ollama::suggestions(&present, false, None),
+        Some(server) => kalamu_shell::ollama::suggestions_for(server, &present),
+        None => kalamu_shell::ollama::suggestions(&present, false, None),
     };
     if suggestions.another_computer {
         let name = target.server.as_ref().map_or("", |s| s.name.as_str());

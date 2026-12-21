@@ -2,7 +2,7 @@
 //! files, downloaded or not, with what an unfinished download kept; one downloaded
 //! (`offline download`) from its pinned source, its size and SHA-256 checked before it is
 //! installed, by the app's own code (`kalamu_offline`'s `ModelManager`, the engine found by
-//! `headless::offline`); one removed (`offline remove`). A machine without a screen can make
+//! `kalamu_shell::offline`); one removed (`offline remove`). A machine without a screen can make
 //! its offline engines ready this way. Ctrl+C stops a download, and what came down is kept for
 //! the next one to continue. The decision model for quick decisions is not under a free licence:
 //! its licence is named, linked and said in plain words wherever it is listed or downloaded, as
@@ -16,11 +16,11 @@ use kalamu_offline::{ModelManager, OfflineError, UsabilityLevel, UsabilityReason
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::offline::{engines, hardware_and_usability, manager};
-use crate::headless::providers::Offline;
 use crate::output::Out;
 use crate::shell::Shell;
 use crate::storage::size;
+use kalamu_shell::offline::{engines, hardware_and_usability, manager};
+use kalamu_shell::providers::Offline;
 
 #[derive(Subcommand)]
 pub enum OfflineAction {
@@ -50,12 +50,9 @@ pub async fn dispatch(
     action: Option<OfflineAction>,
     out: Out,
 ) -> Result<Code, CliError> {
-    let offline = crate::headless::providers::offline(
-        &shell.data,
-        &crate::headless::folders::program_folders(),
-        shell.settings.ocr_graphics_processor,
-        shell.settings.graphics_processor.clone(),
-    );
+    // Inside the open app, the app's own engines: a model its engine has loaded is not removed
+    // under it, and one downloaded is there for it at once.
+    let offline = shell.offline();
     match action {
         None => status(&offline, out),
         Some(OfflineAction::Download { model, yes }) => {

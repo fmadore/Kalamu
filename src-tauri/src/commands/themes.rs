@@ -13,17 +13,17 @@ use tauri::State;
 use super::AppState;
 use crate::errors::{AppError, CmdResult};
 
-/// The matrix as both shells read it (`headless::themes`).
+/// The matrix as both shells read it (`kalamu_shell::themes`).
 fn matrix(
     projects: &kalamu_projects::Projects,
     dictionary: &kalamu_dictionary::Dictionary,
     project: ProjectId,
 ) -> Result<ThemeMatrix, AppError> {
-    crate::headless::themes::matrix(projects, dictionary, project).map_err(not_read)
+    kalamu_shell::themes::matrix(projects, dictionary, project).map_err(not_read)
 }
 
-fn not_read(e: crate::headless::projects::NotRead) -> AppError {
-    use crate::headless::projects::NotRead;
+fn not_read(e: kalamu_shell::projects::NotRead) -> AppError {
+    use kalamu_shell::projects::NotRead;
     match e {
         NotRead::Project(e) => e.into(),
         NotRead::Engine(e) => e.into(),
@@ -103,7 +103,7 @@ pub async fn export_project_qda(
     let dictionary = state.dictionary.clone();
     let engine = state.engine.clone();
     super::off_thread(move || {
-        let qda = crate::headless::qda::project(&projects, &dictionary, &engine, project)
+        let qda = kalamu_shell::qda::project(&projects, &dictionary, &engine, project)
             .map_err(not_read)?;
         super::write_qdpx(Path::new(&path), &qda)
     })
@@ -128,7 +128,7 @@ impl Built {
     }
 
     /// What synthesising `theme` across interviews sends, built as the command line builds it
-    /// (`headless::themes`). A theme no longer in the matrix has nothing to send.
+    /// (`kalamu_shell::themes`). A theme no longer in the matrix has nothing to send.
     fn synthesis(
         &self,
         project: ProjectId,
@@ -137,7 +137,7 @@ impl Built {
         model: String,
         counter_reading: bool,
     ) -> Result<ThemeSynthesisRequest, AppError> {
-        use crate::headless::themes as shared;
+        use kalamu_shell::themes as shared;
         let matrix = matrix(&self.projects, &self.dictionary, project)?;
         let row = shared::row(&matrix, theme).ok_or(EngineError::NothingRead)?;
         Ok(shared::synthesis_request(
@@ -151,7 +151,7 @@ impl Built {
     }
 
     /// What the next interview's brief sends, built from what was typed (the guide and the
-    /// leads one a line) as the command line builds it (`headless::themes`).
+    /// leads one a line) as the command line builds it (`kalamu_shell::themes`).
     fn brief(
         &self,
         project: ProjectId,
@@ -159,7 +159,7 @@ impl Built {
         provider: ProviderId,
         model: String,
     ) -> Result<NextInterviewRequest, AppError> {
-        use crate::headless::themes as shared;
+        use kalamu_shell::themes as shared;
         let [research_question, guide, leads] = typed;
         let matrix = matrix(&self.projects, &self.dictionary, project)?;
         Ok(shared::brief_request(
@@ -210,7 +210,6 @@ pub async fn synthesise_theme(
     state
         .engine
         .check_kept_project_provider(project, &provider)?;
-    super::consented(&state, &provider)?;
     let built = Built::of(&state);
     let request = super::off_thread(move || {
         built.synthesis(project, &theme, provider, model, counter_reading)
@@ -254,7 +253,6 @@ pub async fn next_interview_brief(
     state
         .engine
         .check_kept_project_provider(project, &provider)?;
-    super::consented(&state, &provider)?;
     let built = Built::of(&state);
     let typed = [research_question, guide, leads];
     let request = super::off_thread(move || built.brief(project, typed, provider, model)).await?;

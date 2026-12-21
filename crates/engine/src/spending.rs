@@ -12,6 +12,7 @@
 //! An answer taken from the cache costs nothing and writes no line.
 
 use std::sync::{Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
 
 use kalamu_catalog::{Catalog, Pricing};
 use kalamu_core::spending::{hold_for, month_hold};
@@ -57,6 +58,42 @@ pub(crate) struct Paid {
 
 /// The rules in use, replaced whole from Settings.
 pub(crate) type Rules = RwLock<SpendingRules>;
+
+/// How long this month's total is kept in memory before the ledger is added up again: what the
+/// engine pays is added to it as it is written, so the ledger is read again only for what it
+/// cannot see change, the month turning over above all.
+const LEDGER_READ_AGAIN: Duration = Duration::from_secs(15);
+
+/// What the ledger holds for this month, as the engine last read it and with what it has
+/// written since ([`Engine::month_spent`]): the check before each call asks it, and asking the
+/// ledger each time added the month's lines up twice a call.
+#[derive(Default)]
+pub(crate) struct Month(Mutex<Option<MonthRead>>);
+
+/// The month's total, and when the ledger was last added up for it.
+#[derive(Clone, Copy)]
+struct MonthRead {
+    usd: f64,
+    at: Instant,
+}
+
+impl Month {
+    /// Takes `usd` for the month's total as if the ledger had just said so, for the tests.
+    #[cfg(test)]
+    pub(crate) fn believe(&self, usd: f64) {
+        *lock(&self.0) = Some(MonthRead {
+            usd,
+            at: Instant::now(),
+        });
+    }
+}
+
+impl MonthRead {
+    /// The total, while it is recent enough at `now` to stand for the ledger.
+    fn known(self, now: Instant) -> Option<f64> {
+        (now.saturating_duration_since(self.at) < LEDGER_READ_AGAIN).then_some(self.usd)
+    }
+}
 
 /// `listed` as the engine prices work with it (#412): a model with no price of any kind, of a
 /// provider whose work stays on this computer ([`Provider::reach`]), costs nothing, as the
@@ -235,21 +272,59 @@ impl Engine {
         }
     }
 
-    /// The monthly ceiling's hold, once the ledger's lines of this month reach it. The ledger
-    /// is read at each check, so that every job running, and what the search by meaning paid,
-    /// count at once; a ledger that cannot be read holds nothing back, and is said in the log.
+    /// The monthly ceiling's hold, once the ledger's lines of this month reach it: every job
+    /// running, and what the search by meaning paid, count; a ledger that cannot be read holds
+    /// nothing back, and is said in the log.
     fn month_hold(&self, ceiling_usd: Option<f64>) -> Option<JobHold> {
-        ceiling_usd?;
-        month_hold(ceiling_usd, self.month_spent()?)
+        month_hold(ceiling_usd, self.month_spent_against(ceiling_usd)?)
     }
 
-    /// The ledger's priced lines of this month; `None` when the ledger cannot be read, which is
-    /// said in the log.
-    pub(crate) fn month_spent(&self) -> Option<f64> {
-        self.store
+    /// What this month has spent, to be measured against `ceiling_usd`; `None` without a
+    /// ceiling, or when the ledger cannot be read. The total kept in memory answers while it
+    /// is under the ceiling; one that reached it is read from the ledger before it is
+    /// believed, so a job is never paused, nor a call refused, on a figure of last month's.
+    pub(crate) fn month_spent_against(&self, ceiling_usd: Option<f64>) -> Option<f64> {
+        ceiling_usd?;
+        let mut month = lock(&self.month.0);
+        if let Some(usd) = (*month).and_then(|read| read.known(Instant::now()))
+            && month_hold(ceiling_usd, usd).is_none()
+        {
+            return Some(usd);
+        }
+        self.read_month(&mut month)
+    }
+
+    /// Adds this month's ledger up and keeps the total; a ledger that cannot be read keeps
+    /// none, and is said in the log.
+    fn read_month(&self, month: &mut Option<MonthRead>) -> Option<f64> {
+        let read = self
+            .store
             .spent_this_month(&self.engines_inside())
             .inspect_err(|e| tracing::warn!(error = %e, "this month's spending could not be read"))
-            .ok()
+            .ok();
+        *month = read.map(|usd| MonthRead {
+            usd,
+            at: Instant::now(),
+        });
+        read
+    }
+
+    /// Writes `line` to the ledger and adds its cost to the month's total kept in memory, as
+    /// one step: a check never reads a total without a line the ledger already holds.
+    fn write_line(&self, line: &SpendingLine) -> Result<(), StoreError> {
+        let mut month = lock(&self.month.0);
+        self.store.add_spending(line)?;
+        if let (Some(read), Some(cost)) = (month.as_mut(), line.cost_usd) {
+            read.usd += cost;
+        }
+        Ok(())
+    }
+
+    /// The ledger was written to by other than [`Engine::record_spending`] (a run or a
+    /// question of the search by meaning, whose log writes its own line): the month's total is
+    /// read again at the next check.
+    pub(crate) fn ledger_changed(&self) {
+        *lock(&self.month.0) = None;
     }
 
     /// Writes a paid call to the ledger: its provider, model, usage and the price applied now.
@@ -282,7 +357,7 @@ impl Engine {
         if !line.counts() {
             return Ok(());
         }
-        self.store.add_spending(&line)
+        self.write_line(&line)
     }
 
     /// Writes a paid call made for a project by name, with no job (an answer written from its
@@ -311,7 +386,7 @@ impl Engine {
         if !line.counts() {
             return Ok(());
         }
-        self.store.add_spending(&line)
+        self.write_line(&line)
     }
 
     /// Whether this month's spending has reached the monthly ceiling, so that no paid call is
@@ -377,5 +452,19 @@ impl Engine {
             .filter(|p| p.local)
             .map(|p| p.id.clone())
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_months_total_stands_for_the_ledger_only_for_a_while() {
+        let at = Instant::now();
+        let read = MonthRead { usd: 1.5, at };
+        assert_eq!(read.known(at), Some(1.5));
+        assert_eq!(read.known(at + LEDGER_READ_AGAIN / 2), Some(1.5));
+        assert_eq!(read.known(at + LEDGER_READ_AGAIN), None, "read again");
     }
 }

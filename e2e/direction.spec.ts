@@ -4,13 +4,13 @@
 // beside it stays on the left (#272). The interface around them stays left to right.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openMock } from './helpers.js';
 import { ARABIC_PARAGRAPH, ARABIC_TURN } from '../src/lib/dev/mockJobs.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&arabic&view=${view}`);
-	await page.waitForLoadState('networkidle');
+	await openMock(page, `arabic&view=${view}`);
 }
 
 /** The side a paragraph's first letter (or the speaker's label it opens with) is drawn on in its

@@ -2,7 +2,7 @@
 //! goes to, as Settings › Storage › *Safety copies* lists them; and a copy brought in from
 //! another folder (`copies bring-in`), checked before it is listed, through the store's
 //! protection as the app brings one in; a second place checked and chosen, or given up
-//! (`copies second-place`), through `headless::second_place` as Settings does, never while a
+//! (`copies second-place`), through `kalamu_shell::second_place` as Settings does, never while a
 //! project is kept on this computer. Opening a copy in place of the database stays the app's,
 //! which restarts on it.
 
@@ -14,10 +14,10 @@ use kalamu_store::protect::{Brought, Copy, CopyKind, Protection, Sending};
 use serde_json::{Value, json};
 
 use crate::exit::{CliError, Code};
-use crate::headless::second_place::{self, Second};
 use crate::output::Out;
 use crate::shell::Shell;
 use crate::storage::size;
+use kalamu_shell::second_place::{self, Second};
 
 #[derive(Subcommand)]
 pub enum CopiesAction {
@@ -47,14 +47,10 @@ pub enum CopiesAction {
     },
 }
 
-/// The copies folder, as the app names it.
-fn protection(data: &Path) -> Protection {
-    Protection::new(data.join("jobs.sqlite"), data.join("backups"))
-}
-
 /// `copies`, or `copies bring-in`.
 pub fn dispatch(shell: &Shell, action: Option<CopiesAction>, out: Out) -> Result<Code, CliError> {
-    let protection = protection(&shell.data);
+    // Inside the open app, the app's own: one turn for a copy sent to the second place.
+    let protection = shell.protection();
     match action {
         None => {
             out.note(format!(
@@ -125,6 +121,9 @@ pub fn dispatch(shell: &Shell, action: Option<CopiesAction>, out: Out) -> Result
                     .forget_second_place()
                     .map_err(|e| CliError::Other(e.to_string()))?;
                 tracing::info!("no second place for the copies any more");
+                if let Some(host) = &shell.host {
+                    host.second_place_changed(None);
+                }
                 out.say(
                     "No second place for the copies any more: the copy there stays",
                     json!({ "event": "second_place_given_up" }),
@@ -201,7 +200,12 @@ fn second(
     tracing::info!("a second place chosen for the copies");
     // Read again just before sending, as the app does.
     let kept = second_place::kept_projects(&projects);
-    match second_place::send(protection, kept) {
+    let sent = second_place::send(protection, kept);
+    // The open app's Settings shows what became of the copy, whatever it is.
+    if let Some(host) = &shell.host {
+        host.second_place_changed(sent.clone());
+    }
+    match sent {
         Some(Second::Sending(Sending::Sent(sent))) => out.say(
             format!("Second place chosen; {} sent there ({})", sent.name, size(sent.bytes)),
             json!({ "event": "second_place_set", "sent": sent.name, "bytes": sent.bytes }),

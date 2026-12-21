@@ -100,6 +100,7 @@ It depends on your computer, and above all on its graphics processor.
   Vulkan driver must be installed: Mesa's for Intel and AMD, which most distributions install,
   or NVIDIA's own for its cards.
 - Tesseract, Cohere Transcribe 2 and Speaker labelling always run on the processor; Tesseract is fast everywhere, Cohere Transcribe 2 Nano is typically faster than Whisper Large v3 Turbo on a processor, and Speaker labelling adds a few seconds per minute of recording (speaker numbers stay consistent within each 20-minute piece of a split recording, but may swap at a 20-minute boundary, as with cloud models).
+- When a model cannot run on this computer at all (a processor without the instructions Whisper needs, for example), **New job** says so under the model, *This model cannot run on this computer.*, and **Start** stays off until you choose another model.
 
 On Windows and Linux, **Settings** › **Offline models** has, near the top under **Graphics
 processor** and before the first engine, a checkbox that names the graphics processor in use:

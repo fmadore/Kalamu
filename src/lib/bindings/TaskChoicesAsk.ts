@@ -4,6 +4,6 @@ import type { SourceFile } from "./SourceFile";
 import type { Task } from "./Task";
 
 /**
- * What a form asks [`Engine::task_choices`] for when picking models for a task (#498).
+ * What a form asks when picking models for a task (#498), answered by [`Catalog::choices`].
  */
 export type TaskChoicesAsk = { task: Task, sources: Array<SourceFile>, needs: Array<string>, kept_here: boolean, used: Array<string>, preset_id?: string, last_offline?: LastOfflineChoice, };

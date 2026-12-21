@@ -1,17 +1,16 @@
 //! What the project screens show: the documents with what has been read from each, and one
 //! document with all its results. Read from the job store as it stands, never stored twice.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use kalamu_core::{
-    CacheKey, Collection, CollectionId, Correction, Document, DocumentId, DocumentLink, JobId,
-    JobStatus, PieceState, PieceStatus, Project, ProjectError, ProjectId, ProviderId, SetupId,
-    SourceId, Task, Timestamp, same_tag,
+    Collection, CollectionId, Document, DocumentId, DocumentLink, JobId, JobReading, JobStatus,
+    Project, ProjectError, ProjectId, ProviderId, SetupId, SourceId, Task, Timestamp, same_tag,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::answered::{ChoiceAnswers, LoadedJobs};
+use crate::answered::{ChoiceAnswers, LoadedJob, LoadedJobs, asks_a_choice};
 use crate::described::{Described, described};
 use crate::documents::is_missing;
 use crate::{Projects, missing};
@@ -170,26 +169,46 @@ pub struct DocumentResult {
     pub preferred: bool,
 }
 
-/// The jobs a project's links name, each read once, with its pieces and corrections. A job
-/// deleted meanwhile is left out.
+/// The jobs a project's links name, each read once: its record and its results counted where
+/// they are kept, never its pieces to count them here. A job deleted meanwhile is left out.
 struct Loaded {
     jobs: LoadedJobs,
 }
 
 impl Loaded {
-    fn read(projects: &Projects, links: &[DocumentLink]) -> Result<Self, ProjectError> {
+    /// With `answers`, the pieces and corrections of each analysis that asked a choice are
+    /// read too, for the project's table to read its answers.
+    fn read(
+        projects: &Projects,
+        links: &[DocumentLink],
+        answers: bool,
+    ) -> Result<Self, ProjectError> {
         let mut jobs = HashMap::new();
+        let mut gone = HashSet::new();
         for link in links {
-            if jobs.contains_key(&link.job_id) {
+            if jobs.contains_key(&link.job_id) || gone.contains(&link.job_id) {
                 continue;
             }
             match projects.jobs.job(link.job_id) {
                 Ok(job) => {
-                    let pieces = projects.jobs.pieces(job.id)?;
-                    let corrections = projects.jobs.corrections(job.id)?;
-                    jobs.insert(job.id, (job, pieces, corrections));
+                    let counts = projects.jobs.result_counts(job.id)?;
+                    let reading = if answers && asks_a_choice(&job) {
+                        Some(JobReading::read(projects.jobs.as_ref(), job.id)?)
+                    } else {
+                        None
+                    };
+                    jobs.insert(
+                        job.id,
+                        LoadedJob {
+                            job,
+                            counts,
+                            reading,
+                        },
+                    );
                 }
-                Err(kalamu_core::StoreError::NotFound) => {}
+                Err(kalamu_core::StoreError::NotFound) => {
+                    gone.insert(link.job_id);
+                }
                 Err(e) => return Err(e.into()),
             }
         }
@@ -198,21 +217,16 @@ impl Loaded {
 
     /// Each set-up's result over the linked source, without its cost.
     fn results(&self, link: &DocumentLink) -> Vec<DocumentResult> {
-        let Some((job, pieces, corrections)) = self.jobs.get(&link.job_id) else {
+        let Some(LoadedJob { job, counts, .. }) = self.jobs.get(&link.job_id) else {
             return Vec::new();
         };
         job.setups
             .iter()
             .map(|setup| {
-                let mine: Vec<&PieceState> = pieces
-                    .iter()
-                    .filter(|p| p.setup_id == setup.id && p.source_id == link.source_id)
-                    .filter(|p| !p.piece.is_window())
-                    .collect();
-                let fixes: Vec<&Correction> = corrections
-                    .iter()
-                    .filter(|c| c.setup_id == setup.id && c.source_id == link.source_id)
-                    .collect();
+                let counted = counts
+                    .get(&(setup.id, link.source_id))
+                    .copied()
+                    .unwrap_or_default();
                 DocumentResult {
                     job_id: job.id,
                     job_name: job.name.clone(),
@@ -224,17 +238,11 @@ impl Loaded {
                     setup_label: setup.label.clone(),
                     provider: setup.provider.clone(),
                     model: setup.model.clone(),
-                    pieces: mine.len() as u32,
-                    finished: mine.iter().filter(|p| p.status.is_finished()).count() as u32,
-                    failed: mine
-                        .iter()
-                        .filter(|p| p.status == PieceStatus::Failed)
-                        .count() as u32,
-                    reviewed: fixes.iter().filter(|c| c.reviewed).count() as u32,
-                    corrected: fixes
-                        .iter()
-                        .filter(|c| c.text.is_some() || c.fields.is_some())
-                        .count() as u32,
+                    pieces: counted.pieces,
+                    finished: counted.finished,
+                    failed: counted.failed,
+                    reviewed: counted.reviewed,
+                    corrected: counted.corrected,
                     cost_usd: None,
                     preferred: false,
                 }
@@ -260,14 +268,36 @@ impl Projects {
         let members = self.store.members(id)?;
         let links = self.store.links(id)?;
         let preferred = self.store.preferred(id)?;
-        let loaded = Loaded::read(self, &links)?;
+        let loaded = Loaded::read(self, &links, true)?;
+
+        // Grouped once, each in the order it was listed: a document's links and collections,
+        // the documents that share a content, the tasks a result is preferred for.
+        let mut links_of: HashMap<DocumentId, Vec<&DocumentLink>> = HashMap::new();
+        for link in &links {
+            links_of.entry(link.document_id).or_default().push(link);
+        }
+        let mut collections_of: HashMap<DocumentId, Vec<CollectionId>> = HashMap::new();
+        let mut held: HashMap<CollectionId, u32> = HashMap::new();
+        for (collection, document) in &members {
+            collections_of
+                .entry(*document)
+                .or_default()
+                .push(*collection);
+            *held.entry(*collection).or_default() += 1;
+        }
+        let mut alike: HashMap<&str, u32> = HashMap::new();
+        for document in &documents {
+            *alike.entry(document.source.sha256.as_str()).or_default() += 1;
+        }
+        let preferred: HashSet<(DocumentId, Task)> =
+            preferred.iter().map(|p| (p.document_id, p.task)).collect();
 
         let rows = documents
             .iter()
             .map(|document| {
                 let mut tasks: Vec<TaskBrief> = Vec::new();
                 let mut last_run: Option<Timestamp> = None;
-                for link in links.iter().filter(|l| l.document_id == document.id) {
+                for link in links_of.get(&document.id).into_iter().flatten() {
                     for result in loaded.results(link) {
                         last_run =
                             Some(last_run.map_or(result.created_at, |t| t.max(result.created_at)));
@@ -279,9 +309,7 @@ impl Projects {
                                     results: 0,
                                     finished: 0,
                                     reviewed: 0,
-                                    preferred: preferred.iter().any(|p| {
-                                        p.document_id == document.id && p.task == result.task
-                                    }),
+                                    preferred: preferred.contains(&(document.id, result.task)),
                                 });
                                 let last = tasks.len() - 1;
                                 &mut tasks[last]
@@ -298,15 +326,16 @@ impl Projects {
                 }
                 tasks.sort_by_key(|t| Task::ALL.iter().position(|x| *x == t.task));
                 DocumentRow {
-                    collections: memberships(&members, document.id),
+                    collections: collections_of
+                        .get(&document.id)
+                        .cloned()
+                        .unwrap_or_default(),
                     tasks,
                     missing: is_missing(&document.source),
-                    same_content: documents
-                        .iter()
-                        .filter(|d| {
-                            d.id != document.id && d.source.sha256 == document.source.sha256
-                        })
-                        .count() as u32,
+                    // The others with its content: all of them but itself.
+                    same_content: alike
+                        .get(document.source.sha256.as_str())
+                        .map_or(0, |n| n.saturating_sub(1)),
                     last_run,
                     decision: None,
                     document: document.clone(),
@@ -317,7 +346,7 @@ impl Projects {
         let mut jobs: Vec<(Timestamp, JobId)> = loaded
             .jobs
             .values()
-            .map(|(job, _, _)| (job.created_at, job.id))
+            .map(|read| (read.job.created_at, read.job.id))
             .collect();
         jobs.sort_by(|a, b| b.cmp(a));
         let choices = self.choice_answers(id, &loaded.jobs, &links)?;
@@ -325,7 +354,7 @@ impl Projects {
             collections: collections
                 .into_iter()
                 .map(|collection| CollectionView {
-                    documents: members.iter().filter(|(c, _)| *c == collection.id).count() as u32,
+                    documents: held.get(&collection.id).copied().unwrap_or_default(),
                     collection,
                 })
                 .collect(),
@@ -351,14 +380,13 @@ impl Projects {
             .filter(|l| l.document_id == id)
             .collect();
         let preferred = self.store.preferred(project)?;
-        let loaded = Loaded::read(self, &links)?;
+        let loaded = Loaded::read(self, &links, false)?;
         let mut results = Vec::new();
         for link in &links {
-            let Some((_, pieces, _)) = loaded.jobs.get(&link.job_id) else {
-                continue;
-            };
             for mut result in loaded.results(link) {
-                result.cost_usd = self.cost(pieces, result.setup_id, link.source_id)?;
+                result.cost_usd =
+                    self.jobs
+                        .result_cost(result.job_id, result.setup_id, link.source_id)?;
                 result.preferred = preferred.iter().any(|p| {
                     p.document_id == id
                         && p.job_id == result.job_id
@@ -386,31 +414,5 @@ impl Projects {
             results,
             document,
         })
-    }
-
-    /// What one result's own calls cost, as the job's cost counts them: the pieces it stored,
-    /// not those taken from the cache.
-    fn cost(
-        &self,
-        pieces: &[PieceState],
-        setup: SetupId,
-        source: SourceId,
-    ) -> Result<Option<f64>, ProjectError> {
-        let mut total: Option<f64> = None;
-        for piece in pieces.iter().filter(|p| {
-            p.setup_id == setup && p.source_id == source && p.status == PieceStatus::Done
-        }) {
-            let Some(key) = &piece.cache_key else {
-                continue;
-            };
-            if let Some(cost) = self
-                .jobs
-                .cached_result(&CacheKey(key.clone()))?
-                .and_then(|r| r.cost_usd)
-            {
-                total = Some(total.unwrap_or(0.0) + cost);
-            }
-        }
-        Ok(total)
     }
 }

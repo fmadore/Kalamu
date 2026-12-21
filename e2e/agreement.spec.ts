@@ -3,12 +3,12 @@
 // compared, and kappa explained; a job with one model, or that reads text, shows none.
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test('a job comparing two models on an analysis shows how far they agree, field by field', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=jobs-analysis');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'jobs-analysis');
 	const main = page.getByRole('main');
 	const table = main.getByRole('table', { name: 'Agreement between models' });
 	await expect(table).toBeVisible();
@@ -46,8 +46,7 @@ test('a job comparing two models on an analysis shows how far they agree, field 
 });
 
 test('a job that reads text shows no agreement table', async ({ page }) => {
-	await page.goto('/?mock&view=jobs');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'jobs');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
 	await expect(main.getByRole('table', { name: 'Agreement between models' })).toHaveCount(0);

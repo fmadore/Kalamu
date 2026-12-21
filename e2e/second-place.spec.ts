@@ -5,10 +5,10 @@
 // `crates/storage`.
 
 import { expect, test, type Dialog, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 async function open(page: Page, extra = ''): Promise<ReturnType<Page['getByRole']>> {
-	await page.goto(`/?mock&view=settings-storage${extra}`);
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'settings-storage', extra);
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { name: 'A copy in a second place' })).toBeVisible();
 	return main;

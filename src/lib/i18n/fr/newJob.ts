@@ -260,6 +260,9 @@ export const newJob: Messages['newJob'] = {
 		`Son fournisseur ne sert plus ${model} : choisissez un autre modèle pour lancer le traitement.`,
 	useModel: (model: string) => `Utiliser ${model}`,
 	notDownloaded: 'Ce modèle hors ligne n’a pas encore été téléchargé.',
+	cannotRunHere: 'Ce modèle ne peut pas fonctionner sur cet ordinateur.',
+	cannotRunHereStart: (model: string) =>
+		`${model} ne peut pas fonctionner sur cet ordinateur : choisissez un autre modèle.`,
 	diarisationNotDownloaded:
 		'L’identification des locuteurs n’a pas encore été téléchargée. Téléchargez-la dans Paramètres, ou décochez Identifier les locuteurs pour transcrire sans locuteurs.',
 	openSettings: 'Le télécharger dans Paramètres',

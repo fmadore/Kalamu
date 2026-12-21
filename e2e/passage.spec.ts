@@ -5,6 +5,7 @@
 // selection too long; a request stopped. The preview's "model" puts straight apostrophes right.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openView, selectPhrase } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -12,50 +13,11 @@ const PHRASE = "plus de deux cents fidèles autour de l'imam";
 const CORRECTED = 'plus de deux cents fidèles autour de l’imam';
 
 async function openReview(page: Page, extra = ''): Promise<Locator> {
-	await page.goto(`/?mock&view=review${extra}`);
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'review', extra);
 	const main = page.getByRole('main');
 	const text = main.getByRole('region', { name: 'Reading text' });
 	await expect(text).toContainText('deux cents fidèles');
 	return text;
-}
-
-/** Selects `phrase` in the text shown, across the marks that may cut it, as a pointer would. */
-async function select(page: Page, phrase: string): Promise<void> {
-	await page.evaluate((phrase) => {
-		const root = document.querySelector('.text.numbered');
-		if (!root) throw new Error('no text');
-		for (const line of root.querySelectorAll('.line .t')) {
-			const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-			const nodes: Text[] = [];
-			let all = '';
-			for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-				nodes.push(n as Text);
-				all += n.textContent ?? '';
-			}
-			const at = all.indexOf(phrase);
-			if (at < 0) continue;
-			const place = (offset: number): [Text, number] => {
-				let seen = 0;
-				for (const node of nodes) {
-					const length = node.textContent?.length ?? 0;
-					if (offset <= seen + length) return [node, offset - seen];
-					seen += length;
-				}
-				const last = nodes[nodes.length - 1];
-				return [last, last.textContent?.length ?? 0];
-			};
-			line.scrollIntoView({ block: 'center' });
-			const range = document.createRange();
-			range.setStart(...place(at));
-			range.setEnd(...place(at + phrase.length));
-			const chosen = getSelection();
-			chosen?.removeAllRanges();
-			chosen?.addRange(range);
-			return;
-		}
-		throw new Error(`not found: ${phrase}`);
-	}, phrase);
 }
 
 /** Right-clicks in the middle of the selection. */
@@ -72,7 +34,7 @@ test('a passage is corrected from its menu, its changes shown, accepted and undo
 	page
 }) => {
 	const text = await openReview(page);
-	await select(page, PHRASE);
+	await selectPhrase(page, PHRASE);
 	// A visible control appears with the selection.
 	await expect(page.getByRole('button', { name: 'Correct with a model…' })).toBeVisible();
 
@@ -116,9 +78,9 @@ test('the menu opens from the keyboard and the visible button, and a proposal is
 	page
 }) => {
 	const text = await openReview(page);
-	await select(page, PHRASE);
+	await selectPhrase(page, PHRASE);
 	await page.locator('.page').first().focus();
-	await select(page, PHRASE);
+	await selectPhrase(page, PHRASE);
 	await page.keyboard.press('Shift+F10');
 	const menu = page.getByRole('menu', { name: 'What to do with the selected text' });
 	await expect(menu).toBeVisible();
@@ -134,7 +96,7 @@ test('the menu opens from the keyboard and the visible button, and a proposal is
 	await expect(text).toContainText(PHRASE);
 
 	// From the visible button; asked before, so it costs nothing, and edited before accepting.
-	await select(page, PHRASE);
+	await selectPhrase(page, PHRASE);
 	await page.getByRole('button', { name: 'Correct with a model…' }).click();
 	await expect(dialog).toContainText('Asked before');
 	await dialog.getByRole('button', { name: 'Ask for a proposal' }).click();
@@ -148,7 +110,7 @@ test('the menu opens from the keyboard and the visible button, and a proposal is
 
 test('a proposal is not applied over a text changed meanwhile', async ({ page }) => {
 	const text = await openReview(page);
-	await select(page, PHRASE);
+	await selectPhrase(page, PHRASE);
 	await page.getByRole('button', { name: 'Correct with a model…' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Correct a passage with a model' });
 	await dialog.getByRole('button', { name: 'Ask for a proposal' }).click();
@@ -194,7 +156,7 @@ test('a selection too short or too long is refused with the reason, and a reques
 	const dialog = page.getByRole('dialog', { name: 'Correct a passage with a model' });
 
 	// Two letters: too short to send.
-	await select(page, 'de');
+	await selectPhrase(page, 'de');
 	await page.getByRole('button', { name: 'Correct with a model…' }).click();
 	await expect(dialog.getByRole('alert')).toContainText('Select at least 3 letters or figures');
 	await expect(dialog.getByRole('button', { name: 'Ask for a proposal' })).toBeDisabled();
@@ -202,7 +164,7 @@ test('a selection too short or too long is refused with the reason, and a reques
 	await expect(dialog).toBeHidden();
 
 	// A request stopped while it waits.
-	await select(page, PHRASE);
+	await selectPhrase(page, PHRASE);
 	await page.getByRole('button', { name: 'Correct with a model…' }).click();
 	await dialog.getByRole('button', { name: 'Ask for a proposal' }).click();
 	await expect(dialog).toContainText('Waiting for');
@@ -257,7 +219,7 @@ test('a page read as handwriting starts its passage’s correction on the handwr
 		['', 'Printed document']
 	]) {
 		await openReview(page, extra);
-		await select(page, PHRASE);
+		await selectPhrase(page, PHRASE);
 		await page.getByRole('button', { name: 'Correct with a model…' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Correct a passage with a model' });
 		const picked = dialog.getByRole('combobox', { name: 'Prompt' }).locator('option:checked');

@@ -1,7 +1,7 @@
 //! What a project reads or writes as files: the project saved as one file, opened and checked;
 //! its originals found again in a folder; its memos; its descriptions, an analysis's answers
 //! and its review list exported. Each is the app's work, from the job database
-//! (`ProjectArchive`), `kalamu_projects` and `headless/` (the room on the disk asked first, the
+//! (`ProjectArchive`), `kalamu_projects` and `kalamu-shell` (the room on the disk asked first, the
 //! table written beside a file without replacing one Kalamu did not write). Nothing is sent.
 
 use std::path::{Path, PathBuf};
@@ -14,9 +14,9 @@ use serde_json::json;
 use super::find::{self, refused};
 use super::{Ctx, ExportAction, MemoAction};
 use crate::exit::{CliError, Code};
-use crate::headless::exports::{Asked, ExportLedger, TableNotWritten, write_table, write_whole};
-use crate::headless::projects::{self as shared, FileRefused, NotLookedFor, NotRead};
 use crate::output::{Out, short};
+use kalamu_shell::exports::{Asked, TableNotWritten, write_table, write_whole};
+use kalamu_shell::projects::{self as shared, FileRefused, NotLookedFor, NotRead};
 
 /// No progress is drawn: a command waits for the file, then says what it holds.
 fn quiet(_: ProjectFileProgress) {}
@@ -351,9 +351,8 @@ pub(super) fn table(
     table: &kalamu_core::Table,
     out: Out,
 ) -> Result<Code, CliError> {
-    let ledger = ExportLedger::open(ctx.shell.data.join("exports.json"));
     let file = absolute(file);
-    let files = write_table(&file, asked, table, &ledger).map_err(|e| match e {
+    let files = write_table(&file, asked, table, &ctx.shell.exports).map_err(|e| match e {
         TableNotWritten::Made(m) => CliError::Other(format!("the table cannot be made: {m}")),
         TableNotWritten::NoName(p) => {
             CliError::Other(format!("no free name is left beside {}", p.display()))

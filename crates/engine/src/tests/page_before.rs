@@ -192,19 +192,13 @@ fn register_fixture() -> Fixture {
         failing: Mutex::new(Vec::new()),
     });
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![register.clone()],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             max_attempts: 2,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     Fixture {
@@ -251,19 +245,7 @@ impl Fixture {
     }
 
     async fn run(&self, id: JobId) -> JobStatus {
-        let mut events = self.engine.subscribe();
-        self.engine
-            .start(id)
-            .unwrap_or_else(|e| panic!("start: {e}"));
-        loop {
-            match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-                Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == id => {
-                    return status;
-                }
-                Ok(Ok(_)) => {}
-                other => panic!("no JobFinished event: {other:?}"),
-            }
-        }
+        run_to_end(&self.engine, id).await
     }
 
     fn calls(&self) -> usize {

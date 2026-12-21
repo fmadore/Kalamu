@@ -16,6 +16,7 @@ mod cited;
 mod compare;
 mod compare_asked;
 mod compare_with;
+mod consent;
 mod contents;
 mod control;
 mod cross_interview;
@@ -61,6 +62,7 @@ mod rules;
 mod run;
 mod sample;
 mod scores;
+mod sent;
 mod served;
 mod setup;
 mod snapshot;
@@ -91,6 +93,7 @@ pub use cited::{CitedSource, TextTooLong};
 pub use compare::{DiffKind, DiffSpan, diff, error_rate};
 pub use compare_asked::{CompareAsked, CompareDocuments};
 pub use compare_with::{CompareEstimate, CompareRequest};
+pub use consent::AgreedForNow;
 pub(crate) use control::Control;
 pub use cross_interview::{
     CrossInterviewEstimate, CrossPassage, NextInterviewBrief, NextInterviewRequest,
@@ -116,7 +119,7 @@ pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;
 pub use reference::{MeasuredAgainst, ReviewedSource};
 pub use rest::RestEstimate;
-pub use review::{ListedAdded, PieceAsLeft, PieceView, PieceWarning};
+pub use review::{ListedAdded, PieceAsLeft, PieceCorrected, PieceView, PieceWarning};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
 pub use scores::{ComparisonReport, JobScores, PageComparison, SetupScore, SourceScores};
 pub use setup::{ImageDocument, NewJob};
@@ -223,19 +226,21 @@ pub struct Engine {
     /// The project documents a source is, named in its results' provenance; none until the app
     /// gives them.
     pub(crate) documents: OnceLock<Arc<dyn SourceDocuments>>,
+    /// What the researcher agreed to send their files to, as the shell keeps it; nothing is
+    /// agreed until the shell gives it ([`consent`]).
+    pub(crate) consents: OnceLock<Arc<dyn kalamu_core::Consents>>,
+    /// Consent given for now and never recorded, by provider, counted by who holds it
+    /// ([`Engine::consent_for_now`]).
+    pub(crate) agreed_for_now: Mutex<HashMap<ProviderId, u32>>,
     /// Files out of date, written once the researcher stops saving.
     pub(crate) later: Arc<later::Later>,
     /// The engine itself, for the task that writes them.
     pub(crate) me: Weak<Engine>,
-    /// The pages' sizes of the source last shown in the review, for estimated lines.
-    pub(crate) page_sizes: Mutex<regions::PageSizes>,
-    /// Passages asked about from the review and still waiting, by id, to stop waiting for.
-    pub(crate) passages: Mutex<HashMap<String, kalamu_core::StopSignal>>,
-    /// Regions asked to be read again from the review and still waiting, by id.
-    pub(crate) region_readings: Mutex<HashMap<String, kalamu_core::StopSignal>>,
-    /// The last region cut from a page, by what it was cut from: the estimate cuts it, and the
-    /// request that follows sends the same picture without cutting it again.
-    pub(crate) region_cut: Mutex<Option<(String, kalamu_core::PreparedInput)>>,
+    /// What the review keeps between two of its requests ([`regions::Review`]).
+    pub(crate) review: regions::Review,
+    /// The single calls waited on for the researcher, by kind and id, to stop waiting for
+    /// ([`asked::WaitingCalls`]).
+    pub(crate) waiting: asked::WaitingCalls,
     /// Each provider's pace, shared by every call to it ([`gate`]).
     pub(crate) gates: Mutex<gate::Gates>,
     /// Jobs Kalamu paused itself, by id, with why ([`held`]).
@@ -250,14 +255,13 @@ pub struct Engine {
     pub(crate) awake: tokio::sync::watch::Sender<u32>,
     /// The researcher's spending choices ([`spending`]).
     pub(crate) spending: spending::Rules,
+    /// This month's spending, kept between two readings of the ledger ([`spending`]).
+    pub(crate) month: spending::Month,
     /// Every job's calls in flight, counted against a ceiling before another is sent
     /// ([`in_flight`]).
     pub(crate) in_flight: Arc<in_flight::Book>,
     /// The call under way for each project call's cache key ([`project_call`]).
     pub(crate) project_calls: project_call::InFlightCalls,
-    /// Cross-interview calls still waited for, by id, to stop waiting for
-    /// ([`cross_interview`]).
-    pub(crate) cross_interviews: Mutex<HashMap<String, kalamu_core::StopSignal>>,
 }
 
 impl Engine {
@@ -283,12 +287,12 @@ impl Engine {
             workflows: Mutex::new(()),
             writing: Mutex::new(()),
             documents: OnceLock::new(),
+            consents: OnceLock::new(),
+            agreed_for_now: Mutex::default(),
             later: Arc::default(),
             me: me.clone(),
-            page_sizes: Mutex::default(),
-            passages: Mutex::default(),
-            region_readings: Mutex::default(),
-            region_cut: Mutex::default(),
+            review: regions::Review::default(),
+            waiting: asked::WaitingCalls::default(),
             gates: Mutex::default(),
             holds: Mutex::default(),
             identities: Mutex::default(),
@@ -296,9 +300,9 @@ impl Engine {
             paces: Mutex::default(),
             awake: tokio::sync::watch::channel(0).0,
             spending: spending::Rules::default(),
+            month: spending::Month::default(),
             in_flight: Arc::default(),
             project_calls: Mutex::default(),
-            cross_interviews: Mutex::default(),
         })
     }
 
@@ -322,14 +326,13 @@ impl Engine {
         let _ = self.events.send(event);
     }
 
-    /// A copy of the catalogue in use, as the shell gave it.
-    pub fn catalog(&self) -> Catalog {
-        let listed = self
-            .listed
+    /// The catalogue in use, as the shell gave it: shared, so asking costs a count and never a
+    /// copy of every model. A caller that changes one clones it (`Catalog::clone(&…)`).
+    pub fn catalog(&self) -> Arc<Catalog> {
+        self.listed
             .read()
             .map(|c| Arc::clone(&c))
-            .unwrap_or_else(|p| Arc::clone(&p.into_inner()));
-        Catalog::clone(&listed)
+            .unwrap_or_else(|p| Arc::clone(&p.into_inner()))
     }
 
     /// The catalogue in use, shared: what the engine reads several times per piece.
@@ -386,33 +389,57 @@ impl Engine {
         // Holds about spending outlive the app, in the job database; the others are in memory.
         let kept: HashMap<JobId, kalamu_core::JobHold> =
             self.store.kept_holds()?.into_iter().collect();
+        // Each provider is asked once for a model in this listing, however many stopped jobs
+        // read with it.
+        let mut asked = held::Asked::default();
         for job in &mut jobs {
-            // What the job has cost by now, calls paid after the pause included.
-            job.hold = self
-                .hold_of(job.id)
-                .or_else(|| kept.get(&job.id).cloned())
-                .map(|hold| hold.spent_by_now(job.cost_usd));
-            // Held, so not running: a disk too full to record the pause leaves the stored
-            // status behind.
-            if job.hold.is_some() && job.status == kalamu_core::JobStatus::Running {
-                job.status = kalamu_core::JobStatus::Paused;
-            }
-            // A stopped job whose offline model is not downloaded says so (#379), whoever
-            // stopped it and however long ago: after a restart, or the model removed since.
-            if job.hold.is_none()
-                && matches!(
-                    job.status,
-                    kalamu_core::JobStatus::Paused | kalamu_core::JobStatus::Interrupted
-                )
-            {
-                job.hold = self
-                    .store
-                    .job(job.id)
-                    .ok()
-                    .and_then(|full| self.not_downloaded(&full));
-            }
+            self.listed(job, &kept, &mut asked);
         }
         Ok(jobs)
+    }
+
+    /// One job as [`Engine::jobs`] lists it, read for that job alone: what a list already shown
+    /// patches while the job runs, without counting every other job's pieces again.
+    pub fn job_summary(&self, id: JobId) -> Result<JobSummary, EngineError> {
+        let mut job = self.store.job_summary(id)?;
+        let kept: HashMap<JobId, kalamu_core::JobHold> =
+            self.store.kept_holds()?.into_iter().collect();
+        self.listed(&mut job, &kept, &mut held::Asked::default());
+        Ok(job)
+    }
+
+    /// What the engine adds to a stored summary: why Kalamu paused the job, or the offline
+    /// model a stopped one waits for.
+    fn listed(
+        &self,
+        job: &mut JobSummary,
+        kept: &HashMap<JobId, kalamu_core::JobHold>,
+        asked: &mut held::Asked,
+    ) {
+        // What the job has cost by now, calls paid after the pause included.
+        job.hold = self
+            .hold_of(job.id)
+            .or_else(|| kept.get(&job.id).cloned())
+            .map(|hold| hold.spent_by_now(job.cost_usd));
+        // Held, so not running: a disk too full to record the pause leaves the stored
+        // status behind.
+        if job.hold.is_some() && job.status == kalamu_core::JobStatus::Running {
+            job.status = kalamu_core::JobStatus::Paused;
+        }
+        // A stopped job whose offline model is not downloaded says so (#379), whoever
+        // stopped it and however long ago: after a restart, or the model removed since.
+        if job.hold.is_none()
+            && matches!(
+                job.status,
+                kalamu_core::JobStatus::Paused | kalamu_core::JobStatus::Interrupted
+            )
+        {
+            job.hold = self
+                .store
+                .job(job.id)
+                .ok()
+                .and_then(|full| self.not_downloaded(&full, asked));
+        }
     }
 
     /// The jobs whose record this version cannot read, left out of [`Engine::jobs`].
@@ -630,13 +657,21 @@ impl Engine {
     /// marked out of date with it and written once the researcher stops saving
     /// ([`Engine::write_outdated`]), or sooner when they are listed or exported.
     pub fn save_correction(&self, correction: Correction) -> Result<(), EngineError> {
+        self.keep_correction(correction).map(|_| ())
+    }
+
+    /// [`Engine::save_correction`], with the correction as it was stored.
+    pub(crate) fn keep_correction(
+        &self,
+        correction: Correction,
+    ) -> Result<Correction, EngineError> {
         let mut correction = correction;
         // A cited field's quotations are only ever some of those the model's answer holds.
         self.settle_cited(&mut correction)?;
         correction.updated_at = Timestamp::now();
         self.store.put_correction(&correction)?;
         self.write_later(correction.job_id);
-        Ok(())
+        Ok(correction)
     }
 
     /// Saves the names given to one set-up's speakers in one recording; its files are written

@@ -25,13 +25,13 @@
 //!
 //! A batch leaves no file in the account's storage, but Anthropic keeps the batch itself, its
 //! requests and its answers, for 29 days after it was made. Once it has ended and its answers
-//! are stored, the batch is what [`Provider::batch_files`] names, and
+//! are stored, the batch is what [`Batching::batch_files`] names, and
 //! `DELETE /v1/messages/batches/{id}` deletes it: Anthropic deletes only a batch that has ended,
 //! so one still running or being cancelled names nothing yet and is asked about again later.
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, Attempt, BatchContext, BatchLimits, BatchProgress, CutReason, ProcessOutput,
+    ApiKey, Attempt, BatchContext, BatchLimits, BatchProgress, Batching, CutReason, ProcessOutput,
     ProcessRequest, Provider, ProviderError, ProviderId, RequestSetting, Task, Tuning, Usage,
 };
 use reqwest::{Client, RequestBuilder};
@@ -430,6 +430,13 @@ impl Provider for Anthropic {
         Ok(ids(&response))
     }
 
+    fn batching(&self) -> Option<&dyn Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait]
+impl Batching for Anthropic {
     fn batches(&self, task: Task, _model: &str) -> bool {
         !matches!(task, Task::AudioTranscription | Task::QuickDecision)
     }

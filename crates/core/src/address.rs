@@ -170,6 +170,82 @@ pub fn same_server(a: &str, b: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// Addresses as a researcher may type them, each with its host and whether it is this
+    /// computer by the rule above. Settings shows its warning of an unencrypted address, and
+    /// its *leads to another computer* box, as the address is typed, before anything is asked
+    /// of the shell: its reading of an address (`src/lib/servers.ts`) is held to these cases,
+    /// which `cargo test` keeps current in `src/lib/addressCases.json`, so the two cannot
+    /// drift.
+    #[test]
+    fn export_address_cases_for_the_interface() -> Result<(), Box<dyn std::error::Error>> {
+        let here = [
+            "http://localhost:11434",
+            "http://LOCALHOST.:11434",
+            " http://127.0.0.1:11434/ ",
+            "http://127.255.255.254",
+            "http://[::1]:8080",
+            "http://[0:0:0:0:0:0:0:1]:8080",
+            "http://[0000:0000:0000:0000:0000:0000:0000:0001]",
+            "http://[::0001]",
+            "http://[::ffff:127.0.0.1]:11434",
+            "http://[::FFFF:7f00:1]",
+            "http://[0:0:0:0:0:ffff:127.8.9.10]",
+            "https://user@localhost/v1",
+            "http://localhost\\v1",
+            "localhost:11434",
+            "LocalHost",
+            "ssh+http://localhost:1",
+        ];
+        let elsewhere = [
+            "http://192.168.1.20:11434",
+            "https://uni.example/v1",
+            " HTTP://Uni.example/v1 ",
+            "http://user@llm.example:8080/v1",
+            "http://localhost@llm.example",
+            "http://127.999.1.1",
+            "http://127.0.0.256",
+            "http://127.1:11434",
+            "http://127.0.0.01",
+            "http://127.0.0.1.",
+            "http://0127.0.0.1",
+            "http://128.0.0.1",
+            "http://[::2]",
+            "http://[::ffff:128.0.0.1]",
+            "http://[::ffff:8000:1]",
+            "http://[1::1]",
+            "http://[::1%eth0]",
+            "http://[0:0:0:0:0:0:0:0:1]",
+            "http://[:::1]",
+            "http://[::1::]",
+            "http://[00001::1]",
+            "http://::1",
+            "http://localhost.example",
+            "http://local host:11434",
+            "http://localhost :11434",
+            "http://localhost:11434/a b",
+            "http://local\thost",
+            "http://localhost\u{0}",
+            "http://localhost..",
+            "http://",
+            "",
+        ];
+        let case = |address: &str| {
+            serde_json::json!({
+                "address": address,
+                "host": host_of(address),
+                "here": on_this_computer(address),
+            })
+        };
+        for address in here {
+            assert!(on_this_computer(address), "{address:?}");
+        }
+        for address in elsewhere {
+            assert!(!on_this_computer(address), "{address:?}");
+        }
+        let cases: Vec<_> = here.iter().chain(&elsewhere).map(|a| case(a)).collect();
+        crate::test_support::write_interface_json("src/lib/addressCases.json", &cases)
+    }
+
     #[test]
     fn the_same_server_is_known_through_another_spelling_of_this_computer() {
         for (a, b) in [

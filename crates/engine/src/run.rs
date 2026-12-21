@@ -7,7 +7,8 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{
-    JobHold, JobId, JobStatus, Pace, ProgressEvent, ProviderError, Setup, SetupId, Task,
+    Job, JobHold, JobId, JobStatus, Pace, ProgressEvent, ProviderError, ProviderId, Setup, SetupId,
+    Task,
 };
 
 use crate::control::lock;
@@ -22,53 +23,136 @@ mod sources;
 
 use opened::{Shared, Tally};
 
+/// What keeps a call of a set-up from being sent now.
+enum Unready {
+    /// Its provider is not known any more (a server since removed).
+    Unknown(EngineError),
+    /// Its provider needs a key and has none.
+    NoKey(ProviderId),
+    /// Its provider says it cannot read with the model now: not downloaded, or another reason.
+    Refused(ProviderId, ProviderError),
+}
+
+/// A call a set-up makes, as its provider stands now.
+pub(crate) struct Readiness<'a> {
+    pub provider: &'a ProviderId,
+    /// The provider needs a key and has none.
+    no_key: bool,
+    /// What the provider says of reading with the model now.
+    pub ready: Result<(), ProviderError>,
+}
+
+/// A call a set-up makes: its own with its options, or the step that brings a long text's
+/// parts together, which has none.
+#[derive(Clone, Copy)]
+pub(crate) struct Call<'a> {
+    pub provider: &'a ProviderId,
+    pub model: &'a str,
+    pub options: Option<&'a kalamu_core::SetupOptions>,
+}
+
+impl Call<'_> {
+    /// What `provider` says of reading with the call's model now, in the job's languages.
+    pub(crate) fn ready(
+        &self,
+        provider: &dyn kalamu_core::Provider,
+        job: &Job,
+    ) -> Result<(), ProviderError> {
+        match self.options {
+            Some(opts) => {
+                provider.check_ready_with_options(self.model, &job.settings.languages, opts)
+            }
+            None => provider.check_ready(self.model, &job.settings.languages),
+        }
+    }
+}
+
+/// The calls `setup` makes, in the order a run says what keeps them from being sent.
+pub(crate) fn calls(setup: &Setup) -> impl Iterator<Item = Call<'_>> {
+    std::iter::once(Call {
+        provider: &setup.provider,
+        model: setup.model.as_str(),
+        options: Some(&setup.options),
+    })
+    .chain(setup.merge_step().map(|m| Call {
+        provider: m.provider,
+        model: m.model,
+        options: None,
+    }))
+}
+
 impl Engine {
+    /// Each call `setup` makes (its own, then the step that brings a long text's parts
+    /// together) as its provider stands now, or the error of a provider not known any more (a
+    /// server since removed). The one walk a run's start and a stopped job's hold
+    /// ([`Engine::not_downloaded`]) both read.
+    pub(crate) fn readiness<'a>(
+        &'a self,
+        job: &'a Job,
+        setup: &'a Setup,
+    ) -> impl Iterator<Item = Result<Readiness<'a>, EngineError>> + 'a {
+        calls(setup).map(|call| {
+            let provider = self.provider(call.provider)?;
+            Ok(Readiness {
+                provider: call.provider,
+                no_key: provider.needs_key() && self.keys.key(call.provider).is_none(),
+                ready: call.ready(provider.as_ref(), job),
+            })
+        })
+    }
+
+    /// The first thing that keeps `setup` from being sent to now, in the order a run says
+    /// them: the provider not known, its key missing, the model not ready. None when it can.
+    fn first_unready(&self, job: &Job, setup: &Setup) -> Option<Unready> {
+        self.readiness(job, setup).find_map(|call| match call {
+            Err(e) => Some(Unready::Unknown(e)),
+            Ok(call) if call.no_key => Some(Unready::NoKey(call.provider.clone())),
+            Ok(call) => call
+                .ready
+                .err()
+                .map(|e| Unready::Refused(call.provider.clone(), e)),
+        })
+    }
+
     pub(crate) async fn run(
         self: &Arc<Self>,
         job_id: JobId,
         control: Arc<Mutex<Control>>,
     ) -> Result<JobStatus, EngineError> {
-        let job = self.store.job(job_id)?;
+        let job = Arc::new(self.store.job(job_id)?);
         let stop = lock(&control).stop.clone();
         let existing_pieces = self.store.pieces(job_id)?;
         // Check keys and offline models before touching anything, so a missing key or an
         // undownloaded model is reported at once. A set-up whose pieces are already wholly cached
         // sends nothing and needs no provider (for example a comparison whose earlier server was
         // removed, #497).
+        // The answers held are read only for a set-up that could not be sent to as it is: the
+        // usual start, with every provider ready, reads none of them.
         for setup in &job.setups {
+            let Some(unready) = self.first_unready(&job, setup) else {
+                continue;
+            };
             if self.setup_all_cached(&job, &existing_pieces, setup) {
                 continue;
             }
-            let checks =
-                std::iter::once((&setup.provider, setup.model.as_str(), Some(&setup.options)))
-                    .chain(setup.merge_step().map(|m| (m.provider, m.model, None)));
-            for (provider_id, model, options) in checks {
-                let provider = self.provider(provider_id)?;
-                if provider.needs_key() && self.keys.key(provider_id).is_none() {
-                    return Err(EngineError::MissingKey(provider_id.to_string()));
+            match unready {
+                Unready::Unknown(e) => return Err(e),
+                Unready::NoKey(provider) => {
+                    return Err(EngineError::MissingKey(provider.to_string()));
                 }
-                let ready = match options {
-                    Some(opts) => {
-                        provider.check_ready_with_options(model, &job.settings.languages, opts)
+                // A model not downloaded: paused saying which, rather than stopped with no
+                // word of why (#379); Start goes on once it is downloaded.
+                Unready::Refused(provider, ProviderError::NotInstalled(model)) => {
+                    let hold = JobHold::NotDownloaded {
+                        provider,
+                        model: model.clone(),
+                    };
+                    if self.hold_job(job_id, hold, &stop) {
+                        return Ok(JobStatus::Paused);
                     }
-                    None => provider.check_ready(model, &job.settings.languages),
-                };
-                match ready {
-                    Ok(()) => {}
-                    // A model not downloaded: paused saying which, rather than stopped with no
-                    // word of why (#379); Start goes on once it is downloaded.
-                    Err(ProviderError::NotInstalled(model)) => {
-                        let hold = JobHold::NotDownloaded {
-                            provider: provider_id.clone(),
-                            model: model.clone(),
-                        };
-                        if self.hold_job(job_id, hold, &stop) {
-                            return Ok(JobStatus::Paused);
-                        }
-                        return Err(EngineError::NotReady(ProviderError::NotInstalled(model)));
-                    }
-                    Err(e) => return Err(EngineError::NotReady(e)),
+                    return Err(EngineError::NotReady(ProviderError::NotInstalled(model)));
                 }
+                Unready::Refused(_, e) => return Err(EngineError::NotReady(e)),
             }
         }
         // A disk too full to work on: paused before anything is sent, saying how much is free.
@@ -128,7 +212,8 @@ impl Engine {
         // What the job may spend: checked before anything more is sent ([`crate::spending`]).
         let limits = self.limits_for_run(&job)?;
         // The names of the job's files, worked out once for every source the run writes.
-        let names = OutputNames::of(&job);
+        let names = Arc::new(OutputNames::of(&job));
+        let setups = crate::plan::shared_setups(&job);
         let mut tally = Tally::default();
         // Model by model where changing model is costly ([`passes`]); otherwise one pass.
         for (n, pass) in self.passes(&job).iter().enumerate() {
@@ -150,6 +235,7 @@ impl Engine {
             };
             let run = Shared {
                 job: &job,
+                setups: &setups,
                 control: &control,
                 stop: &stop,
                 existing,
@@ -222,7 +308,11 @@ impl Engine {
                         }
                     }
                 }
-                failed |= self.export_finished(&job, &names, source.id, &setups)?;
+                let ids = setups.iter().map(|s| s.id).collect();
+                failed |= self
+                    .export_finished_apart(&job, &names, source.id, ids)
+                    .await
+                    .map_err(|e| EngineError::Output(e.to_string()))??;
             }
             failed |= batch_outcome.failed;
             interrupted |= batch_outcome.waiting;

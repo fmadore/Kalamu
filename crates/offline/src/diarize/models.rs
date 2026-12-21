@@ -1,5 +1,6 @@
 //! The two pinned ONNX models speaker diarisation downloads, and how provenance names them.
 
+use crate::hardware::MemoryRequirement;
 use crate::models::{ModelFile, ModelSet};
 
 /// Model id shown in Settings › Offline models and carried in `JobHold::NotDownloaded`.
@@ -23,6 +24,7 @@ pub const SEGMENTATION_MODEL: ModelFile = ModelFile {
     source: SEGMENTATION_REPO,
     languages: &[],
     pair: None,
+    memory: None,
 };
 
 /// The downloadable speaker-labelling entry: WeSpeaker ResNet34-LM paired with
@@ -35,6 +37,10 @@ pub static DIARISATION_MODELS: [ModelFile; 1] = [ModelFile {
     source: EMBEDDING_REPO,
     languages: &[],
     pair: Some(&SEGMENTATION_MODEL),
+    // The pair together, on the processor: stated as every other model states its own, so the
+    // list of offline models says of it what it says of them (it fits, on any computer Kalamu
+    // runs on).
+    memory: Some(MemoryRequirement::new(0.5, 4, false)),
 }];
 
 pub static DIARISATION: ModelSet = ModelSet {

@@ -367,9 +367,17 @@ impl Meaning {
                         end_ms: part.end_ms,
                         vector,
                     };
-                    self.vectors.put_media(&space, &[mv])?;
+                    // Not written, or not recorded: the run ends here as failed, never left
+                    // recorded as running.
+                    if let Err(e) = self.vectors.put_media(&space, &[mv]) {
+                        failure = Some(e.into());
+                        break;
+                    }
                     run.chunks += 1;
-                    self.log.update_run(&run)?;
+                    if let Err(e) = self.log.update_run(&run) {
+                        failure = Some(e.into());
+                        break;
+                    }
                     tell(&run);
                 }
                 Err(ProviderError::Interrupted) => break,
@@ -380,22 +388,10 @@ impl Meaning {
             }
         }
 
-        run.ended_at = Some(Timestamp::now());
-        run.state = match &failure {
-            Some(e) => {
-                run.error = Some(e.code().to_string());
-                run.detail = Some(e.to_string());
-                EmbeddingRunState::Failed
-            }
-            None if stop.is_stopped() => (*lock(&asked)).unwrap_or(EmbeddingRunState::Paused),
-            None => EmbeddingRunState::Done,
-        };
-        self.log.update_run(&run)?;
-        tell(&run);
-        match failure {
-            Some(e) => Err(e),
-            None => Ok(run),
-        }
+        let stopped = stop
+            .is_stopped()
+            .then(|| (*lock(&asked)).unwrap_or(EmbeddingRunState::Paused));
+        self.end_run(run, failure, stopped, &tell)
     }
 
     async fn extract_part(

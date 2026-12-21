@@ -1,12 +1,13 @@
 // The search by meaning and the map for the browser preview (`?mock&view=search`, then Meaning;
 // `?mock&view=map`): two models offered, one sent to a provider and one on this computer not yet
-// downloaded; the consent, the estimate and a preparation that advances each time its status is
-// read, so it can be paused; questions answered from the sample bulletin and interview by the
-// words they share, as the fake embedder of the Rust tests does; a map of the project's
+// downloaded; the consent, the estimate and a preparation that advances every second and a half,
+// told as the shell tells it, so it can be paused; questions answered from the sample bulletin
+// and interview by the words they share, as the fake embedder of the Rust tests does; a map of the project's
 // documents (`docs=12` adds enough documents to draw one), with the documents nearest to each.
 // `meaning=ready` starts with the cloud model chosen, agreed to and the text prepared.
 // Development builds only.
 
+import { emit } from '@tauri-apps/api/event';
 import type { EmbeddingModel } from '../bindings/EmbeddingModel.js';
 import type { EmbeddingRun } from '../bindings/EmbeddingRun.js';
 import type { EmbeddingSpace } from '../bindings/EmbeddingSpace.js';
@@ -153,26 +154,54 @@ function model(): EmbeddingModel | null {
 		: null;
 }
 
+/** A run in progress moves on a third, and ends at its last chunk. */
+function advance(): void {
+	if (!running) return;
+	const space = running.run.space;
+	const done = Math.min(running.total, running.run.chunks + Math.ceil(running.total / 3));
+	prepared.set(keyOf(space), (prepared.get(keyOf(space)) ?? 0) + done - running.run.chunks);
+	running.run = {
+		...running.run,
+		chunks: done,
+		tokens: done * 180,
+		cost_usd: space.provider === 'gemini' ? (done * 180 * 0.15) / 1e6 : null
+	};
+	if (done >= running.total) {
+		runs = [{ ...running.run, state: 'done', ended_at: Date.now() }, ...runs.slice(1)];
+		running = null;
+	} else {
+		runs = [running.run, ...runs.slice(1)];
+	}
+}
+
+let moving: ReturnType<typeof setInterval> | null = null;
+
+/** Follows the run just started as the shell does: it moves on at once and then every second and a half, each
+ * step told to the interface as `meaning-progress`, the last one with the run ended. */
+function follow(): void {
+	if (moving) clearInterval(moving);
+	const tell = () => {
+		const total = running?.total ?? runs[0]?.chunks ?? 0;
+		const run = running?.run ?? runs[0];
+		if (run)
+			void emit('meaning-progress', { project_id: PROJECT_ID, run, done: run.chunks, total });
+	};
+	// The first batch lands at once, so a run paused straight away has something to record.
+	advance();
+	tell();
+	moving = setInterval(() => {
+		const before = running;
+		advance();
+		if (before) tell();
+		if (!running && moving) {
+			clearInterval(moving);
+			moving = null;
+		}
+	}, 1500);
+}
+
 function status(): MeaningStatus {
 	seed();
-	// A run in progress moves on each time it is looked at.
-	if (running) {
-		const space = running.run.space;
-		const done = Math.min(running.total, running.run.chunks + Math.ceil(running.total / 3));
-		prepared.set(keyOf(space), (prepared.get(keyOf(space)) ?? 0) + done - running.run.chunks);
-		running.run = {
-			...running.run,
-			chunks: done,
-			tokens: done * 180,
-			cost_usd: space.provider === 'gemini' ? (done * 180 * 0.15) / 1e6 : null
-		};
-		if (done >= running.total) {
-			runs = [{ ...running.run, state: 'done', ended_at: Date.now() }, ...runs.slice(1)];
-			running = null;
-		} else {
-			runs = [running.run, ...runs.slice(1)];
-		}
-	}
 	const mod = model();
 	const total = pieceCount();
 	const done = choice ? Math.min(prepared.get(keyOf(choice.space)) ?? 0, total) : 0;
@@ -515,6 +544,7 @@ export function meaningCommand(
 			if (running) throw { id: 'meaning.running' };
 			running = { run: run(choice.space, 'running', 0), total: s.counts?.chunks ?? 0 };
 			runs = [running.run, ...runs];
+			follow();
 			return null;
 		}
 		case 'prepare_meaning_media': {
@@ -522,6 +552,7 @@ export function meaningCommand(
 			if (running) throw { id: 'meaning.running' };
 			running = { run: run(choice.space, 'running', 0), total: 1 };
 			runs = [running.run, ...runs];
+			follow();
 			return null;
 		}
 		case 'pause_meaning':

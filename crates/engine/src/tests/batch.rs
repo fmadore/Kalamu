@@ -116,6 +116,13 @@ impl Provider for Batchy {
         Ok(Vec::new())
     }
 
+    fn batching(&self) -> Option<&dyn kalamu_core::Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait]
+impl kalamu_core::Batching for Batchy {
     fn batches(&self, _task: Task, _model: &str) -> bool {
         true
     }
@@ -353,12 +360,10 @@ fn engine_with(
     batchy: Arc<Batchy>,
     max_batch_bytes: usize,
 ) -> Arc<Engine> {
-    Engine::new(
+    test_engine(
         store,
         vec![batchy],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             base_delay: Duration::from_millis(5),
             app_version: "test".into(),
@@ -448,15 +453,7 @@ impl Economy {
         id: JobId,
         mut events: tokio::sync::broadcast::Receiver<ProgressEvent>,
     ) -> JobStatus {
-        loop {
-            match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-                Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == id => {
-                    return status;
-                }
-                Ok(Ok(_)) => {}
-                other => panic!("no JobFinished event: {other:?}"),
-            }
-        }
+        finished(&mut events, id).await
     }
 }
 
@@ -513,7 +510,7 @@ async fn a_batched_answer_refused_is_charged_at_the_batch_price() {
 #[tokio::test]
 async fn a_page_a_batch_refuses_is_sent_alone_once_for_a_model_with_a_fallback() {
     let e = economy();
-    let mut catalog = e.f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&e.f.engine.catalog());
     let mut model = catalog
         .models
         .iter()

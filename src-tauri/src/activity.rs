@@ -241,19 +241,38 @@ pub fn set_labels(app: &AppHandle, labels: ShellLabels) {
 
 /// Writes the tray menu and the taskbar's or the Dock's progress from the engine's job list.
 /// Also called when the window comes back, since Windows forgets a hidden window's taskbar
-/// progress.
+/// progress. It reads the job database: the events' follower calls [`show_off_thread`].
 pub fn show(app: &AppHandle) {
-    let Some(state) = app.try_state::<AppState>() else {
-        return;
-    };
-    let jobs = match state.engine.jobs() {
-        Ok(jobs) => jobs,
+    if let Some(overview) = overview(app) {
+        write(app, overview);
+    }
+}
+
+/// [`show`] with the job list read on a thread that may wait: the follower of the engine's
+/// events shares its threads with every other task, and the list counts every job's pieces.
+async fn show_off_thread(app: &AppHandle) {
+    let reader = app.clone();
+    match tauri::async_runtime::spawn_blocking(move || overview(&reader)).await {
+        Ok(Some(overview)) => write(app, overview),
+        Ok(None) => {}
+        Err(e) => tracing::warn!(error = %e, "the jobs were not read for the tray"),
+    }
+}
+
+/// The running jobs summed up, read from the engine's job list.
+fn overview(app: &AppHandle) -> Option<Overview> {
+    let state = app.try_state::<AppState>()?;
+    match state.engine.jobs() {
+        Ok(jobs) => Some(Overview::of(&jobs, |id| state.engine.is_running(id))),
         Err(e) => {
             tracing::warn!(error = %e, "could not list jobs for the tray");
-            return;
+            None
         }
-    };
-    let overview = Overview::of(&jobs, |id| state.engine.is_running(id));
+    }
+}
+
+/// The tray menu and the progress written for these running jobs.
+fn write(app: &AppHandle, overview: Overview) {
     set_progress(app, overview.percent);
     let tray = app.try_state::<Activity>().and_then(|a| {
         a.lock()
@@ -292,7 +311,7 @@ fn set_progress(app: &AppHandle, percent: Option<u32>) {
 
 /// Sends the notification for a finished job, unless the window is in front (the job's page
 /// says it there) or the app is quitting (it paused the jobs itself). Kept until the words
-/// arrive when they have not yet.
+/// arrive when they have not yet. It reads the job database, for the job's name and its step.
 fn tell(app: &AppHandle, job: JobId, status: JobStatus) {
     let Some(state) = app.try_state::<AppState>() else {
         return;
@@ -313,11 +332,11 @@ fn tell(app: &AppHandle, job: JobId, status: JobStatus) {
             }
         }
     };
+    // The one job's line: the whole list would count every job's pieces for a name.
     let name = state
         .engine
-        .jobs()
-        .ok()
-        .and_then(|jobs| jobs.into_iter().find(|j| j.id == job).map(|j| j.name))
+        .job_summary(job)
+        .map(|j| j.name)
         .unwrap_or_default();
     // The step's state is read after the job's status was stored, so it already says whether
     // the step waits for the researcher.
@@ -365,12 +384,20 @@ pub fn watch(app: &AppHandle, mut events: broadcast::Receiver<ProgressEvent>) {
             match received {
                 None => {
                     due = None;
-                    show(&app);
+                    show_off_thread(&app).await;
                 }
                 Some(Ok(ProgressEvent::JobFinished { job_id, status })) => {
                     due = None;
-                    show(&app);
-                    tell(&app, job_id, status);
+                    show_off_thread(&app).await;
+                    // The notice reads the job's name and its workflow step in the database.
+                    let teller = app.clone();
+                    if let Err(e) = tauri::async_runtime::spawn_blocking(move || {
+                        tell(&teller, job_id, status);
+                    })
+                    .await
+                    {
+                        tracing::warn!(error = %e, "the finished job was not told of");
+                    }
                 }
                 // A change to a workflow run as a whole, or to what a job costs, moves no count.
                 Some(Ok(ProgressEvent::RunChanged { .. } | ProgressEvent::CostUpdated { .. })) => {}

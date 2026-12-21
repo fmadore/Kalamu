@@ -5,17 +5,13 @@
 // with its photographs' preparations says so (#53).
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page, query = ''): Promise<void> {
-	await page.goto(`/?mock&view=project${query}`);
-	await page.waitForLoadState('networkidle');
-}
+import { openView } from './helpers.js';
 
 const missingRow = (page: Page) =>
 	page.getByRole('main').getByRole('row').filter({ hasText: 'lettre-1912-pere-eric' });
 
 test('a missing file is found by its content and used once confirmed', async ({ page }) => {
-	await open(page);
+	await openView(page, 'project');
 	const main = page.getByRole('main');
 	await expect(main).toContainText(
 		'The file of 1 document is missing: its results are kept, but its pages cannot be shown or read again.'
@@ -47,7 +43,7 @@ test('a missing file is found by its content and used once confirmed', async ({ 
 });
 
 test('a file of the same name but other content is shown and never used', async ({ page }) => {
-	await open(page, '&different-file');
+	await openView(page, 'project', '&different-file');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Find the files…' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Find the missing files' });
@@ -65,7 +61,7 @@ test('a file of the same name but other content is shown and never used', async 
 });
 
 test('a search is stopped and says what it found until then', async ({ page }) => {
-	await open(page, '&slow-search');
+	await openView(page, 'project', '&slow-search');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Find the files…' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Find the missing files' });
@@ -79,8 +75,7 @@ test('a search is stopped and says what it found until then', async ({ page }) =
 });
 
 test('a project file opened with its photographs’ preparations says so', async ({ page }) => {
-	await page.goto('/?mock&view=projects&prepared');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'projects', '&prepared');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Open a project file…' }).click();
 	const said = main.getByRole('status').filter({ hasText: 'is open' });

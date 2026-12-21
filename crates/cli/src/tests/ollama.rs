@@ -160,7 +160,7 @@ fn save_server(f: &Folder, address: &str, another_computer: bool, memory_gb: Opt
             memory_gb,
         }],
     };
-    crate::headless::servers::write(&f.data().join("servers.json"), &servers).unwrap();
+    kalamu_shell::servers::write(&f.data().join("servers.json"), &servers).unwrap();
 }
 
 /// A server through an SSH tunnel's end (#502), the stand-in on 127.0.0.1 standing for it: its
@@ -196,8 +196,8 @@ async fn a_server_on_another_computer_is_offered_models_for_its_memory_and_downl
             .any(|r| r.url.path() == "/api/pull")
     );
     // The one rule chooses for the memory saved.
-    let saved = crate::headless::servers::load(&f.data().join("servers.json")).servers;
-    let offered = crate::headless::ollama::suggestions_for(&saved[0], &[]);
+    let saved = kalamu_shell::servers::load(&f.data().join("servers.json")).servers;
+    let offered = kalamu_shell::ollama::suggestions_for(&saved[0], &[]);
     assert_eq!(offered.memory_gb, Some(16));
     assert!(offered.models.iter().any(|s| s.fits == Some(false)));
 }

@@ -246,6 +246,9 @@ impl Engine {
         }
         let project = self.job_project(earlier.id)?;
         self.refuse_leaving(project, Some(earlier.id), &sources, &providers)?;
+        // Consent to the model added, as the job is made; to the earlier set-ups whose pages
+        // are not all in the cache, when it is started ([`Engine::check_consent_job`]).
+        self.check_consent(std::slice::from_ref(&request.provider))?;
         let read = earlier_pieces
             .iter()
             .any(|p| p.status.is_finished() && sources.iter().any(|s| s.id == p.source_id));

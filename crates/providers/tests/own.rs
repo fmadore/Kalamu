@@ -64,7 +64,7 @@ fn page() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(1),
         mime: "image/png".into(),
-        bytes: b"\x89PNG fake".to_vec(),
+        bytes: b"\x89PNG fake".to_vec().into(),
         file_name: "lettre-p1.png".into(),
     }
 }
@@ -75,7 +75,8 @@ fn document() -> PreparedInput {
         mime: "text/plain".into(),
         bytes: "Réunion à la mosquée de Bamako, 3 mai 1957."
             .as_bytes()
-            .to_vec(),
+            .to_vec()
+            .into(),
         file_name: "rapport.txt".into(),
     }
 }
@@ -829,7 +830,7 @@ async fn an_openai_style_server_refusing_a_text_too_long_is_said_plainly() {
 async fn a_text_read_in_part_is_refused_and_one_without_usage_is_taken_on_its_word() {
     let mock = MockServer::start().await;
     let input = PreparedInput {
-        bytes: "Bamako. ".repeat(500).into_bytes(),
+        bytes: "Bamako. ".repeat(500).into_bytes().into(),
         ..document()
     };
     // 4,000 characters and more, read as 100 tokens.
@@ -1928,7 +1929,7 @@ async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fal
     let input = PreparedInput {
         piece: PieceRef::Whole,
         mime: "audio/wav".into(),
-        bytes: b"RIFF....WAVE".to_vec(),
+        bytes: b"RIFF....WAVE".to_vec().into(),
         file_name: "interview.wav".into(),
     };
     let languages = LanguageChoice::Explicit(vec![kalamu_core::LanguageCode::new("fr")]);

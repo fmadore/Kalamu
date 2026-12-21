@@ -11,7 +11,7 @@ const MIN: u64 = 60_000;
 /// `speakers-model`.
 fn with_transcribe(ffmpeg: Option<kalamu_media::Ffmpeg>) -> Fixture {
     let f = fixture_with(ffmpeg);
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut transcribe = catalog
         .models
         .iter()

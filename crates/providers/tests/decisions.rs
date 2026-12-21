@@ -6,9 +6,9 @@
 
 use kalamu_core::decision::ChoiceOption;
 use kalamu_core::{
-    ApiKey, LanguageChoice, PieceRef, PreparedInput, Probabilities, ProcessRequest, Provider,
-    ProviderError, Question, QuestionKind, QuestionSet, SetupOptions, StopSignal, Task, Tuning,
-    YOUTUBE_LINK,
+    ApiKey, Batching, LanguageChoice, PieceRef, PreparedInput, Probabilities, ProcessRequest,
+    Provider, ProviderError, Question, QuestionKind, QuestionSet, SetupOptions, StopSignal, Task,
+    Tuning, YOUTUBE_LINK,
 };
 use kalamu_providers::{Gemini, client};
 use serde_json::{Value, json};
@@ -70,7 +70,7 @@ fn picture() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(1),
         mime: "image/jpeg".into(),
-        bytes: vec![0xff, 0xd8, 0xff, 0xe0],
+        bytes: vec![0xff, 0xd8, 0xff, 0xe0].into(),
         file_name: "letter-p1.jpg".into(),
     }
 }
@@ -79,7 +79,7 @@ fn pdf_page() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(2),
         mime: "application/pdf".into(),
-        bytes: b"%PDF-1.5 one page".to_vec(),
+        bytes: b"%PDF-1.5 one page".to_vec().into(),
         file_name: "register-p2.pdf".into(),
     }
 }
@@ -90,7 +90,8 @@ fn text() -> PreparedInput {
         mime: "text/plain".into(),
         bytes: "Monsieur le Gouverneur, j'ai l'honneur de vous écrire."
             .as_bytes()
-            .to_vec(),
+            .to_vec()
+            .into(),
         file_name: "lettre.txt".into(),
     }
 }
@@ -399,7 +400,7 @@ async fn audio_video_and_youtube_links_are_sent_as_documented() {
             end_ms: 15_000,
         },
         mime: "audio/ogg".into(),
-        bytes: b"OggS".to_vec(),
+        bytes: b"OggS".to_vec().into(),
         file_name: "interview-01.ogg".into(),
     };
     assert!(
@@ -425,7 +426,7 @@ async fn audio_video_and_youtube_links_are_sent_as_documented() {
     let video = PreparedInput {
         piece: PieceRef::Whole,
         mime: "video/mp4".into(),
-        bytes: b"ftyp".to_vec(),
+        bytes: b"ftyp".to_vec().into(),
         file_name: "clip.mp4".into(),
     };
     assert!(
@@ -450,7 +451,9 @@ async fn audio_video_and_youtube_links_are_sent_as_documented() {
     let yt = PreparedInput {
         piece: PieceRef::Whole,
         mime: YOUTUBE_LINK.into(),
-        bytes: b"https://www.youtube.com/watch?v=dQw4w9WgXcQ".to_vec(),
+        bytes: b"https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+            .to_vec()
+            .into(),
         file_name: "video".into(),
     };
     assert!(

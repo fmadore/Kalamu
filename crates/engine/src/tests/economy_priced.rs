@@ -56,6 +56,13 @@ impl Provider for Halves {
         Ok(Vec::new())
     }
 
+    fn batching(&self) -> Option<&dyn kalamu_core::Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait]
+impl kalamu_core::Batching for Halves {
     fn batches(&self, _task: Task, _model: &str) -> bool {
         true
     }
@@ -81,6 +88,10 @@ impl Provider for Halves {
             ids.iter().map(|id| (id.clone(), Ok(answered()))).collect(),
         ))
     }
+
+    async fn cancel_batch(&self, _key: &ApiKey, _batch_id: &str) -> Result<(), ProviderError> {
+        Err(ProviderError::Unsupported("batches".into()))
+    }
 }
 
 struct Priced {
@@ -93,12 +104,10 @@ fn priced() -> Priced {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let halves = Arc::new(Halves::default());
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store,
         vec![Fake::new(), halves.clone()],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             concurrency: 2,
             max_attempts: 1,
@@ -186,19 +195,7 @@ impl Priced {
     }
 
     async fn run(&self, id: JobId) -> JobStatus {
-        let mut events = self.engine.subscribe();
-        self.engine
-            .start(id)
-            .unwrap_or_else(|e| panic!("start: {e}"));
-        loop {
-            match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-                Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == id => {
-                    return status;
-                }
-                Ok(Ok(_)) => {}
-                other => panic!("no JobFinished event: {other:?}"),
-            }
-        }
+        run_to_end(&self.engine, id).await
     }
 
     fn estimate(&self, task: Task, sources: &[SourceFile], setup: &SetupRequest) -> Estimate {

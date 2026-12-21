@@ -213,7 +213,7 @@ fn an_export_profile_is_made_saved_from_its_file_shared_imported_and_used() {
         &shell,
         &["profiles", "new", "Omeka", "--from", "dublin-core"],
     );
-    let library = || crate::headless::profiles::open(&f.data()).unwrap();
+    let library = || kalamu_shell::profiles::open(&f.data()).unwrap();
     let made = library().list().remove(0);
     assert_eq!(made.name, "Omeka");
     assert_eq!(made.columns[0].heading, "dcterms:identifier");
@@ -318,7 +318,7 @@ fn an_analysis_that_quotes_is_written_for_qda_software_and_one_that_does_not_is_
     let job = quoting(&shell, &source, Some(document));
 
     // What is written is what the app's export makes: one document, its quotation coded.
-    let project = crate::headless::qda::job(&shell.engine, job.id, job.setups[0].id).unwrap();
+    let project = kalamu_shell::qda::job(&shell.engine, job.id, job.setups[0].id).unwrap();
     assert_eq!(project.documents.len(), 1);
     assert_eq!(project.documents[0].passages.len(), 1);
     assert_eq!(

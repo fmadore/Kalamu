@@ -3,10 +3,10 @@
 // holds files. What is refused is Rust's, tested in `crates/storage`.
 
 import { expect, test } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test('the folder the data was moved from is refused with the way back', async ({ page }) => {
-	await page.goto('/?mock&view=settings-storage&storage=back');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'settings-storage', '&storage=back');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Move…' }).click();
 	const said = page.getByText('is where Kalamu’s data was before it was moved');

@@ -13,7 +13,8 @@
 	import { focusName, RowRename } from '#lib/jobActions.svelte.js';
 	import type { JobDrag } from '#lib/jobDrag.svelte.js';
 	import { UNFINISHED, finishedShown, groupOf, type GroupKey } from '#lib/jobList.js';
-	import { app, go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
 
 	let { collapsed, drag }: { collapsed: boolean; drag: JobDrag } = $props();
 	const m = messages();

@@ -9,6 +9,8 @@ license.workspace = true
 [dependencies]
 async-trait.workspace = true
 base64.workspace = true
+# A piece's bytes shared with a request's body, never copied per attempt (`http::shared`).
+bytes.workspace = true
 # Ollama's models described a few at a time.
 futures.workspace = true
 # `query`: a YouTube link sent as a query value, encoded (`youtube`).

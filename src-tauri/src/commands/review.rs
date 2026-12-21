@@ -89,19 +89,32 @@ fn media_read(e: impl std::fmt::Display) -> AppError {
     AppError::new(id::MEDIA_READ, e)
 }
 
-/// One page of a source as a single-page PDF or an image, for the review view.
+/// One page of a source as a single-page PDF or an image, for the review view: its bytes as
+/// they are ([`page_answer`]), not as text inside JSON, which a whole page is too large for.
 #[tauri::command]
 pub async fn piece_preview(
     state: State<'_, AppState>,
     job_id: JobId,
     source_id: SourceId,
     index: u32,
-) -> CmdResult<PagePreview> {
+) -> CmdResult<tauri::ipc::Response> {
     let prepared = page_of(&state, job_id, source_id, index).await?;
-    Ok(PagePreview {
-        mime: prepared.mime,
-        data: base64::engine::general_purpose::STANDARD.encode(prepared.bytes),
-    })
+    Ok(tauri::ipc::Response::new(page_answer(
+        &prepared.mime,
+        &prepared.bytes,
+    )))
+}
+
+/// A page as the interface reads it (`readPage`, `src/lib/pageShown.ts`): one byte counting the
+/// media type's bytes, the media type, then the page. A media type is a few ASCII characters;
+/// one too long to count would be cut, and the interface then shows that it cannot draw it.
+fn page_answer(mime: &str, bytes: &[u8]) -> Vec<u8> {
+    let named = &mime.as_bytes()[..mime.len().min(usize::from(u8::MAX))];
+    let mut answer = Vec::with_capacity(1 + named.len() + bytes.len());
+    answer.push(u8::try_from(named.len()).unwrap_or(u8::MAX));
+    answer.extend_from_slice(named);
+    answer.extend_from_slice(bytes);
+    answer
 }
 
 /// Where a page's text sits, for drawing over the scan in the review: the regions the engine
@@ -267,11 +280,15 @@ fn missing(file: Option<&str>) -> Option<String> {
 }
 
 /// Stores a correction; the source's files are written again a few seconds after the last
-/// one, or sooner when they are listed or exported.
+/// one, or sooner when they are listed or exported. What it changed of the piece as the review
+/// shows it is returned, so the review does not read the whole source again after each one.
 #[tauri::command]
-pub async fn save_correction(state: State<'_, AppState>, correction: Correction) -> CmdResult<()> {
+pub async fn save_correction(
+    state: State<'_, AppState>,
+    correction: Correction,
+) -> CmdResult<kalamu_engine::PieceCorrected> {
     let engine = state.engine.clone();
-    off_thread(move || Ok(engine.save_correction(correction)?)).await
+    off_thread(move || Ok(engine.save_correction_shown(correction)?)).await
 }
 
 /// Makes one change to a page's rows in a records analysis (a cell, a row added or removed),
@@ -402,7 +419,7 @@ pub async fn export_qda(
 ) -> CmdResult<()> {
     let engine = state.engine.clone();
     off_thread(move || {
-        let project = crate::headless::qda::job(&engine, job_id, setup_id)?;
+        let project = kalamu_shell::qda::job(&engine, job_id, setup_id)?;
         super::write_qdpx(std::path::Path::new(&path), &project)
     })
     .await
@@ -435,4 +452,24 @@ pub async fn job_agreement(state: State<'_, AppState>, job_id: JobId) -> CmdResu
 #[tauri::command]
 pub async fn diff_texts(left: String, right: String) -> CmdResult<Vec<DiffSpan>> {
     off_thread(move || Ok(kalamu_engine::diff(&left, &right))).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::page_answer;
+
+    /// The layout `readPage` reads (`src/lib/pageShown.test.ts` holds the other side).
+    #[test]
+    fn a_page_is_sent_as_its_media_type_counted_and_named_then_its_bytes() {
+        let answer = page_answer("application/pdf", b"%PDF");
+        assert_eq!(answer[0], 15);
+        assert_eq!(&answer[1..16], b"application/pdf");
+        assert_eq!(&answer[16..], b"%PDF");
+        // A page of no bytes, and a media type too long to count, are still well formed.
+        assert_eq!(page_answer("image/png", b""), b"\x09image/png");
+        let long = "x".repeat(300);
+        let answer = page_answer(&long, b"ab");
+        assert_eq!(answer[0], 255);
+        assert_eq!(answer.len(), 1 + 255 + 2);
+    }
 }

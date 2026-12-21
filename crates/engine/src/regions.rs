@@ -9,6 +9,7 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Mutex;
 
 use kalamu_core::{
     Correction, InputKind, JobId, PageHalf, PageRegions, PieceRef, PieceState, SetupId, SourceFile,
@@ -21,6 +22,16 @@ use crate::{Engine, EngineError};
 
 pub(crate) mod drawn;
 pub(crate) mod export;
+
+/// What the engine keeps for the review alone, between two of its requests.
+#[derive(Default)]
+pub(crate) struct Review {
+    /// The pages' sizes of the source last shown in the review, for estimated lines.
+    pub(crate) page_sizes: Mutex<PageSizes>,
+    /// The last region cut from a page, by what it was cut from: the estimate cuts it, and the
+    /// request that follows sends the same picture without cutting it again.
+    pub(crate) region_cut: Mutex<Option<(String, kalamu_core::PreparedInput)>>,
+}
 
 /// The displayed sizes of one source's pages, by page number, as last read: the review moves
 /// through one source's pages at a time, so its file is opened once for them.
@@ -118,7 +129,7 @@ impl Engine {
     /// is read again.
     fn page_size(&self, source: &SourceFile, number: u32) -> Option<(f32, f32)> {
         {
-            let cache = lock(&self.page_sizes);
+            let cache = lock(&self.review.page_sizes);
             if cache.source == Some(source.id)
                 && let Some(size) = cache.sizes.get(&number)
             {
@@ -127,7 +138,7 @@ impl Engine {
         }
         // Read without holding the lock: a large PDF takes a moment to parse.
         let read = read_page_sizes(source, number);
-        let mut cache = lock(&self.page_sizes);
+        let mut cache = lock(&self.review.page_sizes);
         if cache.source != Some(source.id) {
             *cache = PageSizes {
                 source: Some(source.id),

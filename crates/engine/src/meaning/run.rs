@@ -12,8 +12,7 @@ use kalamu_core::{
 
 use super::{Meaning, MeaningError, MeaningProgress, Running, cost};
 use crate::control::lock;
-use crate::gate::Told;
-use crate::retry::{Retry, wait_unless_stopped};
+use crate::retry::{Call, Next, Retry, Tried, usual};
 
 /// What a run needs, checked before it starts: the model, its embedder and key, the
 /// researcher's consent.
@@ -63,6 +62,44 @@ impl Meaning {
             Err(err) => tracing::warn!(error = %err, "a failed preparation was not recorded"),
         }
         e
+    }
+}
+
+/// A call for vectors, as [`crate::retry::send`] makes it.
+struct Embedding<'a> {
+    ready: &'a Ready,
+    role: EmbedRole,
+    texts: &'a [String],
+    stop: &'a StopSignal,
+}
+
+impl Call for Embedding<'_> {
+    type Answer = Embedded;
+    type Early = std::convert::Infallible;
+
+    async fn attempt(&mut self) -> Result<Result<Embedded, ProviderError>, Self::Early> {
+        let ready = self.ready;
+        let request = EmbedRequest {
+            model: &ready.model.id,
+            role: self.role,
+            texts: self.texts,
+            dimensions: ready.model.length_asked(ready.choice.space.dimensions),
+            stop: self.stop,
+        };
+        Ok(ready.embedder.embed(ready.key.as_ref(), request).await)
+    }
+
+    fn failed(
+        &mut self,
+        err: ProviderError,
+        _in_a_row: u32,
+        retry: &mut Retry,
+    ) -> Next<Self::Early> {
+        let next = usual(err, retry);
+        if let Next::Wait(delay, e) = &next {
+            tracing::info!(?delay, error = %e, "embedding retried");
+        }
+        next
     }
 }
 
@@ -150,6 +187,44 @@ impl Meaning {
         let outcome = self.run_claimed(ready).await;
         lock(&self.running).remove(&project);
         outcome
+    }
+
+    /// Records how a run ended, and says it: failed with `failure`, stopped as `stopped` says
+    /// (paused or cancelled), or done. A failure is the one returned, whether or not its record
+    /// could be written; a run that ended well and could not be recorded returns that error.
+    pub(super) fn end_run(
+        &self,
+        mut run: EmbeddingRun,
+        failure: Option<MeaningError>,
+        stopped: Option<EmbeddingRunState>,
+        tell: &dyn Fn(&EmbeddingRun),
+    ) -> Result<EmbeddingRun, MeaningError> {
+        run.ended_at = Some(Timestamp::now());
+        run.state = match &failure {
+            Some(e) => {
+                run.error = Some(e.code().to_string());
+                run.detail = Some(e.to_string());
+                EmbeddingRunState::Failed
+            }
+            None => stopped.unwrap_or(EmbeddingRunState::Done),
+        };
+        let recorded = self.log.update_run(&run);
+        // A run's cost is written to the ledger with it: the month's total is read again.
+        self.engine.ledger_changed();
+        match failure {
+            Some(e) => {
+                if let Err(err) = recorded {
+                    tracing::warn!(error = %err, "a failed preparation was not recorded");
+                }
+                tell(&run);
+                Err(e)
+            }
+            None => {
+                recorded?;
+                tell(&run);
+                Ok(run)
+            }
+        }
     }
 
     async fn run_claimed(&self, ready: Ready) -> Result<EmbeddingRun, MeaningError> {
@@ -241,14 +316,24 @@ impl Meaning {
                             vector,
                         })
                         .collect();
-                    // Written before anything else, so a crash after a call loses only it.
-                    self.vectors.put(&space, &chunks)?;
+                    // Written before anything else, so a crash after a call loses only it. Not
+                    // written: the run ends here as failed, never left recorded as running.
+                    if let Err(e) = self.vectors.put(&space, &chunks) {
+                        failure = Some(e.into());
+                        break;
+                    }
                     run.chunks += batch.len() as u32;
                     run.tokens += answer.input_tokens;
                     if !ready.model.local {
                         run.cost_usd = cost(run.tokens, ready.model.input_price);
                     }
-                    self.log.update_run(&run)?;
+                    let recorded = self.log.update_run(&run);
+                    // Its cost is written to the ledger with it.
+                    self.engine.ledger_changed();
+                    if let Err(e) = recorded {
+                        failure = Some(e.into());
+                        break;
+                    }
                     tell(&run);
                 }
                 Called::Stopped => break,
@@ -258,22 +343,10 @@ impl Meaning {
                 }
             }
         }
-        run.ended_at = Some(Timestamp::now());
-        run.state = match &failure {
-            Some(e) => {
-                run.error = Some(e.code().to_string());
-                run.detail = Some(e.to_string());
-                EmbeddingRunState::Failed
-            }
-            None if stop.is_stopped() => (*lock(&asked)).unwrap_or(EmbeddingRunState::Paused),
-            None => EmbeddingRunState::Done,
-        };
-        self.log.update_run(&run)?;
-        tell(&run);
-        match failure {
-            Some(e) => Err(e),
-            None => Ok(run),
-        }
+        let stopped = stop
+            .is_stopped()
+            .then(|| (*lock(&asked)).unwrap_or(EmbeddingRunState::Paused));
+        self.end_run(run, failure, stopped, &tell)
     }
 
     /// One call, tried again after a rate limit or a passing failure as the engine tries a
@@ -285,7 +358,6 @@ impl Meaning {
         texts: &[String],
         stop: &StopSignal,
     ) -> Called {
-        let mut last = ProviderError::Other("no attempt".into());
         // The provider's pace, shared with its jobs' calls: a limit one of them meets holds
         // these too, and the other way round.
         let gate = self.engine.gate(&ready.embedder.id());
@@ -296,38 +368,20 @@ impl Meaning {
         if matches!(role, EmbedRole::Passage) {
             retry = retry.patient();
         }
-        while retry.may_send() {
-            if gate.ready(stop).await {
-                return Called::Stopped;
+        let mut embedding = Embedding {
+            ready,
+            role,
+            texts,
+            stop,
+        };
+        match crate::retry::send(&mut embedding, &gate, retry, stop).await {
+            Tried::Answer(answer) => Called::Answer(answer),
+            Tried::Stopped => Called::Stopped,
+            Tried::Failed(last) => {
+                Called::Failed(last.unwrap_or_else(|| ProviderError::Other("no attempt".into())))
             }
-            let request = EmbedRequest {
-                model: &ready.model.id,
-                role,
-                texts,
-                dimensions: ready.model.length_asked(ready.choice.space.dimensions),
-                stop,
-            };
-            let answer = ready.embedder.embed(ready.key.as_ref(), request).await;
-            gate.tell(match &answer {
-                Ok(_) => Told::Passed,
-                Err(e) => Told::Failed(e),
-            });
-            match answer {
-                Ok(answer) => return Called::Answer(answer),
-                Err(ProviderError::Interrupted) => return Called::Stopped,
-                Err(e) => {
-                    let Some(delay) = retry.after(&e) else {
-                        return Called::Failed(e);
-                    };
-                    tracing::info!(?delay, error = %e, "embedding retried");
-                    last = e;
-                    if wait_unless_stopped(delay, stop).await {
-                        return Called::Stopped;
-                    }
-                }
-            }
+            Tried::Ended(never) => match never {},
         }
-        Called::Failed(last)
     }
 
     /// The question's vector, with the project's model: refused without consent for a cloud
@@ -358,12 +412,15 @@ impl Meaning {
             Called::Stopped => return Err(MeaningError::Provider(ProviderError::Interrupted)),
             Called::Failed(e) => return Err(MeaningError::Provider(e)),
         };
-        self.log.add_query(
+        let recorded = self.log.add_query(
             choice.project_id,
             &choice.space,
             answer.input_tokens,
             cost(answer.input_tokens, price),
-        )?;
+        );
+        // A question's cost is written to the ledger with it.
+        self.engine.ledger_changed();
+        recorded?;
         let vector = answer
             .vectors
             .into_iter()

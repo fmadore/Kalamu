@@ -14,6 +14,7 @@ import type { LibraryRead } from './bindings/LibraryRead.js';
 import type { PullProgress } from './bindings/PullProgress.js';
 import type { ComparisonReport } from './bindings/ComparisonReport.js';
 import type { Correction } from './bindings/Correction.js';
+import type { DownloadProgress } from './bindings/DownloadProgress.js';
 import type { PassageAsk } from './bindings/PassageAsk.js';
 import type { PassageEstimate } from './bindings/PassageEstimate.js';
 import type { PassageProposal } from './bindings/PassageProposal.js';
@@ -21,6 +22,7 @@ import type { ReadingEffect } from './bindings/ReadingEffect.js';
 import type { RegionAsk } from './bindings/RegionAsk.js';
 import type { RegionReading } from './bindings/RegionReading.js';
 import type { SpeakerNames } from './bindings/SpeakerNames.js';
+import type { StateChanged } from './bindings/StateChanged.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import type { Pipeline } from './bindings/Pipeline.js';
 import type { ExportProfile } from './bindings/ExportProfile.js';
@@ -79,6 +81,7 @@ import type { DrawnRegion } from './bindings/DrawnRegion.js';
 import type { RegionDraft } from './bindings/RegionDraft.js';
 import type { PieceAudio } from './bindings/PieceAudio.js';
 import type { PieceAsLeft } from './bindings/PieceAsLeft.js';
+import type { PieceCorrected } from './bindings/PieceCorrected.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { Preset } from './bindings/Preset.js';
 import type { SearchProgress } from './bindings/SearchProgress.js';
@@ -290,6 +293,8 @@ export const api = {
 	deleteJobs: (ids: string[]) => invoke<void>('delete_jobs', { ids }),
 	renameJob: (id: string, name: string) => invoke<void>('rename_job', { id, name }),
 	listJobs: () => invoke<JobSummary[]>('list_jobs'),
+	/** One job's row of that list, read alone while the job runs. */
+	jobSummary: (id: string) => invoke<JobSummary>('job_summary', { id }),
 	/** The names of every job's sources, for finding a job by a file it read. */
 	jobSources: () => invoke<JobSources[]>('job_sources'),
 	getJob: (id: string) => invoke<Job>('get_job', { id }),
@@ -323,8 +328,9 @@ export const api = {
 	/** The start of one piece's text as the researcher left it, for the job page's latest result. */
 	pieceAsLeft: (jobId: string, setupId: string, sourceId: string, index: number) =>
 		invoke<PieceAsLeft | null>('piece_as_left', { jobId, setupId, sourceId, index }),
+	/** One page of a scan, its bytes as they are: read with `readPage` (`pageShown.ts`). */
 	piecePreview: (jobId: string, sourceId: string, index: number) =>
-		invoke<PagePreview>('piece_preview', { jobId, sourceId, index }),
+		invoke<ArrayBuffer | Uint8Array | number[]>('piece_preview', { jobId, sourceId, index }),
 	/** Where the text of a piece sits on it, under one set-up, placed in the text shown. */
 	pageRegions: (jobId: string, sourceId: string, setupId: string, index: number) =>
 		invoke<PageRegions>('page_regions', { jobId, sourceId, setupId, index }),
@@ -354,7 +360,9 @@ export const api = {
 	},
 	sourceText: (jobId: string, sourceId: string) =>
 		invoke<string>('source_text', { jobId, sourceId }),
-	saveCorrection: (correction: Correction) => invoke<void>('save_correction', { correction }),
+	/** Stores a correction, and says what it changed of the piece as the review shows it. */
+	saveCorrection: (correction: Correction) =>
+		invoke<PieceCorrected>('save_correction', { correction }),
 	/** Makes one change to a page's rows in a records analysis, in its corrected answers. */
 	editRows: (jobId: string, setupId: string, sourceId: string, index: number, change: RowEdit) =>
 		invoke<void>('edit_rows', { jobId, setupId, sourceId, index, change }),
@@ -441,6 +449,8 @@ export const api = {
 
 export const on = {
 	progress: (handler: (event: ProgressEvent) => void) => listen('progress', handler),
+	/** Progress events were dropped on their way: everything they tell of is read again. */
+	progressResync: (handler: () => void) => listen<null>('progress-resync', handler),
 	/** The window closed or the app quit while jobs run or changes are not saved: whether jobs
 	 * run, to ask about them once the changes are settled. */
 	closeRequested: (handler: (jobs: boolean) => void) => listen<boolean>('close-requested', handler),
@@ -452,8 +462,15 @@ export const on = {
 		listen('meaning-progress', handler),
 	/** The offline status changed outside a command: read it again. */
 	offlineChanged: (handler: () => void) => listen<null>('offline-changed', handler),
+	/** How many bytes of an offline model's download have come, twice a second while it runs. */
+	offlineDownload: (handler: (event: DownloadProgress) => void) =>
+		listen('offline-download', handler),
+	/** Progress of the search by meaning was dropped on its way: its status is read again. */
+	meaningResync: (handler: () => void) => listen<null>('meaning-resync', handler),
 	/** The model list was refreshed at start-up: read it again, with the release it names. */
 	catalogChanged: (handler: () => void) => listen<null>('catalog-changed', handler),
+	/** A command `kalamu-cli` handed to the app changed its settings, keys or servers. */
+	stateChanged: (handler: (what: StateChanged) => void) => listen('state-changed', handler),
 	/** How far a project file is written or opened, in bytes of the files it carries. */
 	projectFileProgress: (handler: (event: ProjectFileProgress) => void) =>
 		listen('project-file-progress', handler),

@@ -4,6 +4,7 @@
 // top layer are as tall as what they hold.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 const VIEWS = [
 	'',
@@ -127,8 +128,7 @@ test.describe('menus are their content’s height', () => {
 	test.describe.configure({ timeout: 60_000 });
 
 	test('a job’s menu', async ({ page }) => {
-		await page.goto('/?mock&view=all-jobs');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'all-jobs');
 		const more = page
 			.getByRole('main')
 			.getByRole('button', { name: /^Actions for “/ })
@@ -141,8 +141,7 @@ test.describe('menus are their content’s height', () => {
 	});
 
 	test('a name’s menu in an analysis, and its Rename box', async ({ page }) => {
-		await page.goto('/?mock&view=review-analysis');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'review-analysis');
 		const dakar = page
 			.getByRole('main')
 			.getByRole('region', { name: 'Answers' })
@@ -158,8 +157,7 @@ test.describe('menus are their content’s height', () => {
 	});
 
 	test('the passage menu', async ({ page }) => {
-		await page.goto('/?mock&view=review');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'review');
 		const text = page.getByRole('main').getByRole('region', { name: 'Reading text' });
 		await expect(text).toContainText('deux cents fidèles', { timeout: 30_000 });
 		await page.locator('.page').first().focus();
@@ -185,8 +183,7 @@ test.describe('menus are their content’s height', () => {
 // (#53's last point). The control pressed is now its opener in every engine.
 test.describe('the focus goes back to the button clicked', () => {
 	test('a dialog', async ({ page }) => {
-		await page.goto('/?mock&view=settings-about');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'settings-about');
 		const open = page.getByRole('main').getByRole('button', { name: 'Save a diagnostics file…' });
 		await open.click();
 		const dialog = page.getByRole('dialog', { name: 'Save a diagnostics file' });
@@ -196,8 +193,7 @@ test.describe('the focus goes back to the button clicked', () => {
 	});
 
 	test('a job’s menu', async ({ page }) => {
-		await page.goto('/?mock&view=all-jobs');
-		await page.waitForLoadState('networkidle');
+		await openView(page, 'all-jobs');
 		const more = page
 			.getByRole('main')
 			.getByRole('button', { name: /^Actions for “/ })

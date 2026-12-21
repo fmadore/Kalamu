@@ -143,9 +143,9 @@ fn checked(data: &Path, chosen: &Path) -> Result<Plan, Refusal> {
         .or_else(|| data.file_name())
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Kalamu Data".into());
-    let synced = crate::headless::folders::synced_folders();
-    let maybe: Vec<(PathBuf, String)> = crate::headless::folders::maybe_synced();
-    let refused: Vec<PathBuf> = crate::headless::folders::redirected();
+    let synced = kalamu_shell::folders::synced_folders();
+    let maybe: Vec<(PathBuf, String)> = kalamu_shell::folders::maybe_synced();
+    let refused: Vec<PathBuf> = kalamu_shell::folders::redirected();
     let left: Vec<String> = platform::WEBVIEW_DATA
         .iter()
         .map(|s| (*s).to_string())
@@ -265,10 +265,15 @@ pub async fn cancel_data_move(state: State<'_, AppState>) -> CmdResult<()> {
 /// Restarts Kalamu to finish a move whose copy waits: the switch is made before anything opens
 /// a file. Refused while a job runs.
 #[tauri::command]
-pub fn restart_to_move(app: AppHandle, state: State<'_, AppState>) -> CmdResult<()> {
-    if super::window::jobs_running(&state) {
-        return Err(AppError::new(id::JOBS_RUNNING, "move the data folder"));
-    }
+pub async fn restart_to_move(app: AppHandle) -> CmdResult<()> {
+    // The running jobs are asked of the job database: off the window's thread.
+    super::with_state(app.clone(), |state| {
+        if super::window::jobs_running(state) {
+            return Err(AppError::new(id::JOBS_RUNNING, "move the data folder"));
+        }
+        Ok(())
+    })
+    .await?;
     tracing::info!("restarting to move the data folder");
     // Files left out of date are written, and Whisper let go, as at any exit.
     app.request_restart();

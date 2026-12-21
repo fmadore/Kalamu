@@ -49,7 +49,7 @@ pub fn webview_missing() -> Option<String> {
 /// `~/.local/share/kalamu`) and its logs (`$XDG_STATE_HOME/kalamu`, by default
 /// `~/.local/state/kalamu`). No earlier folder to move: Kalamu was never built for Linux before.
 pub fn data_folder() -> (AppDirectoriesOverride, Moved) {
-    use crate::headless::folders::{FOLDER, usual, xdg};
+    use kalamu_shell::folders::{FOLDER, usual, xdg};
     match (usual(), xdg("XDG_STATE_HOME", ".local/state")) {
         (Some(usual), Some(state)) => {
             let (data, moved) = super::settle(usual.data, &usual.earlier);

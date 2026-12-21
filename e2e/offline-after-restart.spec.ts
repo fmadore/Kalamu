@@ -4,16 +4,11 @@
 // (`?mock`); a reload is the restart, with what the webview keeps on this computer kept.
 
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page, extra = ''): Promise<ReturnType<Page['getByRole']>> {
-	await page.goto(`/?mock&view=new${extra}`);
-	await page.waitForLoadState('networkidle');
-	return page.getByRole('main');
-}
+import { openView } from './helpers.js';
 
 test('the offline model last started comes back after a restart', async ({ page }) => {
 	// `long`: the sample data that starts jobs.
-	let main = await open(page, '&long');
+	let main = await openView(page, 'new', '&long');
 	await main.getByRole('button', { name: 'Add files' }).click();
 	await expect(main.getByRole('button', { name: /^Remove / })).not.toHaveCount(0);
 	let setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
@@ -32,7 +27,7 @@ test('the offline model last started comes back after a restart', async ({ page 
 		.toContain('tesseract-5');
 
 	// Closed and opened again.
-	main = await open(page);
+	main = await openView(page, 'new');
 	setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	await expect(setups.getByRole('combobox', { name: 'Model' }).first()).toHaveText(/Tesseract/);
 	await expect(main.getByRole('region', { name: 'Language' })).toContainText('French');

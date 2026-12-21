@@ -1,13 +1,20 @@
 // Display helpers around Rust's `TaskChoices` (#498): maps offered model IDs returned by
 // `task_choices` onto catalogue entries for `ModelPicker`, keeping a currently chosen replaced
-// or retired model visible in its dropdown. Model selection, defaults and request resolution
-// live exclusively in Rust (`kalamu_catalog::choice` and `kalamu_engine::starts`).
+// or retired model visible in its dropdown. Model selection, defaults, request resolution and
+// whether a model can run now live exclusively in Rust (`kalamu_catalog::choice` and
+// `kalamu_engine::starts`): a form reads the answer here, and asks again when this computer
+// changes (`onReadinessChange`).
+
+import { untrack } from 'svelte';
+import type { CannotRun } from './bindings/CannotRun.js';
 
 import type { Catalog } from './bindings/Catalog.js';
 import type { ModelInfo } from './bindings/ModelInfo.js';
 import type { SetupChoice } from './bindings/SetupChoice.js';
 import type { TaskChoices } from './bindings/TaskChoices.js';
+import type { ResolvedSetups } from './bindings/ResolvedSetups.js';
 import { findModel } from './newJobModels.js';
+import { app } from './state.svelte.js';
 
 /** Blank set-up placeholder while `task_choices` has not yet replied. */
 export function emptyDraft(presetId: string | null = null): SetupChoice {
@@ -39,8 +46,51 @@ export function emptyChoices(presetId: string | null = null): TaskChoices {
 		used_last_offline: false,
 		merge_providers: [],
 		merge_offered: {},
-		merge_defaults: {}
+		merge_defaults: {},
+		cannot_run: {}
 	};
+}
+
+/** Nothing resolved yet: no set-up, so nothing ready. */
+export function emptyResolved(): ResolvedSetups {
+	return { setups: [], requests: [], offered_formats: [], ready: false, blockers: [] };
+}
+
+/** Why a model `choices` offers (a table of contents' combining model too) cannot run now, as
+ * Rust said; `null` for one that can, and for a model `choices` does not list. */
+export function whyNot(choices: TaskChoices, provider: string, model: string): CannotRun | null {
+	return choices.cannot_run[provider]?.[model] ?? null;
+}
+
+/** Whether `choices` offers the model and it can run now: false until Rust has answered. */
+export function runsNow(choices: TaskChoices, provider: string, model: string): boolean {
+	return (
+		(choices.offered[provider] ?? []).includes(model) && whyNot(choices, provider, model) === null
+	);
+}
+
+/** Whether an offered model is an offline one still to download, which its name then says. */
+export function toDownload(choices: TaskChoices, provider: string, model: string): boolean {
+	return whyNot(choices, provider, model) === 'not_downloaded';
+}
+
+/**
+ * Calls `ask` again whenever what this computer can run may have changed: a key saved or
+ * removed, an offline model downloaded or removed, the list of models replaced. The app reads
+ * the three again on the shell's events (`state-changed`, `offline-download`, a job's
+ * progress), so a form that asks Rust for its choices here never keeps a stale answer. Not
+ * called for the first reading: the form asks that itself. For a component's set-up.
+ */
+export function onReadinessChange(ask: () => void): void {
+	let first = true;
+	$effect(() => {
+		void [app.keys, app.offline, app.catalog];
+		if (first) {
+			first = false;
+			return;
+		}
+		untrack(ask);
+	});
 }
 
 /** Offered models of `provider` from `choices`, resolved to catalogue metadata. */

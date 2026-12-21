@@ -14,7 +14,7 @@
 		refusalText,
 		statusText
 	} from '#lib/secondPlace.js';
-	import { sayFailure, toast } from '#lib/state.svelte.js';
+	import { sayFailure, toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let { view, onchange }: { view: DatabaseCopies; onchange: (view: DatabaseCopies) => void } =

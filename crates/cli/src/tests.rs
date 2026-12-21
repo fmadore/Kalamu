@@ -32,6 +32,7 @@ mod decisions;
 mod decisions_saved;
 mod diagnostics;
 mod dictionary;
+mod events;
 mod exports;
 mod help;
 mod ipc;
@@ -77,10 +78,6 @@ impl Provider for StandIn {
         ProviderId::new("gemini")
     }
 
-    fn batches(&self, _task: Task, _model: &str) -> bool {
-        self.batching.load(Ordering::SeqCst)
-    }
-
     fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
         &["application/pdf", kalamu_core::YOUTUBE_LINK]
     }
@@ -117,6 +114,39 @@ impl Provider for StandIn {
 
     async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
         Ok(vec![MODEL.into()])
+    }
+
+    fn batching(&self) -> Option<&dyn kalamu_core::Batching> {
+        Some(self)
+    }
+}
+
+#[async_trait::async_trait]
+impl kalamu_core::Batching for StandIn {
+    fn batches(&self, _task: Task, _model: &str) -> bool {
+        self.batching.load(Ordering::SeqCst)
+    }
+
+    async fn submit_batch(
+        &self,
+        _key: &ApiKey,
+        _requests: &[(String, ProcessRequest<'_>)],
+    ) -> Result<String, ProviderError> {
+        Err(ProviderError::Unsupported("batches".into()))
+    }
+
+    async fn poll_batch(
+        &self,
+        _key: &ApiKey,
+        _batch_id: &str,
+        _context: kalamu_core::BatchContext<'_>,
+        _ids: &[String],
+    ) -> Result<kalamu_core::BatchProgress, ProviderError> {
+        Err(ProviderError::Unsupported("batches".into()))
+    }
+
+    async fn cancel_batch(&self, _key: &ApiKey, _batch_id: &str) -> Result<(), ProviderError> {
+        Err(ProviderError::Unsupported("batches".into()))
     }
 }
 
@@ -295,6 +325,46 @@ async fn allow_send_agrees_for_this_run_only() {
     assert!(matches!(refused, Err(CliError::Consent(_))), "{refused:?}");
 }
 
+/// The engine is the guard (`tests/consent.rs` in the engine): it reads the settings this
+/// shell holds as they are now, and `--allow-send` only for as long as the command's shell
+/// lives. The command line's own question comes first, to say how to agree.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_engine_refuses_without_consent_whatever_a_command_asked() {
+    let gemini = [ProviderId::new("gemini")];
+    // How the engine's own refusal ends a command: the consent's exit code.
+    let refused = |shell: &Shell| {
+        shell
+            .engine
+            .check_consent(&gemini)
+            .err()
+            .map(|e| CliError::from(e).code())
+    };
+    let f = Folder::new();
+    let shell = f.shell();
+    // Nothing agreed to: the engine refuses on its own, with the consent's exit code.
+    assert_eq!(refused(&shell), Some(Code::Consent));
+    // Agreed for this run: it holds while this shell does, and not for another.
+    let code = commands::run(&shell, f.run(true, None), OUT).await.unwrap();
+    assert_eq!(code, Code::Done);
+    assert!(shell.engine.check_consent(&gemini).is_ok());
+    drop(shell);
+
+    // Agreed to in the app's Settings: read from them, and withdrawn with them at once.
+    f.agree_in_settings();
+    let mut shell = f.shell();
+    assert!(shell.engine.check_consent(&gemini).is_ok());
+    shell
+        .change_settings(|now| {
+            let mut next = now.clone();
+            next.ai_consent.clear();
+            Ok(next)
+        })
+        .unwrap();
+    assert_eq!(refused(&shell), Some(Code::Consent));
+    let job = shell.engine.jobs().unwrap()[0].id;
+    assert!(shell.engine.start(job).is_ok(), "nothing left to send");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_project_kept_on_this_computer_is_refused_whatever_the_consent() {
     let f = Folder::new();
@@ -335,7 +405,7 @@ async fn a_project_kept_on_this_computer_is_refused_a_server_said_to_lead_to_ano
                         "context": 16384, "max_output": 4096, "tried_at": "2026-12-16"}]}]}"#,
     )
     .unwrap();
-    crate::headless::servers::write(&f.data().join("servers.json"), &servers).unwrap();
+    kalamu_shell::servers::write(&f.data().join("servers.json"), &servers).unwrap();
     // The server's provider as the command line builds it, beside the stand-in.
     let http = kalamu_providers::client();
     let stand_in: Arc<dyn Provider> = f.stand_in.clone();
@@ -343,7 +413,7 @@ async fn a_project_kept_on_this_computer_is_refused_a_server_said_to_lead_to_ano
         f.data(),
         None,
         Wiring {
-            providers: Some(crate::headless::servers::providers(
+            providers: Some(kalamu_shell::servers::providers(
                 &[stand_in],
                 &http,
                 &servers,

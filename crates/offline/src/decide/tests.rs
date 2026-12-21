@@ -169,7 +169,7 @@ fn answers(request: &Value) -> Value {
 }
 
 /// The test executable as the server, playing `role`.
-fn fake(role: &str, seen: &Path) -> Llama {
+pub(crate) fn fake(role: &str, seen: &Path) -> Llama {
     Llama::server_at(
         std::env::current_exe().unwrap(),
         [
@@ -197,6 +197,7 @@ static TINY_ENCODER: ModelFile = ModelFile {
     source: "",
     languages: &[],
     pair: None,
+    memory: None,
 };
 static TINY_OMNI_ENCODER: ModelFile = ModelFile {
     id: "d1-omni-2b-encoder",
@@ -206,6 +207,7 @@ static TINY_OMNI_ENCODER: ModelFile = ModelFile {
     source: "",
     languages: &[],
     pair: None,
+    memory: None,
 };
 static TINY: [ModelFile; 2] = [
     ModelFile {
@@ -216,6 +218,7 @@ static TINY: [ModelFile; 2] = [
         source: "",
         languages: &[],
         pair: Some(&TINY_ENCODER),
+        memory: None,
     },
     ModelFile {
         id: "d1-omni-2b",
@@ -225,6 +228,7 @@ static TINY: [ModelFile; 2] = [
         source: "",
         languages: &[],
         pair: Some(&TINY_OMNI_ENCODER),
+        memory: None,
     },
 ];
 static TINY_SET: ModelSet = ModelSet {
@@ -329,7 +333,7 @@ fn input(mime: &str, bytes: Vec<u8>) -> PreparedInput {
     PreparedInput {
         piece: PieceRef::Whole,
         mime: mime.into(),
-        bytes,
+        bytes: bytes.into(),
         file_name: "lettre".into(),
     }
 }
@@ -424,10 +428,9 @@ async fn the_pieces_share_one_server_and_come_back_as_probabilities() {
         Some("tiny llama.cpp 1.2.0 (build 13368, commit 7b923e6)")
     );
     // Nothing asked it for long: ended, its input closed.
-    lock(&s.decider.inner.server).as_mut().unwrap().last_used -= IDLE_UNLOAD;
-    s.decider.inner.sweep();
+    s.decider.inner.warm.sweep_as_if_unused();
     assert!(s.ended().await);
-    assert!(lock(&s.decider.inner.server).is_none());
+    assert!(!s.decider.inner.warm.is_running());
 }
 
 #[tokio::test]
@@ -486,7 +489,7 @@ async fn a_text_too_long_is_refused_in_words_a_researcher_can_act_on() {
     };
     assert!(message.contains("too long"), "{message}");
     // The server is fine: kept for the next piece.
-    assert!(lock(&s.decider.inner.server).is_some());
+    assert!(s.decider.inner.warm.is_running());
 }
 
 #[tokio::test]
@@ -498,7 +501,7 @@ async fn a_server_that_does_not_start_says_why() {
         panic!("{failed:?}");
     };
     assert!(message.contains("failed to load model"), "{message}");
-    assert!(lock(&s.decider.inner.server).is_none());
+    assert!(!s.decider.inner.warm.is_running());
 }
 
 #[tokio::test]
@@ -507,7 +510,7 @@ async fn a_server_that_ends_mid_request_is_started_again_for_the_next_piece() {
     let text = input("text/plain", b"text".to_vec());
     let failed = decide(&s.decider, &text, &questions(), &StopSignal::default()).await;
     assert!(matches!(failed, Err(ProviderError::Other(_))), "{failed:?}");
-    assert!(lock(&s.decider.inner.server).is_none());
+    assert!(!s.decider.inner.warm.is_running());
     let _ = decide(&s.decider, &text, &questions(), &StopSignal::default()).await;
     assert_eq!(s.lines("starts").len(), 2);
 }
@@ -527,7 +530,7 @@ async fn a_stop_ends_the_server_mid_request() {
     let stopped = decide(&s.decider, &text, &questions(), &stop).await;
     assert_eq!(stopped.unwrap_err(), ProviderError::Interrupted);
     assert!(started.elapsed() < Duration::from_secs(20));
-    assert!(lock(&s.decider.inner.server).is_none());
+    assert!(!s.decider.inner.warm.is_running());
 }
 
 /// Removing the model in Settings ends the server that holds its files open, so they can go.
@@ -540,7 +543,7 @@ async fn removing_the_model_ends_its_server() {
         .unwrap();
     s.decider.models().remove("d1-2b").unwrap();
     assert!(s.ended().await);
-    assert!(lock(&s.decider.inner.server).is_none());
+    assert!(!s.decider.inner.warm.is_running());
     assert!(!s.dir.path().join("models").join("tiny.gguf").exists());
 }
 

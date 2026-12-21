@@ -24,30 +24,30 @@ pub(crate) fn confirmed(out: Out, question: &str) -> bool {
 /// `allow_send` (`--allow-send`, `--yes`) or, at a terminal, their answer agrees for this run;
 /// or that names a provider the engine does not know (a server since removed). Consent given in
 /// the app's Settings counts here too; consent given here is for this run only, and never
-/// written.
+/// written: the engine, which refuses the work itself without consent, is told it holds until
+/// the command ends ([`Shell::agree_for_now`]). This asks first, to put the question at a
+/// terminal and to say how to agree.
 pub(crate) fn agree(
     shell: &Shell,
     providers: Vec<ProviderId>,
     allow_send: bool,
     out: Out,
 ) -> Result<(), CliError> {
-    for provider in &providers {
-        shell.engine.provider(provider)?;
-    }
-    let ask = shell
-        .engine
-        .unconsented(&shell.settings.ai_consent, providers);
-    if ask.is_empty() || allow_send {
+    let ask = kalamu_shell::consent::to_ask(&shell.engine, providers)?;
+    if ask.is_empty() {
         return Ok(());
     }
-    let names = provider_names(&shell.engine, &ask);
-    if confirmed(
-        out,
-        &format!("This job sends your files to {names}. Send them? [y/N] "),
-    ) {
-        return Ok(());
+    if !allow_send {
+        let names = provider_names(&shell.engine, &ask);
+        if !confirmed(
+            out,
+            &format!("This job sends your files to {names}. Send them? [y/N] "),
+        ) {
+            return Err(CliError::Consent(names));
+        }
     }
-    Err(CliError::Consent(names))
+    shell.agree_for_now(&ask);
+    Ok(())
 }
 
 /// The providers' names as the catalogue gives them, a server of one's own by its name.

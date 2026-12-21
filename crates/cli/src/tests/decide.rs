@@ -20,9 +20,9 @@ use super::{Folder, OUT};
 use crate::commands::{self, RunAsked};
 use crate::decide::{self, DecideArgs};
 use crate::exit::{CliError, Code};
-use crate::headless::decided;
 use crate::keys::CliKeys;
 use crate::shell::{Shell, Wiring};
+use kalamu_shell::decided;
 
 /// Google's Decisions API, standing in, each file answered as its name says: `high.png` yes and
 /// a letter, readable; `middle.png` in between; the PDF's pages no, a register, barely legible;

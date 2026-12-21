@@ -104,7 +104,7 @@ async fn read_by_every_provider(answer: &str) -> Vec<Vec<FieldAnswer>> {
     let input = PreparedInput {
         piece: PieceRef::Whole,
         mime: "text/plain".into(),
-        bytes: passages().numbered().into_bytes(),
+        bytes: passages().numbered().into_bytes().into(),
         file_name: "passages.txt".into(),
     };
     let (fields, languages, options) = (schema(), LanguageChoice::Auto, SetupOptions::default());

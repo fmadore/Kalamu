@@ -104,7 +104,8 @@ async fn live_llama_server_single_model_and_router() {
         mime: "text/plain".into(),
         bytes: "Archive record entry in Bamako, 3 May 1957. "
             .repeat(650)
-            .into_bytes(),
+            .into_bytes()
+            .into(),
         file_name: "overflow.txt".into(),
     };
     let tuning = Tuning::default();

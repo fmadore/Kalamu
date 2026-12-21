@@ -6,12 +6,14 @@
 	import ModelsByToggle from './ModelsByToggle.svelte';
 	import SetupCard from './SetupCard.svelte';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
+	import type { SetupBlocker } from '#lib/bindings/SetupBlocker.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import { messages } from '#lib/i18n/index.js';
 	import type { Draft } from '#lib/newJobModels.js';
 	import { rulesFor } from '#lib/newJob.js';
-	import { app, go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
 	import { keepModelsBy, recallModelsBy } from '#lib/tiers.js';
 
 	let {
@@ -19,6 +21,7 @@
 		catalog,
 		task,
 		taskChoices,
+		blockers,
 		onadd,
 		projectNames
 	}: {
@@ -29,6 +32,9 @@
 		task: Task;
 		/** Offered providers, models and defaults from Rust (`task_choices`, #498). */
 		taskChoices: TaskChoices;
+		/** What keeps the set-ups from starting, each with its set-up's place, from Rust
+		 * (`resolve_setups`). */
+		blockers: SetupBlocker[];
 		/** Adds another set-up chosen by Rust for comparison. */
 		onadd: () => void | Promise<void>;
 		/** The names of the project the job is started from, for a model that spells them. */
@@ -69,6 +75,7 @@
 				compare={drafts.length > 1}
 				{task}
 				{taskChoices}
+				blockers={blockers.filter((b) => b.setup === i)}
 				{projectNames}
 				{rule}
 				by={modelsBy}

@@ -13,6 +13,8 @@ publish = false
 # this program, and Kalamu transcribes on the processor instead. The same design as Live
 # Translation's helper (docs/decisions/2026-11-08-whisper-graphics-processor.md).
 [dependencies]
+# The messages exchanged with the app, shared with `kalamu-offline` and `transcribe-helper`.
+kalamu-speech-protocol.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

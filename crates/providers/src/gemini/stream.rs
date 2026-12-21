@@ -8,7 +8,7 @@ use kalamu_core::ProviderError;
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 
-use crate::frames::{EVENT, Frames};
+use crate::frames::Frames;
 use crate::http::{SseCollector, status_error};
 
 /// Collects Gemini SSE chunks into one merged `GenerateContentResponse`.
@@ -23,19 +23,12 @@ pub(super) struct Events {
     saw_candidate: bool,
 }
 
-impl Events {
-    pub(super) fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
-        self.pending.push(bytes);
-        while let Some(event) = self.pending.next(EVENT) {
-            self.event(&event)?;
-        }
-        Ok(())
+impl SseCollector for Events {
+    fn frames(&mut self) -> &mut Frames {
+        &mut self.pending
     }
 
-    pub(super) fn finish(mut self) -> Result<Value, ProviderError> {
-        if let Some(rest) = self.pending.rest() {
-            self.event(&rest)?;
-        }
+    fn end(self) -> Result<Value, ProviderError> {
         let blocked = self
             .prompt_feedback
             .as_ref()
@@ -66,17 +59,8 @@ impl Events {
         Ok(response)
     }
 
-    fn event(&mut self, event: &str) -> Result<(), ProviderError> {
-        let data: Vec<&str> = event
-            .lines()
-            .filter_map(|line| line.strip_prefix("data:"))
-            .map(|d| d.strip_prefix(' ').unwrap_or(d))
-            .collect();
-        if data.is_empty() {
-            return Ok(());
-        }
-        let raw = data.join("\n");
-        let chunk: Value = serde_json::from_str(&raw).map_err(|e| {
+    fn event(&mut self, raw: &str) -> Result<(), ProviderError> {
+        let chunk: Value = serde_json::from_str(raw).map_err(|e| {
             ProviderError::Other(format!("Gemini streamed an unreadable event: {e}"))
         })?;
         if let Some(error) = chunk.get("error") {
@@ -86,7 +70,7 @@ impl Events {
                 .and_then(|c| u16::try_from(c).ok())
                 .and_then(|c| StatusCode::from_u16(c).ok())
                 .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-            return Err(status_error(code, None, &raw, "Google"));
+            return Err(status_error(code, None, raw, "Google"));
         }
         if let Some(feedback) = chunk.get("promptFeedback") {
             self.prompt_feedback = Some(feedback.clone());
@@ -112,16 +96,6 @@ impl Events {
             }
         }
         Ok(())
-    }
-}
-
-impl SseCollector for Events {
-    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
-        Events::feed(self, bytes)
-    }
-
-    fn finish(self) -> Result<Value, ProviderError> {
-        Events::finish(self)
     }
 }
 

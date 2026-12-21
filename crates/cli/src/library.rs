@@ -3,7 +3,7 @@
 //! nothing fetched; `run --library ADDRESS` reads it, fetches its pages politely into the data
 //! folder (`libraries/`), makes them one document in the manifest's order and runs on it. The
 //! reading, the address rule (`https` only, never this computer or the local network) and the
-//! fetching are `kalamu-iiif`'s, what the shells do around them `headless/library.rs`'s.
+//! fetching are `kalamu-iiif`'s, what the shells do around them `crates/shell/src/library.rs`'s.
 //!
 //! Nothing of the researcher's is sent to the library: only the addresses the manifest gives.
 //! A fetch stopped with Ctrl+C keeps the pages that came, and the next one goes on from them.
@@ -14,9 +14,9 @@ use kalamu_iiif::{IiifError, Library, LibraryRead, Volume};
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::library as shared;
 use crate::output::Out;
 use crate::shell::Shell;
+use kalamu_shell::library as shared;
 
 /// What `library` takes.
 #[derive(Args)]
@@ -84,9 +84,9 @@ pub async fn read(
 
 /// The languages the manifest's labels are read in: the interface's, as Settings sets it.
 fn languages(shell: &Shell) -> Vec<String> {
-    let system = crate::headless::settings::system_languages();
+    let system = kalamu_shell::settings::system_languages();
     let interface =
-        crate::headless::settings::interface_language_in(&shell.settings.language, &system);
+        kalamu_shell::settings::interface_language_in(&shell.settings.language, &system);
     shared::languages(interface)
 }
 

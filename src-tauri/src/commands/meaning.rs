@@ -25,26 +25,30 @@ pub async fn meaning_status(
 
 /// Makes a model the project's. Nothing is sent.
 #[tauri::command]
-pub fn choose_meaning_model(
-    state: State<'_, AppState>,
+pub async fn choose_meaning_model(
+    app: tauri::AppHandle,
     project: ProjectId,
     provider: ProviderId,
     model: String,
 ) -> CmdResult<SpaceChoice> {
-    Ok(state.meaning.choose(project, &provider, &model)?)
+    super::with_state(app, move |state| {
+        Ok(state.meaning.choose(project, &provider, &model)?)
+    })
+    .await
 }
 
 /// Records the researcher's consent to send the project's text, and then its questions, to its
 /// model's provider.
 #[tauri::command]
-pub fn consent_meaning(state: State<'_, AppState>, project: ProjectId) -> CmdResult<()> {
-    Ok(state.meaning.consent(project)?)
+pub async fn consent_meaning(app: tauri::AppHandle, project: ProjectId) -> CmdResult<()> {
+    super::with_state(app, move |state| Ok(state.meaning.consent(project)?)).await
 }
 
 /// Starts preparing the project's text: refused at once without a model, its consent, its key
 /// or its download; otherwise it runs on, batch by batch, telling the interface.
 #[tauri::command]
-pub fn prepare_meaning(state: State<'_, AppState>, project: ProjectId) -> CmdResult<()> {
+pub async fn prepare_meaning(app: tauri::AppHandle, project: ProjectId) -> CmdResult<()> {
+    super::with_state(app, move |state| {
     let ready = state.meaning.check(project)?;
     let meaning = state.meaning.clone();
     tauri::async_runtime::spawn(async move {
@@ -53,13 +57,16 @@ pub fn prepare_meaning(state: State<'_, AppState>, project: ProjectId) -> CmdRes
         }
     });
     Ok(())
+})
+    .await
 }
 
 /// Starts preparing the project's images, audio and video for multimodal search by meaning
 /// (#475): refused at once if the model does not support media or its multimodal projector is not
 /// downloaded yet.
 #[tauri::command]
-pub fn prepare_meaning_media(state: State<'_, AppState>, project: ProjectId) -> CmdResult<()> {
+pub async fn prepare_meaning_media(app: tauri::AppHandle, project: ProjectId) -> CmdResult<()> {
+    super::with_state(app, move |state| {
     let ready = state.meaning.check_media(project)?;
     let meaning = state.meaning.clone();
     tauri::async_runtime::spawn(async move {
@@ -68,6 +75,8 @@ pub fn prepare_meaning_media(state: State<'_, AppState>, project: ProjectId) -> 
         }
     });
     Ok(())
+})
+    .await
 }
 
 /// Pauses the preparation after the batch in flight; what was embedded is kept.
@@ -148,7 +157,6 @@ pub async fn meaning_answer(
     state
         .engine
         .check_kept_project_provider(project, &ask.provider)?;
-    super::consented(&state, &ask.provider)?;
     let meaning = state.meaning.clone();
     Ok(meaning.answer(project, ask).await?)
 }

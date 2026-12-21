@@ -104,7 +104,7 @@ fn transcript() -> PreparedInput {
     PreparedInput {
         piece,
         mime: "text/plain".into(),
-        bytes: numbered(&built.text, &built.turns).into_bytes(),
+        bytes: numbered(&built.text, &built.turns).into_bytes().into(),
         file_name: "entretien-turns.txt".into(),
     }
 }

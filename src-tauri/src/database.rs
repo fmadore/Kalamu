@@ -25,7 +25,9 @@ const FOLDER: &str = "backups";
 
 /// The protection of the job database, and what this launch did and found.
 pub struct Database {
-    pub protection: Protection,
+    /// Shared with a command `kalamu-cli` hands the app (`ipc.rs`), so that a copy goes to the
+    /// second place in one turn whoever sends it.
+    pub protection: std::sync::Arc<Protection>,
     pub launch: Mutex<Launch>,
 }
 
@@ -39,7 +41,7 @@ pub struct Launch {
     pub second: Option<Second>,
 }
 
-pub use crate::headless::second_place::Second;
+pub use kalamu_shell::second_place::Second;
 
 /// Opens the job database at launch: what the store's protection does, the researcher asked
 /// in a native message when the file cannot be read. What was done is logged.
@@ -59,7 +61,7 @@ pub fn open(data: &Path, logs: &Path) -> Result<(SqliteStore, Database), StartEr
         tracing::warn!(job = %job.id, reason = %job.reason, "a job's record cannot be read");
     }
     let database = Database {
-        protection,
+        protection: std::sync::Arc::new(protection),
         launch: Mutex::new(Launch {
             notes: opened.notes,
             checked: None,
@@ -118,7 +120,7 @@ pub fn kept_projects(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
     let state = app
         .try_state::<crate::commands::AppState>()
         .ok_or("the projects are not open yet")?;
-    crate::headless::second_place::kept_projects(&state.projects)
+    kalamu_shell::second_place::kept_projects(&state.projects)
 }
 
 /// Sends the newest daily copy to the second place, unless a project is kept on this
@@ -126,7 +128,7 @@ pub fn kept_projects(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
 pub fn send_second(app: &tauri::AppHandle) -> Option<Second> {
     let database = app.state::<Database>();
     database.protection.second_place()?;
-    let second = crate::headless::second_place::send(&database.protection, kept_projects(app))?;
+    let second = kalamu_shell::second_place::send(&database.protection, kept_projects(app))?;
     crate::lock(&database.launch).second = Some(second.clone());
     Some(second)
 }

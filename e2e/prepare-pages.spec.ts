@@ -4,10 +4,10 @@
 // other photos of the list are given the same preparation at once, and Undo puts each back.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 async function openPhotos(page: Page): Promise<void> {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	await page.getByRole('main').getByRole('button', { name: 'Add a folder' }).click();
 	await expect(
 		page.getByRole('main').getByRole('button', { name: 'Remove IMG_10.jpg' })

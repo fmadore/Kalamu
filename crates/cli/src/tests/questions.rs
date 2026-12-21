@@ -7,8 +7,8 @@ use kalamu_core::decision::QuestionKind;
 use kalamu_prompts::SavedQuestions;
 
 use super::*;
-use crate::headless::questions as shared;
 use crate::questions::{self, QuestionsAction};
+use kalamu_shell::questions as shared;
 
 /// `questions <words>` as typed.
 fn questions(shell: &Shell, words: &[&str]) -> Result<Code, CliError> {

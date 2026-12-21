@@ -1,5 +1,5 @@
 //! `models --refresh`: the model list checked for an update as Settings' *Check for an updated
-//! model list* checks it (`headless::catalog`), kept in the data folder when it is newer than the
+//! model list* checks it (`kalamu_shell::catalog`), kept in the data folder when it is newer than the
 //! one in use, and handed to the engine with the researcher's servers merged in, so the models
 //! listed after it are the new list's. Only Kalamu's repository is asked; nothing of the
 //! researcher's is sent.
@@ -7,15 +7,15 @@
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::{self, catalog::RefreshError};
 use crate::output::Out;
 use crate::shell::Shell;
+use kalamu_shell::catalog::RefreshError;
 
 /// The list at `url` (the repository's, [`kalamu_catalog::UPDATE_URL`]) downloaded, checked and
 /// kept when newer.
 pub async fn refresh(shell: &Shell, url: &str, out: Out) -> Result<Code, CliError> {
     let http = kalamu_providers::client();
-    let (text, downloaded) = match headless::catalog::download(&http, url).await {
+    let (text, downloaded) = match kalamu_shell::catalog::download(&http, url).await {
         Ok(fetched) => fetched,
         Err(e @ RefreshError::Download(_)) => return Err(CliError::Other(e.to_string())),
         Err(e @ RefreshError::TooNew(_)) => {
@@ -35,8 +35,8 @@ pub async fn refresh(shell: &Shell, url: &str, out: Out) -> Result<Code, CliErro
     let current = shell.engine.catalog();
     let newer = downloaded.is_newer_than(&current);
     if newer {
-        headless::catalog::keep(&shell.data.join("catalog.json"), &text);
-        let servers = headless::servers::load(&shell.data.join("servers.json"));
+        kalamu_shell::catalog::keep(&shell.data.join("catalog.json"), &text);
+        let servers = shell.servers();
         shell.engine.set_catalog(downloaded.with_servers(&servers));
     }
     let list = shell.engine.catalog();

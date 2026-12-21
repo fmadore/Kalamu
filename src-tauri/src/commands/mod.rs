@@ -20,7 +20,9 @@ pub mod passage;
 pub mod pipelines;
 pub mod presets;
 pub mod profiles;
+pub mod project_documents;
 pub mod project_file;
+pub mod project_jobs;
 pub mod projects;
 pub mod pseudonyms;
 pub mod questions;
@@ -127,6 +129,10 @@ pub struct AppState {
     /// The providers that never change while the app runs, the companies' and Kalamu's own
     /// engines: the engine is handed these and one per server whenever the servers change.
     pub fixed_providers: Vec<Arc<dyn kalamu_core::Provider>>,
+    /// The search by meaning's embedders that never change while the app runs, the companies'
+    /// and Kalamu's own: with the servers' they are all of them, as a command `kalamu-cli`
+    /// hands the app is given them (`ipc.rs`).
+    pub fixed_embedders: Vec<Arc<dyn kalamu_core::Embedder>>,
     pub paths: Paths,
     pub http: reqwest::Client,
     /// The last source opened for page previews, so flipping pages does not parse a large PDF
@@ -237,52 +243,16 @@ pub fn remember_settings_reset(set_aside: Option<PathBuf>) {
 }
 
 /// The providers among `providers` that send files off this computer and that the researcher
-/// has not agreed to send their files to, each once, in order: a company's service, or a
-/// server of the researcher's own on the network. An engine inside Kalamu, or a server at an
-/// address on this computer, sends nothing out. A provider the engine does not know (a server
-/// since removed) is not asked about: it can be sent nothing, and [`require_agreed`] refuses
-/// the work that names it.
+/// has not agreed to send their files to, each once, in order: what the interface asks about
+/// (`askConsent`) before it makes or starts work. The engine's rule, read from the settings as
+/// they are now, which `kalamu-cli` asks too; the engine itself refuses the work without
+/// consent on every path that makes or starts it (`provider.consent`, [`AppError`]'s wording of
+/// `EngineError::Consent`), so no command here checks it again.
 fn unconsented(
     state: &AppState,
     providers: impl IntoIterator<Item = ProviderId>,
 ) -> Vec<ProviderId> {
-    let agreed = crate::lock(&state.settings).ai_consent.clone();
-    // The engine's rule, which `kalamu-cli` asks too.
-    state.engine.unconsented(&agreed, providers)
-}
-
-/// Refuses work that would send files to a provider the researcher has not agreed to, or that
-/// names one the engine does not know (a server removed: `server.removed`): the interface asks
-/// first (`askConsent`), and this keeps any other path from skipping it. Every path that makes
-/// the engine send for new or existing work passes here: a job created, started, resumed or
-/// retried, a workflow run started or a step approved, a dictionary proposal, a passage or a
-/// region asked.
-fn require_agreed(
-    state: &AppState,
-    providers: impl IntoIterator<Item = ProviderId>,
-) -> Result<(), AppError> {
-    let providers: Vec<ProviderId> = providers.into_iter().collect();
-    for provider in &providers {
-        state.engine.provider(provider)?;
-    }
-    match unconsented(state, providers).first() {
-        Some(provider) => Err(AppError::new(crate::errors::id::CONSENT, provider)),
-        None => Ok(()),
-    }
-}
-
-/// [`require_agreed`] for the providers of new work's set-ups, the step that combines included.
-fn require_consent<'a>(
-    state: &AppState,
-    setups: impl IntoIterator<Item = &'a kalamu_core::SetupRequest>,
-) -> Result<(), AppError> {
-    require_agreed(state, kalamu_engine::NewJob::providers_of(setups))
-}
-
-/// Refuses a request from the review (a passage corrected, a region read again) that would send
-/// to `provider` without the researcher's consent.
-fn consented(state: &AppState, provider: &ProviderId) -> Result<(), AppError> {
-    require_agreed(state, [provider.clone()])
+    state.engine.unconsented(providers)
 }
 
 /// Runs work that reads or writes files off the window's thread, where a synchronous command
@@ -296,6 +266,29 @@ async fn off_thread<T: Send + 'static>(
         .map_err(|e| AppError::new(crate::errors::id::INTERNAL, e))?
 }
 
+/// [`off_thread`] for a command whose work needs the app's state: every command that reads or
+/// writes the job database, the engine's stored work or the disk goes through here or through
+/// [`off_thread`], so that none of it runs on the window's thread (a test in `lib.rs` holds the
+/// commands to it).
+async fn with_state<T: Send + 'static>(
+    app: tauri::AppHandle,
+    work: impl FnOnce(&AppState) -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
+    with_app(app, move |_, state| work(state)).await
+}
+
+/// [`with_state`] for work that also tells the app something (an event, the second place).
+async fn with_app<T: Send + 'static>(
+    app: tauri::AppHandle,
+    work: impl FnOnce(&tauri::AppHandle, &AppState) -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
+    off_thread(move || {
+        let state = tauri::Manager::state::<AppState>(&app);
+        work(&app, &state)
+    })
+    .await
+}
+
 /// Writes an exported file (a record, a dictionary) where the researcher chose, whole through
 /// a temporary file beside it ([`write_whole`]): a failure leaves what stood there.
 fn write_text(path: PathBuf, text: String) -> Result<(), AppError> {
@@ -304,9 +297,9 @@ fn write_text(path: PathBuf, text: String) -> Result<(), AppError> {
 
 /// The file of a table export the save dialog asked about, the one whose name the researcher
 /// chose; the table goes beside it.
-pub(crate) use crate::headless::exports::Asked;
+pub(crate) use kalamu_shell::exports::Asked;
 
-/// Writes a table export where the researcher chose ([`crate::headless::exports::write_table`],
+/// Writes a table export where the researcher chose ([`kalamu_shell::exports::write_table`],
 /// shared with the command line): the file the dialog asked about, and the table beside it as
 /// `.xlsx` and `.csv`, none of them replacing a file an export did not write. Returns the files
 /// written under another name than the chosen one's, for the interface to name. `failed` says a
@@ -318,9 +311,9 @@ fn write_table(
     failed: impl Fn(String) -> AppError,
     ledger: &crate::exports::ExportLedger,
 ) -> Result<Vec<String>, AppError> {
-    use crate::headless::exports::TableNotWritten;
+    use kalamu_shell::exports::TableNotWritten;
     let written =
-        crate::headless::exports::write_table(path, asked, table, ledger).map_err(|e| match e {
+        kalamu_shell::exports::write_table(path, asked, table, ledger).map_err(|e| match e {
             TableNotWritten::Made(message) => failed(message),
             TableNotWritten::NoName(chosen) => {
                 AppError::new(crate::errors::id::FILE, chosen.display())
@@ -337,21 +330,21 @@ fn write_table(
 /// Writes `bytes` at `path` whole, through a temporary file beside it: a failure leaves
 /// whatever stood there.
 fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
-    crate::headless::exports::write_whole(path, bytes).map_err(crate::errors::file_error)
+    kalamu_shell::exports::write_whole(path, bytes).map_err(crate::errors::file_error)
 }
 
-/// Writes a REFI-QDA project at `path` ([`crate::headless::qda::write`], shared with the command
+/// Writes a REFI-QDA project at `path` ([`kalamu_shell::qda::write`], shared with the command
 /// line): whole, refused before anything is written when the disk has too little room.
 fn write_qdpx(path: &Path, project: &kalamu_core::qda::QdaProject) -> Result<(), AppError> {
-    use crate::headless::qda::QdaNotWritten;
-    crate::headless::qda::write(path, project).map_err(|e| match e {
+    use kalamu_shell::qda::QdaNotWritten;
+    kalamu_shell::qda::write(path, project).map_err(|e| match e {
         QdaNotWritten::Made(message) => AppError::new(crate::errors::id::FILE, message),
         QdaNotWritten::Room(room) => room.into(),
         QdaNotWritten::File(e) => crate::errors::file_error(e),
     })
 }
 
-/// Writes a pipeline's or a workflow's record ([`crate::headless::exports::write_record`], shared
+/// Writes a pipeline's or a workflow's record ([`kalamu_shell::exports::write_record`], shared
 /// with the command line): the JSON at `path`, whose name the researcher chose (the save dialog
 /// asked before replacing it), and the Markdown beside it, which never replaces a file an export
 /// did not write. Returns the Markdown file's path, for the interface to name when it is not
@@ -361,9 +354,9 @@ fn write_record(
     json: String,
     markdown: String,
 ) -> Result<String, AppError> {
-    use crate::headless::exports::RecordNotWritten;
-    let (_, markdown_path) = crate::headless::exports::write_record(path, &json, &markdown)
-        .map_err(|e| match e {
+    use kalamu_shell::exports::RecordNotWritten;
+    let (_, markdown_path) =
+        kalamu_shell::exports::write_record(path, &json, &markdown).map_err(|e| match e {
             RecordNotWritten::NoName(json_path) => {
                 AppError::new(crate::errors::id::FILE, json_path.display())
             }

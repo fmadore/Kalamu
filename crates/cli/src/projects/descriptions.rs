@@ -1,7 +1,7 @@
 //! `kalamu-cli projects <project> describe` and `references`: a document's description, or the
 //! one its project's documents share, written part by part as the document's page writes it
 //! (`kalamu_projects`); and many filled at once from a bibliography file, as the *References*
-//! dialog fills them (`headless/references.rs`): the file read and matched first, nothing
+//! dialog fills them (`crates/shell/src/references.rs`): the file read and matched first, nothing
 //! written, then the matches filled, and taken back from the record the fill kept. Nothing is
 //! sent anywhere; the provenance of results already written is written again to name the
 //! documents as they now stand.
@@ -15,10 +15,10 @@ use serde_json::json;
 
 use super::{Ctx, find};
 use crate::exit::{CliError, Code};
-use crate::headless::exports::write_whole;
-use crate::headless::projects::rewrite_provenance;
-use crate::headless::references::{self as shared, NotFilled, ReferenceMatch, ReferencesRead};
 use crate::output::Out;
+use kalamu_shell::exports::write_whole;
+use kalamu_shell::projects::rewrite_provenance;
+use kalamu_shell::references::{self as shared, NotFilled, ReferenceMatch, ReferencesRead};
 
 /// What `projects describe` takes.
 #[derive(clap::Args)]

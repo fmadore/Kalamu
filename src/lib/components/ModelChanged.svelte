@@ -5,7 +5,7 @@
 	import { changedModels, namesOf, usedBy, type ChangedModel } from '#lib/changedModels.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
 
 	let { setups, failed }: { setups: Setup[]; failed: number } = $props();
 

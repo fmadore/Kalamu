@@ -256,6 +256,33 @@ pub struct JobSummary {
     pub hold: Option<JobHold>,
 }
 
+/// A job as its own row names it, with nothing counted: what a caller that needs only which
+/// jobs there are, their names and where each stands reads ([`crate::JobStore::job_heads`]),
+/// where a [`JobSummary`] counts every piece and adds up every cost.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JobHead {
+    pub id: JobId,
+    pub name: String,
+    pub task: Task,
+    pub status: JobStatus,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+impl JobHead {
+    /// What a summary says of the same job.
+    pub fn of(summary: &JobSummary) -> Self {
+        Self {
+            id: summary.id,
+            name: summary.name.clone(),
+            task: summary.task,
+            status: summary.status,
+            created_at: summary.created_at,
+            updated_at: summary.updated_at,
+        }
+    }
+}
+
 /// Why Kalamu paused a job itself rather than the researcher, which the interface words. The
 /// job is paused as every job is (its pieces pending, nothing lost, resumed by Start); a hold
 /// only says why, and whether Kalamu resumes it on its own.

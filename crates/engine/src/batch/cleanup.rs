@@ -11,7 +11,7 @@
 //! A failed round is logged and tried again later, [`BatchCleanup::MAX_FAILURES`] times, after
 //! which the record says the files were left; no failure here touches a job or its results.
 
-use kalamu_core::{BatchCleanup, BatchRecord, JobId};
+use kalamu_core::{BatchCleanup, BatchRecord, JobId, ProviderError};
 
 use crate::control::lock;
 use crate::{Engine, EngineError};
@@ -61,7 +61,11 @@ impl Engine {
         if cleanup.files.is_none() {
             // A batch never made names nothing: only the files uploaded for it are left.
             let named = match &batch.remote_id {
-                Some(remote) => provider.batch_files(&key, remote).await,
+                Some(remote) => match provider.batching() {
+                    Some(service) => service.batch_files(&key, remote).await,
+                    // No batch service left nothing behind.
+                    None => Ok(Some(Vec::new())),
+                },
                 None => Ok(Some(Vec::new())),
             };
             match named {
@@ -87,7 +91,11 @@ impl Engine {
         if let Some(files) = cleanup.files.as_mut() {
             let mut left = Vec::with_capacity(files.len());
             for file in files.drain(..) {
-                match provider.delete_batch_file(&key, &file).await {
+                let deleted = match provider.batching() {
+                    Some(service) => service.delete_batch_file(&key, &file).await,
+                    None => Err(ProviderError::Unsupported("deleting batch files".into())),
+                };
+                match deleted {
                     Ok(()) => {}
                     Err(err) => {
                         tracing::warn!(batch = %remote, file = %file, error = %err,
@@ -136,7 +144,7 @@ impl Engine {
     /// Run at launch, so a crash between collecting a batch and deleting its files, or files
     /// that could not be deleted then, are dealt with.
     pub async fn clean_up_batches(&self) -> Result<(), EngineError> {
-        for job in self.store.list_jobs()? {
+        for job in self.store.job_heads()? {
             if lock(&self.running).contains_key(&job.id) {
                 continue;
             }

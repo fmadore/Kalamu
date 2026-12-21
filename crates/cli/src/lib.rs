@@ -1,16 +1,11 @@
 //! `kalamu-cli`: Kalamu without its window, for power users who script around it (#345). A
-//! second shell beside the app, wired as the app is (`src-tauri/src/headless`, compiled into
-//! both), on the same data folder and job database by default: jobs made here appear in the app
+//! second shell beside the app, wired as the app is (`kalamu-shell`, which both depend on), on the same data folder and job database by default: jobs made here appear in the app
 //! and the other way round. When the desktop app is open on the same data folder, `kalamu-cli`
 //! hands its command to the running app over the local loopback channel ([`ipc`]) so both share
 //! one live engine; when the app is closed, `kalamu-cli` runs standalone as before. Everything
 //! goes through the engine, so a project kept on this computer, consent to send, the spending
 //! ceilings and resuming hold here as in the app
 //! ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
-
-// The app's own launch code that needs no window, shared rather than copied.
-#[path = "../../../src-tauri/src/headless/mod.rs"]
-mod headless;
 
 mod about;
 mod catalog;
@@ -21,6 +16,8 @@ mod copies;
 mod decide;
 mod diagnostics;
 mod exit;
+mod handshake;
+mod host;
 pub mod ipc;
 mod jobs;
 mod keys;
@@ -364,7 +361,7 @@ pub(crate) async fn run_connected(app: &ipc::LiveApp, args: Vec<String>) -> u8 {
     };
     let result = dispatch_with_shell(&mut shell, cli.command, !cli.no_keychain, out).await;
     if changed.any() {
-        (app.on_changed)(changed);
+        app.host.changed(changed);
     }
     match result {
         Ok(code) => code.number(),
@@ -378,8 +375,6 @@ pub(crate) async fn run_connected(app: &ipc::LiveApp, args: Vec<String>) -> u8 {
 
 fn side_effects(command: &Command) -> ipc::Changed {
     ipc::Changed {
-        settings: matches!(command, Command::Settings { action: Some(_) }),
-        servers: matches!(command, Command::Servers { action: Some(_) }),
         catalog: matches!(command, Command::Models { refresh: true, .. }),
         offline: matches!(command, Command::Offline { action: Some(_) }),
         pipelines: matches!(command, Command::Pipelines { action: Some(_) }),
@@ -426,15 +421,9 @@ async fn dispatch_with_shell(
         Command::Settings { action } => settings::dispatch(shell, action, out),
         Command::Spending { action, year } => spending::dispatch(shell, action, year, out),
         Command::Keys { action } => {
-            let system = keys::SystemKeychain;
-            let env = |name: &str| std::env::var(name).ok();
-            let read = keys::CliKeys::new(keychain);
-            let places = keys::KeyPlaces {
-                keychain: keychain.then_some(&system as &dyn keys::Keychain),
-                env: &env,
-                keys: &read,
-            };
-            keys::dispatch(shell, action, &places, &keys::read_typed, out).await
+            let held = shell.key_places(keychain);
+            let env = held.env();
+            keys::dispatch(shell, action, &held.places(&env), &keys::read_typed, out).await
         }
         Command::Storage { action } => storage::dispatch(shell, action, out),
         Command::Diagnostics { action } => {

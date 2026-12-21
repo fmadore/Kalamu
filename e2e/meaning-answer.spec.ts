@@ -6,13 +6,13 @@
 // search closing the answer. Elements are found by their accessible names.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
 async function searched(page: Page, question: string) {
 	page.on('dialog', (d) => void d.accept());
-	await page.goto('/?mock&view=search&meaning=ready');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'search', '&meaning=ready');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Meaning', exact: true }).click();
 	await main.getByRole('searchbox', { name: 'Question or description' }).fill(question);

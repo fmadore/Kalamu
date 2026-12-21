@@ -25,6 +25,49 @@ use crate::gate::Told;
 /// The longest wait between two requests asking whether the connection is back.
 const LONGEST_PROBE_WAIT: Duration = Duration::from_secs(120);
 
+/// What the providers said of the models asked about during one listing of the jobs
+/// ([`Engine::not_downloaded`]): for a call already asked, what is not downloaded, if anything.
+#[derive(Default)]
+pub(crate) struct Asked(Vec<(AskedCall, Option<String>)>);
+
+/// What an answer depends on: the provider, the model, the job's languages and the set-up's
+/// options (none for the step that brings a long text's parts together).
+#[derive(PartialEq)]
+struct AskedCall {
+    provider: ProviderId,
+    model: String,
+    languages: kalamu_core::LanguageChoice,
+    options: Option<kalamu_core::SetupOptions>,
+}
+
+impl Asked {
+    /// What was answered for this call of `job`, when it was asked: `Some(None)` for a model
+    /// that is there.
+    fn answer(&self, call: &crate::run::Call<'_>, job: &Job) -> Option<Option<String>> {
+        self.0
+            .iter()
+            .find(|(asked, _)| {
+                &asked.provider == call.provider
+                    && asked.model == call.model
+                    && asked.languages == job.settings.languages
+                    && asked.options.as_ref() == call.options
+            })
+            .map(|(_, missing)| missing.clone())
+    }
+
+    fn keep(&mut self, call: &crate::run::Call<'_>, job: &Job, missing: Option<String>) {
+        self.0.push((
+            AskedCall {
+                provider: call.provider.clone(),
+                model: call.model.to_string(),
+                languages: job.settings.languages.clone(),
+                options: call.options.cloned(),
+            },
+            missing,
+        ));
+    }
+}
+
 /// A job held, and the signal that ends its watch.
 pub(crate) struct Held {
     pub hold: JobHold,
@@ -124,30 +167,32 @@ impl Engine {
 
     /// The first offline model, or language data, that `job` reads with and that is not
     /// downloaded, as the hold that says so (#379); none when every one is there, or the job
-    /// uses none.
-    pub(crate) fn not_downloaded(&self, job: &Job) -> Option<JobHold> {
+    /// uses none. A provider not known any more (a server since removed) holds nothing.
+    ///
+    /// `asked` keeps what each provider answered for one listing of the jobs, so a provider is
+    /// asked once for a model, its languages and its options however many stopped jobs read
+    /// with them: a list of stopped Tesseract jobs looks for the language data once.
+    pub(crate) fn not_downloaded(&self, job: &Job, asked: &mut Asked) -> Option<JobHold> {
         job.setups.iter().find_map(|setup| {
-            let checks =
-                std::iter::once((&setup.provider, setup.model.as_str(), Some(&setup.options)))
-                    .chain(setup.merge_step().map(|m| (m.provider, m.model, None)));
-            for (provider_id, model, options) in checks {
-                let Ok(provider) = self.provider(provider_id) else {
-                    continue;
-                };
-                let ready = match options {
-                    Some(opts) => {
-                        provider.check_ready_with_options(model, &job.settings.languages, opts)
+            crate::run::calls(setup).find_map(|call| {
+                let missing = match asked.answer(&call, job) {
+                    Some(known) => known,
+                    None => {
+                        let missing = self.provider(call.provider).ok().and_then(|provider| {
+                            match call.ready(provider.as_ref(), job) {
+                                Err(ProviderError::NotInstalled(missing)) => Some(missing),
+                                _ => None,
+                            }
+                        });
+                        asked.keep(&call, job, missing.clone());
+                        missing
                     }
-                    None => provider.check_ready(model, &job.settings.languages),
                 };
-                if let Err(ProviderError::NotInstalled(missing)) = ready {
-                    return Some(JobHold::NotDownloaded {
-                        provider: provider_id.clone(),
-                        model: missing,
-                    });
-                }
-            }
-            None
+                missing.map(|model| JobHold::NotDownloaded {
+                    provider: call.provider.clone(),
+                    model,
+                })
+            })
         })
     }
 

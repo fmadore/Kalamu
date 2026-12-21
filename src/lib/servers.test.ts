@@ -1,3 +1,4 @@
+import addressCases from './addressCases.json';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Catalog } from './bindings/Catalog.js';
@@ -25,6 +26,7 @@ import {
 	keptOnConnect,
 	limitsProblem,
 	nameTaken,
+	onThisComputer,
 	tickAll,
 	type ModelChoices,
 	modelDraft,
@@ -40,6 +42,7 @@ import {
 	sizeWords,
 	trainedWords,
 	typedHere,
+	typedHost,
 	typedUnencrypted,
 	unencrypted,
 	MEMORY_GB,
@@ -181,6 +184,24 @@ describe('where a provider’s files go', () => {
 		expect(typedUnencrypted('http://[::1]:8080')).toBe(false);
 		expect(typedUnencrypted('http://')).toBe(false);
 		expect(typedUnencrypted('')).toBe(false);
+	});
+
+	it('reads an address typed as the shell does, by the cases its own rule wrote', () => {
+		expect(addressCases.length).toBeGreaterThan(40);
+		for (const { address, host, here } of addressCases) {
+			expect([address, typedHost(address)]).toEqual([address, host]);
+			expect([address, onThisComputer(address)]).toEqual([address, here]);
+		}
+	});
+
+	it('shows no warning and no box the shell would not: an address it takes for the network', () => {
+		// Once read as this computer by the form alone.
+		expect(typedHere('http://127.999.1.1')).toBe(false);
+		expect(typedUnencrypted('http://127.999.1.1')).toBe(true);
+		expect(typedUnencrypted('http://local host:11434')).toBe(true);
+		// And once missed: `::1` written in full.
+		expect(typedHere('http://[0:0:0:0:0:0:0:1]:11434')).toBe(true);
+		expect(typedUnencrypted('http://[0:0:0:0:0:0:0:1]:11434')).toBe(false);
 	});
 
 	it('takes an address for the same one as the shell does for a saved key', () => {

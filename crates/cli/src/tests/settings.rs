@@ -3,8 +3,8 @@
 //! own changed for the window, and what no control sets refused.
 
 use super::*;
-use crate::headless::settings::{MOST_AT_ONCE, Settings};
 use crate::settings::{self, SettingsAction};
+use kalamu_shell::settings::{MOST_AT_ONCE, Settings};
 
 fn set(shell: &mut Shell, name: &str, value: &str) -> Result<Code, CliError> {
     settings::dispatch(

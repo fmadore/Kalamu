@@ -49,3 +49,35 @@ export function downloadedSummary(
 	const bytes = [...kept, ...read].reduce((sum, s) => sum + Number(s.bytes), 0);
 	return { models: kept.length, languages: read.length, bytes };
 }
+
+/** The status with what a download's progress says of its model: downloading, and the bytes
+ * received so far. The status itself when it lists no such model, or says the same already. */
+export function withDownload(
+	status: OfflineStatus,
+	progress: { id: string; downloaded_bytes: number }
+): OfflineStatus {
+	const now = (list: OfflineModel[]): OfflineModel[] =>
+		list.some(
+			(s) =>
+				s.id === progress.id &&
+				(!s.downloading || Number(s.downloaded_bytes) !== progress.downloaded_bytes)
+		)
+			? list.map((s) =>
+					s.id === progress.id
+						? { ...s, downloading: true, downloaded_bytes: progress.downloaded_bytes }
+						: s
+				)
+			: list;
+	const next: OfflineStatus = {
+		...status,
+		models: now(status.models),
+		cohere_models: now(status.cohere_models),
+		diarisation_models: now(status.diarisation_models),
+		language_data: now(status.language_data),
+		ocr_models: now(status.ocr_models),
+		llm_models: now(status.llm_models),
+		decision_models: now(status.decision_models),
+		embedding_models: now(status.embedding_models)
+	};
+	return allOf(next).every((s, i) => s === allOf(status)[i]) ? status : next;
+}

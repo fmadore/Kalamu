@@ -6,7 +6,7 @@
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { baseName } from '#lib/paths.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { revealInFolder } from '#lib/tauri.js';
 
 	let {

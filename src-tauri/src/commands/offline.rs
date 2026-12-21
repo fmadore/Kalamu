@@ -2,19 +2,18 @@
 //! data, one file per language, the OCR and language models, each with its encoder, the
 //! decision model for quick decisions on this computer, with its image encoder, and the search
 //! by meaning's embedding model. Which engine a file is, and every download stopped, are
-//! `headless::offline`'s, which `kalamu-cli offline` runs too.
+//! `kalamu_shell::offline`'s, which `kalamu-cli offline` runs too.
 
 use kalamu_offline::{HardwareProfile, ModelStatus, ModelUsability};
 use serde::Serialize;
-use tauri::State;
+use tauri::{Emitter, State};
 use ts_rs::TS;
 
 use super::AppState;
+use crate::OFFLINE_DOWNLOAD_EVENT;
 use crate::errors::CmdResult;
-use crate::headless::offline::{
-    cancel_downloads, graphics_choices, hardware_and_usability, manager,
-};
-use crate::headless::providers::Offline;
+use kalamu_shell::offline::{cancel_downloads, graphics_choices, hardware_and_usability, manager};
+use kalamu_shell::providers::Offline;
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
@@ -96,7 +95,7 @@ pub(crate) fn status(state: &AppState) -> OfflineStatus {
 }
 
 /// What [`status`] reads, taken from the app's state so it can be read on another thread: the
-/// engines as both shells hold them (`headless::providers::Offline`).
+/// engines as both shells hold them (`kalamu_shell::providers::Offline`).
 struct Engines(Offline);
 
 impl Engines {
@@ -169,12 +168,53 @@ impl Engines {
     }
 }
 
-/// Returns when the download has finished, failed or been cancelled; the interface polls
-/// [`offline_status`] meanwhile for the bytes received.
+/// How far a model's download has come, sent as [`OFFLINE_DOWNLOAD_EVENT`] while it runs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct DownloadProgress {
+    /// The model asked for, as [`OfflineStatus`] lists it.
+    pub id: String,
+    /// The bytes received so far, the file it needs first counted, as
+    /// [`ModelStatus::downloaded_bytes`] counts them.
+    #[ts(type = "number")]
+    pub downloaded_bytes: u64,
+}
+
+/// How often a download says how far it has come.
+const DOWNLOAD_SAID_EVERY: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// Returns when the download has finished, failed or been cancelled. Meanwhile the bytes
+/// received are sent to the interface twice a second ([`OFFLINE_DOWNLOAD_EVENT`]), read from
+/// memory: the interface need not ask for the whole offline status, which lists every
+/// engine's folder, to move one figure.
 #[tauri::command]
-pub async fn download_model(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+pub async fn download_model(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CmdResult<()> {
     let models = manager(&Engines::of(&state).0, &id).clone();
-    Ok(models.download(&id).await?)
+    let (said, of) = (models.clone(), id.clone());
+    let saying = tauri::async_runtime::spawn(async move {
+        let mut last = None;
+        loop {
+            tokio::time::sleep(DOWNLOAD_SAID_EVERY).await;
+            let received = said.receiving(&of);
+            if let Some(downloaded_bytes) = received.filter(|_| received != last) {
+                let _ = app.emit(
+                    OFFLINE_DOWNLOAD_EVENT,
+                    DownloadProgress {
+                        id: of.clone(),
+                        downloaded_bytes,
+                    },
+                );
+            }
+            last = received;
+        }
+    });
+    let ended = models.download(&id).await;
+    saying.abort();
+    Ok(ended?)
 }
 
 #[tauri::command]

@@ -88,9 +88,12 @@ impl Engine {
     /// Starts or resumes a job in the background. Progress arrives through [`Engine::subscribe`].
     /// Call it from within the Tokio runtime, which runs the job.
     /// Refused when it would send the files of a project kept on this computer elsewhere
-    /// ([`Engine::check_kept_job`]): a workflow step started when the one before ends is too.
+    /// ([`Engine::check_kept_job`]), or would send to a provider without the researcher's
+    /// consent ([`Engine::check_consent_job`]): a workflow step started when the one before
+    /// ends is too, and a job Kalamu resumes itself once a connection is back.
     pub fn start(self: &Arc<Self>, id: JobId) -> Result<(), EngineError> {
         self.check_kept_job(id)?;
+        self.check_consent_job(id)?;
         // Started by the researcher after Kalamu paused it past its estimate: their word.
         if !self.is_running(id) {
             self.accept_hold(id)?;
@@ -138,26 +141,33 @@ impl Engine {
             self.release_watch(id);
         }
         let engine = self.clone();
-        let work = work(self.clone(), control.clone());
+        // A task of its own, so that a panic in the run comes back here as an error: what
+        // follows the run (the job no longer running, its status, the event, its workflow)
+        // then happens whatever happened.
+        let work = tokio::spawn(work(self.clone(), control.clone()));
         tokio::spawn(async move {
             let status = match work.await {
-                Ok(status) => status,
+                Ok(Ok(status)) => status,
                 // A disk with no room left: paused, saying so, rather than failed; what was
                 // finished is kept and Start goes on once space is freed.
-                Err(e) if e.is_disk_full() => {
+                Ok(Err(e)) if e.is_disk_full() => {
                     tracing::warn!(job = %id, error = %e, "job paused: the disk is full");
                     lock(&control).hold = Some(crate::disk::full_hold(&e));
                     JobStatus::Paused
                 }
-                Err(e) => {
+                Ok(Err(e)) => {
                     tracing::error!(job = %id, error = %e, "job stopped");
+                    JobStatus::Interrupted
+                }
+                // The run panicked, or was dropped with the runtime: stopped like any other
+                // run that could not go on, what was finished kept, and Start resumes it.
+                Err(e) => {
+                    tracing::error!(job = %id, error = %e, "job stopped: its run broke off");
                     JobStatus::Interrupted
                 }
             };
             let _ = engine.store.set_job_status(id, status);
-            lock(&engine.running).remove(&id);
-            engine.forget_identities(id);
-            engine.forget_loads(id);
+            engine.forget_run(id);
             // Paused by Kalamu: said why, and watched for the moment it can go on.
             let hold = lock(&control).hold.take();
             if let Some(hold) = hold
@@ -171,41 +181,61 @@ impl Engine {
         Ok(())
     }
 
+    /// Forgets what the engine held for the run of `id` that just ended: the job is no longer
+    /// running, and the next run asks its providers again which models they hold and how they
+    /// run. A hold outlives the run ([`Engine::keep_held`]).
+    fn forget_run(&self, id: JobId) {
+        lock(&self.running).remove(&id);
+        self.forget_identities(id);
+        self.forget_loads(id);
+    }
+
     /// Whether every source of `job` already has all of `setup`'s pieces finished and still held
     /// in the cache: starting or resuming `job` will send nothing to `setup`'s provider (#497).
     pub(crate) fn setup_all_cached(&self, job: &Job, pieces: &[PieceState], setup: &Setup) -> bool {
         if job.sources.is_empty() {
             return false;
         }
+        // What the pieces' rows say alone, first: a source with no piece yet, a piece failed or
+        // under way, or one with no key, and no stored answer is read.
         for source in &job.sources {
-            let mut any = false;
-            for piece in pieces
+            let mut own = pieces
                 .iter()
                 .filter(|p| p.setup_id == setup.id && p.source_id == source.id)
-            {
-                any = true;
-                if !piece.status.is_finished() && piece.status != PieceStatus::Pending {
-                    return false;
-                }
-                let held = piece.cache_key.as_ref().is_some_and(|key| {
-                    self.would_serve(
-                        job.task,
-                        &setup.provider,
-                        &setup.model,
-                        setup.options.reasoning.as_deref(),
-                        &CacheKey(key.clone()),
-                    )
-                    .unwrap_or(false)
-                });
-                if !held {
-                    return false;
-                }
+                .peekable();
+            if own.peek().is_none() {
+                return false;
             }
-            if !any {
+            if own.any(|p| {
+                p.cache_key.is_none()
+                    || !(p.status.is_finished() || p.status == PieceStatus::Pending)
+            }) {
                 return false;
             }
         }
-        true
+        // Then the answers, which reading costs: the pieces still to do before the finished
+        // ones, as a job stopped part-way most often has theirs missing.
+        let held = |piece: &PieceState| {
+            piece.cache_key.as_ref().is_some_and(|key| {
+                self.would_serve(
+                    job.task,
+                    &setup.provider,
+                    &setup.model,
+                    setup.options.reasoning.as_deref(),
+                    &CacheKey(key.clone()),
+                )
+                .unwrap_or(false)
+            })
+        };
+        let own = || {
+            pieces.iter().filter(|p| {
+                p.setup_id == setup.id && job.sources.iter().any(|s| s.id == p.source_id)
+            })
+        };
+        own()
+            .filter(|p| !p.status.is_finished())
+            .chain(own().filter(|p| p.status.is_finished()))
+            .all(held)
     }
 
     /// The providers starting `id` now would send to: its own set-ups that still have work left to
@@ -239,30 +269,6 @@ impl Engine {
         Ok(out)
     }
 
-    /// The providers among `providers` that send files off this computer and that the
-    /// researcher has not agreed to send their files to (`agreed`, kept by the shell), each once,
-    /// in order: a company's service, or a server of the researcher's own on the network. An
-    /// engine inside Kalamu, or a server at an address on this computer, sends nothing out. A
-    /// provider the engine does not know (a server since removed) is not listed: it can be sent
-    /// nothing, and the shells refuse the work that names it. The one rule both shells ask
-    /// before they create, start, resume or retry work.
-    pub fn unconsented(
-        &self,
-        agreed: &[ProviderId],
-        providers: impl IntoIterator<Item = ProviderId>,
-    ) -> Vec<ProviderId> {
-        let mut out: Vec<ProviderId> = Vec::new();
-        for provider in providers {
-            let leaves = self
-                .provider(&provider)
-                .is_ok_and(|p| p.reach() != kalamu_core::Reach::ThisComputer);
-            if leaves && !agreed.contains(&provider) && !out.contains(&provider) {
-                out.push(provider);
-            }
-        }
-        out
-    }
-
     /// The providers going on with the run `id` may send to: its steps that have no job yet,
     /// started once a step is approved.
     pub fn run_providers_ahead(&self, id: RunId) -> Result<Vec<ProviderId>, EngineError> {
@@ -293,14 +299,22 @@ impl Engine {
         }
         // And before a piece is touched: a refused retry leaves the job as it was.
         self.check_kept_job(id)?;
-        for mut piece in self.store.pieces(id)? {
-            if piece.status == PieceStatus::Failed {
-                piece.status = PieceStatus::Pending;
-                piece.clear_error();
-                piece.attempts = 0;
-                piece.updated_at = Timestamp::now();
-                self.store.upsert_piece(&piece)?;
-            }
+        self.check_consent_job(id)?;
+        let mut failed: Vec<PieceState> = self
+            .store
+            .pieces(id)?
+            .into_iter()
+            .filter(|p| p.status == PieceStatus::Failed)
+            .collect();
+        for piece in &mut failed {
+            piece.status = PieceStatus::Pending;
+            piece.clear_error();
+            piece.attempts = 0;
+            piece.updated_at = Timestamp::now();
+        }
+        // In one write, so that a retry never leaves some pieces put back and others not.
+        if !failed.is_empty() {
+            self.store.upsert_pieces(&failed)?;
         }
         self.start(id)
     }

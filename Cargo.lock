@@ -2846,14 +2846,12 @@ version = "2.0.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
- "fs4",
  "kalamu-catalog",
  "kalamu-cli",
  "kalamu-core",
  "kalamu-diagnostics",
  "kalamu-dictionary",
  "kalamu-engine",
- "kalamu-export",
  "kalamu-iiif",
  "kalamu-media",
  "kalamu-offline",
@@ -2862,6 +2860,7 @@ dependencies = [
  "kalamu-providers",
  "kalamu-references",
  "kalamu-search",
+ "kalamu-shell",
  "kalamu-storage",
  "kalamu-store",
  "keyring",
@@ -2922,20 +2921,19 @@ dependencies = [
  "kalamu-providers",
  "kalamu-references",
  "kalamu-search",
+ "kalamu-shell",
  "kalamu-storage",
  "kalamu-store",
- "keyring",
  "reqwest",
  "rpassword",
  "serde",
  "serde_json",
- "sys-locale",
+ "sha2 0.10.9",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
  "tracing-subscriber",
- "ts-rs",
  "uuid",
  "wiremock",
 ]
@@ -3077,6 +3075,7 @@ dependencies = [
  "kalamu-catalog",
  "kalamu-core",
  "kalamu-media",
+ "kalamu-speech-protocol",
  "kreuzberg-tesseract",
  "reqwest",
  "rustfft",
@@ -3128,6 +3127,7 @@ version = "2.0.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
+ "bytes",
  "futures",
  "kalamu-catalog",
  "kalamu-core",
@@ -3165,6 +3165,45 @@ dependencies = [
  "ts-rs",
  "unicode-normalization",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "kalamu-shell"
+version = "2.0.0"
+dependencies = [
+ "fs4",
+ "kalamu-catalog",
+ "kalamu-core",
+ "kalamu-diagnostics",
+ "kalamu-dictionary",
+ "kalamu-engine",
+ "kalamu-export",
+ "kalamu-iiif",
+ "kalamu-media",
+ "kalamu-offline",
+ "kalamu-projects",
+ "kalamu-prompts",
+ "kalamu-providers",
+ "kalamu-references",
+ "kalamu-search",
+ "kalamu-storage",
+ "kalamu-store",
+ "keyring",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "tempfile",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
+name = "kalamu-speech-protocol"
+version = "2.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -6656,6 +6695,7 @@ name = "transcribe-helper"
 version = "2.0.0"
 dependencies = [
  "hex",
+ "kalamu-speech-protocol",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -7184,6 +7224,7 @@ name = "whisper-vulkan"
 version = "2.0.0"
 dependencies = [
  "hex",
+ "kalamu-speech-protocol",
  "serde",
  "serde_json",
  "sha2 0.10.9",

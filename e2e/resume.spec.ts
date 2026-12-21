@@ -4,19 +4,15 @@
 // it is seen. Elements are found by their accessible names, as a screen reader finds them.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView } from './helpers.js';
 
 // WebKit opens the dev server's pages slowly while other workers start.
 test.describe.configure({ timeout: 60_000 });
 
-async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
-}
-
 test('the job stopped last is offered first, the others a click away, none that runs or ended', async ({
 	page
 }) => {
-	await open(page, 'settings');
+	await openView(page, 'settings');
 	const foot = page
 		.getByRole('navigation', { name: 'Jobs' })
 		.getByRole('region', { name: /^To resume/ });
@@ -37,7 +33,7 @@ test('the job stopped last is offered first, the others a click away, none that 
 });
 
 test('a job resumed from the keyboard leaves the foot and the focus goes on', async ({ page }) => {
-	await open(page, 'jobs');
+	await openView(page, 'jobs');
 	const sidebar = page.getByRole('navigation', { name: 'Jobs' });
 	const foot = sidebar.getByRole('region', { name: /^To resume/ });
 	const paused = foot.getByRole('button', { name: 'Resume “Rapports de cercle, Dori”' });
@@ -61,7 +57,7 @@ test('a job the engine will not resume says why at the foot and keeps the focus'
 	page
 }) => {
 	// The engine refuses (`?resume-fails`), as it does for a provider without its key.
-	await open(page, 'jobs&resume-fails');
+	await openView(page, 'jobs&resume-fails');
 	const foot = page
 		.getByRole('navigation', { name: 'Jobs' })
 		.getByRole('region', { name: /^To resume/ });
@@ -79,7 +75,7 @@ test('a job the engine will not resume says why at the foot and keeps the focus'
 test('a refusal at the foot goes once what it depended on changes, as a project’s lock', async ({
 	page
 }) => {
-	await open(page, 'project&resume-fails');
+	await openView(page, 'project&resume-fails');
 	const foot = page
 		.getByRole('navigation', { name: 'Jobs' })
 		.getByRole('region', { name: /^To resume/ });

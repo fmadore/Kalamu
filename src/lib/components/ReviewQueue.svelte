@@ -32,7 +32,9 @@
 		shownItems,
 		type QueueFilter
 	} from '#lib/queue.js';
-	import { app, go, toast } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {

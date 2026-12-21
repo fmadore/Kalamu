@@ -19,7 +19,9 @@
 		takesLanguage
 	} from '#lib/languages.js';
 	import { rulesFor } from '#lib/newJob.js';
-	import { app, go, missingLanguageData } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { missingLanguageData } from '#lib/readiness.js';
+	import { app } from '#lib/state.svelte.js';
 
 	let {
 		mode = $bindable(),

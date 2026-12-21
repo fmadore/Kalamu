@@ -26,7 +26,7 @@
 	} from '#lib/decisionSort.js';
 	import { listNames, messages } from '#lib/i18n/index.js';
 	import { Paging } from '#lib/paging.svelte.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let { jobId, setups, answered }: { jobId: string; setups: SetupDecisions[]; answered: number } =

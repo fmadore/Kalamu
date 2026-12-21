@@ -59,7 +59,7 @@ pub(crate) enum Told<'a> {
 }
 
 impl Gate {
-    fn new(first_spacing: Duration, per_minute: Option<u32>) -> Self {
+    pub(crate) fn new(first_spacing: Duration, per_minute: Option<u32>) -> Self {
         Self {
             state: Mutex::new(State {
                 floor: floor(per_minute),

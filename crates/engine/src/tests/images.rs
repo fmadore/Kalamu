@@ -123,18 +123,12 @@ async fn the_image_description_answers_jpeg_png_tiff_and_a_pdf_of_photographs() 
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let describer = Arc::new(Describer::default());
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store.clone(),
         vec![describer.clone()],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     let sources = vec![
@@ -189,15 +183,7 @@ async fn the_image_description_answers_jpeg_png_tiff_and_a_pdf_of_photographs() 
     engine
         .start(job.id)
         .unwrap_or_else(|e| panic!("start: {e}"));
-    let status = loop {
-        match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-            Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == job.id => {
-                break status;
-            }
-            Ok(Ok(_)) => {}
-            other => panic!("no JobFinished event: {other:?}"),
-        }
-    };
+    let status = finished(&mut events, job.id).await;
     assert_eq!(status, JobStatus::Completed);
 
     // One call a source, each as its kind is read: a JPEG as it is, a TIFF made a PNG, the PDF

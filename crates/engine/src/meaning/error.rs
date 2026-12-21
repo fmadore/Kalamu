@@ -57,6 +57,16 @@ pub enum MeaningError {
     /// A model that does not analyse text, is retired or is not offered.
     #[error("This model cannot write an answer from text: {0}")]
     CannotAnswer(String),
+    /// An answer that would send the passages found to a provider off this computer without
+    /// the researcher's consent to send it their files ([`crate::EngineError::Consent`]).
+    #[error(
+        "{name} would be sent the passages found, which you have not agreed to: agree in \
+         Kalamu, or run kalamu-cli again with --allow-send to agree for one run"
+    )]
+    Consent {
+        provider: kalamu_core::ProviderId,
+        name: String,
+    },
     /// This month's spending reached the ceiling set in Settings › Spending.
     #[error("This month's spending has reached the ceiling set in Settings › Spending")]
     MonthCeiling,
@@ -85,6 +95,7 @@ impl MeaningError {
             Self::EmptyQuery => "meaning.empty_query",
             Self::BadAnswer => "provider.other",
             Self::KeptHere { .. } => "project.kept_here",
+            Self::Consent { .. } => "provider.consent",
             Self::SearchFirst => "meaning.search_first",
             Self::CannotAnswer(_) => "meaning.cannot_answer",
             Self::MonthCeiling => "spending.month_ceiling",

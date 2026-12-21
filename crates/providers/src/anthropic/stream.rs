@@ -19,7 +19,7 @@ use std::time::Duration;
 use kalamu_core::ProviderError;
 use serde_json::{Value, json};
 
-use crate::frames::{EVENT, Frames};
+use crate::frames::Frames;
 use crate::http::{SseCollector, account_spent};
 
 /// The events read so far, and what is left of a part-received one.
@@ -30,21 +30,13 @@ pub(super) struct Events {
     stopped: bool,
 }
 
-impl Events {
-    /// Reads the bytes received, event by event; an incomplete event waits for the next bytes.
-    pub(super) fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
-        self.pending.push(bytes);
-        while let Some(event) = self.pending.next(EVENT) {
-            self.event(&event)?;
-        }
-        Ok(())
+impl SseCollector for Events {
+    fn frames(&mut self) -> &mut Frames {
+        &mut self.pending
     }
 
     /// The message once the stream has ended: an error when it ended before `message_stop`.
-    pub(super) fn finish(mut self) -> Result<Value, ProviderError> {
-        if let Some(rest) = self.pending.rest() {
-            self.event(&rest)?;
-        }
+    fn end(self) -> Result<Value, ProviderError> {
         match self.message {
             Some(mut message) if self.stopped => {
                 let served = message
@@ -69,17 +61,9 @@ impl Events {
         }
     }
 
-    /// One event: its `data` lines read as JSON, by the `type` they carry.
-    fn event(&mut self, event: &str) -> Result<(), ProviderError> {
-        let data: Vec<&str> = event
-            .lines()
-            .filter_map(|line| line.strip_prefix("data:"))
-            .map(|d| d.strip_prefix(' ').unwrap_or(d))
-            .collect();
-        if data.is_empty() {
-            return Ok(());
-        }
-        let data: Value = serde_json::from_str(&data.join("\n")).map_err(|e| {
+    /// One event: its data read as JSON, by the `type` it carries.
+    fn event(&mut self, data: &str) -> Result<(), ProviderError> {
+        let data: Value = serde_json::from_str(data).map_err(|e| {
             ProviderError::Other(format!("Claude streamed an unreadable event: {e}"))
         })?;
         match data.get("type").and_then(Value::as_str) {
@@ -140,7 +124,9 @@ impl Events {
         }
         Ok(())
     }
+}
 
+impl Events {
     fn blocks(&mut self) -> Option<&mut Vec<Value>> {
         self.message
             .as_mut()
@@ -153,16 +139,6 @@ fn index(data: &Value) -> Option<usize> {
     data.get("index")
         .and_then(Value::as_u64)
         .and_then(|i| usize::try_from(i).ok())
-}
-
-impl SseCollector for Events {
-    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
-        Events::feed(self, bytes)
-    }
-
-    fn finish(self) -> Result<Value, ProviderError> {
-        Events::finish(self)
-    }
 }
 
 /// An error Claude sent in the stream, after the answer had begun: a spend limit stops the job,

@@ -8,7 +8,8 @@
 	import { languageName, messages } from '#lib/i18n/index.js';
 	import { findLanguages, languageLabel } from '#lib/languages.js';
 	import { api } from '#lib/tauri.js';
-	import { app, toast } from '#lib/state.svelte.js';
+	import { app } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 
 	let {
 		selected = $bindable(),

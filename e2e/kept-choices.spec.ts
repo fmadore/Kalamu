@@ -5,6 +5,7 @@
 // `crates/engine/src/tests/kept.rs`.
 
 import { expect, test, type Page } from '@playwright/test';
+import { openView, selectPhrase } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -20,52 +21,13 @@ const asked = (page: Page) =>
 const options = (page: Page, select: ReturnType<Page['getByRole']>) =>
 	select.locator('option').allTextContents();
 
-/** Selects `phrase` in the text shown, across the marks that may cut it, as a pointer would. */
-async function select(page: Page, phrase = PHRASE): Promise<void> {
-	await page.evaluate((phrase) => {
-		const root = document.querySelector('.text.numbered');
-		if (!root) throw new Error('no text');
-		for (const line of root.querySelectorAll('.line .t')) {
-			const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-			const nodes: Text[] = [];
-			let all = '';
-			for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-				nodes.push(n as Text);
-				all += n.textContent ?? '';
-			}
-			const at = all.indexOf(phrase);
-			if (at < 0) continue;
-			const place = (offset: number): [Text, number] => {
-				let seen = 0;
-				for (const node of nodes) {
-					const length = node.textContent?.length ?? 0;
-					if (offset <= seen + length) return [node, offset - seen];
-					seen += length;
-				}
-				const last = nodes[nodes.length - 1];
-				return [last, last.textContent?.length ?? 0];
-			};
-			line.scrollIntoView({ block: 'center' });
-			const range = document.createRange();
-			range.setStart(...place(at));
-			range.setEnd(...place(at + phrase.length));
-			const chosen = getSelection();
-			chosen?.removeAllRanges();
-			chosen?.addRange(range);
-			return;
-		}
-		throw new Error(`not found: ${phrase}`);
-	}, phrase);
-}
-
 test('a passage of a kept project’s document is offered only engines on this computer', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=review&kept');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'review', '&kept');
 	const text = page.getByRole('main').getByRole('region', { name: 'Reading text' });
 	await expect(text).toContainText('deux cents fidèles');
-	await select(page);
+	await selectPhrase(page, PHRASE);
 	await page.getByRole('button', { name: 'Correct with a model…' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Correct a passage with a model' });
 	await expect(dialog).toContainText(NOTE);
@@ -77,12 +39,11 @@ test('a passage of a kept project’s document is offered only engines on this c
 test('without the lock, the same passage is offered every engine, with no note', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=review');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'review');
 	await expect(page.getByRole('main').getByRole('region', { name: 'Reading text' })).toContainText(
 		'deux cents fidèles'
 	);
-	await select(page);
+	await selectPhrase(page, PHRASE);
 	await page.getByRole('button', { name: 'Correct with a model…' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Correct a passage with a model' });
 	await expect(dialog.getByRole('combobox', { name: 'Provider' })).toBeVisible();
@@ -95,8 +56,7 @@ test('without the lock, the same passage is offered every engine, with no note',
 test('a kept project’s sample offers neither the rest with a cloud model nor one to compare', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=new&sample&kept');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', '&sample&kept');
 	await page
 		.getByRole('button', { name: /Bulletin, January 1958/ })
 		.first()
@@ -128,8 +88,7 @@ test('a kept project’s finished job, and its selection, are compared only with
 	page
 }) => {
 	// The bulletin's job read a document of the kept mission archives.
-	await page.goto('/?mock&view=project&kept');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'project', '&kept');
 	const main = page.getByRole('main');
 	await main
 		.getByRole('row')
@@ -152,8 +111,7 @@ test('a kept project’s finished job, and its selection, are compared only with
 		(compared?.args.asked as { provider: string }).provider
 	);
 	// From the job's own page, the same.
-	await page.goto('/?mock&view=new&kept');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', '&kept');
 	await page
 		.getByRole('button', { name: /Bulletin, May 1957/ })
 		.first()
@@ -168,8 +126,7 @@ test('a kept project’s finished job, and its selection, are compared only with
 
 /** New job opened from the kept project's page, with its documents chosen. */
 async function newJobFromProject(page: Page) {
-	await page.goto('/?mock&view=project&kept');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'project', '&kept');
 	const main = page.getByRole('main');
 	await main.getByRole('checkbox', { name: 'Select all documents shown' }).check();
 	await main.getByRole('toolbar').getByRole('button', { name: 'New job with these' }).click();
@@ -222,8 +179,7 @@ test('a saved pipeline naming a cloud model, applied from a kept project, moves 
 test('a kept project’s file added in New job from its folder is offered only engines on this computer', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=new&kept');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new', '&kept');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Add files' }).click();
 	// The bulletin, a document of the kept mission archives by its bytes.
@@ -237,8 +193,7 @@ test('a kept project’s file added in New job from its folder is offered only e
 });
 
 test('without the lock, the same file in New job is offered every engine', async ({ page }) => {
-	await page.goto('/?mock&view=new');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'new');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Add files' }).click();
 	await expect(main).toContainText('bulletin-1957-06.pdf');

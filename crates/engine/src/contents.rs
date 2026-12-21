@@ -69,7 +69,9 @@ impl SecondStep for CombinePages<'_> {
         Ok(Input::Ready(PreparedInput {
             piece: PieceRef::Whole,
             mime: "text/plain".into(),
-            bytes: kalamu_core::contents::merge_input(&pages).into_bytes(),
+            bytes: kalamu_core::contents::merge_input(&pages)
+                .into_bytes()
+                .into(),
             file_name: format!("{stem}-pages.json"),
         }))
     }

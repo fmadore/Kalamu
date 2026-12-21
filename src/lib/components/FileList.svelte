@@ -17,7 +17,8 @@
 	import type { JobPhotos } from '#lib/newJobPhotos.svelte.js';
 	import { baseName } from '#lib/paths.js';
 	import { preparable, preparedPageNumbers, preparedPages } from '#lib/prepare.js';
-	import { app, toast } from '#lib/state.svelte.js';
+	import { app } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { pickFiles, pickFolder } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 

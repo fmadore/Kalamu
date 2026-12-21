@@ -84,16 +84,31 @@ enum Ended {
     Failed(String),
 }
 
+/// Requests of one kind waiting for their model, by id, each with what stops waiting for it.
+pub(crate) type Calls = Mutex<HashMap<String, StopSignal>>;
+
+/// Every single call the engine waits on for the researcher, kind by kind: an id is its kind's
+/// alone, so stopping one never reaches another kind's.
+#[derive(Default)]
+pub(crate) struct WaitingCalls {
+    /// Passages asked about from the review ([`crate::passage`]).
+    pub(crate) passages: Calls,
+    /// Regions asked to be read again from the review ([`crate::region_reading`]).
+    pub(crate) region_readings: Calls,
+    /// Cross-interview calls ([`crate::cross_interview`]).
+    pub(crate) cross_interviews: Calls,
+}
+
 /// A request waiting for its model, by id, so the researcher can stop waiting; no longer listed
 /// once dropped.
 pub(crate) struct Waiting<'a> {
-    waiting: &'a Mutex<HashMap<String, StopSignal>>,
+    waiting: &'a Calls,
     id: String,
     pub stop: StopSignal,
 }
 
 impl<'a> Waiting<'a> {
-    pub fn new(waiting: &'a Mutex<HashMap<String, StopSignal>>, id: &str) -> Self {
+    pub fn new(waiting: &'a Calls, id: &str) -> Self {
         let stop = StopSignal::default();
         lock(waiting).insert(id.to_string(), stop.clone());
         Self {
@@ -104,7 +119,7 @@ impl<'a> Waiting<'a> {
     }
 
     /// Stops waiting for the request `id`; nothing when it is not waiting.
-    pub fn cancel(waiting: &Mutex<HashMap<String, StopSignal>>, id: &str) {
+    pub fn cancel(waiting: &Calls, id: &str) {
         if let Some(stop) = lock(waiting).get(id) {
             stop.stop();
         }

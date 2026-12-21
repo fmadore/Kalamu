@@ -35,7 +35,7 @@ fn page() -> PreparedInput {
     PreparedInput {
         piece: PieceRef::page(1),
         mime: "image/png".into(),
-        bytes: b"\x89PNG fake".to_vec(),
+        bytes: b"\x89PNG fake".to_vec().into(),
         file_name: "lettre-p1.png".into(),
     }
 }
@@ -286,7 +286,7 @@ async fn every_request_reads_in_the_model_s_context_and_a_picture_s_side_is_reco
     let text = PreparedInput {
         piece: PieceRef::page(2),
         mime: "text/plain".into(),
-        bytes: b"Bamako, 1957".to_vec(),
+        bytes: b"Bamako, 1957".to_vec().into(),
         file_name: "lettre-p2.txt".into(),
     };
     let options = SetupOptions::default();

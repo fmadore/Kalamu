@@ -6,6 +6,8 @@
 //!
 //! - refused for a project kept on this computer when the model is not on it
 //!   ([`Engine::check_kept_project_provider`]);
+//! - refused without the researcher's consent to send to the model's provider
+//!   ([`Engine::check_consent`]);
 //! - taken from the result cache for nothing when the same was asked before;
 //! - refused once the month's ceiling is reached, before the first attempt and before each
 //!   attempt after it;
@@ -29,13 +31,12 @@ use std::time::Instant;
 use kalamu_core::{
     AnalysisSchema, ApiKey, CacheKey, LanguageChoice, PreparedInput, ProcessOutput, ProcessRequest,
     ProjectId, Provider, ProviderError, Reach, RequestSetting, Setup, SpendingKind, StopSignal,
-    StoreError, StoredResult, Task, Timestamp, Usage,
+    StoreError, StoredResult, Task, Tuning, Usage,
 };
 
 use crate::asked::stopped;
 use crate::control::lock;
-use crate::gate::Told;
-use crate::retry::{Retry, wait_unless_stopped};
+use crate::retry::{Call, Next, Retry, Tried, usual};
 use crate::{Engine, EngineError};
 
 /// The call under way for each cache key, held by every ask of it until the last lets go.
@@ -132,6 +133,9 @@ impl Engine {
                 EngineError::Store(e) => ProjectCallError::Store(e),
                 e => ProjectCallError::Refused(e),
             })?;
+        // Nor is anything sent without the researcher's consent, an answer kept included.
+        self.check_consent(std::slice::from_ref(&call.setup.provider))
+            .map_err(ProjectCallError::Refused)?;
         if let Some(stored) = self.store.cached_result(&call.key)? {
             return Ok(from_cache(stored));
         }
@@ -205,26 +209,18 @@ impl Engine {
             finish(&mut output);
         }
         let (provider, model) = (&call.setup.provider, &call.setup.model);
-        let catalog = self.current_catalog();
-        let cost = catalog
-            .model(provider, model)
-            .and_then(|m| catalog.actual_cost(m, &output.usage));
-        let usage = output.usage.clone();
-        let stored = StoredResult {
-            cache_key: call.key.as_str().to_string(),
-            provider: provider.clone(),
-            model: model.clone(),
+        // What the request carried, decided by the code that built it, as a job's piece
+        // records it: never what the model's settings would have been.
+        let stored = self.keep_answer(
+            call.key.as_str(),
+            (provider, model),
             output,
-            // What the request carried, decided by the code that built it, as a job's piece
-            // records it: never what the model's settings would have been.
-            request: sent,
-            cost_usd: cost,
-            duration_ms: started.elapsed().as_millis() as u64,
-            created_at: Timestamp::now(),
-            read_on: None,
-        };
-        self.store.put_result(&stored)?;
-        self.record_project_spending(call.kind, call.project, provider, model, &usage, cost)?;
+            sent,
+            started.elapsed().as_millis() as u64,
+            None,
+        )?;
+        let (usage, cost) = (&stored.output.usage, stored.cost_usd);
+        self.record_project_spending(call.kind, call.project, provider, model, usage, cost)?;
         // Nothing to pay on this computer is not said as a price of nothing, as the estimate
         // says it (#412): an engine inside Kalamu, or a server of the researcher's own there
         // given no price (#418). A price typed for one is kept.
@@ -254,57 +250,24 @@ impl Engine {
         // Never raised: the call runs to its end once sent, so its answer is kept.
         let stop = StopSignal::default();
         let gate = self.gate(&setup.provider);
-        let mut last = ProviderError::Other("no attempt".into());
-        let mut retry = Retry::new(&self.config);
-        let mut first = true;
-        while retry.may_send() {
-            if gate.ready(&stop).await {
-                return Called::Stopped;
+        // A call the researcher waits on counts a refusal for the rate as an attempt
+        // ([`crate::retry`]).
+        let retry = Retry::new(&self.config);
+        let mut sending = Sending {
+            engine: self,
+            call,
+            api_key,
+            tuning: &tuning,
+            stop: &stop,
+        };
+        match crate::retry::send(&mut sending, &gate, retry, &stop).await {
+            Tried::Answer((output, sent)) => Called::Answer(Box::new(output), sent),
+            Tried::Stopped => Called::Stopped,
+            Tried::Failed(last) => {
+                Called::Failed(last.unwrap_or_else(|| ProviderError::Other("no attempt".into())))
             }
-            // What a refused answer cost counts at once: past the ceiling, nothing more is sent.
-            if !std::mem::take(&mut first)
-                && self.month_ceiling_blocks(&setup.provider, &setup.model)
-            {
-                return Called::Ceiling;
-            }
-            let request = ProcessRequest {
-                task: Task::Analysis,
-                model: &setup.model,
-                prompt: &setup.prompt.text,
-                user_prompt: &setup.prompt.user_prompt,
-                input: &call.input,
-                languages: &call.languages,
-                options: &setup.options,
-                tuning: &tuning,
-                analysis: Some(&call.schema),
-                questions: None,
-                stop: &stop,
-            };
-            let sent = call.provider.sent_settings(&request, false);
-            let answer = call.provider.process(api_key, request).await;
-            gate.tell(match &answer {
-                Ok(_) => Told::Passed,
-                Err(e) => Told::Failed(e),
-            });
-            match answer {
-                Ok(output) => return Called::Answer(Box::new(output), sent),
-                Err(ProviderError::Interrupted) => return Called::Stopped,
-                Err(e) => {
-                    if let Some(usage) = e.billed() {
-                        self.project_call_refused(call, usage);
-                    }
-                    let Some(delay) = retry.after(&e) else {
-                        return Called::Failed(e);
-                    };
-                    tracing::info!(?delay, error = %e, call = call.label, "project call retried");
-                    last = e;
-                    if wait_unless_stopped(delay, &stop).await {
-                        return Called::Stopped;
-                    }
-                }
-            }
+            Tried::Ended(Ceiling) => Called::Ceiling,
         }
-        Called::Failed(last)
     }
 
     /// Writes an answer the provider billed and that could not be kept to the ledger.
@@ -328,6 +291,63 @@ impl Engine {
                 "a refused answer could not be written to the ledger"
             );
         }
+    }
+}
+
+/// The month's ceiling, reached before an attempt after the first.
+struct Ceiling;
+
+/// A project's call, as [`crate::retry::send`] makes it.
+struct Sending<'a> {
+    engine: &'a Engine,
+    call: &'a ProjectCall,
+    api_key: &'a ApiKey,
+    tuning: &'a Tuning,
+    stop: &'a StopSignal,
+}
+
+impl Call for Sending<'_> {
+    type Answer = (ProcessOutput, Vec<RequestSetting>);
+    type Early = Ceiling;
+
+    /// What a refused answer cost counts at once: past the ceiling, nothing more is sent.
+    fn before_retry(&mut self) -> Option<Ceiling> {
+        let setup = &self.call.setup;
+        self.engine
+            .month_ceiling_blocks(&setup.provider, &setup.model)
+            .then_some(Ceiling)
+    }
+
+    async fn attempt(&mut self) -> Result<Result<Self::Answer, ProviderError>, Ceiling> {
+        let call = self.call;
+        let setup = &call.setup;
+        let request = ProcessRequest {
+            task: Task::Analysis,
+            model: &setup.model,
+            prompt: &setup.prompt.text,
+            user_prompt: &setup.prompt.user_prompt,
+            input: &call.input,
+            languages: &call.languages,
+            options: &setup.options,
+            tuning: self.tuning,
+            analysis: Some(&call.schema),
+            questions: None,
+            stop: self.stop,
+        };
+        let sent = crate::sent::sent_settings(call.provider.as_ref(), &request);
+        let answer = call.provider.process(self.api_key, request).await;
+        Ok(answer.map(|output| (output, sent)))
+    }
+
+    fn failed(&mut self, err: ProviderError, _in_a_row: u32, retry: &mut Retry) -> Next<Ceiling> {
+        if let Some(usage) = err.billed() {
+            self.engine.project_call_refused(self.call, usage);
+        }
+        let next = usual(err, retry);
+        if let Next::Wait(delay, e) = &next {
+            tracing::info!(?delay, error = %e, call = self.call.label, "project call retried");
+        }
+        next
     }
 }
 

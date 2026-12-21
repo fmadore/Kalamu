@@ -41,8 +41,9 @@ pub struct EmbedRequest<'a> {
 /// an audio clip (16 kHz mono WAV bytes) or a sequence of sampled video frames (JPEG or PNG bytes).
 #[derive(Debug, Clone)]
 pub enum MediaEmbedItem {
-    /// One image (JPEG or PNG bytes).
-    Image { bytes: Vec<u8> },
+    /// One image (JPEG or PNG bytes), shared with the prepared piece it was read from
+    /// ([`crate::PreparedInput`]) rather than copied.
+    Image { bytes: std::sync::Arc<[u8]> },
     /// One audio clip as WAV bytes (16 kHz mono PCM, as produced by bundled FFmpeg).
     Audio { wav_bytes: Vec<u8> },
     /// Sampled frames of one video segment (each JPEG or PNG bytes).

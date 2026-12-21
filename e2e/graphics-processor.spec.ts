@@ -3,12 +3,12 @@
 // engines use, the checkbox naming the one in use; with one card or none, no choice is offered.
 
 import { expect, test } from '@playwright/test';
+import { openMock } from './helpers.js';
 
 test('with two graphics cards, Settings offers a choice and the checkbox follows it', async ({
 	page
 }) => {
-	await page.goto('/?mock&idle&graphics=two&view=settings');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'idle&graphics=two&view=settings');
 	const main = page.getByRole('main');
 	await main.getByRole('tab', { name: 'Offline models' }).click();
 
@@ -34,8 +34,7 @@ test('with two graphics cards, Settings offers a choice and the checkbox follows
 });
 
 test('with one graphics card or none, no choice of card is offered', async ({ page }) => {
-	await page.goto('/?mock&idle&view=settings');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'idle&view=settings');
 	const main = page.getByRole('main');
 	await main.getByRole('tab', { name: 'Offline models' }).click();
 	await expect(

@@ -4,7 +4,10 @@
 import type { JobSummary } from './bindings/JobSummary.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
-import { app, forgetJobs, go, refreshJobs, toast } from './state.svelte.js';
+import { go } from './nav.svelte.js';
+import { forgetJobs } from './progress.svelte.js';
+import { app, refreshJobs } from './state.svelte.js';
+import { toast } from './toast.svelte.js';
 import { ask } from './dialogs.js';
 import { api } from './tauri.js';
 

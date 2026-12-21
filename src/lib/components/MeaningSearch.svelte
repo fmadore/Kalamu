@@ -30,7 +30,7 @@
 	import { TEXT_TASKS } from '#lib/profiles.js';
 	import { hitPlace } from '#lib/projectSearch.js';
 	import { keepSearch, keptSearch } from '#lib/meaningKept.js';
-	import { go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {

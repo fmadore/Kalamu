@@ -88,6 +88,8 @@ impl CliError {
 fn engine_code(error: &EngineError) -> Code {
     match error {
         EngineError::KeptHere { .. } => Code::KeptHere,
+        // The engine's own refusal, when a command did not ask before it: the same code.
+        EngineError::Consent { .. } => Code::Consent,
         EngineError::MonthCeiling => Code::Paused,
         EngineError::Step { source, .. } => engine_code(source),
         // A quick decision sorted by a question it lacks, or at thresholds that cannot be.

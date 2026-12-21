@@ -65,7 +65,9 @@ impl Lines {
         let input = PreparedInput {
             piece: piece.clone(),
             mime: "text/plain".into(),
-            bytes: aligned::units(&self.lines, range.clone()).into_bytes(),
+            bytes: aligned::units(&self.lines, range.clone())
+                .into_bytes()
+                .into(),
             file_name: format!("{stem}-{}.txt", piece.descriptor().replace(':', "-")),
         };
         Some(Passage {

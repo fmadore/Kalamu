@@ -7,7 +7,7 @@
 use kalamu_core::{FrozenReference, JobId, StoreError};
 use rusqlite::params;
 
-use super::{SqliteStore, corrupt, db, to_json};
+use super::{Cached, SqliteStore, corrupt, db, to_json};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE frozen_references (
@@ -83,7 +83,7 @@ pub(crate) fn of_job(store: &SqliteStore, job: JobId) -> Result<Vec<FrozenRefere
 /// Deletes the snapshots of the comparison `job`'s reference that no other comparison carries;
 /// its links and texts go with the job itself.
 pub(crate) fn forget(tx: &rusqlite::Transaction<'_>, job: JobId) -> Result<(), StoreError> {
-    tx.execute(
+    tx.execute_cached(
         "DELETE FROM snapshots WHERE id IN
              (SELECT snapshot_id FROM frozen_references WHERE job_id = ?1)
          AND id NOT IN (SELECT snapshot_id FROM frozen_references WHERE job_id != ?1)",

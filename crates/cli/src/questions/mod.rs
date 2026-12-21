@@ -2,7 +2,7 @@
 //! listed, shown, made, edited question by question, renamed, copied, deleted, exported and
 //! imported. A set made here is the file the app's question-set editor saves, in the same
 //! folder, so the app offers it too; every change goes through the app's own code: the library
-//! and its folder through `headless/questions.rs`, each edit through the editor's rules
+//! and its folder through `crates/shell/src/questions.rs`, each edit through the editor's rules
 //! (`kalamu_prompts::QuestionEdit`), and saving checks the set as the editor's *Save* does.
 
 mod edit;
@@ -15,9 +15,9 @@ use kalamu_prompts::{QuestionLibrary, SavedQuestions};
 use serde_json::{Value, json};
 
 use crate::exit::{CliError, Code};
-use crate::headless::questions::{self as shared, QuestionsError};
 use crate::output::Out;
 use crate::shell::Shell;
+use kalamu_shell::questions::{self as shared, QuestionsError};
 
 #[derive(Subcommand)]
 pub enum QuestionsAction {

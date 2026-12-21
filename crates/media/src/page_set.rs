@@ -2,13 +2,20 @@
 //! pages is read, and checked then against the hash it was added with, so a page whose file
 //! was moved, deleted or replaced fails on its own with a reason naming the file, while the
 //! other pages are read. Originals are only read.
+//!
+//! Planning the document's pieces and checking it ask only how each file's pages are shaped
+//! (their sizes, a spread, a preparation): that is read from the file's header
+//! ([`Shape`]), so a document of hundreds of photographs is not read whole before its first
+//! page is.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{PageFile, PageHalf, PreparedPage, WarningKind};
 use sha2::{Digest, Sha256};
 
+use crate::image_source::Shape;
 use crate::{ImageSource, MediaError, checks, modified_ms};
 
 /// The files of a document of pages, in its order.
@@ -20,6 +27,8 @@ pub struct PageSet {
     /// The file last opened, kept for the next page, which is most often in the same file (a
     /// multi-page TIFF, or the two halves of a spread).
     last: Mutex<Option<(usize, Arc<ImageSource>)>>,
+    /// The shape of each file asked about so far, read from its header.
+    shapes: Mutex<HashMap<usize, Arc<Shape>>>,
 }
 
 impl PageSet {
@@ -28,6 +37,7 @@ impl PageSet {
             pages,
             prepared: Vec::new(),
             last: Mutex::new(None),
+            shapes: Mutex::new(HashMap::new()),
         }
     }
 
@@ -73,22 +83,39 @@ impl PageSet {
         Ok(img)
     }
 
+    /// The shape of the file at `index`, from its header, checked against what the file held
+    /// when it was added as [`Self::open`] checks it. Kept once read: a document's pages are
+    /// asked about several times (its pieces, then its checks) before any is read.
+    fn shape(&self, index: usize) -> Result<Arc<Shape>, MediaError> {
+        let mut shapes = self.shapes.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(shape) = shapes.get(&index) {
+            return Ok(shape.clone());
+        }
+        let page = self
+            .pages
+            .get(index)
+            .ok_or_else(|| MediaError::NoSuchPage(index.to_string()))?;
+        let shape = Arc::new(read_shape(page)?.prepared_by(&self.prepared, &page.sha256));
+        shapes.insert(index, shape.clone());
+        Ok(shape)
+    }
+
     pub fn is_spread(&self, number: u32) -> bool {
         self.page(number)
-            .is_some_and(|(img, frame)| img.is_spread(frame))
+            .is_some_and(|(shape, frame)| shape.is_spread(frame))
     }
 
     /// Whether page `number` is read as two pages ([`ImageSource::splits`]).
     pub fn splits(&self, number: u32, split_spreads: bool) -> bool {
         self.page(number)
-            .is_some_and(|(img, frame)| img.splits(frame, split_spreads))
+            .is_some_and(|(shape, frame)| shape.splits(frame, split_spreads))
     }
 
-    /// The file holding page `number`, opened, and which of its pages it is; `None` when it
-    /// cannot be read, which fails the page when it is.
-    fn page(&self, number: u32) -> Option<(Arc<ImageSource>, u32)> {
+    /// The shape of the file holding page `number`, and which of its pages it is; `None` when
+    /// it cannot be read, which fails the page when it is.
+    fn page(&self, number: u32) -> Option<(Arc<Shape>, u32)> {
         let (index, frame) = self.locate(number)?;
-        Some((self.open(index).ok()?, frame))
+        Some((self.shape(index).ok()?, frame))
     }
 
     /// Page `number` as photographed ([`ImageSource::photographed`]).
@@ -137,8 +164,8 @@ impl PageSet {
         let mut unsupported: Option<String> = None;
         let mut first = 1;
         for (i, page) in self.pages.iter().enumerate() {
-            if let Ok(img) = self.open(i) {
-                for kind in checks::image_warnings(&img) {
+            if let Ok(shape) = self.shape(i) {
+                for kind in checks::image_warnings(&shape) {
                     match kind {
                         WarningKind::DoublePageSpread { pages } => {
                             spreads.extend(pages.into_iter().map(|n| n + first - 1));
@@ -171,26 +198,58 @@ impl PageSet {
 /// A page's file read whole, refused when it is not what was added: its size or, when the time
 /// it was last changed moved, its hash differs.
 fn read_page(page: &PageFile) -> Result<ImageSource, MediaError> {
+    let (path, metadata) = as_added(page)?;
+    let bytes = std::fs::read(path).map_err(|e| unread(page, &e))?;
+    if !same_time(page, &metadata) && hex::encode(Sha256::digest(&bytes)) != page.sha256 {
+        return Err(MediaError::PageChanged(page.file_name.clone()));
+    }
+    ImageSource::from_bytes(bytes, &extension(path))
+}
+
+/// The shape of a page's file, refused as [`read_page`] refuses it. Only the header is read
+/// when the file's size and the time it was last changed are those it was added with; when
+/// that time moved the file is read whole, once, for its hash, as reading its page does.
+fn read_shape(page: &PageFile) -> Result<Shape, MediaError> {
+    let (path, metadata) = as_added(page)?;
+    if !same_time(page, &metadata) {
+        let bytes = std::fs::read(path).map_err(|e| unread(page, &e))?;
+        if hex::encode(Sha256::digest(&bytes)) != page.sha256 {
+            return Err(MediaError::PageChanged(page.file_name.clone()));
+        }
+        return Shape::read(std::io::Cursor::new(&bytes), &extension(path));
+    }
+    let file = std::fs::File::open(path).map_err(|e| unread(page, &e))?;
+    Shape::read(std::io::BufReader::new(file), &extension(path))
+}
+
+/// The page's file and what the disk says of it, refused when its size is not the one it was
+/// added with.
+fn as_added(page: &PageFile) -> Result<(&Path, std::fs::Metadata), MediaError> {
     let path = Path::new(&page.path);
-    let missing = |e: std::io::Error| MediaError::Read {
-        path: page.path.clone(),
-        message: e.to_string(),
-    };
-    let metadata = std::fs::metadata(path).map_err(missing)?;
+    let metadata = std::fs::metadata(path).map_err(|e| unread(page, &e))?;
     if metadata.len() != page.size_bytes {
         return Err(MediaError::PageChanged(page.file_name.clone()));
     }
-    let bytes = std::fs::read(path).map_err(missing)?;
-    let same_time = page.modified_ms.is_some() && modified_ms(&metadata) == page.modified_ms;
-    if !same_time && hex::encode(Sha256::digest(&bytes)) != page.sha256 {
-        return Err(MediaError::PageChanged(page.file_name.clone()));
+    Ok((path, metadata))
+}
+
+/// Whether the file was last changed when it was added: its hash is then taken as read.
+fn same_time(page: &PageFile, metadata: &std::fs::Metadata) -> bool {
+    page.modified_ms.is_some() && modified_ms(metadata) == page.modified_ms
+}
+
+fn unread(page: &PageFile, e: &std::io::Error) -> MediaError {
+    MediaError::Read {
+        path: page.path.clone(),
+        message: e.to_string(),
     }
-    let ext = path
-        .extension()
+}
+
+fn extension(path: &Path) -> String {
+    path.extension()
         .and_then(|e| e.to_str())
         .unwrap_or_default()
-        .to_ascii_lowercase();
-    ImageSource::from_bytes(bytes, &ext)
+        .to_ascii_lowercase()
 }
 
 #[cfg(test)]

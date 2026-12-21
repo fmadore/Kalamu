@@ -1,6 +1,6 @@
 //! `kalamu-cli profiles`: the export profiles of *Export descriptions*, the columns of a
 //! project's descriptions export chosen, ordered and named, kept in the app's folder
-//! (`export-profiles/`, `headless/profiles.rs`) so the app offers what is saved here and the other
+//! (`export-profiles/`, `crates/shell/src/profiles.rs`) so the app offers what is saved here and the other
 //! way round. Listed, shown, made from a starter, saved from a JSON file (`profiles show --json`
 //! writes one), checked, copied, deleted, shared as a template and imported; and the fields a
 //! project's analyses answered, for a column to take an answer from. `projects export
@@ -15,9 +15,9 @@ use serde_json::json;
 
 use super::{Ctx, find};
 use crate::exit::{CliError, Code};
-use crate::headless::profiles::{self as shared, NotShared};
 use crate::output::Out;
 use crate::shell::Shell;
+use kalamu_shell::profiles::{self as shared, NotShared};
 
 #[derive(Subcommand)]
 pub enum ProfilesAction {

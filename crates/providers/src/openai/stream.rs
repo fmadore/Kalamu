@@ -9,7 +9,7 @@
 use kalamu_core::ProviderError;
 use serde_json::{Value, json};
 
-use crate::frames::{EVENT, Frames};
+use crate::frames::Frames;
 use crate::http::{SseCollector, account_spent};
 
 /// Collects OpenAI Responses SSE frames until `response.completed`, `response.incomplete`,
@@ -20,38 +20,22 @@ pub(super) struct Events {
     response: Option<Value>,
 }
 
-impl Events {
-    pub(super) fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
-        self.pending.push(bytes);
-        while let Some(event) = self.pending.next(EVENT) {
-            self.event(&event)?;
-        }
-        Ok(())
+impl SseCollector for Events {
+    fn frames(&mut self) -> &mut Frames {
+        &mut self.pending
     }
 
-    pub(super) fn finish(mut self) -> Result<Value, ProviderError> {
-        if let Some(rest) = self.pending.rest() {
-            self.event(&rest)?;
-        }
+    fn end(self) -> Result<Value, ProviderError> {
         self.response.ok_or_else(|| {
             ProviderError::Transient("OpenAI's answer stopped before its end".into())
         })
     }
 
-    fn event(&mut self, event: &str) -> Result<(), ProviderError> {
-        let data: Vec<&str> = event
-            .lines()
-            .filter_map(|line| line.strip_prefix("data:"))
-            .map(|d| d.strip_prefix(' ').unwrap_or(d))
-            .collect();
-        if data.is_empty() {
-            return Ok(());
-        }
-        let payload = data.join("\n");
+    fn event(&mut self, payload: &str) -> Result<(), ProviderError> {
         if payload.trim() == "[DONE]" {
             return Ok(());
         }
-        let data: Value = serde_json::from_str(&payload).map_err(|e| {
+        let data: Value = serde_json::from_str(payload).map_err(|e| {
             ProviderError::Other(format!("OpenAI streamed an unreadable event: {e}"))
         })?;
         match data.get("type").and_then(Value::as_str) {
@@ -71,16 +55,6 @@ impl Events {
             _ => {}
         }
         Ok(())
-    }
-}
-
-impl SseCollector for Events {
-    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
-        Events::feed(self, bytes)
-    }
-
-    fn finish(self) -> Result<Value, ProviderError> {
-        Events::finish(self)
     }
 }
 

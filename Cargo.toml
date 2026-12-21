@@ -34,10 +34,14 @@ kalamu-storage = { path = "crates/storage" }
 kalamu-iiif = { path = "crates/iiif" }
 kalamu-references = { path = "crates/references" }
 kalamu-cli = { path = "crates/cli" }
+kalamu-speech-protocol = { path = "crates/speech-protocol" }
+kalamu-shell = { path = "crates/shell" }
 
 anyhow = "1.0.104"
 async-trait = "0.1.92"
 base64 = "0.23.1"
+# A request body that shares a piece's bytes with the input: already built for reqwest (MIT).
+bytes = "1.12.1"
 # Reads the workbooks back in the export crate's tests (MIT).
 calamine = { version = "0.40.0", default-features = false }
 csv = "1.4.0"

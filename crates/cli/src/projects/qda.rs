@@ -1,6 +1,6 @@
 //! `kalamu-cli qda` and `projects export qda`: a project for qualitative analysis software
 //! (REFI-QDA, `.qdpx`, which NVivo, MAXQDA and ATLAS.ti import), as the app's *Export for QDA
-//! software* and the Themes tab's *Export project (.qdpx)…* write it (`headless/qda.rs`): one
+//! software* and the Themes tab's *Export project (.qdpx)…* write it (`crates/shell/src/qda.rs`): one
 //! analysis of a job that quotes the text, each quotation a coded passage; or a whole project,
 //! its themes under the dictionary's labels, its descriptions as variables, its memos and its
 //! collections and tags. From what is stored; nothing is sent.
@@ -13,9 +13,9 @@ use serde_json::json;
 use super::files::{absolute, not_read, room};
 use super::{Ctx, find};
 use crate::exit::{CliError, Code};
-use crate::headless::qda::{self as shared, QdaNotWritten};
 use crate::output::{Out, short};
 use crate::shell::Shell;
+use kalamu_shell::qda::{self as shared, QdaNotWritten};
 
 /// What `kalamu-cli qda` takes.
 #[derive(clap::Args)]

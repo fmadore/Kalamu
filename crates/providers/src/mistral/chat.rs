@@ -203,7 +203,7 @@ mod tests {
         let input = kalamu_core::PreparedInput {
             piece: kalamu_core::PieceRef::page(1),
             mime: "image/png".into(),
-            bytes: vec![0x89, 0x50, 0x4E, 0x47],
+            bytes: vec![0x89, 0x50, 0x4E, 0x47].into(),
             file_name: "page-1.png".into(),
         };
         let languages = kalamu_core::LanguageChoice::Auto;

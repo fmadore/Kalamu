@@ -24,7 +24,10 @@
 	import { focusName, RowRename } from '#lib/jobActions.svelte.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
 	import { Selection } from '#lib/selection.svelte.js';
-	import { app, forgetJobs, go, refreshJobs, refreshProjects, toast } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { forgetJobs } from '#lib/progress.svelte.js';
+	import { app, refreshJobs, refreshProjects } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { ask } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';

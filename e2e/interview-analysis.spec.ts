@@ -14,14 +14,10 @@
 // menu, marked as theirs, and taken back; and in French.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { onMac, openView } from './helpers.js';
 import type { NewJob } from '../src/lib/bindings/NewJob.js';
 
 test.describe.configure({ timeout: 60_000 });
-
-async function open(page: Page, view: string): Promise<void> {
-	await page.goto(`/?mock&view=${view}`);
-	await page.waitForLoadState('networkidle');
-}
 
 /** Opens "Use this text in a new job" on a job's page. */
 async function useText(page: Page): Promise<Locator> {
@@ -32,7 +28,7 @@ async function useText(page: Page): Promise<Locator> {
 
 /** The answers pane of the sample interview's review, once its cards are drawn. */
 async function answers(page: Page, extra = ''): Promise<Locator> {
-	await open(page, `review-interview${extra}`);
+	await openView(page, `review-interview${extra}`);
 	const pane = page.getByRole('main').getByRole('region', { name: 'Answers' });
 	await expect(pane.getByRole('heading', { name: 'Apprendre en regardant' })).toBeVisible();
 	return pane;
@@ -41,12 +37,12 @@ async function answers(page: Page, extra = ''): Promise<Locator> {
 test('the interview is offered for a transcription, not for a text read from a scan', async ({
 	page
 }) => {
-	await open(page, 'jobs');
+	await openView(page, 'jobs');
 	let menu = await useText(page);
 	await expect(menu.getByRole('button', { name: /^Analyse it/ })).toBeVisible();
 	await expect(menu.getByRole('button', { name: /Analyse this interview/ })).toHaveCount(0);
 
-	await open(page, 'jobs-audio');
+	await openView(page, 'jobs-audio');
 	menu = await useText(page);
 	await expect(menu.getByRole('button', { name: /Analyse this interview/ })).toBeVisible();
 	await expect(menu.getByRole('button', { name: /^Analyse it/ })).toBeVisible();
@@ -55,7 +51,7 @@ test('the interview is offered for a transcription, not for a text read from a s
 test('the dialog asks one question with one button, and starts the job with it', async ({
 	page
 }) => {
-	await open(page, 'jobs-audio');
+	await openView(page, 'jobs-audio');
 	const menu = await useText(page);
 	await menu.getByRole('button', { name: /Analyse this interview/ }).click();
 
@@ -99,7 +95,7 @@ test('the dialog asks one question with one button, and starts the job with it',
 test('Escape closes an open list first, and what was typed waits for the next opening', async ({
 	page
 }) => {
-	await open(page, 'jobs-audio');
+	await openView(page, 'jobs-audio');
 	const menu = await useText(page);
 	await menu.getByRole('button', { name: /Analyse this interview/ }).click();
 	const dialog = page.getByRole('dialog', { name: 'Analyse this interview' });
@@ -141,7 +137,7 @@ test('Escape closes an open list first, and what was typed waits for the next op
 test('the researcher’s own themes wait under More choices and go with the job', async ({
 	page
 }) => {
-	await open(page, 'jobs-audio');
+	await openView(page, 'jobs-audio');
 	const menu = await useText(page);
 	await menu.getByRole('button', { name: /Analyse this interview/ }).click();
 	const dialog = page.getByRole('dialog', { name: 'Analyse this interview' });
@@ -176,7 +172,7 @@ test('each theme says plainly whether it comes from the guide, and a guide theme
 /** Opens the dialog on the sample transcript made too long for the models on this computer to
  * read at once, or, `unbroken`, to read at all. */
 async function longInterview(page: Page, useText: string, unbroken = true): Promise<Locator> {
-	await open(page, `jobs-audio&interview-long${unbroken ? '&interview-unbroken' : ''}`);
+	await openView(page, `jobs-audio&interview-long${unbroken ? '&interview-unbroken' : ''}`);
 	await page.getByRole('main').locator('summary', { hasText: useText }).click();
 	await page.getByRole('button', { name: /Analyse this interview|Analyser cet entretien/ }).click();
 	return page.getByRole('dialog');
@@ -231,7 +227,7 @@ test.describe('a long interview in French', () => {
 	test.use({ locale: 'fr-FR' });
 
 	test('the review says it plainly, in French', async ({ page }) => {
-		await open(page, 'review-interview&interview-parts');
+		await openView(page, 'review-interview&interview-parts');
 		const pane = page.getByRole('main').getByRole('region', { name: 'Réponses' });
 		await expect(
 			pane.getByText(
@@ -380,7 +376,7 @@ test.describe('a quotation added in French', () => {
 	test.use({ locale: 'fr-FR' });
 
 	test('the menu and the mark speak French', async ({ page }) => {
-		await open(page, 'review-interview&interview-gone');
+		await openView(page, 'review-interview&interview-gone');
 		const pane = page.getByRole('main').getByRole('region', { name: 'Réponses' });
 		await expect(pane.getByRole('heading', { name: 'Apprendre en regardant' })).toBeVisible();
 		await select(page, 'Les premiers mois, mes clientes étaient mes voisines');
@@ -402,7 +398,7 @@ test('a quotation, an entry and an entry’s name are changed and put back from 
 	// Tab goes from a quotation's Listen to its Remove. On macOS, WebKit's Tab stops at fields
 	// only unless the system's keyboard navigation is on, and Option+Tab stops at every control.
 	await first.getByRole('button', { name: 'Listen: Mariam · 00:00:15' }).focus();
-	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
+	const mac = await onMac(page);
 	await page.keyboard.press(mac ? 'Alt+Tab' : 'Tab');
 	const remove = first.getByRole('button', {
 		name: 'Remove the quotation “Pendant trois ans, je balayais l’atelier…”'
@@ -463,7 +459,7 @@ test.describe('in French', () => {
 
 	test('the dialog and the cards speak French', async ({ page }) => {
 		const pane = await (async () => {
-			await open(page, 'review-interview');
+			await openView(page, 'review-interview');
 			const p = page.getByRole('main').getByRole('region', { name: 'Réponses' });
 			await expect(p.getByRole('heading', { name: 'Apprendre en regardant' })).toBeVisible();
 			return p;
@@ -473,7 +469,7 @@ test.describe('in French', () => {
 			'1 citation n’a pas été retrouvée dans le texte et a été laissée de côté.'
 		);
 
-		await open(page, 'jobs-audio');
+		await openView(page, 'jobs-audio');
 		await page
 			.getByRole('main')
 			.locator('summary', { hasText: 'Utiliser ce texte dans un nouveau traitement' })
@@ -513,7 +509,7 @@ async function backToTheRecording(page: Page): Promise<void> {
 test('on first use nothing is saved to choose from, and keeping is offered once something is typed', async ({
 	page
 }) => {
-	await open(page, 'jobs-audio');
+	await openView(page, 'jobs-audio');
 	const dialog = await interviewDialog(page);
 	await expect(dialog.getByRole('textbox', { name: 'What is your research about?' })).toBeFocused();
 	await expect(dialog.getByRole('combobox', { name: 'Your research' })).toHaveCount(0);
@@ -532,7 +528,7 @@ test('on first use nothing is saved to choose from, and keeping is offered once 
 test('a description kept for the next interviews is a prompt in Prompts and is offered again', async ({
 	page
 }) => {
-	await open(page, 'jobs-audio');
+	await openView(page, 'jobs-audio');
 	let dialog = await interviewDialog(page);
 	const words = 'How women in crafts learn and finance their trade.';
 	await dialog.getByRole('textbox', { name: 'What is your research about?' }).fill(words);
@@ -575,7 +571,7 @@ test('a description kept for the next interviews is a prompt in Prompts and is o
 });
 
 test('a saved description is chosen, and a new one gives the box back', async ({ page }) => {
-	await open(page, 'jobs-audio&research');
+	await openView(page, 'jobs-audio&research');
 	const dialog = await interviewDialog(page);
 	const research = dialog.getByRole('combobox', { name: 'Your research' });
 	await expect(research.locator('option')).toHaveText([
@@ -601,7 +597,7 @@ test('a saved description is chosen, and a new one gives the box back', async ({
 test('the ready-made prompt duplicated in Prompts with a description is offered by the dialog', async ({
 	page
 }) => {
-	await open(page, 'prompts');
+	await openView(page, 'prompts');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Interview: themes and quotations/ }).click();
 	await main.getByRole('button', { name: 'Duplicate' }).click();
@@ -627,7 +623,7 @@ test.describe('kept descriptions in French', () => {
 	test.use({ locale: 'fr-FR' });
 
 	test('the choice and the box to keep speak French', async ({ page }) => {
-		await open(page, 'jobs-audio&research');
+		await openView(page, 'jobs-audio&research');
 		await page
 			.getByRole('main')
 			.locator('summary', { hasText: 'Utiliser ce texte dans un nouveau traitement' })
@@ -655,7 +651,7 @@ test.describe('kept descriptions in French', () => {
 test('a local model in Analyse this interview says nothing to pay instead of $0.000', async ({
 	page
 }) => {
-	await open(page, 'jobs-audio');
+	await openView(page, 'jobs-audio');
 	const dialog = await interviewDialog(page);
 	await dialog.locator('details.more summary').click();
 	await dialog.getByRole('combobox', { name: /^Model/ }).click();
@@ -672,7 +668,7 @@ test('the audio review speakers list gives each speaker name input room beside i
 	page
 }) => {
 	await page.setViewportSize({ width: 1280, height: 860 });
-	await open(page, 'review-audio');
+	await openView(page, 'review-audio');
 	const speakers = page.getByRole('region', { name: 'Speakers' });
 	await expect(speakers).toBeVisible();
 	const nameInput = speakers.getByRole('textbox').first();

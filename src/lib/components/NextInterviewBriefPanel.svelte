@@ -12,8 +12,7 @@
 	import type { Action } from '#lib/action.svelte.js';
 	import { askConsent } from '#lib/dialogs.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
-	import { canRun } from '#lib/state.svelte.js';
-	import { defaultForProvider, offeredModels } from '#lib/taskChoices.svelte.js';
+	import { defaultForProvider, offeredModels, runsNow } from '#lib/taskChoices.svelte.js';
 	import { citedApi } from '#lib/tauriCited.js';
 
 	let {
@@ -97,7 +96,7 @@
 	});
 
 	async function run() {
-		if (!provider || !model || !catalog || !canRun(provider, model)) return;
+		if (!provider || !model || !catalog || !runsNow(taskChoices, provider, model)) return;
 		running = true;
 		try {
 			if (!(await askConsent([provider], catalog))) return;
@@ -130,6 +129,7 @@
 					<textarea class="own-direction" rows="3" bind:value={leadLines}></textarea>
 				</label>
 				<ModelPicker
+					choices={taskChoices}
 					{catalog}
 					by="tier"
 					providers={taskChoices.providers}
@@ -152,7 +152,11 @@
 			<div class="actions">
 				<button
 					class="btn sm primary"
-					disabled={running || estimating || !provider || !model || !canRun(provider, model)}
+					disabled={running ||
+						estimating ||
+						!provider ||
+						!model ||
+						!runsNow(taskChoices, provider, model)}
 					onclick={run}
 				>
 					{running ? t.preparingBrief : t.sendBrief}

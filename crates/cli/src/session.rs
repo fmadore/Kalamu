@@ -12,15 +12,24 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, mpsc};
 
 use serde::{Deserialize, Serialize};
-use tokio::sync::{mpsc as tokio_mpsc, watch};
+use tokio::sync::watch;
 
-/// Current IPC wire protocol version.
-pub const PROTOCOL_VERSION: u32 = 1;
+/// Current IPC wire protocol version. 2: both ends prove they hold the launch's token before
+/// anything is handed over ([`crate::handshake`]); the token itself never crosses the channel.
+pub const PROTOCOL_VERSION: u32 = 2;
+
+/// How many lines of output may wait for a slow terminal before the command that writes them is
+/// held back: a client that stops reading holds its command, never the app's memory.
+pub const OUTPUT_QUEUE: usize = 1024;
 
 /// Messages sent from the running app (server) to the connected `kalamu-cli` (client).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ServerMsg {
+    /// Answer to [`ClientMsg::Hello`]: the app's own nonce, and its proof that it holds the
+    /// launch's token ([`crate::handshake::proof`]), which the client checks before it sends
+    /// its arguments, its folder or anything piped to it.
+    Welcome { nonce: String, proof: String },
     /// One line written to the client's standard output (with trailing newline added by client).
     Stdout { line: String },
     /// Raw text written to the client's standard error (exact bytes, with or without newline).
@@ -35,10 +44,14 @@ pub enum ServerMsg {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ClientMsg {
-    /// First line of a connection: authenticates with the per-launch token and asks to run `args`.
+    /// First line of a connection: the protocol spoken and a nonce of the client's, which the
+    /// app's proof covers. Small, and read within a moment or the connection is dropped.
+    Hello { version: u32, nonce: String },
+    /// After [`ServerMsg::Welcome`]: the client's proof that it holds the launch's token, over
+    /// both nonces. Nothing is run, and nothing large read, before it is checked.
+    Auth { proof: String },
+    /// After [`ClientMsg::Auth`]: asks to run `args`.
     Run {
-        version: u32,
-        token: String,
         /// Arguments after `argv[0]`.
         args: Vec<String>,
         /// Working directory of the terminal where `kalamu-cli` was invoked.
@@ -57,7 +70,7 @@ pub enum ClientMsg {
 
 /// Active IPC session bound via [`SESSION`] while the running app executes a CLI command.
 pub struct Session {
-    tx: tokio_mpsc::UnboundedSender<ServerMsg>,
+    tx: mpsc::SyncSender<ServerMsg>,
     prompt_rx: Mutex<mpsc::Receiver<Option<String>>>,
     cancel: watch::Receiver<u32>,
     cwd: PathBuf,
@@ -68,7 +81,7 @@ pub struct Session {
 
 impl Session {
     pub fn new(
-        tx: tokio_mpsc::UnboundedSender<ServerMsg>,
+        tx: mpsc::SyncSender<ServerMsg>,
         prompt_rx: mpsc::Receiver<Option<String>>,
         cancel: watch::Receiver<u32>,
         cwd: PathBuf,
@@ -85,6 +98,32 @@ impl Session {
             stderr_is_tty,
             stdin_data: Mutex::new(stdin_data),
         }
+    }
+}
+
+impl Session {
+    /// Hands `msg` to the connection's writer. When [`OUTPUT_QUEUE`] messages already wait for
+    /// the terminal, this waits for room: the command is held back rather than the queue
+    /// growing. `false` once the client is gone.
+    fn send(&self, msg: ServerMsg) -> bool {
+        match self.tx.try_send(msg) {
+            Ok(()) => true,
+            Err(mpsc::TrySendError::Disconnected(_)) => false,
+            // Waiting is told to the runtime where a runtime's thread would wait: the thread a
+            // handed command runs on is its own, but a task it spawned may write too.
+            Err(mpsc::TrySendError::Full(msg)) => patiently(|| self.tx.send(msg).is_ok()),
+        }
+    }
+}
+
+/// Runs `wait`, which may block, telling Tokio first when this is one of its threads.
+fn patiently<T>(wait: impl FnOnce() -> T) -> T {
+    if tokio::runtime::Handle::try_current()
+        .is_ok_and(|h| h.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread)
+    {
+        tokio::task::block_in_place(wait)
+    } else {
+        wait()
     }
 }
 
@@ -107,7 +146,7 @@ pub fn current() -> Option<Arc<Session>> {
 pub fn write_stdout_line(line: &str) {
     let sent = SESSION
         .try_with(|s| {
-            let _ = s.tx.send(ServerMsg::Stdout {
+            s.send(ServerMsg::Stdout {
                 line: line.to_string(),
             });
         })
@@ -121,7 +160,7 @@ pub fn write_stdout_line(line: &str) {
 pub fn write_stderr(text: &str) {
     let sent = SESSION
         .try_with(|s| {
-            let _ = s.tx.send(ServerMsg::Stderr {
+            s.send(ServerMsg::Stderr {
                 text: text.to_string(),
             });
         })
@@ -176,13 +215,12 @@ pub fn prompt_line(question: &str, secret: bool) -> Option<String> {
         if !session.stdin_is_tty {
             return None;
         }
-        session
-            .tx
-            .send(ServerMsg::Prompt {
-                text: question.to_string(),
-                secret,
-            })
-            .ok()?;
+        if !session.send(ServerMsg::Prompt {
+            text: question.to_string(),
+            secret,
+        }) {
+            return None;
+        }
         let recv = || {
             let guard = session
                 .prompt_rx
@@ -190,13 +228,7 @@ pub fn prompt_line(question: &str, secret: bool) -> Option<String> {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             guard.recv().ok().flatten()
         };
-        if tokio::runtime::Handle::try_current()
-            .is_ok_and(|h| h.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread)
-        {
-            tokio::task::block_in_place(recv)
-        } else {
-            recv()
-        }
+        patiently(recv)
     } else if secret {
         rpassword::prompt_password(question).ok()
     } else {
@@ -255,4 +287,59 @@ pub fn cancel_handle() -> CancelHandle {
 pub async fn cancelled() {
     let mut handle = cancel_handle();
     let _ = handle.next().await;
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+
+    fn session(queue: usize) -> (Session, mpsc::Receiver<ServerMsg>) {
+        let (tx, rx) = mpsc::sync_channel(queue);
+        let (_, prompts) = mpsc::channel();
+        let (_, cancel) = watch::channel(0);
+        let session = Session::new(tx, prompts, cancel, PathBuf::new(), false, false, None);
+        (session, rx)
+    }
+
+    fn line(n: usize) -> ServerMsg {
+        ServerMsg::Stdout {
+            line: n.to_string(),
+        }
+    }
+
+    /// What a command writes waits in a queue of a fixed length: once it is full the command
+    /// waits for the terminal to read, and nothing is lost or kept beyond it.
+    #[test]
+    fn a_full_queue_holds_the_command_back_until_the_terminal_reads() {
+        let (session, rx) = session(2);
+        assert!(session.send(line(0)) && session.send(line(1)));
+        let (wrote, written) = mpsc::channel();
+        let writer = std::thread::spawn(move || {
+            let sent = session.send(line(2));
+            let _ = wrote.send(());
+            sent
+        });
+        // Held back while the queue is full.
+        assert!(written.recv_timeout(Duration::from_millis(200)).is_err());
+        let read = |rx: &mpsc::Receiver<ServerMsg>| match rx.recv().unwrap() {
+            ServerMsg::Stdout { line } => line,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(read(&rx), "0");
+        written.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert!(writer.join().unwrap());
+        assert_eq!([read(&rx), read(&rx)], ["1", "2"]);
+    }
+
+    /// A client that went away holds nothing back: what is written to it is dropped.
+    #[test]
+    fn a_client_gone_holds_nothing_back() {
+        let (session, rx) = session(1);
+        assert!(session.send(line(0)));
+        drop(rx);
+        assert!(!session.send(line(1)));
+    }
 }

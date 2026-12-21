@@ -15,6 +15,8 @@ use serde::Serialize;
 use sysinfo::{MemoryRefreshKind, RefreshKind, System};
 use ts_rs::TS;
 
+use crate::models::ModelSet;
+
 /// Bytes in one GiB (`1024^3`).
 const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
 /// Share of total system memory a model may use comfortably without squeezing the OS and other
@@ -80,6 +82,23 @@ impl HardwareProfile {
     }
 }
 
+/// The memory, in GiB, the offline models kept loaded together may take on `hw` without
+/// squeezing the system: the comfortable share of its memory, and no more than the comfortable
+/// share of a separate graphics processor's when one is used. `None` when the memory could not
+/// be read.
+pub(crate) fn resident_budget_gib(hw: &HardwareProfile) -> Option<f64> {
+    if hw.system_memory_bytes == 0 {
+        return None;
+    }
+    let ram = hw.system_memory_bytes as f64 / GIB * COMFORTABLE_RAM_SHARE;
+    Some(match hw.graphics_memory_bytes {
+        Some(vram) if hw.graphics_active && !hw.unified_memory => {
+            ram.min(vram as f64 / GIB * COMFORTABLE_VRAM_SHARE)
+        }
+        _ => ram,
+    })
+}
+
 /// Total physical system RAM in bytes, read once per process.
 pub fn total_system_memory_bytes() -> u64 {
     static TOTAL: OnceLock<u64> = OnceLock::new();
@@ -142,7 +161,7 @@ pub struct ModelUsability {
 }
 
 /// Memory footprint and acceleration profile of one offline model.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MemoryRequirement {
     /// Measured or estimated working memory in GiB (weights + KV cache + runtime overhead).
     pub working_memory_gib: f64,
@@ -152,6 +171,22 @@ pub struct MemoryRequirement {
     /// `local-ocr`, Whisper and decision models; false for small CPU-only models like Cohere
     /// Transcribe 2, diarisation, and EmbeddingGemma 2).
     pub benefits_from_gpu: bool,
+}
+
+impl MemoryRequirement {
+    /// `working_memory_gib` of working memory, `recommended_memory_gb` recommended, and whether
+    /// a graphics processor makes it comfortable.
+    pub const fn new(
+        working_memory_gib: f64,
+        recommended_memory_gb: u32,
+        benefits_from_gpu: bool,
+    ) -> Self {
+        Self {
+            working_memory_gib,
+            recommended_memory_gb,
+            benefits_from_gpu,
+        }
+    }
 }
 
 /// Estimates how well a model with `req` will run on `hw`.
@@ -254,120 +289,24 @@ pub fn estimate_usability(hw: &HardwareProfile, req: MemoryRequirement) -> Model
     }
 }
 
-/// Known memory requirements for Kalamu's built-in offline models, calibrated from real runs
-/// (`llama-server` v1.2.0 peak RSS on Apple Silicon at `-c 32768`, plus download sizes).
+/// The memory requirement of one of Kalamu's built-in offline models, by its id: what its
+/// model file states (`ModelFile::memory`, beside its name, size and hash), calibrated from real
+/// runs (`llama-server` v1.2.0 peak RSS on Apple Silicon at `-c 32768`, plus download sizes).
+/// Nothing here names a model: a new one states its own.
 pub fn model_requirement(id: &str) -> Option<MemoryRequirement> {
-    Some(match id {
-        // Offline language models (`local-llm`): measured peak RSS at -c 32768 on btsam2.
-        "gemma-4-e2b" => MemoryRequirement {
-            working_memory_gib: 5.0,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: true,
-        },
-        "gemma-4-e4b" => MemoryRequirement {
-            working_memory_gib: 7.0,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: true,
-        },
-        "gemma-4-12b" => MemoryRequirement {
-            working_memory_gib: 9.5,
-            recommended_memory_gb: 16,
-            benefits_from_gpu: true,
-        },
-        "gemma-4-26b" => MemoryRequirement {
-            working_memory_gib: 17.5,
-            recommended_memory_gb: 32,
-            benefits_from_gpu: true,
-        },
-        "gemma-4-31b" => MemoryRequirement {
-            // Peak RSS measured at 23.76 GiB on Apple Silicon at -c 32768: tight on 32 GB
-            // (24 GiB comfortable Metal budget), comfortable on 48–64 GB.
-            working_memory_gib: 24.5,
-            recommended_memory_gb: 32,
-            benefits_from_gpu: true,
-        },
-        "qwen-4-35b-a3b" => MemoryRequirement {
-            working_memory_gib: 38.0,
-            recommended_memory_gb: 64,
-            benefits_from_gpu: true,
-        },
-        // Offline OCR vision models (`local-ocr`): measured peak RSS on warm llama-server.
-        "lightonocr-3-1b" => MemoryRequirement {
-            working_memory_gib: 3.0,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: true,
-        },
-        "lightonocr-3-4b" => MemoryRequirement {
-            working_memory_gib: 6.0,
-            recommended_memory_gb: 16,
-            benefits_from_gpu: true,
-        },
-        "glm-ocr" => MemoryRequirement {
-            working_memory_gib: 2.5,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: true,
-        },
-        "soma-1x-lite" => MemoryRequirement {
-            working_memory_gib: 3.6,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: true,
-        },
-        // Offline decision models (`d1-2b`, `d1-omni-2b`).
-        "d1-2b" | "d1-omni-2b" => MemoryRequirement {
-            working_memory_gib: 3.0,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: true,
-        },
-        // Offline speech models (Whisper & Cohere Transcribe 2).
-        "whisper-large-v3" => MemoryRequirement {
-            working_memory_gib: 2.5,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: true,
-        },
-        "whisper-large-v3-turbo" => MemoryRequirement {
-            working_memory_gib: 1.8,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: true,
-        },
-        "whisper-small" => MemoryRequirement {
-            working_memory_gib: 0.8,
-            recommended_memory_gb: 4,
-            benefits_from_gpu: false,
-        },
-        "whisper-base" => MemoryRequirement {
-            working_memory_gib: 0.4,
-            recommended_memory_gb: 4,
-            benefits_from_gpu: false,
-        },
-        "cohere-transcribe-2" => MemoryRequirement {
-            working_memory_gib: 4.5,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: false,
-        },
-        "cohere-transcribe-2-nano" => MemoryRequirement {
-            working_memory_gib: 1.5,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: false,
-        },
-        // Offline embeddings & speaker diarisation.
-        "embeddinggemma-2" => MemoryRequirement {
-            working_memory_gib: 1.0,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: false,
-        },
-        "embeddinggemma-2-media" => MemoryRequirement {
-            working_memory_gib: 1.8,
-            recommended_memory_gb: 8,
-            benefits_from_gpu: false,
-        },
-        "diarisation" => MemoryRequirement {
-            working_memory_gib: 0.5,
-            recommended_memory_gb: 4,
-            benefits_from_gpu: false,
-        },
-        _ => return None,
-    })
+    SETS.iter().find_map(|set| set.find(id)?.memory)
 }
+
+/// Every engine's models.
+static SETS: [&ModelSet; 7] = [
+    &crate::llm::LLM,
+    &crate::vision::VISION,
+    &crate::decide::DECISION,
+    &crate::models::WHISPER,
+    &crate::cohere::COHERE,
+    &crate::embed::EMBEDDING,
+    &crate::diarize::DIARISATION,
+];
 
 /// Estimates usability for a known offline model id on `hw`.
 pub fn estimate_model(hw: &HardwareProfile, id: &str) -> Option<ModelUsability> {
@@ -409,6 +348,66 @@ mod tests {
             unified_memory: false,
             graphics_active: false,
         }
+    }
+
+    /// Each model states its own requirement beside its file; a file that is not a model of its
+    /// own (an encoder) states none, and neither does an id Kalamu does not know.
+    #[test]
+    fn a_models_requirement_is_the_one_its_file_states() {
+        assert_eq!(
+            model_requirement("gemma-4-12b"),
+            Some(MemoryRequirement::new(9.5, 16, true))
+        );
+        assert_eq!(
+            model_requirement("cohere-transcribe-2"),
+            Some(MemoryRequirement::new(4.5, 8, false))
+        );
+        assert_eq!(
+            model_requirement("embeddinggemma-2-media"),
+            Some(MemoryRequirement::new(1.8, 8, false))
+        );
+        for id in [
+            "gemma-4-e2b",
+            "gemma-4-e4b",
+            "gemma-4-26b",
+            "gemma-4-31b",
+            "qwen-4-35b-a3b",
+            "lightonocr-3-1b",
+            "lightonocr-3-4b",
+            "glm-ocr",
+            "soma-1x-lite",
+            "d1-2b",
+            "d1-omni-2b",
+            "whisper-large-v3",
+            "whisper-large-v3-turbo",
+            "whisper-small",
+            "whisper-base",
+            "cohere-transcribe-2-nano",
+            "embeddinggemma-2",
+        ] {
+            assert!(model_requirement(id).is_some(), "{id}");
+        }
+        assert_eq!(model_requirement("gemma-4-12b-encoder"), None);
+        assert_eq!(model_requirement("nothing"), None);
+    }
+
+    /// Speaker labelling states its requirement under the id Settings lists it by: the table
+    /// this replaced named it `diarisation`, which no model is, so nothing was shown for it.
+    #[test]
+    fn speaker_labelling_states_a_requirement_every_computer_meets() {
+        let req = model_requirement(crate::DIARISER_ID).unwrap();
+        assert!(!req.benefits_from_gpu);
+        assert_eq!(model_requirement("diarisation"), None);
+        let small = HardwareProfile {
+            system_memory_bytes: 4 * ONE_GIB,
+            graphics_name: None,
+            graphics_memory_bytes: None,
+            unified_memory: false,
+            graphics_active: false,
+        };
+        let fit = estimate_model(&small, crate::DIARISER_ID).unwrap();
+        assert_eq!(fit.level, UsabilityLevel::Good);
+        assert_eq!(fit.reason, UsabilityReason::FitsProcessor);
     }
 
     #[test]

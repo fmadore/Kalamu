@@ -101,9 +101,7 @@ impl Engine {
                 source_stem(&source.file_name, "page"),
             );
             tokio::task::spawn_blocking(move || {
-                opened
-                    .prepare_within(&piece, &accepted, &stem, most)
-                    .and_then(|input| crate::piece::fitted(input, side))
+                opened.prepare_fitted(&piece, &accepted, &stem, most, side)
             })
             .await
             .map_err(|e| EngineError::Output(e.to_string()))?
@@ -123,7 +121,11 @@ impl Engine {
         };
         // The provider says what one batch may hold; the engine holds less, so that no body
         // nears the hundreds of megabytes a provider accepts.
-        let limits = self.provider(&setup.provider)?.batch_limits();
+        let limits = self
+            .provider(&setup.provider)?
+            .batching()
+            .map(|service| service.batch_limits())
+            .unwrap_or_default();
         let max_bytes = limits.max_bytes.min(self.config.max_batch_bytes);
         let bucket = gathered.entry(setup.id).or_default();
         let mut outcome = BatchOutcome::default();
@@ -309,13 +311,17 @@ impl Engine {
         requests: &[(String, ProcessRequest<'_>)],
         record: &mut BatchRecord,
     ) -> Result<Result<String, ProviderError>, EngineError> {
+        let service = match super::service(provider) {
+            Ok(service) => service,
+            Err(err) => return Ok(Err(err)),
+        };
         let file = match record.requests_file.clone() {
             Some(file) => file,
             None => {
                 // Files uploaded by an attempt that failed before its requests' file are
                 // recorded already; a new attempt uploads its own, recorded beside them.
                 let log = RecordUploads::new(self.store.as_ref(), record);
-                let uploaded = provider.upload_batch(key, requests, &log).await;
+                let uploaded = service.upload_batch(key, requests, &log).await;
                 log.finished()?;
                 match uploaded {
                     Ok(Some(file)) => {
@@ -324,12 +330,12 @@ impl Engine {
                         self.store.put_batch(record)?;
                         file
                     }
-                    Ok(None) => return Ok(provider.submit_batch(key, requests).await),
+                    Ok(None) => return Ok(service.submit_batch(key, requests).await),
                     Err(err) => return Ok(Err(err)),
                 }
             }
         };
-        Ok(provider.submit_uploaded_batch(key, &file, requests).await)
+        Ok(service.submit_uploaded_batch(key, &file, requests).await)
     }
 }
 

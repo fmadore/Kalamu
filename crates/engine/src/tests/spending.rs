@@ -8,7 +8,7 @@ use super::*;
 
 /// One call to the priced model reads 1,000 tokens and writes 100.
 fn priced(f: &Fixture, input_per_mtok: f64, output_per_mtok: f64) {
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut model = catalog
         .models
         .iter()
@@ -135,12 +135,10 @@ async fn a_ceiling_outlives_a_restart() {
     );
 
     // The app started again, on the same database.
-    let engine = Engine::new(
+    let engine = test_engine(
         f.store.clone(),
         vec![f.fake.clone()],
-        f.engine.catalog(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
+        kalamu_catalog::Catalog::clone(&f.engine.catalog()),
         EngineConfig {
             base_delay: Duration::from_millis(5),
             snapshots: f.dir.path().join("snapshots"),
@@ -149,6 +147,15 @@ async fn a_ceiling_outlives_a_restart() {
     );
     let listed = engine.jobs().unwrap_or_default();
     assert!(matches!(listed[0].hold, Some(JobHold::Ceiling { .. })));
+    // One job read alone says what the list says of it, its hold included.
+    assert_eq!(
+        engine.job_summary(listed[0].id).ok().as_ref(),
+        Some(&listed[0])
+    );
+    assert!(matches!(
+        engine.job_summary(JobId::new()),
+        Err(EngineError::Store(kalamu_core::StoreError::NotFound))
+    ));
     assert_eq!(
         listed[0].ceiling_usd,
         Some(CALL / 2.0),
@@ -299,12 +306,10 @@ async fn a_ceilings_hold_says_what_the_job_cost_by_now() {
     f.store
         .put_job_limits(&limits)
         .unwrap_or_else(|e| panic!("{e}"));
-    let engine = Engine::new(
+    let engine = test_engine(
         f.store.clone(),
         vec![f.fake.clone()],
-        f.engine.catalog(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
+        kalamu_catalog::Catalog::clone(&f.engine.catalog()),
         EngineConfig {
             base_delay: Duration::from_millis(5),
             snapshots: f.dir.path().join("snapshots"),
@@ -329,7 +334,7 @@ async fn a_ceilings_hold_says_what_the_job_cost_by_now() {
 async fn an_engine_inside_kalamu_is_written_without_a_cost() {
     let f = fixture();
     priced(&f, 0.0, 0.0);
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     for p in catalog
         .providers
         .iter_mut()
@@ -434,7 +439,7 @@ fn page_estimate(f: &Fixture, job: &Job) -> f64 {
     let pages = source.page_count.unwrap_or(1) as usize;
     let plan = crate::plan::SourcePlan::Shared(vec![kalamu_core::PieceRef::page(1); pages]);
     let costs = f.engine.source_costs(job, source, &plan);
-    let unit = crate::group::Unit::Chain(job.setups[0].clone(), Vec::new());
+    let unit = crate::group::Unit::Chain(Arc::new(job.setups[0].clone()), Vec::new());
     costs
         .unit(&unit)
         .unwrap_or_else(|| panic!("a page's estimate"))
@@ -538,7 +543,7 @@ async fn month_ceiling_blocks_priced_models_only_and_not_free_ones() {
     let f = fixture();
     priced(&f, 1.0, 10.0);
     // Add a free model with zero pricing (like an own server on this computer).
-    let mut catalog = f.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut free = catalog
         .models
         .iter()
@@ -568,4 +573,89 @@ async fn month_ceiling_blocks_priced_models_only_and_not_free_ones() {
             .month_ceiling_blocks(&ProviderId::new("fake"), "zero-price-model"),
         "a zero-price model is never blocked by the monthly spending ceiling"
     );
+}
+
+/// The month's total is kept in memory between two readings of the ledger: what the engine pays
+/// joins it as it is written, and what is written to the ledger by another hand is seen once
+/// the engine is told.
+#[tokio::test]
+async fn the_months_total_follows_what_is_paid_without_adding_the_ledger_up_again() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    let ceiling = Some(100.0 * CALL);
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: None,
+        pause_past_estimate: false,
+        month_ceiling_usd: ceiling,
+    });
+    assert_eq!(f.engine.month_spent_against(ceiling), Some(0.0));
+    assert_eq!(f.engine.month_spent_against(None), None, "no ceiling");
+
+    // Three calls paid by a job: the total in memory is the ledger's.
+    let job = f.new_job(vec![f.pdf("letters.pdf", 3)], &["priced-model"]);
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let known = f.engine.month_spent_against(ceiling).unwrap_or(-1.0);
+    assert!((known - 3.0 * CALL).abs() < 1e-12, "{known}");
+    assert!((known - ledger_total(&f)).abs() < 1e-12);
+
+    // A line written past the engine is not looked for at each check...
+    let line = kalamu_core::SpendingLine {
+        at: Timestamp::now(),
+        kind: SpendingKind::Piece,
+        provider: ProviderId::new("fake"),
+        model: "priced-model".into(),
+        job: Some(job.id),
+        source: Some(job.sources[0].id),
+        project: None,
+        usage: Usage {
+            input_tokens: 1000,
+            output_tokens: 100,
+            ..Usage::default()
+        },
+        cost_usd: Some(CALL),
+    };
+    f.store
+        .add_spending(&line)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let known = f.engine.month_spent_against(ceiling).unwrap_or(-1.0);
+    assert!(
+        (known - 3.0 * CALL).abs() < 1e-12,
+        "kept in memory: {known}"
+    );
+    // ...and is counted once the engine is told the ledger changed.
+    f.engine.ledger_changed();
+    let known = f.engine.month_spent_against(ceiling).unwrap_or(-1.0);
+    assert!((known - 4.0 * CALL).abs() < 1e-12, "{known}");
+}
+
+/// A total in memory that reached the ceiling is read from the ledger before it is believed
+/// (the month may have turned over since): no job is paused on last month's figure.
+#[tokio::test]
+async fn a_month_said_spent_in_memory_is_checked_against_the_ledger() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    let ceiling = Some(1.5 * CALL);
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: None,
+        pause_past_estimate: false,
+        month_ceiling_usd: ceiling,
+    });
+    // As after a month that reached its ceiling, the first of the next: the ledger of this
+    // month is empty.
+    f.engine.month.believe(50.0 * CALL);
+    assert_eq!(f.engine.month_spent_against(ceiling), Some(0.0));
+    assert!(!f.engine.month_ceiling_reached());
+
+    // And a job reads until this month's own spending reaches the ceiling.
+    f.engine.month.believe(50.0 * CALL);
+    let job = f.new_job(vec![f.pdf("letters.pdf", 5)], &["priced-model"]);
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    let calls = f.fake.calls();
+    assert!((2..5).contains(&calls), "{calls} calls");
+    match hold(&f, job.id) {
+        Some(JobHold::Month { spent_usd, .. }) => {
+            assert!((spent_usd - ledger_total(&f)).abs() < 1e-12, "{spent_usd}");
+        }
+        other => panic!("{other:?}"),
+    }
 }

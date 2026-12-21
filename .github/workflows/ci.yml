@@ -253,6 +253,7 @@ jobs:
           src/lib/i18n/defaultFields.json
           src/lib/i18n/defaultPrompts.json
           src/lib/dev/taskRules.json
+          src/lib/dev/choiceAnswers.json
 
   # The repository's own checks that need neither Node nor Rust: the release gate's rule, tried
   # against throwaway repositories, rust-version kept to the pinned toolchain (which fails a

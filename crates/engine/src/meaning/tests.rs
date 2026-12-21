@@ -56,6 +56,9 @@ pub(crate) struct Fixture {
     local: Arc<FakeEmbedder>,
     pub(crate) store: Arc<SqliteStore>,
     pub(crate) project: ProjectId,
+    /// The providers the researcher agreed to send their files to: every one, until a test
+    /// says otherwise. An answer from the passages asks it beside the project's own consent.
+    pub(crate) files: Arc<crate::consent::testing::Told>,
 }
 
 pub(crate) fn fixture(pages: usize) -> Fixture {
@@ -67,6 +70,16 @@ pub(crate) fn fixture_with(
     pages: usize,
     providers: Vec<Arc<dyn kalamu_core::Provider>>,
     catalog: kalamu_catalog::Catalog,
+) -> Fixture {
+    fixture_over(pages, providers, catalog, |vectors| vectors)
+}
+
+/// [`fixture_with`], its runs writing their vectors through what `over` makes of the index.
+fn fixture_over(
+    pages: usize,
+    providers: Vec<Arc<dyn kalamu_core::Provider>>,
+    catalog: kalamu_catalog::Catalog,
+    over: impl FnOnce(Arc<dyn VectorIndex>) -> Arc<dyn VectorIndex>,
 ) -> Fixture {
     let store = Arc::new(SqliteStore::in_memory().unwrap());
     let engine = Engine::new(
@@ -81,6 +94,7 @@ pub(crate) fn fixture_with(
             ..EngineConfig::default()
         },
     );
+    let files = crate::consent::testing::Told::everything(&engine);
     let vectors = Arc::new(SqliteVectors::in_memory().unwrap());
     let search = Arc::new(
         Search::new(
@@ -97,7 +111,7 @@ pub(crate) fn fixture_with(
     let meaning = Meaning::new(
         engine,
         search,
-        vectors,
+        over(vectors),
         store.clone(),
         vec![cloud.clone(), local.clone(), nokey],
         vec![
@@ -115,6 +129,7 @@ pub(crate) fn fixture_with(
         local,
         store,
         project,
+        files,
     }
 }
 
@@ -570,4 +585,113 @@ async fn consent_for_now_lets_one_run_send_and_is_never_recorded() {
         f.meaning.check(f.project).err().unwrap().code(),
         "project.kept_here"
     );
+}
+
+/// A vector index whose disk gives out: it writes `left` batches of chunks, then no more.
+struct GivesOut {
+    inner: Arc<dyn VectorIndex>,
+    left: std::sync::atomic::AtomicUsize,
+}
+
+impl VectorIndex for GivesOut {
+    fn stamps(
+        &self,
+        space: &kalamu_core::EmbeddingSpace,
+        job: JobId,
+    ) -> Result<Vec<kalamu_core::ChunkStamp>, kalamu_core::StoreError> {
+        self.inner.stamps(space, job)
+    }
+    fn put(
+        &self,
+        space: &kalamu_core::EmbeddingSpace,
+        chunks: &[kalamu_core::ChunkVector],
+    ) -> Result<(), kalamu_core::StoreError> {
+        use std::sync::atomic::Ordering::SeqCst;
+        if !chunks.is_empty()
+            && self
+                .left
+                .try_update(SeqCst, SeqCst, |n| n.checked_sub(1))
+                .is_err()
+        {
+            return Err(kalamu_core::StoreError::Full);
+        }
+        self.inner.put(space, chunks)
+    }
+    fn restamp(
+        &self,
+        space: &kalamu_core::EmbeddingSpace,
+        key: &kalamu_core::PassageKey,
+        content: &str,
+        stamp: &str,
+    ) -> Result<(), kalamu_core::StoreError> {
+        self.inner.restamp(space, key, content, stamp)
+    }
+    fn remove_passages(
+        &self,
+        keys: &[kalamu_core::PassageKey],
+    ) -> Result<(), kalamu_core::StoreError> {
+        self.inner.remove_passages(keys)
+    }
+    fn vectors(
+        &self,
+        space: &kalamu_core::EmbeddingSpace,
+        jobs: &[JobId],
+    ) -> Result<Vec<kalamu_core::ChunkVector>, kalamu_core::StoreError> {
+        self.inner.vectors(space, jobs)
+    }
+    fn indexed_jobs(&self) -> Result<Vec<JobId>, kalamu_core::StoreError> {
+        self.inner.indexed_jobs()
+    }
+    fn forget_job(&self, job: JobId) -> Result<(), kalamu_core::StoreError> {
+        self.inner.forget_job(job)
+    }
+    fn spaces(
+        &self,
+        jobs: &[JobId],
+    ) -> Result<Vec<kalamu_core::SpaceSize>, kalamu_core::StoreError> {
+        self.inner.spaces(jobs)
+    }
+    fn remove_space(
+        &self,
+        space: &kalamu_core::EmbeddingSpace,
+        jobs: &[JobId],
+    ) -> Result<(), kalamu_core::StoreError> {
+        self.inner.remove_space(space, jobs)
+    }
+    fn generation(&self) -> u64 {
+        self.inner.generation()
+    }
+}
+
+/// Vectors that cannot be written end the run as failed, with what was embedded before kept:
+/// it is not left recorded as running until the next launch.
+#[tokio::test]
+async fn a_run_whose_vectors_cannot_be_written_is_recorded_as_failed() {
+    let f = fixture_over(6, Vec::new(), kalamu_catalog::Catalog::bundled(), |inner| {
+        Arc::new(GivesOut {
+            inner,
+            left: std::sync::atomic::AtomicUsize::new(1),
+        })
+    });
+    f.choose("cloud");
+    f.meaning.consent(f.project).unwrap();
+
+    let failed = f.prepare().await;
+    assert!(
+        matches!(
+            failed,
+            Err(MeaningError::Store(kalamu_core::StoreError::Full))
+        ),
+        "{:?}",
+        failed.map(|r| r.state)
+    );
+    assert_eq!(f.cloud.calls().len(), 2, "stopped at the batch not written");
+    let runs = f.store.embedding_runs(f.project).unwrap();
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].state, EmbeddingRunState::Failed);
+    assert!(runs[0].ended_at.is_some());
+    assert!(runs[0].error.is_some(), "with why");
+    assert_eq!(runs[0].chunks, 2, "what was written is kept");
+    // Nothing is left claimed: the project can be prepared again.
+    assert!(f.meaning.check(f.project).is_ok());
 }

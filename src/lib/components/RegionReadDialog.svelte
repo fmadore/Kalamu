@@ -15,7 +15,7 @@
 	import ModelPickers from './ModelPickers.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
 	import type { PageHalf } from '#lib/bindings/PageHalf.js';
-	import type { PagePreview } from '#lib/bindings/PagePreview.js';
+	import type { PageShown } from '#lib/pageShown.js';
 	import type { ReadingEffect } from '#lib/bindings/ReadingEffect.js';
 	import type { ReadingTarget } from '#lib/bindings/ReadingTarget.js';
 	import type { RegionAsk } from '#lib/bindings/RegionAsk.js';
@@ -27,7 +27,7 @@
 	import { IMAGES } from '#lib/newJobModels.js';
 	import { SourcePage } from '#lib/pdf.js';
 	import { pageWidthFor, pixelsOf } from '#lib/regionReading.js';
-	import { app, hasKey } from '#lib/state.svelte.js';
+	import { onReadinessChange } from '#lib/taskChoices.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { api } from '#lib/tauri.js';
 
@@ -53,7 +53,7 @@
 		target: ReadingTarget;
 		/** The page as the review shows it, to draw the region's picture from; without it the
 		 * dialog says in words what will be read. */
-		preview?: PagePreview | null;
+		preview?: PageShown | null;
 		/** The reading written: its id and what it replaced, for Undo. */
 		onaccepted: (readingId: string, before: ReadingEffect) => void;
 		onclose: () => void;
@@ -64,9 +64,6 @@
 	const PICTURES = [IMAGES];
 	const LAST_KEY = 'kalamu.regionReading.setup';
 
-	/** A provider can be used when it runs on this computer or has its key. */
-	const usable = (provider: string) =>
-		app.catalog?.providers.find((pr) => pr.id === provider)?.local === true || hasKey(provider);
 	// The model to start from: the job's own when it reads pictures, the last one used here, else
 	// the first provider that can be used and its usual model.
 	// svelte-ignore state_referenced_locally
@@ -76,13 +73,13 @@
 	const choice = new ModelChoice(
 		'text_extraction',
 		PICTURES,
-		usable,
 		[
 			own ? { provider: own.provider, model: own.model, preset: ownPreset } : null,
 			recall(LAST_KEY, readSetup, null)
 		],
 		''
 	);
+	onReadinessChange(() => choice.refresh());
 	const request = new ModelRequest<RegionReading, ReadingEffect>(r, {
 		cancel: api.cancelRegionReading,
 		accept: api.acceptRegionReading,
@@ -126,7 +123,7 @@
 		let gone = false;
 		let opened: SourcePage | null = null;
 		const whole = document.createElement('canvas');
-		SourcePage.open(shown.mime, shown.data)
+		SourcePage.open(shown.mime, shown.bytes)
 			.then(async (p) => {
 				opened = p;
 				if (gone || !(await p.draw(whole, pageWidthFor(region)))) return;
@@ -268,10 +265,7 @@
 			<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 			<button
 				class="btn primary"
-				disabled={request.estimateError !== null ||
-					!choice.model ||
-					!choice.keyed ||
-					!choice.installed}
+				disabled={request.estimateError !== null || !choice.model || !choice.runs}
 				onclick={read}
 			>
 				{r.read}

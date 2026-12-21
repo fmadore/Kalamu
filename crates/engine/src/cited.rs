@@ -127,7 +127,7 @@ impl Quotable {
             input: PreparedInput {
                 piece: piece.clone(),
                 mime: "text/plain".into(),
-                bytes: bytes.into_bytes(),
+                bytes: bytes.into_bytes().into(),
                 file_name,
             },
         })

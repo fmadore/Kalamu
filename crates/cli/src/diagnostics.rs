@@ -1,6 +1,6 @@
 //! The diagnostics file (`diagnostics`, `diagnostics save`): the zip Settings › About › *Save a
 //! diagnostics file…* saves, gathered by the code the app gathers it with
-//! (`headless::diagnostics`) and cut down by `kalamu_diagnostics`, so every log line loses the
+//! (`kalamu_shell::diagnostics`) and cut down by `kalamu_diagnostics`, so every log line loses the
 //! same paths, keys, texts, addresses and user name. It holds the app's logs (the command line
 //! writes none of its own: what it says goes to the standard error), `panic.log`, the versions
 //! and the settings. What only the window knows (its webview, the offline engines it found, what
@@ -12,9 +12,9 @@ use clap::Subcommand;
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::{self, diagnostics::Gathered};
 use crate::output::Out;
 use crate::shell::Shell;
+use kalamu_shell::diagnostics::Gathered;
 
 #[derive(Subcommand)]
 pub enum DiagnosticsAction {
@@ -35,7 +35,7 @@ pub fn app_logs(shell: &Shell) -> PathBuf {
     shell
         .logs
         .clone()
-        .or_else(headless::folders::logs)
+        .or_else(kalamu_shell::folders::logs)
         .unwrap_or_else(|| shell.data.join("logs"))
 }
 
@@ -62,7 +62,7 @@ pub fn dispatch(
                     file.display()
                 )));
             }
-            let entries = headless::diagnostics::save(&inputs, &file).map_err(|e| {
+            let entries = kalamu_shell::diagnostics::save(&inputs, &file).map_err(|e| {
                 CliError::Other(format!("the diagnostics file could not be written: {e}"))
             })?;
             tracing::info!("diagnostics file saved");
@@ -94,7 +94,7 @@ pub fn dispatch(
 
 /// What both shells gather, with what the command line adds: that it made the file.
 fn gathered(shell: &Shell, logs: &Path) -> Gathered {
-    let servers = headless::servers::load(&shell.data.join("servers.json"));
+    let servers = shell.servers();
     let home = std::env::home_dir();
     let mut gathered = Gathered::new(
         logs.to_path_buf(),

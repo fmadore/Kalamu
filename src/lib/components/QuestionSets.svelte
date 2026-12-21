@@ -15,7 +15,8 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { blankQuestion, blankSet, controlOf, problemAt, problemText } from '#lib/questionSets.js';
 	import { api } from '#lib/tauri.js';
-	import { guardDraft, leaveThen, toast } from '#lib/state.svelte.js';
+	import { guardDraft, leaveThen } from '#lib/nav.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 
 	let { setId }: { setId?: string } = $props();
 

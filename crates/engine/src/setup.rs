@@ -87,6 +87,8 @@ impl Engine {
         project: Option<kalamu_core::ProjectId>,
     ) -> Result<Job, EngineError> {
         self.check_kept_new(&new, project)?;
+        // Then the researcher's consent to every provider the job would send to.
+        self.check_consent(&NewJob::providers_of(&new.setups))?;
         // A document of pages as the researcher ordered it: its hash, count and place follow
         // from its pages, worked out here rather than trusted from the interface.
         // And each photograph's pages read as their preparations kept now say (#53), frozen

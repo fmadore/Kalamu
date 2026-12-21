@@ -69,21 +69,23 @@ impl Search {
             // Dropped first, so two projects' vectors are never held at once.
             *memory = None;
             let dimensions = space.dimensions as usize;
-            let chunks = index.vectors(space, jobs)?;
-            let mut rows = Vec::with_capacity(chunks.len());
-            let mut matrix = Vec::with_capacity(chunks.len() * dimensions);
-            for c in chunks {
-                if c.vector.len() != dimensions {
-                    continue;
+            // Room made once for the most there can be, then each vector written straight
+            // into the block as the index reads it: the vectors are never held twice.
+            let most = index.vectors_at_most(space, jobs)?;
+            let mut rows = Vec::with_capacity(most);
+            let mut matrix: Vec<f32> = Vec::with_capacity(most.saturating_mul(dimensions));
+            index.each_vector(space, jobs, &mut |place, vector| {
+                if vector.len() != dimensions {
+                    return;
                 }
-                matrix.extend_from_slice(&c.vector);
+                matrix.extend_from_slice(vector);
                 rows.push(Row {
-                    key: c.key,
-                    stamp: c.stamp,
-                    start: c.start,
-                    end: c.end,
+                    key: place.key,
+                    stamp: place.stamp,
+                    start: place.start,
+                    end: place.end,
                 });
-            }
+            })?;
             *memory = Some(Cache {
                 space: space.clone(),
                 jobs: jobs.to_vec(),

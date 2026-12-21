@@ -30,12 +30,12 @@ kalamu-core.workspace = true
 # A project's dictionary: read when an export profile writes through its labels, sorted, asked
 # for proposals and its pseudonymised copies made (`projects dictionary`, `pseudonyms`).
 kalamu-dictionary.workspace = true
-# The diagnostics file, cut down as the app cuts it (`headless/diagnostics.rs`).
+# The diagnostics file, cut down as the app cuts it (`crates/shell/src/diagnostics.rs`).
 kalamu-diagnostics.workspace = true
 kalamu-engine.workspace = true
 kalamu-export.workspace = true
 # A volume from a library's IIIF manifest address, read and fetched as the app fetches it
-# (`run --library`, `src-tauri/src/headless/library.rs`).
+# (`run --library`, `crates/shell/src/library.rs`).
 kalamu-iiif.workspace = true
 kalamu-media.workspace = true
 kalamu-offline.workspace = true
@@ -43,23 +43,23 @@ kalamu-projects.workspace = true
 kalamu-prompts.workspace = true
 kalamu-providers.workspace = true
 # A bibliography file read against a project's documents (`projects references`,
-# `src-tauri/src/headless/references.rs`).
+# `crates/shell/src/references.rs`).
 kalamu-references.workspace = true
 # A project's search and its search by meaning, opened as the app opens them
-# (`src-tauri/src/headless/search.rs`).
+# (`crates/shell/src/search.rs`).
 kalamu-search.workspace = true
+# What both shells do without a window, at launch and around a call: the one copy the app links
+# too, so a handed command and the window hold the same types.
+kalamu-shell.workspace = true
 kalamu-storage.workspace = true
 kalamu-store.workspace = true
-# The system keychain, the version the app reads it with.
-keyring = "4.2.0"
 reqwest.workspace = true
 # A key typed unseen at a terminal for `keys save` (Apache-2.0).
 rpassword = "7.5.5"
 serde.workspace = true
 serde_json.workspace = true
-# The system's languages, for the interface language a synthesis is written in when none is
-# asked, as the app reads them (`src-tauri/src/headless/settings.rs`; MIT OR Apache-2.0).
-sys-locale = "0.3.2"
+# The proofs the app and the command line exchange over the local channel (`handshake.rs`).
+sha2.workspace = true
 thiserror.workspace = true
 # Ctrl+C pauses the job before the program ends (`signal`); the app-CLI channel runs over
 # loopback TCP (`net`, `io-util`).
@@ -67,16 +67,10 @@ tokio = { workspace = true, features = ["signal", "net", "io-util"] }
 # Random 256-bit session tokens for the local app-CLI channel (`ipc.rs`).
 uuid.workspace = true
 # A table export written whole through a temporary file beside it, as the app writes it
-# (`src-tauri/src/headless/exports.rs`).
+# (`crates/shell/src/exports.rs`).
 tempfile.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-# The settings file the app shares (`src-tauri/src/headless/settings.rs`) derives its bindings.
-ts-rs.workspace = true
-
-[target.'cfg(target_os = "macos")'.dependencies]
-# Whisper on the graphics processor (Metal), as the app has it.
-kalamu-offline = { workspace = true, features = ["metal"] }
 
 [dev-dependencies]
 async-trait.workspace = true

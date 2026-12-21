@@ -11,6 +11,8 @@ publish = false
 # sharing 632 global symbols with whisper.cpp's ggml, so the two cannot be linked into the same
 # binary. Runs on the processor on every system (docs/decisions/2026-12-14-cohere-transcribe-2.md).
 [dependencies]
+# The messages exchanged with the app, shared with `kalamu-offline` and `whisper-vulkan`.
+kalamu-speech-protocol.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

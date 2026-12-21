@@ -65,11 +65,11 @@ pub async fn snapshot_job(
 
 /// For a job that read frozen text, whether each text has been corrected since.
 #[tauri::command]
-pub fn derived_state(
-    state: State<'_, AppState>,
+pub async fn derived_state(
+    app: tauri::AppHandle,
     id: JobId,
 ) -> CmdResult<Vec<kalamu_engine::DerivedState>> {
-    Ok(state.engine.derived_states(id)?)
+    super::with_state(app, move |state| Ok(state.engine.derived_states(id)?)).await
 }
 
 /// The text files a finished job wrote, to summarise them in a new job. Files left out of date
@@ -370,7 +370,6 @@ pub async fn create_job(
         Ok(job)
     })
     .await?;
-    super::require_consent(&state, &job.setups)?;
     let engine = state.engine.clone();
     let grants = state.grants.clone();
     off_thread(move || {
@@ -383,46 +382,65 @@ pub async fn create_job(
 /// The fingerprint of the prompt each set-up of a job would freeze, nothing created or sent: a
 /// question asked again compares it with the one it was first asked with.
 #[tauri::command]
-pub fn prompt_fingerprints(state: State<'_, AppState>, job: NewJob) -> CmdResult<Vec<String>> {
-    Ok(state.engine.prompt_fingerprints(&job)?)
+pub async fn prompt_fingerprints(app: tauri::AppHandle, job: NewJob) -> CmdResult<Vec<String>> {
+    super::with_state(app, move |state| {
+        Ok(state.engine.prompt_fingerprints(&job)?)
+    })
+    .await
 }
 
 /// The job *Analyse this interview* makes of what the researcher chose, nothing created or
-/// sent: the engine decides its set-up, settings, formats and name (`headless/starts.rs`), as
+/// sent: the engine decides its set-up, settings, formats and name (`crates/shell/src/starts.rs`), as
 /// `kalamu-cli interview` does.
 #[tauri::command]
-pub fn interview_job(state: State<'_, AppState>, ask: kalamu_engine::InterviewAsk) -> NewJob {
-    let settings = crate::lock(&state.settings).clone();
-    crate::headless::starts::interview_job(&state.engine, &settings, &ask)
+pub async fn interview_job(
+    app: tauri::AppHandle,
+    ask: kalamu_engine::InterviewAsk,
+) -> CmdResult<NewJob> {
+    super::with_state(app, move |state| {
+        Ok({
+            let settings = crate::lock(&state.settings).clone();
+            kalamu_shell::starts::interview_job(&state.engine, &settings, &ask)
+        })
+    })
+    .await
 }
 
 /// The job *Which of these speak of my question?* makes of what the researcher chose, nothing
 /// created or sent, as `kalamu-cli projects screen` makes it.
 #[tauri::command]
-pub fn screening_job(state: State<'_, AppState>, ask: kalamu_engine::ScreeningAsk) -> NewJob {
-    let settings = crate::lock(&state.settings).clone();
-    crate::headless::starts::screening_job(&state.engine, &settings, &ask)
+pub async fn screening_job(
+    app: tauri::AppHandle,
+    ask: kalamu_engine::ScreeningAsk,
+) -> CmdResult<NewJob> {
+    super::with_state(app, move |state| {
+        Ok({
+            let settings = crate::lock(&state.settings).clone();
+            kalamu_shell::starts::screening_job(&state.engine, &settings, &ask)
+        })
+    })
+    .await
 }
 
 /// Everything a form needs to pick models for a task and its files (#498): offered providers
 /// and models, provider defaults, first choice (honouring the remembered offline model), and
 /// table-of-contents merge models.
 #[tauri::command]
-pub fn task_choices(
-    state: State<'_, AppState>,
+pub async fn task_choices(
+    app: tauri::AppHandle,
     ask: kalamu_engine::TaskChoicesAsk,
-) -> kalamu_catalog::TaskChoices {
-    state.engine.task_choices(&ask)
+) -> CmdResult<kalamu_catalog::TaskChoices> {
+    super::with_state(app, move |state| Ok({ state.engine.task_choices(&ask) })).await
 }
 
 /// Brings chosen set-ups within the allowed catalogue and input requirements, turns them into
 /// requests ready to send, and lists the export formats they can write (#498).
 #[tauri::command]
-pub fn resolve_setups(
-    state: State<'_, AppState>,
+pub async fn resolve_setups(
+    app: tauri::AppHandle,
     ask: kalamu_engine::ResolvedSetupsAsk,
-) -> kalamu_engine::ResolvedSetups {
-    state.engine.resolve_setups(&ask)
+) -> CmdResult<kalamu_engine::ResolvedSetups> {
+    super::with_state(app, move |state| Ok({ state.engine.resolve_setups(&ask) })).await
 }
 
 /// Starts or resumes a job, refused as a new job is without consent for every provider it, or
@@ -434,30 +452,37 @@ pub fn resolve_setups(
 pub async fn start_job(state: State<'_, AppState>, id: JobId) -> CmdResult<()> {
     // A project kept on this computer first: its refusal says more than the consent's.
     state.engine.check_kept_job(id)?;
-    super::require_agreed(&state, state.engine.providers_ahead(id)?)?;
     Ok(state.engine.start(id)?)
 }
 
 #[tauri::command]
-pub fn rename_job(state: State<'_, AppState>, id: JobId, name: String) -> CmdResult<()> {
-    Ok(state.engine.rename_job(id, &name)?)
+pub async fn rename_job(app: tauri::AppHandle, id: JobId, name: String) -> CmdResult<()> {
+    super::with_state(app, move |state| Ok(state.engine.rename_job(id, &name)?)).await
 }
 
 #[tauri::command]
-pub fn pause_job(state: State<'_, AppState>, id: JobId) {
-    state.engine.pause(id);
+pub async fn pause_job(app: tauri::AppHandle, id: JobId) -> CmdResult<()> {
+    super::with_state(app, move |state| {
+        state.engine.pause(id);
+        Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn cancel_job(state: State<'_, AppState>, id: JobId) {
-    state.engine.cancel(id);
+pub async fn cancel_job(app: tauri::AppHandle, id: JobId) -> CmdResult<()> {
+    super::with_state(app, move |state| {
+        state.engine.cancel(id);
+        Ok(())
+    })
+    .await
 }
 
 /// The providers starting a job now would send to, those of the workflow steps it may start
 /// included: what the interface asks consent for before it starts, resumes or retries the job.
 #[tauri::command]
-pub fn providers_ahead(state: State<'_, AppState>, id: JobId) -> CmdResult<Vec<ProviderId>> {
-    Ok(state.engine.providers_ahead(id)?)
+pub async fn providers_ahead(app: tauri::AppHandle, id: JobId) -> CmdResult<Vec<ProviderId>> {
+    super::with_state(app, move |state| Ok(state.engine.providers_ahead(id)?)).await
 }
 
 /// Puts a job's failed pieces back and starts it, refused as [`start_job`] is before any piece
@@ -465,7 +490,6 @@ pub fn providers_ahead(state: State<'_, AppState>, id: JobId) -> CmdResult<Vec<P
 #[tauri::command]
 pub async fn retry_failed(state: State<'_, AppState>, id: JobId) -> CmdResult<()> {
     state.engine.check_kept_job(id)?;
-    super::require_agreed(&state, state.engine.providers_ahead(id)?)?;
     Ok(state.engine.retry_failed(id)?)
 }
 
@@ -499,6 +523,14 @@ pub async fn delete_jobs(state: State<'_, AppState>, ids: Vec<JobId>) -> CmdResu
 pub async fn list_jobs(state: State<'_, AppState>) -> CmdResult<Vec<JobSummary>> {
     let engine = state.engine.clone();
     off_thread(move || Ok(engine.jobs()?)).await
+}
+
+/// One job as [`list_jobs`] lists it, read alone: the row the job list patches while the job
+/// runs, so progress does not count every other job's pieces again.
+#[tauri::command]
+pub async fn job_summary(state: State<'_, AppState>, id: JobId) -> CmdResult<JobSummary> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.job_summary(id)?)).await
 }
 
 /// The names of every job's sources, for the Jobs page's search.

@@ -12,6 +12,7 @@ pub mod attention;
 pub mod batch;
 pub mod citation;
 pub mod collate;
+pub mod consent;
 pub mod contents;
 pub mod correction;
 pub mod cut_off;
@@ -28,6 +29,7 @@ pub mod found;
 pub mod identity;
 pub mod ids;
 pub mod job;
+pub mod job_reading;
 pub mod kept;
 pub mod language;
 pub mod library;
@@ -89,6 +91,7 @@ pub use batch::{
     BATCH_WINDOW_MS, BatchCleanup, BatchContext, BatchItem, BatchLimits, BatchPhase, BatchProgress,
     BatchRecord, UploadList, UploadLog,
 };
+pub use consent::Consents;
 pub use decision::{
     Decision, DecisionError, DecisionLimits, Probabilities, Question, QuestionKind, QuestionSet,
 };
@@ -111,15 +114,16 @@ pub use ids::{
     SourceId, Timestamp, UnitId,
 };
 pub use job::{
-    Job, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks, OutputDestination,
-    OutputSettings, Pace, UnreadableJob,
+    Job, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
+    OutputDestination, OutputSettings, Pace, UnreadableJob,
 };
+pub use job_reading::{JobReading, ResultCounts};
 pub use kept::{KeptHere, KeptProject};
 pub use language::{LanguageChoice, LanguageCode};
 pub use library::PageOrigin;
 pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
-    MediaKind, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex,
+    MediaKind, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex, VectorPlace,
 };
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
@@ -145,8 +149,8 @@ pub use project_file::{
 pub use proposal::{Lifecycle, Proposal, ProposalStatus};
 pub use provenance::{Provenance, SourceDocuments};
 pub use provider::{
-    ApiKey, Dialect, PCM_16K_MONO, PreparedInput, ProcessRequest, Provider, ProviderError, Reach,
-    RequestSetting, ServerRecord, StopSignal, Tuning,
+    ApiKey, Batching, Dialect, PCM_16K_MONO, PreparedInput, ProcessRequest, Provider,
+    ProviderError, Reach, RequestSetting, ServerRecord, StopSignal, Tuning,
 };
 pub use records::{RowEdit, RowError};
 pub use region_reading::{
@@ -176,7 +180,9 @@ pub use spending::{
     JobLimits, SpendingEntry, SpendingKind, SpendingLine, SpendingReport, SpendingRow,
     spending_table,
 };
-pub use store::{Correction, JobStore, OutdatedFiles, PrunedResults, StoreError, UnusedResults};
+pub use store::{
+    Correction, CorrectionIndex, JobStore, OutdatedFiles, PrunedResults, StoreError, UnusedResults,
+};
 pub use task::Task;
 pub use tied::{TiedResult, TiedResults};
 pub use units::{DocumentUnit, FrozenUnit, PagesError, SeedProblem, SharedPage, UnitError};

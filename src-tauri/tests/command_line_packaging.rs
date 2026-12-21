@@ -85,7 +85,7 @@ fn the_windows_installer_puts_it_in_the_folder_settings_adds() {
     assert!(
         text("src-tauri/src/platform/command_line/windows.rs").contains(r#"FOLDER: &str = "cli""#)
     );
-    assert!(text("src-tauri/src/headless/folders/windows.rs").contains(r#"&[".", ".."]"#));
+    assert!(text("crates/shell/src/folders/windows.rs").contains(r#"&[".", ".."]"#));
     assert!(
         text(".github/actions/windows-packages/action.yml").contains("tauri.cli.windows.conf.json")
     );

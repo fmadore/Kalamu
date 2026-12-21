@@ -54,7 +54,7 @@ import { storageCommand } from './mockStorage.js';
 import { commandLineCommand } from './mockCommandLine.js';
 import { paceOf } from './mockLoads.js';
 import { ollamaCommand } from './mockOllama.js';
-import { choicesCommand } from './mockChoices.js';
+import { CHOICE_COMMANDS, choicesCommand, readinessOf } from './mockChoices.js';
 import { startsCommand } from './mockStarts.js';
 import {
 	keyless,
@@ -196,14 +196,18 @@ export function installMock(): void {
 			const saved = structuredClone(a.preset) as Preset;
 			window.__kalamuPresetsSaved = [...(window.__kalamuPresetsSaved ?? []), saved];
 		}
-		const chosen = choicesCommand(cmd, a, {
-			catalog: () => withServers(catalog),
-			rules: () => withServerRules(taskRules),
-			keys: () => answer('key_status', {}) as import('../bindings/KeyStatus.js').KeyStatus[],
-			offline: () =>
-				answer('offline_status', {}) as import('../bindings/OfflineStatus.js').OfflineStatus,
-			settings: () => presetCommand('get_settings', {}) as Settings
-		});
+		const chosen = CHOICE_COMMANDS.includes(cmd)
+			? choicesCommand(cmd, a, {
+					catalog: () => withServers(catalog),
+					rules: () => withServerRules(taskRules),
+					...readinessOf(
+						withServers(catalog),
+						answer('key_status', {}) as import('../bindings/KeyStatus.js').KeyStatus[],
+						answer('offline_status', {}) as import('../bindings/OfflineStatus.js').OfflineStatus
+					),
+					settings: () => presetCommand('get_settings', {}) as Settings
+				})
+			: undefined;
 		if (chosen !== undefined) return chosen;
 		const started = startsCommand(
 			cmd,
@@ -286,6 +290,13 @@ export function installMock(): void {
 		const libraryAnswer = libraryCommand(cmd, a);
 		if (libraryAnswer !== undefined) return libraryAnswer;
 		switch (cmd) {
+			// One job's row, as the list gives it.
+			case 'job_summary': {
+				const listed = answer('list_jobs', {}) as import('../bindings/JobSummary.js').JobSummary[];
+				const row = listed.find((j) => j.id === a.id);
+				if (!row) throw { id: 'job.not_found', detail: null };
+				return row;
+			}
 			// The kept project a job's work would touch, by the job as the mock gives it.
 			case 'job_kept_here': {
 				const found = answer('get_job', { id: a.jobId }) as Job | undefined;

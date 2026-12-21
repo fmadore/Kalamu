@@ -6,7 +6,8 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { messages, placeholders } from '#lib/i18n/index.js';
 	import { describeAgainst } from '#lib/scores.js';
-	import { app, go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
 
 	let { against, task }: { against: MeasuredAgainst; task: Task } = $props();
 	const m = messages();

@@ -40,6 +40,30 @@ pub struct Ffmpeg {
     video_frames: bool,
 }
 
+/// The JPEG pictures FFmpeg wrote one after the other on its standard output, each from its
+/// start marker (`FF D8`) to its end marker (`FF D9`). Inside a picture's data an `FF` is always
+/// followed by a zero or a restart marker, and FFmpeg embeds no thumbnail, so an end marker
+/// followed by a start marker, or by nothing, ends a picture and nothing else does. What comes
+/// before the first start marker or after the last end marker is dropped.
+fn split_jpegs(stream: &[u8]) -> Vec<Vec<u8>> {
+    const START: [u8; 2] = [0xFF, 0xD8];
+    const END: [u8; 2] = [0xFF, 0xD9];
+    let mut pictures = Vec::new();
+    let mut rest = stream;
+    while let Some(start) = rest.windows(2).position(|w| w == START) {
+        rest = &rest[start..];
+        let end = (2..rest.len().saturating_sub(1)).find(|&i| {
+            rest[i..i + 2] == END && (i + 2 == rest.len() || rest[i + 2..].starts_with(&START))
+        });
+        let Some(end) = end else {
+            break;
+        };
+        pictures.push(rest[..end + 2].to_vec());
+        rest = &rest[end + 2..];
+    }
+    pictures
+}
+
 fn exe(name: &str) -> String {
     format!("{name}{}", std::env::consts::EXE_SUFFIX)
 }
@@ -318,7 +342,9 @@ impl Ffmpeg {
 
     /// Samples up to `max_frames` JPEG frames evenly across `[start_ms, end_ms)` of a video file,
     /// each scaled to fit within `max_side` pixels on its longest edge, for multimodal search by
-    /// meaning (#475). Never modifies the original file.
+    /// meaning (#475). Never modifies the original file. The frames come through FFmpeg's
+    /// standard output, as a converted recording does, and are never written to disk: nothing
+    /// of the researcher's video is left in a temporary folder when the app is killed mid-run.
     pub fn extract_video_frames(
         &self,
         path: &Path,
@@ -328,25 +354,9 @@ impl Ffmpeg {
         max_side: u32,
         stop: &StopSignal,
     ) -> Result<Vec<Vec<u8>>, MediaError> {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
-        struct TempDir(PathBuf);
-        impl Drop for TempDir {
-            fn drop(&mut self) {
-                let _ = std::fs::remove_dir_all(&self.0);
-            }
-        }
-
         let max_frames = max_frames.max(1);
         let span_ms = end_ms.saturating_sub(start_ms).max(1_000);
         let fps = (f64::from(max_frames) / (span_ms as f64 / 1000.0)).clamp(0.01, 2.0);
-        let seq = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-        let dir = TempDir(
-            std::env::temp_dir().join(format!("kalamu-video-frames-{}-{seq}", std::process::id())),
-        );
-        std::fs::create_dir_all(&dir.0).map_err(|e| MediaError::Tool(e.to_string()))?;
-        let pattern = dir.0.join("frame-%03d.jpg");
-        let pattern_text = pattern.to_string_lossy().into_owned();
         let path_text = path.to_string_lossy();
         let (start, length) = (seconds(start_ms), seconds(span_ms));
         let filter = format!(
@@ -373,30 +383,17 @@ impl Ffmpeg {
             &frames_str,
             "-q:v",
             "4",
-            &pattern_text,
+            "-c:v",
+            "mjpeg",
+            "-f",
+            "image2pipe",
+            "pipe:1",
         ];
         let output = self.run(&self.ffmpeg, &args, stop)?;
         if !output.status.success() {
             return Err(MediaError::Tool(last_line(&output.stderr)));
         }
-        let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir.0)
-            .map_err(|e| MediaError::Tool(e.to_string()))?
-            .filter_map(Result::ok)
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|ext| ext == "jpg"))
-            .collect();
-        entries.sort();
-        let mut frames = Vec::with_capacity(entries.len());
-        for entry in entries {
-            let bytes = std::fs::read(&entry).map_err(|e| MediaError::Read {
-                path: entry.display().to_string(),
-                message: e.to_string(),
-            })?;
-            if !bytes.is_empty() {
-                frames.push(bytes);
-            }
-        }
-        Ok(frames)
+        Ok(split_jpegs(&output.stdout))
     }
 
     /// The best format among `accepted` (in the provider's order) that this build can write.
@@ -630,6 +627,64 @@ mod tests {
             Some(AudioFormat::Pcm16k)
         );
         assert_eq!(with_opus.choose(&["audio/mpeg"]), None);
+    }
+
+    #[test]
+    fn pictures_written_one_after_the_other_are_told_apart() {
+        let one = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 0xFF, 0x00, 3, 0xFF, 0xD9];
+        // An end marker's bytes inside a segment, not followed by a start: not an end.
+        let two = [0xFF, 0xD8, 0xFF, 0xD9, 7, 7, 0xFF, 0xD9];
+        let stream = [&one[..], &two[..]].concat();
+        assert_eq!(split_jpegs(&stream), [one.to_vec(), two.to_vec()]);
+        assert_eq!(split_jpegs(&one), [one.to_vec()]);
+        assert!(split_jpegs(&[]).is_empty());
+        assert!(split_jpegs(b"no picture").is_empty());
+        // A picture cut short is dropped, those before it kept.
+        let cut = [&one[..], &two[..5]].concat();
+        assert_eq!(split_jpegs(&cut), [one.to_vec()]);
+    }
+
+    /// With a real FFmpeg that can sample video (on PATH in development; skipped where there
+    /// is none, as with the bundled audio-only build): frames come back as pictures of the
+    /// size asked, and nothing is written beside the video or in the temporary folder.
+    #[test]
+    fn frames_of_a_real_video_come_through_the_pipe_and_leave_nothing_on_disk() {
+        let Some(ffmpeg) = Ffmpeg::locate(&[]).filter(Ffmpeg::supports_video_frames) else {
+            eprintln!("no FFmpeg that samples video found; skipped");
+            return;
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let video = dir.path().join("test.avi");
+        let made = quiet(Command::new(&ffmpeg.ffmpeg).args([
+            "-hide_banner",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=duration=4:size=320x240:rate=5",
+            "-c:v",
+            "mjpeg",
+        ]))
+        .arg(&video)
+        .status();
+        if !made.is_ok_and(|status| status.success()) {
+            eprintln!("this FFmpeg cannot make the test video; skipped");
+            return;
+        }
+        let frames = ffmpeg
+            .extract_video_frames(&video, 0, 4000, 3, 160, &StopSignal::default())
+            .unwrap();
+        assert_eq!(frames.len(), 3);
+        for frame in &frames {
+            let picture = image::load_from_memory(frame).unwrap();
+            assert_eq!((picture.width(), picture.height()), (160, 120));
+        }
+        let left: Vec<_> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(left, ["test.avi"]);
     }
 
     /// With a real FFmpeg (on PATH in development; skipped where there is none): a recording

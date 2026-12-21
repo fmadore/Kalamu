@@ -3,12 +3,12 @@
 // how a ceiling pauses a job are Rust's, tested in `crates/engine` and `crates/store`.
 
 import { expect, test } from '@playwright/test';
+import { openMock, openView } from './helpers.js';
 
 test('Settings › Spending shows each month, by provider and project, and exports it', async ({
 	page
 }) => {
-	await page.goto('/?mock&view=settings-spending');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'settings-spending');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('tab', { name: 'Spending' })).toHaveAttribute(
 		'aria-selected',
@@ -43,8 +43,7 @@ test('Settings › Spending shows each month, by provider and project, and expor
 });
 
 test('the default ceiling is saved and nothing spent says so', async ({ page }) => {
-	await page.goto('/?mock&view=settings-spending&spending=none');
-	await page.waitForLoadState('networkidle');
+	await openView(page, 'settings-spending', '&spending=none');
 	const main = page.getByRole('main');
 	await expect(main).toContainText('Nothing spent yet.');
 	await expect(main.getByRole('button', { name: 'Export as a spreadsheet…' })).toBeDisabled();
@@ -63,8 +62,7 @@ test('the default ceiling is saved and nothing spent says so', async ({ page }) 
 });
 
 test('a job paused at its ceiling resumes with a higher ceiling or none', async ({ page }) => {
-	await page.goto('/?mock&held=ceiling');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'held=ceiling');
 	await page
 		.getByRole('button', { name: /^Rapports de cercle, Dori/ })
 		.first()
@@ -87,8 +85,7 @@ test('a job paused at its ceiling resumes with a higher ceiling or none', async 
 test('a job paused at the monthly ceiling resumes once it is raised or removed', async ({
 	page
 }) => {
-	await page.goto('/?mock&held=month');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'held=month');
 	await page
 		.getByRole('button', { name: /^Rapports de cercle, Dori/ })
 		.first()
@@ -112,8 +109,7 @@ test('a job paused at the monthly ceiling resumes once it is raised or removed',
 test('a job’s page shows its ceiling under what it has spent before it is reached', async ({
 	page
 }) => {
-	await page.goto('/?mock');
-	await page.waitForLoadState('networkidle');
+	await openMock(page);
 	await page
 		.getByRole('button', { name: /^Rapports de cercle, Dori/ })
 		.first()
@@ -131,8 +127,7 @@ test('a job’s page shows its ceiling under what it has spent before it is reac
 });
 
 test('a job paused past its estimate says so', async ({ page }) => {
-	await page.goto('/?mock&held=estimate');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'held=estimate');
 	await page
 		.getByRole('button', { name: /^Rapports de cercle, Dori/ })
 		.first()
@@ -141,7 +136,6 @@ test('a job paused past its estimate says so', async ({ page }) => {
 });
 
 test('New job offers the default ceiling at Start', async ({ page }) => {
-	await page.goto('/?mock&ceiling&view=new');
-	await page.waitForLoadState('networkidle');
+	await openMock(page, 'ceiling&view=new');
 	await expect(page.getByRole('textbox', { name: 'Stop at (USD)' })).toHaveValue('5');
 });

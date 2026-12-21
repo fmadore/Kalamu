@@ -12,8 +12,8 @@ import { messages } from './i18n/index.js';
 import { followingAnalysis, type NewJobForm, rulesFor } from './newJob.js';
 import type { JobChoices } from './newJobChoices.svelte.js';
 import type { Draft } from './newJobModels.js';
-import { app, hasKey } from './state.svelte.js';
-import { emptyChoices } from './taskChoices.svelte.js';
+import { app } from './state.svelte.js';
+import { emptyChoices, whyNot } from './taskChoices.svelte.js';
 import { api } from './tauri.js';
 
 export class FollowingAnalysis {
@@ -32,9 +32,9 @@ export class FollowingAnalysis {
 	readonly draft = $derived.by<Draft>(() => {
 		const base: Draft = { ...this.#analysisChoices.first_choice, presetId: this.presetId };
 		const provider = this.#choices.drafts[0]?.provider;
-		const same =
-			provider && hasKey(provider) ? (this.#analysisChoices.provider_defaults[provider] ?? '') : '';
-		return same ? { ...base, provider: provider!, model: same } : base;
+		const usual = provider ? (this.#analysisChoices.provider_defaults[provider] ?? '') : '';
+		const keyed = usual && whyNot(this.#analysisChoices, provider!, usual) !== 'key_missing';
+		return keyed ? { ...base, provider: provider!, model: usual } : base;
 	});
 
 	constructor(choices: JobChoices, kept: NewJobForm | null) {

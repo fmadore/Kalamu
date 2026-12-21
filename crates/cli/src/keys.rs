@@ -1,12 +1,12 @@
 //! Where the command line's keys come from: `KALAMU_<PROVIDER>_API_KEY` when it is set and not
 //! blank (`KALAMU_GEMINI_API_KEY`, `KALAMU_OWN_0000ABCD_API_KEY` for a server of one's own), else
-//! the system keychain's entry the app's Settings wrote (`headless::keychain`), unless
+//! the system keychain's entry the app's Settings wrote (`kalamu_shell::keychain`), unless
 //! `--no-keychain`. Each key is read once, when a request first needs it, and kept in memory
 //! only: never printed, logged or written.
 //!
 //! `keys` says which providers have a key and where it comes from; `keys save`, `keys test` and
 //! `keys remove` do what Settings › API keys' Save, Test and Remove do, through the same entries
-//! and checks (`headless::keychain`). A key to save is read from the standard input, or typed
+//! and checks (`kalamu_shell::keychain`). A key to save is read from the standard input, or typed
 //! unseen at a terminal: never an argument, which the shell's history and the process list
 //! would keep.
 
@@ -19,10 +19,10 @@ use kalamu_engine::KeySource;
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::keychain;
 use crate::output::Out;
 use crate::session;
 use crate::shell::Shell;
+use kalamu_shell::keychain;
 
 /// The environment variable that holds a provider's key: `KALAMU_GEMINI_API_KEY`.
 pub fn env_name(provider: &ProviderId) -> String {
@@ -38,6 +38,25 @@ pub fn env_name(provider: &ProviderId) -> String {
         })
         .collect();
     format!("KALAMU_{id}_API_KEY")
+}
+
+/// The provider keys an environment holds, by their variables' names and never their values:
+/// every `KALAMU_<PROVIDER>_API_KEY` set and not blank, in order. `kalamu-cli` names them when
+/// it hands a command to the open app, whose engine does not read them.
+pub fn environment_keys(
+    vars: impl Iterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
+) -> Vec<String> {
+    let mut names: Vec<String> = vars
+        .filter(|(_, value)| !value.to_string_lossy().trim().is_empty())
+        .filter_map(|(name, _)| name.into_string().ok())
+        .filter(|name| {
+            name.strip_prefix("KALAMU_")
+                .and_then(|rest| rest.strip_suffix("_API_KEY"))
+                .is_some_and(|provider| !provider.is_empty())
+        })
+        .collect();
+    names.sort();
+    names
 }
 
 /// How the keychain is read for a provider; tests give their own.

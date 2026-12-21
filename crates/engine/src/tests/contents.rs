@@ -212,19 +212,13 @@ fn two() -> Two {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let (reader, small) = (Structured::new("reader"), Structured::new("small"));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = Engine::new(
+    let engine = test_engine(
         store,
         vec![reader.clone(), small.clone()],
         kalamu_catalog::Catalog::bundled(),
-        PromptLibrary::in_memory(),
-        Arc::new(Keys),
         EngineConfig {
             max_attempts: 2,
-            base_delay: Duration::from_millis(5),
-            app_version: "test".into(),
-            listening_cache: dir.path().join("listening"),
-            snapshots: dir.path().join("snapshots"),
-            ..EngineConfig::default()
+            ..test_config(dir.path())
         },
     );
     Two {
@@ -270,19 +264,7 @@ impl Two {
     }
 
     async fn run(&self, id: JobId) -> JobStatus {
-        let mut events = self.engine.subscribe();
-        self.engine
-            .start(id)
-            .unwrap_or_else(|e| panic!("start: {e}"));
-        loop {
-            match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
-                Ok(Ok(ProgressEvent::JobFinished { job_id, status })) if job_id == id => {
-                    return status;
-                }
-                Ok(Ok(_)) => {}
-                other => panic!("no JobFinished event: {other:?}"),
-            }
-        }
+        run_to_end(&self.engine, id).await
     }
 
     fn read(&self, name: &str) -> String {
@@ -406,7 +388,7 @@ async fn without_a_merge_model_the_pages_model_combines_them() {
 async fn a_job_at_its_ceiling_pauses_before_combining_its_pages() {
     let t = two();
     // The pages' model priced: a page reads 500 tokens at $1 and writes 50 at $10 a million.
-    let mut catalog = t.engine.catalog();
+    let mut catalog = kalamu_catalog::Catalog::clone(&t.engine.catalog());
     let mut model = catalog
         .models
         .iter()

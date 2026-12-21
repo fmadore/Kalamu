@@ -89,29 +89,92 @@ export function unencrypted(found: Pick<FoundServer, 'address' | 'address_here'>
  * ({@link unencrypted}) says it once the server is found.
  */
 export function typedUnencrypted(address: string): boolean {
-	const typed = address.trim();
+	const typed = trimmed(address);
 	if (!/^http:\/\//i.test(typed)) return false;
-	const host = typedHost(typed);
-	if (host === '') return false;
-	return !hereHost(host);
+	return typedHost(typed) !== '' && !onThisComputer(typed);
 }
 
-/** The host of an address typed, in lower case, without brackets, a port or a final dot. */
-function typedHost(typed: string): string {
-	const authority = typed.replace(/^[a-z]+:\/\//i, '').split(/[/?#\\]/)[0] ?? '';
+/** `text` without the white space around it, as the shell trims an address. */
+function trimmed(text: string): string {
+	return text.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
+}
+
+/**
+ * The host of an address typed, as the shell reads it (`kalamu_core::address::host_of`): in
+ * lower case, without the brackets of an IPv6 address, its port, a user name before it or a
+ * path after it. An address without a scheme is read from its start. The shell's rule is the
+ * one that counts; this reading only decides what the form shows as the address is typed, and
+ * is held to the shell's by its cases (`addressCases.json`, written by core's tests).
+ */
+export function typedHost(address: string): string {
+	const typed = trimmed(address);
+	const at = typed.indexOf('://');
+	const rest = at < 0 ? typed : typed.slice(at + 3);
+	const authority = rest.split(/[/\\?#]/)[0] ?? '';
 	const hostPort = authority.split('@').pop() ?? '';
-	return (hostPort.startsWith('[') ? hostPort.slice(1).split(']')[0] : hostPort.split(':')[0])
-		.toLowerCase()
-		.replace(/\.$/, '');
+	const host = hostPort.startsWith('[')
+		? (hostPort.slice(1).split(']')[0] ?? '')
+		: (hostPort.split(':')[0] ?? '');
+	return host.replace(/[A-Z]/g, (c) => c.toLowerCase());
 }
 
-function hereHost(host: string): boolean {
-	return (
-		host === 'localhost' ||
-		/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
-		host === '::1' ||
-		host === '::ffff:127.0.0.1'
-	);
+/**
+ * Whether an address typed leads to this computer, as the shell decides it
+ * (`kalamu_core::address::on_this_computer`): the host `localhost` (with or without a final
+ * dot), any address of `127.0.0.0/8`, or `::1` however it is written, as an IPv4 address in
+ * IPv6 too. An address holding a space or a control character is never this computer.
+ */
+export function onThisComputer(address: string): boolean {
+	const typed = trimmed(address);
+	if (/[\p{White_Space}\p{Cc}]/u.test(typed)) return false;
+	const host = typedHost(typed);
+	if ((host.endsWith('.') ? host.slice(0, -1) : host) === 'localhost') return true;
+	const v4 = ipv4(host);
+	if (v4) return v4[0] === 127;
+	const v6 = ipv6(host);
+	if (!v6) return false;
+	const zeros = (count: number) => v6.slice(0, count).every((group) => group === 0);
+	// `::1`, or an IPv4 loopback address written in IPv6 (`::ffff:127.0.0.1`).
+	return (zeros(7) && v6[7] === 1) || (zeros(5) && v6[5] === 0xffff && v6[6] >> 8 === 127);
+}
+
+/** The four numbers of an IPv4 address written in full, each 0 to 255 without a leading zero. */
+function ipv4(host: string): number[] | null {
+	const parts = host.split('.');
+	if (parts.length !== 4 || !parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part))) return null;
+	const numbers = parts.map(Number);
+	return numbers.every((n) => n <= 255) ? numbers : null;
+}
+
+/** The eight groups of an IPv6 address: `::` once at most for the zeros left out, groups of one
+ * to four hexadecimal digits, and an IPv4 address in place of the last two. */
+function ipv6(host: string): number[] | null {
+	const halves = host.split('::');
+	if (halves.length > 2) return null;
+	const groups = (text: string): number[] | null => {
+		if (text === '') return [];
+		const out: number[] = [];
+		const parts = text.split(':');
+		for (const [i, part] of parts.entries()) {
+			if (/^[0-9a-f]{1,4}$/i.test(part)) {
+				out.push(parseInt(part, 16));
+				continue;
+			}
+			// An IPv4 address, last only.
+			const v4 = i === parts.length - 1 ? ipv4(part) : null;
+			if (!v4) return null;
+			out.push((v4[0] << 8) | v4[1], (v4[2] << 8) | v4[3]);
+		}
+		return out;
+	};
+	const head = groups(halves[0] ?? '');
+	const tail = halves.length === 2 ? groups(halves[1] ?? '') : [];
+	if (!head || !tail) return null;
+	if (halves.length === 1) return head.length === 8 ? head : null;
+	// An IPv4 address ends the whole address: with `::`, never the part before it.
+	if ((halves[0] ?? '').includes('.')) return null;
+	const left = 8 - head.length - tail.length;
+	return left >= 1 ? [...head, ...new Array<number>(left).fill(0), ...tail] : null;
 }
 
 /**
@@ -121,10 +184,8 @@ function hereHost(host: string): boolean {
  * decides where the server is, by its one rule.
  */
 export function typedHere(address: string): boolean {
-	const typed = address.trim();
-	if (!/^https?:\/\//i.test(typed)) return false;
-	const host = typedHost(typed);
-	return host !== '' && hereHost(host);
+	const typed = trimmed(address);
+	return /^https?:\/\//i.test(typed) && onThisComputer(typed);
 }
 
 /** Whether two addresses typed are the same, as the shell compares them for a saved key. */

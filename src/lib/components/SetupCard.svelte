@@ -1,6 +1,8 @@
 <script lang="ts">
 	// One model set-up of a new job: its model and settings, and in a comparison the siglum it
 	// will carry in the review. The prompt is chosen in the step after (`PromptStep.svelte`).
+	import type { Blocker } from '#lib/bindings/Blocker.js';
+	import type { SetupBlocker } from '#lib/bindings/SetupBlocker.js';
 	import { costsNothing, modelDescription, ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { serverSummary } from '#lib/servers.js';
 	import ThinkingField from './ThinkingField.svelte';
@@ -34,15 +36,9 @@
 		pickerModelsOf
 	} from '#lib/taskChoices.svelte.js';
 	import { languageLabel } from '#lib/languages.js';
-	import {
-		go,
-		hasKey,
-		isInstalled,
-		needsLocalDiarisation,
-		onGraphics,
-		secondsPerPage,
-		toast
-	} from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { hasKey, onGraphics, secondsPerPage } from '#lib/readiness.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { fitFields } from '#lib/fieldWidth.js';
 	import type { ModelsBy } from '#lib/tiers.js';
@@ -55,6 +51,7 @@
 		compare,
 		task,
 		taskChoices,
+		blockers,
 		projectNames,
 		rule,
 		by,
@@ -71,6 +68,8 @@
 		task: Task;
 		/** Offered providers, models, defaults and merge models from Rust (`task_choices`, #498). */
 		taskChoices: TaskChoices;
+		/** What keeps this set-up from starting, as Rust said (`resolve_setups`). */
+		blockers: SetupBlocker[];
 		/** The names of the project the job is started from, for a model that spells them. */
 		projectNames?: () => Promise<string[]>;
 		/** The engine's rules for the task: which models do it. */
@@ -97,6 +96,8 @@
 
 	const m = messages();
 	const info = $derived(modelInfo(catalog, d));
+	/** Whether Rust named `reason` for this set-up's own model. */
+	const blocked = (reason: Blocker) => blockers.some((b) => !b.merge && b.reason === reason);
 	const replaced = $derived(replacedModel(catalog, rule.models, info));
 
 	/** A provider's models for this set-up: those offered, and the one it names if replaced. */
@@ -144,6 +145,7 @@
 		</div>
 	{/if}
 	<ModelPicker
+		choices={taskChoices}
 		{catalog}
 		{by}
 		providers={taskChoices.providers}
@@ -242,6 +244,7 @@
 		<div class="merge" role="group" aria-labelledby="merge-{i}">
 			<p class="label merge-title" id="merge-{i}">{m.newJob.mergeTitle}</p>
 			<ModelPicker
+				choices={taskChoices}
 				{catalog}
 				{by}
 				providers={taskChoices.merge_providers}
@@ -280,7 +283,10 @@
 	{#if info?.costly}
 		<p class="warning small">{m.newJob.costly}</p>
 	{/if}
-	{#if d.model && !isInstalled(d.provider, d.model)}
+	{#if d.model && blocked('unavailable')}
+		<p class="warning small">{m.newJob.cannotRunHere}</p>
+	{/if}
+	{#if d.model && blocked('not_downloaded')}
 		<p class="warning small">
 			{m.newJob.notDownloaded}
 			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
@@ -288,7 +294,7 @@
 			</button>
 		</p>
 	{/if}
-	{#if task === 'audio_transcription' && d.model && labelsSpeakers(info) && needsLocalDiarisation(d.provider, d.diarize)}
+	{#if blocked('speakers_not_downloaded')}
 		<p class="warning small">
 			{m.newJob.diarisationNotDownloaded}
 			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>

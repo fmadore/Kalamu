@@ -7,7 +7,7 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { fieldsFilled, shownAsCards } from '#lib/promptStep.js';
-	import { go } from '#lib/state.svelte.js';
+	import { go } from '#lib/nav.svelte.js';
 
 	let {
 		presets,

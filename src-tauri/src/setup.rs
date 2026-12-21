@@ -9,25 +9,18 @@ use kalamu_catalog::Catalog;
 use kalamu_core::JobId;
 use kalamu_engine::Engine;
 use kalamu_prompts::PromptLibrary;
+use kalamu_shell::launch;
 use kalamu_store::SqliteStore;
 use tauri::{Emitter, Manager};
 use tracing_appender::non_blocking::WorkerGuard;
-use tracing_subscriber::prelude::*;
 
 use crate::commands::{self, AppState, Paths};
-use crate::headless;
 use crate::secrets::CredentialKeys;
 use crate::settings::Settings;
 use crate::start_failure::{self, Cause, StartError};
-use crate::{
-    CATALOG_CHANGED_EVENT, MEANING_PROGRESS_EVENT, OFFLINE_CHANGED_EVENT, PROGRESS_EVENT, activity,
-    grants, platform, tray,
-};
+use crate::{CATALOG_CHANGED_EVENT, OFFLINE_CHANGED_EVENT, activity, grants, platform, tray};
 
 type SetupResult<T> = Result<T, Box<dyn std::error::Error>>;
-
-/// How many days of logs are kept; older daily files are deleted.
-const LOG_DAYS: usize = 30;
 
 /// Set in the environment, it makes the app crash once logging has started, to check what
 /// `panic.log` says in a packaged build.
@@ -55,8 +48,8 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
         Err(e) => fail(app, &e, Some(logs.as_path())),
     };
     app.manage(database);
-    forward_progress(app, &state.engine, &store);
-    forward_meaning(app, &state.meaning);
+    crate::forward::progress(app, &state.engine, &store);
+    crate::forward::meaning(app, &state.meaning);
     keep_awake(&state.engine);
     // The tray, the taskbar and the notifications follow the engine here, not in the webview.
     app.manage(activity::Activity::default());
@@ -66,7 +59,12 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
     let refresh = crate::lock(&state.settings).refresh_catalog && !cfg!(feature = "test-overrides");
     app.manage(state);
     app.manage(crate::ipc::CliChannel::default());
-    crate::ipc::start(app.handle());
+    // Never in the test build: a command handed to it would run against the stand-in's
+    // addresses and the keys held in memory, which no `kalamu-cli` on the same folder expects.
+    // `kalamu-cli` then finds the folder in use and no channel, and says so.
+    if !cfg!(feature = "test-overrides") {
+        crate::ipc::start(app.handle());
+    }
     // Checked whole, and copied for the day, once the window is up (#275); the copy then sent
     // to the second place, which asks the projects first (#304).
     crate::database::check_after_launch(app.handle());
@@ -123,7 +121,7 @@ fn main_window(app: &tauri::App) -> tauri::Result<()> {
 /// is told as in [`fail`]. There is no app yet, and no window to put away.
 pub(crate) fn fail_before_setup(failure: &StartError, logs: Option<&Path>) -> ! {
     let logs = logs.filter(|dir| std::fs::create_dir_all(dir).is_ok());
-    let guard = logs.and_then(init_logging);
+    let guard = logs.and_then(crate::logging::init);
     tracing::error!(error = %failure, "the app could not start");
     drop(guard);
     start_failure::tell(failure, logs);
@@ -157,7 +155,7 @@ fn folders(app: &mut tauri::App, moved: platform::Moved) -> SetupResult<(PathBuf
     let logs = app.path().app_log_dir()?;
     std::fs::create_dir_all(&data)?;
     std::fs::create_dir_all(&logs)?;
-    if let Some(guard) = init_logging(&logs) {
+    if let Some(guard) = crate::logging::init(&logs) {
         // Kept for the life of the process so buffered log lines are flushed.
         app.manage(Mutex::new(Some(guard)));
     }
@@ -240,11 +238,12 @@ fn assemble(
     let dictionary =
         kalamu_dictionary::Dictionary::new(store.clone(), store.clone(), store.clone());
     // The search index and the search by meaning's vectors, each a file of its own made again
-    // from the job database when lost (`headless::search`, as `kalamu-cli` opens them).
-    let index = headless::search::index(&data).map_err(|e| StartError::new(Cause::Database, e))?;
+    // from the job database when lost (`kalamu_shell::search`, as `kalamu-cli` opens them).
+    let index =
+        kalamu_shell::search::index(&data).map_err(|e| StartError::new(Cause::Database, e))?;
     let vectors =
-        headless::search::vectors(&data).map_err(|e| StartError::new(Cause::Database, e))?;
-    let search = headless::search::search(&store, index, vectors.clone());
+        kalamu_shell::search::vectors(&data).map_err(|e| StartError::new(Cause::Database, e))?;
+    let search = kalamu_shell::search::search(&store, index, vectors.clone());
     // Passages of jobs deleted while the index could not be told.
     let pruning = search.clone();
     std::thread::spawn(move || match pruning.prune() {
@@ -258,8 +257,8 @@ fn assemble(
         kalamu_prompts::PipelineLibrary::open(&data.join("pipelines")).map_err(library)?;
     let workflows =
         kalamu_prompts::WorkflowLibrary::open(&data.join("workflows")).map_err(library)?;
-    let profiles = headless::profiles::open(&data).map_err(library)?;
-    let questions = headless::questions::open(&data).map_err(library)?;
+    let profiles = kalamu_shell::profiles::open(&data).map_err(library)?;
+    let questions = kalamu_shell::questions::open(&data).map_err(library)?;
     // The researcher's servers, merged into the model list the engine starts with, and each a
     // provider beside the fixed ones.
     let servers = commands::servers::load(&paths.servers);
@@ -267,7 +266,6 @@ fn assemble(
         &commands::settings::cached_catalog(&paths.catalog_cache),
         &servers,
     );
-    let http = kalamu_providers::client();
     // Each provider at its own service's address; in the test build, under the stand-in.
     #[cfg(not(feature = "test-overrides"))]
     let (addresses, keys) = (
@@ -283,63 +281,66 @@ fn assemble(
         tracing::warn!("test build: the cloud providers are reached at the stand-in's address");
     }
     // The bundled FFmpeg and llama.cpp: next to the executable (Tauri's sidecar layout), or on
-    // Linux in Kalamu's own folder (`headless::folders::PROGRAM_FOLDERS`).
+    // Linux in Kalamu's own folder (`kalamu_shell::folders::PROGRAM_FOLDERS`).
     let app_dir: Vec<std::path::PathBuf> = crate::platform::program_folders();
     let ffmpeg = kalamu_media::Ffmpeg::locate(&app_dir);
     if ffmpeg.is_none() {
         tracing::warn!("FFmpeg not found: recordings are sent whole and video is unavailable");
     }
-    // The engines inside Kalamu, as `kalamu-cli` makes them too (`headless::providers`); the
-    // graphics processor llama.cpp finds is asked once the app is set up
-    // (`find_graphics_processor`).
-    let offline = headless::providers::offline(
-        &data,
-        &app_dir,
-        settings.ocr_graphics_processor,
-        settings.graphics_processor.clone(),
-    );
+    // The engines inside Kalamu, the providers and the embedders, as `kalamu-cli` makes them too
+    // (`kalamu_shell::launch`); the graphics processor llama.cpp finds is asked once the app is
+    // set up (`find_graphics_processor`). The fixed providers never change while the app runs;
+    // the servers' are added to them here and again whenever the servers change
+    // (`commands::servers`).
+    let launch::Made {
+        http,
+        offline:
+            kalamu_shell::providers::Offline {
+                models,
+                tessdata,
+                llama,
+                vision,
+                llm,
+                decisions,
+                embedder,
+                whisper,
+                cohere,
+                diarizer,
+            },
+        fixed_providers,
+        providers,
+        fixed_embedders,
+    } = launch::providers(&data, &settings, &servers, &app_dir, &addresses);
     // Read before the engine takes the catalogue.
     let embedding_models = catalog.embedding_models().to_vec();
-    // The providers that never change while the app runs; the servers' are added to them here
-    // and again whenever the servers change (`commands::servers`).
-    let fixed_providers = headless::providers::fixed(&http, &addresses, &offline);
-    let headless::providers::Offline {
-        models,
-        tessdata,
-        llama,
-        vision,
-        llm,
-        decisions,
-        embedder,
-        whisper,
-        cohere,
-        diarizer,
-    } = offline;
-    let providers = commands::servers::providers(&fixed_providers, &http, &servers);
-    let engine = Engine::new(
-        store.clone(),
-        providers,
-        catalog,
-        prompts,
-        keys.clone(),
-        headless::engine::config(
-            &data,
-            &settings,
+    // The engine with Settings' pages at once, limits a minute and spending rules, and the
+    // projects (whose documents a source is, which are kept on this computer), as `kalamu-cli`
+    // makes it.
+    // The settings as the window's commands change them, under this lock: the engine asks
+    // them for the researcher's consent whenever work would leave this computer.
+    let shared_settings = Arc::new(Mutex::new(settings.clone()));
+    let engine = launch::engine(
+        &data,
+        &settings,
+        launch::Parts {
+            settings_now: shared_settings.clone(),
+            store: store.clone(),
+            providers,
+            catalog,
+            prompts,
+            keys: keys.clone(),
             ffmpeg,
-            platform::PLAYBACK,
-            Some(crate::storage::free_space as kalamu_engine::FreeSpace),
-        ),
+            playback: platform::PLAYBACK,
+            free_space: crate::storage::free_space,
+            interface: None,
+        },
     );
-    // Limits a minute, spending rules, and the projects (whose documents a source is, which are
-    // kept on this computer), as `kalamu-cli` gives them (`headless::engine`).
-    headless::engine::configure(&engine, &settings, &store);
-    let embedders = headless::search::embedders(&http, &addresses, &embedder);
     let meaning = kalamu_engine::Meaning::new(
         engine.clone(),
         search.clone(),
         vectors,
         store.clone(),
-        embedders,
+        fixed_embedders.clone(),
         embedding_models,
     );
     // The servers' embedders, handed in again whenever the servers change (#373).
@@ -386,13 +387,14 @@ fn assemble(
         exports: Arc::new(crate::exports::ExportLedger::open(
             data.join("exports.json"),
         )),
-        settings: Arc::new(Mutex::new(settings)),
+        settings: shared_settings,
         settings_writes: tokio::sync::Mutex::new(()),
         servers: Mutex::new(servers),
         server_edits: tokio::sync::Mutex::new(()),
         trials: Mutex::default(),
         trials_running: Mutex::default(),
         fixed_providers,
+        fixed_embedders,
         paths,
         http,
         preview: Mutex::new(None),
@@ -404,51 +406,6 @@ fn assemble(
         draft_open: std::sync::atomic::AtomicBool::new(false),
     };
     Ok((state, store, waiting, database))
-}
-
-/// The embedders the search by meaning calls, given to the engine as values so that it never
-/// matches on a provider's or a model's name. THE ONE PLACE they are gathered: the cloud
-/// providers', then the one run on this computer. The models offered are the catalogue's.
-/// The search by meaning's progress to the interface.
-fn forward_meaning(app: &tauri::App, meaning: &Arc<kalamu_engine::Meaning>) {
-    let mut events = meaning.subscribe();
-    let handle = app.handle().clone();
-    tauri::async_runtime::spawn(async move {
-        loop {
-            match events.recv().await {
-                Ok(progress) => {
-                    let _ = handle.emit(MEANING_PROGRESS_EVENT, &progress);
-                }
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
-                Err(_) => break,
-            }
-        }
-    });
-}
-
-/// Progress to the interface. A workflow step started from a project is tied to its documents as
-/// a job started from the project is.
-fn forward_progress(app: &tauri::App, engine: &Arc<Engine>, store: &Arc<SqliteStore>) {
-    let mut events = engine.subscribe();
-    let handle = app.handle().clone();
-    let linker = kalamu_projects::Projects::new(store.clone(), store.clone());
-    let runs = engine.clone();
-    tauri::async_runtime::spawn(async move {
-        loop {
-            match events.recv().await {
-                Ok(event) => {
-                    if let kalamu_core::ProgressEvent::StepStarted { run_id, job_id, .. } = &event {
-                        crate::headless::starts::link_step(&runs, &linker, *run_id, *job_id);
-                    }
-                    let _ = handle.emit(PROGRESS_EVENT, &event);
-                }
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
-                    tracing::warn!(n, "progress events dropped");
-                }
-                Err(_) => break,
-            }
-        }
-    });
 }
 
 /// Keeps the computer from sleeping while the engine runs work at once (a job's calls or an
@@ -507,121 +464,4 @@ fn resume(engine: &Arc<Engine>, waiting: Vec<JobId>) {
             tracing::warn!(error = %e, "batch files not cleaned up at launch");
         }
     });
-}
-
-/// Removes the daily logs last written more than [`LOG_DAYS`] days ago. The appender keeps
-/// [`LOG_DAYS`] files, one for each day Kalamu ran, so on a computer it does not run on every
-/// day they reached back further than the month Settings promises (1.13.0-rc2, A4).
-fn remove_old_logs(dir: &std::path::Path) {
-    let Some(cutoff) = std::time::SystemTime::now().checked_sub(std::time::Duration::from_secs(
-        LOG_DAYS as u64 * 24 * 60 * 60,
-    )) else {
-        return;
-    };
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let name = entry.file_name();
-        let old = entry
-            .metadata()
-            .and_then(|m| m.modified())
-            .is_ok_and(|at| at < cutoff);
-        if old && name.to_string_lossy().starts_with("kalamu.log.") {
-            let _ = std::fs::remove_file(entry.path());
-        }
-    }
-}
-
-fn init_logging(dir: &std::path::Path) -> Option<WorkerGuard> {
-    remove_old_logs(dir);
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| "kalamu=info,kalamu_lib=info,kalamu_engine=info,warn".into());
-    // Release builds have no console, and long batch jobs need a record: log to a daily file
-    // (`kalamu.log.2026-11-10`), the last month of them kept.
-    let appender = match tracing_appender::rolling::RollingFileAppender::builder()
-        .rotation(tracing_appender::rolling::Rotation::DAILY)
-        .filename_prefix("kalamu.log")
-        .max_log_files(LOG_DAYS)
-        .build(dir)
-    {
-        Ok(appender) => appender,
-        Err(e) => {
-            eprintln!("no log file in {}: {e}", dir.display());
-            record_panics(dir);
-            return None;
-        }
-    };
-    let (file, guard) = tracing_appender::non_blocking(appender);
-    let _ = tracing_subscriber::registry()
-        .with(filter)
-        .with(
-            tracing_subscriber::fmt::layer()
-                .with_ansi(false)
-                .with_writer(file),
-        )
-        .with(tracing_subscriber::fmt::layer())
-        .try_init();
-    record_panics(dir);
-    Some(guard)
-}
-
-/// Writes a panic to `panic.log` before the process ends. A panic in a command aborts the app
-/// (it cannot unwind through the webview), and the daily log is written from a background thread
-/// that may not get to it.
-///
-/// Bounded (#288): past [`kalamu_diagnostics::PANIC_LOG_LIMIT`] the file is moved to
-/// `panic.log.old`, replacing the one before, and each crash's record is cut to
-/// [`kalamu_diagnostics::PANIC_RECORD_LIMIT`], so a crash repeated at every launch cannot fill
-/// the disk. The diagnostics file carries both.
-///
-/// The backtrace is written in full (`{:#}`): each frame's address beside its name, and the
-/// address this very function was loaded at, its anchor. On a Mac the names are in the app
-/// (`strip = "debuginfo"` keeps its symbol table). On Windows they are in `kalamu.pdb`, kept
-/// with each release rather than shipped: the anchor gives where the program was loaded, so the
-/// maintainer names each address from that release's PDB
-/// ([decision](../../docs/decisions/2026-11-28-diagnostics-file.md)).
-fn record_panics(dir: &std::path::Path) {
-    let [current, earlier] = kalamu_diagnostics::PANIC_LOGS;
-    let path = dir.join(current);
-    let old = dir.join(earlier);
-    let previous = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        use std::io::Write;
-        if std::fs::metadata(&path).is_ok_and(|meta| kalamu_diagnostics::panic_log_full(meta.len()))
-        {
-            let _ = std::fs::rename(&path, &old);
-        }
-        let thread = std::thread::current();
-        let anchor = record_panics as fn(&std::path::Path);
-        let line = format!(
-            "{} panic in thread '{}': {info}
-Kalamu {} ({}), anchor kalamu_lib::setup::record_panics at {anchor:p}
-{:#}
-",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or_default(),
-            thread.name().unwrap_or("unnamed"),
-            env!("CARGO_PKG_VERSION"),
-            std::env::consts::ARCH,
-            std::backtrace::Backtrace::force_capture(),
-        );
-        if let Ok(mut file) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)
-        {
-            let mut record =
-                kalamu_diagnostics::cut_to_bytes(&line, kalamu_diagnostics::PANIC_RECORD_LIMIT)
-                    .to_owned();
-            if record.len() < line.len() {
-                record.push_str("\n(cut)\n");
-            }
-            let _ = file.write_all(record.as_bytes());
-        }
-        tracing::error!("{info}");
-        previous(info);
-    }));
 }

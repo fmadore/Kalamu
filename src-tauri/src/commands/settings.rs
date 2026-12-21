@@ -23,9 +23,9 @@ pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
             data_dir: platform::shown_path(&data).display().to_string(),
             logs_dir: platform::shown_path(&logs).display().to_string(),
             interrupted: crate::lock(&INTERRUPTED).clone(),
-            // Asked of the system rather than the webview (`headless::settings`), as a
+            // Asked of the system rather than the webview (`kalamu_shell::settings`), as a
             // synthesis's language is.
-            system_languages: crate::headless::settings::system_languages(),
+            system_languages: kalamu_shell::settings::system_languages(),
             app_store: platform::access().sandboxed,
             settings_set_aside: crate::lock(&SETTINGS_SET_ASIDE)
                 .clone()
@@ -88,52 +88,107 @@ pub fn get_settings(state: State<'_, AppState>) -> Settings {
 }
 
 #[tauri::command]
-pub async fn save_settings(state: State<'_, AppState>, settings: Settings) -> CmdResult<()> {
+pub async fn save_settings(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    settings: Settings,
+) -> CmdResult<()> {
     // Taken before anything else, so that saves land in the order they were asked.
     let _turn = state.settings_writes.lock().await;
-    let shared = state.settings.clone();
-    let path = state.paths.settings.clone();
-    let grants = state.grants.clone();
-    let engine = state.engine.clone();
-    let llama = state.llama.clone();
-    let whisper = state.whisper.clone();
-    super::off_thread(move || {
+    super::with_state(app, move |state| {
         // Held to the end, as `consent_providers` and a server's change hold it: consent is
         // given by `consent_providers` alone, and withdrawn only when a server of the
         // researcher's own changes address or is removed (`commands::servers`), so saving a
         // copy of the settings read before either never undoes the one nor brings back the
         // other. What is saved is made what runs as the command line's `settings set` makes it.
-        let mut current = crate::lock(&shared);
+        let mut current = crate::lock(&state.settings);
         let settings = settings.into_saved(&current);
-        // The results folder, just picked, is needed again at later launches.
-        let folders = [
-            settings.last_folder.as_deref(),
-            destination_folder(&settings.destination),
-        ];
-        grants.keep(folders.into_iter().flatten());
-        settings
-            .save(&path)
-            .map_err(|e| AppError::new(id::SETTINGS, e))?;
-        // At once, for the calls of jobs already running too.
-        engine.set_requests_per_minute(settings.per_minute());
-        engine.set_spending_rules(settings.spending_rules());
-        llama.use_graphics_processor(settings.ocr_graphics_processor);
-        whisper.use_graphics_processor(settings.ocr_graphics_processor);
-        // A device of its own to each engine that can use the one chosen; a change of device
-        // leaves a failure on the other behind.
-        llama.prefer_graphics_processor(settings.graphics_processor.clone());
-        whisper.prefer_graphics_processor(settings.graphics_processor.clone());
-        *current = settings;
-        Ok(())
+        put(state, &mut current, settings)
     })
     .await
+}
+
+/// THE ONE PLACE changed settings are saved and made what runs: the window's save, and a
+/// command `kalamu-cli` hands the app (`ipc.rs`), each in a turn of `settings_writes` and with
+/// `current`, the settings' lock, held to the end. Nothing is kept when the file cannot be
+/// written.
+pub(crate) fn put(
+    state: &AppState,
+    current: &mut Settings,
+    settings: Settings,
+) -> Result<(), AppError> {
+    // The results folder, just picked, is needed again at later launches.
+    let folders = [
+        settings.last_folder.as_deref(),
+        destination_folder(&settings.destination),
+    ];
+    state.grants.keep(folders.into_iter().flatten());
+    settings
+        .save(&state.paths.settings)
+        .map_err(|e| AppError::new(id::SETTINGS, e))?;
+    make_run(
+        &settings,
+        &state.engine,
+        &[
+            state.llama.as_ref() as &dyn GraphicsChoice,
+            state.whisper.as_ref(),
+        ],
+    );
+    *current = settings;
+    Ok(())
+}
+
+/// An engine inside Kalamu that reads on a graphics processor, as Settings tells it which.
+pub(crate) trait GraphicsChoice {
+    fn use_graphics_processor(&self, wanted: bool);
+    fn prefer_graphics_processor(&self, name: Option<String>);
+}
+
+impl GraphicsChoice for kalamu_offline::LlamaHost {
+    fn use_graphics_processor(&self, wanted: bool) {
+        kalamu_offline::LlamaHost::use_graphics_processor(self, wanted);
+    }
+    fn prefer_graphics_processor(&self, name: Option<String>) {
+        kalamu_offline::LlamaHost::prefer_graphics_processor(self, name);
+    }
+}
+
+impl GraphicsChoice for kalamu_offline::Whisper {
+    fn use_graphics_processor(&self, wanted: bool) {
+        kalamu_offline::Whisper::use_graphics_processor(self, wanted);
+    }
+    fn prefer_graphics_processor(&self, name: Option<String>) {
+        kalamu_offline::Whisper::prefer_graphics_processor(self, name);
+    }
+}
+
+/// Saved settings made what runs, at once, for the calls of jobs already running too: each
+/// provider's pace, the spending rules, and for every engine that reads on a graphics processor
+/// whether to and on which. All of it, whoever saved them (a test holds it to that).
+pub(crate) fn make_run(
+    settings: &Settings,
+    engine: &kalamu_engine::Engine,
+    graphics: &[&dyn GraphicsChoice],
+) {
+    engine.set_requests_per_minute(settings.per_minute());
+    engine.set_spending_rules(settings.spending_rules());
+    tell_graphics(settings, graphics);
+}
+
+fn tell_graphics(settings: &Settings, graphics: &[&dyn GraphicsChoice]) {
+    for reader in graphics {
+        reader.use_graphics_processor(settings.ocr_graphics_processor);
+        // A device of its own to each engine that can use the one chosen; a change of device
+        // leaves a failure on the other behind.
+        reader.prefer_graphics_processor(settings.graphics_processor.clone());
+    }
 }
 
 /// The catalogue in use: the model list with the researcher's servers merged in, and the
 /// decision models among the others (`Catalog::for_interface`).
 #[tauri::command]
 pub fn get_catalog(state: State<'_, AppState>) -> Catalog {
-    state.engine.catalog().for_interface()
+    kalamu_catalog::Catalog::clone(&state.engine.catalog()).for_interface()
 }
 
 /// Which sources, models and formats suit each task, against the catalogue in use; fetched
@@ -178,7 +233,7 @@ pub fn catalog_refused() -> bool {
 /// dropped: the list in use stays, and Settings says so.
 #[tauri::command]
 pub async fn refresh_catalog(state: State<'_, AppState>) -> CmdResult<Catalog> {
-    use crate::headless::catalog::{self, RefreshError};
+    use kalamu_shell::catalog::{self, RefreshError};
     // Downloaded and checked as `kalamu-cli models --refresh` downloads and checks it.
     let (text, downloaded) = match catalog::download(&state.http, kalamu_catalog::UPDATE_URL).await
     {
@@ -207,7 +262,7 @@ pub async fn refresh_catalog(state: State<'_, AppState>) -> CmdResult<Catalog> {
         catalog::keep(&state.paths.catalog_cache, &text);
         return Ok(super::servers::use_catalog(&state, &downloaded).for_interface());
     }
-    Ok(current.for_interface())
+    Ok(kalamu_catalog::Catalog::clone(&current).for_interface())
 }
 
 /// The folder a destination names, if it names one.
@@ -254,4 +309,42 @@ pub async fn consent_providers(
         Ok(())
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use super::*;
+
+    #[derive(Default)]
+    struct Told(Mutex<Vec<(bool, Option<String>)>>);
+
+    impl GraphicsChoice for Told {
+        fn use_graphics_processor(&self, wanted: bool) {
+            crate::lock(&self.0).push((wanted, None));
+        }
+        fn prefer_graphics_processor(&self, name: Option<String>) {
+            crate::lock(&self.0).push((false, name));
+        }
+    }
+
+    /// Settings saved by the window or by a command `kalamu-cli` handed the app reach every
+    /// engine that reads on a graphics processor: whether to, and on which.
+    #[test]
+    fn saved_settings_tell_every_engine_its_graphics_processor() {
+        let settings = Settings {
+            ocr_graphics_processor: true,
+            graphics_processor: Some("Radeon".into()),
+            ..Settings::default()
+        };
+        let (llama, whisper) = (Told::default(), Told::default());
+        tell_graphics(&settings, &[&llama, &whisper]);
+        for told in [llama, whisper] {
+            assert_eq!(
+                *crate::lock(&told.0),
+                vec![(true, None), (false, Some("Radeon".to_string()))]
+            );
+        }
+    }
 }

@@ -10,7 +10,7 @@ pub(super) const CALL: f64 = 0.001_125;
 impl Fixture {
     /// The fake provider's priced model, as Gemini 3.8 Flash is priced.
     pub(super) fn priced(&self) {
-        let mut catalog = self.engine.catalog();
+        let mut catalog = kalamu_catalog::Catalog::clone(&self.engine.catalog());
         let mut priced = catalog
             .models
             .iter()

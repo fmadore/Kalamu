@@ -68,6 +68,10 @@ pub(crate) fn hold(folder: &Path) -> bool {
     let Some(file) = kalamu_storage::lock::hold(folder) else {
         return false;
     };
+    // What a crash left of the local channel's file goes at once, before a `kalamu-cli` that
+    // now finds the folder held by the app can take it for this launch's (`ipc.rs` writes a
+    // new one once the app is set up).
+    kalamu_cli::ipc::remove_endpoint(folder);
     // The old one let go, so the folder left behind can be removed while this Kalamu runs.
     *held = Some((folder.to_path_buf(), file));
     true
@@ -148,4 +152,4 @@ pub fn log_launch() {
 }
 
 /// The free space on a disk, shared with the command line.
-pub use crate::headless::disk::free_space;
+pub use kalamu_shell::disk::free_space;
