@@ -225,7 +225,8 @@ export const ollamaHere: Messages['ollamaHere'] = {
 	tasks: {
 		read_pages: 'la lecture des pages',
 		analyse: 'les analyses, corrections et traductions',
-		search_by_meaning: 'la recherche par le sens'
+		search_by_meaning: 'la recherche par le sens',
+		quick_decision: 'les décisions rapides'
 	},
 	downloadSize: (size: string) => `${size} à télécharger`,
 	forMemory: (gb: number) => `pour un ordinateur de ${gb} Go de mémoire ou plus`,

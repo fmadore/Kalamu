@@ -1781,6 +1781,12 @@
         "model": "d1-omni-2b",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "nemotron-3.5-decision-8b",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [],

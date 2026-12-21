@@ -57,6 +57,13 @@ const SUGGESTED: SuggestedModel[] = [
 		download_bytes: 303_957_280,
 		for_memory_gb: 8,
 		thinks: false
+	},
+	{
+		id: 'nemotron-3.5-decision:8b',
+		tasks: ['quick_decision'],
+		download_bytes: 8_860_081_141,
+		for_memory_gb: 16,
+		thinks: false
 	}
 ];
 

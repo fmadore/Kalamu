@@ -393,3 +393,67 @@ async fn a_listing_names_its_decision_models() {
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(found.models[0].decides);
 }
+
+/// Live-recorded Ollama 0.40.23 (Apple Silicon MLX, btsam2, 21 December 2026) fixtures for
+/// `nemotron-3.5-decision:8b`: discovered as a text-only decision model (`decides: true`,
+/// `vision: Some(false)`, `context: Some(131_072)`, `parameter_size: Some("8.5B")`) and passes
+/// Kalamu's decision trial without pictures.
+#[tokio::test]
+async fn nemotron_3_5_decision_on_ollama_is_discovered_and_passes_the_trial() {
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/version"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "version": "0.40.23" })))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("ollama_tags_nemotron_decision.json")),
+        )
+        .mount(&mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/show"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("ollama_show_nemotron_decision.json")),
+        )
+        .mount(&mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/v1/systemone"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("systemone_ollama_nemotron.json")),
+        )
+        .mount(&mock)
+        .await;
+
+    let found = discover(&client(), &mock.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.dialect, Dialect::Ollama);
+    let nem = found
+        .models
+        .iter()
+        .find(|m| m.id == "nemotron-3.5-decision:8b")
+        .unwrap_or_else(|| panic!("{:?}", found.models));
+    assert!(nem.decides);
+    assert_eq!(nem.vision, Some(false));
+    assert_eq!(nem.completion, Some(false));
+    assert_eq!(nem.context, Some(131_072));
+    assert_eq!(nem.parameter_size.as_deref(), Some("8.5B"));
+    assert_eq!(nem.quantisation.as_deref(), Some("nvfp4"));
+
+    let server = config(&mock.uri(), Dialect::Ollama);
+    let tried = try_decision(
+        &client(),
+        &server,
+        "nemotron-3.5-decision:8b",
+        nem.vision,
+        None,
+    )
+    .await;
+    assert!(tried.decides && !tried.pictures, "{tried:?}");
+    assert!(tried.failure.is_none());
+    assert_eq!(tried.reasons[0].code, "decision_no_pictures");
+}

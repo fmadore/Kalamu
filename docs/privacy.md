@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 19 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 21 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -26,7 +26,8 @@ for each job:
   and small OCR vision models
   (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite) for reading page images, language models (Gemma 4 E4B,
   E2B, 12B, 26B A4B, 31B, and Qwen 4 35B A3B) for analyses, tables of contents, corrections and
-  translations, and EmbeddingGemma 2 for search by meaning.
+  translations, decision models (d1-2B, d1-Omni-2B, and Nemotron 3.5 Decision 8B) for quick
+  decisions, and EmbeddingGemma 2 for search by meaning.
 
 The developer operates no server for Kalamu and receives no data from it. A server of your own
 is not the developer's: it is run by you, your institution, or whoever runs the address you
@@ -348,14 +349,17 @@ small picture of a number that ship with Kalamu, never anything of yours. What t
 keeps or logs is for whoever runs it to say. Recordings and videos are not sent.
 
 **With the decision models on your computer** (Liquid AI's d1-2B for texts, pictures and PDF
-pages, and d1-Omni-2B adding audio recordings, downloaded on request in Settings › Offline
-models), nothing is sent: each piece is read on your computer. To run them, Kalamu starts a
-program of its own (llama.cpp's server) that answers only on this computer's own address
-(`127.0.0.1`), on a port chosen for that run and with a key made for that run, so no other
-computer can reach it; it is stopped when the job ends or Kalamu closes, and it is told not to
-use the network. Downloading each model asks Hugging Face (`huggingface.co`) for two files, as
-for the other offline models. Neither model is under a free licence: Settings says what Liquid
-AI's licence allows before you download them.
+pages, d1-Omni-2B adding audio recordings, and NVIDIA's Nemotron 3.5 Decision 8B for text-only
+corpora on 16 GB+ computers, downloaded on request in Settings › Offline models), nothing is sent:
+each piece is read on your computer. To run them, Kalamu starts a program of its own (llama.cpp's
+server) that answers only on this computer's own address (`127.0.0.1`), on a port chosen for that
+run and with a key made for that run, so no other computer can reach it; it is stopped when the job
+ends or Kalamu closes, and it is told not to use the network. Downloading each Liquid AI model asks
+Hugging Face (`huggingface.co`) for two files (`LiquidAI/d1-2B-GGUF` or `LiquidAI/d1-Omni-2B-GGUF`,
+under the non-free LFM Open License v1.0, whose terms Settings states before you download);
+downloading Nemotron 3.5 Decision 8B asks Hugging Face (`ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF`,
+upstream OpenMDW-1.1 permissive licence) for one GGUF file, verified by size and SHA-256 as for the
+other offline models.
 
 **Sorting the answers.** *Sort and decide* on a quick decision's job, `kalamu-cli decide`, and
 *Keep* or *Set aside* given by hand send nothing and cost nothing. They keep on your computer
@@ -936,6 +940,13 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **21 December 2026 (Nemotron 3.5 Decision 8B offline and Ollama suggestion)**:
+  adds NVIDIA's `Nemotron 3.5 Decision 8B` (`ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF`,
+  `Q4_K_M`, ~5.8 GB, single GGUF file, pinned by commit and verified by size and SHA-256, upstream
+  permissive `OpenMDW-1.1` licence) for text-only offline quick decisions on 16 GB+ computers
+  through Kalamu's loopback `llama-server` on `127.0.0.1` only; and adds `nemotron-3.5-decision:8b`
+  to the suggested Ollama downloads list (`Download a model` / `kalamu-cli ollama pull`, downloaded
+  by Ollama from `ollama.com`). Nothing is sent off the computer during inference.
 - **19 December 2026 (LightOnOCR-3 4B, warm OCR `llama-server`, and Gemma 4 31B)**:
   adds `LightOnOCR-3 4B` (`prithivMLmods/LightOnOCR-3-4B-GGUF`, Apache 2.0, ~4.8 GB) for offline
   OCR and `Gemma 4 31B` (`google/gemma-4-31B-it-qat-q4_0-gguf`, Apache 2.0, ~18.9 GB) for offline

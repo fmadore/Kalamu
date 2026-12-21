@@ -143,9 +143,17 @@ async fn the_decision_model_is_one_of_the_offline_models_with_its_licence_named(
     let omni = kalamu_shell::offline::manager(&offline, "d1-omni-2b");
     assert!(omni.find("d1-omni-2b").is_some());
     assert!(offline.decisions.find("d1-omni-2b").is_some());
+    let nemotron = kalamu_shell::offline::manager(&offline, "nemotron-3.5-decision-8b");
+    assert!(nemotron.find("nemotron-3.5-decision-8b").is_some());
+    assert!(offline.decisions.find("nemotron-3.5-decision-8b").is_some());
     // Its licence, named and linked where the download is asked.
     assert_eq!(kalamu_offline::DECISION_LICENCE, "LFM Open License v1.0");
     assert!(kalamu_offline::DECISION_LICENCE_URL.starts_with("https://huggingface.co/LiquidAI/"));
+    assert!(kalamu_offline::decision_has_non_free_licence("d1-2b"));
+    assert!(kalamu_offline::decision_has_non_free_licence("d1-omni-2b"));
+    assert!(!kalamu_offline::decision_has_non_free_licence(
+        "nemotron-3.5-decision-8b"
+    ));
     // The list says it with the others.
     assert_eq!(
         offline::dispatch(&f.shell(), None, OUT).await.unwrap(),
@@ -164,4 +172,7 @@ async fn run_finds_the_offline_decision_model_by_its_id() {
     let omni = crate::choose::model(&catalog, "d1-omni-2b").unwrap();
     assert_eq!(omni.provider.as_str(), "local-llm");
     assert!(omni.does(kalamu_core::Task::QuickDecision));
+    let nemotron = crate::choose::model(&catalog, "nemotron-3.5-decision-8b").unwrap();
+    assert_eq!(nemotron.provider.as_str(), "local-llm");
+    assert!(nemotron.does(kalamu_core::Task::QuickDecision));
 }

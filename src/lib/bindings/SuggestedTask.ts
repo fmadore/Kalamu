@@ -3,4 +3,4 @@
 /**
  * What a suggested model is suggested for.
  */
-export type SuggestedTask = "read_pages" | "analyse" | "search_by_meaning";
+export type SuggestedTask = "read_pages" | "analyse" | "search_by_meaning" | "quick_decision";

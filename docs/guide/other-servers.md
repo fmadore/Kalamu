@@ -234,6 +234,7 @@ starts:
 | `qwen4:35b-a3b` | reading pages; analyses, corrections and translations | about 37 GB | 64 GB of memory or more |
 | `qwen3:4b` | analyses, corrections and translations (it thinks before it answers, so it is slower) | about 2.5 GB | 8 GB of memory or more |
 | `embeddinggemma-2:270m` | the search by meaning | about 304 MB | 8 GB of memory or more |
+| `nemotron-3.5-decision:8b` | quick decisions (text only, Ollama 0.35.0+) | about 8.9 GB (7.2 GB on Apple Silicon) | 16 GB of memory or more |
 
 The memory is a suggestion, as in step 2, not a measurement: Kalamu's own tests have not yet
 timed a Gemma 4 or Qwen 4 model reading pages. `embeddinggemma-2:270m` is EmbeddingGemma 2, the
@@ -242,7 +243,9 @@ small enough to run on the processor alone, without a graphics card, though prep
 project for the search by meaning is then slower. Earlier versions of Kalamu suggested the first
 EmbeddingGemma (`embeddinggemma:latest`): a project already prepared with it keeps it, since
 vectors made by two models cannot be compared; only what is suggested for new downloads changed.
-Kalamu does not know how much memory your computer has: find it
+`nemotron-3.5-decision:8b` is NVIDIA's 8B text-only decision model (OpenMDW-1.1), answering closed
+questions over `/v1/systemone` on Ollama 0.35.0 and later (it does not read pictures, PDF pages or
+audio). Kalamu does not know how much memory your computer has: find it
 under **Settings › System › About** on Windows, **Apple menu › About This Mac** on a Mac, or
 **Settings › System › About** on Linux (or `free -h` in a terminal; step 2 above), and choose a model that leaves room to spare. For a model not on the list, use
 the terminal (step 3 above).

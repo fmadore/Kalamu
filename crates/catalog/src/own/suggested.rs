@@ -25,6 +25,8 @@ pub enum SuggestedTask {
     Analyse,
     /// The search by meaning, the documents' neighbours and their map: an embedding model.
     SearchByMeaning,
+    /// Quick decisions: closed questions answered with probabilities (`/v1/systemone`).
+    QuickDecision,
 }
 
 /// A model suggested for Ollama on this computer.
@@ -174,6 +176,7 @@ mod tests {
             SuggestedTask::ReadPages,
             SuggestedTask::Analyse,
             SuggestedTask::SearchByMeaning,
+            SuggestedTask::QuickDecision,
         ] {
             assert!(list.iter().any(|s| s.tasks.contains(&task)), "{task:?}");
         }
@@ -244,6 +247,10 @@ mod tests {
         // The first EmbeddingGemma was suggested until #507: no longer.
         assert_eq!(ollama_suggestion("embeddinggemma:latest"), None);
         assert!(ollama_suggestion("gemma4:12b").is_some());
+        assert_eq!(
+            ollama_suggestion("nemotron-3.5-decision:8b").map(|s| s.tasks),
+            Some(vec![SuggestedTask::QuickDecision])
+        );
         // A model of the earlier list is no longer suggested.
         assert_eq!(ollama_suggestion("gemma3:4b"), None);
         assert_eq!(ollama_suggestion("llama3.1:405b"), None);

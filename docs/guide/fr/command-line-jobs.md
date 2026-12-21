@@ -200,10 +200,12 @@ Une décision rapide pose des questions fermées à chaque fichier (*Cette page 
 la probabilité de chaque réponse plutôt qu’un texte. Elle passe par **Gemini Decision 2** de Google,
 avec une clé Gemini (images, pages de PDF, textes, enregistrements audio en morceaux de 20 minutes
 au plus, fichiers vidéo jusqu’à 50 Mo en entier, et liens YouTube publics) ; ou, avec `--model
-d1-2b`, par **d1-2B** de Liquid AI sur cet ordinateur (textes et images) ou `--model d1-omni-2b`
+d1-2b`, par **d1-2B** de Liquid AI sur cet ordinateur (textes et images), `--model d1-omni-2b`
 par **d1-Omni-2B** (qui ajoute les enregistrements audio en morceaux de 4 minutes au plus — fiable
-sur les événements sonores et la langue parlée, moins sûr sur de longs passages parlés), une fois
-que `kalamu-cli offline download d1-2b` ou `d1-omni-2b` l’a téléchargé : rien n’est envoyé ni payé,
+sur les événements sonores et la langue parlée, moins sûr sur de longs passages parlés) ou
+`--model nemotron-3.5-decision-8b` par **Nemotron 3.5 Decision 8B** de NVIDIA (texte seul, dès
+16 Go, licence ouverte permissive OpenMDW-1.1), une fois
+que `kalamu-cli offline download d1-2b`, `d1-omni-2b` ou `nemotron-3.5-decision-8b` l’a téléchargé : rien n’est envoyé ni payé,
 et `--resolution` ne s’applique pas à eux
 ([Travailler hors ligne](offline.md#decisions-rapides-sur-cet-ordinateur)) ; ou par un modèle de
 décision d’un serveur à vous qui a réussi son essai

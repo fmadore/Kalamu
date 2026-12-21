@@ -100,4 +100,9 @@ test('the decision model names its licence, which is not a free one, before its 
 	const decision = main.locator('.model').filter({ has: page.getByText('d1-2B', { exact: true }) });
 	await expect(decision).toBeVisible();
 	await expect(decision.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
+	const nemotron = main
+		.locator('.model')
+		.filter({ has: page.getByText('Nemotron 3.5 Decision 8B', { exact: true }) });
+	await expect(nemotron).toBeVisible();
+	await expect(nemotron.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
 });

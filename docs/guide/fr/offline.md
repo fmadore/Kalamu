@@ -29,7 +29,7 @@ connexion Internet et de l’espace disque.
 | L’imprimé abîmé, les colonnes, les tableaux, les langues africaines et les archives | **LightOnOCR-3** (1B et 4B), **GLM-OCR**, **Soma-1X Lite** | Modèles de vision gardés chargés en mémoire d’une page à l’autre. Bien meilleurs que Tesseract sur les pages difficiles, mais bien plus lents sur le processeur. **LightOnOCR-3 1B** (1,1 Go), **LightOnOCR-3 4B** (4,8 Go, recommandé dès 16 Go, le plus précis sur les archives et les manuscrits) et **Soma-1X Lite** (2,7 Go, entraîné pour dix langues africaines, les manuscrits et les archives) placent chaque bloc sur la page (ALTO, PAGE XML, PDF interrogeable) ; **GLM-OCR** (1,4 Go) excelle sur les langues CJK, les tableaux et les formules sans boîtes de mise en page. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page. |
 | La recherche par le sens | **EmbeddingGemma 2** (+ projecteur multimodal facultatif, 555 Mo) | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte), avec un projecteur vision et audio facultatif pour vectoriser localement images, audio et vidéo dans le même espace. |
 | Les analyses, les tables des matières, la correction, la traduction | **Gemma 4** (E2B, E4B, 12B, 26B-A4B, 31B) et **Qwen 4** (35B-A3B) | Modèles de langue sélectionnés sous licence Apache 2.0 selon la mémoire (8 à 64 Go), gardés chargés pendant un traitement. Plus solides dans les grandes tailles, tout en restant en dessous des meilleurs modèles en ligne : vérifiez un échantillon. |
-| Les décisions rapides | **d1-2B** (2,0 Go) et **d1-Omni-2B** (2,2 Go, Liquid AI) | Répondent par des probabilités aux questions fermées d’une [décision rapide](quick-decision.md) : **d1-2B** pour les textes, images et pages de PDF ; **d1-Omni-2B** ajoute les enregistrements audio (fiable sur les événements sonores et la langue parlée, moins sûr sur de longs passages parlés). Licence non libre : voir [plus bas](#decisions-rapides-sur-cet-ordinateur). |
+| Les décisions rapides | **d1-2B** (2,0 Go) et **d1-Omni-2B** (2,2 Go, Liquid AI), **Nemotron 3.5 Decision 8B** (5,8 Go, NVIDIA) | Répondent par des probabilités aux questions fermées d’une [décision rapide](quick-decision.md) : **d1-2B** pour les textes, images et pages de PDF ; **d1-Omni-2B** ajoute les enregistrements audio (fiable sur les événements sonores et la langue parlée, moins sûr sur de longs passages parlés) ; **Nemotron 3.5 Decision 8B** (16 Go+, licence ouverte permissive OpenMDW-1.1) est quatre fois plus grand pour les corpus texte seul. Les modèles de Liquid AI sont sous licence non libre : voir [plus bas](#decisions-rapides-sur-cet-ordinateur). |
 
 Rien n’est envoyé nulle part et rien n’est facturé. Le prix à payer, c’est le temps, et pour les
 modèles de langue, la qualité.
@@ -77,22 +77,32 @@ sources : voyez [Les modèles hors ligne](command-line-settings.md#hors-ligne).
 
 ## Décisions rapides sur cet ordinateur {#decisions-rapides-sur-cet-ordinateur}
 
-Sous **Décisions rapides**, **d1-2B** (environ 2,0 Go) et **d1-Omni-2B** (environ 2,2 Go) de
-Liquid AI répondent aux questions d’une [décision rapide](quick-decision.md) sans rien envoyer.
-**d1-2B** lit des textes d’environ 4 000 mots au plus à la fois, des images, et les pages de PDF
-comme des images. **d1-Omni-2B** ajoute les enregistrements audio (coupés aux pauses en morceaux de
-4 minutes au plus) : il est fiable sur les événements sonores et l’identification de la langue
-parlée, mais bien moins sûr sur de longs passages parlés (surtout hors langues à écriture latine) —
-préférez **d1-2B** pour les textes et images seuls, et **Gemini Decision 2** pour le contenu parlé,
-les fichiers vidéo ou les liens YouTube. Kalamu fait tourner les deux modèles dans le serveur de
-llama.cpp, qu’il démarre sur cet ordinateur au début d’un traitement, joignable depuis cet
-ordinateur seulement, qu’il garde pendant le traitement pour ne charger le modèle qu’une fois, et
-qu’il arrête trois minutes après le dernier fichier, quand vous retirez le modèle ou quand vous
-quittez Kalamu.
+Sous **Décisions rapides**, Kalamu propose trois modèles de décision hors ligne qui répondent aux
+questions d’une [décision rapide](quick-decision.md) sans rien envoyer :
 
-**Sa licence n’est pas libre**, contrairement à tous les autres modèles de cette page. Liquid AI
-publie d1-2B sous la *LFM Open License v1.0*, que la section rappelle au-dessus de
-**Télécharger**, avec **Lire la licence** :
+- **d1-2B** (environ 2,0 Go, Liquid AI, ordinateurs dès 8 Go) : lit des textes d’environ 4 000 mots
+  au plus à la fois, des images, et les pages de PDF comme des images.
+- **d1-Omni-2B** (environ 2,2 Go, Liquid AI, ordinateurs dès 8 Go) : ajoute les enregistrements
+  audio (coupés aux pauses en morceaux de 4 minutes au plus). Fiable sur les événements sonores et
+  l’identification de la langue parlée, mais bien moins sûr sur de longs passages parlés (surtout
+  hors langues à écriture latine) — préférez **d1-2B** pour les textes et images seuls, et **Gemini
+  Decision 2** pour le contenu parlé, les fichiers vidéo ou les liens YouTube.
+- **Nemotron 3.5 Decision 8B** (environ 5,8 Go, NVIDIA, ordinateurs dès 16 Go, licence ouverte
+  permissive **OpenMDW-1.1**) : quatre fois plus grand que **d1-2B**, il répond par des
+  probabilités calibrées aux questions fermées sur des textes seuls jusqu’à environ 4 000 mots par
+  document (demande environ 7,5 Go de mémoire libre). Il ne lit ni images, ni pages de PDF, ni
+  audio : extrayez d’abord le texte des numérisations, ou choisissez **d1-2B** / **d1-Omni-2B** pour
+  les images et l’audio.
+
+Kalamu fait tourner ces trois modèles dans le serveur de llama.cpp, qu’il démarre sur cet
+ordinateur au début d’un traitement, joignable depuis cet ordinateur seulement, qu’il garde pendant
+le traitement pour ne charger le modèle qu’une fois, et qu’il arrête trois minutes après le dernier
+fichier, quand vous retirez le modèle ou quand vous quittez Kalamu.
+
+**La licence de Liquid AI (`d1-2B` et `d1-Omni-2B`) n’est pas libre**, contrairement à tous les
+autres modèles de cette page (y compris **Nemotron 3.5 Decision 8B** de NVIDIA, sous licence
+ouverte permissive *OpenMDW-1.1*). Liquid AI publie **d1-2B** et **d1-Omni-2B** sous la *LFM Open
+License v1.0*, que la section rappelle au-dessus de **Télécharger**, avec **Lire la licence** :
 
 - tout le monde peut s’en servir pour la recherche, l’enseignement ou tout autre travail non
   commercial ;
@@ -101,8 +111,9 @@ publie d1-2B sous la *LFM Open License v1.0*, que la section rappelle au-dessus 
 - une association à but non lucratif reconnue n’a pas cette limite pour un usage non commercial
   ou de recherche.
 
-Kalamu ne distribue pas le modèle : **Télécharger** le récupère depuis le dépôt de Liquid AI sur
-Hugging Face, sous cette licence, et c’est à vous de vérifier que votre usage est permis.
+Kalamu ne distribue pas ces modèles : **Télécharger** les récupère depuis leurs dépôts épinglés sur
+Hugging Face, sous leurs licences respectives, et c’est à vous de vérifier que votre usage est
+permis.
 
 ## À quelle vitesse ? {#a-quelle-vitesse}
 

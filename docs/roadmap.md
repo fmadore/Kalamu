@@ -92,6 +92,11 @@ In priority order: keeping shipped workflows reliable comes before new features.
     Gemini Decision 2 audio windows (up to 20 min), whole inline video files (up to 50 MB) and
     YouTube links (*Read a YouTube video* › *Closed questions*), plus offline `d1-Omni-2B` for
     local audio decisions (4-minute pieces);
+  - **NVIDIA Nemotron 3.5 Decision 8B for offline quick decisions and Ollama**
+    ([#549](https://github.com/fmadore/Kalamu/issues/549)):
+    adds `nemotron-3.5-decision-8b` (`Q4_K_M`, 5.8 GB, text-only, permissive OpenMDW-1.1 licence,
+    16 GB+ tier) on Kalamu's bundled `llama-server v1.2.0` (`ggml-org/llama.cpp#33620`) and
+    suggests `nemotron-3.5-decision:8b` for one-click Ollama download;
   - **Curated RAM-tiered offline language models, warm `llama-server`, and hardware usability
     guidance** ([#543](https://github.com/fmadore/Kalamu/issues/543)):
     migrates `local-llm` and `local-ocr` onto Kalamu's warm loopback `llama-server` (with Vulkan

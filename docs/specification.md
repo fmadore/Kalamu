@@ -487,6 +487,16 @@ whole inline, up to 50 MB, since Kalamu's bundled FFmpeg is audio-only), and pub
 (from *Read a YouTube video* › *Closed questions* or `kalamu-cli run --task quick_decision`).
 Offline, `d1-Omni-2B` handles audio recordings in pieces of up to 4 minutes.
 
+**NVIDIA Nemotron 3.5 Decision 8B** ([#549](https://github.com/fmadore/Kalamu/issues/549),
+[decision](decisions/2026-12-21-nemotron-3-5-decision-8b.md)). Beside Liquid AI's 2B models, Kalamu
+offers `nemotron-3.5-decision-8b` (`ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF`, `Q4_K_M`,
+5.8 GB single-file GGUF, pinned by commit and SHA-256, upstream permissive OpenMDW-1.1 licence) for
+text-only offline quick decisions on 16 GB+ computers (~7.5 GB working memory, up to ~4,000 words /
+6,000 input tokens per document, up to 64 questions), running natively inside the bundled
+`llama-server` v1.2.0 (`ggml-org/llama.cpp#33620`) without `--mmproj`. Because OpenMDW-1.1 is
+permissive, the non-free `LFM Open License v1.0` download notice applies only to `d1-2b` and
+`d1-omni-2b`.
+
 Still to come: thresholds calibrated on a labelled sample.
 
 ## Choosing and starting a job
@@ -2112,11 +2122,14 @@ workflows and every dialog, under its name, usable at once without a restart.
   computer only, ticked as leading to another computer or not, never a server on the network
   (refused in Rust, not only hidden), the form
   lists a short set of models shipped with the app, beside the catalogue and never in the
-  downloaded list: what each is suggested for (reading pages, analyses, the search by meaning),
+  downloaded list: what each is suggested for (reading pages, analyses, the search by meaning,
+  quick decisions),
   its download size and the memory of a computer it is suggested for (a recommendation, not a
   measurement), less those the server already has: Gemma 4 by the computer's memory
   (`gemma4:e2b`, `gemma4:12b`, `gemma4:26b`), `qwen4:35b-a3b` for a powerful computer,
-  `qwen3:4b` for analyses and `embeddinggemma-2:270m`, EmbeddingGemma 2 as the offline search by meaning runs it, for the search by meaning. The computer's memory is not read, and the list is not
+  `qwen3:4b` for analyses, `embeddinggemma-2:270m`, EmbeddingGemma 2 as the offline search by meaning
+  runs it, for the search by meaning, and `nemotron-3.5-decision:8b` (NVIDIA Nemotron 3.5 Decision
+  8B, text-only, OpenMDW-1.1, 16 GB+) for quick decisions. The computer's memory is not read, and the list is not
   filtered by it: the form says where the system shows it. Before asking, the room on the disk
   where Ollama keeps its models by default (or where `OLLAMA_MODELS`, as Kalamu sees it, says)
   is checked for the model and a quarter of a gigabyte; Ollama started with another folder is

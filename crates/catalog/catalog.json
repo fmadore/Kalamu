@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-19",
-  "revision": 28,
+  "updated": "2026-12-21",
+  "revision": 29,
   "latest_version": "2.0.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -3113,6 +3113,29 @@
         "fr": {
           "description": "Le modèle de décision multimodal de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque enregistrement, texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n’est envoyé nulle part. Fiable sur les événements sonores et la langue parlée, mais bien moins sûr sur de longs passages parlés (surtout hors langues à écriture latine) ; préférez d1-2B pour les textes et images seuls, ou Gemini Decision 2 pour le contenu parlé et la vidéo. Lit au plus environ 4 000 mots d’un texte ou 4 minutes d’audio par morceau. Sa licence n’est pas libre : la LFM Open License v1.0 de Liquid AI n’autorise l’usage commercial qu’aux organisations dont le chiffre d’affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3,5 Go de mémoire libre.",
           "summary": "Hors ligne. Questions fermées sur audio, textes et images. 2,2 Go."
+        }
+      }
+    },
+    {
+      "provider": "local-llm",
+      "id": "nemotron-3.5-decision-8b",
+      "name": "Nemotron 3.5 Decision 8B",
+      "description": "NVIDIA's 8-billion-parameter decision model (Q4_K_M, OpenMDW-1.1), run on this computer for 16 GB+ machines: answers closed questions about text files (yes or no, one option among several, a level on a scale) with calibrated probabilities, and nothing is sent anywhere. Four times the size of d1-2B and under a permissive open licence, but reads text only (no pictures, PDF pages or audio): extract the text of scans first, or choose d1-2B / d1-Omni-2B for images and audio. Reads up to about 4,000 words per text. Needs about 7.5 GB of free memory.",
+      "summary": "Offline for 16 GB+ computers: stronger text-only decisions (OpenMDW-1.1). 5.8 GB.",
+      "inputs": [
+        "text/plain"
+      ],
+      "status": "stable",
+      "tier": "balanced",
+      "input_price": 0.0,
+      "max_questions": 64,
+      "limits": {
+        "max_input_tokens": 6000
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle de décision à 8 milliards de paramètres de NVIDIA (Q4_K_M, OpenMDW-1.1), sur cet ordinateur pour les machines de 16 Go et plus : répond par des probabilités calibrées aux questions fermées sur des fichiers texte (oui ou non, une option parmi plusieurs, un niveau sur une échelle), et rien n’est envoyé nulle part. Quatre fois plus grand que d1-2B et sous licence ouverte permissive, mais ne lit que du texte (ni images, ni pages de PDF, ni audio) : extrayez d’abord le texte des numérisations, ou choisissez d1-2B / d1-Omni-2B pour les images et l’audio. Lit au plus environ 4 000 mots par texte. Demande environ 7,5 Go de mémoire libre.",
+          "summary": "Hors ligne (16 Go+) : décisions plus solides sur texte seul (OpenMDW-1.1). 5,8 Go."
         }
       }
     }

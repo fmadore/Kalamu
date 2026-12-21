@@ -1,0 +1,23 @@
+{
+  "models": [
+    {
+      "name": "nemotron-3.5-decision:8b",
+      "model": "nemotron-3.5-decision:8b",
+      "modified_at": "2026-12-17T17:59:29.545788169+01:00",
+      "size": 7162450301,
+      "digest": "3da74824e8a8ab200c916427ca2cbc48f2662ffe715089a9e1b361910c956780",
+      "details": {
+        "parent_model": "",
+        "format": "safetensors",
+        "family": "",
+        "families": null,
+        "parameter_size": "",
+        "quantization_level": "",
+        "runner": "mlx"
+      },
+      "capabilities": [
+        "decision"
+      ]
+    }
+  ]
+}

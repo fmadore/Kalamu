@@ -29,6 +29,19 @@ describe('a model suggested for Ollama on this computer', () => {
 		);
 	});
 
+	it('names quick decisions for a decision model', () => {
+		const words = suggestionWords(en, {
+			id: 'nemotron-3.5-decision:8b',
+			tasks: ['quick_decision'],
+			download_bytes: 8_860_081_141,
+			for_memory_gb: 16,
+			thinks: false
+		});
+		expect(words).toBe(
+			`Suggested for quick decisions · ${en.settings.size(8_860_081_141)} to download · for a computer with 16 GB of memory or more`
+		);
+	});
+
 	it('says whether it fits a server’s memory, when the shell knows it', () => {
 		const model = {
 			id: 'gemma4:26b',

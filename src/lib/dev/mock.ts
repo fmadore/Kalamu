@@ -492,6 +492,15 @@ export function installMock(): void {
 							downloaded_bytes: 0,
 							in_use: false,
 							languages: []
+						},
+						{
+							id: 'nemotron-3.5-decision-8b',
+							bytes: 5_765_711_136,
+							installed: installedOffline(false),
+							downloading: false,
+							downloaded_bytes: 0,
+							in_use: false,
+							languages: []
 						}
 					],
 					decision_engine: true,
@@ -547,6 +556,11 @@ export function installMock(): void {
 							level: 'unlikely',
 							reason: 'not_enough_memory',
 							recommended_memory_gb: 64
+						},
+						'nemotron-3.5-decision-8b': {
+							level: 'tight',
+							reason: 'partial_graphics_offload',
+							recommended_memory_gb: 16
 						}
 					}
 				};

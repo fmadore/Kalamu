@@ -1014,6 +1014,16 @@ Ollama should be able to add it and get a model from Kalamu. Decided:
   version 2 (`:570m`, `:latest`, even `:270m-q8_0-text`) is another model, as any other size
   is. A project prepared with the first version keeps it.
 
+  **On 21 December `nemotron-3.5-decision:8b` was added for quick decisions**
+  ([#549](https://github.com/fmadore/Kalamu/issues/549),
+  [decision](2026-12-21-nemotron-3-5-decision-8b.md)): `SuggestedTask::QuickDecision`
+  (`quick_decision`), 8,860,081,141 bytes in the GGUF registry manifest (one model layer of
+  8,860,077,664 bytes plus two licence blobs of 2,618 and 859 bytes; 7,162,450,301 bytes MLX
+  safetensors on Apple Silicon), `for_memory_gb: 16`, `thinks: false`. Live-verified on `btsam2`
+  with Ollama 0.40.23 on 21 December 2026; fixtures recorded in
+  `crates/providers/tests/fixtures/own/ollama_*nemotron*.json` and
+  `systemone_ollama_nemotron.json`.
+
   **The memory figures are recommendations, not measurements.** No run by hand has yet read a
   page with a Gemma 4 model: the runs of 6 and 9 December used `gemma3:4b`, `gemma3:270m` and
   `qwen3:4b`. `gemma4:e2b` is only listed by the real Ollama of 9 December, not tried, and

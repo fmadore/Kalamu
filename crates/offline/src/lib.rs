@@ -41,7 +41,7 @@ pub use cohere::{COHERE, COHERE_ID, COHERE_LANGUAGES, COHERE_MODELS, CohereTrans
 pub use cpu::missing_features;
 pub use decide::{
     DECISION, DECISION_MODELS, LICENCE_NAME as DECISION_LICENCE,
-    LICENCE_URL as DECISION_LICENCE_URL,
+    LICENCE_URL as DECISION_LICENCE_URL, has_non_free_licence as decision_has_non_free_licence,
 };
 pub use device::{Backend, Placement};
 pub use diarize::{DIARISATION, DIARISATION_MODELS, DIARISER_ID, Diarizer};

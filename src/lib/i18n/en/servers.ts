@@ -258,7 +258,8 @@ export const ollamaHere = {
 	tasks: {
 		read_pages: 'reading pages',
 		analyse: 'analyses, corrections and translations',
-		search_by_meaning: 'the search by meaning'
+		search_by_meaning: 'the search by meaning',
+		quick_decision: 'quick decisions'
 	},
 	downloadSize: (size: string) => `${size} to download`,
 	forMemory: (gb: number) => `for a computer with ${gb} GB of memory or more`,

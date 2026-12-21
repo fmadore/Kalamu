@@ -34,7 +34,8 @@ export const settings: Messages['settings'] = {
 		tesseract: 'tesseract ocr imprimé numérisation scan pdf langue données de langue extraction',
 		ocr: 'ocr htr vision numérisation scan manuscrit journal colonnes tableaux extraction',
 		llm: 'llm modèle de langue analyse table des matières correction gemma ia locale',
-		decision: 'décision rapide tri filtrage classification d1-2b liquid licence',
+		decision:
+			'décision rapide tri filtrage classification d1-2b liquid nemotron nvidia openmdw licence',
 		embedding:
 			'recherche par le sens recherche sémantique plongements vecteurs carte embeddinggemma',
 		ollama: 'ollama serveur local université établissement auto-hébergé openai tunnel ssh adresse',
@@ -252,14 +253,14 @@ export const settings: Messages['settings'] = {
 		'Encodeurs vision et audio facultatifs pour EmbeddingGemma 2 (nécessite EmbeddingGemma 2 ci-dessus). Vectorise images, enregistrements et images vidéo sur cet ordinateur dans le même espace que le texte ; demande environ 1,5 Go de mémoire libre pendant qu’il travaille.',
 	decisionTitle: 'Décisions rapides',
 	decisionHint:
-		'Le modèle d1-2B de Liquid AI répond par des probabilités aux questions fermées d’une décision rapide sur des textes, des images et des pages de PDF, sur cet ordinateur : rien n’est envoyé nulle part. Il lit au plus environ 4 000 mots d’un texte à la fois. Il tourne sur le processeur, ou avec Metal sur un Mac, et garde son modèle chargé pendant qu’un traitement tourne.',
+		'Répondent par des probabilités aux questions fermées d’une décision rapide, sur cet ordinateur : rien n’est envoyé nulle part. d1-2B (textes, images et pages de PDF) et d1-Omni-2B (qui ajoute l’audio) de Liquid AI conviennent aux ordinateurs de 8 Go ; Nemotron 3.5 Decision 8B de NVIDIA (texte seul, licence ouverte permissive OpenMDW-1.1) est quatre fois plus grand et convient dès 16 Go. Chacun lit au plus environ 4 000 mots d’un texte à la fois, tourne sur le processeur ou avec Metal sur un Mac, et reste chargé pendant qu’un traitement tourne.',
 	decisionNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner le modèle de décision hors ligne : les installateurs et la version du Store le contiennent.',
 	decisionCpu: (missing: string) =>
 		`Il manque à ce processeur ${missing}, dont le modèle de décision hors ligne a besoin. Utilisez plutôt Gemini Decision 2.`,
-	/** Beside the decision model's Download button: its licence is not a free one. */
+	/** Beside Liquid AI's decision models: their licence is not a free one. */
 	decisionLicence: (name: string) =>
-		`Sa licence n’est pas libre : Liquid AI publie d1-2B sous la ${name}. Tout le monde peut s’en servir pour la recherche, l’enseignement ou tout autre travail non commercial. L’usage commercial n’est permis qu’aux personnes et aux organisations dont le chiffre d’affaires annuel, filiales comprises, est inférieur à 10 millions de dollars américains ; une association à but non lucratif reconnue n’a pas cette limite pour un usage non commercial ou de recherche. Kalamu ne distribue pas le modèle : il est téléchargé depuis le dépôt de Liquid AI, sous cette licence.`,
+		`Licence non libre (d1-2B et d1-Omni-2B) : Liquid AI les publie sous la ${name}. Tout le monde peut s’en servir pour la recherche, l’enseignement ou tout autre travail non commercial. L’usage commercial n’est permis qu’aux personnes et aux organisations dont le chiffre d’affaires annuel, filiales comprises, est inférieur à 10 millions de dollars américains ; une association à but non lucratif reconnue n’a pas cette limite pour un usage non commercial ou de recherche. Kalamu ne distribue pas ces modèles : ils sont téléchargés depuis les dépôts de Liquid AI, sous cette licence. Nemotron 3.5 Decision 8B est sous la licence ouverte permissive OpenMDW-1.1 de NVIDIA.`,
 	decisionLicenceLink: 'Lire la licence',
 	addLanguageData: 'Télécharger une langue pour Tesseract',
 	askedByNewJob: 'Nouveau traitement a besoin de cette langue. Téléchargez-la ici.',
@@ -314,7 +315,7 @@ export const settings: Messages['settings'] = {
 	version: (v: string) => `Version ${v}`,
 	dataFolder: 'Dossier des données',
 	credits:
-		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0) et {qwen} (Apache 2.0). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
+		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0) et {nemotron} (OpenMDW-1.1). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'code source',
@@ -331,7 +332,8 @@ export const settings: Messages['settings'] = {
 		glm: 'GLM-OCR',
 		soma: 'Soma-1X Lite',
 		gemma: 'Gemma 4',
-		qwen: 'Qwen 4'
+		qwen: 'Qwen 4',
+		nemotron: 'Nemotron 3.5 Decision 8B'
 	},
 	privacy:
 		'Rien n’est envoyé au développeur : ni fichiers, ni clés, ni résultats, ni données d’utilisation. Un texte produit par l’IA peut être fluide mais faux ; vérifiez un échantillon sur la source.',

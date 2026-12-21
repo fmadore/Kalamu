@@ -398,6 +398,18 @@ no server saved at `http://localhost:11434`:
   `<arch>.embedding_length`, and recorded `ollama_tags_embeddinggemma_2.json`,
   `ollama_show_embeddinggemma_2.json` and `ollama_embed_embeddinggemma_2.json` in
   `crates/providers/tests/fixtures/own/`. Still to check on a GGUF Ollama build on Windows/Linux.
+- **Nemotron 3.5 Decision 8B on Ollama and bundled `llama-server v1.2.0`**
+  ([#549](https://github.com/fmadore/Kalamu/issues/549)): verified live on 21 December 2026 on
+  `btsam2` (Apple M5 Max, 128 GB unified memory). On Ollama 0.40.23 (Apple Silicon MLX, 7.2 GB),
+  `nemotron-3.5-decision:8b` reports `capabilities: ["decision"]`, `parameter_size: "8.5B"`,
+  `nemotron.context_length: 131072`, and answers Kalamu's trial in 0.19 s warm (0.30 s on a
+  4-question French archive passage); recorded `ollama_tags_nemotron_decision.json`,
+  `ollama_show_nemotron_decision.json` and `systemone_ollama_nemotron.json` in
+  `crates/providers/tests/fixtures/own/`. On Kalamu's already-pinned `llama-server v1.2.0`
+  (`llama-v1.2.0-2`, which includes `ggml-org/llama.cpp#33620`), `NVIDIA-Nemotron-3.5-Decision-8B-Q4_K_M.gguf`
+  (5.77 GB) starts in 0.53 s, uses 6.60 GiB idle / 6.93 GiB peak RSS at `-c 8192` on Metal, and
+  matches `Q8_0` probabilities within ~0.0002 on yes/no and choice questions. Still to check on a
+  GGUF Ollama build on Windows/Linux (`nvfp4` software fallback).
 
 Why a model is slow, how long a page takes, and a model kept loaded
 ([#375](https://github.com/fmadore/Kalamu/issues/375),

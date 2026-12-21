@@ -1,0 +1,40 @@
+{
+  "_recorded_from": "Ollama 0.40.23 (Apple Silicon MLX, btsam2, 21 December 2026) answering Kalamu's decide_trial::letter_questions() on nemotron-3.5-decision:8b",
+  "model": "nemotron-3.5-decision:8b",
+  "answers": {
+    "letter": {
+      "type": "noul",
+      "noul": 0.9976768374773688
+    },
+    "kind": {
+      "type": "choice",
+      "choice": "letter",
+      "probabilities": {
+        "letter": 0.999173726625259,
+        "recipe": 0.0003681291924639106,
+        "weather report": 0.00045814418227703164
+      },
+      "confidence": 0.9987605899378884
+    },
+    "tone": {
+      "type": "score",
+      "score": 1.9239811517059886,
+      "legend": {
+        "0": "Cold",
+        "1": "Neutral",
+        "2": "Warm"
+      },
+      "probabilities": {
+        "0": 0.002296011534578897,
+        "1": 0.07142682522485344,
+        "2": 0.9262771632405676
+      },
+      "confidence": 0.8859717275589831
+    }
+  },
+  "usage": {
+    "input_tokens": 497,
+    "output_tokens": 0
+  },
+  "prompt_eval_cached_count": 0
+}

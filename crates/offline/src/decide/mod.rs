@@ -52,7 +52,13 @@ const D1_2B: &str =
 /// Same LFM Open License v1.0 as d1-2B.
 const D1_OMNI_2B: &str = "https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/resolve/7caa4b216831f7bc2db635f1a8e996c4b0e2d2d7";
 
-/// The model's licence, as the download names it.
+/// ggml-org's GGUF conversion of NVIDIA Nemotron 3.5 Decision 8B (text-only, single GGUF file,
+/// no multimodal encoder). Upstream model (`nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16`) is
+/// published under the permissive OpenMDW-1.1 licence. Supported natively in llama.cpp v1.2.0
+/// (`ggml-org/llama.cpp#33620`, merged before v1.2.0).
+const NEMOTRON_3_5_DECISION_8B: &str = "https://huggingface.co/ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF/resolve/be8a762f2ec4572a4e1498fd080c122e4cdbda04";
+
+/// The non-free licence carried by Liquid AI's d1-2B and d1-Omni-2B, as the download names it.
 pub const LICENCE_NAME: &str = "LFM Open License v1.0";
 /// Where the licence is read, at the revision the files are pinned to.
 pub const LICENCE_URL: &str = "https://huggingface.co/LiquidAI/d1-2B-GGUF/blob/929bede74eacc1f46df9785207e979717818c639/LICENSE";
@@ -79,9 +85,10 @@ static D1_OMNI_2B_ENCODER: ModelFile = ModelFile {
     memory: None,
 };
 
-/// The models, each with its multimodal encoder. `id` is the decision model's id in the catalogue.
-/// Q8_0, as the models' cards run them: ~2.0 GB for d1-2B, ~2.2 GB for d1-Omni-2B.
-pub static DECISION_MODELS: [ModelFile; 2] = [
+/// The offline decision models (`id` matches `crates/catalog/catalog.json`):
+/// Liquid AI's d1-2B (~2.0 GB) and d1-Omni-2B (~2.2 GB, both Q8_0 with multimodal encoders), and
+/// NVIDIA's Nemotron 3.5 Decision 8B (5.8 GB, Q4_K_M, text-only, no multimodal encoder).
+pub static DECISION_MODELS: [ModelFile; 3] = [
     ModelFile {
         id: "d1-2b",
         file: "d1-2B-Q8_0.gguf",
@@ -102,6 +109,19 @@ pub static DECISION_MODELS: [ModelFile; 2] = [
         pair: Some(&D1_OMNI_2B_ENCODER),
         memory: Some(MemoryRequirement::new(3.0, 8, true)),
     },
+    ModelFile {
+        id: "nemotron-3.5-decision-8b",
+        file: "NVIDIA-Nemotron-3.5-Decision-8B-Q4_K_M.gguf",
+        bytes: 5_765_711_136,
+        sha256: "70d8ea741be0d1a896dac4b4dc57c750ac62a994dc919e5c47e6c72e8c0a0768",
+        source: NEMOTRON_3_5_DECISION_8B,
+        languages: &[],
+        pair: None,
+        // Live-measured on Apple Silicon (btsam2, llama-server v1.2.0 at -c 8192): 6.60 GiB idle
+        // RSS, 6.93 GiB peak RSS at 6,073 tokens. Comfortable on 16 GB+ machines, too large for
+        // 8 GB laptops.
+        memory: Some(MemoryRequirement::new(7.5, 16, true)),
+    },
 ];
 
 pub static DECISION: ModelSet = ModelSet {
@@ -114,24 +134,46 @@ struct Recipe {
     model: &'static str,
     quantisation: &'static str,
     parameters: &'static str,
-    /// Whether the model's encoder decodes audio files (d1-Omni-2B, not d1-2B).
+    /// Whether the model has a vision encoder and reads pictures / PDF pages.
+    pictures: bool,
+    /// Whether the model's encoder decodes audio files (d1-Omni-2B only).
     audio: bool,
+    /// Whether the model carries Liquid AI's non-free LFM Open License v1.0.
+    non_free_licence: bool,
 }
 
-const RECIPES: [Recipe; 2] = [
+const RECIPES: [Recipe; 3] = [
     Recipe {
         model: "d1-2b",
         quantisation: "Q8_0",
         parameters: "2B",
+        pictures: true,
         audio: false,
+        non_free_licence: true,
     },
     Recipe {
         model: "d1-omni-2b",
         quantisation: "Q8_0",
         parameters: "2B",
+        pictures: true,
         audio: true,
+        non_free_licence: true,
+    },
+    Recipe {
+        model: "nemotron-3.5-decision-8b",
+        quantisation: "Q4_K_M",
+        parameters: "8B",
+        pictures: false,
+        audio: false,
+        non_free_licence: false,
     },
 ];
+
+/// Whether `model` is an offline decision model published under Liquid AI's non-free licence
+/// ([`LICENCE_NAME`]) rather than a permissive open licence.
+pub fn has_non_free_licence(model: &str) -> bool {
+    recipe(model).is_some_and(|r| r.non_free_licence)
+}
 
 /// The tokens one pass reads, the state, the pictures and up to sixteen questions together,
 /// which the model reads at once: its whole prompt must fit one batch (`-b`, `-ub`), and a
@@ -326,7 +368,8 @@ impl Decider {
                 Wanted::of(model, &leases, Placement::built_in()),
                 || {
                     let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
-                    command.args(arguments(&path(leases[0].path()), &path(leases[1].path())));
+                    let encoder = leases.get(1).map(|l| path(l.path()));
+                    command.args(arguments(&path(leases[0].path()), encoder.as_deref()));
                     let server = Server::start(
                         program,
                         command,
@@ -362,33 +405,36 @@ fn ensure_cpu() -> Result<(), ProviderError> {
     cpu::ensure("the offline decision model", "use a cloud model")
 }
 
-/// The server's arguments: its model and image encoder, the batch every pass must fit in, one
-/// request at a time, and no network, chat page or logs of each request.
-fn arguments(model: &str, encoder: &str) -> Vec<String> {
+/// The server's arguments: its model and optional multimodal encoder, the batch every pass must
+/// fit in, one request at a time, and no network, chat page or logs of each request.
+fn arguments(model: &str, encoder: Option<&str>) -> Vec<String> {
     let logical = std::thread::available_parallelism().map_or(2, usize::from);
     let batch = BATCH.to_string();
-    [
-        "-m",
-        model,
-        "--mmproj",
-        encoder,
-        "-c",
-        &batch,
-        "-b",
-        &batch,
-        "-ub",
-        &batch,
-        "-np",
-        "1",
-        "-t",
-        &threads(logical).to_string(),
-        "--offline",
-        "--no-webui",
-        "--no-slots",
-    ]
-    .iter()
-    .map(|a| (*a).to_owned())
-    .collect()
+    let mut args = vec!["-m".to_owned(), model.to_owned()];
+    if let Some(encoder) = encoder {
+        args.push("--mmproj".to_owned());
+        args.push(encoder.to_owned());
+    }
+    args.extend(
+        [
+            "-c",
+            &batch,
+            "-b",
+            &batch,
+            "-ub",
+            &batch,
+            "-np",
+            "1",
+            "-t",
+            &threads(logical).to_string(),
+            "--offline",
+            "--no-webui",
+            "--no-slots",
+        ]
+        .iter()
+        .map(|a| (*a).to_owned()),
+    );
+    args
 }
 
 /// What a piece is, for the request made of it.
@@ -408,14 +454,26 @@ impl Piece {
         } else if mime.starts_with("audio/") {
             if recipe.audio {
                 Ok(Self::Recording)
-            } else {
+            } else if recipe.pictures {
                 Err(ProviderError::Unsupported(format!(
                     "{} reads texts and pictures, not audio; choose d1-Omni-2B or Gemini Decision 2",
                     request.model
                 )))
+            } else {
+                Err(ProviderError::Unsupported(format!(
+                    "{} reads texts only, not audio; choose d1-Omni-2B or Gemini Decision 2",
+                    request.model
+                )))
             }
         } else if mime.starts_with("image/") {
-            Ok(Self::Picture)
+            if recipe.pictures {
+                Ok(Self::Picture)
+            } else {
+                Err(ProviderError::Unsupported(format!(
+                    "{} reads texts only, not pictures; choose d1-2B, d1-Omni-2B or Gemini Decision 2",
+                    request.model
+                )))
+            }
         } else {
             Err(ProviderError::Unsupported(format!(
                 "The offline decision model reads texts, pictures and audio, not {mime}"
