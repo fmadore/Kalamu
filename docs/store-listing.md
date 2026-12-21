@@ -919,11 +919,12 @@ text 163, description 3961, keywords 100,
 review notes 3401.
 
 Differences from the Microsoft Store text: macOS words (the Keychain, "your Mac"); no Buy Me a
-Coffee line, since the store build hides that link (Guideline 3.1.1); the description in short
-headed sections, since the App Store shows only its first lines before *more*; and the same
-facts otherwise. **Languages**: English first, the primary language set in App Store Connect
-being English (U.K.), which the British spelling suits; French can be added as a localisation
-with its own screenshots.
+Coffee line, since the store build hides that link as well as the external **Get a key** links to
+provider billing portals (Guideline 3.1.1; [decision](decisions/2026-12-21-mac-app-store-api-key-links.md));
+the description in short headed sections, since the App Store shows only its first lines before
+*more*; and the same facts otherwise. **Languages**: English first, the primary language set in
+App Store Connect being English (U.K.), which the British spelling suits; French can be added as a
+localisation with its own screenshots.
 
 ## English (U.K.)
 
@@ -1039,23 +1040,22 @@ Connect asks; they are not public). Fill in the bracketed part of the notes; a t
 given here, never in the listing. Notes:
 
 ```text
-Kalamu extracts text from documents, transcribes recordings and analyses texts with a cloud AI provider using the user's own API key (Gemini, OpenAI, Claude or Mistral), or offline with Whisper (transcription), Tesseract and two OCR models, LightOnOCR-3 and GLM-OCR (printed text), Gemma 4 E4B/E2B (analyses, corrections, translations), and EmbeddingGemma 2 (search by meaning over text and, with its optional projector, images, audio and video). No sign-in: the app has no account and sells nothing; provider usage is billed directly to the user's own account.
+Kalamu extracts text from documents, transcribes recordings and analyses texts with a cloud AI provider using the user's own API key (Gemini, OpenAI, Claude or Mistral), or offline with Whisper (transcription), Tesseract and OCR models (LightOnOCR-3, GLM-OCR), Gemma 4 E4B/E2B (analyses, corrections, translations), and EmbeddingGemma 2 (search by meaning). No sign-in: the app has no account and sells nothing; provider usage is billed directly to the user's own account.
 
 Sample files: https://github.com/fmadore/Kalamu/releases/download/v1.14.0/kalamu-samples.zip (interview.wav, bulletin-page.jpg, dodington-1755.jpg, daily-nebraskan-1911.pdf, bulletin.txt).
 
 Offline route (no key needed):
-1. Settings › Offline models › Transcription with Whisper: download Whisper Base (~60 MB, once).
+1. From the welcome screen, choose Use a model on this computer (Settings › Offline models), then download Whisper Base (~60 MB, once).
 2. New job › Transcribe audio, add interview.wav, Provider: Whisper (on this computer), Model: Whisper Base. Grant access to the file's folder when prompted, then Start.
 3. Open Review: transcript beside player; click a line to play, edit a word (stored separately), press Cmd F and search "Mopti".
-4. Settings › Offline models › Text extraction with Tesseract: download French (4 MB). New job › Extract text, bulletin-page.jpg, Tesseract, French, Start (formats include ALTO XML and searchable PDF).
-5. Optional: Settings › Offline models › LightOnOCR-3 1B (1.1 GB) on bulletin-page.jpg (Provider: OCR models (on this computer)); runs on Apple Silicon GPU.
-6. Optional: Settings › Offline models › Gemma 4 E2B (4.3 GB). New job › Analyse texts, bulletin.txt, Provider: Language models (on this computer), Gemma 4 E2B, People, places and organisations, Start.
+4. Settings › Offline models › Tesseract: download French (4 MB). New job › Extract text, bulletin-page.jpg, Tesseract, French, Start (includes ALTO XML and searchable PDF).
+5. Optional: download LightOnOCR-3 1B (1.1 GB) for bulletin-page.jpg (Provider: OCR models) or Gemma 4 E2B (4.3 GB) for New job › Analyse texts on bulletin.txt (People, places and organisations).
 
-Cloud features need the user's own key, stored in the Keychain. [Either: Test Gemini key (capped): <key>. Paste in Settings › API keys › Google Gemini, then run Extract text on bulletin-page.jpg or Analyse texts on bulletin.txt. Or: No test key is provided.] Before the first job to a provider, a dialogue names it, states what is sent (including any personal data) under the user's account and provider terms, and links the privacy policy; Send records consent, Cancel sends nothing (5.1.2(i)).
+Cloud features use the user's own key, stored in the Keychain; the Mac App Store build omits all external links to provider account/billing pages and hides the support link (3.1.1). [Either: Test Gemini key (capped): <key>. Paste in Settings › API keys › Google Gemini, then run Extract text on bulletin-page.jpg or Analyse texts on bulletin.txt. Or: No test key is provided.] Before the first job to each provider, a dialogue names it, states what is sent under the user's account and provider terms, and links the privacy policy; Send records consent, Cancel sends nothing (5.1.2(i)).
 
-Downloads (2.4.5(iv), 2.5.2): Whisper, OCR, language and embedding models (Hugging Face) and Tesseract language data (GitHub) are weights/data files, not code; features are built in and downloads are optional in Settings, each SHA-256 verified. The model catalogue refreshed at start is a JSON price/model list from GitHub, not code. No self-updater.
+Downloads (2.4.5(iv), 2.5.2): Whisper, OCR, language and embedding models (Hugging Face) and Tesseract data (GitHub) are weights/data files, not code; features are built in and downloads are optional in Settings, SHA-256 verified. The model catalogue refreshed at start is a JSON price/model list from GitHub, not code. No self-updater.
 
-Sandbox: reads only user-selected files/folders, with security-scoped bookmarks so jobs resume across restarts. Bundled FFmpeg, ffprobe, transcribe-helper, and llama.cpp executables (llama-mtmd-cli, llama-embedding, llama-server) are signed to inherit the sandbox. The com.apple.security.network.server entitlement is used exclusively to bind loopback sockets on 127.0.0.1 (ephemeral port, authenticated with a per-start random bearer key) for the bundled llama-server (offline language, decision and multimodal embedding models) and local IPC with kalamu-cli; no socket is ever bound to a network interface or exposed off the Mac. Outgoing connections only: the user's chosen provider or server (and http://localhost:11434 when Settings › Ollama and other servers opens, to detect local Ollama), Hugging Face and GitHub for requested downloads, YouTube's public oEmbed for titles of pasted links (on macOS, YouTube videos open in the browser rather than an embedded player), and a library's server (https only, never localhost/LAN) for a pasted IIIF manifest and pages fetched into the container.
+Sandbox: reads only user-selected files/folders, with security-scoped bookmarks so jobs resume across restarts. Bundled FFmpeg, ffprobe, transcribe-helper, and llama.cpp executables (llama-mtmd-cli, llama-embedding, llama-server) are signed to inherit the sandbox. com.apple.security.network.server is used exclusively to bind loopback sockets on 127.0.0.1 (ephemeral port, per-start random bearer key) for bundled llama-server (offline language, decision and multimodal embedding models) and local IPC with kalamu-cli; no socket is bound to a network interface or exposed off the Mac. Outgoing connections only: the user's chosen provider or server (and http://localhost:11434 when Settings › Ollama and other servers opens, to detect local Ollama), Hugging Face and GitHub for requested downloads, YouTube's public oEmbed for titles of pasted links (on macOS, YouTube links open in the browser), and a library's server (https only, never localhost/LAN) for a pasted IIIF manifest and pages fetched into the container.
 
 All outputs are AI-generated and shown beside their source for verification. Report a problem (flag in every review and Settings › About) opens GitHub issue forms in the browser. The developer receives no data, files, keys or telemetry.
 ```

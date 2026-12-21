@@ -8,23 +8,28 @@ policy in [privacy.md](privacy.md). Why the store build is made this way is in t
 [build decision](decisions/2026-11-04-mac-app-store-build.md); the Microsoft Store's own steps
 are in [microsoft-store.md](microsoft-store.md).
 
-## Status (24 November 2026)
+## Status (21 December 2026)
 
-**Version 1.10.1 is in App Review**, the first version on the store. Version 1.6.0, the first
-submission, uploaded from the `v1.6.0` tag on 11 November 2026 after the app was tried on a Mac
-with Apple Silicon (macOS 26), waited in review for 13 days without an answer; it was withdrawn
-on 24 November 2026 (*Developer Rejected*). Since it was never released, its version record was
-reused: the version number changed to 1.10.1, build 1.10.1 (41) put in place of 1.6.0 (35),
-uploaded from the `v1.10.1` tag by the *Mac App Store* workflow the same morning, and the
-description and review notes replaced by those in
-[store-listing.md](store-listing.md#mac-app-store-app-store-connect). App Store Connect asked for
-no *What's New*, this being the first version, and 1.10.1 was submitted the same day, to be
-released automatically once approved. What the repository provides:
+**Preparing a fresh submission to replace 1.10.1.** Version 1.6.0, the first submission,
+uploaded from the `v1.6.0` tag on 11 November 2026 after the app was tried on a Mac with Apple
+Silicon (macOS 26), waited in review for 13 days without an answer and was withdrawn on
+24 November 2026 (*Developer Rejected*). Version 1.10.1, build 1.10.1 (41), took its place the
+same day; after a reply in App Store Connect went unanswered, a comparison with the maintainer's
+companion app *Live Translation & Subtitles* (whose `1.16.0` passed Mac App Store review on
+21 December 2026 despite supporting bring-your-own API keys) pointed to three concrete triggers
+recorded in [the 21 December decision](decisions/2026-12-21-mac-app-store-api-key-links.md):
+working **Get a key** external links to third-party provider billing portals (Guideline 3.1.1),
+`1.10.1` opening straight onto **Settings › API keys** (replaced on `main` by `FirstLaunch.svelte`
+in `#553`), and screenshots showing API key forms or, in the `.dmg`-captured 1.13.0 Mac set,
+*Buy me a coffee*. What the repository provides:
 
-- the sandboxed build, its entitlements, the container migration and FFmpeg signed to inherit
-  the sandbox, started and checked in CI by the *Mac App Store* workflow;
+- the sandboxed build, its entitlements, the container migration and FFmpeg/llama.cpp/`transcribe-helper`
+  signed to inherit the sandbox, started and checked in CI by the *Mac App Store* workflow;
 - the upload job, which signs the app and its installer package and sends them to App Store
   Connect with `altool --upload-package`;
+- no **Buy me a coffee** link and no **Get a key** external provider links in the store build
+  (Guideline 3.1.1);
+- a material-first welcome screen (`FirstLaunch.svelte`) leading with **On this computer**;
 - a notice before the first job sent to each AI provider (Guideline 5.1.2(i));
 - the listing, review notes and the answers below;
 - the privacy policy's lines on the store build (`grants.json`, the container).
@@ -160,7 +165,8 @@ Gemini from YouTube; Kalamu downloads and stores none of it.
    [store-listing.md](store-listing.md#mac-app-store-app-store-connect), add the screenshots, and
    choose *Manually release this version* for the first one. Without a Mac at hand, the
    workflow's *screenshots* input (Actions → *Mac App Store* → *Run workflow*) captures the
-   sandboxed app on the runner at 1440 × 900, the start screen and Settings › Offline models, kept as
+   sandboxed app on the runner at 1440 × 900, the first-launch welcome (`00-start`) and Settings ›
+   Offline models (`10-offline`), without capturing the API keys tab, kept as
    the run's `store-screenshots` artifact: enough to submit, though the ten scenes of
    [store-listing.md](store-listing.md#screenshots) need a Mac and real material. The runner's
    screen offers no size App Store Connect takes, so it is set to 1600 × 1200 and the window
@@ -174,11 +180,19 @@ Gemini from YouTube; Kalamu downloads and stores none of it.
   language data are downloaded from Settings. They are weights and data, not code, for features already in the
   reviewed build; the review notes say so. If refused, the fallback is to bundle the smallest
   Whisper model and English language data in the store build.
-- **Bring-your-own keys.** The review notes give an offline route through the sample files, and
-  optionally a test key with a spending cap in the review fields, never in the listing.
+- **Bring-your-own keys and external links (3.1.1).** The Mac App Store build hides both
+  **Buy me a coffee** and the **Get a key** buttons beside cloud providers
+  ([decision](decisions/2026-12-21-mac-app-store-api-key-links.md)), so nothing in the app links
+  out to third-party account or billing portals; users who already have a provider key paste it
+  into Settings › API keys. First launch opens on the material-first welcome screen leading with
+  **On this computer**, and the review notes give a complete offline route through the sample
+  files (plus optionally a test key with a spending cap in the review fields, never in the
+  listing).
 - **Third-party AI (5.1.2(i)).** The notice before the first job to each provider names it,
   says what is sent and links the policy; the review notes point to it.
-- **Screenshots (2.3.3, 2.3.8)** must show the Mac app, so they are taken on a Mac, and suit all
+- **Screenshots (2.3.3, 2.3.8, 3.1.1)** must show the sandboxed Mac App Store build, so they are
+  taken on a Mac from TestFlight (never from the notarised `.dmg`, which shows *Buy me a coffee*
+  in the sidebar), avoid showing the API keys tab, and suit all
   audiences, since App Review reads the text in them as metadata. The Microsoft Store refused
   Kalamu 1.4.0 under its policy 11.5 for a 1915 newspaper masthead in two screenshots; the Mac
   set uses the material screened after that, *The Daily Nebraskan* of 1911, never the old

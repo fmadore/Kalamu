@@ -62,3 +62,25 @@ for (const [locale, budget, backup] of [
 		});
 	});
 }
+
+// App Review Guideline 3.1.1: the Mac App Store build hides external links to provider account
+// and billing pages ("Get a key") as well as the voluntary support link ("Buy me a coffee").
+test('Mac App Store build hides Get a key and Buy me a coffee while keeping key entry', async ({
+	page
+}) => {
+	await page.goto('/?mock&idle&view=settings&keys=none&offline=none&app-store');
+	const main = page.getByRole('main');
+	await expect(page.getByRole('link', { name: /Buy me a coffee/ })).toHaveCount(0);
+	await main.getByRole('button', { name: 'Go straight to settings' }).click();
+	await expect(main.getByRole('heading', { name: 'API keys' })).toBeVisible();
+	await expect(main.getByRole('button', { name: 'Get a key' })).toHaveCount(0);
+	// Expanding a provider's key form still shows Save and hides Get a key.
+	await main.locator('#settings-key-add-gemini').click();
+	await expect(main.locator('#settings-key-input-gemini')).toBeVisible();
+	await expect(main.getByRole('button', { name: 'Get a key' })).toHaveCount(0);
+
+	// Outside the Mac App Store, Get a key stays available beside each provider.
+	await page.goto('/?mock&idle&view=settings&keys=none&offline=none');
+	await main.getByRole('button', { name: 'Go straight to settings' }).click();
+	await expect(main.getByRole('button', { name: 'Get a key' }).first()).toBeVisible();
+});

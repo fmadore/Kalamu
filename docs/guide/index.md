@@ -105,7 +105,8 @@ figure beside the monthly limit stays on this month even when you view an earlie
 1. Open **Settings** (<kbd>Ctrl</kbd> <kbd>,</kbd> on Windows and Linux, <kbd>⌘</kbd> <kbd>,</kbd>
    on a Mac), then **API keys**.
 2. Beside the provider you want, **Get a key** opens the provider's own page, where you create
-   the key. Copy it.
+   the key. Copy it. (The Mac App Store version omits this button; open the provider's website in
+   your browser to create and copy the key.)
 3. Paste the key and choose **Save**. Kalamu tests the key and reports how many models it can
    use. For a saved key, **Test** asks the provider again without sending your documents.
    Choose **Change** to enter a replacement. **Cancel** keeps the saved key.

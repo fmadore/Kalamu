@@ -523,9 +523,13 @@
 											{m.common.cancel}
 										</button>
 									{/if}
-									<button type="button" class="btn sm ghost" onclick={() => openLink(p.key_url)}>
-										{m.settings.getKey}
-									</button>
+									<!-- App Review Guideline 3.1.1: the Mac App Store build hides external links
+									     that lead to third-party account and billing pages. -->
+									{#if !app.info?.app_store}
+										<button type="button" class="btn sm ghost" onclick={() => openLink(p.key_url)}>
+											{m.settings.getKey}
+										</button>
+									{/if}
 								</div>
 							{:else if saved}
 								<div class="key-actions">
@@ -570,9 +574,13 @@
 									>
 										{m.settings.addKey}
 									</button>
-									<button type="button" class="btn sm ghost" onclick={() => openLink(p.key_url)}>
-										{m.settings.getKey}
-									</button>
+									<!-- App Review Guideline 3.1.1: the Mac App Store build hides external links
+									     that lead to third-party account and billing pages. -->
+									{#if !app.info?.app_store}
+										<button type="button" class="btn sm ghost" onclick={() => openLink(p.key_url)}>
+											{m.settings.getKey}
+										</button>
+									{/if}
 								</div>
 							{/if}
 							<!-- Mounted empty, so the result of a test is read out when it comes. -->
