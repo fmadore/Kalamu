@@ -12,6 +12,49 @@ a safety copy of the job database before changing its layout. Download installer
 Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H). What each
 feature sends and keeps is documented in the [privacy policy](privacy.html).
 
+## 2.1.0
+
+21 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v2.1.0)
+
+Adds **multimodal local search by meaning** with EmbeddingGemma 2, **warm `llama-server` execution
+with RAM-tiered offline models and hardware usability guidance**, **Soma-1X Lite (2B)** and
+**LightOnOCR-3 4B** offline OCR, **quick decisions on audio, video, YouTube links and offline
+`d1-Omni-2B` / Nemotron 3.5 Decision 8B**, **concurrent desktop app + `kalamu-cli`** over a local
+loopback channel (plus Microsoft Store MSIX packaging), a **display currency option**, and the
+**December architecture checkpoint**.
+
+### What is new
+
+- **Warm `llama-server`, RAM-tiered offline models & hardware guidance:** offline OCR and language
+  models now stay loaded across pages and pieces on Kalamu's warm loopback `llama-server`
+  (including `llama-server-vulkan` on Windows/Linux and Mac App Store loopback entitlement); adds
+  **LightOnOCR-3 4B**, **Gemma 4 12B**, **Gemma 4 26B-A4B**, **Gemma 4 31B** and **Qwen 4 35B-A3B**
+  with automatic local RAM/GPU usability guidance (green/yellow/red).
+- **Offline OCR with Soma-1X Lite (2B):** Amini's Apache-2.0 vision model for African languages,
+  historical handwriting and `<block>` layout extraction.
+- **Multimodal local search by meaning (EmbeddingGemma 2):** optional 555 MB multimodal projector
+  enabling opt-in UI and CLI (`--media`) semantic search across images, PDF pages, audio and video.
+- **Quick decisions on audio, video, YouTube & new offline decision models:** Gemini Decision 2
+  audio windows, inline video and YouTube links; offline **`d1-Omni-2B`** for local audio
+  decisions; and **NVIDIA Nemotron 3.5 Decision 8B** offline and suggested for Ollama.
+- **Concurrent app + `kalamu-cli`, full parity & Microsoft Store MSIX:** authenticated loopback
+  channel (`kalamu-ipc.json`, `0600` on macOS/Linux and user-only Windows NTFS DACL) lets
+  `kalamu-cli` work live beside the open app; closes remaining CLI parity gaps (`--pipeline-file`,
+  `--units`, `--as-one-document`); packages `kalamu-cli.exe` in the Microsoft Store MSIX bundle.
+- **Display currency:** choose USD, EUR, GBP, CAD, CHF or AUD in Settings and `kalamu-cli`.
+- **Audio hardening & video formats:** repetition-loop rejection, quality warnings, regional BCP-47
+  codes, Gemini Transcribe 1 Files API uploads for > 15 min pieces, and bundled FFmpeg fallback for
+  `.mov`, `.webm`, `.mkv`, `.avi`, `.mpeg` and `.mpg`.
+
+### Fixed
+
+- **Table of Contents combining step:** offline language models (such as `gemma-4-e2b`) and own
+  servers now use the chosen model for combining instead of forcing `gemma-4-e4b`.
+- **Architecture checkpoint & consent notices:** read-only SQLite reader connection for smooth UI
+  reads during long jobs, `verified.json` model verification cache, explicit UI/CLI notice when
+  withdrawn consent holds auto-resume, unified Rust model-choice/workflow-starter rules, unreadable
+  PDF text-layer warning, removed-server comparison start, and Mac App Store link compliance.
+
 ## 2.0.0
 
 18 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v2.0.0)
