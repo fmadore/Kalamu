@@ -32,6 +32,7 @@
 	import { Paging } from '#lib/paging.svelte.js';
 	import { isSample } from '#lib/sampleNext.svelte.js';
 	import { api } from '#lib/tauri.js';
+	import { coalesced } from '#lib/coalesced.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { liveJob } from '#lib/progress.svelte.js';
 	import { languageDataOf } from '#lib/readiness.js';
@@ -131,11 +132,13 @@
 	// "None yet" on a finished job until the page was left (1.13.0-rc2's C3). The scores too: a
 	// comparison made from finished work said that the new model's page could not be scored
 	// until the page was left, though it had been read since.
+	// Each reading goes over the whole job, so files written in quick succession share one.
+	const extras = coalesced(() => Promise.all([readScores(), readAgreement()]));
 	$effect(() => {
 		void live?.written.length;
 		void summary?.status;
-		void readScores();
-		void readAgreement();
+		void job;
+		extras.ask();
 	});
 
 	/** The latest result as the researcher left it, read from the engine for the piece the
@@ -169,12 +172,17 @@
 	});
 
 	// The written files, read again whenever the job reports new ones.
+	const outputs = coalesced(async () => {
+		written = (await api.jobOutputs(jobId)) ?? [];
+	});
 	$effect(() => {
 		void live?.written.length;
-		void api
-			.jobOutputs(jobId)
-			.then((paths) => (written = paths ?? []))
-			.catch(() => undefined);
+		void summary?.status;
+		outputs.ask();
+	});
+	onMount(() => () => {
+		extras.end();
+		outputs.end();
 	});
 
 	async function open(path: string) {
@@ -325,17 +333,12 @@
 				class:warn={stopped || summary.status === 'pending'}
 				class:ok={summary.status === 'completed' && !needsCheck && !waitingStep}
 				class:danger={summary.status === 'completed_with_errors'}
-				class:hand={running}
 			>
 				{m.status[summary.status]}
 			</span>
 			{#if waitingStep || needsCheck}
 				<span class="chip warn">
-					{waitingStep === 'review'
-						? m.workflows.runState.pendingReview
-						: waitingStep
-							? m.workflows.stepState[waitingStep]
-							: m.shell.toCheck}
+					{waitingStep ? m.workflows.stepState[waitingStep] : m.shell.toCheck}
 				</span>
 			{/if}
 		</div>
@@ -361,7 +364,6 @@
 					<p class="muted small" role="status">{m.jobs.pausing}</p>
 				{/if}
 			{:else}
-				<button class="btn ghost danger" onclick={remove}>{m.jobs.delete}</button>
 				{#if summary.pieces_failed > 0}
 					<button class="btn" onclick={() => act(() => resumed(api.retryFailed))}>
 						{m.jobs.retry}
@@ -388,6 +390,7 @@
 					<!-- A sample offers it beside its rest, in its banner. -->
 					<button class="btn" onclick={() => (comparing = true)}>{m.newJob.compareAdd}</button>
 				{/if}
+				<button class="btn ghost danger" onclick={remove}>{m.jobs.delete}</button>
 				{#if summary.status !== 'completed'}
 					<button class="btn primary" onclick={() => act(() => resumed(api.startJob))}>
 						<Icon name="play" size={12} />{m.jobs.resume}

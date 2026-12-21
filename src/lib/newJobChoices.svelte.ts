@@ -284,7 +284,7 @@ export class JobChoices {
 		// Which kept project the files are, read again as they change and as projects are kept
 		// or lifted; the answer to the last asking wins.
 		$effect(() => {
-			const sources = $state.snapshot(files.sources) as SourceFile[];
+			const sources = files.plain;
 			void app.projects.map((p) => p.project.kept_here);
 			const ticket = ++this.#keptTicket;
 			if (sources.length === 0 || !app.projects.some((p) => p.project.kept_here != null)) {
@@ -303,7 +303,7 @@ export class JobChoices {
 		// or catalogue change — never as the researcher types.
 		$effect(() => {
 			const task = this.task;
-			const sources = $state.snapshot(files.sources) as SourceFile[];
+			const sources = files.plain;
 			const needs = this.extraNeeds;
 			const keptHere = this.kept;
 			const used = this.drafts.map((d) => `${d.provider}/${d.model}`);
@@ -333,7 +333,7 @@ export class JobChoices {
 		$effect(() => {
 			const task = this.task;
 			const setups = $state.snapshot(this.activeDrafts) as Draft[];
-			const sources = $state.snapshot(files.sources) as SourceFile[];
+			const sources = files.plain;
 			const needs = this.extraNeeds;
 			const keptHere = this.kept;
 			void [app.keys, app.offline, app.catalog];
@@ -529,7 +529,7 @@ export class JobChoices {
 		const shared = this.drafts.find((d) => this.presets.some((p) => p.id === d.presetId))?.presetId;
 		const found = await api.taskChoices({
 			task: this.task,
-			sources: $state.snapshot(this.#files.sources) as SourceFile[],
+			sources: this.#files.plain,
 			needs: this.extraNeeds,
 			kept_here: this.kept,
 			used,

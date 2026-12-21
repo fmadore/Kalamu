@@ -379,7 +379,10 @@
 										<p class="hint" title={m.dictionary.similarHint}>
 											{m.dictionary.similar}
 											{row.similar.map(labelOf).join(', ')} ·
-											<button class="link" onclick={() => selection.add([row.key, ...row.similar])}>
+											<button
+												class="text-link"
+												onclick={() => selection.add([row.key, ...row.similar])}
+											>
 												{m.dictionary.selectSimilar}
 											</button>
 										</p>

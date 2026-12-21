@@ -407,9 +407,6 @@
 	.add {
 		border-style: dashed;
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 	.continues td {
 		color: var(--text-muted);
 	}

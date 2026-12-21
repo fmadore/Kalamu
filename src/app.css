@@ -440,6 +440,8 @@ textarea {
 input[type='text'],
 input[type='password'],
 input[type='number'],
+input[type='search'],
+input[type='url'],
 select,
 textarea {
 	min-height: var(--control-md);
@@ -489,6 +491,8 @@ textarea:hover {
 input[type='text']:focus-visible,
 input[type='password']:focus-visible,
 input[type='number']:focus-visible,
+input[type='search']:focus-visible,
+input[type='url']:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
 	outline: none;
@@ -560,6 +564,30 @@ textarea:focus-visible {
 
 .muted {
 	color: var(--text-muted);
+}
+
+/* A line under what it explains, and a hint beside a control: smaller than the text round them.
+   A component whose own differ says so in its styles. */
+.small,
+.hint {
+	font-size: var(--type-xs);
+}
+.hint {
+	color: var(--text-muted);
+}
+
+/* A button that reads as words in a sentence. */
+.text-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--text-bright);
+	font: inherit;
+	font-weight: 500;
+	text-align: left;
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+	cursor: pointer;
 }
 
 .mono {

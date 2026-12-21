@@ -478,7 +478,7 @@
 		padding: 0;
 		font: inherit;
 		font-weight: 600;
-		color: var(--hand);
+		color: var(--text-bright);
 		cursor: pointer;
 		text-align: left;
 	}
@@ -497,8 +497,8 @@
 		font: inherit;
 	}
 	.cell-btn.active {
-		border-color: var(--hand);
-		background: var(--hand-wash);
+		border-color: var(--text-bright);
+		background: var(--wash);
 	}
 	.block {
 		display: grid;

@@ -345,9 +345,6 @@
 	.empty p {
 		margin: 0;
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 	.bar {
 		display: flex;
 		flex-wrap: wrap;

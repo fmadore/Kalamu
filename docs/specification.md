@@ -661,7 +661,8 @@ Still to come: thresholds calibrated on a labelled sample.
   so on its page and in its review, with what comes next and, when the next step waits for
   them, a *Continue* button; such jobs are listed first in the sidebar, under *For you to
   check*, and the notification says the text is ready to check rather than done.
-  A finished job can also carry a separate *Pending review* label. Workflows lists
+  A finished job can also carry a separate *For you to check* label, the same words wherever
+  a text waits for the researcher. Workflows lists
   active and waiting runs above the examples. A shared example explains prompts,
   pipelines and workflows. A model replacement notice lists all affected steps,
   with each change still chosen on its own step.

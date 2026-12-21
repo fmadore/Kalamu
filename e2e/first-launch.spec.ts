@@ -73,7 +73,7 @@ test('with no key and one offline model, New job opens and the sidebar says so',
 	await launch(page, 'keys=none&offline=one');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { name: 'New job', level: 1 })).toBeVisible();
-	await expect(page.getByText('Models ready on this computer, no internet needed')).toBeVisible();
+	await expect(page.getByText('Ready to work offline')).toBeVisible();
 	await expect(welcome(page)).toHaveCount(0);
 });
 

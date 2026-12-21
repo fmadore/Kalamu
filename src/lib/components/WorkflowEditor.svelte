@@ -352,6 +352,8 @@
 		>
 			<Icon name="back" />{w.back}
 		</button>
+		<!-- The page's heading, for a screen reader: the name field under it shows it. -->
+		<h1 class="sr-only">{workflow.name || w.title}</h1>
 		<label class="field name">
 			<span>{w.name}</span>
 			<input type="text" bind:value={workflow.name} />

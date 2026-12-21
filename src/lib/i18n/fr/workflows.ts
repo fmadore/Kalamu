@@ -138,7 +138,7 @@ export const workflows: Messages['workflows'] = {
 		waiting: 'En attente',
 		running: 'En cours',
 		paused: 'Non lancée',
-		review: 'Prête à vérifier',
+		review: 'À vérifier',
 		attention: 'Pages non lues',
 		done: 'Terminée',
 		done_with_errors: 'Terminée avec des erreurs',
@@ -151,9 +151,6 @@ export const workflows: Messages['workflows'] = {
 		needs_you: 'Vous attend',
 		finished: 'Terminée',
 		stopped: 'Arrêtée'
-	},
-	runState: {
-		pendingReview: 'En attente de relecture'
 	},
 	runDetail: {
 		review: (n: number, of: number, name: string, next: string) =>

@@ -83,7 +83,7 @@
 		{#each evidence as e (`${e.job_id}/${e.source_id}/${e.setup_label}`)}
 			<li>
 				<button
-					class="link"
+					class="text-link"
 					title={m.dictionary.openReview}
 					onclick={() => go({ name: 'review', jobId: e.job_id, sourceId: e.source_id })}
 				>

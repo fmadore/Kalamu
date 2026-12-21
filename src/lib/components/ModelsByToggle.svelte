@@ -31,9 +31,6 @@
 		align-items: center;
 		gap: var(--space-2);
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 	.strip {
 		display: inline-flex;
 	}

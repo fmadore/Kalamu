@@ -7,6 +7,7 @@ import type { SetAside } from './components/SetAsideNotice.svelte';
 import type { ImageDocument } from './bindings/ImageDocument.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { LibraryFetched } from './bindings/LibraryFetched.js';
+import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import { describeError } from './errors.js';
@@ -67,6 +68,9 @@ export class JobFiles {
 	readonly sources = $derived(
 		jobSources(this.list, this.oneOffered ? this.grouping : 'separate', this.pageDoc, this.docName)
 	);
+	/** The same, as plain values to send to the app: copied once when the files change, not at
+	 * each change of the form. */
+	readonly plain = $derived($state.snapshot(this.sources) as SourceFile[]);
 	/** The photographs in the order they are read: the document's pages', or the files'. */
 	readonly photoOrder = $derived.by(() => {
 		const images = this.images;

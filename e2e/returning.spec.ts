@@ -28,7 +28,7 @@ test('the run waiting for review precedes the examples', async ({ page }) => {
 	await page.goto('/?mock&idle&view=workflows');
 	const main = page.getByRole('main');
 	const waiting = main.getByRole('button', { name: /Bulletin, June 1957/ });
-	await expect(waiting).toContainText('Pending review');
+	await expect(waiting).toContainText('For you to check');
 	await expect(waiting).toContainText('1 cut off');
 	await expect(waiting).toBeInViewport();
 	expect((await waiting.boundingBox())!.y).toBeLessThan(
@@ -92,5 +92,5 @@ test('job completion and the waiting review are both visible in the heading', as
 	await page.goto('/?mock&idle&view=jobs');
 	const heading = page.getByRole('main').locator('header').first();
 	await expect(heading).toContainText('Done');
-	await expect(heading).toContainText('Pending review');
+	await expect(heading).toContainText('For you to check');
 });

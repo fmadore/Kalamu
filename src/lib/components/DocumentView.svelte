@@ -2,23 +2,20 @@
 	// One document: its original and how an archive describes it, its collections and tags, and
 	// every result read from it across jobs, task by task, each opening its review. The researcher can mark the result they rely on as
 	// preferred; a newer run never takes its place.
+	import DocumentResults from './DocumentResults.svelte';
 	import DescriptionFields from './DescriptionFields.svelte';
 	import MemoPanel from './MemoPanel.svelte';
-	import Missing from './Missing.svelte';
 	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import PseudonymisedCopy from './PseudonymisedCopy.svelte';
 	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
 	import TagInput from './TagInput.svelte';
-	import UseTextMenu from './UseTextMenu.svelte';
 	import type { DocumentDetail } from '#lib/bindings/DocumentDetail.js';
 	import type { DocumentResult } from '#lib/bindings/DocumentResult.js';
 	import type { ProjectView } from '#lib/bindings/ProjectView.js';
-	import type { Task } from '#lib/bindings/Task.js';
 	import { changed, type Draft } from '#lib/described.js';
 	import { Action } from '#lib/action.svelte.js';
-	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
-	import { rulesFor } from '#lib/newJob.js';
+	import { messages } from '#lib/i18n/index.js';
 	import { forgetDocuments, go, guardDraft, returnTo } from '#lib/nav.svelte.js';
 	import { app, refreshProjects } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -47,13 +44,6 @@
 
 	/** The collection the table showed, to go back to it. */
 	const from = $derived(app.view.name === 'projects' ? app.view.collectionId : undefined);
-	const byTask = $derived.by(() => {
-		const groups = new Map<Task, DocumentResult[]>();
-		for (const r of detail?.results ?? []) {
-			groups.set(r.task, [...(groups.get(r.task) ?? []), r]);
-		}
-		return [...groups.entries()];
-	});
 
 	type ReadingPlan =
 		| { kind: 'none' }
@@ -364,6 +354,16 @@
 	</section>
 
 	<div class="sheet">
+		<DocumentResults
+			results={detail.results}
+			project={{ id: projectId, name: project.project.name }}
+			bind:heading={resultsHeading}
+			onopen={openReview}
+			onprefer={prefer}
+			ondetach={(r) => void detach(r)}
+			onerror={(e) => (action.error = e)}
+		/>
+
 		<section class="card block" aria-labelledby="source-title">
 			<h2 id="source-title">{m.projects.document.source}</h2>
 			<p class="path mono">{doc.source.path}</p>
@@ -467,100 +467,6 @@
 				</ul>
 			</section>
 		{/if}
-
-		<section class="card block" aria-labelledby="results-title">
-			<h2 id="results-title" bind:this={resultsHeading}>{m.projects.document.results}</h2>
-			{#if byTask.length === 0}
-				<p class="muted">{m.projects.document.noResults}</p>
-			{/if}
-			{#each byTask as [task, results] (task)}
-				<div class="task">
-					<h3><Icon name={task} size={14} />{m.task[task]}</h3>
-					<!-- In a window narrowed (or zoomed) past its seven columns, the table scrolls in its
-					     own frame rather than push the page sideways. -->
-					<div class="results-frame">
-						<table class="data-table">
-							<thead>
-								<tr>
-									<th>{m.projects.document.job}</th>
-									<th>{m.projects.document.setup}</th>
-									<th>{m.projects.document.progress}</th>
-									<th>{m.projects.document.reviewed}</th>
-									<th>{m.projects.document.cost}</th>
-									<th><span class="sr-only">{m.projects.document.preferred}</span></th>
-									<th><span class="sr-only">{m.projects.document.open}</span></th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each results as r (`${r.job_id}/${r.setup_id}`)}
-									<tr class:preferred={r.preferred}>
-										<td>
-											<span class="job">{r.job_name}</span>
-											<span class="muted small num">
-												{formatDateTime(r.created_at)} · {m.status[r.job_status]}
-											</span>
-										</td>
-										<td class="mono small">{r.model}</td>
-										<td class="num">
-											{m.projects.document.pieces(r.finished, r.pieces, r.failed)}
-										</td>
-										<td class="num">
-											{m.projects.document.reviewedCount(r.reviewed, r.pieces, r.corrected)}
-										</td>
-										<td class="num">
-											{#if r.cost_usd !== null}{formatUsd(r.cost_usd)}{:else}<Missing />{/if}
-										</td>
-										<td>
-											<button
-												class="btn ghost sm"
-												class:on={r.preferred}
-												aria-pressed={r.preferred}
-												title={m.projects.document.preferHint}
-												onclick={() => prefer(r)}
-											>
-												<Icon name="star" size={14} filled={r.preferred} />{r.preferred
-													? m.projects.document.preferred
-													: m.projects.document.prefer}
-											</button>
-										</td>
-										<td class="open">
-											<button class="btn sm" onclick={() => openReview(r)}>
-												{m.projects.document.open}
-											</button>
-											<button
-												class="btn ghost sm"
-												onclick={() => go({ name: 'jobs', jobId: r.job_id })}
-											>
-												{m.projects.document.openJob}
-											</button>
-											{#if rulesFor(app.rules, r.task).yields_text && r.finished > 0}
-												<UseTextMenu
-													small
-													jobId={r.job_id}
-													setupId={r.setup_id}
-													sourceId={r.source_id}
-													task={r.task}
-													project={{ id: projectId, name: project?.project.name ?? '' }}
-													onerror={(e) => (action.error = e)}
-												/>
-											{/if}
-											<button
-												class="btn ghost sm icon"
-												aria-label={m.projects.document.detach}
-												title={m.projects.document.detach}
-												onclick={() => detach(r)}
-											>
-												<Icon name="unlink" size={14} />
-											</button>
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				</div>
-			{/each}
-		</section>
 
 		<MemoPanel
 			{projectId}
@@ -743,37 +649,5 @@
 	.link:hover {
 		text-decoration: underline;
 		text-underline-offset: 0.18em;
-	}
-	.task {
-		display: grid;
-		gap: var(--space-2);
-		margin-top: var(--space-2);
-	}
-	.task h3 {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-	.job {
-		display: block;
-		color: var(--text-bright);
-		font-weight: 500;
-	}
-	.small {
-		font-size: var(--type-xs);
-	}
-	tr.preferred td {
-		background: var(--hand-wash);
-	}
-	.on {
-		color: var(--hand);
-	}
-	/* The result's actions: on one line when the pane allows, else wrapping between buttons
-	   rather than widening the table past the pane. */
-	.open {
-		line-height: 2.25;
-	}
-	.results-frame {
-		overflow-x: auto;
 	}
 </style>

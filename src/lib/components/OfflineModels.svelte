@@ -46,8 +46,7 @@
 		type OfflineTaskKey
 	} from '#lib/offlineIndex.js';
 	import OfflineIndex from './OfflineIndex.svelte';
-	import ProgressBar from './ProgressBar.svelte';
-	import UsabilityBadge from './UsabilityBadge.svelte';
+	import OfflineModelRow from './OfflineModelRow.svelte';
 
 	let {
 		wanted = [],
@@ -453,75 +452,39 @@
 	blocked: boolean,
 	asked = false
 )}
-	{@const received = Number(s?.downloaded_bytes ?? 0)}
-	{@const pct = Math.floor((100 * received) / Math.max(1, Number(s?.bytes ?? 0)))}
-	<!-- A download stopped part-way: what it kept is continued by the next one. -->
-	{@const stopped = !!s && !s.downloading && !s.installed && received > 0}
-	<!-- Clicked, not yet under way in the shell. -->
-	{@const pending = starting === id && !s?.downloading}
-	{@const fit = usabilityOf(id)}
-	<div class="model" data-wanted={asked || undefined}>
-		<div class="name" id={modelAnchor(id)} class:marked={marked === modelAnchor(id)} tabindex="-1">
-			<strong>{name}</strong>
-			<span class="muted small">{m.settings.size(Number(s?.bytes ?? 0))}</span>
-			{#if fit}
-				<UsabilityBadge usability={fit} />
-			{/if}
-			{#if pending}
-				<span class="chip">{m.settings.modelStarting}</span>
-			{:else if s?.downloading}
-				<span class="chip">{m.settings.modelDownloading(pct)}</span>
-			{:else if s?.installed}
-				<span class="chip ok">{s.in_use ? m.settings.modelInUse : m.settings.modelInstalled}</span>
-			{:else if stopped}
-				<span class="chip">{m.settings.modelStopped(pct)}</span>
-			{:else}
-				<span class="chip">{m.settings.modelMissing}</span>
-			{/if}
-		</div>
-		{#if description}
-			<p class="muted small">{description}</p>
-		{/if}
-		{#if s?.downloading || stopped}
-			<ProgressBar done={received} total={Number(s?.bytes ?? 0)} label={name} />
-		{/if}
-		{#if stopped}
-			<p class="muted small">{m.settings.modelKept(m.settings.size(received))}</p>
-		{/if}
-		<div class="actions">
-			{#if s?.downloading}
-				<button
-					class="btn sm"
-					onclick={() =>
-						api
-							.cancelModelDownload()
-							.catch((e: unknown) => toast(describeError(e, m), { kind: 'error' }))}
-				>
-					{m.settings.cancelDownload}
-				</button>
-			{:else if s?.installed}
-				<button class="btn sm ghost danger" disabled={s.in_use} onclick={() => remove(id)}>
-					{m.settings.removeModel}
-				</button>
-			{:else}
+	<OfflineModelRow
+		status={s}
+		{id}
+		{name}
+		{description}
+		{blocked}
+		{asked}
+		{downloading}
+		pending={starting === id && !s?.downloading}
+		usability={usabilityOf(id)}
+		marked={marked === modelAnchor(id)}
+		ondownload={() => requestDownload(id, name)}
+		onremove={() => remove(id)}
+	/>
+{/snippet}
+
+{#snippet large(offered: boolean)}
+	{#if offered && confirmLarge}
+		<div class="warning small confirm-large" role="alert">
+			<p>{m.settings.confirmLargeModel(confirmLarge.name, confirmLarge.needGb, systemRamGb)}</p>
+			<div class="actions">
 				<button
 					class="btn sm primary"
-					disabled={downloading || blocked}
-					onclick={() => requestDownload(id, name)}
+					onclick={() => confirmLarge && void download(confirmLarge.id)}
 				>
-					{stopped ? m.settings.continueDownload : m.settings.download}
+					{m.settings.downloadAnyway}
 				</button>
-				{#if stopped}
-					<button class="btn sm ghost danger" disabled={downloading} onclick={() => remove(id)}>
-						{m.settings.discardDownload}
-					</button>
-				{/if}
-				{#if downloading && !pending && !blocked}
-					<span class="muted small">{m.settings.oneDownload}</span>
-				{/if}
-			{/if}
+				<button class="btn sm" onclick={() => (confirmLarge = null)}>
+					{m.settings.cancel}
+				</button>
+			</div>
 		</div>
-	</div>
+	{/if}
 {/snippet}
 
 <section class="card block" aria-labelledby="offline-title" bind:this={section}>
@@ -705,22 +668,7 @@
 				/>
 			</div>
 		{/if}
-		{#if confirmLarge && llm.some((mod) => mod.id === confirmLarge?.id)}
-			<div class="warning small confirm-large" role="alert">
-				<p>{m.settings.confirmLargeModel(confirmLarge.name, confirmLarge.needGb, systemRamGb)}</p>
-				<div class="actions">
-					<button
-						class="btn sm primary"
-						onclick={() => confirmLarge && void download(confirmLarge.id)}
-					>
-						{m.settings.downloadAnyway}
-					</button>
-					<button class="btn sm" onclick={() => (confirmLarge = null)}>
-						{m.settings.cancel}
-					</button>
-				</div>
-			</div>
-		{/if}
+		{@render large(llm.some((mod) => mod.id === confirmLarge?.id))}
 	{/if}
 	{#if visibleDecision.length > 0}
 		<div class="task-group" id={taskAnchor('quick_decision')}>
@@ -751,22 +699,7 @@
 					missingCpu || noDecisionEngine
 				)}
 			{/each}
-			{#if confirmLarge && visibleDecision.some((mod) => mod.id === confirmLarge?.id)}
-				<div class="warning small confirm-large" role="alert">
-					<p>{m.settings.confirmLargeModel(confirmLarge.name, confirmLarge.needGb, systemRamGb)}</p>
-					<div class="actions">
-						<button
-							class="btn sm primary"
-							onclick={() => confirmLarge && void download(confirmLarge.id)}
-						>
-							{m.settings.downloadAnyway}
-						</button>
-						<button class="btn sm" onclick={() => (confirmLarge = null)}>
-							{m.settings.cancel}
-						</button>
-					</div>
-				</div>
-			{/if}
+			{@render large(visibleDecision.some((mod) => mod.id === confirmLarge?.id))}
 		</div>
 	{/if}
 	{#if visibleEmbedding.length > 0}
@@ -830,32 +763,14 @@
 		font-size: var(--type-sm);
 		font-weight: 500;
 	}
-	.model {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-3) 0;
-		border-top: 1px solid var(--line);
-	}
-	.name {
-		display: flex;
-		gap: var(--space-2);
-		align-items: baseline;
-		flex-wrap: wrap;
-	}
 	.task-group {
 		display: grid;
 		gap: var(--space-3);
 		scroll-margin-top: var(--space-4);
 		min-width: 0;
 	}
-	h3[tabindex='-1']:focus:not(:focus-visible),
-	.name[tabindex='-1']:focus:not(:focus-visible) {
+	h3[tabindex='-1']:focus:not(:focus-visible) {
 		outline: none;
-	}
-	.model:has(.marked) {
-		background: var(--surface-1);
-		box-shadow: inset 3px 0 0 var(--marker);
-		padding-left: var(--space-3);
 	}
 	.empty-filter {
 		display: flex;
@@ -865,20 +780,11 @@
 		padding-top: var(--space-3);
 		border-top: 1px solid var(--line);
 	}
-	@media (forced-colors: active) {
-		.model:has(.marked) {
-			box-shadow: none;
-			border-left: 3px solid Highlight;
-		}
-	}
 	.actions {
 		display: flex;
 		gap: var(--space-2);
 		align-items: center;
 		flex-wrap: wrap;
-	}
-	.ok {
-		color: var(--ok);
 	}
 	.notice {
 		padding: var(--space-2) var(--space-3);

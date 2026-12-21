@@ -196,4 +196,13 @@
 			margin-top: 0;
 		}
 	}
+	/* The narrowest windows: the words alone, so the sections keep to two rows. */
+	@media (max-width: 720px) {
+		.section:not(.add) :global(.icon) {
+			display: none;
+		}
+		.section {
+			min-height: var(--control-sm);
+		}
+	}
 </style>

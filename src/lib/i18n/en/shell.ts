@@ -20,7 +20,8 @@ export const shell = {
 	/** The key after the shortcut modifier (Ctrl, or ⌘ on a Mac: `platform.ts`). */
 	newJobShortcut: 'N',
 	/** At the sidebar's foot, once anything that runs a job offline is installed. */
-	offlineReady: 'Models ready on this computer, no internet needed',
+	offlineReady: 'Ready to work offline',
+	offlineReadyHint: 'Models ready on this computer, no internet needed',
 	/** The guide's link, in the first-launch welcome, the Glossary and Settings › About. */
 	guideLink: 'Read the guide',
 	/** This language's guide, relative to the English one (`./`): French is `fr/`. A language

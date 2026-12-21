@@ -371,9 +371,6 @@
 		max-width: 100%;
 	}
 	.model-facts,
-	.small {
-		font-size: var(--type-xs);
-	}
 	.consent,
 	.estimate,
 	.running {

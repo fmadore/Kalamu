@@ -103,7 +103,7 @@
 			if (step?.state === 'review') {
 				const base = w.runDetail.review(idx + 1, total, stepName(idx), nextNames(idx));
 				return {
-					chipLabel: w.runState.pendingReview,
+					chipLabel: w.stepState.review,
 					chipTone: tone('review'),
 					detail: withTruncated(base, step.job?.pieces_truncated ?? 0)
 				};
