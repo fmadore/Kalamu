@@ -69,4 +69,10 @@ pause_past_estimate: boolean,
  * What all the work of a month may spend, in US dollars, in the computer's own time zone:
  * once reached, every job pauses before its next paid call. `None` for none.
  */
-month_ceiling_usd: number | null, };
+month_ceiling_usd: number | null, 
+/**
+ * The display currency (`USD`, `EUR`, `GBP`, `CAD`, `CHF`, `AUD`): used to show estimates,
+ * spending and ceilings in the window using the catalogue's approximate exchange rates.
+ * Prices, ceilings and the spending ledger stay in US dollars.
+ */
+currency: string, };

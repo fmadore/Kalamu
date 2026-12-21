@@ -32,8 +32,9 @@ be empty. Values are kept as the app keeps them: pages at once between 1 and 8, 
 at most 10,000 (`0` or `none` for no limit), an amount in whole cents (`none`, `0` or less for no
 ceiling). `requests_per_minute.<provider>` sets one provider's limit.
 
-- `theme` and `language` (**Theme** and **Language of the interface** in **Settings › General**) can
-  be changed, but they are the window's: messages from `kalamu-cli` stay in English. `language` also
+- `theme`, `language` and `currency` (**Theme** and **Language of the interface** in **Settings ›
+  General**, and **Display currency** in **Settings › Spending**) can be changed, but they are the
+  window's: messages from `kalamu-cli` stay in English and amounts in US dollars. `language` also
   chooses the language a synthesis or a next interview's brief is written in when `--language` is
   not given ([Themes across interviews](command-line-projects.md#themes-across-interviews-projects-themes)).
 - Whether the offline engines use the graphics processor is a setting:

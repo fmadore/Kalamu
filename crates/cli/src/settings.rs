@@ -17,7 +17,7 @@ use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
 use kalamu_shell::settings::{
-    INTERFACE_LANGUAGES, MOST_AT_ONCE, MOST_PER_MINUTE, Settings, THEMES, ceiling,
+    CURRENCIES, INTERFACE_LANGUAGES, MOST_AT_ONCE, MOST_PER_MINUTE, Settings, THEMES, ceiling,
 };
 
 #[derive(Subcommand)]
@@ -143,6 +143,12 @@ const ENTRIES: &[Entry] = &[
         label: "Language of the interface",
         scope: Scope::Window,
         note: "the window's own (system, en or fr): the command line writes English",
+    },
+    Entry {
+        name: "currency",
+        label: "Display currency",
+        scope: Scope::Window,
+        note: "the window's own (USD, EUR, GBP, CAD, CHF or AUD): the command line writes US dollars",
     },
     Entry {
         name: "ai_consent",
@@ -297,6 +303,17 @@ fn set(shell: &mut Shell, name: &str, value: &str, out: Out) -> Result<Code, Cli
             let mut choices = vec!["system"];
             choices.extend(INTERFACE_LANGUAGES);
             asked.language = choice(value, &choices, "a language of the interface")?;
+        }
+        "currency" => {
+            let upper = value.to_ascii_uppercase();
+            if CURRENCIES.contains(&upper.as_str()) {
+                asked.currency = upper;
+            } else {
+                return Err(CliError::Usage(format!(
+                    "{value} is not a currency: {}",
+                    CURRENCIES.join(", ")
+                )));
+            }
         }
         _ => {
             return Err(CliError::Usage(format!(

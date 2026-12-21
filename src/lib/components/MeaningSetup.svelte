@@ -11,7 +11,7 @@
 	import type { EmbeddingSpace } from '#lib/bindings/EmbeddingSpace.js';
 	import type { MeaningStatus } from '#lib/bindings/MeaningStatus.js';
 	import { describeError } from '#lib/errors.js';
-	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
+	import { exchangeRate, formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { meaningStep, usdText } from '#lib/meaning.js';
 	import { ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { isKept } from '#lib/keptHere.js';
@@ -240,7 +240,8 @@
 							<li>
 								{s.tokens(number(counts.tokens))}
 								{#if status.estimated_cost_usd !== null}
-									· {status.estimated_cost_usd > 0 && status.estimated_cost_usd < 0.001
+									· {status.estimated_cost_usd > 0 &&
+									status.estimated_cost_usd * exchangeRate() < 0.001
 										? usdText(status.estimated_cost_usd, m)
 										: s.cost(formatUsd(status.estimated_cost_usd))}
 								{:else}

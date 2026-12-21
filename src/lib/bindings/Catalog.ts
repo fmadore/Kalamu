@@ -22,7 +22,14 @@ revision: number, notes: string,
  * The version of Kalamu last released (`1.5.0`), from which a copy installed from the
  * releases page learns that a newer one is out ([`Catalog::newer_release`]).
  */
-latest_version?: string, providers: Array<ProviderInfo>, models: Array<ModelInfo>, 
+latest_version?: string, 
+/**
+ * Approximate units of each display currency per 1 US dollar (`EUR`, `GBP`, `CAD`, `CHF`,
+ * `AUD`…), checked on `updated`. Used only to show amounts in the currency the researcher
+ * chose; prices, ceilings and the spending ledger stay in US dollars. Absent from catalogues
+ * written before them, which fall back to US dollars; older builds ignore this field.
+ */
+exchange_rates?: { [key in string]: number }, providers: Array<ProviderInfo>, models: Array<ModelInfo>, 
 /**
  * Ids the catalogue once gave a model it now lists under another (a corrected spelling),
  * so that a pipeline saved with the old one still finds it.

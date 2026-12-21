@@ -2,7 +2,19 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { en } from './en/index.js';
 import { fr } from './fr/index.js';
-import { locale, placeholders, readerOrder, resolveLocale, setLocale } from './index.js';
+import {
+	currency,
+	currencyLabel,
+	currencyOptionLabel,
+	exchangeRate,
+	formatUsd,
+	locale,
+	placeholders,
+	readerOrder,
+	resolveLocale,
+	setCurrency,
+	setLocale
+} from './index.js';
 import { CREDIT_URLS } from '../credits.js';
 
 /** Every key of a catalog, as dotted paths, with what each holds: text, a list or a function
@@ -123,5 +135,47 @@ describe('the reader order', () => {
 		setLocale('en');
 		expect(readerOrder().resolvedOptions().locale).toBe('en');
 		expect(readerOrder({ numeric: true })).toBe(readerOrder({ numeric: true }));
+	});
+});
+
+describe('display currency', () => {
+	afterEach(() => {
+		setLocale('en');
+		setCurrency('USD');
+	});
+
+	it('converts USD amounts using the catalogue exchange rate and formats for the locale', () => {
+		expect(currency()).toBe('USD');
+		expect(exchangeRate()).toBe(1);
+		expect(formatUsd(10)).toBe('$10.00');
+		expect(formatUsd(0.05)).toBe('$0.050');
+
+		expect(setCurrency('eur', { EUR: 0.9 })).toBe('EUR');
+		expect(currency()).toBe('EUR');
+		expect(exchangeRate()).toBe(0.9);
+		expect(formatUsd(10)).toBe('€9.00');
+		expect(formatUsd(0.05)).toBe('€0.045');
+
+		setLocale('fr');
+		expect(currencyLabel()).toBe('EUR');
+		expect(formatUsd(10)).toContain('€');
+		expect(currencyOptionLabel('EUR')).toContain('EUR');
+	});
+
+	it('falls back to USD when the currency is unknown or has no valid rate', () => {
+		expect(setCurrency('EUR', null)).toBe('USD');
+		expect(setCurrency('EUR', { EUR: 0 })).toBe('USD');
+		expect(setCurrency('EUR', { EUR: -1 })).toBe('USD');
+		expect(setCurrency('JPY', { JPY: 150 })).toBe('USD');
+		expect(currency()).toBe('USD');
+		expect(exchangeRate()).toBe(1);
+	});
+
+	it('uses $US in French for USD and ISO codes everywhere else', () => {
+		expect(currencyLabel('USD')).toBe('USD');
+		expect(currencyLabel('EUR')).toBe('EUR');
+		setLocale('fr');
+		expect(currencyLabel('USD')).toBe('$US');
+		expect(currencyLabel('EUR')).toBe('EUR');
 	});
 });

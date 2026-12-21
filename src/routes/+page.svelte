@@ -198,8 +198,8 @@
 
 <svelte:window onkeydown={onKey} onmouseup={onMouseUp} />
 
-<!-- Every screen takes its text once, when drawn: a change of language draws them again. -->
-{#key app.locale}
+<!-- Every screen takes its text and display currency once, when drawn: a change draws them again. -->
+{#key `${app.locale}/${app.currency}`}
 	<!-- Tab's first stop, seen once it has the focus: past the sidebar's many stops, to the
 	     screen's own. -->
 	<!-- A button, not a link: on a Mac, WebKit's Tab stops at fields only unless the system's

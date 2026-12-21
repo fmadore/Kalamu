@@ -54,6 +54,10 @@ pub struct Settings {
     /// What all the work of a month may spend, in US dollars, in the computer's own time zone:
     /// once reached, every job pauses before its next paid call. `None` for none.
     pub month_ceiling_usd: Option<f64>,
+    /// The display currency (`USD`, `EUR`, `GBP`, `CAD`, `CHF`, `AUD`): used to show estimates,
+    /// spending and ceilings in the window using the catalogue's approximate exchange rates.
+    /// Prices, ceilings and the spending ledger stay in US dollars.
+    pub currency: String,
 }
 
 impl Default for Settings {
@@ -81,6 +85,7 @@ impl Default for Settings {
             default_ceiling_usd: None,
             pause_past_estimate: true,
             month_ceiling_usd: None,
+            currency: "USD".into(),
         }
     }
 }
@@ -159,6 +164,7 @@ impl Settings {
             .collect();
         self.default_ceiling_usd = self.default_ceiling_usd.and_then(ceiling);
         self.month_ceiling_usd = self.month_ceiling_usd.and_then(ceiling);
+        self.currency = currency_code(&self.currency).into();
         self
     }
 
@@ -182,6 +188,19 @@ pub const MOST_AT_ONCE: u32 = 8;
 
 /// The themes Settings › General offers.
 pub const THEMES: [&str; 3] = ["system", "light", "dark"];
+
+/// The display currencies Settings › Spending offers, as `src/lib/i18n/index.ts` lists them
+/// (a test holds the two together). US dollars first, the base currency the catalogue prices in.
+pub const CURRENCIES: [&str; 6] = ["USD", "EUR", "GBP", "CAD", "CHF", "AUD"];
+
+/// Normalises a currency code to one of [`CURRENCIES`], falling back to `"USD"`.
+pub fn currency_code(value: &str) -> &'static str {
+    let upper = value.trim().to_ascii_uppercase();
+    CURRENCIES
+        .into_iter()
+        .find(|c| *c == upper)
+        .unwrap_or("USD")
+}
 
 /// The interface's languages, as `src/lib/i18n/index.ts` lists them (a test holds the two
 /// together), besides `system`.
@@ -394,6 +413,7 @@ mod tests {
             ]),
             default_ceiling_usd: Some(3.456),
             month_ceiling_usd: Some(-1.0),
+            currency: "eur".into(),
             ..Settings::default()
         };
         let saved = asked.into_saved(&current);
@@ -405,6 +425,25 @@ mod tests {
         );
         assert_eq!(saved.default_ceiling_usd, Some(3.46));
         assert_eq!(saved.month_ceiling_usd, None);
+        assert_eq!(saved.currency, "EUR");
+
+        let unknown = Settings {
+            currency: "ZZZ".into(),
+            ..Settings::default()
+        }
+        .into_saved(&current);
+        assert_eq!(unknown.currency, "USD");
+    }
+
+    /// The currencies a shell accepts for display are the interface's.
+    #[test]
+    fn the_currencies_are_the_interfaces() {
+        let index = include_str!("../../../src/lib/i18n/index.ts");
+        let listed = format!(
+            "export const CURRENCIES = [{}] as const;",
+            CURRENCIES.map(|c| format!("'{c}'")).join(", ")
+        );
+        assert!(index.contains(&listed), "{listed} not in index.ts");
     }
 
     /// As `parseCeiling` in `src/lib/spending.test.ts`.

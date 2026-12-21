@@ -42,6 +42,7 @@ fn settings_are_listed_and_changed_as_the_app_changes_them() {
     // The window's own, changed for it.
     set(&mut shell, "theme", "Dark").unwrap();
     set(&mut shell, "language", "fr").unwrap();
+    set(&mut shell, "currency", "eur").unwrap();
     let s = saved(&f);
     assert_eq!(s.concurrency, MOST_AT_ONCE);
     assert_eq!(s.default_ceiling_usd, Some(3.46));
@@ -57,7 +58,10 @@ fn settings_are_listed_and_changed_as_the_app_changes_them() {
         s.graphics_processor.as_deref(),
         Some("NVIDIA GeForce RTX 4070")
     );
-    assert_eq!((s.theme.as_str(), s.language.as_str()), ("dark", "fr"));
+    assert_eq!(
+        (s.theme.as_str(), s.language.as_str(), s.currency.as_str()),
+        ("dark", "fr", "EUR")
+    );
     // Consent, given in the app, is kept through every save.
     assert_eq!(s.ai_consent, [ProviderId::new("gemini")]);
     assert_eq!(shell.settings, s);
@@ -93,6 +97,7 @@ fn what_settings_does_not_take_is_refused_and_nothing_is_saved() {
     assert!(usage(set(&mut shell, "pause_past_estimate", "maybe")));
     assert!(usage(set(&mut shell, "theme", "blue")));
     assert!(usage(set(&mut shell, "language", "de")));
+    assert!(usage(set(&mut shell, "currency", "jpy")));
     assert!(usage(set(&mut shell, "favourite_languages", "fr;ar")));
     assert!(usage(set(&mut shell, "requests_per_minute", "10")));
     // Names it does not have: a setting, a provider whose requests are not limited.

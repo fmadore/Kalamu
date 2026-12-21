@@ -11,6 +11,7 @@ import { applyProgress, resync } from './progress.svelte.js';
 import { readyToWork } from './readiness.js';
 import {
 	app,
+	applyCurrency,
 	applyLanguage,
 	refreshJobs,
 	refreshKeys,
@@ -81,6 +82,7 @@ export class Boot {
 				await on.catalogChanged(() => {
 					void (async () => {
 						app.catalog = await api.getCatalog();
+						applyCurrency();
 						app.rules = await api.taskRules();
 						await refreshRelease();
 					})().catch(() => undefined);
@@ -115,6 +117,7 @@ export class Boot {
 			app.rules = rules;
 			app.settings = settings;
 			applyLanguage();
+			applyCurrency();
 			if (!this.#listening) await this.#listenFirst();
 			await Promise.all([
 				refreshKeys(),

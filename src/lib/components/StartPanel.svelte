@@ -7,7 +7,7 @@
 	// stops it inline, the one action (Start), and saving the form as a pipeline.
 	import type { EstimateRow } from '#lib/bindings/EstimateRow.js';
 	import { ownOf } from '#lib/catalogText.js';
-	import { formatUsd, messages } from '#lib/i18n/index.js';
+	import { currencyLabel, formatUsd, messages } from '#lib/i18n/index.js';
 	import { paceSentence } from '#lib/modelLoad.js';
 	import type { DestinationSummary } from '#lib/newJobSummary.js';
 	import { shortcut } from '#lib/platform.js';
@@ -223,7 +223,7 @@
 			<p class="hint">{m.spending.ceilingAnalysis}</p>
 		{:else if !allFree}
 			<label class="field ceiling">
-				<span>{m.spending.ceiling}</span>
+				<span>{m.spending.ceiling(currencyLabel())}</span>
 				<input
 					type="text"
 					inputmode="decimal"

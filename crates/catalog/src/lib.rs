@@ -79,6 +79,13 @@ pub struct Catalog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub latest_version: Option<String>,
+    /// Approximate units of each display currency per 1 US dollar (`EUR`, `GBP`, `CAD`, `CHF`,
+    /// `AUD`…), checked on `updated`. Used only to show amounts in the currency the researcher
+    /// chose; prices, ceilings and the spending ledger stay in US dollars. Absent from catalogues
+    /// written before them, which fall back to US dollars; older builds ignore this field.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, f64>>")]
+    pub exchange_rates: BTreeMap<String, f64>,
     pub providers: Vec<ProviderInfo>,
     pub models: Vec<ModelInfo>,
     /// Ids the catalogue once gave a model it now lists under another (a corrected spelling),
@@ -235,6 +242,7 @@ impl Catalog {
             revision: 0,
             notes: String::new(),
             latest_version: None,
+            exchange_rates: BTreeMap::new(),
             providers: Vec::new(),
             models: Vec::new(),
             aliases: Vec::new(),
@@ -301,6 +309,19 @@ impl Catalog {
         self.embedding_models
             .iter()
             .find(|m| &m.provider == provider && m.id == id)
+    }
+
+    /// Units of `currency` (ISO 4217 code, case-insensitive) per 1 US dollar, as listed in this
+    /// catalogue: `Some(1.0)` for `USD`, `None` when the catalogue carries no rate for it.
+    pub fn exchange_rate(&self, currency: &str) -> Option<f64> {
+        let code = currency.trim().to_ascii_uppercase();
+        if code == "USD" {
+            return Some(1.0);
+        }
+        self.exchange_rates
+            .get(&code)
+            .copied()
+            .filter(|r| r.is_finite() && *r > 0.0)
     }
 
     /// English name of a language, for prompts; the code itself when unknown.

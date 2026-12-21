@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { SpendingRow } from './bindings/SpendingRow.js';
-import { byMonth, ceilingShown, monthName, parseCeiling, totalOf } from './spending.js';
+import {
+	byMonth,
+	ceilingShown,
+	formatCeilingInput,
+	monthName,
+	parseCeiling,
+	parseCeilingInCurrency,
+	totalOf
+} from './spending.js';
 
 function row(over: Partial<SpendingRow>): SpendingRow {
 	return {
@@ -62,6 +70,17 @@ describe('the spending ledger by month', () => {
 		expect(parseCeiling('2,5')).toBe(2.5);
 		expect(parseCeiling(' 3.456 ')).toBe(3.46);
 		expect(parseCeiling(0.001)).toBe(0.01);
+	});
+
+	it('converts ceilings between USD and the display currency', () => {
+		expect(formatCeilingInput(null, 0.9)).toBe('');
+		expect(formatCeilingInput(5, 1)).toBe('5');
+		expect(formatCeilingInput(10, 0.9342)).toBe('9.34');
+		expect(parseCeilingInCurrency('9,34', 0.9342)).toBe(10);
+		expect(parseCeilingInCurrency('5', 1)).toBe(5);
+		expect(parseCeilingInCurrency('', 0.9342)).toBeNull();
+		expect(parseCeilingInCurrency('0', 0.9342)).toBeNull();
+		expect(parseCeilingInCurrency('0.001', 0.9342)).toBe(0.01);
 	});
 
 	it('shows a job’s ceiling until the ceiling holds it', () => {
