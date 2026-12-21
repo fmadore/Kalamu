@@ -397,7 +397,6 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 		case 'edit_rows':
 			return editRows(a);
 		case 'job_text_outputs':
-		case 'export_source':
 			return [];
 		default:
 			return undefined;

@@ -394,17 +394,6 @@ pub async fn save_speaker_names(
     off_thread(move || Ok(engine.save_speaker_names(job_id, names)?)).await
 }
 
-#[tauri::command]
-pub async fn export_source(
-    state: State<'_, AppState>,
-    job_id: JobId,
-    setup_id: SetupId,
-    source_id: SourceId,
-) -> CmdResult<Vec<String>> {
-    let engine = state.engine.clone();
-    off_thread(move || Ok(engine.export(job_id, setup_id, source_id)?)).await
-}
-
 /// An analysis that quotes the text as a REFI-QDA project (`.qdpx`) for NVivo, MAXQDA and
 /// ATLAS.ti (#285), written at `path`: each document's text as the analysis read it, and each
 /// quotation of the corrected answers as a passage coded under the analysis, the field and the

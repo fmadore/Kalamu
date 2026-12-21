@@ -1,7 +1,7 @@
-//! After a sample (#215): the rest of its documents with one of its set-ups, and another model
-//! on its pages; and from any finished job (#361), another model, or the same one asked
-//! otherwise, on its documents or some of them. The engine makes each job from the earlier one
-//! ([`kalamu_engine::Engine`]'s `rest_of_sample`, `compare_sample` and `compare_job`); each
+//! After a sample (#215): the rest of its documents with one of its set-ups; and from any
+//! finished job (#361), a sample included, another model, or the same one asked otherwise, on
+//! its documents or some of them. The engine makes each job from the earlier one
+//! ([`kalamu_engine::Engine`]'s `rest_of_sample` and `compare_job`); each
 //! joins the projects the documents it reads are in, and the interface starts it as it starts
 //! any job.
 
@@ -56,34 +56,6 @@ pub async fn rest_of_sample(
     let projects = state.projects.clone();
     off_thread(move || {
         let made = engine.rest_of_sample(job, setup, name)?;
-        kalamu_shell::projects::join_projects(&projects, &sample, &made);
-        Ok(made)
-    })
-    .await
-}
-
-/// The job that reads the sample `job`'s pages again with its set-ups and with `model` of
-/// `provider` beside them, named `name`; not started.
-#[tauri::command]
-pub async fn compare_sample(
-    state: State<'_, AppState>,
-    job: JobId,
-    provider: ProviderId,
-    model: String,
-    name: String,
-) -> CmdResult<Job> {
-    let engine = state.engine.clone();
-    let check_provider = provider.clone();
-    off_thread(move || {
-        engine.check_kept_from_job(job, None, std::slice::from_ref(&check_provider))?;
-        Ok(())
-    })
-    .await?;
-    let engine = state.engine.clone();
-    let projects = state.projects.clone();
-    off_thread(move || {
-        let sample = engine.job(job)?;
-        let made = engine.compare_sample(job, provider, model, name)?;
         kalamu_shell::projects::join_projects(&projects, &sample, &made);
         Ok(made)
     })

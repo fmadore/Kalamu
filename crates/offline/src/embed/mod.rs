@@ -31,7 +31,7 @@ use crate::device::Placement;
 use crate::hardware::MemoryRequirement;
 use crate::host::LlamaHost;
 use crate::llama::{RunError, Scratch};
-use crate::llama_server::{Wanted, Warm};
+use crate::llama_server::{Wanted, Warm, off_the_runtime, take_turn};
 use crate::models::{ModelFile, ModelManager, ModelSet};
 
 use command::{arguments, finish, prompt, texts_file, vectors};
@@ -232,11 +232,8 @@ impl Embedder for LocalEmbedder {
             .collect();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
-        let printed = tokio::task::spawn_blocking(move || {
-            let _turn = inner.host.turn();
-            if stop.is_stopped() {
-                return Err(ProviderError::Interrupted);
-            }
+        let printed = off_the_runtime("The offline embedding model", move || {
+            let (_turn, _) = take_turn(&inner.host, &stop)?;
             let llama = inner.host.llama()?;
             let _leases = inner.models.verified_leases(model)?;
             let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
@@ -258,12 +255,7 @@ impl Embedder for LocalEmbedder {
             );
             Ok(run.text)
         })
-        .await
-        .map_err(|e| {
-            ProviderError::Other(format!(
-                "The offline embedding model stopped unexpectedly: {e}"
-            ))
-        })??;
+        .await?;
         let vectors = finish(
             vectors(&printed)?,
             count,
@@ -323,11 +315,9 @@ impl Embedder for LocalEmbedder {
         let stop = request.stop.clone();
         let inner = self.inner.clone();
         self.inner.media.keep_swept();
-        let raw = tokio::task::spawn_blocking(move || {
-            let turn = inner.host.turn();
-            if stop.is_stopped() {
-                return Err(ProviderError::Interrupted);
-            }
+        let raw = off_the_runtime("The offline multimodal embedding model", move || {
+            // Its own stop, not the one under way: a pause ends the run between two items.
+            let (turn, _) = take_turn(&inner.host, &stop)?;
             let mut leases = inner.models.verified_leases(base)?;
             leases.extend(inner.models.verified_leases(projector)?);
             let (program, command) = inner.host.llama()?.server_command().ok_or_else(|| {
@@ -377,12 +367,7 @@ impl Embedder for LocalEmbedder {
             );
             Ok(raw)
         })
-        .await
-        .map_err(|e| {
-            ProviderError::Other(format!(
-                "The offline multimodal embedding model stopped unexpectedly: {e}"
-            ))
-        })??;
+        .await?;
         let vectors = finish(raw, count, DIMENSIONS[0] as usize, dimensions)?;
         Ok(Embedded {
             vectors,

@@ -286,12 +286,6 @@ async fn the_rest_of_a_sample_and_a_comparison_are_refused_without_consent() {
         f.engine
             .rest_of_sample(sample.id, sample.setups[0].id, "Reste".into()),
     );
-    refused(f.engine.compare_sample(
-        sample.id,
-        ProviderId::new("fake"),
-        "pro".into(),
-        "Comparaison".into(),
-    ));
     refused(f.engine.compare_job(compare("pro")));
     assert_eq!(
         f.store.list_jobs().unwrap_or_default().len(),

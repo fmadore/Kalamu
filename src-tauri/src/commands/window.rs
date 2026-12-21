@@ -58,11 +58,7 @@ pub fn show_main_window(app: &AppHandle) {
 
 /// Whether any job is running, so closing or quitting asks first.
 pub fn jobs_running(state: &AppState) -> bool {
-    state
-        .engine
-        .jobs()
-        .map(|jobs| jobs.iter().any(|j| state.engine.is_running(j.id)))
-        .unwrap_or(false)
+    !state.engine.running_jobs().is_empty()
 }
 
 /// Whether the interface holds changes not saved, as it last said, so closing or quitting asks
@@ -74,17 +70,7 @@ pub fn draft_open(state: &AppState) -> bool {
 /// Pauses every running job and returns them: `at_once` when quitting, so that work on this
 /// computer stops rather than keep the app open; otherwise the pieces in flight finish first.
 pub fn pause_running(state: &AppState, at_once: bool) -> Vec<JobId> {
-    let running: Vec<JobId> = match state.engine.jobs() {
-        Ok(jobs) => jobs
-            .into_iter()
-            .filter(|j| state.engine.is_running(j.id))
-            .map(|j| j.id)
-            .collect(),
-        Err(e) => {
-            tracing::warn!(error = %e, "could not list jobs to pause");
-            Vec::new()
-        }
-    };
+    let running = state.engine.running_jobs();
     for id in &running {
         if at_once {
             state.engine.stop_now(*id);

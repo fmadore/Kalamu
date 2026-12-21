@@ -21,12 +21,6 @@ pub async fn set_job_ceiling(
     .await
 }
 
-/// The ceiling a job stops at, once it has one.
-#[tauri::command]
-pub async fn job_ceiling(app: tauri::AppHandle, id: JobId) -> CmdResult<Option<f64>> {
-    super::with_state(app, move |state| Ok(state.engine.job_ceiling(id)?)).await
-}
-
 /// The ledger added up by month, provider, model and project, for one year or every year.
 #[tauri::command]
 pub async fn spending_report(

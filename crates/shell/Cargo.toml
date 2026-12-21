@@ -11,6 +11,8 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+# Names put in the interface's order (`collate.rs`); already built for `core`.
+unicode-normalization.workspace = true
 # The free space asked before a job starts (`disk.rs`); already built for the store.
 fs4.workspace = true
 kalamu-catalog.workspace = true

@@ -271,6 +271,12 @@ pub(crate) fn esc_content(text: &str) -> String {
     escape(&text.replace("\r\n", "\n"), true)
 }
 
+/// Whether XML 1.0 may hold `c`: not a control character but a tab or a line's end (a form feed
+/// between two pages of a text file is one), nor the two code points that are no character.
+pub(crate) fn xml_allows(c: char) -> bool {
+    matches!(c, '\t' | '\n' | '\r') || !((c as u32) < 0x20 || matches!(c, '\u{FFFE}' | '\u{FFFF}'))
+}
+
 fn escape(text: &str, content: bool) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -282,7 +288,7 @@ fn escape(text: &str, content: bool) -> String {
             '\n' | '\t' if content => out.push(c),
             '\r' if content => out.push('\n'),
             '\t' | '\n' | '\r' => out.push(' '),
-            c if (c as u32) < 0x20 || matches!(c, '\u{FFFE}' | '\u{FFFF}') => {}
+            c if !xml_allows(c) => {}
             c => out.push(c),
         }
     }

@@ -33,7 +33,9 @@ use crate::device::{Backend, Placement};
 use crate::hardware::MemoryRequirement;
 use crate::host::{LlamaHost, Work, fingerprint};
 use crate::llama::{RunError, SILENCE, page_image};
-use crate::llama_server::{Server, Wanted, Warm};
+use crate::llama_server::{
+    Server, Wanted, Warm, off_the_runtime, same_device, take_turn, version_of,
+};
 use crate::models::{ModelFile, ModelManager, ModelSet};
 
 use command::{chat_body, is_context_overflow, parse_reply, server_arguments};
@@ -599,24 +601,18 @@ impl Provider for LocalLlm {
         self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
-        let (answer, version) = tokio::task::spawn_blocking(move || {
+        let (answer, version) = off_the_runtime("The offline language model", move || {
             // Where `sent_settings` said, just before, that this request would run. Asked here,
             // off the runtime's workers: it may wait for the graphics builds to list their
             // devices.
             let planned = inner.placement(recipe, true);
-            let turn = inner.host.turn();
-            if stop.is_stopped() {
-                return Err(ProviderError::Interrupted);
-            }
-            // Under way from here: a pause lets it finish, only a stop at once ends it.
-            let stop = stop.in_flight();
+            let (turn, stop) = take_turn(&inner.host, &stop)?;
             let placement = inner.placement(recipe, true);
-            if placement != planned {
-                return Err(ProviderError::Transient(
-                    "Offline language models moved to another device; the request is sent again there"
-                        .into(),
-                ));
-            }
+            same_device(
+                &planned,
+                &placement,
+                "Offline language models moved to another device; the request is sent again there",
+            )?;
             let body = reading.body(recipe, &schema_value, limit)?;
             drop(reading);
             let req_fp = fingerprint(&[recipe.model.as_bytes(), &body]);
@@ -691,12 +687,7 @@ impl Provider for LocalLlm {
                 .settle(&placement, req_fp, asked, Work::Request)?;
             Ok((answer, inner.host.version().to_owned()))
         })
-        .await
-        .map_err(|e| {
-            ProviderError::Other(format!(
-                "The offline language model stopped unexpectedly: {e}"
-            ))
-        })??;
+        .await?;
         // Greedy decoding writes the same again: an answer cut short is not worth retrying.
         if answer.truncated {
             return Err(ProviderError::Other(format!(
@@ -707,10 +698,7 @@ impl Provider for LocalLlm {
         let output = ProcessOutput {
             text: answer.text,
             usage: answer.usage,
-            model_version: Some(format!(
-                "{} llama.cpp {version}",
-                model.file.trim_end_matches(".gguf")
-            )),
+            model_version: Some(version_of(model, &version)),
             ..ProcessOutput::default()
         };
         structured::finish(output, fields)

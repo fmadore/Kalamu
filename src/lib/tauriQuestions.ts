@@ -17,7 +17,6 @@ import { invoke } from './tauriCore.js';
 export const questionsApi = {
 	/** The saved sets, by name. */
 	listQuestionSets: () => invoke<SavedQuestions[]>('list_question_sets'),
-	getQuestionSet: (id: string) => invoke<SavedQuestions>('get_question_set', { id }),
 	/** The set with one edit made (none: as it is), the keys saving would give it and what keeps
 	 * it from being saved. Nothing is saved. */
 	editQuestionSet: (saved: SavedQuestions, edit: QuestionEdit | null) =>
@@ -25,8 +24,6 @@ export const questionsApi = {
 	/** Saved under its id, or as a new set; refused when it cannot be asked or has no name. */
 	saveQuestionSet: (saved: SavedQuestions) =>
 		invoke<SavedQuestions>('save_question_set', { saved }),
-	renameQuestionSet: (id: string, name: string) =>
-		invoke<SavedQuestions>('rename_question_set', { id, name }),
 	duplicateQuestionSet: (id: string, name: string) =>
 		invoke<SavedQuestions>('duplicate_question_set', { id, name }),
 	deleteQuestionSet: (id: string) => invoke<void>('delete_question_set', { id }),

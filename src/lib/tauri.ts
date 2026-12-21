@@ -261,7 +261,6 @@ export const api = {
 	/** The ceiling a job stops at, in US dollars, or `null` for none; taken at its next start. */
 	setJobCeiling: (id: string, ceilingUsd: number | null) =>
 		invoke<void>('set_job_ceiling', { id, ceilingUsd }),
-	jobCeiling: (id: string) => invoke<number | null>('job_ceiling', { id }),
 	/** The spending ledger by month, provider, model and project, for a year or every year. */
 	spendingReport: (year: number | null) => invoke<SpendingReport>('spending_report', { year }),
 	/** The ledger's lines of a year, or every year, as a workbook at `path` and CSV beside it;
@@ -269,13 +268,11 @@ export const api = {
 	exportSpending: (year: number | null, path: string) =>
 		invoke<string[]>('export_spending', { year, path }),
 	/** After a sample (#215): every page with one of its set-ups, the pages it read from the
-	 * cache; and another model on its pages. Each job is made, not started. */
+	 * cache. The job is made, not started. */
 	restEstimate: (job: string, setup: string) =>
 		invoke<RestEstimate>('rest_estimate', { job, setup }),
 	restOfSample: (job: string, setup: string, name: string) =>
 		invoke<Job>('rest_of_sample', { job, setup, name }),
-	compareSample: (job: string, provider: string, model: string, name: string) =>
-		invoke<Job>('compare_sample', { job, provider, model, name }),
 	/** From any finished job (#361): another model, or the same one asked otherwise, on its
 	 * documents or some of them, its set-ups copied from the cache and its corrections frozen
 	 * as the reference. Made, not started. The engine builds the request from what was chosen,
@@ -408,8 +405,6 @@ export const api = {
 		invoke<void>('undo_region_reading', { id, before }),
 	saveSpeakerNames: (jobId: string, names: SpeakerNames) =>
 		invoke<void>('save_speaker_names', { jobId, names }),
-	exportSource: (jobId: string, setupId: string, sourceId: string) =>
-		invoke<string[]>('export_source', { jobId, setupId, sourceId }),
 	compareSource: (jobId: string, sourceId: string) =>
 		invoke<ComparisonReport>('compare_source', { jobId, sourceId }),
 	jobScores: (jobId: string) => invoke<JobScores>('job_scores', { jobId }),

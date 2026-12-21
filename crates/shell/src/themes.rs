@@ -126,7 +126,7 @@ pub fn brief_request(
         .filter(|l| !l.is_empty())
         .map(|l| l.join("\n"));
     let mut absent: Vec<String> = matrix.absent_guide_themes.keys().cloned().collect();
-    absent.sort_by(|a, b| kalamu_core::collate::interface_order(a, b));
+    absent.sort_by(|a, b| crate::collate::interface_order(a, b));
     NextInterviewRequest {
         project_id: project,
         research_question: asked

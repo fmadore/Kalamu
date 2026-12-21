@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use kalamu_core::analysis::{THEME_FROM_GUIDE, THEME_FROM_INTERVIEW};
 use kalamu_core::{
     Anchor, CsvCells, DescriptionField, DocumentId, FieldAnswer, FieldKind, FieldValue, JobId,
     JobReading, ProjectError, ProjectId, Setup, SetupId, SourceId, Table, Task, TiedResults,
@@ -487,12 +488,11 @@ fn first_text(answer: &FieldAnswer) -> Option<&str> {
 
 fn resolve_entry_origin(raw: Option<&str>, added: bool) -> ThemeOrigin {
     if let Some(origin) = raw.map(str::trim).filter(|s| !s.is_empty()) {
-        if origin.eq_ignore_ascii_case("The researcher's guide")
-            || origin.eq_ignore_ascii_case("guide")
-        {
+        if origin.eq_ignore_ascii_case(THEME_FROM_GUIDE) || origin.eq_ignore_ascii_case("guide") {
             return ThemeOrigin::Guide;
         }
-        if origin.eq_ignore_ascii_case("The interview") || origin.eq_ignore_ascii_case("interview")
+        if origin.eq_ignore_ascii_case(THEME_FROM_INTERVIEW)
+            || origin.eq_ignore_ascii_case("interview")
         {
             return ThemeOrigin::Interview;
         }

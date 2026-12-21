@@ -10,6 +10,7 @@ mod contents;
 mod csv_export;
 mod decisions;
 mod docx;
+mod emphasis;
 mod geometry;
 mod json;
 mod layout;

@@ -55,15 +55,6 @@ pub fn emphasised(line: &str) -> Vec<Stretch<'_>> {
     out
 }
 
-/// The line as it reads once its emphasis is set: the marks that count taken out.
-pub fn without_marks(line: &str) -> String {
-    emphasised(line)
-        .into_iter()
-        .filter(|s| s.kind != Emphasis::Mark)
-        .map(|s| s.text)
-        .collect()
-}
-
 fn stretch(text: &str, kind: Emphasis) -> Stretch<'_> {
     Stretch { text, kind }
 }
@@ -114,6 +105,15 @@ fn beside_a_mark(c: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The line as it reads once its emphasis is set: the marks that count taken out.
+    fn without_marks(line: &str) -> String {
+        emphasised(line)
+            .into_iter()
+            .filter(|s| s.kind != Emphasis::Mark)
+            .map(|s| s.text)
+            .collect()
+    }
 
     /// Italics between slashes and bold between brackets, as `apparatus.test.ts` shows them.
     fn shown(line: &str) -> String {
