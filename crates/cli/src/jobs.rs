@@ -512,6 +512,9 @@ pub(crate) fn status_words(status: JobStatus, hold: Option<&JobHold>) -> String 
         }
         Some(JobHold::DiskFull { .. }) => " (the disk is full)".into(),
         Some(JobHold::NotDownloaded { model, .. }) => format!(" ({model} not downloaded)"),
+        Some(JobHold::NoConsent { provider }) => {
+            format!(" ({} needs consent)", provider.as_str())
+        }
         None => String::new(),
     };
     let words = match status {

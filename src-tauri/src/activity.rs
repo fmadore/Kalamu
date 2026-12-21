@@ -399,8 +399,13 @@ pub fn watch(app: &AppHandle, mut events: broadcast::Receiver<ProgressEvent>) {
                         tracing::warn!(error = %e, "the finished job was not told of");
                     }
                 }
-                // A change to a workflow run as a whole, or to what a job costs, moves no count.
-                Some(Ok(ProgressEvent::RunChanged { .. } | ProgressEvent::CostUpdated { .. })) => {}
+                // A change to a workflow run as a whole, to what a job costs, or to a paused
+                // job's hold moves no count.
+                Some(Ok(
+                    ProgressEvent::RunChanged { .. }
+                    | ProgressEvent::CostUpdated { .. }
+                    | ProgressEvent::JobHoldChanged { .. },
+                )) => {}
                 Some(Ok(_) | Err(RecvError::Lagged(_))) => {
                     due.get_or_insert_with(|| tokio::time::Instant::now() + SETTLE);
                 }

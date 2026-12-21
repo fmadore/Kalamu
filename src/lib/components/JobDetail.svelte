@@ -432,6 +432,12 @@
 				app.catalog ? providerNameOf(app.catalog, summary.hold.provider) : summary.hold.provider
 			)}
 		</p>
+	{:else if stopped && summary.hold?.kind === 'no_consent'}
+		<p class="banner" role="status">
+			{m.jobs.noConsentNotice(
+				app.catalog ? providerNameOf(app.catalog, summary.hold.provider) : summary.hold.provider
+			)}
+		</p>
 	{:else if stopped && (summary.hold?.kind === 'ceiling' || summary.hold?.kind === 'past_estimate' || summary.hold?.kind === 'month')}
 		<SpendingHold {jobId} hold={summary.hold} onresume={() => act(() => resumed(api.startJob))} />
 	{:else if stopped && summary.hold?.kind === 'not_downloaded'}

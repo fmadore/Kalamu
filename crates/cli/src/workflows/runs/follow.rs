@@ -141,6 +141,7 @@ fn job_of(event: &ProgressEvent) -> Option<JobId> {
         | ProgressEvent::CostUpdated { job_id, .. }
         | ProgressEvent::BatchWaiting { job_id, .. }
         | ProgressEvent::JobPausing { job_id }
+        | ProgressEvent::JobHoldChanged { job_id }
         | ProgressEvent::JobFinished { job_id, .. }
         | ProgressEvent::ModelLoaded { job_id, .. } => Some(*job_id),
         ProgressEvent::StepStarted { .. } | ProgressEvent::RunChanged { .. } => None,

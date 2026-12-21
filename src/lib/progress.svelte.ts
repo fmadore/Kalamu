@@ -154,6 +154,9 @@ export function applyProgress(event: ProgressEvent): void {
 		case 'job_pausing':
 			live.pausing = true;
 			break;
+		case 'job_hold_changed':
+			scheduleRow(event.job_id);
+			break;
 		case 'piece_updated':
 			live.pieces[`${event.setup_id}/${event.source_id}/${event.index}`] = {
 				status: event.status,

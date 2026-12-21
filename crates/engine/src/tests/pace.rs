@@ -280,3 +280,110 @@ async fn a_job_paused_for_the_connection_stays_paused_when_the_researcher_pauses
     // And Start resumes it, as any paused job.
     assert_eq!(run(&f, job.id).await, JobStatus::Completed);
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_job_paused_for_the_connection_stays_paused_with_a_hold_when_consent_was_withdrawn() {
+    struct ToggleConsent(AtomicBool);
+    impl kalamu_core::Consents for ToggleConsent {
+        fn agreed(&self, _provider: &ProviderId) -> bool {
+            self.0.load(Ordering::SeqCst)
+        }
+    }
+
+    let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
+    let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
+    let moody = Moody::new();
+    moody.cut_after.store(2, Ordering::SeqCst);
+    let engine = Engine::new(
+        store.clone(),
+        vec![moody.clone()],
+        kalamu_catalog::Catalog::bundled(),
+        PromptLibrary::in_memory(),
+        Arc::new(Keys),
+        EngineConfig {
+            concurrency: 3,
+            max_attempts: 3,
+            base_delay: Duration::from_secs(5),
+            app_version: "test".into(),
+            listening_cache: dir.path().join("listening"),
+            snapshots: dir.path().join("snapshots"),
+            ..EngineConfig::default()
+        },
+    );
+    let consent = Arc::new(ToggleConsent(AtomicBool::new(true)));
+    engine.set_consents(consent.clone());
+    let f = Fixture {
+        engine,
+        fake: Fake::new(),
+        store,
+        dir,
+    };
+
+    let job = f.new_job(vec![pages(&f, "register.pdf", 6)], &["fake-model"]);
+    let mut events = f.engine.subscribe();
+    f.engine
+        .start(job.id)
+        .unwrap_or_else(|e| panic!("start: {e}"));
+    assert_eq!(finished(&mut events, job.id).await, JobStatus::Paused);
+    assert_eq!(
+        f.engine
+            .job_summary(job.id)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .hold,
+        Some(JobHold::Unreachable {
+            provider: ProviderId::new("fake"),
+        })
+    );
+    let before = moody.answers.load(Ordering::SeqCst);
+
+    // Withdraw consent while offline, then restore the connection.
+    consent.0.store(false, Ordering::SeqCst);
+    moody.offline.store(false, Ordering::SeqCst);
+    moody.cut_after.store(usize::MAX, Ordering::SeqCst);
+
+    // The watch wakes up, sees the connection is back, is refused by consent, records
+    // `NoConsent`, and emits `JobHoldChanged` so the interface refreshes the banner.
+    loop {
+        match tokio::time::timeout(Duration::from_secs(600), events.recv()).await {
+            Ok(Ok(ProgressEvent::JobHoldChanged { job_id })) if job_id == job.id => break,
+            Ok(Ok(_)) => continue,
+            other => panic!("expected JobHoldChanged: {other:?}"),
+        }
+    }
+    assert!(
+        !f.engine.is_running(job.id),
+        "must not resume without consent"
+    );
+    assert_eq!(moody.answers.load(Ordering::SeqCst), before, "nothing sent");
+    let hold = f
+        .engine
+        .job_summary(job.id)
+        .unwrap_or_else(|e| panic!("{e}"))
+        .hold;
+    assert_eq!(
+        hold,
+        Some(JobHold::NoConsent {
+            provider: ProviderId::new("fake"),
+        })
+    );
+    assert!(!hold.as_ref().is_some_and(JobHold::resumes_itself));
+
+    // Re-consent and resume: the hold clears and the remaining pages finish without re-reading.
+    consent.0.store(true, Ordering::SeqCst);
+    f.engine
+        .start(job.id)
+        .unwrap_or_else(|e| panic!("resume: {e}"));
+    assert_eq!(finished(&mut events, job.id).await, JobStatus::Completed);
+    assert_eq!(
+        moody.answers.load(Ordering::SeqCst),
+        6,
+        "nothing paid twice"
+    );
+    assert!(
+        f.engine
+            .job_summary(job.id)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .hold
+            .is_none()
+    );
+}

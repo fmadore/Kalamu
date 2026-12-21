@@ -97,6 +97,9 @@ pub fn on_run_event(_app: &AppHandle, event: RunEvent) {
 /// The programs the app started end when it quits ([`super::unix::keep_children`]).
 pub use super::unix::keep_children;
 
+/// Restricts a file to the current user (`0o600`), for `kalamu-ipc.json`.
+pub use super::unix::restrict_to_current_user;
+
 /// Whether a keychain error means there is no keyring to keep keys in: the Secret Service
 /// could not be reached, or holds no collection (a session that logged in without a password
 /// never made one), or its keyring stays locked. Seen on Ubuntu 24.04 with automatic login:

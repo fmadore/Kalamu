@@ -1,6 +1,7 @@
 //! Windows: WebView2 (Chromium) plays the review's recordings, Notepad opens JSON files, and the
 //! window closes as Windows apps do, with the notification-area icon keeping running jobs.
 
+use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
 use std::process::Child;
@@ -10,7 +11,19 @@ use kalamu_media::Playback;
 use tauri::image::Image;
 use tauri::utils::config::AppDirectoriesOverride;
 use tauri::{App, AppHandle, RunEvent};
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED,
+    ERROR_SUCCESS, HANDLE, INVALID_HANDLE_VALUE, LocalFree,
+};
+use windows_sys::Win32::Security::Authorization::{
+    EXPLICIT_ACCESS_W, GRANT_ACCESS, NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, SetEntriesInAclW,
+    SetNamedSecurityInfoW, TRUSTEE_IS_SID, TRUSTEE_IS_USER, TRUSTEE_W,
+};
+use windows_sys::Win32::Security::{
+    ACL, DACL_SECURITY_INFORMATION, GetTokenInformation, NO_INHERITANCE,
+    PROTECTED_DACL_SECURITY_INFORMATION, TOKEN_QUERY, TOKEN_USER, TokenUser,
+};
+use windows_sys::Win32::Storage::FileSystem::FILE_ALL_ACCESS;
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
@@ -20,7 +33,8 @@ use windows_sys::Win32::System::Power::{
     PowerClearRequest, PowerCreateRequest, PowerRequestSystemRequired, PowerSetRequest,
 };
 use windows_sys::Win32::System::Threading::{
-    POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0,
+    GetCurrentProcess, OpenProcessToken, POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT,
+    REASON_CONTEXT_0,
 };
 
 use super::Moved;
@@ -318,6 +332,132 @@ impl Drop for PowerRequest {
     }
 }
 
+/// Restricts `path` to the current Windows user with a protected DACL (no inherited ACEs), used
+/// before writing the local CLI channel's session token (`kalamu-ipc.json`). Under the default
+/// `%LOCALAPPDATA%\Kalamu` folder the parent already grants only this user access; this keeps
+/// the secret private too when the data folder was moved onto a shared directory.
+///
+/// Volumes that do not support NTFS access lists (FAT32, exFAT) answer `ERROR_INVALID_FUNCTION`
+/// or `ERROR_NOT_SUPPORTED`: logged once and ignored so moving the data folder onto an external
+/// drive does not prevent the local channel from starting.
+// The crate denies unsafe code; these Win32 security calls are the exception, since every call
+// to the system's own API through windows-sys is unsafe.
+#[allow(unsafe_code)]
+pub fn restrict_to_current_user(path: &Path) -> std::io::Result<()> {
+    struct OwnedHandle(HANDLE);
+    impl Drop for OwnedHandle {
+        fn drop(&mut self) {
+            // SAFETY: `self.0` was returned by `OpenProcessToken` and is owned here alone.
+            unsafe { CloseHandle(self.0) };
+        }
+    }
+
+    struct LocalAcl(*mut ACL);
+    impl Drop for LocalAcl {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                // SAFETY: `self.0` was allocated by `SetEntriesInAclW` (`LocalAlloc`).
+                unsafe { LocalFree(self.0.cast()) };
+            }
+        }
+    }
+
+    let mut token: HANDLE = std::ptr::null_mut();
+    // SAFETY: `GetCurrentProcess` returns a valid pseudo-handle; `token` receives the handle.
+    let opened = unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) };
+    if opened == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    let token = OwnedHandle(token);
+
+    let mut needed: u32 = 0;
+    // SAFETY: querying required buffer size with a null buffer is documented for `TokenUser`.
+    let ok =
+        unsafe { GetTokenInformation(token.0, TokenUser, std::ptr::null_mut(), 0, &mut needed) };
+    if ok == 0 {
+        let err = std::io::Error::last_os_error();
+        if err.raw_os_error() != Some(ERROR_INSUFFICIENT_BUFFER as i32) {
+            return Err(err);
+        }
+    }
+    let words = (needed as usize)
+        .div_ceil(std::mem::size_of::<usize>())
+        .max(1);
+    let mut buf: Vec<usize> = vec![0; words];
+    let buf_bytes = u32::try_from(buf.len() * std::mem::size_of::<usize>())
+        .map_err(|_| std::io::Error::other("token user buffer too large"))?;
+    // SAFETY: `buf` is word-aligned (sufficient for `TOKEN_USER`) and holds `buf_bytes` bytes.
+    let ok = unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenUser,
+            buf.as_mut_ptr().cast(),
+            buf_bytes,
+            &mut needed,
+        )
+    };
+    if ok == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: `GetTokenInformation(TokenUser)` filled `buf` with a valid `TOKEN_USER` whose
+    // `User.Sid` points inside `buf`, which stays live until this function returns.
+    let user_sid = unsafe { (*buf.as_ptr().cast::<TOKEN_USER>()).User.Sid };
+    if user_sid.is_null() {
+        return Err(std::io::Error::other("current user SID was null"));
+    }
+
+    let ea = EXPLICIT_ACCESS_W {
+        grfAccessPermissions: FILE_ALL_ACCESS,
+        grfAccessMode: GRANT_ACCESS,
+        grfInheritance: NO_INHERITANCE,
+        Trustee: TRUSTEE_W {
+            pMultipleTrustee: std::ptr::null_mut(),
+            MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
+            TrusteeForm: TRUSTEE_IS_SID,
+            TrusteeType: TRUSTEE_IS_USER,
+            ptstrName: user_sid.cast(),
+        },
+    };
+    let mut raw_dacl: *mut ACL = std::ptr::null_mut();
+    // SAFETY: `ea` holds a valid SID pointing into `buf`; `raw_dacl` receives an ACL allocated
+    // with `LocalAlloc`, freed when `dacl` drops.
+    let status = unsafe { SetEntriesInAclW(1, &ea, std::ptr::null(), &mut raw_dacl) };
+    if status != ERROR_SUCCESS {
+        return Err(std::io::Error::from_raw_os_error(status as i32));
+    }
+    let dacl = LocalAcl(raw_dacl);
+
+    let mut wide: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: `wide` is a null-terminated UTF-16 path; `dacl.0` is a valid ACL owned by `dacl`.
+    let status = unsafe {
+        SetNamedSecurityInfoW(
+            wide.as_mut_ptr(),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            dacl.0,
+            std::ptr::null_mut(),
+        )
+    };
+    if status == ERROR_SUCCESS {
+        return Ok(());
+    }
+    if status == ERROR_INVALID_FUNCTION || status == ERROR_NOT_SUPPORTED {
+        tracing::warn!(
+            path = %path.display(),
+            code = status,
+            "volume does not support NTFS access lists; leaving kalamu-ipc.json permissions as inherited"
+        );
+        return Ok(());
+    }
+    Err(std::io::Error::from_raw_os_error(status as i32))
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -423,5 +563,130 @@ mod tests {
         );
         let installer = Path::new(r"C:\Users\you\AppData\Local\Kalamu\Kalamu.exe");
         assert_eq!(package_family(installer), None);
+    }
+
+    /// `restrict_to_current_user` sets a protected DACL with a single ACE for the current user,
+    /// and that protection stays on the file after `NamedTempFile::persist` renames it into
+    /// place (`kalamu-ipc.json`).
+    #[test]
+    #[allow(unsafe_code)]
+    fn restrict_to_current_user_sets_protected_user_only_dacl() {
+        use std::io::Write;
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Foundation::{ERROR_SUCCESS, LocalFree};
+        use windows_sys::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT};
+        use windows_sys::Win32::Security::{
+            ACCESS_ALLOWED_ACE, ACL, ACL_SIZE_INFORMATION, AclSizeInformation,
+            DACL_SECURITY_INFORMATION, EqualSid, GetAce, GetAclInformation,
+            GetSecurityDescriptorControl, GetTokenInformation, PSECURITY_DESCRIPTOR,
+            SE_DACL_PROTECTED, TOKEN_QUERY, TOKEN_USER, TokenUser,
+        };
+        use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut temp = tempfile::NamedTempFile::new_in(dir.path()).unwrap();
+        super::restrict_to_current_user(temp.path()).unwrap();
+        temp.write_all(br#"{"token":"secret"}"#).unwrap();
+        temp.as_file().sync_all().unwrap();
+        let target = dir.path().join("kalamu-ipc.json");
+        temp.persist(&target).unwrap();
+
+        // Read back the persisted file's DACL and control flags.
+        let wide: Vec<u16> = target
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let mut dacl: *mut ACL = std::ptr::null_mut();
+        let mut sd: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
+        let status = unsafe {
+            GetNamedSecurityInfoW(
+                wide.as_ptr(),
+                SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                &mut dacl,
+                std::ptr::null_mut(),
+                &mut sd,
+            )
+        };
+        assert_eq!(status, ERROR_SUCCESS);
+        assert!(!sd.is_null() && !dacl.is_null());
+
+        let mut control: u16 = 0;
+        let mut revision: u32 = 0;
+        assert_ne!(
+            unsafe { GetSecurityDescriptorControl(sd, &mut control, &mut revision) },
+            0
+        );
+        assert_ne!(
+            control & SE_DACL_PROTECTED,
+            0,
+            "DACL must block inherited ACEs from parent folders"
+        );
+
+        let mut size_info = ACL_SIZE_INFORMATION {
+            AceCount: 0,
+            AclBytesInUse: 0,
+            AclBytesFree: 0,
+        };
+        assert_ne!(
+            unsafe {
+                GetAclInformation(
+                    dacl,
+                    (&mut size_info as *mut ACL_SIZE_INFORMATION).cast(),
+                    std::mem::size_of::<ACL_SIZE_INFORMATION>() as u32,
+                    AclSizeInformation,
+                )
+            },
+            0
+        );
+        assert_eq!(
+            size_info.AceCount, 1,
+            "DACL must contain only the current user's ACE"
+        );
+
+        let mut ace_ptr: *mut std::ffi::c_void = std::ptr::null_mut();
+        assert_ne!(unsafe { GetAce(dacl, 0, &mut ace_ptr) }, 0);
+        let ace = unsafe { &*ace_ptr.cast::<ACCESS_ALLOWED_ACE>() };
+        let ace_sid: *const std::ffi::c_void = (&ace.SidStart as *const u32).cast();
+
+        // Compare the ACE's SID with the current process token's user SID.
+        let mut token = std::ptr::null_mut();
+        assert_ne!(
+            unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) },
+            0
+        );
+        let mut needed: u32 = 0;
+        unsafe { GetTokenInformation(token, TokenUser, std::ptr::null_mut(), 0, &mut needed) };
+        let mut buf: Vec<usize> = vec![0; (needed as usize).div_ceil(std::mem::size_of::<usize>())];
+        assert_ne!(
+            unsafe {
+                GetTokenInformation(
+                    token,
+                    TokenUser,
+                    buf.as_mut_ptr().cast(),
+                    (buf.len() * std::mem::size_of::<usize>()) as u32,
+                    &mut needed,
+                )
+            },
+            0
+        );
+        let user_sid = unsafe { (*buf.as_ptr().cast::<TOKEN_USER>()).User.Sid };
+        assert_ne!(
+            unsafe { EqualSid(ace_sid.cast_mut(), user_sid) },
+            0,
+            "the single ACE must name the current user"
+        );
+
+        unsafe {
+            windows_sys::Win32::Foundation::CloseHandle(token);
+            LocalFree(sd);
+        }
+
+        // The current user can still read and remove the persisted file.
+        let content = std::fs::read_to_string(&target).unwrap();
+        assert!(content.contains("secret"));
     }
 }

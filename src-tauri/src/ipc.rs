@@ -186,6 +186,10 @@ impl Host for AppHost {
     fn changed(&self, changed: Changed) {
         reload(&self.app, changed);
     }
+
+    fn restrict_endpoint_file(&self, path: &std::path::Path) -> std::io::Result<()> {
+        crate::platform::restrict_to_current_user(path)
+    }
 }
 
 /// The keychain as a handed command reads and writes it: through the keys the app holds in

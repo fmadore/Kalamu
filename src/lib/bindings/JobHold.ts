@@ -18,4 +18,4 @@ free_bytes?: number, } | { "kind": "not_downloaded", provider: ProviderId,
 /**
  * The model's id, or the language data's, as Settings › Offline models lists it.
  */
-model: string, };
+model: string, } | { "kind": "no_consent", provider: ProviderId, };

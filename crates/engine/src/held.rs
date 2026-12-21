@@ -133,9 +133,11 @@ impl Engine {
                     tracing::warn!(job = %id, error = %e, "the hold could not be kept");
                 }
             }
-            // The researcher frees space, or downloads the model, and starts the job again:
-            // nothing to watch.
-            JobHold::DiskFull { .. } | JobHold::NotDownloaded { .. } => {}
+            // The researcher frees space, downloads the model, or agrees to the provider again,
+            // and starts the job: nothing to watch.
+            JobHold::DiskFull { .. }
+            | JobHold::NotDownloaded { .. }
+            | JobHold::NoConsent { .. } => {}
         }
         let old = lock(&self.holds).insert(id, Held { hold, watch });
         if let Some(old) = old {
@@ -217,10 +219,26 @@ impl Engine {
                     if watch.is_stopped() {
                         return;
                     }
-                    tracing::info!(job = %id, %provider, "connection back: job resumed");
-                    if let Err(e) = engine.start(id) {
-                        tracing::warn!(job = %id, error = %e, "the job could not be resumed");
-                        engine.release_hold(id);
+                    match engine.start(id) {
+                        Ok(()) => {
+                            tracing::info!(job = %id, %provider, "connection back: job resumed");
+                        }
+                        Err(crate::EngineError::Consent {
+                            provider: unagreed, ..
+                        }) => {
+                            tracing::warn!(
+                                job = %id,
+                                provider = %unagreed,
+                                "connection back, but consent was withdrawn: job stays paused"
+                            );
+                            engine.keep_held(id, JobHold::NoConsent { provider: unagreed });
+                            engine.emit(ProgressEvent::JobHoldChanged { job_id: id });
+                        }
+                        Err(e) => {
+                            tracing::warn!(job = %id, error = %e, "the job could not be resumed");
+                            engine.release_hold(id);
+                            engine.emit(ProgressEvent::JobHoldChanged { job_id: id });
+                        }
                     }
                     return;
                 }

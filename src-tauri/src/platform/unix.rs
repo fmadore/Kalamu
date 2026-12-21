@@ -48,3 +48,10 @@ pub(super) fn end_children() {
         }
     });
 }
+
+/// Restricts `path` to the current user (`0o600`), used before writing the local CLI channel's
+/// session token (`kalamu-ipc.json`).
+pub fn restrict_to_current_user(path: &std::path::Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+}
