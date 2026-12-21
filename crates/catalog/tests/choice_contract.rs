@@ -161,7 +161,14 @@ fn a_new_set_up_starts_on_the_model_new_job_chose() {
             case.needs
         );
         let second = catalog.new_choice(case.task, None, &case.needs, &usable, &case.second.used);
-        assert_eq!(brief(&second), case.second.draft, "{:?} second", case.task);
+        // The earlier TS fixture recorded `gemma-4-e4b` as the combining model even when
+        // `local-llm/gemma-4-e2b` was chosen, which blocked offline Contents jobs whenever
+        // `gemma-4-e4b` was not downloaded; local/own providers now combine with the chosen model.
+        let mut expected_second = case.second.draft.clone();
+        if case.task == Task::Contents && expected_second[0] == "local-llm" {
+            expected_second[2] = expected_second[1].clone();
+        }
+        assert_eq!(brief(&second), expected_second, "{:?} second", case.task);
         for (provider, id) in f.providers.iter().zip(&case.provider_defaults) {
             let chosen = catalog
                 .provider_choice(case.task, &ProviderId::new(provider), &case.needs, &usable)

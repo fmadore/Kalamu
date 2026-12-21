@@ -311,18 +311,62 @@ impl Catalog {
     /// chosen: that provider's cheapest per output token, so one key is enough. None for
     /// another task, which has no such step.
     pub fn merge_choice(&self, task: Task, provider: &ProviderId) -> Option<&ModelInfo> {
+        self.merge_choice_usable(task, provider, &|_| true)
+    }
+
+    /// As [`Catalog::merge_choice`], preferring a model that is `usable` right now (for offline
+    /// providers, one already downloaded rather than the first in catalogue order) before falling
+    /// back to any offered merge model of `provider`.
+    pub fn merge_choice_usable(
+        &self,
+        task: Task,
+        provider: &ProviderId,
+        usable: &dyn Fn(&ModelInfo) -> bool,
+    ) -> Option<&ModelInfo> {
         if task != Task::Contents {
             return None;
         }
-        let mut models: Vec<&ModelInfo> = self
+        let offered: Vec<&ModelInfo> = self
             .merge_models()
             .into_iter()
             .filter(|m| &m.provider == provider && self.replacement(m).is_none() && !m.retired)
             .collect();
+        let ready: Vec<&ModelInfo> = offered.iter().copied().filter(|m| usable(m)).collect();
+        let mut models = if ready.is_empty() { offered } else { ready };
         let price = |m: &ModelInfo| m.pricing.output_per_mtok.unwrap_or(f64::INFINITY);
         // Stable, as the interface sorted them: equal prices keep the catalogue's order.
         models.sort_by(|a, b| price(a).total_cmp(&price(b)));
         models.first().copied()
+    }
+
+    /// The model that combines a table of contents' pages when `provider`/`model` reads them.
+    /// For cloud providers this is the provider's cheapest merge model (`merge_choice`); for
+    /// built-in offline engines and the researcher's own servers, where models have no per-token
+    /// price and are downloaded or loaded into memory individually, the chosen model combines
+    /// its own pages whenever it can, avoiding an un-downloaded default or a mid-job model swap.
+    pub fn merge_choice_for(
+        &self,
+        task: Task,
+        provider: &ProviderId,
+        model: &str,
+    ) -> Option<&ModelInfo> {
+        if task != Task::Contents {
+            return None;
+        }
+        let local_or_own = self
+            .provider(provider)
+            .is_some_and(|p| p.local || p.own.is_some());
+        if local_or_own
+            && let Some(same) = self.merge_models().into_iter().find(|m| {
+                &m.provider == provider
+                    && m.id == model
+                    && self.replacement(m).is_none()
+                    && !m.retired
+            })
+        {
+            return Some(same);
+        }
+        self.merge_choice(task, provider)
     }
 
     /// A new set-up, as New job opens one: [`Catalog::first_choice`]'s model, as
@@ -342,7 +386,7 @@ impl Catalog {
     }
 
     /// A set-up of `model` as New job opens one: with `preset_id`, the speakers and their times
-    /// asked for, and its provider's cheapest model to combine a table of contents' pages.
+    /// asked for, and its combining model for a table of contents ([`Catalog::merge_choice_for`]).
     pub fn choice_of(
         &self,
         task: Task,
@@ -351,7 +395,7 @@ impl Catalog {
         preset_id: Option<&str>,
     ) -> SetupChoice {
         let merge_model = self
-            .merge_choice(task, provider)
+            .merge_choice_for(task, provider, model)
             .map_or_else(String::new, |m| m.id.clone());
         SetupChoice {
             provider: provider.clone(),
@@ -486,7 +530,7 @@ impl Catalog {
             return None;
         }
         let merge_model = self
-            .merge_choice(task, &model.provider)
+            .merge_choice_for(task, &model.provider, &model.id)
             .map_or_else(String::new, |m| m.id.clone());
         Some(SetupChoice {
             provider: model.provider.clone(),
@@ -518,7 +562,8 @@ impl Catalog {
         }
         if listed(&choice.provider) {
             let merge_model = self
-                .merge_choice(task, &choice.provider)
+                .merge_choice_for(task, &choice.provider, &choice.model)
+                .or_else(|| self.merge_choice_usable(task, &choice.provider, usable))
                 .map_or_else(String::new, |m| m.id.clone());
             return Some(SetupChoice {
                 merge_provider: choice.provider.clone(),
@@ -609,7 +654,7 @@ impl Catalog {
                 if list.is_empty() {
                     continue;
                 }
-                if let Some(default_merge) = self.merge_choice(task, &p.id) {
+                if let Some(default_merge) = self.merge_choice_usable(task, &p.id, usable) {
                     merge_defaults.insert(p.id.as_str().to_string(), default_merge.id.clone());
                 }
                 merge_offered.insert(p.id.as_str().to_string(), list);

@@ -203,12 +203,34 @@ function mergeModelsFor(catalog: Catalog, rule: TaskRules, provider: string): Mo
 	return catalog.models.filter((m) => m.provider === provider && allowed.has(m.id));
 }
 
-function mergeDefault(catalog: Catalog, rule: TaskRules, provider: string): string {
+function mergeDefault(
+	catalog: Catalog,
+	rule: TaskRules,
+	provider: string,
+	usable?: Usable
+): string {
 	const list = mergeModelsFor(catalog, rule, provider);
-	const sorted = [...list].sort(
+	const ready = usable ? list.filter((m) => usable(m.provider, m.id)) : [];
+	const pool = ready.length > 0 ? ready : list;
+	const sorted = [...pool].sort(
 		(a, b) => (a.pricing.output_per_mtok ?? Infinity) - (b.pricing.output_per_mtok ?? Infinity)
 	);
 	return sorted[0]?.id ?? '';
+}
+
+function mergeDefaultFor(
+	catalog: Catalog,
+	rule: TaskRules,
+	provider: string,
+	model: string,
+	usable?: Usable
+): string {
+	const p = catalog.providers.find((x) => x.id === provider);
+	if (p && (p.local || p.own)) {
+		const same = mergeModelsFor(catalog, rule, provider).find((m) => m.id === model);
+		if (same) return same.id;
+	}
+	return mergeDefault(catalog, rule, provider, usable);
 }
 
 function providerDefault(
@@ -244,7 +266,7 @@ function choiceOf(
 		translate: false,
 		reasoning: null,
 		mergeProvider: provider,
-		mergeModel: mergeDefault(catalog, rule, provider)
+		mergeModel: mergeDefaultFor(catalog, rule, provider, model)
 	};
 }
 
@@ -452,7 +474,7 @@ export function choicesCommand(
 						provider: found.provider,
 						model: found.id,
 						mergeProvider: found.provider,
-						mergeModel: mergeDefault(catalog, rule, found.provider)
+						mergeModel: mergeDefaultFor(catalog, rule, found.provider, found.id)
 					};
 					used_last_offline = true;
 				}
@@ -469,7 +491,7 @@ export function choicesCommand(
 					if (list.length === 0) continue;
 					merge_providers.push(p.id);
 					merge_offered[p.id] = list;
-					const def = mergeDefault(catalog, rule, p.id);
+					const def = mergeDefault(catalog, rule, p.id, usable);
 					if (def) merge_defaults[p.id] = def;
 				}
 			}
@@ -513,7 +535,7 @@ export function choicesCommand(
 						setups[i] = {
 							...s,
 							mergeProvider: s.provider,
-							mergeModel: mergeDefault(catalog, rule, s.provider)
+							mergeModel: mergeDefaultFor(catalog, rule, s.provider, s.model, usable)
 						};
 						continue;
 					}
