@@ -218,7 +218,8 @@ fn licence(out: Out) {
              (with its affiliates) whose annual revenue is under 10 million US dollars; a \
              registered non-profit's non-commercial or research use is never limited by its \
              revenue. Kalamu does not distribute the models: they are downloaded from Liquid AI's own \
-             repositories, under that licence."
+             repositories, under that licence. NVIDIA's Nemotron 3.5 Decision 8B is under the \
+             permissive OpenMDW-1.1 licence."
         ),
         json!({
             "event": "offline_licence",
@@ -252,7 +253,7 @@ pub async fn download(
 ) -> Result<Code, CliError> {
     let id = id.trim();
     let models = engine_of(offline, id)?.clone();
-    if offline.decisions.find(id).is_some() {
+    if kalamu_offline::decision_has_non_free_licence(id) {
         licence(out);
     }
     if models.list().iter().any(|m| m.id == id && m.installed) {

@@ -48,6 +48,11 @@ The form's model list offers the models that can answer the questions:
   less sure on long spoken passages (and most of all outside Latin-script languages): use *d1-2B*
   when deciding texts and pictures alone, and *Gemini Decision 2* for spoken content, video files
   or YouTube links.
+- NVIDIA's *Nemotron 3.5 Decision 8B*, on this computer (about 5.8 GB, 16 GB+ computers,
+  permissive OpenMDW-1.1 licence): four times the size of *d1-2B*, for text-only corpora (up to
+  about 4,000 words per file) with calibrated probabilities and nothing sent anywhere. It does not
+  read pictures, PDF pages or audio: extract the text of scans first, or choose *d1-2B* /
+  *d1-Omni-2B* for images and audio.
 - A decision model on a server of your own, listed under **Other servers** once it has passed
   its trial ([below](#on-a-server-of-your-own)).
 
@@ -58,7 +63,7 @@ Under **More options**, **Level of detail** says how finely each picture or PDF 
 Gemini Decision 2: **Low**, **Medium (usual)** or **High**. A higher level reads finer detail and
 costs more, and the estimate beside **Start** changes with it.
 
-**What is sent, and what it costs.** With *d1-2B* and *d1-Omni-2B*, nothing leaves this computer
+**What is sent, and what it costs.** With *d1-2B*, *d1-Omni-2B* and *Nemotron 3.5 Decision 8B*, nothing leaves this computer
 and nothing is paid. With *Gemini Decision 2*, each file (or audio piece, or public YouTube link)
 goes to Google with the questions. A PDF page is sent as its picture, never as its text layer; a
 video file goes whole (up to 50 MB). Google bills what the model reads alone: $0.10 per million

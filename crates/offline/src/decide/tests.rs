@@ -209,7 +209,7 @@ static TINY_OMNI_ENCODER: ModelFile = ModelFile {
     pair: None,
     memory: None,
 };
-static TINY: [ModelFile; 2] = [
+static TINY: [ModelFile; 3] = [
     ModelFile {
         id: "d1-2b",
         file: "tiny.gguf",
@@ -228,6 +228,16 @@ static TINY: [ModelFile; 2] = [
         source: "",
         languages: &[],
         pair: Some(&TINY_OMNI_ENCODER),
+        memory: None,
+    },
+    ModelFile {
+        id: "nemotron-3.5-decision-8b",
+        file: "tiny-nemotron.gguf",
+        bytes: 3,
+        sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        source: "",
+        languages: &[],
+        pair: None,
         memory: None,
     },
 ];
@@ -281,6 +291,7 @@ fn setup(role: &str, downloaded: bool) -> Setup {
         std::fs::write(models.join("tiny-encoder.gguf"), b"abc").unwrap();
         std::fs::write(models.join("tiny-omni.gguf"), b"abc").unwrap();
         std::fs::write(models.join("tiny-omni-encoder.gguf"), b"abc").unwrap();
+        std::fs::write(models.join("tiny-nemotron.gguf"), b"abc").unwrap();
     }
     let host = Arc::new(LlamaHost::new(
         Some(fake(role, &dir.path().join("seen"))),
@@ -573,8 +584,13 @@ fn the_catalogue_matches_what_the_model_reads() {
             .unwrap_or_else(|| panic!("{} is not a decision model in the catalogue", file.id))
             .0
             .clone();
-        assert!(recipe(file.id).is_some());
-        assert!(file.pair.is_some(), "pictures need the image encoder");
+        let r = recipe(file.id).unwrap();
+        assert_eq!(
+            file.pair.is_some(),
+            r.pictures,
+            "multimodal models carry an encoder; text-only models do not ({})",
+            file.id
+        );
         for mime in &model.inputs {
             assert!(
                 INPUTS.contains(&mime.as_str()) || mime == "application/pdf",
@@ -617,8 +633,52 @@ fn a_new_model_file_is_a_decision_about_the_model_id() {
                 "d1-omni-2b-encoder",
                 "df82c605f811ab76c6ad27dcdadb7573630a4e7fd8207b527bf5184beb2669b3"
             ),
+            (
+                "nemotron-3.5-decision-8b",
+                "70d8ea741be0d1a896dac4b4dc57c750ac62a994dc919e5c47e6c72e8c0a0768"
+            ),
         ]
     );
+}
+
+#[tokio::test]
+async fn nemotron_starts_without_mmproj_and_refuses_pictures_and_audio() {
+    let s = setup("ok", true);
+    let set = questions();
+    let stop = StopSignal::default();
+
+    // Pictures and audio are refused before starting the server.
+    let picture = input("image/png", png());
+    let refused_pic = decide_with(
+        &s.decider,
+        "nemotron-3.5-decision-8b",
+        &picture,
+        &set,
+        &stop,
+    )
+    .await;
+    assert!(matches!(refused_pic, Err(ProviderError::Unsupported(_))));
+    let wav = input("audio/wav", b"RIFFfakewav".to_vec());
+    let refused_audio =
+        decide_with(&s.decider, "nemotron-3.5-decision-8b", &wav, &set, &stop).await;
+    assert!(matches!(refused_audio, Err(ProviderError::Unsupported(_))));
+    assert!(s.lines("starts").is_empty());
+
+    // Text runs cleanly with a single-file GGUF and no `--mmproj` flag.
+    let text = input("text/plain", b"Dakar, le 3 mai 1957.".to_vec());
+    let out = decide_with(&s.decider, "nemotron-3.5-decision-8b", &text, &set, &stop)
+        .await
+        .unwrap();
+    assert_eq!(out.decisions.len(), 3);
+    let started = &s.lines("starts")[0];
+    assert!(started.contains("tiny-nemotron.gguf"), "{started}");
+    assert!(
+        !started.contains("--mmproj"),
+        "text-only decision model must not pass --mmproj: {started}"
+    );
+    assert!(!has_non_free_licence("nemotron-3.5-decision-8b"));
+    assert!(has_non_free_licence("d1-2b"));
+    assert!(has_non_free_licence("d1-omni-2b"));
 }
 
 #[tokio::test]

@@ -27,7 +27,7 @@ no documents. Downloading uses your internet connection and disk space.
 | Degraded print, columns, tables, African languages & archives | **LightOnOCR-3** (1B & 4B), **GLM-OCR**, **Soma-1X Lite** | Vision models kept warm in memory across pages. Much better than Tesseract on hard pages, much slower on a processor. **LightOnOCR-3 1B** (1.1 GB), **LightOnOCR-3 4B** (4.8 GB, recommended for 16 GB+, strongest on archival print and handwriting) and **Soma-1X Lite** (2.7 GB, trained for ten African languages, handwriting and archival scans) place each block on the page (ALTO, PAGE XML, searchable PDF); **GLM-OCR** (1.4 GB) excels on CJK, tables and formulas without layout boxes. Like any language model, they can write text that is not on the page. |
 | Search by meaning | **EmbeddingGemma 2** (+ optional multimodal projector, 555 MB) | A small model (310 MB) that prepares a project's text for the [search by meaning and the map](projects.md#search-by-meaning-and-the-map), with an optional vision and audio projector for embedding images, audio and video frames locally into the same vector space. |
 | Analyses, tables of contents, correction, translation | **Gemma 4** (E2B, E4B, 12B, 26B-A4B, 31B) and **Qwen 4** (35B-A3B) | Curated Apache 2.0 language models across memory tiers (8 GB to 64 GB), kept warm in memory during a job. Stronger at larger sizes, though still weaker than top cloud models: check a sample. |
-| Quick decisions | **d1-2B** (2.0 GB) & **d1-Omni-2B** (2.2 GB, Liquid AI) | Answer a [quick decision](quick-decision.md)'s closed questions with probabilities: **d1-2B** for texts, pictures and PDF pages; **d1-Omni-2B** adds audio recordings (strong on sound events and spoken-language ID, weaker on long spoken passages). Not under a free licence: see [below](#quick-decisions-on-this-computer). |
+| Quick decisions | **d1-2B** (2.0 GB) & **d1-Omni-2B** (2.2 GB, Liquid AI), **Nemotron 3.5 Decision 8B** (5.8 GB, NVIDIA) | Answer a [quick decision](quick-decision.md)'s closed questions with probabilities: **d1-2B** for texts, pictures and PDF pages; **d1-Omni-2B** adds audio recordings (strong on sound events and spoken-language ID, weaker on long spoken passages); **Nemotron 3.5 Decision 8B** (16 GB+, permissive OpenMDW-1.1 licence) is four times larger for text-only corpora. Liquid AI's models are not under a free licence: see [below](#quick-decisions-on-this-computer). |
 
 Nothing is sent anywhere and nothing is billed. The price is time, and for the language models,
 quality.
@@ -70,28 +70,37 @@ From a terminal, `kalamu-cli offline download` fetches the same files from the s
 
 ## Quick decisions on this computer
 
-Under **Quick decisions**, Liquid AI's **d1-2B** (about 2.0 GB) and **d1-Omni-2B** (about 2.2 GB)
-answer a [quick decision](quick-decision.md)'s questions without sending anything. **d1-2B** reads
-texts of up to about 4,000 words at once, pictures, and PDF pages as pictures. **d1-Omni-2B** adds
-audio recordings (cut at pauses into pieces of up to 4 minutes): it is strong on sound events and
-spoken-language identification, but far less sure on long spoken passages (and most of all outside
-Latin-script languages) — prefer **d1-2B** for texts and pictures alone, and **Gemini Decision 2**
-for spoken content, video files or YouTube links. Kalamu runs both models in llama.cpp's server,
-which it starts on this computer when a job begins, reachable from this computer only, keeps while
-the job runs so the model is loaded once, and stops three minutes after the last file, when you
-remove the model, or when you quit.
+Under **Quick decisions**, Kalamu offers three offline decision models that answer a [quick decision](quick-decision.md)'s questions without sending anything:
 
-**Its licence is not a free one**, unlike every other model on this page. Liquid AI publishes
-d1-2B under the *LFM Open License v1.0*, which the section says above **Download**, with **Read
-the licence**:
+- **d1-2B** (about 2.0 GB, Liquid AI, 8 GB+ computers): reads texts of up to about 4,000 words at
+  once, pictures, and PDF pages as pictures.
+- **d1-Omni-2B** (about 2.2 GB, Liquid AI, 8 GB+ computers): adds audio recordings (cut at pauses
+  into pieces of up to 4 minutes). Strong on sound events and spoken-language identification, but
+  far less sure on long spoken passages (and most of all outside Latin-script languages) — prefer
+  **d1-2B** for texts and pictures alone, and **Gemini Decision 2** for spoken content, video files
+  or YouTube links.
+- **Nemotron 3.5 Decision 8B** (about 5.8 GB, NVIDIA, 16 GB+ computers, **OpenMDW-1.1** permissive
+  open licence): four times the size of **d1-2B**, answering text-only closed questions with
+  calibrated probabilities on up to about 4,000 words per document (needs about 7.5 GB of free
+  memory). It does not read pictures, PDF pages or audio: extract the text of scans first, or
+  choose **d1-2B** / **d1-Omni-2B** for images and audio.
 
-- anyone may use it for research, teaching or other non-commercial work;
+Kalamu runs all three in llama.cpp's server, which it starts on this computer when a job begins,
+reachable from this computer only, keeps while the job runs so the model is loaded once, and stops
+three minutes after the last file, when you remove the model, or when you quit.
+
+**Liquid AI's licence (`d1-2B` and `d1-Omni-2B`) is not a free one**, unlike every other model on
+this page (including NVIDIA's **Nemotron 3.5 Decision 8B**, which is under the permissive
+*OpenMDW-1.1* licence). Liquid AI publishes **d1-2B** and **d1-Omni-2B** under the *LFM Open License
+v1.0*, which the section says above **Download**, with **Read the licence**:
+
+- anyone may use them for research, teaching or other non-commercial work;
 - commercial use is allowed only to people and organisations, counted with their affiliates,
   whose annual revenue is under 10 million US dollars;
 - a registered non-profit's non-commercial or research use has no such limit.
 
-Kalamu does not distribute the model: **Download** fetches it from Liquid AI's own repository on
-Hugging Face, under that licence, and it is for you to check that your use is allowed.
+Kalamu does not distribute the models: **Download** fetches them from their pinned repositories on
+Hugging Face, under their respective licences, and it is for you to check that your use is allowed.
 
 ## How fast?
 

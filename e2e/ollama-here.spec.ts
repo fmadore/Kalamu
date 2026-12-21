@@ -67,6 +67,14 @@ test('a suggested model is downloaded by Ollama on this computer, then tried and
 			'Suggested for the search by meaning · 304 MB to download · for a computer with 8 GB of memory or more'
 		)
 	).toBeVisible();
+	await expect(
+		main.getByRole('button', { name: 'Download nemotron-3.5-decision:8b' })
+	).toBeVisible();
+	await expect(
+		main.getByText(
+			'Suggested for quick decisions · 8.9 GB to download · for a computer with 16 GB of memory or more'
+		)
+	).toBeVisible();
 
 	await main.getByRole('button', { name: 'Download gemma4:e2b' }).click();
 	await expect(main.getByText(/^Downloading… .* of 4\.6 GB$/)).toBeVisible();

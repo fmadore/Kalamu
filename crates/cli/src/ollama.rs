@@ -211,6 +211,7 @@ async fn status(
                 SuggestedTask::ReadPages => "reads pages",
                 SuggestedTask::Analyse => "analyses",
                 SuggestedTask::SearchByMeaning => "search by meaning",
+                SuggestedTask::QuickDecision => "quick decisions",
             })
             .collect();
         out.say(

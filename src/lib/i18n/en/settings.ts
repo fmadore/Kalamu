@@ -33,7 +33,8 @@ export const settings = {
 		tesseract: 'tesseract ocr print scan pdf language data text extraction',
 		ocr: 'ocr htr vision scan handwriting newspaper columns tables text extraction',
 		llm: 'llm language model analysis table of contents correction gemma local ai',
-		decision: 'quick decision screening triage classification d1-2b liquid licence license',
+		decision:
+			'quick decision screening triage classification d1-2b liquid nemotron nvidia openmdw licence license',
 		embedding: 'search by meaning semantic search embeddings vector map embeddinggemma',
 		ollama: 'ollama local server university institution self-hosted openai ssh tunnel endpoint',
 		addServer: 'add server connect ollama openai compatible custom endpoint',
@@ -254,14 +255,14 @@ export const settings = {
 		'Optional vision and audio encoders for EmbeddingGemma 2 (needs EmbeddingGemma 2 above). Embeds images, recordings and video frames on this computer into the same vector space as text; needs about 1.5 GB of free memory while running.',
 	decisionTitle: 'Quick decisions',
 	decisionHint:
-		'Liquid AI’s d1-2B answers a quick decision’s closed questions about texts, pictures and PDF pages with probabilities, on this computer: nothing is sent anywhere. It reads up to about 4,000 words of a text at once. It runs on the processor, or with Metal on a Mac, and keeps its model loaded while a job runs.',
+		'Answer a quick decision’s closed questions with probabilities on this computer: nothing is sent anywhere. Liquid AI’s d1-2B (texts, pictures and PDF pages) and d1-Omni-2B (adding audio) suit 8 GB computers; NVIDIA’s Nemotron 3.5 Decision 8B (text only, permissive OpenMDW-1.1 licence) is four times larger and suits 16 GB+ computers. Each reads up to about 4,000 words of a text at once, runs on the processor or with Metal on a Mac, and stays loaded while a job runs.',
 	decisionNoEngine:
 		'This copy of Kalamu was built without the engine that runs the offline decision model: the installers and the Store’s version carry it.',
 	decisionCpu: (missing: string) =>
 		`This processor lacks ${missing}, which the offline decision model needs. Use Gemini Decision 2 instead.`,
-	/** Beside the decision model's Download button: its licence is not a free one. */
+	/** Beside Liquid AI's decision models: their licence is not a free one. */
 	decisionLicence: (name: string) =>
-		`Not under a free licence: Liquid AI publishes d1-2B under the ${name}. Anyone may use it for research, teaching or other non-commercial work. Commercial use is allowed only to people and organisations, counted with their affiliates, whose annual revenue is under 10 million US dollars; a registered non-profit’s non-commercial or research use has no such limit. Kalamu does not distribute the model: it is downloaded from Liquid AI’s own repository, under this licence.`,
+		`Not under a free licence (d1-2B and d1-Omni-2B): Liquid AI publishes them under the ${name}. Anyone may use them for research, teaching or other non-commercial work. Commercial use is allowed only to people and organisations, counted with their affiliates, whose annual revenue is under 10 million US dollars; a registered non-profit’s non-commercial or research use has no such limit. Kalamu does not distribute the models: they are downloaded from Liquid AI’s own repositories, under this licence. Nemotron 3.5 Decision 8B is under NVIDIA’s permissive OpenMDW-1.1 licence.`,
 	decisionLicenceLink: 'Read the licence',
 	addLanguageData: 'Download a language for Tesseract',
 	/** Beside a language New job asked for whose data is not downloaded. */
@@ -317,7 +318,7 @@ export const settings = {
 	dataFolder: 'Data folder',
 	/** `{name}` marks a link; the names it shows are in `creditNames`. */
 	credits:
-		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0) and {qwen} (Apache 2.0). The full licences are in the licences folder installed with the app.',
+		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0) and {nemotron} (OpenMDW-1.1). The full licences are in the licences folder installed with the app.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'source',
@@ -334,7 +335,8 @@ export const settings = {
 		glm: 'GLM-OCR',
 		soma: 'Soma-1X Lite',
 		gemma: 'Gemma 4',
-		qwen: 'Qwen 4'
+		qwen: 'Qwen 4',
+		nemotron: 'Nemotron 3.5 Decision 8B'
 	},
 	privacy:
 		'Nothing is sent to the developer: no files, keys, results or usage data. AI output can contain fluent but wrong text; check a sample against the source.',

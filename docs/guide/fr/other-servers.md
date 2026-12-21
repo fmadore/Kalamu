@@ -247,6 +247,7 @@ auquel il convient, indiquées avant que rien ne commence :
 | `qwen4:35b-a3b` | la lecture des pages ; les analyses, corrections et traductions | environ 37 Go | 64 Go de mémoire ou plus |
 | `qwen3:4b` | les analyses, corrections et traductions (il réfléchit avant de répondre, donc plus lentement) | environ 2,5 Go | 8 Go de mémoire ou plus |
 | `embeddinggemma-2:270m` | la recherche par le sens | environ 304 Mo | 8 Go de mémoire ou plus |
+| `nemotron-3.5-decision:8b` | les décisions rapides (texte seul, Ollama 0.35.0+) | environ 8,9 Go (7,2 Go sur puce Apple) | 16 Go de mémoire ou plus |
 
 La mémoire est une suggestion, comme à l’étape 2, et non une mesure : les essais de Kalamu
 n’ont pas encore chronométré un modèle Gemma 4 ou Qwen 4 lisant des pages. `embeddinggemma-2:270m`
@@ -256,7 +257,7 @@ processeur, sans carte graphique, mais la préparation d’un grand projet pour 
 sens est alors plus lente. Les versions précédentes de Kalamu proposaient le premier
 EmbeddingGemma (`embeddinggemma:latest`) : un projet déjà préparé avec lui le garde, car les
 vecteurs de deux modèles ne se comparent pas ; seul ce qui est proposé aux nouveaux
-téléchargements a changé. Kalamu ne sait
+téléchargements a changé. `nemotron-3.5-decision:8b` est le modèle de décision texte seul 8 Md de NVIDIA (OpenMDW-1.1), qui répond aux questions fermées via `/v1/systemone` dans Ollama 0.35.0 et plus récent (il ne lit ni images, ni pages de PDF, ni audio). Kalamu ne sait
 pas combien de mémoire a votre ordinateur : elle est indiquée dans **Paramètres › Système ›
 Informations système** sous Windows, **menu Pomme › À propos de ce Mac** sur un Mac, ou
 **Paramètres › Système › À propos** sous Linux (ou `free -h` dans un terminal ; étape 2

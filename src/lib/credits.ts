@@ -18,7 +18,8 @@ export const CREDIT_URLS: Record<string, string> = {
 	glm: 'https://huggingface.co/zai-org/GLM-OCR',
 	soma: 'https://huggingface.co/AminiTech/Soma-1X-lite',
 	gemma: 'https://huggingface.co/google/gemma-4-E4B-it',
-	qwen: 'https://huggingface.co/Qwen/Qwen4-35B-A3B'
+	qwen: 'https://huggingface.co/Qwen/Qwen4-35B-A3B',
+	nemotron: 'https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16'
 };
 
 /** The author's page, linked from Settings → About. */

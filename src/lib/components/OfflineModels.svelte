@@ -705,7 +705,7 @@
 				/>
 			</div>
 		{/if}
-		{#if confirmLarge}
+		{#if confirmLarge && llm.some((mod) => mod.id === confirmLarge?.id)}
 			<div class="warning small confirm-large" role="alert">
 				<p>{m.settings.confirmLargeModel(confirmLarge.name, confirmLarge.needGb, systemRamGb)}</p>
 				<div class="actions">
@@ -751,6 +751,22 @@
 					missingCpu || noDecisionEngine
 				)}
 			{/each}
+			{#if confirmLarge && visibleDecision.some((mod) => mod.id === confirmLarge?.id)}
+				<div class="warning small confirm-large" role="alert">
+					<p>{m.settings.confirmLargeModel(confirmLarge.name, confirmLarge.needGb, systemRamGb)}</p>
+					<div class="actions">
+						<button
+							class="btn sm primary"
+							onclick={() => confirmLarge && void download(confirmLarge.id)}
+						>
+							{m.settings.downloadAnyway}
+						</button>
+						<button class="btn sm" onclick={() => (confirmLarge = null)}>
+							{m.settings.cancel}
+						</button>
+					</div>
+				</div>
+			{/if}
 		</div>
 	{/if}
 	{#if visibleEmbedding.length > 0}

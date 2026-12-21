@@ -378,6 +378,7 @@ mod tests {
             "soma-1x-lite",
             "d1-2b",
             "d1-omni-2b",
+            "nemotron-3.5-decision-8b",
             "whisper-large-v3",
             "whisper-large-v3-turbo",
             "whisper-small",
@@ -425,8 +426,20 @@ mod tests {
             estimate_model(&m8, "gemma-4-12b").unwrap().level,
             UsabilityLevel::Unlikely
         );
+        assert_eq!(
+            estimate_model(&m8, "nemotron-3.5-decision-8b")
+                .unwrap()
+                .level,
+            UsabilityLevel::Unlikely
+        );
 
         let m16 = mac(16);
+        assert_eq!(
+            estimate_model(&m16, "nemotron-3.5-decision-8b")
+                .unwrap()
+                .level,
+            UsabilityLevel::Good
+        );
         assert_eq!(
             estimate_model(&m16, "lightonocr-3-4b").unwrap().level,
             UsabilityLevel::Good

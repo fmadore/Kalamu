@@ -53,6 +53,11 @@ La liste des modèles du formulaire propose les modèles qui peuvent répondre a
   bien moins sûr sur de longs passages parlés (surtout hors langues à écriture latine) : préférez
   *d1-2B* pour les textes et images seuls, et *Gemini Decision 2* pour le contenu parlé, les
   fichiers vidéo ou les liens YouTube ;
+- *Nemotron 3.5 Decision 8B* de NVIDIA, sur cet ordinateur (environ 5,8 Go, ordinateurs dès 16 Go,
+  licence ouverte permissive OpenMDW-1.1) : quatre fois plus grand que *d1-2B*, pour les corpus
+  texte seul (jusqu’à environ 4 000 mots par fichier) avec des probabilités calibrées et rien
+  d’envoyé nulle part. Il ne lit ni images, ni pages de PDF, ni audio : extrayez d’abord le texte
+  des numérisations, ou choisissez *d1-2B* / *d1-Omni-2B* pour les images et l’audio ;
 - un modèle de décision d’un serveur à vous, sous **Autres serveurs** une fois son essai réussi
   ([plus bas](#sur-un-serveur-a-vous)).
 
@@ -63,7 +68,7 @@ Sous **Plus d’options**, **Niveau de détail** dit avec quelle finesse Gemini 
 image ou page de PDF : **Bas**, **Moyen (habituel)** ou **Élevé**. Un niveau plus élevé lit les
 petits détails et coûte plus cher, et l’estimation à côté de **Lancer** suit ce choix.
 
-**Ce qui est envoyé, et ce que cela coûte.** Avec *d1-2B* et *d1-Omni-2B*, rien ne quitte cet
+**Ce qui est envoyé, et ce que cela coûte.** Avec *d1-2B*, *d1-Omni-2B* et *Nemotron 3.5 Decision 8B*, rien ne quitte cet
 ordinateur et rien n’est payé. Avec *Gemini Decision 2*, chaque fichier (ou morceau audio, ou lien
 YouTube public) part chez Google avec les questions. Une page de PDF est envoyée comme image,
 jamais comme couche texte ; un fichier vidéo part en entier (jusqu’à 50 Mo). Google facture

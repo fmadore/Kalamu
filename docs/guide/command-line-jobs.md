@@ -184,9 +184,11 @@ document is it?*, *How legible is it?*) and keeps, for each picture or page, the
 answer rather than a text. It runs on Google's **Gemini Decision 2**, with a Gemini key (reading
 pictures, PDF pages, texts, audio recordings in pieces of up to 20 minutes, video files up to 50 MB
 whole, and public YouTube links); or with `--model d1-2b` on Liquid AI's **d1-2B** on this computer
-(texts and pictures) or `--model d1-omni-2b` on **d1-Omni-2B** (adding audio recordings in pieces of
+(texts and pictures), `--model d1-omni-2b` on **d1-Omni-2B** (adding audio recordings in pieces of
 up to 4 minutes — strong on sound events and spoken-language ID, weaker on long spoken passages),
-once `kalamu-cli offline download d1-2b` or `d1-omni-2b` has fetched it: nothing is sent or paid,
+or `--model nemotron-3.5-decision-8b` on NVIDIA's **Nemotron 3.5 Decision 8B** (text-only, 16 GB+,
+permissive OpenMDW-1.1 licence),
+once `kalamu-cli offline download d1-2b`, `d1-omni-2b` or `nemotron-3.5-decision-8b` has fetched it: nothing is sent or paid,
 and `--resolution` does not apply to them ([Working offline](offline.md#quick-decisions-on-this-computer));
 or on a decision model of a server of your own that passed its trial
 ([Quick decision](quick-decision.md#on-a-server-of-your-own)), named with `--model
