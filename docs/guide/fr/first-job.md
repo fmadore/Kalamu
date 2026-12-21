@@ -13,13 +13,18 @@ Commencez petit. Prenez trois ou quatre pages représentatives de vos documents,
 propres : un premier traitement sert à voir si un modèle lit bien *vos* documents, et ce que
 cela coûte.
 
-## 1. Choisir la tâche et les fichiers
+## 1. Ajouter les fichiers et vérifier la tâche
 
 Ouvrez **Nouveau traitement** (<kbd>Ctrl</kbd> <kbd>N</kbd>, ou <kbd>⌘</kbd> <kbd>N</kbd> sur un
-Mac) et choisissez **Extraire le texte**. Ajoutez un PDF ou des images (JPEG, PNG, TIFF) : vous
-pouvez les sélectionner depuis votre ordinateur ou les faire glisser dans la fenêtre de Kalamu. Un dossier de pages
-photographiées peut être lu comme un seul document, les pages étant prises dans l’ordre de leurs
-noms.
+Mac). Cliquez sur **Ajouter des fichiers** ou déposez un PDF ou des images (JPEG, PNG, TIFF)
+dans la fenêtre. Vérifiez que la tâche **Extraire le texte** est sélectionnée. Kalamu peut lire
+un dossier de pages photographiées comme un seul document, dans l’ordre des noms de fichiers.
+
+Si un enregistrement n’apparaît pas dans la fenêtre de sélection, choisissez
+**Tous les fichiers pris en charge**. Si vous ajoutez ensemble un enregistrement et un PDF,
+Kalamu indique quel fichier la tâche choisie ne peut pas lire et propose une tâche adaptée.
+Ajouter des fichiers locaux et consulter ces suggestions ne coûte rien et n’envoie rien
+à un fournisseur.
 
 ### Nommer les pages d’un document de photos
 
@@ -212,6 +217,12 @@ seule fois pour tous les modèles** revient à un seul.
 orthographes anciennes si vous les connaissez.
 
 ## 4. Vérifier l’estimation et lancer
+
+Vérifiez le nombre de fichiers, la **Destination** et les **Résultats** près du coût estimé.
+Même si un modèle est installé sur votre ordinateur, le traitement choisi peut envoyer
+vos fichiers à un service en ligne. Pour comparer les résultats, ouvrez **Comparer des modèles**
+dans la section du modèle. Si le fournisseur propose le traitement par lots, ouvrez
+**Rapidité et traitement par lots** pour comparer les tarifs avant de lancer le traitement.
 
 En bas, le **Coût estimé** est calculé à partir du nombre de pages et des prix publiés par le
 fournisseur. C’est une estimation : seule la facture du fournisseur fait foi, et elle en est

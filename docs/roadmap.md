@@ -6,6 +6,9 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
 ## Status (20 December 2026)
 
+The [interface review and implementation plan](design/ui-evolution.md) tracks the desktop
+usability work, its baseline, acceptance checks and verification by platform.
+
 **Version 2.0.0** ([notes](release-2.0.0.md)) was published on 18 December 2026. It ships quick
 decisions (cloud, own server and offline), bundles `kalamu-cli` with near-complete command-line
 parity, adds Gemini Helium and Mistral 5 Flash / Nano, reads YouTube videos visually, supports

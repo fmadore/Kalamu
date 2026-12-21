@@ -13,6 +13,21 @@ description: Reviewing, correcting and comparing AI results against their source
 Open any job to review it. The source is on the left: the scan on a dark background, or the
 player for a recording. The text is on the right.
 
+In a narrow window the result opens first. Choose **Source** to see the scan or player,
+**Text** to return to the transcript or extraction, or **Split view** to see both. For other
+tasks the result button names what you are checking, such as **Answers**. When comparing
+readings, **Text compared** shows the other reading. You can check the source while editing
+and come back to your draft. Changing the view sends nothing to a model and costs nothing.
+
+On a smaller laptop the job list folds away during review. You can still open it with
+<kbd>Ctrl</kbd> <kbd>B</kbd> (<kbd>⌘</kbd> <kbd>B</kbd> on a Mac). In a short window,
+page numbers and check marks replace thumbnails and zoom controls sit below the scan.
+
+If a workflow is waiting, expand the step above the source to see what happens next.
+**Mark as reviewed** applies to the current page or part. **Continue** lets the workflow
+go on using the results as you left them. The next step can send data to its provider
+and incur charges. Use **See the workflow** to check the steps first.
+
 - **Move between pages** with <kbd>Page Down</kbd> and <kbd>Page Up</kbd>, or the page list.
 - **Zoom** the scan around the pointer, and drag to move it. <kbd>Ctrl</kbd> <kbd>0</kbd>
   (<kbd>⌘</kbd> <kbd>0</kbd> on a Mac) or **Fit width** fits the page to the pane's width again.

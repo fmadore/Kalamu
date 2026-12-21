@@ -70,6 +70,9 @@ project's documents and a library's volume, export profiles, QDA files and items
 
 ## Results: review, corrections and export
 
+Switching between source, result and split view only arranges the review window. It has no
+command-line equivalent and never changes a result or approves a workflow step.
+
 | What | App command(s) | Command line |
 | --- | --- | --- |
 | Export a job's results in one format, corrections included | `job_outputs`, `export_source` | **Done**: `export <job> <format>` |

@@ -71,8 +71,15 @@ after asking whether to keep a running job going.
 ## The first launch
 
 The first time Kalamu opens, with no key saved and nothing installed on the computer, it opens
-on **Settings** with **Welcome to Kalamu**. It offers two ways to start, and you can add the
-other later:
+on **Settings** with **Welcome to Kalamu**. Choose **Recording**, **Scan or photo**,
+**Existing text** or **YouTube link** to see where your material goes and what it
+costs. Exploring these choices sends nothing and starts no download. For a public
+YouTube link, only the online option applies. Adding the link in **New job** asks
+YouTube for the title. Google bills by duration when you run the job.
+
+**Go straight to settings** skips the introduction. **Show setup choices** brings
+it back while you have no key or installed model. For files on your computer you
+can choose either route.
 
 - **Use a model on this computer**: free, with no account, and nothing leaves your computer.
   The model is downloaded once and is slower than an online one. See
@@ -83,14 +90,25 @@ other later:
 Once either is in place, Kalamu no longer opens on Settings. **Read the guide**, in the welcome,
 the **Glossary** and **Settings › About**, opens this guide in the language of the interface.
 
+## Find a setting
+
+Open **Settings** and type in **Find a setting**. Try *backup* for your safety copies or
+*monthly budget* for your spending limit. Choose a result to go there. The search runs on
+this computer, costs nothing and changes no settings. In a narrow window, choose a section
+from the list. **General** starts with the theme, language and both text sizes.
+
+In **Storage**, check the latest safety copy before opening a copy. In **Spending**, the
+figure beside the monthly limit stays on this month even when you view an earlier year.
+
 ## Add an API key
 
 1. Open **Settings** (<kbd>Ctrl</kbd> <kbd>,</kbd> on Windows and Linux, <kbd>⌘</kbd> <kbd>,</kbd>
    on a Mac), then **API keys**.
 2. Beside the provider you want, **Get a key** opens the provider's own page, where you create
    the key. Copy it.
-3. Paste it into Kalamu, **Save**, then **Test**: Kalamu answers with the number of models the
-   key can use.
+3. Paste the key and choose **Save**. Kalamu tests the key and reports how many models it can
+   use. For a saved key, **Test** asks the provider again without sending your documents.
+   Choose **Change** to enter a replacement. **Cancel** keeps the saved key.
 
 The key is kept in Windows Credential Manager, the macOS Keychain or, on Linux, your desktop's
 keyring (GNOME Keyring or KWallet, through the Secret Service), never in a file of Kalamu's, and is sent only to its provider. On Linux a keyring must be open: if none is, as after a
@@ -115,14 +133,30 @@ The sidebar on the left holds everything:
 | **New job** | Choose files, a model and a prompt, see the estimated cost, and start. |
 | **Projects** | Your documents grouped by research project, with every reading made of them, a search, a dictionary of names and a list of what still needs checking. |
 | **Workflows** | Several steps run one after another: read the text, check it, then analyse it. |
-| **Jobs** | Every job you ran, to search, sort, rename or delete. |
+| **All jobs** | Every job you ran, to search, sort, rename or delete. |
 | **Prompts** | The instructions models are given: the ones Kalamu ships and your own. Its **Question sets** tab holds the questions of a [quick decision](quick-decision.md). |
 | **Settings** | API keys, offline models, other servers, spending, storage, language, theme and text size. |
 | **Glossary** | Plain explanations of the words these tools use, from OCR to hallucination. |
 
-Under these, the sidebar lists your jobs: *Running*, *Unfinished*, *For you to check*, and
-*Finished*. A job that was paused, or cut short because the app was closed, is offered at the
-foot of the sidebar with a **Resume** button.
+**All jobs** and its count stay above the list as you scroll. A paused or interrupted
+job shown under **To resume** appears only once in the sidebar. Select its name to see
+where it stopped, or choose **Resume** to continue with the same provider. Opening the
+job sends nothing and costs nothing. Resuming can send the remaining work to the
+provider and incur charges.
+
+In **All jobs**, check two rows and choose a project under **Add to a project…**.
+When the toolbar closes, the keyboard returns to the first selected row. To rename
+one job, open its actions menu and choose **Rename**. Press <kbd>Enter</kbd> to save
+or <kbd>Escape</kbd> to cancel. Both return to the row’s menu button. If the new
+name no longer matches your search, focus returns to the search field.
+
+In **Workflows**, look under **Runs** above the examples for a step waiting for you.
+A job can be done while the next step waits for your review. If several steps use a
+model with a suggested replacement, one notice lists the steps. You decide separately
+for each step whether to switch.
+
+Choose **Keyboard** in the **Glossary**, in a term’s help bubble or in **Settings › About**
+to go straight to the shortcuts for your system.
 
 From the keyboard, the first press of <kbd>Tab</kbd> shows **Skip to main content**: press
 <kbd>Enter</kbd> to go past the sidebar straight to the screen's own controls. On a Mac,

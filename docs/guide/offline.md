@@ -11,6 +11,11 @@ description: Offline transcription, OCR and analysis in Kalamu with Whisper, Coh
 ![Settings: the offline models, each with its size and a download button](../store/screenshots/windows/en/10-offline.png)
 *Settings › Offline models: download what you need, remove what you do not.*
 
+In **Settings › Offline models**, use **By task** to find a model. Check its size and
+limits before downloading. Use **Installed**, **Available** or **Interrupted** to narrow
+the list. **Show** takes you to the download controls. Browsing the list is free and sends
+no documents. Downloading uses your internet connection and disk space.
+
 ## What runs offline
 
 | For | Model | What to expect |
