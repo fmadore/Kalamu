@@ -225,4 +225,22 @@ describe('live progress', () => {
 		expect(app.live.missed.pieces).toEqual({});
 		await vi.waitFor(() => expect(app.jobs.map((j) => j.id)).toEqual(['missed']));
 	});
+
+	it('refreshes the job row when a paused job hold changes', async () => {
+		// Let any real-clock row timer left by the previous test settle first.
+		await new Promise((done) => setTimeout(done, 600));
+		vi.useFakeTimers();
+		try {
+			jobs.rows = [];
+			jobs.list = [{ id: 'held-job', pieces_finished: 2 }];
+			jobs.finished = 2;
+			app.jobs = [{ id: 'held-job', pieces_finished: 1 } as never];
+			applyProgress({ type: 'job_hold_changed', job_id: 'held-job' });
+			await vi.advanceTimersByTimeAsync(500);
+			expect(jobs.rows).toEqual(['held-job']);
+			expect(app.jobs[0].pieces_finished).toBe(2);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });

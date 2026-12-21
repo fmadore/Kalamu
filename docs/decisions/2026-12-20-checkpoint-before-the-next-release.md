@@ -95,8 +95,14 @@ a project's choices in either order. They are now ordered by time, then by id.
 - The interface's stand-in still works out which models can run, held to 219 answers written
   by Rust; `nameTaken`, `sameAddress` and `limitsProblem` are still mirrored in TypeScript;
   `canWorkOffline`, `hasKey` and `readyToWork` stay there.
-- A job refused consent when Kalamu resumes it says so in the log, not yet in the interface.
-- Whether `kalamu-ipc.json` needs an access list of its own on Windows is not decided.
+
+Done on 21 December 2026 (from [#551](https://github.com/fmadore/Kalamu/issues/551)):
+
+- A job refused consent when Kalamu resumes it after a lost connection now records
+  `JobHold::NoConsent`, emits `ProgressEvent::JobHoldChanged`, and tells the researcher in
+  the job banner (and `kalamu-cli` status).
+- `kalamu-ipc.json` now receives a protected user-only NTFS DACL on Windows
+  (`platform::restrict_to_current_user`) before the token is written.
 
 ## Consequences and candidate checks
 

@@ -81,3 +81,14 @@ them back, wrote the keychain directly, and made a second set of offline engines
 - **A handed command runs on a thread of its own** with the command line's 16 MiB stack, and its
   output waits in a queue of 1024 messages, past which the command waits for the terminal.
 - **The test build (`test-overrides`) starts no channel.**
+
+## Amended 2026-12-21 · user-only Windows access list on `kalamu-ipc.json`
+
+On Windows, the default `%LOCALAPPDATA%\Kalamu` data folder already inherits user-only NTFS
+permissions, but a researcher can move the data folder to another drive or shared folder
+(Settings › Storage). Before writing the session token to the temporary file that becomes
+`kalamu-ipc.json`, `AppHost::restrict_endpoint_file` calls
+`platform::restrict_to_current_user` (`src-tauri/src/platform/windows.rs`), which sets a
+protected DACL (`PROTECTED_DACL_SECURITY_INFORMATION`, blocking inherited ACEs) granting
+`FILE_ALL_ACCESS` to the current Windows user SID alone. Volumes without NTFS ACLs (FAT32,
+exFAT) log a warning and keep inherited permissions so external drives remain usable.

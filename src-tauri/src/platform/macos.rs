@@ -176,6 +176,9 @@ pub fn on_run_event(app: &AppHandle, event: RunEvent) {
 /// has no Job Object, and nothing ends a child when its parent dies.
 pub use super::unix::keep_children;
 
+/// Restricts a file to the current user (`0o600`), for `kalamu-ipc.json`.
+pub use super::unix::restrict_to_current_user;
+
 /// Quit from the application menu (Cmd+Q): at once when idle; otherwise the window comes back
 /// and the interface asks first, whether to leave changes not saved, then whether to pause the
 /// jobs or keep them running from the menu bar. The red button only hides the window, which

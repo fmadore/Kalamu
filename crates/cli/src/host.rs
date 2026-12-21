@@ -78,6 +78,14 @@ pub trait Host: Send + Sync {
     /// Told once the command ended what it may have changed on the disk that the app holds a
     /// copy of, to read again.
     fn changed(&self, changed: Changed);
+
+    /// Restricts the temporary file at `path` that will become `kalamu-ipc.json` to the current
+    /// user before the session token is written to it. On Unix `write_endpoint` sets mode
+    /// `0o600` directly; on Windows the app sets a protected user-only DACL so a data folder
+    /// moved onto a shared directory does not inherit read access for other local users.
+    fn restrict_endpoint_file(&self, _path: &std::path::Path) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 /// Why the servers were left as they were.

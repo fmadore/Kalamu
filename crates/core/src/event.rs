@@ -64,6 +64,11 @@ pub enum ProgressEvent {
     JobPausing {
         job_id: JobId,
     },
+    /// The job's hold changed while it stayed paused (for instance, a provider answered again
+    /// after a lost connection, but consent to send files to it had been withdrawn).
+    JobHoldChanged {
+        job_id: JobId,
+    },
     JobFinished {
         job_id: JobId,
         status: JobStatus,
@@ -101,6 +106,7 @@ impl ProgressEvent {
             | Self::CostUpdated { job_id, .. }
             | Self::BatchWaiting { job_id, .. }
             | Self::JobPausing { job_id }
+            | Self::JobHoldChanged { job_id }
             | Self::JobFinished { job_id, .. }
             | Self::ModelLoaded { job_id, .. }
             | Self::StepStarted { job_id, .. } => *job_id,

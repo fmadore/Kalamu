@@ -326,6 +326,10 @@ pub enum JobHold {
         /// The model's id, or the language data's, as Settings › Offline models lists it.
         model: String,
     },
+    /// The job was paused for want of a connection, and the provider answered again, but the
+    /// researcher withdrew consent to send files to it meanwhile: Kalamu kept it paused until
+    /// they agree again and resume it.
+    NoConsent { provider: crate::ProviderId },
 }
 
 impl JobHold {
@@ -334,9 +338,9 @@ impl JobHold {
         match self {
             Self::Unreachable { .. } => true,
             Self::Ceiling { .. } | Self::PastEstimate { .. } | Self::Month { .. } => false,
-            // Space is freed, or the model downloaded, by the researcher, who says when by
-            // starting the job again.
-            Self::DiskFull { .. } | Self::NotDownloaded { .. } => false,
+            // Space is freed, the model downloaded, or consent given again by the researcher,
+            // who says when by starting the job again.
+            Self::DiskFull { .. } | Self::NotDownloaded { .. } | Self::NoConsent { .. } => false,
         }
     }
 

@@ -155,7 +155,7 @@ pub async fn serve(app: Arc<LiveApp>) -> std::io::Result<IpcServer> {
         app_version: app.version.clone(),
     };
     let endpoint_path = app.data.join(ENDPOINT_FILE);
-    write_endpoint(&app.data, &endpoint)?;
+    write_endpoint(&app.data, &endpoint, app.host.as_ref())?;
     let expected = Arc::new(token);
     let unproven = Arc::new(Semaphore::new(UNPROVEN_AT_ONCE));
     let task = tokio::spawn(async move {
@@ -210,7 +210,7 @@ fn other_protocol(data: &Path) -> Option<String> {
     (endpoint.version != PROTOCOL_VERSION).then_some(endpoint.app_version)
 }
 
-fn write_endpoint(data: &Path, endpoint: &Endpoint) -> std::io::Result<()> {
+fn write_endpoint(data: &Path, endpoint: &Endpoint, host: &dyn Host) -> std::io::Result<()> {
     std::fs::create_dir_all(data)?;
     let body = serde_json::to_vec(endpoint)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
@@ -221,6 +221,7 @@ fn write_endpoint(data: &Path, endpoint: &Endpoint) -> std::io::Result<()> {
         temp.as_file()
             .set_permissions(std::fs::Permissions::from_mode(0o600))?;
     }
+    host.restrict_endpoint_file(temp.path())?;
     temp.write_all(&body)?;
     temp.as_file().sync_all()?;
     temp.persist(data.join(ENDPOINT_FILE))

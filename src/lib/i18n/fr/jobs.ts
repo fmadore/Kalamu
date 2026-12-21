@@ -198,6 +198,9 @@ export const jobs: Messages['jobs'] = {
 	/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 	unreachableNotice: (provider: string) =>
 		`Mis en pause par Kalamu : ${provider} n’a pas pu être joint, donc plus rien n’a été envoyé. Le traitement reprend de lui-même dès que ${provider} répond de nouveau ; Reprendre essaie tout de suite. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
+	/** A job Kalamu tried to resume once a connection returned, refused because consent was withdrawn. */
+	noConsentNotice: (provider: string) =>
+		`Mis en pause par Kalamu : ${provider} répond de nouveau, mais votre accord pour lui envoyer des fichiers a été retiré, donc plus rien n’a été envoyé. Reprendre vous permet de donner de nouveau votre accord et de continuer là où le traitement s’était arrêté. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
 	notDownloadedNotice: (model: string) =>
 		`Mis en pause par Kalamu : ${model} n’est pas téléchargé sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-le dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
 	languageDataNotice: (languages: string) =>
