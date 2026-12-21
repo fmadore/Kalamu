@@ -32,7 +32,10 @@ test('back from a quotation’s review finds the question, its results, the answ
 	await expect(panel).toContainText('Cost: $0.003');
 
 	const quote = panel.getByRole('button', { name: 'Open these words of passage 1 in the review' });
-	await quote.scrollIntoViewIfNeeded();
+	// A barely visible quotation can require only a few pixels of scrolling.
+	// Start the round trip well down the page, regardless of the system font.
+	await quote.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+	await expect(quote).toBeInViewport();
 	const left = await scrolled(page);
 	expect(left).toBeGreaterThan(100);
 	await quote.click();
