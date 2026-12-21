@@ -319,7 +319,8 @@ export function installMock(): void {
 					logs_dir: '',
 					interrupted: [],
 					system_languages: [...navigator.languages],
-					app_store: false,
+					// `?app-store`: simulate the sandboxed Mac App Store build.
+					app_store: new URLSearchParams(location.search).has('app-store'),
 					// `?set-aside`: the settings file could not be read at this launch.
 					settings_set_aside: new URLSearchParams(location.search).has('set-aside')
 						? 'C:\\Users\\you\\AppData\\Local\\Kalamu Data\\settings.json.bad'

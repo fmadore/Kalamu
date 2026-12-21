@@ -116,7 +116,8 @@ quand vous consultez une autre année.
 1. Ouvrez **Paramètres** (<kbd>Ctrl</kbd> <kbd>,</kbd> sous Windows et Linux, <kbd>⌘</kbd>
    <kbd>,</kbd> sur un Mac), puis **Clés d’API**.
 2. À côté du fournisseur choisi, **Obtenir une clé** ouvre la page du fournisseur, où vous créez
-   la clé. Copiez-la.
+   la clé. Copiez-la. (La version du Mac App Store n’affiche pas ce bouton : ouvrez le site du
+   fournisseur dans votre navigateur pour créer et copier la clé.)
 3. Collez la clé et cliquez sur **Enregistrer**. Kalamu la teste et indique le nombre de
    modèles accessibles. Pour une clé enregistrée, **Tester** interroge de nouveau le
    fournisseur sans envoyer vos documents. **Modifier** permet de saisir une nouvelle clé.

@@ -163,19 +163,19 @@ ax > "$out/controls-start.txt" 2>&1 || true
 log "Elements in the window's tree: $(wc -l < "$out/controls-start.txt")"
 head -n 30 "$out/controls-start.txt"
 
-log "Start"
+log "Start (first-launch welcome)"
 shot 00-start
 
-log "Settings"
-ax "Settings" || click_at_bottom 77 68
-sleep 2
-shot 09-settings
-ax > "$out/controls-settings.txt" 2>&1 || true
-
+# Move from the first-launch welcome straight to Settings › Offline models (never capturing the
+# API keys tab, which App Review reads as metadata). Fall back to the Settings tab if the app
+# already passed first launch.
 log "Settings › Offline models"
-ax "Offline models" || echo "::warning::No Offline models tab found by name."
+ax "Use a model on this computer" \
+	|| { ax "Settings" || click_at_bottom 77 68; sleep 2; ax "Offline models"; } \
+	|| echo "::warning::No Offline models view found by name."
 sleep 2
 shot 10-offline
+ax > "$out/controls-offline.txt" 2>&1 || true
 
 osascript -e 'quit app "Kalamu"' || pkill -x Kalamu || true
 rm -f "$ax_script"
