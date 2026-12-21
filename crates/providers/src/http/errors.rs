@@ -24,7 +24,8 @@ pub(super) fn network(err: reqwest::Error) -> ProviderError {
     } else if err.is_timeout() {
         ProviderError::Transient("the request timed out".into())
     } else {
-        ProviderError::Transient(err.to_string())
+        // Without the address, which may hold what the request was about.
+        ProviderError::Transient(err.without_url().to_string())
     }
 }
 
@@ -316,6 +317,11 @@ pub(crate) fn error_message(body: &str, status: StatusCode, who: &str) -> String
         && body.chars().count() <= MAX_MESSAGE_CHARS
         && !looks_like_markup(body);
     match message.or(plain.then_some(body)) {
+        _ if status.is_redirection() => format!(
+            "{who} sent the request on to another address ({}), where Kalamu sends nothing: a \
+             network's sign-in page can do so.",
+            status_words(status)
+        ),
         Some(message) => shortened(message),
         None if status.is_server_error() => {
             format!(

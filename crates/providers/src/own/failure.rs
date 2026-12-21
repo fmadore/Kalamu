@@ -10,6 +10,24 @@ use reqwest::StatusCode;
 use super::OwnServer;
 use crate::http::{Exchange, error_message};
 
+/// The words of the failures that say something no other request to the server would change,
+/// written here and looked for by [`refused_for`] and [`gave_up_waiting`] alone.
+const NO_MEMORY: &str = "has not the memory to run";
+const GONE: &str = "is no longer on";
+const IN_TIME: &str = "in time";
+const SENT_NOTHING: &str = "sent nothing for";
+
+/// Whether the server refused for want of memory for the model, and whether for want of the
+/// model itself.
+pub(super) fn refused_for(message: &str) -> (bool, bool) {
+    (message.contains(NO_MEMORY), message.contains(GONE))
+}
+
+/// Whether the server was given up on, its answer never come.
+pub(super) fn gave_up_waiting(message: &str) -> bool {
+    message.contains(IN_TIME) || message.contains(SENT_NOTHING)
+}
+
 impl OwnServer {
     pub(super) fn unreachable(&self, err: &reqwest::Error) -> ProviderError {
         let (name, host) = (&self.config.name, self.host());
@@ -25,7 +43,7 @@ impl OwnServer {
             ));
         }
         ProviderError::Transient(if err.is_timeout() {
-            format!("{name} did not answer at {host} in time")
+            format!("{name} did not answer at {host} {IN_TIME}")
         } else {
             format!("{name} at {host}: {err}")
         })
@@ -35,7 +53,7 @@ impl OwnServer {
     /// for the streamed providers.
     pub(super) fn silent(&self) -> ProviderError {
         ProviderError::Transient(format!(
-            "{} at {} sent nothing for ten minutes",
+            "{} at {} {SENT_NOTHING} ten minutes",
             self.config.name,
             self.host()
         ))
@@ -58,7 +76,7 @@ impl OwnServer {
         }
         if answer.status == StatusCode::NOT_FOUND && lower.contains("model") {
             return ProviderError::InvalidRequest(format!(
-                "{model} is no longer on {name}: it may have been removed or renamed there. \
+                "{model} {GONE} {name}: it may have been removed or renamed there. \
                  ({message})"
             ));
         }
@@ -91,7 +109,7 @@ impl OwnServer {
         }
         if lower.contains("more system memory") || lower.contains("out of memory") {
             return Some(ProviderError::InvalidRequest(format!(
-                "{name} has not the memory to run {model}: {message}"
+                "{name} {NO_MEMORY} {model}: {message}"
             )));
         }
         None

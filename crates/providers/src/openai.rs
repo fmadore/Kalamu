@@ -470,6 +470,7 @@ impl Provider for OpenAi {
                     task: request.task,
                     model: request.model,
                     analysis: request.analysis,
+                    speakers: false,
                 };
                 Self::read(context, &response)
             }

@@ -374,7 +374,7 @@ fn read(
             ProviderError::InvalidRequest("an analysis needs fields".into()),
         ),
         (Task::AudioTranscription, _) => {
-            transcribe::parse(body, &kalamu_core::PieceRef::Whole, false)
+            transcribe::parse(body, &kalamu_core::PieceRef::Whole, context.speakers)
         }
         (Task::TextExtraction, _) => {
             if endpoint == Some(CHAT_COMPLETIONS)
@@ -404,6 +404,7 @@ mod tests {
             task: Task::TextExtraction,
             model: "mistral-ocr-4-1",
             analysis: None,
+            speakers: false,
         };
         let page = json!({ "pages": [{ "markdown": "Page one" }], "usage_info": { "pages_processed": 1 } });
         let wrapped =
@@ -431,6 +432,7 @@ mod tests {
             task: Task::TextExtraction,
             model: "mistral-5-nano",
             analysis: None,
+            speakers: false,
         };
         let chat_body = json!({
             "model": "mistral-5-nano",

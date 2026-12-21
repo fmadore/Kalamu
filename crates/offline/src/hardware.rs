@@ -171,6 +171,10 @@ pub struct MemoryRequirement {
     /// `local-ocr`, Whisper and decision models; false for small CPU-only models like Cohere
     /// Transcribe 2, diarisation, and EmbeddingGemma 2).
     pub benefits_from_gpu: bool,
+    /// Whether it runs on the processor wherever the graphics processor has a memory of its own
+    /// (Windows, Linux): the decision models, whose engine ships beside the processor build of
+    /// llama.cpp alone. On Apple Silicon that build uses Metal.
+    pub processor_build: bool,
 }
 
 impl MemoryRequirement {
@@ -185,7 +189,14 @@ impl MemoryRequirement {
             working_memory_gib,
             recommended_memory_gb,
             benefits_from_gpu,
+            processor_build: false,
         }
+    }
+
+    /// The same, for a model run by the processor build of its engine.
+    pub const fn on_the_processor_build(mut self) -> Self {
+        self.processor_build = true;
+        self
     }
 }
 
@@ -239,8 +250,8 @@ pub fn estimate_usability(hw: &HardwareProfile, req: MemoryRequirement) -> Model
         };
     }
 
-    // 4. Discrete / Vulkan graphics processor on Windows or Linux.
-    if hw.graphics_active {
+    // 4. Discrete / Vulkan graphics processor on Windows or Linux, for an engine that uses it.
+    if hw.graphics_active && !req.processor_build {
         if let Some(vram_bytes) = hw.graphics_memory_bytes {
             let vram_gib = vram_bytes as f64 / GIB;
             if req.working_memory_gib <= vram_gib * COMFORTABLE_VRAM_SHARE {
@@ -276,7 +287,8 @@ pub fn estimate_usability(hw: &HardwareProfile, req: MemoryRequirement) -> Model
         };
     }
 
-    // 5. No usable graphics processor (or GPU disabled in Settings): runs on the CPU.
+    // 5. No usable graphics processor (or GPU disabled in Settings, or not used by this model's
+    // engine): runs on the CPU.
     let reason = if req.working_memory_gib <= comfortable_ram {
         UsabilityReason::ProcessorOnly
     } else {
@@ -390,6 +402,27 @@ mod tests {
         }
         assert_eq!(model_requirement("gemma-4-12b-encoder"), None);
         assert_eq!(model_requirement("nothing"), None);
+    }
+
+    /// A decision model runs on the processor on Windows and Linux, whatever the graphics card,
+    /// and through Metal on a Mac.
+    #[test]
+    fn a_decision_model_is_not_promised_a_graphics_card_it_does_not_use() {
+        let card = HardwareProfile {
+            graphics_name: Some("A card".into()),
+            graphics_memory_bytes: Some(24 * ONE_GIB),
+            graphics_active: true,
+            ..pc_cpu(64)
+        };
+        for model in &crate::decide::DECISION_MODELS {
+            let fit = estimate_model(&card, model.id).unwrap();
+            assert_eq!(fit.reason, UsabilityReason::ProcessorOnly, "{}", model.id);
+            assert_eq!(fit.level, UsabilityLevel::Tight);
+            let fit = estimate_model(&mac(32), model.id).unwrap();
+            assert_eq!(fit.reason, UsabilityReason::FitsUnifiedMemory);
+        }
+        let read = estimate_model(&card, "gemma-4-12b").unwrap();
+        assert_eq!(read.reason, UsabilityReason::FitsGraphicsMemory);
     }
 
     /// Speaker labelling states its requirement under the id Settings lists it by: the table

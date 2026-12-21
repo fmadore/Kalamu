@@ -926,3 +926,38 @@ async fn servers_changed_in_the_window_meanwhile_are_kept() {
         .unwrap();
     assert!(host.servers.lock().unwrap().servers.is_empty());
 }
+
+/// What is piped is taken whole or refused: cut, a text would be read as if it were all there.
+#[test]
+fn what_is_piped_is_whole_or_refused() {
+    let words = "ligne\n".repeat(1000);
+    assert_eq!(ipc::piped(words.as_bytes()).unwrap(), words);
+    let most = 15 * 1024 * 1024;
+    assert!(ipc::piped("a".repeat(most - 2).as_bytes()).is_ok());
+    let refused = ipc::piped("a".repeat(most + 1).as_bytes());
+    assert!(matches!(refused, Err(crate::CliError::Usage(ref m)) if m.contains("15 MB")));
+    // Escaped as it travels, its line breaks take two bytes each.
+    assert!(ipc::piped("\n".repeat(most - 2).as_bytes()).is_err());
+}
+
+/// Settings that cannot be read hold the spending limits and what was agreed to be sent: the
+/// command line stops rather than work without them, and leaves the file for the app.
+#[test]
+fn settings_that_cannot_be_read_stop_the_command_line() {
+    let f = Folder::new();
+    let file = f.data().join("settings.json");
+    std::fs::write(&file, "{ not json").unwrap();
+    let opened = Shell::assemble(
+        f.data(),
+        None,
+        Wiring {
+            providers: Some(Vec::new()),
+            keys: Arc::new(CliKeys::given(&[])),
+        },
+    );
+    let Err(refused) = opened else {
+        panic!("opened without its settings");
+    };
+    assert!(refused.to_string().contains("spending limits"), "{refused}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ not json");
+}

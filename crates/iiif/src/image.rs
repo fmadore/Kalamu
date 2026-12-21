@@ -310,7 +310,7 @@ impl ImageService {
             .sizes
             .iter()
             .filter(|(w, h)| (*w).max(*h) >= 100)
-            .min_by_key(|(w, h)| w * h)?;
+            .min_by_key(|(w, h)| u64::from(*w) * u64::from(*h))?;
         Some(self.url(&if self.version == 3 {
             format!("{sw},{sh}")
         } else {

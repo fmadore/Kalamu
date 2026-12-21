@@ -1,7 +1,7 @@
 use std::io::Cursor;
 
+use crate::emphasis::{Emphasis, emphasised};
 use docx_rs::{BreakType, Docx, Paragraph, Run};
-use kalamu_core::emphasis::{Emphasis, emphasised};
 use kalamu_core::{ExportDocument, ExportError, ExportFormat, Exporter, Task};
 
 /// A Word document: title, a line naming the model, then each page under a small heading.
@@ -9,6 +9,20 @@ use kalamu_core::{ExportDocument, ExportError, ExportFormat, Exporter, Task};
 /// model wrote between Markdown's emphasis marks are set in italics or bold, their marks left
 /// out, as the review shows them.
 pub struct DocxExporter;
+
+/// `text` without the characters XML forbids, which docx-rs writes as they are: Word refuses the
+/// whole file for one of them.
+fn allowed(text: impl AsRef<str>) -> String {
+    text.as_ref()
+        .chars()
+        .filter(|c| crate::layout::xml_allows(*c))
+        .collect()
+}
+
+/// A stretch of text on its own.
+fn said(text: impl AsRef<str>) -> Run {
+    Run::new().add_text(allowed(text))
+}
 
 impl Exporter for DocxExporter {
     fn format(&self) -> ExportFormat {
@@ -21,20 +35,16 @@ impl Exporter for DocxExporter {
 
     fn export(&self, doc: &ExportDocument) -> Result<Vec<u8>, ExportError> {
         let mut docx = Docx::new()
-            .add_paragraph(
-                Paragraph::new()
-                    .add_run(Run::new().add_text(&doc.source.file_name).bold().size(32)),
-            )
+            .add_paragraph(Paragraph::new().add_run(said(&doc.source.file_name).bold().size(32)))
             .add_paragraph(
                 Paragraph::new().add_run(
-                    Run::new()
-                        .add_text(format!(
-                            "{} · {} · prompt: {}",
-                            doc.setup.provider, doc.setup.model, doc.setup.prompt.preset_name
-                        ))
-                        .italic()
-                        .size(18)
-                        .color("666666"),
+                    said(format!(
+                        "{} · {} · prompt: {}",
+                        doc.setup.provider, doc.setup.model, doc.setup.prompt.preset_name
+                    ))
+                    .italic()
+                    .size(18)
+                    .color("666666"),
                 ),
             );
         if doc.task == Task::Contents {
@@ -42,8 +52,7 @@ impl Exporter for DocxExporter {
             for entry in crate::contents::list(doc) {
                 docx = docx.add_paragraph(
                     Paragraph::new().add_run(
-                        Run::new()
-                            .add_text(crate::contents::value(entry, kalamu_core::contents::TITLE))
+                        said(crate::contents::value(entry, kalamu_core::contents::TITLE))
                             .bold()
                             .size(24),
                     ),
@@ -61,8 +70,8 @@ impl Exporter for DocxExporter {
                 for (label, value) in lines {
                     docx = docx.add_paragraph(
                         Paragraph::new()
-                            .add_run(Run::new().add_text(format!("{label}: ")).bold())
-                            .add_run(Run::new().add_text(value)),
+                            .add_run(said(format!("{label}: ")).bold())
+                            .add_run(said(value)),
                     );
                 }
             }
@@ -74,9 +83,7 @@ impl Exporter for DocxExporter {
         };
         for i in 0..parts {
             if let Some(marker) = crate::marker(doc, i) {
-                docx = docx.add_paragraph(
-                    Paragraph::new().add_run(Run::new().add_text(marker).bold().size(24)),
-                );
+                docx = docx.add_paragraph(Paragraph::new().add_run(said(marker).bold().size(24)));
             }
             for block in crate::part_text(doc, i).split("\n\n") {
                 let mut paragraph = Paragraph::new();
@@ -95,7 +102,7 @@ impl Exporter for DocxExporter {
                         if n > 0 && m == 0 {
                             run = run.add_break(BreakType::TextWrapping);
                         }
-                        run = run.add_text(stretch.text);
+                        run = run.add_text(allowed(stretch.text));
                         paragraph = paragraph.add_run(match stretch.kind {
                             Emphasis::Italic => run.italic(),
                             Emphasis::Bold => run.bold(),

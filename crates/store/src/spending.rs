@@ -236,7 +236,7 @@ impl SqliteStore {
         apart: &[ProviderId],
         here: &[ProviderId],
     ) -> Result<SpendingReport, StoreError> {
-        let conn = self.conn();
+        let conn = self.read();
         let year = year.map(|y| format!("{y:04}"));
         let apart = apart_json(apart);
         let here = apart_json(here);
@@ -311,7 +311,7 @@ impl SqliteStore {
         year: Option<i32>,
         apart: &[ProviderId],
     ) -> Result<Vec<SpendingEntry>, StoreError> {
-        let conn = self.conn();
+        let conn = self.read();
         let year = year.map(|y| format!("{y:04}"));
         let apart = apart_json(apart);
         let mut stmt = conn

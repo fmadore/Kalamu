@@ -104,7 +104,14 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
     };
     let kind = InputKind::from_path(path).ok_or(MediaError::UnsupportedKind)?;
     let metadata = std::fs::metadata(path).map_err(read_err)?;
-    let sha256 = hash_file(path)?;
+    // An image is read whole for its pages, so its fingerprint is taken from the same bytes.
+    let (sha256, image_pages) = if kind == InputKind::Image {
+        let bytes = std::fs::read(path).map_err(read_err)?;
+        let sha256 = hex::encode(Sha256::digest(&bytes));
+        (sha256, ImageSource::named(bytes, path).ok())
+    } else {
+        (hash_file(path)?, None)
+    };
     // A PDF's pages, and how many of them are a newspaper's small print, which an estimate
     // prices as such whatever the prompt.
     let (page_count, dense_pages) = match kind {
@@ -112,7 +119,7 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
             let pdf = PdfSource::open(path)?;
             (Some(pdf.page_count()), Some(pdf.dense_pages()))
         }
-        InputKind::Image => (ImageSource::open(path).map(|i| i.page_count()).ok(), None),
+        InputKind::Image => (image_pages.map(|i| i.page_count()), None),
         _ => (None, None),
     };
     // A length FFmpeg does not give (none found, or a file whose container does not say it)

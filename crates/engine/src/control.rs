@@ -39,6 +39,12 @@ impl Engine {
             .unwrap_or(false)
     }
 
+    /// The jobs running now, as the engine holds them: known without the job database, which
+    /// closing the app must not depend on.
+    pub fn running_jobs(&self) -> Vec<JobId> {
+        lock(&self.running).keys().copied().collect()
+    }
+
     /// Stops once the pieces in flight are finished and kept: nothing new starts, and the job
     /// can resume. Asked again while they finish, it stops them at once ([`Engine::stop_now`]).
     /// A job Kalamu paused itself and would resume on its own stays paused instead, until the

@@ -211,14 +211,16 @@ pub(super) fn parse(
 
 impl OwnServer {
     /// Sends a recording to `POST {base}/audio/transcriptions`, falling back once from
-    /// `verbose_json` to `json` if the server rejects the request as invalid.
+    /// `verbose_json` to `json` if the server rejects the request as invalid. A model that took
+    /// only `json` is remembered, so a recording's next parts are not each sent twice.
     pub(super) async fn transcribe(
         &self,
         key: &ApiKey,
         request: &ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         let url = format!("{}/audio/transcriptions", self.base());
-        let first = form(request, "verbose_json")?;
+        let plain_only = crate::own::lock(&self.plain_json).contains(request.model);
+        let first = form(request, if plain_only { "json" } else { "verbose_json" })?;
         let response = match self
             .send(
                 self.client.post(&url).multipart(first),
@@ -229,16 +231,18 @@ impl OwnServer {
         {
             Ok(response) => response,
             Err(ProviderError::InvalidRequest(ref msg))
-                if !msg.contains("is no longer on")
-                    && !msg.contains("has not the memory to run") =>
+                if !plain_only && super::failure::refused_for(msg) == (false, false) =>
             {
                 let fallback = form(request, "json")?;
-                self.send(
-                    self.client.post(&url).multipart(fallback),
-                    key,
-                    Some(request.model),
-                )
-                .await?
+                let answer = self
+                    .send(
+                        self.client.post(&url).multipart(fallback),
+                        key,
+                        Some(request.model),
+                    )
+                    .await?;
+                crate::own::lock(&self.plain_json).insert(request.model.to_string());
+                answer
             }
             Err(err) => return Err(err),
         };

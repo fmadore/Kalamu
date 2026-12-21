@@ -238,11 +238,15 @@ model memory stay unified:
   command, so it runs with the app's keys, settings and servers as they are at that moment: a
   `KALAMU_…_API_KEY` variable set in the terminal is not read, and `kalamu-cli` says so in one line;
   `keys save`, `settings set` and `servers` change what the app itself holds, at once. If the open
-  Kalamu is another version than your `kalamu-cli`, one line says which runs the command.
+  Kalamu is another version than your `kalamu-cli`, one line says which runs the command. Text
+  piped to a command (`-`) is refused over 15 MB while the app is open: save it to a file and name
+  the file, or close Kalamu first.
 - **While a standalone `kalamu-cli` is running**, opening Kalamu (or a second standalone
   `kalamu-cli`) says so and waits for it to finish (exit code `3` for another `kalamu-cli`).
 - If a move of the data folder waits for Kalamu's next launch, or a moved folder's disk is not
   connected, `kalamu-cli` stops with code `3` rather than moving folders itself.
+- If `settings.json` is there but cannot be read, `kalamu-cli` stops and leaves it as it is, rather
+  than run without your limits and your agreements: open Kalamu, which sets it aside and says so.
 - If the job database cannot be read, `kalamu-cli` leaves it untouched: open Kalamu to restore it
   from its safety copies.
 

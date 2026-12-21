@@ -105,7 +105,7 @@ fn a_label_with_awkward_characters_is_escaped_not_stripped() {
 }
 
 /// The Word file's main part.
-fn docx_document_xml(bytes: &[u8]) -> String {
+pub(super) fn docx_document_xml(bytes: &[u8]) -> String {
     use std::io::Read as _;
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes))
         .unwrap_or_else(|e| panic!("not a zip: {e}"));

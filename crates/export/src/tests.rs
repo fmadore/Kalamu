@@ -788,6 +788,33 @@ fn word_files_are_valid_documents_with_the_text() {
     assert!(run(ExportFormat::Docx, &contents()).starts_with(b"PK"));
 }
 
+/// A form feed left between two pages of a text file, or any other character XML forbids, would
+/// have Word refuse the whole file.
+#[test]
+fn a_word_file_holds_no_character_xml_forbids() {
+    let mut doc = letter();
+    doc.source.file_name = "a\u{1}.pdf".into();
+    doc.parts[0].text = "First page\u{c}second\u{FFFF} <page>".into();
+    let xml = labels::docx_document_xml(&run(ExportFormat::Docx, &doc));
+    assert!(xml.contains("First pagesecond &lt;page&gt;"), "{xml}");
+    assert!(
+        !xml.chars()
+            .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t')),
+        "{xml}"
+    );
+}
+
+/// In WebVTT `<` opens a tag: what a transcriber or a model wrote between two is kept.
+#[test]
+fn a_vtt_cue_shows_the_signs_a_tag_is_made_of() {
+    let mut doc = interview();
+    doc.parts[0].segments[0].text = "Bonjour <unclear> & merci".into();
+    let vtt = String::from_utf8(run(ExportFormat::Vtt, &doc)).unwrap_or_default();
+    assert!(vtt.contains("Bonjour &lt;unclear&gt; &amp; merci"), "{vtt}");
+    let srt = String::from_utf8(run(ExportFormat::Srt, &doc)).unwrap_or_default();
+    assert!(srt.contains("Bonjour <unclear> & merci"), "{srt}");
+}
+
 #[test]
 fn subtitles_need_timestamps() {
     let mut doc = letter();

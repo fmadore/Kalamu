@@ -422,6 +422,7 @@ impl Provider for Anthropic {
             task: request.task,
             model: request.model,
             analysis: request.analysis,
+            speakers: false,
         };
         Self::read(context, &Self::streamed(http).await?)
     }

@@ -114,11 +114,14 @@ pub struct Reference {
 }
 
 impl Reference {
-    /// Its year: the first four digits of its date.
+    /// Its year: the first four digits written together in its date, so that the day of
+    /// "3 mai 1957" is not read as the start of one.
     pub fn year(&self) -> Option<String> {
-        let date = self.date.as_deref()?;
-        let digits: String = date.chars().filter(char::is_ascii_digit).take(4).collect();
-        (digits.len() == 4).then_some(digits)
+        self.date
+            .as_deref()?
+            .split(|c: char| !c.is_ascii_digit())
+            .find_map(|digits| digits.get(..4))
+            .map(str::to_string)
     }
 
     /// What the preview shows of it.

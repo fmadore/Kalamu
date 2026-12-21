@@ -2,11 +2,12 @@
 //! their forms as written, review status and the pairs kept apart; and every form a result
 //! listed in CSV, as written beside the entry and label it maps to.
 
-use kalamu_core::{CsvCells, DictionaryError, ProjectId, Table, Timestamp};
+use std::collections::HashMap;
+
+use kalamu_core::{CsvCells, DictionaryError, Entry, ProjectId, Table, Timestamp};
 use serde::Serialize;
 
 use crate::Dictionary;
-use crate::inventory::holder;
 
 #[derive(Serialize)]
 struct EntryOut<'a> {
@@ -81,6 +82,15 @@ impl Dictionary {
         .map(str::to_string)
         .to_vec();
         let mut rows = Vec::new();
+        // The entry holding each form: found once, not looked for at every row.
+        let mut holders: HashMap<(&str, &str), &Entry> = HashMap::new();
+        for entry in &entries {
+            for form in &entry.forms {
+                holders
+                    .entry((entry.namespace.as_str(), form.as_str()))
+                    .or_insert(entry);
+            }
+        }
         for reading in &gathered.readings {
             let title = gathered
                 .titles
@@ -88,7 +98,7 @@ impl Dictionary {
                 .map_or("", String::as_str);
             for (field, forms) in &reading.fields {
                 for form in forms {
-                    let entry = holder(&entries, field, form);
+                    let entry = holders.get(&(field.as_str(), form.as_str())).copied();
                     rows.push(vec![
                         reading.document.to_string(),
                         title.to_string(),

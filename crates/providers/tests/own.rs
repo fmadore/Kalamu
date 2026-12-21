@@ -1981,12 +1981,13 @@ async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fal
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "text": "Fallback ok."
         })))
-        .expect(1)
+        .expect(2)
         .mount(&fallback_mock)
         .await;
 
     let fallback_server = OwnServer::new(client(), config(&fallback_mock.uri(), Dialect::OpenAi));
-    let request = ProcessRequest {
+    let options = SetupOptions::default();
+    let request = || ProcessRequest {
         questions: None,
         task: Task::AudioTranscription,
         model: "whisper-large-v3",
@@ -1994,16 +1995,22 @@ async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fal
         user_prompt: "",
         input: &input,
         languages: &LanguageChoice::Auto,
-        options: &SetupOptions::default(),
+        options: &options,
         tuning: &tuning,
         analysis: None,
         stop: &stop,
     };
     let out = fallback_server
-        .process(&no_key(), request)
+        .process(&no_key(), request())
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(out.text, "Fallback ok.");
+    // Its next part goes straight to `json`: never sent twice again.
+    let again = fallback_server
+        .process(&no_key(), request())
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(again.text, "Fallback ok.");
 
     // Ollama still refuses audio transcription clearly.
     let ollama = OwnServer::new(client(), config(&mock.uri(), Dialect::Ollama));

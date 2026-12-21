@@ -148,7 +148,16 @@ impl Shell {
             ))
         })?;
         let store = Arc::new(opened.store);
-        let (settings, _) = Settings::load(&data.join("settings.json"));
+        // The usual settings in place of ones that cannot be read would drop the spending limits
+        // and what was agreed to be sent, with nobody told: the app, which can say so, sets the
+        // file aside.
+        let settings = Settings::read(&data.join("settings.json")).map_err(|e| {
+            CliError::Other(format!(
+                "the settings (settings.json in the data folder) cannot be read ({e}), so the \
+                 spending limits in them are not known: open Kalamu, which sets the file aside \
+                 and starts from the usual settings, or put the file right"
+            ))
+        })?;
         let library = |e: kalamu_prompts::PromptError| {
             CliError::Other(format!(
                 "the saved prompts or pipelines cannot be opened: {e}"
