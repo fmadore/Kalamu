@@ -134,6 +134,10 @@ jobs:
           # keep the old instruction sets.
           prefix-key: whisper-cpu-${{ runner.arch }}-v2
           cache-on-failure: true
+          # Saved from `main` alone, and restored by every pull request: a pull request's own
+          # caches passed GitHub's 10 GB together and pushed out main's, so builds started from
+          # nothing (22 minutes became 44 on Windows).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # `tauri::generate_context!` needs the front-end folder to exist; the Rust lane does not
       # build the front end, so a stub stands in.
       - name: Front-end stub

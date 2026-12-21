@@ -86,6 +86,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      # Read only, for what CI said of the commit.
+      actions: read
     outputs:
       release_id: ${{ steps.release.outputs.id }}
       release_state: ${{ steps.release.outputs.state }}
@@ -152,6 +154,26 @@ jobs:
           # release had.
           bash scripts/check-version-files.sh --release
           bash scripts/release-gate.sh "$TAG"
+
+      # Said, never refused: a runner GitHub could not give leaves CI red with nothing wrong in
+      # the commit (2.1.0's WebKit job, 21 December 2026), and whoever approves the publication
+      # decides. The warning heads the run's page, where the approval is given.
+      - name: What CI said of this commit
+        if: ${{ !contains(env.TAG, '-') }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          commit=$(git rev-parse "refs/tags/$TAG^{commit}")
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$commit&branch=main&event=push&per_page=1"
+          IFS=$'\t' read -r said url < <(gh api "$runs" \
+            --jq '.workflow_runs[0] // {} | [(.conclusion // .status // "no run"), (.html_url // "-")] | @tsv' \
+            || printf 'could not be read\t-\n')
+          if [ "$said" = success ]; then
+            echo "CI passed on $commit: $url"
+          else
+            echo "::warning title=CI is not green on this commit::CI on $TAG's commit: $said ($url). Re-run its failed jobs, or read why, before approving the publication."
+          fi
 
       # As in Live Translation, the release is found or created here, and `upload` attaches every
       # asset to it.
