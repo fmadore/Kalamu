@@ -54,8 +54,8 @@ Everything here costs nothing and makes the rented hours count.
   in with on the rented Mac. A separate Apple ID is fine, and simpler to remove afterwards.
 - [ ] **Test keys** for Gemini and Mistral, each with a low spending cap. They are revoked at
   the end.
-- [ ] **The screenshots' material**, for Part F: `kalamu-screenshot-material.zip`, made on the
-  PC from `screenshot-material/`
+- [ ] **The screenshots' material**, for Part F: `kalamu-screenshot-material.zip`,
+  downloaded from the draft release *Screenshot material*
   ([store-listing.md](store-listing.md#screenshots)), to copy across with the disk image.
 - [ ] **Your own material**, for Part H, in a folder `mine`: two photographs of pages taken
   with a phone (one sideways, one of a book lying open), and a Zotero collection of a few items

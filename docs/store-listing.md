@@ -773,8 +773,26 @@ image at full size and read it once more, word by word.
 **The material.** All of it was screened this way, and comes in two zips:
 `kalamu-samples.zip` (the release's sample files) and `kalamu-screenshot-material.zip` (nine
 whole issues of *The Daily Nebraskan* of spring 1911 and `interview-two-speakers.wav`; made on
-the PC in `screenshot-material/`, which git ignores, and described in its README). Each scene
-uses:
+the PC in `screenshot-material/`, which git ignores, and described in its README).
+
+The nine issues (LCCN sn96080312, four pages each) are those of 15 February, 1, 15 and 29 March,
+5, 12 and 20 April, and 10 and 24 May 1911, each a file named
+`The Daily Nebraskan 1911-MM-DD.pdf`, with its machine-read text layer. The 26 April issue was
+screened and left out for its wording. The sample `daily-nebraskan-1911-issue.pdf` is the 24 May
+issue without that layer.
+
+The second zip is an asset of the draft release *Screenshot material*, which only people with
+write access to the repository see. Never publish that release: publishing it would also create
+its tag. On any computer where `gh` is signed in to such an account:
+
+```bash
+gh release download screenshot-material --repo fmadore/Kalamu --pattern kalamu-screenshot-material.zip
+```
+
+When the material changes, make the zip again and replace the asset with
+`gh release upload screenshot-material kalamu-screenshot-material.zip --repo fmadore/Kalamu --clobber`.
+
+Each scene uses:
 
 | # | Files |
 | --- | --- |
