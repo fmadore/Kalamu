@@ -194,8 +194,22 @@ mod tests {
         let port = listener.local_addr().unwrap().port();
         std::thread::spawn(move || {
             let (mut client, _) = listener.accept().unwrap();
-            let mut request = [0u8; 4096];
-            let _ = client.read(&mut request);
+            // The whole request, its body too: a connection closed on bytes left unread is
+            // reset, and the answer lost with it.
+            let mut request = Vec::new();
+            let mut some = [0u8; 4096];
+            let whole = |request: &[u8]| {
+                let text = String::from_utf8_lossy(request);
+                text.split_once("\r\n\r\n").is_some_and(|(head, body)| {
+                    !head.starts_with("POST") || body.len() >= b"{}".len()
+                })
+            };
+            while !whole(&request) {
+                match client.read(&mut some) {
+                    Ok(n) if n > 0 => request.extend_from_slice(&some[..n]),
+                    _ => return,
+                }
+            }
             for (pause, part) in parts {
                 std::thread::sleep(Duration::from_millis(pause));
                 if client.write_all(part).is_err() {
