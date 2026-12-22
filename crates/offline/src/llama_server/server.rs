@@ -1,7 +1,8 @@
 //! Kalamu's own `llama-server`, started for an offline model and kept while requests need it.
 //!
 //! It listens on `127.0.0.1` alone, on a port the system chooses (`--port 0`), which it names in
-//! its diagnostics (`listening on http://127.0.0.1:…`) once the model is loaded; every request
+//! its diagnostics (`listening on http://127.0.0.1:…` or `listening on http://localhost:…`) once
+//! the model is loaded; every request
 //! carries a key made for this start (passed through `LLAMA_API_KEY` rather than on the command
 //! line so process listings never expose it), so another program on this computer that
 //! finds the port cannot ask it anything. `--offline` keeps it from reaching the network, and
@@ -35,8 +36,12 @@ use crate::speech_helper::{keep_last_lines_watching, log_stderr};
 const ROUTER_PORT: &str = "LLAMA_SERVER_ROUTER_PORT";
 /// The per-start bearer secret read by llama.cpp's server from its environment.
 const API_KEY: &str = "LLAMA_API_KEY";
-/// The line the server writes once it listens, before its address.
-const LISTENING: &str = "listening on http://127.0.0.1:";
+/// The prefixes the server writes once it listens on loopback, before its port: llama.cpp v1.2.0
+/// printed `127.0.0.1`, while b13598 prints `localhost` even when bound to `127.0.0.1`.
+const LISTENING: [&str; 2] = [
+    "listening on http://127.0.0.1:",
+    "listening on http://localhost:",
+];
 /// How often a start looks at the stop signal and the server.
 const POLL: Duration = Duration::from_millis(100);
 /// How long the server is given to end on its own once its input is closed.
@@ -277,7 +282,9 @@ impl Drop for Server {
 
 /// The port in the server's line saying it listens, `None` for any other line.
 fn listening_port(line: &str) -> Option<u16> {
-    let at = line.find(LISTENING)? + LISTENING.len();
+    let at = LISTENING
+        .iter()
+        .find_map(|prefix| line.find(prefix).map(|pos| pos + prefix.len()))?;
     let digits: String = line[at..]
         .chars()
         .take_while(char::is_ascii_digit)
@@ -315,7 +322,12 @@ mod tests {
             listening_port("0.00.512.001 I srv  server_on_li: listening on http://127.0.0.1:53127"),
             Some(53127)
         );
+        assert_eq!(
+            listening_port("0.11.641.360 I srv  server_on_li: listening on http://localhost:18199"),
+            Some(18199)
+        );
         assert_eq!(listening_port("listening on http://127.0.0.1:0"), None);
+        assert_eq!(listening_port("listening on http://localhost:0"), None);
         assert_eq!(listening_port("listening on http://0.0.0.0:8080"), None);
         assert_eq!(listening_port("loading model"), None);
     }
