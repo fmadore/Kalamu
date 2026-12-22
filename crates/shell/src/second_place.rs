@@ -61,6 +61,47 @@ pub fn kept_projects(projects: &impl SourceDocuments) -> Result<Vec<String>, Str
         .map_err(|e| e.to_string())
 }
 
+/// Why no second place was chosen.
+#[derive(Debug, Clone, PartialEq)]
+pub enum NotChosen {
+    /// The folder cannot be one.
+    Refused(SecondRefusal),
+    /// The projects kept on this computer, by name: a copy holds every project.
+    KeptHere(Vec<String>),
+    /// The projects could not be read, or the choice not written.
+    Failed(String),
+}
+
+/// Keeps a copy in `folder` from now, unless the folder cannot be one or a project is kept on
+/// this computer (`kept`, as [`kept_projects`] read them). The newest copy is still to send
+/// ([`send`]).
+pub fn choose(
+    protection: &Protection,
+    data: &Path,
+    folder: &Path,
+    kept: Result<Vec<String>, String>,
+) -> Result<(), NotChosen> {
+    checked(data, folder).map_err(NotChosen::Refused)?;
+    let kept = kept.map_err(NotChosen::Failed)?;
+    if !kept.is_empty() {
+        return Err(NotChosen::KeptHere(kept));
+    }
+    protection
+        .set_second_place(folder)
+        .map_err(|e| NotChosen::Failed(e.to_string()))?;
+    tracing::info!("a second place chosen for the copies");
+    Ok(())
+}
+
+/// No second place any more; the copy there stays.
+pub fn give_up(protection: &Protection) -> Result<(), String> {
+    protection
+        .forget_second_place()
+        .map_err(|e| e.to_string())?;
+    tracing::info!("no second place for the copies any more");
+    Ok(())
+}
+
 /// Sends the newest daily copy to the second place, unless a project is kept on this
 /// computer (`kept`, as [`kept_projects`] read them); what became of it is logged. Nothing when
 /// no second place is chosen. Takes as long as the copy.
