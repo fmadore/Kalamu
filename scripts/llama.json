@@ -1,35 +1,35 @@
 {
 	"comment": "The llama.cpp program bundled with the app to run the offline OCR models: archives produced by .github/workflows/llama.yml and published as assets of the GitHub release named in `release`. Fill `sha256` from the run's .zip.sha256 files; fetch-llama refuses an archive whose hash differs.",
-	"release": "llama-v1.2.0-2",
-	"version": "v1.2.0",
+	"release": "llama-b13598-1",
+	"version": "b13598",
 	"archives": {
 		"x86_64-pc-windows-msvc": {
-			"sha256": "314b32f4bcf3969c76b16e609cbcfa0059f6147bb2d5a6abf9edf191e314e649"
+			"sha256": "44f30f2fa967df0ca17db30d1a36be0786686bbc719508e963c92cfbe72e61f4"
 		},
 		"aarch64-pc-windows-msvc": {
-			"sha256": "b29dc62c81d43489b5fc9dd810d8227cb91887b80c26ac2c0180021ba3bf738b"
+			"sha256": "17ca0975ea50b28fce5800b9a029f131526ba5a91ec6abdd69960c4ae3eb2248"
 		},
 		"aarch64-apple-darwin": {
-			"sha256": "faa8f67bc0b922cbb42518ea74dde372e2250512f5b9323a96aaecda80a6249a"
+			"sha256": "0f0b85f0b2fecaf1ffd2a8ac94a9922a49f0f2e6448fb582548509a253552bf0"
 		},
 		"x86_64-unknown-linux-gnu": {
-			"sha256": "28b47a996173fcb2b54b68aa974c6a490f45caf2e69134c8f0d9d0b135d9879a"
+			"sha256": "6132672517c2ade058dea3d0664fd285899685414570796c96983576e363d2e1"
 		}
 	},
 	"vulkan": {
 		"x86_64-pc-windows-msvc": {
-			"sha256": "ba759a2a04ac561d02a267a0f2bd0f8f1029d93933e6088682a2f4e7ccf110f6"
+			"sha256": "799bdade88fe58ba7235c7971bbaf39b15654ec14cb43b14904d70eb02d76674"
 		},
 		"aarch64-pc-windows-msvc": {
-			"sha256": "030fe2ff3e9f406fd6c647886e584750ea10a563f77aa46d8503428667f072a5"
+			"sha256": "07e36a68d34eff39ea72cd8814920c33b3493ea45713b7332037a0143caca489"
 		},
 		"x86_64-unknown-linux-gnu": {
-			"sha256": "d02ba95bf1a6105f256bf88518d50d366af9589e695ee86ba3001434bcf4836c"
+			"sha256": "4dc86e6586032cbdf4f8ab3561f7ae918517019718777fdbdf6beee138a709f2"
 		}
 	},
 	"opencl": {
 		"aarch64-pc-windows-msvc": {
-			"sha256": "5e6f18ff54d9fb68fa2ee03c89657dce0cb032dc8a05b66de9b787c30f014c2f"
+			"sha256": "e82facf36857ea054d51954b416881683703f333acc51072df936ec1f76fd1b8"
 		}
 	},
 	"programs": ["llama-mtmd-cli", "llama-completion", "llama-embedding", "llama-server"],
