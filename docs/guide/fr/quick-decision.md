@@ -131,6 +131,9 @@ Deux mises en garde, rappelées au-dessus du tableau. Une probabilité est l’a
 une certitude. Et pour un fichier de plusieurs pages, un oui ou non montre la page qui a le plus
 de chances de dire oui : ce n’est pas une probabilité pour le fichier entier.
 
+![Tableau des réponses d’une décision rapide montrant chaque fichier en ligne avec les probabilités pour les questions oui/non, à choix et d’échelle](../images/fr/quick-decision-table.png)
+*Réponses : une ligne par fichier, avec chaque réponse et sa probabilité, et Exporter les réponses en dessous.*
+
 Cliquez sur l’en-tête d’une colonne pour trier les lignes (par nom de fichier, ou par la réponse
 et à quel point le modèle en est sûr), une fois de plus pour inverser l’ordre ; les en-têtes sont
 des boutons, atteints avec Tab et actionnés avec Entrée ou Espace. Cliquez sur le nom d’un
@@ -183,6 +186,9 @@ carte, **Garder** ou **Écarter** décide de ce fichier vous-même, et **Pages**
 leurs probabilités, comme une ligne du tableau. Cliquer de nouveau sur le même bouton retire
 votre décision.
 
+![Vue Trier et décider avec les curseurs Garder à partir de et Écarter en dessous de, les comptes en direct et les cartes classées par probabilité](../images/fr/quick-decision-sort.png)
+*Trier et décider : réglez les deux seuils, suivez les comptes en direct et appliquez les étiquettes Gardé et Écarté au projet.*
+
 **Appliquer…** donne l’étiquette *Gardé* aux fichiers gardés et *Écarté* aux fichiers écartés,
 les étiquettes que donne un [tri des documents](projects.md#documents-et-collections), après une
 confirmation qui dit combien et dans quel projet. Les fichiers à vérifier gardent la décision
@@ -219,6 +225,9 @@ Les jeux de questions sont rangés à côté des prompts : ouvrez **Prompts** d
 puis l’onglet **Jeux de questions**. La liste de gauche contient vos jeux enregistrés ; celui que
 vous choisissez s’ouvre à droite. Faire, modifier et partager des jeux de questions n’envoie rien
 nulle part : ils restent sur cet ordinateur jusqu’à ce qu’un traitement les pose.
+
+![Onglet Prompts › Jeux de questions montrant un jeu enregistré avec son nom, sa description et ses questions fermées](../images/fr/quick-decision-questions.png)
+*Prompts › Jeux de questions : préparez des questions oui/non, à choix ou d’échelle réutilisables sur vos corpus.*
 
 ### Faire un jeu de questions
 

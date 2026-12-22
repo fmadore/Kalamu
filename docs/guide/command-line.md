@@ -103,7 +103,7 @@ pages, and save a pipeline that names it with the ready-made prompt for handwrit
 
 ```bash
 kalamu-cli models --task text_extraction
-kalamu-cli pipelines new --name Letters --model gemini-4-hydrogen --prompt handwritten --language fr --format txt,docx
+kalamu-cli pipelines new --name Letters --model gemini-helium --prompt handwritten --language fr --format txt,docx
 ```
 
 A pipeline saved in the app's **New job** with **Save as a pipeline** does the same, and

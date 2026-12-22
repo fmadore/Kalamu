@@ -21,15 +21,17 @@ Flash** take your prompt and read each page as an image (PDF pages are rendered 
 sending) so the model reads handwriting and degraded scans directly.
 
 Offline, **Tesseract** reads clean print for free and gives each word its place on the page.
-For degraded print, old newspapers in columns and tables, two small OCR vision models also run
-offline. See [Working offline](offline.md).
+For degraded print, old newspapers in columns, tables and African-language archives, three offline
+OCR vision models (**LightOnOCR-3** 1B & 4B, **GLM-OCR** and **Soma-1X Lite**) also run on your
+computer. See [Working offline](offline.md).
 
 ![A handwritten page beside its transcription](../store/screenshots/windows/en/03-handwriting.png)
 *Handwriting, read by a cloud model and checked against the page.*
 
 ## Transcribe audio and video
 
-**Transcribe audio** takes recordings and video files on your computer (MP3, M4A, WAV, MP4) and
+**Transcribe audio** takes recordings and video files on your computer (MP3, M4A, WAV, MP4, MOV,
+WebM, MKV, AVI, MPEG) and
 returns the text with speakers and timestamps. In the cloud, or offline with **Whisper** or
 **Cohere Transcribe 2** (with offline **Speaker labelling** for both), skipping silence and music.
 In the review, the player follows the text: choose a line to hear it.
@@ -65,7 +67,7 @@ and settings chosen: in its diagram (*Cut at pauses into 3 pieces of about 60 mi
 recording of more than two hours, in the note *Long recording (…): it will be sent in 3 pieces*.
 
 **Read a YouTube video** takes the links of public videos and reads them with Gemini, sound and
-picture. Under the links, **What to ask of the video** offers four choices:
+picture. Under the links, **What to ask of the video** offers five choices:
 
 - **Transcript**: what is said, with timestamps and speakers, as for a recording.
 - **Transcript with visual notes**: the transcript, with timed notes of what is seen (text on
@@ -77,6 +79,8 @@ picture. Under the links, **What to ask of the video** offers four choices:
   footage with little speech, a ceremony, a demonstration.
 - **Summary**: what is said and shown, its main parts with timestamps, so each point can be
   checked against the video.
+- **Closed questions**: ask a saved [quick decision](quick-decision.md) question set of the video
+  with Gemini Decision 2 and get probabilities rather than free text.
 
 The description and the summary are analyses: their answers come in fields, reviewed and exported
 as any analysis is. Each choice starts from a ready-made prompt (*Transcript with visual notes*,
@@ -252,7 +256,8 @@ screen displays the translation beside its source.
 
 ## Quick decision
 
-**Quick decision** asks the same few closed questions of every picture, PDF page or text file
+**Quick decision** asks the same few closed questions of every picture, PDF page, text file,
+recording, video file or YouTube link
 (is this page handwritten, which kind of document is it, how legible is it) and answers each with
 how sure the model is, to sort a box of scans before reading any of it closely. The questions are
 a question set you save in **Prompts** › **Question sets**. See

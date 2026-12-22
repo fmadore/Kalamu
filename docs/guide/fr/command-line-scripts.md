@@ -61,7 +61,7 @@ volume, l’avancement du téléchargement et les pages gardées :
 
 ```json
 {"event":"estimate","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
-{"event":"text","job":"3f2a91c0-…","file":"lettre.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
+{"event":"text","job":"3f2a91c0-…","file":"lettre.pdf","source":"…","setup":"Gemini Helium","original":false,"text":"--- Page 1 ---\n\n…"}
 ```
 
 `compare with`, `sample rest` et `sample compare` disent d’abord le prix, puis créent le traitement
@@ -69,8 +69,8 @@ comme `run` ; `compare diff` écrit une ligne avec les différences :
 
 ```json
 {"event":"compare_estimate","job":"3f2a91c0-…","provider":"gemini","model":"gemini-4-carbon","files":1,"estimate_usd":0.02,"cached_pieces":3,"read_again_pieces":0,"retired":[],"needs_consent":[],"estimate":{"rows":[…],"total_usd":0.02,"total_economy_usd":0.01}}
-{"event":"job_created","job":"9b1c22e4-…","name":"Lettres (compared)","from_job":"3f2a91c0-…","setups":["Gemini 4 Hydrogen","Gemini 4 Carbon"],"files":1,"estimate_usd":0.02}
-{"event":"diff","job":"9b1c22e4-…","file":"lettre.pdf","setup":"Gemini 4 Hydrogen","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
+{"event":"job_created","job":"9b1c22e4-…","name":"Lettres (compared)","from_job":"3f2a91c0-…","setups":["Gemini Helium","Gemini 4 Carbon"],"files":1,"estimate_usd":0.02}
+{"event":"diff","job":"9b1c22e4-…","file":"lettre.pdf","setup":"Gemini Helium","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
 ```
 
 Si vous utilisez `resume` ou `retry` pour une étape, la commande signale `job_finished` pour

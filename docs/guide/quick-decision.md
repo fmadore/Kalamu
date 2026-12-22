@@ -118,6 +118,9 @@ Two cautions, said above the table too. A probability is the model's own estimat
 certainty. And for a file of several pages, a yes or no shows the page most likely to say yes: it
 is not a probability for the whole file.
 
+![Quick decision Answers table showing files as rows and probabilities for yes or no, choice and scale questions](images/en/quick-decision-table.png)
+*Answers: one row per file, with each answer and its probability, plus Export the answers below.*
+
 Click a column's heading to sort the rows by it (by the file's name, or by the answer and how
 sure the model is), once more to reverse the order; the headings are buttons, reached with Tab
 and pressed with Enter or Space. Click a file's name to see each of its pages with its own
@@ -166,6 +169,9 @@ the upper threshold.
 **Set aside** decides that file yourself, and **Pages** opens its pages and their probabilities,
 as a row of the table does. Clicking the same button again takes your decision off.
 
+![Sort and decide view with Keep at or above and Set aside below sliders, live counts and cards sorted by probability](images/en/quick-decision-sort.png)
+*Sort and decide: tune the two thresholds, see the live counts update, and apply Kept and Set aside tags to the project.*
+
 **Apply…** gives the tag *Kept* to the kept files and *Set aside* to those set aside, the tags a
 [screening](projects.md#documents-and-collections) gives, after a confirmation that says how many
 and in which project. The files to check keep whatever decision they had, unless you tick **Take
@@ -197,6 +203,9 @@ Question sets are kept beside the prompts: open **Prompts** in the sidebar, then
 sets** tab. The list on the left holds your saved sets; the one you choose opens on the right.
 Making, changing and sharing question sets sends nothing anywhere: they stay on this computer
 until a job asks them.
+
+![Prompts › Question sets editor showing a saved question set with its name, description and closed questions](images/en/quick-decision-questions.png)
+*Prompts › Question sets: build reusable yes/no, single-choice and scale questions to run across collections.*
 
 ### Making a question set
 

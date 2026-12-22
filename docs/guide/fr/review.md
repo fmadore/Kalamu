@@ -46,10 +46,10 @@ suivante peut envoyer des données à son fournisseur et entraîner des frais. C
   fichier `.txt` (`--- Page 2 ---`). Le texte va seulement dans le presse-papiers. Rien n’est
   envoyé et cela ne coûte rien. La relecture d’une analyse ou d’une table des matières n’a pas de
   texte de page, ni ce bouton.
-- Quand le modèle a situé son texte sur la page (Tesseract, Mistral OCR, LightOnOCR-3), vous
+- Quand le modèle a situé son texte sur la page (Tesseract, Mistral OCR, LightOnOCR-3, Soma-1X Lite), vous
   pouvez afficher les zones sur le scan et en choisir une pour retrouver ses mots dans le texte.
   À la largeur du panneau, ce sont des blocs ; au-delà d’un zoom de 175 %, des lignes, et
-  au-delà de 350 %, des mots. Là où Mistral OCR ou LightOnOCR-3 a placé un bloc d’un seul tenant,
+  au-delà de 350 %, des mots. Là où Mistral OCR, LightOnOCR-3 ou Soma-1X Lite a placé un bloc d’un seul tenant,
   Kalamu estime ses lignes et ses mots et les dessine en pointillés.
 - Un titre qu’un modèle a écrit comme un titre Markdown (Mistral OCR écrit « # The Daily
   Nebraskan ») s’affiche en gras sans son `#`, et les mots qu’il a écrits entre des marques
