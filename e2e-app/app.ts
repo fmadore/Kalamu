@@ -15,7 +15,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import type { Server } from 'node:http';
 import { chromium, type Browser, type Page } from '@playwright/test';
 // @ts-expect-error: a plain Node script without types.
@@ -106,6 +106,27 @@ export function written(work: string, stem: string): string[] {
 	return readdirSync(work)
 		.filter((name) => name.startsWith(stem))
 		.sort();
+}
+
+/** What a zip holds, each file's text by its name with `/` between folders. */
+export function unzipped(zip: string): Record<string, string> {
+	const into = mkdtempSync(join(tmpdir(), 'kalamu-zip-'));
+	// The paths are handed over in the environment, never written into the script.
+	execFileSync(
+		'powershell',
+		[
+			'-NoProfile',
+			'-Command',
+			'Expand-Archive -LiteralPath $env:KALAMU_ZIP -DestinationPath $env:KALAMU_INTO'
+		],
+		{ env: { ...process.env, KALAMU_ZIP: zip, KALAMU_INTO: into } }
+	);
+	return Object.fromEntries(
+		readdirSync(into, { recursive: true, withFileTypes: true })
+			.filter((entry) => entry.isFile())
+			.map((entry) => join(entry.parentPath, entry.name))
+			.map((path) => [relative(into, path).replaceAll('\\', '/'), readFileSync(path, 'utf8')])
+	);
 }
 
 /** The file in the data folder the test build's dialogs take their answers from, in order
