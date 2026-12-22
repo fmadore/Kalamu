@@ -198,6 +198,58 @@ fn a_model_needs_the_engine_and_both_files() {
     ));
 }
 
+/// A page is made ready before the model's turn is waited for, so the model reads the next page
+/// as soon as it ends one: here a page that cannot be read is refused while another holds the
+/// turn.
+#[tokio::test]
+async fn a_page_is_made_ready_while_another_is_read() {
+    if !cpu::missing_features().is_empty() {
+        return;
+    }
+    let host = Arc::new(LlamaHost::none());
+    let vision = Vision::new(ModelManager::new(".".into(), &VISION), host.clone());
+    let input = kalamu_core::PreparedInput {
+        piece: kalamu_core::PieceRef::page(1),
+        mime: "image/png".into(),
+        bytes: b"not a picture".to_vec().into(),
+        file_name: "p1.png".into(),
+    };
+    let (held, holding) = std::sync::mpsc::channel();
+    let (done, wait) = std::sync::mpsc::channel::<()>();
+    let reading = std::thread::spawn(move || {
+        let _turn = host.turn();
+        held.send(()).unwrap();
+        let _ = wait.recv();
+    });
+    holding.recv().unwrap();
+    let refused = tokio::time::timeout(
+        std::time::Duration::from_secs(20),
+        vision.process(
+            &ApiKey::new(""),
+            ProcessRequest {
+                questions: None,
+                task: Task::TextExtraction,
+                model: "glm-ocr",
+                prompt: "",
+                user_prompt: "",
+                input: &input,
+                languages: &LanguageChoice::Auto,
+                options: &kalamu_core::SetupOptions::default(),
+                tuning: &Tuning::default(),
+                analysis: None,
+                stop: &kalamu_core::StopSignal::default(),
+            },
+        ),
+    )
+    .await;
+    drop(done);
+    reading.join().unwrap();
+    let Ok(Err(ProviderError::InvalidRequest(message))) = refused else {
+        panic!("refused without waiting for the turn");
+    };
+    assert!(message.contains("unreadable"), "{message}");
+}
+
 /// A real page through the real engine, when both are at hand: `VISION_SMOKE_DIR` names a
 /// folder holding the pinned model files, and `KALAMU_LLAMA_DIR` the engine. Run with
 /// `cargo test -p kalamu-offline vision::tests::smoke -- --ignored --nocapture`.

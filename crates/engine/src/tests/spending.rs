@@ -649,12 +649,12 @@ async fn a_month_said_spent_in_memory_is_checked_against_the_ledger() {
     });
     // As after a month that reached its ceiling, the first of the next: the ledger of this
     // month is empty.
-    f.engine.month.believe(50.0 * CALL);
+    f.engine.spending.month.believe(50.0 * CALL);
     assert_eq!(f.engine.month_spent_against(ceiling), Some(0.0));
     assert!(!f.engine.month_ceiling_reached());
 
     // And a job reads until this month's own spending reaches the ceiling.
-    f.engine.month.believe(50.0 * CALL);
+    f.engine.spending.month.believe(50.0 * CALL);
     let job = f.new_job(vec![f.pdf("letters.pdf", 5)], &["priced-model"]);
     assert_eq!(f.run(job.id).await, JobStatus::Paused);
     let calls = f.fake.calls();

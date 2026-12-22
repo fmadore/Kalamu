@@ -10,14 +10,16 @@
 //! A passage belongs to the result reviewed, and its cost to that result's job. The job's
 //! settings give the languages; the job's task need only write text.
 
-use kalamu_core::passage_correction::{self as passage, PassageError};
 use kalamu_core::{
-    CacheKey, Correction, Job, JobSettings, JobStore, LineBreaks, PassageAsk, PassageProposal,
-    PieceState, PreparedInput, Proposal, ProposalStatus, SetupRequest, StoreError, Task, Timestamp,
+    CacheKey, Correction, Job, JobSettings, JobStore, LineBreaks, PassageAsk, PassageError,
+    PassageProposal, PieceState, PreparedInput, Proposal, ProposalStatus, SetupRequest, StoreError,
+    Task, Timestamp,
 };
 
 use crate::asked::{Asked, Call, PassageEstimate, Waiting, kept};
 use crate::{Engine, EngineError};
+
+pub(crate) mod rules;
 
 impl Asked for PassageProposal {
     type Effect = Correction;
@@ -33,7 +35,7 @@ impl Asked for PassageProposal {
     /// An answer that is not a correction of the passage: empty, or too far from its length.
     fn refusal(&self, answer: &str) -> Option<String> {
         let ask = &self.ask;
-        passage::read_answer(&ask.before, &ask.passage, &ask.after, answer)
+        rules::read_answer(&ask.before, &ask.passage, &ask.after, answer)
             .err()
             .map(|e| e.to_string())
     }
@@ -42,7 +44,7 @@ impl Asked for PassageProposal {
     fn answered(&mut self, answer: &str) {
         self.answered_at = Some(Timestamp::now());
         let ask = &self.ask;
-        match passage::read_answer(&ask.before, &ask.passage, &ask.after, answer) {
+        match rules::read_answer(&ask.before, &ask.passage, &ask.after, answer) {
             Ok((text, notes)) => {
                 self.status = ProposalStatus::Answered;
                 self.answer = Some(text);
@@ -66,7 +68,7 @@ impl Engine {
     /// Checks a passage against the piece's text as the review shows it now, and freezes the
     /// correction preset for the model chosen, as a job would.
     fn prepare_passage(&self, ask: &PassageAsk) -> Result<Prepared, EngineError> {
-        passage::check(ask).map_err(EngineError::Passage)?;
+        rules::check(ask).map_err(EngineError::Passage)?;
         let job = self.store.job(ask.job_id)?;
         // Only a text can be corrected: an analysis's answers or a table of contents' entries
         // are corrected field by field.
@@ -75,7 +77,7 @@ impl Engine {
         }
         let state = self.finished_piece(ask.job_id, ask.setup_id, ask.source_id, ask.index)?;
         let text = self.shown_text(&state)?;
-        if passage::locate(&text, ask).is_none() {
+        if rules::locate(&text, ask).is_none() {
             return Err(EngineError::Passage(PassageError::Changed));
         }
         let catalog = self.current_catalog();
@@ -112,15 +114,15 @@ impl Engine {
             .next()
             .ok_or(EngineError::EmptyJob)?;
         setup.prompt.user_prompt = if setup.prompt.user_prompt.trim().is_empty() {
-            passage::REQUEST.to_string()
+            rules::REQUEST.to_string()
         } else {
             format!(
                 "{}\n\n{}",
                 setup.prompt.user_prompt.trim_end(),
-                passage::REQUEST
+                rules::REQUEST
             )
         };
-        let input = passage::input(&ask.before, &ask.passage, &ask.after);
+        let input = rules::input(&ask.before, &ask.passage, &ask.after);
         let key = CacheKey::passage(&setup, &settings.languages, &input);
         Ok(Prepared {
             job,
@@ -242,7 +244,7 @@ impl Engine {
         let (before, after) = self.correction_replacing(
             &state,
             now,
-            |shown| passage::replace(shown, &ask, &text),
+            |shown| rules::replace(shown, &ask, &text),
             EngineError::Passage(PassageError::Changed),
         )?;
         proposal.lifecycle().accept(text, now);

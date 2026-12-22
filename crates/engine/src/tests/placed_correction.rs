@@ -101,14 +101,14 @@ fn numbered_answer(lines: &[(&str, &str)]) -> ProcessOutput {
         .map(|(id, text)| {
             vec![
                 FieldAnswer {
-                    key: kalamu_core::placed::ID.into(),
+                    key: crate::placed::lines::ID.into(),
                     value: FieldValue::Text((*id).into()),
                     reason: None,
                     inferred: None,
                     context: None,
                 },
                 FieldAnswer {
-                    key: kalamu_core::placed::TEXT.into(),
+                    key: crate::placed::lines::TEXT.into(),
                     value: FieldValue::Text((*text).into()),
                     reason: None,
                     inferred: None,
@@ -120,7 +120,7 @@ fn numbered_answer(lines: &[(&str, &str)]) -> ProcessOutput {
     ProcessOutput {
         text: String::new(),
         fields: vec![FieldAnswer {
-            key: kalamu_core::placed::LINES.into(),
+            key: crate::placed::lines::LINES.into(),
             value: FieldValue::Entries(entries),
             reason: None,
             inferred: None,
@@ -288,7 +288,7 @@ async fn a_corrected_tesseract_page_keeps_word_boxes_in_alto_page_xml_and_search
                 question_set: None,
                 provider: ProviderId::new("gemini"),
                 model: "gemini-4-hydrogen".into(),
-                preset_id: Some(kalamu_core::placed::KEEP_LAYOUT_PRESET.into()),
+                preset_id: Some(kalamu_core::KEEP_LAYOUT_PRESET.into()),
                 label: None,
                 options: corr_opts,
                 merge: None,
@@ -328,7 +328,7 @@ async fn a_corrected_tesseract_page_keeps_word_boxes_in_alto_page_xml_and_search
     assert!(
         calls
             .iter()
-            .any(|(_, prompt)| prompt.contains(kalamu_core::placed::WITH_PAGE_INTRO))
+            .any(|(_, prompt)| prompt.contains(crate::placed::lines::WITH_PAGE_INTRO))
     );
 
     let doc = engine

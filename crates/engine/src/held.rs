@@ -139,7 +139,7 @@ impl Engine {
             | JobHold::NotDownloaded { .. }
             | JobHold::NoConsent { .. } => {}
         }
-        let old = lock(&self.holds).insert(id, Held { hold, watch });
+        let old = lock(&self.runs.holds).insert(id, Held { hold, watch });
         if let Some(old) = old {
             old.watch.stop();
         }
@@ -157,14 +157,14 @@ impl Engine {
     /// Forgets the hold of `id` held in memory and ends its watch, leaving one the job database
     /// keeps.
     pub(crate) fn release_watch(&self, id: JobId) {
-        if let Some(held) = lock(&self.holds).remove(&id) {
+        if let Some(held) = lock(&self.runs.holds).remove(&id) {
             held.watch.stop();
         }
     }
 
     /// Why Kalamu paused `id` itself, while it waits.
     pub(crate) fn hold_of(&self, id: JobId) -> Option<JobHold> {
-        lock(&self.holds).get(&id).map(|h| h.hold.clone())
+        lock(&self.runs.holds).get(&id).map(|h| h.hold.clone())
     }
 
     /// The first offline model, or language data, that `job` reads with and that is not
@@ -277,14 +277,14 @@ impl Engine {
     /// Kept while work runs at once, so that the computer stays awake: the shell keeps it
     /// awake while any is held ([`Engine::awake`]). A job waiting for a batch holds none.
     pub(crate) fn stay_awake(&self) -> Awake {
-        self.awake.send_modify(|n| *n += 1);
-        Awake(self.awake.clone())
+        self.runs.awake.send_modify(|n| *n += 1);
+        Awake(self.runs.awake.clone())
     }
 
     /// How many pieces of work run at once now, each needing the computer awake; the shell
     /// keeps it from sleeping while this is above zero.
     pub fn awake(&self) -> watch::Receiver<u32> {
-        self.awake.subscribe()
+        self.runs.awake.subscribe()
     }
 }
 

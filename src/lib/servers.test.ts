@@ -1,4 +1,5 @@
 import addressCases from './addressCases.json';
+import serverCases from './serverCases.json';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Catalog } from './bindings/Catalog.js';
@@ -207,6 +208,19 @@ describe('where a provider’s files go', () => {
 	it('takes an address for the same one as the shell does for a saved key', () => {
 		expect(sameAddress('https://LLM.uni.example/v1/', 'https://llm.uni.example/v1')).toBe(true);
 		expect(sameAddress('https://llm.uni.example/v1', 'https://elsewhere.example/v1')).toBe(false);
+	});
+
+	it('says of an address, a name and two limits typed what saving would, by the shell’s cases', () => {
+		for (const { saved, typed, same } of serverCases.addresses)
+			expect([typed, sameAddress(saved, typed)]).toEqual([typed, same]);
+		for (const { saved, typed, taken } of serverCases.names)
+			expect([typed, nameTaken(typed, [saved])]).toEqual([typed, taken]);
+		for (const { context, max_output, problem } of serverCases.limits)
+			expect([context, max_output, limitsProblem({ context, max_output })]).toEqual([
+				context,
+				max_output,
+				problem
+			]);
 	});
 });
 

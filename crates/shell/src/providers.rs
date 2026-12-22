@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use kalamu_core::Provider;
+use kalamu_core::{LanguageChoice, Provider};
 use kalamu_offline::{
     Backend, COHERE, CohereTranscribe, DIARISATION, Diarizer, LLM, Llama, LlamaHost, LocalEmbedder,
     LocalLlm, ModelManager, TESSDATA, Tesseract, VISION, Vision, WHISPER, Whisper,
@@ -33,6 +33,27 @@ pub struct Offline {
     pub cohere: Arc<CohereTranscribe>,
     /// Offline speaker diarisation shared by Whisper and Cohere Transcribe 2.
     pub diarizer: Arc<Diarizer>,
+}
+
+impl Offline {
+    /// Whether something installed on this computer can run a job without a key: a model its
+    /// engine says is ready ([`Provider::check_ready`]), or any of Tesseract's language data,
+    /// whose languages are chosen with the job. The search by meaning's model alone does not
+    /// count: it runs no job.
+    pub fn can_work(&self) -> bool {
+        let ready = |engine: &dyn Provider, models: &ModelManager| {
+            models
+                .list()
+                .iter()
+                .any(|m| m.installed && engine.check_ready(&m.id, &LanguageChoice::Auto).is_ok())
+        };
+        self.tessdata.list().iter().any(|d| d.installed)
+            || ready(self.whisper.as_ref(), &self.models)
+            || ready(self.cohere.as_ref(), self.cohere.models())
+            || ready(self.vision.as_ref(), self.vision.models())
+            || ready(self.llm.as_ref(), self.llm.models())
+            || ready(self.llm.as_ref(), &self.decisions)
+    }
 }
 
 /// The engines inside Kalamu, their models in `data` and their programs in `programs`;
@@ -144,4 +165,39 @@ pub fn fixed(
     fixed.push(offline.vision.clone());
     fixed.push(offline.llm.clone());
     fixed
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    /// A model's files in place by their names and lengths alone, as `ModelManager` tells them.
+    fn put(models: &ModelManager, id: &str) {
+        let model = models.find(id).unwrap();
+        std::fs::create_dir_all(models.dir()).unwrap();
+        for file in [Some(model), model.pair].into_iter().flatten() {
+            let made = std::fs::File::create(models.dir().join(file.file)).unwrap();
+            made.set_len(file.bytes).unwrap();
+        }
+        assert!(models.is_ready(model), "{id}");
+    }
+
+    #[test]
+    fn something_installed_works_only_when_an_engine_here_runs_a_job_with_it() {
+        let data = tempfile::tempdir().unwrap();
+        let offline = offline(data.path(), &[], false, None);
+        assert!(!offline.can_work(), "nothing downloaded");
+        // The search by meaning's model runs no job, and a model without its program none either.
+        put(offline.embedder.models(), "embeddinggemma-2");
+        put(offline.vision.models(), "glm-ocr");
+        put(
+            offline.cohere.models(),
+            &offline.cohere.models().list()[0].id,
+        );
+        assert!(!offline.can_work());
+        // Tesseract is part of the app: any of its language data is enough.
+        put(&offline.tessdata, "tesseract-fra");
+        assert!(offline.can_work());
+    }
 }

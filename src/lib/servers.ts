@@ -188,10 +188,25 @@ export function typedHere(address: string): boolean {
 	return /^https?:\/\//i.test(typed) && onThisComputer(typed);
 }
 
-/** Whether two addresses typed are the same, as the shell compares them for a saved key. */
+/** Whether two addresses typed are the same, as the shell compares them for a saved key
+ *  (`OwnServers::saved_key_goes_to`): both written as it would keep them, the host in lower case
+ *  and the path as typed. Held to its answers by `serverCases.json`. */
 export function sameAddress(a: string, b: string): boolean {
-	const plain = (x: string) => x.trim().replace(/\/+$/, '').toLowerCase();
-	return plain(a) === plain(b);
+	const kept = keptAddress(a);
+	return kept !== null && kept === keptAddress(b);
+}
+
+/** An address as the shell keeps it (`kalamu_core::address::checked_address`), or none when it
+ *  is not a server's. */
+function keptAddress(address: string): string | null {
+	const typed = trimmed(address);
+	if (/[\p{White_Space}\p{Cc}\\]/u.test(typed)) return null;
+	try {
+		const url = new URL(typed);
+		return /^https?:$/.test(url.protocol) ? url.href.replace(/\/+$/, '') : null;
+	} catch {
+		return null;
+	}
 }
 
 /** The host a model runs at when not on the server (`https://ollama.com:443` → `ollama.com`). */

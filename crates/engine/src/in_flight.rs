@@ -130,7 +130,7 @@ impl Engine {
                 return None;
             }
             // Listened for before looking, so that a call coming back in between is not missed.
-            let back = self.in_flight.back.notified();
+            let back = self.spending.in_flight.back.notified();
             tokio::pin!(back);
             back.as_mut().enable();
             match self.check_to_send(id, limits, spent, stop, next_usd) {
@@ -161,7 +161,7 @@ impl Engine {
             return Check::Held;
         }
         let rules = self.spending_rules();
-        let mut jobs = lock(&self.in_flight.jobs);
+        let mut jobs = lock(&self.spending.in_flight.jobs);
         let paid = *lock(spent);
         let month = self.month_spent_against(rules.month_ceiling_usd);
         // Re-check holds against the snapshot read under the in-flight lock so a call that
@@ -192,7 +192,7 @@ impl Engine {
         }
         jobs.entry(id).or_default().add(next_usd);
         Check::Send(Reservation {
-            book: self.in_flight.clone(),
+            book: self.spending.in_flight.clone(),
             job: id,
             usd: next_usd,
         })
@@ -267,6 +267,6 @@ impl Engine {
     /// Every job's calls in flight, for the tests.
     #[cfg(test)]
     pub(crate) fn calls_in_flight(&self) -> u32 {
-        Book::all(&lock(&self.in_flight.jobs)).calls
+        Book::all(&lock(&self.spending.in_flight.jobs)).calls
     }
 }

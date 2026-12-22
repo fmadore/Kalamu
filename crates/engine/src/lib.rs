@@ -38,6 +38,7 @@ mod library;
 mod listen;
 mod loaded;
 mod meaning;
+mod models;
 mod output;
 mod page_before;
 mod passage;
@@ -60,6 +61,7 @@ mod retry;
 mod review;
 mod rules;
 mod run;
+mod runs;
 mod sample;
 mod scores;
 mod sent;
@@ -74,7 +76,7 @@ mod workflow;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock, RwLock, Weak};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
 use crate::control::lock;
@@ -131,6 +133,7 @@ pub use starts::{
     WorkflowExample, example_workflow, interview_formats, interview_job, interview_setup,
     preset_pipeline, screening_job, screening_setup, suggested_name,
 };
+pub use units::rules::format_pages;
 pub use units::{SeedReport, UnitEdit, UnitView, UnitsView};
 pub use workflow::{JobStep, RunView, StartRun, StepView};
 
@@ -204,34 +207,24 @@ impl Default for EngineConfig {
 
 pub struct Engine {
     pub(crate) store: Arc<dyn JobStore>,
-    /// Replaced whole when the researcher adds, changes or removes a server of their own
-    /// ([`Engine::set_providers`]); each lookup takes the list as it is then.
-    pub(crate) providers: RwLock<Arc<[Arc<dyn Provider>]>>,
-    /// The catalogue as the shell gave it, replaced whole when refreshed.
-    pub(crate) listed: RwLock<Arc<Catalog>>,
-    /// The same as the engine prices work with it ([`spending::priced_here`]): made again from
-    /// `listed` and the providers whenever either is replaced. Shared, so a call reads it
-    /// without copying it.
-    pub(crate) catalog: RwLock<Arc<Catalog>>,
+    /// The providers and the catalogue in use ([`models::Models`]).
+    pub(crate) models: models::Models,
     pub(crate) prompts: Mutex<PromptLibrary>,
     pub(crate) keys: Arc<dyn KeySource>,
     pub(crate) config: EngineConfig,
     pub(crate) events: broadcast::Sender<ProgressEvent>,
-    pub(crate) running: Mutex<HashMap<JobId, Arc<Mutex<Control>>>>,
+    /// The jobs running, and what is known of each while it runs ([`runs::Runs`]).
+    pub(crate) runs: runs::Runs,
     /// Held while a workflow run decides which steps to start.
     pub(crate) workflows: Mutex<()>,
-    /// Held while a result's files are built and written, so a rewrite of its provenance never
-    /// lands after a fuller write from older state, nor the other way round.
-    pub(crate) writing: Mutex<()>,
     /// The project documents a source is, named in its results' provenance; none until the app
     /// gives them.
     pub(crate) documents: OnceLock<Arc<dyn SourceDocuments>>,
-    /// What the researcher agreed to send their files to, as the shell keeps it; nothing is
-    /// agreed until the shell gives it ([`consent`]).
-    pub(crate) consents: OnceLock<Arc<dyn kalamu_core::Consents>>,
-    /// Consent given for now and never recorded, by provider, counted by who holds it
-    /// ([`Engine::consent_for_now`]).
-    pub(crate) agreed_for_now: Mutex<HashMap<ProviderId, u32>>,
+    /// What the researcher agreed to send their files to ([`consent::Given`]).
+    pub(crate) consent: consent::Given,
+    /// Held while a result's files are built and written, so a rewrite of its provenance never
+    /// lands after a fuller write from older state, nor the other way round.
+    pub(crate) writing: Mutex<()>,
     /// Files out of date, written once the researcher stops saving.
     pub(crate) later: Arc<later::Later>,
     /// The engine itself, for the task that writes them.
@@ -243,23 +236,8 @@ pub struct Engine {
     pub(crate) waiting: asked::WaitingCalls,
     /// Each provider's pace, shared by every call to it ([`gate`]).
     pub(crate) gates: Mutex<gate::Gates>,
-    /// Jobs Kalamu paused itself, by id, with why ([`held`]).
-    pub(crate) holds: Mutex<HashMap<JobId, held::Held>>,
-    /// What each running job's providers said of their models at its start ([`identity`]).
-    pub(crate) identities: Mutex<identity::Identities>,
-    /// The models whose load was asked in each running job's run ([`loaded`]).
-    pub(crate) loads_asked: Mutex<loaded::Asked>,
-    /// How long a page takes each model, once read from its answers ([`loaded`]).
-    pub(crate) paces: Mutex<loaded::Paces>,
-    /// Work running at once, which needs the computer awake.
-    pub(crate) awake: tokio::sync::watch::Sender<u32>,
-    /// The researcher's spending choices ([`spending`]).
-    pub(crate) spending: spending::Rules,
-    /// This month's spending, kept between two readings of the ledger ([`spending`]).
-    pub(crate) month: spending::Month,
-    /// Every job's calls in flight, counted against a ceiling before another is sent
-    /// ([`in_flight`]).
-    pub(crate) in_flight: Arc<in_flight::Book>,
+    /// What may be spent and what is being spent ([`spending::Spending`]).
+    pub(crate) spending: spending::Spending,
     /// The call under way for each project call's cache key ([`project_call`]).
     pub(crate) project_calls: project_call::InFlightCalls,
 }
@@ -276,32 +254,22 @@ impl Engine {
         let (events, _) = broadcast::channel(1024);
         Arc::new_cyclic(|me| Self {
             store,
-            catalog: RwLock::new(Arc::new(spending::priced_here(&catalog, &providers))),
-            listed: RwLock::new(Arc::new(catalog)),
-            providers: RwLock::new(providers.into()),
+            models: models::Models::new(catalog, providers),
             prompts: Mutex::new(prompts),
             keys,
             config,
             events,
-            running: Mutex::new(HashMap::new()),
+            runs: runs::Runs::default(),
             workflows: Mutex::new(()),
             writing: Mutex::new(()),
             documents: OnceLock::new(),
-            consents: OnceLock::new(),
-            agreed_for_now: Mutex::default(),
+            consent: consent::Given::default(),
             later: Arc::default(),
             me: me.clone(),
             review: regions::Review::default(),
             waiting: asked::WaitingCalls::default(),
             gates: Mutex::default(),
-            holds: Mutex::default(),
-            identities: Mutex::default(),
-            loads_asked: Mutex::default(),
-            paces: Mutex::default(),
-            awake: tokio::sync::watch::channel(0).0,
-            spending: spending::Rules::default(),
-            month: spending::Month::default(),
-            in_flight: Arc::default(),
+            spending: spending::Spending::default(),
             project_calls: Mutex::default(),
         })
     }
@@ -326,60 +294,9 @@ impl Engine {
         let _ = self.events.send(event);
     }
 
-    /// The catalogue in use, as the shell gave it: shared, so asking costs a count and never a
-    /// copy of every model. A caller that changes one clones it (`Catalog::clone(&…)`).
-    pub fn catalog(&self) -> Arc<Catalog> {
-        self.listed
-            .read()
-            .map(|c| Arc::clone(&c))
-            .unwrap_or_else(|p| Arc::clone(&p.into_inner()))
-    }
-
-    /// The catalogue in use, shared: what the engine reads several times per piece.
-    pub(crate) fn current_catalog(&self) -> Arc<Catalog> {
-        self.catalog
-            .read()
-            .map(|c| Arc::clone(&c))
-            .unwrap_or_else(|p| Arc::clone(&p.into_inner()))
-    }
-
-    pub fn set_catalog(&self, catalog: Catalog) {
-        let priced = spending::priced_here(&catalog, &self.current_providers());
-        *self.listed.write().unwrap_or_else(|p| p.into_inner()) = Arc::new(catalog);
-        *self.catalog.write().unwrap_or_else(|p| p.into_inner()) = Arc::new(priced);
-    }
-
     pub fn with_prompts<T>(&self, f: impl FnOnce(&mut PromptLibrary) -> T) -> T {
         let mut guard = lock(&self.prompts);
         f(&mut guard)
-    }
-
-    /// Replaces the providers, as [`Engine::set_catalog`] replaces the catalogue: the shell
-    /// calls it with the fixed providers and one per server of the researcher's own whenever
-    /// a server is added, changed or removed, so a server is usable at once. A call already
-    /// sent keeps the provider it was sent to; every later lookup, a running job's next piece
-    /// included, finds the new list, and a provider no longer in it is an unknown provider.
-    pub fn set_providers(&self, providers: Vec<Arc<dyn Provider>>) {
-        let listed = self.catalog();
-        let priced = spending::priced_here(&listed, &providers);
-        *self.providers.write().unwrap_or_else(|p| p.into_inner()) = providers.into();
-        *self.catalog.write().unwrap_or_else(|p| p.into_inner()) = Arc::new(priced);
-    }
-
-    /// The providers in use, shared.
-    pub(crate) fn current_providers(&self) -> Arc<[Arc<dyn Provider>]> {
-        self.providers
-            .read()
-            .map(|p| Arc::clone(&p))
-            .unwrap_or_else(|p| Arc::clone(&p.into_inner()))
-    }
-
-    pub fn provider(&self, id: &ProviderId) -> Result<Arc<dyn Provider>, EngineError> {
-        self.current_providers()
-            .iter()
-            .find(|p| &p.id() == id)
-            .cloned()
-            .ok_or_else(|| EngineError::UnknownProvider(id.to_string()))
     }
 
     /// Every job, each Kalamu paused itself with why, and each stopped one that waits for an

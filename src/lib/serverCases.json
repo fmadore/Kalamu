@@ -1,0 +1,138 @@
+{
+  "addresses": [
+    {
+      "same": true,
+      "saved": "https://llm.uni.example/v1",
+      "typed": "https://LLM.uni.example/v1/"
+    },
+    {
+      "same": true,
+      "saved": "https://llm.uni.example/v1",
+      "typed": " https://llm.uni.example/v1 "
+    },
+    {
+      "same": true,
+      "saved": "https://llm.uni.example/v1",
+      "typed": "HTTPS://llm.uni.example:443/v1"
+    },
+    {
+      "same": false,
+      "saved": "https://llm.uni.example/v1",
+      "typed": "http://llm.uni.example/v1"
+    },
+    {
+      "same": false,
+      "saved": "https://llm.uni.example/v1",
+      "typed": "https://llm.uni.example:8443/v1"
+    },
+    {
+      "same": false,
+      "saved": "https://llm.uni.example/v1",
+      "typed": "https://llm.uni.example/V1"
+    },
+    {
+      "same": false,
+      "saved": "https://llm.uni.example/v1",
+      "typed": "https://llm.uni.example"
+    },
+    {
+      "same": false,
+      "saved": "https://llm.uni.example/v1",
+      "typed": "https://elsewhere.example/v1"
+    },
+    {
+      "same": false,
+      "saved": "https://llm.uni.example/v1",
+      "typed": "llm.uni.example/v1"
+    },
+    {
+      "same": false,
+      "saved": "https://llm.uni.example/v1",
+      "typed": ""
+    },
+    {
+      "same": true,
+      "saved": "http://localhost:11434",
+      "typed": "http://localhost:11434/"
+    },
+    {
+      "same": false,
+      "saved": "http://localhost:11434",
+      "typed": "http://127.0.0.1:11434"
+    },
+    {
+      "same": false,
+      "saved": "http://localhost:11434",
+      "typed": "http://localhost"
+    }
+  ],
+  "limits": [
+    {
+      "context": 32768,
+      "max_output": 8192,
+      "problem": null
+    },
+    {
+      "context": 8193,
+      "max_output": 8192,
+      "problem": null
+    },
+    {
+      "context": 8192,
+      "max_output": 8192,
+      "problem": "context_too_small"
+    },
+    {
+      "context": 400,
+      "max_output": 8192,
+      "problem": "context_too_small"
+    },
+    {
+      "context": 32768,
+      "max_output": 0,
+      "problem": "no_answer_room"
+    },
+    {
+      "context": 0,
+      "max_output": 0,
+      "problem": "no_answer_room"
+    },
+    {
+      "context": 0,
+      "max_output": 1,
+      "problem": "context_too_small"
+    },
+    {
+      "context": 2,
+      "max_output": 1,
+      "problem": null
+    }
+  ],
+  "names": [
+    {
+      "saved": "Ollama on this computer",
+      "taken": true,
+      "typed": "  ollama ON this computer "
+    },
+    {
+      "saved": "Ollama on this computer",
+      "taken": false,
+      "typed": "Mac mini"
+    },
+    {
+      "saved": "Université",
+      "taken": true,
+      "typed": "UNIVERSITÉ"
+    },
+    {
+      "saved": "Université",
+      "taken": false,
+      "typed": "Universite"
+    },
+    {
+      "saved": "Ollama",
+      "taken": false,
+      "typed": "Ollama 2"
+    }
+  ]
+}

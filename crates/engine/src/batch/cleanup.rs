@@ -145,7 +145,7 @@ impl Engine {
     /// that could not be deleted then, are dealt with.
     pub async fn clean_up_batches(&self) -> Result<(), EngineError> {
         for job in self.store.job_heads()? {
-            if lock(&self.running).contains_key(&job.id) {
+            if lock(&self.runs.running).contains_key(&job.id) {
                 continue;
             }
             self.clean_up_job(job.id).await?;

@@ -21,3 +21,5 @@ pub fn write_interface_json(
 
 mod fake_embedder;
 pub use fake_embedder::{FakeEmbedder, fake_vector};
+mod watched_store;
+pub use watched_store::WatchedStore;
