@@ -55,6 +55,10 @@ vi.mock('./tauri.js', async () => {
 			})),
 		llm_engine: true,
 		llm_devices: {},
+		llm_licence: {
+			name: 'Mistral 5 Ecosystem Open-Weight License',
+			url: 'https://huggingface.co/'
+		},
 		embedding_models: [],
 		embedding_engine: true,
 		decision_models: [],

@@ -39,6 +39,10 @@ const status = (over: Partial<OfflineStatus> = {}): OfflineStatus => ({
 	llm_models: [],
 	llm_engine: true,
 	llm_devices: {},
+	llm_licence: {
+		name: 'Mistral 5 Ecosystem Open-Weight License',
+		url: 'https://huggingface.co/'
+	},
 	decision_models: [],
 	decision_engine: true,
 	decision_licence: { name: 'LFM Open License v1.0', url: 'https://huggingface.co/' },

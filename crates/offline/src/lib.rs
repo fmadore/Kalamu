@@ -56,8 +56,9 @@ pub use hardware::{
 pub use host::LlamaHost;
 pub use llama::{Device, Llama};
 pub use llm::{
-    CHARS_PER_WORD as LLM_CHARS_PER_WORD, LLM, LLM_ID, LLM_MODELS, LocalLlm,
-    MAX_CHARS as LLM_MAX_CHARS,
+    CHARS_PER_WORD as LLM_CHARS_PER_WORD, LICENCE_NAME as LLM_LICENCE,
+    LICENCE_URL as LLM_LICENCE_URL, LLM, LLM_ID, LLM_MODELS, LocalLlm, MAX_CHARS as LLM_MAX_CHARS,
+    has_non_free_licence as llm_has_non_free_licence,
 };
 pub use models::{MODELS, ModelFile, ModelManager, ModelSet, ModelStatus, VAD, WHISPER, find};
 pub use tessdata::{TESSDATA, for_language as tessdata_for_language};

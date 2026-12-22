@@ -25,8 +25,8 @@ for each job:
   local speaker labelling via `pyannote-segmentation-3.0` and `WeSpeaker ResNet34-LM`), Tesseract
   and small OCR vision models
   (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite) for reading page images, language models (Gemma 4 E4B,
-  E2B, 12B, 26B A4B, 31B, and Qwen 4 35B A3B) for analyses, tables of contents, corrections and
-  translations, decision models (d1-2B, d1-Omni-2B, and Nemotron 3.5 Decision 8B) for quick
+  E2B, 12B, 26B A4B, 31B, Qwen 4 35B A3B, and Mistral 5 Nano) for analyses, tables of contents,
+  corrections and translations, decision models (d1-2B, d1-Omni-2B, and Nemotron 3.5 Decision 8B) for quick
   decisions, and EmbeddingGemma 2 for search by meaning.
 
 The developer operates no server for Kalamu and receives no data from it. A server of your own
@@ -827,7 +827,9 @@ Besides the provider the user chooses, the app connects to:
   `ggml-org/GLM-OCR-GGUF` and `AminiTech/Soma-1X-lite-GGUF`; for the language
   models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf`, `google/gemma-4-E2B-it-qat-q4_0-gguf`,
   `google/gemma-4-12B-it-qat-q4_0-gguf`, `google/gemma-4-26B-A4B-it-qat-q4_0-gguf` and
-  `google/gemma-4-31B-it-qat-q4_0-gguf`, and `bartowski/Qwen4-35B-A3B-GGUF`;
+  `google/gemma-4-31B-it-qat-q4_0-gguf`, `bartowski/Qwen4-35B-A3B-GGUF`, and
+  `ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF` (Mistral 5 Nano, under the non-free Mistral 5
+  Ecosystem Open-Weight License, whose terms Settings states before you download);
   for search by meaning, `ggml-org/embeddinggemma-2-GGUF`, including its optional multimodal
   vision and audio projector `mmproj-embeddinggemma-2-Q8_0.gguf`). The download is checked against its
   size and SHA-256 before use, and nothing about the user is sent.
@@ -940,6 +942,15 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **22 December 2026 (Mistral 5 Nano offline and Ollama suggestion)**: adds Mistral's
+  `Mistral 5 Nano` (`ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF`, `MXFP4` + `mmproj-Q8_0`,
+  ~55.2 GB, pinned by commit and verified by size and SHA-256, under the non-free Mistral 5
+  Ecosystem Open-Weight License, stated before download) for offline multimodal analyses,
+  tables of contents, corrections and translations on 96 GB+ workstations through Kalamu's
+  loopback `llama-server` on `127.0.0.1` only; and adds `mistral-5-nano:95b-a7b` (text-only,
+  Ollama 0.40.25+) to the suggested Ollama downloads list (`Download a model` /
+  `kalamu-cli ollama pull`, downloaded by Ollama from `ollama.com`). Nothing is sent off the
+  computer during inference.
 - **22 December 2026 (search by meaning's texts in the warm `llama-server`)**: the offline
   embedding model reads a project's texts and the questions asked of them in the bundled
   `llama-server` on `127.0.0.1` only, kept loaded for a few minutes between two questions, where a

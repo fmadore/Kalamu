@@ -26,7 +26,7 @@ no documents. Downloading uses your internet connection and disk space.
 | Clean print | **Tesseract** | Fast, free, each word with its place on the page. Language data is downloaded per language. Not for handwriting. |
 | Degraded print, columns, tables, African languages & archives | **LightOnOCR-3** (1B & 4B), **GLM-OCR**, **Soma-1X Lite** | Vision models kept warm in memory across pages. Much better than Tesseract on hard pages, much slower on a processor. **LightOnOCR-3 1B** (1.1 GB), **LightOnOCR-3 4B** (4.8 GB, recommended for 16 GB+, strongest on archival print and handwriting) and **Soma-1X Lite** (2.7 GB, trained for ten African languages, handwriting and archival scans) place each block on the page (ALTO, PAGE XML, searchable PDF); **GLM-OCR** (1.4 GB) excels on CJK, tables and formulas without layout boxes. Like any language model, they can write text that is not on the page. |
 | Search by meaning | **EmbeddingGemma 2** (+ optional multimodal projector, 555 MB) | A small model (310 MB) that prepares a project's text for the [search by meaning and the map](projects.md#search-by-meaning-and-the-map), with an optional vision and audio projector for embedding images, audio and video frames locally into the same vector space. |
-| Analyses, tables of contents, correction, translation | **Gemma 4** (E2B, E4B, 12B, 26B-A4B, 31B) and **Qwen 4** (35B-A3B) | Curated Apache 2.0 language models across memory tiers (8 GB to 64 GB), kept warm in memory during a job. Stronger at larger sizes, though still weaker than top cloud models: check a sample. |
+| Analyses, tables of contents, correction, translation | **Gemma 4** (E2B, E4B, 12B, 26B-A4B, 31B), **Qwen 4** (35B-A3B), and **Mistral 5 Nano** (95B-A7B preview) | Curated language models across memory tiers (8 GB to 96 GB+), kept warm in memory during a job. Gemma 4 and Qwen 4 are under Apache 2.0; Mistral 5 Nano (55.2 GB, 96 GB+) is under the non-free *Mistral 5 Ecosystem Open-Weight License* (commercial licence required for Model-as-a-Service or >$1B annual revenue). Stronger at larger sizes, though still weaker than top cloud models: check a sample. |
 | Quick decisions | **d1-2B** (2.0 GB) & **d1-Omni-2B** (2.2 GB, Liquid AI), **Nemotron 3.5 Decision 8B** (5.8 GB, NVIDIA) | Answer a [quick decision](quick-decision.md)'s closed questions with probabilities: **d1-2B** for texts, pictures and PDF pages; **d1-Omni-2B** adds audio recordings (strong on sound events and spoken-language ID, weaker on long spoken passages); **Nemotron 3.5 Decision 8B** (16 GB+, permissive OpenMDW-1.1 licence) is four times larger for text-only corpora. Liquid AI's models are not under a free licence: see [below](#quick-decisions-on-this-computer). |
 
 Nothing is sent anywhere and nothing is billed. The price is time, and for the language models,
@@ -48,8 +48,8 @@ processor: **Comfortable** (green — fits cleanly in unified or graphics memory
 headroom), or **Too large** (red — exceeds this computer's memory; Kalamu asks you to confirm
 before downloading). Under **Analyses with language models**, the default laptop models (**Gemma 4
 E4B** and **Gemma 4 E2B**) and any downloaded models appear as rows, while larger curated models
-(**Gemma 4 12B**, **Gemma 4 26B-A4B**, **Gemma 4 31B** and **Qwen 4 35B-A3B**) sit in **Choose a larger language
-model**, grouped by recommended memory (16 GB, 32 GB, 64 GB). Within each engine the models
+(**Gemma 4 12B**, **Gemma 4 26B-A4B**, **Gemma 4 31B**, **Qwen 4 35B-A3B**, and **Mistral 5 Nano**) sit in **Choose a larger language
+model**, grouped by recommended memory (16 GB, 32 GB, 64 GB, 96 GB). Within each engine the models
 downloaded, or stopped part-way, come first; a model whose download you start stays where it is
 until the download ends.
 

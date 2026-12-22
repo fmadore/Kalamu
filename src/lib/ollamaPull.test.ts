@@ -42,6 +42,19 @@ describe('a model suggested for Ollama on this computer', () => {
 		);
 	});
 
+	it('names analyses, memory tier, and thinking for mistral-5-nano:95b-a7b', () => {
+		const words = suggestionWords(en, {
+			id: 'mistral-5-nano:95b-a7b',
+			tasks: ['analyse'],
+			download_bytes: 53_016_193_764,
+			for_memory_gb: 96,
+			thinks: true
+		});
+		expect(words).toBe(
+			`Suggested for analyses, corrections and translations · ${en.settings.size(53_016_193_764)} to download · for a computer with 96 GB of memory or more · thinks before it answers, so it is slower`
+		);
+	});
+
 	it('says whether it fits a server’s memory, when the shell knows it', () => {
 		const model = {
 			id: 'gemma4:26b',

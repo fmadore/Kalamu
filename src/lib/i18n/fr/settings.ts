@@ -33,7 +33,7 @@ export const settings: Messages['settings'] = {
 		diarisation: 'locuteurs diarisation identification entretien qui parle pyannote',
 		tesseract: 'tesseract ocr imprimé numérisation scan pdf langue données de langue extraction',
 		ocr: 'ocr htr vision numérisation scan manuscrit journal colonnes tableaux extraction',
-		llm: 'llm modèle de langue analyse table des matières correction gemma ia locale',
+		llm: 'llm modèle de langue analyse table des matières correction gemma qwen mistral nemochonk ia locale',
 		decision:
 			'décision rapide tri filtrage classification d1-2b liquid nemotron nvidia openmdw licence',
 		embedding:
@@ -226,7 +226,10 @@ export const settings: Messages['settings'] = {
 		`Il manque à ce processeur ${missing}, dont les modèles OCR hors ligne ont besoin. Utilisez plutôt Tesseract ou un modèle en ligne.`,
 	llmTitle: 'Analyses avec des modèles de langue',
 	llmHint:
-		'Modèles de langue sélectionnés sous licence Apache 2.0 (Gemma 4 et Qwen 4), pour les analyses, les tables des matières, les corrections et les traductions. Le modèle reste chargé en mémoire pendant un traitement, puis se décharge une fois inactif. Même les plus grands modèles restent en dessous des meilleurs modèles en ligne : vérifiez un échantillon. Ils lisent des textes d’environ 11 000 mots au plus et des pages photographiées ; pour analyser un PDF, extrayez d’abord son texte.',
+		'Modèles de langue sélectionnés (Gemma 4 et Qwen 4 sous Apache 2.0, plus Mistral 5 Nano sous la Mistral 5 Ecosystem Open-Weight License), pour les analyses, les tables des matières, les corrections et les traductions. Le modèle reste chargé en mémoire pendant un traitement, puis se décharge une fois inactif. Même les plus grands modèles restent en dessous des meilleurs modèles en ligne : vérifiez un échantillon. Ils lisent des textes d’environ 11 000 mots au plus et des pages photographiées ; pour analyser un PDF, extrayez d’abord son texte.',
+	/** Beside Mistral 5 Nano in the language models section: its licence is not a free one. */
+	llmLicence: (name: string) =>
+		`Licence non libre (Mistral 5 Nano) : Mistral le publie sous la ${name}. Tout le monde peut s’en servir pour la recherche, l’enseignement ou tout autre travail, sauf qu’une licence commerciale de Mistral est requise pour une activité de modèle en tant que service (Model as a Service) ou pour une organisation dont le chiffre d’affaires cumulé, filiales comprises, dépasse 1 milliard de dollars américains sur 12 mois consécutifs. Kalamu ne distribue pas le modèle : il est téléchargé depuis Hugging Face (ggml-org), sous cette licence. Gemma 4 et Qwen 4 sont sous Apache 2.0.`,
 	llmNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles de langue hors ligne : les installateurs et la version du Store le contiennent.',
 	llmCpu: (missing: string) =>
@@ -316,7 +319,7 @@ export const settings: Messages['settings'] = {
 	version: (v: string) => `Version ${v}`,
 	dataFolder: 'Dossier des données',
 	credits:
-		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0) et {nemotron} (OpenMDW-1.1). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
+		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0), {mistral5} (Mistral 5 Ecosystem Open-Weight License) et {nemotron} (OpenMDW-1.1). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'code source',
@@ -334,6 +337,7 @@ export const settings: Messages['settings'] = {
 		soma: 'Soma-1X Lite',
 		gemma: 'Gemma 4',
 		qwen: 'Qwen 4',
+		mistral5: 'Mistral 5 Nano',
 		nemotron: 'Nemotron 3.5 Decision 8B'
 	},
 	privacy:

@@ -1,5 +1,5 @@
 {
-  "notes": "Models Kalamu suggests downloading to Ollama on this computer (#374), shipped with the app and never downloaded, unlike catalog.json beside it. Gemma 4 by the computer's memory, qwen4:35b-a3b for a powerful computer, qwen3:4b for analyses, an embedding model, and a text-only quick-decision model (#549): the embedding model was embeddinggemma:latest until 17 December 2026, when embeddinggemma-2:270m replaced it (#507), the Ollama build of EmbeddingGemma 2, which Kalamu also runs offline (embeddinggemma-2 in catalog.json). On 21 December 2026 nemotron-3.5-decision:8b was added for quick decisions (#549): NVIDIA Nemotron 3.5 Decision 8B (OpenMDW-1.1, text-only, /v1/systemone on Ollama 0.35.0+). download_bytes is, for the Gemma 4 models, qwen4:35b-a3b, embeddinggemma-2:270m and nemotron-3.5-decision:8b, the sum of the model's layers (and, for qwen4:35b-a3b, its config) in Ollama's registry manifest (registry.ollama.ai; nemotron-3.5-decision:8b read on 20–21 December 2026: one GGUF model layer of 8860077664 bytes plus two licence blobs of 2618 and 859 bytes = 8860081141 bytes, identical to :latest and :8b-gguf-nvfp4; on Apple Silicon Ollama serves the MLX safetensors variant of 7162450301 bytes, live-verified on btsam2 with Ollama 0.40.23 on 21 December 2026). for_memory_gb is 16 for nemotron-3.5-decision:8b (matching gemma4:12b's ~8 GB download and live measurements), and thinks is false (a decision model writes no text). See docs/decisions/2026-11-26-a-server-of-the-researchers-own.md and docs/decisions/2026-12-21-nemotron-3-5-decision-8b.md.",
+  "notes": "Models Kalamu suggests downloading to Ollama on this computer (#374), shipped with the app and never downloaded, unlike catalog.json beside it. Gemma 4 by the computer's memory, qwen4:35b-a3b for a 64 GB computer, mistral-5-nano:95b-a7b for a 96 GB+ workstation, qwen3:4b for analyses, an embedding model, and a text-only quick-decision model (#549): the embedding model was embeddinggemma:latest until 17 December 2026, when embeddinggemma-2:270m replaced it (#507), the Ollama build of EmbeddingGemma 2, which Kalamu also runs offline (embeddinggemma-2 in catalog.json). On 21 December 2026 nemotron-3.5-decision:8b was added for quick decisions (#549): NVIDIA Nemotron 3.5 Decision 8B (OpenMDW-1.1, text-only, /v1/systemone on Ollama 0.35.0+). On 22 December 2026 mistral-5-nano:95b-a7b was added for high-memory analyses: Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview, 95B total / 6.7B active, MXFP4, Mistral 5 Ecosystem Open-Weight License, text-only with thinking levels low/high/max on Ollama 0.40.25+). download_bytes is the sum of the model's layers (and, for qwen4:35b-a3b, its config) in Ollama's registry manifest (registry.ollama.ai; mistral-5-nano:95b-a7b read on 22 December 2026: one model layer of 53016190400 bytes plus licence and parameter blobs of 3010, 290 and 64 bytes = 53016193764 bytes, identical to :latest; on Apple Silicon Ollama 0.40.25 serves the MLX safetensors variant of 53809117734 bytes, live-verified on btsam2 on 22 December 2026 at 54.2 GB GPU memory and 68.2 tok/s). for_memory_gb is 96 for mistral-5-nano:95b-a7b and thinks is true (cannot turn thinking off; starts at low). See docs/decisions/2026-11-26-a-server-of-the-researchers-own.md, docs/decisions/2026-12-21-nemotron-3-5-decision-8b.md and docs/decisions/2026-12-22-mistral-5-nano.md.",
   "models": [
     {
       "id": "gemma4:e2b",
@@ -28,6 +28,13 @@
       "download_bytes": 36981025364,
       "for_memory_gb": 64,
       "thinks": false
+    },
+    {
+      "id": "mistral-5-nano:95b-a7b",
+      "tasks": ["analyse"],
+      "download_bytes": 53016193764,
+      "for_memory_gb": 96,
+      "thinks": true
     },
     {
       "id": "qwen3:4b",
