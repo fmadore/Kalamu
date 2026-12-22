@@ -17,16 +17,18 @@ use std::sync::Arc;
 use kalamu_core::snapshot::SnapshotPageRegions;
 use kalamu_core::{
     AnalysisSchema, FieldAnswer, FieldValue, InputKind, Job, PageSample, PieceRef, PreparedInput,
-    ProcessOutput, RequestSetting, Setup, SourceFile, Task, TextRegion, placed,
+    ProcessOutput, RequestSetting, Setup, SourceFile, Task, TextRegion,
 };
 
 use crate::Engine;
 use crate::check::AnswerCheck;
 use crate::failure::Failure;
 
+pub(crate) mod lines;
+
 /// Whether `setup` uses the line-for-line layout-preserving correction preset.
 pub(crate) fn is_keep_layout(setup: &Setup) -> bool {
-    setup.prompt.preset_id.as_deref() == Some(placed::KEEP_LAYOUT_PRESET)
+    setup.prompt.preset_id.as_deref() == Some(kalamu_core::KEEP_LAYOUT_PRESET)
 }
 
 /// Whether `source` has original page images available for *with the page* correction.
@@ -102,11 +104,11 @@ impl NumberedPage {
         regions: &[TextRegion],
         page_text: &str,
     ) -> Option<(PreparedInput, Self)> {
-        let (lines, block_counts) = placed::page_lines(regions, page_text);
+        let (lines, block_counts) = lines::page_lines(regions, page_text);
         if lines.is_empty() {
             return None;
         }
-        let numbered = placed::units(&lines);
+        let numbered = lines::units(&lines);
         let input = PreparedInput {
             piece: piece.clone(),
             mime: "text/plain".into(),
@@ -126,15 +128,15 @@ impl NumberedPage {
     /// Builds a vision-assisted numbered-line call (input is the page image; numbered OCR lines
     /// and instructions go in `user_prompt`).
     pub(crate) fn with_page(regions: &[TextRegion], page_text: &str) -> Option<Self> {
-        let (lines, block_counts) = placed::page_lines(regions, page_text);
+        let (lines, block_counts) = lines::page_lines(regions, page_text);
         if lines.is_empty() {
             return None;
         }
-        let numbered = placed::units(&lines);
+        let numbered = lines::units(&lines);
         let request = format!(
             "{}\n\n{}",
-            placed::tagged_ocr_text(&numbered),
-            placed::REQUEST
+            lines::tagged_ocr_text(&numbered),
+            lines::REQUEST
         );
         Some(Self {
             lines,
@@ -146,13 +148,13 @@ impl NumberedPage {
 
 impl AnswerCheck for NumberedPage {
     fn schema(&self) -> Option<AnalysisSchema> {
-        Some(placed::schema())
+        Some(lines::schema())
     }
 
     fn request(&self) -> Option<&str> {
         match &self.with_page_request {
             Some(req) => Some(req.as_str()),
-            None => Some(placed::REQUEST),
+            None => Some(lines::REQUEST),
         }
     }
 
@@ -165,9 +167,9 @@ impl AnswerCheck for NumberedPage {
     }
 
     fn check(&self, mut output: ProcessOutput) -> Result<ProcessOutput, String> {
-        match placed::read(&output.fields, self.lines.len()) {
+        match lines::read(&output.fields, self.lines.len()) {
             Ok(corrected) => {
-                let text = placed::join_lines(&corrected, &self.block_counts);
+                let text = lines::join_lines(&corrected, &self.block_counts);
                 output.fields = vec![FieldAnswer {
                     key: kalamu_core::correction::TEXT.into(),
                     value: FieldValue::Text(text.clone()),
@@ -194,7 +196,7 @@ pub(crate) struct WithPageCheck {
 impl WithPageCheck {
     pub(crate) fn new(page_text: &str) -> Self {
         Self {
-            request_text: placed::tagged_ocr_text(page_text),
+            request_text: lines::tagged_ocr_text(page_text),
         }
     }
 }
@@ -287,7 +289,7 @@ impl Engine {
             format!(
                 "placed_pages:{}:{}",
                 snapshot.sha256,
-                placed::fingerprint(&snapshot.page_regions)
+                lines::fingerprint(&snapshot.page_regions)
             )
         };
         let original_source = snapshot

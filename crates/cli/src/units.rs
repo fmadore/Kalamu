@@ -282,7 +282,7 @@ fn one<'a>(view: &'a UnitsView, asked: &str) -> Result<&'a UnitView, CliError> {
 
 /// A page as the engine reads it back.
 fn page_words(page: &PieceRef) -> String {
-    kalamu_core::units::format_pages(std::slice::from_ref(page))
+    kalamu_engine::format_pages(std::slice::from_ref(page))
 }
 
 /// One item as the list shows it.

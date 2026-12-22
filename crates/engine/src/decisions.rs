@@ -1,17 +1,22 @@
 //! A quick decision's answers, file by file, as the job's page shows them and `kalamu-cli`
 //! prints them: each file's answer to each question combined from its pieces, and each piece's
-//! own, read by `core::decision::read_source` (and through it `source_answer`, the reading the
+//! own, read by [`read_rule::read_source`] (and through it `source_answer`, the reading the
 //! exported table uses) from what the store holds. A job still running gives what is read so far.
 
-use kalamu_core::decision::{PieceGiven, PieceStanding, Question, SourceRead, read_source};
+use kalamu_core::decision::{PieceStanding, Question, SourceRead};
 use kalamu_core::{JobId, PieceState, PieceStatus, SetupId, SourceId, StoredResult, Task};
 
-mod sorted;
 use serde::{Deserialize, Serialize};
-pub use sorted::{DecisionSort, SortedFile};
 use ts_rs::TS;
 
 use crate::{Engine, EngineError};
+
+mod read_rule;
+mod sort_rule;
+mod sorted;
+
+use read_rule::{PieceGiven, read_source};
+pub use sorted::{DecisionSort, SortedFile};
 
 /// The reason a provider's refusal is stored under: Google's filters blocked the page.
 const BLOCKED: &str = "provider.blocked";

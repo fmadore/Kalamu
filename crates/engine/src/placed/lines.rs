@@ -6,35 +6,32 @@
 //! extraction) are sent as numbered units, `[1] ...`, `[2] ...`, one per line, and the model
 //! answers with the same numbers in one structured field ([`schema`]). The answer is accepted
 //! only when it returns every number sent, once, and no other ([`read`]); otherwise the engine
-//! retries as for any broken answer, mirroring timed-transcript translation ([`crate::aligned`]).
+//! retries as for any broken answer, mirroring timed-transcript translation ([`kalamu_core::aligned`]).
 
-use crate::snapshot::SnapshotPageRegions;
-use crate::{AnalysisSchema, Field, FieldAnswer, FieldKind, TextRegion};
-
-/// The default preset that keeps every line in its place for ALTO / PAGE XML / searchable PDF.
-pub const KEEP_LAYOUT_PRESET: &str = "text_correction.keep_layout";
+use kalamu_core::snapshot::SnapshotPageRegions;
+use kalamu_core::{AnalysisSchema, Field, FieldAnswer, FieldKind, TextRegion};
 
 /// The field that holds the corrected lines.
-pub const LINES: &str = "lines";
+pub(crate) const LINES: &str = "lines";
 /// A line's number, as sent.
-pub const ID: &str = "id";
+pub(crate) const ID: &str = "id";
 /// A line's corrected text.
-pub const TEXT: &str = "text";
+pub(crate) const TEXT: &str = "text";
 
 /// Added to the request of a page corrected line by line, after the prompt's own.
-pub const REQUEST: &str = "The text below is one page, one numbered line at a time: the line's \
+pub(crate) const REQUEST: &str = "The text below is one page, one numbered line at a time: the line's \
 number in brackets, such as [12], then the text read on that line. Give back every line, \
 corrected, as one entry with its number exactly as given and its corrected text, in the same \
 order. Never join, split, leave out or add a line, and never write the line number in the text. \
 If a line holds only scanner noise, return an empty string for that line.";
 
 /// Added to the request when the page's image is sent alongside the text (*with the page*).
-pub const WITH_PAGE_INTRO: &str = "The attached image is the original page; compare the OCR text \
+pub(crate) const WITH_PAGE_INTRO: &str = "The attached image is the original page; compare the OCR text \
 below against the image and correct misread characters and words while keeping the original \
 spelling, wording and layout.";
 
 /// A line-by-line correction's answer: each line's number and its corrected text.
-pub fn schema() -> AnalysisSchema {
+pub(crate) fn schema() -> AnalysisSchema {
     AnalysisSchema {
         fields: vec![Field {
             key: LINES.to_string(),
@@ -81,7 +78,7 @@ fn one_line(text: &str) -> String {
 /// - For a word/line-placed page (Tesseract): one unit per `TextLine` in reading order.
 /// - For a block-placed page (Mistral OCR, LightOnOCR-3): one unit per `TextRegion` block.
 /// - Otherwise (unplaced text): every non-empty line of `fallback_text`.
-pub fn page_lines(regions: &[TextRegion], fallback_text: &str) -> (Vec<String>, Vec<usize>) {
+pub(crate) fn page_lines(regions: &[TextRegion], fallback_text: &str) -> (Vec<String>, Vec<usize>) {
     if !regions.is_empty() && regions.iter().all(|r| !r.lines.is_empty()) {
         let mut lines = Vec::new();
         let mut blocks = Vec::new();
@@ -118,7 +115,7 @@ pub fn page_lines(regions: &[TextRegion], fallback_text: &str) -> (Vec<String>, 
 }
 
 /// A page's lines numbered from 1 for the model: `[1] ...`, one per line.
-pub fn units(lines: &[String]) -> String {
+pub(crate) fn units(lines: &[String]) -> String {
     lines
         .iter()
         .enumerate()
@@ -129,7 +126,7 @@ pub fn units(lines: &[String]) -> String {
 
 /// Wraps OCR text in `<document>` tags so a vision request that carries the page image as
 /// `input` can pass the OCR text cleanly in `user_prompt`.
-pub fn tagged_ocr_text(text: &str) -> String {
+pub(crate) fn tagged_ocr_text(text: &str) -> String {
     format!(
         "{WITH_PAGE_INTRO}\n\n<document>\n{}\n</document>",
         text.trim()
@@ -149,7 +146,7 @@ fn number(raw: &str) -> Option<usize> {
 /// Reads the model's numbered lines back: refused unless every line `1..=count` came back once
 /// and no other number appeared. An empty string is allowed for a line that held only scanner
 /// noise.
-pub fn read(answers: &[FieldAnswer], count: usize) -> Result<Vec<String>, String> {
+pub(crate) fn read(answers: &[FieldAnswer], count: usize) -> Result<Vec<String>, String> {
     let entries = answers
         .iter()
         .find(|a| a.key == LINES)
@@ -198,7 +195,7 @@ pub fn read(answers: &[FieldAnswer], count: usize) -> Result<Vec<String>, String
 
 /// Reassembles corrected lines into page text, keeping `\n\n` between blocks and `\n` within a
 /// block; empty lines (scanner noise removed) are dropped when joining.
-pub fn join_lines(lines: &[String], block_counts: &[usize]) -> String {
+pub(crate) fn join_lines(lines: &[String], block_counts: &[usize]) -> String {
     let mut blocks = Vec::new();
     let mut at = 0usize;
     for &count in block_counts {
@@ -228,16 +225,16 @@ pub fn join_lines(lines: &[String], block_counts: &[usize]) -> String {
 
 /// Fingerprint of frozen page regions, carried by cache keys so answers read from another
 /// extraction never collide.
-pub fn fingerprint(pages: &[SnapshotPageRegions]) -> String {
+pub(crate) fn fingerprint(pages: &[SnapshotPageRegions]) -> String {
     let material = serde_json::to_string(pages).unwrap_or_default();
-    crate::fingerprint::sha256_hex(material.as_bytes())
+    kalamu_core::fingerprint::sha256_hex(material.as_bytes())
 }
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::{FieldValue, TextLine, TextWord};
+    use kalamu_core::{FieldValue, TextLine, TextWord};
 
     fn entry(id: &str, text: &str) -> Vec<FieldAnswer> {
         vec![

@@ -1,5 +1,5 @@
 // *Sort and decide* for the browser preview: the sample quick decision's files sorted at two
-// thresholds by the same rule Rust applies (`core::decision::sort_files`, written again here
+// thresholds by the same rule Rust applies (`engine::decisions::sort_files`, written again here
 // for the preview only), the job's files as documents of a project under `?decisionProject`
 // (outside any project otherwise), Keep and Set aside given by hand and applied, each kept as
 // tags. `?decisionModels` gives the answers from two exact models. Development builds only: the

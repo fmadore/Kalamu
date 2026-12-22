@@ -1,5 +1,5 @@
 // *Sort and decide* on a quick decision's job page: where each file falls is Rust's rule
-// (`decision_sort`, `core::decision::sort_files`), which `kalamu-cli decide` applies too. This
+// (`decision_sort`, `engine::decisions::sort_files`), which `kalamu-cli decide` applies too. This
 // only holds the controls' ranges and writes the numbers in the interface's language.
 
 import type { Group } from './bindings/Group.js';
@@ -8,7 +8,7 @@ import type { SortedFile } from './bindings/SortedFile.js';
 import { meanLevel, probability } from './decisionTable.js';
 import type { Messages } from './i18n/index.js';
 
-/** The thresholds a question's slider moves between, as `core::decision::threshold_range`
+/** The thresholds a question's slider moves between, as `engine::decisions::threshold_range`
  * checks them: a probability from 0 to 1, or a scale's mean level from 1 to its number of
  * levels. */
 export function thresholdRange(question: Question): { min: number; max: number; step: number } {

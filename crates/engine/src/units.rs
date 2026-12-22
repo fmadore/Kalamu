@@ -12,16 +12,20 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 
-use kalamu_core::units::{FrozenUnit, file_stem, format_pages, parse_pages, seed, shared_pages};
 use kalamu_core::{
-    DerivedFrom, DocumentUnit, FieldAnswer, InputKind, JobId, PieceRef, SeedProblem, SetupId,
-    SharedPage, Snapshot, SnapshotPart, SourceFile, SourceId, Task, Timestamp, UnitError, UnitId,
+    DerivedFrom, DocumentUnit, FieldAnswer, FrozenUnit, InputKind, JobId, PieceRef, SeedProblem,
+    SetupId, SharedPage, Snapshot, SnapshotPart, SourceFile, SourceId, Task, Timestamp, UnitError,
+    UnitId,
 };
 use kalamu_media::PdfSource;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{Engine, EngineError};
+
+pub(crate) mod rules;
+
+use rules::{file_stem, format_pages, parse_pages, seed, shared_pages};
 
 /// The sources of a batch of units, each checked unchanged and opened the first time a unit
 /// needs it, so fifty items of one volume hash and parse it once.
@@ -233,7 +237,7 @@ impl Engine {
         {
             return Err(UnitError::NotJoinable.into());
         }
-        kept.pages = kalamu_core::units::join(&kept, &joined);
+        kept.pages = rules::join(&kept, &joined);
         kept.revision += 1;
         kept.updated_at = Timestamp::now();
         self.store
@@ -245,8 +249,7 @@ impl Engine {
     /// The second, with the same title for the researcher to change, follows the first.
     pub fn split_unit(&self, id: UnitId, at: u32) -> Result<[DocumentUnit; 2], EngineError> {
         let mut first = self.store.unit(id)?;
-        let (before, after) =
-            kalamu_core::units::split(&first, at as usize).ok_or(UnitError::BadSplit)?;
+        let (before, after) = rules::split(&first, at as usize).ok_or(UnitError::BadSplit)?;
         // The units after it move down one place to make room, in the same write.
         let mut changed: Vec<DocumentUnit> = self
             .units_of(first.job_id, first.setup_id, first.source_id)?

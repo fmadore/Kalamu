@@ -1,16 +1,15 @@
 //! A quick decision's files sorted at a threshold, as the job page's *Sort and decide* shows
 //! them and `kalamu-cli decide` prints them: each file's answer to one question read from the
-//! job's table ([`Engine::decision_table`]) and placed by `core::decision::sort_files`, the one
+//! job's table ([`Engine::decision_table`]) and placed by [`sort_files`], the one
 //! rule, the files given highest first. Nothing is tagged here: giving the decisions to a
 //! project's documents is the shell's (`headless/decided.rs`), which organises projects.
 
-use kalamu_core::decision::{
-    FileGiven, GroupCounts, PieceStanding, Placed, Question, SortAsked, question_asked, sort_files,
-};
+use kalamu_core::decision::{GroupCounts, PieceStanding, Placed, Question, SortAsked};
 use kalamu_core::{InputKind, JobId, SetupId, SourceId, StoreError};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::sort_rule::{FileGiven, question_asked, sort_files};
 use crate::{Engine, EngineError};
 
 /// A set-up's files sorted at a threshold.

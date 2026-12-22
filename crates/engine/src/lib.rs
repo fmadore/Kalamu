@@ -131,6 +131,7 @@ pub use starts::{
     WorkflowExample, example_workflow, interview_formats, interview_job, interview_setup,
     preset_pipeline, screening_job, screening_setup, suggested_name,
 };
+pub use units::rules::format_pages;
 pub use units::{SeedReport, UnitEdit, UnitView, UnitsView};
 pub use workflow::{JobStep, RunView, StartRun, StepView};
 
