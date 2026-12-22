@@ -384,6 +384,7 @@ mod tests {
             "gemma-4-26b",
             "gemma-4-31b",
             "qwen-4-35b-a3b",
+            "mistral-5-nano",
             "lightonocr-3-1b",
             "lightonocr-3-4b",
             "glm-ocr",
@@ -515,6 +516,24 @@ mod tests {
         );
         assert_eq!(
             estimate_model(&m64, "qwen-4-35b-a3b").unwrap().reason,
+            UsabilityReason::FitsUnifiedMemory
+        );
+        assert_eq!(
+            estimate_model(&m64, "mistral-5-nano").unwrap().level,
+            UsabilityLevel::Tight
+        );
+        assert_eq!(
+            estimate_model(&m64, "mistral-5-nano").unwrap().reason,
+            UsabilityReason::TightMemory
+        );
+
+        let m96 = mac(96);
+        assert_eq!(
+            estimate_model(&m96, "mistral-5-nano").unwrap().level,
+            UsabilityLevel::Good
+        );
+        assert_eq!(
+            estimate_model(&m96, "mistral-5-nano").unwrap().reason,
             UsabilityReason::FitsUnifiedMemory
         );
     }

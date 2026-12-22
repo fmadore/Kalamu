@@ -72,6 +72,11 @@ llm_engine: boolean,
  */
 llm_devices: { [key in string]: string }, 
 /**
+ * The non-free licence carried by Mistral 5 Nano among the offline language models: its name
+ * and where it is read.
+ */
+llm_licence: Licence, 
+/**
  * The decision models for quick decisions on this computer, each counted with its image
  * encoder.
  */

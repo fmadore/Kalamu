@@ -668,6 +668,15 @@
 				/>
 			</div>
 		{/if}
+		{#if app.offline && llm.some((mod) => mod.id === 'mistral-5-nano')}
+			<!-- Not a free licence: said before the download, with the licence itself. -->
+			<p class="notice small" data-testid="llm-licence">
+				{m.settings.llmLicence(app.offline.llm_licence.name)}
+				<ExternalLink href={app.offline.llm_licence.url}>
+					{m.settings.decisionLicenceLink}
+				</ExternalLink>
+			</p>
+		{/if}
 		{@render large(llm.some((mod) => mod.id === confirmLarge?.id))}
 	{/if}
 	{#if visibleDecision.length > 0}

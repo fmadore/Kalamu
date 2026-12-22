@@ -32,7 +32,7 @@ export const settings = {
 		diarisation: 'speaker speakers diarization diarisation labels interview who speaks pyannote',
 		tesseract: 'tesseract ocr print scan pdf language data text extraction',
 		ocr: 'ocr htr vision scan handwriting newspaper columns tables text extraction',
-		llm: 'llm language model analysis table of contents correction gemma local ai',
+		llm: 'llm language model analysis table of contents correction gemma qwen mistral nemochonk local ai',
 		decision:
 			'quick decision screening triage classification d1-2b liquid nemotron nvidia openmdw licence license',
 		embedding: 'search by meaning semantic search embeddings vector map embeddinggemma',
@@ -228,7 +228,10 @@ export const settings = {
 		`This processor lacks ${missing}, which offline OCR models need. Use Tesseract or a cloud model instead.`,
 	llmTitle: 'Analyses with language models',
 	llmHint:
-		'Curated Apache 2.0 language models (Gemma 4 and Qwen 4), for analyses, tables of contents, corrections and translations. The model stays loaded in memory while a job runs, then unloads when idle. Even the larger tiers are weaker than top cloud models, so check a sample of what they write. They read texts of up to about 11,000 words and photographed pages; to analyse a PDF, extract its text first.',
+		'Curated language models (Gemma 4 and Qwen 4 under Apache 2.0, plus Mistral 5 Nano under the Mistral 5 Ecosystem Open-Weight License), for analyses, tables of contents, corrections and translations. The model stays loaded in memory while a job runs, then unloads when idle. Even the larger tiers are weaker than top cloud models, so check a sample of what they write. They read texts of up to about 11,000 words and photographed pages; to analyse a PDF, extract its text first.',
+	/** Beside Mistral 5 Nano in the language models section: its licence is not a free one. */
+	llmLicence: (name: string) =>
+		`Not under a free licence (Mistral 5 Nano): Mistral publishes it under the ${name}. Anyone may use it for research, teaching or other work, except that a commercial licence from Mistral is required for a Model-as-a-Service business or an organisation (with its affiliates) whose aggregate revenue exceeds 1 billion US dollars over any 12 months. Kalamu does not distribute the model: it is downloaded from Hugging Face (ggml-org), under this licence. Gemma 4 and Qwen 4 are under Apache 2.0.`,
 	llmNoEngine:
 		'This copy of Kalamu was built without the engine that runs offline language models: the installers and the Store’s version carry it.',
 	llmCpu: (missing: string) =>
@@ -319,7 +322,7 @@ export const settings = {
 	dataFolder: 'Data folder',
 	/** `{name}` marks a link; the names it shows are in `creditNames`. */
 	credits:
-		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0) and {nemotron} (OpenMDW-1.1). The full licences are in the licences folder installed with the app.',
+		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0), {mistral5} (Mistral 5 Ecosystem Open-Weight License) and {nemotron} (OpenMDW-1.1). The full licences are in the licences folder installed with the app.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'source',
@@ -337,6 +340,7 @@ export const settings = {
 		soma: 'Soma-1X Lite',
 		gemma: 'Gemma 4',
 		qwen: 'Qwen 4',
+		mistral5: 'Mistral 5 Nano',
 		nemotron: 'Nemotron 3.5 Decision 8B'
 	},
 	privacy:

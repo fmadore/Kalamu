@@ -432,7 +432,8 @@ export function installMock(): void {
 						['gemma-4-12b', 7_150_994_912, false],
 						['gemma-4-26b', 15_634_191_744, false],
 						['gemma-4-31b', 18_851_727_936, false],
-						['qwen-4-35b-a3b', 38_207_465_984, false]
+						['qwen-4-35b-a3b', 38_207_465_984, false],
+						['mistral-5-nano', 55_209_830_784, false]
 					].map(([id, bytes, installed]) => ({
 						id: id as string,
 						bytes: bytes as number,
@@ -449,7 +450,12 @@ export function installMock(): void {
 						'gemma-4-12b': 'cpu',
 						'gemma-4-26b': 'cpu',
 						'gemma-4-31b': 'cpu',
-						'qwen-4-35b-a3b': 'cpu'
+						'qwen-4-35b-a3b': 'cpu',
+						'mistral-5-nano': 'cpu'
+					},
+					llm_licence: {
+						name: 'Mistral 5 Ecosystem Open-Weight License',
+						url: 'https://huggingface.co/ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF/blob/f3fb9c7ea5b4f026692ac12c81666e7692a6ed2b/LICENSE.md'
 					},
 					// The search by meaning's model, not downloaded until asked.
 					embedding_models: [
@@ -558,6 +564,11 @@ export function installMock(): void {
 							level: 'unlikely',
 							reason: 'not_enough_memory',
 							recommended_memory_gb: 64
+						},
+						'mistral-5-nano': {
+							level: 'unlikely',
+							reason: 'not_enough_memory',
+							recommended_memory_gb: 96
 						},
 						'nemotron-3.5-decision-8b': {
 							level: 'tight',

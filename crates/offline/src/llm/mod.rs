@@ -1,6 +1,7 @@
 //! Offline language models on this computer, for analyses, tables of contents, corrections and
-//! translations: a curated, RAM-tiered ladder of Apache 2.0 vision-language models (Gemma 4 E2B,
-//! E4B, 12B, 26B-A4B, 31B dense and Qwen 4 35B-A3B) that read texts and page images and answer in
+//! translations: a curated, RAM-tiered ladder of vision-language models (Gemma 4 E2B, E4B, 12B,
+//! 26B-A4B, 31B dense and Qwen 4 35B-A3B under Apache 2.0, plus Mistral 5 Nano 95B-A7B under the
+//! Mistral 5 Ecosystem Open-Weight License) that read texts and page images and answer in
 //! structured JSON fields, with nothing sent anywhere and no key (#543).
 //!
 //! They run warm inside Kalamu's loopback `llama-server` (`llama_server/`), shared with the OCR
@@ -49,6 +50,24 @@ const G12B: &str = "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/r
 const G26B: &str = "https://huggingface.co/google/gemma-4-26B-A4B-it-qat-q4_0-gguf/resolve/d1c082be9cf3c8a514acf63b8761f4b41935842e";
 const G31B: &str = "https://huggingface.co/google/gemma-4-31B-it-qat-q4_0-gguf/resolve/59dde24573e7e61570dba08b18a2e1fe246955ed";
 const QWEN4_35B: &str = "https://huggingface.co/bartowski/Qwen4-35B-A3B-GGUF/resolve/beca70cfdea28322e3ed11e224848936fb0ccfc6";
+/// ggml-org's GGUF conversion of Mistral 5 Nano (`mistralai/NemoChonk-Nano-95B-A7B-Preview`,
+/// native MXFP4 routed experts + Q8_0 other weights + Q8_0 vision projector). Published under the
+/// non-free Mistral 5 Ecosystem Open-Weight License (modified MIT with a Model-as-a-Service and
+/// $1 billion annual revenue commercial clause). Requires llama.cpp with NemoChonk support
+/// (`ggml-org/llama.cpp#35028`, `#35052`, `#35206`; bundled from `b13598`).
+const MISTRAL_5_NANO: &str = "https://huggingface.co/ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF/resolve/f3fb9c7ea5b4f026692ac12c81666e7692a6ed2b";
+
+/// The non-free licence carried by Mistral 5 Nano (`NemoChonk-Nano-95B-A7B-Preview`), as the
+/// download names it.
+pub const LICENCE_NAME: &str = "Mistral 5 Ecosystem Open-Weight License";
+/// Where the licence is read, at the revision the files are pinned to.
+pub const LICENCE_URL: &str = "https://huggingface.co/ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF/blob/f3fb9c7ea5b4f026692ac12c81666e7692a6ed2b/LICENSE.md";
+
+/// Whether `id` is an offline language model published under the non-free Mistral 5 Ecosystem
+/// Open-Weight License (currently `mistral-5-nano`; Gemma 4 and Qwen 4 are under Apache 2.0).
+pub fn has_non_free_licence(id: &str) -> bool {
+    id == "mistral-5-nano"
+}
 
 static E4B_ENCODER: ModelFile = ModelFile {
     id: "gemma-4-e4b-encoder",
@@ -116,9 +135,20 @@ static QWEN4_35B_ENCODER: ModelFile = ModelFile {
     memory: None,
 };
 
+static MISTRAL_5_NANO_ENCODER: ModelFile = ModelFile {
+    id: "mistral-5-nano-encoder",
+    file: "mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf",
+    bytes: 1_827_190_752,
+    sha256: "8684b6ce25ab0206fb4fdcf61d491ad9ae9d685c5f0282b580aee67778061345",
+    source: MISTRAL_5_NANO,
+    languages: &[],
+    pair: None,
+    memory: None,
+};
+
 /// The curated offline language models, each paired with its multimodal projector.
 /// `id` matches the model id in `crates/catalog/catalog.json`.
-pub static LLM_MODELS: [ModelFile; 6] = [
+pub static LLM_MODELS: [ModelFile; 7] = [
     ModelFile {
         id: "gemma-4-e4b",
         file: "gemma-4-E4B_q4_0-it.gguf",
@@ -181,6 +211,19 @@ pub static LLM_MODELS: [ModelFile; 6] = [
         pair: Some(&QWEN4_35B_ENCODER),
         memory: Some(MemoryRequirement::new(38.0, 64, true)),
     },
+    ModelFile {
+        id: "mistral-5-nano",
+        file: "NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf",
+        bytes: 53_382_640_032,
+        sha256: "ddd9c24d20d8d7b0d7c0a0f20a57f547eb09296ad45817645e0c3a2baa1d6347",
+        source: MISTRAL_5_NANO,
+        languages: &[],
+        pair: Some(&MISTRAL_5_NANO_ENCODER),
+        // Live-measured on Apple Silicon (btsam2, 128 GB unified memory, llama-server b13598 at
+        // -c 32768 with mmproj-Q8_0): 51.60 GiB idle, 51.91 GiB peak RSS. Tight on 64 GB,
+        // comfortable on 96–128 GB.
+        memory: Some(MemoryRequirement::new(55.0, 96, true)),
+    },
 ];
 
 pub static LLM: ModelSet = ModelSet {
@@ -217,7 +260,7 @@ const IMAGE_MAX_SIDE: u32 = 1536;
 /// How long `llama-server` may take to load up to ~38 GB weights from disk.
 const START_LIMIT: Duration = SILENCE;
 
-pub(super) const RECIPES: [Recipe; 6] = [
+pub(super) const RECIPES: [Recipe; 7] = [
     Recipe {
         model: "gemma-4-e4b",
         quantisation: "Q4_0 (QAT)",
@@ -267,6 +310,15 @@ pub(super) const RECIPES: [Recipe; 6] = [
         model: "qwen-4-35b-a3b",
         quantisation: "Q4_K_M",
         parameters: "35B-A3B",
+        context_tokens: CONTEXT,
+        image_max_tokens: IMAGE_TOKENS,
+        image_max_side: IMAGE_MAX_SIDE,
+        graphics: &[Backend::Vulkan],
+    },
+    Recipe {
+        model: "mistral-5-nano",
+        quantisation: "MXFP4",
+        parameters: "95B-A7B",
         context_tokens: CONTEXT,
         image_max_tokens: IMAGE_TOKENS,
         image_max_side: IMAGE_MAX_SIDE,

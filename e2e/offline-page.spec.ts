@@ -53,15 +53,26 @@ test('within an engine, the models downloaded or part-downloaded come first', as
 	const gemma = main.locator('.model .name strong', { hasText: /^Gemma 4/ });
 	await expect(gemma).toHaveText(['Gemma 4 E4B', 'Gemma 4 E2B']);
 
-	// Opening the RAM-tiered picker reveals the 16 GB, 32 GB, and 64 GB tiers with usability pills.
+	// Opening the RAM-tiered picker reveals the 16 GB, 32 GB, 64 GB, and 96 GB tiers with usability pills.
 	await main.getByRole('searchbox', { name: 'Choose a larger language model' }).click();
 	await expect(main.getByText('Recommended for 16 GB memory or more')).toBeVisible();
 	await expect(main.getByText('Recommended for 32 GB memory or more')).toBeVisible();
 	await expect(main.getByText('Recommended for 64 GB memory or more')).toBeVisible();
+	await expect(main.getByText('Recommended for 96 GB memory or more')).toBeVisible();
 	await expect(main.getByRole('button', { name: /Gemma 4 12B/ })).toBeVisible();
 	await expect(main.getByRole('button', { name: /Gemma 4 26B-A4B/ })).toBeVisible();
 	await expect(main.getByRole('button', { name: /Gemma 4 31B/ })).toBeVisible();
 	await expect(main.getByRole('button', { name: /Qwen 4 35B-A3B/ })).toBeVisible();
+	await expect(main.getByRole('button', { name: /Mistral 5 Nano/ })).toBeVisible();
+
+	const llmLicence = main.getByTestId('llm-licence');
+	await expect(llmLicence).toContainText('Not under a free licence (Mistral 5 Nano)');
+	await expect(llmLicence).toContainText('Mistral 5 Ecosystem Open-Weight License');
+	await expect(llmLicence).toContainText('1 billion US dollars');
+	await expect(llmLicence.getByRole('link', { name: /Read the licence/ })).toHaveAttribute(
+		'href',
+		/^https:\/\/huggingface\.co\/ggml-org\/NemoChonk-Nano-95B-A7B-Preview-GGUF\/blob\/[0-9a-f]{40}\/LICENSE\.md$/
+	);
 
 	// Choosing a red-tier model on a 16 GB machine asks for confirmation instead of starting blind.
 	await main.getByRole('button', { name: /Qwen 4 35B-A3B/ }).click();

@@ -185,6 +185,9 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
                 }),
             );
         }
+        if engine == LANGUAGE {
+            llm_licence(out);
+        }
         if engine == DECISION {
             licence(out);
         }
@@ -202,8 +205,36 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
     Ok(Code::Done)
 }
 
+/// The offline language models' engine, as `offline` names it.
+const LANGUAGE: &str = "language";
 /// The decision models' engine, as `offline` names it.
 const DECISION: &str = "decision";
+
+/// Mistral 5 Nano's licence, named, linked and said in plain words: not a free licence, so each
+/// researcher reads its limit before downloading.
+fn llm_licence(out: Out) {
+    let name = kalamu_offline::LLM_LICENCE;
+    let url = kalamu_offline::LLM_LICENCE_URL;
+    out.say(
+        format!(
+            "language models: Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview) is under the \
+             {name} ({url}), which is not a free licence. Anyone may use it for research, \
+             teaching or other work, except that a commercial licence from Mistral is required \
+             for a Model-as-a-Service business or an organisation (with its affiliates) whose \
+             aggregate revenue exceeds 1 billion US dollars over any 12 months. Kalamu does not \
+             distribute the model: it is downloaded from Hugging Face (ggml-org) under that \
+             licence. Gemma 4 and Qwen 4 are under Apache 2.0."
+        ),
+        json!({
+            "event": "offline_licence",
+            "engine": LANGUAGE,
+            "licence": name,
+            "url": url,
+            "free": false,
+            "commercial_revenue_limit_usd": 1_000_000_000u64,
+        }),
+    );
+}
 
 /// The decision models' licence, named, linked and said in plain words: not a free licence, so
 /// each researcher reads its limit before downloading, not only that Kalamu is non-profit.
@@ -253,6 +284,9 @@ pub async fn download(
 ) -> Result<Code, CliError> {
     let id = id.trim();
     let models = engine_of(offline, id)?.clone();
+    if kalamu_offline::llm_has_non_free_licence(id) {
+        llm_licence(out);
+    }
     if kalamu_offline::decision_has_non_free_licence(id) {
         licence(out);
     }

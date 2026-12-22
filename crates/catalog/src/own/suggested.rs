@@ -251,6 +251,10 @@ mod tests {
             ollama_suggestion("nemotron-3.5-decision:8b").map(|s| s.tasks),
             Some(vec![SuggestedTask::QuickDecision])
         );
+        assert_eq!(
+            ollama_suggestion("mistral-5-nano:95b-a7b").map(|s| (s.tasks, s.thinks)),
+            Some((vec![SuggestedTask::Analyse], true))
+        );
         // A model of the earlier list is no longer suggested.
         assert_eq!(ollama_suggestion("gemma3:4b"), None);
         assert_eq!(ollama_suggestion("llama3.1:405b"), None);

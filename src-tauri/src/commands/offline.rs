@@ -54,6 +54,9 @@ pub struct OfflineStatus {
     pub llm_engine: bool,
     /// Where each language model's next request goes: `cpu`, `metal` or `vulkan`.
     pub llm_devices: std::collections::BTreeMap<String, String>,
+    /// The non-free licence carried by Mistral 5 Nano among the offline language models: its name
+    /// and where it is read.
+    pub llm_licence: Licence,
     /// The decision models for quick decisions on this computer, each counted with its image
     /// encoder.
     pub decision_models: Vec<ModelStatus>,
@@ -155,6 +158,10 @@ impl Engines {
                 .into_iter()
                 .map(|(model, placement)| (model, placement.kind().to_owned()))
                 .collect(),
+            llm_licence: Licence {
+                name: kalamu_offline::LLM_LICENCE.to_owned(),
+                url: kalamu_offline::LLM_LICENCE_URL.to_owned(),
+            },
             decision_models: self.0.decisions.list(),
             decision_engine: self.0.llm.decides(),
             decision_licence: Licence {

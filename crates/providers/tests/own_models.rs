@@ -346,3 +346,45 @@ async fn every_request_reads_in_the_model_s_context_and_a_picture_s_side_is_reco
         "a text carries no picture"
     );
 }
+
+#[tokio::test]
+async fn ollama_discovers_mistral_5_nano_with_named_thinking_levels() {
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/version"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "version": "0.40.25" })))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(
+            include_str!("fixtures/own/ollama_tags_mistral_5_nano.json"),
+            "application/json",
+        ))
+        .mount(&mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/show"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(
+            include_str!("fixtures/own/ollama_show_mistral_5_nano.json"),
+            "application/json",
+        ))
+        .mount(&mock)
+        .await;
+
+    let found = kalamu_providers::own::discover(&client(), &mock.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.dialect, Dialect::Ollama);
+    assert_eq!(found.version.as_deref(), Some("0.40.25"));
+    assert_eq!(found.models.len(), 1);
+    let m = &found.models[0];
+    assert_eq!(m.id, "mistral-5-nano:95b-a7b");
+    assert_eq!(m.vision, Some(false));
+    assert_eq!(m.thinking, Some(true));
+    assert_eq!(m.think(), None, "cannot turn thinking off");
+    assert_eq!(m.think_values, ["low", "true", "high", "max"]);
+    assert_eq!(m.context, Some(1_048_576));
+    assert_eq!(m.parameter_size.as_deref(), Some("98.5B"));
+    assert_eq!(m.quantisation.as_deref(), Some("mxfp4"));
+}

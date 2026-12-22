@@ -19,6 +19,7 @@ export const CREDIT_URLS: Record<string, string> = {
 	soma: 'https://huggingface.co/AminiTech/Soma-1X-lite',
 	gemma: 'https://huggingface.co/google/gemma-4-E4B-it',
 	qwen: 'https://huggingface.co/Qwen/Qwen4-35B-A3B',
+	mistral5: 'https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview',
 	nemotron: 'https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16'
 };
 

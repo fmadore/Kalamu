@@ -45,6 +45,13 @@ const SUGGESTED: SuggestedModel[] = [
 		thinks: false
 	},
 	{
+		id: 'mistral-5-nano:95b-a7b',
+		tasks: ['analyse'],
+		download_bytes: 53_016_193_764,
+		for_memory_gb: 96,
+		thinks: true
+	},
+	{
 		id: 'qwen3:4b',
 		tasks: ['analyse'],
 		download_bytes: 2_497_293_931,

@@ -29,6 +29,8 @@ fn a_new_model_file_is_a_decision_about_the_model_id() {
             ("gemma-4-31b-encoder", "6bd60bdb"),
             ("qwen-4-35b-a3b", "e460b427"),
             ("qwen-4-35b-a3b-encoder", "96366d80"),
+            ("mistral-5-nano", "ddd9c24d"),
+            ("mistral-5-nano-encoder", "8684b6ce"),
         ]
     );
 }

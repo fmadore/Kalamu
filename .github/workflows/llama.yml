@@ -53,15 +53,15 @@ permissions:
   contents: read
 
 env:
-  # llama.cpp's release 1.2.0 (16 December 2026), and the SHA-256 of its source archive.
-  LLAMA_TAG: "v1.2.0"
-  LLAMA_SHA256: "37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895"
+  # llama.cpp b13598 (22 December 2026), carrying Mistral 5 Nano / NemoChonk support (#35028,
+  # #35052, #35206) and Metal fixes (#33989, #35121, #34426), and the SHA-256 of its source archive.
+  LLAMA_TAG: "b13598"
+  LLAMA_SHA256: "b4bcbaa285e4c337814d0f836705d652a6bacae4f749ae99dd51b286b2308c89"
   # Its own build number and commit, which the programs print (`--version`) and provenance
   # records: the source archive has no git history, and inside this repository's checkout the
-  # build would ask git for Kalamu's. The tag's commit is the one llama.cpp's build tag b13368
-  # names (`git ls-remote https://github.com/ggml-org/llama.cpp`), and 13368 its count of commits.
-  LLAMA_BUILD_NUMBER: "13368"
-  LLAMA_BUILD_COMMIT: "7b923e6" # 7b923e60af99239b876f33c192b736623ab573cf
+  # build would ask git for Kalamu's.
+  LLAMA_BUILD_NUMBER: "13598"
+  LLAMA_BUILD_COMMIT: "a1798ca" # a1798caa4710c4e0a59bdad63f2e8aae69e1b65f
   # LunarG's Vulkan SDK, installed by .github/actions/vulkan-sdk (which pins the same version
   # and LunarG's published SHA-256), for the headers and the loader to link against: llama.cpp
   # compiles its shaders with its own Shaderc, so it no longer uses the SDK's shader compiler

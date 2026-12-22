@@ -528,6 +528,12 @@
         "model": "qwen-4-35b-a3b",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "mistral-5-nano",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [],
@@ -821,6 +827,12 @@
       {
         "provider": "local-llm",
         "model": "qwen-4-35b-a3b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "mistral-5-nano",
         "recommended": false,
         "provider_default": false
       }
@@ -1118,6 +1130,12 @@
         "model": "qwen-4-35b-a3b",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "mistral-5-nano",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [],
@@ -1408,6 +1426,12 @@
         "model": "qwen-4-35b-a3b",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "mistral-5-nano",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [
@@ -1674,6 +1698,12 @@
       {
         "provider": "local-llm",
         "model": "qwen-4-35b-a3b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "mistral-5-nano",
         "recommended": false,
         "provider_default": false
       }

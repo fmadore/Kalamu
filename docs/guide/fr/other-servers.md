@@ -248,6 +248,7 @@ auquel il convient, indiquées avant que rien ne commence :
 | `gemma4:12b` | la lecture des pages ; les analyses, corrections et traductions | environ 8 Go | 16 Go de mémoire ou plus |
 | `gemma4:26b` | la lecture des pages ; les analyses, corrections et traductions | environ 18,7 Go | 32 Go de mémoire ou plus |
 | `qwen4:35b-a3b` | la lecture des pages ; les analyses, corrections et traductions | environ 37 Go | 64 Go de mémoire ou plus |
+| `mistral-5-nano:95b-a7b` | les analyses, corrections et traductions (texte seul, Ollama 0.40.25+ ; il réfléchit avant de répondre, donc plus lentement) | environ 53,0 Go (53,8 Go sur puce Apple) | 96 Go de mémoire ou plus |
 | `qwen3:4b` | les analyses, corrections et traductions (il réfléchit avant de répondre, donc plus lentement) | environ 2,5 Go | 8 Go de mémoire ou plus |
 | `embeddinggemma-2:270m` | la recherche par le sens | environ 304 Mo | 8 Go de mémoire ou plus |
 | `nemotron-3.5-decision:8b` | les décisions rapides (texte seul, Ollama 0.35.0+) | environ 8,9 Go (7,2 Go sur puce Apple) | 16 Go de mémoire ou plus |
@@ -260,7 +261,7 @@ processeur, sans carte graphique, mais la préparation d’un grand projet pour 
 sens est alors plus lente. Les versions précédentes de Kalamu proposaient le premier
 EmbeddingGemma (`embeddinggemma:latest`) : un projet déjà préparé avec lui le garde, car les
 vecteurs de deux modèles ne se comparent pas ; seul ce qui est proposé aux nouveaux
-téléchargements a changé. `nemotron-3.5-decision:8b` est le modèle de décision texte seul 8 Md de NVIDIA (OpenMDW-1.1), qui répond aux questions fermées via `/v1/systemone` dans Ollama 0.35.0 et plus récent (il ne lit ni images, ni pages de PDF, ni audio). Kalamu ne sait
+téléchargements a changé. `nemotron-3.5-decision:8b` est le modèle de décision texte seul 8 Md de NVIDIA (OpenMDW-1.1), qui répond aux questions fermées via `/v1/systemone` dans Ollama 0.35.0 et plus récent (il ne lit ni images, ni pages de PDF, ni audio). `mistral-5-nano:95b-a7b` est le modèle de raisonnement 95B-A7B de Mistral (aperçu, Mistral 5 Ecosystem Open-Weight License, texte seul dans Ollama 0.40.25+, niveaux de raisonnement *low*, *high* et *max*). Kalamu ne sait
 pas combien de mémoire a votre ordinateur : elle est indiquée dans **Paramètres › Système ›
 Informations système** sous Windows, **menu Pomme › À propos de ce Mac** sur un Mac, ou
 **Paramètres › Système › À propos** sous Linux (ou `free -h` dans un terminal ; étape 2

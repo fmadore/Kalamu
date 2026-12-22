@@ -154,6 +154,19 @@ async fn the_decision_model_is_one_of_the_offline_models_with_its_licence_named(
     assert!(!kalamu_offline::decision_has_non_free_licence(
         "nemotron-3.5-decision-8b"
     ));
+    let mistral = kalamu_shell::offline::manager(&offline, "mistral-5-nano");
+    assert!(mistral.find("mistral-5-nano").is_some());
+    assert!(offline.llm.models().find("mistral-5-nano").is_some());
+    assert_eq!(
+        kalamu_offline::LLM_LICENCE,
+        "Mistral 5 Ecosystem Open-Weight License"
+    );
+    assert!(
+        kalamu_offline::LLM_LICENCE_URL
+            .starts_with("https://huggingface.co/ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF/")
+    );
+    assert!(kalamu_offline::llm_has_non_free_licence("mistral-5-nano"));
+    assert!(!kalamu_offline::llm_has_non_free_licence("qwen-4-35b-a3b"));
     // The list says it with the others.
     assert_eq!(
         offline::dispatch(&f.shell(), None, OUT).await.unwrap(),

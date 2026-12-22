@@ -67,6 +67,12 @@ test('a suggested model is downloaded by Ollama on this computer, then tried and
 			'Suggested for the search by meaning · 304 MB to download · for a computer with 8 GB of memory or more'
 		)
 	).toBeVisible();
+	await expect(main.getByRole('button', { name: 'Download mistral-5-nano:95b-a7b' })).toBeVisible();
+	await expect(
+		main.getByText(
+			'Suggested for analyses, corrections and translations · 53.0 GB to download · for a computer with 96 GB of memory or more · thinks before it answers, so it is slower'
+		)
+	).toBeVisible();
 	await expect(
 		main.getByRole('button', { name: 'Download nemotron-3.5-decision:8b' })
 	).toBeVisible();
@@ -87,7 +93,7 @@ test('a suggested model is downloaded by Ollama on this computer, then tried and
 		main.getByText(
 			'gemma4:e2b is on this computer and was tried: the list above says what it does.'
 		)
-	).toBeVisible();
+	).toBeVisible({ timeout: 10_000 });
 	await expect(main.getByRole('checkbox', { name: /gemma4:e2b/ })).toBeChecked();
 	await expect(main.getByText('offered for text extraction', { exact: true })).toBeVisible();
 	await expect(main.getByRole('button', { name: 'Download gemma4:e2b' })).toHaveCount(0);

@@ -20,7 +20,7 @@ const OFF: &str = "none";
 const ON: &str = "high";
 
 /// The levels a server may name that the scale knows, from least to most thinking.
-const NAMED: [&str; 5] = ["minimal", "low", "medium", "high", "xhigh"];
+const NAMED: [&str; 6] = ["minimal", "low", "medium", "high", "xhigh", "max"];
 
 /// The levels of a model whose server listed `values` for `think` at its trial, and whether it
 /// takes them by name; `None` for a model that does not think, or tried before the values were
@@ -101,6 +101,11 @@ mod tests {
         assert_eq!(
             levels(&["low", "medium", "high"], None),
             Some((values(&["low", "medium", "high"]), true))
+        );
+        // Live Ollama 0.40.25 `mistral-5-nano:95b-a7b`: `["low", true, "high", "max"]`.
+        assert_eq!(
+            levels(&["low", "true", "high", "max"], None),
+            Some((values(&["low", "high", "max"]), true))
         );
     }
 

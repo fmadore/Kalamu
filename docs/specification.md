@@ -1914,12 +1914,14 @@ workbook by default. The same table gives the same workbook, byte for byte
   [#105](https://github.com/fmadore/Kalamu/issues/105)).
 
 - **Analyses, tables of contents, corrections and translations with curated offline language
-  models** (Google's Gemma 4 E4B, E2B, 12B, 26B A4B and 31B, and Alibaba's Qwen 4 35B A3B — all
-  Apache 2.0), for material that must not leave the computer. Gemma 4 E4B (about 6.1 GB) and
+  models** (Google's Gemma 4 E4B, E2B, 12B, 26B A4B and 31B and Alibaba's Qwen 4 35B A3B under
+  Apache 2.0, plus Mistral's Mistral 5 Nano 95B-A7B preview under the non-free Mistral 5 Ecosystem
+  Open-Weight License), for material that must not leave the computer. Gemma 4 E4B (about 6.1 GB) and
   Gemma 4 E2B (about 4.3 GB) are the 8 GB laptop defaults shown directly in Settings; a RAM-tiered
   *Choose a larger language model* picker offers the larger tiers — 16 GB+ (Gemma 4 12B, 7.2 GB),
-  32 GB+ (Gemma 4 26B A4B MoE, 15.6 GB; Gemma 4 31B dense, 18.9 GB), and 64 GB+ (Qwen 4 35B A3B
-  MoE, 38.2 GB).
+  32 GB+ (Gemma 4 26B A4B MoE, 15.6 GB; Gemma 4 31B dense, 18.9 GB), 64 GB+ (Qwen 4 35B A3B
+  MoE, 38.2 GB), and 96 GB+ (Mistral 5 Nano 95B-A7B MoE, MXFP4 + `mmproj-Q8_0`, 55.2 GB, with its
+  licence named and linked before download in Settings and `kalamu-cli offline`).
   Each model and its vision projector are downloaded once from a pinned revision on Hugging Face
   and verified by size and SHA-256 before use (hashed when installed, and again only when the
   file's length or write time has changed since). Settings and `kalamu-cli offline` read this
@@ -2138,7 +2140,9 @@ workflows and every dialog, under its name, usable at once without a restart.
   quick decisions),
   its download size and the memory of a computer it is suggested for (a recommendation, not a
   measurement), less those the server already has: Gemma 4 by the computer's memory
-  (`gemma4:e2b`, `gemma4:12b`, `gemma4:26b`), `qwen4:35b-a3b` for a powerful computer,
+  (`gemma4:e2b`, `gemma4:12b`, `gemma4:26b`), `qwen4:35b-a3b` for a 64 GB computer,
+  `mistral-5-nano:95b-a7b` (text-only reasoning model, Ollama 0.40.25+, Mistral 5 Ecosystem
+  Open-Weight License) for a 96 GB+ workstation,
   `qwen3:4b` for analyses, `embeddinggemma-2:270m`, EmbeddingGemma 2 as the offline search by meaning
   runs it, for the search by meaning, and `nemotron-3.5-decision:8b` (NVIDIA Nemotron 3.5 Decision
   8B, text-only, OpenMDW-1.1, 16 GB+) for quick decisions. The computer's memory is not read, and the list is not
