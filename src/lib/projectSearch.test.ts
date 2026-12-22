@@ -4,6 +4,7 @@ import type { MatchMode } from './bindings/MatchMode.js';
 import type { ResultHits } from './bindings/ResultHits.js';
 import { en } from './i18n/index.js';
 import {
+	activeFilters,
 	blankRequest,
 	hitOrigin,
 	hitPlace,
@@ -158,5 +159,22 @@ describe('searchableQuery', () => {
 			).toEqual(c.groups);
 			expect(parsed.ignored, `${c.mode}: ${c.query}`).toEqual(c.ignored);
 		}
+	});
+});
+
+describe('the filters named above the results', () => {
+	const keys = (over: Partial<ReturnType<typeof blankRequest>>) =>
+		activeFilters({ ...blankRequest(), ...over }, en).map((f) => f.key);
+
+	it('names none for a search left as it starts', () => {
+		expect(keys({})).toEqual([]);
+	});
+
+	it('names each one changed, with what it was set to', () => {
+		expect(
+			keys({ mode: 'near', tag: 'Hajj', task: 'text_extraction', review: 'reviewed' })
+		).toEqual(['mode', 'tag', 'task', 'review']);
+		const [tag] = activeFilters({ ...blankRequest(), tag: 'Hajj' }, en);
+		expect(tag.label).toContain('Hajj');
 	});
 });
