@@ -8,7 +8,7 @@ to build it. The [README](README.md) is the short public introduction.
 
 Linux x86-64 (Ubuntu 24.04 and later) is the third system: it has its own file in each layer
 below (`platform/linux.rs`, `forSystem`'s `linux`, `tauri.linux.conf.json`), CI builds and tests
-it, and its packages ship once the repository variable `LINUX_PACKAGES` is set
+it, and releases carry its packages while the repository variable `LINUX_PACKAGES` is set
 ([decision](docs/decisions/2026-12-11-linux-first-build.md)). What follows names Windows and macOS
 because they came first; a change keeps Linux working too.
 
@@ -24,7 +24,7 @@ change ships to both. The maintainer works on Windows, so the Mac is the side to
   its keychain); `tauri.<system>.conf.json`.
 - **Two webviews.** The interface runs in WebView2 on Windows and WebKit on macOS: the review's
   player gets each one's formats from the app, and `npm run test:webkit` checks the interface
-  in WebKit.
+  in WebKit (CI runs it on Linux, and its main screens on a Mac).
 - **Words for both.** Interface text, documentation and the privacy policy name each system's
   own places: Credential Manager and the Keychain, File Explorer and Finder, the notification
   area and the menu bar, each system's data folder.
