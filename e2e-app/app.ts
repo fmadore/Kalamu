@@ -64,6 +64,11 @@ export class StandIn {
 		await fetch(`${this.url}/__delay?ms=${ms}`, { method: 'POST' });
 	}
 
+	/** Each page read from now bills `times` the reference's tokens. */
+	async usage(times: number): Promise<void> {
+		await fetch(`${this.url}/__usage?times=${times}`, { method: 'POST' });
+	}
+
 	async releaseBatches(): Promise<void> {
 		await fetch(`${this.url}/__batches/release`, { method: 'POST' });
 	}
@@ -111,7 +116,9 @@ export function written(work: string, stem: string): string[] {
 /** What a zip holds, each file's text by its name with `/` between folders. */
 export function unzipped(zip: string): Record<string, string> {
 	const into = mkdtempSync(join(tmpdir(), 'kalamu-zip-'));
-	// The paths are handed over in the environment, never written into the script.
+	// The paths are handed over in the environment, never written into the script; without the
+	// module folders of the PowerShell 7 CI runs in, whose modules Windows' own cannot use.
+	const env = Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'psmodulepath');
 	execFileSync(
 		'powershell',
 		[
@@ -119,7 +126,7 @@ export function unzipped(zip: string): Record<string, string> {
 			'-Command',
 			'Expand-Archive -LiteralPath $env:KALAMU_ZIP -DestinationPath $env:KALAMU_INTO'
 		],
-		{ env: { ...process.env, KALAMU_ZIP: zip, KALAMU_INTO: into } }
+		{ env: { ...Object.fromEntries(env), KALAMU_ZIP: zip, KALAMU_INTO: into } }
 	);
 	return Object.fromEntries(
 		readdirSync(into, { recursive: true, withFileTypes: true })

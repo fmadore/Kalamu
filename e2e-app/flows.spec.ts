@@ -262,7 +262,8 @@ test('a project saved to a file is opened again as a project of its own', async 
 	app?.answerDialogs(file);
 	await main.getByRole('button', { name: 'Check a project file…' }).click();
 	await expect(check).toContainText('This file is whole: everything in it can be opened.');
-	await expect(check).toContainText('bulletin-page.jpg');
+	// The document whose file did not travel with it, by its title.
+	await expect(check).toContainText('bulletin-page');
 	await check.getByRole('button', { name: 'Close', exact: true }).click();
 	const bytes = readFileSync(file);
 	// The head of each of its database's pages but the first, which names the file's kind.
@@ -293,8 +294,9 @@ test('a job stopped at its ceiling stays paused after a restart, and pays no pag
 	await page.getByRole('button', { name: /^Extract text/ }).click();
 	app?.answerDialogs([join(dirs.work, 'daily-nebraskan-1911-issue.pdf')]);
 	await page.getByRole('button', { name: 'Add files' }).click();
-	// Under what one page costs, whichever Gemini model is proposed first.
-	await page.getByRole('textbox', { name: 'Stop at (USD)' }).fill('0.0001');
+	// The smallest ceiling, a cent, which one page now costs more than.
+	await standIn.usage(10);
+	await page.getByRole('textbox', { name: 'Stop at (USD)' }).fill('0.01');
 	await page
 		.getByRole('complementary')
 		.getByRole('button', { name: /^Start/ })
@@ -311,9 +313,10 @@ test('a job stopped at its ceiling stays paused after a restart, and pays no pag
 	await expect(page.getByRole('main')).toContainText(notice);
 	expect(await standIn.pagesAsked(), 'nothing sent while paused').toBe(before);
 	// A ceiling under what was spent is refused where it is typed.
-	await page.getByRole('textbox', { name: 'New ceiling (USD)' }).fill('0.0001');
+	await page.getByRole('textbox', { name: 'New ceiling (USD)' }).fill('0.01');
 	await expect(page.getByRole('main')).toContainText('Set a ceiling above');
 	await expect(page.getByRole('button', { name: 'Resume with this ceiling' })).toBeDisabled();
+	await standIn.usage(1);
 	await page.getByRole('button', { name: 'Resume without a ceiling' }).click();
 	await done(page, 'daily-nebraskan-1911-issue.pdf');
 	expect(await standIn.pagesAsked(), JSON.stringify(await standIn.log())).toBe(4);
@@ -355,9 +358,7 @@ test('a project kept on this computer sends nothing, from wherever its files are
 	// Lifting the lock asks first, and a refusal leaves it.
 	const sidebar = page.getByRole('navigation', { name: 'Jobs' });
 	await sidebar.getByRole('button', { name: 'Projects', exact: true }).click();
-	const projects = page.getByRole('list', { name: 'Projects' });
-	await expect(projects).toContainText('On this computer only');
-	await projects.getByRole('button', { name: /^Kept/ }).click();
+	await main.getByRole('button', { name: /^Kept\b.*On this computer only/s }).click();
 	const lift = async (answer: boolean) => {
 		app?.answerDialogs(answer);
 		await main.getByRole('button', { name: 'Project', exact: true }).click();
