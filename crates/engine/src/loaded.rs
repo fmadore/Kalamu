@@ -37,19 +37,19 @@ const PACE_ANSWERS: usize = 20;
 impl Engine {
     /// Starts watching `job`'s run: each model's first answer asks how it runs.
     pub(crate) fn watch_loads(&self, job: JobId) {
-        lock(&self.loads_asked).insert(job, HashSet::new());
+        lock(&self.runs.loads_asked).insert(job, HashSet::new());
     }
 
     /// Forgets `job`'s run once it ends: the next run asks again.
     pub(crate) fn forget_loads(&self, job: JobId) {
-        lock(&self.loads_asked).remove(&job);
+        lock(&self.runs.loads_asked).remove(&job);
     }
 
     /// After an answer of `model` of `provider` was kept for `job`: the first of the run asks
     /// the provider how the model runs, on a task of its own. Answers outside a running job (a
     /// passage asked from the review) ask nothing.
     pub(crate) fn after_answer(&self, job: JobId, provider: &ProviderId, model: &str) {
-        let first = lock(&self.loads_asked)
+        let first = lock(&self.runs.loads_asked)
             .get_mut(&job)
             .is_some_and(|asked| asked.insert((provider.clone(), model.to_string())));
         if !first {
@@ -96,7 +96,7 @@ impl Engine {
         task: Task,
     ) -> Option<PagePace> {
         let wanted = (provider.clone(), model.to_string(), task);
-        if let Some(pace) = lock(&self.paces).get(&wanted) {
+        if let Some(pace) = lock(&self.runs.paces).get(&wanted) {
             return *pace;
         }
         let timings = self
@@ -104,12 +104,12 @@ impl Engine {
             .answer_timings(provider, model, task, PACE_ANSWERS)
             .ok()?;
         let pace = PagePace::of(&timings);
-        lock(&self.paces).insert(wanted, pace);
+        lock(&self.runs.paces).insert(wanted, pace);
         pace
     }
 
     /// A timed answer of `model` was kept: its pace is read again when next asked.
     pub(crate) fn pace_changed(&self, provider: &ProviderId, model: &str) {
-        lock(&self.paces).retain(|(p, m, _), _| !(p == provider && m == model));
+        lock(&self.runs.paces).retain(|(p, m, _), _| !(p == provider && m == model));
     }
 }

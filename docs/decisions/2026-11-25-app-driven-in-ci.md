@@ -112,3 +112,9 @@ reaches.
   `docs/mac-test-day.md`, which keep their place and their wording.
 - `macos.rs` is untouched; the Mac job, its bundling with `--ci` and its quit by Apple event
   have not yet run anywhere but in CI.
+
+## Later: 22 December 2026
+
+Three more flows: a job stopped at its ceiling and resumed after a restart, a project kept on
+this computer, and the diagnostics file; the project flow also checks the file it saved and a
+damaged copy of it. Seven more steps of the Windows pass are done in part.

@@ -25,14 +25,8 @@ pub mod system_one;
 pub use answer::{Answer, Decision, Probabilities};
 pub use combine::{Combined, SourceAnswer, Weighted, combine, source_answer, weight};
 pub use keys::{is_key, key_from};
-pub use read::{
-    OptionLikely, PieceGiven, PieceRead, PieceStanding, QuestionRead, Said, SourceRead,
-    read_source, said,
-};
-pub use sort::{
-    FileGiven, Group, GroupCounts, Placed, SortAsked, SortError, WhyCheck, place, question_asked,
-    sort_files, threshold_range, value_of,
-};
+pub use read::{OptionLikely, PieceRead, PieceStanding, QuestionRead, Said, SourceRead};
+pub use sort::{Group, GroupCounts, Placed, SortAsked, SortError, WhyCheck};
 
 /// The longest key, in characters.
 pub const MAX_KEY_CHARS: usize = 64;

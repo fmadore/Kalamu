@@ -66,10 +66,10 @@ In priority order: keeping shipped workflows reliable comes before new features.
   - Per-task own-server inputs (left from
     [#513](https://github.com/fmadore/Kalamu/issues/513), closed) and
     calibrated decision thresholds ([#494](https://github.com/fmadore/Kalamu/issues/494)).
-  - Larger deferred items from the December architecture checkpoint
-    ([#551](https://github.com/fmadore/Kalamu/issues/551); its two pre-release items — Windows
-    NTFS DACL on `kalamu-ipc.json` and the UI/CLI notice for consent-refused auto-resume — shipped
-    in `2.1.0` via [#557](https://github.com/fmadore/Kalamu/pull/557)).
+  - What is left of the December architecture checkpoint
+    ([#551](https://github.com/fmadore/Kalamu/issues/551)): the screens and start-up timed on a
+    real Windows PC and a real Mac, and two unused programs left out at the next llama.cpp pin
+    ([decision](decisions/2026-12-22-the-rest-of-the-december-checkpoint.md)).
 - **Store rollouts**: submit `2.1.0` to the Microsoft Store and follow up on `2.1.0` Mac App Store
   review.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): review automated

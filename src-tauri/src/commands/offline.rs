@@ -65,6 +65,8 @@ pub struct OfflineStatus {
     pub embedding_models: Vec<ModelStatus>,
     /// Whether this copy of the app carries the program that runs them.
     pub embedding_engine: bool,
+    /// Whether something installed here can run a job without a key.
+    pub can_work: bool,
     /// Instruction-set extensions this processor lacks; empty when Whisper can run here.
     pub missing_cpu: Vec<String>,
     /// Detected system memory and active graphics hardware for estimating model usability.
@@ -161,6 +163,7 @@ impl Engines {
             },
             embedding_models: self.0.embedder.models().list(),
             embedding_engine: self.0.embedder.available(),
+            can_work: self.0.can_work(),
             missing_cpu: kalamu_offline::missing_features().to_vec(),
             hardware,
             model_usability,

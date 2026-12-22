@@ -4,16 +4,12 @@
 //! clash with it (docs/decisions/2026-11-06-ocr-vision-models.md). A separate program also gives
 //! its memory back after each page and cannot take the app down if a page crashes it.
 //!
-//! Beside the processor build sits also its embedding program (`llama-embedding`), which the
-//! offline embedding model for the search by meaning runs in (`embed/`): it reads several texts
-//! from one file, separated by a marker, and prints their vectors, the model loaded once.
-//!
-//! Beside the processor build, and the Vulkan build, sits last llama.cpp's server
-//! (`llama-server`, with the build's suffix), which the offline language models, the OCR models,
-//! the decision models and the multimodal embeddings run in (`llama_server/`): it stays loaded
-//! for a job's pieces, and it alone answers System One's questions with probabilities. The
-//! language models once read texts with llama.cpp's text program (`llama-completion`); nothing
-//! runs it since they moved to the server, and it is no longer shipped.
+//! Beside the processor build, and the Vulkan build, sits llama.cpp's server (`llama-server`,
+//! with the build's suffix), which the offline language models, the OCR models, the decision
+//! models and the embedding model of the search by meaning run in (`llama_server/`): it stays
+//! loaded for a job's pieces, and it alone answers System One's questions with probabilities.
+//! llama.cpp's text and embedding programs (`llama-completion`, `llama-embedding`) ran some of
+//! them once; nothing runs them since, and they are no longer shipped.
 //!
 //! The program is built for the same processors as Whisper (`.cargo/config.toml`), on the
 //! processor on Windows and Linux and on the graphics processor with Metal on a Mac, by
@@ -35,13 +31,10 @@ use kalamu_media::program::{self, Ended, Limits, Unfinished};
 use crate::diagnostics;
 
 pub(crate) use files::sweep_scratch;
-pub use files::{PageFile, Scratch, page_image};
+pub use files::{PageFile, page_image};
 
 /// The program's name, without the system's executable suffix.
 pub const PROGRAM: &str = "llama-mtmd-cli";
-
-/// The embedding program's name; only the processor build (Metal on a Mac) has one.
-pub const EMBEDDING_PROGRAM: &str = "llama-embedding";
 
 /// The server's name; only the processor build (Metal on a Mac) has one.
 pub const SERVER_PROGRAM: &str = "llama-server";
@@ -86,8 +79,6 @@ const STDERR_KEPT: usize = 64 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Llama {
     program: PathBuf,
-    /// The same build's embedding program, when it was shipped.
-    embedding: Option<PathBuf>,
     /// The same build's server, when it was shipped.
     server: Option<PathBuf>,
     /// Given before a run's own arguments: empty but in tests, where the program is the test
@@ -181,11 +172,6 @@ impl Llama {
         self
     }
 
-    /// Whether this build also has its embedding program.
-    pub fn embeds(&self) -> bool {
-        self.embedding.is_some()
-    }
-
     /// Whether this build also has its server.
     pub fn serves(&self) -> bool {
         self.server.is_some()
@@ -221,7 +207,6 @@ impl Llama {
                     path.is_file().then_some(path)
                 };
                 program.is_file().then(|| Self {
-                    embedding: beside(EMBEDDING_PROGRAM),
                     server: beside(SERVER_PROGRAM),
                     program,
                     env: Vec::new(),
@@ -234,23 +219,9 @@ impl Llama {
     pub(crate) fn at(program: PathBuf) -> Self {
         Self {
             program,
-            embedding: None,
             server: None,
             env: Vec::new(),
             prefix: Vec::new(),
-        }
-    }
-
-    /// A build whose embedding program is `program`, started with `prefix` before each run's
-    /// arguments: the test executable itself, playing the program.
-    #[cfg(test)]
-    pub(crate) fn embedding_at(program: PathBuf, prefix: Vec<String>) -> Self {
-        Self {
-            program: program.clone(),
-            embedding: Some(program),
-            server: None,
-            env: Vec::new(),
-            prefix,
         }
     }
 
@@ -260,7 +231,6 @@ impl Llama {
     pub(crate) fn server_at(program: PathBuf, prefix: Vec<String>) -> Self {
         Self {
             program: program.clone(),
-            embedding: None,
             server: Some(program),
             env: Vec::new(),
             prefix,
@@ -327,27 +297,8 @@ impl Llama {
     /// once and the page counts as interrupted, or until it has written nothing for
     /// [`SILENCE`]. Nothing is kept from a run that did not end on its own.
     pub fn run(&self, args: &[String], stop: &StopSignal) -> Result<Run, RunError> {
-        self.run_program(&self.program, args, stop)
-    }
-
-    /// Runs the embedding program the same way.
-    pub fn run_embedding(&self, args: &[String], stop: &StopSignal) -> Result<Run, RunError> {
-        let embedding = self.embedding.as_ref().ok_or_else(|| {
-            RunError::Missing(
-                "This copy of Kalamu has no engine for the offline search by meaning".into(),
-            )
-        })?;
-        self.run_program(embedding, args, stop)
-    }
-
-    fn run_program(
-        &self,
-        program: &Path,
-        args: &[String],
-        stop: &StopSignal,
-    ) -> Result<Run, RunError> {
         let started = Instant::now();
-        let mut command = self.command_for(program);
+        let mut command = self.command();
         command.args(args);
         let limits = Limits {
             stderr_kept: STDERR_KEPT,
@@ -361,11 +312,11 @@ impl Llama {
                     RunError::Failed(format!("The offline model's engine could not start: {e}"))
                 }
                 Ended::Silent(after) | Ended::TooLong(after) => {
-                    diagnostics::warn(program, "a run that made no progress", &stderr);
+                    diagnostics::warn(&self.program, "a run that made no progress", &stderr);
                     RunError::Hung(after)
                 }
                 Ended::Lost(e) => {
-                    diagnostics::warn(program, "a run it lost track of", &stderr);
+                    diagnostics::warn(&self.program, "a run it lost track of", &stderr);
                     RunError::Failed(format!(
                         "The offline model's engine stopped responding: {e}"
                     ))
@@ -375,7 +326,7 @@ impl Llama {
         let text = String::from_utf8_lossy(&finished.stdout).into_owned();
         let diagnostics = String::from_utf8_lossy(&finished.stderr).into_owned();
         if !finished.status.success() {
-            diagnostics::warn(program, "a failed run", &finished.stderr);
+            diagnostics::warn(&self.program, "a failed run", &finished.stderr);
             if let Some(line) = out_of_memory(&diagnostics) {
                 tracing::warn!(%line, "an offline engine ran short of memory");
                 return Err(RunError::OutOfMemory(line));
@@ -626,12 +577,8 @@ exiting
         std::fs::write(dir.path().join(format!("llama-server-vulkan{exe}")), b"").unwrap();
         let with = Llama::locate_program(VULKAN_PROGRAM, &[dir.path().to_owned()]).unwrap();
         assert!(with.serves());
-        // Only the processor build ships an embedding program.
-        assert!(!with.embeds());
         std::fs::write(dir.path().join(format!("llama-mtmd-cli{exe}")), b"").unwrap();
-        std::fs::write(dir.path().join(format!("llama-embedding{exe}")), b"").unwrap();
         let processor = Llama::locate_program(PROGRAM, &[dir.path().to_owned()]).unwrap();
-        assert!(processor.embeds());
         assert!(!processor.serves());
         assert_eq!(
             with.server.unwrap(),
@@ -647,10 +594,6 @@ exiting
             matches!(&ran, Err(RunError::Failed(m)) if m.contains("could not start")),
             "{ran:?}"
         );
-        assert!(matches!(
-            llama.run_embedding(&[], &StopSignal::default()),
-            Err(RunError::Missing(_))
-        ));
         assert_eq!(llama.version(), None);
         assert!(llama.devices().unwrap_err().starts_with("could not start"));
     }

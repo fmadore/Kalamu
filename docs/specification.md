@@ -1943,10 +1943,12 @@ workbook by default. The same table gives the same workbook, byte for byte
   [#543](https://github.com/fmadore/Kalamu/issues/543)).
 
 - **The search by meaning with EmbeddingGemma 2** (Google, Apache 2.0): its 310 MB text model
-  downloaded from Settings (run by llama.cpp's `llama-embedding`), plus an optional 555 MB
-  multimodal projector (`mmproj-embeddinggemma-2-Q8_0.gguf`, run by llama.cpp's `llama-server`
-  on `127.0.0.1` in the same 768-dimension space) to embed images, PDF pages, audio windows and
-  sampled video frames on this computer without re-embedding existing text vectors
+  downloaded from Settings, plus an optional 555 MB multimodal projector
+  (`mmproj-embeddinggemma-2-Q8_0.gguf`, in the same 768-dimension space), both run by llama.cpp's
+  `llama-server` on `127.0.0.1`, the texts' kept loaded between two questions
+  ([decision](decisions/2026-12-22-text-embeddings-in-the-warm-server.md)), to embed images, PDF
+  pages, audio windows and sampled video frames on this computer without re-embedding existing
+  text vectors
   ([decision](decisions/2026-12-19-embeddinggemma-2-multimodal.md)): on the processor on Windows,
   through Metal on a Mac, taking turns with the
   OCR and language models. A passage is 2,000 characters at most

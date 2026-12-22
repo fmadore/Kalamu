@@ -42,7 +42,6 @@ for (const [tool, fetch] of [
 	['ffprobe', 'fetch:ffmpeg'],
 	['llama-mtmd-cli', 'fetch:llama'],
 	['llama-mtmd-cli-vulkan', 'fetch:llama'],
-	['llama-embedding', 'fetch:llama'],
 	['llama-server', 'fetch:llama'],
 	['llama-server-vulkan', 'fetch:llama'],
 	...(arch === 'arm64' ? [['llama-mtmd-cli-opencl', 'fetch:llama']] : []),

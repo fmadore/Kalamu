@@ -21,8 +21,10 @@
 //
 // - GET /__log: every provider request so far, `{ method, path, at }`;
 // - POST /__delay?ms=<n>: each page's answer waits so long, so a job can be paused part way;
+// - POST /__usage?times=<n>: each Gemini page answered bills so many times the reference's tokens,
+//   so a short job reaches the smallest ceiling, a cent;
 // - POST /__batches/release: every batch made so far answers as succeeded;
-// - POST /__reset: the log, the delay and the batches forgotten.
+// - POST /__reset: the log, the delay, the billing and the batches forgotten.
 //
 // Anything else is a 404 naming the path, so a request the stand-in does not know fails the flow
 // rather than passing unnoticed. It listens on 127.0.0.1 only.
@@ -52,6 +54,7 @@ function fresh() {
 	return {
 		log: [],
 		delayMs: 0,
+		usageTimes: 1,
 		/** @type {Map<string, { keys: string[], released: boolean }>} */
 		batches: new Map(),
 		made: 0
@@ -117,13 +120,22 @@ function batchStatus(name, batch) {
 	};
 }
 
+/** `answer` with `times` the tokens it was billed. */
+function billed(answer, times) {
+	const usage = Object.entries(answer.usageMetadata).map(([k, v]) => [
+		k,
+		typeof v === 'number' ? v * times : v
+	]);
+	return { ...answer, usageMetadata: Object.fromEntries(usage) };
+}
+
 async function provider(state, req, res, path, body) {
 	state.log.push({ method: req.method, path, at: Date.now() });
 	const post = req.method === 'POST';
 	let m;
 	if (post && (m = path.match(/^\/gemini\/models\/([^/:]+):(streamG|g)enerateContent$/))) {
 		if (state.delayMs > 0) await wait(state.delayMs);
-		return send(res, 200, recorded.gemini);
+		return send(res, 200, billed(recorded.gemini, state.usageTimes));
 	}
 	if (post && (m = path.match(/^\/gemini\/models\/([^/:]+):batchGenerateContent$/))) {
 		state.made += 1;
@@ -162,6 +174,10 @@ function control(state, req, res, url) {
 		state.delayMs = Math.max(0, Number(url.searchParams.get('ms') ?? 0) || 0);
 		return send(res, 200, { delayMs: state.delayMs });
 	}
+	if (req.method === 'POST' && path === '/__usage') {
+		state.usageTimes = Math.max(1, Math.trunc(Number(url.searchParams.get('times'))) || 1);
+		return send(res, 200, { usageTimes: state.usageTimes });
+	}
 	if (req.method === 'POST' && path === '/__batches/release') {
 		for (const batch of state.batches.values()) batch.released = true;
 		return send(res, 200, { released: state.batches.size });
@@ -169,6 +185,7 @@ function control(state, req, res, url) {
 	if (req.method === 'POST' && path === '/__reset') {
 		state.log = [];
 		state.delayMs = 0;
+		state.usageTimes = 1;
 		state.batches.clear();
 		return send(res, 200, {});
 	}

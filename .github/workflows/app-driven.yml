@@ -8,7 +8,8 @@ name: App driven
 #   answered from a queue) is started and its WebView2 window driven over the DevTools protocol
 #   with Playwright: a job from New job to its files, a correction found after a restart, a
 #   project saved and opened, a paused job resumed after a restart, a batch collected after a
-#   restart (e2e-app/flows.spec.ts).
+#   restart, a job stopped at its ceiling, a project kept on this computer, the diagnostics
+#   file (e2e-app/flows.spec.ts).
 # - macOS: WKWebView has no driver, so the same test build is bundled as an app and a disk
 #   image and each is started, checked to open its database, and quit (scripts/app-driven/
 #   launch-check.sh).

@@ -7,9 +7,9 @@ name: llama.cpp
 # from the pinned release's source, for the same processors as the Whisper linked into the app
 # (`.cargo/config.toml`). MIT licensed. The processor and Vulkan archives hold both programs; the
 # OpenCL archive the multimodal program only. The processor archives also hold the embedding
-# program (`llama-embedding`), which the offline search by meaning runs EmbeddingGemma 2 in
-# (crates/offline/src/embed/): a model this small needs no Vulkan build, and on a Mac the
-# processor build already uses Metal. They also hold llama.cpp's server (`llama-server`), which
+# program (`llama-embedding`). Kalamu runs neither the text nor the embedding program since
+# their models moved to the server (docs/decisions/2026-12-22-text-embeddings-in-the-warm-server.md):
+# the next pin can leave both out. They also hold llama.cpp's server (`llama-server`), which
 # runs the offline decision model for quick decisions (crates/offline/src/decide/), installed by
 # `fetch-llama.mjs` and carried by every installer (docs/decisions/2026-12-17-llama-cpp-1-2-0.md).
 #

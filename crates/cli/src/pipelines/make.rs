@@ -516,7 +516,7 @@ fn economy(shell: &Shell, task: Task, model: &ModelInfo, prompt: &Preset) -> Res
         )));
     }
     let always_at_once = (task == Task::TextCorrection
-        && prompt.id == kalamu_core::placed::KEEP_LAYOUT_PRESET)
+        && prompt.id == kalamu_core::KEEP_LAYOUT_PRESET)
         || (task == Task::Analysis
             && prompt.schema.as_ref().is_some_and(|s| {
                 s.fields

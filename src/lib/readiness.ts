@@ -10,23 +10,10 @@ export function hasKey(provider: string): boolean {
 	return app.keys.some((k) => k.provider === provider && k.saved);
 }
 
-/**
- * Whether something installed on this computer can run a job without a key: a Whisper model
- * this processor can run, Tesseract's language data, or an OCR vision, language or decision
- * model with the program that runs it. The search by meaning's model alone does not count: it runs no job.
- */
+/** Whether something installed on this computer can run a job without a key, as Rust says of
+ * its engines and their files (`OfflineStatus.can_work`). */
 export function canWorkOffline(): boolean {
-	const o = app.offline;
-	if (!o) return false;
-	const any = (list: { installed: boolean }[]) => list.some((s) => s.installed);
-	return (
-		(o.missing_cpu.length === 0 && any(o.models)) ||
-		(o.missing_cpu.length === 0 && o.cohere_engine && any(o.cohere_models)) ||
-		any(o.language_data) ||
-		(o.ocr_engine && any(o.ocr_models)) ||
-		(o.llm_engine && any(o.llm_models)) ||
-		(o.decision_engine && any(o.decision_models))
-	);
+	return app.offline?.can_work ?? false;
 }
 
 /** Whether Kalamu can work yet: a key saved for a provider, or something installed offline.

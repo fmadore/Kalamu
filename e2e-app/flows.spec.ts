@@ -3,10 +3,11 @@
 // change to the shell or the engine (docs/windows-test-pass.md marks each step it covers).
 // Elements are found by their accessible names, as in e2e/.
 
-import { readFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { userInfo } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { App, StandIn, folders, written, type Folders } from './app';
+import { App, StandIn, folders, unzipped, written, type Folders } from './app';
 
 let standIn: StandIn;
 let app: App | undefined;
@@ -203,6 +204,29 @@ test('a batch sent in the cheaper mode is collected after a restart', async () =
 	await quit();
 });
 
+/** *Projects* → *New project*, named `name`, created and shown. */
+async function newProject(page: Page, name: string): Promise<void> {
+	const sidebar = page.getByRole('navigation', { name: 'Jobs' });
+	await sidebar.getByRole('button', { name: 'Projects', exact: true }).click();
+	await page.getByRole('button', { name: 'New project' }).click();
+	const form = page.getByRole('form', { name: 'New project' });
+	await form.getByRole('textbox', { name: 'Name' }).fill(name);
+	await form.getByRole('button', { name: 'Create' }).click();
+	await expect(page.getByRole('main').getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+/** The newest job, which read `file`, added to the project shown. */
+async function addNewestJob(page: Page, file: string): Promise<void> {
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Add', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Add an existing job' }).click();
+	const attach = page.getByRole('dialog', { name: 'Add an existing job' });
+	await attach.getByRole('combobox', { name: 'Job' }).selectOption({ index: 1 });
+	await expect(attach.getByRole('combobox', { name: file })).toBeVisible();
+	await attach.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(main.getByRole('button', { name: /^All documents 1/ })).toBeVisible();
+}
+
 test('a project saved to a file is opened again as a project of its own', async () => {
 	const dirs = folders(['bulletin-page.jpg']);
 	const page = await launch(dirs);
@@ -210,13 +234,8 @@ test('a project saved to a file is opened again as a project of its own', async 
 	await done(page, 'bulletin-page.jpg');
 
 	const sidebar = page.getByRole('navigation', { name: 'Jobs' });
-	await sidebar.getByRole('button', { name: 'Projects', exact: true }).click();
-	await page.getByRole('button', { name: 'New project' }).click();
-	const form = page.getByRole('form', { name: 'New project' });
-	await form.getByRole('textbox', { name: 'Name' }).fill('Bulletins');
-	await form.getByRole('button', { name: 'Create' }).click();
+	await newProject(page, 'Bulletins');
 	const main = page.getByRole('main');
-	await expect(main.getByRole('heading', { level: 1, name: 'Bulletins' })).toBeVisible();
 	// Empty, it says what to do first, and its sections what will come there (the pass's A9).
 	await expect(main.getByRole('region', { name: 'Start by adding your documents' })).toBeVisible();
 	const sections = main.getByRole('navigation', { name: 'Collections' });
@@ -225,13 +244,7 @@ test('a project saved to a file is opened again as a project of its own', async 
 	await sections.getByRole('button', { name: 'To check' }).click();
 	await expect(main).toContainText('Nothing has been read here yet. Once a job has read');
 	await sections.getByRole('button', { name: /^All documents/ }).click();
-	await main.getByRole('button', { name: 'Add', exact: true }).click();
-	await page.getByRole('menuitem', { name: 'Add an existing job' }).click();
-	const attach = page.getByRole('dialog', { name: 'Add an existing job' });
-	await attach.getByRole('combobox', { name: 'Job' }).selectOption({ index: 1 });
-	await expect(attach.getByRole('combobox', { name: 'bulletin-page.jpg' })).toBeVisible();
-	await attach.getByRole('button', { name: 'Add', exact: true }).click();
-	await expect(main.getByRole('button', { name: /^All documents 1/ })).toBeVisible();
+	await addNewestJob(page, 'bulletin-page.jpg');
 
 	const file = join(dirs.work, 'Bulletins.kalamu');
 	await main.getByRole('button', { name: 'Project', exact: true }).click();
@@ -242,14 +255,150 @@ test('a project saved to a file is opened again as a project of its own', async 
 	await expect.poll(() => written(dirs.work, 'Bulletins.kalamu')).toEqual(['Bulletins.kalamu']);
 	await save.getByRole('button', { name: 'Close', exact: true }).click();
 
+	// Checked without being opened, then a copy with a few bytes changed (the pass's G11).
 	await sidebar.getByRole('button', { name: 'Projects', exact: true }).click();
+	const projects = page.getByRole('list', { name: 'Projects' });
+	const check = page.getByRole('dialog', { name: 'Check a project file' });
+	app?.answerDialogs(file);
+	await main.getByRole('button', { name: 'Check a project file…' }).click();
+	await expect(check).toContainText('This file is whole: everything in it can be opened.');
+	// The document whose file did not travel with it, by its title.
+	await expect(check).toContainText('bulletin-page');
+	await check.getByRole('button', { name: 'Close', exact: true }).click();
+	const bytes = readFileSync(file);
+	// The head of each of its database's pages but the first, which names the file's kind.
+	for (let at = 4096; at + 64 <= bytes.length; at += 4096) bytes.fill(0x5a, at, at + 64);
+	const altered = join(dirs.work, 'altered.kalamu');
+	writeFileSync(altered, bytes);
+	app?.answerDialogs(altered);
+	await main.getByRole('button', { name: 'Check a project file…' }).click();
+	await expect(check).toContainText(/damaged/);
+	await expect(check).not.toContainText('This file is whole');
+	await check.getByRole('button', { name: 'Close', exact: true }).click();
+	await expect(projects.getByRole('button', { name: /^Bulletins/ })).toHaveCount(1);
+
 	app?.answerDialogs(file);
 	await main.getByRole('button', { name: 'Open a project file…' }).click();
 	// Opened beside the first, under a name of its own.
 	await expect(
 		page.getByText(/^“Bulletins \(.+\)” is open, with 1 document and 1 job\./)
 	).toBeVisible();
-	const projects = page.getByRole('list', { name: 'Projects' });
 	await expect(projects.getByRole('button', { name: /^Bulletins/ })).toHaveCount(2);
 	await quit();
+});
+
+test('a job stopped at its ceiling stays paused after a restart, and pays no page twice', async () => {
+	const dirs = folders(['daily-nebraskan-1911-issue.pdf']);
+	let page = await launch(dirs);
+	await page.getByRole('button', { name: /^New job/ }).click();
+	await page.getByRole('button', { name: /^Extract text/ }).click();
+	app?.answerDialogs([join(dirs.work, 'daily-nebraskan-1911-issue.pdf')]);
+	await page.getByRole('button', { name: 'Add files' }).click();
+	// The smallest ceiling, a cent, which one page now costs more than.
+	await standIn.usage(10);
+	await page.getByRole('textbox', { name: 'Stop at (USD)' }).fill('0.01');
+	await page
+		.getByRole('complementary')
+		.getByRole('button', { name: /^Start/ })
+		.click();
+	const main = page.getByRole('main');
+	const notice = /Paused by Kalamu: this job has cost .+, which reached its ceiling of/;
+	await expect(main).toContainText(notice, { timeout: 60_000 });
+	const before = await standIn.pagesAsked();
+	expect(before, JSON.stringify(await standIn.log())).toBeLessThan(4);
+	await quit();
+
+	page = await launch(dirs);
+	await openJob(page, 'daily-nebraskan-1911-issue.pdf');
+	await expect(page.getByRole('main')).toContainText(notice);
+	expect(await standIn.pagesAsked(), 'nothing sent while paused').toBe(before);
+	// A ceiling under what was spent is refused where it is typed.
+	await page.getByRole('textbox', { name: 'New ceiling (USD)' }).fill('0.01');
+	await expect(page.getByRole('main')).toContainText('Set a ceiling above');
+	await expect(page.getByRole('button', { name: 'Resume with this ceiling' })).toBeDisabled();
+	await standIn.usage(1);
+	await page.getByRole('button', { name: 'Resume without a ceiling' }).click();
+	await done(page, 'daily-nebraskan-1911-issue.pdf');
+	expect(await standIn.pagesAsked(), JSON.stringify(await standIn.log())).toBe(4);
+	await quit();
+});
+
+test('a project kept on this computer sends nothing, from wherever its files are added', async () => {
+	const dirs = folders(['bulletin-page.jpg']);
+	const page = await launch(dirs);
+	await startExtraction(page, dirs, ['bulletin-page.jpg']);
+	await done(page, 'bulletin-page.jpg');
+	const asked = await standIn.pagesAsked();
+
+	await newProject(page, 'Kept');
+	await addNewestJob(page, 'bulletin-page.jpg');
+	const main = page.getByRole('main');
+	// Its text is found by the project's search, marked where it is (the pass's B3).
+	const sections = main.getByRole('navigation', { name: 'Collections' });
+	await sections.getByRole('button', { name: 'Search' }).click();
+	await main.getByRole('searchbox').first().fill('Gouverneur OR Omaha');
+	await main.getByRole('search').getByRole('button', { name: 'Search', exact: true }).click();
+	await expect(main.locator('mark', { hasText: 'Gouverneur' }).first()).toBeVisible();
+
+	await main.getByRole('button', { name: 'Project', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Keep on this computer' }).click();
+	await expect(main).toContainText('Kept on this computer since');
+
+	// The same page under another name, from New job rather than from the project.
+	copyFileSync(join(dirs.work, 'bulletin-page.jpg'), join(dirs.work, 'renamed.jpg'));
+	await page.getByRole('button', { name: /^New job/ }).click();
+	await page.getByRole('button', { name: /^Extract text/ }).click();
+	app?.answerDialogs([join(dirs.work, 'renamed.jpg')]);
+	await page.getByRole('button', { name: 'Add files' }).click();
+	await expect(main).toContainText('a project kept on this computer');
+	await expect(
+		page.getByRole('combobox', { name: 'Provider' }).locator('option', { hasText: /gemini/i })
+	).toHaveCount(0);
+
+	// Lifting the lock asks first, and a refusal leaves it.
+	const sidebar = page.getByRole('navigation', { name: 'Jobs' });
+	await sidebar.getByRole('button', { name: 'Projects', exact: true }).click();
+	await main.getByRole('button', { name: /^Kept\b.*On this computer only/s }).click();
+	const lift = async (answer: boolean) => {
+		app?.answerDialogs(answer);
+		await main.getByRole('button', { name: 'Project', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Lift the lock' }).click();
+		await expect.poll(() => app?.dialogsLeft()).toEqual([]);
+	};
+	await lift(false);
+	await expect(main).toContainText('Kept on this computer since');
+	await lift(true);
+	await expect(main).not.toContainText('Kept on this computer since');
+	expect(await standIn.pagesAsked(), JSON.stringify(await standIn.log())).toBe(asked);
+	await quit();
+});
+
+test('the diagnostics file holds the logs and none of the researcher’s names or text', async () => {
+	const dirs = folders(['bulletin-page.jpg']);
+	const page = await launch(dirs);
+	await startExtraction(page, dirs, ['bulletin-page.jpg']);
+	await done(page, 'bulletin-page.jpg');
+
+	const sidebar = page.getByRole('navigation', { name: 'Jobs' });
+	await sidebar.getByRole('button', { name: 'Settings' }).click();
+	const main = page.getByRole('main');
+	await main.getByRole('tab', { name: 'About' }).click();
+	await main.getByRole('button', { name: 'Save a diagnostics file…' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Save a diagnostics file' });
+	const file = join(dirs.work, 'diagnostics.zip');
+	app?.answerDialogs(file);
+	await dialog.getByRole('button', { name: 'Save…' }).click();
+	await expect(dialog).toContainText('Saved to');
+	await quit();
+
+	const held = unzipped(file);
+	const names = Object.keys(held);
+	expect(names).toContain('about.json');
+	expect(names.some((n) => n.startsWith('logs/'))).toBe(true);
+	expect(held['about.json']).toMatch(/windows/i);
+	for (const [name, text] of Object.entries(held)) {
+		expect(text.toLowerCase(), name).not.toContain(userInfo().username.toLowerCase());
+		expect(text, name).not.toContain('stand-in-key');
+		expect(text, name).not.toContain('Monsieur le Gouverneur');
+	}
 });

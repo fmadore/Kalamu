@@ -6,7 +6,6 @@
       "binaries/ffprobe",
       "binaries/llama-mtmd-cli",
       "binaries/llama-mtmd-cli-vulkan",
-      "binaries/llama-embedding",
       "binaries/llama-server",
       "binaries/llama-server-vulkan",
       "binaries/whisper-vulkan",

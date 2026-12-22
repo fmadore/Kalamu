@@ -106,6 +106,8 @@ pub struct SetupOptions {
     pub resolution: Option<String>,
 }
 
+/// The default correction preset that keeps every line in its place for ALTO / PAGE XML / searchable PDF.
+pub const KEEP_LAYOUT_PRESET: &str = "text_correction.keep_layout";
 /// The ready-made prompt that reads a document against the researcher's question (#51): a
 /// set-up that follows it sends the question typed for it.
 pub const SCREENING_PRESET: &str = "analysis.screening";

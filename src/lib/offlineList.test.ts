@@ -44,6 +44,7 @@ const status = (over: Partial<OfflineStatus> = {}): OfflineStatus => ({
 	decision_licence: { name: 'LFM Open License v1.0', url: 'https://huggingface.co/' },
 	embedding_models: [],
 	embedding_engine: true,
+	can_work: true,
 	missing_cpu: [],
 	hardware: {
 		system_memory_bytes: 16 * 1024 * 1024 * 1024,

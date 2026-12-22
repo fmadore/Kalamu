@@ -6,6 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use kalamu_core::Timestamp;
+use kalamu_shell::second_place::{self, NotChosen};
 use kalamu_storage::second_place::{SecondRefusal, SyncedBy};
 use kalamu_store::protect::{Brought, Checked, Copy, CopyKind, Daily, Note, Sending};
 use serde::Serialize;
@@ -304,11 +305,6 @@ pub async fn open_database_copy(
     Ok(())
 }
 
-/// `folder` checked as a second place against the places this system knows.
-fn second_checked(data: &Path, folder: &Path) -> Result<SyncedBy, SecondRefusal> {
-    kalamu_shell::second_place::checked(data, folder)
-}
-
 /// The projects kept on this computer, by name, which refuse a second place.
 fn kept_here(app: &AppHandle) -> CmdResult<Vec<String>> {
     crate::database::kept_projects(app).map_err(|e| AppError::new(id::INTERNAL, e))
@@ -326,7 +322,7 @@ pub async fn check_second_place(
     super::off_thread(move || {
         let kept_here = kept_here(&app)?;
         let chosen = PathBuf::from(&folder);
-        let checked = second_checked(&data, &chosen);
+        let checked = second_place::checked(&data, &chosen);
         Ok(SecondPlaceCheck {
             folder: platform::shown_path(&kalamu_store::protect::copies_folder(&chosen))
                 .display()
@@ -353,32 +349,24 @@ pub async fn set_second_place(
     super::off_thread(move || {
         let database = app.state::<Database>();
         let Some(folder) = folder else {
-            database
-                .protection
-                .forget_second_place()
-                .map_err(|e| AppError::new(id::FILE, e))?;
+            second_place::give_up(&database.protection).map_err(|e| AppError::new(id::FILE, e))?;
             crate::lock(&database.launch).second = None;
-            tracing::info!("no second place for the copies any more");
             return Ok(copies_view(&database));
         };
         let chosen = PathBuf::from(&folder);
-        if let Err(refusal) = second_checked(&data, &chosen) {
-            return Err(AppError::new(id::FILE, format!("{refusal:?}")));
-        }
-        let kept = kept_here(&app)?;
-        if let Some(project) = kept.first() {
-            return Err(AppError::new(
-                id::FILE,
-                format!("{project} is kept on this computer"),
-            ));
-        }
+        let kept = crate::database::kept_projects(&app);
+        second_place::choose(&database.protection, &data, &chosen, kept).map_err(
+            |why| match why {
+                NotChosen::Refused(refusal) => AppError::new(id::FILE, format!("{refusal:?}")),
+                NotChosen::KeptHere(kept) => AppError::new(
+                    id::FILE,
+                    format!("{} is kept on this computer", kept.join(", ")),
+                ),
+                NotChosen::Failed(reason) => AppError::new(id::FILE, reason),
+            },
+        )?;
         // In the Mac App Store's build, reached again after a restart.
         grants.keep([&chosen]);
-        database
-            .protection
-            .set_second_place(&chosen)
-            .map_err(|e| AppError::new(id::FILE, e))?;
-        tracing::info!("a second place chosen for the copies");
         crate::database::send_second(&app);
         Ok(copies_view(&database))
     })

@@ -28,7 +28,10 @@ const DENSE_TEXT_TOKENS_PER_PAGE: f64 = 2_000.0;
 /// What a model thinks before it writes an ordinary page, at the lowest level it has that is
 /// not "none" (a reasoning level's [`thinking`] scales it), unless the catalogue measured its
 /// own ([`ModelInfo::page_thinking`]). Claude Sonnet 5.5 was billed about 1,500 tokens of output
-/// for a handwritten page of 1755.
+/// for a handwritten page of 1755. A table of contents, a correction, a translation and a page's
+/// records keep this allowance whatever the model measured on a page: Gemini 4 Hydrogen's real
+/// bills came to 1.08 (records) and 1.16 (a translation) of the estimate made with it
+/// (docs/decisions/2026-11-22-estimates-gemini-thinking-text-layer.md).
 const THINKING_TOKENS_PER_PAGE: f64 = 600.0;
 /// What a model thinks before it writes a page of small print in columns, at the same level:
 /// Gemini 4 Hydrogen and GPT-6.2 Sol were each billed 4,000 to 5,500 tokens of output for a

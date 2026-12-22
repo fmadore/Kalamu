@@ -35,7 +35,7 @@ impl Engine {
                 said.insert(wanted, identity);
             }
         }
-        lock(&self.identities).insert(job.id, said);
+        lock(&self.runs.identities).insert(job.id, said);
     }
 
     /// What `provider` said of `model` at the start of `job`'s run, if anything.
@@ -45,7 +45,7 @@ impl Engine {
         provider: &ProviderId,
         model: &str,
     ) -> Option<ModelIdentity> {
-        lock(&self.identities)
+        lock(&self.runs.identities)
             .get(&job)?
             .get(&(provider.clone(), model.to_string()))
             .cloned()
@@ -70,6 +70,6 @@ impl Engine {
 
     /// Forgets what `job`'s run was told, once it ends: the next run asks again.
     pub(crate) fn forget_identities(&self, job: JobId) {
-        lock(&self.identities).remove(&job);
+        lock(&self.runs.identities).remove(&job);
     }
 }

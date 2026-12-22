@@ -508,6 +508,8 @@ export function installMock(): void {
 						name: 'LFM Open License v1.0',
 						url: 'https://huggingface.co/LiquidAI/d1-2B-GGUF/blob/929bede74eacc1f46df9785207e979717818c639/LICENSE'
 					},
+					// With `?offline=none` nothing here runs a job; otherwise Whisper's first model does.
+					can_work: installedOffline(true, true),
 					missing_cpu: [],
 					hardware: {
 						system_memory_bytes: 16 * 1024 * 1024 * 1024,

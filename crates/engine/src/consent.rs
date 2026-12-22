@@ -13,12 +13,23 @@
 //! ([`Engine::consent_for_now`]): the command line's `--allow-send`, which agrees for one run,
 //! as [`crate::Meaning::consent_for_now`] does for the search by meaning.
 
-use std::sync::{Arc, Weak};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use kalamu_core::{Consents, JobId, Provider, ProviderId, Reach, RunId};
 
 use crate::control::lock;
 use crate::{Engine, EngineError};
+
+/// What the researcher agreed to send their files to.
+#[derive(Default)]
+pub(crate) struct Given {
+    /// What the shell keeps and records; nothing is agreed until the shell gives it.
+    recorded: OnceLock<Arc<dyn Consents>>,
+    /// Given for now and never recorded, by provider, counted by who holds it
+    /// ([`Engine::consent_for_now`]).
+    for_now: Mutex<HashMap<ProviderId, u32>>,
+}
 
 /// Consent given for as long as this is held ([`Engine::consent_for_now`]); withdrawn when it
 /// is dropped. Work already started goes on, as it does when recorded consent is withdrawn.
@@ -33,7 +44,7 @@ impl Drop for AgreedForNow {
         let Some(engine) = self.engine.upgrade() else {
             return;
         };
-        let mut agreed = lock(&engine.agreed_for_now);
+        let mut agreed = lock(&engine.consent.for_now);
         for provider in &self.providers {
             if let Some(count) = agreed.get_mut(provider) {
                 *count = count.saturating_sub(1);
@@ -50,7 +61,7 @@ impl Engine {
     /// they stand. Set once, at startup; a second call changes nothing. Until it is set, no
     /// provider off this computer is agreed to, and work for one is refused.
     pub fn set_consents(&self, consents: Arc<dyn Consents>) {
-        let _ = self.consents.set(consents);
+        let _ = self.consent.recorded.set(consents);
     }
 
     /// Consent to send files to `providers`, given for as long as the answer is held and never
@@ -64,7 +75,7 @@ impl Engine {
                 once.push(provider.clone());
             }
         }
-        let mut agreed = lock(&self.agreed_for_now);
+        let mut agreed = lock(&self.consent.for_now);
         for provider in &once {
             *agreed.entry(provider.clone()).or_insert(0) += 1;
         }
@@ -76,7 +87,10 @@ impl Engine {
 
     /// Whether the shell recorded the researcher's consent to send to `provider`.
     fn recorded(&self, provider: &ProviderId) -> bool {
-        self.consents.get().is_some_and(|c| c.agreed(provider))
+        self.consent
+            .recorded
+            .get()
+            .is_some_and(|c| c.agreed(provider))
     }
 
     /// The providers among `providers` that send files off this computer and that the
@@ -105,7 +119,7 @@ impl Engine {
         let provider: Arc<dyn Provider> = self.provider(id).ok()?;
         if provider.reach() == Reach::ThisComputer
             || self.recorded(id)
-            || lock(&self.agreed_for_now).contains_key(id)
+            || lock(&self.consent.for_now).contains_key(id)
         {
             return None;
         }

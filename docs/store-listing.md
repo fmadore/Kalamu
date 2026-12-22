@@ -956,7 +956,13 @@ error rates. Scene 6's text pane shows the line on the paper's coverage of relig
 as 1.4.1's did. Read each image again at full size before uploading it.
 
 The guide's own images, from the same session, are in [guide/images/](guide/images/), `en/` and
-`fr/`; the guide also shows the ten above.
+`fr/`; the guide also shows the ten above. After 2.1.0 and the interface tidy-up of #560
+(22 December 2026), Windows EN/FR scenes `08-new-job.png` and `10-offline.png` plus the guide's
+`sample-first.png` and `spending.png` were retaken at 1280 × 720 at 150 % (1920 × 1080), light
+theme, sidebar folded, for Gemini Helium, the revised first-job and Settings › Offline models
+layouts (RAM/GPU guidance, By task summary) and the Spending view; six new EN/FR guide image pairs
+(`prepare-photo.png`, `quick-decision-questions.png`, `quick-decision-table.png`,
+`quick-decision-sort.png`, `other-servers.png`, `themes.png`) were captured in the same session.
 
 Leave out an image rather than show a feature that does not run as shown: certification checks
 that the screenshots match the app.
@@ -1113,7 +1119,7 @@ Cloud features use the user's own key, stored in the Keychain; the Mac App Store
 
 Downloads (2.4.5(iv), 2.5.2): Whisper, OCR, language and embedding models (Hugging Face) and Tesseract data (GitHub) are weights/data files, not code; features are built in and downloads are optional in Settings, SHA-256 verified. The model catalogue refreshed at start is a JSON price/model list from GitHub, not code. No self-updater.
 
-Sandbox: reads only user-selected files/folders, with security-scoped bookmarks so jobs resume across restarts. Bundled FFmpeg, ffprobe, transcribe-helper, and llama.cpp executables (llama-mtmd-cli, llama-embedding, llama-server) are signed to inherit the sandbox. com.apple.security.network.server is used exclusively to bind loopback sockets on 127.0.0.1 (ephemeral port, per-start random bearer key) for bundled llama-server (offline language, decision and multimodal embedding models) and local IPC with kalamu-cli; no socket is bound to a network interface or exposed off the Mac. Outgoing connections only: the user's chosen provider or server (and http://localhost:11434 when Settings › Ollama and other servers opens, to detect local Ollama), Hugging Face and GitHub for requested downloads, YouTube's public oEmbed for titles of pasted links (on macOS, YouTube links open in the browser), and a library's server (https only, never localhost/LAN) for a pasted IIIF manifest and pages fetched into the container.
+Sandbox: reads only user-selected files/folders, with security-scoped bookmarks so jobs resume across restarts. Bundled FFmpeg, ffprobe, transcribe-helper, and llama.cpp executables (llama-mtmd-cli, llama-server) are signed to inherit the sandbox. com.apple.security.network.server is used exclusively to bind loopback sockets on 127.0.0.1 (ephemeral port, per-start random bearer key) for bundled llama-server (offline language, decision and embedding models) and local IPC with kalamu-cli; no socket is bound to a network interface or exposed off the Mac. Outgoing connections only: the user's chosen provider or server (and http://localhost:11434 when Settings › Ollama and other servers opens, to detect local Ollama), Hugging Face and GitHub for requested downloads, YouTube's public oEmbed for titles of pasted links (on macOS, YouTube links open in the browser), and a library's server (https only, never localhost/LAN) for a pasted IIIF manifest and pages fetched into the container.
 
 All outputs are AI-generated and shown beside their source for verification. Report a problem (flag in every review and Settings › About) opens GitHub issue forms in the browser. The developer receives no data, files, keys or telemetry.
 ```

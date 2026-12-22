@@ -342,7 +342,7 @@ impl Engine {
             // Each page with the page before, which the engine keeps for records alone.
             let page_before = records && setup.options.page_before;
             let keep_layout = request.task == Task::TextCorrection
-                && setup.preset_id.as_deref() == Some(kalamu_core::placed::KEEP_LAYOUT_PRESET);
+                && setup.preset_id.as_deref() == Some(kalamu_core::KEEP_LAYOUT_PRESET);
             let with_page = request.task == Task::TextCorrection && setup.options.with_page;
             let reads = Reads {
                 cites,

@@ -93,6 +93,10 @@ embedding_models: Array<OfflineModel>,
  */
 embedding_engine: boolean, 
 /**
+ * Whether something installed here can run a job without a key.
+ */
+can_work: boolean, 
+/**
  * Instruction-set extensions this processor lacks; empty when Whisper can run here.
  */
 missing_cpu: Array<string>, 

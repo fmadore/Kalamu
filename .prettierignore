@@ -16,6 +16,7 @@ src/lib/dev/decisionModels.json
 src/lib/dev/choiceAnswers.json
 src/lib/searchRules.json
 src/lib/addressCases.json
+src/lib/serverCases.json
 src/lib/coreLists.json
 src/lib/serverLimits.json
 src/lib/settingsLimits.json

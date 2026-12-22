@@ -869,7 +869,7 @@ fn pipelines_new_enforces_layout_format_economy_and_prompt_stdin_rules() {
             choices: Choices {
                 models: vec![MODEL.into()],
                 task: Some("text_correction".into()),
-                prompts: vec![kalamu_core::placed::KEEP_LAYOUT_PRESET.into()],
+                prompts: vec![kalamu_core::KEEP_LAYOUT_PRESET.into()],
                 pace: Some("economy".into()),
                 ..Choices::default()
             },

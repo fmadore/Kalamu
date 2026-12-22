@@ -7,7 +7,6 @@
       "binaries/llama-mtmd-cli",
       "binaries/llama-mtmd-cli-vulkan",
       "binaries/llama-mtmd-cli-opencl",
-      "binaries/llama-embedding",
       "binaries/llama-server",
       "binaries/llama-server-vulkan",
       "binaries/whisper-vulkan",

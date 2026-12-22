@@ -26,11 +26,13 @@ the app on Windows x64 and ARM64 and drives it against a stand-in provider on ev
 that touches the shell or the engine and on every release candidate
 ([decision](decisions/2026-11-25-app-driven-in-ci.md)): a job from New job to its files, a
 correction found after a restart, a project saved to a file and opened, a paused job resumed
-after a restart, a batch collected after a restart. It drives the built executable, not the
+after a restart, a batch collected after a restart, and since 22 December a job stopped at its
+ceiling, a project kept on this computer and the diagnostics file. It drives the built
+executable, not the
 installed copy. A step marked **CI** below is done there whole and need not be done by hand;
 one marked **CI, in part** says what CI does and what is still yours. Of the 126 steps, 1 is
-done whole by CI (A9) and 4 in part (A1, A3, F6, F22): **125 are left by hand**, 4 of them
-shorter.
+done whole by CI (A9) and 11 in part (A1, A3, B3, F6, F22, G11, G14, H2, H3, H5, H6): **125 are
+left by hand**, 11 of them shorter.
 
 ## Before starting
 
@@ -176,7 +178,9 @@ At the end, summarise what failed, what you could not try, and what passed, in t
 - [ ] **B3. Project search**: put the Tesseract jobs in a project and search it. `Lincoln OR
   Omaha` finds pages with either; a word of two letters standing alone (`of`) is found; each
   match is marked where the text shows it. The first search after updating says the index is
-  being prepared, once.
+  being prepared, once. **CI, in part**: a search with `OR` finds a page read by a job and
+  marks the word. Still yours: Tesseract's jobs, the word of two letters, and the index
+  prepared after an update.
 - [ ] **B4. What to check, the sample**: in the project's *What to check*, draw 5 pages at
   random. They are listed apart, as drawn at random and never as a problem, with the seed
   shown. Close and reopen Kalamu: the same five. Type the seed by hand in a second project
@@ -485,7 +489,9 @@ own* lists what the first run must settle: write it down as you go.
 - [ ] **G11. Check a project file** (#246, 1.10.1): **Check a project file…** on a `.kalamu`
   file saved with its originals and on one without. It reads the file without opening it, says
   which documents will have to be found again, and changes nothing. Then a file damaged by hand
-  (a few bytes changed in a copy): it is refused in a sentence.
+  (a few bytes changed in a copy): it is refused in a sentence. **CI, in part**: a file saved
+  without its originals is checked whole and names the document to find again, a damaged copy
+  is refused, and nothing is opened. Still yours: a file with its originals.
 - [ ] **G12. An export beside a table of yours** (#237, 1.10.1): **Export descriptions** into a
   folder, open the workbook in Excel, change a cell, save, and export again under the same name.
   The new files are `name (2).xlsx` and `name (2).csv`, the message says so, and your edited
@@ -498,7 +504,10 @@ own* lists what the first run must settle: write it down as you go.
   lists the files before saving; **Save…** writes the zip. Open it: the logs are there, each
   path keeps only its last two parts and your user name is nowhere (search the files for it),
   no key shows, and `about.json` names Windows, the copy (*installer* or *Microsoft Store*),
-  WebView2's version, FFmpeg's and llama.cpp's. The same from the Store copy.
+  WebView2's version, FFmpeg's and llama.cpp's. The same from the Store copy. **CI, in part**:
+  the zip is written with the logs and `about.json`, which names Windows; the user name, the
+  key and the text read are nowhere in it. Still yours: the installed copy and the Store copy,
+  and the versions named.
 - [ ] **G15. A crash's names** (#289), on the installer's copy: in PowerShell,
   `$env:KALAMU_PANIC_TEST=1; & "$env:LOCALAPPDATA\Kalamu\Kalamu.exe"` (or wherever it was
   installed). The app ends at once. `panic.log` in the logs folder holds the crash, a line
@@ -534,14 +543,17 @@ that update.
   **Provider** list, nor in the model list with **List models by Tier** (look at the whole
   list, not only the model chosen). A saved pipeline naming Gemini, applied there, moves to an
   engine on this computer. Read the page with Tesseract: its `provenance.json` says the project
-  was kept.
+  was kept. **CI, in part**: the notice and the mark in the list. Still yours: every list of
+  engines and models, the pipeline, and `provenance.json`.
 - [ ] **H3. Refused wherever it is asked** (#282): New job opened from Jobs, not from the
   project, with a copy of `bulletin-page.jpg` renamed, and Gemini. Start is refused before any
   consent dialog with *“…” is kept on this computer: Gemini would send its files elsewhere…
   Nothing has been sent.* The same for a job of that project made with Gemini before it was
   kept: **Retry** or **Resume** is refused in the same words; refused from the sidebar's
   **Resume**, the words there go once the lock is lifted (H5). The search by meaning's choice of
-  model and the dictionary's proposals offer only engines on this computer.
+  model and the dictionary's proposals offer only engines on this computer. **CI, in part**:
+  the same page renamed, added from New job, is offered no Gemini, with the reason, and nothing
+  is sent. Still yours: the jobs made before, and the search by meaning and the dictionary.
 - [ ] **H4. The review and a sample offer only what is accepted** (#282): in the review of
   H2's Tesseract job, ask a passage again and read a region again: only engines on this
   computer are offered, with a line saying why. A sample drawn in the project: its next steps
@@ -550,6 +562,8 @@ that update.
   (its question says the documents could then be sent once a model there is chosen); cancel,
   then lift: Gemini is offered again. **Keep on this computer** again: the notice gives today's
   date. Save the kept project to a file and open it again: the opened project is kept too.
+  **CI, in part**: the question asked, refused, then accepted. Still yours: Gemini offered
+  again, and the kept project saved and opened.
 - [ ] **H6. Stop at (USD)** (#281): New job, `daily-nebraskan-1911-issue.pdf` with Gemini, and
   at Start **Stop at (USD)** `0.02`. Before the ceiling is reached, the job's page shows it with
   what is spent so far. The job pauses with *Paused by Kalamu: this job has cost …, which
@@ -558,7 +572,10 @@ that update.
   paused, with the same notice. **New ceiling (USD)** at or below **Spent** is refused (*Set a
   ceiling above …*, naming that figure); one above it → **Resume with this ceiling**, or
   **Resume without a ceiling**: it goes on and no page is paid twice (the ledger's lines in H7
-  count each page once). Once it is done, the facts no longer say *Pauses at …*.
+  count each page once). Once it is done, the facts no longer say *Pauses at …*. **CI, in
+  part**: the pause at the ceiling, its notice after a restart, a ceiling too low refused, and
+  the job resumed without one, each page asked once. Still yours: the figures shown, a higher
+  ceiling, and the ledger.
 - [ ] **H7. Settings › Spending** (#281): **Stop a job at (USD)** set there appears at Start in
   New job; **Pause a job whose cost runs well past its estimate** is ticked. The month shows
   H6's job **By provider** and **By project**; a Tesseract job is counted apart under **Not

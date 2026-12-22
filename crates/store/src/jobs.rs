@@ -511,27 +511,28 @@ pub(crate) fn cached_result(
     store: &SqliteStore,
     key: &CacheKey,
 ) -> Result<Option<StoredResult>, StoreError> {
+    // Asked for each page of a document in turn: the statement is prepared once.
     let row = store
         .conn()
-        .query_row(
+        .prepare_cached(
             "SELECT provider, model, output, cost_usd, duration_ms, created_at, request, read_on
              FROM results WHERE cache_key = ?1",
-            [key.as_str()],
-            |row| {
-                Ok((
-                    (
-                        row.get::<_, String>(0)?,
-                        row.get::<_, String>(1)?,
-                        row.get::<_, String>(2)?,
-                        row.get::<_, Option<f64>>(3)?,
-                    ),
-                    row.get::<_, i64>(4)?,
-                    row.get::<_, i64>(5)?,
-                    row.get::<_, Option<String>>(6)?,
-                    row.get::<_, Option<String>>(7)?,
-                ))
-            },
         )
+        .map_err(db)?
+        .query_row([key.as_str()], |row| {
+            Ok((
+                (
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, Option<f64>>(3)?,
+                ),
+                row.get::<_, i64>(4)?,
+                row.get::<_, i64>(5)?,
+                row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
+            ))
+        })
         .optional()
         .map_err(db)?;
     row.map(

@@ -238,10 +238,10 @@ async fn the_request_carries_the_passage_between_its_context_and_the_preset() {
     );
     assert!(prompt.contains("Keep the lines of the source"), "{prompt}");
     assert!(request.starts_with("Correct the machine-read text above"));
-    assert!(request.ends_with(kalamu_core::passage_correction::REQUEST));
+    assert!(request.ends_with(crate::passage::rules::REQUEST));
     assert_eq!(
         text,
-        &kalamu_core::passage_correction::input(
+        &crate::passage::rules::input(
             "Le Gouverneur général a reçu ce matin ",
             "deux cents fideles",
             " de la ville."
@@ -338,7 +338,7 @@ async fn nothing_changes_the_text_until_the_proposal_is_accepted() {
         passages[0]
             .prompt
             .user_prompt
-            .ends_with(kalamu_core::passage_correction::REQUEST)
+            .ends_with(crate::passage::rules::REQUEST)
     );
     // Undone: the correction as it stood, and no longer in provenance.
     s.engine
