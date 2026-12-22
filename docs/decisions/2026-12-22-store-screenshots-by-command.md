@@ -34,6 +34,13 @@ The app is already driven in CI, on Windows, as a test build
 - **The Mac is not done here.** App Review asks for the sandboxed build, and WKWebView has no
   driver: its scenes wait on what the *Mac App Store* workflow's runner shows of the app's
   controls through the accessibility tree.
+  That workflow's run of 22 December 2026
+  ([50997408710](https://github.com/fmadore/Kalamu/actions/runs/50997408710)) showed that macOS
+  does expose them: 244 elements on New job, buttons and headings by the names the catalogs give
+  them, *Settings* then *Offline models* pressed by name, and a window of 1440 × 900 without
+  transparency. So the Mac's scenes can be reached by name too, slowly (up to a minute to read a
+  long page's tree). What they still lack is a demo data folder in the sandboxed app's container
+  and, for scene 8, providers that hold a key.
 
 ## Consequences
 
