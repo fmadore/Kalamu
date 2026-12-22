@@ -265,6 +265,8 @@ Rules that keep this modular:
 
 - Unit tests in each crate; providers tested against recorded responses, never live APIs in CI.
 - Golden-file tests for every exporter.
+- A test that counts the job database's calls or has one fail wraps it in
+  `kalamu_core::test_support::WatchedStore`; a method added to `JobStore` is added there too.
 - Resume tests that stop a job mid-run and check that it restarts without repeating or losing
   work.
 - `cargo fmt`, `cargo clippy -- -D warnings` and `cargo test --workspace` pass before every

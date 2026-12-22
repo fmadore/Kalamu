@@ -28,7 +28,7 @@ const model = new PretendModel<PassageAsk, PassageProposal>({
 	slow: 'passage-slow'
 });
 
-/** Where the passage starts in `text`, as `core::passage_correction::locate` finds it. */
+/** Where the passage starts in `text`, as `engine::passage::rules::locate` finds it. */
 function locate(text: string, a: PassageAsk): number | null {
 	const whole = a.before + a.passage + a.after;
 	const starts: number[] = [];

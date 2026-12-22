@@ -1,6 +1,6 @@
 // The sample table of contents' items (#50) for the browser preview, kept in memory: made from
 // its three entries, corrected, joined, split and sent on as the desktop app's engine would.
-// Page lists are read as `kalamu_core::units::parse_pages` reads them: numbers, ranges and a
+// Page lists are read as `engine::units::rules::parse_pages` reads them: numbers, ranges and a
 // half page such as `8 (left)`, among the source's pages; joining and splitting count a new
 // revision of the item kept, as `Engine::join_units` and `split_unit` do.
 
