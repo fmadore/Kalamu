@@ -59,7 +59,7 @@ fetch's progress and the pages kept:
 
 ```json
 {"event":"estimate","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
-{"event":"text","job":"3f2a91c0-…","file":"letter.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
+{"event":"text","job":"3f2a91c0-…","file":"letter.pdf","source":"…","setup":"Gemini Helium","original":false,"text":"--- Page 1 ---\n\n…"}
 ```
 
 `compare with`, `sample rest` and `sample compare` say the price first, then make the job as `run`
@@ -67,8 +67,8 @@ does; `compare diff` writes one line with the differences:
 
 ```json
 {"event":"compare_estimate","job":"3f2a91c0-…","provider":"gemini","model":"gemini-4-carbon","files":1,"estimate_usd":0.02,"cached_pieces":3,"read_again_pieces":0,"retired":[],"needs_consent":[],"estimate":{"rows":[…],"total_usd":0.02,"total_economy_usd":0.01}}
-{"event":"job_created","job":"9b1c22e4-…","name":"Letters (compared)","from_job":"3f2a91c0-…","setups":["Gemini 4 Hydrogen","Gemini 4 Carbon"],"files":1,"estimate_usd":0.02}
-{"event":"diff","job":"9b1c22e4-…","file":"letter.pdf","setup":"Gemini 4 Hydrogen","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
+{"event":"job_created","job":"9b1c22e4-…","name":"Letters (compared)","from_job":"3f2a91c0-…","setups":["Gemini Helium","Gemini 4 Carbon"],"files":1,"estimate_usd":0.02}
+{"event":"diff","job":"9b1c22e4-…","file":"letter.pdf","setup":"Gemini Helium","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
 ```
 
 When you use `resume` or `retry` on a workflow step, the CLI reports `job_finished` for that

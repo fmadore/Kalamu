@@ -23,8 +23,9 @@ page en image (les pages d’un PDF sont converties en images avant l’envoi) a
 directement l’écriture manuscrite et les numérisations abîmées.
 
 Hors ligne, **Tesseract** lit gratuitement l’imprimé net et donne à chaque mot sa place sur la
-page. Pour l’imprimé abîmé, les vieux journaux en colonnes et les tableaux, deux petits modèles
-de vision faits pour l’OCR fonctionnent aussi hors ligne. Voir
+page. Pour l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les archives en langues
+africaines, trois modèles de vision faits pour l’OCR (**LightOnOCR-3** 1B & 4B, **GLM-OCR** et
+**Soma-1X Lite**) fonctionnent aussi hors ligne. Voir
 [Travailler hors ligne](offline.md).
 
 ![Une page manuscrite à côté de sa transcription](../../store/screenshots/windows/fr/03-handwriting.png)
@@ -33,7 +34,7 @@ de vision faits pour l’OCR fonctionnent aussi hors ligne. Voir
 ## Transcrire un enregistrement ou une vidéo
 
 **Transcrire un enregistrement** prend les enregistrements et les fichiers vidéo de votre
-ordinateur (MP3, M4A, WAV, MP4) et rend le texte avec les locuteurs et l’horodatage. La
+ordinateur (MP3, M4A, WAV, MP4, MOV, WebM, MKV, AVI, MPEG) et rend le texte avec les locuteurs et l’horodatage. La
 transcription se fait en ligne, ou hors ligne avec **Whisper** ou **Cohere Transcribe 2** (tous
 deux compatibles avec l’**Identification des locuteurs** hors ligne), en sautant les silences et la
 musique. Pendant la relecture, le lecteur suit le texte : choisissez une ligne pour l’écouter.
@@ -74,7 +75,7 @@ modèle et les réglages choisis : dans son schéma (*Coupé aux pauses en 3 se
 (…) : il sera envoyé en 3 segments*.
 
 **Lire une vidéo YouTube** prend les liens de vidéos publiques et les lit avec Gemini, son et
-image. Sous les liens, **Ce que vous demandez à la vidéo** propose quatre choix :
+image. Sous les liens, **Ce que vous demandez à la vidéo** propose cinq choix :
 
 - **Transcription** : ce qui est dit, avec horodatage et intervenants, comme pour un
   enregistrement.
@@ -87,6 +88,9 @@ image. Sous les liens, **Ce que vous demandez à la vidéo** propose quatre choi
   images avec peu de paroles, cérémonie, démonstration.
 - **Résumé** : ce qui est dit et montré, ses grandes parties horodatées, pour vérifier chaque
   point dans la vidéo.
+- **Questions fermées** : poser à la vidéo un jeu de questions de
+  [décision rapide](quick-decision.md) avec Gemini Decision 2 et obtenir des probabilités plutôt
+  qu’un texte libre.
 
 La description et le résumé sont des analyses : leurs réponses viennent en champs, relus et
 exportés comme toute analyse. Chaque choix part d’un prompt prêt à l’emploi (*Transcription avec
@@ -282,8 +286,8 @@ côté du texte.
 
 ## Décision rapide
 
-**Décision rapide** pose les mêmes quelques questions fermées à chaque image, page de PDF ou
-fichier texte (cette page est-elle manuscrite, de quelle sorte de document s’agit-il, est-elle
+**Décision rapide** pose les mêmes quelques questions fermées à chaque image, page de PDF,
+fichier texte, enregistrement, fichier vidéo ou lien YouTube (cette page est-elle manuscrite, de quelle sorte de document s’agit-il, est-elle
 lisible) et répond à chacune en disant à quel point le modèle en est sûr, pour trier une boîte de
 numérisations avant d’en lire une seule de près. Les questions forment un jeu de questions que
 vous enregistrez dans **Prompts** › **Jeux de questions**. Voir

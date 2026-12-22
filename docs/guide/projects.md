@@ -465,6 +465,9 @@ computer.
 
 ## Themes across interviews and analytic memos
 
+![Project Themes matrix comparing reconciled themes across interviews, showing guide and emerged badges, absent guide themes and QDA export buttons](images/en/themes.png)
+*Themes across interviews: compare guide and emerged themes case by case, inspect verbatim quotations, or export a REFI-QDA project (`.qdpx`).*
+
 The **Themes** section of a project brings together every interview analysis in a **Case × Theme**
 matrix reconciled through your project dictionary, and lists guide themes left absent rather
 than backing them with weak quotes. Click any cell or theme to inspect its verbatim quotations

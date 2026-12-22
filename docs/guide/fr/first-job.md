@@ -151,6 +151,9 @@ l’avez prise. Préparer une page n’envoie rien et ne coûte rien.
 Les pages d’un PDF ne peuvent pas encore être préparées : seulement les images et les documents
 faits d’images.
 
+![La fenêtre Tourner ou recadrer sur une page numérisée, avec le cadre de recadrage, les bords grisés et la pliure en pointillé entre deux pages](../images/fr/prepare-photo.png)
+*Tourner ou recadrer : tournez une page, ajustez la partie gardée ou placez la pliure entre deux pages sans toucher à la photo originale.*
+
 ![L’écran Nouveau traitement, avec les fichiers, un modèle, un prompt et le coût estimé](../../store/screenshots/windows/fr/08-new-job.png)
 *Nouveau traitement : les fichiers, le modèle, le prompt et ce que cela devrait coûter, avant tout envoi.*
 
@@ -289,7 +292,7 @@ une comparaison antérieure des mêmes modèles, un numéro le suit :
 - Pour lancer la même configuration sur un dossier après l’autre depuis un terminal, pendant la nuit
   ou dans un script, voyez [la ligne de commande](command-line.md#un-premier-traitement).
 
-![Nouveau traitement avec un PDF de 36 pages, qui propose d’essayer le modèle sur 3 pages d’abord](../images/fr/sample-first.png)
+![Nouveau traitement avec un PDF de 40 pages, qui propose d’essayer le modèle sur 3 pages d’abord](../images/fr/sample-first.png)
 *Un long PDF : Nouveau traitement propose d’essayer le modèle sur 3 pages d’abord.*
 
 ![La page d’un essai sur 3 pages, avec Lancer le reste et Comparer avec un autre modèle](../images/fr/sample-page.png)

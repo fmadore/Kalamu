@@ -206,6 +206,9 @@ ordinateur*, et :
 
 ## Ajouter Ollama sur cet ordinateur
 
+![Paramètres › Ollama et autres serveurs montrant Ollama détecté sur cet ordinateur et un serveur connecté sur le réseau](../images/fr/other-servers.png)
+*Paramètres › Ollama et autres serveurs : ajoutez Ollama sur cet ordinateur en un clic, ou connectez un serveur sur votre réseau.*
+
 Une fois Ollama installé et lancé (étape 1 ci-dessus) :
 
 1. Ouvrez **Paramètres**, puis **Ollama et autres serveurs**. Kalamu interroge une fois l’adresse

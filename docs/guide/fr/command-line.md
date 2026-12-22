@@ -115,7 +115,7 @@ l’écriture manuscrite :
 
 ```bash
 kalamu-cli models --task text_extraction
-kalamu-cli pipelines new --name Lettres --model gemini-4-hydrogen --prompt handwritten --language fr --format txt,docx
+kalamu-cli pipelines new --name Lettres --model gemini-helium --prompt handwritten --language fr --format txt,docx
 ```
 
 Une configuration enregistrée dans **Nouveau traitement** avec **Enregistrer comme configuration**

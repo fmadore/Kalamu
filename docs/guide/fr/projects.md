@@ -529,6 +529,9 @@ cet ordinateur.
 
 ## Thèmes entre entretiens et mémos analytiques
 
+![Matrice Thèmes d’un projet comparant les thèmes rapprochés entre entretiens, avec les badges Guide et Émergé, les thèmes absents et l’export REFI-QDA](../images/fr/themes.png)
+*Thèmes entre entretiens : comparez les thèmes du guide et émergés cas par cas, consultez les citations ou exportez un projet REFI-QDA (`.qdpx`).*
+
 La section **Thèmes** d’un projet réunit les analyses d’entretiens dans une matrice cas × thèmes
 rapprochée par le dictionnaire du projet, tout en listant à part les thèmes du guide absents.
 Cliquez sur une case ou un thème pour consulter chaque citation (avec locuteurs et plage de prises

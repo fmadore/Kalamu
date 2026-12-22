@@ -135,6 +135,9 @@ text back on the photo as you took it. Preparing a page sends nothing and costs 
 
 PDF pages cannot be prepared yet; only images and documents made of images.
 
+![Turn or crop modal over a scanned page, showing the crop handles, greyed outer edges and the dashed split line between two pages](images/en/prepare-photo.png)
+*Turn or crop: turn a page, drag the kept area, or mark where two pages meet without modifying the original photo.*
+
 ![The New job screen, with files, a model, a prompt and the estimated cost](../store/screenshots/windows/en/08-new-job.png)
 *New job: the files, the model, the prompt and what it should cost, before anything is sent.*
 
@@ -257,7 +260,7 @@ number follows it: `letter.lightonocr-3-1b (2).txt`.
 - To run the same pipeline on folder after folder from a terminal, overnight or in a script, see
   [the command line](command-line.md#a-first-run-end-to-end).
 
-![New job with a 36-page PDF, offering to try the model on 3 pages first](images/en/sample-first.png)
+![New job with a 40-page PDF, offering to try the model on 3 pages first](images/en/sample-first.png)
 *A long PDF: New job offers to try the model on 3 pages first.*
 
 ![The page of a 3-page sample, with Run the rest and Compare with another model](images/en/sample-page.png)

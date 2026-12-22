@@ -193,6 +193,9 @@ server is *on another computer*, and:
 
 ## Add Ollama on this computer
 
+![Settings › Ollama and other servers showing Ollama detected on this computer and a connected server on the network](images/en/other-servers.png)
+*Settings › Ollama and other servers: add Ollama on this computer in one click, or connect a server on your network.*
+
 Once Ollama is installed and running (step 1 above):
 
 1. Open **Settings**, then **Ollama and other servers**. Kalamu asks Ollama's usual address on this

@@ -269,8 +269,8 @@ after the estimate, but the question is still searched, and so still sent to the
 that model is not on this computer.
 
 ```bash
-kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with gemini/gemini-4-hydrogen --estimate --allow-send
-kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with gemini/gemini-4-hydrogen --allow-send
+kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with gemini/gemini-helium --estimate --allow-send
+kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with gemini/gemini-helium --allow-send
 ```
 
 ### Themes across interviews (`projects themes`)
@@ -283,9 +283,9 @@ and its quotations, then the guide's themes absent from some interviews
 kalamu-cli projects themes interviews
 kalamu-cli projects themes interviews export-matrix matrix.xlsx          # Export matrix…
 kalamu-cli projects themes interviews export-quotations trade.xlsx --theme "Trade networks"
-kalamu-cli projects themes interviews synthesise "Trade networks" --model gemini/gemini-4-hydrogen --estimate
-kalamu-cli projects themes interviews synthesise "Trade networks" --model gemini/gemini-4-hydrogen --counter-reading --allow-send
-kalamu-cli projects themes interviews next-interview --model gemini/gemini-4-hydrogen \
+kalamu-cli projects themes interviews synthesise "Trade networks" --model gemini/gemini-helium --estimate
+kalamu-cli projects themes interviews synthesise "Trade networks" --model gemini/gemini-helium --counter-reading --allow-send
+kalamu-cli projects themes interviews next-interview --model gemini/gemini-helium \
     --question "How did trade change?" --guide guide.txt --lead "the caravans" --allow-send
 ```
 
@@ -403,8 +403,8 @@ an analysis job of its own, named *Dictionary: merges in …*, whose cost and an
 jobs. Nothing is merged until you accept a proposal.
 
 ```bash
-kalamu-cli projects dictionary interviews propose --field people --model gemini/gemini-4-hydrogen --estimate
-kalamu-cli projects dictionary interviews propose --field people --model gemini/gemini-4-hydrogen --allow-send --ceiling 1
+kalamu-cli projects dictionary interviews propose --field people --model gemini/gemini-helium --estimate
+kalamu-cli projects dictionary interviews propose --field people --model gemini/gemini-helium --allow-send --ceiling 1
 kalamu-cli projects dictionary interviews proposals                             # requests and proposals
 kalamu-cli projects dictionary interviews proposals accept 3e9a0c1f --label "Moussa Traoré" --leave-out "Traoré"
 kalamu-cli projects dictionary interviews proposals dismiss 3e9a0c1f            # Turn down; --undo: Take back

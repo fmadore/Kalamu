@@ -39,10 +39,10 @@ and incur charges. Use **See the workflow** to check the steps first.
   document’s text**: every page in order, separated as in the `.txt` file (`--- Page 2 ---`).
   The text goes to the clipboard only. Nothing is sent and nothing costs anything. The review of
   an analysis or of a table of contents has no page text, and no such button.
-- Where the model placed its text on the page (Tesseract, Mistral OCR, LightOnOCR-3), you can
+- Where the model placed its text on the page (Tesseract, Mistral OCR, LightOnOCR-3, Soma-1X Lite), you can
   show the regions over the scan and choose one to find its words in the text. At the pane's
   width they are blocks; zoomed past 175% they are lines, and past 350% words. Where Mistral
-  OCR or LightOnOCR-3 placed a block whole, Kalamu estimates its lines and words and draws them
+  OCR, LightOnOCR-3 or Soma-1X Lite placed a block whole, Kalamu estimates its lines and words and draws them
   dashed.
 - A title a model wrote as a Markdown heading (Mistral OCR writes "# The Daily Nebraskan") is
   shown in bold without its `#`, and words it wrote between emphasis marks in italics or bold

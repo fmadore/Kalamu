@@ -56,7 +56,7 @@ ready-made prompts are `text_extraction.printed`, `text_extraction.newspaper` an
 
 ```bash
 kalamu-cli models --task text_extraction
-kalamu-cli pipelines new --name "Letters (HTR)" --model gemini-4-hydrogen --prompt handwritten --reasoning low --language fr,ar --format txt,docx,page-xml --out results
+kalamu-cli pipelines new --name "Letters (HTR)" --model gemini-helium --prompt handwritten --reasoning low --language fr,ar --format txt,docx,page-xml --out results
 kalamu-cli pipelines show "Letters (HTR)"
 kalamu-cli run -p "Letters (HTR)" --name "Box 12" scans
 ```
@@ -90,7 +90,7 @@ With several models, give `--prompt` and `--reasoning` once for all of them, or 
 in the same order:
 
 ```bash
-kalamu-cli pipelines new --name "Two hands" --model gemini-4-hydrogen --model gemini-4-carbon --prompt handwritten --reasoning low --reasoning high
+kalamu-cli pipelines new --name "Two hands" --model gemini-helium --model gemini-4-carbon --prompt handwritten --reasoning low --reasoning high
 ```
 
 Each model's set-up is the one **New job** opens for it: a transcription asks for the speakers and
@@ -146,7 +146,7 @@ Put its instructions in a text or Markdown file and save it under a name:
 kalamu-cli prompts show handwritten --instructions > my-hand.md
 # edit my-hand.md, then:
 kalamu-cli prompts new --name "Dupuis's hand" --task text_extraction --from my-hand.md --like handwritten
-kalamu-cli pipelines new --name Diaries --model gemini-4-hydrogen --prompt "Dupuis's hand"
+kalamu-cli pipelines new --name Diaries --model gemini-helium --prompt "Dupuis's hand"
 ```
 
 - `--name <NAME>` and `--task <TASK>`: the prompt's name, as `pipelines new --prompt` takes it, and

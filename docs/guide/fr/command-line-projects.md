@@ -284,8 +284,8 @@ est montré. `--estimate` s’arrête après l’estimation, mais la question es
 donc envoyée au modèle de la recherche quand ce modèle n’est pas sur cet ordinateur.
 
 ```bash
-kalamu-cli projects meaning entretiens ask "qui dirige la prière" --answer-with gemini/gemini-4-hydrogen --estimate --allow-send
-kalamu-cli projects meaning entretiens ask "qui dirige la prière" --answer-with gemini/gemini-4-hydrogen --allow-send
+kalamu-cli projects meaning entretiens ask "qui dirige la prière" --answer-with gemini/gemini-helium --estimate --allow-send
+kalamu-cli projects meaning entretiens ask "qui dirige la prière" --answer-with gemini/gemini-helium --allow-send
 ```
 
 ### Les thèmes entre entretiens (`projects themes`) {#themes}
@@ -298,9 +298,9 @@ l’abordent et ses citations, puis les thèmes du guide absents de certains ent
 kalamu-cli projects themes entretiens
 kalamu-cli projects themes entretiens export-matrix matrice.xlsx          # Exporter la matrice…
 kalamu-cli projects themes entretiens export-quotations commerce.xlsx --theme "Réseaux marchands"
-kalamu-cli projects themes entretiens synthesise "Réseaux marchands" --model gemini/gemini-4-hydrogen --estimate
-kalamu-cli projects themes entretiens synthesise "Réseaux marchands" --model gemini/gemini-4-hydrogen --counter-reading --allow-send
-kalamu-cli projects themes entretiens next-interview --model gemini/gemini-4-hydrogen \
+kalamu-cli projects themes entretiens synthesise "Réseaux marchands" --model gemini/gemini-helium --estimate
+kalamu-cli projects themes entretiens synthesise "Réseaux marchands" --model gemini/gemini-helium --counter-reading --allow-send
+kalamu-cli projects themes entretiens next-interview --model gemini/gemini-helium \
     --question "Comment le commerce a-t-il changé ?" --guide guide.txt --lead "les caravanes" --allow-send
 ```
 
@@ -428,8 +428,8 @@ part, nommé *Dictionary: merges in …*, dont le coût et les réponses figuren
 Rien n’est fusionné avant que vous n’acceptiez une proposition.
 
 ```bash
-kalamu-cli projects dictionary entretiens propose --field people --model gemini/gemini-4-hydrogen --estimate
-kalamu-cli projects dictionary entretiens propose --field people --model gemini/gemini-4-hydrogen --allow-send --ceiling 1
+kalamu-cli projects dictionary entretiens propose --field people --model gemini/gemini-helium --estimate
+kalamu-cli projects dictionary entretiens propose --field people --model gemini/gemini-helium --allow-send --ceiling 1
 kalamu-cli projects dictionary entretiens proposals                             # demandes et propositions
 kalamu-cli projects dictionary entretiens proposals accept 3e9a0c1f --label "Moussa Traoré" --leave-out "Traoré"
 kalamu-cli projects dictionary entretiens proposals dismiss 3e9a0c1f            # Écarter ; --undo : Rétablir

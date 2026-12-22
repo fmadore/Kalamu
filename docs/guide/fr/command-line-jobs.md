@@ -104,7 +104,7 @@ pas ensemble.
 
 ```bash
 kalamu-cli run --task text_extraction --prompt handwritten --language fr --dry-run scans
-kalamu-cli run --model gemini-4-hydrogen --model gemini-4-carbon --prompt printed --out resultats scans
+kalamu-cli run --model gemini-helium --model gemini-4-carbon --prompt printed --out resultats scans
 ```
 
 ### Le mode moins cher {#le-mode-moins-cher}
@@ -433,7 +433,7 @@ kalamu-cli compare reviewed 9b1c22e4
 kalamu-cli compare scores 9b1c22e4
 kalamu-cli compare scores 9b1c22e4 --file lettre.pdf
 kalamu-cli compare agreement 7b1e0d44
-kalamu-cli compare diff 9b1c22e4 --file lettre.pdf --setup "Gemini 4 Hydrogen" --with "Gemini 4 Carbon"
+kalamu-cli compare diff 9b1c22e4 --file lettre.pdf --setup "Gemini Helium" --with "Gemini 4 Carbon"
 kalamu-cli compare diff-files lecture-a.txt lecture-b.txt
 ```
 

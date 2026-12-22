@@ -67,7 +67,7 @@ configuration peut les désigner par leur dernier mot.
 
 ```bash
 kalamu-cli models --task text_extraction
-kalamu-cli pipelines new --name "Lettres (HTR)" --model gemini-4-hydrogen --prompt handwritten --reasoning low --language fr,ar --format txt,docx,page-xml --out resultats
+kalamu-cli pipelines new --name "Lettres (HTR)" --model gemini-helium --prompt handwritten --reasoning low --language fr,ar --format txt,docx,page-xml --out resultats
 kalamu-cli pipelines show "Lettres (HTR)"
 kalamu-cli run -p "Lettres (HTR)" --name "Carton 12" scans
 ```
@@ -104,7 +104,7 @@ Avec plusieurs modèles, donnez `--prompt` et `--reasoning` une fois pour tous, 
 `--model`, dans le même ordre :
 
 ```bash
-kalamu-cli pipelines new --name "Deux mains" --model gemini-4-hydrogen --model gemini-4-carbon --prompt handwritten --reasoning low --reasoning high
+kalamu-cli pipelines new --name "Deux mains" --model gemini-helium --model gemini-4-carbon --prompt handwritten --reasoning low --reasoning high
 ```
 
 Les réglages de chaque modèle sont ceux que **Nouveau traitement** ouvre pour lui : une
@@ -164,7 +164,7 @@ Mettez ses instructions dans un fichier texte ou Markdown, et enregistrez-le sou
 kalamu-cli prompts show handwritten --instructions > ma-main.md
 # modifiez ma-main.md, puis :
 kalamu-cli prompts new --name "Main de Dupuis" --task text_extraction --from ma-main.md --like handwritten
-kalamu-cli pipelines new --name Journaux --model gemini-4-hydrogen --prompt "Main de Dupuis"
+kalamu-cli pipelines new --name Journaux --model gemini-helium --prompt "Main de Dupuis"
 ```
 
 - `--name <NAME>` et `--task <TASK>` : le nom du prompt, tel que `pipelines new --prompt` le prend,
