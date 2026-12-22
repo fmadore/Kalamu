@@ -26,6 +26,19 @@ guard CGPreflightScreenCaptureAccess() else {
 	)
 }
 
+// In front, or its title bar is drawn grey: someone working at the Mac meanwhile takes the front.
+func inFront() -> Bool { NSWorkspace.shared.frontmostApplication?.processIdentifier == pid_t(pid) }
+let patience = Date(timeIntervalSinceNow: 10)
+while !inFront() {
+	guard Date() < patience else {
+		stop("the app did not come to the front: leave the Mac alone while the pictures are taken")
+	}
+	NSRunningApplication(processIdentifier: pid_t(pid))?.activate()
+	RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+}
+// The title bar takes a moment to be drawn as the front window's.
+RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+
 // Its ordinary windows, not the menu bar's icon: the largest is the main one.
 let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
 func area(_ window: [String: Any]) -> Double {
