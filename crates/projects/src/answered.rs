@@ -17,6 +17,7 @@
 
 use std::collections::HashMap;
 
+use kalamu_core::TEXT_TASKS;
 use kalamu_core::analysis::cited::Evidence;
 use kalamu_core::{
     DocumentId, DocumentLink, Field, FieldAnswer, FieldKind, FieldValue, InputKind, Job, JobId,
@@ -27,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::Projects;
-use crate::texts::{TEXT_TASKS, TextOf};
+use crate::texts::TextOf;
 
 /// One choice field of the analyses that asked a question alike (one job's set-up, or several
 /// that asked the same question with the same prompt and model), and the answer given each

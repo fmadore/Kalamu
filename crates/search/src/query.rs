@@ -57,7 +57,7 @@ type Listed = (ResultHits, Vec<Found>);
 type Grouped = BTreeMap<(JobId, SetupId), Listed>;
 
 /// Titles as a reader sorts them: capitals and accents set aside.
-fn by_title(a: &str, b: &str) -> Ordering {
+pub(crate) fn by_title(a: &str, b: &str) -> Ordering {
     folded(a).cmp(&folded(b)).then_with(|| a.cmp(b))
 }
 

@@ -100,10 +100,15 @@ pub fn folded(text: &str) -> String {
         .to_string()
 }
 
+/// A character of a script written without spaces between words.
+pub(crate) fn unspaced(c: char) -> bool {
+    let code = c as u32;
+    UNSPACED.iter().any(|&(a, b)| (a..=b).contains(&code))
+}
+
 /// A letter or digit of a script written with spaces between words.
 fn spaced_letter(c: char) -> bool {
-    let code = c as u32;
-    c.is_alphanumeric() && !UNSPACED.iter().any(|&(a, b)| (a..=b).contains(&code))
+    c.is_alphanumeric() && !unspaced(c)
 }
 
 /// Whether a folded term is a word of two letters, found only on its own.

@@ -3,12 +3,13 @@
 //! none preferred, none: the app never chooses between readings. Read from the job store with
 //! the researcher's corrections and speakers' names applied; nothing is read again.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use kalamu_core::analysis::latest_labels;
 use kalamu_core::{
-    DocumentId, FieldValue, Job, JobId, JobReading, Labels, PieceState, ProfileValue, ProjectError,
-    ProjectId, SetupId, SourceId, SpeakerIndex, StoreError, Task, TiedResult, TiedResults,
+    DocumentId, FieldValue, Job, JobId, JobReading, Labels, Pick, PieceState, ProfileValue,
+    ProjectError, ProjectId, SetupId, SourceId, SpeakerIndex, StoreError, Task, TiedResult,
+    TiedResults,
 };
 
 use serde::{Deserialize, Serialize};
@@ -159,35 +160,19 @@ impl Results {
         })
     }
 
+    /// The result read for a document and a task, among those with a piece read.
+    fn pick(&self, document: DocumentId, task: Task) -> Pick<'_> {
+        self.tied.pick(document, task, |r| {
+            self.chosen_of(r)
+                .is_some_and(|c| c.pieces().any(|p| p.status.is_finished()))
+        })
+    }
+
     /// The result a profile's columns read for a document and a task.
     fn chosen(&self, document: DocumentId, task: Task) -> Option<Chosen<'_>> {
         match self.pick(document, task) {
-            Pick::One(chosen) => Some(chosen),
+            Pick::One(r) => self.chosen_of(r),
             Pick::Several | Pick::Nothing => None,
-        }
-    }
-
-    /// The result read for a document and a task, or why there is none.
-    fn pick(&self, document: DocumentId, task: Task) -> Pick<'_> {
-        let mut seen = HashSet::new();
-        let candidates: Vec<Chosen> = self
-            .tied
-            .of(document, task)
-            .filter(|r| seen.insert((r.job_id, r.setup_id)))
-            .filter_map(|r| self.chosen_of(r))
-            .filter(|c| c.pieces().any(|p| p.status.is_finished()))
-            .collect();
-        // A choice whose job has gone since chooses nothing: the app never picks another.
-        match self.tied.preference(document, task) {
-            Some(p) => candidates
-                .into_iter()
-                .find(|c| c.job.id == p.job_id && c.setup_id == p.setup_id)
-                .map_or(Pick::Nothing, Pick::One),
-            None => match candidates.as_slice() {
-                [] => Pick::Nothing,
-                [only] => Pick::One(*only),
-                _ => Pick::Several,
-            },
         }
     }
 
@@ -199,18 +184,11 @@ impl Results {
         task: Task,
     ) -> Result<(JobId, SetupId, SourceId), bool> {
         match self.pick(document, task) {
-            Pick::One(c) => Ok((c.job.id, c.setup_id, c.source_id)),
+            Pick::One(r) => Ok((r.job_id, r.setup_id, r.source_id)),
             Pick::Several => Err(true),
             Pick::Nothing => Err(false),
         }
     }
-}
-
-/// The result read for a document and a task: the one, several with none preferred, or none.
-enum Pick<'a> {
-    One(Chosen<'a>),
-    Several,
-    Nothing,
 }
 
 impl Projects {

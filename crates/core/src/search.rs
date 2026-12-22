@@ -30,6 +30,9 @@ pub struct Passage {
     pub piece: PieceRef,
     pub reviewed: bool,
     pub corrected: bool,
+    /// How many words its parts hold, as a concordance counts them.
+    #[serde(default)]
+    pub words: u32,
     /// The text, one part; or an analysis's answers and reasons, a part each.
     pub parts: Vec<PassagePart>,
 }
@@ -62,6 +65,14 @@ pub struct PassagePart {
     pub by_hand: Vec<(usize, usize)>,
 }
 
+/// How many words a passage holds, read without its text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PassageWords {
+    pub key: PassageKey,
+    pub words: u32,
+    pub reviewed: bool,
+}
+
 /// How big the index is, to show and to measure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct IndexSize {
@@ -87,6 +98,17 @@ pub trait SearchIndex: Send + Sync {
     /// passages of `jobs` are read, so a search costs what its project holds, not what every
     /// project does.
     fn find(&self, terms: &[Vec<String>], jobs: &[JobId]) -> Result<Vec<Passage>, StoreError>;
+    /// Hands `each` the passages [`SearchIndex::find`] finds, or every one of `jobs` when
+    /// `terms` is empty, one at a time and always in the same order: a source's pieces follow
+    /// each other. `each` returns false to stop.
+    fn visit(
+        &self,
+        terms: &[Vec<String>],
+        jobs: &[JobId],
+        each: &mut dyn FnMut(Passage) -> bool,
+    ) -> Result<(), StoreError>;
+    /// The words of every passage of `jobs`, for rates over what was searched.
+    fn words(&self, jobs: &[JobId]) -> Result<Vec<PassageWords>, StoreError>;
     /// Empties the index, to be made again from the store.
     fn clear(&self) -> Result<(), StoreError>;
     fn size(&self) -> Result<IndexSize, StoreError>;

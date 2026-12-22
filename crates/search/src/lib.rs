@@ -18,18 +18,31 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
+mod concordance;
 mod fold;
 pub mod meaning;
 mod passages;
 mod query;
+mod quotations;
 mod terms;
+mod texts;
+mod words;
 
+pub use concordance::{
+    Companion, Concordance, ConcordanceLine, ConcordanceRequest, LineOrder, MAX_LINES, TermBar,
+    TermChart, TermCount, TermDocument,
+};
 pub use fold::{MIN_QUERY, folded, searchable};
 pub use meaning::{
     FoundPassage, MapPoint, MapView, MeaningCoverage, MeaningDocument, MeaningFound,
     MeaningMediaHit, MeaningPassage, MeaningRequest, MeaningView, Neighbour, PendingChunk,
     Preparation, PreparationCounts,
 };
+
+pub use quotations::{
+    CheckedQuotation, NoteRef, PageCheck, QuotationReport, QuotedPassage, Stretch, Verdict,
+};
+pub use texts::{NamedDocument, TextCoverage, TextScope};
 
 /// The most matches listed; all are counted.
 pub const MAX_LISTED: usize = 1000;
@@ -228,6 +241,9 @@ pub enum SearchError {
     NotFound,
     #[error("Search needs a word of two letters at least")]
     TooShort,
+    /// A concordance asked for nothing but stars or punctuation.
+    #[error("A concordance needs a word")]
+    NoWord,
     /// A newer search began before this one ended.
     #[error("Search stopped")]
     Stopped,
@@ -250,6 +266,7 @@ impl SearchError {
         match self {
             Self::NotFound => "project.not_found",
             Self::TooShort => "search.too_short",
+            Self::NoWord => "search.no_word",
             Self::Stopped => "search.stopped",
             Self::NoVectors | Self::WrongLength => "meaning.unavailable",
             Self::Store(StoreError::Full) => kalamu_core::disk::FULL_CODE,

@@ -16,14 +16,17 @@
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
-use kalamu_core::{IndexSize, JobId, Passage, PassageKey, SearchIndex, StoreError};
+use kalamu_core::{IndexSize, JobId, Passage, PassageKey, PassageWords, SearchIndex, StoreError};
 use rusqlite::{Connection, OptionalExtension, params};
 
 use super::index_file::{Unreadable, open_index};
 use super::{Cached, corrupt, db, to_json};
 
 /// Raised whenever the layout below changes: an index of another version is made again.
-const VERSION: i64 = 1;
+const VERSION: i64 = 2;
+
+/// How many passages' texts are read at once.
+const VISITED: usize = 256;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS passages (
@@ -33,6 +36,8 @@ CREATE TABLE IF NOT EXISTS passages (
     source_id TEXT NOT NULL,
     idx INTEGER NOT NULL,
     stamp TEXT NOT NULL,
+    words INTEGER NOT NULL,
+    reviewed INTEGER NOT NULL,
     data TEXT NOT NULL,
     UNIQUE (job_id, setup_id, source_id, idx)
 );
@@ -191,14 +196,16 @@ impl SearchIndex for SqliteIndex {
             remove(&tx, &passage.key)?;
             let key = &passage.key;
             tx.execute_cached(
-                "INSERT INTO passages (job_id, setup_id, source_id, idx, stamp, data)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                "INSERT INTO passages (job_id, setup_id, source_id, idx, stamp, words, reviewed, data)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
                 params![
                     key.job_id.to_string(),
                     key.setup_id.to_string(),
                     key.source_id.to_string(),
                     key.index,
                     passage.stamp,
+                    passage.words,
+                    passage.reviewed,
                     to_json(passage)?,
                 ],
             )
@@ -251,34 +258,113 @@ impl SearchIndex for SqliteIndex {
     }
 
     fn find(&self, terms: &[Vec<String>], jobs: &[JobId]) -> Result<Vec<Passage>, StoreError> {
+        let mut out = Vec::new();
+        if !terms.is_empty() {
+            self.visit(terms, jobs, &mut |passage| {
+                out.push(passage);
+                true
+            })?;
+        }
+        Ok(out)
+    }
+
+    fn visit(
+        &self,
+        terms: &[Vec<String>],
+        jobs: &[JobId],
+        each: &mut dyn FnMut(Passage) -> bool,
+    ) -> Result<(), StoreError> {
         // A term too short finds nothing rather than everything; so does a group without any.
         if jobs.is_empty()
-            || terms.is_empty()
             || terms
                 .iter()
                 .any(|g| g.is_empty() || g.iter().any(|t| t.chars().count() < 3))
         {
-            return Ok(Vec::new());
+            return Ok(());
         }
         // The jobs as one argument, a JSON list, so that any number of them is one statement
-        // and SQLite's limit of arguments is never met.
+        // and SQLite's limit of arguments is never met. The passages are put in order by their
+        // keys alone, and their texts read a batch at a time, so that a word on every page of a
+        // large project is never held in memory whole, nor the index kept from anyone else.
+        let jobs: Vec<String> = jobs.iter().map(ToString::to_string).collect();
+        let jobs = to_json(&jobs)?;
+        const ORDER: &str = "ORDER BY p.job_id, p.setup_id, p.source_id, p.idx";
+        let ids: Vec<i64> = {
+            let conn = self.conn();
+            let ids = if terms.is_empty() {
+                conn.prepare_cached(&format!(
+                    "SELECT p.id FROM passages p
+                     WHERE p.job_id IN (SELECT value FROM json_each(?1)) {ORDER}"
+                ))
+                .and_then(|mut found| found.query_map([&jobs], |row| row.get(0))?.collect())
+            } else {
+                conn.prepare_cached(&format!(
+                    "SELECT p.id FROM passage_text t JOIN passages p ON p.id = t.rowid
+                     WHERE passage_text MATCH ?1
+                     AND p.job_id IN (SELECT value FROM json_each(?2)) {ORDER}"
+                ))
+                .and_then(|mut found| {
+                    found
+                        .query_map(params![all_of(terms), jobs], |row| row.get(0))?
+                        .collect()
+                })
+            };
+            ids.map_err(db)?
+        };
+        for batch in ids.chunks(VISITED) {
+            let mut texts = Vec::with_capacity(batch.len());
+            {
+                let conn = self.conn();
+                let mut read = conn
+                    .prepare_cached("SELECT data FROM passages WHERE id = ?1")
+                    .map_err(db)?;
+                for id in batch {
+                    // One made again or removed meanwhile is left out.
+                    texts.extend(
+                        read.query_row([id], |row| row.get::<_, String>(0))
+                            .optional()
+                            .map_err(db)?,
+                    );
+                }
+            }
+            for text in texts {
+                if !each(serde_json::from_str(&text).map_err(corrupt)?) {
+                    return Ok(());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn words(&self, jobs: &[JobId]) -> Result<Vec<PassageWords>, StoreError> {
         let jobs: Vec<String> = jobs.iter().map(ToString::to_string).collect();
         let conn = self.conn();
         let mut stmt = conn
             .prepare_cached(
-                "SELECT p.data FROM passage_text t JOIN passages p ON p.id = t.rowid
-                 WHERE passage_text MATCH ?1
-                 AND p.job_id IN (SELECT value FROM json_each(?2))",
+                "SELECT job_id, setup_id, source_id, idx, words, reviewed FROM passages
+                 WHERE job_id IN (SELECT value FROM json_each(?1))",
             )
             .map_err(db)?;
         let rows = stmt
-            .query_map(params![all_of(terms), to_json(&jobs)?], |row| {
-                row.get::<_, String>(0)
+            .query_map([to_json(&jobs)?], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, u32>(3)?,
+                    row.get::<_, u32>(4)?,
+                    row.get::<_, bool>(5)?,
+                ))
             })
             .map_err(db)?;
         let mut out = Vec::new();
         for row in rows {
-            out.push(serde_json::from_str(&row.map_err(db)?).map_err(corrupt)?);
+            let (job, setup, source, index, words, reviewed) = row.map_err(db)?;
+            out.push(PassageWords {
+                key: parse_key(&job, &setup, &source, index)?,
+                words,
+                reviewed,
+            });
         }
         Ok(out)
     }

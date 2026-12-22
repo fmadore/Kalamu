@@ -14,9 +14,11 @@ pub mod consent;
 pub mod contents;
 pub mod correction;
 pub mod cut_off;
+pub mod dated;
 pub mod decision;
 pub mod dictionary;
 pub mod disk;
+pub mod draft;
 pub mod embedding;
 pub mod event;
 pub mod export;
@@ -162,7 +164,7 @@ pub use result::{
     plain_words,
 };
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
-pub use search::{IndexSize, Passage, PassageKey, PassagePart, SearchIndex};
+pub use search::{IndexSize, Passage, PassageKey, PassagePart, PassageWords, SearchIndex};
 pub use setup::{
     INTERVIEW_PRESET, INTERVIEW_PRESETS, KEEP_LAYOUT_PRESET, MergeModel, MergeStep, PromptSnapshot,
     QUASI_IDENTIFIERS_PRESET, SCREENING_PRESET, Setup, SetupOptions, SetupRequest, Step,
@@ -180,7 +182,7 @@ pub use store::{
     Correction, CorrectionIndex, JobStore, OutdatedFiles, PrunedResults, StoreError, UnusedResults,
 };
 pub use task::Task;
-pub use tied::{TiedResult, TiedResults};
+pub use tied::{Pick, TEXT_TASKS, TiedResult, TiedResults};
 pub use units::{DocumentUnit, FrozenUnit, PagesError, SeedProblem, SharedPage, UnitError};
 pub use warning::{InputWarning, WarningKind};
 pub use workflow::{

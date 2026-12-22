@@ -21,6 +21,7 @@ fn passage(job: JobId, index: u32, text: &str) -> (Passage, String) {
         piece: PieceRef::page(index + 1),
         reviewed: false,
         corrected: false,
+        words: 0,
         parts: vec![PassagePart {
             field: None,
             entry: None,

@@ -3053,6 +3053,7 @@ dependencies = [
  "image",
  "kalamu-core",
  "lopdf",
+ "quick-xml 0.43.0",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -3061,6 +3062,7 @@ dependencies = [
  "tiff",
  "tracing",
  "ts-rs",
+ "zip 9.9.0",
 ]
 
 [[package]]
@@ -3274,7 +3276,7 @@ dependencies = [
  "cmake",
  "reqwest",
  "thiserror 2.0.21",
- "zip 8.6.0",
+ "zip 9.9.0",
 ]
 
 [[package]]
@@ -4561,6 +4563,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
 dependencies = [
  "encoding_rs",
+ "memchr",
+]
+
+[[package]]
+name = "quick-xml"
+version = "0.43.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
+dependencies = [
  "memchr",
 ]
 

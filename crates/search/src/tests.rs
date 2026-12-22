@@ -17,11 +17,13 @@ use kalamu_store::{SqliteIndex, SqliteStore, SqliteVectors};
 
 use super::*;
 
+mod concordance;
 mod failing;
 mod index;
 mod kinds;
 mod meaning;
 mod meaning_scale;
+mod quotations;
 mod scale;
 
 struct Fixture {
@@ -575,7 +577,7 @@ fn an_index_prepared_before_words_of_two_letters_is_made_again() {
         )
         .unwrap()
         .remove(0);
-    old.stamp = old.stamp.replacen("4:", "2:", 1);
+    old.stamp = format!("2:{}", old.stamp.split_once(':').unwrap().1);
     let text = folded(&old.parts[0].text);
     f.index.put_passages(&[(old, text)]).unwrap();
     assert!(

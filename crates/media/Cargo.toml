@@ -16,6 +16,7 @@ hayro.workspace = true
 hex.workspace = true
 image.workspace = true
 lopdf.workspace = true
+quick-xml.workspace = true
 kalamu-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -25,6 +26,7 @@ thiserror.workspace = true
 # What New job is told a drop gave, shared with the interface.
 ts-rs.workspace = true
 tracing.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
