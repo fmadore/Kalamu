@@ -139,33 +139,32 @@ fn save() -> Result<serde_json::Value, String> {
 #[tauri::command]
 fn message(buttons: Option<serde_json::Value>) -> Result<serde_json::Value, String> {
     let answer = next_answer("message")?;
-    let Some(yes) = answer.as_bool() else {
-        return Ok(answer);
+    Ok(match answer.as_bool() {
+        Some(yes) => serde_json::Value::String(button(buttons.as_ref(), yes)),
+        None => answer,
+    })
+}
+
+/// The label of the button for yes, or for no, among `buttons` as the plugin's JavaScript sends
+/// them: a kind (`"YesNo"`), or labels of the caller's own (`{ "OkCancelCustom": [ok, cancel] }`).
+fn button(buttons: Option<&serde_json::Value>, yes: bool) -> String {
+    let custom = |kind: &str, at: usize| {
+        buttons
+            .and_then(|b| b.get(kind))
+            .and_then(|labels| labels.get(at))
+            .and_then(serde_json::Value::as_str)
     };
-    let label = match buttons.as_ref() {
-        Some(serde_json::Value::String(kind)) => match (kind.as_str(), yes) {
-            ("YesNo" | "YesNoCancel", true) => "Yes",
-            ("YesNo" | "YesNoCancel", false) => "No",
-            ("OkCancel", false) => "Cancel",
-            _ => "Ok",
-        }
-        .to_string(),
-        Some(custom) => {
-            // `{ ok, cancel }` or `{ yes, no, cancel }`, as the plugin's JavaScript sends them.
-            let pick = |keys: &[&str]| {
-                keys.iter()
-                    .find_map(|k| custom.get(k).and_then(serde_json::Value::as_str))
-                    .map(str::to_string)
-            };
-            if yes {
-                pick(&["ok", "yes"]).unwrap_or_else(|| "Ok".into())
-            } else {
-                pick(&["cancel", "no"]).unwrap_or_else(|| "Cancel".into())
-            }
-        }
-        None => if yes { "Ok" } else { "Cancel" }.to_string(),
-    };
-    Ok(serde_json::Value::String(label))
+    let own = custom("OkCancelCustom", usize::from(!yes))
+        .or_else(|| custom("YesNoCancelCustom", usize::from(!yes)));
+    let kind = buttons.and_then(serde_json::Value::as_str);
+    match (own, kind, yes) {
+        (Some(label), _, _) => label,
+        (None, Some("YesNo" | "YesNoCancel"), true) => "Yes",
+        (None, Some("YesNo" | "YesNoCancel"), false) => "No",
+        (None, _, true) => "Ok",
+        (None, _, false) => "Cancel",
+    }
+    .to_string()
 }
 
 /// The keys held in memory from the start: [`KEY`] for each cloud provider when the stand-in is
