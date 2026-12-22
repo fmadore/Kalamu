@@ -2,12 +2,12 @@
 // word a store could refuse it for that a machine can recognise. The rest is read by a person,
 // word by word (docs/store-listing.md): the words shown are written beside each image for that.
 
-import type { Page } from '@playwright/test';
 import type { Words } from './messages';
+import type { ScenePage } from './page';
 
 /** The words on screen, in the page's order: each line of text some of which shows, and what
  *  the fields hold. What a scan or a photograph says is not among them. */
-export function visibleWords(page: Page): Promise<string> {
+export function visibleWords(page: ScenePage): Promise<string> {
 	return page.evaluate(() => {
 		const shows = (rect: DOMRect, owner: Element): boolean => {
 			const x = rect.left + rect.width / 2;

@@ -3,9 +3,10 @@
 // run on the sample data in CI (`e2e/store-scenes.spec.ts`), so a control renamed or moved is
 // noticed there rather than on the day the screenshots are taken.
 
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Material } from './material';
 import type { Language, Words } from './messages';
+import type { SceneLocator as Locator, ScenePage as Page } from './page';
 
 export interface Stage {
 	page: Page;
@@ -20,6 +21,17 @@ export interface Scene {
 	/** The capture's file name, without its extension. */
 	name: string;
 	set: (stage: Stage) => Promise<void>;
+}
+
+/** Waits until `what` is shown. Asked of the locator rather than through Playwright's own
+ *  matchers, which take no page but Playwright's (`page.ts`). */
+async function shown(what: Locator, timeout = 20_000, why?: string): Promise<void> {
+	await expect.poll(() => what.isVisible(), { timeout, message: why }).toBe(true);
+}
+
+async function enabled(what: Locator, timeout = 20_000, why?: string): Promise<void> {
+	await shown(what, timeout, why);
+	await expect.poll(() => what.isEnabled(), { timeout, message: why }).toBe(true);
 }
 
 const main = (page: Page): Locator => page.getByRole('main');
@@ -37,7 +49,7 @@ async function openJob(stage: Stage, name: string): Promise<void> {
 		.click();
 	await main(page).getByRole('textbox', { name: m.allJobs.search }).fill(name);
 	await main(page).getByRole('button', { name, exact: true }).first().click();
-	await expect(main(page).getByRole('heading', { level: 1, name })).toBeVisible();
+	await shown(main(page).getByRole('heading', { level: 1, name }));
 }
 
 /** The review of the first file of the job named `name`. */
@@ -52,9 +64,9 @@ async function openReview(stage: Stage, name: string): Promise<void> {
 /** The scan drawn beside the text, not still loading. */
 async function scanDrawn({ page, m }: Stage): Promise<Locator> {
 	const scan = main(page).locator(`canvas[aria-label="${m.review.source}"]`);
-	await expect(scan).toBeVisible({ timeout: 30_000 });
+	await shown(scan, 30_000);
 	await expect
-		.poll(() => scan.evaluate((c: HTMLCanvasElement) => c.width), { timeout: 30_000 })
+		.poll(() => scan.evaluate((c) => (c as HTMLCanvasElement).width), { timeout: 30_000 })
 		.toBeGreaterThan(300);
 	return scan;
 }
@@ -85,9 +97,7 @@ async function openProject(stage: Stage): Promise<void> {
 		.getByRole('list', { name: stage.m.nav.projects })
 		.getByRole('button', { name: stage.material.project })
 		.click();
-	await expect(
-		main(stage.page).getByRole('heading', { level: 1, name: stage.material.project })
-	).toBeVisible();
+	await shown(main(stage.page).getByRole('heading', { level: 1, name: stage.material.project }));
 	// A project opens on the pane it was left on.
 	await section(stage, stage.m.projects.allDocuments);
 }
@@ -107,11 +117,11 @@ async function comparison(stage: Stage): Promise<void> {
 	const next = main(page).getByRole('button', { name: m.review.nextDifference, exact: true });
 	const readings = page.getByRole('dialog', { name: m.review.pickReading });
 	const wanted = readings.filter({ hasText: material.comparison.reading });
-	await expect(next).toBeVisible();
+	await shown(next);
 	const seen = new Set<string>();
 	while (!(await wanted.isVisible())) {
 		await next.click();
-		await expect(readings).toBeVisible();
+		await shown(readings);
 		const place = await readings.locator('.head').innerText();
 		if (seen.has(place)) {
 			throw new Error(
@@ -129,18 +139,18 @@ async function project(stage: Stage): Promise<void> {
 		exact: true
 	});
 	await tick.check();
-	await expect(main(stage.page).getByRole('toolbar')).toBeVisible();
+	await shown(main(stage.page).getByRole('toolbar'));
 }
 
 async function handwriting(stage: Stage): Promise<void> {
 	await openReview(stage, stage.material.handwriting.job);
 	await scanDrawn(stage);
-	await expect(
+	await shown(
 		main(stage.page)
 			.getByRole('region', { name: stage.m.review.readingText })
 			.locator('.line')
 			.first()
-	).toBeVisible();
+	);
 }
 
 async function workflowRun(stage: Stage): Promise<void> {
@@ -151,9 +161,7 @@ async function workflowRun(stage: Stage): Promise<void> {
 		.filter({ hasText: m.workflows.stepState.review })
 		.first()
 		.click();
-	await expect(
-		main(page).getByRole('button', { name: m.workflows.continue, exact: true })
-	).toBeVisible();
+	await shown(main(page).getByRole('button', { name: m.workflows.continue, exact: true }));
 }
 
 async function meaningSearch(stage: Stage): Promise<void> {
@@ -162,7 +170,7 @@ async function meaningSearch(stage: Stage): Promise<void> {
 	await section(stage, m.search.title);
 	await main(page).getByRole('button', { name: m.meaning.kinds.meaning, exact: true }).click();
 	const question = main(page).getByRole('searchbox', { name: m.meaning.query });
-	await expect(question, 'the project is not prepared for the search by meaning').toBeEnabled();
+	await enabled(question, 20_000, 'the project is not prepared for the search by meaning');
 	await question.fill(material.question[language]);
 	await main(page)
 		.getByRole('search')
@@ -170,10 +178,14 @@ async function meaningSearch(stage: Stage): Promise<void> {
 		.click();
 	const failed = main(page).getByRole('alert');
 	const found = main(page).locator('ol.documents > li').first();
-	await expect(found.or(failed).first()).toBeVisible({ timeout: 60_000 });
-	if (await failed.isVisible()) {
+	await expect
+		.poll(async () => (await found.isVisible()) || (await failed.first().isVisible()), {
+			timeout: 60_000
+		})
+		.toBe(true);
+	if (await failed.first().isVisible()) {
 		throw new Error(
-			`the question could not be asked: ${await failed.innerText()}\nIn the test build only a model on this computer can read it: prepare the project with EmbeddingGemma 2, and set KALAMU_LLAMA_DIR (docs/store-listing.md).`
+			`the question could not be asked: ${await failed.first().innerText()}\nIn the test build only a model on this computer can read it: prepare the project with EmbeddingGemma 2, and set KALAMU_LLAMA_DIR (docs/store-listing.md).`
 		);
 	}
 }
@@ -185,13 +197,16 @@ async function transcript(stage: Stage): Promise<void> {
 		.getByRole('list', { name: m.review.lines })
 		.getByRole('button')
 		.filter({ hasText: material.transcript.line });
-	// Played, then stopped on it: the line stays marked. A slow machine may stop it a line late.
+	// Played, then stopped once it is marked: the line stays so. A slow machine may stop it a line
+	// late, and the first try may come before the recording is read.
 	await expect(async () => {
 		await line.click();
+		const marked = () => line.getAttribute('aria-current');
+		await expect.poll(marked, { timeout: 5_000 }).toBe('true');
 		await main(page)
 			.getByRole('button', { name: m.review.pausePlayback, exact: true })
 			.click({ timeout: 5_000 });
-		await expect(line).toHaveAttribute('aria-current', 'true', { timeout: 500 });
+		await expect.poll(marked, { timeout: 500 }).toBe('true');
 	}).toPass({ timeout: 30_000 });
 }
 
@@ -203,7 +218,7 @@ async function screening(stage: Stage): Promise<void> {
 	const option = filter.locator('option').filter({ hasText: new RegExp(`^\\s*${answer} \\(`) });
 	const value = await option.first().getAttribute('value');
 	await filter.selectOption(value);
-	await expect(main(page).locator('tbody .answer').first()).toBeVisible();
+	await shown(main(page).locator('tbody .answer').first());
 	await filter.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 }
 
@@ -217,11 +232,12 @@ async function newJob(stage: Stage): Promise<void> {
 		.click();
 	answer(material.newJob.folder);
 	await main(page).getByRole('button', { name: m.newJob.addFolder, exact: true }).click();
-	await expect(
+	await shown(
 		main(page)
 			.getByRole('button', { name: new RegExp(`^${m.newJob.remove} `) })
-			.first()
-	).toBeVisible({ timeout: 60_000 });
+			.first(),
+		60_000
+	);
 	const models = main(page).getByRole('region', { name: m.newJob.setupsTitle });
 	await models.getByText(m.newJob.compareDisclosure, { exact: true }).click();
 	await models.getByRole('button', { name: m.newJob.compareAdd, exact: true }).click();
@@ -241,16 +257,14 @@ async function newJob(stage: Stage): Promise<void> {
 	}
 	await main(page).locator(`input[type="radio"][value="${material.newJob.preset}"]`).check();
 	const summary = page.getByRole('complementary');
-	await expect(summary.getByRole('button', { name: new RegExp(`^${m.newJob.start}`) })).toBeEnabled(
-		{ timeout: 30_000 }
-	);
+	await enabled(summary.getByRole('button', { name: new RegExp(`^${m.newJob.start}`) }), 30_000);
 	await models.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 }
 
 async function contents(stage: Stage): Promise<void> {
 	await openReview(stage, stage.material.contents.job);
 	await scanDrawn(stage);
-	await expect(main(stage.page).locator('.entry-pages').first()).toBeVisible();
+	await shown(main(stage.page).locator('.entry-pages').first());
 }
 
 async function offline(stage: Stage): Promise<void> {
@@ -258,7 +272,7 @@ async function offline(stage: Stage): Promise<void> {
 	await sidebar(stage).getByRole('button', { name: m.nav.settings, exact: true }).click();
 	await main(page).getByRole('tab', { name: m.settings.tabs.offline, exact: true }).click();
 	const whisper = main(page).getByRole('heading', { name: m.settings.whisperTitle, exact: true });
-	await expect(whisper).toBeVisible();
+	await shown(whisper);
 	await whisper.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 }
 
@@ -280,7 +294,7 @@ export const SCENES: Scene[] = [
 export async function settle(page: Page): Promise<void> {
 	await page.mouse.move(0, 0);
 	await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-	await expect(page.locator('.toasts .toast')).toHaveCount(0, { timeout: 30_000 });
+	await expect.poll(() => page.locator('.toasts .toast').count(), { timeout: 30_000 }).toBe(0);
 	await page.evaluate(async () => {
 		await document.fonts.ready;
 		const ending = document

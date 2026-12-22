@@ -100,8 +100,8 @@ In priority order: keeping shipped workflows reliable comes before new features.
   ([#144](https://github.com/fmadore/Kalamu/issues/144)).
 - **The stores' screenshots by command**
   ([decision](decisions/2026-12-22-store-screenshots-by-command.md)): `npm run screenshots:store`
-  is written for Windows and owes its first run on the demo data folder; the Mac App Store's ten
-  scenes, in the sandboxed build, are still taken by hand.
+  is written for Windows and the Mac, and owes on each its first run on a demo data folder, which
+  is still to be made there.
 - **Linux x86-64 clean-machine pass** ([#87](https://github.com/fmadore/Kalamu/issues/87),
   [decision](decisions/2026-12-11-linux-first-build.md)): test the `.deb` and AppImage with their
   bundled Vulkan helpers on real Linux hardware before enabling `LINUX_PACKAGES`.

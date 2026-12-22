@@ -4,8 +4,9 @@
 //   npm run screenshots:store -- --lang fr --scene 1,8 some of them
 //   npm run screenshots:store -- --keep                the drafts, once read, into docs/store/
 //
-// Taken on Windows from the test build (docs/development.md, *The store's screenshots*), opened
-// on a copy of the demo data folder (--library, or KALAMU_STORE_LIBRARY); scene 8 adds the folder
+// Taken on Windows for the Microsoft Store and on a Mac for the Mac App Store, from the test build
+// (docs/development.md, *The store's screenshots*; on a Mac, scripts/app-driven/build-store-app.sh
+// makes it), opened on a copy of the demo data folder (--library, or KALAMU_STORE_LIBRARY); scene 8 adds the folder
 // of the nine issues (--issues, or KALAMU_STORE_ISSUES). No model is asked and nothing is spent.
 // The drafts, each image with the words it shows beside it, go to test-results/, which git
 // ignores: they are read before they are kept.
@@ -31,15 +32,24 @@ const SCENES = [
 	'09-contents',
 	'10-offline'
 ];
-const SIZE = { width: 1920, height: 1080 };
-// Beside Playwright's own `test-results/store`, which each run empties.
-const drafts = join(repo, 'test-results', 'store-screenshots', 'windows');
-const kept = join(repo, 'docs', 'store', 'screenshots', 'windows');
+/** What each store's pictures are taken on, and the window's sizes, the first that fits being
+ *  taken: pixels on Windows; points on a Mac, whose Retina screens give twice as many pixels.
+ *  App Store Connect takes these two and their doubles. */
+const SYSTEMS = {
+	win32: { folder: 'windows', sizes: '1920x1080' },
+	darwin: { folder: 'macos', sizes: '1440x900,1280x800' }
+};
 
 function stop(message) {
 	console.error(message);
 	process.exit(1);
 }
+
+const system = SYSTEMS[process.platform];
+if (!system) stop('The stores’ screenshots are taken on Windows and on a Mac.');
+// Beside Playwright's own `test-results/store`, which each run empties.
+const drafts = join(repo, 'test-results', 'store-screenshots', system.folder);
+const kept = join(repo, 'docs', 'store', 'screenshots', system.folder);
 
 function options() {
 	try {
@@ -95,13 +105,6 @@ if (keep) {
 	process.exit(0);
 }
 
-if (process.platform === 'darwin') {
-	stop(
-		'The Mac App Store’s screenshots are not taken by this command yet: they must show the sandboxed build, which the Mac App Store workflow captures (docs/mac-app-store.md).'
-	);
-}
-if (process.platform !== 'win32') stop('The stores’ screenshots are taken on Windows.');
-
 const env = {
 	...process.env,
 	KALAMU_STORE_LIBRARY: folder(library, 'library', 'the demo data folder'),
@@ -111,8 +114,7 @@ const env = {
 	KALAMU_STORE_LANGUAGES: languages.join(','),
 	KALAMU_STORE_SCENES: scenes.join(','),
 	KALAMU_STORE_DRAFTS: drafts,
-	KALAMU_STORE_WIDTH: String(SIZE.width),
-	KALAMU_STORE_HEIGHT: String(SIZE.height)
+	KALAMU_STORE_SIZES: system.sizes
 };
 const playwright = join(
 	dirname(createRequire(import.meta.url).resolve('@playwright/test/package.json')),

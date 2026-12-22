@@ -54,7 +54,7 @@ export function nebraskan(issues: string): Material {
 			folder: issues,
 			preset: 'text_extraction.newspaper',
 			setups: [
-				{ provider: 'gemini', model: 'Gemini 4 Hydrogen' },
+				{ provider: 'gemini', model: 'Gemini Helium' },
 				{ provider: 'mistral', model: 'Mistral OCR 4.1' }
 			]
 		},

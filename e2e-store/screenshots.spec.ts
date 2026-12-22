@@ -1,19 +1,19 @@
-// The Microsoft Store's ten screenshots, in English and French, of the app itself on Windows: the
-// test build (docs/development.md, *The store's screenshots*) opened on a copy of the demo data
-// folder, each scene reached as a researcher reaches it, and the window captured. Started by
+// The stores' ten screenshots, in English and French, of the app itself, on Windows for the
+// Microsoft Store and on a Mac for the Mac App Store: the test build (docs/development.md, *The
+// store's screenshots*) opened on a copy of the demo data folder, each scene reached as a researcher reaches it, and the window captured. Started by
 // `npm run screenshots:store` (scripts/store-screenshots.mjs), which passes its options here.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { App, StandIn } from '../e2e-app/app';
+import { StandIn } from '../e2e-app/app';
 import { pngFacts, refusals, visibleWords } from './checks';
 import { Library } from './library';
 import { nebraskan } from './material';
 import { LANGUAGES, WORDS } from './messages';
 import { SCENES, settle } from './scenes';
-import { captureWindow, sizeWindow } from './window';
+import { captureWindow, open, sizeWindow, type Size } from './window';
 
 function option(name: string): string {
 	const value = process.env[name];
@@ -22,17 +22,23 @@ function option(name: string): string {
 }
 
 const drafts = option('KALAMU_STORE_DRAFTS');
-const width = Number(option('KALAMU_STORE_WIDTH'));
-const height = Number(option('KALAMU_STORE_HEIGHT'));
+/** `1440x900,1280x800`: the first the screen has room for is taken. */
+const sizes = option('KALAMU_STORE_SIZES')
+	.split(',')
+	.map((size): Size => {
+		const [width, height] = size.split('x').map(Number);
+		return { width, height };
+	});
 const languages = option('KALAMU_STORE_LANGUAGES').split(',');
 const scenes = option('KALAMU_STORE_SCENES').split(',');
 
-const size = { width, height };
+const mac = process.platform === 'darwin';
 
 for (const language of LANGUAGES.filter((l) => languages.includes(l))) {
 	test.describe(language, () => {
 		let standIn: StandIn | undefined;
-		let app: App | undefined;
+		let app: Awaited<ReturnType<typeof open>> | undefined;
+		let size: Size | undefined;
 		let remove: (() => void) | undefined;
 
 		test.beforeAll(async () => {
@@ -41,9 +47,10 @@ for (const language of LANGUAGES.filter((l) => languages.includes(l))) {
 			// No scene asks a model: the stand-in is there so that the providers have a key, and so
 			// that nothing could reach a real service.
 			standIn = await StandIn.start();
-			app = await App.launch(copy.dirs, standIn, WORDS[language].shell.jobs);
-			const scaling = sizeWindow(app.pid, size);
-			await app.page.waitForTimeout(500);
+			app = await open(copy.dirs, standIn, WORDS[language].shell.jobs);
+			const { width, height, scaling } = await sizeWindow(app, sizes);
+			size = { width, height };
+			await new Promise((done) => setTimeout(done, 500));
 			console.log(
 				`${language}: ${width} × ${height}, the display at ${scaling} %: laid out as ${Math.round((width * 100) / scaling)} × ${Math.round((height * 100) / scaling)}`
 			);
@@ -57,7 +64,7 @@ for (const language of LANGUAGES.filter((l) => languages.includes(l))) {
 
 		for (const scene of SCENES.filter((s) => scenes.includes(s.name))) {
 			test(scene.name, async () => {
-				if (!app) throw new Error('the app is not open');
+				if (!app || !size) throw new Error('the app is not open');
 				const { page, pid } = app;
 				const m = WORDS[language];
 				const folder = join(drafts, language);
@@ -76,13 +83,13 @@ for (const language of LANGUAGES.filter((l) => languages.includes(l))) {
 				await settle(page);
 				const words = await visibleWords(page);
 				writeFileSync(join(folder, `${scene.name}.txt`), `${words}\n`);
-				expect(refusals(words, m, userInfo().username, false)).toEqual([]);
+				expect(refusals(words, m, userInfo().username, mac)).toEqual([]);
 
 				captureWindow(pid, size, image);
 				const facts = pngFacts(readFileSync(image));
-				if (facts.width !== width || facts.height !== height || facts.alpha) {
+				if (facts.width !== size.width || facts.height !== size.height || facts.alpha) {
 					rmSync(image);
-					throw new Error(`the capture is not ${width} × ${height} without transparency`);
+					throw new Error(`the capture is not ${size.width} × ${size.height} without transparency`);
 				}
 			});
 		}

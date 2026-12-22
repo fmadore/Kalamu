@@ -35,8 +35,8 @@ in `#553`), and screenshots showing API key forms or, in the `.dmg`-captured 1.1
 - the privacy policy's lines on the store build (`grants.json`, the container).
 
 What only the maintainer can do: the Apple portal and App Store Connect steps, the GitHub
-secrets, the screenshots (taken on a Mac, from the material in
-[store-listing.md](store-listing.md#screenshots)), and each submission. Nothing from the Windows
+secrets, the screenshots (taken on a Mac by `npm run screenshots:store`, from the material in
+[store-listing.md](store-listing.md#screenshots-1)), and each submission. Nothing from the Windows
 set is reused: its 1.4.0 screenshots were refused by the Microsoft Store (see
 [What App Review may question](#what-app-review-may-question)).
 
@@ -191,7 +191,8 @@ Gemini from YouTube; Kalamu downloads and stores none of it.
 - **Third-party AI (5.1.2(i)).** The notice before the first job to each provider names it,
   says what is sent and links the policy; the review notes point to it.
 - **Screenshots (2.3.3, 2.3.8, 3.1.1)** must show the sandboxed Mac App Store build, so they are
-  taken on a Mac from TestFlight (never from the notarised `.dmg`, which shows *Buy me a coffee*
+  taken on a Mac from the sandboxed test build of the same commit
+  ([store-listing.md](store-listing.md#screenshots-1)) or from TestFlight (never from the notarised `.dmg`, which shows *Buy me a coffee*
   in the sidebar), avoid showing the API keys tab, and suit all
   audiences, since App Review reads the text in them as metadata. The Microsoft Store refused
   Kalamu 1.4.0 under its policy 11.5 for a 1915 newspaper masthead in two screenshots; the Mac

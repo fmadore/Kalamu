@@ -746,8 +746,8 @@ screening against a question replace the dictionary and the analysis as scenes 5
 guide keeps those two). The set before it was 1.4.1's, taken because 1.4.0's were refused
 (below). On Windows `npm run screenshots:store` takes them (below), from the test build of the
 release's own commit ([decision](decisions/2026-12-22-store-screenshots-by-command.md)), in one
-theme throughout (the light one, as the 1.0.0 captures); the Mac App Store's are taken on a Mac,
-from the TestFlight build ([below](#screenshots-1)). Store rules: `.png`, at least 1366 × 768,
+theme throughout (the light one, as the 1.0.0 captures); the same command takes the Mac App
+Store's on a Mac ([below](#screenshots-1)). Store rules: `.png`, at least 1366 × 768,
 under 50 MB; ten at most, five to eight recommended. The first one or two are what most people
 see, in search results and at the top of the listing, so they carry what sets Kalamu apart:
 checking AI text against its source. Keep what matters in the top two-thirds, where the Store
@@ -904,9 +904,11 @@ the search by meaning (scene 5).
 - Leave one run of *Newspapers*, *Daily Nebraskan, spring 1911*, stopped after its first step,
   for scene 4. Correct, mark reviewed, name the speakers and keep a document as the runs above
   say: the command changes nothing of that.
-- Download EmbeddingGemma 2 (scene 5) and the models scene 10 shows. The test build finds
+- Make one on each system: a folder made on Windows names its files by Windows paths, which a Mac
+  does not find.
+- Download EmbeddingGemma 2 (scene 5) and the models scene 10 shows. On Windows the test build finds
   llama.cpp and FFmpeg through `KALAMU_LLAMA_DIR` and `KALAMU_FFMPEG_DIR`: set both to the
-  folder of a Kalamu installed from GitHub (`%LOCALAPPDATA%\Kalamu`), which holds the two.
+  folder of a Kalamu installed from GitHub (`%LOCALAPPDATA%\Kalamu`), which holds the two. On a Mac both are in the app the script builds.
 - The names the command looks for (the project, the jobs, the questions, the reading opened in
   scene 1, the two models of scene 8) are in `e2e-store/material.ts`. A job named otherwise, or
   models changed since, are changed there.
@@ -1125,7 +1127,29 @@ macOS's: screenshots of the Windows app would not show the app as it runs (Guide
 Use the same ten scenes, captions and material as the Microsoft Store above, with "your Mac"
 for "your PC" in the tenth, and screen them the same way: App Review reads screenshots as
 metadata too, and asks that metadata suit all audiences (Guideline 2.3.8), Kalamu being rated
-4+. The step-by-step for the day on a Mac is Part F of [mac-test-day.md](mac-test-day.md). Capture the window alone with ⌘⇧4 then Space, which adds a shadow with
+4+.
+
+**How to take them on a Mac.** Build the test build in the App Sandbox (Apple's Command Line Tools
+are enough), then run the command on the Mac's own [demo data folder](#the-demo-data-folder):
+
+```bash
+scripts/app-driven/build-store-app.sh
+```
+
+```bash
+npm run screenshots:store -- --library ~/kalamu-demo/data --issues ~/kalamu-demo/issues
+```
+
+The window is 1440 × 900 points, or 1280 × 800 where the screen has no room for it beside the menu
+bar and the Dock; a Retina screen gives pictures twice as large, also accepted. The first time,
+macOS must let the app the command runs in (Terminal) record the screen: System Settings › Privacy &
+Security › Screen & System Audio Recording. Leave the window in front while it runs. The drafts go
+to `test-results/store-screenshots/macos/`, are refused for the same reasons as on Windows and for
+showing *Buy me a coffee*, and are kept, once read, with `npm run screenshots:store -- --keep`.
+The app is this checkout's test build, sandboxed as the store's build is
+([decision](decisions/2026-12-22-store-screenshots-by-command.md)).
+
+The step-by-step to take them by hand is Part F of [mac-test-day.md](mac-test-day.md). Capture the window alone with ⌘⇧4 then Space, which adds a shadow with
 transparency: hold ⌥ while clicking to leave it out, or export the image without alpha. Keep
 the set in [store/screenshots/macos/](store/screenshots/macos/), `en/` and `fr/`, beside the Windows one.
 

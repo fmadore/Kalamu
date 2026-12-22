@@ -160,6 +160,12 @@ jobs:
           "${bundle[@]}"
       - name: The app starts, opens its database and ends
         run: scripts/app-driven/launch-check.sh target/debug/bundle/macos/Kalamu.app
+      # What the store's screenshots need of the app and of macOS (`e2e-store/`): the window
+      # driven over the app's own input, sized and captured. Playwright downloads no browser.
+      - name: The window is driven, sized and captured
+        env:
+          KALAMU_APP: ${{ github.workspace }}/target/debug/bundle/macos/Kalamu.app
+        run: npm run test:app -- window.spec.ts
       - name: The app from the disk image starts, opens its database and ends
         run: |
           dmg=$(ls target/debug/bundle/dmg/*.dmg | head -n 1)

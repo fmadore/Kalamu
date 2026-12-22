@@ -1,4 +1,4 @@
-// The Microsoft Store's screenshots, taken from the built app on Windows (`e2e-store/`). Started
+// The stores' screenshots, taken from the built app on Windows or on a Mac (`e2e-store/`). Started
 // by `npm run screenshots:store`, never on its own: see scripts/store-screenshots.mjs.
 
 import { defineConfig } from '@playwright/test';

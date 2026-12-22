@@ -2,6 +2,7 @@
 // folder*): made once, with its runs paid for once, and never opened itself. Each launch opens a
 // copy, so a newer Kalamu's migration, or anything a scene does, leaves the folder as it was.
 
+import { spawnSync } from 'node:child_process';
 import {
 	closeSync,
 	cpSync,
@@ -33,10 +34,17 @@ const LEFT_OUT = new Set([
 	'EBWebView'
 ]);
 
-/** Whether a Kalamu holds this lock: Windows refuses a write to a file another process locked.
- *  The byte written when nobody does is taken back, the file being empty by design. */
+/** Whether a Kalamu holds this lock: Windows refuses a write to a file another process locked,
+ *  and the byte written when nobody does is taken back, the file being empty by design. On a Mac
+ *  a lock refuses nothing but another lock, so one is asked for, and let go at once. */
 function held(lock: string): boolean {
 	if (!existsSync(lock)) return false;
+	if (process.platform === 'darwin') {
+		const { status } = spawnSync('/usr/bin/lockf', ['-k', '-n', '-s', '-t', '0', lock, 'true']);
+		// EX_TEMPFAIL: another process holds it.
+		if (status !== 0 && status !== 75) throw new Error(`${lock} could not be checked (${status})`);
+		return status === 75;
+	}
 	const file = openSync(lock, 'r+');
 	try {
 		writeSync(file, ' ');

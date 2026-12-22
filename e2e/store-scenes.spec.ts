@@ -1,11 +1,13 @@
 // The stores' screenshots (`npm run screenshots:store`, e2e-store/), each scene reached on the
 // sample data in both languages: what a change to the interface breaks in them shows here, since
-// the screenshots themselves are taken by hand, on a data folder CI does not have.
+// the screenshots themselves are taken by hand, on a data folder CI does not have. Each scene is
+// reached twice: by Playwright, as on Windows, and by `StagePage`, as in the app on a Mac.
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { refusals, visibleWords } from '../e2e-store/checks.js';
 import type { Material } from '../e2e-store/material.js';
 import { LANGUAGES, WORDS } from '../e2e-store/messages.js';
+import { StagePage, type ScenePage } from '../e2e-store/page.js';
 import { SCENES, settle } from '../e2e-store/scenes.js';
 import { openMock } from './helpers.js';
 
@@ -36,10 +38,21 @@ const sample: Material = {
 
 test.use({ viewport: { width: 1536, height: 832 } });
 
-for (const language of LANGUAGES) {
+/** What drives the page on each system. */
+const DRIVERS: Record<string, (page: Page) => ScenePage> = {
+	Windows: (page) => page,
+	'a Mac': (page) => new StagePage((script) => page.evaluate(script))
+};
+
+const runs = LANGUAGES.flatMap((language) =>
+	Object.entries(DRIVERS).map(([system, drive]) => ({ language, system, drive }))
+);
+
+for (const { language, system, drive } of runs) {
 	for (const scene of SCENES) {
-		test(`${scene.name} is reached in ${language}`, async ({ page }) => {
-			await openMock(page, `idle&meaning=ready&lang=${language}`);
+		test(`${scene.name} is reached in ${language} as on ${system}`, async ({ page: opened }) => {
+			await openMock(opened, `idle&meaning=ready&lang=${language}`);
+			const page = drive(opened);
 			await scene.set({
 				page,
 				m: WORDS[language],
