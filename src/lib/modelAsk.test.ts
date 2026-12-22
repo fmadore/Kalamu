@@ -60,6 +60,7 @@ vi.mock('./tauri.js', async () => {
 		decision_models: [],
 		decision_engine: true,
 		decision_licence: { name: 'LFM Open License v1.0', url: 'https://www.liquid.ai/lfm-license' },
+		can_work: true,
 		missing_cpu: [],
 		hardware: {
 			system_memory_bytes: 16 * 1024 * 1024 * 1024,
