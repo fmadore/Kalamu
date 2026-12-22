@@ -5,6 +5,7 @@
 //! resetting deletes the override. User presets are one JSON file each in the presets folder.
 
 mod beside;
+mod citation;
 mod consolidation;
 mod defaults;
 mod dictionary;

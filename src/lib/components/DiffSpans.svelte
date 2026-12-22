@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A model's answer with its changes marked against the words it would replace: removed words
 	// struck through, added ones underlined, each named for a screen reader; the answer as it is
-	// while there are no changes to mark. Drawn inside its caller's own paragraph.
+	// while there are no changes to mark. Never in the hand's blue, which is the researcher's own. Drawn inside its caller's own paragraph.
 	import type { DiffSpan } from '#lib/bindings/DiffSpan.js';
 
 	let {
@@ -22,8 +22,8 @@
 	}
 	ins {
 		text-decoration: none;
-		background: var(--hand-wash);
+		background: var(--wash);
 		color: var(--text-bright);
-		border-bottom: 2px solid var(--hand);
+		border-bottom: 2px solid var(--text-bright);
 	}
 </style>

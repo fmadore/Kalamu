@@ -67,8 +67,6 @@ export function spendingCommand(cmd: string, a: Record<string, unknown>): unknow
 		case 'set_job_ceiling':
 			ceilings.set(String(a.id), (a.ceilingUsd as number | null) ?? null);
 			return null;
-		case 'job_ceiling':
-			return ceilings.get(String(a.id)) ?? null;
 		case 'spending_report':
 			return report((a.year as number | null) ?? null);
 		case 'export_spending':

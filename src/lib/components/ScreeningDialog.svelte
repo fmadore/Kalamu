@@ -254,9 +254,6 @@
 		gap: var(--space-4);
 		margin-top: var(--space-3);
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 	.actions {
 		display: flex;
 		flex-wrap: wrap;

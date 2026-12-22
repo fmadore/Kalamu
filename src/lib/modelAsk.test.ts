@@ -127,10 +127,10 @@ describe('the model a review asks', () => {
 
 	it('starts from the first set-up still offered, its preset or the one given', async () => {
 		const gone = { provider: 'google', model: 'no-such-model', preset: 'x' };
-		const kept = { provider: 'anthropic', model: 'claude-sonnet-5-5', preset: null };
+		const kept = { provider: 'anthropic', model: 'claude-sonnet-5-6', preset: null };
 		const c = new ModelChoice('text_correction', TEXT, [null, gone, kept], 'fallback');
 		await vi.waitFor(() => expect(c.provider).toBe('anthropic'));
-		expect(c.model).toBe('claude-sonnet-5-5');
+		expect(c.model).toBe('claude-sonnet-5-6');
 		expect(c.preset).toBe('fallback');
 		expect(c.keyed).toBe(true);
 		expect(c.modelName).not.toBe('');
@@ -148,7 +148,7 @@ describe('the model a review asks', () => {
 		await vi.waitFor(() => expect(c.providers.length).toBeGreaterThan(0));
 		c.provider = 'anthropic';
 		c.providerChanged();
-		expect(c.model).toBe('claude-sonnet-5-5');
+		expect(c.model).toBe('claude-sonnet-5-6');
 		c.provider = 'openai';
 		c.providerChanged();
 		expect(c.keyed).toBe(false);
@@ -161,7 +161,7 @@ describe('the model a review asks', () => {
 	});
 
 	it('offers only engines on this computer for a kept project’s document', async () => {
-		const cloud = { provider: 'anthropic', model: 'claude-sonnet-5-5', preset: 'mine' };
+		const cloud = { provider: 'anthropic', model: 'claude-sonnet-5-6', preset: 'mine' };
 		const c = new ModelChoice('text_extraction', [IMAGES], [cloud], '');
 		await vi.waitFor(() => expect(c.provider).toBe('anthropic'));
 		c.loadKept('open', null);

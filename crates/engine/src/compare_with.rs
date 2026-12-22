@@ -414,27 +414,6 @@ impl Engine {
         let _ = self.preset_estimate(job.id, earlier.settings.pace, &new_estimate);
         Ok(job)
     }
-
-    /// A job that reads the sample's pages again with its set-ups, as frozen, and beside them
-    /// `model` of `provider` asked the same thing: [`Engine::compare_job`] on every document of
-    /// the sample, its prompt and options, the sample kept.
-    pub fn compare_sample(
-        &self,
-        sample: JobId,
-        provider: ProviderId,
-        model: String,
-        name: String,
-    ) -> Result<Job, EngineError> {
-        self.compare_job(CompareRequest {
-            job: sample,
-            provider,
-            model,
-            preset_id: None,
-            options: None,
-            sources: None,
-            name,
-        })
-    }
 }
 
 /// Whether two set-ups would ask the same thing of the same model: the same cache keys, so a

@@ -275,8 +275,8 @@ test('New job lists models by tier across providers, and remembers it', async ({
 	await expect(setups.getByRole('combobox', { name: 'Provider' })).toHaveCount(0);
 	// One list of every provider's models: choosing Claude's chooses Anthropic.
 	await model.click();
-	await list.getByRole('option', { name: /^Claude Sonnet 5\.5/ }).click();
-	await expect(model).toHaveText(/Claude Sonnet 5\.5\s*Anthropic Claude/);
+	await list.getByRole('option', { name: /^Claude Sonnet 5\.6/ }).click();
+	await expect(model).toHaveText(/Claude Sonnet 5\.6\s*Anthropic Claude/);
 	await expect(setups.getByText('Balanced', { exact: true }).filter({ visible: true })).toHaveCount(
 		1
 	);
@@ -983,7 +983,7 @@ test('typing in the model list narrows it, and the keys choose among what is lef
 	// left with no model goes.
 	await page.keyboard.type('CLAUDE són');
 	await expect(list.getByRole('option')).not.toHaveCount(all);
-	await expect(list.getByRole('option', { name: /^Claude Sonnet 5\.5/ })).toBeVisible();
+	await expect(list.getByRole('option', { name: /^Claude Sonnet 5\.6/ })).toBeVisible();
 	await expect(list.getByRole('option', { name: /^Gemini/ })).toHaveCount(0);
 	await expect(list.getByRole('group', { name: 'On this computer' })).toHaveCount(0);
 	await find.fill('anthropic haiku');

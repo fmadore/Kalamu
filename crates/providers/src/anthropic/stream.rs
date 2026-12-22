@@ -91,13 +91,13 @@ impl SseCollector for Events {
                     && let Some(at) = index(&data)
                     && let Some(block) = self.blocks().and_then(|b| b.get_mut(at))
                 {
-                    let mut whole = block
-                        .get("text")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default()
-                        .to_string();
-                    whole.push_str(text);
-                    block["text"] = Value::String(whole);
+                    // Added in place: copying the whole answer at each delta would cost more
+                    // the longer it is.
+                    if let Some(Value::String(whole)) = block.get_mut("text") {
+                        whole.push_str(text);
+                    } else {
+                        block["text"] = Value::String(text.to_string());
+                    }
                 }
             }
             Some("message_delta") => {

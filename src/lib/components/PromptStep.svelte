@@ -129,9 +129,6 @@
 		display: grid;
 		gap: var(--space-3);
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 	.none {
 		margin: 0;
 		max-width: 70ch;

@@ -208,43 +208,47 @@
 			bind:showOthers={showMoreResume}
 			fallback={() => firstTool}
 		/>
-		<button
-			bind:this={firstTool}
-			class="tool"
-			class:current={app.view.name === 'prompts'}
-			aria-current={app.view.name === 'prompts' ? 'page' : undefined}
-			aria-label={collapsed ? m.nav.prompts : undefined}
-			title={collapsed ? m.nav.prompts : undefined}
-			onclick={() => go({ name: 'prompts' })}
-		>
-			<Icon name="prompts" size={16} />{#if !collapsed}{m.nav.prompts}{/if}
-		</button>
-		<button
-			class="tool"
-			class:current={app.view.name === 'settings'}
-			aria-current={app.view.name === 'settings' ? 'page' : undefined}
-			aria-label={collapsed ? m.nav.settings : undefined}
-			title="{m.nav.settings} ({shortcut(m.shell.settingsShortcut)})"
-			onclick={() => go({ name: 'settings' })}
-		>
-			<Icon name="settings" size={16} />{#if !collapsed}{m.nav.settings}{/if}
-		</button>
-		<button
-			bind:this={lastTool}
-			class="tool"
-			class:current={app.view.name === 'glossary'}
-			aria-current={app.view.name === 'glossary' ? 'page' : undefined}
-			aria-label={collapsed ? m.nav.glossary : undefined}
-			title={collapsed ? m.nav.glossary : undefined}
-			onclick={() => go({ name: 'glossary' })}
-		>
-			<Icon name="glossary" size={16} />{#if !collapsed}{m.nav.glossary}{/if}
-		</button>
-		{#if !app.info?.app_store}
-			<SupportLink variant="tool" iconOnly={collapsed} />
-		{/if}
+		<div class="foot">
+			<button
+				bind:this={firstTool}
+				class="tool"
+				class:current={app.view.name === 'prompts'}
+				aria-current={app.view.name === 'prompts' ? 'page' : undefined}
+				aria-label={collapsed ? m.nav.prompts : undefined}
+				title={collapsed ? m.nav.prompts : undefined}
+				onclick={() => go({ name: 'prompts' })}
+			>
+				<Icon name="prompts" size={16} />{#if !collapsed}{m.nav.prompts}{/if}
+			</button>
+			<button
+				class="tool"
+				class:current={app.view.name === 'settings'}
+				aria-current={app.view.name === 'settings' ? 'page' : undefined}
+				aria-label={collapsed ? m.nav.settings : undefined}
+				title="{m.nav.settings} ({shortcut(m.shell.settingsShortcut)})"
+				onclick={() => go({ name: 'settings' })}
+			>
+				<Icon name="settings" size={16} />{#if !collapsed}{m.nav.settings}{/if}
+			</button>
+			<button
+				bind:this={lastTool}
+				class="tool"
+				class:current={app.view.name === 'glossary'}
+				aria-current={app.view.name === 'glossary' ? 'page' : undefined}
+				aria-label={collapsed ? m.nav.glossary : undefined}
+				title={collapsed ? m.nav.glossary : undefined}
+				onclick={() => go({ name: 'glossary' })}
+			>
+				<Icon name="glossary" size={16} />{#if !collapsed}{m.nav.glossary}{/if}
+			</button>
+			{#if !app.info?.app_store}
+				<SupportLink variant="tool" iconOnly={collapsed} />
+			{/if}
+		</div>
 		{#if offlineReady && !collapsed}
-			<p class="offline"><span class="dot" aria-hidden="true"></span>{m.shell.offlineReady}</p>
+			<p class="offline" title={m.shell.offlineReadyHint}>
+				<span class="dot" aria-hidden="true"></span>{m.shell.offlineReady}
+			</p>
 		{/if}
 		{#if release && !collapsed}
 			<p class="release">
@@ -429,6 +433,16 @@
 		padding-top: var(--space-2);
 		border-top: 1px solid var(--line);
 	}
+	/* Two to a row, so the job list keeps the height; the second column is the wider one, for the
+	   support link's words. */
+	.foot {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		gap: 2px;
+	}
+	.collapsed .foot {
+		display: contents;
+	}
 	/* The rail: the same controls as icons, named by their tooltips. */
 	.side.collapsed {
 		padding-inline: var(--space-2);
@@ -487,6 +501,7 @@
 		color: var(--text-muted);
 	}
 	.dot {
+		flex: none;
 		width: 6px;
 		height: 6px;
 		border-radius: 3px;

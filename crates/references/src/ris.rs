@@ -286,6 +286,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_year_is_four_digits_written_together() {
+        let year = |date: &str| {
+            crate::Reference {
+                date: Some(date.into()),
+                ..Default::default()
+            }
+            .year()
+        };
+        for (date, said) in [
+            ("3 mai 1957", Some("1957")),
+            ("1957-05-03", Some("1957")),
+            ("03/05/1957", Some("1957")),
+            ("19570503", Some("1957")),
+            ("vers 1957", Some("1957")),
+            ("s. d., 12", None),
+        ] {
+            assert_eq!(year(date).as_deref(), said, "{date}");
+        }
+    }
+
+    #[test]
     fn a_tag_line_is_read_with_its_usual_malformations() {
         assert_eq!(tagged("TY  - JOUR"), Some(("TY", "JOUR")));
         assert_eq!(tagged("TY - JOUR"), Some(("TY", "JOUR")));

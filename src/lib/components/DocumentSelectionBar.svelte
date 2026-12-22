@@ -19,7 +19,7 @@
 	import { selectionWhyNot } from '#lib/compareWith.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { selectionPaths, tagsOf, taskFor } from '#lib/projects.js';
-	import { go } from '#lib/nav.svelte.js';
+	import { forgetDocuments, go } from '#lib/nav.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { ask } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
@@ -115,7 +115,10 @@
 	async function removeDocuments() {
 		if (!(await ask(m.projects.removeDocumentsConfirm(chosen.length)))) return;
 		const of = ids();
-		await action.run(() => api.deleteDocuments(projectId, of));
+		await action.run(async () => {
+			await api.deleteDocuments(projectId, of);
+			forgetDocuments(projectId, of);
+		});
 	}
 
 	/** Whether the documents chosen can be compared with another model, as the project says:

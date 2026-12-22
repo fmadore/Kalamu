@@ -154,12 +154,15 @@ async fn another_model_on_a_sample_pays_only_for_that_model() {
 
     let compared = f
         .engine
-        .compare_sample(
-            sample.id,
-            ProviderId::new("fake"),
-            "priced-model".into(),
-            "Bulletin, two models".into(),
-        )
+        .compare_job(crate::CompareRequest {
+            job: sample.id,
+            provider: ProviderId::new("fake"),
+            model: "priced-model".into(),
+            preset_id: None,
+            options: None,
+            sources: None,
+            name: "Bulletin, two models".into(),
+        })
         .unwrap_or_else(|e| panic!("{e}"));
     // The same pages, the sample's set-up as it ran beside the new one, asked the same thing.
     assert_eq!(compared.settings, sample.settings);

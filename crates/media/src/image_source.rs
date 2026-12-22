@@ -10,6 +10,8 @@ use crate::{MediaError, Unprepared};
 
 /// Longest side sent to a provider; larger scans are scaled down (Claude refuses above 8000 px).
 const MAX_SIDE: u32 = 7_680;
+/// The most a decoded page may take: a gigabyte.
+const DECODED_BYTES: usize = 1 << 30;
 
 /// What an image file's header says of it, with its pages' preparations: how many pages it
 /// has, their sizes and how each is read (whole, or as two at a fold). Enough to plan a
@@ -205,6 +207,12 @@ impl ImageSource {
             path: path.display().to_string(),
             message: e.to_string(),
         })?;
+        Self::named(bytes, path)
+    }
+
+    /// The image whose file, at `path`, holds `bytes`: its extension says what a file that does
+    /// not say so itself is.
+    pub(crate) fn named(bytes: Vec<u8>, path: &Path) -> Result<Self, MediaError> {
         let ext = path
             .extension()
             .and_then(|e| e.to_str())
@@ -369,19 +377,32 @@ impl ImageSource {
         if self.shape.mime == "image/tiff" {
             return tiff_page(&self.bytes, number);
         }
-        let mut decoder = ImageReader::new(Cursor::new(&self.bytes))
-            .with_guessed_format()
-            .map_err(|e| MediaError::Image(e.to_string()))?
-            .into_decoder()
-            .map_err(|e| MediaError::Image(e.to_string()))?;
-        let orientation = decoder.orientation().ok();
-        let mut img =
-            DynamicImage::from_decoder(decoder).map_err(|e| MediaError::Image(e.to_string()))?;
-        if let Some(o) = orientation {
-            img.apply_orientation(o);
-        }
-        Ok(img)
+        upright(&self.bytes)
     }
+}
+
+/// The picture `bytes` hold, turned upright by its EXIF orientation.
+fn upright(bytes: &[u8]) -> Result<DynamicImage, MediaError> {
+    let mut decoder = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| MediaError::Image(e.to_string()))?
+        .into_decoder()
+        .map_err(|e| MediaError::Image(e.to_string()))?;
+    // As much as a TIFF's page may take ([`tiff_decoder`]): a small file may claim a picture
+    // of any size.
+    let mut limits = image::Limits::no_limits();
+    limits.max_alloc = Some(DECODED_BYTES as u64);
+    limits
+        .reserve(decoder.total_bytes())
+        .and_then(|()| decoder.set_limits(limits))
+        .map_err(|e| MediaError::Image(e.to_string()))?;
+    let orientation = decoder.orientation().ok();
+    let mut img =
+        DynamicImage::from_decoder(decoder).map_err(|e| MediaError::Image(e.to_string()))?;
+    if let Some(o) = orientation {
+        img.apply_orientation(o);
+    }
+    Ok(img)
 }
 
 /// A page as photographed, turned and cropped as `prep` says (#53): turned first, then the
@@ -452,7 +473,7 @@ fn tiff_err(e: tiff::TiffError) -> MediaError {
 fn tiff_decoder<R: Read + Seek>(reader: R) -> Result<tiff::decoder::Decoder<R>, MediaError> {
     let limits = {
         let mut limits = tiff::decoder::Limits::default();
-        limits.decoding_buffer_size = 1 << 30;
+        limits.decoding_buffer_size = DECODED_BYTES;
         limits.intermediate_buffer_size = 1 << 29;
         limits
     };
@@ -806,6 +827,30 @@ mod tests {
             !matches!(read, Err(tiff::TiffError::LimitsExceeded) | Ok(_)),
             "{read:?}"
         );
+    }
+
+    /// A few bytes claiming a picture of 40,000 pixels a side, 4.8 GB decoded: refused before
+    /// the memory is asked for.
+    #[test]
+    fn a_picture_too_large_to_hold_is_refused_before_it_is_decoded() {
+        let mut header = b"IHDR".to_vec();
+        for side in [40_000u32, 40_000] {
+            header.extend(side.to_be_bytes());
+        }
+        header.extend([8, 2, 0, 0, 0]);
+        let mut sum = u32::MAX;
+        for byte in &header {
+            sum ^= u32::from(*byte);
+            for _ in 0..8 {
+                sum = (sum >> 1) ^ (0xEDB8_8320 & (sum & 1).wrapping_neg());
+            }
+        }
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0d".to_vec();
+        png.extend(&header);
+        png.extend((!sum).to_be_bytes());
+        png.extend(b"\0\0\0\0IDAT\x35\xaf\x06\x1e");
+        let refused = upright(&png).unwrap_err().to_string();
+        assert!(refused.to_lowercase().contains("limit"), "{refused}");
     }
 
     /// A reader that counts what is read from the file under it.

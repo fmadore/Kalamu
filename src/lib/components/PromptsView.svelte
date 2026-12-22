@@ -199,7 +199,7 @@
 		<div class="layout">
 			<section class="list" aria-labelledby="prompts-title">
 				<div class="row">
-					<button class="btn sm primary" onclick={() => leaveThen(create)}>
+					<button class="btn sm" onclick={() => leaveThen(create)}>
 						<Icon name="plus" size={14} />{m.prompts.newPrompt}
 					</button>
 					<button

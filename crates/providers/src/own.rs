@@ -48,7 +48,8 @@ mod stream;
 mod transcribe;
 mod trial;
 
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -146,6 +147,13 @@ pub struct OwnServer {
     /// A job's requests to a server on this computer keep the model loaded through the job's
     /// pauses ([`loaded`]); a trial's do not.
     pub(crate) keep_loaded: bool,
+    /// The speech models found to answer in plain `json` only ([`transcribe`]).
+    plain_json: Mutex<HashSet<String>>,
+}
+
+/// A lock, one poisoned by a panic taken as it is.
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// How often a request waiting for its turn looks whether the job was stopped.
@@ -162,6 +170,7 @@ impl OwnServer {
             config,
             permits,
             keep_loaded: true,
+            plain_json: Mutex::default(),
         }
     }
 

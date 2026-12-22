@@ -9,6 +9,7 @@
 	import type { DecisionTable as Table } from '#lib/bindings/DecisionTable.js';
 	import type { ExportFormat } from '#lib/bindings/ExportFormat.js';
 	import { pickFolder } from '#lib/dialogs.js';
+	import { coalesced } from '#lib/coalesced.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { rulesFor } from '#lib/newJob.js';
 	import { app } from '#lib/state.svelte.js';
@@ -31,22 +32,29 @@
 	];
 	const action = new Action();
 
+	// The whole table is read each time, so a job answering many pages a second has it read at
+	// most every second; the job left for another ends its readings.
+	let reading: ReturnType<typeof coalesced> | null = null;
 	$effect(() => {
-		// Read again each time a page is answered.
-		void answered;
 		const id = jobId;
 		let current = true;
-		void api.decisionTable(id).then(
-			(read) => {
+		const own = coalesced(async () => {
+			try {
+				const read = await api.decisionTable(id);
 				if (current) table = read;
-			},
-			(e) => {
+			} catch (e) {
 				if (current) action.fail(e);
 			}
-		);
+		});
+		reading = own;
 		return () => {
 			current = false;
+			own.end();
 		};
+	});
+	$effect(() => {
+		void [answered, jobId];
+		reading?.ask();
 	});
 
 	async function exportTo() {
@@ -106,8 +114,5 @@
 		flex-wrap: wrap;
 		gap: var(--space-3);
 		align-items: end;
-	}
-	.small {
-		font-size: var(--type-xs);
 	}
 </style>

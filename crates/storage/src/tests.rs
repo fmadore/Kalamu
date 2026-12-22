@@ -97,6 +97,7 @@ impl Computer {
         );
         write(&default.join("logs").join("kalamu.log"), b"a log line");
         write(&default.join("listening").join("piece.ogg"), b"sound");
+        write(&default.join("kalamu-ipc.json"), b"{\"token\":\"secret\"}");
         write(&default.join(LOCK), b"");
         write(
             &default.join("EBWebView").join("Default").join("Cookies"),
@@ -260,6 +261,7 @@ fn a_move_is_copied_checked_and_switched_at_the_next_launch() {
         "listening",
         "EBWebView",
         "jobs.sqlite-wal",
+        "kalamu-ipc.json",
         REQUEST,
         LOCK,
     ] {

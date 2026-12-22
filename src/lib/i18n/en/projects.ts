@@ -381,7 +381,7 @@ export const projects = {
 			'These documents have exactly the same content. If they are one item, merge them: their results and collections come together, and nothing is read again.',
 		merge: 'Merge into this one',
 		mergeConfirm: (other: string) =>
-			`Merge “${other}” into this document? Its results and collections move here and it is removed.`
+			`Merge “${other}” into this document? Its results, collections, tags and memos move here, its description fills the parts left empty in this one, and it is removed.`
 	}
 };
 

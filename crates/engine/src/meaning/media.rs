@@ -319,12 +319,34 @@ impl Meaning {
 
         let mut failure: Option<MeaningError> = None;
         let mut opened_cache: Option<(usize, Arc<OpenSource>)> = None;
+        // Each document's file compared once with what was added: one changed since would be
+        // kept under the fingerprint of what it held then, and taken for prepared ever after.
+        let mut compared: Option<(usize, bool)> = None;
 
         for part in &plan.pending {
             if stop.is_stopped() {
                 break;
             }
             let doc = &plan.documents[part.doc_index];
+            let same = match compared {
+                Some((index, same)) if index == part.doc_index => same,
+                _ => {
+                    let source = doc.source.clone();
+                    let checked =
+                        tokio::task::spawn_blocking(move || kalamu_media::check_unchanged(&source))
+                            .await
+                            .map_err(|e| e.to_string())
+                            .and_then(|r| r.map_err(|e| e.to_string()));
+                    if let Err(error) = &checked {
+                        tracing::warn!(document = %doc.id, error, "a document's media left out");
+                    }
+                    compared = Some((part.doc_index, checked.is_ok()));
+                    checked.is_ok()
+                }
+            };
+            if !same {
+                continue;
+            }
             let item = match self.extract_part(doc, part, &mut opened_cache, &stop).await {
                 Ok(None) => continue,
                 Ok(Some(item)) => item,

@@ -329,10 +329,8 @@ fn worth_trying_picture(error: &ProviderError) -> bool {
         | ProviderError::Unreachable(_)
         | ProviderError::Interrupted
         | ProviderError::RateLimited { .. } => false,
-        ProviderError::InvalidRequest(m) => {
-            !m.contains("has not the memory to run") && !m.contains("is no longer on")
-        }
-        ProviderError::Transient(m) => !m.contains("in time") && !m.contains("sent nothing for"),
+        ProviderError::InvalidRequest(m) => super::failure::refused_for(m) == (false, false),
+        ProviderError::Transient(m) => !super::failure::gave_up_waiting(m),
         _ => true,
     }
 }
@@ -346,8 +344,8 @@ fn worth_trying_audio(error: &ProviderError) -> bool {
         | ProviderError::Unreachable(_)
         | ProviderError::Interrupted
         | ProviderError::RateLimited { .. } => false,
-        ProviderError::InvalidRequest(m) => !m.contains("has not the memory to run"),
-        ProviderError::Transient(m) => !m.contains("in time") && !m.contains("sent nothing for"),
+        ProviderError::InvalidRequest(m) => !super::failure::refused_for(m).0,
+        ProviderError::Transient(m) => !super::failure::gave_up_waiting(m),
         _ => true,
     }
 }

@@ -93,10 +93,14 @@ mod tests {
         ("openai", "gpt-4o-transcribe-diarize"),
         ("anthropic", "claude-fable-5-2"),
         ("anthropic", "claude-fable-5-1"),
+        ("anthropic", "claude-opus-5-6"),
         ("anthropic", "claude-opus-5-5"),
+        ("anthropic", "claude-sonnet-5-6"),
         ("anthropic", "claude-sonnet-5-5"),
         ("anthropic", "claude-haiku-5-5"),
         ("mistral", "mistral-ocr-4-1"),
+        ("mistral", "voxtral-small-transcribe-3-1"),
+        ("mistral", "voxtral-mini-transcribe-3-1"),
         ("mistral", "voxtral-small-transcribe-3-0"),
         ("mistral", "voxtral-mini-transcribe-3-0"),
         ("mistral", "mistral-large-4-0"),
@@ -204,7 +208,7 @@ mod tests {
         let newest = fable.and_then(|m| catalog.replacement(m));
         assert_eq!(newest.map(|m| m.id.as_str()), Some("claude-fable-5-2"));
         // A model still offered has no replacement, and the defaults pass over those replaced.
-        let opus = catalog.model(&id("anthropic"), "claude-opus-5-5");
+        let opus = catalog.model(&id("anthropic"), "claude-opus-5-6");
         assert!(opus.is_some_and(|m| catalog.replacement(m).is_none()));
         let analysis = catalog.recommended(Task::Analysis, &[id("mistral")]);
         assert_eq!(analysis.map(|m| m.id.as_str()), Some("mistral-large-4-0"));
@@ -216,14 +220,30 @@ mod tests {
                 .map(|m| m.id.as_str()),
             Some("mistral-5-nano")
         );
-        for older in ["gemini-4-hydrogen", "gemini-3.8-flash"] {
-            let model = catalog.model(&id("gemini"), older);
-            assert!(model.is_some_and(|m| !m.is_offered()));
+        for (provider, older, newer) in [
+            ("gemini", "gemini-4-hydrogen", "gemini-helium"),
+            ("gemini", "gemini-3.8-flash", "gemini-helium"),
+            ("anthropic", "claude-opus-5-5", "claude-opus-5-6"),
+            ("anthropic", "claude-sonnet-5-5", "claude-sonnet-5-6"),
+            (
+                "mistral",
+                "voxtral-small-transcribe-3-0",
+                "voxtral-small-transcribe-3-1",
+            ),
+            (
+                "mistral",
+                "voxtral-mini-transcribe-3-0",
+                "voxtral-mini-transcribe-3-1",
+            ),
+        ] {
+            let model = catalog.model(&id(provider), older);
+            assert!(model.is_some_and(|m| !m.is_offered()), "{older}");
             assert_eq!(
                 model
                     .and_then(|m| catalog.replacement(m))
                     .map(|m| m.id.as_str()),
-                Some("gemini-helium")
+                Some(newer),
+                "{older}"
             );
         }
     }
@@ -272,15 +292,15 @@ mod tests {
         for model in catalog.models.iter_mut() {
             if model.id == "claude-fable-5-2" {
                 model.retired = true;
-                model.successor = Some("claude-opus-5-5".into());
+                model.successor = Some("claude-opus-5-6".into());
             }
         }
         let fable = catalog.model(&id("anthropic"), "claude-fable-5-1").cloned();
         let end = fable.as_ref().and_then(|m| catalog.replacement(m));
-        assert_eq!(end.map(|m| m.id.as_str()), Some("claude-opus-5-5"));
+        assert_eq!(end.map(|m| m.id.as_str()), Some("claude-opus-5-6"));
 
         for model in catalog.models.iter_mut() {
-            if model.id == "claude-opus-5-5" {
+            if model.id == "claude-opus-5-6" {
                 model.successor = Some("claude-fable-5-1".into());
             }
         }

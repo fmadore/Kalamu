@@ -3196,6 +3196,7 @@ dependencies = [
  "tempfile",
  "tracing",
  "ts-rs",
+ "unicode-normalization",
 ]
 
 [[package]]

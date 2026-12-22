@@ -15,6 +15,19 @@ const BIBLATEX: &[u8] = include_bytes!("../fixtures/zotero-biblatex.bib");
 const CSL: &[u8] = include_bytes!("../fixtures/zotero.json");
 
 #[test]
+fn a_list_of_authors_over_several_lines_is_read_name_by_name() {
+    let file = b"@article{a, title = {T}, author = {Traor{\\'e}, Aminata and\n\t\tDiallo, Ousmane\r\n   and Awa\n  Ndiaye}}";
+    assert_eq!(
+        read(file).unwrap().references[0].authors,
+        [
+            Name::person("Traoré", "Aminata"),
+            Name::person("Diallo", "Ousmane"),
+            Name::person("Ndiaye", "Awa"),
+        ]
+    );
+}
+
+#[test]
 fn zotero_s_bibtex_is_read_entry_by_entry() {
     let read = read(BIBTEX).unwrap();
     assert_eq!(read.format, BibliographyFormat::Bibtex);

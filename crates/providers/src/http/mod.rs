@@ -39,14 +39,36 @@ pub(crate) const STREAMED_LIMIT: Duration = Duration::from_secs(4 * 60 * 60);
 /// the request fails and is tried again. The total limit stays for a provider that keeps the
 /// connection and never answers, and a batch's upload keeps its own allowance
 /// ([`upload_timeout`]).
+///
+/// A redirect is followed on the same host alone, and never from HTTPS to HTTP: reqwest drops
+/// `Authorization` when an answer leads elsewhere, but not the headers Anthropic's and Google's
+/// keys go in, and what was sent would follow. Any other is an answer that says so
+/// ([`errors`]).
 pub fn client() -> Client {
-    builder().build().unwrap_or_default()
+    builder().redirect(same_host()).build().unwrap_or_default()
+}
+
+/// The redirects [`client`] follows.
+fn same_host() -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(|attempt| {
+        let safe = attempt.previous().last().is_none_or(|from| {
+            from.host_str() == attempt.url().host_str()
+                && !(from.scheme() == "https" && attempt.url().scheme() == "http")
+        });
+        if !safe {
+            attempt.stop()
+        } else if attempt.previous().len() > 10 {
+            attempt.error("too many redirects")
+        } else {
+            attempt.follow()
+        }
+    })
 }
 
 /// A client that never goes through a proxy and never follows redirects, for a server on this
 /// computer: the system's proxy settings may send even `localhost` through a university's proxy,
 /// and a redirect could leave loopback despite `Reach::ThisComputer`. A server elsewhere keeps
-/// [`client`], which follows them. Otherwise the same as [`client`].
+/// [`client`], which follows them on the same host. Otherwise the same as [`client`].
 pub(crate) fn client_without_proxy() -> Client {
     builder()
         .no_proxy()

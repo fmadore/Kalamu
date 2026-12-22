@@ -1,6 +1,7 @@
 //! The analysis presets' requests and schemas: the summaries, the entities, the tone and the
 //! image description.
 
+use kalamu_core::analysis::{THEME_FROM_GUIDE, THEME_FROM_INTERVIEW};
 use kalamu_core::{AnalysisSchema, FieldKind};
 
 use super::{choice, field, field_no_dict, list};
@@ -281,11 +282,6 @@ pub(super) fn image_description() -> AnalysisSchema {
     }
 }
 
-/// A theme taken from the researcher's own guide (`SetupOptions::themes`).
-const GUIDE: &str = "The researcher's guide";
-/// A theme that emerged from the interview.
-const EMERGED: &str = "The interview";
-
 /// An interview read for a researcher: a summary, its themes and the passages worth quoting,
 /// each backed by quotations Kalamu finds in the transcript word for word before they are kept
 /// (`FieldKind::Cited`), keywords, and named entities for the project dictionary. Each theme says
@@ -324,7 +320,7 @@ pub(super) fn interview() -> AnalysisSchema {
                             "Where the theme comes from: the researcher's own guide, listed in \
                              the request, or the interview itself. Without a guide, always the \
                              interview.",
-                            choice(&[GUIDE, EMERGED]),
+                            choice(&[THEME_FROM_GUIDE, THEME_FROM_INTERVIEW]),
                             false,
                         ),
                     ],
@@ -756,7 +752,7 @@ pub(super) fn interview_focus_group() -> AnalysisSchema {
                             "Where the theme comes from: the researcher's own guide, listed in \
                              the request, or the interview itself. Without a guide, always the \
                              interview.",
-                            choice(&[GUIDE, EMERGED]),
+                            choice(&[THEME_FROM_GUIDE, THEME_FROM_INTERVIEW]),
                             false,
                         ),
                     ],

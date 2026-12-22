@@ -193,6 +193,8 @@ pub struct BatchContext<'a> {
     pub task: Task,
     pub model: &'a str,
     pub analysis: Option<&'a AnalysisSchema>,
+    /// Whether speakers were asked for, so a recording that came back with none says so.
+    pub speakers: bool,
 }
 
 /// Where a batch stands at the provider.

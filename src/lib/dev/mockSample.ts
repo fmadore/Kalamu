@@ -310,25 +310,6 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 				status: 'pending'
 			});
 		}
-		case 'compare_sample': {
-			asked(cmd, a);
-			const from = a.job === SAMPLE_ID ? sampleJob : mine(a.job);
-			if (!from) throw { id: 'job.not_found' };
-			const added = {
-				...setupA,
-				id: `00000000-0000-0000-0000-00000000c${made.length}b0`,
-				label: String(a.model),
-				provider: String(a.provider),
-				model: String(a.model)
-			};
-			return keep({
-				...from,
-				id: `00000000-0000-0000-0000-0000000000c${made.length}`,
-				name: String(a.name),
-				setups: [...from.setups, added],
-				status: 'pending'
-			});
-		}
 		// From finished work (#361): the new model alone priced, the earlier pages from the cache.
 		case 'compare_estimate': {
 			asked(cmd, a);

@@ -9,7 +9,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { describeError } from '#lib/errors.js';
 	import { formatDateTime, formatUsd, messages, shownName } from '#lib/i18n/index.js';
-	import { go, returnTo } from '#lib/nav.svelte.js';
+	import { forget as forgetScreens, go, returnTo } from '#lib/nav.svelte.js';
 	import { app, refreshJobs } from '#lib/state.svelte.js';
 	import { ask, mayGoOn } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
@@ -50,7 +50,7 @@
 		if (!(await ask(w.forgetConfirm))) return;
 		try {
 			await api.deleteRun(runId);
-			go({ name: 'workflows' });
+			forgetScreens((v) => v.name === 'workflows' && v.runId === runId, { name: 'workflows' });
 		} catch (e) {
 			action.fail(e);
 		}

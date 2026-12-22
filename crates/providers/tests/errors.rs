@@ -9,7 +9,7 @@ use kalamu_core::{
     SetupOptions, StopSignal, Task, Tuning,
 };
 use kalamu_providers::{Anthropic, Mistral, OpenAi, client};
-use wiremock::matchers::method;
+use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 fn page() -> PreparedInput {
@@ -323,4 +323,46 @@ async fn anthropic_streamed_spend_limit_stops_the_job_with_request_id() {
             "Your organization has reached its spend limit. (request id req_stream_spent_1)".into()
         )
     );
+}
+
+/// A redirect to another host would carry the key's header there, which reqwest drops for
+/// `Authorization` alone: it is not followed, and the failure says why. One on the same host is.
+#[tokio::test]
+async fn a_key_never_follows_a_redirect_to_another_host() {
+    let elsewhere = MockServer::start().await;
+    Mock::given(wiremock::matchers::any())
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
+        .expect(0)
+        .mount(&elsewhere)
+        .await;
+    let there = elsewhere.uri().replace("127.0.0.1", "localhost");
+    let server = MockServer::start().await;
+    Mock::given(path("/messages"))
+        .respond_with(
+            ResponseTemplate::new(307).insert_header("location", format!("{there}/messages")),
+        )
+        .mount(&server)
+        .await;
+    let answer = kalamu_providers::client()
+        .post(format!("{}/messages", server.uri()))
+        .header("x-api-key", "secret")
+        .send()
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(answer.status().as_u16(), 307);
+
+    Mock::given(path("/moved"))
+        .respond_with(ResponseTemplate::new(307).insert_header("location", "/here"))
+        .mount(&server)
+        .await;
+    Mock::given(path("/here"))
+        .respond_with(ResponseTemplate::new(200))
+        .mount(&server)
+        .await;
+    let answer = kalamu_providers::client()
+        .get(format!("{}/moved", server.uri()))
+        .send()
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(answer.status().as_u16(), 200);
 }

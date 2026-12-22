@@ -133,7 +133,7 @@ export const workflows = {
 		waiting: 'Waiting',
 		running: 'Running',
 		paused: 'Not started',
-		review: 'Ready for you to check',
+		review: 'For you to check',
 		attention: 'Some pages not read',
 		done: 'Done',
 		done_with_errors: 'Done with errors',
@@ -146,9 +146,6 @@ export const workflows = {
 		needs_you: 'Waiting for you',
 		finished: 'Finished',
 		stopped: 'Stopped'
-	},
-	runState: {
-		pendingReview: 'Pending review'
 	},
 	runDetail: {
 		review: (n: number, of: number, name: string, next: string) =>

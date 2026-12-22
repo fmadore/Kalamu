@@ -2,7 +2,8 @@
 //! language models): the server's arguments, and its `/v1/chat/completions` answer read back.
 //! The request itself stays with each feature.
 
-use serde_json::Value;
+use kalamu_core::ProviderError;
+use serde_json::{Value, json};
 
 use super::Reply;
 use crate::llama::RunError;
@@ -74,6 +75,65 @@ pub(crate) struct Completion {
     pub truncated: bool,
 }
 
+/// The bytes of a chat request whose answer is written piece by piece, so that the wait for it
+/// is a silence and not the whole answer (`Server::chat`): with its counts at the end, and word
+/// of the prompt as it is read, which a slow processor spends minutes on.
+pub(crate) fn streamed(mut request: Value) -> Result<Vec<u8>, ProviderError> {
+    request["stream"] = json!(true);
+    request["stream_options"] = json!({ "include_usage": true });
+    request["return_progress"] = json!(true);
+    serde_json::to_vec(&request)
+        .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))
+}
+
+/// A streamed answer put back together as the server would have written it whole; `Ok(None)`
+/// when it was not streamed, `Err` with the server's own words when it failed part-way.
+fn gathered(body: &[u8]) -> Result<Option<Value>, String> {
+    let Ok(text) = std::str::from_utf8(body) else {
+        return Ok(None);
+    };
+    if !text.lines().any(|l| l.starts_with("data:")) {
+        return Ok(None);
+    }
+    let mut content = String::new();
+    let mut finish = Value::Null;
+    let mut usage = Value::Null;
+    let mut answered = false;
+    for line in text.lines() {
+        let Some(data) = line.strip_prefix("data:").map(str::trim) else {
+            continue;
+        };
+        if data == "[DONE]" {
+            break;
+        }
+        let piece: Value = serde_json::from_str(data).map_err(|e| format!("unreadable: {e}"))?;
+        if let Some(error) = piece.get("error").filter(|e| !e.is_null()) {
+            let said = error.get("message").and_then(Value::as_str);
+            return Err(said.map_or_else(|| error.to_string(), str::to_owned));
+        }
+        if let Some(choice) = piece.pointer("/choices/0") {
+            answered = true;
+            if let Some(more) = choice.pointer("/delta/content").and_then(Value::as_str) {
+                content.push_str(more);
+            }
+            if let Some(reason) = choice.get("finish_reason").filter(|r| !r.is_null()) {
+                finish = reason.clone();
+            }
+        }
+        if let Some(counts) = piece.get("usage").filter(|u| !u.is_null()) {
+            usage = counts.clone();
+        }
+    }
+    Ok(Some(if answered {
+        json!({
+            "choices": [{ "finish_reason": finish, "message": { "content": content } }],
+            "usage": usage,
+        })
+    } else {
+        json!({})
+    }))
+}
+
 /// Reads the answer and token counts from `POST /v1/chat/completions`. `model` names the kind
 /// of model in the messages a researcher reads: `offline OCR model`.
 pub(crate) fn parse_reply(reply: &Reply, limit: u32, model: &str) -> Result<Completion, RunError> {
@@ -89,8 +149,14 @@ pub(crate) fn parse_reply(reply: &Reply, limit: u32, model: &str) -> Result<Comp
             )
         }));
     }
-    let parsed: Value = serde_json::from_slice(&reply.body)
-        .map_err(|e| RunError::Failed(format!("The {model}'s engine sent unreadable JSON: {e}")))?;
+    let streamed = gathered(&reply.body)
+        .map_err(|why| RunError::Failed(format!("The {model}'s engine failed: {why}")))?;
+    let parsed = match streamed {
+        Some(whole) => whole,
+        None => serde_json::from_slice(&reply.body).map_err(|e| {
+            RunError::Failed(format!("The {model}'s engine sent unreadable JSON: {e}"))
+        })?,
+    };
     let choice = parsed
         .pointer("/choices/0")
         .ok_or_else(|| RunError::Failed(format!("The {model} returned no answer")))?;
@@ -162,5 +228,58 @@ mod tests {
         };
         let read = parse_reply(&full, 10, "offline OCR model").unwrap();
         assert_eq!((read.prompt_tokens, read.truncated), (Some(3), true));
+    }
+
+    fn stream(pieces: &[&str]) -> Reply {
+        Reply {
+            status: 200,
+            body: pieces
+                .iter()
+                .flat_map(|p| format!("{p}\n\n").into_bytes())
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn a_streamed_answer_is_read_as_the_whole_one() {
+        let reply = stream(&[
+            r#"data: {"choices":[{"delta":{"role":"assistant","content":null},"finish_reason":null}],"prompt_progress":{"total":9,"processed":4}}"#,
+            ":",
+            r#"data: {"choices":[{"delta":{"content":"Écrit à "},"finish_reason":null}]}"#,
+            r#"data: {"choices":[{"delta":{"content":"Lomé\ndata: 3"},"finish_reason":null}]}"#,
+            r#"data: {"choices":[{"delta":{},"finish_reason":"length"}]}"#,
+            r#"data: {"choices":[],"usage":{"prompt_tokens":9,"completion_tokens":5}}"#,
+            "data: [DONE]",
+        ]);
+        let read = parse_reply(&reply, 10, "offline OCR model").unwrap();
+        assert_eq!(read.content, "Écrit à Lomé\ndata: 3");
+        assert_eq!(
+            (read.prompt_tokens, read.completion_tokens, read.truncated),
+            (Some(9), Some(5), true)
+        );
+    }
+
+    #[test]
+    fn a_failure_in_the_middle_of_a_streamed_answer_is_a_failure() {
+        let reply = stream(&[
+            r#"data: {"choices":[{"delta":{"content":"half"},"finish_reason":null}]}"#,
+            r#"data: {"error":{"code":500,"message":"Compute error."}}"#,
+        ]);
+        let Err(RunError::Failed(message)) = parse_reply(&reply, 10, "offline OCR model") else {
+            panic!("half an answer is a failure");
+        };
+        assert_eq!(
+            message,
+            "The offline OCR model's engine failed: Compute error."
+        );
+    }
+
+    #[test]
+    fn a_request_asks_for_its_answer_piece_by_piece() {
+        let body: Value =
+            serde_json::from_slice(&streamed(json!({ "max_tokens": 3 })).unwrap()).unwrap();
+        assert_eq!(body["max_tokens"], 3);
+        assert_eq!(body["stream"], true);
+        assert_eq!(body["stream_options"]["include_usage"], true);
     }
 }

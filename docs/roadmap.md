@@ -63,7 +63,8 @@ In priority order: keeping shipped workflows reliable comes before new features.
 ### 1. Immediate (post-2.1.0 and next features)
 
 - **Near-term fixes and unification**:
-  - Per-task own-server inputs ([#513](https://github.com/fmadore/Kalamu/issues/513)) and
+  - Per-task own-server inputs (left from
+    [#513](https://github.com/fmadore/Kalamu/issues/513), closed) and
     calibrated decision thresholds ([#494](https://github.com/fmadore/Kalamu/issues/494)).
   - Larger deferred items from the December architecture checkpoint
     ([#551](https://github.com/fmadore/Kalamu/issues/551); its two pre-release items — Windows
@@ -104,7 +105,7 @@ In priority order: keeping shipped workflows reliable comes before new features.
   - `LIVE_SET=roadmap` (`cargo run --example live`, [development.md](development.md#live-checks)):
     offline Whisper and Tesseract with networking off, GLM 5.4 batch, GPT-6.1 Terra / GPT-6.2 Sol
     / Gemini 4 Neon quality checks, mixed-provider tables of contents, OpenAI/Claude/Gemini batch
-    file deletion, Voxtral 3 live batch, and cloud search-by-meaning embeddings.
+    file deletion, Voxtral 3.1 live batch, and cloud search-by-meaning embeddings.
   - Real-world interoperability: real Zotero `.bib`/`.json`/`.ris` exports ([#217](https://github.com/fmadore/Kalamu/issues/217)),
     `interviews.qdpx` and whole-project `.qdpx` opened in two of NVivo, MAXQDA and ATLAS.ti
     ([#285](https://github.com/fmadore/Kalamu/issues/285)), PAGE XML imported into Transkribus /
@@ -122,38 +123,37 @@ In priority order: keeping shipped workflows reliable comes before new features.
   open desktop app over a local authenticated loopback channel (`kalamu-ipc.json`). The Mac App
   Store build excludes it by design because Apple's App Sandbox forbids a standalone CLI accessing
   arbitrary files outside its container; the Linux AppImage excludes it because its mount path is
-  temporary. Remaining shared-logic unification (New job's model-choice rules) is tracked in
-  [#498](https://github.com/fmadore/Kalamu/issues/498).
+  temporary.
 - **Windows signing, winget and Homebrew** ([#290](https://github.com/fmadore/Kalamu/issues/290),
   [decision](decisions/2026-11-28-windows-signing.md)): apply to SignPath Foundation for signed
-  GitHub installers and publish the Homebrew cask tap.
+  GitHub installers, and submit to winget. The Homebrew tap is out.
 
 ### 4. Next increments of shipped research workflows
 
 Issues hold detailed scope and acceptance criteria; this table tracks what remains beyond what is
-already shipped.
+already shipped. An issue marked *closed* covered the first version, which is out: what its row
+lists has no open issue yet, and gets one when the work is taken up.
 
 | Area | What remains | Tracking |
 | --- | --- | --- |
-| Post-interview analysis | Unguided exploratory pass, cross-interview guide coverage, local structural/prosodic markers, corpus keyness, live runs on 1–2 hour recordings | [#38](https://github.com/fmadore/Kalamu/issues/38) |
-| Reviewed-result snapshots | Frozen structured results (analyses, tables of contents), reviewed-only snapshots, snapshot retention policy | [#47](https://github.com/fmadore/Kalamu/issues/47) |
-| Project dictionary | Live large-field merge evaluation, shortened-forename matching, conflict-previewed import, versioned dictionary as workflow input, homonym disambiguation via text anchors | [#48](https://github.com/fmadore/Kalamu/issues/48) |
-| Multi-step workflows | Multi-input steps (text + accepted dictionary), project-level & export steps, engine-computed whole-run estimates, reusing prior review corrections across reruns | [#49](https://github.com/fmadore/Kalamu/issues/49) |
+| Post-interview analysis | Unguided exploratory pass, cross-interview guide coverage, local structural/prosodic markers, corpus keyness, live runs on 1–2 hour recordings | [#38](https://github.com/fmadore/Kalamu/issues/38) (closed) |
+| Reviewed-result snapshots | Frozen structured results (analyses, tables of contents), reviewed-only snapshots, snapshot retention policy | [#47](https://github.com/fmadore/Kalamu/issues/47) (closed) |
+| Project dictionary | Live large-field merge evaluation, shortened-forename matching, conflict-previewed import, versioned dictionary as workflow input, homonym disambiguation via text anchors | [#48](https://github.com/fmadore/Kalamu/issues/48) (closed) |
+| Multi-step workflows | Multi-input steps (text + accepted dictionary), project-level & export steps, engine-computed whole-run estimates, reusing prior review corrections across reruns | [#49](https://github.com/fmadore/Kalamu/issues/49) (closed) |
 | Document units (items) | Sub-page boundaries (columns/passages), printed page numbers, reusing whole-issue extractions, items as project documents, bounded combining for huge issues, image-document items | [#50](https://github.com/fmadore/Kalamu/issues/50) |
-| Ordered image documents | Reordering/editing pages on existing jobs, multi-image analyses, adding image documents to projects before a job, pairing existing transcriptions with scans | [#52](https://github.com/fmadore/Kalamu/issues/52) |
-| Persistent image preparation | PDF page preparation, moving a fold from the review, manual deskew, automatic crop/deskew | [#53](https://github.com/fmadore/Kalamu/issues/53) |
+| Ordered image documents | Reordering/editing pages on existing jobs, multi-image analyses, adding image documents to projects before a job, pairing existing transcriptions with scans | [#52](https://github.com/fmadore/Kalamu/issues/52) (closed) |
+| Persistent image preparation | PDF page preparation, moving a fold from the review, manual deskew, automatic crop/deskew | [#53](https://github.com/fmadore/Kalamu/issues/53) (closed) |
 | Context-aware processing | Joining continued records rows on export, next-page/image/corrected-row context, normalised & inferred dates/places beside literal values, economy mode | [#54](https://github.com/fmadore/Kalamu/issues/54) |
 | Source-linked review | Moved-block estimated lines in review, reading IDs in XML, linking analysis/TOC/record items to regions, document-scoped drawn regions, imported ALTO/PAGE alignment | [#84](https://github.com/fmadore/Kalamu/issues/84) |
 | Quality review queue | Optional versioned field validation rules, invalid evidence-anchor flags (with `#47`) | [#85](https://github.com/fmadore/Kalamu/issues/85) |
 | Translation | Project glossary from dictionary, offline translation models, economy batches for timed transcripts, preserving times after segment edits | [#167](https://github.com/fmadore/Kalamu/issues/167) |
-| Project file | Merging a colleague's corrections, workflow runs in `.kalamu`, OS file association, Windows ↔ macOS round-trip | [#213](https://github.com/fmadore/Kalamu/issues/213) |
-| Assisted pseudonymisation | Optional replacement table in project file, additional export formats, model-proposed replacements, contextual identifiers & audio muting | [#214](https://github.com/fmadore/Kalamu/issues/214) |
+| Project file | Merging a colleague's corrections, workflow runs in `.kalamu`, OS file association, Windows ↔ macOS round-trip | [#213](https://github.com/fmadore/Kalamu/issues/213) (closed) |
+| Assisted pseudonymisation | Optional replacement table in project file, additional export formats, model-proposed replacements, contextual identifiers & audio muting | [#214](https://github.com/fmadore/Kalamu/issues/214) (closed) |
 | References from Zotero | Storing full reference & citation key for analysis joins, selective overwrite, disambiguating multiple matches, filling shared project metadata | [#217](https://github.com/fmadore/Kalamu/issues/217) |
-| Corrected OCR with ALTO | *Built in `#262`*: frozen page regions on snapshots (and `.kalamu` files), line-for-line layout-preserving correction preset, optional *Send each page’s image alongside its text* (`with_page`), ALTO / PAGE XML / searchable PDF on corrected extractions, and *Read and correct, keeping positions* workflow ([decision](decisions/2026-11-24-correction-keeps-alto.md)) | [#262](https://github.com/fmadore/Kalamu/issues/262) |
-| Own servers | Audio transcription endpoint (`/v1/audio/transcriptions`), OpenRouter live check, OpenAI-style embeddings & reasoning, institutional auth (Azure / Vertex / Bedrock) | [#283](https://github.com/fmadore/Kalamu/issues/283) |
+| Own servers | OpenRouter live check, OpenAI-style embeddings & reasoning, institutional auth (Azure / Vertex / Bedrock) | [#283](https://github.com/fmadore/Kalamu/issues/283) (closed) |
 | Qualitative analysis export | Verifying `.qdpx` in NVivo / MAXQDA / ATLAS.ti before listing it; audio sources in `.qdpx` | [#285](https://github.com/fmadore/Kalamu/issues/285) |
-| Offline / institutional diarisation | Implemented (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM` in pure Rust via `tract-onnx`, shared by Whisper & Cohere Transcribe 2, plus own-server `verbose_json` speaker labels); field-interview evaluation on macOS and Linux remains ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)) | [#310](https://github.com/fmadore/Kalamu/issues/310) |
-| Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) |
+| Offline / institutional diarisation | Implemented (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM` in pure Rust via `tract-onnx`, shared by Whisper & Cohere Transcribe 2, plus own-server `verbose_json` speaker labels); field-interview evaluation on macOS and Linux remains ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)) | [#310](https://github.com/fmadore/Kalamu/issues/310) (closed) |
+| Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) (closed) |
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
 | Quotations of a draft | Check a Word draft's quotations against a project's corrected text: place, page, verdict and differences word by word; local, no model, reusing `#323`'s check | [#478](https://github.com/fmadore/Kalamu/issues/478) |
 | Concordance | Every occurrence of a term in its context, rates per document and over time, spellings of the time; local, beside `#38`'s keyness | [#479](https://github.com/fmadore/Kalamu/issues/479) |
@@ -175,7 +175,7 @@ steps live in [microsoft-store.md](microsoft-store.md), packaging in
 [packaging-msix.md](packaging-msix.md), listing copy in [store-listing.md](store-listing.md) and
 the published policy in [privacy.md](privacy.md). Guide and privacy URLs have been moved to
 `kalamu.frederickmadore.com` ([#228](https://github.com/fmadore/Kalamu/issues/228), closed).
-Version 1.12.0 is live; `2.0.0` is ready to submit.
+Version 1.12.0 is live; `2.1.0` is next to submit.
 
 ## Toward the Mac App Store
 
@@ -192,12 +192,7 @@ disk-image jobs, a French listing, and optional in-app tips
 
 - **German interface** (`src/lib/i18n/de/`, plus `ODER` in project search) and French/German Store
   listings.
-- **Offline transcription alternatives**: Cohere Transcribe 2
-  ([#397](https://github.com/fmadore/Kalamu/issues/397), with runtime findings from `#466`) and
-  Voxtral-Mini-3B-2507 ([#344](https://github.com/fmadore/Kalamu/issues/344)).
-- **Multimodal image search by meaning** with Mistral Multimodal Embed
-  ([#321](https://github.com/fmadore/Kalamu/issues/321)), plus map filtering and projection
-  improvements.
+- **The map of a project**: filtering, and a better projection.
 - **Additional servers and gateways**: Proton Lumo through an own server
   ([#436](https://github.com/fmadore/Kalamu/issues/436)), Ollama cloud models with consent, and
   OpenRouter live verification.

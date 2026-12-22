@@ -6,8 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{
-    Job, JobLimits, PieceStatus, ProgressEvent, Setup, SetupId, SourceFile, SourceId, StopSignal,
-    Task,
+    Job, JobLimits, ProgressEvent, Setup, SetupId, SourceFile, SourceId, StopSignal, Task,
 };
 use kalamu_media::OpenSource;
 
@@ -353,17 +352,7 @@ impl Engine {
                         {
                             let mut failed = state;
                             failure.mark(&mut failed);
-                            engine.store.upsert_piece(&failed)?;
-                            engine.emit(ProgressEvent::PieceUpdated {
-                                job_id: job.id,
-                                setup_id: setup.id,
-                                source_id: source.id,
-                                index: failed.index,
-                                piece: failed.piece,
-                                status: PieceStatus::Failed,
-                                error: failed.error,
-                                preview: None,
-                            });
+                            engine.save(&mut failed, None)?;
                             return Ok(Outcome::Failed);
                         }
                         let keep_layout = crate::placed::is_keep_layout(&setup);

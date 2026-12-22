@@ -198,17 +198,10 @@ export function questionsCommand(cmd: string, a: Record<string, unknown>): unkno
 	switch (cmd) {
 		case 'list_question_sets':
 			return structuredClone(sets);
-		case 'get_question_set':
-			return structuredClone(sets.find((s) => s.id === a.id) ?? null);
 		case 'edit_question_set':
 			return edited(a.saved as SavedQuestions, (a.edit ?? null) as QuestionEdit | null);
 		case 'save_question_set':
 			return stored(a.saved as SavedQuestions);
-		case 'rename_question_set': {
-			const set = sets.find((s) => s.id === a.id);
-			if (!set) throw { id: 'prompt.not_found' };
-			return stored({ ...set, name: freeName(String(a.name)) });
-		}
 		case 'duplicate_question_set': {
 			const set = sets.find((s) => s.id === a.id);
 			if (!set) throw { id: 'prompt.not_found' };

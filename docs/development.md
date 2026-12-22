@@ -138,7 +138,9 @@ model, New job with either, the guide's link in each language; an empty project
 (`e2e/empty-project.spec.ts`): its orientation, gone once a document is added; and the default
 prompts' fields in English and in French (`e2e/default-fields.spec.ts`). They
 start the dev server on port 5173, or reuse one already there; `KALAMU_E2E_PORT=5291` picks
-another, for two checkouts tested side by side.
+another, for two checkouts tested side by side. On CI they open a built copy instead, which
+takes about half the time; `KALAMU_E2E_BUILT=1` does the same here, with no server already on
+the port.
 
 `cargo test` also regenerates the TypeScript types in `src/lib/bindings/` from the Rust
 definitions; commit them with the Rust change. Exporters are checked against golden files in
@@ -769,6 +771,10 @@ weighed, the commits since it and the files they changed. The rule is
 `scripts/release-gate.sh`, run in a clone with every tag; `bash scripts/release-gate.test.sh`
 tries it against throwaway repositories, as CI's `scripts` job does.
 
+The step after it, *What CI said of this commit*, puts a warning at the head of the run when CI's
+last run on `main` for the tag's commit did not succeed, or there is none. It refuses nothing: a
+runner GitHub could not give also leaves CI red. Read it before approving.
+
 To publish a final version without a candidate, which the release notes then say at their top:
 Actions → Release → **Run workflow**, choose the tag itself under *Use workflow from* (Tags →
 `vX.Y.Z`; the `release` environment admits tags only), give the tag again in the first box, and
@@ -885,13 +891,13 @@ A DOI for each release is the maintainer's to set up, once:
    against `CITATION.cff`.
 4. Put the concept DOI (`10.5281/zenodo.<number>`) in three places, in one pull request:
    - `CITATION.cff`, as `doi: '10.5281/zenodo.<number>'` under `license`;
-   - `crates/core/src/citation.rs`, `KALAMU_DOI = Some("10.5281/zenodo.<number>")`: the
+   - `crates/prompts/src/citation.rs`, `KALAMU_DOI = Some("10.5281/zenodo.<number>")`: the
      pipeline's and the workflow's Markdown records then add a line citing it under their
      introduction;
    - `src/lib/citation.ts`, `KALAMU_DOI = '10.5281/zenodo.<number>'`: Settings › About then
      shows it with **To cite Kalamu in a publication, give the version above and its DOI:**.
 
-   A test on each side (`cargo test -p kalamu-core citation`, `src/lib/citation.test.ts`)
+   A test on each side (`cargo test -p kalamu-prompts citation`, `src/lib/citation.test.ts`)
    fails while the three disagree. Until then nothing is shown, never a placeholder.
 5. In the README, replace the comment that marks the DOI badge under *How to cite* with
    Zenodo's badge for the concept DOI (Zenodo's record → the DOI badge → Markdown), and add the

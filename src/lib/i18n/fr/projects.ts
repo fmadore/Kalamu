@@ -391,7 +391,7 @@ export const projects: Messages['projects'] = {
 			'Ces documents ont exactement le même contenu. S’il s’agit d’une même pièce, fusionnez-les : leurs résultats et leurs collections sont réunis, et rien n’est relu.',
 		merge: 'Fusionner dans celui-ci',
 		mergeConfirm: (other: string) =>
-			`Fusionner « ${other} » dans ce document ? Ses résultats et ses collections sont transférés ici, et il est retiré.`
+			`Fusionner « ${other} » dans ce document ? Ses résultats, ses collections, ses étiquettes et ses mémos sont transférés ici, sa description complète les parties laissées vides dans celui-ci, et il est retiré.`
 	}
 };
 

@@ -475,9 +475,6 @@
 	p {
 		margin: 0;
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 	.paging,
 	.tools,
 	.same,

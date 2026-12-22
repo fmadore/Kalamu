@@ -126,9 +126,6 @@
 		display: inline-flex;
 		align-items: center;
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 	.setups {
 		display: grid;
 		gap: var(--space-3);

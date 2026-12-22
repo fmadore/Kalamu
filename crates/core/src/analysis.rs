@@ -14,6 +14,13 @@ pub mod cited;
 pub use crate::records::context::{Inferred, PageContext};
 pub use cited::{CitedEntry, CitedValue, Claim, Evidence};
 
+/// What the interview preset lets a model say of a theme taken from the researcher's own guide
+/// (`SetupOptions::themes`). The preset offers these words and the theme matrix reads them back,
+/// so they are written once; the interface shows them in its own language.
+pub const THEME_FROM_GUIDE: &str = "The researcher's guide";
+/// The same, for a theme that emerged from the interview.
+pub const THEME_FROM_INTERVIEW: &str = "The interview";
+
 /// The fields an analysis fills in for each document, in the order they are shown.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]

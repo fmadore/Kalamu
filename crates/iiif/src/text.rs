@@ -95,9 +95,17 @@ fn gather(value: &Value, language: Option<&str>, out: &mut Vec<(Option<String>, 
 pub fn plain(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut tag: Option<String> = None;
-    for c in text.chars() {
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
         match (&mut tag, c) {
-            (None, '<') => tag = Some(String::new()),
+            // Only what opens a tag: "1450 < 1500" says what it says.
+            (None, '<')
+                if chars
+                    .peek()
+                    .is_some_and(|n| n.is_ascii_alphabetic() || matches!(n, '/' | '!')) =>
+            {
+                tag = Some(String::new());
+            }
             (Some(name), '>') => {
                 // A line or a block ends a word; an inline tag (`<a>`, `<i>`) does not.
                 let name = name.trim_start_matches('/').to_ascii_lowercase();
@@ -113,6 +121,11 @@ pub fn plain(text: &str) -> String {
             (Some(name), c) => name.push(c),
             (None, c) => out.push(c),
         }
+    }
+    // A tag never closed was none: what follows it is kept.
+    if let Some(rest) = tag {
+        out.push('<');
+        out.push_str(&rest);
     }
     let decoded = decode_entities(&out);
     decoded.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -204,5 +217,10 @@ mod tests {
             "Fonds ancien Cote 12 & 13"
         );
         assert_eq!(plain("caf&#233; &#x2014; A&B"), "café — A&B");
+        assert_eq!(plain("1450 < 1500, <i>circa</i>"), "1450 < 1500, circa");
+        assert_eq!(
+            plain("Fonds <ancien, 12 pièces"),
+            "Fonds <ancien, 12 pièces"
+        );
     }
 }

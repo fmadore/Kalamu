@@ -24,7 +24,7 @@
 	import { focusName, jobMenuAt, RowRename } from '#lib/jobActions.svelte.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
 	import { Selection } from '#lib/selection.svelte.js';
-	import { go } from '#lib/nav.svelte.js';
+	import { forget, go } from '#lib/nav.svelte.js';
 	import { forgetJobs } from '#lib/progress.svelte.js';
 	import { app, refreshJobs, refreshProjects } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -144,6 +144,7 @@
 		await action.run(async () => {
 			await api.deleteJobs(ids);
 			forgetJobs(ids);
+			forget((v) => 'jobId' in v && !!v.jobId && ids.includes(v.jobId), { name: 'allJobs' });
 		});
 		selection.clear();
 		await refreshJobs();

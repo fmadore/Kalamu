@@ -74,7 +74,7 @@ const BEFORE = {
 		task: 'text_extraction',
 		setups: [
 			gemini('text_extraction.printed'),
-			{ ...gemini('text_extraction.printed'), provider: 'anthropic', model: 'claude-sonnet-5-5' }
+			{ ...gemini('text_extraction.printed'), provider: 'anthropic', model: 'claude-sonnet-5-6' }
 		],
 		settings: { ...SETTINGS, line_breaks: 'running_text' },
 		output: OUTPUT
@@ -235,7 +235,7 @@ test('a comparison chooses the prompt once, or for each model', async ({ page })
 	const join = step.getByRole('button', { name: 'Choose once for every model' });
 	await expect(join).toBeFocused();
 	const a = step.getByRole('combobox', { name: 'A · Gemini Helium' });
-	const b = step.getByRole('combobox', { name: 'B · Claude Sonnet 5.5' });
+	const b = step.getByRole('combobox', { name: 'B · Claude Sonnet 5.6' });
 	await expect(a.locator('option:checked')).toHaveText('Newspaper or magazine');
 	await expect(b.locator('option:checked')).toHaveText('Newspaper or magazine');
 	await b.selectOption({ label: 'Printed or typed document' });
@@ -255,7 +255,7 @@ test('set-ups whose prompts differ open on a choice for each, and join on the fi
 	const step = main.getByRole('region', { name: /^Which prompt should the model follow\?/ });
 	await step.getByRole('button', { name: 'Choose separately for each model' }).click();
 	await step
-		.getByRole('combobox', { name: 'B · Claude Sonnet 5.5' })
+		.getByRole('combobox', { name: 'B · Claude Sonnet 5.6' })
 		.selectOption({ label: 'Newspaper or magazine' });
 	await step.getByRole('button', { name: 'Choose once for every model' }).click();
 	const group = step.getByRole('radiogroup', { name: PROMPT });

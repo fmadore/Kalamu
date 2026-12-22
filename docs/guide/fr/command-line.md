@@ -269,13 +269,17 @@ dépenses, la cadence des fournisseurs et la mémoire des modèles hors ligne re
   définie dans le terminal n’est pas lue, et `kalamu-cli` le dit en une ligne ; `keys save`,
   `settings set` et `servers` modifient aussitôt ce que l’application elle-même détient. Si le
   Kalamu ouvert n’est pas de la même version que votre `kalamu-cli`, une ligne dit lequel exécute
-  la commande.
+  la commande. Un texte passé à une commande par l’entrée standard (`-`) est refusé au-delà de
+  15 Mo tant que l’application est ouverte : enregistrez-le dans un fichier que vous nommez, ou
+  fermez d’abord Kalamu.
 - **Tant qu’un `kalamu-cli` autonome tourne**, ouvrir Kalamu (ou un second `kalamu-cli` autonome)
   le signale et vous invite à laisser la commande se terminer (code `3` pour un second
   `kalamu-cli`).
 - Si un déplacement du dossier des données attend le prochain lancement de Kalamu, ou si le disque
   d’un dossier déplacé n’est pas branché, `kalamu-cli` s’arrête avec le code `3` plutôt que de
   déplacer des dossiers lui-même.
+- Si `settings.json` est là mais illisible, `kalamu-cli` s’arrête et le laisse tel quel, plutôt que
+  de travailler sans vos plafonds ni vos accords : ouvrez Kalamu, qui le met de côté et le signale.
 - Si la base des traitements est illisible, `kalamu-cli` n’y touche pas : ouvrez Kalamu pour la
   restaurer depuis ses copies de sécurité.
 

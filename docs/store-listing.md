@@ -834,7 +834,7 @@ each estimate before starting: only the first run is large (36 pages read, then 
 3. **Extract text, handwriting** (scene 3): `dodington-1755.jpg` with Gemini 4 Hydrogen, Claude or
    Mistral, lines kept as on the page; correct one word.
 4. **Transcribe audio** (scene 6): `interview-two-speakers.wav` in French with Gemini Transcribe 1
-   or Mistral Voxtral Small Transcribe 3, *Label speakers* ticked (both label the two speakers
+   or Mistral Voxtral Small Transcribe 3.1, *Label speakers* ticked (both label the two speakers
    throughout; Gemini 3.5 Transcribe had labelled none, #384); give both speakers names in the
    review.
 5. **Analyse texts, two set-ups** (the guide's analysis image): from the corrected result of the 5 April issue,

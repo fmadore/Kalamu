@@ -52,8 +52,8 @@ jobs:
   # sends it there. Windows runs it in Chromium, where the frontend job opens the same screens.
   webkit:
     runs-on: macos-latest
-    # The whole suite, one test after the other: about 19 minutes at 400 tests (10 December
-    # 2026), and it grows with each screen tested.
+    # The whole suite, one test after the other: 34 minutes at 577 tests against the dev server
+    # (22 December 2026); against a built copy since (playwright.config.ts), which is faster.
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -134,6 +134,10 @@ jobs:
           # keep the old instruction sets.
           prefix-key: whisper-cpu-${{ runner.arch }}-v2
           cache-on-failure: true
+          # Saved from `main` alone, and restored by every pull request: a pull request's own
+          # caches passed GitHub's 10 GB together and pushed out main's, so builds started from
+          # nothing (22 minutes became 44 on Windows).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # `tauri::generate_context!` needs the front-end folder to exist; the Rust lane does not
       # build the front end, so a stub stands in.
       - name: Front-end stub

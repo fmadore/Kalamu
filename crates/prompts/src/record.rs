@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use kalamu_core::citation::{KALAMU_DOI, doi_url};
+use crate::citation::{KALAMU_DOI, doi_url};
 use kalamu_core::provenance::{GeneratorInfo, ProvenancePrompt};
 use kalamu_core::{
     FieldKind, LanguageChoice, LineBreaks, OutputDestination, RequestSetting, Task, Timestamp,

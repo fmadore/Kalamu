@@ -77,14 +77,20 @@
 		void rotation;
 		drawn = false;
 		const target = untrack(() => shown);
+		// A page left while it was being drawn is closed, which fails its drawing: that says
+		// nothing of the page shown since.
+		let gone = false;
 		page
 			.draw(canvas, target, rotation)
 			.then((done) => {
-				if (!done) return;
+				if (!done || gone) return;
 				drawnAt = target;
 				drawn = true;
 			})
-			.catch(() => (failed = true));
+			.catch(() => {
+				if (!gone) failed = true;
+			});
+		return () => (gone = true);
 	});
 
 	// The zoom: drawn sharp again once it has rested.
@@ -93,16 +99,22 @@
 		const current = untrack(() => page);
 		if (!current || !canvas || !drawn || Math.abs(target - drawnAt) < 1) return;
 		const turned = untrack(() => rotation);
+		let gone = false;
 		const timer = setTimeout(() => {
 			if (!canvas) return;
 			current
 				.draw(canvas, target, turned)
 				.then((done) => {
-					if (done) drawnAt = target;
+					if (done && !gone) drawnAt = target;
 				})
-				.catch(() => (failed = true));
+				.catch(() => {
+					if (!gone) failed = true;
+				});
 		}, 160);
-		return () => clearTimeout(timer);
+		return () => {
+			gone = true;
+			clearTimeout(timer);
+		};
 	});
 </script>
 

@@ -57,7 +57,8 @@ kalamu-cli projects decide entretiens keep "Entretien 3"    # Gardé, ou set-asi
 ```
 
 - `merge-documents <PROJECT> <FROM> <INTO>` fond le premier document dans le second, avec ses
-  résultats et ses liens.
+  résultats, ses liens, ses étiquettes et ses mémos, et sa description pour les parties que le
+  second laisse vides.
 - `delete-documents` retire des documents du projet ; leurs traitements, résultats et fichiers
   restent.
 - `decide <PROJECT> keep|set-aside|clear <DOCUMENTS…>` fait ce que font **Garder** et **Écarter**

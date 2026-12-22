@@ -15,6 +15,7 @@ describe('model tiers', () => {
 		expect(ids(groups[0].models)).toEqual([
 			'claude-fable-5-2',
 			'claude-fable-5-1',
+			'claude-opus-5-6',
 			'claude-opus-5-5'
 		]);
 		expect(ids(groups[2].models)).toEqual(['claude-haiku-5-5']);
@@ -36,6 +37,7 @@ describe('model tiers', () => {
 			'gemini-3.1-pro-preview',
 			'claude-fable-5-2',
 			'claude-fable-5-1',
+			'claude-opus-5-6',
 			'claude-opus-5-5'
 		]);
 		// No Whisper model is set against a cloud model: they have their own heading, most

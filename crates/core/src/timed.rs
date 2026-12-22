@@ -96,11 +96,7 @@ pub(crate) fn parse_stamp(line: &str) -> Option<(u64, &str)> {
 fn split_speaker(rest: &str) -> (Option<String>, &str) {
     if let Some((label, body)) = rest.split_once(':') {
         let label = label.trim();
-        let looks_like_label = !label.is_empty()
-            && label.len() <= 40
-            && label.split_whitespace().count() <= 4
-            && !label.contains('[');
-        if looks_like_label {
+        if crate::speakers::looks_like_label(label) {
             return (Some(label.to_string()), body.trim_start());
         }
     }
@@ -224,6 +220,17 @@ mod tests {
 
     #[test]
     fn timestamps_in_text_become_segments() {
+        // The one rule for a label: a long name in another alphabet is one, a time is not.
+        let named = segments_from_text(
+            "[00:01] Александра Константинопольская: Да.\n[00:02] 12:30 the meeting began",
+            0,
+        );
+        assert_eq!(
+            named[0].speaker.as_deref(),
+            Some("Александра Константинопольская")
+        );
+        assert_eq!(named[1].speaker, None);
+        assert_eq!(named[1].text, "12:30 the meeting began");
         let segs = segments_from_text("[00:01:05] Speaker 2: Oui.\ncontinued\n[01:10] Hm.", 1000);
         assert_eq!(segs.len(), 2);
         assert_eq!(segs[0].start_ms, 66_000);

@@ -433,6 +433,15 @@ pub async fn connect_and_run(
     args: Vec<String>,
     no_keychain: bool,
 ) -> Result<Option<ExitCode>, CliError> {
+    // Read before connecting: what feeds the pipe may take its time (a password manager asking to
+    // be unlocked), and the app closes a connection that does not prove itself at once.
+    let stdin_is_tty = std::io::stdin().is_terminal();
+    let stdin_data = if !stdin_is_tty && command_reads_stdin(&args) {
+        Some(piped(std::io::stdin().lock())?)
+    } else {
+        None
+    };
+
     let mut connected: Option<(TcpStream, Endpoint)> = None;
     for attempt in 0..CONNECT_TRIES {
         if attempt > 0 {
@@ -473,18 +482,7 @@ pub async fn connect_and_run(
         let _ = writeln!(std::io::stderr().lock(), "kalamu-cli: {line}");
     }
 
-    let stdin_is_tty = std::io::stdin().is_terminal();
     let stderr_is_tty = std::io::stderr().is_terminal();
-    let stdin_data = if !stdin_is_tty && command_reads_stdin(&args) {
-        let mut buf = String::new();
-        std::io::stdin()
-            .take(MAX_LINE_BYTES as u64)
-            .read_to_string(&mut buf)
-            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?;
-        Some(buf)
-    } else {
-        None
-    };
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
     let code = run_client_over_stream(
@@ -535,6 +533,30 @@ pub(crate) fn notes_before_handing_over(
         ));
     }
     notes
+}
+
+/// The room left on the line that hands a command over for its arguments and its folder.
+const ARGUMENTS_ROOM: usize = 1024 * 1024;
+
+/// What was piped to the command, whole. More than the app takes on one line is refused, never
+/// cut: a text missing its end would be read as if it were all there.
+pub(crate) fn piped(input: impl std::io::Read) -> Result<String, CliError> {
+    let most = MAX_LINE_BYTES - ARGUMENTS_ROOM;
+    let mut text = String::new();
+    input
+        .take(most as u64 + 1)
+        .read_to_string(&mut text)
+        .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?;
+    // As it travels, its quotes and line breaks escaped.
+    let sent = serde_json::to_string(&text).map_or(usize::MAX, |s| s.len());
+    if text.len() > most || sent > most {
+        return Err(CliError::Usage(format!(
+            "what was piped is longer than Kalamu takes while it is open ({} MB): save it to a \
+             file and name the file, or close Kalamu first",
+            most / (1024 * 1024)
+        )));
+    }
+    Ok(text)
 }
 
 /// Whether `args` expects piped standard input (`-` file argument or `keys save`).

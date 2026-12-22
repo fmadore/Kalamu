@@ -17,11 +17,6 @@ pub fn list_question_sets(state: State<'_, AppState>) -> Vec<SavedQuestions> {
     crate::lock(&state.questions).list()
 }
 
-#[tauri::command]
-pub fn get_question_set(state: State<'_, AppState>, id: String) -> CmdResult<SavedQuestions> {
-    Ok(crate::lock(&state.questions).get(&id)?)
-}
-
 /// The set with one edit made (none: as it is), the keys saving it would give and what keeps
 /// it from being saved, placed on its question. Nothing is saved: the editor's *Save* does.
 #[tauri::command]
@@ -43,16 +38,6 @@ pub async fn save_question_set(
 ) -> CmdResult<SavedQuestions> {
     let questions = state.questions.clone();
     super::off_thread(move || Ok(crate::lock(&questions).save(saved)?)).await
-}
-
-#[tauri::command]
-pub async fn rename_question_set(
-    state: State<'_, AppState>,
-    id: String,
-    name: String,
-) -> CmdResult<SavedQuestions> {
-    let questions = state.questions.clone();
-    super::off_thread(move || Ok(crate::lock(&questions).rename(&id, &name)?)).await
 }
 
 #[tauri::command]

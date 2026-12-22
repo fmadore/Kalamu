@@ -85,6 +85,7 @@ impl Engine {
                     task: job.task,
                     model: &setup.model,
                     analysis: setup.prompt.schema.as_ref(),
+                    speakers: setup.options.diarize,
                 };
                 let ids: Vec<String> = batch.items.iter().map(|i| i.id.clone()).collect();
                 let remote = batch.remote_id.clone().unwrap_or_default();

@@ -2,6 +2,7 @@
 //! so the engine and the interface read the same values.
 
 use std::collections::BTreeMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use kalamu_core::{ExportFormat, ExportOptions, LanguageCode, OutputDestination, ProviderId};
@@ -91,18 +92,25 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// The saved settings, or the defaults when there are none; why, when the file is there and
+    /// cannot be read or understood. Nothing is moved: what a shell without a window asks, since
+    /// it cannot show the researcher that their limits and consents are gone.
+    pub fn read(path: &Path) -> Result<Self, String> {
+        match std::fs::read_to_string(path) {
+            Ok(text) => serde_json::from_str(&text).map_err(|e| e.to_string()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
     /// The saved settings, or the defaults when there are none. A file that cannot be read or
     /// understood does not block the launch, and is not overwritten at the next save either: it
     /// is moved aside ([`set_aside_name`]), and where it went is returned for the interface to
     /// say once.
     pub fn load(path: &Path) -> (Self, Option<PathBuf>) {
-        let failure = match std::fs::read_to_string(path) {
-            Ok(text) => match serde_json::from_str(&text) {
-                Ok(settings) => return (settings, None),
-                Err(e) => e.to_string(),
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (Self::default(), None),
-            Err(e) => e.to_string(),
+        let failure = match Self::read(path) {
+            Ok(settings) => return (settings, None),
+            Err(failure) => failure,
         };
         let aside = set_aside_name(path, |p| p.symlink_metadata().is_ok());
         match std::fs::rename(path, &aside) {
@@ -275,7 +283,11 @@ pub(crate) fn set_aside_name(path: &Path, taken: impl Fn(&Path) -> bool) -> Path
 pub fn write_json(path: &Path, value: &impl Serialize) -> std::io::Result<()> {
     let json = serde_json::to_string_pretty(value).map_err(std::io::Error::other)?;
     let tmp = path.with_extension("json.pending");
-    std::fs::write(&tmp, json)?;
+    // On the disk before it takes the file's place: a power cut must not leave it empty.
+    let mut file = std::fs::File::create(&tmp)?;
+    file.write_all(json.as_bytes())?;
+    file.sync_all()?;
+    drop(file);
     std::fs::rename(&tmp, path)
 }
 

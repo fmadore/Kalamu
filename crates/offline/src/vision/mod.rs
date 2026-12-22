@@ -34,7 +34,9 @@ use crate::device::{Backend, Placement, Speeds};
 use crate::hardware::MemoryRequirement;
 use crate::host::{LlamaHost, Work, fingerprint, lock};
 use crate::llama::{PageFile, SILENCE, page_image};
-use crate::llama_server::{Server, Wanted, Warm};
+use crate::llama_server::{
+    Server, Wanted, Warm, off_the_runtime, same_device, take_turn, version_of,
+};
 use crate::models::{ModelFile, ModelManager, ModelSet};
 
 use answer::{blocks, grounded, without_runaway};
@@ -291,7 +293,6 @@ pub(super) const BATCH: u32 = 4096;
 
 const ENGINE_LABEL: &str = "offline OCR model's engine";
 const START_LIMIT: Duration = SILENCE;
-const ASK_LIMIT: Duration = SILENCE;
 
 pub struct Vision {
     inner: Arc<Inner>,
@@ -523,28 +524,18 @@ impl Provider for Vision {
         let bytes = request.input.bytes.clone();
         let mime = request.input.mime.clone();
         let stop = request.stop.clone();
-        let (raw_text, truncated, version) = tokio::task::spawn_blocking(move || {
+        let (raw_text, truncated, version) = off_the_runtime("The offline OCR model", move || {
             // Where `sent_settings` said, just before, that this page would be read. Asked here,
             // off the runtime's workers: it may wait for the graphics builds to list their
             // devices.
             let planned = inner.placement(recipe, true);
-            let turn = inner.host.turn();
-            // A pause that came while waiting for the turn.
-            if stop.is_stopped() {
-                return Err(ProviderError::Interrupted);
-            }
-            // The page is being read from here: a pause lets it finish, only a stop at once
-            // ends it.
-            let stop = stop.in_flight();
-            // A page failed on the graphics processor, or Settings changed, while this one
-            // waited: sent again, its record names where it is read.
+            let (turn, stop) = take_turn(&inner.host, &stop)?;
             let placement = inner.placement(recipe, true);
-            if placement != planned {
-                return Err(ProviderError::Transient(
-                    "Offline OCR models moved to another device; the page is read again there"
-                        .into(),
-                ));
-            }
+            same_device(
+                &planned,
+                &placement,
+                "Offline OCR models moved to another device; the page is read again there",
+            )?;
             let llama = inner.host.program(&placement)?;
             let leases = inner.models.verified_leases(model)?;
             let (image, extension) = page_image(&bytes, &mime, recipe.max_side)?;
@@ -586,7 +577,7 @@ impl Provider for Vision {
                         Ok((server, ()))
                     },
                     |server, ()| {
-                        let reply = server.post("/v1/chat/completions", &body, &stop, ASK_LIMIT)?;
+                        let reply = server.chat(&body, &stop, SILENCE)?;
                         parse_reply(&reply, recipe.max_tokens)
                     },
                 );
@@ -639,10 +630,7 @@ impl Provider for Vision {
             let truncated = run.generated.is_some_and(|n| n >= recipe.max_tokens);
             Ok((run.text, truncated, inner.host.version().to_owned()))
         })
-        .await
-        .map_err(|e| {
-            ProviderError::Other(format!("The offline OCR model stopped unexpectedly: {e}"))
-        })??;
+        .await?;
         let answer = if truncated {
             without_runaway(&raw_text)
         } else {
@@ -662,10 +650,7 @@ impl Provider for Vision {
                 pages: 1,
                 ..Usage::default()
             },
-            model_version: Some(format!(
-                "{} llama.cpp {version}",
-                model.file.trim_end_matches(".gguf")
-            )),
+            model_version: Some(version_of(model, &version)),
             fields: Vec::new(),
             regions,
             truncated,

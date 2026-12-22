@@ -28,7 +28,7 @@
 	import { changed, type Draft } from '#lib/described.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDate, messages } from '#lib/i18n/index.js';
-	import { go, returnTo, settle } from '#lib/nav.svelte.js';
+	import { forget, go, guardDraft, leaveThen, returnTo, settle } from '#lib/nav.svelte.js';
 	import { app, refreshProjects, takeFiles, type ProjectPane } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
@@ -98,11 +98,15 @@
 		}
 	});
 
-	/** Shows a pane, remembered on this computer and in the view, so Back returns to it. */
+	/** Shows a pane, remembered on this computer and in the view, so Back returns to it. A note
+	 * being written on the one left is asked about first. */
 	function showPane(to: ProjectPane) {
-		pane = to;
-		keepFor(PANE_KEY, projectId, to, 100);
-		if (app.view.name === 'projects') settle({ ...app.view, pane: to });
+		if (to === pane) return;
+		leaveThen(() => {
+			pane = to;
+			keepFor(PANE_KEY, projectId, to, 100);
+			if (app.view.name === 'projects') settle({ ...app.view, pane: to });
+		});
 	}
 
 	const project = $derived(view?.project);
@@ -136,6 +140,15 @@
 		editing = true;
 	}
 
+	/** The project's details being edited are asked about before they are lost. */
+	const unsaved = $derived(
+		editing &&
+			(draftName !== (project?.name ?? '') ||
+				draftDescription !== (project?.description ?? '') ||
+				changed(draftDefaults, project?.source_defaults ?? {}))
+	);
+	onMount(() => guardDraft({ dirty: () => unsaved, discard: () => (editing = false) }));
+
 	async function saveEdit(e: SubmitEvent) {
 		e.preventDefault();
 		const defaults = $state.snapshot(draftDefaults);
@@ -159,7 +172,7 @@
 		if (!(await ask(m.projects.deleteConfirm(project.name, view?.copied_originals ?? 0)))) return;
 		try {
 			await api.deleteProject(projectId);
-			go({ name: 'projects' });
+			forget((v) => 'projectId' in v && v.projectId === projectId, { name: 'projects' });
 		} catch (e) {
 			action.fail(e);
 		}

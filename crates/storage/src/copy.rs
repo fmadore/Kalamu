@@ -19,13 +19,15 @@ use crate::walk::{from_parts, parts, top, walk};
 use crate::{DATABASES, FAILED, LOCK, MARKER, MOVED_NOTE, MoveError, REQUEST, write_atomic};
 
 /// Names at the top of the data folder never moved, whatever the shell adds: the logs (on
-/// Windows, inside the data folder; Kalamu writes new ones in the new folder) and working files
-/// made again when needed.
-const NEVER_MOVED: [&str; 4] = [
+/// Windows, inside the data folder; Kalamu writes new ones in the new folder), working files
+/// made again when needed, and the file through which `kalamu-cli` finds the open app, which
+/// holds this launch's token.
+const NEVER_MOVED: [&str; 5] = [
     "logs",
     "listening",
     "offline-scratch",
     "project-file-scratch",
+    "kalamu-ipc.json",
 ];
 
 /// How much is read and written at once.

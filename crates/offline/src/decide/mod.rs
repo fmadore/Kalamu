@@ -40,7 +40,7 @@ use crate::host::LlamaHost;
 use crate::llama::{RunError, SILENCE, page_image};
 use crate::models::{ModelFile, ModelManager, ModelSet};
 
-use crate::llama_server::{Reply, Server, Wanted, Warm};
+use crate::llama_server::{Reply, Server, Wanted, Warm, off_the_runtime, take_turn, version_of};
 
 /// Liquid AI's GGUF conversion of d1-2B, reconverted on 17 December 2026 with the calibration
 /// tables the model's answers are scaled by. Under the LFM Open License v1.0, not a free licence:
@@ -97,7 +97,7 @@ pub static DECISION_MODELS: [ModelFile; 3] = [
         source: D1_2B,
         languages: &[],
         pair: Some(&D1_2B_ENCODER),
-        memory: Some(MemoryRequirement::new(3.0, 8, true)),
+        memory: Some(MemoryRequirement::new(3.0, 8, true).on_the_processor_build()),
     },
     ModelFile {
         id: "d1-omni-2b",
@@ -107,7 +107,7 @@ pub static DECISION_MODELS: [ModelFile; 3] = [
         source: D1_OMNI_2B,
         languages: &[],
         pair: Some(&D1_OMNI_2B_ENCODER),
-        memory: Some(MemoryRequirement::new(3.0, 8, true)),
+        memory: Some(MemoryRequirement::new(3.0, 8, true).on_the_processor_build()),
     },
     ModelFile {
         id: "nemotron-3.5-decision-8b",
@@ -120,7 +120,7 @@ pub static DECISION_MODELS: [ModelFile; 3] = [
         // Live-measured on Apple Silicon (btsam2, llama-server v1.2.0 at -c 8192): 6.60 GiB idle
         // RSS, 6.93 GiB peak RSS at 6,073 tokens. Comfortable on 16 GB+ machines, too large for
         // 8 GB laptops.
-        memory: Some(MemoryRequirement::new(7.5, 16, true)),
+        memory: Some(MemoryRequirement::new(7.5, 16, true).on_the_processor_build()),
     },
 ];
 
@@ -188,8 +188,11 @@ const IMAGE_MAX_SIDE: u32 = 1520;
 const ENGINE_LABEL: &str = "offline decision model's engine";
 /// How long the server may take to load its model: two gigabytes from a slow disk.
 const START_LIMIT: Duration = SILENCE;
-/// How long one request may take: a long text with many questions on a slow processor.
-const ASK_LIMIT: Duration = SILENCE;
+/// How long one request may take: a text of the model's whole context, read in one batch with
+/// many questions on a slow processor. The server answers in one go and says nothing before, so
+/// this bounds the whole answer, where a chat's only bounds a silence; on the processor alone,
+/// where no graphics driver can hang.
+const ASK_LIMIT: Duration = Duration::from_secs(3600);
 /// What a picture is read as, without a state of its own: the picture is the whole state.
 const NO_STATE: Value = Value::Null;
 
@@ -347,13 +350,8 @@ impl Decider {
         self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
-        let (reply, version) = tokio::task::spawn_blocking(move || {
-            let turn = inner.host.turn();
-            if stop.is_stopped() {
-                return Err(ProviderError::Interrupted);
-            }
-            // Under way from here: a pause lets it finish, only a stop at once ends it.
-            let stop = stop.in_flight();
+        let (reply, version) = off_the_runtime("The offline decision model", move || {
+            let (turn, stop) = take_turn(&inner.host, &stop)?;
             let body = serde_json::to_vec(&body(piece, &input, asked)?)
                 .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
             drop(input);
@@ -384,18 +382,10 @@ impl Decider {
             );
             Ok((asked?, inner.host.version().to_owned()))
         })
-        .await
-        .map_err(|e| {
-            ProviderError::Other(format!(
-                "The offline decision model stopped unexpectedly: {e}"
-            ))
-        })??;
+        .await?;
         let answer = read(reply, questions)?;
         Ok(ProcessOutput {
-            model_version: Some(format!(
-                "{} llama.cpp {version}",
-                model.file.trim_end_matches(".gguf")
-            )),
+            model_version: Some(version_of(model, &version)),
             ..answer
         })
     }

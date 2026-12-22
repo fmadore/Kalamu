@@ -210,3 +210,17 @@ test.describe('in French', () => {
 		await expect(rows).not.toContainText('output limit');
 	});
 });
+
+test('a long value is read whole in its cell', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await openView(page, 'review-records');
+	const cell = page.getByRole('main').getByRole('textbox', { name: 'Address, row 1' });
+	await cell.fill('Avenue William-Ponty, angle de la rue Félix-Faure, maison Maurel et Prom');
+	await page.keyboard.press('Enter');
+	await expect(cell).toHaveValue(/Maurel et Prom$/);
+	const cut = await cell.evaluate((el) => [
+		el.scrollWidth - el.clientWidth,
+		el.scrollHeight - el.clientHeight
+	]);
+	expect(Math.max(...cut)).toBeLessThanOrEqual(1);
+});

@@ -1,0 +1,173 @@
+<script lang="ts">
+	// Every result read from one document across jobs, task by task, each opening its review,
+	// marked preferred or taken off the document.
+	import Icon from './Icon.svelte';
+	import Missing from './Missing.svelte';
+	import UseTextMenu from './UseTextMenu.svelte';
+	import type { DocumentResult } from '#lib/bindings/DocumentResult.js';
+	import type { Task } from '#lib/bindings/Task.js';
+	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
+	import { go } from '#lib/nav.svelte.js';
+	import { rulesFor } from '#lib/newJob.js';
+	import { app } from '#lib/state.svelte.js';
+
+	let {
+		results,
+		project,
+		heading = $bindable(null),
+		onopen,
+		onprefer,
+		ondetach,
+		onerror
+	}: {
+		results: DocumentResult[];
+		project: { id: string; name: string };
+		/** The section's heading, which the bar over it brings into view. */
+		heading?: HTMLHeadingElement | null;
+		onopen: (result: DocumentResult) => void;
+		onprefer: (result: DocumentResult) => void;
+		ondetach: (result: DocumentResult) => void;
+		onerror: (message: string | null) => void;
+	} = $props();
+
+	const m = messages();
+
+	const byTask = $derived.by(() => {
+		const groups = new Map<Task, DocumentResult[]>();
+		for (const r of results) {
+			groups.set(r.task, [...(groups.get(r.task) ?? []), r]);
+		}
+		return [...groups.entries()];
+	});
+</script>
+
+<section class="card block" aria-labelledby="results-title">
+	<h2 id="results-title" bind:this={heading}>{m.projects.document.results}</h2>
+	{#if byTask.length === 0}
+		<p class="muted">{m.projects.document.noResults}</p>
+	{/if}
+	{#each byTask as [task, read] (task)}
+		<div class="task">
+			<h3><Icon name={task} size={14} />{m.task[task]}</h3>
+			<!-- In a window narrowed (or zoomed) past its seven columns, the table scrolls in its
+			     own frame rather than push the page sideways. -->
+			<div class="results-frame">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>{m.projects.document.job}</th>
+							<th>{m.projects.document.setup}</th>
+							<th>{m.projects.document.progress}</th>
+							<th>{m.projects.document.reviewed}</th>
+							<th>{m.projects.document.cost}</th>
+							<th><span class="sr-only">{m.projects.document.preferred}</span></th>
+							<th><span class="sr-only">{m.projects.document.open}</span></th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each read as r (`${r.job_id}/${r.setup_id}`)}
+							<tr class:preferred={r.preferred}>
+								<td>
+									<span class="job">{r.job_name}</span>
+									<span class="muted small num">
+										{formatDateTime(r.created_at)} · {m.status[r.job_status]}
+									</span>
+								</td>
+								<td class="mono small">{r.model}</td>
+								<td class="num">
+									{m.projects.document.pieces(r.finished, r.pieces, r.failed)}
+								</td>
+								<td class="num">
+									{m.projects.document.reviewedCount(r.reviewed, r.pieces, r.corrected)}
+								</td>
+								<td class="num">
+									{#if r.cost_usd !== null}{formatUsd(r.cost_usd)}{:else}<Missing />{/if}
+								</td>
+								<td>
+									<button
+										class="btn ghost sm"
+										class:on={r.preferred}
+										aria-pressed={r.preferred}
+										title={m.projects.document.preferHint}
+										onclick={() => onprefer(r)}
+									>
+										<Icon name="star" size={14} filled={r.preferred} />{r.preferred
+											? m.projects.document.preferred
+											: m.projects.document.prefer}
+									</button>
+								</td>
+								<td class="open">
+									<button class="btn sm" onclick={() => onopen(r)}>
+										{m.projects.document.open}
+									</button>
+									<button
+										class="btn ghost sm"
+										onclick={() => go({ name: 'jobs', jobId: r.job_id })}
+									>
+										{m.projects.document.openJob}
+									</button>
+									{#if rulesFor(app.rules, r.task).yields_text && r.finished > 0}
+										<UseTextMenu
+											small
+											jobId={r.job_id}
+											setupId={r.setup_id}
+											sourceId={r.source_id}
+											task={r.task}
+											{project}
+											{onerror}
+										/>
+									{/if}
+									<button
+										class="btn ghost sm icon"
+										aria-label={m.projects.document.detach}
+										title={m.projects.document.detach}
+										onclick={() => ondetach(r)}
+									>
+										<Icon name="unlink" size={14} />
+									</button>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	{/each}
+</section>
+
+<style>
+	.block {
+		display: grid;
+		gap: var(--space-2);
+		padding-top: var(--space-4);
+	}
+	.task {
+		display: grid;
+		gap: var(--space-2);
+		margin-top: var(--space-2);
+	}
+	.task h3 {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.job {
+		display: block;
+		color: var(--text-bright);
+		font-weight: 500;
+	}
+	tr.preferred td {
+		background: var(--hand-wash);
+	}
+	.on {
+		color: var(--hand);
+	}
+	/* The result's actions: on one line when the pane allows, else wrapping between buttons
+	   rather than widening the table past the pane. */
+	.open {
+		line-height: 2.25;
+	}
+	.results-frame {
+		overflow-x: auto;
+	}
+</style>

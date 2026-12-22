@@ -420,6 +420,7 @@ mod tests {
             task: Task::TextExtraction,
             model: "gemini-3.8-flash",
             analysis: None,
+            speakers: false,
         }
     }
 

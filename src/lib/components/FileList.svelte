@@ -375,10 +375,6 @@
 		gap: var(--space-2);
 		align-items: center;
 	}
-	.hint {
-		font-size: var(--type-xs);
-		color: var(--text-muted);
-	}
 	/* The files as a table: name, size, remove; a check's fix right under its file. */
 	.files {
 		list-style: none;

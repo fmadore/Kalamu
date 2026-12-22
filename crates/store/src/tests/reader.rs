@@ -171,6 +171,24 @@ fn the_database_closes_whole_and_opens_again() -> Result<(), StoreError> {
     Ok(())
 }
 
+/// Clearing results gives the space back to the system: the log the rewrite went through does
+/// not stay behind, as large as the database.
+#[test]
+fn clearing_results_leaves_no_log_the_size_of_the_database() -> Result<(), StoreError> {
+    let dir = temp()?;
+    let path = dir.path().join("jobs.sqlite");
+    let store = SqliteStore::open(&path)?;
+    for _ in 0..200 {
+        store.create_job(&job())?;
+    }
+    store.prune_results()?;
+    let size = |name: &str| std::fs::metadata(dir.path().join(name)).map_or(0, |m| m.len());
+    assert!(size("jobs.sqlite") > 100_000);
+    assert_eq!(size("jobs.sqlite-wal"), 0);
+    assert_eq!(store.list_jobs()?.len(), 200);
+    Ok(())
+}
+
 /// A whole copy made while both connections are open (the daily copy, a data folder moved)
 /// holds what was written, and the store goes on reading and writing.
 #[test]

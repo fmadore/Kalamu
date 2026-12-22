@@ -272,7 +272,4 @@
 	.name:disabled {
 		cursor: progress;
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 </style>

@@ -300,10 +300,12 @@ fn unescaped(raw: &str) -> String {
     out
 }
 
-/// The names of `author` or `editor`, split at ` and ` outside braces.
+/// The names of `author` or `editor`, split at ` and ` outside braces. A long list goes over
+/// several lines, so any run of spaces, tabs and line breaks is read as one space.
 fn names(raw: &str) -> Vec<Name> {
+    let raw = raw.split_whitespace().collect::<Vec<_>>().join(" ");
     split_outside_braces(
-        raw,
+        &raw,
         |rest| {
             let lower = rest.get(..5).map(str::to_ascii_lowercase);
             lower.as_deref() == Some(" and ")

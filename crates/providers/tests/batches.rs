@@ -86,6 +86,7 @@ fn context(model: &str) -> BatchContext<'_> {
         task: Task::TextExtraction,
         model,
         analysis: None,
+        speakers: false,
     }
 }
 
@@ -1347,6 +1348,7 @@ async fn mistral_batches_recordings_uploaded_one_by_one() {
         task: Task::AudioTranscription,
         model: "voxtral-mini-transcribe-3-0",
         analysis: None,
+        speakers: true,
     };
     let Ok(BatchProgress::Ended(mut answers)) =
         mistral.poll_batch(&key, "job_audio", ctx, &ids).await
@@ -1362,6 +1364,7 @@ async fn mistral_batches_recordings_uploaded_one_by_one() {
     );
     let out = answers[1].1.as_ref().ok();
     assert_eq!(out.map(|o| o.segments.len()), Some(1));
+    assert_eq!(out.map(|o| o.warnings.len()), Some(0));
     assert_eq!(
         out.and_then(|o| o.segments[0].speaker.as_deref()),
         Some("Speaker 2")

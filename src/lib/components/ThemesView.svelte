@@ -18,7 +18,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { clock } from '#lib/pieces.js';
 	import { folded } from '#lib/search.js';
-	import { go } from '#lib/nav.svelte.js';
+	import { go, leaveThen } from '#lib/nav.svelte.js';
 	import { app } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { defaultForProvider, emptyChoices, runsNow } from '#lib/taskChoices.svelte.js';
@@ -154,12 +154,15 @@
 		return [speakers, turns, time].filter((x): x is string => x !== null).join(' · ');
 	}
 
+	/** Opens a theme's quotations; a memo being written on another is asked about first. */
 	function openCell(row: ThemeRow, docId: string | null) {
-		selectedTheme = row;
-		selectedDocId = docId;
-		openQuotationMemo = null;
-		synthOpen = false;
-		synthPanel?.reset();
+		leaveThen(() => {
+			selectedTheme = row;
+			selectedDocId = docId;
+			openQuotationMemo = null;
+			synthOpen = false;
+			synthPanel?.reset();
+		});
 	}
 
 	async function exportMatrix() {
@@ -339,7 +342,7 @@
 					>
 						<Icon name="analysis" size={14} />{t.synthesise}
 					</button>
-					<button class="btn ghost sm" onclick={() => (selectedTheme = null)}>
+					<button class="btn ghost sm" onclick={() => leaveThen(() => (selectedTheme = null))}>
 						{t.closeDrawer}
 					</button>
 				</div>
@@ -388,7 +391,8 @@
 							</button>
 							<button
 								class="btn ghost sm"
-								onclick={() => (openQuotationMemo = openQuotationMemo === qKey ? null : qKey)}
+								onclick={() =>
+									leaveThen(() => (openQuotationMemo = openQuotationMemo === qKey ? null : qKey))}
 							>
 								<Icon name="edit" size={12} />{m.memos.noteQuotation}
 							</button>
@@ -474,7 +478,7 @@
 		padding: 0;
 		font: inherit;
 		font-weight: 600;
-		color: var(--hand);
+		color: var(--text-bright);
 		cursor: pointer;
 		text-align: left;
 	}
@@ -493,8 +497,8 @@
 		font: inherit;
 	}
 	.cell-btn.active {
-		border-color: var(--hand);
-		background: var(--hand-wash);
+		border-color: var(--text-bright);
+		background: var(--wash);
 	}
 	.block {
 		display: grid;

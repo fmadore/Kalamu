@@ -38,7 +38,7 @@
 	} from '#lib/projects.js';
 	import { answeredDocuments, rowAnswers } from '#lib/screening.js';
 	import { Selection } from '#lib/selection.svelte.js';
-	import { go } from '#lib/nav.svelte.js';
+	import { forgetDocuments, go } from '#lib/nav.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { api } from '#lib/tauri.js';
@@ -236,6 +236,7 @@
 		await action.run(
 			() => api.deleteDocuments(projectId, [doc.id]),
 			async () => {
+				forgetDocuments(projectId, [doc.id]);
 				if (selection.has(doc.id)) selection.toggle(doc.id);
 				await onchange();
 				await tick();

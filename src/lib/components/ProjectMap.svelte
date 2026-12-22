@@ -226,6 +226,9 @@
 		align-content: start;
 		min-width: 0;
 	}
+	.map-view > .btn {
+		justify-self: start;
+	}
 	.lede {
 		max-width: 44rem;
 		font-size: var(--type-sm);
@@ -349,9 +352,6 @@
 	.row[aria-pressed='true'] {
 		background: var(--wash);
 		color: var(--text-bright);
-	}
-	.small {
-		font-size: var(--type-xs);
 	}
 	.link {
 		padding: 0;

@@ -109,6 +109,8 @@
 			costs = [];
 			return;
 		}
+		// An estimate for files since changed never takes the place of a later one's.
+		let gone = false;
 		void Promise.all(
 			workflow.steps.map(async (step) => {
 				if (step.input.kind !== 'sources') return undefined;
@@ -125,7 +127,10 @@
 					return null;
 				}
 			})
-		).then((c) => (costs = c));
+		).then((c) => {
+			if (!gone) costs = c;
+		});
+		return () => (gone = true);
 	});
 
 	function cost(i: number): string {

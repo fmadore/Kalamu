@@ -6,13 +6,10 @@
 	// to start: a model on this computer, or a provider's key.
 	import { tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { AUTHOR_URL, CREDIT_URLS } from '#lib/credits.js';
-	import { doiUrl } from '#lib/citation.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { describeError } from '#lib/errors.js';
-	import { guideUrl } from '#lib/guide.js';
 	import settingsLimits from '#lib/settingsLimits.json';
-	import { formatDay, localeNames, messages, placeholders } from '#lib/i18n/index.js';
+	import { formatDay, localeNames, messages } from '#lib/i18n/index.js';
 	import type { OfflineTaskKey } from '#lib/offlineIndex.js';
 	import { osNames } from '#lib/platform.js';
 	import { ask } from '#lib/dialogs.js';
@@ -33,20 +30,16 @@
 		type SettingsTab
 	} from '#lib/state.svelte.js';
 	import { openLink, sayFailure, toast } from '#lib/toast.svelte.js';
+	import AboutSettings from './AboutSettings.svelte';
 	import CommandLineSection from './CommandLineSection.svelte';
 	import DatabaseCopies from './DatabaseCopies.svelte';
-	import DiagnosticsDialog from './DiagnosticsDialog.svelte';
-	import ExternalLink from './ExternalLink.svelte';
 	import FirstLaunch from './FirstLaunch.svelte';
-	import Icon from './Icon.svelte';
 	import OfflineModels from './OfflineModels.svelte';
 	import OtherServers from './OtherServers.svelte';
-	import ReportLink from './ReportLink.svelte';
 	import SettingsSearch from './SettingsSearch.svelte';
 	import SpendingSettings from './SpendingSettings.svelte';
 	import StorageSection from './StorageSection.svelte';
 	import StoredAnswers from './StoredAnswers.svelte';
-	import SupportLink from './SupportLink.svelte';
 	import TextSizeSettings from './TextSizeSettings.svelte';
 
 	const m = messages();
@@ -62,8 +55,6 @@
 	];
 	/** Narrow windows replace the seven tabs with a single compact section picker. */
 	const narrow = new MediaQuery('max-width: 760px');
-	/** Kalamu's DOI as a link, for About; `null` until it has one. */
-	const citeUrl = doiUrl();
 	const tab = $derived<SettingsTab>((app.view.name === 'settings' && app.view.tab) || 'keys');
 	const firstLaunch = $derived(!readyToWork());
 	const explicitTab = $derived<SettingsTab | undefined>(
@@ -388,8 +379,6 @@
 	/** Whether the last model list downloaded failed Kalamu's checks and was set aside; said
 	 *  under the date of the list in use until one passes. */
 	let catalogRefused = $state(false);
-	/** Whether Save a diagnostics file… is open (About). */
-	let diagnosticsOpen = $state(false);
 	async function readCatalogRefused() {
 		catalogRefused = await api.catalogRefused().catch(() => false);
 	}
@@ -710,75 +699,7 @@
 			{:else if tab === 'spending'}
 				<SpendingSettings onsave={saveSettings} />
 			{:else if tab === 'about'}
-				<section class="card block" aria-labelledby="about">
-					<h2 id="about">{m.settings.aboutTitle}</h2>
-					<p>{m.settings.version(app.info?.version ?? '')}</p>
-					{#if app.release}
-						<p class="small">
-							{m.settings.newerRelease(app.release.version)}
-							<ExternalLink href={app.release.url}>{m.settings.releasePage}</ExternalLink>
-						</p>
-					{/if}
-					<p class="small">
-						{m.settings.dataFolder}{m.common.colon} <span class="path">{app.info?.data_dir}</span>
-					</p>
-					<p class="small">
-						{m.settings.aboutGuide}
-						<ExternalLink href={guideUrl()}>{m.shell.guideLink}</ExternalLink>
-						<button class="btn ghost sm" onclick={() => go({ name: 'glossary', term: 'keyboard' })}>
-							{m.glossary.keysTitle}
-						</button>
-					</p>
-					<!-- Nothing until Kalamu has a DOI (#291): never a placeholder. -->
-					{#if citeUrl}
-						<p class="small">
-							{m.settings.aboutCite}
-							<ExternalLink href={citeUrl}>{citeUrl}</ExternalLink>
-						</p>
-					{/if}
-					<p class="muted small">{m.settings.privacy}</p>
-					<p class="muted small">
-						{#each placeholders(m.settings.credits) as part, i (i)}{#if 'name' in part}<ExternalLink
-									href={CREDIT_URLS[part.name] ?? ''}
-								>
-									{m.settings.creditNames[part.name as keyof typeof m.settings.creditNames] ??
-										part.name}
-								</ExternalLink>{:else}{part.text}{/if}{/each}
-					</p>
-					<p class="muted small">{m.report.note}</p>
-					<!-- The diagnostics file beside it, in every build, the Mac App Store's too: it is
-				     saved where the researcher chooses and sent by nobody. -->
-					<div class="report">
-						<ReportLink />
-						<button
-							type="button"
-							id="settings-diagnostics"
-							class="btn sm"
-							onclick={() => (diagnosticsOpen = true)}
-						>
-							<Icon name="download" size={14} />{m.diagnostics.button}
-						</button>
-					</div>
-					{#if diagnosticsOpen}
-						<DiagnosticsDialog onclose={() => (diagnosticsOpen = false)} />
-					{/if}
-				</section>
-
-				<!-- Last, so it is there for anyone who looks and in the way of nobody. Not in the
-			     Mac App Store's build, whose rules allow tips only through Apple's payments. -->
-				{#if !app.info?.app_store}
-					<section class="card block" aria-labelledby="support">
-						<h2 id="support">{m.support.title}</h2>
-						<p class="muted small">
-							{#each placeholders(m.support.note) as part, i (i)}{#if 'name' in part}<ExternalLink
-										href={AUTHOR_URL}
-									>
-										Frédérick Madore
-									</ExternalLink>{:else}{part.text}{/if}{/each}
-						</p>
-						<SupportLink />
-					</section>
-				{/if}
+				<AboutSettings />
 			{/if}
 		</div>
 	{/if}
@@ -810,12 +731,6 @@
 	.section-picker {
 		width: 100%;
 		min-width: 0;
-	}
-	/* Report a problem and the diagnostics file beside it, wrapping in a narrow window. */
-	.report {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 	}
 	/* Compact return strip shown when browsing Settings tabs before a model or key is set up. */
 	.welcome-strip {
@@ -883,9 +798,6 @@
 	}
 	.small {
 		font-size: var(--type-sm);
-	}
-	.path {
-		overflow-wrap: anywhere;
 	}
 	.key {
 		display: grid;

@@ -26,6 +26,7 @@
 //! Nothing here uses Tauri. What differs between systems is in `folders/`, one file per system.
 
 pub mod catalog;
+mod collate;
 pub mod consent;
 pub mod decided;
 pub mod diagnostics;

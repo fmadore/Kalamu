@@ -322,9 +322,6 @@
 		gap: var(--space-3);
 		align-items: center;
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 	/* The fields share the card's width, wrapping below 10rem each; what spans the set-up (its
 	   description, its switches, the second step) takes a line of its own. A grid of auto-fit
 	   columns left the right of a wide card empty (rc1): the items spanning every column kept

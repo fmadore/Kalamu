@@ -63,6 +63,14 @@ fn lines(doc: &ExportDocument) -> Result<Vec<Segment>, ExportError> {
     Ok(lines)
 }
 
+/// A cue's words in WebVTT, where `<` opens a tag and `&` a character's name: written as they
+/// are, `<unclear>` would vanish in a player.
+fn in_vtt(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
 fn no_timestamps() -> ExportError {
     refused("the transcription has no timestamps; choose a model or prompt that gives them".into())
 }
@@ -120,8 +128,8 @@ impl Exporter for VttExporter {
         for cue in &cues {
             let text = match (&cue.speaker, doc.options.speaker_labels) {
                 // WebVTT's own voice tag, which players can style or hide.
-                (Some(s), true) => format!("<v {s}>{}", cue.text),
-                _ => cue.text.clone(),
+                (Some(s), true) => format!("<v {}>{}", in_vtt(s), in_vtt(&cue.text)),
+                _ => in_vtt(&cue.text),
             };
             out.push_str(&format!(
                 "{} --> {}\n{}\n\n",

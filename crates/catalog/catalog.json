@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "updated": "2026-12-21",
-  "revision": 30,
-  "latest_version": "2.0.0",
+  "revision": 31,
+  "latest_version": "2.1.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. exchange_rates are approximate units of each display currency per 1 USD (from ECB reference rates checked on the date above), used for display only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "exchange_rates": {
     "AUD": 1.546,
@@ -1422,8 +1422,8 @@
     },
     {
       "provider": "anthropic",
-      "id": "claude-opus-5-5",
-      "name": "Claude Opus 5.5",
+      "id": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
       "description": "Anthropic's current Opus; strong on difficult layouts and multilingual material. Reads PDFs and images, not audio.",
       "summary": "Strong on difficult layouts and multilingual material.",
       "tasks": [
@@ -1476,8 +1476,63 @@
     },
     {
       "provider": "anthropic",
-      "id": "claude-sonnet-5-5",
-      "name": "Claude Sonnet 5.5",
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "description": "The previous Opus: Claude Opus 5.6 replaces it at the same price. Anthropic still serves it.",
+      "summary": "The previous Opus; Claude Opus 5.6 replaces it.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "successor": "claude-opus-5-6",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "refusal_fallback": true,
+      "pricing": {
+        "input_per_mtok": 4.0,
+        "output_per_mtok": 20.0,
+        "cached_input_per_mtok": 0.2,
+        "cache_write_per_mtok": 5.0,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 8.0
+      },
+      "limits": {
+        "max_request_mb": 128,
+        "max_pages": 600,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "medium"
+      },
+      "translations": {
+        "fr": {
+          "description": "L’Opus précédent : Claude Opus 5.6 le remplace au même prix. Anthropic le propose encore.",
+          "summary": "L’Opus précédent ; Claude Opus 5.6 le remplace."
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5-6",
+      "name": "Claude Sonnet 5.6",
       "description": "Faster and cheaper than Opus.",
       "summary": "Faster and cheaper than Opus.",
       "tasks": [
@@ -1522,12 +1577,67 @@
           "xhigh",
           "max"
         ],
-        "default": "high"
+        "default": "medium"
       },
       "translations": {
         "fr": {
           "description": "Plus rapide et moins cher qu’Opus.",
           "summary": "Plus rapide et moins cher qu’Opus."
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "description": "The previous Sonnet: Claude Sonnet 5.6 replaces it at the same price. Anthropic still serves it.",
+      "summary": "The previous Sonnet; Claude Sonnet 5.6 replaces it.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "successor": "claude-sonnet-5-6",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "refusal_fallback": true,
+      "pricing": {
+        "input_per_mtok": 2.0,
+        "output_per_mtok": 10.0,
+        "cached_input_per_mtok": 0.1,
+        "cache_write_per_mtok": 2.5,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 4.0
+      },
+      "limits": {
+        "max_request_mb": 128,
+        "max_pages": 600,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "high"
+      },
+      "translations": {
+        "fr": {
+          "description": "Le Sonnet précédent : Claude Sonnet 5.6 le remplace au même prix. Anthropic le propose encore.",
+          "summary": "Le Sonnet précédent ; Claude Sonnet 5.6 le remplace."
         }
       }
     },
@@ -1636,9 +1746,9 @@
     },
     {
       "provider": "mistral",
-      "id": "voxtral-small-transcribe-3-0",
-      "name": "Voxtral Small Transcribe 3",
-      "description": "Mistral's most accurate speech-to-text (October 2026), speaker labels, 53 languages.",
+      "id": "voxtral-small-transcribe-3-1",
+      "name": "Voxtral Small Transcribe 3.1",
+      "description": "Mistral's most accurate speech-to-text (December 2026), speaker labels, 54 languages.",
       "summary": "Mistral's most accurate speech-to-text, with speakers.",
       "tasks": [
         "audio_transcription"
@@ -1673,16 +1783,57 @@
       },
       "translations": {
         "fr": {
-          "description": "La reconnaissance vocale la plus précise de Mistral (octobre 2026), avec les locuteurs, 53 langues.",
+          "description": "La reconnaissance vocale la plus précise de Mistral (décembre 2026), avec les locuteurs, 54 langues.",
           "summary": "La reconnaissance vocale la plus précise de Mistral, avec locuteurs."
         }
       }
     },
     {
       "provider": "mistral",
-      "id": "voxtral-mini-transcribe-3-0",
-      "name": "Voxtral Mini Transcribe 3",
-      "description": "Cheaper, faster Voxtral for large batches of recordings, 53 languages.",
+      "id": "voxtral-small-transcribe-3-0",
+      "name": "Voxtral Small Transcribe 3",
+      "description": "The previous Voxtral Small: Voxtral Small Transcribe 3.1 improves on it at the same price. Mistral still serves it.",
+      "summary": "The previous Voxtral Small; 3.1 improves on it.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/webm"
+      ],
+      "languages": "any",
+      "language_hints": "one",
+      "two_letter_codes": true,
+      "status": "preview",
+      "successor": "voxtral-small-transcribe-3-1",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "pricing": {
+        "per_minute": 0.004,
+        "batch_discount": 0.0
+      },
+      "limits": {
+        "max_audio_minutes": 20
+      },
+      "translations": {
+        "fr": {
+          "description": "Le Voxtral Small précédent : Voxtral Small Transcribe 3.1 l’améliore au même prix. Mistral le propose encore.",
+          "summary": "Le Voxtral Small précédent ; la version 3.1 l’améliore."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "voxtral-mini-transcribe-3-1",
+      "name": "Voxtral Mini Transcribe 3.1",
+      "description": "Cheaper, faster Voxtral for large batches of recordings, 54 languages.",
       "summary": "Cheaper, faster speech-to-text for large batches.",
       "tasks": [
         "audio_transcription"
@@ -1713,8 +1864,49 @@
       },
       "translations": {
         "fr": {
-          "description": "Un Voxtral moins cher et plus rapide, pour de grands lots d’enregistrements, 53 langues.",
+          "description": "Un Voxtral moins cher et plus rapide, pour de grands lots d’enregistrements, 54 langues.",
           "summary": "Reconnaissance vocale moins chère et plus rapide, pour de grands lots."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "voxtral-mini-transcribe-3-0",
+      "name": "Voxtral Mini Transcribe 3",
+      "description": "The previous Voxtral Mini: Voxtral Mini Transcribe 3.1 improves on it at the same price. Mistral still serves it.",
+      "summary": "The previous Voxtral Mini; 3.1 improves on it.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/webm"
+      ],
+      "languages": "any",
+      "language_hints": "one",
+      "two_letter_codes": true,
+      "status": "preview",
+      "successor": "voxtral-mini-transcribe-3-1",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "pricing": {
+        "per_minute": 0.0035,
+        "batch_discount": 0.0
+      },
+      "limits": {
+        "max_audio_minutes": 20
+      },
+      "translations": {
+        "fr": {
+          "description": "Le Voxtral Mini précédent : Voxtral Mini Transcribe 3.1 l’améliore au même prix. Mistral le propose encore.",
+          "summary": "Le Voxtral Mini précédent ; la version 3.1 l’améliore."
         }
       }
     },

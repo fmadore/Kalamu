@@ -476,12 +476,15 @@ async fn the_rest_of_a_sample_and_a_comparison_on_a_kept_project_are_refused() {
         k.f.engine
             .rest_of_sample(sample.id, sample.setups[0].id, "Reste".into()),
     );
-    refused(k.f.engine.compare_sample(
-        sample.id,
-        ProviderId::new("fake"),
-        "fake-model".into(),
-        "Comparaison".into(),
-    ));
+    refused(k.f.engine.compare_job(crate::CompareRequest {
+        job: sample.id,
+        provider: ProviderId::new("fake"),
+        model: "fake-model".into(),
+        preset_id: None,
+        options: None,
+        sources: None,
+        name: "Comparaison".into(),
+    }));
 }
 
 #[tokio::test]

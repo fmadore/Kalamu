@@ -496,9 +496,6 @@
 		font-size: var(--type-sm);
 		color: var(--text-body);
 	}
-	.small {
-		font-size: var(--type-xs);
-	}
 	.entry-edit {
 		display: grid;
 		gap: var(--space-2);

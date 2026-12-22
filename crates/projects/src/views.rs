@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use kalamu_core::{
     Collection, CollectionId, Document, DocumentId, DocumentLink, JobId, JobReading, JobStatus,
-    Project, ProjectError, ProjectId, ProviderId, SetupId, SourceId, Task, Timestamp, same_tag,
+    Project, ProjectError, ProjectId, ProviderId, SetupId, SourceId, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -45,14 +45,17 @@ pub struct TagView {
 /// Every tag of the documents, counted, sorted without regard to capitals.
 fn tags_of(documents: &[Document]) -> Vec<TagView> {
     let mut tags: Vec<TagView> = Vec::new();
+    // Two tags are one as `same_tag` says, each looked up by the words it compares.
+    let mut places: HashMap<String, usize> = HashMap::new();
     for tag in documents.iter().flat_map(|d| &d.tags) {
-        match tags.iter_mut().find(|t| same_tag(&t.name, tag)) {
-            Some(view) => view.documents += 1,
-            None => tags.push(TagView {
+        let place = *places.entry(tag.to_lowercase()).or_insert_with(|| {
+            tags.push(TagView {
                 name: tag.clone(),
-                documents: 1,
-            }),
-        }
+                documents: 0,
+            });
+            tags.len() - 1
+        });
+        tags[place].documents += 1;
     }
     tags.sort_by_key(|t| (t.name.to_lowercase(), t.name.clone()));
     tags
