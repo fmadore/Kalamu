@@ -17,6 +17,7 @@ import {
 	findModel,
 	lastOfflineOf,
 	readLastOffline,
+	inputsFor,
 	readsImages,
 	replacedModel,
 	vocabularyOf
@@ -65,6 +66,14 @@ describe('model display and capability helpers', () => {
 	it('checks input capabilities, prompts, screening questions and vocabulary deduplication', () => {
 		const helium = findModel(catalog, 'gemini', 'gemini-helium');
 		expect(readsImages(helium)).toBe(true);
+		// A server's model that decides on pictures and failed to read a page.
+		const decides = {
+			...helium!,
+			inputs_by_task: { analysis: ['text/plain'], quick_decision: ['text/plain', 'image/png'] }
+		};
+		expect(readsImages(decides)).toBe(false);
+		expect(inputsFor(decides, 'quick_decision')).toContain('image/png');
+		expect(inputsFor(decides, 'text_extraction')).toBe(decides.inputs);
 		expect(acceptsPrompt(helium)).toBe(true);
 
 		const tesseract = findModel(catalog, 'tesseract', 'tesseract-5');

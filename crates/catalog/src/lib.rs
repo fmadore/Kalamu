@@ -279,7 +279,9 @@ impl Catalog {
     pub fn merge_models(&self) -> Vec<&ModelInfo> {
         self.models
             .iter()
-            .filter(|m| m.tasks.contains(&Task::Analysis) && Task::merges(&m.inputs))
+            .filter(|m| {
+                m.tasks.contains(&Task::Analysis) && Task::merges(m.inputs_for(Task::Analysis))
+            })
             .collect()
     }
 

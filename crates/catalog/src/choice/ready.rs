@@ -209,7 +209,7 @@ impl Catalog {
             }
             let ok = catalog
                 .model(&setup.provider, &setup.model)
-                .is_some_and(|m| reads_input(m, &needs));
+                .is_some_and(|m| reads_input(m, ask.task, &needs));
             if !ok
                 && let Some(next) =
                     catalog.provider_choice(ask.task, &setup.provider, &needs, &usable)
@@ -262,7 +262,7 @@ impl Catalog {
                 let reads = needs.is_empty()
                     || self
                         .model(&choice.provider, &choice.model)
-                        .is_some_and(|m| reads_input(m, needs));
+                        .is_some_and(|m| reads_input(m, task, needs));
                 if !reads {
                     block(false, Blocker::CannotRead);
                 }

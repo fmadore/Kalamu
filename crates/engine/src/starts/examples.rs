@@ -1,7 +1,7 @@
 //! The ready-made example workflows, and a prompt turned into a workflow step: built on the
 //! models New job would offer, for both shells (#498).
 
-use kalamu_catalog::{Catalog, IMAGES, ModelInfo, reads_input};
+use kalamu_catalog::{Catalog, IMAGES, ModelInfo};
 use kalamu_core::{
     ExportFormat, JobSettings, LanguageChoice, LanguageCode, LineBreaks, OutputDestination, Pace,
     StepInput, Task, Timestamp,
@@ -299,7 +299,7 @@ pub fn example_workflow(
                 for setup in &mut pipeline.setups {
                     let reads_images = catalog
                         .model(&setup.provider, &setup.model)
-                        .is_some_and(|m| reads_input(m, &[IMAGES.to_string()]));
+                        .is_some_and(|m| m.reads_images_for(Task::TextCorrection));
                     if reads_images {
                         setup.options.with_page = true;
                     }

@@ -195,7 +195,9 @@ impl Engine {
             if model.retired {
                 return Err(EngineError::RetiredModel(model.name.clone()));
             }
-            if !model.does(new.task) || (links && !model.inputs.iter().any(|i| i == YOUTUBE_LINK)) {
+            if !model.does(new.task)
+                || (links && !model.inputs_for(new.task).iter().any(|i| i == YOUTUBE_LINK))
+            {
                 return Err(EngineError::UnsupportedModel(request.model.clone()));
             }
         }

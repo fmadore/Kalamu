@@ -108,3 +108,58 @@ fn a_model_that_did_not_earn_quick_decisions_is_not_offered_them() {
             .is_none()
     );
 }
+
+/// Pictures earned in one trial are not lent to another task: what a model reads is kept task
+/// by task.
+#[test]
+fn pictures_earned_for_one_task_are_not_offered_for_another() {
+    let provider = ProviderId::new("own-0000d1d1");
+    // It fills forms and decides on pictures, but failed to read the trial's page.
+    let decides_on_pictures = OwnModel {
+        fills_forms: true,
+        max_output: 4_096,
+        ..decider("sees-to-decide", true)
+    };
+    // It reads pages, and answered the trial's text but not its picture.
+    let decides_on_texts = OwnModel {
+        reads_pages: true,
+        max_output: 4_096,
+        ..decider("reads-pages", false)
+    };
+    let merged =
+        Catalog::bundled().with_servers(&list(vec![decides_on_pictures, decides_on_texts]));
+    let offered = |task: Task, need: &str| -> Vec<String> {
+        merged
+            .offered_for(task, &[need.to_string()])
+            .into_iter()
+            .filter(|m| m.provider == provider)
+            .map(|m| m.id.clone())
+            .collect()
+    };
+
+    assert_eq!(offered(Task::Analysis, "text/plain"), ["sees-to-decide"]);
+    assert!(offered(Task::Analysis, crate::IMAGES).is_empty());
+    assert_eq!(
+        offered(Task::QuickDecision, crate::IMAGES),
+        ["sees-to-decide"]
+    );
+    assert_eq!(
+        offered(Task::QuickDecision, "text/plain"),
+        ["sees-to-decide", "reads-pages"]
+    );
+    let sees = merged
+        .model(&provider, "sees-to-decide")
+        .unwrap_or_else(|| panic!("listed"));
+    assert!(!sees.does(Task::Contents), "a contents reads pages");
+    assert!(sees.does(Task::Translation));
+    assert_eq!(sees.inputs, ["text/plain", "image/png", "image/jpeg"]);
+    assert_eq!(sees.inputs_for(Task::Contents), ["text/plain"]);
+    assert!(sees.reads_images_for(Task::QuickDecision));
+
+    // A model of one task says nothing more than what it reads.
+    let one = Catalog::bundled().with_servers(&list(vec![decider("one-task", true)]));
+    assert!(
+        one.model(&provider, "one-task")
+            .is_some_and(|m| m.inputs_by_task.is_empty())
+    );
+}
