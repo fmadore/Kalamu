@@ -67,7 +67,12 @@ export default defineConfig({
 		sveltekit({
 			preprocess: vitePreprocess(),
 			// Tauri serves a static bundle; no Node server at run time.
-			adapter: adapter({ fallback: 'index.html' }),
+			// The copy the interface tests open (playwright.config.ts) carries the sample data, so it
+			// is never written where the app's own is packaged from.
+			adapter: adapter({
+				fallback: 'index.html',
+				pages: process.env.KALAMU_E2E_BUILD ? '.svelte-kit/e2e' : 'build'
+			}),
 			// A desktop app is updated by its installer; nothing to poll for.
 			version: { pollInterval: 0 }
 		})
