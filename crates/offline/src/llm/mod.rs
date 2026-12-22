@@ -602,6 +602,9 @@ impl Provider for LocalLlm {
         let inner = self.inner.clone();
         let stop = request.stop.clone();
         let (answer, version) = off_the_runtime("The offline language model", move || {
+            // Before the turn: a page is made smaller here, while the request before is answered.
+            let body = reading.body(recipe, &schema_value, limit)?;
+            drop(reading);
             // Where `sent_settings` said, just before, that this request would run. Asked here,
             // off the runtime's workers: it may wait for the graphics builds to list their
             // devices.
@@ -613,8 +616,6 @@ impl Provider for LocalLlm {
                 &placement,
                 "Offline language models moved to another device; the request is sent again there",
             )?;
-            let body = reading.body(recipe, &schema_value, limit)?;
-            drop(reading);
             let req_fp = fingerprint(&[recipe.model.as_bytes(), &body]);
             let leases = inner.models.verified_leases(model)?;
             let (program, mut command) = inner

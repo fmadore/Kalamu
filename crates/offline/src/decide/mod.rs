@@ -351,10 +351,11 @@ impl Decider {
         let inner = self.inner.clone();
         let stop = request.stop.clone();
         let (reply, version) = off_the_runtime("The offline decision model", move || {
-            let (turn, stop) = take_turn(&inner.host, &stop)?;
+            // Before the turn: a picture is made smaller here, while the piece before is read.
             let body = serde_json::to_vec(&body(piece, &input, asked)?)
                 .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
             drop(input);
+            let (turn, stop) = take_turn(&inner.host, &stop)?;
             let leases = inner.models.verified_leases(model)?;
             let (program, mut command) = inner.host.llama()?.server_command().ok_or_else(|| {
                 ProviderError::Unsupported(

@@ -525,6 +525,9 @@ impl Provider for Vision {
         let mime = request.input.mime.clone();
         let stop = request.stop.clone();
         let (raw_text, truncated, version) = off_the_runtime("The offline OCR model", move || {
+            // Before the turn, so the page is ready when the one before it ends and the model
+            // does not wait while it is made smaller: a second for a newspaper page.
+            let (image, extension) = page_image(&bytes, &mime, recipe.max_side)?;
             // Where `sent_settings` said, just before, that this page would be read. Asked here,
             // off the runtime's workers: it may wait for the graphics builds to list their
             // devices.
@@ -538,7 +541,6 @@ impl Provider for Vision {
             )?;
             let llama = inner.host.program(&placement)?;
             let leases = inner.models.verified_leases(model)?;
-            let (image, extension) = page_image(&bytes, &mime, recipe.max_side)?;
             let logical = std::thread::available_parallelism().map_or(2, usize::from);
             let request_fp = fingerprint(&[recipe.model.as_bytes(), &bytes]);
 
