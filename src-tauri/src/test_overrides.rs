@@ -3,7 +3,7 @@
 //! with the `test-overrides` feature, which no release build enables, and refused in any build
 //! that is not a debug build; `tests/test_build.rs` checks that no workflow or default turns it on.
 //!
-//! Five things:
+//! Six things:
 //!
 //! - [`DATA`]: the data folder, so a test run never reads or writes a researcher's own;
 //! - [`PROVIDERS`]: an address every cloud provider is reached under (`<address>/<provider>`),
@@ -17,7 +17,9 @@
 //! - [`DEVTOOLS_PORT`]: the port the window's WebView2 opens the DevTools protocol on, which the
 //!   driver connects to. The app asks for it itself: WebView2's own variable
 //!   (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`) is not read on GitHub's runners, whose browser
-//!   process starts without what it names.
+//!   process starts without what it names;
+//! - [`stage`]: the window driven over the app's own input and output, where the webview has no
+//!   driver (macOS), for the Mac App Store's screenshots.
 
 #[cfg(not(debug_assertions))]
 compile_error!(
@@ -29,6 +31,8 @@ use std::path::PathBuf;
 
 use kalamu_core::ProviderId;
 use kalamu_providers::Addresses;
+
+pub mod stage;
 
 /// The data folder of a test run: an absolute path, made if needed.
 pub const DATA: &str = "KALAMU_TEST_DATA";

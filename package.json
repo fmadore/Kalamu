@@ -26,6 +26,7 @@
 		"test:webkit": "playwright test --project=webkit",
 		"test:chromium": "playwright test --project=chromium",
 		"test:app": "playwright test -c playwright.app.config.ts",
+		"screenshots:store": "node scripts/store-screenshots.mjs",
 		"tauri": "tauri",
 		"fetch:ffmpeg": "node scripts/fetch-ffmpeg.mjs",
 		"fetch:llama": "node scripts/fetch-llama.mjs",

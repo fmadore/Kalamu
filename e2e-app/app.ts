@@ -151,6 +151,13 @@ export class App {
 		private port: number
 	) {}
 
+	/** The app's process, for what is asked of the system about its window (`e2e-store/`). */
+	get pid(): number {
+		const { pid } = this.process;
+		if (pid === undefined) throw new Error('the app has no process');
+		return pid;
+	}
+
 	/** Waits until WebView2's browser process has let go of the port, and with it of the data
 	 *  folder's webview profile, which the next launch on the same folder opens. */
 	private async released(): Promise<void> {
@@ -167,8 +174,9 @@ export class App {
 
 	/** Starts the app on `dirs.data`, its providers at `standIn`, and connects to its window.
 	 *  Each launch takes a port of its own: WebView2's browser process outlives its app by a few
-	 *  seconds, and a second launch on the same port would reach the old one. */
-	static async launch(dirs: Folders, standIn: StandIn): Promise<App> {
+	 *  seconds, and a second launch on the same port would reach the old one. `sidebar` is the
+	 *  sidebar's name in the language `dirs.data` asks for. */
+	static async launch(dirs: Folders, standIn: StandIn, sidebar = 'Jobs'): Promise<App> {
 		const port = nextPort++;
 		writeFileSync(join(dirs.data, DIALOG_ANSWERS), '[]');
 		const child = spawn(executable(), [], {
@@ -184,7 +192,7 @@ export class App {
 		const exited = new Promise<number | null>((done) => child.once('exit', (code) => done(code)));
 		const browser = await connect(port, dirs.data, exited);
 		const page = await windowPage(browser);
-		await page.getByRole('navigation', { name: 'Jobs' }).waitFor();
+		await page.getByRole('navigation', { name: sidebar, exact: true }).waitFor();
 		return new App(child, browser, page, exited, dirs.data, port);
 	}
 

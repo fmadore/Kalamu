@@ -69,6 +69,9 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
     // to the second place, which asks the projects first (#304).
     crate::database::check_after_launch(app.handle());
     find_graphics_processor(app.handle());
+    // The test build's window, driven by the process that started it when it asks to.
+    #[cfg(feature = "test-overrides")]
+    crate::test_overrides::stage::listen(app.handle());
     app.manage(tray::TrayMenu::default());
     // Without a tray the window can still be used; closing it just pauses jobs.
     if let Err(e) = tray::init(app.handle()) {

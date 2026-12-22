@@ -98,6 +98,10 @@ In priority order: keeping shipped workflows reliable comes before new features.
   retry, YouTube non-Windows fallback, project-file round-trip with Windows, `panic.log` symbols
   ([#148](https://github.com/fmadore/Kalamu/issues/148)), and post-crash child-process cleanup
   ([#144](https://github.com/fmadore/Kalamu/issues/144)).
+- **The stores' screenshots by command**
+  ([decision](decisions/2026-12-22-store-screenshots-by-command.md)): `npm run screenshots:store`
+  is written for Windows and the Mac, and owes on each its first run on a demo data folder, which
+  is still to be made there.
 - **Linux x86-64 clean-machine pass** ([#87](https://github.com/fmadore/Kalamu/issues/87),
   [decision](decisions/2026-12-11-linux-first-build.md)): test the `.deb` and AppImage with their
   bundled Vulkan helpers on real Linux hardware before enabling `LINUX_PACKAGES`.

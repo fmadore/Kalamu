@@ -349,6 +349,9 @@ again, in English then in French, and the old files removed, `05-dictionary.png`
 runs to make are in [store-listing.md](store-listing.md#screenshots), with "your Mac" for
 "your PC" in the tenth caption.
 
+`npm run screenshots:store` now takes the twenty pictures from a demo data folder made once on a Mac
+([store-listing.md](store-listing.md#screenshots-1)); the steps below are for taking them by hand.
+
 - [ ] **From the TestFlight build**, after every other part: the store build shows no *Buy me
   a coffee*, which the disk image's copy does. Its data folder cannot be changed, so first
   delete the day's test jobs and projects in Kalamu (the results are already in `results.md`),

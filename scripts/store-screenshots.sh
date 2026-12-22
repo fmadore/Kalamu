@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Takes Mac App Store screenshots of the sandboxed app on a GitHub macOS runner, at 1440 × 900,
 # one of the sizes App Store Connect accepts. Run by the Mac App Store workflow when its
-# `screenshots` input is ticked; the images are kept as the run's artifact.
+# `screenshots` input is ticked; the images are kept as the run's artifact. The runner has no demo
+# data folder: the ten scenes are taken on a Mac with `npm run screenshots:store`.
 #
 #   scripts/store-screenshots.sh <Kalamu.app> <output folder>
 #
