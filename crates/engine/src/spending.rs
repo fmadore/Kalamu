@@ -22,6 +22,7 @@ use kalamu_core::{
 };
 
 use crate::control::lock;
+use crate::in_flight::Book;
 use crate::{Engine, EngineError, EstimateRequest};
 
 /// The researcher's choices in Settings › Spending.
@@ -56,8 +57,17 @@ pub(crate) struct Paid {
     pub kind: SpendingKind,
 }
 
-/// The rules in use, replaced whole from Settings.
-pub(crate) type Rules = RwLock<SpendingRules>;
+/// What may be spent, what this month has, and what is being spent now.
+#[derive(Default)]
+pub(crate) struct Spending {
+    /// The rules in use, replaced whole from Settings.
+    rules: RwLock<SpendingRules>,
+    /// This month's spending, kept between two readings of the ledger.
+    pub(crate) month: Month,
+    /// Every job's calls in flight, counted against a ceiling before another is sent
+    /// ([`crate::in_flight`]).
+    pub(crate) in_flight: Arc<Book>,
+}
 
 /// How long this month's total is kept in memory before the ledger is added up again: what the
 /// engine pays is added to it as it is written, so the ledger is read again only for what it
@@ -124,7 +134,7 @@ impl Engine {
     /// Takes the researcher's spending choices, at launch and at each save of the settings: a
     /// job running takes them at its next start.
     pub fn set_spending_rules(&self, rules: SpendingRules) {
-        match self.spending.write() {
+        match self.spending.rules.write() {
             Ok(mut r) => *r = rules,
             Err(p) => *p.into_inner() = rules,
         }
@@ -132,6 +142,7 @@ impl Engine {
 
     pub(crate) fn spending_rules(&self) -> SpendingRules {
         self.spending
+            .rules
             .read()
             .map(|r| *r)
             .unwrap_or_else(|p| *p.into_inner())
@@ -303,7 +314,7 @@ impl Engine {
     /// believed, so a job is never paused, nor a call refused, on a figure of last month's.
     pub(crate) fn month_spent_against(&self, ceiling_usd: Option<f64>) -> Option<f64> {
         ceiling_usd?;
-        let mut month = lock(&self.month.0);
+        let mut month = lock(&self.spending.month.0);
         if let Some(usd) = (*month).and_then(|read| read.known(Instant::now()))
             && month_hold(ceiling_usd, usd).is_none()
         {
@@ -330,7 +341,7 @@ impl Engine {
     /// Writes `line` to the ledger and adds its cost to the month's total kept in memory, as
     /// one step: a check never reads a total without a line the ledger already holds.
     fn write_line(&self, line: &SpendingLine) -> Result<(), StoreError> {
-        let mut month = lock(&self.month.0);
+        let mut month = lock(&self.spending.month.0);
         self.store.add_spending(line)?;
         if let (Some(read), Some(cost)) = (month.as_mut(), line.cost_usd) {
             read.usd += cost;
@@ -342,7 +353,7 @@ impl Engine {
     /// question of the search by meaning, whose log writes its own line): the month's total is
     /// read again at the next check.
     pub(crate) fn ledger_changed(&self) {
-        *lock(&self.month.0) = None;
+        *lock(&self.spending.month.0) = None;
     }
 
     /// Writes a paid call to the ledger: its provider, model, usage and the price applied now.

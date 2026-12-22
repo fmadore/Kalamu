@@ -33,7 +33,8 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl Engine {
     pub fn is_running(&self, id: JobId) -> bool {
-        self.running
+        self.runs
+            .running
             .lock()
             .map(|r| r.contains_key(&id))
             .unwrap_or(false)
@@ -42,7 +43,7 @@ impl Engine {
     /// The jobs running now, as the engine holds them: known without the job database, which
     /// closing the app must not depend on.
     pub fn running_jobs(&self) -> Vec<JobId> {
-        lock(&self.running).keys().copied().collect()
+        lock(&self.runs.running).keys().copied().collect()
     }
 
     /// Stops once the pieces in flight are finished and kept: nothing new starts, and the job
@@ -88,7 +89,7 @@ impl Engine {
     }
 
     pub(crate) fn running_control(&self, id: JobId) -> Option<Arc<Mutex<Control>>> {
-        self.running.lock().ok()?.get(&id).cloned()
+        self.runs.running.lock().ok()?.get(&id).cloned()
     }
 
     /// Starts or resumes a job in the background. Progress arrives through [`Engine::subscribe`].
@@ -133,7 +134,7 @@ impl Engine {
     {
         let control = Arc::new(Mutex::new(Control::default()));
         {
-            let mut running = lock(&self.running);
+            let mut running = lock(&self.runs.running);
             if running.contains_key(&id) {
                 return Err(EngineError::AlreadyRunning);
             }
@@ -191,7 +192,7 @@ impl Engine {
     /// running, and the next run asks its providers again which models they hold and how they
     /// run. A hold outlives the run ([`Engine::keep_held`]).
     fn forget_run(&self, id: JobId) {
-        lock(&self.running).remove(&id);
+        lock(&self.runs.running).remove(&id);
         self.forget_identities(id);
         self.forget_loads(id);
     }
@@ -289,7 +290,7 @@ impl Engine {
     /// removed without changing work under way. A paused or interrupted job does not count:
     /// its consent is asked again when it is resumed.
     pub fn models_in_use(&self, provider: &ProviderId) -> Result<Vec<String>, EngineError> {
-        let running: Vec<JobId> = lock(&self.running).keys().copied().collect();
+        let running: Vec<JobId> = lock(&self.runs.running).keys().copied().collect();
         Ok(ahead::models_in_use(
             self.store.as_ref(),
             running,
