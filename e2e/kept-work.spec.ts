@@ -3,7 +3,7 @@
 // empty one.
 
 import { expect, test, type Page } from '@playwright/test';
-import { openMock, openView } from './helpers.js';
+import { onMac, openMock, openView } from './helpers.js';
 
 const QUESTION = 'Your changes are not saved';
 
@@ -45,7 +45,7 @@ test('leaving a document asks about its description and its note', async ({ page
 test('Back goes past the pages of a job deleted', async ({ page }) => {
 	const main = await openMock(page, 'idle&view=jobs');
 	const name = (await main.getByRole('heading', { level: 1 }).textContent())?.trim() ?? '';
-	await page.keyboard.press('Control+n');
+	await page.keyboard.press((await onMac(page)) ? 'Meta+n' : 'Control+n');
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText('New job');
 	await page.keyboard.press('Alt+ArrowLeft');
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText(name);
