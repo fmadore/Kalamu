@@ -78,9 +78,25 @@ async function lookAt(stage: Stage, at: { zoom: number; x: number; y: number }):
 	const shown = main(page).locator('.zoom-value');
 	const percent = async () => Number((await shown.innerText()).replace(/\D/g, ''));
 	const zoomIn = main(page).getByRole('button', { name: m.review.zoomIn, exact: true });
-	for (let i = 0; i < 20 && (await percent()) < at.zoom && (await zoomIn.isEnabled()); i++) {
+	// Each step glides over a few frames, and one asked for meanwhile starts from where it is:
+	// the next waits until the percentage stands still.
+	for (let i = 0; i < 12 && (await percent()) < at.zoom; i++) {
+		const before = await percent();
 		await zoomIn.click();
+		let last = before;
+		await expect
+			.poll(
+				async () => {
+					const now = await percent();
+					const still = now === last && now !== before;
+					last = now;
+					return still;
+				},
+				{ intervals: [100] }
+			)
+			.toBe(true);
 	}
+	expect(await percent(), 'the zoom of the scan').toBeGreaterThanOrEqual(at.zoom);
 	await scanDrawn(stage);
 	await scan.evaluate((canvas, { x, y }) => {
 		let pane = canvas.parentElement;
