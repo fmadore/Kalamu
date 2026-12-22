@@ -28,6 +28,7 @@ on:
       - src-tauri/**
       - crates/**
       - e2e-app/**
+      - e2e-store/**
       - playwright.app.config.ts
       - scripts/app-driven/**
       - Cargo.toml
@@ -44,6 +45,7 @@ on:
       - src-tauri/**
       - crates/**
       - e2e-app/**
+      - e2e-store/**
       - playwright.app.config.ts
       - scripts/app-driven/**
       - Cargo.toml

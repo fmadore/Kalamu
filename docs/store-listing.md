@@ -744,18 +744,51 @@ the Store's title and buttons can sit over its right side.
 One set of ten scenes for both stores, taken again for 1.10.0, where search by meaning and
 screening against a question replace the dictionary and the analysis as scenes 5 and 7 (the
 guide keeps those two). The set before it was 1.4.1's, taken because 1.4.0's were refused
-(below). Take them from the installed Store package, in one theme
-throughout (the light one, as the 1.0.0 captures); the Mac App Store's on a Mac, from the
-TestFlight build ([below](#screenshots-1)). Store rules: `.png`, at least 1366 × 768,
+(below). On Windows `npm run screenshots:store` takes them (below), from the test build of the
+release's own commit ([decision](decisions/2026-12-22-store-screenshots-by-command.md)), in one
+theme throughout (the light one, as the 1.0.0 captures); the Mac App Store's are taken on a Mac,
+from the TestFlight build ([below](#screenshots-1)). Store rules: `.png`, at least 1366 × 768,
 under 50 MB; ten at most, five to eight recommended. The first one or two are what most people
 see, in search results and at the top of the listing, so they carry what sets Kalamu apart:
 checking AI text against its source. Keep what matters in the top two-thirds, where the Store
 draws no overlay. No logo or marketing line in the image: each caption goes in the screenshot's
 Description field (under 200 characters), which is also what a screen reader announces.
 
-**How to take them.** Capture the window alone (Win+Shift+S, window mode) at 1920 × 1080 with
-Windows display scaling at 100 %, or at 2560 × 1440 at 125 %, and keep one size for the whole
-set. Wait for toasts to go. Name the jobs as a researcher would ("Le Réveil du Dahomey, 1937",
+**How to take them on Windows.** Build the test build, then run the command on the demo data
+folder ([below](#the-demo-data-folder)), on a screen of at least 1920 × 1080 pixels:
+
+```bash
+npm run build
+```
+
+```bash
+cargo build -p kalamu --features custom-protocol,test-overrides
+```
+
+```bash
+npm run screenshots:store -- --library "C:\Kalamu demo\data" --issues "C:\Kalamu demo\issues"
+```
+
+It opens a copy of the demo data folder, once per language, goes to each scene as a researcher
+would and captures the window whole at 1920 × 1080, title bar included. No model is asked and
+nothing is spent. `--lang fr` and `--scene 1,8` take some of them, and `KALAMU_STORE_LIBRARY` and
+`KALAMU_STORE_ISSUES` stand for the two folders. Leave the window alone while it runs. Windows
+display scaling sets how large the type is: at 150 % the window is laid out as 1280 × 720, as
+most of the present set was; keep one scaling for the whole set.
+
+The drafts go to `test-results/store-screenshots/windows/`, each with a `.txt` of the words the
+interface shows. A scene is refused when it shows a personal folder, the PC's user name, a key,
+the API keys tab or *File missing*. Nothing reads what a scan says, so the reading below stays
+a person's. Once every image is read, keep them:
+
+```bash
+npm run screenshots:store -- --keep
+```
+
+A scene the command cannot take is captured by hand, the window alone (Win+Shift+S, window mode)
+at the same size, once toasts are gone.
+
+What the pictures hold is prepared in the demo data folder. Name the jobs as a researcher would ("Le Réveil du Dahomey, 1937",
 "Interviews, Ouagadougou 2024"), and keep the sidebar open on the same short list of jobs
 throughout, so the set reads as one person's work. Rename the folders first: no `C:\Users\<name>`
 path, no real key, no personal data in a file name.
@@ -782,7 +815,7 @@ uses:
 | 2 | The demo project below |
 | 3 | `dodington-1755.jpg`, with Gemini 4 Hydrogen, Claude or Mistral |
 | 4 | The *Newspapers* workflow run on the nine issues |
-| 5 | The project's search by meaning, prepared with Gemini Embedding 2 (or EmbeddingGemma 2, offline), a question such as *students kept away from classes by illness* |
+| 5 | The project's search by meaning, prepared with EmbeddingGemma 2 (offline), a question such as *students kept away from classes by illness* |
 | 6 | `interview-two-speakers.wav`, with a cloud model that labels speakers, the two named in the review |
 | 7 | *Which of these speak of my question?* on the project's documents, a question such as *How did students at the University of Nebraska take part in sport and athletics in 1911, and who organised it?*, the table filtered to *Relevant* |
 | 8 | The folder of the nine issues |
@@ -844,7 +877,8 @@ each estimate before starting: only the first run is large (36 pages read, then 
 6. **Detailed table of contents** (scene 9): `daily-nebraskan-1911-issue.pdf` on *Newspaper or
    magazine issue*.
 7. **Search by meaning** (scene 5): in the project's **Search**, choose **Meaning**, prepare it
-   with Gemini Embedding 2, then ask *students kept away from classes by illness*, the closest
+   with EmbeddingGemma 2, on this computer (the test build that takes the screenshots cannot
+   reach Gemini Embedding 2 to read the question), then ask *students kept away from classes by illness*, the closest
    document's passages in view.
 8. **Screening** (scene 7): tick the documents that have been read, choose **Which of these
    speak of my question?**, ask the athletics question above, then filter the table to
@@ -854,6 +888,28 @@ Without a run: the project (scene 2), made by hand as above; New job (scene 8), 
 the folder of the nine issues with Gemini and Mistral OCR, captured before *Start* and left
 unstarted; Settings › Offline models (scene 10), with Whisper Base and French for Tesseract downloaded,
 or Tesseract on `bulletin-page.jpg` for the $0.00 estimate.
+
+### The demo data folder
+
+The runs above are paid once: keep the data folder they were made in, and later sessions take
+the screenshots from it again without a model call, except for a scene redone with newer models.
+A project saved as a file is not enough: it leaves out workflow runs (scene 4) and the numbers of
+the search by meaning (scene 5).
+
+- Make it with the test build or an installed Kalamu whose data folder was moved there
+  (**Settings › Storage**), and leave it and the originals where they are: its jobs name the
+  files by their full paths. Keep it outside the repository, with a copy elsewhere.
+- Quit Kalamu before running the command, which refuses a folder in use and never changes it:
+  each run opens a copy, set to the language taken, the light theme and US dollars.
+- Leave one run of *Newspapers*, *Daily Nebraskan, spring 1911*, stopped after its first step,
+  for scene 4. Correct, mark reviewed, name the speakers and keep a document as the runs above
+  say: the command changes nothing of that.
+- Download EmbeddingGemma 2 (scene 5) and the models scene 10 shows. The test build finds
+  llama.cpp and FFmpeg through `KALAMU_LLAMA_DIR` and `KALAMU_FFMPEG_DIR`: set both to the
+  folder of a Kalamu installed from GitHub (`%LOCALAPPDATA%\Kalamu`), which holds the two.
+- The names the command looks for (the project, the jobs, the questions, the reading opened in
+  scene 1, the two models of scene 8) are in `e2e-store/material.ts`. A job named otherwise, or
+  models changed since, are changed there.
 
 | # | What to show | Caption |
 | --- | --- | --- |

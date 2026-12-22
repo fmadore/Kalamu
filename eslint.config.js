@@ -34,7 +34,8 @@ export default defineConfig(
 					allowDefaultProject: [
 						'eslint.config.js',
 						'playwright.config.ts',
-						'playwright.app.config.ts'
+						'playwright.app.config.ts',
+						'playwright.store.config.ts'
 					],
 					defaultProject: 'tsconfig.json'
 				},

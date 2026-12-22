@@ -192,6 +192,26 @@ $env:KALAMU_TEST_DATA = "$env:TEMP\kalamu-test"; $env:KALAMU_TEST_PROVIDERS = 'h
 .\target\debug\kalamu.exe
 ```
 
+## The store's screenshots
+
+`npm run screenshots:store` takes the Microsoft Store's ten screenshots, in English and French,
+from the test build above on Windows; [store-listing.md](store-listing.md#screenshots) says how
+to run it and what the demo data folder holds
+([decision](decisions/2026-12-22-store-screenshots-by-command.md)). `e2e-store/` holds it:
+
+- `scenes.ts`: the ten scenes, how each is reached and what must be on screen. Controls are found
+  through the catalogs in `src/lib/i18n/` (`messages.ts`), so a reworded label changes nothing.
+- `material.ts`: the demo data folder's names. `library.ts`: its copy, one per language.
+- `window.ps1`: the window sized and captured with its title bar, which the DevTools protocol
+  cannot do.
+- `checks.ts`: the words shown, and what refuses a capture.
+
+CI has no demo data folder. `e2e/store-scenes.spec.ts` reaches the ten scenes on the sample data
+in both languages, and `e2e-app/window.spec.ts` tries the copy and the window's capture on the
+built app on Windows: a change to the interface that breaks a scene fails there. On a Mac the
+command says so and stops; the *Mac App Store* workflow's *screenshots* input captures the
+sandboxed build ([mac-app-store.md](mac-app-store.md)).
+
 ## A server of one's own, by hand
 
 A server of the researcher's own (Settings › *Ollama and other servers*,
