@@ -12,6 +12,42 @@ a safety copy of the job database before changing its layout. Download installer
 Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H). What each
 feature sends and keeps is documented in the [privacy policy](privacy.html).
 
+## 2.2.0
+
+22 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v2.2.0)
+
+Adds **Mistral 5 Nano** (`NemoChonk-Nano-95B-A7B-Preview`) offline and for Ollama on **bundled
+`llama.cpp b13598`**, adds **Claude Opus 5.6, Claude Sonnet 5.6 and Voxtral 3.1**, keeps **offline
+EmbeddingGemma 2 text embeddings warm** in `llama-server`, **pre-renders offline pages ahead of the
+turn**, finishes the **December architecture checkpoint**, and fixes over a dozen bugs from the
+2.1.0 review.
+
+### What is new
+
+- **Mistral 5 Nano offline (96 GB tier) & Ollama, on `llama.cpp b13598`:** upgrades bundled
+  `llama.cpp` to `b13598` across all eight platform/accelerator archives; adds multimodal offline
+  `local-llm/mistral-5-nano` (`MXFP4` + `mmproj-Q8_0`, ~55.2 GB, 96 GB+ unified/GPU memory, stating
+  the non-free Mistral 5 Ecosystem Open-Weight License before download in Settings and
+  `kalamu-cli`); suggests text-only `mistral-5-nano:95b-a7b` (Ollama 0.40.25+) for one-click Ollama
+  download and preserves Ollama's `max` reasoning level (`low`, `high`, `max`).
+- **Claude Opus 5.6, Claude Sonnet 5.6 & Voxtral 3.1:** adds the four models to the catalogue (with
+  earlier models kept for saved work), retries Claude `schema_enforcement_failed`, and cuts
+  streaming delta copies.
+- **Warm `llama-server` for offline text embeddings & page pre-rendering:** EmbeddingGemma 2 stays
+  loaded in `llama-server` between search-by-meaning queries, and offline OCR/language models
+  prepare the next page ahead of the turn while the previous page is answered.
+- **Interface polish & refreshed guide screenshots:** more room for jobs, consistent state labels,
+  documents opening directly on results, compact offline rows, updated EN/FR guide screenshots, and
+  one-command Windows/macOS store screenshot capture (`npm run screenshots:store`).
+
+### Fixed
+
+- **2.1.0 review fixes:** offline chat 10-minute silence timeout (not total), merge preservation of
+  memos/descriptions, unsaved-change prompts, script-agnostic pseudonymisation, refused final batch
+  pausing, free jobs passing the monthly ceiling, long record values, log trimming on result clear,
+  wrapped BibTeX authors, Back skipping deleted items, responsive Select all on large projects, and
+  `llama-server b13598` `localhost:` loopback port parsing.
+
 ## 2.1.0
 
 21 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v2.1.0)
