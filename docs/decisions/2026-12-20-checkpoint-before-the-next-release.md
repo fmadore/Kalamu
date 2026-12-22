@@ -150,3 +150,17 @@ The second connection does what it was made for: screens no longer hold a job's 
 whole list itself is not faster. These are the job database's alone: a long job's screens, the
 review of a long document and a launch with offline models installed are still to time in the
 app, on Windows and macOS.
+
+The app itself, by `npm run time:app` ([development.md](../development.md#the-app-timed)): a job
+of 100 scanned pages, an unoptimised test build, Linux x86-64 without a screen, the median of
+ten, or of one for a start and for the review opened.
+
+| | |
+| --- | --- |
+| Start, on an empty data folder and with the job in it | 1.5 s |
+| Settings, Projects, Prompts or the job's page opened while the job runs | 28 to 52 ms |
+| The review opened on its first page | 0.6 s |
+| The next page | 146 ms |
+
+A running job does not hold the screens up. Windows, macOS and a launch with offline models
+installed are still to time.

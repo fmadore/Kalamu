@@ -12,11 +12,12 @@ export interface Size {
 	height: number;
 }
 
-/** Starts the test build as each system can drive it; both have the same members. */
+/** Starts the test build as each system can drive it; both have the same members. Linux's
+ *  webview has no driver either, and is reached as the Mac's is (`npm run time:app`). */
 export function open(dirs: Folders, standIn: StandIn, sidebar?: string): Promise<App | MacApp> {
-	return process.platform === 'darwin'
-		? MacApp.launch(dirs, standIn, sidebar)
-		: App.launch(dirs, standIn, sidebar);
+	return process.platform === 'win32'
+		? App.launch(dirs, standIn, sidebar)
+		: MacApp.launch(dirs, standIn, sidebar);
 }
 
 function powershell(
