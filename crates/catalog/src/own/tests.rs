@@ -561,3 +561,98 @@ fn export_limits_for_the_interface() -> Result<(), Box<dyn std::error::Error>> {
     });
     kalamu_core::test_support::write_interface_json("src/lib/serverLimits.json", &limits)
 }
+
+/// The server form's rules that are checked as they are typed, each case with this crate's own
+/// answer: whether a saved key still goes to an address, whether a name is taken, what is wrong
+/// with a model's two limits. `cargo test` keeps `src/lib/serverCases.json` current and
+/// `servers.test.ts` runs `servers.ts` over it, so the form never says other than saving does.
+#[test]
+fn export_the_forms_rules_for_the_interface() -> Result<(), Box<dyn std::error::Error>> {
+    let with = |change: &dyn Fn(&mut OwnServer)| {
+        let mut list = servers();
+        list.servers.truncate(1);
+        change(&mut list.servers[0]);
+        list
+    };
+    let addresses: Vec<serde_json::Value> = [
+        ("https://llm.uni.example/v1", "https://LLM.uni.example/v1/"),
+        ("https://llm.uni.example/v1", " https://llm.uni.example/v1 "),
+        (
+            "https://llm.uni.example/v1",
+            "HTTPS://llm.uni.example:443/v1",
+        ),
+        ("https://llm.uni.example/v1", "http://llm.uni.example/v1"),
+        (
+            "https://llm.uni.example/v1",
+            "https://llm.uni.example:8443/v1",
+        ),
+        ("https://llm.uni.example/v1", "https://llm.uni.example/V1"),
+        ("https://llm.uni.example/v1", "https://llm.uni.example"),
+        ("https://llm.uni.example/v1", "https://elsewhere.example/v1"),
+        ("https://llm.uni.example/v1", "llm.uni.example/v1"),
+        ("https://llm.uni.example/v1", ""),
+        ("http://localhost:11434", "http://localhost:11434/"),
+        ("http://localhost:11434", "http://127.0.0.1:11434"),
+        ("http://localhost:11434", "http://localhost"),
+    ]
+    .into_iter()
+    .map(|(saved, typed)| {
+        let list = with(&|s| {
+            s.key = true;
+            s.address = saved.to_string();
+        });
+        let same = list.saved_key_goes_to(&list.servers[0].id, typed);
+        serde_json::json!({ "saved": saved, "typed": typed, "same": same })
+    })
+    .collect();
+    let names: Vec<serde_json::Value> = [
+        ("Ollama on this computer", "  ollama ON this computer "),
+        ("Ollama on this computer", "Mac mini"),
+        ("Université", "UNIVERSITÉ"),
+        ("Université", "Universite"),
+        ("Ollama", "Ollama 2"),
+    ]
+    .into_iter()
+    .map(|(saved, typed)| {
+        let mut list = with(&|s| s.name = saved.to_string());
+        let mut other = list.servers[0].clone();
+        other.id = ProviderId("own-0000000f".into());
+        other.name = typed.to_string();
+        list.servers.push(other);
+        let taken = list
+            .problems()
+            .iter()
+            .any(|p| matches!(p, ServerProblem::SameName { .. }));
+        serde_json::json!({ "saved": saved, "typed": typed, "taken": taken })
+    })
+    .collect();
+    let limits: Vec<serde_json::Value> = [
+        (32_768, 8_192),
+        (8_193, 8_192),
+        (8_192, 8_192),
+        (400, 8_192),
+        (32_768, 0),
+        (0, 0),
+        (0, 1),
+        (2, 1),
+    ]
+    .into_iter()
+    .map(|(context, max_output)| {
+        let list = with(&|s| {
+            s.models.truncate(1);
+            s.models[0].context = context;
+            s.models[0].max_output = max_output;
+        });
+        // The first said is the one the form shows.
+        let problem = list
+            .problems()
+            .first()
+            .map(|p| p.code().trim_start_matches("server.").to_string());
+        serde_json::json!({ "context": context, "max_output": max_output, "problem": problem })
+    })
+    .collect();
+    kalamu_core::test_support::write_interface_json(
+        "src/lib/serverCases.json",
+        &serde_json::json!({ "addresses": addresses, "names": names, "limits": limits }),
+    )
+}
