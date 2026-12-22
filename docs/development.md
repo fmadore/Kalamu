@@ -138,7 +138,9 @@ model, New job with either, the guide's link in each language; an empty project
 (`e2e/empty-project.spec.ts`): its orientation, gone once a document is added; and the default
 prompts' fields in English and in French (`e2e/default-fields.spec.ts`). They
 start the dev server on port 5173, or reuse one already there; `KALAMU_E2E_PORT=5291` picks
-another, for two checkouts tested side by side.
+another, for two checkouts tested side by side. On CI they open a built copy instead, which
+takes about half the time; `KALAMU_E2E_BUILT=1` does the same here, with no server already on
+the port.
 
 `cargo test` also regenerates the TypeScript types in `src/lib/bindings/` from the Rust
 definitions; commit them with the Rust change. Exporters are checked against golden files in

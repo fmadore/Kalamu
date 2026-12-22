@@ -55,7 +55,7 @@ const SCREENS = [
 const EXCEPTIONS: { rule: string; target: RegExp; why: string }[] = [
 	{
 		rule: 'label-content-name-mismatch',
-		target: /\.row(:nth-child\(\d+\))? > \.item(\[type="button"\])?$/,
+		target: /\.row(:nth-child\(\d+\))? > \.item(\.svelte-\w+)?(\[type="button"\])?$/,
 		why: 'the row is named for what it does; its document and place are in the name'
 	}
 ];
