@@ -193,7 +193,7 @@ runs:
         dpkg-deb -x "$deb" "$RUNNER_TEMP/deb-root"
         (cd "$RUNNER_TEMP" && "$OLDPWD/$appimage" --appimage-extract >/dev/null)
         for root in "$RUNNER_TEMP/deb-root/usr/lib/Kalamu" "$RUNNER_TEMP/squashfs-root/usr/lib/Kalamu"; do
-          for program in ffmpeg ffprobe llama-mtmd-cli llama-embedding llama-server \
+          for program in ffmpeg ffprobe llama-mtmd-cli llama-server \
             llama-mtmd-cli-vulkan llama-server-vulkan whisper-vulkan transcribe-helper; do
             test -x "$root/bin/$program" \
               || { echo "::error::$program is not executable in $root/bin"; exit 1; }

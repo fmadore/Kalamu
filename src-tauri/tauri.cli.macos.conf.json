@@ -5,7 +5,6 @@
       "binaries/ffmpeg",
       "binaries/ffprobe",
       "binaries/llama-mtmd-cli",
-      "binaries/llama-embedding",
       "binaries/llama-server",
       "binaries/transcribe-helper",
       "binaries/kalamu-cli"

@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 21 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 22 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -185,8 +185,8 @@ ends or the project's owner deletes them in AI Studio. See Google's
 **Offline**, Whisper and Cohere Transcribe 2 convert and transcribe recordings locally; Tesseract and local OCR models
 render and read PDF pages and images locally; and local language models read and analyse texts
 and page images locally. Nothing is uploaded. The local OCR (except GLM-OCR on Snapdragon Adreno
-OpenCL, which uses `llama-mtmd-cli` with no network connections), language, decision, and multimodal
-embedding models run inside the bundled `llama-server` executable bound strictly to this
+OpenCL, which uses `llama-mtmd-cli` with no network connections), language, decision and embedding
+models run inside the bundled `llama-server` executable bound strictly to this
 computer's loopback address (`127.0.0.1`, ephemeral port) with a per-start random bearer key, so
 nothing leaves the computer. To estimate whether a downloaded or offered offline model will fit in
 memory (green, yellow, or red usability guidance in Settings and `kalamu-cli`), Kalamu reads total
@@ -940,6 +940,11 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **22 December 2026 (search by meaning's texts in the warm `llama-server`)**: the offline
+  embedding model reads a project's texts and the questions asked of them in the bundled
+  `llama-server` on `127.0.0.1` only, kept loaded for a few minutes between two questions, where a
+  separate bundled program read them from a temporary file on this computer before. That file is
+  no longer written. Nothing is sent off the computer.
 - **21 December 2026 (Nemotron 3.5 Decision 8B offline and Ollama suggestion)**:
   adds NVIDIA's `Nemotron 3.5 Decision 8B` (`ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF`,
   `Q4_K_M`, ~5.8 GB, single GGUF file, pinned by commit and verified by size and SHA-256, upstream

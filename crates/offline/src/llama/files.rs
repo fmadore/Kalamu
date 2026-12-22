@@ -1,13 +1,15 @@
-//! What a run reads from disk: the page image and a text's files, each run's in a folder of its
-//! own in the scratch folder, deleted afterwards, and swept at start-up when a crash left them.
+//! What a run reads from disk: the page image, in a folder of its own in the scratch folder,
+//! deleted afterwards, and swept at start-up when a crash left it.
 
 use std::path::{Path, PathBuf};
 
 use kalamu_core::ProviderError;
 
 /// The names of the folders a run's files are written in, inside the scratch folder: only
-/// folders with these names are swept from it.
-const SCRATCH_PREFIXES: [&str; 2] = ["kalamu-text-", "kalamu-page-"];
+/// folders with these names are swept from it. The first held a text's files, which no run
+/// writes since texts are sent to the server: still swept, for what an earlier version left.
+const SCRATCH_PREFIXES: [&str; 2] = ["kalamu-text-", PAGE_PREFIX];
+const PAGE_PREFIX: &str = "kalamu-page-";
 
 /// A folder of its own for one run's files, in `root` (the app's scratch folder, or the
 /// system's temporary folder when there is none), deleted when dropped.
@@ -54,29 +56,6 @@ pub(crate) fn sweep_scratch(root: &Path) {
     }
 }
 
-/// Files written where the program can read them (a text's instructions, the text, the answer's
-/// schema), deleted afterwards.
-pub struct Scratch {
-    dir: tempfile::TempDir,
-}
-
-impl Scratch {
-    /// A folder for one request's files in `root`, the app's scratch folder.
-    pub fn new(root: &Path) -> Result<Self, ProviderError> {
-        let dir = scratch_dir(root, SCRATCH_PREFIXES[0])
-            .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
-        Ok(Self { dir })
-    }
-
-    /// Writes `bytes` as `name` and returns its path.
-    pub fn write(&self, name: &str, bytes: &[u8]) -> Result<PathBuf, ProviderError> {
-        let path = self.dir.path().join(name);
-        std::fs::write(&path, bytes)
-            .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))?;
-        Ok(path)
-    }
-}
-
 /// A page written where the program can read it, deleted afterwards.
 pub struct PageFile {
     _dir: tempfile::TempDir,
@@ -86,7 +65,7 @@ pub struct PageFile {
 impl PageFile {
     /// Writes the page in a folder of its own in `root`, the app's scratch folder.
     pub fn write(root: &Path, bytes: &[u8], extension: &str) -> Result<Self, ProviderError> {
-        let dir = scratch_dir(root, SCRATCH_PREFIXES[1])
+        let dir = scratch_dir(root, PAGE_PREFIX)
             .map_err(|e| ProviderError::Other(format!("Could not write the page image: {e}")))?;
         let path = dir.path().join(format!("page.{extension}"));
         std::fs::write(&path, bytes)
@@ -164,12 +143,10 @@ mod tests {
         let scratch = root.path().join("offline-scratch");
         let page = PageFile::write(&scratch, b"png", "png").unwrap();
         assert!(page.path().starts_with(&scratch));
-        let request = Scratch::new(&scratch).unwrap();
-        let text = request.write("request.txt", b"a text").unwrap();
-        assert!(text.starts_with(&scratch));
+        // A text's folder, as an earlier version left it.
+        std::fs::create_dir(scratch.join("kalamu-text-abc")).unwrap();
         // As a kill leaves them: never dropped.
         std::mem::forget(page);
-        std::mem::forget(request);
         // Something else in the folder is not the sweep's to delete.
         std::fs::write(scratch.join("notes.txt"), b"kept").unwrap();
         std::fs::create_dir(scratch.join("kept")).unwrap();

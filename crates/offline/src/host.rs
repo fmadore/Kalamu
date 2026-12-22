@@ -194,13 +194,8 @@ impl LlamaHost {
         self.llama.is_some()
     }
 
-    /// Whether it also carries the embedding program the offline search by meaning runs in.
-    pub fn embeds(&self) -> bool {
-        self.llama.as_ref().is_some_and(Llama::embeds)
-    }
-
     /// Whether it also carries llama.cpp's server (`llama-server`), used by offline language,
-    /// decision and multimodal embedding models.
+    /// decision and embedding models.
     pub fn serves(&self) -> bool {
         self.llama.as_ref().is_some_and(Llama::serves)
     }
