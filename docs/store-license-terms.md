@@ -37,8 +37,8 @@ Kalamu does not own these components.
 - **Tesseract** (Apache License 2.0) and **Leptonica** (BSD 2-Clause), for offline text
   extraction. Tesseract's language data is downloaded on request from GitHub (Apache License
   2.0).
-- **llama.cpp** (MIT licence), run as separate bundled executables (`llama-mtmd-cli`,
-  `llama-embedding` and `llama-server`) for offline OCR vision models
+- **llama.cpp** (MIT licence), run as separate bundled executables (`llama-mtmd-cli`
+  and `llama-server`) for offline OCR vision models
   (LightOnOCR-3, GLM-OCR), offline small language models (Gemma 4 E4B and E2B), the offline
   embedding model (EmbeddingGemma 2) and the offline decision model (Liquid AI's d1-2B). Those
   models are downloaded on request from Hugging Face under their own licences; d1-2B's, the LFM

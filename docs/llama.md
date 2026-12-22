@@ -5,15 +5,15 @@ Kalamu runs its offline OCR models (LightOnOCR-3, GLM-OCR) in llama.cpp's multim
 Its offline language models read texts and page images in llama.cpp's server, `llama-server`,
 kept warm between requests
 ([decision](decisions/2026-12-19-offline-language-models-server-and-tiers.md)), as the OCR models
-now do wherever a build has a server. They no longer use llama.cpp's text program,
-`llama-completion`, which is not shipped any more: the pinned archives still hold it, and
-`scripts/fetch-llama.mjs` leaves it there. Both engines share the programs and take turns
+now do wherever a build has a server. llama.cpp's text and embedding programs
+(`llama-completion`, `llama-embedding`) ran some of these models once and are not shipped any
+more: the pinned archives still hold them, and `scripts/fetch-llama.mjs` leaves them there. Both engines share the programs and take turns
 (`crates/offline/src/host.rs`). The offline search by meaning
-runs Google's EmbeddingGemma 2 (its text model, Q8_0) in llama.cpp's embedding program,
-`llama-embedding`, shipped beside the processor build only: it reads every text of a call from
-one file, split at a marker of Kalamu's (`<#kalamu-text#>`) rather than at line ends, each with
-the task's prefix the model was trained with, and prints their vectors as one JSON array
-(`crates/offline/src/embed/`). It takes turns with the other two. Quick decisions on this
+runs Google's EmbeddingGemma 2 (its text model, Q8_0) in the processor build's `llama-server` too,
+kept loaded between two calls: each text is a request of its own (`POST /embedding`), with the
+task's prefix the model was trained with, and gets the vector `llama-embedding` gave it alone
+(`crates/offline/src/embed/`, [decision](decisions/2026-12-22-text-embeddings-in-the-warm-server.md)).
+It takes turns with the other two. Quick decisions on this
 computer run Liquid AI's d1-2B (Q8_0, with its image encoder) in llama.cpp's server,
 `llama-server`, also shipped beside the processor build only: the only one of llama.cpp's
 programs that answers System One's questions (`POST /v1/systemone`) with probabilities. It is

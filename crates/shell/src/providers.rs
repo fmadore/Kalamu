@@ -52,12 +52,8 @@ pub fn offline(
     }
     if llama.is_some() && !llama.as_ref().is_some_and(Llama::serves) {
         tracing::warn!(
-            "llama.cpp's server not found: offline language and decision models are unavailable"
-        );
-    }
-    if llama.is_some() && !llama.as_ref().is_some_and(Llama::embeds) {
-        tracing::warn!(
-            "llama.cpp's embedding program not found: the offline search by meaning is unavailable"
+            "llama.cpp's server not found: offline language, decision and embedding models are \
+             unavailable"
         );
     }
     // On Windows and Linux, its builds for the graphics processor (Vulkan; OpenCL for

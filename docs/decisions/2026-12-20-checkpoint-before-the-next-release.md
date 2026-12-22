@@ -132,3 +132,21 @@ For the candidate, on Windows and on a Mac:
    refused, from the app and from the command line; `--allow-send` agrees for one run only.
 8. A server of the researcher's own with a PDF: its pages are read as well as before.
 9. Open a job database from 1.14, 1.15, 1.16 and 2.0.
+
+## Measured since (22 December 2026)
+
+The store of 2.0.0 and the store after 2.1.0, by the same program: 600 jobs, 599 of 40 pieces
+and one of 3,000, release builds, Linux x86-64, two runs each.
+
+| | 2.0.0 | After 2.1.0 |
+| --- | --- | --- |
+| The whole job list, idle (median) | 21 to 27 ms | 23 to 25 ms |
+| The whole job list while a job writes (median) | 28 to 35 ms | 27 to 33 ms |
+| One job's line while a job writes (median) | 24 to 37 ms, from the whole list | 3 ms |
+| Pieces stored a second, nothing read | 21,000 | 33,000 to 38,000 |
+| Pieces stored a second while the lists are read | 2,500 to 3,900 | 31,000 to 33,000 |
+
+The second connection does what it was made for: screens no longer hold a job's writes up. The
+whole list itself is not faster. These are the job database's alone: a long job's screens, the
+review of a long document and a launch with offline models installed are still to time in the
+app, on Windows and macOS.

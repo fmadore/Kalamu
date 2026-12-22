@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
-use kalamu_storage::second_place::SyncedBy;
+use kalamu_storage::second_place::{SecondRefusal, SyncedBy};
 use kalamu_store::protect::{Brought, Copy, CopyKind, Protection, Sending};
 use serde_json::{Value, json};
 
@@ -17,7 +17,7 @@ use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
 use crate::storage::size;
-use kalamu_shell::second_place::{self, Second};
+use kalamu_shell::second_place::{self, NotChosen, Second};
 
 #[derive(Subcommand)]
 pub enum CopiesAction {
@@ -117,10 +117,7 @@ pub fn dispatch(shell: &Shell, action: Option<CopiesAction>, out: Out) -> Result
         }) => match folder {
             Some(folder) if !none => second(shell, &protection, &folder, check, yes, out),
             _ => {
-                protection
-                    .forget_second_place()
-                    .map_err(|e| CliError::Other(e.to_string()))?;
-                tracing::info!("no second place for the copies any more");
+                second_place::give_up(&protection).map_err(CliError::Other)?;
                 if let Some(host) = &shell.host {
                     host.second_place_changed(None);
                 }
@@ -145,12 +142,7 @@ fn second(
     out: Out,
 ) -> Result<Code, CliError> {
     let chosen = crate::session::resolve(folder);
-    let synced = second_place::checked(&shell.data, &chosen).map_err(|r| {
-        CliError::Usage(format!(
-            "not a second place: {}",
-            second_place::refusal_words(&r)
-        ))
-    })?;
+    let synced = second_place::checked(&shell.data, &chosen).map_err(|r| not_a_place(&r))?;
     let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
     let kept = second_place::kept_projects(&projects).map_err(CliError::Other)?;
     let goes_to = kalamu_store::protect::copies_folder(&chosen);
@@ -169,11 +161,8 @@ fn second(
             "kept_here": kept,
         }),
     );
-    if let Some(project) = kept.first() {
-        let refused = format!(
-            "{project} is kept on this computer: no copy of the job database leaves it while a \
-             project is"
-        );
+    if !kept.is_empty() {
+        let refused = kept_refusal(&kept);
         return if check {
             out.note(refused);
             Ok(Code::Done)
@@ -194,10 +183,13 @@ fn second(
             "no second place chosen: run again with --yes to choose it".into(),
         ));
     }
-    protection
-        .set_second_place(&chosen)
-        .map_err(|e| CliError::Other(e.to_string()))?;
-    tracing::info!("a second place chosen for the copies");
+    // Asked again: the answer may have taken a while.
+    let kept = second_place::kept_projects(&projects);
+    second_place::choose(protection, &shell.data, &chosen, kept).map_err(|why| match why {
+        NotChosen::Refused(refusal) => not_a_place(&refusal),
+        NotChosen::KeptHere(kept) => CliError::KeptHere(kept_refusal(&kept)),
+        NotChosen::Failed(reason) => CliError::Other(reason),
+    })?;
     // Read again just before sending, as the app does.
     let kept = second_place::kept_projects(&projects);
     let sent = second_place::send(protection, kept);
@@ -233,6 +225,20 @@ fn second(
         }
     }
     Ok(Code::Done)
+}
+
+fn not_a_place(refusal: &SecondRefusal) -> CliError {
+    CliError::Usage(format!(
+        "not a second place: {}",
+        second_place::refusal_words(refusal)
+    ))
+}
+
+fn kept_refusal(kept: &[String]) -> String {
+    format!(
+        "{} is kept on this computer: no copy of the job database leaves it while a project is",
+        kept.join(", ")
+    )
 }
 
 fn say(folder: &Path, copy: &Copy, event: &str, out: Out) {

@@ -105,6 +105,12 @@ fn serve(mut stream: TcpStream, role: &str, key: &str, seen: &Path) {
         (401, json!({ "error": { "message": "Invalid API Key" } }))
     } else if first.starts_with("GET /health") {
         (200, json!({ "status": "ok" }))
+    } else if first.starts_with("POST /embedding") {
+        append(
+            &seen.join("requests"),
+            &String::from_utf8(body.clone()).unwrap(),
+        );
+        embedding(role)
     } else {
         append(
             &seen.join("requests"),
@@ -131,6 +137,29 @@ fn serve(mut stream: TcpStream, role: &str, key: &str, seen: &Path) {
         text.len()
     );
     let _ = stream.write_all(reply.as_bytes());
+}
+
+/// The vector of the text or picture asked (`embed/`), as llama.cpp v1.2.0 answers it, and its
+/// refusal of a text too long; not of length 1.
+fn embedding(role: &str) -> (u16, Value) {
+    let numbers = match role {
+        "long" => {
+            return (
+                500,
+                json!({ "error": { "code": 500, "type": "server_error", "message":
+                    "input (9003 tokens) is too large to process. increase the physical batch size (current batch size: 4096)" } }),
+            );
+        }
+        "slow" => {
+            std::thread::sleep(Duration::from_secs(30));
+            768
+        }
+        "short" => 767,
+        _ => 768,
+    };
+    let mut vector = vec![0.0; numbers];
+    (vector[0], vector[1]) = (3.0, 4.0);
+    (200, json!([{ "index": 0, "embedding": [vector] }]))
 }
 
 /// Answers to each question, as llama.cpp's server writes them for an `lfm3-d1` model.

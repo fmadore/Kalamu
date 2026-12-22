@@ -4,10 +4,9 @@
 // src-tauri/binaries/llama-mtmd-cli-<target> (with `.exe` on Windows), on Windows and Linux also
 // llama-mtmd-cli-vulkan-<target> and llama-server-vulkan-<target>, which use the graphics
 // processor, and on Windows ARM64 llama-mtmd-cli-opencl-<target>.exe, for Snapdragon's
-// Adreno, plus their licences. The processor build also brings llama-embedding-<target>, which
-// runs the offline search by meaning's model, and llama-server-<target>, llama.cpp's server, which
-// runs the offline language, decision and multimodal embedding models on this computer. Downloads only the
-// archives pinned in scripts/llama.json and checks their SHA-256 first.
+// Adreno, plus their licences. The processor build also brings llama-server-<target>, llama.cpp's
+// server, which runs the offline language, decision and embedding models on this computer.
+// Downloads only the archives pinned in scripts/llama.json and checks their SHA-256 first.
 //
 //   node scripts/fetch-llama.mjs [target-triple]    (default: this machine's system and architecture)
 
@@ -34,16 +33,15 @@ const exe = windows ? '.exe' : '';
 
 // The processor build everywhere; the Vulkan build on Windows and Linux (a Mac's build already
 // uses the graphics processor through Metal); the OpenCL build on Windows ARM64 only.
-// The archives also hold each build's text program (`llama-completion`), which nothing runs
-// since the language models moved to the server: it is left in the archive, not installed.
-// `embedding`: the embedding program, for the search by meaning; the processor build's only.
-// `server`: llama.cpp's server, for offline language, decision and multimodal embedding models;
+// The archives also hold llama.cpp's text and embedding programs (`llama-completion`,
+// `llama-embedding`), which nothing runs since their models moved to the server: they are left
+// in the archive, not installed.
+// `server`: llama.cpp's server, for offline language, decision and embedding models;
 // the processor and Vulkan builds carry it (OpenCL has none).
 const builds = [
 	{
 		archive: 'llama',
 		program: 'llama-mtmd-cli',
-		embedding: 'llama-embedding',
 		server: 'llama-server',
 		pins: pin.archives,
 		build: ''
@@ -68,7 +66,7 @@ if (target === 'aarch64-pc-windows-msvc') {
 }
 
 mkdirSync('src-tauri/binaries/licenses', { recursive: true });
-for (const { archive, program, embedding, server, pins, build } of builds) {
+for (const { archive, program, server, pins, build } of builds) {
 	const expected = pins[target]?.sha256;
 	if (!expected) {
 		console.error(
@@ -82,7 +80,7 @@ for (const { archive, program, embedding, server, pins, build } of builds) {
 	if (actual !== expected) throw new Error(`${name}: SHA-256 ${actual}, expected ${expected}`);
 
 	const work = mkdtempSync(join(tmpdir(), 'kalamu-llama-'));
-	const programs = [program, embedding, server].filter(Boolean);
+	const programs = [program, server].filter(Boolean);
 	try {
 		writeFileSync(join(work, name), bytes);
 		unzip(join(work, name), work);

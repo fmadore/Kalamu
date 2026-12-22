@@ -2,11 +2,11 @@
 //! vision and audio projector (`mmproj-embeddinggemma-2-Q8_0.gguf`), run in Kalamu's bundled
 //! `llama-server` on `127.0.0.1`.
 //!
-//! Because `llama-embedding` reads text alone, images, audio clips and sampled video frames go
-//! through `llama-server --embedding --mmproj`: it loads both weights once, reports its
+//! Images, audio clips and sampled video frames go through `llama-server --embedding --mmproj`,
+//! apart from the server that reads texts ([`super::text`]): it loads both weights once, reports its
 //! per-process anti-injection `media_marker` from `GET /props`, and answers `POST /embedding`
-//! with a 768-dimension vector in the exact same normalised space as `llama-embedding` (measured
-//! cosine similarity 1.000000 on Metal and 0.999940 on CPU against `llama-embedding`).
+//! with a 768-dimension vector in the exact same normalised space as the texts' (measured
+//! cosine similarity 1.000000 on Metal and 0.999940 on CPU).
 
 use std::time::Duration;
 
@@ -14,7 +14,7 @@ use base64::Engine as _;
 use kalamu_core::{MediaEmbedItem, ProviderError, StopSignal};
 use serde_json::{Value, json};
 
-use crate::llama::SILENCE;
+use super::{EMBED_LIMIT, START_LIMIT, vector};
 use crate::llama_server::{Reply, Server};
 
 /// Human-readable engine label for `Server` diagnostics and errors.
@@ -26,9 +26,6 @@ const MEDIA_CONTEXT: u32 = 8192;
 const MEDIA_BATCH: u32 = 2048;
 /// Fallback media marker if `/props` omits one.
 const DEFAULT_MARKER: &str = "<__media__>";
-/// How long `llama-server` may take to load both files or embed one media item.
-pub(super) const START_LIMIT: Duration = SILENCE;
-pub(super) const EMBED_LIMIT: Duration = SILENCE;
 const PROPS_LIMIT: Duration = Duration::from_secs(30);
 
 /// Starts the multimodal embedding server and reads the `media_marker` of this start from
@@ -58,7 +55,7 @@ pub(super) fn embed_one(
 ) -> Result<Vec<f32>, ProviderError> {
     let body = build_request_body(media_marker, item)?;
     let reply = server.post("/embedding", &body, stop, EMBED_LIMIT)?;
-    parse_embedding_reply(&reply)
+    vector(&reply, ENGINE_LABEL)
 }
 
 /// Arguments for `llama-server` running EmbeddingGemma 2 with its multimodal projector.
@@ -159,55 +156,6 @@ pub(super) fn build_request_body(
     .map_err(|e| ProviderError::Other(format!("Could not encode embedding request: {e}")))
 }
 
-/// Reads the single vector returned by `llama-server` `POST /embedding`, handling both the
-/// pooled `[{"embedding": [[f32, …]]}]` and flat `[{"embedding": [f32, …]}]` shapes.
-pub(super) fn parse_embedding_reply(reply: &Reply) -> Result<Vec<f32>, ProviderError> {
-    if reply.status != 200 {
-        let detail = String::from_utf8_lossy(&reply.body);
-        return Err(ProviderError::Other(format!(
-            "The {ENGINE_LABEL} failed ({}): {}",
-            reply.status,
-            detail.trim()
-        )));
-    }
-    let parsed: Value = serde_json::from_slice(&reply.body).map_err(|e| {
-        ProviderError::Other(format!(
-            "The {ENGINE_LABEL} sent an unreadable embedding answer: {e}"
-        ))
-    })?;
-    let entry = parsed
-        .as_array()
-        .and_then(|arr| arr.first())
-        .and_then(|v| v.get("embedding"))
-        .ok_or_else(|| {
-            ProviderError::Other(format!("The {ENGINE_LABEL} returned no embedding vector"))
-        })?;
-    let numbers = if let Some(nested) = entry
-        .as_array()
-        .and_then(|a| a.first())
-        .and_then(Value::as_array)
-    {
-        nested
-    } else if let Some(flat) = entry.as_array() {
-        flat
-    } else {
-        return Err(ProviderError::Other(format!(
-            "The {ENGINE_LABEL} returned an unexpected embedding shape"
-        )));
-    };
-    let mut out = Vec::with_capacity(numbers.len());
-    for v in numbers {
-        let Some(f) = v.as_f64() else {
-            return Err(ProviderError::Other(format!(
-                "The {ENGINE_LABEL} returned a non-numeric vector element"
-            )));
-        };
-        #[allow(clippy::cast_possible_truncation)]
-        out.push(f as f32);
-    }
-    Ok(out)
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -279,29 +227,5 @@ mod tests {
             .is_err()
         );
         assert!(build_request_body(marker, &MediaEmbedItem::Frames(Vec::new())).is_err());
-    }
-
-    #[test]
-    fn embedding_reply_reads_both_nested_and_flat_arrays() {
-        let nested = Reply {
-            status: 200,
-            body: br#"[{"index":0,"embedding":[[0.25,-0.5,0.75]]}]"#.to_vec(),
-        };
-        assert_eq!(
-            parse_embedding_reply(&nested).unwrap(),
-            vec![0.25, -0.5, 0.75]
-        );
-
-        let flat = Reply {
-            status: 200,
-            body: br#"[{"index":0,"embedding":[0.5,0.5]}]"#.to_vec(),
-        };
-        assert_eq!(parse_embedding_reply(&flat).unwrap(), vec![0.5, 0.5]);
-
-        let bad = Reply {
-            status: 500,
-            body: b"Failed to tokenize prompt".to_vec(),
-        };
-        assert!(parse_embedding_reply(&bad).is_err());
     }
 }
