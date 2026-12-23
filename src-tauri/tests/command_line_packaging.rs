@@ -66,7 +66,9 @@ fn the_microsoft_store_package_exposes_the_command_line_alias() {
     assert!(manifest.contains(r#"Executable="cli\kalamu-cli.exe""#));
     assert!(manifest.contains(r#"Category="windows.appExecutionAlias""#));
     assert!(manifest.contains(r#"Alias="kalamu-cli.exe""#));
-    assert!(manifest.contains(r#"AppListEntry="none""#));
+    // An alias of the app itself: the Store refuses an application hidden from the Start list.
+    assert_eq!(manifest.matches("<Application Id=").count(), 1);
+    assert!(!manifest.contains("AppListEntry"));
 }
 
 #[test]
