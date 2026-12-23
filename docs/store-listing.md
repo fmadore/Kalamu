@@ -1,7 +1,7 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
-first, where 1.12.0 is live and 1.16.0's *What's new* and certification notes are ready below
+first, where 1.16.0 is live with the *What's new* and certification notes below
 (the first version, 1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france). The
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where 1.10.1, the
@@ -25,8 +25,8 @@ screenshots in [store/screenshots/windows/fr/](store/screenshots/windows/fr/). I
 add French (France) under **Store listings** → *Manage additional languages*, then fill it from
 [French (France)](#french-france) below. German follows once the interface is translated.
 
-*What's new* holds the latest text written. Those of earlier versions are in this file's history:
-the Store is still at 1.12.0, so its next text also covers the versions between.
+*What's new* holds the latest text written, that of 1.16.0. Those of earlier versions are in this
+file's history. The next one, for 2.2.0, also covers 2.0.0 and 2.1.0, which did not go to the Store.
 
 **Before pasting**, replace the provider model names if the catalogue has changed, and check
 that the features listed still match the app.

@@ -11,7 +11,7 @@ On 23 December 2026:
 | Where | Version |
 | --- | --- |
 | [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | 2.1.0; [2.2.0](release-2.2.0.md) is tagged, its release a draft until its Mac build has run |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0; 2.2.0 to submit |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.16.0, since 16 December; 2.2.0 to submit |
 | Mac App Store | 1.10.1 in review; 2.2.0 to upload |
 
 **Built for the next release, 2.3.0:** thresholds of a quick decision checked on a sample,

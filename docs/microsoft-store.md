@@ -10,12 +10,12 @@ This follows what [Live Translation](https://github.com/fmadore/Live-translation
 the same Partner Center account (its `docs/microsoft-store.md`, `partner-center-walkthrough.md`,
 `store-updates.md` and `packaging-msix.md`); where Kalamu differs, the reason is given here.
 
-## Status (8 December 2026)
+## Status (23 December 2026)
 
-**Version 1.12.0 is live in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
-(product ID `9MXT5555BZ1H`, package version 1.12.0.0); **1.13.0 is being prepared**
-([notes](release-1.13.0.md)), with its What's new (English and French) and updated certification
-notes in [store-listing.md](store-listing.md). Earlier milestones: 1.10.0 replaced 1.8.0 on
+**Version 1.16.0 is live in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
+(product ID `9MXT5555BZ1H`, package version 1.16.0.0) since 16 December 2026. The next update is
+2.2.0, once it is released; its What's new also covers 2.0.0 and 2.1.0, which did not go to the
+Store, and is still to be written in [store-listing.md](store-listing.md). Earlier milestones: 1.10.0 replaced 1.8.0 on
 24 November 2026 (carrying 1.9.0, which was published on GitHub on 20 November and never submitted
 to the Store), followed by 1.10.1 (25 November) and 1.11.0 (28 November). The privacy policy and
 website addresses given in Partner Center move to `kalamu.frederickmadore.com`
