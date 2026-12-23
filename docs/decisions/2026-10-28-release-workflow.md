@@ -26,7 +26,7 @@ Translation's `release.yml` already solves the same problem on the same account.
     architecture, which installs per user without administrator rights.
   - While the version starts with 0 the release is a pre-release and never marked latest.
   - No MSIX jobs yet: they come with the MSIX packaging and the Store identity
-    ([microsoft-store.md](../microsoft-store.md#what-is-missing)).
+    ([microsoft-store.md](../microsoft-store.md)).
 - The Rust cache is restored from CI's key and never saved by a tag run, as Live Translation
   learned: a tag's cache can only be read by that tag, and filled the repository's quota there.
 

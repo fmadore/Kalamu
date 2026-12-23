@@ -1,0 +1,481 @@
+# Architecture, crate by crate
+
+Which module holds what. The rules are in [AGENTS.md](../AGENTS.md), with each crate's job in one
+line and what it may depend on; why things are so is in the [decisions](decisions/). Keep an
+entry true in the pull request that changes its crate.
+
+## `core`
+
+- Domain types (job, source file, piece, result, provenance, task, language), the traits below,
+  errors, the pure rules both shells and several crates share (agreement between readings, what
+  needs attention, a sample's steps: values in, values out, no I/O), and the shared readings of
+  stored results (a document's results, corrected text, speakers' names; a job's pieces and
+  corrections read once and looked up by set-up and source, `job_reading.rs`, `JobReading`,
+  `CorrectionIndex`).
+- Where a provider sends its files (`Reach`), which work touches a project kept on this computer
+  (`KeptHere`), the researcher's consent to a provider as the engine asks it of the shell
+  (`consent`, `Consents`), a text's names replaced by the dictionary's pseudonyms (`pseudonym`),
+  and a translation's glossary read and the terms a page holds found by the same rules
+  (`glossary`), a photograph's preparation and its place in a page's cache key (`prepared`), the
+  one rule for a server's address and whether a server is on this computer, its address and the
+  researcher's *leads to another computer* box (`address`, `server_on_this_computer`) and how a
+  server is spoken to (`Dialect`), and what a server's listing says of it and its models
+  (`found`, read by `providers`, mapped by `catalog`).
+- A project's coded export as its exporter is handed it (`qda`).
+- The exact model behind a name and where a result was read (`identity`), how a model runs in
+  memory and per-answer timings (`model_load`).
+- A description's date read as written, for comparing and for placing in time (`dated`).
+- Which of a document's results is its text (`tied`).
+- A document's reference kept whole from a library (`reference`).
+- A researcher's draft as it is read (`draft`) and a report handed to its exporter (`report`).
+- What is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate).
+- No I/O.
+- An Ollama download's stages (`pull`).
+- A quick decision's questions and answers (`decision`): a question set checked and held to a
+  model's limits, keys made from a question's text, answers stored as probabilities only, the
+  answer chosen and Kalamu's own confidence derived from them, an answer checked against its
+  questions, and a file's pieces combined when read (`source_answer`, which every file and the
+  command line read).
+- llama.cpp's System One request and answer (`decision/system_one.rs`: the questions as
+  `/v1/systemone` takes them, its probabilities read back), for every server that speaks it.
+- What a quick decision's answers say (`decision/read.rs`) and where its files fall at two
+  thresholds, kept, to check or set aside (`decision/sort.rs`), and what a sample decided by
+  hand says of the thresholds (`decision/calibrate.rs`): the values, which the shells, the
+  projects and the interface share.
+- The rules that make them are `engine`'s.
+
+## `catalog`
+
+- Model catalogue: loading, refreshing, capability queries (tasks, inputs, languages, limits,
+  prices), and each model's line: the successor its provider names, retired models, ids once
+  used (aliases).
+- The researcher's own servers and their tried models (`own/`), merged into the catalogue and
+  never refreshed, an embedding model among them listed for the search by meaning
+  (`own/embedding.rs`), a decision model among them offered for quick decisions beside the
+  decision models once its trial showed it (`own.rs`, `DECISION_QUESTIONS`), and what Settings
+  sends and receives while one is added, a server's listing turned into what Settings shows of
+  it (`own/found.rs`).
+- Decision models, for quick decisions alone, in a list of their own (`decision_models`,
+  `decision.rs`) that releases before it ignore, a cloud one (Gemini Decision 2) and one run on
+  this computer (d1-2B, under `local-llm`), each with the most questions a request takes and the
+  resolutions it reads pictures and pages at, with the tokens a page costs at each.
+- The models Kalamu suggests to download with Ollama on this computer, shipped with the app and
+  never downloaded (`own/suggested.rs`, `ollama_suggested.json`), and whether Ollama found there
+  is already added (`own/here.rs`).
+- The set-up a new job starts with: the models a task and its files are offered (`TaskChoices`),
+  the first choice, each provider's default, kept-here filtering (`on_this_computer`,
+  `within_catalog`), remembered offline model (`on_last_offline`), offered formats, and the
+  request a set-up sends (`choice.rs`; what the files ask, the pick, the request and the answer
+  to a form each in `choice/`; shared by every app form, `kalamu-cli`, and the
+  interview/screening/workflow starts, #498).
+- The two questions a form asks while models are chosen, answered from the catalogue and what
+  the shell knows of this computer (`Readiness`): of each model offered whether it can run now
+  and why not (`CannotRun`), of the set-ups chosen whether they can start and what keeps them
+  (`Blocker`), written for the interface's stand-in too (`choice/ready.rs`,
+  `src/lib/dev/choiceAnswers.json`).
+
+## `prompts`
+
+- Default and user presets, variables, import/export.
+- Kalamu's DOI, as `CITATION.cff` names it, for the records (`citation.rs`).
+- Saved pipelines, workflow definitions and export profiles.
+- The workflow editor's rules, for both shells: what a step may read, and a step added, moved,
+  removed or given another prompt with what the others read kept (`workflow_steps.rs`,
+  `Workflow::edit`).
+- Saved question sets for quick decisions, kept, imported and exported in a file of their own
+  (`questions.rs`), and their editor's rules, for both shells: a question or a choice added,
+  changed, moved or removed, and what keeps a set from being saved placed (`question_edit.rs`,
+  `SavedQuestions::edit`).
+
+## `media`
+
+- Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg,
+  reading text inputs.
+- The files a drop of files and folders gives a task (`expand`).
+- A Word draft's paragraphs and notes, read to check its quotations (`draft.rs`).
+- Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
+  fixes.
+- A page's preparation (turn, crop, fold) applied to the decoded picture.
+- Never modifies originals.
+
+## `iiif`
+
+- A volume from a library's IIIF manifest address: the manifest read (Presentation 2 and 3,
+  collections, labels in several languages, a canvas's images, the Image API's sizes, the
+  description offered) with no I/O, and its pages fetched politely into the data folder (`https`
+  only, never this computer or the local network, a few requests at a time, resumable).
+- Never calls a model.
+- A `test-support` feature lets a shell's tests reach a stand-in on this computer.
+- No real build enables it.
+
+## `references`
+
+- A bibliography file read (CSL JSON, BibTeX or BibLaTeX, and RIS, as Zotero exports them) from
+  the bytes it is handed, an entry that cannot be read set aside alone.
+- Each document of a project matched to its reference (an attachment's file name, then the
+  title, on equal names only).
+- The description parts a reference offers, and the reference whole in CSL JSON (`item.rs`).
+- No I/O.
+- Never writes, never calls a model.
+
+## `providers`
+
+- One module per cloud provider, each implementing the provider trait.
+- And `own`, a server of the researcher's own (Ollama, or any OpenAI-style server), one provider
+  per server added: found, each model tried, a reading in part refused, streaming repetition
+  guard (`repetition.rs`), echoed image markers stripped (`own/markers.rs`), OpenAI-style
+  `/audio/transcriptions` (`own/transcribe.rs`), and its embedding models an `Embedder` of their
+  own (`own/embed.rs`, tried in `own/embed_trial.rs`).
+- What the two Chat Completions speakers (Mistral's chat, `own`) share, written once
+  (`chat_completions.rs`).
+- What every provider's requests share (`http/`: the client, sending and streaming, with
+  `errors.rs` for what a failure means) and diarised segments joined into turns (`turns.rs`).
+- A YouTube video's title, asked of YouTube's oEmbed (`youtube.rs`).
+- A quick decision asked of Google's Decisions API, its answer read as probabilities alone
+  (`gemini/decide.rs`), and of a server of the researcher's own through System One
+  (`own/decide.rs`, llama.cpp's server and Ollama, one schema, tried in `own/decide_trial.rs`),
+  both answers read, and the System One questions written, by `core`'s `decision::system_one`,
+  which the offline decision model shares.
+- Ollama asked at its usual address on this computer (`own/here.rs`) and a model downloaded by
+  it, there only (`own/pull.rs`).
+
+## `offline`
+
+- Whisper (`whisper/`: short-window language reuse `language.rs`, its prompt `prompt.rs`, its
+  place on a graphics processor `graphics.rs`, a window decoded `transcribe.rs`) and Cohere
+  Transcribe 2 (`cohere/`), and what the two speech engines share, written once
+  (`transcription/`: the one-at-a-time slot that keeps a model loaded `slot.rs`, windows
+  `audio.rs`, Silero VAD `vad.rs`, text clean-up `text.rs`, a window's steps `window.rs`, a
+  piece's checks, speakers and output).
+- Neither engine imports from the other.
+- Pure-Rust offline speaker diarisation (`diarize/`, `tract-onnx` + `rustfft`, shared by Whisper
+  and Cohere Transcribe 2), Tesseract, the OCR vision models, the small language models for
+  analyses, tables of contents and corrections (`llm/`), the embedding model for the search by
+  meaning (`embed/`: texts `text.rs`, images and recordings `media.rs`, each in a warm
+  `llama-server`) and the decision model for quick decisions (`decide/`: llama.cpp's
+  `llama-server` started on `127.0.0.1` with a key of each start, kept loaded for a job's pieces
+  and ended when idle, with its model removed or with Kalamu, asked over plain HTTP in
+  `llama_server/http.rs`, reached through `llm/`'s provider), the last four through llama.cpp
+  run as a separate program, behind the same traits as cloud providers.
+- What the four features that keep a `llama-server` warm share, written once (`llama_server/`:
+  the server `server.rs`, the slot that keeps one per feature, ends it when idle or when its
+  file is removed, and has the others ended when their models would not fit in memory together
+  `warm.rs` with the host's residents in `host.rs`, the chat servers' arguments and answer
+  `chat.rs`).
+- Each model file states its memory requirement beside its name and hash (`ModelFile::memory`,
+  read by `hardware.rs`), and is hashed when installed or changed, not each session
+  (`verified.json` beside the files, `models.rs`).
+
+## `store`
+
+- SQLite job database and result cache, and the project, dictionary and search-by-meaning tables
+  beside them.
+- The word search's index and the vector index, each a file of its own.
+- A project saved as one file and opened again (`project_file/`).
+- Photographs' preparations (`preparations.rs`).
+- The job database kept safe (`protect/`: its copies, its check, the way back from a damaged
+  file, the newest copy sent to a second place and a copy brought in from another folder).
+- The spending ledger and each job's limits (`spending.rs`), read for Settings › Spending.
+- A comparison's frozen reference, linked to #47's snapshots (`frozen_references.rs`).
+- A moved data folder's stored paths pointed at the new one (`relocate.rs`).
+- Its lists and counts are read on a second, read-only connection, so they neither wait behind a
+  running job's writes nor hold them up (`lib.rs`, `counted.rs`), the single-row reads the
+  engine writes after staying on the writer.
+- One job's line and the jobs' own rows are read without the whole list (`job_summary`,
+  `job_heads`).
+
+## `projects`
+
+- Project workspaces: documents, collections, tags, their links to jobs, preferred results,
+  whether a project is kept on this computer.
+- Descriptions filled many at once, planned first and undone (`filled.rs`), knowing nothing of
+  where the values came from.
+- What a project's coded export holds, gathered from its theme matrix (`qda.rs`).
+- Keep and Set aside as tags, read and given in every interface language's words handed in
+  (`decided.rs`), and a quick decision's sort applied to a job's documents and recorded as a
+  memo on the job (`sorted.rs`).
+- Its documents on a timeline, groups compared (`timeline.rs`).
+- Organises only: never calls a model or changes a result.
+
+## `dictionary`
+
+- A project's dictionary: the names its analyses listed, gathered through the corrected answers,
+  and the researcher's entries, merges and pairs kept apart.
+- The replacements of a pseudonymised copy, applied to a text it is given, the copy never
+  stored.
+- The entries' translations and the glossary they make (`translations.rs`).
+- Never calls a model or changes a result.
+
+## `search`
+
+- Project search: the corrected text of every result, kept in a derived local index and searched
+  with the project's filters, each match placed in the text shown.
+- And by meaning: that text cut into chunks, what a preparation must embed, chunks ranked
+  against a question's vector, documents' vectors, their neighbours and their map.
+- The texts read as a whole, each document once (`texts.rs`): a word in context with its counts
+  (`concordance.rs`) and quotations found and graded word by word (`quotations.rs`).
+- Never calls a model or changes a result.
+
+## `export`
+
+- One module per output format, each implementing the exporter trait.
+- A model's Markdown emphasis read as the review reads it (`emphasis.rs`).
+- And the one CSV writer for the tables other crates make (`table_csv`).
+- A quick decision's table (`decisions.rs`), written as CSV and as a workbook.
+- A report as a Word document (`report.rs`).
+- A register's entries joined over their page breaks (`records/joined.rs`).
+- A text as TEI, by rule (`tei.rs`, its header `tei/header.rs`).
+
+## `speech-protocol`
+
+- What the offline speech engines and their helper programs (`helpers/whisper-vulkan`,
+  `helpers/transcribe-helper`) say to each other over standard input and output: how a window is
+  asked for, what each decoded line carries, the graphics processors a helper lists, and the
+  framing (a length, then JSON or samples).
+- A crate of its own so the helpers use it without `offline`, whose whisper.cpp cannot share a
+  program with transcribe.cpp.
+- No I/O beyond the streams it is handed.
+
+## `diagnostics`
+
+- The diagnostics file a researcher saves to attach to a report: what it holds, every log line
+  cut down (paths, keys, text, addresses, the user name), the zip's layout, the size limits of
+  `panic.log`.
+- And reading the system's version from what each system says.
+- No I/O beyond the writer it is handed.
+
+## `storage`
+
+- The data folder on the disk: what each part takes (read from the folders' listings), and
+  moving it: the destination checked, the copy with its sizes and fingerprints, the switch at
+  the next launch with the databases copied whole through a trait the shell gives (`VACUUM
+  INTO`, in `store`), and the pointer beside the usual folder, written last.
+- A second place for the safety copies checked (`second_place`).
+- The copies made for listening cleared (`clear_listening`).
+- Never matches on the system.
+
+## `engine`
+
+- Job orchestration: queue, splitting, calls, retries (one policy and one loop for every call
+  that waits on its answer, `retry`, `retry::send`, and one way to keep its answer,
+  `Engine::keep_answer`), caching, resume, progress events, cost.
+- One pace per provider for every call to it (`gate`), a records document's pages read in order,
+  each with the page before's last entry and keyed by it (`page_before`), and a job paused by
+  Kalamu with its reason (`held`).
+- The researcher's consent asked before any work is made or started for a provider off this
+  computer, and given for one run (`consent.rs`).
+- Workflow runs, each step a job.
+- The search by meaning's calls (preparation runs and questions), consented to, retried,
+  resumable and costed.
+- An answer written from a search's passages, checked, cached and costed (`meaning/answer.rs`).
+- One path for a project's single calls, that answer and a cross-interview synthesis or brief
+  alike: kept-here check, cache, ceiling, key, one call per cache key however many ask, retries,
+  ledger line (`project_call.rs`).
+- Its servers' embedders and its models replaced while the app runs, a server's model pulled
+  again told apart by its version (`meaning/servers.rs`).
+- Consent to the search by meaning held for one run and never recorded, beside the recorded one,
+  for the command line's `--allow-send` (`Meaning::consent_for_now`).
+- Its providers and catalogue replaced while the app runs.
+- What is spent (`spending.rs`): a ledger line where it pays, a job paused at its ceiling or
+  past its estimate.
+- A comparison made from finished work (`compare_with.rs`), its reference frozen from the
+  earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`).
+- The exact model each set-up's provider serves, asked at each run's start and kept with each
+  result (`identity.rs`).
+- One format of a job's stored results, or of one of its sources, copied into a chosen folder
+  through the names and writes of the job's own files (`Engine::export_to`, `output.rs`), for
+  the command line's export.
+- Jobs deleted with their batches still waiting at a provider stopped there first
+  (`Engine::delete_jobs_and_batches`), and a text source's own text read again
+  (`Engine::source_text`, `plain_text.rs`), for both shells.
+- How a model is running asked once a run after its first answer (`loaded.rs`), and a job on a
+  provider for which changing model is costly run model by model, in passes (`run/passes.rs`).
+- A comparison's request made from what the researcher chose, for both shells
+  (`compare_asked.rs`).
+- Model choice (`task_choices`, `resolve_setups`, the catalogue's answers given what the
+  engine's providers and keys can run now, `Engine::why_not`), workflow prompt/example starters
+  (`preset_pipeline`, `example_workflow`), an interview's analysis and a screening made into
+  jobs, and which models can run now (`starts.rs`).
+- A quick decision's answers, file by file and page by page, for both shells (`decisions.rs`,
+  `Engine::decision_table`, by `decisions/read_rule.rs`), and sorted at two thresholds
+  (`decisions/sorted.rs`, `Engine::decision_sort`, by `decisions/sort_rule.rs`), and the
+  thresholds checked on a sample decided by hand (`decisions/calibrated.rs`, by
+  `decisions/calibrate_rule.rs`).
+- The terms of a translation's glossary each page holds, in its request and its cache key
+  (`glossary.rs`).
+- The rules it alone applies, values in and values out: a table of contents' units
+  (`units/rules.rs`), a page corrected line by line (`placed/lines.rs`), a passage corrected
+  from the review (`passage/rules.rs`).
+
+## `shell`
+
+- `kalamu-shell` (`crates/shell`): what a shell does without a window, depended on by `app` and
+  `cli` and using no Tauri, so the two hold one set of types.
+- At launch: the data folder's place on each system, its logs and the system's version
+  (`folders/`), settings and the rules a saved setting meets (`settings.rs`), the keychain's
+  entries, a key checked, saved and removed (`keychain.rs`), the servers, the providers built,
+  the engine's configuration.
+- And what both shells do around a call: a project's provenance written again, its file saved
+  and opened, its originals found, its review list and descriptions (`projects.rs`), the list of
+  files exports wrote, a table export written beside it and a pipeline's or a workflow's record
+  (`exports.rs`), room on a disk (`disk.rs`), the model list downloaded and kept (`catalog.rs`),
+  the diagnostics file gathered (`diagnostics.rs`), a project's search index, vectors and
+  embedders opened (`search.rs`), a draft's quotations checked and written as a list and a
+  report (`quotations.rs`), its theme matrix and what a synthesis or a brief sends, built there
+  for both shells and written in the interface's language unless another is asked (`themes.rs`),
+  its names in the order the interface lists them (`collate.rs`), a server found, tried, saved
+  and removed with its consent withdrawn (`servers.rs`), the offline engines' model files
+  (`offline.rs`), a suggested Ollama model's checks (`ollama.rs`), the second place of the
+  safety copies (`second_place.rs`), a dictionary's proposals asked (`dictionary.rs`), a
+  document's pseudonymised copy and its frozen snapshot (`pseudonyms.rs`), a bibliography file
+  matched, filled and undone (`references.rs`), a job's or a project's REFI-QDA file (`qda.rs`),
+  export profiles opened, shared and imported (`profiles.rs`), the interview's and the
+  screening's jobs with Settings' usual formats, a job made from another joined to its projects
+  and a run's step tied to its project (`starts.rs`, `projects.rs`), a library's volume fetched
+  and made one document (`library.rs`), the question sets' library opened in the data folder,
+  shared, and a saved set found by name (`questions.rs`), Keep and Set aside's words in every
+  interface language and a quick decision's sort shown and applied (`decided.rs`), the
+  researcher's consent answered to the engine from the settings as they are now and asked by the
+  command line before it agrees for one run (`consent.rs`).
+- The middle of a launch, the same in both shells: the providers and embedders made, and the
+  engine made and configured (`launch.rs`).
+- Each shell keeps its own head (the folder held, the job database opened) and tail (what it
+  recovers).
+- The order a server's change is published in, consent withdrawn first (`servers.rs`,
+  `ToSave::publish`, `ToRemove::publish`).
+- What differs between systems is in `folders/`, one file per system.
+
+## `app`
+
+- Tauri shell: commands, events, settings, the system keychain, the researcher's servers
+  (`servers.json`, `commands/servers.rs`), a quick decision's table and a job's results written
+  again into a folder (`commands/decisions.rs`), what differs between Windows and macOS
+  (`platform/`), packaging.
+- The test build's overrides (`test_overrides.rs`, debug builds only, never released).
+- The logs and `panic.log` (`logging.rs`) and gathering the diagnostics file
+  (`commands/diagnostics.rs`, `commands/servers_running.rs`).
+- The data folder settled at launch and Settings' *Storage* (`storage.rs`,
+  `commands/storage.rs`).
+- Settings' *Command line*, the one change the app makes outside its folders, the command line
+  put on the `PATH` and taken off (`platform/command_line/`, one file per system,
+  `commands/command_line.rs`, `nsis/` for the uninstaller's part).
+- The local loopback channel that lets `kalamu-cli` hand commands to the running app's live
+  engine (`ipc.rs`, #345), a handed command changing the app's own settings, keys, servers and
+  offline engines through the `Host` it implements there, and the window told of it
+  (`state-changed`).
+- Progress gathered on its way to the window, and the window told when some was lost
+  (`forward.rs`).
+- What a shell does without a window is `shell`'s, which the app calls as `cli` does.
+- Ollama found on this computer and a suggested model's download (`commands/ollama_here.rs`,
+  `commands/ollama_pull.rs`), outside the engine as the offline engines' downloads are.
+
+## `cli`
+
+- `kalamu-cli`, a second shell beside the app with no window: a saved pipeline run on files or
+  on public YouTube links (`https://`, read as New job reads them, with `--out`), with folders
+  walked as New job walks them, `--dry-run` for the estimate alone and `--text-of` for a
+  finished job's frozen text.
+- Jobs listed, followed, resumed, retried, renamed, deleted, their text printed and exported
+  (`jobs.rs`, the export written by the engine).
+- Projects organised (`projects/`: projects, documents, collections, tags, jobs tied, a project
+  file, memos, exports, a project's search, search by meaning and themes, and its texts read as
+  a whole, `reading.rs`).
+- Pipelines, prompts and workflows exported and imported, prompts edited, workflows saved and
+  their runs started, followed, approved, resumed (`pipelines/`, `prompts/`, `workflows/`).
+- Servers of the researcher's own, Ollama on this computer and offline models (`servers/`,
+  `ollama.rs`, `offline.rs`).
+- Settings read and changed, keys saved, tested and removed, spending, the data folder, the
+  database's copies, the diagnostics file (`settings.rs`, `keys.rs`, `spending.rs`,
+  `storage.rs`, `copies.rs`, `diagnostics.rs`, `about.rs`).
+- The comparisons, scores, agreement and differences (`compare/`), samples (`sample.rs`), an
+  interview analysed (`starts.rs`), a quick decision's questions from a saved set or a file and
+  its resolution (`pipelines/questions.rs`), the options typed and their checks
+  (`pipelines/choices.rs`, `checks.rs`) and each file's answers said once it ends and by `text`
+  (`commands/decided.rs`) and kept and set aside at a threshold (`decide.rs`), the thresholds
+  checked on a sample (`calibrate.rs`), a library's IIIF volume read and run (`library.rs`),
+  export profiles, QDA files and a table of contents' items (`projects/profiles.rs`,
+  `projects/qda.rs`, `units.rs`), a quick decision's question sets (`questions/`), and under
+  `projects/` descriptions and references, the dictionary, pseudonyms, a screening, a selection
+  compared.
+- `run` in `commands/` (a saved pipeline or none, files, a project's documents, a library's
+  volume).
+- The catalogue's models listed and the list refreshed (`catalog.rs`), in English lines or JSON
+  lines with stable exit codes (`exit.rs`).
+- Keys from `KALAMU_<PROVIDER>_API_KEY` then the keychain (`keys.rs`).
+- The data folder held against the app when standalone, or delegated to the running app's live
+  engine over a local loopback channel (`ipc.rs`, `session.rs`, #345).
+- What both shells do at launch and around a call it takes from `shell`, as the app does, never
+  a copy.
+- Shipped beside the app in the Windows installer, the macOS disk image and the `.deb`
+  (`scripts/build-kalamu-cli.mjs`, `tauri.cli.*.conf.json`).
+- Every feature of the app is to be reachable here too, or listed with why not in
+  `docs/command-line-parity.md`.
+- Only `app` depends on it (for the IPC runner).
+
+## The helper programs
+
+Beside the crates, two helper programs live under `helpers/` (neither is a library, and each
+depends on one internal crate alone, `speech-protocol`):
+
+- `helpers/whisper-vulkan`: whisper.cpp built with Vulkan, shipped next to the app on Windows
+  and Linux like llama.cpp's programs and started by `offline` (`speech_helper.rs`). It speaks to
+  it through the `speech-protocol` crate and includes `offline`'s `whisper/engine.rs` by path, so
+  both decode the same way.
+  It needs LunarG's Vulkan SDK, so `--workspace` commands exclude it where there is none
+  ([decision](decisions/2026-11-08-whisper-graphics-processor.md)).
+- `helpers/transcribe-helper`: `transcribe-cpp` (Cohere Transcribe 2, CPU-only), shipped next
+  to the app on every system and started by `offline` (`cohere/mod.rs`, `speech_helper.rs`). It
+  uses the `speech-protocol` crate, as `whisper-vulkan` does, so both helpers speak one protocol
+  without linking two ggml libraries into one process
+  ([decision](decisions/2026-12-14-cohere-transcribe-2.md)).
+
+`crates/shell/` (`kalamu-shell`) is a crate the app and `kalamu-cli` both depend on, so the two
+shells launch the same way and hold the same types: a change to how the app finds its folder, its
+settings, its keys, its servers or its providers is made there, and both follow it. Nothing in it
+uses Tauri, and it knows neither shell
+([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)).
+
+## The traits in `core`
+
+- **`Provider`**: declares its capabilities (tasks, accepted inputs, languages, limits) and
+  processes one prepared piece; says where its files go (`reach()`: this computer, a company's
+  service, a server on the network) and, for a server of the researcher's own, its name and
+  address (`server()`). The engine never matches on a provider's name, nor a provider on a
+  model's: what shapes a model's request is a catalogue field, passed in `Tuning`.
+  A provider may also say which exact model it holds under a name (`identity()`), how a model
+  is running on its server (`loaded()`) and that changing model is costly
+  (`changing_model_is_costly()`), each nothing by default: the engine asks, and never guesses
+  from a name. A provider with a batch service (economy mode) hands it over as a `Batching`
+  (`batching()`, nothing by default), which holds every batch method: having the service and
+  implementing it are one thing.
+- **`Exporter`**: turns stored results into one format. Adding a format touches nothing else.
+- **`JobStore`**: persistence used by the engine (jobs, results, snapshots, a comparison's frozen
+  reference, workflow runs, the spending ledger and each job's limits), so
+  the engine can be tested with an in-memory store.
+- **`ProjectStore`**: persistence of projects, kept apart from `JobStore` so organising work
+  never reaches the code that runs it.
+- **`DictionaryStore`**: the researcher's dictionary decisions (entries, pairs kept apart, the
+  replacements of a pseudonymised copy, which never enter a project file), apart from both.
+- **`SearchIndex`**: the project search's index, a file of its own derived from the job store
+  and made again from it, so losing it loses nothing.
+- **`Embedder`**: what a provider of embeddings declares and does, cloud, local or a server of
+  the researcher's own, as `Provider` is for a job's pieces: limits per call, readiness, where
+  its texts go (`reach()`, which consent and a kept project ask), the version of a model it
+  serves now (`version()`, a server's digest; none for a name that stands for one model), and
+  some texts turned into vectors of length 1 with the tokens billed.
+- **`VectorIndex`**: the search by meaning's vectors, chunk by chunk and kept apart by model
+  and length of vector (an `EmbeddingSpace`, whose model carries a server's version as
+  `name@digest`), a file of its own derived from the job store;
+  losing it loses only what embedding the text again costs.
+- **`ProjectArchive`**: a project saved as one file (its rows, the texts it froze, its
+  originals when chosen) and opened again as a new project, all or nothing; implemented by the
+  job database, whose tables the file holds.
+- **`EmbeddingLog`**: in the job database, each project's model, the researcher's consent to
+  send its text (withdrawn for every project when a server's address changes or it is
+  removed), and each preparation run with its cost, so the cost outlives the vectors.
+- **`SourceDocuments`**: read only, the project documents a job's source is, for the files
+  written from its results, and the projects kept on this computer (`kept_here`), asked before
+  work that would leave it; the shell implements it, so the engine never organises a project.
+- **`Consents`**: read only, whether the researcher agreed to send their files to a provider,
+  as the shell's settings stand when asked; the shell implements it, so the engine enforces
+  consent without keeping it.

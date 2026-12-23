@@ -16,7 +16,7 @@
 
 | Document | What it covers |
 | --- | --- |
-| [Roadmap](roadmap.md) | What is built, what is next and where the Store releases stand |
+| [Roadmap](roadmap.md) | What is next, what is still open and which version is where |
 | [Decisions](decisions/) | Dated records of what was decided and why |
 
 ## Building
@@ -24,7 +24,9 @@
 | Document | What it covers |
 | --- | --- |
 | [Development](development.md) | Building, checks, live runs, the browser preview with sample data |
-| [AGENTS.md](../AGENTS.md) | Architecture and rules for coding agents |
+| [A server of one's own, by hand](own-server-checks.md) | What to try against a real Ollama or OpenAI-style server |
+| [AGENTS.md](../AGENTS.md) | The rules for coding agents, and each crate's job in a line |
+| [Architecture](architecture.md) | Crate by crate, which module holds what |
 | [Contributing](../CONTRIBUTING.md) | The contributions welcome and where each lives; the [code of conduct](../CODE_OF_CONDUCT.md) |
 | [Product](../PRODUCT.md) | Target users, product positioning and principles |
 | [Design](../DESIGN.md) | The Graphite and highlighter design system |
@@ -42,7 +44,7 @@
 | [Citing Kalamu](development.md#citing-kalamu) | `CITATION.cff`, and the maintainer's steps for a DOI from Zenodo |
 | [winget and Homebrew](development.md#kalamu-through-winget-and-homebrew) | The Store copy through winget, and the Homebrew cask for the disk image |
 | [Checking a download](checking-downloads.md) | Verifying SHA-256 checksums and GitHub build attestations (appended to release notes) |
-| [Release notes](release-1.15.0.md) | Latest release notes ([1.15.0](release-1.15.0.md), [1.14.0](release-1.14.0.md), [1.13.0](release-1.13.0.md), [1.12.0](release-1.12.0.md), [1.11.0](release-1.11.0.md), [1.10.1](release-1.10.1.md), [1.10.0](release-1.10.0.md), [1.9.0](release-1.9.0.md), [1.8.0](release-1.8.0.md), [1.7.0](release-1.7.0.md), [1.6.0](release-1.6.0.md), [1.5.0](release-1.5.0.md), [1.4.1](release-1.4.1.md), [1.4.0](release-1.4.0.md), [1.3.0](release-1.3.0.md), [1.2.0](release-1.2.0.md), [1.1.2](release-1.1.2.md), [1.1.1](release-1.1.1.md), [1.1.0](release-1.1.0.md), [1.0.0](release-1.0.0.md), [0.4.0](release-0.4.0.md), [0.3.0](release-0.3.0.md)) |
+| Release notes, in full | `release-<version>.md`, one file a version: the body of its GitHub release |
 | [Mac App Store](mac-app-store.md) | The Apple setup, GitHub secrets, App Store Connect answers and the steps for each version |
 | [A day on a rented Mac](mac-test-day.md) | The checklist for a day on real Apple hardware, which Claude can run there: the disk image, what was written since 1.6.0, the keyboard and VoiceOver, a crash, and the TestFlight build |
 | [A test pass on Windows](windows-test-pass.md) | The checklist for the packaged app before a version is tagged, which Claude can run on the PC: what is left to try by hand and the live runs on the researcher's accounts |

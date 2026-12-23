@@ -23,10 +23,10 @@ Free, with every feature included. Browse the [website](https://kalamu.frederick
 [en français](https://kalamu.frederickmadore.com/guide/fr/)); if Kalamu is useful to your work,
 you can [support its development](#support-development).
 
-**Status: version 1.14.0** is prepared for Windows, macOS and Linux on the
-[releases page](https://github.com/fmadore/Kalamu/releases) ([release notes](docs/release-1.14.0.md)).
-The [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) currently carries 1.12.0 while
-1.14.0 follows; the Mac App Store build is in Apple's review ([progress](docs/mac-app-store.md)).
+**Status:** the latest version for Windows, macOS and Linux is on the
+[releases page](https://github.com/fmadore/Kalamu/releases) ([release notes](docs/releases.md)). The
+[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) follows a little later, and the
+Mac App Store build is in Apple's review ([which version is where](docs/roadmap.md#where-things-stand)).
 Text extraction, transcription, analysis and translation have been tested live against the Gemini,
 OpenAI, Claude and Mistral APIs. Offline Whisper and the cheaper batch mode have had fewer live
 runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install](#install).

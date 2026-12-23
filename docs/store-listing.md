@@ -1,11 +1,11 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
-first, where 1.12.0 is live and 1.16.0's *What's new* and certification notes are ready below
+first, where 1.16.0 is live and 2.2.0 was submitted on 23 December 2026
 (the first version, 1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france). The
-[Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where 1.10.1, the
-first version on the store, is still in review (1.6.0 was withdrawn after 13 days). The
+[Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where no
+version is published yet and 2.2.0 was submitted on 23 December 2026. The
 submission and update steps are in [microsoft-store.md](microsoft-store.md) and
 [mac-app-store.md](mac-app-store.md). Check every block against the app as packaged before
 pasting: a listing that promises what a reviewer cannot find fails certification.
@@ -24,6 +24,12 @@ no more than 21 words across all of them.
 screenshots in [store/screenshots/windows/fr/](store/screenshots/windows/fr/). In Partner Center,
 add French (France) under **Store listings** → *Manage additional languages*, then fill it from
 [French (France)](#french-france) below. German follows once the interface is translated.
+
+*What's new* holds the text of 2.2.0, submitted on 23 December 2026. It also covers 2.0.0 and 2.1.0, which
+did not go to the Store; those of earlier versions are in this file's history.
+
+**If 2.2.0 has to be submitted again, leave TEI out**: the description, the features and the French
+texts name TEI export, which comes with 2.3.0. Paste those blocks as they are at the `v2.2.0` tag.
 
 **Before pasting**, replace the provider model names if the catalogue has changed, and check
 that the features listed still match the app.
@@ -58,273 +64,27 @@ Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM
 Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of OpenAI OpCo, LLC; Claude is a trademark of Anthropic, PBC; Mistral AI is a trademark of Mistral AI; Microsoft Word is a trademark of the Microsoft group of companies. Kalamu is an independent project, not affiliated with or endorsed by any of them.
 ```
 
-### What's new in this version — 1.16.0
+### What's new in this version — 2.2.0
 
 ```text
-Cohere Transcribe 2 offline speech engine, offline speaker diarisation, OCR correction keeping ALTO XML / PAGE XML / searchable PDF positions, graphics-processor selection, and a dedicated Storage tab in Settings.
+Sort thousands of files with your own closed questions, search images and recordings by meaning, run stronger offline models, and use Kalamu from the command line. This update brings everything added since 1.16.0.
 
-Offline audio and speakers: Cohere Transcribe 2 (Nano and 2B, fourteen languages, word-aligned sentences) joins Whisper as a second offline speech engine. Both Whisper and Cohere Transcribe 2 now support Label speakers completely offline via a compact local diarisation model (32.5 MB), so sensitive interviews locked to this computer can be transcribed, diarised, analysed, and exported to REFI-QDA offline. Self-hosted OpenAI-compatible servers exposing /audio/transcriptions are also supported.
+Quick decision: ask each text, page, recording or video questions such as "Is this page handwritten?" and get a probability for each answer, with Gemini Decision 2 or, except for videos, offline. Sort and decide then files them as kept, set aside or to check. Write your questions in Prompts › Question sets.
 
-OCR correction keeping positions: correcting an extraction from Tesseract, Mistral OCR, or LightOnOCR-3 carries word and block boxes forward into corrected ALTO XML, PAGE XML, and searchable PDF exports, with line-for-line layout preservation, optional page-image verification, and the Read and correct, keeping positions workflow.
+Offline models stay loaded between pages, and the next page is prepared ahead. New: LightOnOCR-3 4B, Soma-1X Lite for African languages and historical handwriting, larger Gemma 4 models, Qwen 4 and Mistral 5 Nano. Kalamu says which ones suit your computer.
 
-Settings and fixes: choose which graphics processor offline models use on multi-GPU systems, manage disk space and safety copies in the new Storage tab, and benefit from 33 stability and layout fixes across offline speech, OCR realignment, workflows, and Settings.
+Search by meaning can also find images, PDF pages, recordings and videos, on this computer.
+
+Read a YouTube video can describe what is shown as well as what is said.
+
+Cloud models: Gemini Helium, Claude Opus 5.6 and Sonnet 5.6, Mistral 5 Flash and Nano, and Voxtral 3.1.
+
+Command line: kalamu-cli now comes with the app, to run jobs, projects and searches from a terminal, even while Kalamu is open.
+
+Also: costs shown in euros, pounds or other currencies, and .mov, .mkv, .webm and .avi videos read directly.
+
+Fixed: merging documents keeps their memos and descriptions, unsaved notes ask before you leave, and long offline answers no longer time out.
 ```
-
-The 1.15.0 text:
-
-```text
-An anthropological interview workflow, default prompts readable in French, graceful Pause with Stop now, Markdown emphasis in reviews and Word exports, and five local Whisper fixes.
-
-Anthropological interviews: five new presets (emic terms, reflexive notes, life history, focus groups, indirect identifiers), speaker roles, Theme — definition guides with counter-reading, fieldwork metadata, analytic memos, a project Themes matrix, verified cross-interview syntheses and next-interview briefs, and pseudonymised-copy analysis.
-
-Prompts and review: default prompts can be read in French in Prompts (with Duplicate in French). Pause lets in-flight pages finish and keeps them; Stop now ends local work immediately. OCR italics and bold render in reviews and Word (.docx) exports.
-
-Archives and models: custom page labels (f. 12v), input checks on prepared photos, RIS reference import, project files carrying photo preparations with Find the files… fingerprint relinking, persistent pseudonymised exclusions, Gemini 4 Carbon replacing Argon, and live-tested llama-server, LM Studio and Unsloth Studio.
-
-Fixed: five local Whisper faults (Vulkan helper pipe timeout/stop, overlap deduplication, comma-containing prompt echoes, unspaced-script loops and U+FFFD, Turbo translation refusal), kept-project locks on syntheses and briefs, translated failure reasons, and layout fixes.
-```
-
-The 1.14.0 text:
-
-```text
-Compare any finished job against another model, use Ollama on this computer without a terminal, copy corrected text from the review, and use Gemini Transcribe 1 and GPT-6.3 Astra.
-
-Compare with another model…, on any finished job's page, in its menu or on a project selection, runs a new model (or the same model with another prompt or thinking level) beside the earlier set-ups. Earlier results come from Kalamu's cache at no cost, and your corrected and reviewed pages are frozen as the reference for error rates.
-
-Ollama without a terminal: Settings › Ollama and other servers detects Ollama on this computer and adds it in one click, suggests models sized for your memory to download directly, streams answers live, stops looping replies, records the exact model digest in provenance.json, runs multiple models one by one to avoid reloading, and supports Ollama embedding models for Search by meaning.
-
-Copy text in the review copies the current page or the whole document as corrected. Turn or crop… applies one preparation across several photographs or a multi-page image file's page range. Gemini Transcribe 1 replaces Gemini 3.5 Transcribe at roughly a third lower cost, sending Names and words to spell as custom vocabulary; GPT-6.3 Astra replaces GPT-6.2 Astra at the same price.
-
-Fixed: spending ceilings count calls in flight, audio comparisons keep cached segment cuts, deleting a second-place safety copy sends it again, and layout fixes for local models and narrow windows.
-```
-
-The 1.13.0 text:
-
-```text
-Turn or crop a photograph before it is read, follow a register's entries over the page, take references from Zotero, and share a transcript with its names replaced.
-
-Turn or crop…, on a photograph in New job, turns a page, crops its edges and sets where an open book is split. Kalamu remembers it for the next job; your photograph is never changed.
-
-Read each page with the page before, for registers: an entry that runs over the page is marked as continuing, and "the 14th of the said month" is completed beside what is written, showing the source words it draws from.
-
-Fill descriptions from Zotero reads a BibTeX, RIS or CSL JSON file exported from Zotero and fills each matching document's description. Nothing is sent.
-
-Pseudonyms, in a project's dictionary, gives a name its replacement; Show the pseudonymised copy marks every name replaced and exports the copy. Made on this computer, sent nowhere.
-
-Write an answer from these passages, under a search by meaning, asks a model for a few sentences drawn only from the passages found, each with quotations checked word for word.
-
-Also keep a copy in another folder…, in Settings › Storage › Safety copies, keeps a copy of your work in the folder your cloud service syncs, or on a USB drive.
-
-New job asks for the model, then for the prompt. Fixed: a recording larger than a provider accepts is converted before it is sent.
-```
-
-The 1.12.0 text:
-
-```text
-A project that never leaves your PC, a ceiling on what a job may spend, and jobs that wait out a provider's limits or a lost connection.
-
-Keep on this computer, on a project's page, locks a project to the engines inside Kalamu and to a server of your own on this PC: nothing of it is sent to a company's service.
-
-Stop at (USD), at Start in New job, pauses a job once its cost reaches your ceiling. Settings › Spending shows what your work cost by month, provider and project, and exports it for a grant's accounts.
-
-When a provider asks Kalamu to slow down, every job to it slows down together; a lost connection pauses the job, which resumes by itself. The PC stays awake while a job runs.
-
-Add from a digital library (IIIF) reads a library's manifest address and fetches the volume's pages as one document.
-
-Settings › Storage shows what Kalamu keeps on the disk and can move the data folder to another drive. Ctrl + and Ctrl − size the interface, and the text being read has a size of its own.
-
-Save a diagnostics file…, in Settings › About, gathers the logs into one zip to attach to a report, without your documents' text or keys.
-```
-
-The 1.11.0 text, submitted on 28 November:
-
-```text
-A server of your own, safety copies of your work, and the fixes of a review of the whole app.
-
-Settings › Ollama and other servers: add Ollama on this computer or in your office, or your university's OpenAI-style service, by its address. Kalamu tries each model first and offers it only for what it showed it can do. A server on this computer sends nothing out.
-
-Safety copies: Kalamu copies its job database each day and before an update, keeps the last three, and offers a copy back if the database is ever damaged, so one bad file cannot cost you your corrections.
-
-Find a model by typing its name in the model list; each model shows a short summary.
-
-Fixed: pages are sent several at a time across a whole folder of photographs; a per-minute limit no longer stops a whole job; closing the window asks before unsaved changes are lost; Arabic and other right-to-left text reads in its own direction; the search by meaning keeps the embeddings you paid for; deleting a project removes the original files Kalamu copied in for it.
-```
-
-The 1.10.1 text, submitted on 25 November:
-
-```text
-Bug fixes since 1.10.0, plus a new integrity check for saved projects.
-
-Save to a file: Kalamu never saves a project file if any job text is missing; it names the affected documents and leaves any previously saved file untouched.
-
-New: Check a project file verifies a saved project without opening it, confirming that every file and text inside is intact before you rely on it or move to another computer.
-
-Exports never overwrite an existing Excel workbook or CSV beside them; new files are numbered automatically and the confirmation says so.
-
-Filename collisions are prevented in job results and when opening saved project files.
-
-Cheaper mode: cost estimates now apply the batch discount only to requests actually sent as a batch, and explain when a model is ineligible.
-
-Which of these speak of my question: Keep and Set aside decisions persist when you switch the interface language, and answers generated with an edited prompt are stored separately with their date.
-
-Review improvements: right-clicking a text region or compared passage opens its actions directly, and region pop-up cards can be dragged out of the way. Gemini 4 Neon replaces Gemini 4 Argon.
-```
-
-The 1.10.0 text, live in the Store since that update:
-
-```text
-Which of these speak of my question: a model reads a project's documents against your research question and says which do, why, and with which passages, each found word for word with its page. Keep or set aside each one.
-
-Save a project as one file and open it on another computer. Try a long document on three pages first, with one model or two.
-
-Analyse this interview: themes and passages worth quoting, each backed by quotations found word for word in the transcript. Long interviews are read in parts, with your own themes or interview guide.
-
-Search a project by meaning as well as by words, and see its documents as a map. In the review, draw your own regions over a scan and have a region or a passage read again by a model.
-
-New job flags photographs taken twice or blurred. Every table also comes as an Excel workbook. A welcome when nothing is set up yet; the ready-made fields and the guide in French.
-
-Also: PAGE XML, pages drawn at random to check, how far two models agree, GPT-6.2 and Gemini 4 Neon. Fixed: the scan in the review no longer keeps resizing outside full screen.
-```
-
-The 1.9.0 text, prepared for a Store update that was not submitted (its changes are in 1.10.0):
-
-```text
-Analyse this interview: from a transcript, themes and passages worth quoting, each backed by quotations Kalamu has found word for word in the text, with their speaker and time. Listen to each one in the recording.
-
-Search a project by meaning as well as by words, with a model you choose or one on your PC, and see its documents as a map.
-
-In the review: draw your own regions over a scan, have a region or a passage you select read again by a model, and add the name or keyword a model missed to a list.
-
-Write an extraction as PAGE XML, for Transkribus and eScriptorium. A translated transcript keeps its times as subtitles.
-
-What to check draws pages at random to verify; search takes OR and words of two letters; a job with two models shows how far they agree.
-
-New models: GPT-6.2 Sol and Astra, Gemini 4 Neon. Economy mode deletes Claude batches and sends a large Gemini job as one file.
-
-Fixed: the scan in the review no longer keeps resizing when the window is not full screen.
-```
-
-The 1.8.1 text, prepared for an update that was not published (its fix is in 1.9.0):
-
-```text
-The scan in the review stays still: when the window was not full screen, the page could keep resizing, flickering between two widths and staying blurry. It now keeps one size.
-
-Everything else is as in 1.8.0: registers, directories and lists read as tables, one row per entry; text regions drawn over the scan; economy mode deleting what a batch left in your OpenAI or Mistral storage; Gemini 4 Hydrogen as Gemini's default.
-```
-
-The 1.8.0 text, for the record:
-
-```text
-Registers, directories and lists as tables: a ready-made analysis reads each page and lists its entries one row per entry, in your columns, with the file, page and place of each. Correct a cell, add or remove a row beside the scan, and export a spreadsheet (.csv) or JSON.
-
-Text regions over the scan: the review can draw where each block, line and word sits on the page, and choosing one, with the pointer or the arrow keys, marks its place in the text.
-
-Economy mode now deletes what a batch left in your OpenAI or Mistral storage once its answers are safe.
-
-Gemini 4 Hydrogen is Gemini's default and replaces Gemini 3.8 Flash; Gemini 4 Argon replaces Gemini 3.1 Pro.
-
-Also: an answer stopped by the provider's filter says so; a window that cannot open says why at launch; keyboard and screen reader fixes in the language pickers and menus.
-```
-
-The 1.7.0 text, for the record:
-
-```text
-Translate a text: a text file, a PDF's own text or a result you have corrected is put into the language you choose, page by page, and shown beside its source to check. A workflow can translate after the pages are read and checked.
-
-Photographs of the pages of one letter, register or file can be read as one document, in the order of their names or the one you set by dragging.
-
-Image description and keywords: a ready-made analysis of what a photograph, poster or map shows, with the text written on it and the names that text gives.
-
-New job lists models by provider or by tier, from each provider's most capable to its lightest, and offers only the newest model of each line: Claude Fable 5.2, Gemini 4 Carbon and Hydrogen, Mistral Large 4.
-
-Also: a job whose model cannot read its files is refused before anything is sent, and large jobs show their progress and write their files faster.
-```
-
-The 1.6.0 text, for the record:
-
-```text
-Analyse texts offline: two small language models from Google, Gemma 4 E4B and E2B, fill in your analyses' fields, make tables of contents and correct text on your PC, free and with nothing sent, after a one-time download. Far weaker than the cloud models, so check their answers; faster with a graphics processor.
-
-Whisper transcribes on your PC's graphics processor when it has a suitable one, and goes back to the processor by itself if anything fails. It now skips silence and music, so it no longer writes lines over them, and pausing stops a transcription within moments.
-
-Also: long handwritten pages with Gemini no longer time out.
-```
-
-The 1.5.0 text, for the record:
-
-```text
-Read difficult print offline: two small OCR models, LightOnOCR-3 and GLM-OCR, read old newspapers in columns, faded type and tables on your PC, free and with nothing sent, after a one-time download. LightOnOCR places each block on the page, for ALTO and a searchable PDF. Much slower than Tesseract: Settings and New job show how long a page takes on your PC.
-
-Whisper learns the names and words you give it, can write a recording in English, and follows a recording that changes language, with subtitle lines cut where the words fall.
-
-Also: a workflow step from any prompt; rename a name across an analysis's answers; New job names the files it cannot read and keeps a job's name in step with its files; model descriptions in French.
-```
-
-The 1.4.1 text, for the record:
-
-```text
-Before the first job sent to each AI provider, Kalamu now says what will be sent to it and asks you, once for each provider. Whisper and Tesseract, which send nothing, are never asked about.
-
-A page typed by hand reaches ALTO and the searchable PDF; word positions are no longer guessed and shown as measured; photos taken upside down are turned upright before they are read.
-
-The window no longer freezes while a correction or an export is saved during a running job. Dialogs keep the keyboard inside, and a file dropped with its folder is listed once.
-```
-
-The 1.4.0 text, for the record:
-
-```text
-Extract text offline with Tesseract, for clean print: free, nothing sent, each word with its place on the page. Download a language once in Settings.
-
-Export ALTO XML with each block, line and word in its place, corrections included, from Tesseract or Mistral OCR.
-
-All jobs: one page to search, filter and sort every job, and to rename, add to a project or delete several at once.
-
-The whole window for every view, larger type, and a smoother review: zoom the scan about the pointer, both texts move together, and the readings box can be moved aside.
-
-Also: write a new prompt from nothing; projects in the sidebar, with jobs dragged onto them; Settings in tabs.
-```
-
-The 1.3.0 text, for the record:
-
-```text
-In French: choose the interface's language in Settings, or let it follow the system's.
-
-Search a whole project: every passage that holds your words, in the text as you corrected it, each opening its review at that place. The search runs on your PC; nothing is sent.
-
-What to check: one list of the pages and answers that still need you, with the reason for each, from a project, a collection or a selection.
-
-Describe each source as an archive does, and export the descriptions in your own columns (Dublin Core terms included), beside each document's corrected text, review status or analysis answers.
-
-Also: Gemini 3.5 Transcribe names its speakers and shows its cost; OpenAI's prompt caching costs less; CSV files open in Excel with their accents; rename a tag across a project; Report a problem leads with bugs and ideas.
-```
-
-The 1.2.0 text, for the record:
-
-```text
-Items of a table of contents: turn the entries of a newspaper issue or an archival file into items, correct, join or split them, then extract, analyse or export one article or letter on its own.
-
-Simpler prompts: one default per kind of material, for printed, newspaper and handwritten pages in any language and reading direction, Arabic and Ajami included. Your saved pipelines and workflows keep working.
-
-Your jobs and settings now live in a folder named Kalamu Data, moved there once on first start; Settings shows where.
-
-Also: New job shows which models also give a searchable PDF; Mistral Large 4 at its current, lower price; clearer wording across the interface.
-```
-
-The 1.1.2 text, for the record:
-
-```text
-Projects: gather documents in collections and tags, each with every result read from it, whatever job made it, and the one you prefer.
-
-A project dictionary of the people, places and terms your analyses listed: merge spellings under your own label, keep two apart, export as JSON and CSV. A model can propose merges; nothing is merged until you accept.
-
-Workflows: run pipelines one after another on the same files, stopping for your review before the next step reads the text. Then, at the end of New job, analyses the text once you have checked it.
-
-Also: send any finished text into a new analysis or correction without reading the originals again; several pages per call for text extraction; a thinking level for models that reason; Gemini 3.5 Transcribe, Google's speech-to-text model, for recordings; a menu on each job in the list to rename it, add it to a project or delete it; definitions in a bubble beside each word; corrections opened where you are reading; and fixes to cost counting, workflow steps and zoomed pages.
-```
-
-The 1.0.0 text, for the record: first release in the Microsoft Store; search in the review
-(Ctrl F); the glossary; Report a problem; one layout for every review; cut-off answers marked;
-changed files refused; files written despite a failing page; the third-party licences.
 
 ### Features — one feature per line
 
@@ -421,206 +181,26 @@ Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64
 Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
 
-### Nouveautés de cette version — 1.16.0
+### Nouveautés de cette version — 2.2.0
 
 ```text
-Moteur vocal hors ligne Cohere Transcribe 2, identification des locuteurs hors ligne, correction OCR conservant les positions ALTO XML / PAGE XML / PDF interrogeable, choix du processeur graphique et nouvel onglet Stockage dans les Paramètres.
+Triez des milliers de fichiers avec vos propres questions fermées, cherchez images et enregistrements par le sens, utilisez de meilleurs modèles hors ligne et la ligne de commande. Cette mise à jour réunit tous les ajouts depuis 1.16.0.
 
-Audio et locuteurs hors ligne : Cohere Transcribe 2 (Nano et 2B, quatorze langues, phrases horodatées) rejoint Whisper hors ligne. Les deux moteurs prennent désormais en charge l’identification des locuteurs entièrement hors ligne (32,5 Mo), pour transcrire, analyser et exporter en REFI-QDA des entretiens sensibles sans quitter l’ordinateur. Les serveurs OpenAI personnels exposant /audio/transcriptions sont aussi pris en charge.
+Décision rapide : posez à chaque texte, page, enregistrement ou vidéo des questions comme « Cette page est-elle manuscrite ? » et obtenez une probabilité par réponse, avec Gemini Decision 2 ou, sauf pour les vidéos, hors ligne. Trier et décider classe ensuite les fichiers. Écrivez vos questions dans Prompts › Jeux de questions.
 
-Correction OCR avec positions : corriger une extraction Tesseract, Mistral OCR ou LightOnOCR-3 reporte les boîtes de mots et de blocs dans les exports ALTO XML, PAGE XML et PDF interrogeable, avec conservation ligne par ligne, vérification facultative sur l’image de chaque page et chaîne Lire et corriger, en gardant les positions.
+Les modèles hors ligne restent chargés entre les pages. Nouveaux : LightOnOCR-3 4B, Soma-1X Lite (langues africaines, manuscrits historiques), de plus grands Gemma 4, Qwen 4 et Mistral 5 Nano. Kalamu dit lesquels conviennent à votre ordinateur.
 
-Paramètres et correctifs : choix du processeur graphique pour les modèles hors ligne sur les PC multi-GPU, onglet Stockage dédié à l’espace disque et aux copies de sûreté, et 33 correctifs sur la transcription hors ligne, le réalignement OCR, les chaînes et l’interface.
-```
+La recherche par le sens trouve aussi images, pages de PDF, enregistrements et vidéos, sur cet ordinateur.
 
-Le texte de 1.15.0 :
+Une vidéo YouTube peut être décrite pour ce qu’elle montre, pas seulement transcrite.
 
-```text
-Analyse d’entretiens anthropologiques, prompts par défaut lisibles en français, Pause qui termine la page en cours avec Arrêter maintenant, italique et gras en relecture et dans Word, et cinq correctifs Whisper local.
+Modèles en ligne : Gemini Helium, Claude Opus 5.6 et Sonnet 5.6, Mistral 5 Flash et Nano, Voxtral 3.1.
 
-Entretiens : cinq nouveaux prompts (termes émiques, notes réflexives, récit de vie, groupes de discussion, identifiants indirects), rôles des intervenants, guides Thème — définition et contre-lecture, métadonnées de terrain, mémos analytiques, matrice Thèmes, synthèses et notes de préparation vérifiées, et analyse sur copie pseudonymisée.
+Ligne de commande : kalamu-cli accompagne l’application, même pendant que Kalamu est ouvert.
 
-Prompts et relecture : les prompts par défaut s’affichent en français dans Prompts (avec Dupliquer en français). Pause laisse finir les pages en cours ; Arrêter maintenant interrompt aussitôt le travail local. L’italique et le gras OCR s’affichent en relecture et dans Word (.docx).
+Aussi : coûts affichés en euros ou dans d’autres devises ; vidéos .mov, .mkv, .webm et .avi lues directement.
 
-Archives et modèles : étiquettes de pages (f. 12v), contrôles sur photos préparées, import RIS, préparations conservées dans les fichiers de projet avec Retrouver les fichiers… par empreinte, exclusions pseudonymisées mémorisées, Gemini 4 Carbon (au lieu d’Argon), et llama-server, LM Studio et Unsloth Studio testés.
-
-Corrigé : cinq défauts Whisper local (blocage Vulkan, doublons aux coupes sans pause, échos à virgules, boucles sans espaces et U+FFFD, refus de traduction Turbo), verrou local sur synthèses et notes, motifs d’échec traduits et interface.
-```
-
-Le texte de 1.14.0 :
-
-```text
-Comparez tout traitement terminé avec un autre modèle, lancez Ollama sur cet ordinateur sans terminal, copiez le texte corrigé en relecture et passez à Gemini Transcribe 1 et GPT-6.3 Astra.
-
-Comparer avec un autre modèle…, depuis la page d’un traitement terminé, son menu ou une sélection de projet, lance un nouveau modèle (ou le même avec un autre prompt ou niveau de réflexion) à côté des résultats précédents. Ceux-ci viennent du cache sans coût, et vos pages corrigées ou relues sont figées comme référence pour les taux d’erreur.
-
-Ollama sans terminal : Paramètres › Ollama et autres serveurs détecte Ollama sur cet ordinateur, l’ajoute en un clic, propose des modèles adaptés à votre mémoire, diffuse les réponses en continu, coupe les boucles, inscrit l’empreinte du modèle dans provenance.json, change de modèle par lots et gère les embeddings d’Ollama pour la recherche par le sens.
-
-Copier le texte, en relecture, copie la page ou le document corrigé. Tourner ou recadrer… s’applique à plusieurs photos ou à une plage de pages (images multipages). Gemini Transcribe 1 remplace Gemini 3.5 Transcribe pour un tiers moins cher, avec Noms et mots à orthographier ; GPT-6.3 Astra remplace GPT-6.2 Astra au même tarif.
-
-Corrigé : plafonds sur les appels en cours, découpage audio gardé en comparaison, renvoi d’une copie de sécurité supprimée, et mise en page des modèles locaux et fenêtres étroites.
-```
-
-Le texte de 1.13.0 :
-
-```text
-Tourner ou recadrer une photo avant sa lecture, suivre les entrées d’un registre d’une page à l’autre, reprendre des références de Zotero et partager une transcription aux noms remplacés.
-
-Tourner ou recadrer…, sur une photo dans Nouveau traitement, tourne une page, coupe ses bords et place la pliure d’un livre ouvert. Kalamu s’en souvient ; votre photo n’est jamais modifiée.
-
-Lire chaque page avec la page précédente, pour les registres : une entrée coupée par le changement de page est signalée comme une suite, et « le 14 dudit mois » est complété à côté de ce qui est écrit, avec les mots d’où il vient.
-
-Remplir les descriptions depuis Zotero lit un fichier BibTeX, RIS ou CSL JSON exporté de Zotero et remplit la description des documents correspondants. Rien n’est envoyé.
-
-Pseudonymes, dans le dictionnaire d’un projet, donne à un nom son remplacement ; Afficher la copie pseudonymisée signale chaque nom remplacé et exporte la copie. Produite sur cet ordinateur, sans aucun envoi.
-
-Écrire une réponse à partir de ces passages, sous une recherche par le sens, demande à un modèle quelques phrases tirées des seuls passages trouvés, avec des citations vérifiées mot pour mot.
-
-Garder aussi une copie dans un autre dossier… garde une copie de votre travail dans le dossier que synchronise votre service en ligne, ou sur une clé USB.
-
-Nouveau traitement demande le modèle, puis le prompt. Corrigé : un enregistrement trop lourd pour un fournisseur est converti avant l’envoi.
-```
-
-Le texte de 1.12.0 :
-
-```text
-Un projet qui ne quitte jamais votre PC, un plafond à ce qu’un traitement peut dépenser, et des traitements qui attendent la fin des limites d’un fournisseur ou d’une connexion perdue.
-
-Garder sur cet ordinateur, sur la page d’un projet, réserve ce projet aux moteurs de Kalamu et à un serveur à vous sur ce PC : rien n’en est envoyé au service d’une entreprise.
-
-Arrêter à (USD), à Lancer dans Nouveau traitement, met un traitement en pause quand son coût atteint votre plafond. Paramètres › Dépenses montre ce qu’a coûté votre travail par mois, fournisseur et projet, et l’exporte pour les comptes d’un financement.
-
-Quand un fournisseur demande à Kalamu de ralentir, tous ses traitements ralentissent ensemble ; une connexion perdue met le traitement en pause, et il reprend de lui-même. Le PC reste éveillé pendant un traitement.
-
-Ajouter depuis une bibliothèque numérique (IIIF) lit l’adresse du manifeste d’une bibliothèque et en récupère les pages comme un seul document.
-
-Paramètres › Stockage montre ce que Kalamu garde sur le disque et peut déplacer le dossier des données vers un autre disque. Ctrl + et Ctrl − règlent la taille de l’interface, et le texte lu a sa propre taille.
-
-Enregistrer un fichier de diagnostic…, dans Paramètres › À propos, rassemble les journaux en un zip à joindre à un signalement, sans le texte de vos documents ni vos clés.
-```
-
-Le texte de 1.11.0, soumis le 28 novembre :
-
-```text
-Un serveur à vous, des copies de sécurité de votre travail et les corrections d’une revue de toute l’application.
-
-Paramètres › Ollama et autres serveurs : ajoutez Ollama sur cet ordinateur ou dans votre bureau, ou le service de type OpenAI de votre université, par son adresse. Kalamu essaie d’abord chaque modèle et ne le propose que pour ce qu’il a su faire. Un serveur sur cet ordinateur n’envoie rien au-dehors.
-
-Copies de sécurité : Kalamu copie sa base de données chaque jour et avant une mise à jour, garde les trois dernières copies et en propose une si la base est un jour endommagée, pour qu’un fichier abîmé ne vous coûte pas vos corrections.
-
-Cherchez un modèle en tapant son nom dans la liste des modèles ; chaque modèle s’y présente en une phrase.
-
-Corrigé : les pages sont envoyées plusieurs à la fois dans tout un dossier de photographies ; une limite par minute n’arrête plus tout un traitement ; fermer la fenêtre demande avant de perdre des modifications non enregistrées ; l’arabe et les autres écritures de droite à gauche se lisent dans leur sens ; la recherche par le sens garde les vecteurs que vous avez payés ; supprimer un projet retire les fichiers originaux que Kalamu y avait copiés.
-```
-
-Le texte de 1.10.1, soumis le 25 novembre :
-
-```text
-Corrections depuis la version 1.10.0 et nouvelle vérification d’intégrité pour les fichiers de projet.
-
-Enregistrer dans un fichier : Kalamu n’enregistre jamais un fichier de projet si le texte d’un traitement manque ; l’application nomme les documents concernés et laisse intact tout fichier déjà enregistré.
-
-Nouveau : Vérifier un fichier de projet contrôle un projet enregistré sans l’ouvrir et confirme que tous ses fichiers et textes sont intacts avant que vous ne comptiez dessus ou ne changiez d’ordinateur.
-
-Les exports ne remplacent jamais un classeur Excel ou un CSV existant dans le même dossier : les nouveaux fichiers sont numérotés automatiquement et le message l’indique.
-
-Les collisions de noms de fichiers sont désormais évitées dans les résultats d’un traitement et à l’ouverture d’un fichier de projet.
-
-Mode économique : l’estimation n’applique la réduction par lots qu’aux requêtes réellement envoyées en lot, et explique pourquoi un modèle n’y est pas admissible.
-
-Lesquels parlent de ma question : les décisions Garder et Écarter sont conservées lorsque l’interface change de langue, et les réponses produites avec un prompt modifié sont rangées séparément avec leur date.
-
-Améliorations de la relecture : un clic droit sur une zone ou dans le texte comparé ouvre directement ses actions, et le panneau d’une zone peut être déplacé. Gemini 4 Neon remplace Gemini 4 Argon.
-```
-
-Le texte de 1.10.0, en ligne dans le Store depuis cette mise à jour :
-
-```text
-Lesquels parlent de ma question : un modèle lit les documents d’un projet au regard de votre question de recherche et dit lesquels en parlent, pourquoi et avec quels passages, chacun retrouvé mot pour mot avec sa page. Gardez ou écartez chacun.
-
-Enregistrez un projet dans un seul fichier et ouvrez-le sur un autre ordinateur. Essayez un long document sur trois pages d’abord, avec un modèle ou deux.
-
-Analyser cet entretien : les thèmes et les passages à citer, chacun appuyé sur des citations retrouvées mot pour mot dans la transcription. Les longs entretiens sont lus par parties, avec vos propres thèmes ou votre grille d’entretien.
-
-Cherchez dans un projet par le sens comme par les mots, et voyez ses documents sur une carte. Dans la relecture, tracez vos propres zones sur un scan et faites relire par un modèle une zone ou un passage.
-
-Le nouveau traitement signale les photographies prises deux fois ou floues. Chaque tableau existe aussi en classeur Excel. Un accueil tant que rien n’est configuré ; les champs tout prêts et le guide en français.
-
-Aussi : PAGE XML, des pages tirées au hasard à vérifier, l’accord entre deux modèles, GPT-6.2 et Gemini 4 Neon. Corrigé : le scan de la relecture ne change plus de taille hors plein écran.
-```
-
-Le texte de 1.9.0, préparé pour une mise à jour du Store qui n’a pas été soumise (ses changements sont dans 1.10.0) :
-
-```text
-Analyser cet entretien : à partir d’une transcription, les thèmes et les passages à citer, chacun appuyé sur des citations que Kalamu a retrouvées mot pour mot dans le texte, avec qui parle et à quel moment. Écoutez chacune dans l’enregistrement.
-
-Cherchez dans un projet par le sens comme par les mots, avec un modèle que vous choisissez ou un modèle sur votre PC, et voyez ses documents sur une carte.
-
-Dans la relecture : tracez vos propres zones sur un scan, faites relire par un modèle une zone ou un passage que vous sélectionnez, et ajoutez à une liste le nom ou le mot-clé qu’un modèle a oublié.
-
-Exportez une extraction en PAGE XML, pour Transkribus et eScriptorium. Une transcription traduite garde ses temps pour les sous-titres.
-
-À vérifier tire des pages au hasard à contrôler ; la recherche accepte OU et les mots de deux lettres ; un traitement avec deux modèles montre à quel point ils sont d’accord.
-
-Nouveaux modèles : GPT-6.2 Sol et Astra, Gemini 4 Neon. Le mode économique supprime les lots de Claude et envoie un gros traitement Gemini en un seul fichier.
-
-Corrigé : le scan de la relecture ne change plus de taille sans arrêt quand la fenêtre n’est pas en plein écran.
-```
-
-Le texte de 1.8.1, préparé pour une mise à jour qui n’a pas été publiée (sa correction est dans 1.9.0) :
-
-```text
-Le scan de la relecture reste immobile : quand la fenêtre n’était pas en plein écran, la page pouvait changer de taille sans arrêt, passant d’une largeur à l’autre et restant floue. Elle garde désormais une seule taille.
-
-Le reste est comme dans 1.8.0 : registres, annuaires et listes lus en tableaux, une ligne par entrée ; zones de texte dessinées sur le scan ; mode économique qui supprime ce qu’un lot a laissé dans votre espace OpenAI ou Mistral ; Gemini 4 Hydrogen comme modèle Gemini par défaut.
-```
-
-Le texte de 1.8.0, pour mémoire :
-
-```text
-Registres, annuaires et listes en tableaux : une analyse toute prête lit chaque page et relève ses entrées, une ligne par entrée, selon vos colonnes, avec le fichier, la page et la place de chacune. Corrigez une cellule, ajoutez ou supprimez une ligne à côté du scan, puis exportez un tableur (.csv) ou du JSON.
-
-Les zones de texte sur le scan : la relecture peut montrer où se trouve chaque bloc, ligne et mot sur la page, et en choisir un, à la souris ou avec les flèches, marque sa place dans le texte.
-
-Le mode économique supprime désormais ce qu’un lot a laissé dans votre espace OpenAI ou Mistral, une fois ses réponses à l’abri.
-
-Gemini 4 Hydrogen devient le modèle Gemini par défaut et remplace Gemini 3.8 Flash ; Gemini 4 Argon remplace Gemini 3.1 Pro.
-
-Aussi : une réponse arrêtée par le filtre du fournisseur le dit ; une fenêtre qui ne peut pas s’ouvrir dit pourquoi au lancement ; des corrections pour le clavier et les lecteurs d’écran dans les sélecteurs de langue et les menus.
-```
-
-Le texte de 1.7.0, pour mémoire :
-
-```text
-Traduisez un texte : un fichier texte, le texte d’un PDF ou un résultat que vous avez corrigé est mis dans la langue que vous choisissez, page par page, et montré à côté de sa source pour le vérifier. Une chaîne de traitement peut traduire une fois les pages lues et vérifiées.
-
-Les photographies des pages d’une même lettre, d’un registre ou d’un dossier peuvent être lues comme un seul document, dans l’ordre de leurs noms ou dans celui que vous fixez en les faisant glisser.
-
-Description d’image et mots-clés : une analyse toute prête de ce que montre une photographie, une affiche ou une carte, avec le texte écrit dessus et les noms que ce texte donne.
-
-Nouveau traitement classe les modèles par fournisseur ou par gamme, du plus puissant au plus léger de chaque fournisseur, et ne propose que le plus récent de chaque lignée : Claude Fable 5.2, Gemini 4 Carbon et Hydrogen, Mistral Large 4.
-
-Aussi : un traitement dont le modèle ne sait pas lire les fichiers est refusé avant tout envoi, et les gros traitements affichent leur avancement et écrivent leurs fichiers plus vite.
-```
-
-Le texte de 1.6.0, pour mémoire :
-
-```text
-Analysez des textes hors ligne : deux petits modèles de langue de Google, Gemma 4 E4B et E2B, remplissent les champs de vos analyses, font des tables des matières et corrigent du texte sur votre PC, gratuitement et sans rien envoyer, après un téléchargement unique. Bien moins bons que les modèles en ligne, alors vérifiez leurs réponses ; plus rapides avec un processeur graphique.
-
-Whisper transcrit sur le processeur graphique de votre PC s’il en a un qui convient, et revient de lui-même au processeur en cas d’échec. Il ignore désormais les silences et la musique, et n’y écrit donc plus de lignes, et une pause arrête une transcription en quelques instants.
-
-Aussi : les longues pages manuscrites lues avec Gemini n’expirent plus.
-```
-
-Le texte de 1.5.0, pour mémoire :
-
-```text
-Lisez l’imprimé difficile hors ligne : deux petits modèles OCR, LightOnOCR-3 et GLM-OCR, lisent sur votre PC les vieux journaux en colonnes, les caractères pâlis et les tableaux, gratuitement et sans rien envoyer, après un téléchargement unique. LightOnOCR place chaque bloc sur la page, pour l’ALTO et le PDF interrogeable. Bien plus lents que Tesseract : les Paramètres et Nouveau traitement indiquent le temps que prend une page sur votre PC.
-
-Whisper apprend les noms et les mots que vous lui donnez, peut écrire un enregistrement en anglais et suit un enregistrement qui change de langue, avec des lignes de sous-titres coupées là où tombent les mots.
-
-Aussi : une étape de chaîne à partir de n’importe quel prompt ; renommer un nom dans toutes les réponses d’une analyse ; Nouveau traitement nomme les fichiers qu’il ne sait pas lire et garde le nom d’un traitement accordé à ses fichiers ; les descriptions des modèles en français.
+Corrigé : fusionner des documents garde leurs mémos et descriptions ; les longues réponses hors ligne n’expirent plus.
 ```
 
 ### Fonctionnalités — une par ligne
@@ -989,10 +569,10 @@ that the screenshots match the app.
 
 Paste-ready text for the Mac App Store listing. Version 1.6.0, the first submission, was sent
 with an earlier text and withdrawn from review on 24 November 2026; 1.10.1 took its place the
-same day, in review with build 41 and the description and review notes below, the notes'
+same day, with build 41 and the description and review notes below, the notes'
 bracket answered *No test key is provided: the offline route above shows the app's features
-without one.* The steps,
-the age rating and the App Privacy answers are in [mac-app-store.md](mac-app-store.md).
+without one.* 2.2.0 was submitted on
+23 December 2026. The steps, the age rating and the App Privacy answers are in [mac-app-store.md](mac-app-store.md).
 App Store Connect's limits, checked when this text was written: name and subtitle 30
 characters, promotional text 170, description 4,000, keywords 100 (comma-separated, without
 spaces after the commas, and no other company's trademark, Guideline 2.3.7), review notes
@@ -1075,34 +655,10 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 ### What's New
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
-1.10.1, the first, was submitted. For the next version sent there, the Microsoft Store's
-[1.16.0 text](#whats-new-in-this-version--1160) works as is: it never mentions "File Explorer",
-uses "this computer" throughout, and names nothing specific to Windows; the versions between are
-summed up by their own texts above it. Kept for the record:
-what was added since 1.6.0, the version withdrawn before 1.10.1 (Apple allows 4,000
-characters; this is 1,793):
-
-```text
-Everything added since 1.6.0.
-
-Which of these speak of my question: a model reads a project's documents against your research question and says which do, why, and with which passages, each found word for word with its page. Keep or set aside each one.
-
-Analyse this interview: themes and passages worth quoting, each backed by quotations found word for word in the transcript. Long interviews are read in parts, with your own themes or interview guide.
-
-Search a project by meaning as well as by words, and see its documents as a map. In the review, see where the text sits on a scan, draw your own regions, and have a region or a passage read again by a model.
-
-Save a project as one file and open it on another Mac or a PC. Check a project file reads a saved project without opening it and says whether everything in it is intact.
-
-Translate a text into the language you choose, shown beside its source. Photographs of the pages of one letter, register or file are read as one document. Records: one row per entry of a directory or register.
-
-Try a long document on three pages first, with one model or two. New job flags photographs taken twice or blurred. Every table also comes as an Excel workbook, and scans export as PAGE XML.
-
-A welcome when nothing is set up yet, the ready-made fields in French, and a guide in English and French, reached from the app.
-
-New models: Gemini 4 Hydrogen (the default), Carbon and Neon, GPT-6.2, Claude Fable 5.2, Mistral Large 4; New job offers only the newest model of each line.
-
-Fixed: a project is never saved to a file without a text its jobs read; exports never replace a workbook or CSV you kept beside them; two files can no longer be given the same name; the cheaper mode's estimate counts the discount only for what is really sent in a batch.
-```
+1.10.1, the first, was submitted. For 2.2.0, the Microsoft Store's
+[text](#whats-new-in-this-version--220) works without its *Command line* paragraph and those words
+in its first sentence: the Mac App Store build does not carry `kalamu-cli`. It covers what came
+since 1.16.0 only, not since 1.10.1.
 
 ### URLs and copyright
 
