@@ -1,4 +1,4 @@
-//! Offline engines: Whisper and Cohere Transcribe 2 for transcription, Tesseract and small OCR
+//! Offline engines: Whisper, Cohere Transcribe 2 and GigaAM Multilingual for transcription, Tesseract and small OCR
 //! vision models for text extraction, small language models for analyses, tables of contents and
 //! corrections, and an embedding model for the search by meaning ([`LocalEmbedder`], behind
 //! core's `Embedder`). They implement the same [`kalamu_core::Provider`] trait as the cloud
@@ -7,7 +7,6 @@
 //! which they share ([`LlamaHost`]), and so does the decision model for quick decisions, in
 //! llama.cpp's server, through the language models' provider ([`LocalLlm::with_decisions`]).
 
-mod cohere;
 mod cpu;
 mod decide;
 mod device;
@@ -29,7 +28,8 @@ mod speech_helper;
 use kalamu_speech_protocol as speech_protocol;
 mod tessdata;
 mod tesseract;
-// What Whisper and Cohere Transcribe share.
+mod transcribe_cpp;
+// What Whisper and the models of transcribe.cpp share.
 mod transcription;
 mod vision;
 mod whisper;
@@ -37,7 +37,6 @@ mod whisper;
 use kalamu_core::ProviderError;
 use thiserror::Error;
 
-pub use cohere::{COHERE, COHERE_ID, COHERE_LANGUAGES, COHERE_MODELS, CohereTranscribe};
 pub use cpu::missing_features;
 pub use decide::{
     DECISION, DECISION_MODELS, LICENCE_NAME as DECISION_LICENCE,
@@ -63,6 +62,9 @@ pub use llm::{
 pub use models::{MODELS, ModelFile, ModelManager, ModelSet, ModelStatus, VAD, WHISPER, find};
 pub use tessdata::{TESSDATA, for_language as tessdata_for_language};
 pub use tesseract::{MODEL as TESSERACT_MODEL, TESSERACT_ID, Tesseract};
+pub use transcribe_cpp::{
+    COHERE, COHERE_FAMILY, COHERE_ID, Family, GIGAAM, GIGAAM_FAMILY, GIGAAM_ID, TranscribeCpp,
+};
 pub use vision::{VISION, VISION_ID, VISION_MODELS, Vision};
 pub use whisper::{PROVIDER_ID, Whisper};
 

@@ -17,7 +17,8 @@ which downloads the model list, and the workflow runs at its end.
 
 `models` lists the models Kalamu offers for new work, from its model list and from the servers you
 added in **Settings › Ollama and other servers**, with each model's provider id, its model id, the
-tasks it does and the **Thinking** levels it takes (`reasoning: low medium high`).
+tasks it does and the **Thinking** levels it takes (`reasoning: low medium high`). Under an offline model, a line
+says what it is good for.
 
 ```bash
 kalamu-cli models --task text_extraction

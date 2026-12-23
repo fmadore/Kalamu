@@ -15,6 +15,7 @@ fn transcription_language_hints_match_the_providers() -> Result<(), CatalogError
         let expected = match (model.provider.as_str(), model.id.as_str()) {
             ("whisper", _)
             | ("cohere-transcribe", _)
+            | ("gigaam", _)
             | ("openai", "gpt-4o-transcribe-diarize")
             | ("mistral", _) => LanguageHints::One,
             _ => LanguageHints::Several,
@@ -47,6 +48,7 @@ fn translations_are_for_interface_languages() -> Result<(), CatalogError> {
                 .iter()
                 .chain(&t.description)
                 .chain(&t.summary)
+                .chain(&t.good_for)
                 .all(|s| !s.trim().is_empty())
         );
     }
@@ -82,6 +84,33 @@ fn every_model_has_a_short_summary() -> Result<(), CatalogError> {
                 "{}: {summary}",
                 model.id
             );
+        }
+    }
+    Ok(())
+}
+
+/// Every offline model says what it is good for, a decision model too, in each language it is
+/// described in: a researcher chooses what to download by it. No other model does.
+#[test]
+fn every_offline_model_says_what_it_is_good_for() -> Result<(), CatalogError> {
+    const LONGEST: usize = 125;
+    let catalog = Catalog::from_json(BUNDLED)?;
+    let fits = |s: &Option<String>| {
+        s.as_deref()
+            .is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= LONGEST)
+    };
+    for model in catalog
+        .models
+        .iter()
+        .chain(catalog.decision_models.iter().map(|d| &d.0))
+    {
+        let local = catalog.provider(&model.provider).is_some_and(|p| p.local);
+        assert_eq!(local, model.good_for.is_some(), "{}", model.id);
+        if local {
+            assert!(fits(&model.good_for), "{}", model.id);
+            for (language, t) in &model.translations {
+                assert!(fits(&t.good_for), "{} in {language}", model.id);
+            }
         }
     }
     Ok(())

@@ -23,7 +23,8 @@ les noms des commandes.
 `models` liste les modèles que Kalamu propose pour un nouveau travail, tirés de sa liste de modèles
 et des serveurs ajoutés dans **Paramètres › Ollama et autres serveurs**, avec pour chacun
 l’identifiant de son fournisseur, son identifiant, les tâches qu’il fait et les niveaux de
-**Réflexion** qu’il accepte (`reasoning: low medium high`).
+**Réflexion** qu’il accepte (`reasoning: low medium high`). Sous un modèle hors ligne, une ligne dit à
+quoi il convient (`good for:`, en anglais).
 
 ```bash
 kalamu-cli models --task text_extraction

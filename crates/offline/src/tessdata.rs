@@ -4,7 +4,7 @@
 //! `tessdata_best` rather than `tessdata_fast`: the most accurate models Tesseract publishes, at
 //! two to fifteen megabytes a language, and slower to read with; accuracy matters more than
 //! speed for archives. Languages Kalamu lists that Tesseract has no model for, the Latin-script
-//! languages of West and Central Africa among them, read with the Latin script model, which
+//! languages of West and Central Africa and Turkmen among them, read with the Latin script model, which
 //! covers every language written in Latin letters.
 
 use crate::models::{ModelFile, ModelSet};
@@ -31,7 +31,7 @@ macro_rules! data {
     };
 }
 
-pub static FILES: [ModelFile; 27] = [
+pub static FILES: [ModelFile; 35] = [
     data!(
         "eng",
         "eng",
@@ -214,6 +214,62 @@ pub static FILES: [ModelFile; 27] = [
         "60054dd32ac03ebd9b4f87d0665bd491a7ffe0d3ee99ceb91aefaf348b65e94f",
         ["la"]
     ),
+    data!(
+        "kaz",
+        "kaz",
+        7_528_853,
+        "34cbd9204b1ff3cc813d50b29e3c0ae3752bcc201f261a4a393ceca3895aea9d",
+        ["kk"]
+    ),
+    data!(
+        "kir",
+        "kir",
+        11_948_344,
+        "607cbaa07305217518df0e9c7334239000a8542689baefb3754e0aee15ae6a5c",
+        ["ky"]
+    ),
+    data!(
+        "uzb",
+        "uzb",
+        12_953_454,
+        "5bd8a1958b3cee68aa225774b89775f3a510dd2141e7d9eb2b5931adca2624c8",
+        ["uz"]
+    ),
+    data!(
+        "uzb_cyrl",
+        "uzb_cyrl",
+        4_325_478,
+        "13b5f943418d362ed2a445c43777e9244ab70359bcc31a95eb89738ccd6924b1",
+        ["uz-cyrl"]
+    ),
+    data!(
+        "tgk",
+        "tgk",
+        4_602_842,
+        "cb2f067a5d986713bd0f123f80e843e591cef1295d4af71919118652186f5852",
+        ["tg"]
+    ),
+    data!(
+        "uig",
+        "uig",
+        13_074_609,
+        "e379b5ab22ff515ab645efbc2c0a683af96e058a52d29f611b9534ad7c2d824a",
+        ["ug"]
+    ),
+    data!(
+        "mon",
+        "mon",
+        8_646_663,
+        "186dcb2ef79e0dc1ab88da2231926d79070c20176bf7416a19389331f68faf65",
+        ["mn"]
+    ),
+    data!(
+        "pus",
+        "pus",
+        11_987_930,
+        "b5e3ad39342e1b8cedf3b74cb647eeb0858fec74c00aa98703288aef01ebad65",
+        ["ps"]
+    ),
     // Every language written in Latin letters, for those Tesseract has no model of its own for.
     ModelFile {
         id: "tesseract-latin",
@@ -223,7 +279,7 @@ pub static FILES: [ModelFile; 27] = [
         source: BEST_SCRIPT,
         languages: &[
             "ha", "ig", "ff", "wo", "bm", "dyu", "mos", "ee", "fon", "tw", "so", "ln", "zu", "xh",
-            "mg",
+            "mg", "tk",
         ],
         pair: None,
         memory: None,
@@ -266,6 +322,12 @@ mod tests {
             for_language("mos").map(|f| f.id),
             Some("tesseract-latin"),
             "Mooré reads with the Latin script model"
+        );
+        // Uzbek is printed in two alphabets, each with a model of its own.
+        assert_eq!(for_language("uz").map(tesseract_name), Some("uzb"));
+        assert_eq!(
+            for_language("uz-cyrl").map(tesseract_name),
+            Some("uzb_cyrl")
         );
         assert_eq!(for_language("fr").map(tesseract_name), Some("fra"));
         for file in &FILES {

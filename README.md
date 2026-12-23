@@ -49,8 +49,9 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   photographed spread, with each preparation remembered for later jobs. You can also control
   reasoning effort and let answers use a model's full output limit.
 - **Transcribe audio and video** with speaker labels and timestamps, in the cloud or offline with
-  **Whisper** (GPU-accelerated via Metal on macOS and Vulkan on Windows and Linux) or **Cohere
-  Transcribe 2** (CPU, fourteen languages), paired with optional offline speaker diarisation
+  **Whisper** (GPU-accelerated via Metal on macOS and Vulkan on Windows and Linux) **Cohere
+  Transcribe 2** (CPU, fourteen languages) or **GigaAM** (CPU, Central Asia, the Caucasus and
+  Russian), paired with optional offline speaker diarisation
   (`pyannote` + `WeSpeaker`) and automatic silence/music skipping. Rename speakers with their real
   names. Read public YouTube videos from their link with Gemini, sound and picture, without
   downloading them: a transcript (with notes of what is seen, if wanted), a description scene by

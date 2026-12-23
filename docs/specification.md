@@ -1920,9 +1920,13 @@ workbook by default. The same table gives the same workbook, byte for byte
   fourteen languages (`en`, `fr`, `de`, `it`, `es`, `pt`, `el`, `nl`, `pl`, `zh`, `ja`, `ko`,
   `vi`, `ar`) with no vocabulary prompt or translation. Provenance records
   its device (`cpu`), VAD, helper and runtime version.
+- **Audio transcription with GigaAM Multilingual v2** (828 MB, Q8_0, MIT), in the same helper and
+  under the same rules as Cohere Transcribe 2 but in windows of twenty seconds, for twenty-one languages Whisper reads badly or not
+  at all among them: Kazakh, Kyrgyz, Uzbek, Tajik, Turkmen, Azerbaijani, Tatar, Bashkir, Armenian
+  and Georgian ([decision](decisions/2026-12-23-central-asian-languages.md)).
 - **Offline speaker diarisation** (`pyannote-segmentation-3.0` + `wespeaker-voxceleb-resnet34-LM`,
   33 MB together, downloaded once from Hugging Face in Settings › Offline models and verified
-  against their pinned SHA-256 digests), shared by both Whisper and Cohere Transcribe 2
+  against their pinned SHA-256 digests), shared by the offline speech models
   ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)). Runs in pure Rust through
   `tract-onnx` and `rustfft` on the processor (no Python, no native ONNX Runtime libraries to
   bundle, identical across Windows x64/ARM64, macOS Apple Silicon standalone and Store builds, and
@@ -1941,7 +1945,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   Settings lists the languages downloaded and finds the others by name in a search box;
   languages written in Latin letters that Tesseract has no model for (Hausa, Mooré, Wolof,
   Bambara…) read with its Latin script model. Tesseract does not detect the language, so New
-  job asks for it. Its speed depends on the computer's processor, from about a second to
+  job asks for it. It has data for Kazakh, Kyrgyz, Uzbek (in either alphabet), Tajik, Uyghur,
+  Mongolian and Pashto among others. Its speed depends on the computer's processor, from about a second to
   several seconds a page, and Settings and the model's description say so. Handwriting presets
   are offered with cloud models only
   ([decision](decisions/2026-11-04-tesseract.md)).
@@ -1994,7 +1999,9 @@ workbook by default. The same table gives the same workbook, byte for byte
   file's length or write time has changed since). Settings and `kalamu-cli offline` read this
   computer's physical RAM and detected graphics-processor memory locally and label each offline
   model with a green (*Good fit*), yellow (*Slow or tight*), or red (*Likely too large*) usability
-  indicator, asking confirmation before downloading a red-tier model. All offline language models
+  indicator, asking confirmation before downloading a red-tier model. Every offline model opens on
+  one line, *Good for:*, naming the material and languages it suits (the catalogue's `good_for`), in
+  Settings, in New job and in `kalamu-cli models`. All offline language models
   run inside Kalamu's bundled `llama-server` bound strictly to `127.0.0.1` with a per-start random
   bearer key, taking turns with the OCR, embedding and decision models, staying warm across the
   pieces of a job and unloading after idle time or when removed. Structured analyses send the

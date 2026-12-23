@@ -3,7 +3,7 @@ layout: guide
 title: Working offline
 order: 6
 lede: Some sources cannot be sent to a company's servers, and some budgets are zero. Kalamu can read, transcribe and analyse on your own computer, with models you download once.
-description: Offline transcription, OCR and analysis in Kalamu with Whisper, Cohere Transcribe 2, Tesseract and small local models.
+description: Offline transcription, OCR and analysis in Kalamu with Whisper, Cohere Transcribe 2, GigaAM, Tesseract and small local models.
 ---
 
 [Français](fr/offline.md)
@@ -22,8 +22,9 @@ no documents. Downloading uses your internet connection and disk space.
 | --- | --- | --- |
 | Recordings | **Whisper**, in several sizes | Good transcription in many languages. The larger sizes are more accurate and slower. |
 | Recordings (14 languages) | **Cohere Transcribe 2** (Nano and 2B) | Runs on the processor; often faster and more accurate than Whisper on its 14 languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean, Vietnamese). No vocabulary list or translation. A job in another language is refused when it starts: choose Whisper or a cloud model for it. |
-| Speaker labels (offline) | **Speaker labelling** (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM`, 33 MB) | Labels speakers on this computer alongside Whisper or Cohere Transcribe 2, with **Label speakers** ticked in **New job**. Runs on the processor. |
-| Clean print | **Tesseract** | Fast, free, each word with its place on the page. Language data is downloaded per language. Not for handwriting. |
+| Recordings (Central Asia, the Caucasus, Russian) | **GigaAM Multilingual v2** (828 MB) | Runs on the processor. Reads Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, which Whisper hardly reads, with Azerbaijani, Tatar, Bashkir, Armenian, Georgian, Belarusian, Russian, English, French, German, Spanish, Italian, Dutch, Polish, Portuguese and Romanian. No vocabulary list or translation, and a job in another language is refused, as with Cohere Transcribe 2. |
+| Speaker labels (offline) | **Speaker labelling** (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM`, 33 MB) | Labels speakers on this computer alongside Whisper, Cohere Transcribe 2 or GigaAM, with **Label speakers** ticked in **New job**. Runs on the processor. |
+| Clean print | **Tesseract** | Fast, free, each word with its place on the page. Language data is downloaded per language, Kazakh, Kyrgyz, Uzbek (Latin or Cyrillic), Tajik, Uyghur, Mongolian and Pashto among them. Not for handwriting. |
 | Degraded print, columns, tables, African languages & archives | **LightOnOCR-3** (1B & 4B), **GLM-OCR**, **Soma-1X Lite** | Vision models kept warm in memory across pages. Much better than Tesseract on hard pages, much slower on a processor. **LightOnOCR-3 1B** (1.1 GB), **LightOnOCR-3 4B** (4.8 GB, recommended for 16 GB+, strongest on archival print and handwriting) and **Soma-1X Lite** (2.7 GB, trained for ten African languages, handwriting and archival scans) place each block on the page (ALTO, PAGE XML, searchable PDF); **GLM-OCR** (1.4 GB) excels on CJK, tables and formulas without layout boxes. Like any language model, they can write text that is not on the page. |
 | Search by meaning | **EmbeddingGemma 2** (+ optional multimodal projector, 555 MB) | A small model (310 MB) that prepares a project's text for the [search by meaning and the map](projects.md#search-by-meaning-and-the-map), with an optional vision and audio projector for embedding images, audio and video frames locally into the same vector space. |
 | Analyses, tables of contents, correction, translation | **Gemma 4** (E2B, E4B, 12B, 26B-A4B, 31B), **Qwen 4** (35B-A3B), and **Mistral 5 Nano** (95B-A7B preview) | Curated language models across memory tiers (8 GB to 96 GB+), kept warm in memory during a job. Gemma 4 and Qwen 4 are under Apache 2.0; Mistral 5 Nano (55.2 GB, 96 GB+) is under the non-free *Mistral 5 Ecosystem Open-Weight License* (commercial licence required for Model-as-a-Service or >$1B annual revenue). Stronger at larger sizes, though still weaker than top cloud models: check a sample. |
@@ -42,6 +43,7 @@ The page opens on what every model there shares (nothing is sent, no key or acco
 and once downloaded it works without an internet connection), what is already on your computer
 (*On this computer: 5 models and 2 languages for Tesseract, 8.4 GB*, or *Nothing downloaded yet.*),
 and the memory and graphics hardware detected on your machine (*This computer: 16 GB memory · …*).
+Each model starts with a line, **Good for:**, that says what material it suits.
 Each model carries a colour-coded usability badge based on your computer's memory and graphics
 processor: **Comfortable** (green — fits cleanly in unified or graphics memory), **Slow or tight**
 (yellow — fits in system memory, but runs partly or wholly on the processor, or leaves little
@@ -113,7 +115,7 @@ It depends on your computer, and above all on its graphics processor.
   is slower, sometimes much slower for the vision and language models. On Linux, the card's
   Vulkan driver must be installed: Mesa's for Intel and AMD, which most distributions install,
   or NVIDIA's own for its cards.
-- Tesseract, Cohere Transcribe 2 and Speaker labelling always run on the processor; Tesseract is fast everywhere, Cohere Transcribe 2 Nano is typically faster than Whisper Large v3 Turbo on a processor, and Speaker labelling adds a few seconds per minute of recording (speaker numbers stay consistent within each 20-minute piece of a split recording, but may swap at a 20-minute boundary, as with cloud models).
+- Tesseract, Cohere Transcribe 2, GigaAM and Speaker labelling always run on the processor; Tesseract is fast everywhere, Cohere Transcribe 2 Nano is typically faster than Whisper Large v3 Turbo on a processor, and Speaker labelling adds a few seconds per minute of recording (speaker numbers stay consistent within each 20-minute piece of a split recording, but may swap at a 20-minute boundary, as with cloud models).
 - When a model cannot run on this computer at all (a processor without the instructions Whisper needs, for example), **New job** says so under the model, *This model cannot run on this computer.*, and **Start** stays off until you choose another model.
 
 On Windows and Linux, **Settings** › **Offline models** has, near the top under **Graphics

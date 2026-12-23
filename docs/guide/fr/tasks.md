@@ -35,8 +35,8 @@ africaines, trois modèles de vision faits pour l’OCR (**LightOnOCR-3** 1B & 4
 
 **Transcrire un enregistrement** prend les enregistrements et les fichiers vidéo de votre
 ordinateur (MP3, M4A, WAV, MP4, MOV, WebM, MKV, AVI, MPEG) et rend le texte avec les locuteurs et l’horodatage. La
-transcription se fait en ligne, ou hors ligne avec **Whisper** ou **Cohere Transcribe 2** (tous
-deux compatibles avec l’**Identification des locuteurs** hors ligne), en sautant les silences et la
+transcription se fait en ligne, ou hors ligne avec **Whisper**, **Cohere Transcribe 2** ou **GigaAM** (tous
+trois compatibles avec l’**Identification des locuteurs** hors ligne), en sautant les silences et la
 musique. Pendant la relecture, le lecteur suit le texte : choisissez une ligne pour l’écouter.
 Vous pouvez donner leur vrai nom aux locuteurs, une seule fois pour tout l’enregistrement, sous
 **Locuteurs**, sous la transcription dans sa relecture.

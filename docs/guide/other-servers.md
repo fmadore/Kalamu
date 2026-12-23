@@ -439,8 +439,8 @@ passed their audio trial are offered under **Audio transcription** (supporting l
 *Names and words to spell*, segment timestamps, and speaker labels whenever the server includes
 `speaker` or `speaker_id` in its `verbose_json` segments, such as a university WhisperX or
 `speaches` gateway);
-Ollama has no transcription endpoint, so for local transcription without a server use Whisper or
-Cohere Transcribe 2 under [Offline models](offline.md). A decision model that passed its trial
+Ollama has no transcription endpoint, so for local transcription without a server use Whisper,
+Cohere Transcribe 2 or GigaAM under [Offline models](offline.md). A decision model that passed its trial
 is offered under **Quick decision**, beside Google's
 ([Quick decision](quick-decision.md#on-a-server-of-your-own)).
 

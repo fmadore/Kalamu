@@ -1,4 +1,4 @@
-//! Offline speaker diarisation shared by Whisper and Cohere Transcribe 2, in pure Rust
+//! Offline speaker diarisation shared by the speech models, in pure Rust
 //! (`tract-onnx` + `rustfft`): no Python, no native ONNX Runtime libraries to bundle, identical
 //! across Windows (x64 and ARM64), macOS (Apple Silicon, standalone and App Store sandbox), and
 //! Linux (x86-64).
@@ -42,7 +42,7 @@ struct Loaded {
     last_used: Instant,
 }
 
-/// Shared offline speaker diariser used by both [`crate::Whisper`] and [`crate::CohereTranscribe`].
+/// Shared offline speaker diariser used by [`crate::Whisper`] and [`crate::TranscribeCpp`].
 pub struct Diarizer {
     inner: Arc<Inner>,
 }

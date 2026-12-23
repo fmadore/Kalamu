@@ -3,7 +3,8 @@
 
 use super::SAMPLE_RATE;
 
-/// Target window length, and how far back from it the cut may move to find a pause.
+/// The window most models are given, and how far back from its end the cut may move to find a
+/// pause (half the window at most, for a model that takes shorter ones).
 pub(crate) const WINDOW: usize = 120 * SAMPLE_RATE;
 const SEARCH_BACK: usize = 20 * SAMPLE_RATE;
 /// The frame over which loudness is measured when looking for the quietest moment.
@@ -18,21 +19,22 @@ pub(crate) fn to_float(pcm: &[u8]) -> Vec<f32> {
         .collect()
 }
 
-/// Where to cut `samples` into windows of about [`WINDOW`]: at the quietest frame of the last
-/// [`SEARCH_BACK`] before each target, so a cut falls in a pause rather than inside a word. The
+/// Where to cut `samples` into windows of about `window` samples: at the quietest frame of the
+/// last [`SEARCH_BACK`] before each target, so a cut falls in a pause rather than inside a word. The
 /// last window may be up to a quarter longer rather than leaving a scrap.
-pub(crate) fn windows(samples: &[f32]) -> Vec<(usize, usize)> {
+pub(crate) fn windows(samples: &[f32], window: usize) -> Vec<(usize, usize)> {
+    let search_back = SEARCH_BACK.min(window / 2);
     let mut out = Vec::new();
     let mut start = 0;
-    while samples.len() - start > WINDOW + WINDOW / 4 {
-        let target = start + WINDOW;
-        let from = target - SEARCH_BACK;
+    while samples.len() - start > window + window / 4 {
+        let target = start + window;
+        let from = target - search_back;
         let quietest = samples[from..target]
             .chunks(FRAME)
             .enumerate()
             .map(|(i, frame)| (i, frame.iter().map(|s| s * s).sum::<f32>()))
             .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map_or(SEARCH_BACK, |(i, _)| i * FRAME + FRAME / 2);
+            .map_or(search_back, |(i, _)| i * FRAME + FRAME / 2);
         let cut = from + quietest;
         out.push((start, cut));
         start = cut;
@@ -80,7 +82,7 @@ mod tests {
         for s in &mut samples[quiet..quiet + FRAME] {
             *s = 0.0;
         }
-        let cuts = windows(&samples);
+        let cuts = windows(&samples, WINDOW);
         assert_eq!(cuts.first().unwrap().0, 0);
         assert_eq!(cuts.last().unwrap().1, samples.len());
         for pair in cuts.windows(2) {
@@ -88,8 +90,19 @@ mod tests {
         }
         assert_eq!(cuts[0].1, quiet + FRAME / 2);
         // Short audio is one window, and a scrap is folded into the last one.
-        assert_eq!(windows(&samples[..60 * SAMPLE_RATE]).len(), 1);
-        assert_eq!(windows(&samples[..145 * SAMPLE_RATE]).len(), 1);
+        assert_eq!(windows(&samples[..60 * SAMPLE_RATE], WINDOW).len(), 1);
+        assert_eq!(windows(&samples[..145 * SAMPLE_RATE], WINDOW).len(), 1);
+    }
+
+    /// GigaAM was trained on 25 seconds at most: none of its windows is longer, the last included.
+    #[test]
+    fn a_shorter_window_is_never_a_quarter_longer_than_asked() {
+        let samples = vec![0.5f32; 133 * SAMPLE_RATE];
+        let cuts = windows(&samples, 20 * SAMPLE_RATE);
+        assert_eq!(cuts.last().unwrap().1, samples.len());
+        for (from, to) in cuts {
+            assert!(to - from <= 25 * SAMPLE_RATE, "{from} to {to}");
+        }
     }
 
     #[test]

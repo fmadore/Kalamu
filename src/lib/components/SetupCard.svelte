@@ -3,7 +3,13 @@
 	// will carry in the review. The prompt is chosen in the step after (`PromptStep.svelte`).
 	import type { Blocker } from '#lib/bindings/Blocker.js';
 	import type { SetupBlocker } from '#lib/bindings/SetupBlocker.js';
-	import { costsNothing, modelDescription, ownOf, providerNameOf } from '#lib/catalogText.js';
+	import {
+		costsNothing,
+		modelDescription,
+		modelGoodFor,
+		ownOf,
+		providerNameOf
+	} from '#lib/catalogText.js';
 	import { serverSummary } from '#lib/servers.js';
 	import ThinkingField from './ThinkingField.svelte';
 	import Icon from './Icon.svelte';
@@ -218,6 +224,10 @@
 				{serverSummary(m, own)}
 			{:else}
 				<span class="tier">{m.newJob.tiers.one[info.tier]}</span>
+				{#if modelGoodFor(info)}
+					<strong>{m.settings.goodFor}</strong>
+					{modelGoodFor(info)}
+				{/if}
 				{#if info.description}{modelDescription(info)}{/if}
 			{/if}
 		</p>

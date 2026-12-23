@@ -477,7 +477,7 @@ audio sont proposés sous **Transcription audio** (avec indication de langue, *N
 `speaker_id` dans ses segments `verbose_json`, par exemple une passerelle universitaire WhisperX ou
 `speaches`) ; Ollama n’a pas de
 point de terminaison de transcription, et pour transcrire en local sans serveur vous disposez de
-Whisper et Cohere Transcribe 2 dans [Modèles hors ligne](offline.md). Un modèle de décision qui a
+Whisper, Cohere Transcribe 2 et GigaAM dans [Modèles hors ligne](offline.md). Un modèle de décision qui a
 réussi son essai est proposé sous **Décision rapide**, à côté de celui de Google
 ([Décision rapide](quick-decision.md#sur-un-serveur-a-vous)).
 

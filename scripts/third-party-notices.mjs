@@ -158,7 +158,7 @@ writeFileSync(
 		'Vulkan headers (Khronos, MIT) and Shaderc, glslang and SPIRV-Tools (Apache 2.0, glslang under',
 		'BSD, MIT and similar terms) built into llama.cpp’s graphics-processor programs on Windows and',
 		'Linux, and the OpenCL headers (Khronos, Apache 2.0) built into its Snapdragon program.',
-		'Whisper models, Cohere Transcribe 2 models (Apache 2.0), the OCR models (LightOnOCR-3,',
+		'Whisper models, Cohere Transcribe 2 models (Apache 2.0), GigaAM (MIT), the OCR models (LightOnOCR-3,',
 		'Apache 2.0; GLM-OCR, MIT; Soma-1X Lite, Apache 2.0), the language models (Gemma 4, Apache 2.0) and the embedding model',
 		'(EmbeddingGemma 2) are downloaded at the user’s request under their own licences and are not',
 		'part of the app.',

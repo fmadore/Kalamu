@@ -1,6 +1,6 @@
 [package]
 name = "transcribe-helper"
-description = "Kalamu's Cohere Transcribe 2 engine, through transcribe.cpp, as a helper program beside the app."
+description = "Kalamu's Cohere Transcribe 2 and GigaAM engine, through transcribe.cpp, as a helper program beside the app."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

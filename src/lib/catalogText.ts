@@ -20,6 +20,12 @@ export function modelSummary(model: ModelInfo): string {
 	return own?.summary ?? (own?.description ? undefined : model.summary) ?? modelDescription(model);
 }
 
+/** The material or the work an offline model suits best, in the interface language; nothing for
+ *  a model whose entry does not say (any other, or an older list's). */
+export function modelGoodFor(model: ModelInfo): string | undefined {
+	return model.translations?.[locale()]?.good_for ?? model.good_for;
+}
+
 /** A provider's name in the interface language. */
 export function providerName(provider: ProviderInfo): string {
 	return provider.translations?.[locale()]?.name ?? provider.name;

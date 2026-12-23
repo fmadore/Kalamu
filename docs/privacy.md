@@ -21,7 +21,7 @@ for each job:
 - **A server of your own** that you add in Settings by its address: Ollama, or a server that
   speaks like OpenAI's (a university's or computing centre's service, `llama-server`, LM Studio,
   Unsloth Studio, vLLM, OpenRouter), on your computer or elsewhere on a network; or
-- **Offline on your computer**: Whisper and Cohere Transcribe 2 for transcription (with optional
+- **Offline on your computer**: Whisper, Cohere Transcribe 2 and GigaAM Multilingual for transcription (with optional
   local speaker labelling via `pyannote-segmentation-3.0` and `WeSpeaker ResNet34-LM`), Tesseract
   and small OCR vision models
   (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite) for reading page images, language models (Gemma 4 E4B,
@@ -186,7 +186,7 @@ Google kept from requests sent by earlier versions of Kalamu stay until their re
 ends or the project's owner deletes them in AI Studio. See Google's
 [logs policy](https://aistudio.google.com/docs/logs-policy).
 
-**Offline**, Whisper and Cohere Transcribe 2 convert and transcribe recordings locally; Tesseract and local OCR models
+**Offline**, Whisper, Cohere Transcribe 2 and GigaAM convert and transcribe recordings locally; Tesseract and local OCR models
 render and read PDF pages and images locally; and local language models read and analyse texts
 and page images locally. Nothing is uploaded. The local OCR (except GLM-OCR on Snapdragon Adreno
 OpenCL, which uses `llama-mtmd-cli` with no network connections), language, decision and embedding
@@ -197,7 +197,7 @@ memory (green, yellow, or red usability guidance in Settings and `kalamu-cli`), 
 physical RAM and detected graphics-processor memory locally; those figures are never sent anywhere.
 On Windows and Linux, Whisper may run in
 `whisper-vulkan`, a bundled helper for your graphics processor that receives audio through local
-memory and likewise opens no network connection. Cohere Transcribe 2 runs on the processor on
+memory and likewise opens no network connection. Cohere Transcribe 2 and GigaAM run on the processor on
 Windows, macOS and Linux inside `transcribe-helper`, a bundled helper that likewise receives
 audio locally over standard input/output and opens no network connection.
 
@@ -533,9 +533,11 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   removes it too. This holds for every model and language file below.
 - **Cohere Transcribe 2 models**, downloaded only when the user asks (`cohere-models`), paired
   with the Silero voice-activity model so silent passages are skipped locally.
+- **GigaAM Multilingual's model**, downloaded only when the user asks (`gigaam-models`), with the
+  same voice-activity model.
 - **Speaker labelling models** (`pyannote-segmentation-3.0` and `wespeaker-voxceleb-resnet34-LM`,
-  33 MB together), downloaded only when the user asks (`diarisation-models`) and shared by Whisper
-  and Cohere Transcribe 2 to label speakers locally on the processor.
+  33 MB together), downloaded only when the user asks (`diarisation-models`) and shared by the
+  offline speech models to label speakers locally on the processor.
 - **Tesseract language data**, one file per language, downloaded only when the user asks
   (`tesseract-data`).
 - **Offline OCR models**, each with its image encoder, downloaded only when the user asks, and
@@ -823,7 +825,8 @@ Besides the provider the user chooses, the app connects to:
   Store apps, which their stores keep up to date, never say it.
 - **Hugging Face** (`huggingface.co`), only when the user downloads a Whisper model, a Cohere
   Transcribe 2 model (`handy-computer/cohere-transcribe-2.0-nano-gguf` and
-  `handy-computer/cohere-transcribe-2.0-gguf`), the offline speaker-labelling models
+  `handy-computer/cohere-transcribe-2.0-gguf`), GigaAM Multilingual's model
+  (`handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf`), the offline speaker-labelling models
   (`csukuangfj/sherpa-onnx-pyannote-segmentation-3-0` and
   `Wespeaker/wespeaker-voxceleb-resnet34-LM`), an offline OCR model, an offline language model
   or the offline embedding model, from a fixed version of the model's repository there (for the
@@ -946,6 +949,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **23 December 2026 (GigaAM)**: adds GigaAM Multilingual v2, a third offline transcription model,
+  downloaded from a pinned `handy-computer` repository on Hugging Face into `gigaam-models` and
+  verified by size and SHA-256. It runs in the bundled `transcribe-helper`, and nothing is sent off
+  the computer during transcription.
 - **23 December 2026**: a translation can be given a glossary, whose terms found on a page are
   sent with that page; the translations written for a dictionary's entries, and the references
   matched by *Fill descriptions from Zotero*, are kept in the job database and in project files.

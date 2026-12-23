@@ -9,8 +9,9 @@ use std::sync::Arc;
 
 use kalamu_core::{LanguageChoice, Provider};
 use kalamu_offline::{
-    Backend, COHERE, CohereTranscribe, DIARISATION, Diarizer, LLM, Llama, LlamaHost, LocalEmbedder,
-    LocalLlm, ModelManager, TESSDATA, Tesseract, VISION, Vision, WHISPER, Whisper,
+    Backend, COHERE_FAMILY, DIARISATION, Diarizer, GIGAAM_FAMILY, LLM, Llama, LlamaHost,
+    LocalEmbedder, LocalLlm, ModelManager, TESSDATA, Tesseract, TranscribeCpp, VISION, Vision,
+    WHISPER, Whisper,
 };
 
 /// The engines inside Kalamu, and the model folders the app's Settings manage.
@@ -30,8 +31,10 @@ pub struct Offline {
     pub embedder: Arc<LocalEmbedder>,
     pub whisper: Arc<Whisper>,
     /// Cohere Transcribe 2, run through `transcribe-helper`.
-    pub cohere: Arc<CohereTranscribe>,
-    /// Offline speaker diarisation shared by Whisper and Cohere Transcribe 2.
+    pub cohere: Arc<TranscribeCpp>,
+    /// GigaAM Multilingual, run through a `transcribe-helper` of its own.
+    pub gigaam: Arc<TranscribeCpp>,
+    /// Offline speaker diarisation shared by the speech models.
     pub diarizer: Arc<Diarizer>,
 }
 
@@ -50,6 +53,7 @@ impl Offline {
         self.tessdata.list().iter().any(|d| d.installed)
             || ready(self.whisper.as_ref(), &self.models)
             || ready(self.cohere.as_ref(), self.cohere.models())
+            || ready(self.gigaam.as_ref(), self.gigaam.models())
             || ready(self.vision.as_ref(), self.vision.models())
             || ready(self.llm.as_ref(), self.llm.models())
             || ready(self.llm.as_ref(), &self.decisions)
@@ -126,15 +130,20 @@ pub fn offline(
         Some(diarizer.clone()),
     ));
     whisper.prefer_graphics_processor(preferred);
-    let cohere_helper = CohereTranscribe::locate_helper(programs);
-    if cohere_helper.is_none() {
-        tracing::warn!(
-            "transcribe-helper not found: offline Cohere Transcribe models are unavailable"
-        );
+    let transcribe_helper = TranscribeCpp::locate_helper(programs);
+    if transcribe_helper.is_none() {
+        tracing::warn!("transcribe-helper not found: Cohere Transcribe and GigaAM are unavailable");
     }
-    let cohere = Arc::new(CohereTranscribe::with_diarizer(
-        ModelManager::new(data.join("cohere-models"), &COHERE),
-        cohere_helper,
+    let cohere = Arc::new(TranscribeCpp::new(
+        &COHERE_FAMILY,
+        data.join("cohere-models"),
+        transcribe_helper.clone(),
+        Some(diarizer.clone()),
+    ));
+    let gigaam = Arc::new(TranscribeCpp::new(
+        &GIGAAM_FAMILY,
+        data.join("gigaam-models"),
+        transcribe_helper,
         Some(diarizer.clone()),
     ));
     Offline {
@@ -147,6 +156,7 @@ pub fn offline(
         embedder,
         whisper,
         cohere,
+        gigaam,
         diarizer,
     }
 }
@@ -161,6 +171,7 @@ pub fn fixed(
     let mut fixed = kalamu_providers::registry_at(http.clone(), addresses);
     fixed.push(offline.whisper.clone());
     fixed.push(offline.cohere.clone());
+    fixed.push(offline.gigaam.clone());
     fixed.push(Arc::new(Tesseract::new(offline.tessdata.clone())));
     fixed.push(offline.vision.clone());
     fixed.push(offline.llm.clone());

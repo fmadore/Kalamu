@@ -15,6 +15,7 @@ export function allOf(status: OfflineStatus): OfflineModel[] {
 	return [
 		...status.models,
 		...status.cohere_models,
+		...status.gigaam_models,
 		...status.diarisation_models,
 		...status.language_data,
 		...status.ocr_models,
@@ -72,6 +73,7 @@ export function withDownload(
 		...status,
 		models: now(status.models),
 		cohere_models: now(status.cohere_models),
+		gigaam_models: now(status.gigaam_models),
 		diarisation_models: now(status.diarisation_models),
 		language_data: now(status.language_data),
 		ocr_models: now(status.ocr_models),

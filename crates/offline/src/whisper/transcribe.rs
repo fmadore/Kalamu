@@ -8,7 +8,7 @@ use whisper_rs::{FullParams, WhisperContext, WhisperState};
 use crate::cpu::threads;
 use crate::speech_helper as helper;
 use crate::transcription::SAMPLE_RATE;
-use crate::transcription::audio::{loudest_stretch, windows};
+use crate::transcription::audio::{WINDOW, loudest_stretch, windows};
 use crate::transcription::text::without_loops;
 use crate::transcription::vad::Vad;
 use crate::transcription::window::{padded, preview, push_lines, speech_in};
@@ -139,7 +139,7 @@ pub(super) fn transcribe(
     // How long each language detected was spoken, to name the recording's.
     let mut heard: Vec<(&'static str, usize)> = Vec::new();
     let mut languages = language::Languages::new(job.language.as_deref());
-    let spans = windows(samples);
+    let spans = windows(samples, WINDOW);
     let total = spans.len();
     for (window_index, (start, end)) in spans.into_iter().enumerate() {
         if stop.is_stopped() {

@@ -14,7 +14,7 @@
 	import { onMount, tick } from 'svelte';
 	import ExternalLink from './ExternalLink.svelte';
 	import TermLink from './TermLink.svelte';
-	import { modelDescription, modelSummary } from '#lib/catalogText.js';
+	import { modelDescription, modelGoodFor, modelSummary } from '#lib/catalogText.js';
 	import type { OfflineModel } from '#lib/bindings/OfflineModel.js';
 	import { describeError } from '#lib/errors.js';
 	import { listNames, messages, readerOrder } from '#lib/i18n/index.js';
@@ -83,6 +83,7 @@
 	);
 	const status = (id: string) => app.offline?.models.find((s) => s.id === id);
 	const cohereStatus = (id: string) => app.offline?.cohere_models.find((s) => s.id === id);
+	const gigaamStatus = (id: string) => app.offline?.gigaam_models.find((s) => s.id === id);
 	const ocrStatus = (id: string) => app.offline?.ocr_models.find((s) => s.id === id);
 	const llmStatus = (id: string) => app.offline?.llm_models.find((s) => s.id === id);
 	const decisionStatus = (id: string) => app.offline?.decision_models.find((s) => s.id === id);
@@ -129,6 +130,14 @@
 			byId
 		)
 	);
+	/** GigaAM's models, run through `transcribe-helper`. */
+	const gigaam = $derived(
+		keptFirst(
+			local.filter((mod) => gigaamStatus(mod.id)),
+			first,
+			byId
+		)
+	);
 	const matches = (s: OfflineModel | undefined) =>
 		matchesOfflineFilter(s, filter, s !== undefined && s.id === starting);
 	/** Language models for analyses, each with its encoder. */
@@ -165,7 +174,7 @@
 			.map((mod) => ({
 				id: mod.id,
 				name: mod.name,
-				summary: modelSummary(mod),
+				summary: modelGoodFor(mod) ?? modelSummary(mod),
 				bytes: Number(llmStatus(mod.id)?.bytes ?? 0),
 				recommendedMemoryGb: mod.recommended_memory_gb ?? 16,
 				usability: usabilityOf(mod.id)
@@ -189,15 +198,20 @@
 	const downloading = $derived(
 		starting !== null || (!!app.offline && allOf(app.offline).some((s) => s.downloading))
 	);
-	const noCohereEngine = $derived(app.offline !== null && !app.offline.cohere_engine);
+	const noTranscribeEngine = $derived(app.offline !== null && !app.offline.transcribe_engine);
 	const noOcrEngine = $derived(app.offline !== null && !app.offline.ocr_engine);
 	const noLlmEngine = $derived(app.offline !== null && !app.offline.llm_engine);
 	const noDecisionEngine = $derived(app.offline !== null && !app.offline.decision_engine);
-	/** Offline speaker labelling shared by Whisper and Cohere Transcribe 2. */
+	/** Offline speaker labelling shared by the speech models. */
 	const diarisation = $derived(keptFirst(app.offline?.diarisation_models ?? [], first, byId));
 	/** The search by meaning's model, listed by the app rather than the model list. */
 	const embedding = $derived(keptFirst(app.offline?.embedding_models ?? [], first, byId));
 	const noEmbeddingEngine = $derived(app.offline !== null && !app.offline.embedding_engine);
+	/** What a model of the catalogue suits best; nothing for language data or the app's own. */
+	function goodForOf(id: string): string | undefined {
+		const mod = local.find((one) => one.id === id);
+		return mod && modelGoodFor(mod);
+	}
 	/** How long a page took with an OCR model on this computer, in words. */
 	function ocrSpeed(id: string): string {
 		const seconds = secondsPerPage(id);
@@ -232,7 +246,7 @@
 				isWanted(s)
 		)
 	);
-	/** What the page lists as downloaded: models (Whisper's and Cohere's, the speaker labelling,
+	/** What the page lists as downloaded: models (the speech models, the speaker labelling,
 	 *  the OCR, language and embedding models) and Tesseract's languages, counted and summed. */
 	const downloaded = $derived(
 		app.offline &&
@@ -240,6 +254,7 @@
 				[
 					...downloadable.map((mod) => status(mod.id)),
 					...cohere.map((mod) => cohereStatus(mod.id)),
+					...gigaam.map((mod) => gigaamStatus(mod.id)),
 					...diarisation,
 					...ocr.map((mod) => ocrStatus(mod.id)),
 					...languageModels.map((mod) => llmStatus(mod.id)),
@@ -286,6 +301,7 @@
 
 	const visibleDownloadable = $derived(downloadable.filter((mod) => matches(status(mod.id))));
 	const visibleCohere = $derived(cohere.filter((mod) => matches(cohereStatus(mod.id))));
+	const visibleGigaam = $derived(gigaam.filter((mod) => matches(gigaamStatus(mod.id))));
 	const visibleDiarisation = $derived(diarisation.filter((s) => matches(s)));
 	const visibleLanguagesKept = $derived(languagesKept.filter(({ s }) => matches(s)));
 	const showLanguagePicker = $derived(
@@ -300,7 +316,10 @@
 	const visibleDecision = $derived(decision.filter((mod) => matches(decisionStatus(mod.id))));
 	const visibleEmbedding = $derived(embedding.filter((s) => matches(s)));
 	const showTranscription = $derived(
-		visibleDownloadable.length > 0 || visibleCohere.length > 0 || visibleDiarisation.length > 0
+		visibleDownloadable.length > 0 ||
+			visibleCohere.length > 0 ||
+			visibleGigaam.length > 0 ||
+			visibleDiarisation.length > 0
 	);
 	const showExtraction = $derived(showTesseract || visibleOcr.length > 0);
 	const hasVisibleModels = $derived(
@@ -456,6 +475,7 @@
 		status={s}
 		{id}
 		{name}
+		goodFor={goodForOf(id)}
 		{description}
 		{blocked}
 		{asked}
@@ -558,7 +578,7 @@
 			{#if visibleCohere.length > 0}
 				<h3 id="offline-cohere" tabindex="-1">{m.settings.cohereTitle}</h3>
 				<p class="muted small">{m.settings.cohereHint}</p>
-				{#if noCohereEngine}
+				{#if noTranscribeEngine}
 					<p class="warning small">{m.settings.cohereNoEngine}</p>
 				{:else if missingCpu}
 					<p class="warning small">
@@ -571,7 +591,27 @@
 						mod.id,
 						mod.name,
 						modelDescription(mod),
-						missingCpu || noCohereEngine
+						missingCpu || noTranscribeEngine
+					)}
+				{/each}
+			{/if}
+			{#if visibleGigaam.length > 0}
+				<h3 id="offline-gigaam" tabindex="-1">{m.settings.gigaamTitle}</h3>
+				<p class="muted small">{m.settings.gigaamHint}</p>
+				{#if noTranscribeEngine}
+					<p class="warning small">{m.settings.gigaamNoEngine}</p>
+				{:else if missingCpu}
+					<p class="warning small">
+						{m.settings.offlineCpu(app.offline?.missing_cpu.join(', ') ?? '')}
+					</p>
+				{/if}
+				{#each visibleGigaam as mod (mod.id)}
+					{@render row(
+						gigaamStatus(mod.id),
+						mod.id,
+						mod.name,
+						modelDescription(mod),
+						missingCpu || noTranscribeEngine
 					)}
 				{/each}
 			{/if}

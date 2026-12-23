@@ -1879,6 +1879,12 @@
         "model": "cohere-transcribe-2",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "gigaam",
+        "model": "gigaam-multilingual-v2",
+        "recommended": false,
+        "provider_default": true
       }
     ],
     "merge_models": [],

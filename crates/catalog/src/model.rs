@@ -316,6 +316,12 @@ pub struct ModelInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub summary: Option<String>,
+    /// The material or the work it suits best, in one sentence, shown first wherever the model
+    /// is described: every offline model has one, since its name says nothing of it. Older
+    /// builds ignore the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub good_for: Option<String>,
     pub tasks: Vec<Task>,
     /// MIME types the model reads, for any of its tasks.
     pub inputs: Vec<String>,

@@ -142,14 +142,15 @@ entry true in the pull request that changes its crate.
 ## `offline`
 
 - Whisper (`whisper/`: short-window language reuse `language.rs`, its prompt `prompt.rs`, its
-  place on a graphics processor `graphics.rs`, a window decoded `transcribe.rs`) and Cohere
-  Transcribe 2 (`cohere/`), and what the two speech engines share, written once
+  place on a graphics processor `graphics.rs`, a window decoded `transcribe.rs`) and the
+  models transcribe.cpp runs (`transcribe_cpp/`: Cohere Transcribe 2 and GigaAM Multilingual, each a
+  `Family` in `models.rs` and a provider of its own), and what the two speech engines share, written once
   (`transcription/`: the one-at-a-time slot that keeps a model loaded `slot.rs`, windows
   `audio.rs`, Silero VAD `vad.rs`, text clean-up `text.rs`, a window's steps `window.rs`, a
   piece's checks, speakers and output).
 - Neither engine imports from the other.
-- Pure-Rust offline speaker diarisation (`diarize/`, `tract-onnx` + `rustfft`, shared by Whisper
-  and Cohere Transcribe 2), Tesseract, the OCR vision models, the small language models for
+- Pure-Rust offline speaker diarisation (`diarize/`, `tract-onnx` + `rustfft`, shared by the
+  speech models), Tesseract, the OCR vision models, the small language models for
   analyses, tables of contents and corrections (`llm/`), the embedding model for the search by
   meaning (`embed/`: texts `text.rs`, images and recordings `media.rs`, each in a warm
   `llama-server`) and the decision model for quick decisions (`decide/`: llama.cpp's
@@ -423,8 +424,9 @@ depends on one internal crate alone, `speech-protocol`):
   both decode the same way.
   It needs LunarG's Vulkan SDK, so `--workspace` commands exclude it where there is none
   ([decision](decisions/2026-11-08-whisper-graphics-processor.md)).
-- `helpers/transcribe-helper`: `transcribe-cpp` (Cohere Transcribe 2, CPU-only), shipped next
-  to the app on every system and started by `offline` (`cohere/mod.rs`, `speech_helper.rs`). It
+- `helpers/transcribe-helper`: `transcribe-cpp` (Cohere Transcribe 2 and GigaAM, CPU-only),
+  shipped next to the app on every system and started by `offline` (`transcribe_cpp/mod.rs`,
+  `speech_helper.rs`). It
   uses the `speech-protocol` crate, as `whisper-vulkan` does, so both helpers speak one protocol
   without linking two ggml libraries into one process
   ([decision](decisions/2026-12-14-cohere-transcribe-2.md)).

@@ -22,7 +22,8 @@ vi.mock('./tauri.js', async () => {
 	const offline: OfflineStatus = {
 		models: [],
 		cohere_models: [],
-		cohere_engine: true,
+		transcribe_engine: true,
+		gigaam_models: [],
 		diarisation_models: [],
 		language_data: [],
 		tesseract_version: '5.5.2',

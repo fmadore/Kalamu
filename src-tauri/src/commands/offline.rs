@@ -22,9 +22,12 @@ pub struct OfflineStatus {
     pub models: Vec<ModelStatus>,
     /// Cohere Transcribe 2's speech models.
     pub cohere_models: Vec<ModelStatus>,
-    /// Whether this copy of the app carries `transcribe-helper`.
-    pub cohere_engine: bool,
-    /// Offline speaker diarisation shared by Whisper and Cohere Transcribe 2.
+    /// GigaAM Multilingual's speech models.
+    pub gigaam_models: Vec<ModelStatus>,
+    /// Whether this copy of the app carries `transcribe-helper`, which runs Cohere Transcribe 2
+    /// and GigaAM.
+    pub transcribe_engine: bool,
+    /// Offline speaker diarisation shared by the speech models.
     pub diarisation_models: Vec<ModelStatus>,
     /// Tesseract's language data, each file with the languages it reads.
     pub language_data: Vec<ModelStatus>,
@@ -115,6 +118,7 @@ impl Engines {
             llama: state.llama.clone(),
             whisper: state.whisper.clone(),
             cohere: state.cohere.clone(),
+            gigaam: state.gigaam.clone(),
             diarizer: state.diarizer.clone(),
         })
     }
@@ -124,7 +128,8 @@ impl Engines {
         OfflineStatus {
             models: self.0.models.list(),
             cohere_models: self.0.cohere.models().list(),
-            cohere_engine: self.0.cohere.available(),
+            gigaam_models: self.0.gigaam.models().list(),
+            transcribe_engine: self.0.cohere.available(),
             diarisation_models: self.0.diarizer.models().list(),
             language_data: self.0.tessdata.list(),
             tesseract_version: kalamu_offline::Tesseract::version(),
