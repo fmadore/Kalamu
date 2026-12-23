@@ -10,7 +10,7 @@ use kalamu_core::{
 };
 use kalamu_media::OpenSource;
 
-use super::{BatchOutcome, Gathered, waiting};
+use super::{BatchOutcome, Gathered, GatheredPiece, waiting};
 use crate::gate::Told;
 use crate::{Engine, EngineError, source_stem};
 
@@ -60,6 +60,7 @@ impl Engine {
         mut state: PieceState,
         key: &CacheKey,
         opened: &Arc<OpenSource>,
+        terms: Option<&kalamu_core::glossary::Found>,
         gathered: &mut HashMap<SetupId, Gathered>,
         stop: &StopSignal,
     ) -> Result<BatchOutcome, EngineError> {
@@ -138,7 +139,16 @@ impl Engine {
             outcome = self.send(job, setup, std::mem::take(bucket), stop).await?;
         }
         bucket.bytes += input.bytes.len();
-        bucket.pieces.push((state, input));
+        let request = &setup.prompt.user_prompt;
+        bucket.pieces.push(GatheredPiece {
+            state,
+            input,
+            request: terms.map_or_else(
+                || request.clone(),
+                |t| format!("{request}\n\n{}", t.request()),
+            ),
+            settings: terms.iter().map(|t| t.setting()).collect(),
+        });
         Ok(outcome)
     }
 
@@ -182,15 +192,15 @@ impl Engine {
             .pieces
             .iter()
             .enumerate()
-            .map(|(i, (_, input))| {
+            .map(|(i, piece)| {
                 (
                     format!("p{i}"),
                     ProcessRequest {
                         task: job.task,
                         model: &setup.model,
                         prompt: &setup.prompt.text,
-                        user_prompt: &setup.prompt.user_prompt,
-                        input,
+                        user_prompt: &piece.request,
+                        input: &piece.input,
                         languages: &job.settings.languages,
                         options: &setup.options,
                         tuning: &tuning,
@@ -212,11 +222,15 @@ impl Engine {
                 .pieces
                 .iter()
                 .zip(&requests)
-                .map(|((state, _), (id, request))| BatchItem {
+                .map(|(piece, (id, request))| BatchItem {
                     id: id.clone(),
-                    source_id: state.source_id,
-                    index: state.index,
-                    request: provider.sent_settings(request, true),
+                    source_id: piece.state.source_id,
+                    index: piece.state.index,
+                    request: provider
+                        .sent_settings(request, true)
+                        .into_iter()
+                        .chain(piece.settings.iter().cloned())
+                        .collect(),
                 })
                 .collect(),
             submitted_at: now,
@@ -227,8 +241,8 @@ impl Engine {
         };
         self.store.put_batch(&record)?;
         let mut states: Vec<PieceState> = Vec::with_capacity(bucket.pieces.len());
-        for (state, _) in &bucket.pieces {
-            let mut state = state.clone();
+        for piece in &bucket.pieces {
+            let mut state = piece.state.clone();
             state.status = PieceStatus::Submitted;
             state.clear_error();
             state.attempts += 1;

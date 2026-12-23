@@ -169,6 +169,10 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     results::SPEAKER_ROLE,
     // Researcher analytic memos attached to documents, themes, or quotations.
     memos::MIGRATION,
+    // Each document's reference, kept whole from a bibliography file (#217).
+    projects::REFERENCE,
+    // The translations wanted for a dictionary's entries, for a translation's glossary (#167).
+    dictionary::TRANSLATIONS,
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

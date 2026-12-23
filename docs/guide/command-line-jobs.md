@@ -84,7 +84,8 @@ not looked up: the video is named after its id.
 `run` also takes **New job**'s choices directly: `--task`, `--model`, `--prompt`, `--reasoning`,
 `--label`, `--language`, `--pace`, `--format`, plus `--vocabulary` / `--vocabulary-file`,
 `--translate`, `--diarize` / `--no-diarize`, `--no-timestamps`, `--speakers` for transcriptions,
-`--page-before` for records analyses, and `--with-page` for text correction, as
+`--page-before` for records analyses, `--with-page` for text correction, and `--glossary <FILE>`
+for translation (a text file, one term a line as in **Glossary**), as
 [`pipelines new`](command-line-pipelines.md#making-a-pipeline) takes them and checked the same way.
 Without `--model`, the job starts with the model **New job** would choose for the task and these
 files, among those you can use (a key saved, an offline model downloaded). The job is named after
@@ -264,7 +265,28 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   with exit code 2. A decision given by hand is left as it was unless `--overwrite-by-hand`;
   the files to check keep theirs unless `--clear-to-check`. When the answers came from more than
   one exact model, a note says so first.
+- `--sample <FILES>` adds to the memo what a sample of that many files, decided by hand, says of
+  the thresholds (see `calibrate` below).
 - Nothing is sent and nothing is spent.
+
+### Checking the thresholds on a sample (`calibrate`)
+
+`calibrate <JOB> --question <KEY>` is **Check the thresholds on a sample…**
+([Quick decision](quick-decision.md#checking-the-thresholds-on-a-sample)). It draws the files to
+decide, reads the decisions you gave them by hand, and says what each threshold gets right.
+
+```bash
+kalamu-cli calibrate 3f2a91c0 --question handwritten --to-decide > decide-these.txt
+kalamu-cli projects decide letters keep "Letter 12"                       # then each of the others
+kalamu-cli calibrate 3f2a91c0 --question handwritten --most-wrong 5
+kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3
+```
+
+- `--sample <FILES>` is how many files are drawn (**Files to decide**); `--to-decide` prints those
+  you have not decided yet, one path a line. The model's answers are not shown with them.
+- `--most-wrong <PERCENT>` is the share of wrong files the suggested thresholds may leave (5 by
+  default); `--keep-at` with `--set-aside-below` says what two thresholds of yours get right.
+- It tags nothing, sends nothing and costs nothing; `decide` applies the thresholds.
 
 ### A finished job's text (`--text-of`)
 
@@ -345,7 +367,7 @@ kalamu-cli export 3f2a91c0 alto --to results --source letter.pdf
 ```
 
 - `<FORMAT>`: `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`, `searchable-pdf`,
-  `alto` or `page-xml`. Formats that need the place of words or blocks (`searchable-pdf`, `alto`,
+  `alto`, `page-xml` or `tei`. Formats that need the place of words or blocks (`searchable-pdf`, `alto`,
   `page-xml`) are written only when the job's model recorded it, or when the job corrects an
   extraction that did. A format that does not apply to the job's task (subtitles for a text
   extraction) is refused.

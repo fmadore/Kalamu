@@ -363,6 +363,16 @@ the text the model read), which is corrected as any text is,
 with no differences view between two languages. Its text yields a text: it can be analysed, or
 read by a later workflow step.
 
+A translation can be given a glossary, one term a line with its spellings and the translation
+to use, typed in New job or filled from the project's dictionary, whose entries carry a
+translation per language. Each page is sent only the terms its text holds, found as pseudonyms
+are (whole words, capitals, accents and line breaks set aside), and its cache key and its record
+carry those alone: a term changed has only the pages that hold it translated again, and a page
+that holds none is sent, keyed and recorded as if there were no glossary. One glossary serves
+every set-up compared in New job. The estimate does not count the few words it adds to a page,
+and whether the model followed it is the researcher's to check
+([decision](decisions/2026-12-23-finishing-shipped-features.md)).
+
 A transcript translated in Kalamu keeps its times. When a transcript whose every part has its
 times is sent on with *Use this text in a new job*, its timed lines are kept with the frozen
 text. The translation sends them as numbered lines, never their times or speakers, and takes an
@@ -424,6 +434,15 @@ sorted. A job whose files are in no project shows the groups and their counts an
 the job to a project first. The rule is written once, in `core` and `projects`, and
 `kalamu-cli decide` applies it with the same thresholds, `--dry-run` for the counts alone and
 `--list` for one group's files.
+
+The thresholds are checked on a sample the researcher decides
+([decision](decisions/2026-12-23-finishing-shipped-features.md)): fifty files, or as many as they choose, taken at even steps along
+the files' order by value, shown without the model's answer, and kept or set aside by hand as any
+file is. Kalamu then says how many each threshold gets right, how high the share of wrong ones may
+be among all the files (the upper end of Wilson's 95 % interval, never the plain share of a small
+sample), and which two thresholds leave the fewest files to check within the share of wrong ones
+accepted. The sample is the same each time, so nothing more is stored than the decisions; a memo
+written on applying records what it showed. `kalamu-cli calibrate` says the same.
 
 **On a server of the researcher's own**
 ([decision](decisions/2026-12-17-quick-decision-own-server.md)). A quick decision also runs on
@@ -1323,6 +1342,11 @@ analysed, compared. A **project** keeps it together
   shelfmark, and the title of a document still named after its file. A part the researcher
   wrote is kept; the ticked matches are filled, and *Undo* takes back what is still as written
   while the dialog is open. An entry that cannot be read costs that entry, not the file.
+  Each document filled also keeps its reference whole, in CSL JSON with its citation key and
+  without the file's paths, until the researcher forgets it: the key goes into the project's
+  tables of answers and descriptions, an export profile's *Citation key* and `provenance.json`,
+  so an analysis joins back to the library it came from
+  ([decision](decisions/2026-12-23-finishing-shipped-features.md)).
   Nothing is sent, no account is asked for, and the file's paths are not kept
   ([decision](decisions/2026-12-02-references-from-a-bibliography-file.md),
   [RIS](decisions/2026-12-12-references-in-ris.md), [#217](https://github.com/fmadore/Kalamu/issues/217)).
@@ -1540,6 +1564,9 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   proposal through the ordinary merge, with some of its rows left out or its label changed,
   keeps two apart, or turns it down; a proposal turned down stays listed as such, survives a
   restart and can be taken back. The same proposal from two requests is offered once.
+- **Translations.** An entry can carry the translation wanted for it in each language, which
+  make a translation's glossary (*Translate a text*). They are in the dictionary's JSON export
+  and in a project file.
 - **Later**: import; an accepted dictionary as a fingerprinted input to later analyses;
   a final vowel added (`Ibrahim` and `Ibrahima`, `Ahmad` and `Ahmadou`), the vowels of short
   words (`Ahmed` and `Ahmad`), and scripts other than Latin, which the extra groups bring
@@ -1739,12 +1766,20 @@ is remembered per task. Details are in [formats.md](formats.md).
 
 | Task | Formats |
 | --- | --- |
-| **Text extraction** | `.txt`, `.md`, `.docx`, `.json`, `.xlsx`, `.csv`; a searchable PDF (invisible text layer over the original, from PDF sources) and ALTO XML (each block, line and word with its place) only from models that report where text sits on the page: Tesseract, word by word, and Mistral OCR and LightOnOCR-3, by block (in ALTO their lines and words are then estimated); a corrected page keeps its words' places; PAGE XML (one file per page, the same places) from the same models |
-| **Transcription** | `.txt`, `.md`, `.docx`, `.json` (segments with speakers and timestamps), `.srt`, `.vtt`, `.xlsx`, `.csv` |
+| **Text extraction** | `.txt`, `.md`, `.docx`, `.json`, `.xlsx`, `.csv`; a searchable PDF (invisible text layer over the original, from PDF sources) and ALTO XML (each block, line and word with its place) only from models that report where text sits on the page: Tesseract, word by word, and Mistral OCR and LightOnOCR-3, by block (in ALTO their lines and words are then estimated); a corrected page keeps its words' places; PAGE XML (one file per page, the same places) from the same models; TEI XML |
+| **Transcription** | `.txt`, `.md`, `.docx`, `.json` (segments with speakers and timestamps), `.srt`, `.vtt`, `.xlsx`, `.csv`, TEI XML |
 | **Analysis** | `.txt`, `.md`, `.docx`, `.json` (answers by field, with reasons), `.xlsx` and `.csv` (one row per document, one column per field; for records one row per entry); later a column added to an existing `.xlsx` |
 | **Detailed table of contents** | `.md` and `.docx` (a heading per entry), `.xlsx` and `.csv` (one row per entry, a column per field), `.txt`, `.json`; its items' pages as one PDF each, with a list of them as `.xlsx`, `.csv` and `.json` |
 | **Correction** | As text extraction; ALTO XML, PAGE XML and searchable PDF are offered when correcting a placed extraction (frozen with text positions from Tesseract, LightOnOCR-3 or Mistral OCR), laying the corrected text back onto the frozen boxes ([#262](https://github.com/fmadore/Kalamu/issues/262)) |
 | **Translation** | As a correction, and SRT and WebVTT for a transcript translated with its times |
+
+**TEI, made by rule.** The `.tei.xml` of a text is TEI P5 written from what Kalamu holds: pages,
+paragraphs and lines, with a line's place where the engine gave it and the text still reads line
+for line; a transcript with times as utterances on a timeline; `[illegible]`, `[inaudible]`,
+`[word?]` and emphasis as TEI's own elements; and a header with the source's description, the
+model, and what was corrected and reviewed. No model is called and no name, date or place is
+tagged. A project's description of an interview stays out of it. It is the first stage of
+[#37](https://github.com/fmadore/Kalamu/issues/37) ([decision](decisions/2026-12-23-finishing-shipped-features.md)).
 
 **Tables: a workbook for Excel, CSV for other tools.** Every table Kalamu writes (a job's
 results, a table of contents' items, the project's descriptions and export profiles, the review
@@ -1802,7 +1837,10 @@ workbook by default. The same table gives the same workbook, byte for byte
   mode sends them at once at the usual price, and says so. The review shows what each page
   was read with, each continuation and each inferred value, which the researcher removes or
   marks; the tables gain a column for each inferred value, `inferred_from` and `continues`,
-  only when the option is on. A job without it sends the same requests as before
+  only when the option is on. Beside that table, which keeps every row on its page, a second one
+  (`.joined.csv`, `.joined.xlsx`, and `joined` in the JSON) sets each entry a page break cut on
+  one row, its parts in the pages' order and nothing mended
+  ([decision](decisions/2026-12-23-finishing-shipped-features.md)). A job without it sends the same requests as before
   ([decision](decisions/2026-12-02-neighbouring-pages-context.md)).
 - **Share** prompts and analyses by exporting and importing them as small JSON files.
 - **Recorded in provenance.** Each output's `provenance.json` stores the full prompt text and

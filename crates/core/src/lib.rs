@@ -25,6 +25,7 @@ pub mod export;
 pub mod file_names;
 pub mod fingerprint;
 pub mod found;
+pub mod glossary;
 pub mod identity;
 pub mod ids;
 pub mod job;
@@ -54,6 +55,7 @@ pub mod pseudonym;
 pub mod pull;
 pub mod qda;
 pub mod records;
+pub mod reference;
 pub mod region_reading;
 pub mod regions;
 pub mod report;
@@ -152,6 +154,7 @@ pub use provider::{
     ProviderError, Reach, RequestSetting, ServerRecord, StopSignal, Tuning,
 };
 pub use records::{RowEdit, RowError};
+pub use reference::DocumentReference;
 pub use region_reading::{
     ReadingEffect, ReadingTarget, RegionAsk, RegionReading, RegionReadingError,
 };

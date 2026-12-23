@@ -7,7 +7,7 @@
 //! places) are never mixed with another's, and the same spelling is not taken as evidence that
 //! two mentions are one person.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -40,6 +40,10 @@ pub struct Entry {
     pub forms: Vec<String>,
     /// The researcher has checked it.
     pub reviewed: bool,
+    /// The translation the researcher wants for it in each language, by code, for a
+    /// translation's glossary (#167).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub translations: BTreeMap<String, String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -399,6 +403,7 @@ mod tests {
             label: label.into(),
             forms: forms.iter().map(|f| f.to_string()).collect(),
             reviewed: true,
+            translations: BTreeMap::new(),
             created_at: Timestamp(0),
             updated_at: Timestamp(0),
         };

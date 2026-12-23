@@ -10,7 +10,8 @@
 //! Records read with the page before (#54) add what was inferred, never in place of what is
 //! written: a `<column> (inferred)` column after the columns for each text column, the words
 //! each value was inferred from with their page (`inferred_from`), and the page whose last entry
-//! a row continues (`continues`). A table read without it is as it was.
+//! a row continues (`continues`). A table read without it is as it was. Their entries cut by a
+//! page break are joined in a table of their own beside it ([`joined`]).
 
 use kalamu_core::analysis::answer_text;
 use kalamu_core::records::context::InferredFrom;
@@ -18,6 +19,8 @@ use kalamu_core::{
     CsvCells, ExportDocument, ExportPart, Field, FieldAnswer, FieldKind, Table, Task, records,
 };
 use serde_json::{Value, json};
+
+pub(crate) mod joined;
 
 /// The group's columns, for a records analysis; `None` for every other document.
 pub(crate) fn columns(doc: &ExportDocument) -> Option<&[Field]> {

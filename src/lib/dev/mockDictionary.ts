@@ -19,6 +19,8 @@ interface MockEntry {
 	reviewed: boolean;
 	/** Its pseudonym (#214), when the researcher gave one. */
 	replacement?: string;
+	/** The translation wanted in each language (#167). */
+	translations?: Record<string, string>;
 }
 
 /** Every form the sample analyses listed, with how many documents name it. */
@@ -183,7 +185,8 @@ function view(): DictionaryView {
 		label: string,
 		forms: string[],
 		reviewed: boolean,
-		replacement: string | null = null
+		replacement: string | null = null,
+		translations: Record<string, string> = {}
 	): DictionaryRow => {
 		const views = forms.map((form) => ({ form, documents: documentsOf(namespace, form) }));
 		const documents = views.reduce((n, f) => n + f.documents, 0);
@@ -202,11 +205,23 @@ function view(): DictionaryView {
 				? apart.filter((p) => p.includes(entry)).map(([a, b]) => (a === entry ? b : a))
 				: [],
 			similar: [],
-			replacement
+			replacement,
+			translations
 		};
 	};
 	for (const e of entries)
-		rows.push(row(e.id, e.id, e.namespace, e.label, e.forms, e.reviewed, e.replacement ?? null));
+		rows.push(
+			row(
+				e.id,
+				e.id,
+				e.namespace,
+				e.label,
+				e.forms,
+				e.reviewed,
+				e.replacement ?? null,
+				e.translations
+			)
+		);
 	for (const [namespace, form] of found)
 		if (!holder(namespace, form))
 			rows.push(row(`form:${form}`, null, namespace, form, [form], false));
@@ -345,6 +360,21 @@ export function dictionaryCommand(cmd: string, a: Record<string, unknown>): unkn
 			if (a.dismissed) dismissed.add(String(a.key));
 			else dismissed.delete(String(a.key));
 			return null;
+		case 'dictionary_set_translation': {
+			const entry = materialise(namespace, a.item as Item);
+			const { [String(a.language)]: _, ...rest } = entry.translations ?? {};
+			const text = String(a.translation ?? '').trim();
+			entry.translations = text ? { ...rest, [String(a.language)]: text } : rest;
+			return null;
+		}
+		case 'dictionary_glossary':
+			return entries
+				.filter((e) => e.translations?.[String(a.language)])
+				.map((e) => {
+					const written = [...new Set([e.label, ...e.forms])].join(' | ');
+					return `${written} = ${e.translations?.[String(a.language)]}`;
+				})
+				.join('\n');
 		case 'dictionary_set_replacement':
 		case 'dictionary_suggest_replacement':
 		case 'dictionary_replacement_count':

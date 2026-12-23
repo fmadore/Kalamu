@@ -279,6 +279,7 @@ fn reference(entry: Entry, place: u32) -> Reference {
         archive_location: None,
         call_number: None,
         files: raw(&["file"]).map(files).unwrap_or_default(),
+        item: None,
     }
 }
 

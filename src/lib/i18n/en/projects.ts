@@ -232,6 +232,7 @@ export const projects = {
 			project: 'Project name',
 			collections: 'Collections',
 			tags: 'Tags',
+			citation_key: 'Citation key',
 			fixed: 'A fixed text'
 		},
 		fromPart: (part: string) => `${part}: where it came from`,
@@ -421,6 +422,12 @@ export const references = {
 	kept: (value: string) => `Kept: yours (“${value}”)`,
 	replacesShared: 'Replaces the project’s value for this document',
 	titleLabel: 'Title',
+	/** The reference itself, kept beside the description. */
+	wholeLabel: 'Reference',
+	whole: 'Kept whole, for your exports',
+	keptKey: (key: string) => `Reference kept from your library, citation key ${key}`,
+	keptNoKey: 'Reference kept from your library, without a citation key',
+	forget: 'Forget this reference',
 	nothingNew: 'Nothing to fill: every part is already written.',
 	severalTitle: (n: number) =>
 		n === 1

@@ -395,6 +395,7 @@ kalamu-cli projects references interviews read zotero.bib                       
 kalamu-cli projects references interviews fill zotero.bib --undo-file filled.json
 kalamu-cli projects references interviews fill zotero.bib --undo-file filled.json --document "Interview 3"
 kalamu-cli projects references interviews unfill filled.json                    # Undo
+kalamu-cli projects references interviews forget "Interview 3"                  # Forget this reference
 ```
 
 - `read` lists each match with what it would fill, part by part (a part you already wrote is
@@ -406,8 +407,11 @@ kalamu-cli projects references interviews unfill filled.json                    
   never overwritten, and its title only while it is still the name Kalamu gave it. What was written
   is kept in the file `--undo-file` names (a JSON list of documents and the parts written, nothing
   else), so that `unfill` can take it back.
+  Each document filled also keeps its reference whole, with its citation key, which
+  `projects export` then writes in a `citation_key` column.
 - `unfill` is **Undo**, at any later time: it takes out what that fill wrote, except what you have
   changed since.
+- `forget` takes the reference kept off one document, its description left as it is.
 
 ## The dictionary and pseudonyms
 
@@ -432,6 +436,8 @@ kalamu-cli projects dictionary interviews relabel "Moussa Traoré" "Moussa Traor
 kalamu-cli projects dictionary interviews split "Moussa Traoré (imam)" "M. Traoré"
 kalamu-cli projects dictionary interviews reviewed "Fatou Sow" "Kankan"         # --undo: Mark to review
 kalamu-cli projects dictionary interviews apart "Oumar Tall" "Omar Tall"        # --undo withdraws it
+kalamu-cli projects dictionary interviews translate "Haute-Volta" "Upper Volta" --into en   # --none takes it away
+kalamu-cli projects dictionary interviews glossary --into en --out glossary.txt
 kalamu-cli projects dictionary interviews export "Interviews dictionary.json"
 ```
 
@@ -440,6 +446,10 @@ kalamu-cli projects dictionary interviews export "Interviews dictionary.json"
 - `split` takes spellings out of an entry (**Take “…” out of this entry**); taking them all undoes a
   merge. `relabel` is **Rename**. `reviewed` is **Mark reviewed**, `--undo` **Mark to review**.
   `apart` is **Keep apart**, `--undo` **No longer keep apart from …**.
+- `translate` gives a row its translation into a language, as **Translations** in its details does.
+  `glossary` writes those of one language as the text `run --glossary` reads
+  ([A job without a pipeline](command-line-jobs.md#a-job-without-a-pipeline)), or prints it
+  without `--out`.
 - `export` is **Export**: the entries as JSON, with every spelling and its entry as a workbook and a
   CSV beside it. The replacements are not in it.
 

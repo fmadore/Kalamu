@@ -46,6 +46,8 @@ pub struct SortedFile {
     pub path: String,
     pub kind: InputKind,
     pub placed: Placed,
+    /// Every piece of it was read: its value will not change.
+    pub complete: bool,
     /// The piece the file is shown by, from 0: for a yes or no, the one its answer is (the
     /// page most likely to say yes); the first otherwise.
     pub piece: u32,
@@ -93,8 +95,9 @@ impl Engine {
             // decision_table preserves the order of the job's sources.
             .zip(&job.sources)
             .zip(placed)
+            .zip(&given)
             .enumerate()
-            .map(|(i, ((source, from), placed))| {
+            .map(|(i, (((source, from), placed), given))| {
                 debug_assert_eq!(source.source_id, from.id);
                 let piece = source
                     .read
@@ -112,6 +115,7 @@ impl Engine {
                         path: from.path.clone(),
                         kind: from.kind,
                         placed,
+                        complete: given.complete,
                         piece,
                     },
                 )

@@ -39,6 +39,7 @@ fn document(title: &str, file_name: &str) -> Document {
         created_at: Timestamp(0),
         tags: Vec::new(),
         source_description: Default::default(),
+        reference: None,
     }
 }
 

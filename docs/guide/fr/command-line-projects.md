@@ -416,6 +416,7 @@ kalamu-cli projects references entretiens read zotero.bib                       
 kalamu-cli projects references entretiens fill zotero.bib --undo-file rempli.json
 kalamu-cli projects references entretiens fill zotero.bib --undo-file rempli.json --document "Entretien 3"
 kalamu-cli projects references entretiens unfill rempli.json                    # Revenir en arrière
+kalamu-cli projects references entretiens forget "Entretien 3"                  # Oublier cette référence
 ```
 
 - `read` liste chaque rapprochement avec ce qu’il remplirait, élément par élément (un élément que
@@ -427,9 +428,11 @@ kalamu-cli projects references entretiens unfill rempli.json                    
   qu’un document a déjà n’est jamais écrasé, et son titre seulement tant que c’est encore le nom que
   Kalamu lui a donné. Ce qui a été écrit est gardé dans le fichier que nomme `--undo-file` (une
   liste JSON des documents et des éléments écrits, rien d’autre), pour que `unfill` puisse le
-  reprendre.
-- `unfill` fait ce que fait **Revenir en arrière**, à tout moment ensuite : il retire ce que ce
+  reprendre. Chaque document rempli garde aussi sa référence entière, avec sa clé de citation, que
+  `projects export` écrit alors dans une colonne `citation_key`.
+- `unfill` fait ce que fait **Revenir en arrière**, à tout moment ensuite : il retire ce que ce
   remplissage a écrit, sauf ce que vous avez changé depuis.
+- `forget` retire la référence gardée d’un document, sans toucher à sa description.
 
 ## Le dictionnaire et les pseudonymes {#dictionnaire-et-pseudonymes}
 
@@ -455,6 +458,8 @@ kalamu-cli projects dictionary entretiens relabel "Moussa Traoré" "Moussa Traor
 kalamu-cli projects dictionary entretiens split "Moussa Traoré (imam)" "M. Traoré"
 kalamu-cli projects dictionary entretiens reviewed "Fatou Sow" "Kankan"         # --undo : Marquer à vérifier
 kalamu-cli projects dictionary entretiens apart "Oumar Tall" "Omar Tall"        # --undo le retire
+kalamu-cli projects dictionary entretiens translate "Haute-Volta" "Upper Volta" --into en   # --none la retire
+kalamu-cli projects dictionary entretiens glossary --into en --out glossaire.txt
 kalamu-cli projects dictionary entretiens export "Dictionnaire entretiens.json"
 ```
 
@@ -465,7 +470,11 @@ kalamu-cli projects dictionary entretiens export "Dictionnaire entretiens.json"
   défait une fusion. `relabel` correspond à **Renommer**. `reviewed` correspond à **Marquer comme
   vérifiée**, `--undo` à **Marquer à vérifier**. `apart` correspond à **Garder distinctes**,
   `--undo` à **Ne plus garder distincte de …**.
-- `export` fait ce que fait **Exporter** : les entrées en JSON, avec chaque graphie et son entrée
+- `translate` donne à une ligne sa traduction dans une langue, comme **Traductions** dans ses
+  détails. `glossary` écrit celles d’une langue sous la forme que lit `run --glossary`
+  ([Un traitement sans configuration](command-line-jobs.md#sans-configuration)), ou les affiche
+  sans `--out`.
+- `export` fait ce que fait **Exporter** : les entrées en JSON, avec chaque graphie et son entrée
   dans un classeur et un CSV à côté. Les remplacements n’y sont pas.
 
 ### Les regroupements proposés (`dictionary propose`) {#regroupements-proposes}

@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 22 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 23 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -37,7 +37,7 @@ give.
 
 Kalamu reads only the files and folders you add to a job, any bibliography file (BibTeX, RIS
 or CSL JSON) you pick with *Fill descriptions from Zotero* (read locally only; Zotero is never
-contacted), and the YouTube links you paste.
+contacted; each matched reference is kept whole with its document, without the paths in the file), and the YouTube links you paste.
 
 **First-use confirmation for cloud providers.** Before sending your first job, workflow run, or
 dictionary merge request to any cloud provider, Kalamu asks once for confirmation. The prompt
@@ -84,7 +84,11 @@ for a transcription (or add from a project's dictionary) go to the model with ea
 it takes them: to Whisper on your computer, with Gemini Transcribe 1 to Google as custom
 vocabulary (up to 1,000 terms), with GPT Transcribe to OpenAI, as keywords sent
 with the recording, and with Voxtral to Mistral, as context sent with the recording (up to about
-6,000 characters); they are not sent to a model that does not use them. For Gemini Transcribe 1,
+6,000 characters); they are not sent to a model that does not use them. When you give a
+translation a *Glossary* (typed, or added from a project's dictionary), each page goes to the
+model with the terms of it found on that page and the translations you wrote for them, and no
+other; what was sent with each page is kept with its result and written into `provenance.json`,
+with the whole glossary. For Gemini Transcribe 1,
 audio segments longer than 15 minutes (such as hour-long segments when *Label speakers* is off)
 or larger than 15 MB are uploaded through the Gemini API Files service rather than sent inline,
 so long requests do not time out; Kalamu deletes each uploaded file immediately after the
@@ -432,14 +436,14 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   results stay until the user clears those no job uses (Settings › *Storage*, *Clear unused
   results*) or the app is uninstalled. The same database keeps the user's **projects**:
   their names and descriptions, the source description their documents share, their
-  collections, the titles, tags, source descriptions (archival fields such as repository,
+  collections, the titles, tags, the references kept from a bibliography file, source descriptions (archival fields such as repository,
   shelfmark and citation, and fieldwork fields such as interlocutor, role, site, setting,
   interview languages, interpreter, consent and interview number, as the user types them), analytic
   memos attached to documents, themes or quotations, paths, sizes and fingerprints of their documents, which jobs read each document, and the results the user marked as
   preferred, what the user decided in its list of what to check (the items kept aside with
   their notes, the results set aside from the list and when, and the seed and size of each
   sample drawn at random), and its **dictionary**: the entries the user made of the names its analyses
-  listed (labels, the forms they gather, review status), the pairs kept apart, each request for
+  listed (labels, the forms they gather, the translations the user gives them, review status), the pairs kept apart, each request for
 proposed merges (the job that asked and the forms each of its texts held), the proposals
 turned down, the **replacements** the user gives entries for a pseudonymised copy (the text
 typed, such as *Person 1*, and when), and the **names left as written** in a document's copy
@@ -942,6 +946,9 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **23 December 2026**: a translation can be given a glossary, whose terms found on a page are
+  sent with that page; the translations written for a dictionary's entries, and the references
+  matched by *Fill descriptions from Zotero*, are kept in the job database and in project files.
 - **22 December 2026 (Mistral 5 Nano offline and Ollama suggestion)**: adds Mistral's
   `Mistral 5 Nano` (`ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF`, `MXFP4` + `mmproj-Q8_0`,
   ~55.2 GB, pinned by commit and verified by size and SHA-256, under the non-free Mistral 5

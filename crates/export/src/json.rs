@@ -105,6 +105,12 @@ impl Exporter for JsonExporter {
         // Records: one object per entry, with its file, page and place on the page.
         if records {
             value["rows"] = json!(crate::records::json_rows(doc));
+            if let Some(columns) = crate::records::columns(doc) {
+                let joined = crate::records::joined::json_entries(doc, columns);
+                if !joined.is_empty() {
+                    value["joined"] = json!(joined);
+                }
+            }
         }
         serde_json::to_vec_pretty(&value).map_err(|e| ExportError::Write {
             format: "JSON",

@@ -22,4 +22,9 @@ forms: Array<string>,
 /**
  * The researcher has checked it.
  */
-reviewed: boolean, created_at: Timestamp, updated_at: Timestamp, };
+reviewed: boolean, 
+/**
+ * The translation the researcher wants for it in each language, by code, for a
+ * translation's glossary (#167).
+ */
+translations?: { [key in string]: string }, created_at: Timestamp, updated_at: Timestamp, };

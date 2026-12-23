@@ -125,6 +125,7 @@ fn reference(item: &Map<String, Value>, place: u32) -> Result<Reference, &'stati
         archive_location: text("archive_location")?,
         call_number: text("call-number")?,
         files: Vec::new(),
+        item: Some(crate::item::without_places(item)),
     })
 }
 

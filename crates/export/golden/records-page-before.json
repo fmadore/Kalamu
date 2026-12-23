@@ -1,4 +1,22 @@
 {
+  "joined": [
+    {
+      "fields": {
+        "date": "the 3rd",
+        "kind_of_entry": "Baptism",
+        "name": "Jeanne, daughter of Pierre Martin and of Anne"
+      },
+      "file": "registre-1897.pdf",
+      "pages": [
+        "1",
+        "2"
+      ],
+      "positions": [
+        2,
+        1
+      ]
+    }
+  ],
   "parts": [
     {
       "corrected": false,

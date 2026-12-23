@@ -33,7 +33,8 @@ describe('glossary', () => {
 			'vtt',
 			'searchable_pdf',
 			'alto',
-			'page_xml'
+			'page_xml',
+			'tei'
 		];
 		expect(FORMATS).toEqual([...all, 'provenance']);
 		for (const f of FORMATS) expect(en.glossary.formats[f].length).toBeGreaterThan(20);

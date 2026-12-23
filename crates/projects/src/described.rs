@@ -23,6 +23,15 @@ pub struct TagRenamed {
     pub name: String,
 }
 
+/// The column that joins a table back to the researcher's library, written when a document of
+/// the table has its reference.
+pub(crate) const CITATION_KEY: &str = "citation_key";
+
+/// A document's citation key, when its reference has one.
+pub(crate) fn citation_key(document: &Document) -> Option<&str> {
+    document.reference.as_ref()?.key.as_deref()
+}
+
 /// One part of a document's description as it stands, and where it comes from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -94,6 +103,7 @@ impl SourceDocuments for Projects {
                     document_id: document.id,
                     title: document.title,
                     kept_here: project.kept_here,
+                    citation_key: document.reference.and_then(|r| r.key),
                     description,
                 });
             }
@@ -120,6 +130,11 @@ struct DocumentOut<'a> {
     path: &'a str,
     collections: Vec<&'a str>,
     tags: &'a [String],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    citation_key: Option<&'a str>,
+    /// The whole reference, in CSL JSON.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reference: Option<&'a serde_json::Value>,
     description: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -282,6 +297,8 @@ impl Projects {
                     path: &d.source.path,
                     collections: names.iter().map(String::as_str).collect(),
                     tags: &d.tags,
+                    citation_key: citation_key(d),
+                    reference: d.reference.as_ref().map(|r| &r.csl),
                     description: described(d, defaults)
                         .iter()
                         .filter_map(|p| {
@@ -317,6 +334,10 @@ impl Projects {
             "collections".into(),
             "tags".into(),
         ];
+        let keyed = listed.documents.iter().any(|(d, _)| d.reference.is_some());
+        if keyed {
+            head.push(CITATION_KEY.into());
+        }
         for field in DescriptionField::ALL {
             head.push(field.as_str().into());
             head.push(format!("{}_from", field.as_str()));
@@ -332,6 +353,9 @@ impl Projects {
                 names.join("; "),
                 d.tags.join("; "),
             ];
+            if keyed {
+                row.push(citation_key(d).unwrap_or_default().into());
+            }
             for field in DescriptionField::ALL {
                 match parts.iter().find(|p| p.field == field) {
                     Some(p) => {

@@ -69,6 +69,11 @@ pub struct SetupChoice {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub with_page: bool,
+    /// For a translation, its glossary (#167), one term a line with its translation; sent only
+    /// with it, each page with the terms it holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub glossary: Option<String>,
     /// For a quick decision, the questions asked of each file; sent only with it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -413,6 +418,7 @@ impl Catalog {
             page_before: false,
             question: None,
             with_page: false,
+            glossary: None,
             questions: None,
             resolution: None,
             question_set: None,
@@ -469,6 +475,11 @@ impl Catalog {
                 page_before: task == Task::Analysis && choice.page_before,
                 counter_reading: false,
                 with_page: task == Task::TextCorrection && choice.with_page && reads_images,
+                glossary: choice
+                    .glossary
+                    .as_deref()
+                    .filter(|_| task == Task::Translation)
+                    .and_then(kalamu_core::glossary::settled),
                 // A quick decision's questions and the resolution its pages are read at; the
                 // engine checks the questions and settles the resolution when the job is made.
                 questions: choice
@@ -577,6 +588,7 @@ impl Catalog {
             label: choice.label.clone(),
             vocabulary: choice.vocabulary.clone(),
             question: choice.question.clone(),
+            glossary: choice.glossary.clone(),
             questions: choice.questions.clone(),
             question_set: choice.question_set.clone(),
             ..next

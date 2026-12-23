@@ -138,11 +138,12 @@ impl Task {
                 SearchablePdf,
                 Alto,
                 PageXml,
+                Tei,
             ],
             // A translation writes subtitles of a transcript whose lines kept their times
             // (`aligned`); of any other text, it does not ([`Task::writes`]).
             Self::AudioTranscription | Self::Translation => {
-                &[Txt, Markdown, Docx, Srt, Vtt, Json, Xlsx, Csv]
+                &[Txt, Markdown, Docx, Srt, Vtt, Json, Xlsx, Csv, Tei]
             }
             Self::Analysis => &[Txt, Markdown, Docx, Json, Xlsx, Csv],
             // A correction writes ALTO, PAGE XML and a searchable PDF when a source is an
@@ -157,6 +158,7 @@ impl Task {
                 SearchablePdf,
                 Alto,
                 PageXml,
+                Tei,
             ],
             Self::Contents => &[Markdown, Docx, Xlsx, Csv, Txt, Json],
             // A table of every probability, as CSV and as a workbook, and every piece's

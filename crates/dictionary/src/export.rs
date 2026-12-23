@@ -2,7 +2,7 @@
 //! their forms as written, review status and the pairs kept apart; and every form a result
 //! listed in CSV, as written beside the entry and label it maps to.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use kalamu_core::{CsvCells, DictionaryError, Entry, ProjectId, Table, Timestamp};
 use serde::Serialize;
@@ -16,6 +16,9 @@ struct EntryOut<'a> {
     label: &'a str,
     forms: &'a [String],
     reviewed: bool,
+    /// By language code; left out when none.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    translations: &'a BTreeMap<String, String>,
     kept_apart_from: Vec<String>,
 }
 
@@ -51,6 +54,7 @@ impl Dictionary {
                     label: &e.label,
                     forms: &e.forms,
                     reviewed: e.reviewed,
+                    translations: &e.translations,
                     kept_apart_from: apart
                         .iter()
                         .filter(|p| p.holds(e.id))

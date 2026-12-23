@@ -247,6 +247,12 @@ impl Engine {
                 .model(&request.provider, &request.model)
                 .filter(|_| task == Task::QuickDecision)
                 .and_then(|m| m.resolution(options.resolution.as_deref()));
+            // A translation's glossary, its terms tidied; dropped for any other task.
+            options.glossary = options
+                .glossary
+                .as_deref()
+                .filter(|_| task == Task::Translation)
+                .and_then(kalamu_core::glossary::settled);
             let merge = if task == Task::Contents {
                 Some(self.merge_step(catalog, settings, request, preset.clone())?)
             } else {

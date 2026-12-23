@@ -86,3 +86,25 @@ test.describe('in French', () => {
 		await expect(dialog).toContainText('Même nom de fichier');
 	});
 });
+
+test('a document filled keeps its reference, which its page shows and forgets', async ({
+	page
+}) => {
+	const dialog = await openDialog(page);
+	await dialog.getByRole('button', { name: 'Choose the file…' }).click();
+	await dialog.getByRole('button', { name: 'Fill 2 descriptions' }).click();
+	await expect(dialog.getByRole('status')).toHaveText('2 descriptions filled.');
+	await dialog.getByRole('button', { name: 'Close' }).click();
+
+	const main = page.getByRole('main');
+	await main
+		.getByRole('table')
+		.getByRole('button', { name: 'Bulletin, May 1957', exact: true })
+		.click();
+	const kept = main.getByText(
+		'Reference kept from your library, citation key societe_bulletin_1957'
+	);
+	await expect(kept).toBeVisible();
+	await main.getByRole('button', { name: 'Forget this reference' }).click();
+	await expect(kept).toHaveCount(0);
+});

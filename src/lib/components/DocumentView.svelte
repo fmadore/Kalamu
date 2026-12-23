@@ -160,6 +160,13 @@
 		if (!action.error) toast(m.projects.describe.saved);
 	}
 
+	function forgetReference() {
+		void action.run(
+			() => api.forgetReference(projectId, documentId),
+			() => load(false)
+		);
+	}
+
 	async function addTag(tag: string) {
 		await action.run(() => api.tagDocuments(projectId, [documentId], tag));
 	}
@@ -398,6 +405,18 @@
 					<button class="btn primary sm" disabled={!describing}>{m.projects.describe.save}</button>
 				</div>
 			</form>
+			{#if detail.document.reference}
+				<div class="reference">
+					<p>
+						{detail.document.reference.key
+							? m.references.keptKey(detail.document.reference.key)
+							: m.references.keptNoKey}
+					</p>
+					<button class="btn ghost sm" onclick={forgetReference} disabled={action.busy}>
+						{m.references.forget}
+					</button>
+				</div>
+			{/if}
 		</section>
 
 		<section class="card block" aria-labelledby="collections-title">
@@ -491,6 +510,17 @@
 	.describe {
 		display: grid;
 		gap: var(--space-3);
+	}
+	.reference {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: center;
+		font-size: var(--type-sm);
+	}
+	.reference p {
+		margin: 0;
+		overflow-wrap: anywhere;
 	}
 	.describe .row {
 		display: flex;

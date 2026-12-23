@@ -54,6 +54,8 @@
 	let merging = $state<string | null>(null);
 	let open = $state<string | null>(null);
 	let evidence = $state<Evidence[]>([]);
+	/** The language a row's translation was last given in (#167). */
+	let language = $state('');
 	/** Pseudonyms (#214): off until asked for, or shown at once when a row has a replacement. */
 	let pseudonymsAsked = $state<boolean | null>(null);
 	const replacements = $derived(view ? anyReplacement(view.rows) : false);
@@ -441,6 +443,7 @@
 											{row}
 											{evidence}
 											act={(work) => action.run(work)}
+											bind:language
 											pseudonymKind={pseudonyms
 												? suggestionKind(namespace, shownNamespace(namespace), m.pseudonyms.kind)
 												: null}

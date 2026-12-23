@@ -52,6 +52,10 @@ pub struct DecideArgs {
     /// Take Keep or Set aside off the files left to check; they keep it otherwise.
     #[arg(long)]
     pub(crate) clear_to_check: bool,
+    /// Record what a sample of this many files, decided by hand, says of the thresholds
+    /// (`calibrate` names the files).
+    #[arg(long, value_name = "FILES", value_parser = clap::value_parser!(u32).range(1..))]
+    pub(crate) sample: Option<u32>,
 }
 
 /// A group `--list` prints.
@@ -73,7 +77,7 @@ impl Listed {
 }
 
 /// A refusal to sort or decide, with its exit code.
-fn refused(e: NotDecided) -> CliError {
+pub(crate) fn refused(e: NotDecided) -> CliError {
     match e {
         NotDecided::Engine(e) => e.into(),
         NotDecided::Project(e) => crate::projects::refused(e),
@@ -194,6 +198,7 @@ pub fn decide(shell: &Shell, asked: DecideArgs, out: Out) -> Result<Code, CliErr
         ApplyChoices {
             overwrite_by_hand: asked.overwrite_by_hand,
             clear_check: asked.clear_to_check,
+            sample: asked.sample,
         },
         &words,
     )

@@ -150,18 +150,19 @@ lists has no open issue yet, and gets one when the work is taken up.
 | Document units (items) | Sub-page boundaries (columns/passages), printed page numbers, reusing whole-issue extractions, items as project documents, bounded combining for huge issues, image-document items | [#50](https://github.com/fmadore/Kalamu/issues/50) |
 | Ordered image documents | Reordering/editing pages on existing jobs, multi-image analyses, adding image documents to projects before a job, pairing existing transcriptions with scans | [#52](https://github.com/fmadore/Kalamu/issues/52) (closed) |
 | Persistent image preparation | PDF page preparation, moving a fold from the review, manual deskew, automatic crop/deskew | [#53](https://github.com/fmadore/Kalamu/issues/53) (closed) |
-| Context-aware processing | Joining continued records rows on export, next-page/image/corrected-row context, normalised & inferred dates/places beside literal values, economy mode | [#54](https://github.com/fmadore/Kalamu/issues/54) |
+| Context-aware processing | Continued records rows joined on export: built for the next release ([decision](decisions/2026-12-23-finishing-shipped-features.md)); next-page/image/corrected-row context, normalised & inferred dates/places beside literal values, economy mode | [#54](https://github.com/fmadore/Kalamu/issues/54) |
 | Source-linked review | Moved-block estimated lines in review, reading IDs in XML, linking analysis/TOC/record items to regions, document-scoped drawn regions, imported ALTO/PAGE alignment | [#84](https://github.com/fmadore/Kalamu/issues/84) |
 | Quality review queue | Optional versioned field validation rules, invalid evidence-anchor flags (with `#47`) | [#85](https://github.com/fmadore/Kalamu/issues/85) |
-| Translation | Project glossary from dictionary, offline translation models, economy batches for timed transcripts, preserving times after segment edits | [#167](https://github.com/fmadore/Kalamu/issues/167) |
+| Translation | Glossary, typed or from the dictionary: built for the next release (same decision); offline translation models, economy batches for timed transcripts, preserving times after segment edits, a check that a glossary was followed | [#167](https://github.com/fmadore/Kalamu/issues/167) |
 | Project file | Merging a colleague's corrections, workflow runs in `.kalamu`, OS file association, Windows ↔ macOS round-trip | [#213](https://github.com/fmadore/Kalamu/issues/213) (closed) |
 | Assisted pseudonymisation | Optional replacement table in project file, additional export formats, model-proposed replacements, contextual identifiers & audio muting | [#214](https://github.com/fmadore/Kalamu/issues/214) (closed) |
-| References from Zotero | Storing full reference & citation key for analysis joins, selective overwrite, disambiguating multiple matches, filling shared project metadata | [#217](https://github.com/fmadore/Kalamu/issues/217) |
+| References from Zotero | Whole reference & citation key kept and exported: built for the next release (same decision), to be tried on real exports; selective overwrite, disambiguating multiple matches, filling shared project metadata | [#217](https://github.com/fmadore/Kalamu/issues/217) |
 | Own servers | OpenRouter live check, OpenAI-style embeddings & reasoning, institutional auth (Azure / Vertex / Bedrock) | [#283](https://github.com/fmadore/Kalamu/issues/283) (closed) |
 | Qualitative analysis export | Verifying `.qdpx` in NVivo / MAXQDA / ATLAS.ti before listing it; audio sources in `.qdpx` | [#285](https://github.com/fmadore/Kalamu/issues/285) |
 | Offline / institutional diarisation | Implemented (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM` in pure Rust via `tract-onnx`, shared by Whisper & Cohere Transcribe 2, plus own-server `verbose_json` speaker labels); field-interview evaluation on macOS and Linux remains ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)) | [#310](https://github.com/fmadore/Kalamu/issues/310) (closed) |
 | Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) (closed) |
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
+| Quick decision thresholds | Checked on a sample decided by hand: built for the next release ([decision](decisions/2026-12-23-finishing-shipped-features.md)); tried on real boxes, the agreement of two people deciding the same sample | [#494](https://github.com/fmadore/Kalamu/issues/494) |
 | Quotations of a draft | Built for the next release ([decision](decisions/2026-12-23-reading-a-corpus.md)); tried on real chapters, `.odt` drafts, quotations translated by the author | [#478](https://github.com/fmadore/Kalamu/issues/478) |
 | Concordance | Built for the next release (same decision); other tables of spellings of the time, corpus keyness with `#38` | [#479](https://github.com/fmadore/Kalamu/issues/479) |
 | Timeline | Built for the next release (same decision); dates of records' rows (`#54`) and Hijri dates converted | [#482](https://github.com/fmadore/Kalamu/issues/482) |
@@ -208,5 +209,7 @@ disk-image jobs, a French listing, and optional in-app tips
   ([#481](https://github.com/fmadore/Kalamu/issues/481)), after a feasibility check and an architecture checkpoint.
 - **Local authority-record linking** ([#483](https://github.com/fmadore/Kalamu/issues/483), building on `#48`), **tables of contents of text files**,
   **nested collections & saved searches**, and **macOS translated application menu**.
-- **Assisted TEI encoding feasibility** ([#37](https://github.com/fmadore/Kalamu/issues/37); lowest
-  priority).
+- **Assisted TEI encoding** ([#37](https://github.com/fmadore/Kalamu/issues/37); lowest priority):
+  the TEI export made by rule is built for the next release
+  ([decision](decisions/2026-12-23-finishing-shipped-features.md)); names,
+  dates and places marked by a model need a feasibility test first.

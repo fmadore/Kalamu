@@ -190,7 +190,8 @@ export const format: Messages['format'] = {
 	csv: 'Tableau pour d’autres outils : R, Python… (.csv)',
 	searchable_pdf: 'PDF interrogeable',
 	alto: 'ALTO XML (position des mots)',
-	page_xml: 'PAGE XML (un fichier par page)'
+	page_xml: 'PAGE XML (un fichier par page)',
+	tei: 'TEI XML'
 };
 
 export const close: Messages['close'] = {

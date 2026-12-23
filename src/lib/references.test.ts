@@ -8,7 +8,7 @@ function match(id: string, changes: number): ReferenceMatch {
 		document: { id, title: id, file_name: `${id}.pdf` },
 		reference: { place: 1, key: null, title: id, creator: null, year: null },
 		by: 'file_name',
-		plan: { document: id, parts: [], title: null, changes },
+		plan: { document: id, parts: [], title: null, reference: false, changes },
 		fill: { document: id, description: { creator: `Creator of ${id}` } }
 	};
 }

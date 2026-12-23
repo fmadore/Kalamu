@@ -25,6 +25,7 @@ mod inventory;
 mod proposals;
 mod pseudonyms;
 mod requests;
+mod translations;
 
 pub use inventory::{DictionaryRow, DictionaryView, Evidence, FormView, Namespace};
 pub use proposals::{Proposal, ProposalMember, ProposalsView, RequestView};

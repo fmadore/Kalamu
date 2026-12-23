@@ -22,6 +22,7 @@ fn reference_fill(document: kalamu_core::DocumentId) -> Fill {
             ),
         ]),
         title: Some("Islam and the  State".into()),
+        reference: None,
     }
 }
 
@@ -175,4 +176,82 @@ fn a_fill_for_another_project_s_document_is_refused() {
         Err(ProjectError::Elsewhere(_))
     ));
     assert_eq!(f.projects.project_documents(a.id).unwrap().len(), 1);
+}
+
+fn kept(key: &str) -> kalamu_core::DocumentReference {
+    kalamu_core::DocumentReference {
+        key: Some(key.into()),
+        csl: serde_json::json!({ "id": key, "type": "book", "abstract": "All of it." }),
+    }
+}
+
+/// The reference is kept whole, replaced by another file's, taken back to the one before,
+/// written in every table and forgotten when asked.
+#[test]
+fn a_reference_is_kept_whole_with_its_key_and_taken_back() {
+    let f = fixture();
+    let p = f.projects.create("Readings", "").unwrap();
+    let docs = f
+        .projects
+        .add_documents(
+            p.id,
+            vec![f.file("traore.pdf", "a"), f.file("kone.pdf", "b")],
+            None,
+        )
+        .unwrap();
+    let headings = || f.projects.descriptions_table(p.id, None).unwrap().headings;
+    assert!(!headings().contains(&"citation_key".to_string()));
+    let of = |key: &str| Fill {
+        reference: Some(kept(key)),
+        ..reference_fill(docs[0])
+    };
+    let reference = || {
+        f.projects
+            .document(p.id, docs[0])
+            .unwrap()
+            .document
+            .reference
+    };
+    f.projects
+        .fill_descriptions(p.id, &[of("traore2019")])
+        .unwrap();
+    assert_eq!(reference(), Some(kept("traore2019")));
+    // The same again changes nothing; another library's takes its place, the parts kept.
+    assert_eq!(
+        f.projects.fill_plan(p.id, &[of("traore2019")]).unwrap()[0].changes,
+        0
+    );
+    let plan = f.projects.fill_plan(p.id, &[of("traoreIslam")]).unwrap();
+    assert!(plan[0].reference);
+    assert_eq!(plan[0].changes, 1);
+    let filled = f
+        .projects
+        .fill_descriptions(p.id, &[of("traoreIslam")])
+        .unwrap();
+    assert_eq!(reference(), Some(kept("traoreIslam")));
+
+    let table = f.projects.descriptions_table(p.id, None).unwrap();
+    let at = table
+        .headings
+        .iter()
+        .position(|h| h == "citation_key")
+        .unwrap();
+    let mut keys: Vec<&str> = table.rows.iter().map(|r| r[at].as_str()).collect();
+    keys.sort_unstable();
+    assert_eq!(keys, ["", "traoreIslam"]);
+    let json: serde_json::Value =
+        serde_json::from_str(&f.projects.export_descriptions_json(p.id, None).unwrap()).unwrap();
+    let with = json["documents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["citation_key"] == "traoreIslam")
+        .unwrap();
+    assert_eq!(with["reference"]["abstract"], "All of it.");
+
+    assert_eq!(f.projects.unfill_descriptions(p.id, &filled).unwrap(), 1);
+    assert_eq!(reference(), Some(kept("traore2019")));
+    assert!(f.projects.forget_reference(p.id, docs[0]).unwrap());
+    assert!(!f.projects.forget_reference(p.id, docs[0]).unwrap());
+    assert_eq!(reference(), None);
 }

@@ -69,6 +69,11 @@ pub enum ReferencesAction {
         #[arg(value_name = "FILE")]
         undo_file: PathBuf,
     },
+    /// Forget the reference a document was given, its description left as it is.
+    Forget {
+        /// The document, by title or file name (any case) or the first characters of its id.
+        document: String,
+    },
 }
 
 /// A part named on the command line: its key, with `-` for `_` and any case.
@@ -170,9 +175,14 @@ pub fn describe(ctx: &Ctx, args: DescribeArgs, out: Out) -> Result<Code, CliErro
             .unwrap_or_default();
     }
     said(out, &row.document.title, &description);
+    let key = row.document.reference.as_ref().and_then(|r| r.key.clone());
+    if let Some(key) = &key {
+        out.note(format!("  citation key: {key}"));
+    }
     out.say(
         format!("description of “{}”", row.document.title),
-        json!({ "event": "description", "document": id, "shared": false, "description": description }),
+        json!({ "event": "description", "document": id, "shared": false, "description": description,
+                "citation_key": key }),
     );
     Ok(Code::Done)
 }
@@ -268,6 +278,20 @@ pub fn references(
             );
             Ok(Code::Done)
         }
+        ReferencesAction::Forget { document } => {
+            let id = find::document(&view, &document)?;
+            let (had, sources) = shared::forget(&ctx.projects, p, id).map_err(find::refused)?;
+            rewrite_provenance(&ctx.shell.engine, &sources);
+            out.say(
+                if had {
+                    "Reference forgotten; the description is as it was"
+                } else {
+                    "This document has no reference"
+                },
+                json!({ "event": "reference_forgotten", "document": id, "had": had }),
+            );
+            Ok(Code::Done)
+        }
     }
 }
 
@@ -289,6 +313,9 @@ fn reference_words(r: &kalamu_references::ReferenceBrief) -> String {
 fn match_lines(m: &ReferenceMatch, out: Out) {
     if let Some(title) = &m.plan.title {
         out.note(format!("    title: “{}” → “{}”", title.before, title.after));
+    }
+    if m.plan.reference {
+        out.note("    reference: kept whole".to_string());
     }
     for part in &m.plan.parts {
         match &part.held {

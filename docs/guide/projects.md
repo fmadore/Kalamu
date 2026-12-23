@@ -278,7 +278,15 @@ and no Zotero account is needed: Kalamu reads the file on your computer.
 Below the matches, Kalamu lists what it left alone, so nothing is guessed: documents that fit
 more than one reference (describe them by hand), documents with no reference, references with
 no document, and entries of the file it could not read. An unreadable entry is skipped on its own;
-the rest of the file is still read. The reference's citation key is shown, but not yet kept or exported.
+the rest of the file is still read.
+
+**The whole reference is kept.** Each document filled also keeps its reference whole, with its
+citation key, even when every part was already written by you. The document's page says so under
+**Reference** (*Reference kept from your library, citation key …*), and **Forget this reference**
+takes it off when it was the wrong one, leaving the description as it is. The key is what joins
+an analysis back to your library: a `citation_key` column is added to the project's table of
+answers and of descriptions, an export profile can place it (**Citation key**), and each result's
+`provenance.json` names it. The descriptions' JSON holds the reference itself, in CSL JSON.
 
 ## Search a project
 
@@ -495,6 +503,14 @@ you choose.
   apart are not proposed again.
 - Exports can give analysis answers as the model wrote them or under your dictionary's labels.
 - A new analysis can be given the names already in the dictionary, so it spells them your way.
+
+### Translations for a glossary
+
+A row can carry the translation you want for it, one per language. Open its details, choose the
+**Language** under **Translations**, type the **Translation** and press **Save**. When you then
+translate documents of the project, New job's [Glossary](tasks.md#translate-a-text) takes them
+all at once, each with every spelling of its entry. They are kept with the dictionary, so they are
+in its export and in a [project file](#save-a-project-to-a-file). Writing them sends nothing.
 
 ### Pseudonyms
 

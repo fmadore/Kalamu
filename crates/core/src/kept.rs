@@ -139,6 +139,7 @@ mod tests {
             created_at: Timestamp(0),
             tags: Vec::new(),
             source_description: Default::default(),
+            reference: None,
         }
     }
 

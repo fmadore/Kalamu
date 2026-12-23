@@ -174,6 +174,7 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
         created_at: Timestamp(1),
         tags: Vec::new(),
         source_description: Default::default(),
+        reference: None,
     };
     store.put_document(&document).unwrap();
     let setup = Setup {

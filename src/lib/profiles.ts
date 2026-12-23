@@ -17,7 +17,8 @@ export const DOCUMENT_VALUES = [
 	'path',
 	'project',
 	'collections',
-	'tags'
+	'tags',
+	'citation_key'
 ] as const;
 
 export type DocumentValue = (typeof DOCUMENT_VALUES)[number];

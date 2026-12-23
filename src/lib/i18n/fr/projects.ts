@@ -236,6 +236,7 @@ export const projects: Messages['projects'] = {
 			project: 'Nom du projet',
 			collections: 'Collections',
 			tags: 'Étiquettes',
+			citation_key: 'Clé de citation',
 			fixed: 'Un texte fixe'
 		},
 		fromPart: (part: string) => `${part} : d’où il vient`,
@@ -431,6 +432,11 @@ export const references: Messages['references'] = {
 	kept: (value: string) => `Gardé, c’est le vôtre (« ${value} »)`,
 	replacesShared: 'Remplace la valeur du projet pour ce document',
 	titleLabel: 'Titre',
+	wholeLabel: 'Référence',
+	whole: 'Gardée en entier, pour vos exports',
+	keptKey: (key: string) => `Référence gardée de votre bibliothèque, clé de citation ${key}`,
+	keptNoKey: 'Référence gardée de votre bibliothèque, sans clé de citation',
+	forget: 'Oublier cette référence',
 	nothingNew: 'Rien à remplir : tout est déjà écrit.',
 	severalTitle: (n: number) =>
 		n === 1

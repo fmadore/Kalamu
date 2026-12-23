@@ -4,6 +4,8 @@
 // files sorted at a threshold and the decisions given.
 
 import type { ApplyChoices } from './bindings/ApplyChoices.js';
+import type { Calibration } from './bindings/Calibration.js';
+import type { CalibrationAsked } from './bindings/CalibrationAsked.js';
 import type { DecisionTable } from './bindings/DecisionTable.js';
 import type { DecisionView } from './bindings/DecisionView.js';
 import type { EditedQuestions } from './bindings/EditedQuestions.js';
@@ -38,6 +40,15 @@ export const questionsApi = {
 	 * rule), the documents it is and their decision, read in every language's words. */
 	decisionSort: (jobId: string, setupId: string | null, asked: SortAsked, language: string) =>
 		invoke<DecisionView>('decision_sort', { jobId, setupId, asked, language }),
+	/** The sort's thresholds checked on a sample of its files: which to decide by hand, how many
+	 * of those decided each threshold gets right, and the two suggested. */
+	decisionCalibration: (
+		jobId: string,
+		setupId: string | null,
+		asked: SortAsked,
+		calibrate: CalibrationAsked,
+		language: string
+	) => invoke<Calibration>('decision_calibration', { jobId, setupId, asked, calibrate, language }),
 	/** Keep and Set aside given to the job's documents at those thresholds, recorded as a memo
 	 * on the job in each project; nothing is sent. */
 	applyDecisions: (

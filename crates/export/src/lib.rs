@@ -22,6 +22,7 @@ mod report;
 mod searchable_pdf;
 mod subtitles;
 mod table;
+mod tei;
 mod text;
 mod timeline;
 pub mod units;
@@ -47,6 +48,7 @@ pub fn all() -> Vec<Box<dyn Exporter>> {
         Box::new(searchable_pdf::SearchablePdfExporter),
         Box::new(alto::AltoExporter),
         Box::new(page_xml::PageXmlExporter),
+        Box::new(tei::TeiExporter),
     ]
 }
 

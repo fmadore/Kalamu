@@ -13,6 +13,7 @@
 pub mod bibtex;
 pub mod csl;
 pub mod described;
+mod item;
 mod latex;
 pub mod matched;
 mod paths;
@@ -111,6 +112,9 @@ pub struct Reference {
     pub call_number: Option<String>,
     /// Its attachments' file names, never their paths, which name the researcher's folders.
     pub files: Vec<String>,
+    /// The item itself when the file was CSL JSON, less its attachments' places.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 impl Reference {

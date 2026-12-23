@@ -202,6 +202,11 @@ impl Projects {
                 decided.changed += 1;
             }
         }
+        match decide {
+            Decide::Keep => self.confirm_by_hand(project, ids, TagDecision::Keep)?,
+            Decide::SetAside => self.confirm_by_hand(project, ids, TagDecision::SetAside)?,
+            Decide::Clear => {}
+        }
         if decided.changed > 0 {
             self.touch(project)?;
         }

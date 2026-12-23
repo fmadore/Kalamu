@@ -358,6 +358,7 @@ mod tests {
             label: label.into(),
             forms: forms.iter().map(|f| f.to_string()).collect(),
             reviewed: true,
+            translations: Default::default(),
             created_at: Timestamp(0),
             updated_at: Timestamp(0),
         }

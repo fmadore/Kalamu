@@ -46,7 +46,8 @@ function file(value: number | null, group: SortedFile['placed']['group']): Sorte
 		path: 'letter-04.jpg',
 		kind: 'image',
 		placed: { value, group },
-		piece: 0
+		piece: 0,
+		complete: true
 	};
 }
 

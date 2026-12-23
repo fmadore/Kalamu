@@ -28,6 +28,8 @@ pub enum ProfileValue {
     Collections,
     /// The document's tags: a list.
     Tags,
+    /// The citation key of the document's reference, from a bibliography file (#217).
+    CitationKey,
     /// A part of the description as it stands, the document's own or the project's.
     Part {
         field: DescriptionField,

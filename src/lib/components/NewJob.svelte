@@ -2,6 +2,7 @@
 	import Icon from './Icon.svelte';
 	import { onMount } from 'svelte';
 	import FileList from './FileList.svelte';
+	import GlossaryStep from './GlossaryStep.svelte';
 	import LanguageStep from './LanguageStep.svelte';
 	import LinkList from './LinkList.svelte';
 	import TaskStep from './TaskStep.svelte';
@@ -29,7 +30,15 @@
 	import { exchangeRate, formatUsd, messages } from '#lib/i18n/index.js';
 	import { followEstimate, tooLongOf } from '#lib/newJobEstimate.svelte.js';
 	import { primary } from '#lib/platform.js';
-	import { type Mode, nameOfFile, forgetForm, formToOpen, keepForm } from '#lib/newJob.js';
+	import { languageLabel } from '#lib/languages.js';
+	import {
+		type Mode,
+		nameOfFile,
+		forgetForm,
+		formToOpen,
+		glossaryTerms,
+		keepForm
+	} from '#lib/newJob.js';
 	import { isKept } from '#lib/keptHere.js';
 	import { fromLibrary } from '#lib/library.js';
 	import LibraryDialog from './LibraryDialog.svelte';
@@ -592,6 +601,15 @@
 				{task}
 				models={choices.models}
 				ignored={choices.languageIgnored}
+			/>
+		{/if}
+		{#if task === 'translation'}
+			<GlossaryStep
+				bind:drafts={choices.drafts}
+				language={choices.languages[0]}
+				languageName={choices.languages[0] ? languageLabel(catalog, choices.languages[0]) : ''}
+				project={from.project?.id}
+				terms={glossaryTerms(choices.requests[0])}
 			/>
 		{/if}
 

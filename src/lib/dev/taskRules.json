@@ -14,7 +14,8 @@
       "csv",
       "searchable_pdf",
       "alto",
-      "page_xml"
+      "page_xml",
+      "tei"
     ],
     "answers_in_language": false,
     "needs_language": false,
@@ -258,7 +259,8 @@
       "csv",
       "searchable_pdf",
       "alto",
-      "page_xml"
+      "page_xml",
+      "tei"
     ],
     "answers_in_language": false,
     "needs_language": false,
@@ -559,7 +561,8 @@
       "vtt",
       "json",
       "xlsx",
-      "csv"
+      "csv",
+      "tei"
     ],
     "answers_in_language": true,
     "needs_language": true,
@@ -1731,7 +1734,8 @@
       "vtt",
       "json",
       "xlsx",
-      "csv"
+      "csv",
+      "tei"
     ],
     "answers_in_language": false,
     "needs_language": false,

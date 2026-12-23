@@ -8,6 +8,7 @@
 //! ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
 
 mod about;
+mod calibrate;
 mod catalog;
 mod choose;
 mod commands;
@@ -100,6 +101,9 @@ enum Command {
     /// one question, and give the project's documents Keep or Set aside; or, with --dry-run,
     /// only count them, with --list, print one group's files.
     Decide(Box<decide::DecideArgs>),
+    /// Check a quick decision's thresholds on a sample of its files decided by hand: which files
+    /// to decide, how many each threshold gets right, and the two that leave the fewest to check.
+    Calibrate(Box<calibrate::CalibrateArgs>),
     /// List the jobs, newest first.
     Jobs,
     /// Say where one job stands.
@@ -398,6 +402,7 @@ async fn dispatch_with_shell(
         Command::Delete(args) => jobs::delete(shell, args, out).await,
         Command::Text(args) => jobs::text(shell, args, out),
         Command::Decide(asked) => decide::decide(shell, *asked, out),
+        Command::Calibrate(asked) => calibrate::calibrate(shell, *asked, out),
         Command::Jobs => jobs::jobs(shell, out),
         Command::Status { job } => jobs::status(shell, &job, out),
         Command::Export {

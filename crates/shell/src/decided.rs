@@ -7,9 +7,9 @@
 //! Applying sends nothing anywhere: the answers are already stored. A project kept on this
 //! computer may do it.
 
-use kalamu_core::decision::{QuestionKind, SortAsked};
+use kalamu_core::decision::{CalibrationAsked, QuestionKind, SortAsked};
 use kalamu_core::{DocumentId, JobId, ProjectError, ProjectId, SetupId, SourceId};
-use kalamu_engine::{DecisionSort, Engine, EngineError};
+use kalamu_engine::{Calibration, DecisionSort, Engine, EngineError};
 use kalamu_projects::{DecisionWords, FilePlaced, Projects, SortApplied, SortRecord, TagDecision};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -187,6 +187,29 @@ pub fn view(
     })
 }
 
+/// `view`'s thresholds checked on a sample of its files: those a project's document is, the
+/// decisions given by hand against where the thresholds put each file. A decision an earlier
+/// application gave is the model's own, and says nothing.
+pub fn calibration(view: &DecisionView, asked: &CalibrationAsked) -> Calibration {
+    let by_source: std::collections::HashMap<SourceId, Option<bool>> = view
+        .sort
+        .files
+        .iter()
+        .zip(&view.decisions)
+        .filter(|(_, d)| !d.documents.is_empty())
+        .map(|(file, d)| {
+            let keep = match d.decision {
+                Some(TagDecision::Keep) if d.by_hand => Some(true),
+                Some(TagDecision::SetAside) if d.by_hand => Some(false),
+                _ => None,
+            };
+            (file.source_id, keep)
+        })
+        .collect();
+    view.sort
+        .calibrate(asked, |source| by_source.get(&source).copied())
+}
+
 /// What applying asks besides the sort.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -195,6 +218,11 @@ pub struct ApplyChoices {
     pub overwrite_by_hand: bool,
     /// Take the decision off the files to check.
     pub clear_check: bool,
+    /// The size of the sample the thresholds were checked on, for the record to say what it
+    /// showed; none when they were not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sample: Option<u32>,
 }
 
 /// Gives `job`'s files kept and set aside their decision in every project they are documents
@@ -208,11 +236,23 @@ pub fn apply(
     choices: ApplyChoices,
     words: &DecisionWords,
 ) -> Result<Vec<SortApplied>, NotDecided> {
-    let sort = engine.decision_sort(job, setup, asked)?;
+    let view = view(engine, projects, job, setup, asked, words)?;
     let found = documents_of(projects, job)?;
     if found.is_empty() {
         return Err(NotDecided::NoProject);
     }
+    // Before any tag is given: the decisions by hand as they stand.
+    let measured = choices
+        .sample
+        .map(|size| {
+            let asked = CalibrationAsked {
+                size,
+                ..CalibrationAsked::default()
+            };
+            calibration(&view, &asked).measured
+        })
+        .filter(|m| m.decided > 0);
+    let sort = view.sort;
     let name = engine.job(job)?.name;
     let record = SortRecord {
         job_id: job,
@@ -231,6 +271,7 @@ pub fn apply(
         models: sort.models.clone(),
         overwrite_by_hand: choices.overwrite_by_hand,
         clear_check: choices.clear_check,
+        measured,
     };
     let mut applied = Vec::new();
     for (project, documents) in found {

@@ -5,6 +5,8 @@
 // tags. `?decisionModels` gives the answers from two exact models. Development builds only: the
 // app asks Rust (`decision_sort`, `apply_decisions`, `decide_documents`).
 
+import type { Calibration } from '../bindings/Calibration.js';
+import type { CalibrationAsked } from '../bindings/CalibrationAsked.js';
 import type { DecisionTable } from '../bindings/DecisionTable.js';
 import type { DecisionView } from '../bindings/DecisionView.js';
 import type { Group } from '../bindings/Group.js';
@@ -33,7 +35,12 @@ const byHand = new Set<string>();
 declare global {
 	interface Window {
 		/** What the preview last applied: the thresholds and the choices. */
-		__kalamuDecisionsApplied?: { asked: SortAsked; overwrite: boolean; clear: boolean };
+		__kalamuDecisionsApplied?: {
+			asked: SortAsked;
+			overwrite: boolean;
+			clear: boolean;
+			sample?: number;
+		};
 	}
 }
 
@@ -81,6 +88,7 @@ function sorted(table: DecisionTable, asked: SortAsked): DecisionView {
 			path: `C:\\Archives\\Box 1932\\${s.file_name}`,
 			kind: s.file_name.endsWith('.pdf') ? ('pdf' as const) : ('image' as const),
 			placed: placed(v, complete, asked, question.kind.type === 'yes_no'),
+			complete,
 			piece: piece?.kind === 'page' ? piece.number - 1 : 0
 		};
 	});
@@ -110,6 +118,70 @@ function sorted(table: DecisionTable, asked: SortAsked): DecisionView {
 	};
 }
 
+/** A sample's counts, for the preview: the suggestion is between the lowest file kept and the
+ * highest set aside, where the decisions split cleanly; Rust's rule covers the rest. */
+function calibrated(view: DecisionView, asked: CalibrationAsked): Calibration {
+	const from = view.sort.files.flatMap((f, i) =>
+		f.complete && f.placed.value !== null && view.decisions[i].documents.length > 0
+			? [{ f, v: f.placed.value, d: view.decisions[i] }]
+			: []
+	);
+	const sample = from.slice(0, asked.size);
+	const decided = sample
+		.filter((s) => s.d.by_hand)
+		.map((s) => ({ v: s.v, keep: s.d.decision === 'keep' }));
+	const judged = (there: { keep: boolean }[], keep: boolean) => {
+		const right = there.filter((s) => s.keep === keep).length;
+		const wrong = there.length - right;
+		return {
+			right,
+			wrong,
+			wrong_at_most: there.length > 0 ? (wrong + 2) / (there.length + 2) : null
+		};
+	};
+	const above = (at: number) =>
+		judged(
+			decided.filter((s) => s.v >= at),
+			true
+		);
+	const below = (at: number) =>
+		judged(
+			decided.filter((s) => s.v < at),
+			false
+		);
+	const measured = (keepAt: number, under: number) => ({
+		decided: decided.length,
+		sampled: sample.length,
+		kept: above(keepAt),
+		set_aside: below(under),
+		check: decided.filter((s) => s.v < keepAt && s.v >= under).length
+	});
+	const low = Math.max(...decided.filter((s) => !s.keep).map((s) => s.v));
+	const high = Math.min(...decided.filter((s) => s.keep).map((s) => s.v));
+	const middle = Math.round((low + high) * 50) / 100;
+	const levels = view.sort.question.kind.type === 'scale';
+	return {
+		files: sample
+			.map((s) => s.f)
+			.sort((a, b) => a.file_name.localeCompare(b.file_name))
+			.map((f) => f.source_id),
+		drawn_from: from.length,
+		measured: measured(view.sort.keep_at, view.sort.set_aside_below),
+		steps: Array.from({ length: levels ? 9 : 21 }, (_, i) => (levels ? 1 + i / 4 : i / 20)).map(
+			(at) => ({ at, above: above(at), below: below(at) })
+		),
+		...(Number.isFinite(low) && Number.isFinite(high) && low < high
+			? {
+					suggested: {
+						keep_at: middle,
+						set_aside_below: middle,
+						measured: measured(middle, middle)
+					}
+				}
+			: {})
+	};
+}
+
 function give(id: string, decision: 'keep' | 'set_aside' | 'clear', language: string) {
 	const after = decideTags(tags.get(id) ?? [], decision, language, (w) => w);
 	tags.set(id, after.tags);
@@ -124,14 +196,21 @@ export function decisionSortCommand(
 	switch (cmd) {
 		case 'decision_sort':
 			return sorted(table(), a.asked as SortAsked);
+		case 'decision_calibration':
+			return calibrated(sorted(table(), a.asked as SortAsked), a.calibrate as CalibrationAsked);
 		case 'apply_decisions': {
 			const asked = a.asked as SortAsked;
-			const choices = a.choices as { overwrite_by_hand: boolean; clear_check: boolean };
+			const choices = a.choices as {
+				overwrite_by_hand: boolean;
+				clear_check: boolean;
+				sample?: number;
+			};
 			if (!inProject()) throw { id: 'decisions.no_project' };
 			window.__kalamuDecisionsApplied = {
 				asked,
 				overwrite: choices.overwrite_by_hand,
-				clear: choices.clear_check
+				clear: choices.clear_check,
+				sample: choices.sample
 			};
 			const view = sorted(table(), asked);
 			const done: SortApplied = {

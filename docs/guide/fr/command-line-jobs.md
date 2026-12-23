@@ -92,8 +92,9 @@ le nom de son identifiant.
 `run` prend aussi directement les choix de **Nouveau traitement** : `--task`, `--model`,
 `--prompt`, `--reasoning`, `--label`, `--language`, `--pace` et `--format`, ainsi que
 `--vocabulary` / `--vocabulary-file`, `--translate`, `--diarize` / `--no-diarize`,
-`--no-timestamps`, `--speakers` pour la transcription, `--page-before` pour l’analyse de registres
-et `--with-page` pour la correction de texte, comme
+`--no-timestamps`, `--speakers` pour la transcription, `--page-before` pour l’analyse de registres,
+`--with-page` pour la correction de texte et `--glossary <FILE>` pour la traduction (un fichier
+texte, un terme par ligne comme dans **Glossaire**), comme
 [`pipelines new`](command-line-pipelines.md#creer-une-configuration) les prend, et vérifiés de la
 même façon. Sans `--model`, le traitement part du modèle que **Nouveau traitement** choisirait pour
 la tâche et ces fichiers, parmi ceux que vous pouvez employer (une clé enregistrée, un modèle hors
@@ -289,7 +290,30 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   code de sortie 2. Une décision prise à la main reste telle quelle sauf avec
   `--overwrite-by-hand` ; les fichiers à vérifier gardent la leur sauf avec `--clear-to-check`.
   Quand les réponses viennent de plus d’un modèle exact, une note le dit d’abord.
+- `--sample <FILES>` ajoute au mémo ce qu’un échantillon de ce nombre de fichiers, décidés à la
+  main, dit des seuils (voir `calibrate` ci-dessous).
 - Rien n’est envoyé et rien n’est dépensé.
+
+### Vérifier les seuils sur un échantillon (`calibrate`) {#verifier-les-seuils}
+
+`calibrate <JOB> --question <KEY>` fait ce que fait **Vérifier les seuils sur un échantillon…**
+([Décision rapide](quick-decision.md#verifier-les-seuils-sur-un-echantillon)) : il tire les fichiers
+à décider, lit les décisions que vous avez prises à la main, et dit ce que chaque seuil classe bien.
+
+```bash
+kalamu-cli calibrate 3f2a91c0 --question handwritten --to-decide > a-decider.txt
+kalamu-cli projects decide lettres keep "Lettre 12"                       # puis chacun des autres
+kalamu-cli calibrate 3f2a91c0 --question handwritten --most-wrong 5
+kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3
+```
+
+- `--sample <FILES>` dit combien de fichiers sont tirés (**Fichiers à décider**) ; `--to-decide`
+  affiche ceux dont vous n’avez pas encore décidé, un chemin par ligne. Les réponses du modèle ne
+  sont pas affichées avec eux.
+- `--most-wrong <PERCENT>` est la part de fichiers mal classés que les seuils proposés peuvent
+  laisser (5 par défaut) ; `--keep-at` avec `--set-aside-below` dit ce que deux seuils de votre
+  choix classent bien.
+- Rien n’est étiqueté, envoyé ni dépensé ; `decide` applique les seuils.
 
 ### Le texte d’un traitement terminé (`--text-of`) {#texte-dun-traitement-termine}
 
@@ -377,7 +401,7 @@ kalamu-cli export 3f2a91c0 alto --to resultats --source lettre.pdf
 ```
 
 - `<FORMAT>` : `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`, `searchable-pdf`,
-  `alto` ou `page-xml`. Les formats qui ont besoin de la place des mots ou des blocs
+  `alto`, `page-xml` ou `tei`. Les formats qui ont besoin de la place des mots ou des blocs
   (`searchable-pdf`, `alto`, `page-xml`) ne s’écrivent que si le modèle du traitement l’a donnée, ou
   si le traitement corrige une extraction qui l’a donnée. Un format qui ne convient pas à la tâche du
   traitement (des sous-titres pour une extraction de texte) est refusé.

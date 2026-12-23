@@ -22,6 +22,11 @@ impl CacheKey {
     ) -> Self {
         // Only what changes the model's answer goes in: not the set-up's id or label, nor the
         // preset's name.
+        // A glossary counts by the terms a page holds, among its fixes, not as a whole.
+        let options = crate::SetupOptions {
+            glossary: None,
+            ..setup.options.clone()
+        };
         let mut material = serde_json::json!({
             "pipeline": PIPELINE_VERSION,
             "task": task.as_str(),
@@ -31,7 +36,7 @@ impl CacheKey {
             "model": setup.model,
             "prompt": setup.prompt.text,
             "user_prompt": setup.prompt.user_prompt,
-            "options": setup.options,
+            "options": options,
             "languages": languages,
         });
         // Added only when there is something, so keys made before fixes existed stay valid.

@@ -20,11 +20,11 @@ use crate::shell::Shell;
 pub struct RunArgs {
     /// The saved pipeline, by name (any case) or id. Without it, the set-up is made of
     /// --task, --model, --prompt and the rest, as `pipelines new` takes them.
-    #[arg(long, short, conflicts_with_all = ["pipeline_file", "task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "resolution", "labels", "vocabulary", "vocabulary_file", "translate", "diarize", "no_diarize", "no_timestamps", "speakers", "page_before", "with_page"])]
+    #[arg(long, short, conflicts_with_all = ["pipeline_file", "task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "question_set", "resolution", "labels", "vocabulary", "vocabulary_file", "translate", "diarize", "no_diarize", "no_timestamps", "speakers", "page_before", "with_page", "glossary"])]
     pipeline: Option<String>,
     /// Run straight from an exported pipeline JSON file (as `pipelines export` writes) without
     /// saving it into your pipelines library (#345).
-    #[arg(long, value_name = "FILE", conflicts_with_all = ["pipeline", "task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "resolution", "labels", "vocabulary", "vocabulary_file", "translate", "diarize", "no_diarize", "no_timestamps", "speakers", "page_before", "with_page"])]
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["pipeline", "task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "question_set", "resolution", "labels", "vocabulary", "vocabulary_file", "translate", "diarize", "no_diarize", "no_timestamps", "speakers", "page_before", "with_page", "glossary"])]
     pipeline_file: Option<PathBuf>,
     #[command(flatten)]
     choices: crate::pipelines::Choices,

@@ -37,6 +37,7 @@ filled
 forgotten
 found_model
 frozen
+glossary
 job
 job_created
 job_finished
@@ -121,6 +122,7 @@ question_sets_exported
 quotation_checked
 quotations_done
 reference_alone
+reference_forgotten
 references
 relinked
 renamed
@@ -170,10 +172,15 @@ storage_previous
 suggested
 tag_renamed
 tagged
+term_translated
 text
 theme
 theme_matrix
 theme_synthesis
+threshold_sample
+threshold_step
+thresholds_measured
+thresholds_suggested
 tied
 timeline
 uncollected

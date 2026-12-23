@@ -229,6 +229,13 @@ analyse réglée sur *Une ligne par entrée*.
 - **Dans le tableau**, chaque colonne de texte reçoit une colonne `(inferred)` à côté des
   autres, puis `inferred_from` (la colonne, la page et les mots) et `continues` (la page dont la
   ligne continue la dernière entrée). Un registre lu sans ce choix s’exporte comme avant.
+- **Une ligne par entrée.** À côté du tableau, un second, terminé par `.joined.xlsx` (ou
+  `.joined.csv`), réunit en une seule ligne chaque entrée coupée par un changement de page :
+  `pages` et `positions` disent où se trouvent ses morceaux, et chaque case de texte les donne
+  dans l’ordre des pages. Rien n’est réparé : un mot coupé par le changement de page
+  reste en deux morceaux. Le premier tableau garde chaque ligne telle qu’elle est sur sa page.
+  Une entrée ne continue que là où la relecture le dit : une marque que vous y retirez sépare
+  les deux lignes ici aussi.
 
 ## Table des matières détaillée
 
@@ -283,6 +290,22 @@ omettre, et en gardant les noms tels qu’ils sont écrits. Comme pour **Corrige
 existant**, Kalamu vérifie localement les premières pages d’un PDF avant l’envoi et signale toute
 couche de texte illisible en proposant **Extraire le texte**. La relecture montre la traduction à
 côté du texte.
+
+**Un glossaire, pour qu’un terme soit toujours traduit de la même façon.** Sous **Glossaire**,
+écrivez les termes et les noms dont vous voulez choisir la traduction, un par ligne, comme
+*medersa | médersa = madrasa* : une barre sépare les graphies d’un même terme, et la traduction à
+employer vient après le signe égal. Les majuscules, les accents et les retours à la ligne ne
+comptent pas. Chaque page n’est envoyée qu’avec les termes qui s’y trouvent : un long glossaire
+n’ajoute donc que quelques mots à une page, que l’estimation ne compte pas, et une page qui n’en
+contient aucun est envoyée comme avant. Le modèle est invité à suivre le glossaire et peut
+accorder un terme selon la phrase ; c’est à la relecture que vous vérifiez qu’il l’a fait. Si vous
+modifiez un terme et relancez, seules les pages qui le contiennent sont traduites, et payées, de
+nouveau. Les termes envoyés avec chaque page sont gardés dans `provenance.json`, et une
+configuration enregistrée garde son glossaire.
+
+Si vous avez lancé le traitement depuis un projet, **Ajouter les traductions de ce projet (…)**
+remplit le glossaire à partir du
+[dictionnaire du projet](projects.md#traductions-pour-un-glossaire).
 
 ## Décision rapide
 

@@ -37,6 +37,7 @@ fn document(project: &Project, job: &Job) -> Document {
         created_at: Timestamp(3),
         tags: vec!["Letters".into()],
         source_description: Default::default(),
+        reference: None,
     }
 }
 

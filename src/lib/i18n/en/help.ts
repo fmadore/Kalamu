@@ -189,6 +189,7 @@ export const glossary = {
 		alto: 'Each page’s text with where every block, line and word sits, in the ALTO standard that digital libraries, eScriptorium and Transkribus read. Only from models that report where text sits on the page: Tesseract places each word; Mistral OCR places paragraphs, whose lines and words are then estimated. Corrections keep their words’ places.',
 		page_xml:
 			'Each page’s text in a file of its own (name.p0001.page.xml), with where every region, line and word sits, in the PAGE format that Transkribus, eScriptorium and Aletheia read. Only from models that report where text sits on the page: Tesseract places each word; Mistral OCR places blocks, whose lines are then estimated and marked as such. Corrections keep their words’ places.',
+		tei: 'The text in TEI P5, the standard of scholarly editions, to go on encoding in Oxygen, FairCopy or TEI Publisher: its pages, paragraphs and lines, or its turns with who speaks and when, and a header with the source as you describe it, the model and what you reviewed. Made by rule, with no model called and nothing guessed.',
 		provenance: 'Always written beside the results: how they were made (see Provenance).'
 	}
 };

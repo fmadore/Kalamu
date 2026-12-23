@@ -589,6 +589,7 @@ mod tests {
             },
             tags: Vec::new(),
             source_description: SourceDescription::default(),
+            reference: None,
             created_at: Timestamp(0),
         };
 

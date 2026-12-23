@@ -35,4 +35,8 @@ similar: Array<string>,
 /**
  * What the entry is replaced by in a pseudonymised copy (#214); none when not set.
  */
-replacement: string | null, };
+replacement: string | null, 
+/**
+ * The translation wanted for it in each language, by code (#167).
+ */
+translations?: { [key in string]: string }, };

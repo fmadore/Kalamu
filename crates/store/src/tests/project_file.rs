@@ -154,6 +154,7 @@ fn document(project: ProjectId, title: &str, source: SourceFile) -> Document {
         created_at: Timestamp(3),
         tags: vec!["Kept".into(), "Letters".into()],
         source_description: BTreeMap::from([(DescriptionField::Shelfmark, "14 MIOM 2".into())]),
+        reference: None,
     }
 }
 
@@ -312,6 +313,7 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
         label: label.into(),
         forms: vec![label.into()],
         reviewed: true,
+        translations: [("en".to_string(), format!("{label} (en)"))].into(),
         created_at: Timestamp(11),
         updated_at: Timestamp(11),
     };

@@ -20,6 +20,7 @@ impl SourceDocuments for Described {
             document_id: kalamu_core::DocumentId::new(),
             title: "Bulletin".into(),
             kept_here: None,
+            citation_key: None,
             description: [(
                 kalamu_core::DescriptionField::Shelfmark,
                 ProvenanceDescribed {

@@ -239,6 +239,7 @@ fn value_words(value: &ProfileValue) -> String {
         ProfileValue::Project => "project name".into(),
         ProfileValue::Collections => "collections".into(),
         ProfileValue::Tags => "tags".into(),
+        ProfileValue::CitationKey => "citation key".into(),
         ProfileValue::Part { field } => format!("description: {}", field.as_str()),
         ProfileValue::From { field } => format!("where {} came from", field.as_str()),
         ProfileValue::Fixed { text } => format!("the text “{text}”"),

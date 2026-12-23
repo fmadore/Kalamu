@@ -108,6 +108,34 @@ pub enum DictionaryAction {
         #[arg(long)]
         field: Option<String>,
     },
+    /// Give a row its translation into a language, for a translation's glossary; with --none,
+    /// take it away.
+    Translate {
+        /// The row: an entry by its label, one of its forms, or the first characters of its id.
+        row: String,
+        /// The translation to use.
+        #[arg(required_unless_present = "none", conflicts_with = "none")]
+        translation: Option<String>,
+        /// The language it is translated into, by its code (`fr`, `en`).
+        #[arg(long, value_name = "CODE")]
+        into: String,
+        /// Take the translation away.
+        #[arg(long)]
+        none: bool,
+        /// The field, by its key or its label; needed only when the analyses list several.
+        #[arg(long)]
+        field: Option<String>,
+    },
+    /// The glossary the translations into a language make, one term a line, as `run --glossary`
+    /// reads it: printed, or written to a file.
+    Glossary {
+        /// The language translated into, by its code (`fr`, `en`).
+        #[arg(long, value_name = "CODE")]
+        into: String,
+        /// The text file to write.
+        #[arg(long, value_name = "FILE")]
+        out: Option<PathBuf>,
+    },
     /// Write the entries as JSON, with every listed form and its entry as a workbook and a CSV
     /// beside it. The replacements are not in it.
     Export {
@@ -342,6 +370,72 @@ pub fn dispatch(
             );
             Ok(Code::Done)
         }
+        DictionaryAction::Translate {
+            row,
+            translation,
+            into,
+            none: _,
+            field,
+        } => {
+            let into = language(ctx, &into)?;
+            let namespace = d.field(field.as_deref())?;
+            let row = d.row(&namespace, &row)?;
+            d.dictionary
+                .set_translation(
+                    p,
+                    &namespace,
+                    &rows::item(row),
+                    &into,
+                    translation.as_deref(),
+                )
+                .map_err(refused)?;
+            out.say(
+                match &translation {
+                    Some(text) => format!("“{}” is “{}” in {into}", row.label, text.trim()),
+                    None => format!("“{}” has no translation into {into}", row.label),
+                },
+                json!({
+                    "event": "term_translated",
+                    "row": row.label,
+                    "language": into,
+                    "translation": translation.as_deref().map(str::trim),
+                }),
+            );
+            Ok(Code::Done)
+        }
+        DictionaryAction::Glossary { into, out: file } => {
+            let into = language(ctx, &into)?;
+            let glossary = d.dictionary.glossary(p, &into).map_err(refused)?;
+            let terms = glossary.lines().count();
+            if terms == 0 {
+                out.note(format!(
+                    "No row has a translation into {into}: `kalamu-cli projects dictionary \"{}\" \
+                     translate <ROW> <TRANSLATION> --into {into}` gives one",
+                    d.name
+                ));
+            }
+            match file {
+                Some(file) => {
+                    std::fs::write(&file, format!("{glossary}\n")).map_err(|e| {
+                        CliError::Other(format!("{} could not be written: {e}", file.display()))
+                    })?;
+                    out.say(
+                        format!("{terms} term(s) written to {}", file.display()),
+                        json!({ "event": "glossary", "terms": terms, "language": into, "file": file }),
+                    );
+                }
+                None => out.say(
+                    &glossary,
+                    json!({
+                        "event": "glossary",
+                        "terms": terms,
+                        "language": into,
+                        "glossary": glossary,
+                    }),
+                ),
+            }
+            Ok(Code::Done)
+        }
         DictionaryAction::Export { file } => {
             let json = d.dictionary.export_json(p).map_err(refused)?;
             let forms = d.dictionary.forms_table(p).map_err(refused)?;
@@ -350,6 +444,19 @@ pub fn dispatch(
         DictionaryAction::Propose(args) => proposals::propose(ctx, &d, *args, out),
         DictionaryAction::Proposals { action } => proposals::dispatch(&d, action, out),
     }
+}
+
+/// A language's code, refused when the catalogue does not list it.
+fn language(ctx: &Ctx, asked: &str) -> Result<String, CliError> {
+    let asked = asked.trim();
+    ctx.shell
+        .engine
+        .catalog()
+        .languages
+        .iter()
+        .find(|l| l.code.0.eq_ignore_ascii_case(asked) || l.name.eq_ignore_ascii_case(asked))
+        .map(|l| l.code.0.clone())
+        .ok_or_else(|| CliError::Usage(format!("no language has the code “{asked}”")))
 }
 
 /// The fields, then each row with its documents, whether reviewed, kept apart or alike.
@@ -415,6 +522,9 @@ fn row_line(row: &DictionaryRow) -> String {
     ));
     if row.reviewed {
         line.push_str(", reviewed");
+    }
+    for (language, translation) in &row.translations {
+        line.push_str(&format!(", {language}: “{translation}”"));
     }
     if row.unseen {
         line.push_str(", no longer listed");

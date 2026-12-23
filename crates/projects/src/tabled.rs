@@ -16,6 +16,7 @@ use kalamu_core::{
 };
 
 use crate::answered::alike;
+use crate::described::{CITATION_KEY, citation_key};
 use crate::{Projects, missing};
 
 impl Projects {
@@ -23,7 +24,8 @@ impl Projects {
     /// document's title and file, each of its fields under the label the job froze (a choice's
     /// reason beside it when it asks for one, a field that cites the text as its quotations
     /// with where each stands), the analysis that gave the row's answer (`job_id`) and the
-    /// prompt it froze (`prompt_fingerprint`), then the researcher's tags. One row per document
+    /// prompt it froze (`prompt_fingerprint`), then the researcher's tags and, when a document has its reference, its
+    /// citation key. One row per document
     /// it read, in title order, with the documents the same question was asked of again under
     /// the same prompt; a document none could read is left out. Guarded: the cells hold what a
     /// model wrote.
@@ -56,6 +58,10 @@ impl Projects {
         headings.push("job_id".into());
         headings.push("prompt_fingerprint".into());
         headings.push("tags".into());
+        let keyed = analysed.iter().any(|a| a.document.reference.is_some());
+        if keyed {
+            headings.push(CITATION_KEY.into());
+        }
 
         let mut rows = Vec::new();
         for analysed in &analysed {
@@ -71,6 +77,9 @@ impl Projects {
             row.push(analysed.job.to_string());
             row.push(analysed.prompt.clone());
             row.push(document.tags.join("; "));
+            if keyed {
+                row.push(citation_key(document).unwrap_or_default().into());
+            }
             rows.push(row);
         }
         Ok(Table {

@@ -16,6 +16,7 @@ use thiserror::Error;
 use ts_rs::TS;
 
 mod answer;
+mod calibrate;
 mod combine;
 mod keys;
 mod read;
@@ -23,6 +24,9 @@ mod sort;
 pub mod system_one;
 
 pub use answer::{Answer, Decision, Probabilities};
+pub use calibrate::{
+    CalibrationAsked, Judged, MOST_WRONG, Measured, SAMPLE_SIZE, Suggested, ThresholdStep,
+};
 pub use combine::{Combined, SourceAnswer, Weighted, combine, source_answer, weight};
 pub use keys::{is_key, key_from};
 pub use read::{OptionLikely, PieceRead, PieceStanding, QuestionRead, Said, SourceRead};

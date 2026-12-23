@@ -183,6 +183,7 @@ export const glossary: Messages['glossary'] = {
 		alto: 'Le texte de chaque page avec l’emplacement de chaque bloc, ligne et mot, au format ALTO que lisent les bibliothèques numériques, eScriptorium et Transkribus. Seulement avec les modèles qui indiquent l’emplacement du texte sur la page : Tesseract place chaque mot ; Mistral OCR place les paragraphes, dont les lignes et les mots sont alors estimés. Les corrections gardent l’emplacement de leurs mots.',
 		page_xml:
 			'Le texte de chaque page dans un fichier à part (nom.p0001.page.xml), avec l’emplacement de chaque zone, ligne et mot, au format PAGE que lisent Transkribus, eScriptorium et Aletheia. Seulement avec les modèles qui indiquent l’emplacement du texte sur la page : Tesseract place chaque mot ; Mistral OCR place les blocs, dont les lignes sont alors estimées et signalées comme telles. Les corrections gardent l’emplacement de leurs mots.',
+		tei: 'Le texte en TEI P5, le standard des éditions savantes, pour continuer l’encodage dans Oxygen, FairCopy ou TEI Publisher : ses pages, paragraphes et lignes, ou ses tours de parole avec qui parle et quand, et un en-tête avec la source telle que vous la décrivez, le modèle et ce que vous avez relu. Produit par règle, sans appel à un modèle et sans rien deviner.',
 		provenance:
 			'Toujours écrit à côté des résultats : comment ils ont été produits (voir Provenance).'
 	}

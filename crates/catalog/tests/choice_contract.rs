@@ -116,6 +116,7 @@ fn choice(model: &[String; 2]) -> SetupChoice {
         page_before: false,
         question: None,
         with_page: false,
+        glossary: None,
         questions: None,
         resolution: None,
         question_set: None,
@@ -211,17 +212,23 @@ fn a_set_up_sends_what_new_job_sent() {
 fn the_formats_offered_are_new_jobs() {
     let (catalog, f) = fixture();
     for case in &f.formats {
-        assert_eq!(
-            catalog.offered_formats(
-                case.task,
-                &[choice(&case.model)],
-                f.source_sets[case.sources].as_deref()
-            ),
-            case.formats,
-            "{:?} {:?}",
+        let mut offered = catalog.offered_formats(
             case.task,
-            case.model
+            &[choice(&case.model)],
+            f.source_sets[case.sources].as_deref(),
         );
+        // TEI came after the rules moved to Rust (#37): offered last, for every task whose
+        // result is a text.
+        if matches!(
+            case.task,
+            Task::TextExtraction
+                | Task::AudioTranscription
+                | Task::TextCorrection
+                | Task::Translation
+        ) {
+            assert_eq!(offered.pop(), Some(ExportFormat::Tei), "{:?}", case.task);
+        }
+        assert_eq!(offered, case.formats, "{:?} {:?}", case.task, case.model);
     }
 }
 

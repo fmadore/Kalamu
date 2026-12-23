@@ -85,7 +85,8 @@ export const newJob: Messages['newJob'] = {
 			csv: '.csv',
 			searchable_pdf: 'PDF interrogeable',
 			alto: 'ALTO XML',
-			page_xml: 'PAGE XML'
+			page_xml: 'PAGE XML',
+			tei: 'TEI XML'
 		}
 	},
 	filesTitle: 'Fichiers',
@@ -337,6 +338,15 @@ export const newJob: Messages['newJob'] = {
 	translate: 'L’écrire en anglais',
 	translateHint:
 		'Whisper écrit en anglais ce qui est dit, quelle que soit la langue parlée. La transcription est alors une traduction, ce que la provenance consigne.',
+	glossary: {
+		title: 'Glossaire',
+		placeholder: 'medersa | médersa = madrasa\nTidjaniya = Tijāniyya',
+		hint: 'Facultatif : des termes et des noms avec la traduction à employer, un par ligne ; une barre sépare les graphies d’un même terme. Chaque page n’est envoyée qu’avec les termes qui s’y trouvent, et un terme modifié ensuite ne fait retraduire que les pages qui le contiennent.',
+		terms: (n: number) => (n < 2 ? `${n} terme.` : `${n} termes.`),
+		fromProject: (language: string) => `Ajouter les traductions de ce projet (${language})`,
+		noTranslations: (language: string) =>
+			`Le dictionnaire de ce projet n’a encore aucune traduction dans cette langue (${language}) : ouvrez une entrée de son dictionnaire et donnez-en une.`
+	},
 	vocabulary: {
 		title: 'Noms et mots à orthographier',
 		placeholder: 'Samory Touré\nBobo-Dioulasso\nmadrasa',

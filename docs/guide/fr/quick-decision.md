@@ -212,6 +212,28 @@ de l’étiquette **Gardé** montre les documents gardés, et vous pouvez
 [lancer un traitement sur cette sélection](projects.md#documents-et-collections), par exemple
 pour ne transcrire que les pages gardées. Vous pouvez y changer chaque étiquette ensuite.
 
+### Vérifier les seuils sur un échantillon {#verifier-les-seuils-sur-un-echantillon}
+
+À partir de quelle certitude peut-on se fier au modèle ? **Vérifier les seuils sur un
+échantillon…** répond avec vos propres fichiers. Il faut que ce soient les documents d’un projet.
+
+1. Choisissez combien de **Fichiers à décider**. Kalamu les prend à intervalles réguliers, de la
+   réponse la plus basse à la plus haute, pour qu’ils montrent où le modèle commence à se tromper.
+   Ce sont les mêmes à chaque fois.
+2. Décidez de chacun avec **Garder** ou **Écarter**, après avoir regardé sa page. La réponse du
+   modèle est cachée, pour qu’elle ne vous influence pas.
+3. Lisez ce que les deux seuils classent bien parmi les fichiers décidés : combien d’erreurs parmi
+   les **Gardés** et les **Écartés**, et jusqu’où cette part peut aller parmi tous vos fichiers.
+   Un petit échantillon dit peu de chose : aucune erreur sur 10 en laisse encore possible plus
+   d’une sur quatre. **Tous les seuils** donne les nombres à chaque valeur.
+4. Réglez **Part d’erreurs acceptée, au plus** : Kalamu indique les deux seuils qui, pour cette
+   part, vous laissent le moins de fichiers à vérifier. **Utiliser ces seuils** règle les curseurs.
+   Rien n’est décidé pour autant : il reste à cliquer sur **Appliquer…**.
+
+Vous pouvez décider d’autres fichiers quand vous voulez ; les nombres suivent. Quand vous
+appliquez, le mémo dit aussi combien de fichiers vous avez décidés à la main et ce que
+l’échantillon a montré, pour votre section de méthode. Vérifier n’envoie rien et ne coûte rien.
+
 Un seuil vaut pour le jeu de questions et le modèle tels qu’ils étaient : un seuil qui a bien trié
 une boîte peut ne pas convenir à une autre question ni à une autre version du modèle. Quand les
 réponses d’un traitement viennent de plus d’un modèle exact (un traitement repris après que

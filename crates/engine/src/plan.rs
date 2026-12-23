@@ -210,7 +210,9 @@ impl Engine {
     ) -> Result<Vec<Work>, EngineError> {
         let plan = SourcePlan::Shared(pieces.to_vec());
         let setups = shared_setups(job);
-        self.record_pieces_quoting(job, &setups, source, &plan, existing, lines, None, None)
+        self.record_pieces_quoting(
+            job, &setups, source, &plan, existing, lines, None, None, None,
+        )
     }
 
     /// [`Engine::record_pieces`], with the text a cited analysis quotes and any frozen
@@ -227,6 +229,7 @@ impl Engine {
         lines: Option<&Lines>,
         quotable: Option<&crate::cited::Quotable>,
         placed: Option<&PlacedPages>,
+        glossed: Option<&crate::glossary::Glossed>,
     ) -> Result<Vec<Work>, EngineError> {
         let mut work = Vec::new();
         // Written together, so a close part-way never leaves a recording's plan recorded in
@@ -322,7 +325,11 @@ impl Engine {
                 let (content, at) = source.cache_identity(piece);
                 // A page prepared before it is read (#53) is another piece than as
                 // photographed: its preparation enters its key, and only its key.
-                let page_fixes = piece_fixes(&fixes, source, piece);
+                let mut page_fixes = piece_fixes(&fixes, source, piece);
+                // The glossary's terms this page holds (#167), and no other's.
+                if let Some(found) = glossed.and_then(|g| g.found(setup.id, piece)) {
+                    page_fixes.push(found.fix());
+                }
                 let key = CacheKey::compute(
                     job.task,
                     content,

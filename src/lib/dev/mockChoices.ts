@@ -293,6 +293,16 @@ function firstChoice(
 	return choiceOf(catalog, rule, picked?.provider ?? '', picked?.id ?? '', presetId);
 }
 
+/** A glossary as the core reads it, simplified: lines with a term and its translation. */
+function glossaryOf(text: string | undefined): string | undefined {
+	const lines = (text ?? '')
+		.split('\n')
+		.map((l) => l.split('=').map((s) => s.trim()))
+		.filter((l) => l.length > 1 && l[0] && l[1])
+		.map(([a, ...b]) => `${a} = ${b.join('=')}`);
+	return lines.length > 0 ? lines.join('\n') : undefined;
+}
+
 export function mockToRequest(catalog: Catalog, task: Task, d: SetupChoice): SetupRequest {
 	const model = findModel(catalog, d.provider, d.model);
 	const vocabulary = takesVocabulary(model, task) ? vocabularyOf(d.vocabulary) : '';
@@ -312,6 +322,9 @@ export function mockToRequest(catalog: Catalog, task: Task, d: SetupChoice): Set
 			reasoning: d.reasoning ?? undefined,
 			...(vocabulary ? { vocabulary } : {}),
 			...(translates(model, task) && d.translate ? { translate: true } : {}),
+			...(task === 'translation' && glossaryOf(d.glossary)
+				? { glossary: glossaryOf(d.glossary) }
+				: {}),
 			...(task === 'analysis' && d.pageBefore ? { page_before: true } : {}),
 			...(task === 'text_correction' && d.withPage && readsImages(model)
 				? { with_page: true }
@@ -549,6 +562,7 @@ export function choicesCommand(
 						label: s.label,
 						vocabulary: s.vocabulary,
 						...(s.question ? { question: s.question } : {}),
+						...(s.glossary ? { glossary: s.glossary } : {}),
 						...(s.questions ? { questions: s.questions } : {}),
 						...(s.questionSet ? { questionSet: s.questionSet } : {})
 					};

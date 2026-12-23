@@ -381,6 +381,11 @@ export function followingAnalysis(
 	};
 }
 
+/** How many terms a set-up's glossary gives, one a line once the engine has read it (#167). */
+export function glossaryTerms(request: SetupRequest | undefined): number {
+	return request?.options.glossary?.split('\n').length ?? 0;
+}
+
 /** A saved pipeline's set-ups as the form edits them. A model under an id the catalogue once
  * gave it is written as it is now by Rust (`resolve_setups`), and a model replaced by a newer
  * one is kept: New job offers its replacement. */
@@ -397,6 +402,7 @@ export function draftsOf(p: Pipeline): Draft[] {
 		translate: s.options.translate ?? false,
 		...(s.options.page_before ? { pageBefore: true } : {}),
 		...(s.options.with_page ? { withPage: true } : {}),
+		...(s.options.glossary ? { glossary: s.options.glossary } : {}),
 		...(s.options.question ? { question: s.options.question } : {}),
 		...(s.options.questions ? { questions: s.options.questions } : {}),
 		...(s.question_set ? { questionSet: s.question_set } : {}),

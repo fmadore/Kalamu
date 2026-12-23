@@ -671,6 +671,9 @@ async fn descriptions_are_written_and_filled_from_a_bibliography_then_taken_back
             .map(String::as_str),
         Some("Diallo, Amadou")
     );
+    let kept = filled.reference.clone().unwrap();
+    assert_eq!(kept.key.as_deref(), Some("diallo1950"));
+    assert_eq!(kept.csl["type"], "personal_communication");
     // The part already written is kept.
     assert_eq!(
         filled
@@ -683,8 +686,66 @@ async fn descriptions_are_written_and_filled_from_a_bibliography_then_taken_back
     let back = description(&shell);
     assert_eq!(back.title, "letter");
     assert_eq!(back.source_description.len(), 1);
+    assert_eq!(back.reference, None);
+    ok(
+        &shell,
+        &["references", "letters", "fill", &bib, "--undo-file", &undo],
+    );
+    ok(
+        &shell,
+        &["references", "letters", "forget", "Letter to Fatou Sow"],
+    );
+    assert_eq!(description(&shell).reference, None);
     assert_eq!(
         code(&shell, &["references", "letters", "unfill", &bib]),
         Code::Usage
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_row_is_given_a_translation_and_the_glossary_is_written_as_run_reads_it() {
+    let s = Set::new();
+    let shell = s.shell();
+    let (p, _) = s.letters(&shell);
+    let file = s.path("glossary.txt");
+    let translate = |rest: &[&str]| {
+        let args: Vec<&str> = ["dictionary", "letters", "translate"]
+            .iter()
+            .chain(rest)
+            .copied()
+            .collect();
+        code(&shell, &args)
+    };
+    assert_eq!(
+        translate(&["Amadou Diallo", "Amadu Jallow", "--into", "en"]),
+        Code::Done
+    );
+    assert_eq!(
+        translate(&["Amadou Diallo", "x", "--into", "no-such"]),
+        Code::Usage
+    );
+    ok(
+        &shell,
+        &[
+            "dictionary",
+            "letters",
+            "glossary",
+            "--into",
+            "en",
+            "--out",
+            &file,
+        ],
+    );
+    let written = std::fs::read_to_string(&file).unwrap_or_default();
+    assert_eq!(written, "Amadou Diallo = Amadu Jallow\n");
+    ok(&shell, &["dictionary", "letters", "list"]);
+    assert_eq!(
+        translate(&["Amadou Diallo", "--none", "--into", "en"]),
+        Code::Done
+    );
+    assert_eq!(dict(&shell).glossary(p, "en").unwrap_or_default(), "");
+    ok(
+        &shell,
+        &["dictionary", "letters", "glossary", "--into", "en"],
     );
 }

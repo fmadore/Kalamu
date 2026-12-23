@@ -285,3 +285,40 @@ mod tests {
         replaces_its_own_files("Letters dictionary.json", &["xlsx", "csv"], &export);
     }
 }
+
+/// Gives a row its translation into `language` (a code), or takes it away (`None`), for a
+/// translation's glossary (#167).
+#[tauri::command]
+pub async fn dictionary_set_translation(
+    app: tauri::AppHandle,
+    project: ProjectId,
+    namespace: String,
+    item: Item,
+    language: String,
+    translation: Option<String>,
+) -> CmdResult<()> {
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.set_translation(
+            project,
+            &namespace,
+            &item,
+            &language,
+            translation.as_deref(),
+        )?)
+    })
+    .await
+}
+
+/// The glossary the project's translations into `language` make, one term a line as New job's
+/// *Glossary* takes it; empty when no entry has one.
+#[tauri::command]
+pub async fn dictionary_glossary(
+    app: tauri::AppHandle,
+    project: ProjectId,
+    language: String,
+) -> CmdResult<String> {
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.glossary(project, &language)?)
+    })
+    .await
+}
