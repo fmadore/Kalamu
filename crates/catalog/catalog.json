@@ -2747,7 +2747,16 @@
         "ln",
         "zu",
         "xh",
-        "mg"
+        "mg",
+        "kk",
+        "ky",
+        "uz",
+        "uz-cyrl",
+        "tg",
+        "tk",
+        "ug",
+        "mn",
+        "ps"
       ],
       "status": "stable",
       "tier": "light",
@@ -3604,6 +3613,42 @@
     {
       "code": "la",
       "name": "Latin"
+    },
+    {
+      "code": "kk",
+      "name": "Kazakh"
+    },
+    {
+      "code": "ky",
+      "name": "Kyrgyz"
+    },
+    {
+      "code": "uz",
+      "name": "Uzbek (Latin)"
+    },
+    {
+      "code": "uz-cyrl",
+      "name": "Uzbek (Cyrillic)"
+    },
+    {
+      "code": "tg",
+      "name": "Tajik"
+    },
+    {
+      "code": "tk",
+      "name": "Turkmen"
+    },
+    {
+      "code": "ug",
+      "name": "Uyghur"
+    },
+    {
+      "code": "mn",
+      "name": "Mongolian"
+    },
+    {
+      "code": "ps",
+      "name": "Pashto"
     }
   ]
 }
