@@ -82,8 +82,9 @@ pub fn part_of(rel: &Path) -> Part {
         return Part::Vectors;
     }
     match top.as_str() {
-        "whisper-models" | "cohere-models" | "gigaam-models" | "diarisation-models"
-        | "tesseract-data" | "ocr-models" | "language-models" | "embedding-models" => Part::Models,
+        // Each offline engine's folder: `whisper-models`, `ocr-models`…
+        "tesseract-data" => Part::Models,
+        folder if folder.ends_with("-models") => Part::Models,
         "originals" => Part::Originals,
         "snapshots" => Part::Frozen,
         "backups" => Part::SafetyCopies,

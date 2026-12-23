@@ -139,8 +139,8 @@ fn find_graphics_processor(app: &tauri::AppHandle) {
     let handle = app.clone();
     std::thread::spawn(move || {
         let state = handle.state::<AppState>();
-        state.llama.find_graphics_processor();
-        state.whisper.find_graphics_processor();
+        state.offline.llama.find_graphics_processor();
+        state.offline.whisper.find_graphics_processor();
         let _ = handle.emit(OFFLINE_CHANGED_EVENT, ());
     });
 }
@@ -297,20 +297,7 @@ fn assemble(
     // (`commands::servers`).
     let launch::Made {
         http,
-        offline:
-            kalamu_shell::providers::Offline {
-                models,
-                tessdata,
-                llama,
-                vision,
-                llm,
-                decisions,
-                embedder,
-                whisper,
-                cohere,
-                gigaam,
-                diarizer,
-            },
+        offline,
         fixed_providers,
         providers,
         fixed_embedders,
@@ -376,17 +363,7 @@ fn assemble(
         search_generation: Arc::default(),
         search_preparation: Arc::default(),
         photo_check: Mutex::default(),
-        models,
-        whisper,
-        cohere,
-        gigaam,
-        diarizer,
-        tessdata,
-        llama,
-        vision,
-        llm,
-        decisions,
-        embedder,
+        offline,
         keys,
         grants: Arc::new(grants),
         exports: Arc::new(crate::exports::ExportLedger::open(

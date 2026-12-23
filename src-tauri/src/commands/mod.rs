@@ -86,28 +86,8 @@ pub struct AppState {
     /// The stop of New job's photograph check under way: a newer check, or leaving New job,
     /// raises it.
     pub photo_check: Mutex<kalamu_core::StopSignal>,
-    /// Whisper models, shared with the Whisper provider inside the engine.
-    pub models: kalamu_offline::ModelManager,
-    /// The Whisper provider, for its graphics processor (Settings, the offline status).
-    pub whisper: Arc<kalamu_offline::Whisper>,
-    /// The Cohere Transcribe 2 provider, backed by `transcribe-helper`.
-    pub cohere: Arc<kalamu_offline::TranscribeCpp>,
-    /// The GigaAM Multilingual provider, backed by the same program.
-    pub gigaam: Arc<kalamu_offline::TranscribeCpp>,
-    /// Offline speaker diarisation shared by the speech models.
-    pub diarizer: Arc<kalamu_offline::Diarizer>,
-    /// Tesseract's language data, shared with the Tesseract provider inside the engine.
-    pub tessdata: kalamu_offline::ModelManager,
-    /// llama.cpp's programs, shared by the offline OCR and language models.
-    pub llama: Arc<kalamu_offline::LlamaHost>,
-    /// The offline OCR models, each with its image encoder.
-    pub vision: Arc<kalamu_offline::Vision>,
-    /// The offline language models, each with its encoder.
-    pub llm: Arc<kalamu_offline::LocalLlm>,
-    /// The offline decision models' files, which `llm` runs for quick decisions.
-    pub decisions: kalamu_offline::ModelManager,
-    /// The offline embedding model of the search by meaning.
-    pub embedder: Arc<kalamu_offline::LocalEmbedder>,
+    /// The engines inside Kalamu, shared with the providers inside the engine.
+    pub offline: kalamu_shell::providers::Offline,
     pub keys: Arc<CredentialKeys>,
     /// Folders and files the researcher handed the app, kept where a sandbox requires it.
     pub grants: Arc<crate::grants::Grants>,

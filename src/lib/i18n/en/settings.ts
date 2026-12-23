@@ -1,6 +1,97 @@
 // The English interface: Settings: spending, the job database, its second place and storage.
 // Assembled with the other parts in `index.ts`.
 
+import type { EngineName } from '../../bindings/EngineName.js';
+
+/** What Settings says of an engine inside Kalamu, and the words its search finds it by. */
+export interface EngineText {
+	title: string;
+	/** What it is good at; Tesseract's names its version (`tesseractHint`). */
+	hint?: string;
+	/** When this copy of the app lacks the program it runs with. */
+	noEngine?: string;
+	/** When this processor lacks what it needs. */
+	cpu?: (missing: string) => string;
+	keywords: string;
+}
+
+const speechCpu = (missing: string) =>
+	`This processor lacks ${missing}, which offline transcription needs. Use a cloud model instead.`;
+
+/** Every engine, by name: one added in Rust is described here before the types check. */
+const engines: Record<EngineName, EngineText> = {
+	whisper: {
+		title: 'Transcription with Whisper',
+		hint: 'Slower than the cloud models. Large v3 Turbo suits most computers; download Speaker labelling below to label speakers offline.',
+		keywords: 'whisper audio speech transcription recording voice interview local',
+		cpu: speechCpu
+	},
+	cohere: {
+		title: 'Transcription with Cohere Transcribe 2',
+		hint: 'Runs on the processor. On its fourteen languages it is often faster and more accurate than Whisper, but it cannot take a vocabulary list or translate into English. Nano suits most computers.',
+		noEngine:
+			'This copy of Kalamu was built without the engine that runs Cohere Transcribe 2: the installers and the Store’s version carry it.',
+		keywords: 'cohere transcribe audio speech transcription recording interview',
+		cpu: speechCpu
+	},
+	gigaam: {
+		title: 'Transcription with GigaAM Multilingual',
+		hint: 'Runs on the processor. It reads Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, the languages of the Caucasus and Russian, where Whisper is weak or fails. It cannot take a vocabulary list or translate into English.',
+		noEngine:
+			'This copy of Kalamu was built without the engine that runs GigaAM: the installers and the Store’s version carry it.',
+		keywords:
+			'gigaam audio speech transcription recording interview central asia caucasus kazakh kyrgyz uzbek tajik turkmen azerbaijani russian',
+		cpu: speechCpu
+	},
+	diarisation: {
+		title: 'Speaker labelling',
+		hint: 'Two small models, pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, that label who speaks when, alongside Whisper, Cohere Transcribe 2 or GigaAM. They run on the processor.',
+		keywords: 'speaker speakers diarization diarisation labels interview who speaks pyannote'
+	},
+	tesseract: {
+		title: 'Text extraction with Tesseract',
+		keywords: 'tesseract ocr print scan pdf language data text extraction'
+	},
+	ocr: {
+		title: 'Text extraction with OCR models',
+		hint: 'Small vision models trained to read pages. They read degraded print, old newspapers in columns, tables and mixed layouts far better than Tesseract, but much more slowly: from tens of seconds to over a minute a page on the processor, several times faster on a graphics processor. Like any language model they can write text that is not on the page, so compare doubtful pages with Tesseract or a cloud model.',
+		noEngine:
+			'This copy of Kalamu was built without the engine that runs OCR models: the installers and the Store’s version carry it.',
+		cpu: (missing: string) =>
+			`This processor lacks ${missing}, which offline OCR models need. Use Tesseract or a cloud model instead.`,
+		keywords: 'ocr htr vision scan handwriting newspaper columns tables text extraction'
+	},
+	language: {
+		title: 'Analyses with language models',
+		hint: 'Curated language models (Gemma 4 and Qwen 4 under Apache 2.0, plus Mistral 5 Nano under the Mistral 5 Ecosystem Open-Weight License), for analyses, tables of contents, corrections and translations. The model stays loaded in memory while a job runs, then unloads when idle. Even the larger tiers are weaker than top cloud models, so check a sample of what they write. They read texts of up to about 11,000 words and photographed pages; to analyse a PDF, extract its text first.',
+		noEngine:
+			'This copy of Kalamu was built without the engine that runs offline language models: the installers and the Store’s version carry it.',
+		cpu: (missing: string) =>
+			`This processor lacks ${missing}, which offline language models need. Use a cloud model instead.`,
+		keywords:
+			'llm language model analysis table of contents correction gemma qwen mistral nemochonk local ai'
+	},
+	decision: {
+		title: 'Quick decisions',
+		hint: 'Answer a quick decision’s closed questions with probabilities on this computer: nothing is sent anywhere. Liquid AI’s d1-2B (texts, pictures and PDF pages) and d1-Omni-2B (adding audio) suit 8 GB computers; NVIDIA’s Nemotron 3.5 Decision 8B (text only, permissive OpenMDW-1.1 licence) is four times larger and suits 16 GB+ computers. Each reads up to about 4,000 words of a text at once, runs on the processor or with Metal on a Mac, and stays loaded while a job runs.',
+		noEngine:
+			'This copy of Kalamu was built without the engine that runs the offline decision model: the installers and the Store’s version carry it.',
+		cpu: (missing: string) =>
+			`This processor lacks ${missing}, which the offline decision model needs. Use Gemini Decision 2 instead.`,
+		keywords:
+			'quick decision screening triage classification d1-2b liquid nemotron nvidia openmdw licence license'
+	},
+	embedding: {
+		title: 'Search by meaning',
+		hint: 'Lets a project’s search find passages by what they mean, not only by their words, and draws the map of its documents. It is quick, even on the processor, and needs less than a gigabyte of free memory while it runs.',
+		noEngine:
+			'This copy of Kalamu was built without the engine that runs the offline search by meaning: the installers and the Store’s version carry it.',
+		cpu: (missing: string) =>
+			`This processor lacks ${missing}, which the offline search by meaning needs. Choose a cloud model for it instead.`,
+		keywords: 'search by meaning semantic search embeddings vector map embeddinggemma'
+	}
+};
+
 export const settings = {
 	title: 'Settings',
 	lede: 'Keys, offline models, Ollama and other servers, processing, appearance and language, storage, spending.',
@@ -27,17 +118,6 @@ export const settings = {
 		rateLimit: 'rate limit requests per minute throttle quota slow down api',
 		offline: 'offline local private confidential download model on this computer',
 		graphics: 'gpu graphics card video card cuda vulkan metal hardware acceleration',
-		whisper: 'whisper audio speech transcription recording voice interview local',
-		cohere: 'cohere transcribe audio speech transcription recording interview',
-		gigaam:
-			'gigaam audio speech transcription recording interview central asia caucasus kazakh kyrgyz uzbek tajik turkmen azerbaijani russian',
-		diarisation: 'speaker speakers diarization diarisation labels interview who speaks pyannote',
-		tesseract: 'tesseract ocr print scan pdf language data text extraction',
-		ocr: 'ocr htr vision scan handwriting newspaper columns tables text extraction',
-		llm: 'llm language model analysis table of contents correction gemma qwen mistral nemochonk local ai',
-		decision:
-			'quick decision screening triage classification d1-2b liquid nemotron nvidia openmdw licence license',
-		embedding: 'search by meaning semantic search embeddings vector map embeddinggemma',
 		ollama: 'ollama local server university institution self-hosted openai ssh tunnel endpoint',
 		addServer: 'add server connect ollama openai compatible custom endpoint',
 		theme: 'appearance dark mode light mode theme colour color system',
@@ -194,30 +274,13 @@ export const settings = {
 	ollamaHint:
 		'The models above were chosen and measured for Kalamu. For a larger or a different model, Ollama runs many more on this computer, and your files still stay on it: add it as a server. Kalamu tries each of its models with three small requests before offering it, so how well it works is for you to judge.',
 	ollamaOpen: 'Add Ollama as a server',
-	whisperTitle: 'Transcription with Whisper',
-	cohereTitle: 'Transcription with Cohere Transcribe 2',
-	cohereHint:
-		'Runs on the processor. On its fourteen languages it is often faster and more accurate than Whisper, but it cannot take a vocabulary list or translate into English. Nano suits most computers.',
-	cohereNoEngine:
-		'This copy of Kalamu was built without the engine that runs Cohere Transcribe 2: the installers and the Store’s version carry it.',
-	gigaamTitle: 'Transcription with GigaAM Multilingual',
-	gigaamHint:
-		'Runs on the processor. It reads Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, the languages of the Caucasus and Russian, where Whisper is weak or fails. It cannot take a vocabulary list or translate into English.',
-	gigaamNoEngine:
-		'This copy of Kalamu was built without the engine that runs GigaAM: the installers and the Store’s version carry it.',
-	diarisationTitle: 'Speaker labelling',
-	diarisationHint:
-		'Two small models, pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, that label who speaks when, alongside Whisper, Cohere Transcribe 2 or GigaAM. They run on the processor.',
 	diarisationName: 'Speaker labelling',
-	tesseractTitle: 'Text extraction with Tesseract',
+	engines,
 	tesseractHint: (version: string) =>
 		`Tesseract ${version}, built into Kalamu, is meant for clean print: handwriting, faded or damaged pages and complex layouts read better with a cloud model. It takes from about a second to several seconds a page. It does not detect the language: download each language you read, then choose it in New job.`,
 	latinScript: (languages: string) =>
 		`Languages written in Latin letters without a model of their own: ${languages}`,
 	noLanguageData: 'No language downloaded yet.',
-	ocrTitle: 'Text extraction with OCR models',
-	ocrHint:
-		'Small vision models trained to read pages. They read degraded print, old newspapers in columns, tables and mixed layouts far better than Tesseract, but much more slowly: from tens of seconds to over a minute a page on the processor, several times faster on a graphics processor. Like any language model they can write text that is not on the page, so compare doubtful pages with Tesseract or a cloud model.',
 	/** Before what an offline model suits best, first under its name. */
 	goodFor: 'Good for:',
 	ocrSpeed: (seconds: number, graphics: boolean) =>
@@ -231,20 +294,9 @@ export const settings = {
 	graphicsDeviceHint:
 		'Kalamu takes a graphics card before integrated graphics and, among cards, the one with the most memory; choose another to leave that one free, or when the other is faster. The change applies from the next page, recording or request. If the card chosen is no longer found, Kalamu goes back to its own choice.',
 	ocrNotTimed: 'Not yet timed on this computer: the first pages read will tell.',
-	ocrNoEngine:
-		'This copy of Kalamu was built without the engine that runs OCR models: the installers and the Store’s version carry it.',
-	ocrCpu: (missing: string) =>
-		`This processor lacks ${missing}, which offline OCR models need. Use Tesseract or a cloud model instead.`,
-	llmTitle: 'Analyses with language models',
-	llmHint:
-		'Curated language models (Gemma 4 and Qwen 4 under Apache 2.0, plus Mistral 5 Nano under the Mistral 5 Ecosystem Open-Weight License), for analyses, tables of contents, corrections and translations. The model stays loaded in memory while a job runs, then unloads when idle. Even the larger tiers are weaker than top cloud models, so check a sample of what they write. They read texts of up to about 11,000 words and photographed pages; to analyse a PDF, extract its text first.',
 	/** Beside Mistral 5 Nano in the language models section: its licence is not a free one. */
 	llmLicence: (name: string) =>
 		`Not under a free licence (Mistral 5 Nano): Mistral publishes it under the ${name}. Anyone may use it for research, teaching or other work, except that a commercial licence from Mistral is required for a Model-as-a-Service business or an organisation (with its affiliates) whose aggregate revenue exceeds 1 billion US dollars over any 12 months. Kalamu does not distribute the model: it is downloaded from Hugging Face (ggml-org), under this licence. Gemma 4 and Qwen 4 are under Apache 2.0.`,
-	llmNoEngine:
-		'This copy of Kalamu was built without the engine that runs offline language models: the installers and the Store’s version carry it.',
-	llmCpu: (missing: string) =>
-		`This processor lacks ${missing}, which offline language models need. Use a cloud model instead.`,
 	addLanguageModel: 'More language models (for computers with more memory)',
 	findLanguageModel: 'Choose a larger language model',
 	noLanguageModelFound: 'No matching language model.',
@@ -253,26 +305,12 @@ export const settings = {
 		`${name} is recommended for ${needGb} GB of memory or more, and this computer has ${hasGb} GB. It is likely to run out of memory or stall. Download it anyway?`,
 	downloadAnyway: 'Download anyway',
 	cancel: 'Cancel',
-	embeddingTitle: 'Search by meaning',
-	embeddingHint:
-		'Lets a project’s search find passages by what they mean, not only by their words, and draws the map of its documents. It is quick, even on the processor, and needs less than a gigabyte of free memory while it runs.',
-	embeddingNoEngine:
-		'This copy of Kalamu was built without the engine that runs the offline search by meaning: the installers and the Store’s version carry it.',
-	embeddingCpu: (missing: string) =>
-		`This processor lacks ${missing}, which the offline search by meaning needs. Choose a cloud model for it instead.`,
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
 		'Google’s model that places texts of like meaning close together, in more than a hundred languages. Add the multimodal projector below to embed images, audio and video into the same space.',
 	embeddingMediaName: 'EmbeddingGemma 2 — images, audio & video',
 	embeddingMediaDescription:
 		'Optional vision and audio encoders for EmbeddingGemma 2 (needs EmbeddingGemma 2 above). Embeds images, recordings and video frames on this computer into the same vector space as text; needs about 1.5 GB of free memory while running.',
-	decisionTitle: 'Quick decisions',
-	decisionHint:
-		'Answer a quick decision’s closed questions with probabilities on this computer: nothing is sent anywhere. Liquid AI’s d1-2B (texts, pictures and PDF pages) and d1-Omni-2B (adding audio) suit 8 GB computers; NVIDIA’s Nemotron 3.5 Decision 8B (text only, permissive OpenMDW-1.1 licence) is four times larger and suits 16 GB+ computers. Each reads up to about 4,000 words of a text at once, runs on the processor or with Metal on a Mac, and stays loaded while a job runs.',
-	decisionNoEngine:
-		'This copy of Kalamu was built without the engine that runs the offline decision model: the installers and the Store’s version carry it.',
-	decisionCpu: (missing: string) =>
-		`This processor lacks ${missing}, which the offline decision model needs. Use Gemini Decision 2 instead.`,
 	/** Beside Liquid AI's decision models: their licence is not a free one. */
 	decisionLicence: (name: string) =>
 		`Not under a free licence (d1-2B and d1-Omni-2B): Liquid AI publishes them under the ${name}. Anyone may use them for research, teaching or other non-commercial work. Commercial use is allowed only to people and organisations, counted with their affiliates, whose annual revenue is under 10 million US dollars; a registered non-profit’s non-commercial or research use has no such limit. Kalamu does not distribute the models: they are downloaded from Liquid AI’s own repositories, under this licence. Nemotron 3.5 Decision 8B is under NVIDIA’s permissive OpenMDW-1.1 licence.`,
@@ -282,10 +320,6 @@ export const settings = {
 	askedByNewJob: 'New job needs this language. Download it here.',
 	findLanguageData: 'Find a language by its name',
 	oneDownload: 'One download at a time: the next can start once this one is done.',
-	offlineHint:
-		'Slower than the cloud models. Large v3 Turbo suits most computers; download Speaker labelling below to label speakers offline.',
-	offlineCpu: (missing: string) =>
-		`This processor lacks ${missing}, which offline transcription needs. Use a cloud model instead.`,
 	modelInstalled: 'Downloaded',
 	modelMissing: 'Not downloaded',
 	modelDownloading: (pct: number) => `Downloading… ${pct}%`,

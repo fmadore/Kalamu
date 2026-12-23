@@ -140,20 +140,7 @@ impl Host for AppHost {
     }
 
     fn offline(&self) -> OfflineEngines {
-        let state = self.app.state::<AppState>();
-        OfflineEngines {
-            models: state.models.clone(),
-            tessdata: state.tessdata.clone(),
-            llama: state.llama.clone(),
-            vision: state.vision.clone(),
-            llm: state.llm.clone(),
-            decisions: state.decisions.clone(),
-            embedder: state.embedder.clone(),
-            whisper: state.whisper.clone(),
-            cohere: state.cohere.clone(),
-            gigaam: state.gigaam.clone(),
-            diarizer: state.diarizer.clone(),
-        }
+        self.app.state::<AppState>().offline.clone()
     }
 
     fn embedders(&self) -> Vec<Arc<dyn kalamu_core::Embedder>> {

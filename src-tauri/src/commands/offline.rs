@@ -4,7 +4,8 @@
 //! by meaning's embedding model. Which engine a file is, and every download stopped, are
 //! `kalamu_shell::offline`'s, which `kalamu-cli offline` runs too.
 
-use kalamu_offline::{HardwareProfile, ModelStatus, ModelUsability};
+use kalamu_core::Task;
+use kalamu_offline::{EngineName, HardwareProfile, ModelStatus, ModelUsability};
 use serde::Serialize;
 use tauri::{Emitter, State};
 use ts_rs::TS;
@@ -12,31 +13,32 @@ use ts_rs::TS;
 use super::AppState;
 use crate::OFFLINE_DOWNLOAD_EVENT;
 use crate::errors::CmdResult;
-use kalamu_shell::offline::{cancel_downloads, graphics_choices, hardware_and_usability, manager};
+use kalamu_shell::offline::{
+    cancel_downloads, engines, graphics_choices, hardware_and_usability, manager,
+};
 use kalamu_shell::providers::Offline;
+
+/// One engine inside Kalamu, as `kalamu_shell::offline::engines` lists it.
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct OfflineEngine {
+    pub name: EngineName,
+    /// The task Settings lists it under, if it runs one.
+    pub task: Option<Task>,
+    /// Whether this copy of the app carries the program it runs with.
+    pub available: bool,
+    /// Its models, each counted with its encoder; for Tesseract its language data, each file
+    /// with the languages it reads.
+    pub models: Vec<ModelStatus>,
+}
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct OfflineStatus {
-    /// Whisper's speech models.
-    pub models: Vec<ModelStatus>,
-    /// Cohere Transcribe 2's speech models.
-    pub cohere_models: Vec<ModelStatus>,
-    /// GigaAM Multilingual's speech models.
-    pub gigaam_models: Vec<ModelStatus>,
-    /// Whether this copy of the app carries `transcribe-helper`, which runs Cohere Transcribe 2
-    /// and GigaAM.
-    pub transcribe_engine: bool,
-    /// Offline speaker diarisation shared by the speech models.
-    pub diarisation_models: Vec<ModelStatus>,
-    /// Tesseract's language data, each file with the languages it reads.
-    pub language_data: Vec<ModelStatus>,
+    /// Every engine, in the order Settings lists them.
+    pub engines: Vec<OfflineEngine>,
     /// The version of the Tesseract built into the app.
     pub tesseract_version: String,
-    /// The OCR vision models, each counted with its image encoder.
-    pub ocr_models: Vec<ModelStatus>,
-    /// Whether this copy of the app carries the engine that runs them.
-    pub ocr_engine: bool,
     /// Seconds a page has taken on this computer, by model, from the pages it read last, on
     /// the device that model's next page goes to.
     pub ocr_seconds_per_page: std::collections::BTreeMap<String, f32>,
@@ -51,26 +53,13 @@ pub struct OfflineStatus {
     /// first (Kalamu's own order), each once: those the OCR and language models can use, then
     /// any only Whisper can. Empty when there is none, or while they are still being asked.
     pub graphics_processors: Vec<String>,
-    /// The offline language models, each counted with its encoder.
-    pub llm_models: Vec<ModelStatus>,
-    /// Whether this copy of the app carries the programs that run them.
-    pub llm_engine: bool,
     /// Where each language model's next request goes: `cpu`, `metal` or `vulkan`.
     pub llm_devices: std::collections::BTreeMap<String, String>,
     /// The non-free licence carried by Mistral 5 Nano among the offline language models: its name
     /// and where it is read.
     pub llm_licence: Licence,
-    /// The decision models for quick decisions on this computer, each counted with its image
-    /// encoder.
-    pub decision_models: Vec<ModelStatus>,
-    /// Whether this copy of the app carries the server that runs them (`llama-server`).
-    pub decision_engine: bool,
     /// The decision models' licence, which the download names: its name and where it is read.
     pub decision_licence: Licence,
-    /// The embedding models of the search by meaning on this computer.
-    pub embedding_models: Vec<ModelStatus>,
-    /// Whether this copy of the app carries the program that runs them.
-    pub embedding_engine: bool,
     /// Whether something installed here can run a job without a key.
     pub can_work: bool,
     /// Instruction-set extensions this processor lacks; empty when Whisper can run here.
@@ -92,94 +81,65 @@ pub struct Licence {
 
 #[tauri::command]
 pub async fn offline_status(state: State<'_, AppState>) -> CmdResult<OfflineStatus> {
-    let engines = Engines::of(&state);
+    let offline = state.offline.clone();
     // Listing the models reads their folders: off the window's thread.
-    super::off_thread(move || Ok(engines.status())).await
+    super::off_thread(move || Ok(read(&offline))).await
 }
 
 /// The offline engines as they are now, for Settings and the diagnostics file.
 pub(crate) fn status(state: &AppState) -> OfflineStatus {
-    Engines::of(state).status()
+    read(&state.offline)
 }
 
-/// What [`status`] reads, taken from the app's state so it can be read on another thread: the
-/// engines as both shells hold them (`kalamu_shell::providers::Offline`).
-struct Engines(Offline);
-
-impl Engines {
-    fn of(state: &AppState) -> Self {
-        Self(Offline {
-            models: state.models.clone(),
-            tessdata: state.tessdata.clone(),
-            vision: state.vision.clone(),
-            llm: state.llm.clone(),
-            decisions: state.decisions.clone(),
-            embedder: state.embedder.clone(),
-            llama: state.llama.clone(),
-            whisper: state.whisper.clone(),
-            cohere: state.cohere.clone(),
-            gigaam: state.gigaam.clone(),
-            diarizer: state.diarizer.clone(),
-        })
-    }
-
-    fn status(&self) -> OfflineStatus {
-        let (hardware, model_usability) = hardware_and_usability(&self.0);
-        OfflineStatus {
-            models: self.0.models.list(),
-            cohere_models: self.0.cohere.models().list(),
-            gigaam_models: self.0.gigaam.models().list(),
-            transcribe_engine: self.0.cohere.available(),
-            diarisation_models: self.0.diarizer.models().list(),
-            language_data: self.0.tessdata.list(),
-            tesseract_version: kalamu_offline::Tesseract::version(),
-            ocr_models: self.0.vision.models().list(),
-            ocr_engine: self.0.vision.available(),
-            ocr_seconds_per_page: self.0.vision.speeds(),
-            ocr_devices: self
-                .0
-                .vision
-                .placements()
-                .into_iter()
-                .map(|(model, placement)| (model, placement.kind().to_owned()))
-                .collect(),
-            // The OCR models' graphics build, or else Whisper's helper: the one Settings choice
-            // covers both.
-            ocr_graphics_processor: self
-                .0
-                .llama
-                .graphics_processor()
-                .or_else(|| self.0.whisper.graphics_processor()),
-            graphics_processors: graphics_choices(
-                self.0.llama.graphics_processors(),
-                self.0.whisper.graphics_processors(),
-            ),
-            llm_models: self.0.llm.models().list(),
-            llm_engine: self.0.llm.available(),
-            llm_devices: self
-                .0
-                .llm
-                .placements()
-                .into_iter()
-                .map(|(model, placement)| (model, placement.kind().to_owned()))
-                .collect(),
-            llm_licence: Licence {
-                name: kalamu_offline::LLM_LICENCE.to_owned(),
-                url: kalamu_offline::LLM_LICENCE_URL.to_owned(),
-            },
-            decision_models: self.0.decisions.list(),
-            decision_engine: self.0.llm.decides(),
-            decision_licence: Licence {
-                name: kalamu_offline::DECISION_LICENCE.to_owned(),
-                url: kalamu_offline::DECISION_LICENCE_URL.to_owned(),
-            },
-            embedding_models: self.0.embedder.models().list(),
-            embedding_engine: self.0.embedder.available(),
-            can_work: self.0.can_work(),
-            missing_cpu: kalamu_offline::missing_features().to_vec(),
-            hardware,
-            model_usability,
-        }
+/// What Settings shows of `offline`; it reads the models' folders.
+fn read(offline: &Offline) -> OfflineStatus {
+    let (hardware, model_usability) = hardware_and_usability(offline);
+    OfflineStatus {
+        engines: engines(offline)
+            .into_iter()
+            .map(|engine| OfflineEngine {
+                name: engine.name,
+                task: engine.name.task(),
+                available: engine.available,
+                models: engine.models.list(),
+            })
+            .collect(),
+        tesseract_version: kalamu_offline::Tesseract::version(),
+        ocr_seconds_per_page: offline.vision.speeds(),
+        ocr_devices: offline
+            .vision
+            .placements()
+            .into_iter()
+            .map(|(model, placement)| (model, placement.kind().to_owned()))
+            .collect(),
+        // The OCR models' graphics build, or else Whisper's helper: the one Settings choice
+        // covers both.
+        ocr_graphics_processor: offline
+            .llama
+            .graphics_processor()
+            .or_else(|| offline.whisper.graphics_processor()),
+        graphics_processors: graphics_choices(
+            offline.llama.graphics_processors(),
+            offline.whisper.graphics_processors(),
+        ),
+        llm_devices: offline
+            .llm
+            .placements()
+            .into_iter()
+            .map(|(model, placement)| (model, placement.kind().to_owned()))
+            .collect(),
+        llm_licence: Licence {
+            name: kalamu_offline::LLM_LICENCE.to_owned(),
+            url: kalamu_offline::LLM_LICENCE_URL.to_owned(),
+        },
+        decision_licence: Licence {
+            name: kalamu_offline::DECISION_LICENCE.to_owned(),
+            url: kalamu_offline::DECISION_LICENCE_URL.to_owned(),
+        },
+        can_work: offline.can_work(),
+        missing_cpu: kalamu_offline::missing_features().to_vec(),
+        hardware,
+        model_usability,
     }
 }
 
@@ -208,7 +168,7 @@ pub async fn download_model(
     state: State<'_, AppState>,
     id: String,
 ) -> CmdResult<()> {
-    let models = manager(&Engines::of(&state).0, &id).clone();
+    let models = manager(&state.offline, &id).clone();
     let (said, of) = (models.clone(), id.clone());
     let saying = tauri::async_runtime::spawn(async move {
         let mut last = None;
@@ -234,11 +194,11 @@ pub async fn download_model(
 
 #[tauri::command]
 pub fn cancel_model_download(state: State<'_, AppState>) {
-    cancel_downloads(&Engines::of(&state).0);
+    cancel_downloads(&state.offline);
 }
 
 #[tauri::command]
 pub async fn remove_model(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    let models = manager(&Engines::of(&state).0, &id).clone();
+    let models = manager(&state.offline, &id).clone();
     super::off_thread(move || Ok(models.remove(&id)?)).await
 }

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { EngineName } from './bindings/EngineName.js';
+import type { HardwareProfile } from './bindings/HardwareProfile.js';
+import type { OfflineEngine } from './bindings/OfflineEngine.js';
 import type { OfflineModel } from './bindings/OfflineModel.js';
 import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import { settings as en } from './i18n/en/settings.js';
@@ -6,9 +9,12 @@ import { settings as fr } from './i18n/fr/settings.js';
 import {
 	allOf,
 	downloadedSummary,
+	hardwareSummary,
 	isKept,
 	keptFirst,
 	keptIds,
+	memoryGb,
+	modelsOf,
 	withDownload
 } from './offlineList.js';
 
@@ -23,32 +29,26 @@ const file = (id: string, over: Partial<OfflineModel> = {}): OfflineModel => ({
 	...over
 });
 
+const engine = (name: EngineName, ...models: OfflineModel[]): OfflineEngine => ({
+	name,
+	task: null,
+	available: true,
+	models
+});
+
 const status = (over: Partial<OfflineStatus> = {}): OfflineStatus => ({
-	models: [],
-	cohere_models: [],
-	transcribe_engine: true,
-	gigaam_models: [],
-	diarisation_models: [],
-	language_data: [],
+	engines: [],
 	tesseract_version: '5.5.1',
-	ocr_models: [],
-	ocr_engine: true,
 	ocr_seconds_per_page: {},
 	ocr_devices: {},
 	ocr_graphics_processor: null,
 	graphics_processors: [],
-	llm_models: [],
-	llm_engine: true,
 	llm_devices: {},
 	llm_licence: {
 		name: 'Mistral 5 Ecosystem Open-Weight License',
 		url: 'https://huggingface.co/'
 	},
-	decision_models: [],
-	decision_engine: true,
 	decision_licence: { name: 'LFM Open License v1.0', url: 'https://huggingface.co/' },
-	embedding_models: [],
-	embedding_engine: true,
 	can_work: true,
 	missing_cpu: [],
 	hardware: {
@@ -85,11 +85,13 @@ describe('Settings › Offline models, installed first', () => {
 
 	it('takes the kept ids from every engine, leaving Tesseract’s languages to their own order', () => {
 		const s = status({
-			models: [file('whisper-base', { installed: true }), file('whisper-small')],
-			ocr_models: [file('glm-ocr', { downloaded_bytes: 5 })],
-			llm_models: [file('gemma-4-e2b', { downloading: true })],
-			decision_models: [file('d1-2b', { installed: true })],
-			language_data: [file('fra', { installed: true })]
+			engines: [
+				engine('whisper', file('whisper-base', { installed: true }), file('whisper-small')),
+				engine('tesseract', file('fra', { installed: true })),
+				engine('ocr', file('glm-ocr', { downloaded_bytes: 5 })),
+				engine('language', file('gemma-4-e2b', { downloading: true })),
+				engine('decision', file('d1-2b', { installed: true }))
+			]
 		});
 		expect([...keptIds(s)].sort()).toEqual(['d1-2b', 'gemma-4-e2b', 'glm-ocr', 'whisper-base']);
 		expect(allOf(s).map((f) => f.id)).toContain('fra');
@@ -139,14 +141,47 @@ describe('the summary line in words', () => {
 describe('a download saying how far it has come', () => {
 	it('moves the one model, whichever engine lists it, and leaves the others as they are', () => {
 		const before = status({
-			models: [file('base'), file('small')],
-			embedding_models: [file('gemma')]
+			engines: [engine('whisper', file('base'), file('small')), engine('embedding', file('gemma'))]
 		});
 		const after = withDownload(before, { id: 'gemma', downloaded_bytes: 500 });
-		expect(after.embedding_models[0]).toMatchObject({ downloading: true, downloaded_bytes: 500 });
-		expect(after.models).toBe(before.models);
+		expect(modelsOf(after, 'embedding')[0]).toMatchObject({
+			downloading: true,
+			downloaded_bytes: 500
+		});
+		expect(modelsOf(after, 'whisper')).toBe(modelsOf(before, 'whisper'));
 		// The same figure again changes nothing, nor does a model the status does not list.
 		expect(withDownload(after, { id: 'gemma', downloaded_bytes: 500 })).toBe(after);
 		expect(withDownload(after, { id: 'unknown', downloaded_bytes: 1 })).toBe(after);
+	});
+});
+
+describe('this computer in a line', () => {
+	const gb = 1024 ** 3;
+	const computer = (over: Partial<HardwareProfile> = {}): HardwareProfile => ({
+		system_memory_bytes: 15.7 * gb,
+		graphics_name: null,
+		graphics_memory_bytes: null,
+		unified_memory: false,
+		graphics_active: false,
+		...over
+	});
+
+	it('says nothing while the memory is not known', () => {
+		expect(hardwareSummary(null)).toBe('');
+		expect(hardwareSummary(computer({ system_memory_bytes: 0 }))).toBe('');
+		expect(memoryGb(undefined)).toBe(0);
+	});
+
+	it('names the graphics processor only when it is used, with memory of its own', () => {
+		const card = { graphics_name: 'RTX 4070', graphics_memory_bytes: 12 * gb };
+		expect(memoryGb(computer())).toBe(16);
+		expect(hardwareSummary(computer(card))).toBe(en.hardwareSummary(16, en.hardwareProcessorOnly));
+		expect(hardwareSummary(computer({ ...card, graphics_active: true }))).toBe(
+			en.hardwareSummary(16, 'RTX 4070 (12 GB)')
+		);
+		const apple = { graphics_name: 'Apple Silicon (Metal)', graphics_memory_bytes: 16 * gb };
+		expect(
+			hardwareSummary(computer({ ...apple, unified_memory: true, graphics_active: true }))
+		).toBe(en.hardwareSummary(16, 'Apple Silicon (Metal)'));
 	});
 });

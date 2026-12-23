@@ -5,41 +5,75 @@
 
 use std::collections::BTreeMap;
 
-use kalamu_offline::{HardwareProfile, ModelManager, ModelUsability, estimate_model};
+use kalamu_offline::{EngineName, HardwareProfile, ModelManager, ModelUsability, estimate_model};
 
 use super::providers::Offline;
 
-/// Each engine's files, in the order Settings lists them, by the name the command line gives
-/// each engine.
-pub fn engines(offline: &Offline) -> [(&'static str, &ModelManager); 9] {
-    [
-        ("whisper", &offline.models),
-        ("cohere", offline.cohere.models()),
-        ("gigaam", offline.gigaam.models()),
-        ("diarisation", offline.diarizer.models()),
-        ("tesseract", &offline.tessdata),
-        ("ocr", offline.vision.models()),
-        ("language", offline.llm.models()),
-        ("decision", &offline.decisions),
-        ("embedding", offline.embedder.models()),
-    ]
+/// One engine inside Kalamu, as Settings and the command line list it.
+pub struct Engine<'a> {
+    /// The name both shells know it by.
+    pub name: EngineName,
+    /// Its files.
+    pub models: &'a ModelManager,
+    /// Whether this copy of Kalamu carries the program it runs with; true for one built in.
+    pub available: bool,
 }
 
-/// The engine whose file `id` is: Tesseract's language data, Cohere Transcribe 2's, GigaAM's or
-/// the diarisation's, an OCR, language, decision or embedding model or, failing those, Whisper's models,
-/// which report an unknown id.
+/// Every engine, in the order Settings lists them: the one list both shells read.
+pub fn engines(offline: &Offline) -> Vec<Engine<'_>> {
+    let engine = |name, models, available| Engine {
+        name,
+        models,
+        available,
+    };
+    let mut engines = vec![engine(EngineName::Whisper, &offline.models, true)];
+    engines.extend(
+        offline
+            .transcribers
+            .iter()
+            .map(|t| engine(t.family().engine, t.models(), t.available())),
+    );
+    engines.extend([
+        engine(EngineName::Diarisation, offline.diarizer.models(), true),
+        engine(EngineName::Tesseract, &offline.tessdata, true),
+        engine(
+            EngineName::Ocr,
+            offline.vision.models(),
+            offline.vision.available(),
+        ),
+        engine(
+            EngineName::Language,
+            offline.llm.models(),
+            offline.llm.available(),
+        ),
+        engine(
+            EngineName::Decision,
+            &offline.decisions,
+            offline.llm.decides(),
+        ),
+        engine(
+            EngineName::Embedding,
+            offline.embedder.models(),
+            offline.embedder.available(),
+        ),
+    ]);
+    engines
+}
+
+/// The files of the engine `id` belongs to or, failing that, Whisper's, which report an unknown
+/// id.
 pub fn manager<'a>(offline: &'a Offline, id: &str) -> &'a ModelManager {
     engines(offline)
         .into_iter()
-        .skip(1)
-        .find(|(_, manager)| manager.find(id).is_some())
-        .map_or(&offline.models, |(_, manager)| manager)
+        .map(|engine| engine.models)
+        .find(|models| models.find(id).is_some())
+        .unwrap_or(&offline.models)
 }
 
 /// Stops the download under way, whichever engine's it is.
 pub fn cancel_downloads(offline: &Offline) {
-    for (_, manager) in engines(offline) {
-        manager.cancel_download();
+    for engine in engines(offline) {
+        engine.models.cancel_download();
     }
 }
 
@@ -50,8 +84,8 @@ pub fn hardware_and_usability(
 ) -> (HardwareProfile, BTreeMap<String, ModelUsability>) {
     let hardware = offline.llama.hardware();
     let mut usability = BTreeMap::new();
-    for (_, manager) in engines(offline) {
-        for model in manager.list() {
+    for engine in engines(offline) {
+        for model in engine.models.list() {
             if let Some(fit) = estimate_model(&hardware, &model.id) {
                 usability.insert(model.id, fit);
             }
@@ -73,8 +107,26 @@ pub fn graphics_choices(llama: Vec<String>, whisper: Vec<String>) -> Vec<String>
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_engine_s_folder_counts_as_models_in_storage() {
+        let data = tempfile::tempdir().unwrap();
+        let offline = crate::providers::offline(data.path(), &[], false, None);
+        let engines = engines(&offline);
+        assert_eq!(engines.len(), 9);
+        for engine in engines {
+            let folder = engine.models.dir().strip_prefix(data.path()).unwrap();
+            assert_eq!(
+                kalamu_storage::part_of(&folder.join("model.gguf")),
+                kalamu_storage::Part::Models,
+                "{}",
+                engine.name
+            );
+        }
+    }
 
     #[test]
     fn each_graphics_processor_is_offered_once_in_kalamu_s_order() {

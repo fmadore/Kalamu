@@ -2,46 +2,17 @@
 import type { HardwareProfile } from "./HardwareProfile";
 import type { Licence } from "./Licence";
 import type { ModelUsability } from "./ModelUsability";
-import type { OfflineModel } from "./OfflineModel";
+import type { OfflineEngine } from "./OfflineEngine";
 
 export type OfflineStatus = { 
 /**
- * Whisper's speech models.
+ * Every engine, in the order Settings lists them.
  */
-models: Array<OfflineModel>, 
-/**
- * Cohere Transcribe 2's speech models.
- */
-cohere_models: Array<OfflineModel>, 
-/**
- * GigaAM Multilingual's speech models.
- */
-gigaam_models: Array<OfflineModel>, 
-/**
- * Whether this copy of the app carries `transcribe-helper`, which runs Cohere Transcribe 2
- * and GigaAM.
- */
-transcribe_engine: boolean, 
-/**
- * Offline speaker diarisation shared by the speech models.
- */
-diarisation_models: Array<OfflineModel>, 
-/**
- * Tesseract's language data, each file with the languages it reads.
- */
-language_data: Array<OfflineModel>, 
+engines: Array<OfflineEngine>, 
 /**
  * The version of the Tesseract built into the app.
  */
 tesseract_version: string, 
-/**
- * The OCR vision models, each counted with its image encoder.
- */
-ocr_models: Array<OfflineModel>, 
-/**
- * Whether this copy of the app carries the engine that runs them.
- */
-ocr_engine: boolean, 
 /**
  * Seconds a page has taken on this computer, by model, from the pages it read last, on
  * the device that model's next page goes to.
@@ -65,14 +36,6 @@ ocr_graphics_processor: string | null,
  */
 graphics_processors: Array<string>, 
 /**
- * The offline language models, each counted with its encoder.
- */
-llm_models: Array<OfflineModel>, 
-/**
- * Whether this copy of the app carries the programs that run them.
- */
-llm_engine: boolean, 
-/**
  * Where each language model's next request goes: `cpu`, `metal` or `vulkan`.
  */
 llm_devices: { [key in string]: string }, 
@@ -82,26 +45,9 @@ llm_devices: { [key in string]: string },
  */
 llm_licence: Licence, 
 /**
- * The decision models for quick decisions on this computer, each counted with its image
- * encoder.
- */
-decision_models: Array<OfflineModel>, 
-/**
- * Whether this copy of the app carries the server that runs them (`llama-server`).
- */
-decision_engine: boolean, 
-/**
  * The decision models' licence, which the download names: its name and where it is read.
  */
 decision_licence: Licence, 
-/**
- * The embedding models of the search by meaning on this computer.
- */
-embedding_models: Array<OfflineModel>, 
-/**
- * Whether this copy of the app carries the program that runs them.
- */
-embedding_engine: boolean, 
 /**
  * Whether something installed here can run a job without a key.
  */

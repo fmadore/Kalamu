@@ -1,6 +1,7 @@
 // What New job's diagram shows: the steps of a task's work, with the researcher's own files once
 // they are added, and the measures its drawings are laid out by. Pure, so it is tested without
-// the app; PipelineDiagram.svelte draws it.
+// the app; PipelineDiagram.svelte shows them, each step drawn by PipelineDrawing.svelte or laid out by
+// PipelineLayout.svelte.
 
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { SourceFile } from './bindings/SourceFile.js';
@@ -36,6 +37,15 @@ export type Art =
 	| 'text'
 	| 'translate'
 	| 'beside';
+
+const LAID_OUT = ['toc', 'fields', 'table', 'rows', 'link', 'send'] as const satisfies Art[];
+
+/** The steps laid out as tables, cards or words, by PipelineLayout; the others are pictures. */
+export type LaidOut = (typeof LAID_OUT)[number];
+
+export function isLaidOut(art: Art): art is LaidOut {
+	return (LAID_OUT as readonly Art[]).includes(art);
+}
 
 /** `detail` names the user's file, in mono; `note` adds what the step does with it; `also`
  * marks a second result beside the one before it rather than a step after it. */

@@ -121,7 +121,7 @@ pub(super) fn answer(printed: &str) -> &str {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::llm::RECIPES;
+    use crate::llm::models::RECIPES;
     use crate::llm::tests::summary;
     use kalamu_core::{FieldValue, ProcessOutput, structured};
 

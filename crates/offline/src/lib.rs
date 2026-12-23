@@ -14,6 +14,7 @@ mod diagnostics;
 mod diarize;
 mod download;
 mod embed;
+mod engine_name;
 mod hardware;
 mod host;
 mod llama;
@@ -48,6 +49,7 @@ pub use embed::{
     DIMENSIONS as EMBEDDING_DIMENSIONS, EMBEDDING, EMBEDDING_ID, EMBEDDING_MEDIA_ID,
     EMBEDDING_MODELS, LocalEmbedder, MAX_CHARS as EMBEDDING_MAX_CHARS,
 };
+pub use engine_name::EngineName;
 pub use hardware::{
     HardwareProfile, MemoryRequirement, ModelUsability, UsabilityLevel, UsabilityReason,
     estimate_model, estimate_usability, model_requirement, total_system_memory_bytes,
@@ -63,7 +65,8 @@ pub use models::{MODELS, ModelFile, ModelManager, ModelSet, ModelStatus, VAD, WH
 pub use tessdata::{TESSDATA, for_language as tessdata_for_language};
 pub use tesseract::{MODEL as TESSERACT_MODEL, TESSERACT_ID, Tesseract};
 pub use transcribe_cpp::{
-    COHERE, COHERE_FAMILY, COHERE_ID, Family, GIGAAM, GIGAAM_FAMILY, GIGAAM_ID, TranscribeCpp,
+    COHERE, COHERE_FAMILY, COHERE_ID, FAMILIES, Family, GIGAAM, GIGAAM_FAMILY, GIGAAM_ID,
+    TranscribeCpp,
 };
 pub use vision::{VISION, VISION_ID, VISION_MODELS, Vision};
 pub use whisper::{PROVIDER_ID, Whisper};

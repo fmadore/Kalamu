@@ -351,84 +351,198 @@ export function installMock(): void {
 					: { results: 1284, bytes: 48_620_000 };
 			case 'offline_status':
 				return {
-					models: catalog.models
-						.filter((mod) => mod.provider === 'whisper')
-						.map((mod, i) => ({
-							id: mod.id,
-							bytes: [574_041_195, 1_081_140_203, 190_085_487, 59_707_625][i] ?? 0,
-							installed: installedOffline(i === 0, i === 0),
-							downloading: i === 2 && whisperDownloading && offline === null,
-							downloaded_bytes: i === 2 ? 71_000_000 : 0,
-							in_use: false,
-							languages: []
-						})),
-					cohere_models: catalog.models
-						.filter((mod) => mod.provider === 'cohere-transcribe')
-						.map((mod, i) => ({
-							id: mod.id,
-							bytes: [527_797_280, 1_404_711_296][i] ?? 0,
-							installed: installedOffline(i === 0),
-							downloading: false,
-							downloaded_bytes: 0,
-							in_use: false,
-							languages: []
-						})),
-					gigaam_models: catalog.models
-						.filter((mod) => mod.provider === 'gigaam')
-						.map((mod) => ({
-							id: mod.id,
-							bytes: 827_548_800,
-							installed: installedOffline(false),
-							downloading: false,
-							downloaded_bytes: 0,
-							in_use: false,
-							languages: []
-						})),
-					transcribe_engine: true,
-					diarisation_models: [
+					engines: [
 						{
-							id: 'speaker-diarisation',
-							bytes: 32_523_222,
-							installed: diarisation.installed,
-							downloading: diarisation.downloading,
-							downloaded_bytes: diarisation.received,
-							in_use: false,
-							languages: []
+							name: 'whisper',
+							task: 'audio_transcription',
+							available: true,
+							models: catalog.models
+								.filter((mod) => mod.provider === 'whisper')
+								.map((mod, i) => ({
+									id: mod.id,
+									bytes: [574_041_195, 1_081_140_203, 190_085_487, 59_707_625][i] ?? 0,
+									installed: installedOffline(i === 0, i === 0),
+									downloading: i === 2 && whisperDownloading && offline === null,
+									downloaded_bytes: i === 2 ? 71_000_000 : 0,
+									in_use: false,
+									languages: []
+								}))
+						},
+						{
+							name: 'cohere',
+							task: 'audio_transcription',
+							available: true,
+							models: catalog.models
+								.filter((mod) => mod.provider === 'cohere-transcribe')
+								.map((mod, i) => ({
+									id: mod.id,
+									bytes: [527_797_280, 1_404_711_296][i] ?? 0,
+									installed: installedOffline(i === 0),
+									downloading: false,
+									downloaded_bytes: 0,
+									in_use: false,
+									languages: []
+								}))
+						},
+						{
+							name: 'gigaam',
+							task: 'audio_transcription',
+							available: true,
+							models: catalog.models
+								.filter((mod) => mod.provider === 'gigaam')
+								.map((mod) => ({
+									id: mod.id,
+									bytes: 827_548_800,
+									installed: installedOffline(false),
+									downloading: false,
+									downloaded_bytes: 0,
+									in_use: false,
+									languages: []
+								}))
+						},
+						{
+							name: 'diarisation',
+							task: null,
+							available: true,
+							models: [
+								{
+									id: 'speaker-diarisation',
+									bytes: 32_523_222,
+									installed: diarisation.installed,
+									downloading: diarisation.downloading,
+									downloaded_bytes: diarisation.received,
+									in_use: false,
+									languages: []
+								}
+							]
+						},
+						// French and English downloaded, the Latin script model not yet.
+						{
+							name: 'tesseract',
+							task: 'text_extraction',
+							available: true,
+							models: [
+								['tesseract-fra', ['fr'], 3_972_885, true],
+								['tesseract-eng', ['en'], 15_400_601, true],
+								['tesseract-ara', ['ar'], 12_603_724, false],
+								['tesseract-latin', ['ha', 'mos', 'wo', 'bm', 'dyu'], 101_402_885, false]
+							].map(([id, languages, bytes, installed]) => ({
+								id: id as string,
+								bytes: bytes as number,
+								installed: installedOffline(installed as boolean),
+								downloading: false,
+								downloaded_bytes: 0,
+								in_use: false,
+								languages: languages as string[]
+							}))
+						},
+						// LightOnOCR downloaded and timed on this computer; GLM-OCR's download stopped
+						// part-way, what it received kept.
+						{
+							name: 'ocr',
+							task: 'text_extraction',
+							available: true,
+							models: [
+								['lightonocr-3-1b', 1_088_895_872, true, 0],
+								['lightonocr-3-4b', 4_849_297_920, false, 0],
+								['glm-ocr', 1_434_837_056, false, 512_000_000],
+								['soma-1x-lite', 2_680_238_368, false, 0]
+							].map(([id, bytes, installed, kept]) => ({
+								id: id as string,
+								bytes: bytes as number,
+								installed: installedOffline(installed as boolean),
+								downloading: false,
+								downloaded_bytes: kept as number,
+								in_use: false,
+								languages: []
+							}))
+						},
+						// Gemma 4 E4B downloaded, E2B and larger curated tiers not.
+						{
+							name: 'language',
+							task: 'analysis',
+							available: true,
+							models: [
+								['gemma-4-e4b', 6_146_493_536, true],
+								['gemma-4-e2b', 4_336_349_920, false],
+								['gemma-4-12b', 7_150_994_912, false],
+								['gemma-4-26b', 15_634_191_744, false],
+								['gemma-4-31b', 18_851_727_936, false],
+								['qwen-4-35b-a3b', 38_207_465_984, false],
+								['mistral-5-nano', 55_209_830_784, false]
+							].map(([id, bytes, installed]) => ({
+								id: id as string,
+								bytes: bytes as number,
+								installed: installedOffline(installed as boolean),
+								downloading: false,
+								downloaded_bytes: 0,
+								in_use: false,
+								languages: []
+							}))
+						},
+						// The decision models for quick decisions, not downloaded.
+						{
+							name: 'decision',
+							task: 'quick_decision',
+							available: true,
+							models: [
+								{
+									id: 'd1-2b',
+									bytes: 2_049_273_920,
+									installed: installedOffline(false),
+									downloading: false,
+									downloaded_bytes: 0,
+									in_use: false,
+									languages: []
+								},
+								{
+									id: 'd1-omni-2b',
+									bytes: 2_172_347_072,
+									installed: installedOffline(false),
+									downloading: false,
+									downloaded_bytes: 0,
+									in_use: false,
+									languages: []
+								},
+								{
+									id: 'nemotron-3.5-decision-8b',
+									bytes: 5_765_711_136,
+									installed: installedOffline(false),
+									downloading: false,
+									downloaded_bytes: 0,
+									in_use: false,
+									languages: []
+								}
+							]
+						},
+						// The search by meaning's model, not downloaded until asked.
+						{
+							name: 'embedding',
+							task: null,
+							available: true,
+							models: [
+								{
+									id: 'embeddinggemma-2',
+									bytes: 309_855_456,
+									installed: embedding.installed,
+									downloading: embedding.downloading,
+									downloaded_bytes: embedding.received,
+									in_use: false,
+									languages: []
+								},
+								{
+									id: 'embeddinggemma-2-media',
+									bytes: 554_821_056,
+									installed: installedOffline(false),
+									downloading: false,
+									downloaded_bytes: 0,
+									in_use: false,
+									languages: []
+								}
+							]
 						}
 					],
-					// French and English downloaded, the Latin script model not yet.
-					language_data: [
-						['tesseract-fra', ['fr'], 3_972_885, true],
-						['tesseract-eng', ['en'], 15_400_601, true],
-						['tesseract-ara', ['ar'], 12_603_724, false],
-						['tesseract-latin', ['ha', 'mos', 'wo', 'bm', 'dyu'], 101_402_885, false]
-					].map(([id, languages, bytes, installed]) => ({
-						id: id as string,
-						bytes: bytes as number,
-						installed: installedOffline(installed as boolean),
-						downloading: false,
-						downloaded_bytes: 0,
-						in_use: false,
-						languages: languages as string[]
-					})),
 					tesseract_version: '5.5.2',
-					// LightOnOCR downloaded and timed on this computer; GLM-OCR's download stopped
-					// part-way, what it received kept.
-					ocr_models: [
-						['lightonocr-3-1b', 1_088_895_872, true, 0],
-						['lightonocr-3-4b', 4_849_297_920, false, 0],
-						['glm-ocr', 1_434_837_056, false, 512_000_000],
-						['soma-1x-lite', 2_680_238_368, false, 0]
-					].map(([id, bytes, installed, kept]) => ({
-						id: id as string,
-						bytes: bytes as number,
-						installed: installedOffline(installed as boolean),
-						downloading: false,
-						downloaded_bytes: kept as number,
-						in_use: false,
-						languages: []
-					})),
-					ocr_engine: true,
 					ocr_seconds_per_page: { 'lightonocr-3-1b': 38.4 },
 					ocr_devices: {
 						'lightonocr-3-1b': 'cpu',
@@ -439,25 +553,6 @@ export function installMock(): void {
 					ocr_graphics_processor:
 						cardChosen !== null && cards.includes(cardChosen) ? cardChosen : (cards[0] ?? null),
 					graphics_processors: cards,
-					// Gemma 4 E4B downloaded, E2B and larger curated tiers not.
-					llm_models: [
-						['gemma-4-e4b', 6_146_493_536, true],
-						['gemma-4-e2b', 4_336_349_920, false],
-						['gemma-4-12b', 7_150_994_912, false],
-						['gemma-4-26b', 15_634_191_744, false],
-						['gemma-4-31b', 18_851_727_936, false],
-						['qwen-4-35b-a3b', 38_207_465_984, false],
-						['mistral-5-nano', 55_209_830_784, false]
-					].map(([id, bytes, installed]) => ({
-						id: id as string,
-						bytes: bytes as number,
-						installed: installedOffline(installed as boolean),
-						downloading: false,
-						downloaded_bytes: 0,
-						in_use: false,
-						languages: []
-					})),
-					llm_engine: true,
 					llm_devices: {
 						'gemma-4-e4b': 'cpu',
 						'gemma-4-e2b': 'cpu',
@@ -471,59 +566,6 @@ export function installMock(): void {
 						name: 'Mistral 5 Ecosystem Open-Weight License',
 						url: 'https://huggingface.co/ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF/blob/f3fb9c7ea5b4f026692ac12c81666e7692a6ed2b/LICENSE.md'
 					},
-					// The search by meaning's model, not downloaded until asked.
-					embedding_models: [
-						{
-							id: 'embeddinggemma-2',
-							bytes: 309_855_456,
-							installed: embedding.installed,
-							downloading: embedding.downloading,
-							downloaded_bytes: embedding.received,
-							in_use: false,
-							languages: []
-						},
-						{
-							id: 'embeddinggemma-2-media',
-							bytes: 554_821_056,
-							installed: installedOffline(false),
-							downloading: false,
-							downloaded_bytes: 0,
-							in_use: false,
-							languages: []
-						}
-					],
-					embedding_engine: true,
-					// The decision models for quick decisions, not downloaded.
-					decision_models: [
-						{
-							id: 'd1-2b',
-							bytes: 2_049_273_920,
-							installed: installedOffline(false),
-							downloading: false,
-							downloaded_bytes: 0,
-							in_use: false,
-							languages: []
-						},
-						{
-							id: 'd1-omni-2b',
-							bytes: 2_172_347_072,
-							installed: installedOffline(false),
-							downloading: false,
-							downloaded_bytes: 0,
-							in_use: false,
-							languages: []
-						},
-						{
-							id: 'nemotron-3.5-decision-8b',
-							bytes: 5_765_711_136,
-							installed: installedOffline(false),
-							downloading: false,
-							downloaded_bytes: 0,
-							in_use: false,
-							languages: []
-						}
-					],
-					decision_engine: true,
 					decision_licence: {
 						name: 'LFM Open License v1.0',
 						url: 'https://huggingface.co/LiquidAI/d1-2B-GGUF/blob/929bede74eacc1f46df9785207e979717818c639/LICENSE'

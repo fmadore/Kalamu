@@ -4,10 +4,13 @@
 
 import type { Catalog } from './bindings/Catalog.js';
 import type { EmbeddingModel } from './bindings/EmbeddingModel.js';
+import type { EngineName } from './bindings/EngineName.js';
 import type { ModelInfo } from './bindings/ModelInfo.js';
+import type { OfflineEngine } from './bindings/OfflineEngine.js';
 import type { OfflineModel } from './bindings/OfflineModel.js';
 import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import type { Task } from './bindings/Task.js';
+import { engineOf, modelsOf } from './offlineList.js';
 
 export type OfflineTaskKey =
 	'audio_transcription' | 'text_extraction' | 'analysis' | 'quick_decision' | 'meaning';
@@ -94,6 +97,11 @@ export function taskAnchor(task: OfflineTaskKey): string {
 	return `offline-task-${task}`;
 }
 
+/** An engine's heading. */
+export function engineAnchor(name: EngineName): string {
+	return `offline-${name}`;
+}
+
 export function modelAnchor(id: string): string {
 	return `offline-model-${id}`;
 }
@@ -156,7 +164,7 @@ function isDownloadableTaskModel(mod: ModelInfo, task: Task): boolean {
 }
 
 function modelSpeed(id: string, offline: OfflineStatus): SuggestedSpeed | null {
-	if (offline.ocr_models.some((s) => s.id === id)) {
+	if (modelsOf(offline, 'ocr').some((s) => s.id === id)) {
 		const device: DeviceKind = (offline.ocr_devices[id] ?? 'cpu') === 'cpu' ? 'cpu' : 'graphics';
 		const raw = offline.ocr_seconds_per_page[id];
 		if (raw !== undefined) {
@@ -164,7 +172,7 @@ function modelSpeed(id: string, offline: OfflineStatus): SuggestedSpeed | null {
 		}
 		return { kind: 'untimed', device };
 	}
-	if (offline.llm_models.some((s) => s.id === id)) {
+	if (modelsOf(offline, 'language').some((s) => s.id === id)) {
 		const rawDevice = offline.llm_devices[id];
 		if (rawDevice !== undefined) {
 			return { kind: 'device', device: rawDevice === 'cpu' ? 'cpu' : 'graphics' };
@@ -243,25 +251,22 @@ function buildSuggestedFromModel(
 	starting: string | null
 ): SuggestedModelInfo {
 	const { mod, status, enginePresent, needsCpu } = candidate;
+	const languageData = modelsOf(offline, 'tesseract');
 	let size: SuggestedSize | null = null;
 	if (status) {
 		size = { kind: 'bytes', bytes: Number(status.bytes) };
-	} else if (mod.provider === 'tesseract' && offline.language_data.length > 0) {
-		const sizes = offline.language_data.map((d) => Number(d.bytes));
+	} else if (mod.provider === 'tesseract' && languageData.length > 0) {
+		const sizes = languageData.map((d) => Number(d.bytes));
 		size = { kind: 'range', minBytes: Math.min(...sizes), maxBytes: Math.max(...sizes) };
 	}
 	const isTesseract = mod.provider === 'tesseract';
-	const tesseractDownloading = isTesseract
-		? offline.language_data.find((d) => d.downloading)
-		: undefined;
+	const tesseractDownloading = isTesseract ? languageData.find((d) => d.downloading) : undefined;
 	const tesseractStarting = isTesseract
-		? offline.language_data.find((d) => d.id === starting && !d.downloading)
+		? languageData.find((d) => d.id === starting && !d.downloading)
 		: undefined;
-	const tesseractInstalled = isTesseract && offline.language_data.some((d) => d.installed);
+	const tesseractInstalled = isTesseract && languageData.some((d) => d.installed);
 	const tesseractInterrupted = isTesseract
-		? offline.language_data.find(
-				(d) => !d.installed && !d.downloading && Number(d.downloaded_bytes) > 0
-			)
+		? languageData.find((d) => !d.installed && !d.downloading && Number(d.downloaded_bytes) > 0)
 		: undefined;
 	const state: OfflineRowState = isTesseract
 		? tesseractStarting
@@ -297,12 +302,13 @@ function buildSuggestedEmbedding(
 	starting: string | null,
 	lookup: OfflineNameLookup
 ): SuggestedModelInfo | null {
-	if (offline.embedding_models.length === 0) return null;
+	const models = modelsOf(offline, 'embedding');
+	if (models.length === 0) return null;
 	const catalogEntries = (catalog.embedding_models ?? []).filter((e) => e.local);
 	let entry: EmbeddingModel | undefined;
 	let status: OfflineModel | undefined;
 	for (const candidate of catalogEntries) {
-		const found = findStatus(offline.embedding_models, candidate.id);
+		const found = findStatus(models, candidate.id);
 		if (found) {
 			entry = candidate;
 			status = found;
@@ -310,11 +316,11 @@ function buildSuggestedEmbedding(
 		}
 	}
 	if (!status) {
-		status = offline.embedding_models[0];
+		status = models[0];
 	}
 	const isMedia = status.id === 'embeddinggemma-2-media';
 	const name = entry?.name ?? (isMedia ? lookup.embeddingMediaName : lookup.embeddingName);
-	const enginePresent = isMedia ? offline.decision_engine : offline.embedding_engine;
+	const enginePresent = engineOf(offline, isMedia ? 'decision' : 'embedding')?.available ?? false;
 	const limits: SuggestedLimit[] = [];
 	if (!enginePresent) {
 		limits.push({ kind: 'blocked_engine' });
@@ -356,6 +362,46 @@ function tallyStatuses(
 	return { installed, downloading, interrupted };
 }
 
+/** The part of the page an engine is listed under. */
+export function sectionOf(engine: OfflineEngine): OfflineTaskKey {
+	if (engine.name === 'diarisation') return 'audio_transcription';
+	if (engine.name === 'embedding') return 'meaning';
+	return engine.task as OfflineTaskKey;
+}
+
+/** What the page lists of an engine: the models the catalogue offers, or every file of an engine
+ *  whose files the app names itself (Tesseract's languages, the speaker labelling, the search by
+ *  meaning). */
+export function listedModels(engine: OfflineEngine, local: ModelInfo[]): OfflineModel[] {
+	if (engine.name === 'diarisation' || engine.name === 'embedding') return engine.models;
+	if (engine.name === 'tesseract') {
+		return local.some((m) => m.provider === 'tesseract') ? engine.models : [];
+	}
+	return engine.models.filter((s) => local.some((m) => m.id === s.id));
+}
+
+/** The models an engine could be suggested for a task by, in the catalogue's order. */
+function candidatesOf(
+	engine: OfflineEngine,
+	task: Task,
+	local: ModelInfo[],
+	missingCpu: boolean
+): Candidate[] {
+	// Tesseract is built in and runs on any processor; its languages are downloaded, not itself.
+	const builtIn = engine.name === 'tesseract';
+	if (builtIn && engine.models.length === 0) return [];
+	return local
+		.filter((mod) => (builtIn ? mod.provider === 'tesseract' : findStatus(engine.models, mod.id)))
+		.filter((mod) => isDownloadableTaskModel(mod, task))
+		.map((mod) => ({
+			mod,
+			status: builtIn ? undefined : findStatus(engine.models, mod.id),
+			enginePresent: engine.available && (builtIn || !missingCpu),
+			needsCpu: !builtIn,
+			downloadable: !builtIn
+		}));
+}
+
 /** Builds the per-task navigation entries with installed/interrupted counts and one authoritative
  *  suggested model per task. Tasks with no offline models are omitted. */
 export function buildTaskIndex(
@@ -366,176 +412,34 @@ export function buildTaskIndex(
 ): OfflineTaskEntry[] {
 	const local = localModels(catalog);
 	const missingCpu = offline.missing_cpu.length > 0;
-	const entries: OfflineTaskEntry[] = [];
-
-	// 1. Transcribe audio: Whisper, Cohere Transcribe 2, GigaAM, Speaker labelling.
-	const whisperModels = local.filter((m) => findStatus(offline.models, m.id));
-	// What transcribe.cpp's helper runs: Cohere Transcribe 2 and GigaAM.
-	const helperStatuses = [...offline.cohere_models, ...offline.gigaam_models];
-	const helperModels = local.filter((m) => findStatus(helperStatuses, m.id));
-	const transcriptionStatuses: (OfflineModel | undefined)[] = [
-		...whisperModels.map((m) => findStatus(offline.models, m.id)),
-		...helperModels.map((m) => findStatus(helperStatuses, m.id)),
-		...offline.diarisation_models
-	];
-	if (transcriptionStatuses.length > 0) {
-		const candidates: Candidate[] = [
-			...whisperModels
-				.filter((m) => isDownloadableTaskModel(m, 'audio_transcription'))
-				.map((mod) => ({
-					mod,
-					status: findStatus(offline.models, mod.id),
-					enginePresent: !missingCpu,
-					needsCpu: true,
-					downloadable: true
-				})),
-			...helperModels
-				.filter((m) => isDownloadableTaskModel(m, 'audio_transcription'))
-				.map((mod) => ({
-					mod,
-					status: findStatus(helperStatuses, mod.id),
-					enginePresent: offline.transcribe_engine && !missingCpu,
-					needsCpu: true,
-					downloadable: true
-				}))
-		];
-		const chosen = pickCandidate(candidates, 'audio_transcription');
-		const counts = tallyStatuses(transcriptionStatuses, starting);
-		entries.push({
-			key: 'audio_transcription',
-			anchor: taskAnchor('audio_transcription'),
-			...counts,
-			suggested: chosen
+	return OFFLINE_TASKS.flatMap((key) => {
+		const engines = offline.engines.filter((engine) => sectionOf(engine) === key);
+		const listed = engines.flatMap((engine) => listedModels(engine, local));
+		if (listed.length === 0) return [];
+		let suggested: SuggestedModelInfo | null;
+		if (key === 'meaning') {
+			suggested = buildSuggestedEmbedding(catalog, offline, starting, lookup);
+		} else {
+			const candidates = engines.flatMap((engine) =>
+				candidatesOf(engine, key, local, missingCpu).map((candidate) => ({ candidate, engine }))
+			);
+			const chosen = pickCandidate(
+				candidates.map(({ candidate }) => candidate),
+				key
+			);
+			const engine = candidates.find(({ candidate }) => candidate === chosen)?.engine;
+			// A processor that lacks what it needs is said apart from an engine not there.
+			suggested = chosen
 				? buildSuggestedFromModel(
-						{
-							...chosen,
-							enginePresent: findStatus(helperStatuses, chosen.mod.id)
-								? offline.transcribe_engine
-								: true
-						},
-						'audio_transcription',
+						{ ...chosen, enginePresent: engine?.available ?? false },
+						key,
 						offline,
 						starting
 					)
-				: null
-		});
-	}
-
-	// 2. Extract text: Tesseract (built-in language data) and OCR vision models.
-	const tesseractModels = local.filter((m) => m.provider === 'tesseract');
-	const hasTesseract = tesseractModels.length > 0 && offline.language_data.length > 0;
-	const ocrModels = local.filter((m) => findStatus(offline.ocr_models, m.id));
-	const extractionStatuses: (OfflineModel | undefined)[] = [
-		...(hasTesseract ? offline.language_data : []),
-		...ocrModels.map((m) => findStatus(offline.ocr_models, m.id))
-	];
-	if (extractionStatuses.length > 0) {
-		const candidates: Candidate[] = [
-			...ocrModels
-				.filter((m) => isDownloadableTaskModel(m, 'text_extraction'))
-				.map((mod) => ({
-					mod,
-					status: findStatus(offline.ocr_models, mod.id),
-					enginePresent: offline.ocr_engine && !missingCpu,
-					needsCpu: true,
-					downloadable: true
-				})),
-			...(hasTesseract
-				? tesseractModels
-						.filter((m) => isDownloadableTaskModel(m, 'text_extraction'))
-						.map((mod) => ({
-							mod,
-							status: undefined,
-							enginePresent: true,
-							needsCpu: false,
-							downloadable: false
-						}))
-				: [])
-		];
-		const chosen = pickCandidate(candidates, 'text_extraction');
-		const counts = tallyStatuses(extractionStatuses, starting);
-		entries.push({
-			key: 'text_extraction',
-			anchor: taskAnchor('text_extraction'),
-			...counts,
-			suggested: chosen
-				? buildSuggestedFromModel(
-						{
-							...chosen,
-							enginePresent: chosen.mod.provider === 'tesseract' ? true : offline.ocr_engine
-						},
-						'text_extraction',
-						offline,
-						starting
-					)
-				: null
-		});
-	}
-
-	// 3. Analyse texts: offline language models.
-	const llmModels = local.filter((m) => findStatus(offline.llm_models, m.id));
-	if (llmModels.length > 0) {
-		const candidates: Candidate[] = llmModels
-			.filter((m) => isDownloadableTaskModel(m, 'analysis'))
-			.map((mod) => ({
-				mod,
-				status: findStatus(offline.llm_models, mod.id),
-				enginePresent: offline.llm_engine,
-				needsCpu: true,
-				downloadable: true
-			}));
-		const chosen = pickCandidate(candidates, 'analysis');
-		const counts = tallyStatuses(
-			llmModels.map((m) => findStatus(offline.llm_models, m.id)),
-			starting
-		);
-		entries.push({
-			key: 'analysis',
-			anchor: taskAnchor('analysis'),
-			...counts,
-			suggested: chosen ? buildSuggestedFromModel(chosen, 'analysis', offline, starting) : null
-		});
-	}
-
-	// 4. Quick decision: offline decision models.
-	const decisionModels = local.filter((m) => findStatus(offline.decision_models, m.id));
-	if (decisionModels.length > 0) {
-		const candidates: Candidate[] = decisionModels
-			.filter((m) => isDownloadableTaskModel(m, 'quick_decision'))
-			.map((mod) => ({
-				mod,
-				status: findStatus(offline.decision_models, mod.id),
-				enginePresent: offline.decision_engine,
-				needsCpu: true,
-				downloadable: true
-			}));
-		const chosen = pickCandidate(candidates, 'quick_decision');
-		const counts = tallyStatuses(
-			decisionModels.map((m) => findStatus(offline.decision_models, m.id)),
-			starting
-		);
-		entries.push({
-			key: 'quick_decision',
-			anchor: taskAnchor('quick_decision'),
-			...counts,
-			suggested: chosen
-				? buildSuggestedFromModel(chosen, 'quick_decision', offline, starting)
-				: null
-		});
-	}
-
-	// 5. Search by meaning: offline embedding models.
-	if (offline.embedding_models.length > 0) {
-		const counts = tallyStatuses(offline.embedding_models, starting);
-		entries.push({
-			key: 'meaning',
-			anchor: taskAnchor('meaning'),
-			...counts,
-			suggested: buildSuggestedEmbedding(catalog, offline, starting, lookup)
-		});
-	}
-
-	return entries;
+				: null;
+		}
+		return [{ key, anchor: taskAnchor(key), ...tallyStatuses(listed, starting), suggested }];
+	});
 }
 
 /** Active (starting or downloading) and interrupted (partially downloaded, stopped) items across
@@ -547,24 +451,26 @@ export function buildDownloadActivity(
 	lookup: OfflineNameLookup
 ): { active: DownloadActivityItem[]; interrupted: DownloadActivityItem[] } {
 	const local = localModels(catalog);
-	const nameById = new Map(local.map((m) => [m.id, m.name]));
-	const hasTesseract = local.some((m) => m.provider === 'tesseract');
-
 	const active: DownloadActivityItem[] = [];
 	const interrupted: DownloadActivityItem[] = [];
 
-	const inspect = (
-		list: OfflineModel[],
-		task: OfflineTaskKey,
-		nameFor: (s: OfflineModel) => string
-	) => {
-		for (const s of list) {
+	const nameFor = (engine: OfflineEngine, s: OfflineModel): string => {
+		if (engine.name === 'diarisation') return lookup.diarisationName;
+		if (engine.name === 'embedding') {
+			return s.id === 'embeddinggemma-2-media' ? lookup.embeddingMediaName : lookup.embeddingName;
+		}
+		if (engine.name === 'tesseract') return lookup.languageName(s.id);
+		return local.find((m) => m.id === s.id)?.name ?? s.id;
+	};
+
+	for (const engine of offline.engines) {
+		for (const s of listedModels(engine, local)) {
 			const st = rowState(s, starting === s.id);
 			if (st !== 'starting' && st !== 'downloading' && st !== 'interrupted') continue;
 			const item: DownloadActivityItem = {
 				id: s.id,
-				name: nameFor(s),
-				task,
+				name: nameFor(engine, s),
+				task: sectionOf(engine),
 				anchor: modelAnchor(s.id),
 				state: st,
 				receivedBytes: Number(s.downloaded_bytes),
@@ -574,23 +480,7 @@ export function buildDownloadActivity(
 			if (st === 'interrupted') interrupted.push(item);
 			else active.push(item);
 		}
-	};
-
-	const listed = (s: OfflineModel) => nameById.has(s.id);
-	const named = (s: OfflineModel) => nameById.get(s.id) ?? s.id;
-	inspect(offline.models.filter(listed), 'audio_transcription', named);
-	inspect(offline.cohere_models.filter(listed), 'audio_transcription', named);
-	inspect(offline.gigaam_models.filter(listed), 'audio_transcription', named);
-	inspect(offline.diarisation_models, 'audio_transcription', () => lookup.diarisationName);
-	if (hasTesseract) {
-		inspect(offline.language_data, 'text_extraction', (s) => lookup.languageName(s.id));
 	}
-	inspect(offline.ocr_models.filter(listed), 'text_extraction', named);
-	inspect(offline.llm_models.filter(listed), 'analysis', named);
-	inspect(offline.decision_models.filter(listed), 'quick_decision', named);
-	inspect(offline.embedding_models, 'meaning', (s) =>
-		s.id === 'embeddinggemma-2-media' ? lookup.embeddingMediaName : lookup.embeddingName
-	);
 
 	return { active, interrupted };
 }

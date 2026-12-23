@@ -1,7 +1,7 @@
 use std::io::Cursor;
 
 use image::{DynamicImage, ImageFormat, RgbImage};
-use kalamu_core::{PageHalf, WarningKind};
+use kalamu_core::{PageHalf, PageSample, PieceRef, WarningKind, YOUTUBE_LINK};
 
 use super::*;
 use crate::pdf::sample_pdf;

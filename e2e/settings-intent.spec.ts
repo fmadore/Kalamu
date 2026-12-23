@@ -21,7 +21,7 @@ test('filter offline models and find an interrupted download outside the filter'
 	const search = main.getByRole('combobox', { name: 'Find a setting' });
 	await search.fill('gemma');
 	await search.press('Enter');
-	await expect(main.locator('#offline-task-analysis')).toBeFocused();
+	await expect(main.locator('#offline-language')).toBeFocused();
 	await filters.getByRole('button', { name: /^Available/ }).click();
 	await expect(row('Whisper Base')).toBeVisible();
 	await expect(row('Whisper Large v3 Turbo')).toHaveCount(0);

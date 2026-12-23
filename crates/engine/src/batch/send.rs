@@ -77,9 +77,7 @@ impl Engine {
         )?;
         state.cache_key = Some(key.0.clone());
         if let Some(cached) = cached {
-            state.status = PieceStatus::Cached;
-            state.clear_error();
-            self.save(&mut state, Some(crate::piece::preview(&cached.output.text)))?;
+            self.take_cached(state, &cached)?;
             return Ok(BatchOutcome::default());
         }
         // A model no longer served is never sent a batch: the piece fails saying why

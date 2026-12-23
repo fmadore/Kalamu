@@ -1,6 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;
+use crate::device::Backend;
 use crate::llama::Llama;
 use kalamu_core::LanguageCode;
 

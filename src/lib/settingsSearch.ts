@@ -2,8 +2,11 @@
 // matches with accent-insensitive word matching and synonyms, and resolves the DOM control to
 // focus once its tab opens. Never indexes user secrets, API key values, or personal server data.
 
+import type { EngineName } from './bindings/EngineName.js';
+import type { EngineText } from './i18n/en/settings.js';
 import { currencyLabel, type Messages } from './i18n/index.js';
 import { searchKey } from './languages.js';
+import { engineAnchor } from './offlineIndex.js';
 import type { SettingsTab } from './state.svelte.js';
 
 /** One searchable setting entry targeting a tab and control (or section heading fallback). */
@@ -97,96 +100,16 @@ export function buildSettingsIndex(
 			targetId: 'offline-hardware',
 			fallbackId: 'offline-title'
 		},
-		{
-			id: 'offline-whisper',
-			tab: 'offline',
-			title: m.settings.whisperTitle,
+		...(Object.entries(m.settings.engines) as [EngineName, EngineText][]).map(([name, text]) => ({
+			id: `offline-${name}`,
+			tab: 'offline' as const,
+			title: text.title,
 			section: tabs.offline,
-			keywords: kw.whisper,
-			targetId: 'offline-whisper',
+			keywords: text.keywords,
+			targetId: engineAnchor(name),
 			focusHeading: true,
 			fallbackId: 'offline-title'
-		},
-		{
-			id: 'offline-cohere',
-			tab: 'offline',
-			title: m.settings.cohereTitle,
-			section: tabs.offline,
-			keywords: kw.cohere,
-			targetId: 'offline-cohere',
-			focusHeading: true,
-			fallbackId: 'offline-title'
-		},
-		{
-			id: 'offline-gigaam',
-			tab: 'offline',
-			title: m.settings.gigaamTitle,
-			section: tabs.offline,
-			keywords: kw.gigaam,
-			targetId: 'offline-gigaam',
-			focusHeading: true,
-			fallbackId: 'offline-title'
-		},
-		{
-			id: 'offline-diarisation',
-			tab: 'offline',
-			title: m.settings.diarisationTitle,
-			section: tabs.offline,
-			keywords: kw.diarisation,
-			targetId: 'offline-diarisation',
-			focusHeading: true,
-			fallbackId: 'offline-title'
-		},
-		{
-			id: 'offline-tesseract',
-			tab: 'offline',
-			title: m.settings.tesseractTitle,
-			section: tabs.offline,
-			keywords: kw.tesseract,
-			targetId: 'offline-tesseract',
-			focusHeading: true,
-			fallbackId: 'offline-title'
-		},
-		{
-			id: 'offline-ocr',
-			tab: 'offline',
-			title: m.settings.ocrTitle,
-			section: tabs.offline,
-			keywords: kw.ocr,
-			targetId: 'offline-ocr',
-			focusHeading: true,
-			fallbackId: 'offline-title'
-		},
-		{
-			id: 'offline-llm',
-			tab: 'offline',
-			title: m.settings.llmTitle,
-			section: tabs.offline,
-			keywords: kw.llm,
-			targetId: 'offline-task-analysis',
-			focusHeading: true,
-			fallbackId: 'offline-title'
-		},
-		{
-			id: 'offline-decision',
-			tab: 'offline',
-			title: m.settings.decisionTitle,
-			section: tabs.offline,
-			keywords: kw.decision,
-			targetId: 'offline-decision',
-			focusHeading: true,
-			fallbackId: 'offline-title'
-		},
-		{
-			id: 'offline-embedding',
-			tab: 'offline',
-			title: m.settings.embeddingTitle,
-			section: tabs.offline,
-			keywords: kw.embedding,
-			targetId: 'offline-embedding',
-			focusHeading: true,
-			fallbackId: 'offline-title'
-		},
+		})),
 		{
 			id: 'offline-ollama',
 			tab: 'offline',

@@ -7,12 +7,9 @@
 	import { tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Action } from '#lib/action.svelte.js';
-	import { describeError } from '#lib/errors.js';
-	import settingsLimits from '#lib/settingsLimits.json';
-	import { formatDay, localeNames, messages } from '#lib/i18n/index.js';
+	import { messages } from '#lib/i18n/index.js';
+	import { KeyForms } from '#lib/keyForms.svelte.js';
 	import type { OfflineTaskKey } from '#lib/offlineIndex.js';
-	import { osNames } from '#lib/platform.js';
-	import { ask } from '#lib/dialogs.js';
 	import {
 		buildSettingsIndex,
 		resolveSettingsTarget,
@@ -20,27 +17,20 @@
 	} from '#lib/settingsSearch.js';
 	import { api } from '#lib/tauri.js';
 	import { go } from '#lib/nav.svelte.js';
-	import { hasKey, readyToWork } from '#lib/readiness.js';
-	import {
-		app,
-		applyCurrency,
-		applyLanguage,
-		refreshKeys,
-		refreshRelease,
-		type SettingsTab
-	} from '#lib/state.svelte.js';
-	import { openLink, sayFailure, toast } from '#lib/toast.svelte.js';
+	import { readyToWork } from '#lib/readiness.js';
+	import { app, type SettingsTab } from '#lib/state.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import AboutSettings from './AboutSettings.svelte';
-	import CommandLineSection from './CommandLineSection.svelte';
 	import DatabaseCopies from './DatabaseCopies.svelte';
 	import FirstLaunch from './FirstLaunch.svelte';
+	import GeneralSettings from './GeneralSettings.svelte';
+	import KeySettings from './KeySettings.svelte';
 	import OfflineModels from './OfflineModels.svelte';
 	import OtherServers from './OtherServers.svelte';
 	import SettingsSearch from './SettingsSearch.svelte';
 	import SpendingSettings from './SpendingSettings.svelte';
 	import StorageSection from './StorageSection.svelte';
 	import StoredAnswers from './StoredAnswers.svelte';
-	import TextSizeSettings from './TextSizeSettings.svelte';
 
 	const m = messages();
 
@@ -77,6 +67,8 @@
 			includeSupport: !app.info?.app_store
 		})
 	);
+	/** What is typed and shown for each provider's key, kept while another tab is open. */
+	const keyForms = new KeyForms();
 	let storageRefresh = $state(0);
 	let panel = $state<HTMLElement | null>(null);
 	let offline = $state<ReturnType<typeof OfflineModels> | undefined>();
@@ -119,7 +111,7 @@
 			enteredSettings = true;
 			if (entry.tab === 'keys') {
 				if (entry.id.startsWith('key-')) {
-					editing = { ...editing, [entry.id.slice(4)]: true };
+					keyForms.open(entry.id.slice(4));
 				} else if (entry.id === 'keys-section') {
 					keysRequested = true;
 				}
@@ -172,9 +164,7 @@
 		enteredSettings = true;
 		const wanted = providerIds?.filter(Boolean) ?? [];
 		if (wanted.length > 0) {
-			const next = { ...editing };
-			for (const id of wanted) next[id] = true;
-			editing = next;
+			keyForms.open(...wanted);
 		} else {
 			keysRequested = true;
 		}
@@ -206,7 +196,7 @@
 		const run = ++focusRun;
 		enteredSettings = false;
 		keysRequested = false;
-		editing = {};
+		keyForms.editing = {};
 		if (app.view.name === 'settings' && app.view.tab !== undefined) {
 			go({ name: 'settings' });
 		}
@@ -234,91 +224,7 @@
 		chooseAndFocus(next);
 	}
 
-	let drafts = $state<Record<string, string>>({});
-	/** Providers with a saved key whose entry field is currently open for replacement. */
-	let editing = $state<Record<string, boolean>>({});
-	let status = $state<Record<string, { ok: boolean; text: string }>>({});
-	let busy = $state<string | null>(null);
-
-	async function withProvider(id: string, action: () => Promise<string>) {
-		busy = id;
-		try {
-			status = { ...status, [id]: { ok: true, text: await action() } };
-		} catch (e) {
-			status = { ...status, [id]: { ok: false, text: describeError(e, m) } };
-		} finally {
-			busy = null;
-			await refreshKeys().catch(sayFailure);
-		}
-	}
-
-	async function startEditing(id: string) {
-		editing = { ...editing, [id]: true };
-		drafts = { ...drafts, [id]: '' };
-		await tick();
-		document.getElementById(`settings-key-input-${id}`)?.focus();
-	}
-
-	async function cancelEditing(id: string) {
-		editing = { ...editing, [id]: false };
-		drafts = { ...drafts, [id]: '' };
-		await tick();
-		const target = hasKey(id) ? `settings-key-change-${id}` : `settings-key-add-${id}`;
-		document.getElementById(target)?.focus();
-	}
-
-	async function saveKey(id: string) {
-		const value = drafts[id];
-		if (!value?.trim() || busy === id) return;
-		await withProvider(id, async () => {
-			await api.setApiKey(id, value);
-			drafts = { ...drafts, [id]: '' };
-			editing = { ...editing, [id]: false };
-			const models = await api.testApiKey(id);
-			return m.settings.testOk(models.length);
-		});
-		if (hasKey(id) && !editing[id]) {
-			await tick();
-			document.getElementById(`settings-key-test-${id}`)?.focus();
-		}
-	}
-
-	function onKeyInputKey(event: KeyboardEvent, id: string, canCancel: boolean) {
-		if (event.key === 'Enter' && drafts[id]?.trim() && busy !== id) {
-			event.preventDefault();
-			void saveKey(id);
-		} else if (event.key === 'Escape' && canCancel) {
-			event.preventDefault();
-			event.stopPropagation();
-			void cancelEditing(id);
-		}
-	}
-
-	/** Removes a provider's key from the system's keychain once the researcher has said so: a key
-	 *  removed cannot be brought back, only pasted again (rc2's test pass). */
-	async function removeKey(id: string, name: string) {
-		const agreed = await ask(m.settings.removeKeyAsk(name, osNames().keychain), {
-			ok: m.settings.remove,
-			cancel: m.common.cancel
-		});
-		if (!agreed) return;
-		enteredSettings = true;
-		await withProvider(id, async () => {
-			await api.clearApiKey(id);
-			drafts = { ...drafts, [id]: '' };
-			editing = { ...editing, [id]: false };
-			return m.settings.keyMissing;
-		});
-		if (!hasKey(id)) {
-			await tick();
-			(
-				document.getElementById(`settings-key-input-${id}`) ??
-				document.getElementById(`settings-key-add-${id}`)
-			)?.focus();
-		}
-	}
-
-	/** Saving the settings and refreshing the catalogue, what went wrong said in an error toast. */
+	/** Saving the settings, what went wrong said in an error toast. */
 	const change = new Action({ report: (message) => toast(message, { kind: 'error' }) });
 
 	async function saveSettings() {
@@ -326,63 +232,6 @@
 		const settings = $state.snapshot(app.settings);
 		await change.run(() => api.saveSettings(settings));
 	}
-
-	/** The most requests a minute that may be set for a provider, and the most pages sent at
-	 *  once, as the shell's settings bound them (`settingsLimits.json`, written by its tests). */
-	const { most_per_minute: MOST_PER_MINUTE, most_at_once: MOST_AT_ONCE } = settingsLimits;
-
-	/** The requests a minute set for a provider, or `null` for none. */
-	function perMinute(id: string): number | null {
-		const n = app.settings?.requests_per_minute[id];
-		return n && n > 0 ? n : null;
-	}
-
-	/** Keeps the pages sent at once within the field's bounds, as the app saves them, and saves. */
-	async function setConcurrency() {
-		if (!app.settings) return;
-		const n = Math.floor(Number(app.settings.concurrency) || 1);
-		app.settings.concurrency = Math.min(MOST_AT_ONCE, Math.max(1, n));
-		await saveSettings();
-	}
-
-	/** Sets or clears (left empty, or 0) a provider's requests a minute, and saves. */
-	async function setPerMinute(id: string, typed: string) {
-		if (!app.settings) return;
-		const n = Math.min(MOST_PER_MINUTE, Math.max(0, Math.floor(Number(typed) || 0)));
-		const limits = { ...app.settings.requests_per_minute };
-		if (n > 0) limits[id] = n;
-		else delete limits[id];
-		app.settings.requests_per_minute = limits;
-		await saveSettings();
-	}
-
-	/** Saved first, then applied: this screen is drawn again in the new language. */
-	async function changeLanguage() {
-		await saveSettings();
-		applyLanguage();
-	}
-
-	async function refreshCatalog() {
-		await change.run(async () => {
-			const catalog = await api.refreshCatalog();
-			app.catalog = catalog;
-			applyCurrency();
-			// A model added or retired changes which models suit each task.
-			app.rules = await api.taskRules();
-			// The list may name a newer release.
-			await refreshRelease();
-			toast(m.settings.catalogUpdated(formatDay(catalog.updated)));
-		});
-		await readCatalogRefused();
-	}
-
-	/** Whether the last model list downloaded failed Kalamu's checks and was set aside; said
-	 *  under the date of the list in use until one passes. */
-	let catalogRefused = $state(false);
-	async function readCatalogRefused() {
-		catalogRefused = await api.catalogRefused().catch(() => false);
-	}
-	void readCatalogRefused();
 </script>
 
 <header class="masthead">
@@ -464,151 +313,13 @@
 			class="panel"
 		>
 			{#if tab === 'keys'}
-				<section class="card block" aria-labelledby="keys-title">
-					<h2 id="keys-title">{m.settings.keysTitle}</h2>
-					<p class="muted small">{m.settings.keysHint(osNames().keychain)}</p>
-					<!-- A server's key is set with the server, under Ollama and other servers. -->
-					{#each cloudProviders as p, i (p.id)}
-						{@const saved = hasKey(p.id)}
-						{@const revealing = editing[p.id] || (!saved && allowAutoKeyForms)}
-						{@const canCancel = saved || !allowAutoKeyForms}
-						<div
-							id="settings-key-{p.id}"
-							class="key"
-							role="group"
-							aria-labelledby="settings-key-name-{p.id}"
-						>
-							<div class="key-name">
-								<strong id="settings-key-name-{p.id}">{p.name}</strong>
-								<span class="chip" class:ok={saved}>
-									{saved ? m.settings.keySaved : m.settings.keyMissing}
-								</span>
-							</div>
-							{#if revealing}
-								<input
-									id="settings-key-input-{p.id}"
-									type="password"
-									autocomplete="off"
-									spellcheck="false"
-									placeholder={m.settings.keyPlaceholder}
-									aria-label="{p.name} {m.settings.keyPlaceholder}"
-									bind:value={drafts[p.id]}
-									onkeydown={(e) => onKeyInputKey(e, p.id, canCancel)}
-								/>
-								<div class="key-actions">
-									<button
-										type="button"
-										class="btn sm primary"
-										disabled={!drafts[p.id]?.trim() || busy === p.id}
-										onclick={() => void saveKey(p.id)}
-									>
-										{m.settings.save}
-									</button>
-									{#if canCancel}
-										<button
-											type="button"
-											class="btn sm ghost"
-											disabled={busy === p.id}
-											onclick={() => void cancelEditing(p.id)}
-										>
-											{m.common.cancel}
-										</button>
-									{/if}
-									<!-- App Review Guideline 3.1.1: the Mac App Store build hides external links
-									     that lead to third-party account and billing pages. -->
-									{#if !app.info?.app_store}
-										<button type="button" class="btn sm ghost" onclick={() => openLink(p.key_url)}>
-											{m.settings.getKey}
-										</button>
-									{/if}
-								</div>
-							{:else if saved}
-								<div class="key-actions">
-									<button
-										type="button"
-										id="settings-key-test-{p.id}"
-										class="btn sm"
-										disabled={busy === p.id}
-										onclick={() =>
-											void withProvider(p.id, async () =>
-												m.settings.testOk((await api.testApiKey(p.id)).length)
-											)}
-									>
-										{m.settings.test}
-									</button>
-									<button
-										type="button"
-										id="settings-key-change-{p.id}"
-										class="btn sm"
-										disabled={busy === p.id}
-										onclick={() => void startEditing(p.id)}
-									>
-										{m.settings.changeKey}
-									</button>
-									<button
-										type="button"
-										class="btn sm ghost danger remove-key"
-										disabled={busy === p.id}
-										onclick={() => void removeKey(p.id, p.name)}
-									>
-										{m.settings.remove}
-									</button>
-								</div>
-							{:else}
-								<div class="key-actions">
-									<button
-										type="button"
-										id="settings-key-add-{p.id}"
-										class="btn sm"
-										disabled={busy === p.id}
-										onclick={() => void startEditing(p.id)}
-									>
-										{m.settings.addKey}
-									</button>
-									<!-- App Review Guideline 3.1.1: the Mac App Store build hides external links
-									     that lead to third-party account and billing pages. -->
-									{#if !app.info?.app_store}
-										<button type="button" class="btn sm ghost" onclick={() => openLink(p.key_url)}>
-											{m.settings.getKey}
-										</button>
-									{/if}
-								</div>
-							{/if}
-							<!-- Mounted empty, so the result of a test is read out when it comes. -->
-							<p
-								class="small result"
-								role="status"
-								class:ok={status[p.id]?.ok}
-								class:err={status[p.id] && !status[p.id].ok}
-							>
-								{status[p.id]?.text ?? ''}
-							</p>
-							<!-- For a tier that allows few requests a minute: Kalamu slows down by itself
-						     when the provider refuses, and this keeps it under the limit from the start. -->
-							{#if app.settings}
-								<details class="more" open={perMinute(p.id) !== null}>
-									<summary>
-										{m.settings.more}
-									</summary>
-									<label class="field narrow">
-										<span>{m.settings.perMinute}</span>
-										<input
-											type="number"
-											min="1"
-											max={MOST_PER_MINUTE}
-											id={i === 0 ? 'settings-rate-limit' : undefined}
-											step="1"
-											placeholder={m.settings.perMinuteNone}
-											value={perMinute(p.id) ?? ''}
-											onchange={(e) => setPerMinute(p.id, e.currentTarget.value)}
-										/>
-										<small class="muted">{m.settings.perMinuteHint}</small>
-									</label>
-								</details>
-							{/if}
-						</div>
-					{/each}
-				</section>
+				<KeySettings
+					providers={cloudProviders}
+					forms={keyForms}
+					openWhenMissing={allowAutoKeyForms}
+					onsave={saveSettings}
+					onremoving={() => (enteredSettings = true)}
+				/>
 			{:else if tab === 'offline'}
 				<OfflineModels
 					bind:this={offline}
@@ -618,80 +329,7 @@
 			{:else if tab === 'servers'}
 				<OtherServers />
 			{:else if tab === 'general' && app.settings}
-				<section class="card block" aria-labelledby="look-settings">
-					<h2 id="look-settings">{m.settings.appearanceTitle}</h2>
-					<label class="field narrow">
-						<span>{m.settings.theme}</span>
-						<select id="settings-theme" bind:value={app.settings.theme} onchange={saveSettings}>
-							<option value="system">{m.settings.themeSystem}</option>
-							<option value="light">{m.settings.themeLight}</option>
-							<option value="dark">{m.settings.themeDark}</option>
-						</select>
-					</label>
-					<label class="field narrow">
-						<span>{m.settings.language}</span>
-						<select
-							id="settings-language"
-							bind:value={app.settings.language}
-							onchange={changeLanguage}
-						>
-							<option value="system">{m.settings.languageSystem}</option>
-							{#each localeNames() as { locale, name } (locale)}
-								<option value={locale} lang={locale}>{name}</option>
-							{/each}
-						</select>
-					</label>
-					<p class="muted small">{m.settings.languageHint}</p>
-					<TextSizeSettings />
-				</section>
-
-				<section class="card block" aria-labelledby="jobs-settings">
-					<h2 id="jobs-settings">{m.settings.jobsTitle}</h2>
-					<label class="field narrow">
-						<span>{m.settings.concurrency}</span>
-						<input
-							id="settings-concurrency"
-							type="number"
-							min="1"
-							max={MOST_AT_ONCE}
-							bind:value={app.settings.concurrency}
-							onchange={setConcurrency}
-						/>
-					</label>
-					<p class="muted small">{m.settings.concurrencyHint}</p>
-				</section>
-
-				<section class="card block" aria-labelledby="catalog-settings">
-					<h2 id="catalog-settings">{m.settings.catalogTitle}</h2>
-					<p>
-						{m.settings.catalogUpdated(
-							app.catalog ? formatDay(app.catalog.updated) : m.common.unknown.toLowerCase()
-						)}
-					</p>
-					{#if catalogRefused}<p class="notice" role="status">{m.settings.catalogRefused}</p>{/if}
-					<div class="row">
-						<button
-							type="button"
-							id="settings-catalog-refresh"
-							class="btn sm"
-							onclick={refreshCatalog}
-						>
-							{m.settings.catalogRefresh}
-						</button>
-						<label class="inline small">
-							<input
-								id="settings-catalog-auto"
-								type="checkbox"
-								bind:checked={app.settings.refresh_catalog}
-								onchange={saveSettings}
-							/>
-							{m.settings.catalogAuto}
-						</label>
-					</div>
-					<p class="muted small">{m.settings.catalogNote}</p>
-				</section>
-
-				<CommandLineSection />
+				<GeneralSettings settings={app.settings} onsave={saveSettings} />
 			{:else if tab === 'storage'}
 				<StorageSection refresh={storageRefresh} />
 				<StoredAnswers oncleared={() => storageRefresh++} />
@@ -789,105 +427,7 @@
 	.panel > :global(.card:first-child) {
 		border-top: 0;
 	}
-	/* Room below as above, so the next section's line does not touch the last one's text. */
-	.block {
-		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
-	}
 	.small {
 		font-size: var(--type-sm);
-	}
-	.key {
-		display: grid;
-		grid-template-columns: 12rem 1fr;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
-		padding: var(--space-3) 0;
-		border-top: 1px solid var(--line);
-	}
-	/* As wide as the server form's key field, however wide the window (#388). */
-	.key > input {
-		width: 100%;
-		min-width: 0;
-		max-width: 28rem;
-	}
-	.key-name {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-		align-items: start;
-	}
-	.key-actions {
-		grid-column: 2;
-		display: flex;
-		gap: var(--space-2);
-		flex-wrap: wrap;
-		align-items: center;
-	}
-	/* Deliberately set apart from Test and Change so removal takes an intentional reach. */
-	.remove-key {
-		margin-inline-start: var(--space-2);
-	}
-	.key p,
-	.key .more {
-		grid-column: 2;
-	}
-	.more summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		cursor: pointer;
-	}
-	.more > .field {
-		margin-top: var(--space-2);
-	}
-	/* No result yet: the row takes no room, and no gap above it. */
-	.result:empty {
-		position: absolute;
-	}
-	.ok {
-		color: var(--ok);
-	}
-	.err {
-		color: var(--danger);
-	}
-	.narrow {
-		max-width: 18rem;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
-	}
-	/* A long button label wraps in a narrow window. */
-	.row .btn {
-		white-space: normal;
-		text-align: left;
-	}
-	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-	}
-	@media (max-width: 700px) {
-		.key-name {
-			flex-direction: row;
-			flex-wrap: wrap;
-			align-items: center;
-		}
-		.key {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.key-actions,
-		.key p,
-		.key .more {
-			grid-column: 1;
-		}
-		.remove-key {
-			margin-inline-start: 0;
-		}
 	}
 </style>
