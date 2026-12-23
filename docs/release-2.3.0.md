@@ -1,0 +1,121 @@
+Kalamu 2.3.0 reads a project's texts as a whole (**a word in context**, **your quotations checked**,
+**a timeline**), gives translations **a glossary**, exports **TEI**, keeps **the whole Zotero
+reference**, and works offline in more languages and scripts: **recordings and print from Central
+Asia**, **handwritten German**, **printed Arabic and Urdu**, and **older Hebrew print**. For what
+2.2.0 changed, see the [2.2.0 release](https://github.com/fmadore/Kalamu/releases/tag/v2.2.0).
+
+## What is new since 2.2.0
+
+### Read a project's texts as a whole
+
+Nothing is sent and no model is asked
+([#570](https://github.com/fmadore/Kalamu/pull/570),
+[decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-23-reading-a-corpus.md)).
+
+- **Words in context**, in the project's **Search**: every place a word stands, with the words
+  around it, how often it occurs over time and in each document, and the words often beside it.
+- **Quotations**, in the same place: one passage, or every quotation of a Word draft, checked
+  against the project's documents and marked **Exact**, **Close**, **Differs** or **Not found**,
+  with the page it is on.
+- **Timeline**: the project's documents by the date in their descriptions, collections and tags
+  compared. A date Kalamu cannot read is listed, never guessed.
+
+### Translate, export and decide
+
+([#571](https://github.com/fmadore/Kalamu/pull/571),
+[decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-23-finishing-shipped-features.md))
+
+- **A glossary for translation**: the terms whose translation you choose, typed in New job or
+  filled from the project's dictionary. Each page is sent only the terms found on it.
+- **TEI XML**, written by rule from what Kalamu already knows: pages, lines, speakers, times,
+  unclear readings and your description of the source.
+- **The whole Zotero reference kept** with each document it fills, and its citation key in tables,
+  export profiles and `provenance.json`.
+- **A register's entries that run over a page**, on one row in a second table.
+- **Check the thresholds on a sample…**, in a quick decision: decide some files by hand without
+  seeing the model's answer, and see how often two thresholds are wrong.
+
+### Offline, in more languages and scripts
+
+Error rates are Kalamu's own, on small samples: try a few of your pages or minutes first.
+
+- **Recordings from Central Asia** ([#575](https://github.com/fmadore/Kalamu/pull/575),
+  [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-23-central-asian-languages.md)):
+  **GigaAM Multilingual v2** (828 MB) transcribes Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, and
+  sixteen languages of the Caucasus, Russia and Europe. On sentences read aloud, 4 to 12% of the
+  words were wrong; interviews were not measured.
+- **Print from Central Asia**: Tesseract reads Kazakh, Kyrgyz, Uzbek in both scripts, Tajik,
+  Uyghur, Mongolian and Pashto.
+- **Four downloads for one script each** ([#577](https://github.com/fmadore/Kalamu/pull/577),
+  [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-23-specialist-ocr-models.md)):
+  **Historic German Handwriting 1B** (Kurrent), **Nuqta OCR 0.8B** (printed Arabic), **Urdu Nastaliq
+  OCR 2B** (modern print) and **Hebrew (older print)** for Tesseract.
+- **Good for:** and **Licence:** on every offline model, in Settings and `kalamu-cli models`.
+
+Everything above is also in `kalamu-cli`. The [guide](https://kalamu.frederickmadore.com/guide/)
+explains each feature in English and French, and the
+[privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 23 December 2026) says what
+each sends and keeps: a glossary's terms go to the translation's provider with the page, and the
+new models are downloaded from Hugging Face.
+
+## Changed and fixed
+
+- **The Microsoft Store package** declares `kalamu-cli` as an alias of the app, not as a hidden
+  second application, which the Store refused
+  ([#574](https://github.com/fmadore/Kalamu/pull/574)).
+- **A model on your own server** is offered pictures only for the tasks that showed it can read
+  them ([#569](https://github.com/fmadore/Kalamu/pull/569)).
+- **A model too large for the computer** is asked about before its download whatever its engine, and
+  Settings › Storage counts the decision models as models
+  ([#576](https://github.com/fmadore/Kalamu/pull/576)).
+- **`kalamu-cli run --pipeline`** refuses `--question-set` typed beside it, which it ignored in
+  silence, and **`--vocabulary`** takes *Émile* and *émile* as one term, as New job does.
+- **For whoever maintains Kalamu**: an offline engine is described in one place, and the largest
+  files are split ([#572](https://github.com/fmadore/Kalamu/pull/572),
+  [#576](https://github.com/fmadore/Kalamu/pull/576)).
+
+## Download
+
+- **Microsoft Store**: installs without a warning, updates itself, and includes `kalamu-cli`:
+  [Kalamu in the Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H). A new version
+  reaches it some days after this page.
+- **Homebrew (macOS Apple Silicon)**: `brew install --cask fmadore/tap/kalamu`.
+- `Kalamu_2.3.0_x64-setup.exe`: Windows 11 on Intel and AMD PCs.
+- `Kalamu_2.3.0_arm64-setup.exe`: Windows 11 on ARM64 (Snapdragon laptops).
+- `Kalamu_2.3.0_aarch64.dmg`: macOS 14 or later on a Mac with Apple Silicon (M1 and later; signed
+  and notarised). Open it and drag Kalamu to Applications.
+- `Kalamu_2.3.0_amd64.deb`: Linux on x86-64 (Ubuntu 24.04 or later, Debian and their derivatives).
+  Install it with `sudo apt install ./Kalamu_2.3.0_amd64.deb`, which also installs what it needs.
+- `Kalamu_2.3.0_amd64.AppImage`: Linux on x86-64, other distributions with glibc 2.39 or later.
+  Make it executable (`chmod +x`) and open it.
+- `kalamu-samples.zip`: a short recording, scanned pages, a newspaper issue and a text to try the
+  app with.
+- `Kalamu_2.3.0.msixbundle` and the two `.msix` packages are the Store submission, for testing; the
+  two `-symbols.zip` files name the frames of a crash report on Windows. Nobody needs them to use
+  Kalamu.
+
+Every installer includes `kalamu-cli`. Installing 2.3.0 over an earlier version keeps your jobs,
+settings, presets and keys. The job database gains two columns, after a safety copy; the word
+search's index is made again at the first search, which takes about half a minute for 100,000 pages.
+
+## Known limitations
+
+Those of [2.2.0](https://github.com/fmadore/Kalamu/blob/main/docs/release-2.2.0.md#known-limitations)
+still hold, with these:
+
+- **The three OCR models for one script** return text without its place on the page, so no ALTO, PAGE
+  XML or searchable PDF, and can write text that is not on the page. Nuqta is for print: on
+  manuscripts it skips lines and invents others. The Urdu model was not measured on old books.
+- **GigaAM** was measured on sentences read aloud, not on interviews or dialects, and refuses a
+  language it does not know.
+- **A glossary** is a request to the model, which may not follow it on every page: check it in the
+  review. The estimate does not count the few words it adds.
+- **Quotations** are looked for in the texts read, so one you translated yourself, or from a page
+  misread, is **Not found**.
+
+## Included software
+
+Unchanged since
+[2.2.0](https://github.com/fmadore/Kalamu/blob/main/docs/release-2.2.0.md#included-software). Downloaded
+on demand and not in the installers: GigaAM Multilingual v2 (MIT), Historic German Handwriting 1B
+(CC BY-SA 4.0), Nuqta OCR 0.8B, Urdu Nastaliq OCR 2B and HeOCR R8b (Apache 2.0).
