@@ -1,7 +1,7 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
-first, where 1.16.0 is live with the *What's new* and certification notes below
+first, where 1.16.0 is live and 2.2.0's *What's new* is ready below
 (the first version, 1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france). The
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where 1.10.1, the
@@ -25,8 +25,11 @@ screenshots in [store/screenshots/windows/fr/](store/screenshots/windows/fr/). I
 add French (France) under **Store listings** → *Manage additional languages*, then fill it from
 [French (France)](#french-france) below. German follows once the interface is translated.
 
-*What's new* holds the latest text written, that of 1.16.0. Those of earlier versions are in this
-file's history. The next one, for 2.2.0, also covers 2.0.0 and 2.1.0, which did not go to the Store.
+*What's new* holds the text of the next submission, 2.2.0. It also covers 2.0.0 and 2.1.0, which
+did not go to the Store; those of earlier versions are in this file's history.
+
+**For 2.2.0, leave TEI out**: the description, the features and the French texts name TEI export,
+which comes with 2.3.0. Paste those blocks as they are at the `v2.2.0` tag.
 
 **Before pasting**, replace the provider model names if the catalogue has changed, and check
 that the features listed still match the app.
@@ -61,16 +64,26 @@ Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM
 Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of OpenAI OpCo, LLC; Claude is a trademark of Anthropic, PBC; Mistral AI is a trademark of Mistral AI; Microsoft Word is a trademark of the Microsoft group of companies. Kalamu is an independent project, not affiliated with or endorsed by any of them.
 ```
 
-### What's new in this version — 1.16.0
+### What's new in this version — 2.2.0
 
 ```text
-Cohere Transcribe 2 offline speech engine, offline speaker diarisation, OCR correction keeping ALTO XML / PAGE XML / searchable PDF positions, graphics-processor selection, and a dedicated Storage tab in Settings.
+Sort thousands of files with your own closed questions, search images and recordings by meaning, run stronger offline models, and use Kalamu from the command line. This update brings everything added since 1.16.0.
 
-Offline audio and speakers: Cohere Transcribe 2 (Nano and 2B, fourteen languages, word-aligned sentences) joins Whisper as a second offline speech engine. Both Whisper and Cohere Transcribe 2 now support Label speakers completely offline via a compact local diarisation model (32.5 MB), so sensitive interviews locked to this computer can be transcribed, diarised, analysed, and exported to REFI-QDA offline. Self-hosted OpenAI-compatible servers exposing /audio/transcriptions are also supported.
+Quick decision: ask each text, page, recording or video questions such as "Is this page handwritten?" and get a probability for each answer, with Gemini Decision 2 or, except for videos, offline. Sort and decide then files them as kept, set aside or to check. Write your questions in Prompts › Question sets.
 
-OCR correction keeping positions: correcting an extraction from Tesseract, Mistral OCR, or LightOnOCR-3 carries word and block boxes forward into corrected ALTO XML, PAGE XML, and searchable PDF exports, with line-for-line layout preservation, optional page-image verification, and the Read and correct, keeping positions workflow.
+Offline models stay loaded between pages, and the next page is prepared ahead. New: LightOnOCR-3 4B, Soma-1X Lite for African languages and historical handwriting, larger Gemma 4 models, Qwen 4 and Mistral 5 Nano. Kalamu says which ones suit your computer.
 
-Settings and fixes: choose which graphics processor offline models use on multi-GPU systems, manage disk space and safety copies in the new Storage tab, and benefit from 33 stability and layout fixes across offline speech, OCR realignment, workflows, and Settings.
+Search by meaning can also find images, PDF pages, recordings and videos, on this computer.
+
+Read a YouTube video can describe what is shown as well as what is said.
+
+Cloud models: Gemini Helium, Claude Opus 5.6 and Sonnet 5.6, Mistral 5 Flash and Nano, and Voxtral 3.1.
+
+Command line: kalamu-cli now comes with the app, to run jobs, projects and searches from a terminal, even while Kalamu is open.
+
+Also: costs shown in euros, pounds or other currencies, and .mov, .mkv, .webm and .avi videos read directly.
+
+Fixed: merging documents keeps their memos and descriptions, unsaved notes ask before you leave, and long offline answers no longer time out.
 ```
 
 ### Features — one feature per line
@@ -168,16 +181,26 @@ Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64
 Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
 
-### Nouveautés de cette version — 1.16.0
+### Nouveautés de cette version — 2.2.0
 
 ```text
-Moteur vocal hors ligne Cohere Transcribe 2, identification des locuteurs hors ligne, correction OCR conservant les positions ALTO XML / PAGE XML / PDF interrogeable, choix du processeur graphique et nouvel onglet Stockage dans les Paramètres.
+Triez des milliers de fichiers avec vos propres questions fermées, cherchez images et enregistrements par le sens, utilisez de meilleurs modèles hors ligne et la ligne de commande. Cette mise à jour réunit tous les ajouts depuis 1.16.0.
 
-Audio et locuteurs hors ligne : Cohere Transcribe 2 (Nano et 2B, quatorze langues, phrases horodatées) rejoint Whisper hors ligne. Les deux moteurs prennent désormais en charge l’identification des locuteurs entièrement hors ligne (32,5 Mo), pour transcrire, analyser et exporter en REFI-QDA des entretiens sensibles sans quitter l’ordinateur. Les serveurs OpenAI personnels exposant /audio/transcriptions sont aussi pris en charge.
+Décision rapide : posez à chaque texte, page, enregistrement ou vidéo des questions comme « Cette page est-elle manuscrite ? » et obtenez une probabilité par réponse, avec Gemini Decision 2 ou, sauf pour les vidéos, hors ligne. Trier et décider classe ensuite les fichiers. Écrivez vos questions dans Prompts › Jeux de questions.
 
-Correction OCR avec positions : corriger une extraction Tesseract, Mistral OCR ou LightOnOCR-3 reporte les boîtes de mots et de blocs dans les exports ALTO XML, PAGE XML et PDF interrogeable, avec conservation ligne par ligne, vérification facultative sur l’image de chaque page et chaîne Lire et corriger, en gardant les positions.
+Les modèles hors ligne restent chargés entre les pages. Nouveaux : LightOnOCR-3 4B, Soma-1X Lite (langues africaines, manuscrits historiques), de plus grands Gemma 4, Qwen 4 et Mistral 5 Nano. Kalamu dit lesquels conviennent à votre ordinateur.
 
-Paramètres et correctifs : choix du processeur graphique pour les modèles hors ligne sur les PC multi-GPU, onglet Stockage dédié à l’espace disque et aux copies de sûreté, et 33 correctifs sur la transcription hors ligne, le réalignement OCR, les chaînes et l’interface.
+La recherche par le sens trouve aussi images, pages de PDF, enregistrements et vidéos, sur cet ordinateur.
+
+Une vidéo YouTube peut être décrite pour ce qu’elle montre, pas seulement transcrite.
+
+Modèles en ligne : Gemini Helium, Claude Opus 5.6 et Sonnet 5.6, Mistral 5 Flash et Nano, Voxtral 3.1.
+
+Ligne de commande : kalamu-cli accompagne l’application, même pendant que Kalamu est ouvert.
+
+Aussi : coûts affichés en euros ou dans d’autres devises ; vidéos .mov, .mkv, .webm et .avi lues directement.
+
+Corrigé : fusionner des documents garde leurs mémos et descriptions ; les longues réponses hors ligne n’expirent plus.
 ```
 
 ### Fonctionnalités — une par ligne
@@ -632,9 +655,10 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 ### What's New
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
-1.10.1, the first, was submitted. For the next version sent there, the Microsoft Store's
-[1.16.0 text](#whats-new-in-this-version--1160) works as is: it never mentions "File Explorer",
-uses "this computer" throughout, and names nothing specific to Windows.
+1.10.1, the first, was submitted. For 2.2.0, the Microsoft Store's
+[text](#whats-new-in-this-version--220) works without its *Command line* paragraph and those words
+in its first sentence: the Mac App Store build does not carry `kalamu-cli`. It covers what came
+since 1.16.0 only, not since 1.10.1.
 
 ### URLs and copyright
 
