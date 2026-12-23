@@ -18,7 +18,8 @@ On 23 December 2026:
 the whole Zotero reference kept, a register's entries joined over the page, a glossary for
 translation, TEI by rule ([decision](decisions/2026-12-23-finishing-shipped-features.md)); words
 in context, a draft's quotations checked and a project's timeline
-([decision](decisions/2026-12-23-reading-a-corpus.md)).
+([decision](decisions/2026-12-23-reading-a-corpus.md)); the languages of Central Asia, in print
+and in recordings ([decision](decisions/2026-12-23-central-asian-languages.md)).
 
 What was tried by hand on real machines is in the test passes for
 [Windows](windows-test-pass.md#results) and the [Mac](mac-test-day.md#results), and what was run
