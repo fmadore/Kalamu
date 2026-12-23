@@ -38,14 +38,34 @@ pub fn held_by_command_line(folder: &Path) -> bool {
         return false;
     }
     // Taken and let go at once: held, it is the command line's.
-    take(&path, false).is_none()
+    match take(&path, false) {
+        Some(file) => {
+            let_go(&file);
+            false
+        }
+        None => true,
+    }
 }
 
 /// What `kalamu-cli` holds while it runs: both locks.
 #[derive(Debug)]
 pub struct Held {
-    _command_line: File,
-    _folder: File,
+    command_line: File,
+    folder: File,
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        let_go(&self.folder);
+        let_go(&self.command_line);
+    }
+}
+
+/// Lets a lock go now, rather than when its file closes: a program started at the same instant
+/// (FFmpeg, an offline engine) holds a copy of the open file until it runs, and with it the lock.
+fn let_go(file: &File) {
+    // Not let go here, it is when the file closes a moment later.
+    let _ = file.unlock();
 }
 
 /// Why `kalamu-cli` cannot use the folder now.
@@ -84,11 +104,12 @@ pub fn hold_for_command_line(
         shared.try_lock().is_ok()
     });
     if !taken {
+        let_go(&own);
         return Err(InUse::App(folder.to_path_buf()));
     }
     Ok(Held {
-        _command_line: own,
-        _folder: shared,
+        command_line: own,
+        folder: shared,
     })
 }
 
