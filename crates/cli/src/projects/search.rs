@@ -69,10 +69,35 @@ enum Mode {
 }
 
 #[derive(Clone, Copy, ValueEnum)]
-enum Review {
+pub(super) enum Review {
     Any,
     Reviewed,
     NotReviewed,
+}
+
+impl From<Review> for ReviewFilter {
+    fn from(asked: Review) -> Self {
+        match asked {
+            Review::Any => Self::Any,
+            Review::Reviewed => Self::Reviewed,
+            Review::NotReviewed => Self::NotReviewed,
+        }
+    }
+}
+
+/// A project's tag by its name, in any case.
+pub(super) fn tag(view: &kalamu_projects::ProjectView, asked: &str) -> Result<String, CliError> {
+    let wanted = asked.trim().to_lowercase();
+    view.tags
+        .iter()
+        .find(|t| t.name.to_lowercase() == wanted)
+        .map(|t| t.name.clone())
+        .ok_or_else(|| {
+            CliError::NotFound(format!(
+                "no tag “{asked}” in “{}”: `kalamu-cli projects show` lists them",
+                view.project.name
+            ))
+        })
 }
 
 /// The filters read against the project: its collection, the task named.
@@ -86,35 +111,14 @@ pub(super) struct Filtered {
 
 impl Filters {
     pub(super) fn read(self, view: &kalamu_projects::ProjectView) -> Result<Filtered, CliError> {
-        let tag = match self.tag {
-            Some(asked) => {
-                let wanted = asked.trim().to_lowercase();
-                let tag = view
-                    .tags
-                    .iter()
-                    .find(|t| t.name.to_lowercase() == wanted)
-                    .ok_or_else(|| {
-                        CliError::NotFound(format!(
-                            "no tag “{asked}” in “{}”: `kalamu-cli projects show` lists them",
-                            view.project.name
-                        ))
-                    })?;
-                Some(tag.name.clone())
-            }
-            None => None,
-        };
         Ok(Filtered {
             collection: self
                 .collection
                 .map(|c| find::collection(view, &c))
                 .transpose()?,
-            tag,
+            tag: self.tag.map(|t| tag(view, &t)).transpose()?,
             task: self.task.as_deref().map(choose::task).transpose()?,
-            review: match self.review {
-                Review::Any => ReviewFilter::Any,
-                Review::Reviewed => ReviewFilter::Reviewed,
-                Review::NotReviewed => ReviewFilter::NotReviewed,
-            },
+            review: self.review.into(),
             results: if self.all_results {
                 ResultPolicy::All
             } else {
@@ -152,7 +156,7 @@ pub(super) fn open(shell: &Shell) -> Result<Opened, CliError> {
 pub(super) fn refused(e: SearchError) -> CliError {
     match e {
         SearchError::NotFound => CliError::NotFound(e.to_string()),
-        SearchError::TooShort => CliError::Usage(e.to_string()),
+        SearchError::TooShort | SearchError::NoWord => CliError::Usage(e.to_string()),
         _ => CliError::Other(e.to_string()),
     }
 }

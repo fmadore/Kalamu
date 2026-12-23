@@ -149,9 +149,14 @@ export const meaningAnswer: Messages['meaningAnswer'] = {
 };
 
 export const meaning: Messages['meaning'] = {
-	/** The choice above the project's search between its two kinds. */
+	/** The choice above the project's search between its kinds. */
 	kind: 'Chercher par',
-	kinds: { words: 'Mots', meaning: 'Sens' },
+	kinds: {
+		words: 'Mots',
+		context: 'Mots en contexte',
+		quotations: 'Citations',
+		meaning: 'Sens'
+	},
 	lede: 'Les passages proches par le sens d’une question ou d’une description, même écrits avec d’autres mots ou dans une autre langue, dans le texte lu dans les documents tel que vous l’avez corrigé. Un modèle transforme chaque passage en nombres une fois, quand vous préparez le projet, et chaque question que vous tapez avec lui. Vous obtenez des passages à lire ; une réponse n’en est écrite que si vous la demandez.',
 	query: 'Question ou description',
 	placeholder: 'Querelles sur qui dirige la prière du vendredi…',

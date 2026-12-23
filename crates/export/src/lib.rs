@@ -18,6 +18,7 @@ mod markdown;
 mod page_xml;
 mod qdpx;
 mod records;
+mod report;
 mod searchable_pdf;
 mod subtitles;
 mod table;
@@ -28,6 +29,7 @@ pub mod units;
 use kalamu_core::{ExportDocument, ExportFormat, Exporter};
 
 pub use qdpx::qdpx;
+pub use report::report_docx;
 pub use table::{table_csv, table_xlsx};
 pub use timeline::{Cue, cues, timeline};
 

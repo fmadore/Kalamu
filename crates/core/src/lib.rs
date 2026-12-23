@@ -56,6 +56,7 @@ pub mod qda;
 pub mod records;
 pub mod region_reading;
 pub mod regions;
+pub mod report;
 pub mod result;
 pub mod sample;
 pub mod search;

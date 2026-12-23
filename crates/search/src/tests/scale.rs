@@ -3,6 +3,8 @@
 
 use std::time::Instant;
 
+use kalamu_core::draft::{Draft, DraftParagraph};
+
 use super::*;
 
 /// Words of a West African francophone newspaper page, mixed so that every page differs.
@@ -171,4 +173,36 @@ fn concordance_scale() {
             .unwrap();
         println!("{name}: {} in {:?}", found.total, t.elapsed());
     }
+    // A chapter's hundred quotations, each of twelve words with one changed (#478). The corpus
+    // has some thirty words in all, so every page shares some with every quotation: the worst case.
+    let quoted: Vec<String> = (0..100)
+        .map(|n| {
+            let mut words: Vec<&str> = texts[n * 3].split_whitespace().skip(20).take(12).collect();
+            words[6] = "autrement";
+            format!("“{}”", words.join(" "))
+        })
+        .collect();
+    let draft = Draft {
+        paragraphs: quoted
+            .into_iter()
+            .map(|text| DraftParagraph {
+                text,
+                ..DraftParagraph::default()
+            })
+            .collect(),
+        notes: Vec::new(),
+    };
+    let t = Instant::now();
+    let report = f
+        .search
+        .check_draft(f.project, &draft, &TextScope::default(), &never, &quiet)
+        .unwrap();
+    println!(
+        "a hundred quotations: {} exact, {} close, {} differ, {} not found in {:?}",
+        report.exact,
+        report.close,
+        report.differs,
+        report.not_found,
+        t.elapsed()
+    );
 }

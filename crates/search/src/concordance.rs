@@ -7,29 +7,28 @@
 //! page from each document in turn, so that a few long documents do not fill the list.
 
 use std::cmp::{Ordering, Reverse};
-use std::collections::{BTreeMap, BinaryHeap, HashMap};
+use std::collections::{BTreeMap, BinaryHeap};
 
 use kalamu_core::dated::{ReadDate, TimeStep};
 use kalamu_core::{
-    CsvCells, DocumentId, JobId, Passage, PassagePart, PieceRef, ProjectId, SetupId, SourceId,
-    Table,
+    DocumentId, JobId, Passage, PassagePart, PieceRef, ProjectId, SetupId, SourceId,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+
+mod company;
+mod table;
 
 use crate::fold::{fold, folded, index_term, long_enough, spots};
 use crate::terms::{clusters, written};
 use crate::texts::{TextCoverage, TextScope, Texts};
 use crate::words::{Pattern, Spelling, Word, key, words};
 use crate::{MatchMode, Search, SearchError};
+use company::Company;
+pub(crate) use table::place;
 
 /// The most lines the interface is given; every occurrence is counted.
 pub const MAX_LINES: usize = 1000;
-/// How many words on each side are looked at for the words that keep the term company.
-const COMPANY: usize = 5;
-/// The fewest times a word stands near the term to be listed.
-const MIN_COMPANY: u32 = 3;
-const MAX_COMPANY: usize = 50;
 
 /// How the lines are put in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
@@ -379,92 +378,6 @@ impl Ord for Kept {
     }
 }
 
-/// How often each word stands near the term, and in all, on the pages that hold it.
-#[derive(Default)]
-struct Company {
-    seen: HashMap<Vec<char>, (u32, u32)>,
-    near: u64,
-    all: u64,
-}
-
-impl Company {
-    fn read(&mut self, read: &Read, occurrences: &[(usize, usize)]) {
-        let mut one = Vec::new();
-        let mut next = 0;
-        for w in 0..read.words.len() {
-            while occurrences
-                .get(next)
-                .is_some_and(|(_, last)| last + COMPANY < w)
-            {
-                next += 1;
-            }
-            // The term's own words keep no one company.
-            let around = occurrences[next..]
-                .iter()
-                .take_while(|(first, _)| *first <= w + COMPANY);
-            let mut near = false;
-            let mut own = false;
-            for (first, last) in around {
-                own |= (*first..=*last).contains(&w);
-                near = true;
-            }
-            if own {
-                continue;
-            }
-            self.all += 1;
-            self.near += u64::from(near);
-            let word = &read.words[w];
-            key(
-                &read.text[word.start..word.end],
-                Spelling::default(),
-                &mut one,
-            );
-            match self.seen.get_mut(one.as_slice()) {
-                Some(counts) => {
-                    counts.0 += u32::from(near);
-                    counts.1 += 1;
-                }
-                None => {
-                    self.seen.insert(one.clone(), (u32::from(near), 1));
-                }
-            }
-        }
-    }
-
-    /// The words more frequent near the term than elsewhere, by how surprising that is
-    /// (Dunning's log-likelihood), so that a word frequent everywhere does not come first.
-    fn strongest(self) -> Vec<Companion> {
-        let (near, far) = (self.near as f64, (self.all - self.near) as f64);
-        let mut out: Vec<(f64, Companion)> = self
-            .seen
-            .into_iter()
-            .filter(|(word, (n, _))| {
-                *n >= MIN_COMPANY && word.len() > 1 && !word.iter().all(char::is_ascii_digit)
-            })
-            .filter_map(|(word, (n, all))| {
-                let (a, b) = (f64::from(n), f64::from(all - n));
-                let share = (a + b) / (near + far);
-                let (ea, eb) = (near * share, far * share);
-                if a <= ea {
-                    return None;
-                }
-                let part = |o: f64, e: f64| if o > 0.0 { o * (o / e).ln() } else { 0.0 };
-                Some((
-                    2.0 * (part(a, ea) + part(b, eb)),
-                    Companion {
-                        word: word.into_iter().collect(),
-                        near: n,
-                        times: (b > 0.0).then(|| (a / near) / (b / far)),
-                    },
-                ))
-            })
-            .collect();
-        out.sort_by(|(a, x), (b, y)| b.total_cmp(a).then_with(|| x.word.cmp(&y.word)));
-        out.truncate(MAX_COMPANY);
-        out.into_iter().map(|(_, c)| c).collect()
-    }
-}
-
 /// Which match of the words it is in the piece as the review's search counts them, and when the
 /// line it stands in begins.
 pub(crate) fn placed(
@@ -677,77 +590,5 @@ impl Search {
             company: company.strongest(),
             coverage: texts.coverage,
         })
-    }
-}
-
-/// `1:02:03`, or `2:03` within the first hour.
-pub(crate) fn clock(ms: u64) -> String {
-    let s = ms / 1000;
-    let (h, m, s) = (s / 3600, s / 60 % 60, s % 60);
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
-}
-
-fn number(value: f64) -> String {
-    format!("{value:.2}")
-}
-
-impl Concordance {
-    /// The lines as a table, the words found in a column of their own.
-    pub fn lines_table(&self) -> Table {
-        Table {
-            headings: [
-                "document", "date", "place", "before", "words", "after", "reviewed",
-            ]
-            .map(String::from)
-            .to_vec(),
-            rows: self
-                .lines
-                .iter()
-                .map(|l| {
-                    let place = match (l.at_ms, l.piece.label()) {
-                        (Some(at), _) => clock(at),
-                        (None, label) if label.is_empty() => (l.index + 1).to_string(),
-                        (None, label) => label,
-                    };
-                    vec![
-                        l.title.clone(),
-                        l.date.clone().unwrap_or_default(),
-                        place,
-                        l.before.clone(),
-                        l.words.clone(),
-                        l.after.clone(),
-                        if l.reviewed { "yes" } else { "no" }.to_string(),
-                    ]
-                })
-                .collect(),
-            cells: CsvCells::Guarded,
-        }
-    }
-
-    /// How often the term occurs in each document it stands in.
-    pub fn documents_table(&self) -> Table {
-        Table {
-            headings: ["document", "date", "count", "words", "per_10000_words"]
-                .map(String::from)
-                .to_vec(),
-            rows: self
-                .documents
-                .iter()
-                .map(|d| {
-                    vec![
-                        d.title.clone(),
-                        d.date.clone().unwrap_or_default(),
-                        d.count.to_string(),
-                        d.words.to_string(),
-                        number(d.rate),
-                    ]
-                })
-                .collect(),
-            cells: CsvCells::Guarded,
-        }
     }
 }

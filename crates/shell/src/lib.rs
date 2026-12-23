@@ -46,6 +46,7 @@ pub mod providers;
 pub mod pseudonyms;
 pub mod qda;
 pub mod questions;
+pub mod quotations;
 pub mod references;
 pub mod search;
 pub mod second_place;

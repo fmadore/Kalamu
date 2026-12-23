@@ -27,6 +27,7 @@ import { cited, interview, memos, qda, screening, themes, units } from './analys
 import { agreement, pipeline, scores, workflows } from './workflows.js';
 import { dictionary, pseudonyms } from './dictionary.js';
 import { meaning, meaningAnswer, search } from './search.js';
+import { concordance, coverage, quotations, timeline } from './reading.js';
 import { originals, projectFile, projects, references } from './projects.js';
 import { library, newJob, pageBefore, prepare, tips, warning } from './newJob.js';
 import { allJobs, jobs, modelLoad, queue } from './jobs.js';
@@ -64,6 +65,10 @@ export const en = {
 	search,
 	meaningAnswer,
 	meaning,
+	coverage,
+	concordance,
+	quotations,
+	timeline,
 	queue,
 	projects,
 	newJob,

@@ -17,6 +17,7 @@
 	import ProjectEditForm from './ProjectEditForm.svelte';
 	import ProjectSearch from './ProjectSearch.svelte';
 	import ProjectMap from './ProjectMap.svelte';
+	import TimelineView from './TimelineView.svelte';
 	import ProjectSections from './ProjectSections.svelte';
 	import ProjectStart from './ProjectStart.svelte';
 	import ReferencesDialog from './ReferencesDialog.svelte';
@@ -61,6 +62,7 @@
 	const PANES: ProjectPane[] = [
 		'documents',
 		'search',
+		'timeline',
 		'map',
 		'queue',
 		'dictionary',
@@ -381,7 +383,15 @@
 					{projectId}
 					collections={view.collections}
 					tags={view.tags}
+					ontimeline={() => showPane('timeline')}
 					unread={view.documents.every((d) => d.tasks.length === 0)}
+				/>
+			{:else if pane === 'timeline'}
+				<TimelineView
+					{projectId}
+					projectName={view.project.name}
+					collections={view.collections}
+					tags={view.tags}
 				/>
 			{:else if pane === 'map'}
 				<ProjectMap

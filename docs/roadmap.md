@@ -162,8 +162,9 @@ lists has no open issue yet, and gets one when the work is taken up.
 | Offline / institutional diarisation | Implemented (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM` in pure Rust via `tract-onnx`, shared by Whisper & Cohere Transcribe 2, plus own-server `verbose_json` speaker labels); field-interview evaluation on macOS and Linux remains ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)) | [#310](https://github.com/fmadore/Kalamu/issues/310) (closed) |
 | Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) (closed) |
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
-| Quotations of a draft | Check a Word draft's quotations against a project's corrected text: place, page, verdict and differences word by word; local, no model, reusing `#323`'s check | [#478](https://github.com/fmadore/Kalamu/issues/478) |
-| Concordance | Every occurrence of a term in its context, rates per document and over time, spellings of the time; local, beside `#38`'s keyness | [#479](https://github.com/fmadore/Kalamu/issues/479) |
+| Quotations of a draft | Built for the next release ([decision](decisions/2026-12-23-reading-a-corpus.md)); tried on real chapters, `.odt` drafts, quotations translated by the author | [#478](https://github.com/fmadore/Kalamu/issues/478) |
+| Concordance | Built for the next release (same decision); other tables of spellings of the time, corpus keyness with `#38` | [#479](https://github.com/fmadore/Kalamu/issues/479) |
+| Timeline | Built for the next release (same decision); dates of records' rows (`#54`) and Hijri dates converted | [#482](https://github.com/fmadore/Kalamu/issues/482) |
 
 ### 5. Smaller open items
 
@@ -204,8 +205,7 @@ disk-image jobs, a French listing, and optional in-app tips
   ([#436](https://github.com/fmadore/Kalamu/issues/436)), Ollama cloud models with consent, and
   OpenRouter live verification.
 - **A second reading of the best passages in the search by meaning**
-  ([#481](https://github.com/fmadore/Kalamu/issues/481)), after a feasibility check and an architecture checkpoint, and **a project's
-  documents on a timeline** ([#482](https://github.com/fmadore/Kalamu/issues/482), with `#54`'s dates).
+  ([#481](https://github.com/fmadore/Kalamu/issues/481)), after a feasibility check and an architecture checkpoint.
 - **Local authority-record linking** ([#483](https://github.com/fmadore/Kalamu/issues/483), building on `#48`), **tables of contents of text files**,
   **nested collections & saved searches**, and **macOS translated application menu**.
 - **Assisted TEI encoding feasibility** ([#37](https://github.com/fmadore/Kalamu/issues/37); lowest

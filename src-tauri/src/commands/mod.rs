@@ -311,15 +311,21 @@ fn write_table(
     failed: impl Fn(String) -> AppError,
     ledger: &crate::exports::ExportLedger,
 ) -> Result<Vec<String>, AppError> {
+    let written = kalamu_shell::exports::write_table(path, asked, table, ledger);
+    renamed(written, failed)
+}
+
+/// Of the files an export wrote, those under another name than the chosen one's.
+fn renamed(
+    written: Result<Vec<(PathBuf, bool)>, kalamu_shell::exports::TableNotWritten>,
+    failed: impl Fn(String) -> AppError,
+) -> Result<Vec<String>, AppError> {
     use kalamu_shell::exports::TableNotWritten;
-    let written =
-        kalamu_shell::exports::write_table(path, asked, table, ledger).map_err(|e| match e {
-            TableNotWritten::Made(message) => failed(message),
-            TableNotWritten::NoName(chosen) => {
-                AppError::new(crate::errors::id::FILE, chosen.display())
-            }
-            TableNotWritten::File(e) => crate::errors::file_error(e),
-        })?;
+    let written = written.map_err(|e| match e {
+        TableNotWritten::Made(message) => failed(message),
+        TableNotWritten::NoName(chosen) => AppError::new(crate::errors::id::FILE, chosen.display()),
+        TableNotWritten::File(e) => crate::errors::file_error(e),
+    })?;
     Ok(written
         .into_iter()
         .filter(|(_, renamed)| *renamed)

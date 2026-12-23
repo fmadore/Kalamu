@@ -89,6 +89,17 @@ export async function pickMarkdownSave(name: string): Promise<string | null> {
 	});
 }
 
+/** A researcher's Word draft, to check its quotations (#478). */
+export async function pickDraft(): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { open } = await dialogPlugin();
+	const picked = await open({
+		multiple: false,
+		filters: [{ name: messages().quotations.fileType, extensions: ['docx'] }]
+	});
+	return typeof picked === 'string' ? picked : null;
+}
+
 /** Where to write a REFI-QDA project named `name`, for NVivo, MAXQDA and ATLAS.ti (#285). */
 export async function pickQdaSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;

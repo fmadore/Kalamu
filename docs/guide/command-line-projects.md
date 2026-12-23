@@ -14,8 +14,8 @@ shows in the app, and the other way round ([Projects](projects.md)). What
 [the command line](command-line.md) says once holds here: how projects and documents are named,
 consent, a project kept on this computer, and costs.
 
-Organising, searching by words, describing, the dictionary and pseudonyms never call a model:
-they send nothing and cost nothing. Only the search by meaning, a synthesis or a brief across
+Organising, searching by words, listing a word in context, checking quotations, the timeline,
+describing, the dictionary and pseudonyms never call a model: they send nothing and cost nothing. Only the search by meaning, a synthesis or a brief across
 interviews, the dictionary's proposed merges, a screening, a comparison and a pseudonymised copy
 analysed send anything, and each says what and to whom where it is described below.
 
@@ -221,6 +221,54 @@ kalamu-cli projects rebuild-search-index        # empty the index of every proje
 `rebuild-search-index` is **Prepare the text again**: the search's copy of your text, for every
 project, is emptied and made again from your results and corrections at the next search. Nothing is
 lost.
+
+### A word in context (`projects concordance`)
+
+`projects concordance` lists every place a word stands with the words around it, then how often it
+occurs by document, by year and by decade, as **Words in context** does
+([A word in context](projects.md#a-word-in-context)). Nothing is sent.
+
+```bash
+kalamu-cli projects concordance interviews "imam*" --context 10 --order after
+kalamu-cli projects concordance interviews Kankan market --near 5 --collection "First visit"
+kalamu-cli projects concordance interviews laïcité --export laicite.xlsx --export-counts by-document.xlsx
+```
+
+- `--near`, `--any-accent`, `--case` and `--old-spelling` are the screen's **Options**. `--order` is
+  `document`, `before`, `after` or `found`. `--limit` (100 by default) is how many lines are listed;
+  every occurrence is counted.
+- `--collection`, `--tag`, `--task` and `--review` say which texts are read.
+- `--export` writes every line, and `--export-counts` the counts by document, each as a workbook with
+  a CSV beside it. With `--json`, the last line also carries the counts by year and by decade and the
+  words often beside it.
+
+### Quotations (`projects quotation`, `projects check-draft`)
+
+`projects quotation` looks for one quotation, and `projects check-draft` for every one of a Word
+draft, which is only read. Each is said to be exact, close, different or not found, with its place
+and the words that differ ([Check your quotations](projects.md#check-your-quotations)). Nothing is
+sent.
+
+```bash
+kalamu-cli projects quotation interviews "the market of Kankan was closed [...] that year"
+kalamu-cli projects check-draft interviews chapter-2.docx --export chapter-2-quotations.xlsx
+```
+
+`--export` writes a workbook, a CSV and a Word report. The exit code is 0 whatever the verdicts: a
+script reads them from `--json`.
+
+### The timeline (`projects timeline`)
+
+`projects timeline` counts the documents by the date in their descriptions, by year or with
+`--decades`, and says how many are undated ([The timeline](projects.md#the-timeline)). Nothing is
+sent.
+
+```bash
+kalamu-cli projects timeline interviews
+kalamu-cli projects timeline interviews --collection "First visit" --tag market --decades --export years.xlsx
+```
+
+`--collection` and `--tag` may be given several times, five groups in all.
 
 ### By meaning (`projects meaning`)
 

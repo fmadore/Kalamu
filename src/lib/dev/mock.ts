@@ -22,6 +22,7 @@ import { referencesCommand } from './mockReferences.js';
 import { NO_RESULT } from './noResult.js';
 import { enlarge, largeRows } from './mockLarge.js';
 import { profileCommand } from './mockProfiles.js';
+import { readingCommand } from './mockReading.js';
 import { searchCommand } from './mockSearch.js';
 import { meaningCommand } from './mockMeaning.js';
 import { collectionsOf } from './mockProjects.js';
@@ -259,6 +260,8 @@ export function installMock(): void {
 		if (unit !== undefined) return unit;
 		const found = searchCommand(cmd, a);
 		if (found !== undefined) return found;
+		const read = readingCommand(cmd, a);
+		if (read !== undefined) return read;
 		const meant = meaningCommand(cmd, a, collectionsOf);
 		if (meant !== undefined) return meant;
 		const preset = presetCommand(cmd, a);
@@ -802,6 +805,9 @@ export function installMock(): void {
 			case 'plugin:dialog|open':
 				// A bibliography exported from Zotero when the picker asks for one (#217).
 				if (JSON.stringify(a).includes('"bib"')) return 'C:\\Users\\you\\Documents\\Missions.bib';
+				// A draft whose quotations are checked (#478).
+				if (JSON.stringify(a).includes('"docx"') && !JSON.stringify(a).includes('"pdf"'))
+					return 'C:\\Users\\you\\Documents\\chapitre-2.docx';
 				// A copy of the job database kept in a synced folder (#304).
 				if (JSON.stringify(a).includes('sqlite'))
 					return 'C:\\Users\\you\\OneDrive\\Kalamu safety copies\\jobs-daily-2026-11-16-174502.sqlite';

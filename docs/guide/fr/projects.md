@@ -346,6 +346,78 @@ La recherche se fait sur votre ordinateur ; rien n’est envoyé. À chaque re
 indique ce qui a été parcouru et ce qui ne l’a pas été (documents pas encore lus, pages en
 échec), pour qu’on ne prenne pas une recherche sans résultat pour la preuve d’une absence.
 
+### Un mot en contexte
+
+Dans **Recherche**, choisissez **Mots en contexte** pour relever chaque endroit où figure un mot,
+une ligne par occurrence avec les mots qui le précèdent et le suivent : c’est une concordance.
+Elle répond aux questions d’usage (qui est appelé *imam*, et quand apparaît *laïcité* ?), alors que
+**Mots** sert à retrouver un passage.
+
+1. Saisissez le mot sous **Mots en contexte** et cliquez sur **Relever**. `*` remplace n’importe
+   quelles lettres (`imam*` trouve *imams* et *imamat*), plusieurs mots sont cherchés côte à côte,
+   et `OU` en capitales entre deux mots trouve l’un ou l’autre.
+2. Ouvrez **Options** pour **Ignorer les accents**, **Distinguer les capitales**, chercher des
+   **Mots proches les uns des autres** ou afficher plus de mots de chaque côté. **Graphies des
+   imprimés anciens** confond *u* et *v*, *i* et *j*, *ſ* et *s*, et réunit les mots coupés en fin
+   de ligne.
+3. Cliquez sur une ligne pour ouvrir la relecture à cet endroit. **Retour** ramène à la ligne.
+
+Ici les accents comptent, contrairement à **Mots**, parce que *ou* et *où* ne sont pas le même mot,
+et seuls les mots entiers sont relevés.
+
+- **Dans le temps** montre la fréquence du mot pour 10 000 mots, par année ou par décennie, selon
+  la date de la description de chaque document. Un document sans date, ou dont la date couvre
+  plusieurs barres, n’est pas dessiné, et l’écran dit combien d’occurrences cela laisse de côté.
+- **Par document** donne pour chaque document le nombre d’occurrences, le nombre de mots et la
+  fréquence.
+- **Mots souvent à côté** liste les mots qui se trouvent à cinq mots au plus de lui plus souvent
+  qu’ailleurs sur les mêmes pages.
+- **Exporter les lignes…** écrit toutes les lignes, et **Exporter les fréquences…** le tableau par
+  document, chacun dans un classeur Excel accompagné d’un CSV. Leurs en-têtes sont en anglais.
+
+Chaque document est lu une seule fois, pour qu’une page lue par deux modèles ne compte pas double :
+dans sa lecture préférée, ou dans la seule qu’il ait. Un document qui a plusieurs lectures et
+aucune préférée est laissé de côté et nommé sous le total : choisissez-en une pour l’inclure. Pour
+compter plutôt dans des traductions ou des résumés, changez **Texte lu** dans les **Options**.
+L’écran montre au plus 1 000 lignes, prises dans chaque document à tour de rôle ; tout est compté,
+et l’export contient toutes les lignes.
+
+Un compte vaut ce que vaut le texte : un mot mal lu par un modèle n’est pas trouvé. Vérifiez
+quelques lignes sur leurs pages avant de citer un chiffre.
+
+### Vérifier vos citations
+
+Avant d’envoyer un chapitre, **Citations**, dans **Recherche**, compare ce qu’il cite aux documents
+du projet. Aucun modèle n’est interrogé, rien n’est envoyé, et votre brouillon est seulement lu.
+
+- **Une citation** : collez-la et cliquez sur **La vérifier**. Écrivez `[...]` là où elle est
+  coupée.
+- **Tout un brouillon** : cliquez sur **Vérifier un brouillon Word…** et choisissez le fichier
+  `.docx`. Kalamu vérifie chaque passage entre guillemets d’au moins cinq mots et chaque paragraphe
+  détaché comme une citation, dans le texte, les notes de bas de page et les notes de fin.
+
+Chaque citation reçoit l’un de quatre verdicts :
+
+| Verdict | Ce qu’il veut dire |
+| --- | --- |
+| **Exacte** | Tous les mots, dans l’ordre. Les capitales, la ponctuation et les espaces ne sont pas comparées. |
+| **Proche** | Quelques mots diffèrent. |
+| **Diffère** | C’est bien ce passage, changé à plusieurs endroits. |
+| **Introuvable** | Dans aucun des textes lus. Elle vient peut-être d’un ouvrage hors du projet, ou d’une page non lue ou mal lue. |
+
+Pour **Proche** et **Diffère**, votre brouillon et la source sont affichés l’un au-dessus de
+l’autre, les mots qui diffèrent soulignés ; ▵ marque des mots omis. Quand la note ou la parenthèse
+qui suit la citation donne une page, Kalamu la compare à celle où il l’a trouvée. Si toutes les
+pages d’un document sont décalées par rapport à son fichier, comme après une couverture et une
+préface, il le dit au lieu de signaler chacune.
+
+**Ouvrir en relecture** montre le passage à côté de sa page : un mot qui diffère peut être votre
+erreur ou celle du modèle. **Exporter la liste et un rapport…** écrit un classeur, un CSV et un
+rapport Word pour travailler, avec des en-têtes en anglais.
+
+Une citation que vous avez traduite vous-même n’est pas trouvée dans le texte original. Pour la
+vérifier dans une traduction faite avec Kalamu, choisissez cette tâche sous **Texte lu**.
+
 ## La recherche par le sens, et la carte {#la-recherche-par-le-sens-et-la-carte}
 
 La recherche par mots trouve ce qui est écrit. La recherche par **Sens** trouve les passages qui
@@ -446,6 +518,30 @@ sans demande de réponse n’envoie rien de plus qu’avant.
 La recherche par les mots, la recherche par le sens et ses réponses se lancent aussi depuis un
 terminal, avec le même index et les mêmes règles de consentement : voyez [Chercher dans un
 projet](command-line-projects.md#chercher) en ligne de commande.
+
+## La chronologie
+
+**Chronologie**, dans le panneau latéral du projet, place les documents selon la date de leur
+description : on y voit où le fonds est dense et où il a des lacunes.
+
+- **Barres** compte par année ou par décennie. Pointez une barre, ou passez de l’une à l’autre avec
+  les flèches, pour lire son nombre ; cliquez dessus ou appuyez sur Entrée pour lister ses
+  documents.
+- Une barre plus claire est une date incertaine : *vers 1912*, *1912 ?*, *[1912]*. Un document daté
+  sur une période plus longue (*1950-1964*) est un trait sous les barres et n’est compté dans
+  aucune.
+- **Sans date** et **Date non lue** listent les autres. Kalamu ne devine jamais une date : il lit
+  ce que dit la description, en français ou en anglais, en chiffres ou en lettres (*3 mai 1957*,
+  *May 1957*, *années 1950*, *XIXe siècle*), et sinon vous laisse décider.
+- **Ajouter une collection** et **Ajouter une étiquette** comparent jusqu’à cinq groupes, un
+  graphique sous l’autre, sur les mêmes années et à la même échelle. **Part de chaque groupe** rend
+  comparables des groupes de tailles différentes.
+- **Voir ces documents sur la chronologie**, au-dessus des résultats de **Mots** et sous un mot en
+  contexte, ajoute les documents qui contiennent le mot.
+- **Exporter les nombres…** les écrit dans un classeur Excel accompagné d’un CSV.
+
+Les dates viennent des [descriptions](#décrire-vos-sources), qu’un fichier Zotero peut remplir pour
+beaucoup de documents à la fois. Rien n’est envoyé.
 
 ## Le dictionnaire
 

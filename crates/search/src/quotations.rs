@@ -12,23 +12,25 @@ use std::sync::Arc;
 
 use kalamu_core::draft::Draft;
 use kalamu_core::{
-    CsvCells, DescriptionField, DocumentId, JobId, Passage, PassagePart, PieceRef, ProjectId,
-    SetupId, SourceId, Table,
+    DocumentId, JobId, Passage, PassagePart, PieceRef, ProjectId, SetupId, SourceId,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 mod aligned;
+mod cited;
 mod draft;
+mod table;
 
 pub use aligned::{Stretch, Verdict};
 
-use crate::concordance::{clock, placed};
+use crate::concordance::placed;
 use crate::texts::{TextCoverage, TextScope, Texts};
 use crate::words::{Spelling, key};
 use crate::{Search, SearchError};
 use aligned::{Aligned, Lettered, align, pieces, verdict};
-use draft::{Quoted, pages, quotations};
+use cited::{check_pages, named};
+use draft::{Quoted, quotations};
 
 /// How many passages are set word by word against a quotation.
 const CLOSEST: usize = 10;
@@ -547,163 +549,4 @@ fn quoted_passage(
         quoted_there: draft::within_marks(&text, start),
         page: None,
     })
-}
-
-/// Whether what the draft cites names a document: its author's name, or most of the long words
-/// of its title.
-fn named(texts: &Texts, document: usize, cited: &str) -> bool {
-    let long = |text: &str| -> HashSet<Vec<char>> {
-        plain(&Lettered::new(text))
-            .into_iter()
-            .filter(|w| w.len() >= 4)
-            .collect()
-    };
-    let cited = long(cited);
-    if cited.is_empty() {
-        return false;
-    }
-    let document = &texts.documents[document];
-    let creator = document.source_description.get(&DescriptionField::Creator);
-    if creator.is_some_and(|c| !long(c).is_disjoint(&cited)) {
-        return true;
-    }
-    let title = long(&document.title);
-    !title.is_empty() && title.intersection(&cited).count() * 2 > title.len()
-}
-
-/// Compares the pages cited with those found. A file's pages are numbered from 1, a journal's
-/// often are not: a document's quotations off by the same count agree with each other.
-fn check_pages(checked: &mut [CheckedQuotation]) {
-    let page = |q: &CheckedQuotation| -> Option<(DocumentId, i64, i64, i64)> {
-        let found = q.found.as_ref()?;
-        let PieceRef::Page { number, .. } = found.piece else {
-            return None;
-        };
-        let (a, b) = pages(q.cited.as_deref()?)?;
-        Some((found.document_id, i64::from(number), a.into(), b.into()))
-    };
-    // How many of each document's quotations are off by each count.
-    let mut off: HashMap<DocumentId, HashMap<i64, u32>> = HashMap::new();
-    for (document, number, a, _) in checked.iter().filter_map(page) {
-        *off.entry(document)
-            .or_default()
-            .entry(a - number)
-            .or_default() += 1;
-    }
-    for q in checked {
-        let Some((document, number, a, b)) = page(q) else {
-            continue;
-        };
-        let off = &off[&document];
-        let all: u32 = off.values().sum();
-        let usual = off
-            .iter()
-            .find(|(_, n)| **n >= 2 && **n * 2 > all)
-            .map(|(by, _)| *by);
-        let check = match usual {
-            _ if (a..=b).contains(&number) => PageCheck::Agrees,
-            Some(by) if (a..=b).contains(&(number + by)) => PageCheck::Shifted,
-            Some(_) => PageCheck::Differs,
-            None => PageCheck::Unsure,
-        };
-        if let Some(found) = &mut q.found {
-            found.page = Some(check);
-        }
-    }
-}
-
-impl QuotationReport {
-    /// The report as a table, a row for each quotation.
-    pub fn table(&self) -> Table {
-        let headings = [
-            "number",
-            "where",
-            "quotation",
-            "cited",
-            "verdict",
-            "document",
-            "date",
-            "place",
-            "source_text",
-            "words_differing",
-            "page",
-            "quoted_there",
-            "reviewed",
-            "also_in",
-        ];
-        let rows = self
-            .quotations
-            .iter()
-            .map(|q| {
-                let place = match &q.note {
-                    Some(n) if n.endnote => format!("endnote {}", n.number),
-                    Some(n) => format!("footnote {}", n.number),
-                    None => format!("paragraph {}", q.paragraph),
-                };
-                let mut row = vec![
-                    q.number.to_string(),
-                    place,
-                    q.text.clone(),
-                    q.cited.clone().unwrap_or_default(),
-                    match q.verdict {
-                        Verdict::Exact => "exact",
-                        Verdict::Close => "close",
-                        Verdict::Differs => "differs",
-                        Verdict::NotFound => "not found",
-                    }
-                    .to_string(),
-                ];
-                let Some(f) = &q.found else {
-                    row.resize(headings.len(), String::new());
-                    return row;
-                };
-                let yes = |b: bool| if b { "yes" } else { "no" }.to_string();
-                let source: Vec<&str> = f
-                    .stretches
-                    .iter()
-                    .map(|s| s.source.as_str())
-                    .filter(|s| !s.is_empty())
-                    .collect();
-                row.extend([
-                    f.title.clone(),
-                    f.date.clone().unwrap_or_default(),
-                    f.place(),
-                    source.join(" "),
-                    f.differing.to_string(),
-                    match f.page {
-                        Some(PageCheck::Agrees) => "agrees",
-                        Some(PageCheck::Shifted) => "agrees, numbered otherwise",
-                        Some(PageCheck::Differs) => "differs",
-                        Some(PageCheck::Unsure) => "to check",
-                        None => "",
-                    }
-                    .to_string(),
-                    yes(f.quoted_there),
-                    yes(f.reviewed),
-                    q.others
-                        .iter()
-                        .map(|o| o.title.as_str())
-                        .collect::<Vec<_>>()
-                        .join("; "),
-                ]);
-                row
-            })
-            .collect();
-        Table {
-            headings: headings.map(String::from).to_vec(),
-            rows,
-            cells: CsvCells::Guarded,
-        }
-    }
-}
-
-impl QuotedPassage {
-    /// Its page, or its time in a recording.
-    pub fn place(&self) -> String {
-        match (self.at_ms, self.piece.label()) {
-            (Some(at), _) => clock(at),
-            (None, label) if label.is_empty() => (self.index + 1).to_string(),
-            (None, label) => label,
-        }
-    }
 }

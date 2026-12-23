@@ -69,6 +69,7 @@ export const error: Messages['error'] = {
 	'spending.month_ceiling':
 		'Les dépenses de ce mois ont atteint le plafond fixé dans Paramètres › Dépenses. Rien n’a été envoyé.',
 	'search.too_short': 'Tapez un mot d’au moins deux lettres.',
+	'search.no_word': 'Tapez un mot : une étoile ou de la ponctuation seule ne trouve rien.',
 	'search.stopped': 'La recherche a été remplacée par une plus récente.',
 	'search.index':
 		'La recherche n’a pas pu lire sa copie du texte de vos résultats. Préparez à nouveau le texte depuis la recherche ; vos résultats ne sont pas touchés.',

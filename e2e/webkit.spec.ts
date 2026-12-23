@@ -27,6 +27,7 @@ const VIEWS = [
 	'queue',
 	'search',
 	'map',
+	'timeline',
 	'workflow',
 	'run'
 ];
