@@ -1,6 +1,6 @@
 //! Which packages carry `kalamu-cli`, held to the decision
 //! (docs/decisions/2026-12-15-the-command-line-in-the-app.md): the Windows installer and the
-//! Microsoft Store's MSIX package (via a console `uap5:AppExecutionAlias`), in a folder of its
+//! Microsoft Store's MSIX package (via an execution alias of the app), in a folder of its
 //! own; the macOS disk image, as a sidecar beside every other; the Linux `.deb`, in `/usr/bin`.
 //! Never the Mac App Store's sandboxed build or the Linux AppImage.
 

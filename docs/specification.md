@@ -2312,8 +2312,8 @@ same engine, never a second way of doing the work:
 - **Settings › General › Command line** says where the program is and copies its path, and makes
   it reachable from a terminal, then undoes it: on Windows (installer) its folder added to or
   removed from the user's `Path` (never the machine's, no administrator); on Windows (Microsoft
-  Store MSIX) nothing to do, the package registering `cli\kalamu-cli.exe` as a console
-  `uap5:AppExecutionAlias` of the app (`%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe`,
+  Store MSIX) nothing to do, the package registering `cli\kalamu-cli.exe` as an
+  execution alias of the app (`%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe`,
   sharing the package's data folder and local IPC channel); on
   macOS (`.dmg` / Homebrew) one symbolic link, `/usr/local/bin/kalamu-cli` (macOS asks for an
   administrator's password when that folder is not writable); on Linux (`.deb`) nothing to do, the
