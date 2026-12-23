@@ -65,18 +65,18 @@ In priority order: keeping shipped workflows reliable comes before new features.
 ### 1. Immediate (post-2.2.0 and next features)
 
 - **Near-term fixes and unification**:
-  - Per-task own-server inputs (left from
-    [#513](https://github.com/fmadore/Kalamu/issues/513), closed) and
-    calibrated decision thresholds ([#494](https://github.com/fmadore/Kalamu/issues/494)).
+  - Calibrated decision thresholds ([#494](https://github.com/fmadore/Kalamu/issues/494)).
   - What is left of the December architecture checkpoint
     ([#551](https://github.com/fmadore/Kalamu/issues/551)): the screens and start-up timed on a
-    real Windows PC and a real Mac, and two unused programs left out at the next llama.cpp pin
-    ([decision](decisions/2026-12-22-the-rest-of-the-december-checkpoint.md)).
+    real Windows PC and a real Mac with `npm run time:app`
+    ([development.md](development.md#the-app-timed)), and two unused programs left out at the next
+    llama.cpp pin ([decision](decisions/2026-12-22-the-rest-of-the-december-checkpoint.md)).
 - **Store rollouts**: submit `2.2.0` to the Microsoft Store and follow up on `2.2.0` Mac App Store
   review.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): review automated
-  reports of provider model additions, retirements (including `gemini-3.8-flash` on 1 January 2027)
-  and price changes as they land.
+  reports of provider model additions, retirements and price changes as they land. The next one
+  dated: `gemini-3.8-flash` goes from its introductory price to $1.50 / $7.50 ($0.15 cached) on
+  1 January 2027.
 
 ### 2. Validation still owed (macOS, Linux, live runs and CI)
 
@@ -106,7 +106,8 @@ In priority order: keeping shipped workflows reliable comes before new features.
   is still to be made there.
 - **Linux x86-64 clean-machine pass** ([#87](https://github.com/fmadore/Kalamu/issues/87),
   [decision](decisions/2026-12-11-linux-first-build.md)): test the `.deb` and AppImage with their
-  bundled Vulkan helpers on real Linux hardware before enabling `LINUX_PACKAGES`.
+  bundled Vulkan helpers on real Linux hardware. Releases have carried both since
+  11 December 2026, when `LINUX_PACKAGES` was set.
 - **Live runs still owed**:
   - `LIVE_SET=roadmap` (`cargo run --example live`, [development.md](development.md#live-checks)):
     offline Whisper and Tesseract with networking off, GLM 5.4 batch, GPT-6.1 Terra / GPT-6.2 Sol
@@ -181,7 +182,7 @@ steps live in [microsoft-store.md](microsoft-store.md), packaging in
 [packaging-msix.md](packaging-msix.md), listing copy in [store-listing.md](store-listing.md) and
 the published policy in [privacy.md](privacy.md). Guide and privacy URLs have been moved to
 `kalamu.frederickmadore.com` ([#228](https://github.com/fmadore/Kalamu/issues/228), closed).
-Version 1.12.0 is live; `2.1.0` is next to submit.
+Version 1.12.0 is live; `2.2.0` is next to submit.
 
 ## Toward the Mac App Store
 

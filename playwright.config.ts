@@ -1,6 +1,6 @@
 // The interface against the dev server's sample data (`?mock`), in the two engines it runs in:
-// WebKit, the engine of macOS's webview, which CI runs on a Mac (`npm run test:webkit`) since the
-// maintainers build on Windows; and Chromium, the engine of Windows' WebView2
+// WebKit, the engine of macOS's webview (`npm run test:webkit`), which CI runs on Linux and, for
+// the main screens, on a Mac; and Chromium, the engine of Windows' WebView2
 // (`npm run test:chromium`). See docs/development.md.
 
 import { defineConfig, devices } from '@playwright/test';

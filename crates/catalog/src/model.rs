@@ -317,8 +317,14 @@ pub struct ModelInfo {
     #[ts(optional)]
     pub summary: Option<String>,
     pub tasks: Vec<Task>,
-    /// MIME types the model reads.
+    /// MIME types the model reads, for any of its tasks.
     pub inputs: Vec<String>,
+    /// The MIME types it reads for a task, where not all of `inputs`: written for a model of a
+    /// server of the researcher's own, which earns each task, and what it reads for it, in a
+    /// trial. Read through [`ModelInfo::inputs_for`]. Older builds ignore the field.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<Task, Vec<String>>>")]
+    pub inputs_by_task: BTreeMap<Task, Vec<String>>,
     pub languages: LanguageSupport,
     pub status: ModelStatus,
     /// Where it stands among its provider's models. Older builds ignore the field.
@@ -479,7 +485,22 @@ impl ModelInfo {
     /// Whether the model can do a task: it is listed for the task providers see, and reads the
     /// task's input.
     pub fn does(&self, task: Task) -> bool {
-        self.tasks.contains(&task.request_task()) && task.reads(&self.inputs)
+        self.tasks.contains(&task.request_task()) && task.reads(self.inputs_for(task))
+    }
+
+    /// The MIME types it reads for a task, or for the task it is made of
+    /// ([`Task::request_task`]).
+    pub fn inputs_for(&self, task: Task) -> &[String] {
+        self.inputs_by_task
+            .get(&task.request_task())
+            .unwrap_or(&self.inputs)
+    }
+
+    /// Whether it reads pictures for a task.
+    pub fn reads_images_for(&self, task: Task) -> bool {
+        self.inputs_for(task)
+            .iter()
+            .any(|i| i.starts_with("image/"))
     }
 
     /// What a request for a task sends: the reasoning level (the set-up's choice, or the

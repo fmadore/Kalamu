@@ -18,9 +18,15 @@ export type ModelInfo = { provider: ProviderId, id: string, name: string, descri
  */
 summary?: string, tasks: Array<Task>, 
 /**
- * MIME types the model reads.
+ * MIME types the model reads, for any of its tasks.
  */
-inputs: Array<string>, languages: LanguageSupport, status: ModelStatus, 
+inputs: Array<string>, 
+/**
+ * The MIME types it reads for a task, where not all of `inputs`: written for a model of a
+ * server of the researcher's own, which earns each task, and what it reads for it, in a
+ * trial. Read through [`ModelInfo::inputs_for`]. Older builds ignore the field.
+ */
+inputs_by_task?: { [key in Task]?: Array<string> }, languages: LanguageSupport, status: ModelStatus, 
 /**
  * Where it stands among its provider's models. Older builds ignore the field.
  */

@@ -19,6 +19,11 @@ const ANSWER = 'KALAMU-STAGE ';
 
 /** The app's executable: in the bundle KALAMU_APP names, else in the one the script builds. */
 export function macExecutable(): string {
+	if (process.platform === 'linux') {
+		const exe = process.env.KALAMU_APP ?? join(repo, 'target/debug/kalamu');
+		if (!existsSync(exe)) throw new Error(`${exe} not found: build the test build`);
+		return exe;
+	}
 	const bundle = process.env.KALAMU_APP ?? join(repo, 'target/store-screenshots/Kalamu.app');
 	const exe = join(bundle, 'Contents/MacOS/kalamu');
 	if (!existsSync(exe)) {
@@ -62,6 +67,9 @@ export class MacApp {
 		process.stdin.on('error', () => undefined);
 		createInterface({ input: process.stdout }).on('line', (line) => this.read(line));
 	}
+
+	/** How long after its start the window showed the interface, in milliseconds. */
+	openedAfter = 0;
 
 	get pid(): number {
 		const { pid } = this.process;
@@ -109,6 +117,7 @@ export class MacApp {
 	 *  container, not in the data folder. */
 	static async launch(dirs: Folders, standIn: StandIn, sidebar = 'Jobs'): Promise<MacApp> {
 		writeFileSync(join(dirs.data, DIALOG_ANSWERS), '[]');
+		const started = performance.now();
 		const child = spawn(macExecutable(), [], {
 			env: {
 				...process.env,
@@ -127,6 +136,7 @@ export class MacApp {
 				'the app’s window did not load'
 			);
 			await app.opened(sidebar);
+			app.openedAfter = performance.now() - started;
 			await app.page.evaluate(() => {
 				localStorage.clear();
 				(window as unknown as { __left?: boolean }).__left = true;

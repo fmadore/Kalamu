@@ -108,9 +108,16 @@ export function acceptsPrompt(model: ModelInfo | undefined): boolean {
 	return model?.accepts_prompt !== false;
 }
 
+/** The formats a model reads for a task, as Rust's `ModelInfo::inputs_for`: a model of the
+ * researcher's own server may read more for one task than for another. */
+export function inputsFor(model: ModelInfo | undefined, task: Task): string[] {
+	const analysis = task === 'contents' || task === 'text_correction' || task === 'translation';
+	return model?.inputs_by_task?.[analysis ? 'analysis' : task] ?? model?.inputs ?? [];
+}
+
 /** Whether a model accepts page images (for *with the page* text correction, #262). */
 export function readsImages(model: ModelInfo | undefined): boolean {
-	return model?.inputs.some((i) => i.startsWith('image/')) ?? false;
+	return inputsFor(model, 'text_correction').some((i) => i.startsWith('image/'));
 }
 
 /** Whether a set-up follows the prompt that asks for the researcher's question: an analysis on

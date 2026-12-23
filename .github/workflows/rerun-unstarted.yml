@@ -1,0 +1,40 @@
+name: Run again what never started
+
+# When GitHub has no machine to give, it cancels a job after about 15 minutes in the queue and
+# the run fails with nothing of it having run: up to 43 jobs on Macs from 19 to 22 December 2026, a
+# release among them. This asks for such a run again, six attempts at most, and touches no other:
+# a run in which anything ran and failed is left to be read (scripts/rerun-unstarted.sh,
+# docs/decisions/2026-12-23-fewer-macs-in-ci.md).
+#
+# It runs from `main` whatever the run it answers, so no pull request's code reaches its token.
+# A release run again still waits at *Publish the release* for the maintainer's approval.
+
+on:
+  workflow_run:
+    workflows: [CI, App driven, Release, Mac App Store]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  again:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts
+      - name: Ask again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: bash scripts/rerun-unstarted.sh "$RUN" "$ATTEMPT"

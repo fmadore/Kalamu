@@ -40,21 +40,20 @@ jobs:
       - name: npm audit (build and test tools)
         run: npm audit --audit-level=high
       # Every main screen opens without an error in Chromium, the engine of Windows' WebView2;
-      # the webkit job below opens them in macOS's.
-      # Once, on 23 November 2026, the runner's apt index lacked Ubuntu's archive and the fonts
-      # Chromium needs could not be found: a fresh index and a second try cover that.
+      # the webkit job below opens them in macOS's. The browser alone: the image has the
+      # libraries it needs, and `--with-deps` only added fonts from Ubuntu's mirror, which took
+      # 16 of this job's 25 minutes on 22 December 2026.
       - name: Chromium for Playwright
-        run: npx playwright install --with-deps chromium || { sudo apt-get update && npx playwright install --with-deps chromium; }
+        run: npx playwright install chromium
       - run: npm run test:chromium
 
-  # The interface in WebKit, the engine of macOS's webview, on a Mac: every main screen opens
-  # without an error, shortcuts are written with ⌘, and the player takes the formats the engine
-  # sends it there. Windows runs it in Chromium, where the frontend job opens the same screens.
+  # The interface in WebKit, the engine of macOS's webview: the whole suite, on Linux, whose
+  # runners are there when GitHub has no Mac to give. What only a Mac shows (its codecs, ⌘) is
+  # `e2e/webkit.spec.ts`, which the macOS lane below runs with every main screen
+  # (docs/decisions/2026-12-23-fewer-macs-in-ci.md).
   webkit:
-    runs-on: macos-latest
-    # The whole suite, one test after the other: 34 minutes at 577 tests against the dev server
-    # (22 December 2026), 18 against the built copy it opens since (playwright.config.ts).
-    timeout-minutes: 35
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +63,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # WebKit needs libraries the image lacks. Ubuntu's mirror can be very slow: each try is
+      # given four minutes, and the second leaves the image's first mirror for the next.
+      # `timeout` runs under sudo so that it can end the apt it started.
+      - name: What WebKit needs of the system
+        run: |
+          deps() { sudo env "PATH=$PATH" timeout 240 node_modules/.bin/playwright install-deps webkit; }
+          deps && exit 0
+          echo "::warning::Ubuntu's mirror was slow or refused: trying the next one."
+          sudo sed -i '/azure\.archive/d' /etc/apt/apt-mirrors.txt || true
+          deps
       - run: npx playwright install webkit
       - run: npm run test:webkit
 
@@ -258,6 +267,20 @@ jobs:
           src/lib/i18n/defaultPrompts.json
           src/lib/dev/taskRules.json
           src/lib/dev/choiceAnswers.json
+      # The interface in WebKit on a Mac: each main screen in English and in French, shortcuts
+      # written with ⌘, and the formats the player is sent there. In this lane rather than a job
+      # of its own, so that a run waits for one Mac.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: runner.os == 'macOS'
+        with:
+          node-version: 24
+          cache: npm
+      - name: The main screens in WebKit, on a Mac
+        if: runner.os == 'macOS'
+        run: |
+          npm ci
+          npx playwright install webkit
+          npm run test:webkit -- webkit.spec.ts
 
   # The repository's own checks that need neither Node nor Rust: the release gate's rule, tried
   # against throwaway repositories, rust-version kept to the pinned toolchain (which fails a
@@ -272,6 +295,8 @@ jobs:
           persist-credentials: false
       - name: Release gate
         run: bash scripts/release-gate.test.sh
+      - name: Which runs are asked again
+        run: bash scripts/rerun-unstarted.test.sh
       - name: rust-version matches the pinned toolchain
         run: bash scripts/check-rust-version.sh
       - name: Version files check, tried on copies

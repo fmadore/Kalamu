@@ -151,6 +151,9 @@ export class App {
 		private port: number
 	) {}
 
+	/** How long after its start the window showed the interface, in milliseconds. */
+	openedAfter = 0;
+
 	/** The app's process, for what is asked of the system about its window (`e2e-store/`). */
 	get pid(): number {
 		const { pid } = this.process;
@@ -179,6 +182,7 @@ export class App {
 	static async launch(dirs: Folders, standIn: StandIn, sidebar = 'Jobs'): Promise<App> {
 		const port = nextPort++;
 		writeFileSync(join(dirs.data, DIALOG_ANSWERS), '[]');
+		const started = performance.now();
 		const child = spawn(executable(), [], {
 			env: {
 				...process.env,
@@ -193,7 +197,9 @@ export class App {
 		const browser = await connect(port, dirs.data, exited);
 		const page = await windowPage(browser);
 		await page.getByRole('navigation', { name: sidebar, exact: true }).waitFor();
-		return new App(child, browser, page, exited, dirs.data, port);
+		const app = new App(child, browser, page, exited, dirs.data, port);
+		app.openedAfter = performance.now() - started;
+		return app;
 	}
 
 	/** Queues the answers the next native dialogs give, which the test build reads in place of

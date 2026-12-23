@@ -119,6 +119,7 @@ impl From<DecisionEntry> for DecisionModel {
             summary: e.summary,
             tasks: vec![Task::QuickDecision],
             inputs: e.inputs,
+            inputs_by_task: Default::default(),
             languages: LanguageSupport::Any("any".into()),
             status: e.status,
             tier: e.tier,

@@ -113,8 +113,9 @@ npm run format:check && npm run check && npm run lint && npm test
 
 What differs between Windows and macOS is in `src-tauri/src/platform/` and `src/lib/platform.ts`
 (see [AGENTS.md](../AGENTS.md)). The macOS file is not compiled on Windows, so CI's macOS lane is
-where it is checked. The interface's main screens are also opened in WebKit, the engine of the
-macOS webview, on a Mac in CI, and in Chromium, the engine of Windows' WebView2; on any
+where it is checked. The interface is also driven in WebKit, the engine of the macOS webview,
+and in Chromium, the engine of Windows' WebView2. CI does both on Linux, and opens the main
+screens in WebKit on a Mac too ([decision](decisions/2026-12-23-fewer-macs-in-ci.md)); on any
 machine, after `npx playwright install webkit chromium`:
 
 ```bash
@@ -191,6 +192,26 @@ chosen), or drop files on the window. In PowerShell:
 $env:KALAMU_TEST_DATA = "$env:TEMP\kalamu-test"; $env:KALAMU_TEST_PROVIDERS = 'http://127.0.0.1:4310'
 .\target\debug\kalamu.exe
 ```
+
+## The app timed
+
+`npm run time:app` times the test build on the computer it runs on: its start, on an empty data
+folder and with a long job in it; Settings, Projects, Prompts and the job's own page opened while
+that job runs; the review opened and its pages turned (`e2e-app/screens.time.ts`). It makes its
+own document of 100 scanned pages (`KALAMU_TIME_PAGES` for another number), read by the stand-in
+provider, prints a table, and passes or fails on no figure.
+
+A debug build is slower than what researchers install. For figures close to theirs, build it
+optimised; it remains a test build:
+
+```bash
+npm run build
+CARGO_PROFILE_DEV_OPT_LEVEL=3 cargo build -p kalamu --features custom-protocol,test-overrides
+npm run time:app
+```
+
+On a Mac, build the bundle with `scripts/app-driven/build-store-app.sh` first, or name another
+in `KALAMU_APP`. On Linux without a screen, start it with `xvfb-run -a`.
 
 ## The store's screenshots
 

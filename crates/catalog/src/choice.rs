@@ -113,21 +113,22 @@ pub fn needs_of(task: Task, sources: &[SourceFile]) -> Vec<String> {
     needs
 }
 
-/// Whether a model reads every input in `needs`: a format it lists, or any image/audio/video file
-/// for [`IMAGES`], [`AUDIOS`] and [`VIDEOS`] (excluding YouTube links from [`VIDEOS`]).
-pub fn reads_input(model: &ModelInfo, needs: &[String]) -> bool {
+/// Whether a model reads every input in `needs` for a task: a format it lists, or any
+/// image/audio/video file for [`IMAGES`], [`AUDIOS`] and [`VIDEOS`] (excluding YouTube links
+/// from [`VIDEOS`]).
+pub fn reads_input(model: &ModelInfo, task: Task, needs: &[String]) -> bool {
+    let inputs = model.inputs_for(task);
     needs.iter().all(|input| {
         if input == IMAGES {
-            model.inputs.iter().any(|i| i.starts_with("image/"))
+            inputs.iter().any(|i| i.starts_with("image/"))
         } else if input == AUDIOS {
-            model.inputs.iter().any(|i| i.starts_with("audio/"))
+            inputs.iter().any(|i| i.starts_with("audio/"))
         } else if input == VIDEOS {
-            model
-                .inputs
+            inputs
                 .iter()
                 .any(|i| i.starts_with("video/") && i != YOUTUBE_LINK)
         } else {
-            model.inputs.iter().any(|i| i == input)
+            inputs.contains(input)
         }
     })
 }
@@ -247,7 +248,7 @@ impl Catalog {
     /// decision models for a quick decision, and for no other task.
     pub fn offered_for(&self, task: Task, needs: &[String]) -> Vec<&ModelInfo> {
         self.all_models()
-            .filter(|m| self.offers(task, m) && reads_input(m, needs))
+            .filter(|m| self.offers(task, m) && reads_input(m, task, needs))
             .collect()
     }
 
@@ -433,7 +434,7 @@ impl Catalog {
         } else {
             String::new()
         };
-        let reads_images = model.is_some_and(|m| m.inputs.iter().any(|i| i.starts_with("image/")));
+        let reads_images = model.is_some_and(|m| m.reads_images_for(task));
         let asks_question = task == Task::Analysis
             && choice.preset_id.as_deref() == Some(SCREENING_PRESET)
             && accepts_prompt;

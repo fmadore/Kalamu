@@ -17,7 +17,7 @@ mod problems;
 pub(crate) mod suggested;
 mod thinking;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use kalamu_core::{ProviderId, Task};
 use serde::{Deserialize, Serialize};
@@ -402,35 +402,53 @@ impl OwnModel {
     /// [`DECISION_QUESTIONS`] questions a request, no resolution to choose). `None` for a model
     /// that did none, or whose limits leave it nothing to read.
     pub fn model_info(&self, server: &ProviderId) -> Option<ModelInfo> {
-        let mut tasks = Vec::new();
-        let mut inputs = Vec::new();
+        let reads = |texts: bool, pictures: bool| -> Vec<String> {
+            let texts = texts.then_some("text/plain");
+            let pictures = pictures.then_some(PICTURES).into_iter().flatten();
+            texts
+                .into_iter()
+                .chain(pictures)
+                .map(String::from)
+                .collect()
+        };
+        // What it read in each task's own trial, never lent to another task: a model that
+        // decides on pictures may have failed to read a page.
+        let mut inputs_by_task = BTreeMap::new();
         if self.reads_pages {
-            tasks.push(Task::TextExtraction);
+            inputs_by_task.insert(Task::TextExtraction, reads(false, true));
         }
         if self.fills_forms {
             // Contents, corrections and translations are made of analyses, as for every model
             // (`Task::request_task`): a table of contents needs the pictures too.
-            tasks.push(Task::Analysis);
-            inputs.push("text/plain".to_string());
-        }
-        if self.reads_pages {
-            inputs.extend(PICTURES.iter().map(|m| m.to_string()));
+            inputs_by_task.insert(Task::Analysis, reads(true, self.reads_pages));
         }
         if self.transcribes_audio {
-            tasks.push(Task::AudioTranscription);
-            inputs.extend(AUDIO.iter().map(|m| m.to_string()));
+            let recordings = AUDIO.iter().map(|m| m.to_string()).collect();
+            inputs_by_task.insert(Task::AudioTranscription, recordings);
         }
         if self.decides {
-            tasks.push(Task::QuickDecision);
-            let mut decided = vec!["text/plain".to_string()];
-            if self.decides_pictures {
-                decided.extend(PICTURES.iter().map(|m| m.to_string()));
-            }
-            for mime in decided {
-                if !inputs.contains(&mime) {
-                    inputs.push(mime);
-                }
-            }
+            inputs_by_task.insert(Task::QuickDecision, reads(true, self.decides_pictures));
+        }
+        let tasks: Vec<Task> = [
+            Task::TextExtraction,
+            Task::Analysis,
+            Task::AudioTranscription,
+            Task::QuickDecision,
+        ]
+        .into_iter()
+        .filter(|t| inputs_by_task.contains_key(t))
+        .collect();
+        // Everything it reads for one task or another, texts first.
+        let inputs: Vec<String> = std::iter::once("text/plain")
+            .chain(PICTURES)
+            .chain(AUDIO)
+            .filter(|mime| inputs_by_task.values().flatten().any(|i| i == mime))
+            .map(String::from)
+            .collect();
+        // Said only where it differs: a model of one task, or that reads the same for each,
+        // is written as every other model is.
+        if inputs_by_task.values().all(|read| *read == inputs) {
+            inputs_by_task.clear();
         }
         let audio_only = self.audio_only();
         let decides_only = self.decides_only();
@@ -462,6 +480,7 @@ impl OwnModel {
             summary: None,
             tasks,
             inputs,
+            inputs_by_task,
             languages: LanguageSupport::Any("any".into()),
             status: ModelStatus::Stable,
             tier: Tier::Balanced,

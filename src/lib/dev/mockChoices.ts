@@ -42,6 +42,7 @@ import {
 	findModel,
 	givesTimestamps,
 	IMAGES,
+	inputsFor,
 	labelsSpeakers,
 	readsImages,
 	takesVocabulary,
@@ -117,14 +118,14 @@ function onThisComputer(catalog: Catalog): Catalog {
 	};
 }
 
-/** Whether a model reads every format in `needs`, as `reads_input` says. */
-function readsInput(model: ModelInfo | undefined, needs: string[]): boolean {
+/** Whether a model reads every format in `needs` for a task, as `reads_input` says. */
+function readsInput(model: ModelInfo | undefined, task: Task, needs: string[]): boolean {
+	const inputs = inputsFor(model, task);
 	return needs.every((need) => {
-		if (need === IMAGES) return model?.inputs.some((i) => i.startsWith('image/')) ?? false;
-		if (need === AUDIOS) return model?.inputs.some((i) => i.startsWith('audio/')) ?? false;
-		if (need === VIDEOS)
-			return model?.inputs.some((i) => i.startsWith('video/') && i !== YOUTUBE_LINK) ?? false;
-		return model?.inputs.includes(need) ?? false;
+		if (need === IMAGES) return inputs.some((i) => i.startsWith('image/'));
+		if (need === AUDIOS) return inputs.some((i) => i.startsWith('audio/'));
+		if (need === VIDEOS) return inputs.some((i) => i.startsWith('video/') && i !== YOUTUBE_LINK);
+		return inputs.includes(need);
 	});
 }
 
@@ -145,7 +146,7 @@ function blockersOf(
 		} else {
 			const cannot = ready.whyNot(s.provider, s.model);
 			if (cannot) block(false, cannot);
-			if (needs.length > 0 && !readsInput(findModel(catalog, s.provider, s.model), needs)) {
+			if (needs.length > 0 && !readsInput(findModel(catalog, s.provider, s.model), task, needs)) {
 				block(false, 'cannot_read');
 			}
 			const request = requests[setup];
@@ -191,7 +192,9 @@ function offeredFor(catalog: Catalog, rule: TaskRules, needs: string[]): ModelIn
 			.filter((m) => m.replaced_by === undefined && m.retired !== true)
 			.map((m) => `${m.provider}/${m.model}`)
 	);
-	return catalog.models.filter((m) => allowed.has(`${m.provider}/${m.id}`) && readsInput(m, needs));
+	return catalog.models.filter(
+		(m) => allowed.has(`${m.provider}/${m.id}`) && readsInput(m, rule.task, needs)
+	);
 }
 
 function mergeModelsFor(catalog: Catalog, rule: TaskRules, provider: string): ModelInfo[] {
@@ -556,7 +559,7 @@ export function choicesCommand(
 				s.model = findModel(catalog, s.provider, s.model)?.id ?? s.model;
 				s.mergeModel = findModel(catalog, s.mergeProvider, s.mergeModel)?.id ?? s.mergeModel;
 				if (needs.length === 0 || !s.model) continue;
-				if (readsInput(findModel(catalog, s.provider, s.model), needs)) continue;
+				if (readsInput(findModel(catalog, s.provider, s.model), ask.task, needs)) continue;
 				const next = providerDefault(catalog, rule, s.provider, needs, usable);
 				if (next) s.model = next;
 			}

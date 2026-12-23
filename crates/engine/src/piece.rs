@@ -113,7 +113,7 @@ pub(crate) fn accepted_inputs(
         .accepted_inputs_for(task, &tuning)
         .iter()
         .copied()
-        .filter(|mime| model.is_none_or(|m| m.inputs.iter().any(|i| i == mime)))
+        .filter(|mime| model.is_none_or(|m| m.inputs_for(task).iter().any(|i| i == mime)))
         .filter(|mime| !task.rewrites_text() || *mime == "text/plain")
         .collect()
 }
@@ -129,7 +129,7 @@ pub(crate) fn accepted_images(
         .iter()
         .copied()
         .filter(|mime| mime.starts_with("image/"))
-        .filter(|mime| model.is_none_or(|m| m.inputs.iter().any(|i| i == mime)))
+        .filter(|mime| model.is_none_or(|m| m.inputs_for(Task::Analysis).iter().any(|i| i == mime)))
         .collect()
 }
 

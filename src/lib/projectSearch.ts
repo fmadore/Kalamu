@@ -208,3 +208,54 @@ export function lastSearch(
 export function keepSearch(projectId: string, request: SearchRequest, view: SearchView | null) {
 	last.set(projectId, { request, view });
 }
+
+/** The filters in use beyond the words and the collection searched, as they are named beside the
+ * button that shows them. */
+export function activeFilters(
+	request: SearchRequest,
+	m: Messages
+): { key: string; label: string }[] {
+	const items: { key: string; label: string }[] = [];
+	if (request.mode === 'all_words') {
+		items.push({
+			key: 'mode',
+			label: `${m.search.mode}${m.common.colon} ${m.search.modes.all_words}`
+		});
+	} else if (request.mode === 'near') {
+		items.push({
+			key: 'mode',
+			label: `${m.search.mode}${m.common.colon} ${m.search.activeNear(request.near)}`
+		});
+	}
+	if (request.tag !== null) {
+		items.push({
+			key: 'tag',
+			label: `${m.search.tag}${m.common.colon} ${request.tag}`
+		});
+	}
+	if (request.task !== null) {
+		items.push({
+			key: 'task',
+			label: `${m.search.task}${m.common.colon} ${m.task[request.task]}`
+		});
+	}
+	if (request.review !== 'any') {
+		items.push({
+			key: 'review',
+			label: `${m.search.review}${m.common.colon} ${m.search.reviewFilter[request.review]}`
+		});
+	}
+	if (request.results !== 'preferred') {
+		items.push({
+			key: 'results',
+			label: `${m.search.results}${m.common.colon} ${m.search.resultChoice[request.results]}`
+		});
+	}
+	if (request.generated) {
+		items.push({
+			key: 'generated',
+			label: m.search.activeGenerated
+		});
+	}
+	return items;
+}

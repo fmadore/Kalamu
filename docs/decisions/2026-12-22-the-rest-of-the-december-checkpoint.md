@@ -63,5 +63,6 @@ been measured. What the change above saves on a whole job was not timed.
 
 ## Still to do
 
-- Settings, the review and start-up timed on a real Windows PC and a real Mac.
+- Settings, the review and start-up timed on a real Windows PC and a real Mac (`npm run time:app`
+  since 23 December 2026).
 - `llama-completion` and `llama-embedding` left out of the archives at the next llama.cpp pin.
