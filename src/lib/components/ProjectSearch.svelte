@@ -9,10 +9,13 @@
 	// researcher corrected it, grouped by document and by reading, each opening its review where
 	// it stands. What was searched is said beside the matches, so that finding nothing is not read
 	// as absence. The search runs in Rust on a local copy of the results' text, prepared as soon as
-	// the search opens, its progress shown. Above it, the choice of the search by meaning
-	// (`MeaningSearch`), the words staying the default.
+	// the search opens, its progress shown. Above it, the choice of the other ways to
+	// look: a word in context (`ConcordanceView`), quotations checked (`QuotationsView`) and the
+	// search by meaning (`MeaningSearch`), the words staying the default.
 	import { onMount, tick } from 'svelte';
 	import Icon from './Icon.svelte';
+	import ConcordanceView from './ConcordanceView.svelte';
+	import QuotationsView from './QuotationsView.svelte';
 	import TermLink from './TermLink.svelte';
 	import MeaningSearch from './MeaningSearch.svelte';
 	import ProgressBar from './ProgressBar.svelte';
@@ -35,6 +38,7 @@
 		searchableQuery
 	} from '#lib/projectSearch.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { handToTimeline } from '#lib/reading.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 
@@ -42,11 +46,14 @@
 		projectId,
 		collections,
 		tags,
+		ontimeline,
 		unread = false
 	}: {
 		projectId: string;
 		collections: CollectionView[];
 		tags: TagView[];
+		/** The documents found were handed to the timeline. */
+		ontimeline: () => void;
 		/** Nothing in the project has been read yet, so there is no text to search. */
 		unread?: boolean;
 	} = $props();
@@ -57,14 +64,15 @@
 	const GENERATED_TASKS = (lists.tasks as Task[]).filter(
 		(t) => !TEXT_TASKS.includes(t) && t !== 'quick_decision'
 	);
-	const KINDS = ['words', 'meaning'] as const;
+	const KINDS = ['words', 'context', 'quotations', 'meaning'] as const;
+	type Kind = (typeof KINDS)[number];
 	const KIND_KEY = 'kalamu.search.kind';
-	/** Words or meaning, as last chosen for this project on this computer; words at first. */
-	let kind = $state<'words' | 'meaning'>(
+	/** The kind last chosen for this project on this computer; words at first. */
+	let kind = $state<Kind>(
 		// svelte-ignore state_referenced_locally
 		recallFor(KIND_KEY, projectId, (v) => KINDS.find((k) => k === v) ?? null) ?? 'words'
 	);
-	function chooseKind(to: 'words' | 'meaning') {
+	function chooseKind(to: Kind) {
 		kind = to;
 		keepFor(KIND_KEY, projectId, to, 100);
 	}
@@ -223,6 +231,10 @@
 	{#if unread}<p class="muted unread-note">{m.projects.start.nothingToSearch}</p>{/if}
 	{#if kind === 'meaning'}
 		<MeaningSearch {projectId} {collections} {tags} />
+	{:else if kind === 'context'}
+		<ConcordanceView {projectId} {collections} {tags} {ontimeline} />
+	{:else if kind === 'quotations'}
+		<QuotationsView {projectId} {collections} {tags} />
 	{:else}
 		<form
 			class="query"
@@ -296,6 +308,15 @@
 				{filtered}
 				inCollection={request.collection !== null}
 				onwhole={searchWholeProject}
+				ontimeline={() => {
+					if (!view) return;
+					handToTimeline(
+						projectId,
+						(lastSearch(projectId)?.request ?? request).query.trim(),
+						view.documents.map((d) => d.document_id)
+					);
+					ontimeline();
+				}}
 				onopen={(target) => lastOpened.set(projectId, target)}
 			/>
 		{/if}

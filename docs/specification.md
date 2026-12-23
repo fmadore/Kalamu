@@ -1625,6 +1625,35 @@ document and opened where it stands
   the background, its progress shown, so that the first search need not wait; a search begun
   meanwhile takes over from where it got to.
 
+### Words in context, quotations and the timeline
+
+Three ways to read a project's texts as a whole, on this computer and with no model
+([decision](decisions/2026-12-23-reading-a-corpus.md)).
+
+- **One reading per document.** A count takes each document once: its preferred reading, or the
+  only one it has. Several readings with none preferred leave the document out, and it is named. By
+  default the documents' own words are read (a correction before the extraction it corrects); a
+  translation, a summary or another task's text can be read instead. What was not read is said with
+  every result.
+- **Words in context** ([#479](https://github.com/fmadore/Kalamu/issues/479)): every occurrence of a
+  word or of words side by side, whole words, accents and all, with `*` for any letters, `OR`
+  between alternatives, words near each other, accents or capitals set aside or not, and the
+  spellings of early print. Lines sorted by document or by the word before, after or found, each
+  opening the review there. Occurrences per 10,000 words by document, by year and by decade; the
+  words often beside it. A thousand lines at most are shown, spread over the documents; everything
+  is counted and exported (XLSX with CSV).
+- **Quotations** ([#478](https://github.com/fmadore/Kalamu/issues/478)): one quotation typed, or all
+  those of a Word draft (between quotation marks, five words or more, or paragraphs set apart; text
+  and notes), found in the corrected text and graded exact, close, different or not found, with the
+  words that differ and, where the draft cites a page, whether it agrees. Several documents that
+  hold the same words are all named, and one that quotes them itself is said to. The draft is read,
+  never written, never kept. The list and a Word report are exported.
+- **The timeline** ([#482](https://github.com/fmadore/Kalamu/issues/482)): the documents by the date
+  of their descriptions, by year or decade, up to five collections, tags or the
+  documents of a search or a concordance compared. A date is read as written (day, month, year, decade, century, range; French
+  and English; other calendars recognised, not converted) or listed as not read; it is never
+  guessed. Uncertain dates are drawn lighter, ranges longer than a bar apart.
+
 ### Search by meaning and the map
 
 Beside the search by words, which stays the default, a project can be searched by what a

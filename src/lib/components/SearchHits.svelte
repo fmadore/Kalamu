@@ -14,6 +14,7 @@
 		filtered,
 		inCollection,
 		onwhole,
+		ontimeline,
 		onopen
 	}: {
 		projectId: string;
@@ -23,6 +24,8 @@
 		/** Only a collection was searched. */
 		inCollection: boolean;
 		onwhole: () => void;
+		/** The documents found are asked for on the timeline. */
+		ontimeline: () => void;
 		/** A match or a document is about to open: the target Back returns the focus to. */
 		onopen: (target: string) => void;
 	} = $props();
@@ -62,6 +65,10 @@
 	{/if}
 	{#if view.ignored.length > 0}
 		<p class="muted">{m.search.ignored(view.ignored.join(', '))}</p>
+	{/if}
+	<!-- Only when every document found is listed: a part of them would draw a wrong timeline. -->
+	{#if view.matches > 0 && view.documents.length === view.documents_matched}
+		<p><button type="button" class="btn sm" onclick={ontimeline}>{m.timeline.show}</button></p>
 	{/if}
 	{#if view.matches === 0}
 		<p class="muted">

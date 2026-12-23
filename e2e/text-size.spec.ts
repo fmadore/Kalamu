@@ -40,6 +40,7 @@ const SCREENS = [
 	'queue',
 	'search',
 	'map',
+	'timeline',
 	'workflows',
 	'workflow',
 	'run'

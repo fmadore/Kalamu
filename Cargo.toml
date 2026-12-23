@@ -88,6 +88,7 @@ unicode-segmentation = "1.13.3"
 url = "2.5.9"
 # The diagnostics file's zip (crates/diagnostics): the version and features rust_xlsxwriter
 # already builds, so nothing new is compiled (MIT).
+quick-xml = "0.43.0"
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 uuid = { version = "1.29.0", features = ["v4", "serde"] }
 wiremock = "0.6.5"

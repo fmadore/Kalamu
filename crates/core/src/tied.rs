@@ -31,7 +31,69 @@ pub struct TiedResults {
     preferences: Vec<PreferredResult>,
 }
 
+/// The tasks whose text a document is read in, in the order they are tried: a correction is the
+/// researcher's best text of a page, then the page or the recording read. A translation is not:
+/// a passage quoted from it would not be the document's own words.
+pub const TEXT_TASKS: [Task; 3] = [
+    Task::TextCorrection,
+    Task::TextExtraction,
+    Task::AudioTranscription,
+];
+
+/// The one result a document is read in for a task, or why there is none.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Pick<'a> {
+    One(&'a TiedResult),
+    /// Several results and none preferred: Kalamu never chooses between two readings the
+    /// researcher has not.
+    Several,
+    Nothing,
+}
+
 impl TiedResults {
+    /// The result a document is read in for `task`: the one preferred, or the only one
+    /// `finished` says holds something. A choice whose result has gone since chooses nothing:
+    /// Kalamu never picks another.
+    pub fn pick(
+        &self,
+        document: DocumentId,
+        task: Task,
+        finished: impl Fn(&TiedResult) -> bool,
+    ) -> Pick<'_> {
+        let mut seen = HashSet::new();
+        let candidates: Vec<&TiedResult> = self
+            .of(document, task)
+            .filter(|r| seen.insert((r.job_id, r.setup_id)))
+            .filter(|r| finished(r))
+            .collect();
+        match self.preference(document, task) {
+            Some(p) => candidates
+                .into_iter()
+                .find(|r| r.job_id == p.job_id && r.setup_id == p.setup_id)
+                .map_or(Pick::Nothing, Pick::One),
+            None => match candidates.as_slice() {
+                [] => Pick::Nothing,
+                [only] => Pick::One(only),
+                _ => Pick::Several,
+            },
+        }
+    }
+
+    /// The result whose text a document is read in: the first of `tasks` that has any
+    /// ([`TEXT_TASKS`] for the document's own words).
+    pub fn text_of(
+        &self,
+        document: DocumentId,
+        tasks: &[Task],
+        finished: impl Fn(&TiedResult) -> bool,
+    ) -> Pick<'_> {
+        tasks
+            .iter()
+            .map(|task| self.pick(document, *task, &finished))
+            .find(|p| *p != Pick::Nothing)
+            .unwrap_or(Pick::Nothing)
+    }
+
     /// Reads, through `load`, each job tied by `links` to a document `keep` accepts, once. A
     /// job deleted since it was tied is left out; any other failure is returned. The results
     /// are in the order of the links, then of each job's set-ups.

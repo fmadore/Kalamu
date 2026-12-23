@@ -80,6 +80,14 @@
 	</button>
 	<button
 		class="section"
+		class:current={pane === 'timeline'}
+		aria-current={pane === 'timeline' ? 'page' : undefined}
+		onclick={() => onpane('timeline')}
+	>
+		<Icon name="timeline" size={14} /><span class="grow">{m.timeline.title}</span>
+	</button>
+	<button
+		class="section"
 		class:current={pane === 'map'}
 		aria-current={pane === 'map' ? 'page' : undefined}
 		onclick={() => onpane('map')}

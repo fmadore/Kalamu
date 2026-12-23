@@ -25,6 +25,7 @@ mod project_file;
 mod queue;
 mod screened;
 mod tags;
+mod timeline;
 
 struct Fixture {
     projects: Projects,

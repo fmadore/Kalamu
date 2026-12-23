@@ -108,6 +108,9 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
 - **Search across a project**: find every mention of a person or organisation, or words appearing
   near one another, across your corrected text. Search runs locally, ignores accents and Arabic
   diacritics, and jumps straight to the matching passage in its source.
+- **Read a corpus as a whole**: list every occurrence of a word in its context with its frequency
+  over time, check a Word draft's quotations word for word against your sources, and see where a
+  collection is dense or has gaps on a timeline. All on your computer, without a model.
 - **Search by meaning and map a project**: find passages that discuss a topic in different words
   using Gemini, OpenAI, Mistral or local EmbeddingGemma 2 (which sends nothing off your computer),
   and view your project's documents as a 2D map where similar texts cluster together. Nothing is

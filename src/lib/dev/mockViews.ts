@@ -96,6 +96,8 @@ export function mockView(): View | null {
 			return { name: 'projects', projectId: PROJECT_ID, pane: 'search' };
 		case 'map':
 			return { name: 'projects', projectId: PROJECT_ID, pane: 'map' };
+		case 'timeline':
+			return { name: 'projects', projectId: PROJECT_ID, pane: 'timeline' };
 		case 'workflows':
 			return { name: 'workflows' };
 		case 'workflow':

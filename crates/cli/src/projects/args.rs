@@ -277,6 +277,15 @@ pub(super) enum Action {
     },
     /// Search a project's text, as the review shows it corrected; nothing is sent.
     Search(Box<search::SearchArgs>),
+    /// List every place a word stands in a project's documents, with the words around it, and
+    /// how often by document and by year.
+    Concordance(Box<reading::ConcordanceArgs>),
+    /// Look for a quotation in a project's documents, and say which words differ.
+    Quotation(reading::QuotationArgs),
+    /// Check every quotation of a Word draft against a project's documents.
+    CheckDraft(reading::DraftArgs),
+    /// Count a project's documents by year or decade, from the dates of their descriptions.
+    Timeline(reading::TimelineArgs),
     /// Prepare a project's text for searching ahead of its first search.
     PrepareSearch {
         /// The project, by name (any case) or the first characters of its id.

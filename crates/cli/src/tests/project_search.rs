@@ -55,15 +55,15 @@ const LIMITS: EmbedLimits = EmbedLimits {
     chars: 4000,
 };
 
-struct Set {
-    f: Folder,
+pub(super) struct Set {
+    pub(super) f: Folder,
     reader: Arc<Reader>,
     cloud: Arc<FakeEmbedder>,
     local: Arc<FakeEmbedder>,
 }
 
 impl Set {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             f: Folder::new(),
             reader: Arc::new(Reader {
@@ -75,7 +75,7 @@ impl Set {
     }
 
     /// A shell on the folder, as each command makes it: a new one is a new run.
-    fn shell(&self) -> Shell {
+    pub(super) fn shell(&self) -> Shell {
         let mut shell = Shell::assemble(
             self.f.data(),
             None,
@@ -89,12 +89,12 @@ impl Set {
         shell
     }
 
-    fn calls(&self) -> u32 {
+    pub(super) fn calls(&self) -> u32 {
         self.reader.calls.load(Ordering::SeqCst)
     }
 
     /// A project *Letters* with the letter read by a finished job tied to it.
-    async fn letters(&self, shell: &Shell) -> ProjectId {
+    pub(super) async fn letters(&self, shell: &Shell) -> ProjectId {
         let code = commands::run(shell, self.f.run(true, None), OUT)
             .await
             .unwrap();
@@ -120,11 +120,11 @@ fn projects(shell: &Shell, args: &[&str]) -> Result<Code, CliError> {
     crate::projects::dispatch(shell, asked, OUT)
 }
 
-fn ok(shell: &Shell, args: &[&str]) {
+pub(super) fn ok(shell: &Shell, args: &[&str]) {
     assert_eq!(projects(shell, args).unwrap(), Code::Done, "{args:?}");
 }
 
-fn code(shell: &Shell, args: &[&str]) -> Code {
+pub(super) fn code(shell: &Shell, args: &[&str]) -> Code {
     match projects(shell, args) {
         Ok(code) => code,
         Err(e) => e.code(),

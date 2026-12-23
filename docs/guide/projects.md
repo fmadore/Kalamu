@@ -300,6 +300,73 @@ Search runs locally on your computer and sends nothing. Alongside every search, 
 what was searched and what was not (unread documents, failed pages), so an empty result is never
 mistaken for absence.
 
+### A word in context
+
+In **Search**, choose **Words in context** to list every place a word stands, one line each with
+the words before and after it: a concordance. It is for questions of use (who is called an *imam*,
+and when does *laïcité* appear?), where **Words** is for finding a passage.
+
+1. Type the word under **Words in context** and click **List**. `*` stands for any letters
+   (`imam*` finds *imams* and *imamat*), several words are looked for side by side, and `OR` in
+   capitals between two words finds either.
+2. Open **Options** to **Ignore accents**, **Tell capitals apart**, look for **Words near each
+   other**, or show more words on each side. **Early print spellings** takes *u* and *v*, *i* and
+   *j*, *ſ* and *s* as one letter, and joins words broken across lines.
+3. Click a line to open the review there. **Back** returns to the line.
+
+Accents count here, unlike in **Words**, because *ou* and *où* are not the same word; and only
+whole words are listed.
+
+- **Over time** draws how often the word occurs for every 10,000 words, by year or by decade, from
+  the date in each document's description. A document with no date, or one that covers several
+  bars, is not drawn, and the screen says how many occurrences that leaves out.
+- **By document** gives each document's count, its number of words and its rate.
+- **Words often beside it** lists the words that stand within five words of it more often than
+  elsewhere on the same pages.
+- **Export the lines…** writes every line, and **Export the counts…** the table by document, each
+  as an Excel workbook with a CSV beside it. Their headings are in English.
+
+Each document is read once, so that a page read by two models is not counted twice: in its
+preferred reading, or in the only one it has. A document with several readings and none preferred
+is left out and named under the count: choose one there to include it. To count in translations
+or summaries instead, change **Text read** under **Options**. At most 1,000 lines are shown, taken
+from each document in turn; everything is counted, and the export has every line.
+
+A count is only as good as the text: a word a model misread is not found. Check a few lines
+against their pages before you cite a number.
+
+### Check your quotations
+
+Before you send a chapter off, **Quotations** in **Search** checks what it quotes against the
+project's documents. No model is asked, nothing is sent, and your draft is only read.
+
+- **One quotation**: paste it and click **Check it**. Write `[...]` where it is cut.
+- **A whole draft**: click **Check a Word draft…** and choose the `.docx`. Kalamu checks every
+  passage of five words or more between quotation marks, and every paragraph set apart as a
+  quotation, in the text and in the footnotes and endnotes.
+
+Each quotation gets one of four verdicts:
+
+| Verdict | What it means |
+| --- | --- |
+| **Exact** | Every word, in order. Capitals, punctuation and spaces are not compared. |
+| **Close** | A few words differ. |
+| **Differs** | Clearly this passage, changed in several places. |
+| **Not found** | In none of the texts read. It may come from a work outside the project, or from a page not read or misread. |
+
+For **Close** and **Differs**, your draft and the source are shown one above the other with the
+words that differ underlined; ▵ marks words left out. When the note or the parenthesis after the
+quotation gives a page, Kalamu compares it with the page found. If a document's pages are all
+numbered a few apart from its file's, as after a cover and a preface, it says so rather than
+report each one.
+
+**Open in the review** shows the passage beside its page: a word that differs may be your slip, or
+the model's. **Export the list and a report…** writes a workbook, a CSV and a Word report to work
+from, with headings in English.
+
+A quotation you translated yourself is not found in the original's text. To check it against a
+translation made in Kalamu, choose that task under **Text read**.
+
 ## Search by meaning, and the map
 
 Keyword search finds exact wording. **Meaning** finds passages that discuss your topic in
@@ -390,6 +457,28 @@ before.
 The word search, the search by meaning and its answers can also be run from a terminal, with the
 same index and the same consent rules: see [Searching a
 project](command-line-projects.md#searching-a-project) on the command line.
+
+## The timeline
+
+**Timeline**, in the project's side panel, draws the documents by the date in their descriptions:
+where the collection is thick, and where it has gaps.
+
+- **Bars** counts by year or by decade. Point at a bar, or go from one to the next with the arrow
+  keys, to read its count; click it or press Enter to list its documents.
+- A lighter bar is an uncertain date: *circa 1912*, *1912?*, *[1912]*. A document dated over a
+  longer time (*1950-1964*) is a line under the bars, not counted in any of them.
+- **Undated** and **Date not read** list the rest. Kalamu never guesses a date: it reads what the
+  description says, in English or French, in figures or in words (*3 mai 1957*, *May 1957*,
+  *1950s*, *XIXe siècle*), and otherwise leaves it to you.
+- **Add a collection** and **Add a tag** compare up to five groups, one plot under another on the
+  same years and the same scale. **Share of each group** makes groups of different sizes
+  comparable.
+- **Show these documents on the timeline**, above the matches of **Words** and under a word in
+  context, adds the documents that hold the word.
+- **Export the counts…** writes them as an Excel workbook with a CSV beside it.
+
+The dates come from [the descriptions](#describe-your-sources), which a Zotero file can fill for
+many documents at once. Nothing is sent.
 
 ## The dictionary
 

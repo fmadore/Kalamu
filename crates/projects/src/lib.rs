@@ -35,6 +35,7 @@ mod sorted;
 mod tabled;
 mod texts;
 mod themes;
+mod timeline;
 mod views;
 
 pub use answered::{ChoiceAnswers, DocumentAnswer};
@@ -52,10 +53,13 @@ pub use queue::{QueueItemKey, QueuePlan, QueueSelection, ResultChoice, ResultKey
 pub use resulted::AnswerField;
 pub use sorted::{FilePlaced, SortApplied, SortRecord};
 pub use tabled::{Analysed, AnalysedDocument};
-pub use texts::{DocumentText, SelectionComparison, TEXT_TASKS, TextOf};
+pub use texts::{DocumentText, SelectionComparison, TextOf};
 pub use themes::{
     ThemeCell, ThemeMatrix, ThemeMatrixDocument, ThemeOrigin, ThemeQuotation, ThemeRow,
     theme_matrix_table, theme_quotations_table,
+};
+pub use timeline::{
+    MAX_GROUPS, Timeline, TimelineBar, TimelineDocument, TimelineGroup, TimelineSeries,
 };
 pub use views::{
     CollectionView, DocumentBrief, DocumentDetail, DocumentResult, DocumentRow, ProjectView,

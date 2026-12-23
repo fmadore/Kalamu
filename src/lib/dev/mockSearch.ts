@@ -255,7 +255,7 @@ function passageHits(at: Passage, query: ParsedQuery, mode: MatchMode, near: num
 }
 
 /** A result a document may be searched in: a set-up of a job over its source. */
-interface Candidate {
+export interface Candidate {
 	of: Job;
 	setup: number;
 	views: PieceView[];
@@ -264,7 +264,7 @@ interface Candidate {
 
 /** The sample project's results, by document: the bulletin's two readings (the second
  * preferred) and its analysis, and the interview. */
-function candidates(documentId: string): Candidate[] {
+export function candidates(documentId: string): Candidate[] {
 	const each = (of: Job, views: PieceView[], preferred = -1) =>
 		of.setups.map((setup, i) => ({
 			of,

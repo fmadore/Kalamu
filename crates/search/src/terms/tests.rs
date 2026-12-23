@@ -83,6 +83,7 @@ fn passage(texts: &[&str]) -> Passage {
         piece: PieceRef::page(1),
         reviewed: false,
         corrected: false,
+        words: 0,
         parts: texts
             .iter()
             .map(|t| PassagePart {

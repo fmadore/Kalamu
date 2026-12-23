@@ -122,7 +122,7 @@ export type View =
 
 /** The panes of a project, down its side. */
 export type ProjectPane =
-	'documents' | 'search' | 'map' | 'queue' | 'dictionary' | 'themes' | 'activity';
+	'documents' | 'search' | 'timeline' | 'map' | 'queue' | 'dictionary' | 'themes' | 'activity';
 
 /** The sections of Settings, each a tab. */
 export type SettingsTab =

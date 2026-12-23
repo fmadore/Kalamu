@@ -17,6 +17,7 @@ mod organise;
 pub(crate) mod profiles;
 mod pseudonyms;
 pub(crate) mod qda;
+mod reading;
 mod screen;
 mod search;
 pub(crate) mod selection;
@@ -166,6 +167,10 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         Action::Memos { project, action } => files::memos(c, &project, action, out),
         Action::Export { what } => files::export(c, what, out),
         Action::Search(asked) => search::search(c, *asked, out),
+        Action::Concordance(asked) => reading::concordance(c, *asked, out),
+        Action::Quotation(asked) => reading::quotation(c, asked, out),
+        Action::CheckDraft(asked) => reading::check_draft(c, asked, out),
+        Action::Timeline(asked) => reading::timeline(c, asked, out),
         Action::PrepareSearch { project } => search::prepare(c, &project, out),
         Action::RebuildSearchIndex => search::rebuild(c, out),
         Action::Meaning { project, action } => meaning::dispatch(c, &project, action, out),

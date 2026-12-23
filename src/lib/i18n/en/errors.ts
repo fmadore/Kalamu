@@ -62,6 +62,7 @@ export const error = {
 	'spending.month_ceiling':
 		'This month’s spending has reached the ceiling set in Settings › Spending. Nothing has been sent.',
 	'search.too_short': 'Type a word of two letters at least.',
+	'search.no_word': 'Type a word: a star or punctuation alone finds nothing.',
 	'search.stopped': 'The search was replaced by a newer one.',
 	'search.index':
 		'The search could not read its copy of your results’ text. Prepare the text again from the search; your results are not affected.',

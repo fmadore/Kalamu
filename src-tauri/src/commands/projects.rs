@@ -228,6 +228,13 @@ pub(super) fn write_table(
     )
 }
 
+/// Of a project's files an export wrote, those under another name than the chosen one's.
+pub(super) fn written_otherwise(
+    written: Result<Vec<(std::path::PathBuf, bool)>, kalamu_shell::exports::TableNotWritten>,
+) -> CmdResult<Vec<String>> {
+    super::renamed(written, |m| kalamu_core::ProjectError::Export(m).into())
+}
+
 /// One analysis's answers over the project's documents, one row per document with the
 /// researcher's tags beside them, as a workbook at `path` and as CSV beside it: the screening
 /// table (#51), or any analysis's. From what is stored only. Returns the CSV's path when it was

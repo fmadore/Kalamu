@@ -8,6 +8,7 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import BookOpen from '@lucide/svelte/icons/book-open';
+	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -86,6 +87,7 @@
 		lock: Lock,
 		list: List,
 		map: ChartScatter,
+		timeline: ChartColumn,
 		more: Ellipsis,
 		prompts: ScrollText,
 		settings: Settings,

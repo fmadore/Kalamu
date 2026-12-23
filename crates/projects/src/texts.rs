@@ -5,22 +5,14 @@
 //! never chooses between two readings the researcher has not.
 
 use kalamu_core::{
-    DocumentId, InputKind, JobId, ProjectError, ProjectId, SetupId, SourceFile, SourceId, Task,
+    DocumentId, InputKind, JobId, ProjectError, ProjectId, SetupId, SourceFile, SourceId,
+    TEXT_TASKS,
 };
 
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::{Projects, missing};
-
-/// The tasks whose text a document is read in, in the order they are tried: a correction is the
-/// researcher's best text of a page, then the page or the recording read. A translation is not:
-/// a passage quoted from it would not be the document's own words.
-pub const TEXT_TASKS: [Task; 3] = [
-    Task::TextCorrection,
-    Task::TextExtraction,
-    Task::AudioTranscription,
-];
 
 /// What a document is read in.
 #[derive(Debug, Clone, PartialEq)]

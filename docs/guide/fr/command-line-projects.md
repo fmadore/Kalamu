@@ -15,8 +15,8 @@ ici apparaît dans l’application, et inversement ([Projets](projects.md)). Ce 
 [la ligne de commande](command-line.md) dit une fois pour toutes vaut ici : comment se désignent
 projets et documents, le consentement, un projet gardé sur cet ordinateur, les coûts.
 
-Ranger, chercher par les mots, décrire, le dictionnaire et les pseudonymes n’appellent jamais de
-modèle : rien n’est envoyé et rien ne coûte. Seules la recherche par le sens, une synthèse ou une
+Ranger, chercher par les mots, relever un mot en contexte, vérifier des citations, la chronologie,
+décrire, le dictionnaire et les pseudonymes n’appellent jamais de modèle : rien n’est envoyé et rien ne coûte. Seules la recherche par le sens, une synthèse ou une
 note de préparation entre entretiens, les regroupements proposés du dictionnaire, un tri, une
 comparaison et l’analyse d’une copie pseudonymisée envoient quelque chose, et chacune dit quoi et à
 qui là où elle est décrite plus bas.
@@ -231,6 +231,55 @@ kalamu-cli projects rebuild-search-index        # vider l’index de tous les pr
 `rebuild-search-index` fait ce que fait **Préparer à nouveau le texte** : la copie de votre texte
 que garde la recherche, pour tous les projets, est vidée et refaite depuis vos résultats et vos
 corrections à la recherche suivante. Rien n’est perdu.
+
+### Un mot en contexte (`projects concordance`) {#concordance}
+
+`projects concordance` relève chaque endroit où figure un mot, avec les mots qui l’entourent, puis
+sa fréquence par document, par année et par décennie, comme **Mots en contexte**
+([Un mot en contexte](projects.md#un-mot-en-contexte)). Rien n’est envoyé.
+
+```bash
+kalamu-cli projects concordance entretiens "imam*" --context 10 --order after
+kalamu-cli projects concordance entretiens Kankan marché --near 5 --collection "Première visite"
+kalamu-cli projects concordance entretiens laïcité --export laicite.xlsx --export-counts par-document.xlsx
+```
+
+- `--near`, `--any-accent`, `--case` et `--old-spelling` sont les **Options** de l’écran. `--order`
+  vaut `document`, `before` (le mot qui précède), `after` (le mot qui suit) ou `found` (le mot
+  trouvé). `--limit` (100 par défaut) est le nombre de lignes listées ; toutes les occurrences sont
+  comptées.
+- `--collection`, `--tag`, `--task` et `--review` disent quels textes sont lus.
+- `--export` écrit toutes les lignes, et `--export-counts` les fréquences par document, chacun dans un
+  classeur accompagné d’un CSV. Avec `--json`, la dernière ligne donne aussi les fréquences par année
+  et par décennie et les mots souvent à côté.
+
+### Les citations (`projects quotation`, `projects check-draft`) {#citations}
+
+`projects quotation` cherche une citation, et `projects check-draft` toutes celles d’un brouillon
+Word, qui est seulement lu. Chacune est dite exacte, proche, différente ou introuvable, avec son
+endroit et les mots qui diffèrent ([Vérifier vos citations](projects.md#vérifier-vos-citations)).
+Rien n’est envoyé.
+
+```bash
+kalamu-cli projects quotation entretiens "le marché de Kankan était fermé [...] cette année-là"
+kalamu-cli projects check-draft entretiens chapitre-2.docx --export citations-chapitre-2.xlsx
+```
+
+`--export` écrit un classeur, un CSV et un rapport Word. Le code de sortie est 0 quels que soient les
+verdicts : un script les lit dans `--json`.
+
+### La chronologie (`projects timeline`) {#chronologie}
+
+`projects timeline` compte les documents selon la date de leur description, par année ou, avec
+`--decades`, par décennie, et dit combien n’ont pas de date
+([La chronologie](projects.md#la-chronologie)). Rien n’est envoyé.
+
+```bash
+kalamu-cli projects timeline entretiens
+kalamu-cli projects timeline entretiens --collection "Première visite" --tag marché --decades --export annees.xlsx
+```
+
+`--collection` et `--tag` peuvent être répétés, cinq groupes en tout.
 
 ### Par le sens (`projects meaning`) {#par-le-sens}
 

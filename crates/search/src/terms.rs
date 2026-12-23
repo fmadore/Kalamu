@@ -69,8 +69,8 @@ impl Token {
 /// The words of a query, each group of alternatives as written: for a phrase, the words
 /// between operators, each run one alternative; otherwise each word or quoted run, punctuation
 /// around a word set aside, an operator between two of them putting the second beside the
-/// first. An operator with nothing on one side is left out.
-fn written(query: &str, mode: MatchMode) -> Vec<Vec<String>> {
+/// first. An operator with nothing on one side is left out. `stars`: a star is part of a word.
+pub(crate) fn written(query: &str, mode: MatchMode, stars: bool) -> Vec<Vec<String>> {
     let mut tokens = Vec::new();
     for (i, chunk) in query.split(QUOTES).enumerate() {
         if i % 2 == 1 {
@@ -83,7 +83,7 @@ fn written(query: &str, mode: MatchMode) -> Vec<Vec<String>> {
                 text: if mode == MatchMode::Phrase {
                     w.to_string()
                 } else {
-                    w.trim_matches(|c: char| c.is_ascii_punctuation())
+                    w.trim_matches(|c: char| c.is_ascii_punctuation() && !(stars && c == '*'))
                         .to_string()
                 },
                 quoted: false,
@@ -130,7 +130,7 @@ pub(crate) fn parse(query: &str, mode: MatchMode) -> Query {
         groups: 0,
         ignored: Vec::new(),
     };
-    for alternatives in written(query, mode) {
+    for alternatives in written(query, mode, false) {
         let mut any = false;
         for typed in alternatives.into_iter().filter(|w| !w.is_empty()) {
             let needle: Vec<char> = folded(&typed).chars().collect();
@@ -227,27 +227,20 @@ fn word_numbers(text: &str) -> Vec<u32> {
 
 /// Where a term of every group stands with at most `near` words between the first and the
 /// last: the first such stretch to end, then the next after it, none overlapping. `places` are
-/// in reading order.
-fn clusters<'a>(text: &str, places: &'a [Place], groups: usize, near: u32) -> Vec<Vec<&'a Place>> {
-    let words = word_numbers(text);
-    let word = |at: usize| words.get(at).copied().unwrap_or_default();
-    let mut latest: Vec<Option<&Place>> = vec![None; groups];
+/// in reading order, each its group, its first word's number and its last's; a stretch is the
+/// places it is made of, in reading order.
+pub(crate) fn clusters(places: &[(usize, u32, u32)], groups: usize, near: u32) -> Vec<Vec<usize>> {
+    let mut latest: Vec<Option<usize>> = vec![None; groups];
     let mut out = Vec::new();
-    for p in places {
-        latest[p.group] = Some(p);
-        let chosen: Vec<&Place> = latest.iter().flatten().copied().collect();
+    for (i, (group, first, _)) in places.iter().enumerate() {
+        latest[*group] = Some(i);
+        let mut chosen: Vec<usize> = latest.iter().flatten().copied().collect();
         if chosen.len() < groups {
             continue;
         }
-        let Some(first) = chosen.iter().min_by_key(|q| q.span.0) else {
-            continue;
-        };
-        let between = word(p.span.0)
-            .saturating_sub(word(first.span.1.saturating_sub(1)))
-            .saturating_sub(1);
+        chosen.sort_unstable();
+        let between = first.saturating_sub(places[chosen[0]].2).saturating_sub(1);
         if between <= near {
-            let mut chosen = chosen;
-            chosen.sort_by_key(|q| (q.span.0, q.term));
             out.push(chosen);
             latest = vec![None; groups];
         }
@@ -347,7 +340,14 @@ pub(crate) fn hits(
                 out.extend(places.iter().map(|q| found(q, q.span, vec![q.span])));
             }
             MatchMode::Near => {
-                for cluster in clusters(&part.text, &places, query.groups, near) {
+                let numbers = word_numbers(&part.text);
+                let word = |at: usize| numbers.get(at).copied().unwrap_or_default();
+                let stands: Vec<(usize, u32, u32)> = places
+                    .iter()
+                    .map(|p| (p.group, word(p.span.0), word(p.span.1.saturating_sub(1))))
+                    .collect();
+                for cluster in clusters(&stands, query.groups, near) {
+                    let cluster: Vec<&Place> = cluster.into_iter().map(|i| &places[i]).collect();
                     let (Some(first), Some(end)) =
                         (cluster.first(), cluster.iter().map(|q| q.span.1).max())
                     else {

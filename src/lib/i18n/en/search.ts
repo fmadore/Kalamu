@@ -147,9 +147,14 @@ export const meaningAnswer = {
 };
 
 export const meaning = {
-	/** The choice above the project's search between its two kinds. */
+	/** The choice above the project's search between its kinds. */
 	kind: 'Search by',
-	kinds: { words: 'Words', meaning: 'Meaning' },
+	kinds: {
+		words: 'Words',
+		context: 'Words in context',
+		quotations: 'Quotations',
+		meaning: 'Meaning'
+	},
 	lede: 'Passages close in meaning to a question or a description, even when they use other words or another language, in the text read from the documents as you corrected it. A model turns each passage into numbers once, when you prepare the project, and each question you type with it. You get passages to read; an answer is written from them only when you ask for one.',
 	query: 'Question or description',
 	placeholder: 'Quarrels over who leads the Friday prayer…',

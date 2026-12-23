@@ -352,7 +352,18 @@ pub(super) fn table(
     out: Out,
 ) -> Result<Code, CliError> {
     let file = absolute(file);
-    let files = write_table(&file, asked, table, &ctx.shell.exports).map_err(|e| match e {
+    let written = write_table(&file, asked, table, &ctx.shell.exports);
+    say_written(&file, written, out)?;
+    Ok(Code::Done)
+}
+
+/// The files an export wrote said, or why it wrote none.
+pub(super) fn say_written(
+    file: &Path,
+    written: Result<Vec<(PathBuf, bool)>, TableNotWritten>,
+    out: Out,
+) -> Result<(), CliError> {
+    let files = written.map_err(|e| match e {
         TableNotWritten::Made(m) => CliError::Other(format!("the table cannot be made: {m}")),
         TableNotWritten::NoName(p) => {
             CliError::Other(format!("no free name is left beside {}", p.display()))
@@ -368,9 +379,9 @@ pub(super) fn table(
                 path.display()
             ));
         }
-        written(out, &path);
+        self::written(out, &path);
     }
-    Ok(Code::Done)
+    Ok(())
 }
 
 /// A project's descriptions, an analysis's answers or its review list written to files.
