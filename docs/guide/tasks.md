@@ -23,7 +23,8 @@ sending) so the model reads handwriting and degraded scans directly.
 Offline, **Tesseract** reads clean print for free and gives each word its place on the page.
 For degraded print, old newspapers in columns, tables and African-language archives, three offline
 OCR vision models (**LightOnOCR-3** 1B & 4B, **GLM-OCR** and **Soma-1X Lite**) also run on your
-computer. See [Working offline](offline.md).
+computer. Handwritten German, printed Arabic, printed Urdu and older Hebrew print each have a
+[model of their own](offline.md#models-for-one-script). See [Working offline](offline.md).
 
 ![A handwritten page beside its transcription](../store/screenshots/windows/en/03-handwriting.png)
 *Handwriting, read by a cloud model and checked against the page.*

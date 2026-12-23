@@ -31,7 +31,7 @@ use kalamu_media::program::{self, Ended, Limits, Unfinished};
 use crate::diagnostics;
 
 pub(crate) use files::sweep_scratch;
-pub use files::{PageFile, page_image};
+pub use files::{PageFile, PageSize, page_image, page_image_at};
 
 /// The program's name, without the system's executable suffix.
 pub const PROGRAM: &str = "llama-mtmd-cli";

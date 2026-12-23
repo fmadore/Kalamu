@@ -100,6 +100,23 @@ fn strip_leading_think(text: &str) -> &str {
     trimmed
 }
 
+/// A page's text as the model wrote it, without an empty `<think>` before it.
+pub(super) fn plain(answer: &str) -> String {
+    strip_leading_think(answer).trim().to_owned()
+}
+
+/// The German handwriting model's page: a line for each line written, with its author's marks for
+/// what is struck out or added left as they are. Its own sign for a line break is one, or a space
+/// inside a table's cell, whose cells are parted by tabs.
+pub(super) fn lines(answer: &str) -> String {
+    let line = |line: &str| {
+        let broken = if line.contains('\t') { " " } else { "\n" };
+        line.replace('\u{21b5}', broken)
+    };
+    let text: Vec<String> = plain(answer).lines().map(line).collect();
+    text.join("\n")
+}
+
 /// Parse an XML-style attribute `name="value"` from the inside of a `<block ...>` opening tag.
 fn xml_attr<'a>(attrs: &'a str, name: &str) -> Option<&'a str> {
     let mut rest = attrs;
@@ -281,6 +298,19 @@ pub(super) fn without_runaway(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The marks of the German handwriting model stay as it writes them; its own sign for a line
+    /// break becomes one, but not inside a table's row.
+    #[test]
+    fn a_handwritten_page_keeps_its_lines_and_marks() {
+        assert_eq!(
+            lines(
+                "Insalubrität der Luft\n\nfache ⟦Körper⟧ ⟨Substanzen⟩\nZürich↵Bern\nBrot↵weiß\t3 Fr.\n"
+            ),
+            "Insalubrität der Luft\n\nfache ⟦Körper⟧ ⟨Substanzen⟩\nZürich\nBern\nBrot weiß\t3 Fr."
+        );
+        assert_eq!(plain("<think>\n\n</think>\n\nبِسْمِ\n"), "بِسْمِ");
+    }
 
     #[test]
     fn grounded_blocks_are_placed_and_pictures_left_out() {

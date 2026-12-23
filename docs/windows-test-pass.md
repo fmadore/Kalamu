@@ -375,6 +375,10 @@ Chrome where you are signed in.
 - [ ] **F9. A Whisper transcription from an accented data folder**: under a Windows account
   whose name has an accent, so that Kalamu's data folder has one, with voice detection on. It
   finishes and `provenance.json` says `"vad": true`. Skip it if no such account is at hand.
+- [ ] **F9b. The OCR models for one script**, on the processor and, where there is one, on a
+  graphics processor: a page of handwritten German, of printed Arabic and of printed Urdu, each
+  with its own model; both readings say the same, and none is garbled. Urdu first: its
+  architecture has not run on a graphics card in Kalamu.
 - [ ] **F10. The offline engines on a graphics processor**, on a PC that has one (the Intel
   Arc laptop, or one with an NVIDIA or AMD card): LightOnOCR-3 and Whisper on the same page and
   recording, with the seconds a page took shown in Settings.

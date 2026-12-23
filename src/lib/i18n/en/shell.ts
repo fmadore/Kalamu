@@ -3,8 +3,12 @@
 
 export const locale = { name: 'English', tag: 'en' };
 
-/** Languages a model lists that the system has no name for. */
-export const languageNames = { kea: 'Kabuverdianu', rup: 'Aromanian' } as Record<string, string>;
+/** Languages a model lists that the system has no name for, or not one a reader would know. */
+export const languageNames = {
+	kea: 'Kabuverdianu',
+	rup: 'Aromanian',
+	'he-x-oldprint': 'Hebrew (older print)'
+} as Record<string, string>;
 
 export const app = {
 	name: 'Kalamu'

@@ -24,14 +24,45 @@ no documents. Downloading uses your internet connection and disk space.
 | Recordings (14 languages) | **Cohere Transcribe 2** (Nano and 2B) | Runs on the processor; often faster and more accurate than Whisper on its 14 languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean, Vietnamese). No vocabulary list or translation. A job in another language is refused when it starts: choose Whisper or a cloud model for it. |
 | Recordings (Central Asia, the Caucasus, Russian) | **GigaAM Multilingual v2** (828 MB) | Runs on the processor. Reads Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, which Whisper hardly reads, with Azerbaijani, Tatar, Bashkir, Armenian, Georgian, Belarusian, Russian, English, French, German, Spanish, Italian, Dutch, Polish, Portuguese and Romanian. No vocabulary list or translation, and a job in another language is refused, as with Cohere Transcribe 2. |
 | Speaker labels (offline) | **Speaker labelling** (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM`, 33 MB) | Labels speakers on this computer alongside Whisper, Cohere Transcribe 2 or GigaAM, with **Label speakers** ticked in **New job**. Runs on the processor. |
-| Clean print | **Tesseract** | Fast, free, each word with its place on the page. Language data is downloaded per language, Kazakh, Kyrgyz, Uzbek (Latin or Cyrillic), Tajik, Uyghur, Mongolian and Pashto among them. Not for handwriting. |
+| Clean print | **Tesseract** | Fast, free, each word with its place on the page. Language data is downloaded per language, Kazakh, Kyrgyz, Uzbek (Latin or Cyrillic), Tajik, Uyghur, Mongolian and Pashto among them, and **Hebrew (older print)** beside Hebrew. Not for handwriting. |
 | Degraded print, columns, tables, African languages & archives | **LightOnOCR-3** (1B & 4B), **GLM-OCR**, **Soma-1X Lite** | Vision models kept warm in memory across pages. Much better than Tesseract on hard pages, much slower on a processor. **LightOnOCR-3 1B** (1.1 GB), **LightOnOCR-3 4B** (4.8 GB, recommended for 16 GB+, strongest on archival print and handwriting) and **Soma-1X Lite** (2.7 GB, trained for ten African languages, handwriting and archival scans) place each block on the page (ALTO, PAGE XML, searchable PDF); **GLM-OCR** (1.4 GB) excels on CJK, tables and formulas without layout boxes. Like any language model, they can write text that is not on the page. |
+| Handwritten German, printed Arabic, printed Urdu | **Historic German Handwriting 1B**, **Nuqta OCR 0.8B**, **Urdu Nastaliq OCR 2B** | One model for each, better on its own material than the models above and not meant for anything else: see [below](#models-for-one-script). They return the text alone, without its place on the page. |
 | Search by meaning | **EmbeddingGemma 2** (+ optional multimodal projector, 555 MB) | A small model (310 MB) that prepares a project's text for the [search by meaning and the map](projects.md#search-by-meaning-and-the-map), with an optional vision and audio projector for embedding images, audio and video frames locally into the same vector space. |
 | Analyses, tables of contents, correction, translation | **Gemma 4** (E2B, E4B, 12B, 26B-A4B, 31B), **Qwen 4** (35B-A3B), and **Mistral 5 Nano** (95B-A7B preview) | Curated language models across memory tiers (8 GB to 96 GB+), kept warm in memory during a job. Gemma 4 and Qwen 4 are under Apache 2.0; Mistral 5 Nano (55.2 GB, 96 GB+) is under the non-free *Mistral 5 Ecosystem Open-Weight License* (commercial licence required for Model-as-a-Service or >$1B annual revenue). Stronger at larger sizes, though still weaker than top cloud models: check a sample. |
 | Quick decisions | **d1-2B** (2.0 GB) & **d1-Omni-2B** (2.2 GB, Liquid AI), **Nemotron 3.5 Decision 8B** (5.8 GB, NVIDIA) | Answer a [quick decision](quick-decision.md)'s closed questions with probabilities: **d1-2B** for texts, pictures and PDF pages; **d1-Omni-2B** adds audio recordings (strong on sound events and spoken-language ID, weaker on long spoken passages); **Nemotron 3.5 Decision 8B** (16 GB+, permissive OpenMDW-1.1 licence) is four times larger for text-only corpora. Liquid AI's models are not under a free licence: see [below](#quick-decisions-on-this-computer). |
 
 Nothing is sent anywhere and nothing is billed. The price is time, and for the language models,
 quality.
+
+## Models for one script
+
+Four downloads are made for one kind of page. Each reads it better than the general models, and
+nothing else. Try a few pages of your own first, beside the model you use now: **New job** can run
+both over the same pages ([Comparing models](review.md#compare-models)).
+
+| For | Download | What Kalamu's own tests showed |
+| --- | --- | --- |
+| Handwriting in German, mostly of the 19th century, in Kurrent or Latin script | **Historic German Handwriting 1B**, 1.5 GB (Bernd Straub, CC BY-SA 4.0) | Two pages of Swiss minutes: 16% and 31% of the characters wrong, against 33% and 45% with LightOnOCR-3 1B. Readable, to be corrected against the page. |
+| Printed Arabic, with or without vowel marks | **Nuqta OCR 0.8B**, 1.1 GB (Apache 2.0) | 0.4% of the characters wrong on a clean page, against 3% with Tesseract, and 4 to 16% on three harder ones, against 32 to 77%. On manuscripts it skipped lines and invented text: use a cloud model for them. |
+| Modern printed Urdu in Nastaliq | **Urdu Nastaliq OCR 2B**, 2.7 GB (Apache 2.0) | 3 to 9% of the characters wrong on newspaper cuttings, against 35% with Tesseract. Slow on a processor. Old books were not measured. |
+| Older Hebrew print, in square type | **Hebrew (older print)**, 3.6 MB, a language of Tesseract (HeOCR R8b, Apache 2.0) | 79 to 88% of the words right in rabbinic books of 1794 to 1935, against 62 to 78% with **Hebrew**. For scans and photographs of recent pages, keep **Hebrew**. No vowel points, and no Latin letters: add **English** when the page has some. |
+
+These are small samples, a few pages each. The first three write text alone, without its place on
+the page, so they give no ALTO, PAGE XML or searchable PDF; **Hebrew (older print)** does, as every
+language of Tesseract. Like any language model, the first three can write text that is not on the
+page.
+
+**Historic German Handwriting 1B** keeps the spelling and the lines of the page, and marks what the
+writer did with signs that Kalamu leaves as they are:
+
+| Sign | Meaning |
+| --- | --- |
+| `⟦…⟧` | struck out |
+| `⟨…⟩` | inserted |
+| `〔…〕` | underlined |
+| `⌈…⌉` and `⌊…⌋` | raised, lowered |
+| `⌈+⌉` | the writer's own sign for an insertion |
+| `▨` | a spot it could not read |
 
 ## Download a model
 
@@ -43,7 +74,8 @@ The page opens on what every model there shares (nothing is sent, no key or acco
 and once downloaded it works without an internet connection), what is already on your computer
 (*On this computer: 5 models and 2 languages for Tesseract, 8.4 GB*, or *Nothing downloaded yet.*),
 and the memory and graphics hardware detected on your machine (*This computer: 16 GB memory · …*).
-Each model starts with a line, **Good for:**, that says what material it suits.
+Each model starts with a line, **Good for:**, that says what material it suits, and ends with its
+**Licence:**, a link to its publisher's page.
 Each model carries a colour-coded usability badge based on your computer's memory and graphics
 processor: **Comfortable** (green — fits cleanly in unified or graphics memory), **Slow or tight**
 (yellow — fits in system memory, but runs partly or wholly on the processor, or leaves little
@@ -67,7 +99,8 @@ Settings** opens this list with that language already in it and its **Download**
 Tesseract does not detect the language: until the languages of the documents are chosen and
 downloaded, **Start** stays off and says why under it.
 
-From a terminal, `kalamu-cli offline download` fetches the same files from the same sources: see
+From a terminal, `kalamu-cli offline download` fetches the same files from the same sources, and
+`kalamu-cli models` says what each is good for and its licence: see
 [Offline models](command-line-settings.md#offline-models-offline).
 
 ## Quick decisions on this computer

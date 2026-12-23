@@ -46,9 +46,13 @@ pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliEr
             .good_for
             .as_ref()
             .map_or_else(String::new, |g| format!("\n{:<12} good for: {g}", ""));
+        // And what it is published under, with its publisher's page.
+        let licence = model.licence.as_ref().map_or_else(String::new, |l| {
+            format!("\n{:<12} licence: {} ({})", "", l.name, l.page)
+        });
         out.say(
             format!(
-                "{:<12} {:<36} {:<46} {}{good_for}",
+                "{:<12} {:<36} {:<46} {}{good_for}{licence}",
                 model.provider.as_str(),
                 model.id,
                 tasks.join(", "),
@@ -62,6 +66,7 @@ pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliEr
                 "tasks": model.tasks,
                 "status": model.status,
                 "good_for": model.good_for,
+                "licence": model.licence,
                 "reasoning": model.reasoning.as_ref().map(|r| &r.levels),
                 "suggested_reasoning": suggested,
             }),

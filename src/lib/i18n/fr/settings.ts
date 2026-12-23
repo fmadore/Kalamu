@@ -263,6 +263,11 @@ export const settings: Messages['settings'] = {
 		`Langues écrites en lettres latines sans modèle propre : ${languages}`,
 	noLanguageData: 'Aucune langue téléchargée pour l’instant.',
 	goodFor: 'Convient pour :',
+	licence: 'Licence :',
+	languageDataNotes: {
+		'he-x-oldprint':
+			'HeOCR R8b (Apache 2.0). Les livres et journaux anciens en caractères hébraïques carrés se lisent mieux avec ces données qu’avec l’hébreu ; les numérisations et photographies de pages récentes, un peu moins bien. Elles n’écrivent pas les points-voyelles et ne lisent pas les lettres latines.'
+	},
 	ocrSpeed: (seconds: number, graphics: boolean) =>
 		`Sur cet ordinateur${graphics ? ', avec son processeur graphique' : ''} : environ ${seconds} s par page, d’après les dernières pages lues.`,
 	ocrGraphics: (name: string) =>
@@ -344,27 +349,17 @@ export const settings: Messages['settings'] = {
 	version: (v: string) => `Version ${v}`,
 	dataFolder: 'Dossier des données',
 	credits:
-		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {gigaam} (MIT), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0), {mistral5} (Mistral 5 Ecosystem Open-Weight License) et {nemotron} (OpenMDW-1.1). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
+		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), {transcribe} (MIT), {tesseract} (Apache 2.0), {leptonica} (BSD), {hayro} (MIT) et {llama} (MIT). Les licences complètes se trouvent dans le dossier des licences installé avec l’application. Chaque modèle que vous téléchargez a sa propre licence, indiquée à côté de lui dans Modèles hors ligne.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'code source',
 		opus: 'Opus',
 		whisper: 'whisper.cpp',
-		models: 'modèles Whisper',
 		transcribe: 'transcribe.cpp',
-		cohere: 'Cohere Transcribe 2',
-		gigaam: 'GigaAM Multilingual',
 		tesseract: 'Tesseract',
 		leptonica: 'Leptonica',
 		hayro: 'hayro',
-		llama: 'llama.cpp',
-		lighton: 'LightOnOCR-3',
-		glm: 'GLM-OCR',
-		soma: 'Soma-1X Lite',
-		gemma: 'Gemma 4',
-		qwen: 'Qwen 4',
-		mistral5: 'Mistral 5 Nano',
-		nemotron: 'Nemotron 3.5 Decision 8B'
+		llama: 'llama.cpp'
 	},
 	privacy:
 		'Rien n’est envoyé au développeur : ni fichiers, ni clés, ni résultats, ni données d’utilisation. Un texte produit par l’IA peut être fluide mais faux ; vérifiez un échantillon sur la source.',

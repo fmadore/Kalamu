@@ -479,6 +479,7 @@ impl OwnModel {
             description: String::new(),
             summary: None,
             good_for: None,
+            licence: None,
             tasks,
             inputs,
             inputs_by_task,

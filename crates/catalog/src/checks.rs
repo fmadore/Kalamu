@@ -12,7 +12,7 @@ use kalamu_core::Task;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::{Catalog, LanguageHints, LanguageSupport, ModelStatus, Tier};
+use crate::{Catalog, LanguageHints, LanguageSupport, ModelLicence, ModelStatus, Tier};
 
 /// The largest model list read, in bytes: a download that grows past it is stopped. The list
 /// held about 65 KB when the limit was set; sixteen times that leaves room for years of models.
@@ -186,6 +186,14 @@ impl Catalog {
                         problem(format!("provider {id}: {e}"));
                     }
                 }
+            }
+        }
+        for (id, licence) in licences(self) {
+            if licence.name.trim().is_empty() {
+                problem(format!("model {id}: its licence has no name"));
+            }
+            if let Err(e) = allowed_link(&licence.page, hosts) {
+                problem(format!("model {id}, its licence: {e}"));
             }
         }
 
@@ -414,15 +422,21 @@ impl Catalog {
     }
 }
 
-/// The hosts of the providers' key pages a list names: for the bundled list, the only hosts a
-/// downloaded list's links may be on.
+/// The hosts of the pages a list names, a provider's for its keys and a model's for its licence:
+/// for the bundled list, the only hosts a downloaded list's links may be on.
 pub(crate) fn hosts(catalog: &Catalog) -> BTreeSet<String> {
-    catalog
-        .providers
-        .iter()
-        .filter_map(|p| https_host(&p.key_url))
+    let keys = catalog.providers.iter().map(|p| p.key_url.as_str());
+    keys.chain(licences(catalog).map(|(_, licence)| licence.page.as_str()))
+        .filter_map(https_host)
         .map(str::to_ascii_lowercase)
         .collect()
+}
+
+/// The licences a list names, each with its model's id.
+fn licences(catalog: &Catalog) -> impl Iterator<Item = (&str, &ModelLicence)> {
+    let decision = catalog.decision_models.iter().map(|d| &d.0);
+    let models = catalog.models.iter().chain(decision);
+    models.filter_map(|m| Some((m.id.as_str(), m.licence.as_ref()?)))
 }
 
 /// A link a list may carry: an `https://` address on one of `hosts`, written plainly.

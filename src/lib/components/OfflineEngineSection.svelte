@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import type { ModelLicence } from '#lib/bindings/ModelLicence.js';
 	import type { OfflineModel } from '#lib/bindings/OfflineModel.js';
 
 	/** One model as its row shows it. */
@@ -8,6 +9,8 @@
 		/** The material or the work it suits best, before its description. */
 		goodFor: string | undefined;
 		description: string;
+		/** What it is published under, each with its publisher's page. */
+		licences: ModelLicence[];
 		/** Its engine is missing, or this processor cannot run it. */
 		blocked: boolean;
 	}

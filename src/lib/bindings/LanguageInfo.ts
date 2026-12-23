@@ -5,4 +5,10 @@ export type LanguageInfo = { code: LanguageCode,
 /**
  * English name, used in prompts.
  */
-name: string, };
+name: string, 
+/**
+ * Offered only for a model whose own list names it: a kind of print one model has data for
+ * (Hebrew in older type), which means nothing to a model that reads any language. Older
+ * builds ignore the field.
+ */
+named_only?: boolean, };

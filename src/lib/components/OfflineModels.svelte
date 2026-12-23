@@ -13,6 +13,7 @@
 	import ExternalLink from './ExternalLink.svelte';
 	import TermLink from './TermLink.svelte';
 	import { modelDescription, modelGoodFor, modelSummary } from '#lib/catalogText.js';
+	import { licencesOf } from '#lib/credits.js';
 	import type { OfflineEngine } from '#lib/bindings/OfflineEngine.js';
 	import type { OfflineModel } from '#lib/bindings/OfflineModel.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -96,6 +97,7 @@
 		const mod = local.find((one) => one.id === s.id);
 		let name = mod?.name ?? s.id;
 		let description = mod ? modelDescription(mod) : '';
+		const licences = licencesOf(engine.name, mod);
 		let available = engine.available;
 		if (engine.name === 'diarisation') name = m.settings.diarisationName;
 		if (engine.name === 'embedding') {
@@ -113,6 +115,7 @@
 				name,
 				goodFor: mod && modelGoodFor(mod),
 				description,
+				licences,
 				blocked: !available || (needsCpu && missingCpu)
 			}
 		];
@@ -254,13 +257,17 @@
 	}
 </script>
 
-{#snippet row({ status: s, name, goodFor, description, blocked }: EngineRow, asked = false)}
+{#snippet row(
+	{ status: s, name, goodFor, description, licences, blocked }: EngineRow,
+	asked = false
+)}
 	<OfflineModelRow
 		status={s}
 		id={s.id}
 		{name}
 		{goodFor}
 		{description}
+		{licences}
 		{blocked}
 		{asked}
 		downloading={downloads.busy}

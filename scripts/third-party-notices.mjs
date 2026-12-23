@@ -142,6 +142,14 @@ function section(title, list) {
 	return lines.join('\n');
 }
 
+/** The offline models of the catalogue, with what each is published under. */
+function downloadedModels() {
+	const catalog = JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8'));
+	return [...catalog.models, ...catalog.decision_models]
+		.filter((model) => model.licence)
+		.map((model) => `  ${model.name}: ${model.licence.name}, ${model.licence.page}`);
+}
+
 const rust = rustCrates();
 const npm = npmPackages();
 const out = 'src-tauri/binaries/licenses/THIRD-PARTY-NOTICES.txt';
@@ -158,10 +166,12 @@ writeFileSync(
 		'Vulkan headers (Khronos, MIT) and Shaderc, glslang and SPIRV-Tools (Apache 2.0, glslang under',
 		'BSD, MIT and similar terms) built into llama.cpp’s graphics-processor programs on Windows and',
 		'Linux, and the OpenCL headers (Khronos, Apache 2.0) built into its Snapdragon program.',
-		'Whisper models, Cohere Transcribe 2 models (Apache 2.0), GigaAM (MIT), the OCR models (LightOnOCR-3,',
-		'Apache 2.0; GLM-OCR, MIT; Soma-1X Lite, Apache 2.0), the language models (Gemma 4, Apache 2.0) and the embedding model',
-		'(EmbeddingGemma 2) are downloaded at the user’s request under their own licences and are not',
-		'part of the app.',
+		'The models are downloaded at the user’s request, under their own licences, and are not part of',
+		'the app: the speaker labelling (pyannote segmentation 3.0, MIT; WeSpeaker, CC BY 4.0),',
+		'EmbeddingGemma 2 (Apache 2.0), Tesseract’s data for older Hebrew print (HeOCR R8b, Apache 2.0),',
+		'and those below, each with its publisher’s page.',
+		'',
+		...downloadedModels(),
 		'',
 		section('Rust crates', rust),
 		section('Front-end packages', npm)

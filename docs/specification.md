@@ -1946,7 +1946,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   languages written in Latin letters that Tesseract has no model for (Hausa, Mooré, Wolof,
   Bambara…) read with its Latin script model. Tesseract does not detect the language, so New
   job asks for it. It has data for Kazakh, Kyrgyz, Uzbek (in either alphabet), Tajik, Uyghur,
-  Mongolian and Pashto among others. Its speed depends on the computer's processor, from about a second to
+  Mongolian and Pashto among others, and, beside Hebrew, for Hebrew in older print (HeOCR R8b, from
+  a pinned revision on Hugging Face), a language only Tesseract offers. Its speed depends on the computer's processor, from about a second to
   several seconds a page, and Settings and the model's description say so. Handwriting presets
   are offered with cloud models only
   ([decision](decisions/2026-11-04-tesseract.md)).
@@ -1981,7 +1982,12 @@ workbook by default. The same table gives the same workbook, byte for byte
   any language model they can write text that is not on the page, which their descriptions
   say: compare doubtful pages with Tesseract or a cloud model. A page whose answer reaches the
   output limit is marked as cut short, and a line repeated over and over at its end is kept
-  once. Pausing ends the page being read, which is read again on resuming
+  once. Three more models each read one script better than these and are not meant for anything
+  else: Historic German Handwriting 1B (1.5 GB, handwriting mostly of the 19th century, with the
+  writer's deletions and insertions marked by signs kept as written), Nuqta OCR 0.8B (1.1 GB,
+  printed Arabic) and Urdu Nastaliq OCR 2B (2.7 GB, modern print); they return the text alone
+  ([decision](decisions/2026-12-23-specialist-ocr-models.md)). Pausing ends the page being read,
+  which is read again on resuming
   ([decision](decisions/2026-11-06-ocr-vision-models.md),
   [#105](https://github.com/fmadore/Kalamu/issues/105)).
 
@@ -2522,8 +2528,8 @@ Vulkan build, with Vulkan's headers, MIT, compiled in and Shaderc, glslang and S
 linked in (Apache 2.0, glslang under BSD, MIT and similar permissive terms), and on Windows ARM64
 its OpenCL build, with Khronos's OpenCL headers, Apache 2.0; the loaders come with the graphics
 driver;
-LightOnOCR-3 (Apache 2.0), Soma-1X Lite (Apache 2.0) and
-GLM-OCR (MIT) are downloaded at the researcher's request. FFmpeg is our own
+the offline models are downloaded at the researcher's request, each under the licence the catalogue
+names (`licence`), which Settings and `kalamu-cli models` show beside it. FFmpeg is our own
 audio-only build, LGPL v2.1 or later, run as separate programs rather than linked; its source is
 published with each release, and the Store listing carries our own licence terms because
 Microsoft's standard terms forbid the reverse engineering the LGPL must allow. Details are in

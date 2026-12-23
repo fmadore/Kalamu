@@ -90,7 +90,8 @@ fn every_model_has_a_short_summary() -> Result<(), CatalogError> {
 }
 
 /// Every offline model says what it is good for, a decision model too, in each language it is
-/// described in: a researcher chooses what to download by it. No other model does.
+/// described in: a researcher chooses what to download by it. It names its licence too, which
+/// Settings shows beside it. No other model does either.
 #[test]
 fn every_offline_model_says_what_it_is_good_for() -> Result<(), CatalogError> {
     const LONGEST: usize = 125;
@@ -106,6 +107,7 @@ fn every_offline_model_says_what_it_is_good_for() -> Result<(), CatalogError> {
     {
         let local = catalog.provider(&model.provider).is_some_and(|p| p.local);
         assert_eq!(local, model.good_for.is_some(), "{}", model.id);
+        assert_eq!(local, model.licence.is_some(), "{}", model.id);
         if local {
             assert!(fits(&model.good_for), "{}", model.id);
             for (language, t) in &model.translations {

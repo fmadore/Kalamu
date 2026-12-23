@@ -2,6 +2,7 @@
 import type { LanguageHints } from "./LanguageHints";
 import type { LanguageSupport } from "./LanguageSupport";
 import type { Limits } from "./Limits";
+import type { ModelLicence } from "./ModelLicence";
 import type { ModelStatus } from "./ModelStatus";
 import type { Pricing } from "./Pricing";
 import type { ProviderId } from "./ProviderId";
@@ -22,7 +23,12 @@ summary?: string,
  * is described: every offline model has one, since its name says nothing of it. Older
  * builds ignore the field.
  */
-good_for?: string, tasks: Array<Task>, 
+good_for?: string, 
+/**
+ * What a model downloaded to this computer is published under, and its publisher's page.
+ * Every offline model has one. Older builds ignore the field.
+ */
+licence?: ModelLicence, tasks: Array<Task>, 
 /**
  * MIME types the model reads, for any of its tasks.
  */

@@ -24,7 +24,8 @@ for each job:
 - **Offline on your computer**: Whisper, Cohere Transcribe 2 and GigaAM Multilingual for transcription (with optional
   local speaker labelling via `pyannote-segmentation-3.0` and `WeSpeaker ResNet34-LM`), Tesseract
   and small OCR vision models
-  (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite) for reading page images, language models (Gemma 4 E4B,
+  (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite, Historic German Handwriting 1B, Nuqta OCR 0.8B, Urdu
+  Nastaliq OCR 2B) for reading page images, language models (Gemma 4 E4B,
   E2B, 12B, 26B A4B, 31B, Qwen 4 35B A3B, and Mistral 5 Nano) for analyses, tables of contents,
   corrections and translations, decision models (d1-2B, d1-Omni-2B, and Nemotron 3.5 Decision 8B) for quick
   decisions, and EmbeddingGemma 2 for search by meaning.
@@ -831,7 +832,10 @@ Besides the provider the user chooses, the app connects to:
   `Wespeaker/wespeaker-voxceleb-resnet34-LM`), an offline OCR model, an offline language model
   or the offline embedding model, from a fixed version of the model's repository there (for the
   OCR models, `prithivMLmods/LightOnOCR-3-1B-GGUF`, `prithivMLmods/LightOnOCR-3-4B-GGUF`,
-  `ggml-org/GLM-OCR-GGUF` and `AminiTech/Soma-1X-lite-GGUF`; for the language
+  `ggml-org/GLM-OCR-GGUF`, `AminiTech/Soma-1X-lite-GGUF`,
+  `b-straub/LightOnOCR-3-1B-Historic-German-Handwriting`, `SalahALHaismawi/Nuqta-Arabic-OCR-0.8B-GGUF` and
+  `OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF`; for Tesseract's older Hebrew print,
+  `HeOCR/heocr-tess-oldprint-r8b`; for the language
   models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf`, `google/gemma-4-E2B-it-qat-q4_0-gguf`,
   `google/gemma-4-12B-it-qat-q4_0-gguf`, `google/gemma-4-26B-A4B-it-qat-q4_0-gguf` and
   `google/gemma-4-31B-it-qat-q4_0-gguf`, `bartowski/Qwen4-35B-A3B-GGUF`, and
@@ -841,7 +845,8 @@ Besides the provider the user chooses, the app connects to:
   vision and audio projector `mmproj-embeddinggemma-2-Q8_0.gguf`). The download is checked against its
   size and SHA-256 before use, and nothing about the user is sent.
 - **GitHub** (`raw.githubusercontent.com`), only when the user downloads Tesseract's data for a
-  language, from the Tesseract project's own repository at a fixed version. The download is
+  language, from the Tesseract project's own repository at a fixed version (older Hebrew print
+  comes from Hugging Face, above). The download is
   checked against its size and SHA-256 before use, and nothing about the user is sent.
 - **YouTube**, when a link is added: the app asks YouTube's public oEmbed service for the
   video's title. When the user plays a video in the review, YouTube's privacy-enhanced player
@@ -949,6 +954,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **23 December 2026 (OCR models for one script)**: adds three offline OCR models, for handwritten
+  German, printed Arabic and printed Urdu, and Tesseract data for older Hebrew print, each
+  downloaded when the user asks from a pinned repository on Hugging Face and verified by size and
+  SHA-256. They read pages on the computer, and nothing is sent off it.
 - **23 December 2026 (GigaAM)**: adds GigaAM Multilingual v2, a third offline transcription model,
   downloaded from a pinned `handy-computer` repository on Hugging Face into `gigaam-models` and
   verified by size and SHA-256. It runs in the bundled `transcribe-helper`, and nothing is sent off

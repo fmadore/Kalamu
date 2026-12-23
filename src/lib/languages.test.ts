@@ -6,6 +6,7 @@ import { setLocale } from './i18n/index.js';
 import {
 	findLanguages,
 	languageBlocker,
+	languageLabel,
 	modelsNeedingTwoLetters,
 	modelsTakingOne,
 	modelsWithout,
@@ -19,10 +20,17 @@ const model = (id: string) => catalog.models.find((m) => m.id === id);
 
 describe('languages offered in New job', () => {
 	it('lists every language for models that read any, and narrows to what Whisper knows', () => {
-		expect(offeredLanguages(catalog, [model('gemini-3.8-flash')])).toHaveLength(
-			catalog.languages.length
-		);
-		const whisper = offeredLanguages(catalog, [model('gemini-3.8-flash'), model('whisper-base')]);
+		const any = offeredLanguages(catalog, [model('gemini-helium')]).map((l) => l.code);
+		// But for the older Hebrew print, which only Tesseract has data for.
+		expect(catalog.languages.map((l) => l.code).filter((code) => !any.includes(code))).toEqual([
+			'he-x-oldprint'
+		]);
+		const tesseract = offeredLanguages(catalog, [model('tesseract-5'), model('gemini-helium')]);
+		expect(tesseract.map((l) => l.code)).toEqual(expect.arrayContaining(['he', 'he-x-oldprint']));
+		setLocale('fr');
+		expect(languageLabel(catalog, 'he-x-oldprint')).toBe('hébreu (imprimés anciens)');
+		setLocale('en');
+		const whisper = offeredLanguages(catalog, [model('gemini-helium'), model('whisper-base')]);
 		expect(whisper.length).toBeLessThan(catalog.languages.length);
 		expect(whisper.map((l) => l.code)).toContain('fr');
 	});

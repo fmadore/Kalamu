@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::device::Backend;
-use crate::llama::Llama;
+use crate::llama::{Llama, page_image};
 use kalamu_core::LanguageCode;
 
 /// A page from the repository's samples.
@@ -51,6 +51,12 @@ fn a_new_engine_or_model_file_is_a_decision_about_the_model_id() {
             ("glm-ocr-encoder", "9c4b58e3"),
             ("soma-1x-lite", "389ee2aa"),
             ("soma-1x-lite-encoder", "39682081"),
+            ("german-handwriting-1b", "94c54222"),
+            ("german-handwriting-1b-encoder", "419421b9"),
+            ("nuqta-ocr-0.8b", "9e668a31"),
+            ("nuqta-ocr-0.8b-encoder", "ca24aaf3"),
+            ("urdu-nastaliq-2b", "569cf9a5"),
+            ("urdu-nastaliq-2b-encoder", "f282698d"),
         ]
     );
 }
@@ -99,7 +105,11 @@ fn the_arguments_name_the_files_and_the_fixed_settings() {
     assert_eq!(pair("-t"), "4");
     assert_eq!(pair("--image-max-tokens"), "3025");
     assert!(args.iter().any(|a| a == "--no-warmup"));
-    assert!(!args.iter().any(|a| a == "-sys" || a == "--chat-template"));
+    assert!(
+        !args
+            .iter()
+            .any(|a| a == "-sys" || a == "--chat-template" || a == "--repeat-penalty")
+    );
 
     let soma = recipe("soma-1x-lite").unwrap();
     let soma_args = arguments(
@@ -117,6 +127,24 @@ fn the_arguments_name_the_files_and_the_fixed_settings() {
     assert_eq!(spair("-c"), "12288");
     assert!(spair("-sys").contains("<block label="));
     assert!(spair("--chat-template").contains("<think>\n\n</think>"));
+
+    let path = std::path::Path::new("p");
+    let german = arguments(
+        path,
+        path,
+        path,
+        recipe("german-handwriting-1b").unwrap(),
+        4,
+    );
+    let after = |flag: &str| {
+        let i = german.iter().position(|a| a == flag).unwrap();
+        german[i + 1].as_str()
+    };
+    assert_eq!(after("-p"), "<__media__>");
+    assert_eq!(
+        (after("--repeat-penalty"), after("--repeat-last-n")),
+        ("1.1", "20")
+    );
 }
 
 /// The page image's tokens are read in one batch, and leave the answer its room.
@@ -254,7 +282,9 @@ async fn a_page_is_made_ready_while_another_is_read() {
 
 /// A real page through the real engine, when both are at hand: `VISION_SMOKE_DIR` names a
 /// folder holding the pinned model files, and `KALAMU_LLAMA_DIR` the engine. Run with
-/// `cargo test -p kalamu-offline vision::tests::smoke -- --ignored --nocapture`.
+/// `cargo test -p kalamu-offline vision::tests::smoke -- --ignored --nocapture`. A model that
+/// reads one script or one kind of page is given its own in `VISION_SMOKE_PAGE` (a JPEG or PNG),
+/// and what it read is printed to be judged by eye.
 #[tokio::test]
 #[ignore = "needs the engine and a model"]
 async fn smoke() {
@@ -279,10 +309,13 @@ async fn smoke() {
     host.find_graphics_processor();
     let vision = Vision::new(ModelManager::new(dir.into(), &VISION), host);
     println!("== reading on {:?}", vision.placements());
-    let page = std::fs::read(sample("bulletin-page.jpg")).unwrap();
+    let own = std::env::var_os("VISION_SMOKE_PAGE").map(std::path::PathBuf::from);
+    let page = own.clone().unwrap_or_else(|| sample("bulletin-page.jpg"));
+    let png = page.extension().is_some_and(|e| e == "png");
+    let page = std::fs::read(page).unwrap();
     let input = kalamu_core::PreparedInput {
         piece: kalamu_core::PieceRef::page(1),
-        mime: "image/jpeg".into(),
+        mime: if png { "image/png" } else { "image/jpeg" }.into(),
         bytes: page.into(),
         file_name: "bulletin-p1.jpg".into(),
     };
@@ -315,7 +348,7 @@ async fn smoke() {
             output.text
         );
         assert!(
-            output.text.to_uppercase().contains("BULLETIN"),
+            own.is_some() || output.text.to_uppercase().contains("BULLETIN"),
             "{}",
             output.text
         );

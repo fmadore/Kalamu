@@ -34,8 +34,8 @@ pub use decision::{DecisionEntry, DecisionModel, Resolution};
 pub use length::{CHARS_PER_TOKEN, CHARS_PER_WORD, TooLong};
 pub use lineage::ModelAlias;
 pub use model::{
-    LanguageHints, LanguageSupport, Limits, LongPrompt, ModelInfo, ModelStatus, Pricing, Reasoning,
-    Tier,
+    LanguageHints, LanguageSupport, Limits, LongPrompt, ModelInfo, ModelLicence, ModelStatus,
+    Pricing, Reasoning, Tier,
 };
 pub use own::here::OllamaHere;
 pub use own::suggested::{
@@ -164,6 +164,12 @@ pub struct LanguageInfo {
     pub code: LanguageCode,
     /// English name, used in prompts.
     pub name: String,
+    /// Offered only for a model whose own list names it: a kind of print one model has data for
+    /// (Hebrew in older type), which means nothing to a model that reads any language. Older
+    /// builds ignore the field.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub named_only: bool,
 }
 
 #[derive(Debug, Error)]

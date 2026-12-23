@@ -172,8 +172,11 @@ export function listNames(names: string[]): string {
 	return new Intl.ListFormat(CATALOGS[current].locale.tag, { type: 'conjunction' }).format(names);
 }
 
-/** A language's name in the interface language, from its ISO code (`mos` → "Mossi"). */
+/** A language's name in the interface language, from its ISO code (`mos` → "Mossi"): the
+ *  catalogs' own where they give one, else the system's. */
 export function languageName(code: string, fallback?: string): string {
+	const own = CATALOGS[current].languageNames[code];
+	if (own) return own;
 	try {
 		const names = new Intl.DisplayNames([CATALOGS[current].locale.tag], { type: 'language' });
 		const name = names.of(code);
@@ -181,7 +184,7 @@ export function languageName(code: string, fallback?: string): string {
 	} catch {
 		// An invalid code: fall through to the catalogue's own name.
 	}
-	return fallback ?? CATALOGS[current].languageNames[code] ?? code;
+	return fallback ?? code;
 }
 
 /**

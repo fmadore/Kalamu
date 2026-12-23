@@ -78,12 +78,62 @@ impl PageFile {
     }
 }
 
+/// The size a model reads a picture at best. A model trained on whole pages of one size reads a
+/// smaller scan badly until it is made larger, which adds no detail but gives each letter the
+/// pixels it learnt letters at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageSize {
+    /// No larger than this on its longest side, in pixels.
+    Longest(u32),
+    /// A whole page at this many pixels in all, made larger or smaller; a line or a small cutting
+    /// is never made larger.
+    Page(u32),
+    /// At least the first number of pixels in all, though never more than twice as wide, and at
+    /// most the second.
+    Between(u32, u32),
+}
+
+/// The most a picture is widened: past it, letters are only blurred.
+const WIDENED_AT_MOST: f64 = 2.0;
+/// A whole page is no more than twice as long as it is wide, and no narrower than this, in
+/// pixels: a narrower picture is a line, or a cutting whose letters are large enough already.
+const PAGE_NARROWEST: u32 = 450;
+
+impl PageSize {
+    /// The size a picture of `width` by `height` is sent at; `None` to send it as it is.
+    fn of(self, width: u32, height: u32) -> Option<(u32, u32)> {
+        let (short, long) = (width.min(height).max(1), width.max(height).max(1));
+        let pixels = u64::from(short) * u64::from(long);
+        let to = |wanted: u32| (f64::from(wanted) / pixels as f64).sqrt();
+        let factor = match self {
+            Self::Longest(side) if long > side => f64::from(side) / f64::from(long),
+            Self::Page(wanted) if pixels > u64::from(wanted) => to(wanted),
+            Self::Page(wanted) if long <= 2 * short && short >= PAGE_NARROWEST => to(wanted),
+            Self::Between(_, most) if pixels > u64::from(most) => to(most),
+            Self::Between(least, _) if pixels < u64::from(least) => to(least).min(WIDENED_AT_MOST),
+            _ => return None,
+        };
+        let side = |n: u32| (f64::from(n) * factor).round().max(1.0) as u32;
+        let size = (side(width), side(height));
+        (size != (width, height)).then_some(size)
+    }
+}
+
 /// The page as the model should see it: no larger than `max_side` on its longest side, as PNG,
 /// or the original bytes when they are small enough already.
 pub fn page_image(
     bytes: &[u8],
     mime: &str,
     max_side: u32,
+) -> Result<(Vec<u8>, &'static str), ProviderError> {
+    page_image_at(bytes, mime, PageSize::Longest(max_side))
+}
+
+/// The page at the size the model reads best, as PNG, or the original bytes at that size already.
+pub fn page_image_at(
+    bytes: &[u8],
+    mime: &str,
+    size: PageSize,
 ) -> Result<(Vec<u8>, &'static str), ProviderError> {
     let unreadable =
         |e: String| ProviderError::InvalidRequest(format!("The page image is unreadable: {e}"));
@@ -93,12 +143,12 @@ pub fn page_image(
         .map_err(|e| unreadable(e.to_string()))?
         .into_dimensions()
         .map_err(|e| unreadable(e.to_string()))?;
-    if width.max(height) <= max_side {
+    let Some((width, height)) = size.of(width, height) else {
         let extension = if mime == "image/png" { "png" } else { "jpg" };
         return Ok((bytes.to_vec(), extension));
-    }
+    };
     let image = image::load_from_memory(bytes).map_err(|e| unreadable(e.to_string()))?;
-    let resized = image.resize(max_side, max_side, image::imageops::FilterType::Lanczos3);
+    let resized = image.resize_exact(width, height, image::imageops::FilterType::Lanczos3);
     let mut png = std::io::Cursor::new(Vec::new());
     resized
         .write_to(&mut png, image::ImageFormat::Png)
@@ -135,6 +185,27 @@ mod tests {
             page_image(b"not a picture", "image/png", 32),
             Err(ProviderError::InvalidRequest(_))
         ));
+    }
+
+    /// Each model gets the size it was trained at; what is right already is sent as it is.
+    #[test]
+    fn a_picture_is_sent_at_the_size_its_model_reads() {
+        let longest = PageSize::Longest(1540);
+        assert_eq!(longest.of(3000, 2000), Some((1540, 1027)));
+        assert_eq!(longest.of(1540, 900), None);
+        // A small scan of a page is made larger, whatever its size; a line never is.
+        let page = PageSize::Page(2_400_000);
+        assert_eq!(page.of(612, 792), Some((1362, 1762)));
+        assert_eq!(page.of(2400, 3200), Some((1342, 1789)));
+        assert_eq!(page.of(1200, 90), None);
+        assert_eq!(page.of(440, 600), None);
+        assert_eq!(page.of(12_000, 800), Some((6000, 400)));
+        // Letters too small to read are made larger, twice as wide at most.
+        let between = PageSize::Between(1_600_000, 2_400_000);
+        assert_eq!(between.of(400, 200), Some((800, 400)));
+        assert_eq!(between.of(1000, 1000), Some((1265, 1265)));
+        assert_eq!(between.of(1500, 1200), None);
+        assert_eq!(between.of(3000, 2000), Some((1897, 1265)));
     }
 
     #[test]

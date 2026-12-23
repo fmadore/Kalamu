@@ -95,6 +95,10 @@
     "description": "Liquid AI's decision model, run on this computer: it answers closed questions about each text, picture or PDF page (yes or no, one option among several, a level on a scale) with probabilities, and nothing is sent anywhere. Smaller than Gemini Decision 2 and less sure on questions that call for knowledge of the world; reads at most about 4,000 words of a text at once. Not under a free licence: Liquid AI's LFM Open License v1.0 licenses commercial use only to organisations with less than 10 million US dollars of annual revenue. Needs about 3 GB of free memory.",
     "summary": "Offline. Closed questions answered with probabilities. 2.0 GB.",
     "good_for": "sorting texts, pictures and PDF pages by closed questions, on most computers.",
+    "licence": {
+      "name": "LFM Open License v1.0",
+      "page": "https://huggingface.co/LiquidAI/d1-2B"
+    },
     "tasks": [
       "quick_decision"
     ],
@@ -150,6 +154,10 @@
     "description": "Liquid AI's multimodal decision model, run on this computer: it answers closed questions about each recording, text, picture or PDF page (yes or no, one option among several, a level on a scale) with probabilities, and nothing is sent anywhere. Strong on sound events and spoken-language identification, but far less sure on long spoken passages (and most of all outside Latin-script languages); use d1-2B for texts and pictures alone, or Gemini Decision 2 for spoken content and video. Reads at most about 4,000 words of a text or 4 minutes of audio per piece. Not under a free licence: Liquid AI's LFM Open License v1.0 licenses commercial use only to organisations with less than 10 million US dollars of annual revenue. Needs about 3.5 GB of free memory.",
     "summary": "Offline. Closed questions on audio, texts and pictures. 2.2 GB.",
     "good_for": "sorting recordings by what is heard: music, noise, or the language spoken.",
+    "licence": {
+      "name": "LFM Open License v1.0",
+      "page": "https://huggingface.co/LiquidAI/d1-Omni-2B"
+    },
     "tasks": [
       "quick_decision"
     ],
@@ -206,6 +214,10 @@
     "description": "NVIDIA's 8-billion-parameter decision model (Q4_K_M, OpenMDW-1.1), run on this computer for 16 GB+ machines: answers closed questions about text files (yes or no, one option among several, a level on a scale) with calibrated probabilities, and nothing is sent anywhere. Four times the size of d1-2B and under a permissive open licence, but reads text only (no pictures, PDF pages or audio): extract the text of scans first, or choose d1-2B / d1-Omni-2B for images and audio. Reads up to about 4,000 words per text. Needs about 7.5 GB of free memory.",
     "summary": "Offline for 16 GB+ computers: stronger text-only decisions (OpenMDW-1.1). 5.8 GB.",
     "good_for": "surer answers to closed questions about texts, on a computer with 16 GB of memory.",
+    "licence": {
+      "name": "OpenMDW-1.1",
+      "page": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16"
+    },
     "tasks": [
       "quick_decision"
     ],

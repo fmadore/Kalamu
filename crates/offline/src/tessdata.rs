@@ -16,6 +16,25 @@ const BEST_SCRIPT: &str = "https://raw.githubusercontent.com/tesseract-ocr/tessd
 /// The identity of the language data, recorded with each result.
 pub const DATA_REVISION: &str = "tessdata_best@e12c65a";
 
+/// HeOCR R8b (Apache 2.0): Tesseract's own Hebrew data trained further on lines of books in the
+/// public domain, which reads older print better and scans of modern pages a little worse, so it
+/// is a language beside Hebrew and does not replace it
+/// (docs/decisions/2026-12-23-specialist-ocr-models.md).
+const HEOCR: &str = "https://huggingface.co/HeOCR/heocr-tess-oldprint-r8b/resolve/498f73e57db2279a5f92199b9bf947faaf1d9624";
+const HEOCR_REVISION: &str = "heocr-r8b@498f73e";
+
+/// Which language data `files` are, as recorded with each result.
+pub(crate) fn revision(files: &[&'static ModelFile]) -> String {
+    let heocr = files.iter().any(|f| f.source == HEOCR);
+    let best = files.iter().any(|f| f.source != HEOCR);
+    let used = [(best, DATA_REVISION), (heocr, HEOCR_REVISION)];
+    let used: Vec<&str> = used
+        .into_iter()
+        .filter_map(|(is, r)| is.then_some(r))
+        .collect();
+    used.join("+")
+}
+
 macro_rules! data {
     ($id:literal, $file:literal, $bytes:literal, $sha:literal, [$($lang:literal),*]) => {
         ModelFile {
@@ -31,7 +50,7 @@ macro_rules! data {
     };
 }
 
-pub static FILES: [ModelFile; 35] = [
+pub static FILES: [ModelFile; 36] = [
     data!(
         "eng",
         "eng",
@@ -270,6 +289,16 @@ pub static FILES: [ModelFile; 35] = [
         "b5e3ad39342e1b8cedf3b74cb647eeb0858fec74c00aa98703288aef01ebad65",
         ["ps"]
     ),
+    ModelFile {
+        id: "tesseract-heocr-r8b",
+        file: "heocr_r8b.traineddata",
+        bytes: 3_633_477,
+        sha256: "8cb22dbeb195c3c0ffbe9c66cf956d8c2052d3b1c4a872234a85c975c4526117",
+        source: HEOCR,
+        languages: &["he-x-oldprint"],
+        pair: None,
+        memory: None,
+    },
     // Every language written in Latin letters, for those Tesseract has no model of its own for.
     ModelFile {
         id: "tesseract-latin",
@@ -308,6 +337,7 @@ pub(crate) fn tesseract_name(file: &ModelFile) -> &'static str {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -330,6 +360,15 @@ mod tests {
             Some("uzb_cyrl")
         );
         assert_eq!(for_language("fr").map(tesseract_name), Some("fra"));
+        // Older Hebrew print has data from another source, named with what it read.
+        let of = |code: &str| for_language(code).unwrap();
+        assert_eq!(tesseract_name(of("he-x-oldprint")), "heocr_r8b");
+        assert_eq!(revision(&[of("he"), of("fr")]), DATA_REVISION);
+        assert_eq!(revision(&[of("he-x-oldprint")]), "heocr-r8b@498f73e");
+        assert_eq!(
+            revision(&[of("he-x-oldprint"), of("fr")]),
+            "tessdata_best@e12c65a+heocr-r8b@498f73e"
+        );
         for file in &FILES {
             assert_eq!(file.sha256.len(), 64, "{}", file.id);
             assert!(!file.languages.is_empty(), "{}", file.id);

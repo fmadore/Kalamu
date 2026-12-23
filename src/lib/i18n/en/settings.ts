@@ -283,6 +283,13 @@ export const settings = {
 	noLanguageData: 'No language downloaded yet.',
 	/** Before what an offline model suits best, first under its name. */
 	goodFor: 'Good for:',
+	/** Before what an offline model is published under. */
+	licence: 'Licence:',
+	/** What the language data of an unusual kind reads, by its language's code. */
+	languageDataNotes: {
+		'he-x-oldprint':
+			'HeOCR R8b (Apache 2.0). Older books and papers in square Hebrew type read better with it than with Hebrew; scans and photographs of recent pages, a little worse. It writes no vowel points and reads no Latin letters.'
+	} as Record<string, string>,
 	ocrSpeed: (seconds: number, graphics: boolean) =>
 		`On this computer${graphics ? ', with its graphics processor' : ''}: about ${seconds} s a page, from the pages it read last.`,
 	ocrGraphics: (name: string) =>
@@ -365,27 +372,17 @@ export const settings = {
 	dataFolder: 'Data folder',
 	/** `{name}` marks a link; the names it shows are in `creditNames`. */
 	credits:
-		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {gigaam} (MIT), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0), {mistral5} (Mistral 5 Ecosystem Open-Weight License) and {nemotron} (OpenMDW-1.1). The full licences are in the licences folder installed with the app.',
+		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), {transcribe} (MIT), {tesseract} (Apache 2.0), {leptonica} (BSD), {hayro} (MIT) and {llama} (MIT). The full licences are in the licences folder installed with the app. Each model you download is under its own licence, named beside it in Offline models.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'source',
 		opus: 'Opus',
 		whisper: 'whisper.cpp',
-		models: 'Whisper models',
 		transcribe: 'transcribe.cpp',
-		cohere: 'Cohere Transcribe 2',
-		gigaam: 'GigaAM Multilingual',
 		tesseract: 'Tesseract',
 		leptonica: 'Leptonica',
 		hayro: 'hayro',
-		llama: 'llama.cpp',
-		lighton: 'LightOnOCR-3',
-		glm: 'GLM-OCR',
-		soma: 'Soma-1X Lite',
-		gemma: 'Gemma 4',
-		qwen: 'Qwen 4',
-		mistral5: 'Mistral 5 Nano',
-		nemotron: 'Nemotron 3.5 Decision 8B'
+		llama: 'llama.cpp'
 	},
 	privacy:
 		'Nothing is sent to the developer: no files, keys, results or usage data. AI output can contain fluent but wrong text; check a sample against the source.',
