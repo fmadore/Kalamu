@@ -25,8 +25,9 @@ screenshots in [store/screenshots/windows/fr/](store/screenshots/windows/fr/). I
 add French (France) under **Store listings** → *Manage additional languages*, then fill it from
 [French (France)](#french-france) below. German follows once the interface is translated.
 
-*What's new* holds the text of 2.2.0, submitted on 23 December 2026. It also covers 2.0.0 and 2.1.0, which
-did not go to the Store; those of earlier versions are in this file's history.
+*What's new* holds two texts. 2.3.0's covers what came since 2.2.0. 2.2.0's, submitted on
+23 December 2026, also covers 2.0.0 and 2.1.0, which did not go to the Store; it leaves this page
+once that version is live. If 2.3.0 is submitted before then, paste both, cut to 1,500 characters.
 
 **If 2.2.0 has to be submitted again, leave TEI out**: the description, the features and the French
 texts name TEI export, which comes with 2.3.0. Paste those blocks as they are at the `v2.2.0` tag.
@@ -62,6 +63,28 @@ Before your first job with any cloud provider, Kalamu explains what will be sent
 Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM64 packages). The interface and user guide are available in English and French; documents and recordings can be in any language your chosen model reads. Free and open source under the MIT licence.
 
 Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of OpenAI OpCo, LLC; Claude is a trademark of Anthropic, PBC; Mistral AI is a trademark of Mistral AI; Microsoft Word is a trademark of the Microsoft group of companies. Kalamu is an independent project, not affiliated with or endorsed by any of them.
+```
+
+### What's new in this version — 2.3.0
+
+```text
+Read a project's texts as a whole, translate with your own glossary, export TEI, and work offline in more languages and scripts.
+
+Words in context: list every place a word stands in a project, with the words around it, and see how often it occurs over time and in each document.
+
+Quotations: check one passage, or every quotation of a Word draft, against your documents. Each is marked Exact, Close, Differs or Not found, with its page.
+
+Timeline: see your documents placed in time, and compare collections or tags.
+
+Translation: write the terms whose translation you want to choose, or take them from the project's dictionary. Each page is sent only the terms it holds.
+
+Export: TEI XML for scholarly editions, and your Zotero citation keys in tables.
+
+Quick decision: decide a few files yourself and see how far to trust the model's answers.
+
+Offline: transcribe Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen; read print from Central Asia, handwritten German of the 19th century, printed Arabic and Urdu, and older Hebrew print. Every offline model now says what it is good for, and its licence.
+
+Fixed: Kalamu asks before downloading any model too large for your computer.
 ```
 
 ### What's new in this version — 2.2.0
@@ -181,6 +204,28 @@ Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64
 Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
 
+### Nouveautés de cette version — 2.3.0
+
+```text
+Lisez les textes d’un projet comme un ensemble, traduisez avec votre glossaire, exportez en TEI et travaillez hors ligne dans plus de langues et d’écritures.
+
+Mots en contexte : chaque emploi d’un mot dans un projet, avec les mots qui l’entourent, et sa fréquence dans le temps et par document.
+
+Citations : vérifiez un passage, ou toutes les citations d’un brouillon Word, dans vos documents. Chacune reçoit un verdict et sa page.
+
+Chronologie : vos documents placés dans le temps, collections et étiquettes comparées.
+
+Traduction : fixez la traduction de vos termes, ou prenez-les dans le dictionnaire du projet. Chaque page n’est envoyée qu’avec les termes qu’elle contient.
+
+Export : TEI XML pour les éditions savantes, et vos clés de citation Zotero dans les tableaux.
+
+Décision rapide : décidez vous-même de quelques fichiers pour savoir jusqu’où croire le modèle.
+
+Hors ligne : transcrivez le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène ; lisez les imprimés d’Asie centrale, les manuscrits allemands du XIXe siècle, l’arabe et l’ourdou imprimés, et l’hébreu imprimé ancien. Chaque modèle dit à quoi il convient et sa licence.
+
+Corrigé : Kalamu demande confirmation avant de télécharger tout modèle trop grand pour votre ordinateur.
+```
+
 ### Nouveautés de cette version — 2.2.0
 
 ```text
@@ -282,7 +327,7 @@ Fill in the bracketed parts at submission. These notes are seen only by the cert
 team; a test key may be given here, never in the listing.
 
 ```text
-Product: Kalamu. Version: 1.14.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections, translations), and EmbeddingGemma 2 (search by meaning). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Ollama and other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address, detects Ollama at http://localhost:11434 when that tab opens, and can ask local Ollama to pull a suggested model; no such server is needed to review the app. New in 1.14.0, none needing a key: Compare with another model… runs a new model beside a finished job's cached results and freezes its corrections as the scoring reference; Settings › Ollama and other servers adds local Ollama in one click with streaming, model digests, memory/pace reporting and Ollama embedding models; Copy text copies the corrected page or document from the review; Turn or crop… applies one preparation across several photographs; Gemini Transcribe 1 replaces Gemini 3.5 Transcribe; GPT-6.3 Astra replaces GPT-6.2 Astra.
+Product: Kalamu. Version: 2.3.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Cohere Transcribe 2 and GigaAM (transcription too), Tesseract and OCR models such as LightOnOCR-3 and GLM-OCR (text extraction), language models such as Gemma 4 E4B and E2B (analyses, tables of contents, corrections, translations), a small decision model (quick decisions), and EmbeddingGemma 2 (search by meaning). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Ollama and other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address, detects Ollama at http://localhost:11434 when that tab opens, and can ask local Ollama to pull a suggested model; no such server is needed to review the app. New in 2.3.0, none needing a key: in a project, Search › Words in context lists every place a word stands, Search › Quotations checks the quotations of a Word draft against the project's documents, and Timeline draws the documents by date; New job's Glossary fixes the translation of chosen terms; TEI XML joins the export formats; Settings › Offline models adds GigaAM (Central Asian languages) and models for handwritten German, printed Arabic, printed Urdu and older Hebrew print. The package declares one application; kalamu-cli.exe is its command-line alias (a console program: type kalamu-cli in a terminal), not a second or hidden application.
 
 Sample files for testing: https://github.com/fmadore/Kalamu/releases/download/v1.14.0/kalamu-samples.zip, with a README.txt: a 20-second spoken recording (interview.wav, made with Windows speech synthesis), a handwritten French report of 1755 (dodington-1755.jpg, Bibliothèque nationale de France, public domain), a 1911 university newspaper page with its machine-read text layer (daily-nebraskan-1911.pdf, Library of Congress, public domain), a whole four-page issue of the same paper, scans only, for a table of contents (daily-nebraskan-1911-issue.pdf), and an invented newspaper page with its text (bulletin-page.jpg, bulletin.txt).
 
@@ -295,7 +340,7 @@ Offline route, with no account or key:
 6. Optional, slower: under Text extraction with OCR models, download LightOnOCR-3 1B (1.1 GB, once) and read bulletin-page.jpg with it the same way (Provider: OCR models (on this computer)). On the processor a page takes from tens of seconds to a few minutes; Settings then shows the time it took.
 7. Optional, slower: under Analyses with language models, download Gemma 4 E2B (4.3 GB, once; about 5 GB of free memory while it runs). Choose New job, then Analyse texts, add bulletin.txt, choose Language models (on this computer), Gemma 4 E2B and People, places and organisations, and Start. On the processor it takes up to a few minutes.
 
-Cloud features: text extraction (dodington-1755.jpg), correction of existing text (daily-nebraskan-1911.pdf), analyses (bulletin.txt) and cloud transcription need the user's own key, entered in Settings and kept in Windows Credential Manager. [Either: A test Gemini API key with a small spending cap is provided for certification: <key>. Paste it in Settings under Google Gemini, then run New job > Extract text on bulletin-page.jpg (Gemini 4 Hydrogen, Claude and Mistral all read dodington-1755.jpg as well), New job > Correct existing text on daily-nebraskan-1911.pdf, and New job > Analyse texts on bulletin.txt with People, places and organisations. Or: No test key is provided; these features need a key from the provider, as the listing says.] Before the first job sent to a provider, a dialog names it, says what is sent and links the privacy policy; Send records consent for that provider. An estimated cost is shown before each job starts. The cheaper mode sends a job to the provider's batch service, which may take up to a day to answer; it is optional and off by default.
+Cloud features: text extraction (dodington-1755.jpg), correction of existing text (daily-nebraskan-1911.pdf), analyses (bulletin.txt) and cloud transcription need the user's own key, entered in Settings and kept in Windows Credential Manager. [Either: A test Gemini API key with a small spending cap is provided for certification: <key>. Paste it in Settings under Google Gemini, then run New job > Extract text on bulletin-page.jpg (Gemini Helium, Claude and Mistral all read dodington-1755.jpg as well), New job > Correct existing text on daily-nebraskan-1911.pdf, and New job > Analyse texts on bulletin.txt with People, places and organisations. Or: No test key is provided; these features need a key from the provider, as the listing says.] Before the first job sent to a provider, a dialog names it, says what is sent and links the privacy policy; Send records consent for that provider. An estimated cost is shown before each job starts. The cheaper mode sends a job to the provider's batch service, which may take up to a day to answer; it is optional and off by default.
 
 YouTube: in Read a YouTube video, the user pastes a link to a public video; Google's Gemini API reads the video from YouTube itself. Kalamu does not download, store or convert YouTube videos. The app asks YouTube's public oEmbed endpoint for the video title, and the review plays the video in YouTube's privacy-enhanced embedded player, loaded only when the user plays it.
 
@@ -303,7 +348,7 @@ Generative AI (Store Policy 11.16): every result is text generated by the AI mod
 
 Voluntary support link (Store Policy 10.8.2): Buy me a coffee, at the foot of the sidebar and in Settings › About, under Support development, opens https://buymeacoffee.com/fmadore in the default browser. Buy Me a Coffee, a third-party service, takes any payment on its own site. The app has no in-app purchase, collects no payment information, and a donation unlocks, removes or changes nothing. The Product declaration "This product allows users to make purchases, but does not use the Microsoft Store commerce system" is ticked for this link.
 
-The full-trust desktop process reads the files the user selects, converts audio with bundled FFmpeg executables (LGPL; source published with each release, licence terms in the listing), runs Whisper and Tesseract on the CPU, or Whisper on the graphics processor through a bundled helper executable (whisper-vulkan.exe, built from this app's source, started and stopped only by it) when the PC has one the app can use, keeps the PC from sleeping through a Windows power request only while a job runs, runs the OCR and language models in a bundled llama.cpp executable (MIT) started once per page or text, or in its second build that uses the graphics processor through Vulkan when the PC has one the app can use, stores API keys in Windows Credential Manager and writes results where the user chooses. It connects only to the provider or user-added server the user selects (and checks http://localhost:11434 when Settings › Ollama and other servers opens, to detect local Ollama), to Hugging Face for the Whisper, OCR, language and EmbeddingGemma 2 model downloads the user requests, to GitHub for the public model catalogue and Tesseract's language data the user requests, to YouTube as described above, and to a digital library's server when the user pastes the address of a IIIF manifest (the manifest, thumbnails and the page images the user chooses, over https only; nothing of the user's is sent). There is no developer server, telemetry, driver, service or auto-start task.
+The full-trust desktop process reads the files the user selects, converts audio with bundled FFmpeg executables (LGPL; source published with each release, licence terms in the listing), runs Whisper and Tesseract on the CPU, or Whisper on the graphics processor through a bundled helper executable (whisper-vulkan.exe, built from this app's source, started and stopped only by it) when the PC has one the app can use, keeps the PC from sleeping through a Windows power request only while a job runs, runs the OCR, language, decision and embedding models in bundled llama.cpp executables (MIT), started when such a model is used and, for its local server, listening on 127.0.0.1 only and stopped when idle or when Kalamu quits, or in their second build that uses the graphics processor through Vulkan when the PC has one the app can use, stores API keys in Windows Credential Manager and writes results where the user chooses. It connects only to the provider or user-added server the user selects (and checks http://localhost:11434 when Settings › Ollama and other servers opens, to detect local Ollama), to Hugging Face for the speech, OCR, language, decision and EmbeddingGemma 2 model downloads and the older Hebrew language data the user requests, to GitHub for the public model catalogue and Tesseract's other language data the user requests, to YouTube as described above, and to a digital library's server when the user pastes the address of a IIIF manifest (the manifest, thumbnails and the page images the user chooses, over https only; nothing of the user's is sent). There is no developer server, telemetry, driver, service or auto-start task.
 ```
 
 ## Hero image
@@ -655,10 +700,10 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 ### What's New
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
-1.10.1, the first, was submitted. For 2.2.0, the Microsoft Store's
-[text](#whats-new-in-this-version--220) works without its *Command line* paragraph and those words
-in its first sentence: the Mac App Store build does not carry `kalamu-cli`. It covers what came
-since 1.16.0 only, not since 1.10.1.
+1.10.1, the first, was submitted. If it asks, 2.3.0's
+[text](#whats-new-in-this-version--230) works as it is. 2.2.0's works without its *Command line*
+paragraph and those words in its first sentence: the Mac App Store build does not carry
+`kalamu-cli`.
 
 ### URLs and copyright
 
