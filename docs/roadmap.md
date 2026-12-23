@@ -10,9 +10,9 @@ On 23 December 2026:
 
 | Where | Version |
 | --- | --- |
-| [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | 2.1.0; [2.2.0](release-2.2.0.md) is tagged, its release a draft until its Mac build has run |
+| [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | [2.2.0](release-2.2.0.md), since 23 December |
 | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.16.0, since 16 December; 2.2.0 to submit |
-| Mac App Store | 1.10.1 in review; 2.2.0 to upload |
+| Mac App Store | 1.10.1 in review; 2.2.0 uploaded by its build |
 
 **Built for the next release, 2.3.0:** thresholds of a quick decision checked on a sample,
 the whole Zotero reference kept, a register's entries joined over the page, a glossary for
@@ -30,8 +30,7 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate
 
-- **2.2.0**: publish it once its Mac build has run, then send it to the Microsoft Store and the Mac
-  App Store.
+- **2.2.0 in the stores**: submit it to the Microsoft Store, and follow Apple's review.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
