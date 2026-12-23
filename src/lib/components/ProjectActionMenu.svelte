@@ -74,7 +74,7 @@
 			return;
 		}
 		if (at) {
-			menu?.close();
+			menu?.toggle();
 			return;
 		}
 		open();
@@ -83,7 +83,8 @@
 	function triggerKeys(e: KeyboardEvent) {
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault();
-			if (!at) open();
+			if (at) menu?.show();
+			else open();
 		}
 	}
 

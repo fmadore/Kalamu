@@ -428,7 +428,9 @@ export class JobChoices {
 		});
 		if (ticket !== this.#taskTicket) return;
 		this.taskChoices = found;
-		this.drafts = [found.first_choice];
+		// A glossary typed while the answers were awaited is kept.
+		const glossary = this.task === 'translation' ? this.drafts[0]?.glossary : undefined;
+		this.drafts = [glossary ? { ...found.first_choice, glossary } : found.first_choice];
 		// A single saved set is the one asked; among several, the researcher chooses.
 		const only = this.questionSets.length === 1 ? this.questionSets[0] : undefined;
 		if (only) this.askQuestions(only);

@@ -68,7 +68,14 @@
 		box?.hidePopover();
 	}
 
-	function show() {
+	export function toggle() {
+		if (box?.matches(':popover-open')) close();
+		else show();
+	}
+
+	/** Opens it, or opens it again: a menu just closed gives the focus back at once, and is told
+	 * so (`toggle`) a moment later, so its button can be pressed again in between. */
+	export function show() {
 		if (!box?.isConnected || box.matches(':popover-open')) return;
 		box.showPopover();
 		place();
