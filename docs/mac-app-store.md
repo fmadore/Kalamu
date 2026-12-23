@@ -8,9 +8,10 @@ policy in [privacy.md](privacy.md). Why the store build is made this way is in t
 [build decision](decisions/2026-11-04-mac-app-store-build.md); the Microsoft Store's own steps
 are in [microsoft-store.md](microsoft-store.md).
 
-## Status (21 December 2026)
+## Status
 
-**Preparing a fresh submission to replace 1.10.1.** Version 1.6.0, the first submission,
+**Version 2.2.0 was submitted on 23 December 2026**, the fresh submission prepared after 1.10.1
+went unanswered. Version 1.6.0, the first submission,
 uploaded from the `v1.6.0` tag on 11 November 2026 after the app was tried on a Mac with Apple
 Silicon (macOS 26), waited in review for 13 days without an answer and was withdrawn on
 24 November 2026 (*Developer Rejected*). Version 1.10.1, build 1.10.1 (41), took its place the
