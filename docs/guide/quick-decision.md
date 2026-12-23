@@ -191,6 +191,28 @@ The tags then work as after a screening: on the project's page, the **Kept** tag
 the kept documents, and you can [start a job on that selection](projects.md#documents-and-collections),
 to transcribe only the kept pages for example. You can change any tag afterwards there.
 
+### Checking the thresholds on a sample
+
+How sure must the model be before you trust it? **Check the thresholds on a sample…** answers from
+your own files. It needs the files to be a project's documents.
+
+1. Choose how many **Files to decide**. Kalamu takes them at even steps from the lowest answer to
+   the highest, so that they show where the model starts to be wrong. The same files are drawn
+   each time.
+2. Decide each with **Keep** or **Set aside**, having looked at its page. The model's answer is
+   hidden, so that it does not sway you.
+3. Read what the two thresholds get right on the files you decided: how many of those **Kept**
+   and **Set aside** are wrong, and how high that share may be among all your files. A small
+   sample says little: none wrong of 10 still allows more than one in four. **Every threshold** lists
+   the count at each value.
+4. Set **Accept at most this share wrong**, and Kalamu names the two thresholds that leave you the
+   fewest files to check for it. **Use these thresholds** sets the sliders. It decides nothing:
+   you still press **Apply…**.
+
+Decide more files whenever you like; the figures follow. When you apply, the memo also says how
+many files you decided by hand and what the sample showed, for your methods section. Checking
+sends nothing and costs nothing.
+
 A threshold belongs to the question set and the model as they stood: a threshold that sorted one
 box well may not suit another question or another version of the model. When a job's answers came
 from more than one exact model (a job resumed after Google changed the model behind its name), the

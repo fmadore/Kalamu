@@ -241,17 +241,23 @@ impl Engine {
                     {
                         out.push(path.display().to_string());
                     }
-                    // An analysis that cites the text writes its quotations beside its table.
-                    if format.is_table()
-                        && crate::cited::cites(setup)
-                        && let Some(path) = existing_output(
-                            &dir,
-                            &base,
-                            &format!("quotations.{}", format.extension()),
-                            &source.path,
-                        )
-                    {
-                        out.push(path.display().to_string());
+                    // An analysis that cites the text writes its quotations beside its table;
+                    // records read with the page before, their entries joined over the breaks.
+                    for (beside, written) in [
+                        ("quotations", crate::cited::cites(setup)),
+                        ("joined", setup.options.page_before),
+                    ] {
+                        if format.is_table()
+                            && written
+                            && let Some(path) = existing_output(
+                                &dir,
+                                &base,
+                                &format!("{beside}.{}", format.extension()),
+                                &source.path,
+                            )
+                        {
+                            out.push(path.display().to_string());
+                        }
                     }
                 }
                 if let Some(path) = existing_output(&dir, &base, "provenance.json", &source.path) {

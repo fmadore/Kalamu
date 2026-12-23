@@ -11,7 +11,7 @@ import type { Planned } from '../bindings/Planned.js';
 import type { ReferenceBrief } from '../bindings/ReferenceBrief.js';
 import type { ReferencesRead } from '../bindings/ReferencesRead.js';
 import { FIELDS, type Draft } from '../described.js';
-import { documentsIn, projectCommand, PROJECT_ID } from './mockProjects.js';
+import { documentsIn, projectCommand, PROJECT_ID, setReference } from './mockProjects.js';
 
 const BULLETIN: ReferenceBrief = {
 	place: 1,
@@ -71,8 +71,10 @@ function plan(document: Document, fill: Fill): Planned {
 		fill.title && fill.title !== document.title && document.title === stem
 			? { before: document.title, after: fill.title }
 			: null;
-	const changes = parts.filter((p) => p.held == null).length + (title ? 1 : 0);
-	return { document: document.id, parts, title, changes };
+	const reference = !!fill.reference && fill.reference.key !== document.reference?.key;
+	const changes =
+		parts.filter((p) => p.held == null).length + (title ? 1 : 0) + (reference ? 1 : 0);
+	return { document: document.id, parts, title, reference, changes };
 }
 
 function read(): ReferencesRead {
@@ -89,7 +91,8 @@ function read(): ReferencesRead {
 		const fill: Fill = {
 			document: d.id,
 			description: OFFERED[r.key ?? ''],
-			title: r.title ?? undefined
+			title: r.title ?? undefined,
+			reference: { key: r.key ?? undefined, csl: { id: r.key, title: r.title } }
 		};
 		return [
 			{ document: brief(d), reference: r, by: 'file_name' as const, plan: plan(d, fill), fill }
@@ -129,7 +132,11 @@ export function referencesCommand(cmd: string, a: Record<string, unknown>): unkn
 				if (planned.title) {
 					projectCommand('rename_document', { id: document.id, title: planned.title.after });
 				}
-				out.push({ document: document.id, parts, title: planned.title });
+				const reference = planned.reference
+					? { before: document.reference ?? null, after: fill.reference! }
+					: undefined;
+				if (reference) setReference(document.id, reference.after);
+				out.push({ document: document.id, parts, title: planned.title, reference });
 			}
 			return out;
 		}
@@ -149,6 +156,10 @@ export function referencesCommand(cmd: string, a: Record<string, unknown>): unkn
 				projectCommand('describe_document', { id: document.id, description });
 				if (filled.title && document.title === filled.title.after) {
 					projectCommand('rename_document', { id: document.id, title: filled.title.before });
+					touched = true;
+				}
+				if (filled.reference) {
+					setReference(document.id, filled.reference.before ?? undefined);
 					touched = true;
 				}
 				if (touched) changed += 1;

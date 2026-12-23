@@ -116,6 +116,35 @@ export const decisions: Messages['decisions'] = {
 	inProjects: (names: string) => `Les décisions vont aux documents de ${names}.`,
 	modelsMixed: (models: string) =>
 		`Ces réponses viennent de plus d’un modèle exact (${models}). Un seuil choisi pour l’un ne vaut pas pour l’autre.`,
+	check: {
+		open: 'Vérifier les seuils sur un échantillon…',
+		close: 'Revenir à tous les fichiers',
+		title: 'Vérifier les seuils sur un échantillon',
+		help: 'Décidez vous-même de quelques fichiers, et voyez combien les seuils en classent bien. Les fichiers sont pris à intervalles réguliers, de la réponse la plus basse à la plus haute, et montrés sans la réponse du modèle pour qu’elle ne vous influence pas. Rien n’est envoyé.',
+		size: 'Fichiers à décider',
+		files: (n: number) => (n <= 1 ? `${n} fichier` : `${n} fichiers`),
+		mostWrong: 'Part d’erreurs acceptée, au plus',
+		decided: (decided: string, sampled: string, from: string) =>
+			`${decided} sur ${sampled} décidés, pris parmi ${from}.`,
+		keptAt: (at: string) => `Gardés, à partir de ${at}`,
+		setAsideAt: (at: string) => `Écartés, en dessous de ${at}`,
+		between: 'À vérifier',
+		side: (of: string, wrong: number, most: string) =>
+			`${wrong === 0 ? 'Aucune erreur' : wrong === 1 ? '1 erreur' : `${wrong} erreurs`} sur ${of} ; parmi tous vos fichiers, sans doute pas plus de ${most} (confiance de 95 %)`,
+		sideNone: 'Aucun fichier de l’échantillon',
+		suggested: (keepAt: string, below: string, wrong: number, check: number) =>
+			`Gardez à partir de ${keepAt} et écartez en dessous de ${below} : sur cet échantillon, ${wrong <= 1 ? `${wrong} erreur` : `${wrong} erreurs`} et ${check} à vérifier, le moins possible pour la part que vous acceptez.`,
+		use: 'Utiliser ces seuils',
+		noneSuggested:
+			'Pas encore de seuils à proposer : décidez de fichiers des deux sortes, ou acceptez une part d’erreurs plus grande.',
+		table: 'Tous les seuils',
+		threshold: 'Seuil',
+		aboveRight: 'Au seuil ou au-dessus, justes',
+		aboveWrong: 'Au seuil ou au-dessus, faux',
+		belowRight: 'En dessous, justes',
+		belowWrong: 'En dessous, faux',
+		list: 'Fichiers de l’échantillon'
+	},
 	apply: 'Appliquer…',
 	applyTitle: 'Garder et écarter ces documents ?',
 	applyBody: (kept: number, aside: number, names: string, count: (n: number) => string) =>

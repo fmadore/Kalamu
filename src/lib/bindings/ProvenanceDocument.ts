@@ -15,6 +15,10 @@ export type ProvenanceDocument = { project_id: ProjectId, project_name: string, 
  */
 kept_here?: Timestamp, 
 /**
+ * The citation key of its reference in the researcher's library, when it has one.
+ */
+citation_key?: string, 
+/**
  * Each part of its source's description as it stands: the document's own, or else the
  * project's. Supplied by the researcher, never by a model.
  */

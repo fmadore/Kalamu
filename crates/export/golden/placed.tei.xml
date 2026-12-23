@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>scan é.png</title>
+        <respStmt>
+          <resp>Read by</resp>
+          <name type="model">gemini gemini-3.8-flash</name>
+        </respStmt>
+      </titleStmt>
+      <publicationStmt>
+        <p>Unpublished file written by Kalamu 0.1.0.</p>
+      </publicationStmt>
+      <sourceDesc>
+        <bibl type="file"><title>scan é.png</title></bibl>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <editorialDecl>
+        <p>Encoded by rule from the text above; no element was added by a model. Paragraphs are the text's blank lines and line beginnings its line breaks. A paragraph that runs over a page is two. [illegible] and [inaudible] are gap, [word?] is unclear, and emphasis marks are hi.</p>
+      </editorialDecl>
+      <appInfo>
+        <application ident="Kalamu" version="0.1.0">
+          <label>Kalamu</label>
+        </application>
+      </appInfo>
+    </encodingDesc>
+    <revisionDesc>
+      <change>Not reviewed by a person.</change>
+      <change when="1970-01-01T00:00:00Z">File written from the text above.</change>
+    </revisionDesc>
+  </teiHeader>
+  <facsimile>
+    <surface xml:id="page_1" n="1" ulx="0" uly="0" lrx="1000" lry="2000">
+      <graphic url="scan%20%C3%A9.png"/>
+      <zone xml:id="page_1_b1_l1" type="line" ulx="100" uly="200" lrx="600" lry="240"/>
+      <zone xml:id="page_1_b1_l2" type="line" ulx="100" uly="400" lrx="600" lry="440"/>
+    </surface>
+  </facsimile>
+  <text>
+    <body>
+      <pb n="1" facs="#page_1"/>
+      <p><lb facs="#page_1_b1_l1"/>Bamako, 1957</p>
+      <p><lb facs="#page_1_b1_l2"/>Monsieur Diallo</p>
+    </body>
+  </text>
+</TEI>

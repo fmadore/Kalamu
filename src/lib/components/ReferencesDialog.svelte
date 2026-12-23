@@ -158,6 +158,10 @@
 											{/if}
 										</dd>
 									{/each}
+									{#if match.plan.reference}
+										<dt>{t.wholeLabel}</dt>
+										<dd>{t.whole}</dd>
+									{/if}
 								</dl>
 							{/if}
 						</li>

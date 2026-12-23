@@ -66,6 +66,7 @@ pub(super) struct Opened<'j> {
     lines: Option<Arc<Lines>>,
     quotable: Option<Arc<Quotable>>,
     placed: Option<Arc<PlacedPages>>,
+    glossed: Option<Arc<crate::glossary::Glossed>>,
     page_images: Option<Arc<OpenSource>>,
     /// When the original scan/PDF for *with the page* could not be opened while another set-up
     /// in the same comparison does not need images, fail only the `with_page` set-ups.
@@ -226,6 +227,8 @@ impl Engine {
             pieces: plan.piece_count() as u32,
         });
 
+        // A translation's glossary is sent page by page, each with the terms it holds.
+        let glossed = self.glossed(job, &opened, &plan, lines.clone()).await?;
         let mut work = self.record_pieces_quoting(
             job,
             run.setups,
@@ -235,6 +238,7 @@ impl Engine {
             lines.as_deref(),
             quotable.as_deref(),
             placed.as_deref(),
+            glossed.as_deref(),
         )?;
         // Every set-up's pieces are recorded; only this pass's are sent ([`super::passes`]).
         work.retain(|(setup, _, _)| run.sending.contains(&setup.id));
@@ -260,6 +264,9 @@ impl Engine {
             if stop_requested(run.control).is_some() {
                 break;
             }
+            let terms = glossed
+                .as_ref()
+                .and_then(|g| g.found(setup.id, &state.piece));
             let outcome = self
                 .gather(
                     job,
@@ -268,6 +275,7 @@ impl Engine {
                     state,
                     &key,
                     &opened,
+                    terms,
                     &mut tally.gathered,
                     run.stop,
                 )
@@ -287,6 +295,7 @@ impl Engine {
             lines,
             quotable,
             placed,
+            glossed,
             page_images,
             page_images_error,
             queue,
@@ -316,6 +325,7 @@ impl Engine {
             lines,
             quotable,
             placed,
+            glossed,
             page_images,
             page_images_error,
         ) = (
@@ -327,6 +337,7 @@ impl Engine {
             from.lines.clone(),
             from.quotable.clone(),
             from.placed.clone(),
+            from.glossed.clone(),
             from.page_images.clone(),
             from.page_images_error.clone(),
         );
@@ -419,6 +430,13 @@ impl Engine {
                         }
                     } else {
                         Input::Open(opened)
+                    };
+                    let input = match glossed
+                        .as_ref()
+                        .and_then(|g| g.found(setup.id, &state.piece))
+                    {
+                        Some(terms) => crate::glossary::with_terms(input, terms),
+                        None => input,
                     };
                     engine
                         .process_piece(job, source, setup.step(), state, key, input, spent, &stop)

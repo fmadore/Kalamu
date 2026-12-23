@@ -6,6 +6,7 @@ import type { Collection } from '../bindings/Collection.js';
 import type { Described } from '../bindings/Described.js';
 import type { DictionaryView } from '../bindings/DictionaryView.js';
 import type { Document } from '../bindings/Document.js';
+import type { DocumentReference } from '../bindings/DocumentReference.js';
 import type { DocumentDetail } from '../bindings/DocumentDetail.js';
 import type { DocumentResult } from '../bindings/DocumentResult.js';
 import type { Job } from '../bindings/Job.js';
@@ -294,6 +295,11 @@ const emptyDictionary: DictionaryView = {
 };
 
 /** Answers a project command, or `undefined` for any other. */
+/** A document's reference kept or forgotten, as `fill_references` and `forget_reference` do. */
+export function setReference(id: string, reference: DocumentReference | undefined): void {
+	documents = documents.map((d) => (d.id === id ? { ...d, reference } : d));
+}
+
 export function projectCommand(cmd: string, a: Record<string, unknown>): unknown {
 	switch (cmd) {
 		case 'list_projects':
@@ -450,6 +456,11 @@ export function projectCommand(cmd: string, a: Record<string, unknown>): unknown
 				d.id === a.id ? { ...d, source_description: kept(a.description as Draft) } : d
 			);
 			return null;
+		case 'forget_reference': {
+			const had = documents.some((d) => d.id === a.document && d.reference);
+			setReference(String(a.document), undefined);
+			return had;
+		}
 		case 'set_source_defaults': {
 			projects = projects.map((p) =>
 				p.id === a.id ? { ...p, source_defaults: kept(a.defaults as Draft) } : p

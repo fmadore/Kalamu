@@ -65,6 +65,10 @@ pub struct DictionaryRow {
     pub similar: Vec<String>,
     /// What the entry is replaced by in a pseudonymised copy (#214); none when not set.
     pub replacement: Option<String>,
+    /// The translation wanted for it in each language, by code (#167).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
+    pub translations: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -328,6 +332,7 @@ impl Dictionary {
                 apart: kept_from(&apart, entry.id),
                 similar: Vec::new(),
                 replacement: replacements.get(&entry.id).cloned(),
+                translations: entry.translations.clone(),
             });
         }
         for (namespace, form) in named.keys() {
@@ -349,6 +354,7 @@ impl Dictionary {
                 apart: Vec::new(),
                 similar: Vec::new(),
                 replacement: None,
+                translations: BTreeMap::new(),
             });
         }
         mark_similar(&mut rows);

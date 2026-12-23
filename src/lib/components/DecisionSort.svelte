@@ -9,6 +9,7 @@
 	import Dialog from './Dialog.svelte';
 	import MemoPanel from './MemoPanel.svelte';
 	import MoreRows from './MoreRows.svelte';
+	import ThresholdCheck from './ThresholdCheck.svelte';
 	import ThresholdSlider from './ThresholdSlider.svelte';
 	import type { DecisionView } from '#lib/bindings/DecisionView.js';
 	import type { Question } from '#lib/bindings/Question.js';
@@ -57,6 +58,8 @@
 	let upper = $state(0.7);
 	let shown = $state<Shown>('all');
 	let view = $state.raw<DecisionView | null>(null);
+	/** The last view read for this question, kept while a threshold moves. */
+	let lastView = $state.raw<DecisionView | null>(null);
 	let currentPreview = $state(false);
 	let memoProjects = $state.raw<DecisionView['projects']>([]);
 	const memoTarget = $derived({ kind: 'job' as const, job_id: jobId });
@@ -67,6 +70,9 @@
 	const paging = new Paging(60);
 	let grid = $state<HTMLElement | null>(null);
 
+	/** The thresholds being checked on a sample: the files then hide what the model answered. */
+	let checking = $state(false);
+	let sample = $state(50);
 	let asking = $state(false);
 	let overwrite = $state(false);
 	let clearCheck = $state(false);
@@ -82,6 +88,14 @@
 		upper = start.upper;
 		shown = 'all';
 		paging.reset();
+	});
+
+	$effect.pre(() => {
+		void jobId;
+		void setup?.setup_id;
+		void question?.key;
+		void option;
+		lastView = null;
 	});
 
 	const asked = $derived<SortAsked | null>(
@@ -119,6 +133,7 @@
 				(read) => {
 					if (current) {
 						view = read;
+						lastView = read;
 						memoProjects = read.projects;
 						currentPreview = true;
 						action.error = null;
@@ -153,7 +168,9 @@
 	async function decide(place: number, keep: boolean) {
 		if (!view || !currentPreview) return;
 		const decided = view.decisions[place];
-		const again = decided.decision === (keep ? 'keep' : 'set_aside');
+		// In a sample, a decision an earlier Apply gave is not shown: giving it is deciding.
+		const again =
+			decided.decision === (keep ? 'keep' : 'set_aside') && (decided.by_hand || !checking);
 		const byProject = new Map<string, string[]>();
 		for (const d of decided.documents) {
 			byProject.set(d.project_id, [...(byProject.get(d.project_id) ?? []), d.document_id]);
@@ -182,7 +199,11 @@
 					jobId,
 					setup?.setup_id ?? null,
 					want,
-					{ overwrite_by_hand: overwrite, clear_check: clearCheck },
+					{
+						overwrite_by_hand: overwrite,
+						clear_check: clearCheck,
+						...(checking ? { sample } : {})
+					},
 					tag
 				),
 			(applied) => {
@@ -278,9 +299,26 @@
 				>
 					{t.apply}
 				</button>
+				<button class="btn" aria-expanded={checking} onclick={() => (checking = !checking)}>
+					{checking ? t.check.close : t.check.open}
+				</button>
 			</div>
 		{/if}
-
+	{/if}
+	{#if checking && lastView && lastView.projects.length > 0}
+		<ThresholdCheck
+			{jobId}
+			setupId={setup?.setup_id ?? null}
+			view={lastView}
+			busy={deciding.busy || !currentPreview}
+			bind:size={sample}
+			ondecide={decide}
+			onuse={(keepAt, setAsideBelow) => {
+				lower = setAsideBelow;
+				upper = keepAt;
+			}}
+		/>
+	{:else if view}
 		<label class="field show">
 			<span>{t.filterTitle}</span>
 			<select

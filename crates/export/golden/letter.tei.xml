@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>Letter to the Governor &amp; his cabinet</title>
+        <respStmt>
+          <resp>Read by</resp>
+          <name type="model">gemini gemini-3.8-flash</name>
+        </respStmt>
+      </titleStmt>
+      <publicationStmt>
+        <p>Unpublished file written by Kalamu 0.1.0.</p>
+      </publicationStmt>
+      <sourceDesc>
+        <msDesc>
+          <msIdentifier>
+            <repository>Archives nationales du Mali</repository>
+            <collection>Fonds récents</collection>
+            <idno type="shelfmark">1E 25</idno>
+          </msIdentifier>
+        </msDesc>
+        <bibl>
+          <title>Letter to the Governor &amp; his cabinet</title>
+          <author>Diallo, Amadou</author>
+          <date>3 mai 1957</date>
+          <idno type="citation-key">diallo1957</idno>
+          <idno type="URL">https://example.org/1e25?a=1&amp;b=2</idno>
+          <availability>
+            <p>Free to consult</p>
+          </availability>
+        </bibl>
+        <bibl type="file"><title>lettre.pdf</title></bibl>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <editorialDecl>
+        <p>Encoded by rule from the text above; no element was added by a model. Paragraphs are the text's blank lines and line beginnings its line breaks. A paragraph that runs over a page is two. [illegible] and [inaudible] are gap, [word?] is unclear, and emphasis marks are hi.</p>
+      </editorialDecl>
+      <appInfo>
+        <application ident="Kalamu" version="0.1.0">
+          <label>Kalamu</label>
+        </application>
+      </appInfo>
+    </encodingDesc>
+    <profileDesc>
+      <langUsage>
+        <language ident="fr">fr</language>
+      </langUsage>
+    </profileDesc>
+    <revisionDesc>
+      <change>Pages reviewed by the researcher: 1, 2.</change>
+      <change>Pages corrected by the researcher: 2.</change>
+      <change when="1970-01-01T00:00:00Z">File written from the text above.</change>
+    </revisionDesc>
+  </teiHeader>
+  <facsimile>
+    <surface xml:id="page_1" n="1">
+      <graphic url="lettre.pdf#page=1"/>
+    </surface>
+    <surface xml:id="page_2" n="2">
+      <graphic url="lettre.pdf#page=2"/>
+    </surface>
+    <surface xml:id="page_3" n="3">
+      <graphic url="lettre.pdf#page=3"/>
+    </surface>
+  </facsimile>
+  <text xml:lang="fr">
+    <body>
+      <pb n="1" facs="#page_1"/>
+      <p>Bamako, le 3 mai 1957</p>
+      <p>Monsieur le Gouverneur,
+<lb/>j'ai l'honneur de vous</p>
+      <pb n="2" facs="#page_2"/>
+      <p>rendre compte de la réunion tenue à la mosquée.</p>
+      <p><gap reason="illegible"/></p>
+      <pb n="3" facs="#page_3"/>
+      <p><gap reason="unread"><desc>Gemini's copyright filter stopped this page (RECITATION)</desc></gap></p>
+    </body>
+  </text>
+</TEI>

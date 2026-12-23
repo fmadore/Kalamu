@@ -69,6 +69,9 @@ fn cell(
         ProfileValue::Path => text(&document.source.path),
         ProfileValue::Project => text(project),
         ProfileValue::Collections => list(collections),
+        ProfileValue::CitationKey => {
+            text(crate::described::citation_key(document).unwrap_or_default())
+        }
         ProfileValue::Tags => list(&document.tags),
         ProfileValue::Part { field } => part(*field).map_or(Cell::Missing, |p| text(&p.value)),
         ProfileValue::From { field } => part(*field).map_or(Cell::Missing, |p| text(p.by.as_str())),

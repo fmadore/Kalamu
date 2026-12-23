@@ -321,8 +321,16 @@ sur votre ordinateur.
 Sous les correspondances, Kalamu indique ce qu’il a laissé de côté, sans rien deviner : les
 documents qui correspondent à plusieurs références (décrivez-les vous-même), les documents
 sans référence, les références sans document, et les entrées du fichier qu’il n’a pas pu lire.
-Une entrée illisible est écartée sans empêcher la lecture des autres. La clé de citation de la référence est
-affichée, mais pas encore gardée ni exportée.
+Une entrée illisible est écartée sans empêcher la lecture des autres.
+
+**La référence est gardée en entier.** Chaque document rempli garde aussi sa référence entière,
+avec sa clé de citation, même si vous aviez déjà écrit toutes les parties de sa description. La
+page du document le dit sous **Référence** (*Référence gardée de votre bibliothèque, clé de
+citation …*), et **Oublier cette référence** la retire si ce n’était pas la bonne, sans toucher à
+la description. La clé relie une analyse à votre bibliothèque : une colonne `citation_key`
+s’ajoute au tableau des réponses et à celui des descriptions du projet, un profil d’export peut
+la placer (**Clé de citation**), et le `provenance.json` de chaque résultat la donne. Le JSON des
+descriptions contient la référence elle-même, en CSL JSON.
 
 ## Chercher dans un projet
 
@@ -561,6 +569,16 @@ réunir ces graphies en une seule entrée, sous le libellé de votre choix.
   sous les libellés de votre dictionnaire.
 - Vous pouvez donner à une nouvelle analyse les noms déjà présents dans le dictionnaire, pour
   qu’elle les écrive comme vous.
+
+### Traductions pour un glossaire
+
+Une ligne peut porter la traduction que vous voulez pour elle, une par langue. Ouvrez ses détails,
+choisissez la **Langue** sous **Traductions**, tapez la **Traduction** et cliquez sur
+**Enregistrer**. Quand vous traduisez ensuite des documents du projet, le
+[Glossaire](tasks.md#traduire-un-texte) de Nouveau traitement les reprend toutes d’un coup,
+chacune avec toutes les graphies de son entrée. Elles sont gardées avec le dictionnaire : elles
+figurent donc dans son export et dans un
+[fichier de projet](#enregistrer-un-projet-dans-un-fichier). Les écrire n’envoie rien.
 
 ### Pseudonymes
 

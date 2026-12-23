@@ -25,9 +25,18 @@ under *Some files could not be written:* with the reason.
 | Subtitles | Transcripts with their timestamps, to lay over a video. |
 | Searchable PDF | The original PDF with the text behind it, so it can be searched and copied. Made only from a PDF (or a correction of a placed extraction from a PDF): in New job it cannot be ticked when no file chosen is one, and an image beside a PDF gets the other formats only. |
 | ALTO XML, PAGE XML | Each word with its place on the page, for digital libraries and editions. Offered on placed extractions and on **Correct existing text** jobs derived from them; your corrections are included. |
+| TEI XML | The text of an extraction, a transcription, a correction or a translation in TEI P5, the standard of scholarly editions, to go on encoding in Oxygen, FairCopy or TEI Publisher. |
 
 Exports always use the text **as you corrected it**. The [output formats](../formats.md) page
 describes every file field by field.
+
+**What the TEI file holds.** Kalamu writes it by rule from the text and what it already knows: no
+model is called and nothing is guessed. A text read off pages has its pages, paragraphs and
+lines, and the place of each line when the model gave one; a transcript with times has its
+turns, with who speaks and when. A reading marked `[illegible]` or `[word?]` becomes a gap or an
+unclear reading. The header gives your description of the source, the model, and what you
+corrected and reviewed. Names, dates and places are not marked: that part of the encoding is
+yours. An interview’s description (who speaks, their consent) is left out of the header.
 
 **Which table to pick.** Choose the `.xlsx` to open a table yourself. A `.csv` opened with a
 double click in Excel set to French or German can show the whole table in the first column,
@@ -40,7 +49,8 @@ In a register or directory, the `corrected` column marks only the rows you chang
 `reviewed` marks every row of a page you reviewed. A register read with **Read each page with
 the page before** also has an `(inferred)` column beside each text column, `inferred_from` and
 `continues` ([Entries that run over a page](tasks.md#entries-that-run-over-a-page)): what is
-written stays in its own column.
+written stays in its own column. A second table, `.joined.xlsx` or `.joined.csv`, sets each
+entry that runs over a page on one row.
 
 `kalamu-cli export` writes the same files from a terminal, one format at a time: see [Exporting
 results](command-line-jobs.md#exporting-results-export).

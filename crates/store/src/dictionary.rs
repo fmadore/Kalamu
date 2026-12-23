@@ -33,6 +33,12 @@ CREATE TABLE dictionary_apart (
 
 /// Proposal requests and the proposals turned down, added after the first dictionary tables.
 /// A request outlives its job, which is deleted apart; its answers are then simply gone.
+/// The translation the researcher wants for an entry in each language (#167), as JSON by
+/// language code. A project file carries the column.
+pub(crate) const TRANSLATIONS: &str = r#"
+ALTER TABLE dictionary_entries ADD COLUMN translations TEXT NOT NULL DEFAULT '{}';
+"#;
+
 pub(crate) const PROPOSALS: &str = r#"
 CREATE TABLE dictionary_requests (
     id TEXT PRIMARY KEY,
@@ -92,10 +98,11 @@ impl DictionaryStore for SqliteStore {
         self.conn()
             .execute(
                 "INSERT INTO dictionary_entries
-                    (id, project_id, namespace, label, forms, reviewed, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                    (id, project_id, namespace, label, forms, reviewed, created_at, updated_at,
+                     translations)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
                  ON CONFLICT(id) DO UPDATE SET label = ?4, forms = ?5, reviewed = ?6,
-                    updated_at = ?8",
+                    updated_at = ?8, translations = ?9",
                 params![
                     entry.id.to_string(),
                     entry.project_id.to_string(),
@@ -105,6 +112,7 @@ impl DictionaryStore for SqliteStore {
                     entry.reviewed,
                     entry.created_at.0,
                     entry.updated_at.0,
+                    to_json(&entry.translations)?,
                 ],
             )
             .map_err(db)?;
@@ -115,7 +123,8 @@ impl DictionaryStore for SqliteStore {
         let conn = self.conn();
         let mut stmt = conn
             .prepare(
-                "SELECT id, project_id, namespace, label, forms, reviewed, created_at, updated_at
+                "SELECT id, project_id, namespace, label, forms, reviewed, created_at, updated_at,
+                        translations
                  FROM dictionary_entries WHERE project_id = ?1 ORDER BY created_at, rowid",
             )
             .map_err(db)?;
@@ -130,12 +139,13 @@ impl DictionaryStore for SqliteStore {
                     row.get::<_, bool>(5)?,
                     row.get::<_, i64>(6)?,
                     row.get::<_, i64>(7)?,
+                    row.get::<_, String>(8)?,
                 ))
             })
             .map_err(db)?;
         let mut entries = Vec::new();
         for row in rows {
-            let (id, project_id, namespace, label, forms, reviewed, created, updated) =
+            let (id, project_id, namespace, label, forms, reviewed, created, updated, translations) =
                 row.map_err(db)?;
             entries.push(Entry {
                 id: parse(&id)?,
@@ -144,6 +154,7 @@ impl DictionaryStore for SqliteStore {
                 label,
                 forms: serde_json::from_str(&forms).map_err(corrupt)?,
                 reviewed,
+                translations: serde_json::from_str(&translations).map_err(corrupt)?,
                 created_at: Timestamp(created),
                 updated_at: Timestamp(updated),
             });

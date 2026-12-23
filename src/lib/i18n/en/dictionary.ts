@@ -61,6 +61,15 @@ export const dictionary = {
 	label: 'Label',
 	save: 'Save',
 	cancel: 'Cancel',
+	/** The translation wanted for an entry, for a translation's glossary (#167). */
+	translations: {
+		title: 'Translations',
+		language: 'Language',
+		field: 'Translation',
+		save: 'Save the translation',
+		hint: 'For the glossary of a translation started from this project.',
+		remove: (language: string) => `Remove the translation into ${language}`
+	},
 	evidence: 'Where it was found',
 	/** A spelling the researcher wrote in a corrected answer, not the model. */
 	byHand: 'added or renamed by you',

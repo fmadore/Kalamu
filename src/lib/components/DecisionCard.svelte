@@ -28,6 +28,7 @@
 		questions,
 		row,
 		busy,
+		blind = false,
 		ondecide
 	}: {
 		/** Its place among the cards drawn, which drawing more moves the focus by. */
@@ -41,12 +42,17 @@
 		/** The file's row of the answers' table, for its pages. */
 		row: SourceDecisions | undefined;
 		busy: boolean;
+		/** What the model answered left unsaid, for a file decided without knowing it: only a decision
+		 * given by hand is shown. */
+		blind?: boolean;
 		/** Keep (true) or Set aside (false), by hand. */
 		ondecide: ((keep: boolean) => void) | null;
 	} = $props();
 	const m = messages();
 	const t = m.decisions;
 
+	/** The decision shown: in a sample, only the researcher's own. */
+	const now = $derived(blind && !decided.by_hand ? null : decided.decision);
 	let open = $state(false);
 	let text = $state<string | null>(null);
 	const isText = $derived(file.kind === 'text');
@@ -73,7 +79,7 @@
 	});
 </script>
 
-<li class="card" data-group={file.placed.group} data-row={drawnAt}>
+<li class="card" data-group={blind ? undefined : file.placed.group} data-row={drawnAt}>
 	<div class="picture">
 		{#if isText}
 			<p class="text" aria-label={t.textFile}>{text ?? ''}</p>
@@ -83,16 +89,18 @@
 	</div>
 	<div class="about">
 		<span class="name mono">{file.file_name}</span>
-		<span class="value mono">{valueText(file, question, option, m)}</span>
-		<span class="group">
-			<Icon name={groupIcon} size={12} />
-			{t.groups[file.placed.group]}{#if file.placed.why && file.placed.why !== 'uncertain'}
-				<span class="why">· {t.why[file.placed.why]}</span>{/if}
-		</span>
-		{#if decided.decision}
-			<span class="now chip" class:danger={decided.decision === 'both'}>
+		{#if !blind}
+			<span class="value mono">{valueText(file, question, option, m)}</span>
+			<span class="group">
+				<Icon name={groupIcon} size={12} />
+				{t.groups[file.placed.group]}{#if file.placed.why && file.placed.why !== 'uncertain'}
+					<span class="why">· {t.why[file.placed.why]}</span>{/if}
+			</span>
+		{/if}
+		{#if now}
+			<span class="now chip" class:danger={now === 'both'}>
 				<Icon name="tag" size={12} />
-				{t.decisionNow[decided.decision]}{#if decided.by_hand}&nbsp;({t.byHand}){/if}
+				{t.decisionNow[now]}{#if decided.by_hand}&nbsp;({t.byHand}){/if}
 			</span>
 		{/if}
 	</div>
@@ -100,8 +108,8 @@
 		{#if ondecide}
 			<button
 				class="btn sm"
-				class:on={decided.decision === 'keep'}
-				aria-pressed={decided.decision === 'keep'}
+				class:on={now === 'keep'}
+				aria-pressed={now === 'keep'}
 				aria-label={t.keepThis(file.file_name)}
 				disabled={busy}
 				onclick={() => ondecide(true)}
@@ -110,8 +118,8 @@
 			</button>
 			<button
 				class="btn sm"
-				class:on={decided.decision === 'set_aside'}
-				aria-pressed={decided.decision === 'set_aside'}
+				class:on={now === 'set_aside'}
+				aria-pressed={now === 'set_aside'}
 				aria-label={t.setAsideThis(file.file_name)}
 				disabled={busy}
 				onclick={() => ondecide(false)}

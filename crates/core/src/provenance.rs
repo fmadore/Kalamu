@@ -262,6 +262,10 @@ pub struct ProvenanceDocument {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub kept_here: Option<crate::Timestamp>,
+    /// The citation key of its reference in the researcher's library, when it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub citation_key: Option<String>,
     /// Each part of its source's description as it stands: the document's own, or else the
     /// project's. Supplied by the researcher, never by a model.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

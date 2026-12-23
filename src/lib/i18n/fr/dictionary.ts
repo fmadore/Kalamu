@@ -63,6 +63,15 @@ export const dictionary: Messages['dictionary'] = {
 	label: 'Libellé',
 	save: 'Enregistrer',
 	cancel: 'Annuler',
+	/** The translation wanted for an entry, for a translation's glossary (#167). */
+	translations: {
+		title: 'Traductions',
+		language: 'Langue',
+		field: 'Traduction',
+		save: 'Enregistrer la traduction',
+		hint: 'Pour le glossaire d’une traduction lancée depuis ce projet.',
+		remove: (language: string) => `Retirer la traduction (${language})`
+	},
 	evidence: 'Où elle a été relevée',
 	/** A spelling the researcher wrote in a corrected answer, not the model. */
 	byHand: 'ajoutée ou renommée par vous',

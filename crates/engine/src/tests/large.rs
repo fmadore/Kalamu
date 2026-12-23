@@ -325,6 +325,7 @@ async fn large_job() {
                 created_at: Timestamp::now(),
                 tags: Vec::new(),
                 source_description: Default::default(),
+                reference: None,
             };
             f.store
                 .put_document(&document)

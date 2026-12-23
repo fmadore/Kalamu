@@ -106,6 +106,11 @@ pub struct Choices {
     /// Send each page's rendered image alongside its text when correcting text (#262).
     #[arg(long)]
     pub with_page: bool,
+    /// For translation: a glossary (#167), a text file with one term a line and the translation
+    /// to use, `medersa | médersa = madrasa`. Each page is sent only the terms it holds.
+    /// `projects dictionary <PROJECT> glossary` writes one from a project's dictionary.
+    #[arg(long, value_name = "FILE")]
+    pub glossary: Option<PathBuf>,
 }
 
 impl Choices {
@@ -132,6 +137,7 @@ impl Choices {
             || self.speakers.is_some()
             || self.page_before
             || self.with_page
+            || self.glossary.is_some()
     }
 }
 
@@ -299,6 +305,7 @@ pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline
     };
     let vocab = collect_vocabulary(asked, task, &models)?;
     check_task_options(asked, task, &models)?;
+    let glossary = read_glossary(asked, task)?;
     let mut setups: Vec<SetupRequest> = Vec::new();
     for (i, model) in models.iter().enumerate() {
         let prompt = prompts
@@ -348,6 +355,7 @@ pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline
         if asked.with_page {
             setup.options.with_page = true;
         }
+        setup.options.glossary = glossary.clone();
         if setups.contains(&setup) {
             return Err(CliError::Usage(format!(
                 "{} is asked the same thing twice: give each --model a different prompt or \
@@ -591,6 +599,27 @@ fn collect_vocabulary(
         )));
     }
     Ok(Some(terms.join("\n")))
+}
+
+/// The glossary of `--glossary`, its terms tidied; refused for another task, or when the file
+/// gives no term.
+fn read_glossary(asked: &Choices, task: Task) -> Result<Option<String>, CliError> {
+    let Some(file) = &asked.glossary else {
+        return Ok(None);
+    };
+    if task != Task::Translation {
+        return Err(CliError::Usage(
+            "--glossary applies to translation only".into(),
+        ));
+    }
+    let text = super::read_file(file)?;
+    match kalamu_core::glossary::settled(&text) {
+        Some(terms) => Ok(Some(terms)),
+        None => Err(CliError::Usage(format!(
+            "{} gives no term: write one a line with its translation, as in “medersa = madrasa”",
+            file.display()
+        ))),
+    }
 }
 
 /// Validates task-specific New job flags (`--translate`, `--diarize`, `--no-diarize`,

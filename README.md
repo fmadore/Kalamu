@@ -154,7 +154,7 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   each step is a separate job, so rerunning a workflow only pays for steps that changed.
 - **Export with full provenance**: export to plain text, Markdown, Word, JSON, Excel workbooks,
   CSV, subtitles, searchable PDF, ALTO XML, PAGE XML (preserving word coordinates alongside your
-  corrections) and REFI-QDA (`.qdpx`, for NVivo, MAXQDA and ATLAS.ti). Every export includes a
+  corrections), TEI XML and REFI-QDA (`.qdpx`, for NVivo, MAXQDA and ATLAS.ti). Every export includes a
   `provenance.json` file recording the model, prompt and settings used.
 - **Built-in glossary**: plain-language explanations of OCR, tokens, error rates, hallucination
   and related terms for colleagues new to AI workflows.

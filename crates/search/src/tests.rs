@@ -155,6 +155,7 @@ impl Fixture {
             created_at: Timestamp::now(),
             tags: Vec::new(),
             source_description: Default::default(),
+            reference: None,
         };
         self.store.put_document(&document).unwrap();
         (document.id, source)

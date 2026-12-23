@@ -12,6 +12,10 @@ export type SortedFile = { source_id: SourceId, file_name: string,
  */
 path: string, kind: InputKind, placed: Placed, 
 /**
+ * Every piece of it was read: its value will not change.
+ */
+complete: boolean, 
+/**
  * The piece the file is shown by, from 0: for a yes or no, the one its answer is (the
  * page most likely to say yes); the first otherwise.
  */

@@ -29,6 +29,9 @@ pub enum ExportFormat {
     /// PAGE XML (PRImA's 2019-07-15 schema), one file per page: the same regions as ALTO, for
     /// Transkribus, eScriptorium and Aletheia.
     PageXml,
+    /// TEI P5 (#37): the text with its pages, lines and turns as the Text Encoding Initiative
+    /// writes them, made by rule from the stored text.
+    Tei,
 }
 
 impl ExportFormat {
@@ -47,6 +50,7 @@ impl ExportFormat {
             Self::Alto => "alto.xml",
             // Never `.xml` alone, which the ALTO file's name ends with too.
             Self::PageXml => "page.xml",
+            Self::Tei => "tei.xml",
         }
     }
 

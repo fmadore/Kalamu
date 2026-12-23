@@ -4,6 +4,7 @@
 	// its replacement (#214).
 	import Icon from './Icon.svelte';
 	import PseudonymField from './PseudonymField.svelte';
+	import TranslationField from './TranslationField.svelte';
 	import type { DictionaryRow } from '#lib/bindings/DictionaryRow.js';
 	import type { Evidence } from '#lib/bindings/Evidence.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -15,7 +16,8 @@
 		row,
 		evidence,
 		act,
-		pseudonymKind = null
+		pseudonymKind = null,
+		language = $bindable()
 	}: {
 		projectId: string;
 		row: DictionaryRow;
@@ -23,6 +25,8 @@
 		act: (action: () => Promise<unknown>) => Promise<unknown>;
 		/** With Pseudonyms on, the kind a suggested replacement starts with; none hides it. */
 		pseudonymKind?: string | null;
+		/** The language a translation was last given in, kept from row to row. */
+		language: string;
 	} = $props();
 	const m = messages();
 
@@ -75,6 +79,7 @@
 		</li>
 	{/each}
 </ul>
+<TranslationField {projectId} {row} {act} bind:language />
 <h3>{m.dictionary.evidence}</h3>
 {#if evidence.length === 0}
 	<p class="muted">{m.dictionary.noEvidence}</p>

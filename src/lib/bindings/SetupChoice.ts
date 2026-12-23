@@ -36,6 +36,11 @@ question?: string,
  */
 withPage?: boolean, 
 /**
+ * For a translation, its glossary (#167), one term a line with its translation; sent only
+ * with it, each page with the terms it holds.
+ */
+glossary?: string, 
+/**
  * For a quick decision, the questions asked of each file; sent only with it.
  */
 questions?: QuestionSet, 

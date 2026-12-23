@@ -12,7 +12,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
-use kalamu_core::decision::{Group, GroupCounts};
+use kalamu_core::decision::{Group, GroupCounts, Judged, Measured};
 use kalamu_core::{
     Document, DocumentId, JobId, MemoTarget, ProjectError, ProjectId, SourceId, Timestamp, tag_name,
 };
@@ -27,6 +27,8 @@ const FILES_HEADING: &str = "Documents decided:";
 const KEPT_LINE: &str = "- kept: ";
 const SET_ASIDE_LINE: &str = "- set aside: ";
 const CLEARED_LINE: &str = "- cleared: ";
+/// A decision the application gave, which the researcher then gave by hand too.
+const CONFIRMED_LINE: &str = "- confirmed by hand: ";
 const LEFT_LINE: &str = "- left as decided by hand: ";
 
 /// What a quick decision's sort was, for its record.
@@ -49,6 +51,8 @@ pub struct SortRecord {
     pub models: Vec<String>,
     pub overwrite_by_hand: bool,
     pub clear_check: bool,
+    /// What a sample decided by hand said of the thresholds, when they were checked on one.
+    pub measured: Option<Measured>,
 }
 
 /// One of the job's files that is a document of the project, and where it falls.
@@ -78,6 +82,16 @@ pub struct SortApplied {
     pub memo: Option<kalamu_core::MemoId>,
 }
 
+/// The document a record's line names.
+fn document_named(line: &str) -> Option<DocumentId> {
+    line.trim_end()
+        .strip_suffix(')')?
+        .rsplit_once("(document ")?
+        .1
+        .parse()
+        .ok()
+}
+
 /// The decision an earlier record gave each document it names, by the latest record.
 fn recorded(body: &str) -> Vec<(DocumentId, Option<TagDecision>)> {
     let Some((_, files)) = body.split_once(FILES_HEADING) else {
@@ -90,19 +104,12 @@ fn recorded(body: &str) -> Vec<(DocumentId, Option<TagDecision>)> {
                 Some(TagDecision::Keep)
             } else if line.starts_with(SET_ASIDE_LINE) {
                 Some(TagDecision::SetAside)
-            } else if line.starts_with(CLEARED_LINE) {
+            } else if line.starts_with(CLEARED_LINE) || line.starts_with(CONFIRMED_LINE) {
                 None
             } else {
                 return None;
             };
-            let id = line
-                .trim_end()
-                .strip_suffix(')')?
-                .rsplit_once("(document ")?
-                .1
-                .parse()
-                .ok()?;
-            Some((id, decision))
+            Some((document_named(line)?, decision))
         })
         .collect()
 }
@@ -120,6 +127,30 @@ fn threshold(value: f64, levels: Option<usize>) -> String {
         Some(n) => format!("level {exact} of {n}"),
         None => exact,
     }
+}
+
+/// What the sample showed, for a methods section.
+fn checked(m: &Measured) -> String {
+    let side = |j: &Judged| {
+        let of = j.right + j.wrong;
+        match j.wrong_at_most {
+            Some(most) => format!(
+                "{} of {of} wrong (at most {:.0} % among all files, at 95 % confidence)",
+                j.wrong,
+                (most * 100.0).ceil()
+            ),
+            None => "no file of the sample".into(),
+        }
+    };
+    format!(
+        "Thresholds checked on {} files decided by hand, of a sample of {} drawn evenly along \
+         the sort: kept, {}; set aside, {}; {} left to check.",
+        m.decided,
+        m.sampled,
+        side(&m.kept),
+        side(&m.set_aside),
+        m.check
+    )
 }
 
 impl SortRecord {
@@ -178,6 +209,9 @@ impl SortRecord {
                 "The answers came from more than one exact model: a threshold set on one does \
                  not carry to the other."
             );
+        }
+        if let Some(m) = &self.measured {
+            let _ = writeln!(out, "{}", checked(m));
         }
         let _ = writeln!(
             out,
@@ -283,6 +317,63 @@ impl Projects {
             }
         }
         Ok(given)
+    }
+
+    /// Writes in the records of earlier applications that the researcher gave `decision` to
+    /// `documents` by hand: where the latest record naming one says the application gave it the
+    /// same, a sample decided by hand would otherwise count only the decisions that differ.
+    pub(crate) fn confirm_by_hand(
+        &self,
+        project: ProjectId,
+        documents: &[DocumentId],
+        decision: TagDecision,
+    ) -> Result<(), ProjectError> {
+        let mut records: Vec<_> = self
+            .store
+            .memos(project)?
+            .into_iter()
+            .filter(|m| matches!(m.target, MemoTarget::Job { .. }))
+            .collect();
+        records.sort_by_key(|m| std::cmp::Reverse(m.created_at));
+        let mut left: HashSet<DocumentId> = documents.iter().copied().collect();
+        for mut memo in records {
+            if left.is_empty() {
+                break;
+            }
+            let given = recorded(&memo.body);
+            let confirmed: HashSet<DocumentId> = given
+                .iter()
+                .filter(|(document, by)| left.contains(document) && *by == Some(decision))
+                .map(|(document, _)| *document)
+                .collect();
+            for (document, _) in &given {
+                left.remove(document);
+            }
+            if confirmed.is_empty() {
+                continue;
+            }
+            let lines: Vec<String> = memo
+                .body
+                .lines()
+                .map(|line| {
+                    let given = [KEPT_LINE, SET_ASIDE_LINE]
+                        .iter()
+                        .find_map(|opens| line.strip_prefix(opens));
+                    match given {
+                        Some(named)
+                            if document_named(line).is_some_and(|d| confirmed.contains(&d)) =>
+                        {
+                            format!("{CONFIRMED_LINE}{named}")
+                        }
+                        _ => line.to_string(),
+                    }
+                })
+                .collect();
+            memo.body = lines.join("\n");
+            memo.updated_at = Timestamp::now();
+            self.store.put_memo(&memo)?;
+        }
+        Ok(())
     }
 
     /// Gives the files kept and set aside their decision, leaves those to check as they were

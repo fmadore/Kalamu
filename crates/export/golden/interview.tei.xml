@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>entretien.m4a</title>
+        <respStmt>
+          <resp>Transcribed by</resp>
+          <name type="model">gemini gemini-3.8-flash</name>
+        </respStmt>
+      </titleStmt>
+      <publicationStmt>
+        <p>Unpublished file written by Kalamu 0.1.0.</p>
+      </publicationStmt>
+      <sourceDesc>
+        <recordingStmt>
+          <recording type="audio">
+            <p>entretien.m4a</p>
+          </recording>
+        </recordingStmt>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <editorialDecl>
+        <p>Encoded by rule from the text above; no element was added by a model. Each utterance is a turn as transcribed, with its start and end on the timeline. [illegible] and [inaudible] are gap, [word?] is unclear, and emphasis marks are hi.</p>
+      </editorialDecl>
+      <appInfo>
+        <application ident="Kalamu" version="0.1.0">
+          <label>Kalamu</label>
+        </application>
+      </appInfo>
+    </encodingDesc>
+    <profileDesc>
+      <particDesc>
+        <listPerson>
+          <person xml:id="speaker_1"><persName>Speaker 1</persName></person>
+          <person xml:id="speaker_2"><persName>Speaker 2</persName></person>
+        </listPerson>
+      </particDesc>
+    </profileDesc>
+    <revisionDesc>
+      <change>Reviewed by the researcher.</change>
+      <change>Parts corrected by the researcher: 2.</change>
+      <change when="1970-01-01T00:00:00Z">File written from the text above.</change>
+    </revisionDesc>
+  </teiHeader>
+  <text>
+    <timeline unit="s" origin="#t0">
+      <when xml:id="t0"/>
+      <when xml:id="t1" interval="1.000" since="#t0"/>
+      <when xml:id="t2" interval="5.000" since="#t0"/>
+      <when xml:id="t3" interval="5.500" since="#t0"/>
+      <when xml:id="t4" interval="9.000" since="#t0"/>
+      <when xml:id="t5" interval="1202.000" since="#t0"/>
+      <when xml:id="t6" interval="1206.000" since="#t0"/>
+      <when xml:id="t7" interval="1210.000" since="#t0"/>
+    </timeline>
+    <body>
+      <u who="#speaker_1" start="#t1" end="#t2">Bonjour, merci de nous recevoir.</u>
+      <u who="#speaker_2" start="#t3" end="#t4">Je vous en prie.</u>
+      <u who="#speaker_1" start="#t5" end="#t6">Parlons de la medersa.</u>
+      <u who="#speaker_2" start="#t6" end="#t7">Elle a ouvert en 1962.</u>
+    </body>
+  </text>
+</TEI>

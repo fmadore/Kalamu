@@ -127,6 +127,9 @@ export const projectsApi = {
 	/** What `fillReferences` wrote taken back where it is still as written; how many changed. */
 	unfillReferences: (project: string, filled: Filled[]) =>
 		invoke<number>('unfill_references', { project, filled }),
+	/** A document's reference forgotten, its description left as it is; whether it had one. */
+	forgetReference: (project: string, document: string) =>
+		invoke<boolean>('forget_reference', { project, document }),
 	/** One analysis's answers over the project's documents, with their tags, as a workbook at
 	 *  `path` and as CSV beside it. */
 	exportAnswers: (project: string, job: string, setup: string, path: string) =>
@@ -202,6 +205,18 @@ export const projectsApi = {
 		invoke<void>('dictionary_dismiss', { project, namespace, key, dismissed }),
 	dictionaryForgetRequest: (project: string, request: string) =>
 		invoke<void>('dictionary_forget_request', { project, request }),
+	/** A row's translation into a language (#167), or taken away with `null`. */
+	dictionarySetTranslation: (
+		project: string,
+		namespace: string,
+		item: Item,
+		language: string,
+		translation: string | null
+	) =>
+		invoke<void>('dictionary_set_translation', { project, namespace, item, language, translation }),
+	/** The glossary a project's translations into a language make, one term a line. */
+	dictionaryGlossary: (project: string, language: string) =>
+		invoke<string>('dictionary_glossary', { project, language }),
 	/** Pseudonyms (#214): a row's replacement set, or taken away with `null`. */
 	dictionarySetReplacement: (
 		project: string,

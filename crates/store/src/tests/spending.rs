@@ -34,6 +34,7 @@ fn link(store: &SqliteStore, project: ProjectId, job: &Job) -> Result<(), StoreE
         created_at: Timestamp(1),
         tags: Vec::new(),
         source_description: Default::default(),
+        reference: None,
     };
     store.put_document(&document)?;
     store.put_link(&DocumentLink {

@@ -347,6 +347,7 @@ fn result_columns_read_the_preferred_or_only_result_as_corrected() {
         label: label.into(),
         forms: vec![form.into()],
         reviewed: true,
+        translations: Default::default(),
         created_at: Timestamp(0),
         updated_at: Timestamp(0),
     };

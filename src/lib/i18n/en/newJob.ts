@@ -86,7 +86,8 @@ export const newJob = {
 			csv: '.csv',
 			searchable_pdf: 'Searchable PDF',
 			alto: 'ALTO XML',
-			page_xml: 'PAGE XML'
+			page_xml: 'PAGE XML',
+			tei: 'TEI XML'
 		}
 	},
 	filesTitle: 'Files',
@@ -361,6 +362,15 @@ export const newJob = {
 	translate: 'Write it in English',
 	translateHint:
 		'Whisper writes what is said in English, whatever language is spoken. The transcript is then a translation, which provenance records.',
+	glossary: {
+		title: 'Glossary',
+		placeholder: 'medersa | médersa = madrasa\nTidjaniya = Tijāniyya',
+		hint: 'Optional: terms and names with the translation to use, one a line; a bar separates the spellings of one. Each page is sent only the terms found on it, and a term changed later has only the pages that hold it translated again.',
+		terms: (n: number) => (n === 1 ? '1 term.' : `${n} terms.`),
+		fromProject: (language: string) => `Add this project’s translations into ${language}`,
+		noTranslations: (language: string) =>
+			`This project’s dictionary has no translation into ${language} yet: open an entry of its Dictionary and give one.`
+	},
 	vocabulary: {
 		title: 'Names and words to spell',
 		placeholder: 'Samory Touré\nBobo-Dioulasso\nmadrasa',

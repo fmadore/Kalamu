@@ -225,6 +225,7 @@ fn reference(entry: &Entry, place: u32) -> Reference {
         archive_location: None,
         call_number: text(&["CN"]),
         files,
+        item: None,
     }
 }
 

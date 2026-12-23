@@ -224,6 +224,7 @@ impl Projects {
                         created_at: now,
                         tags: Vec::new(),
                         source_description: Default::default(),
+                        reference: None,
                     };
                     let id = document.id;
                     plan.documents.push(document);

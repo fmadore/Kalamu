@@ -51,7 +51,8 @@ impl Exporter for XlsxExporter {
 }
 
 /// The table, and for an analysis that cites the text one row per quotation beside it
-/// (`<name>.quotations.csv`, `<name>.quotations.xlsx`), each written by `write`.
+/// (`<name>.quotations.csv`, `<name>.quotations.xlsx`), and for records read with the page before
+/// one row per entry with those a page break cut joined (`<name>.joined.csv`), each written by `write`.
 fn files(
     exporter: &dyn Exporter,
     doc: &ExportDocument,
@@ -66,6 +67,14 @@ fn files(
         files.push(ExportFile {
             suffix: format!("quotations.{extension}"),
             bytes: write(&crate::cited::quotations(doc, fields))?,
+        });
+    }
+    if doc.setup.options.page_before
+        && let Some(columns) = crate::records::columns(doc)
+    {
+        files.push(ExportFile {
+            suffix: format!("joined.{extension}"),
+            bytes: write(&crate::records::joined::table(doc, columns))?,
         });
     }
     Ok(files)

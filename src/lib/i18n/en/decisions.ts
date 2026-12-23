@@ -127,6 +127,36 @@ export const decisions = {
 	inProjects: (names: string) => `The decisions go to the documents of ${names}.`,
 	modelsMixed: (models: string) =>
 		`These answers came from more than one exact model (${models}). A threshold set on one does not carry to the other.`,
+	/** The thresholds checked on a sample decided by hand. */
+	check: {
+		open: 'Check the thresholds on a sample…',
+		close: 'Back to every file',
+		title: 'Check the thresholds on a sample',
+		help: 'Decide a few files yourself, and see how many the thresholds get right. The files are drawn evenly from the lowest answer to the highest, and shown without the model’s answer so that it does not sway you. Nothing is sent.',
+		size: 'Files to decide',
+		files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
+		mostWrong: 'Accept at most this share wrong',
+		decided: (decided: string, sampled: string, from: string) =>
+			`${decided} of ${sampled} decided, drawn from ${from}.`,
+		keptAt: (at: string) => `Kept, at or above ${at}`,
+		setAsideAt: (at: string) => `Set aside, below ${at}`,
+		between: 'Left to check',
+		side: (of: string, wrong: number, most: string) =>
+			`${wrong === 0 ? 'None' : wrong} of ${of} wrong; among all your files, no more than ${most} are likely to be (95% confidence)`,
+		sideNone: 'No file of the sample',
+		suggested: (keepAt: string, below: string, wrong: number, check: number) =>
+			`Keep at ${keepAt} and set aside below ${below}: on this sample, ${wrong} wrong and ${check} left to check, the fewest for the share you accept.`,
+		use: 'Use these thresholds',
+		noneSuggested:
+			'No thresholds to suggest yet: decide files of both kinds, or accept a larger share of wrong ones.',
+		table: 'Every threshold',
+		threshold: 'Threshold',
+		aboveRight: 'At or above, right',
+		aboveWrong: 'At or above, wrong',
+		belowRight: 'Below, right',
+		belowWrong: 'Below, wrong',
+		list: 'Files of the sample'
+	},
 	apply: 'Apply…',
 	applyTitle: 'Keep and set aside these documents?',
 	applyBody: (kept: number, aside: number, names: string, count: (n: number) => string) =>

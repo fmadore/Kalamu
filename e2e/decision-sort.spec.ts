@@ -178,3 +178,45 @@ test('Escape closes the confirmation and applies nothing', async ({ page }) => {
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	expect(await page.evaluate(() => window.__kalamuDecisionsApplied)).toBeUndefined();
 });
+
+test('the thresholds are checked on a sample decided without seeing the model’s answers', async ({
+	page
+}) => {
+	await sortView(page, '&decisionProject');
+	await page.getByRole('button', { name: 'Check the thresholds on a sample…' }).click();
+	await expect(
+		page.getByRole('heading', { name: 'Check the thresholds on a sample' })
+	).toBeVisible();
+	// The register, a page of which was refused, is not in the sample; the others by name.
+	const sample = page.getByRole('list', { name: 'Files of the sample' }).locator('> li');
+	await expect(sample.locator('.name')).toHaveText(['circular-12.jpg', 'letter-04.jpg']);
+	await expect(sample.first()).not.toContainText('Yes:');
+	await expect(sample.first()).not.toContainText('Set aside below');
+	await expect(page.getByText('0 of 2 decided, drawn from 2.')).toBeVisible();
+	await expect(cards(page)).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'Keep letter-04.jpg' }).click();
+	await expect(page.getByText('1 of 2 decided', { exact: false })).toBeVisible();
+	await expect(page.getByText('No thresholds to suggest yet', { exact: false })).toBeVisible();
+	await page.getByRole('button', { name: 'Set aside circular-12.jpg' }).click();
+	await expect(page.getByText('2 of 2 decided', { exact: false })).toBeVisible();
+	await expect(page.getByText('None of 1 wrong', { exact: false }).first()).toBeVisible();
+	await page.getByText('Every threshold', { exact: true }).click();
+	await expect(page.getByRole('columnheader', { name: 'At or above, wrong' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Use these thresholds' }).click();
+	const keep = page.getByRole('slider', { name: 'Keep at or above' });
+	await expect(keep).not.toHaveAttribute('aria-valuetext', '0.70');
+	const at = await keep.getAttribute('aria-valuetext');
+	await expect(page.getByRole('slider', { name: 'Set aside below' })).toHaveAttribute(
+		'aria-valuetext',
+		at ?? ''
+	);
+	// Applied from here, the record is told of the sample.
+	await expect(page.getByRole('button', { name: 'Apply…' })).toBeEnabled();
+	await page.getByRole('button', { name: 'Apply…' }).click();
+	await page.getByRole('button', { name: 'Apply', exact: true }).click();
+	await expect.poll(() => page.evaluate(() => window.__kalamuDecisionsApplied?.sample)).toBe(50);
+	await page.getByRole('button', { name: 'Back to every file' }).click();
+	await expect(cards(page)).toHaveCount(3);
+});

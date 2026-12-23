@@ -175,6 +175,22 @@ Both XML formats were checked by hand against the official schemas (ALTO 4.4, PA
 2019-07-15); no test does it. Not yet in the files: the reading's own identifier, which
 `provenance.json` gives for each region.
 
+## TEI XML (`.tei.xml`)
+
+TEI P5, for a text extraction, a transcription, a correction or a translation, written by rule
+from the text as corrected: no model is called and nothing is guessed.
+
+- **Header**: the title and the source's description (without a fieldwork description's parts),
+  the provider and model under `respStmt`, the encoding's rules under `editorialDecl`, the
+  languages when known, and under `revisionDesc` what was corrected and reviewed.
+- **Pages**: `<pb/>` at each page, `<p>` at each blank line, `<lb/>` at each line's end, and each
+  page's image named in `<facsimile>`. Where the engine placed every line and the text still reads
+  line for line, each line is a `<zone>` its `<lb/>` points to.
+- **Speech**: a transcript with times has a `<u>` for each turn, its speaker in `<particDesc>`
+  and its start and end on a `<timeline>`.
+- **Marks**: `[illegible]` and `[inaudible …]` are `<gap>`, `[word?]` is `<unclear>`, emphasis is
+  `<hi>`. Any other bracket is the text's.
+
 ## Analyses
 
 Written as `<name>.analysis.txt` (and `.md`, `.docx`, `.json`, `.xlsx`, `.csv`) beside the
@@ -292,6 +308,14 @@ and its files hold one row per entry, from the corrected rows.
   keeps `context` (`before`: `first`, `read`, `no_entries`, `not_in_job`, `not_read` or
   `cut_off`; `continues`; `left_out`, the values inferred whose words were found nowhere), and
   each cell its `inferred`. A set-up read without it is written as before.
+- **Entries joined** (`<name>.analysis.joined.csv` and `.joined.xlsx`, beside the table of every
+  register read with the page before). One row per entry, an entry that runs over a page on one:
+  `file`, `pages` and `positions` (each part's, separated by semicolons), the columns, their
+  `(inferred)` columns, `inferred_from`, `corrected`, `reviewed` and `not_read`. A text cell is its
+  parts in the pages' order with a space between them, a value the pages repeat written once; a
+  list is its items, each once; two different choices are both given. A word cut by the break
+  stays in two. Entries continue only where `continues` says so. The JSON has the same entries
+  under `joined` when any was.
 - **Text formats** (`.txt`, `.md`, `.docx`) are not yet made for rows: each page shows only
   its rows' first column, joined with semicolons. Use the Excel workbook, CSV or JSON.
 
@@ -411,7 +435,7 @@ Modelled on zmo-ai-pipelines' provenance record:
 | `created_at` | Milliseconds since 1970, UTC |
 | `task`, `engine` | `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction` or `translation`; `cloud`, `offline` or `own` |
 | `source` | File name, SHA-256 and size of the original; for a YouTube video, its title with the id (`<title> [<id>]`, or `youtube-<id>` when the title could not be read), the SHA-256 of its id, its `url`, `title` and `read_at`, when the provider first read it; for a volume fetched from a digital library (IIIF), its manifest address (`url`) and each page's canvas and image URL (`pages`); for text frozen from an earlier result (*Use this text in a new job*, or a workflow step reading an earlier one), the frozen text's name, SHA-256 and size, and `derived_from`: that result's `job_id`, `setup_id`, `source_id` and `task`, the `original_path`, when it was frozen (`frozen_at`), how many pieces it holds and how many were `reviewed` and `corrected`, and the pieces `missing` from it; for an item's pages cut from a table of contents' source, the same with `task` `contents`, its pages as the pieces (`reviewed` counting those marked in the table of contents), and `unit`: the item's `id`, `title`, `revision` and `pages` as the original numbers them; for a document of images, the document's name, the SHA-256 of its pages' hashes in their order and their total size, and `pages`: each file in the order read, with `page` (the document's page it begins), its `id` (the same wherever the page is moved), `file_name`, `path`, `sha256`, `size_bytes`, `modified_ms`, `frames` (pages the file holds, more than one for a multi-page TIFF) and the researcher's `label`, if any, typed in New job; a page fetched from a library has its `origin` (the manifest, the canvas, its place, the image's address, when it was fetched and the library's own `label` for the page) |
-| `documents` | The project documents the source is, in each project whose document it is: `project_id`, `project_name`, `document_id`, `title`, `kept_here` (timestamp when the project was locked to this computer, if set), and `description`, each part of the source's description as it stood when the file was written (`repository`, `fonds`, `series`, `file`, `shelfmark`, `creator`, `date`, `url`, `citation`, `rights`) as `{ "value", "from" }`, `from` being `document` or `project`; parts with no value are left out. Supplied by the researcher, never by a model. Absent for a job tied to no project |
+| `documents` | The project documents the source is, in each project whose document it is: `project_id`, `project_name`, `document_id`, `title`, `kept_here` (timestamp when the project was locked to this computer, if set), and `description`, each part of the source's description as it stood when the file was written (`repository`, `fonds`, `series`, `file`, `shelfmark`, `creator`, `date`, `url`, `citation`, `rights`) as `{ "value", "from" }`, `from` being `document` or `project`; parts with no value are left out; and `citation_key`, the key of the reference kept from the researcher's library, when it has one. Supplied by the researcher, never by a model. Absent for a job tied to no project |
 | `provider`, `model` | As requested |
 | `server` | For a server of the researcher's own (`engine: "own"`), its name and address (also recorded on `merge`, `passages` and `region_readings` when they used one). Absent otherwise |
 | `model_versions` | The versions the provider reported, when they differ from `model` (including a fallback model) |
@@ -421,7 +445,7 @@ Modelled on zmo-ai-pipelines' provenance record:
 | `prompt` | Preset id and name, the full instructions and per-page request sent, and their SHA-256 |
 | `merge` | For a table of contents, the model and prompt that combined the pages: `provider`, `model`, `model_versions`, `request`, `prompt`, and that step's `usage` and `cost_usd`, its share of the totals below |
 | `languages`, `detected_languages` | What the user chose, and what the model reported |
-| `options` | Diarisation, timestamps, speaker count, `page_before` (for registers read with the page before), and the reasoning level chosen or suggested for the set-up (`reasoning`, absent for a model that does not reason) |
+| `options` | Diarisation, timestamps, speaker count, `page_before` (for registers read with the page before), `glossary` (a translation's, whole; the terms sent with a page are under `request`), and the reasoning level chosen or suggested for the set-up (`reasoning`, absent for a model that does not reason) |
 | `prepared` | Photographs prepared with *Turn or crop…* before reading: each prepared page's `page`, `file_name`, `sha256`, `frame` and `preparation` (turn, crop and spread split). Absent when no page was prepared |
 | `pieces`, `corrected`, `reviewed` | Number of pages or segments, and which were corrected or reviewed |
 | `failed` | Pages or segments that could not be read after their retries, marked in the files. Absent when none was |

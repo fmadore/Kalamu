@@ -11,4 +11,9 @@ overwrite_by_hand: boolean,
 /**
  * Take the decision off the files to check.
  */
-clear_check: boolean, };
+clear_check: boolean, 
+/**
+ * The size of the sample the thresholds were checked on, for the record to say what it
+ * showed; none when they were not.
+ */
+sample?: number, };

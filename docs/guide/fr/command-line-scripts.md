@@ -103,6 +103,8 @@ commande qui échoue.
 | --- | --- |
 | `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` |
 | `resume`, `retry` | `progress`, `job_finished`, ainsi que `step_started` et `run_ended` pour une exécution de workflow |
+| `decide` | `models_mixed`, `file`, `counts`, `applied` |
+| `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested` |
 | `library` | `library_volume`, `library_collection`, `warning` |
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |
@@ -125,8 +127,8 @@ commande qui échoue.
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
 | `projects meaning` | `meaning_status`, `meaning_model_chosen`, `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`, `answer`, `neighbour`, `meaning_space_removed` |
 | `projects themes` | `theme`, `absent_guide_theme`, `theme_matrix`, `estimate`, `theme_synthesis`, `next_interview_brief`, `written` |
-| `projects describe`, `references` | `description`, `match`, `several`, `document_alone`, `reference_alone`, `set_aside`, `references`, `filled`, `unfilled` |
-| `projects dictionary` | `field`, `row`, `dictionary`, `evidence`, `entry`, `split`, `reviewed`, `apart`, `written` ; `propose` et `proposals` : `estimate`, `job_created`, `request`, `proposal`, `entry`, `forgotten` |
+| `projects describe`, `references` | `description`, `match`, `several`, `document_alone`, `reference_alone`, `set_aside`, `references`, `filled`, `unfilled`, `reference_forgotten` |
+| `projects dictionary` | `field`, `row`, `dictionary`, `evidence`, `entry`, `split`, `reviewed`, `apart`, `term_translated`, `glossary`, `written` ; `propose` et `proposals` : `estimate`, `job_created`, `request`, `proposal`, `entry`, `forgotten` |
 | `projects pseudonyms` | `replacement`, `replacements`, `suggested`, `pseudonymised_copy`, `left_as_written`, `written` |
 | `profiles` | `profile`, `profile_saved`, `profile_problem`, `profile_checked`, `profile_deleted`, `profile_shared`, `profile_imported`, `answer_field` |
 | `settings` | `setting`, `setting_saved` |

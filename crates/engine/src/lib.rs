@@ -27,6 +27,7 @@ mod error;
 mod estimate;
 mod failure;
 mod gate;
+mod glossary;
 mod group;
 mod held;
 mod identity;
@@ -102,7 +103,8 @@ pub use cross_interview::{
     ThemeSynthesisRequest, ThemeSynthesisResult,
 };
 pub use decisions::{
-    DecisionSort, DecisionTable, SetupDecisions, SortedFile, SourceDecisions, exact_model,
+    Calibration, DecisionSort, DecisionTable, SetupDecisions, SortedFile, SourceDecisions,
+    exact_model,
 };
 pub use error::EngineError;
 pub use estimate::{Estimate, EstimateRequest, EstimateRow, PageBeforeCost};

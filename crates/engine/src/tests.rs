@@ -36,6 +36,7 @@ mod drawn_regions;
 mod economy_priced;
 mod estimates;
 mod full;
+mod glossary;
 mod identity;
 mod images;
 mod jobs;

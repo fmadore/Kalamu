@@ -7,7 +7,9 @@
 use std::io::Read;
 use std::path::Path;
 
-use kalamu_core::{Document, DocumentId, JobId, ProjectError, ProjectId, SourceId};
+use kalamu_core::{
+    Document, DocumentId, DocumentReference, JobId, ProjectError, ProjectId, SourceId,
+};
 use kalamu_projects::{Fill, Filled, Planned, Projects};
 use kalamu_references::{
     BibliographyFormat, MatchedBy, Reference, ReferenceBrief, ReferenceError, SetAside,
@@ -129,6 +131,10 @@ fn preview(
             document: document.id,
             description: kalamu_references::description(reference),
             title: reference.title.clone(),
+            reference: Some(DocumentReference {
+                key: reference.key.clone(),
+                csl: reference.csl_item(),
+            }),
         };
         pairs.push((document, reference, fit.by, fill));
     }
@@ -230,4 +236,16 @@ pub fn unfill(
     let documents: Vec<DocumentId> = filled.iter().map(|f| f.document).collect();
     let sources = projects.sources_of(project, Some(&documents))?;
     Ok((changed, sources))
+}
+
+/// Forgets a document's reference, its description left as it is; whether it had one, and the
+/// job sources whose provenance names it.
+pub fn forget(
+    projects: &Projects,
+    project: ProjectId,
+    document: DocumentId,
+) -> Result<(bool, Touched), ProjectError> {
+    let had = projects.forget_reference(project, document)?;
+    let sources = projects.sources_of(project, Some(&[document]))?;
+    Ok((had, sources))
 }

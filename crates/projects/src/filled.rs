@@ -5,8 +5,8 @@
 //! Kalamu gave it. Knows nothing of where the values came from.
 
 use kalamu_core::{
-    DescriptionField, Document, DocumentId, ProjectError, ProjectId, SourceDescription, StoreError,
-    cleaned,
+    DescriptionField, Document, DocumentId, DocumentReference, ProjectError, ProjectId,
+    SourceDescription, StoreError, cleaned,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -23,6 +23,10 @@ pub struct Fill {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub title: Option<String>,
+    /// The reference it is in the researcher's library, kept whole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reference: Option<DocumentReference>,
 }
 
 /// One part of a fill as it would land.
@@ -52,6 +56,14 @@ pub struct TitleChange {
     pub after: String,
 }
 
+/// A document's reference kept by a fill, and the one it had.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ReferenceChange {
+    pub before: Option<DocumentReference>,
+    pub after: DocumentReference,
+}
+
 /// What a fill would change in one document.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -61,7 +73,9 @@ pub struct Planned {
     pub parts: Vec<PlannedPart>,
     /// The title, when the document still carries the name Kalamu gave it.
     pub title: Option<TitleChange>,
-    /// How many things the fill changes: the parts it writes, and the title.
+    /// The fill's reference is not the one the document has: it takes its place.
+    pub reference: bool,
+    /// How many things the fill changes: the parts it writes, the title and the reference.
     pub changes: u32,
 }
 
@@ -72,6 +86,9 @@ pub struct Filled {
     pub document: DocumentId,
     pub parts: SourceDescription,
     pub title: Option<TitleChange>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reference: Option<ReferenceChange>,
 }
 
 /// The plan of `fill` against a document as it stands and its project's shared parts.
@@ -107,11 +124,15 @@ fn plan(document: &Document, defaults: &SourceDescription, fill: &Fill) -> Plann
             after,
         });
     let writes = parts.iter().filter(|p| p.writes()).count();
-    let changes = u32::try_from(writes).unwrap_or(u32::MAX) + u32::from(title.is_some());
+    let reference = fill.reference.is_some() && fill.reference != document.reference;
+    let changes = u32::try_from(writes).unwrap_or(u32::MAX)
+        + u32::from(title.is_some())
+        + u32::from(reference);
     Planned {
         document: document.id,
         parts,
         title,
+        reference,
         changes,
     }
 }
@@ -184,10 +205,19 @@ impl Projects {
             if let Some(title) = &planned.title {
                 document.title = title.after.clone();
             }
+            let reference = fill
+                .reference
+                .clone()
+                .filter(|_| planned.reference)
+                .map(|after| ReferenceChange {
+                    before: document.reference.replace(after.clone()),
+                    after,
+                });
             out.push(Filled {
                 document: document.id,
                 parts,
                 title: planned.title,
+                reference,
             });
             written.push(document);
         }
@@ -229,6 +259,12 @@ impl Projects {
                 document.title = title.before.clone();
                 touched = true;
             }
+            if let Some(reference) = &fill.reference
+                && document.reference.as_ref() == Some(&reference.after)
+            {
+                document.reference = reference.before.clone();
+                touched = true;
+            }
             if touched {
                 self.store.put_document(&document)?;
                 changed += 1;
@@ -238,5 +274,21 @@ impl Projects {
             self.touch(project)?;
         }
         Ok(changed)
+    }
+
+    /// Forgets a document's reference, its description left as it is: for one matched wrongly.
+    /// Whether it had one.
+    pub fn forget_reference(
+        &self,
+        project: ProjectId,
+        document: DocumentId,
+    ) -> Result<bool, ProjectError> {
+        let mut document = self.document_in(project, document)?;
+        if document.reference.take().is_none() {
+            return Ok(false);
+        }
+        self.store.put_document(&document)?;
+        self.touch(project)?;
+        Ok(true)
     }
 }

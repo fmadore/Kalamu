@@ -86,4 +86,11 @@ questions?: QuestionSet,
  * one sent; left out for every other task and for a model that offers none, so cache keys
  * made before it existed stay valid.
  */
-resolution?: string, };
+resolution?: string, 
+/**
+ * For a translation, the researcher's glossary (#167), one term a line with the translation
+ * to use ([`crate::glossary`]). Each page is sent only the terms its text holds, which its
+ * cache key carries in place of the whole glossary. Left out when empty and for every other
+ * task.
+ */
+glossary?: string, };

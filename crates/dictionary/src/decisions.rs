@@ -76,6 +76,7 @@ impl Dictionary {
                     label: form.clone(),
                     forms: vec![form.clone()],
                     reviewed: false,
+                    translations: Default::default(),
                     created_at: now,
                     updated_at: now,
                 };
@@ -152,6 +153,7 @@ impl Dictionary {
                 label: label.clone(),
                 forms: Vec::new(),
                 reviewed: true,
+                translations: Default::default(),
                 created_at: now,
                 updated_at: now,
             },
@@ -160,6 +162,12 @@ impl Dictionary {
             if !kept.forms.contains(form) {
                 kept.forms.push(form.clone());
             }
+        }
+        // The kept entry's translations stay; a language it lacks takes the first the others had.
+        for (language, translation) in chosen.iter().skip(1).flat_map(|e| &e.translations) {
+            kept.translations
+                .entry(language.clone())
+                .or_insert_with(|| translation.clone());
         }
         kept.label = label;
         kept.reviewed = true;

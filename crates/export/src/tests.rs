@@ -21,6 +21,7 @@ mod qdpx;
 mod records;
 mod researcher;
 mod screening;
+mod tei;
 mod visual_notes;
 
 fn source(name: &str, kind: InputKind) -> SourceFile {
@@ -959,7 +960,7 @@ fn every_format_has_one_exporter() {
     let mut unique = formats.clone();
     unique.dedup();
     assert_eq!(formats.len(), unique.len());
-    assert_eq!(formats.len(), 11);
+    assert_eq!(formats.len(), 12);
 }
 
 /// A one-page A4 PDF at `path`.

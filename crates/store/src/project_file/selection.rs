@@ -248,6 +248,7 @@ fn documents(
             created_at: kalamu_core::Timestamp(created),
             tags: serde_json::from_str(&tags).map_err(corrupt)?,
             source_description: serde_json::from_str(&description).map_err(corrupt)?,
+            reference: None,
         });
     }
     Ok(out)

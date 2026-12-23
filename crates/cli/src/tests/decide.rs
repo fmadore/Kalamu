@@ -326,6 +326,7 @@ fn typed(shell: &Shell, args: &[&str]) -> Result<Code, CliError> {
         .unwrap_or_else(|e| panic!("{args:?}: {e}"));
     match cli.command {
         crate::Command::Decide(asked) => decide::decide(shell, *asked, OUT),
+        crate::Command::Calibrate(asked) => crate::calibrate::calibrate(shell, *asked, OUT),
         crate::Command::Projects(asked) => crate::projects::dispatch(shell, asked, OUT),
         _ => panic!("not decide nor projects"),
     }
@@ -422,4 +423,81 @@ async fn applying_tags_the_documents_keeps_a_hand_decision_and_records_how() {
     );
     assert_eq!(decided[1].1, Some(TagDecision::SetAside));
     assert_eq!(projects.memos(project, None).unwrap().len(), 3);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sample_decided_by_hand_checks_the_thresholds_and_is_recorded() {
+    let s = Sorted::new().await;
+    let job = s.job.to_string();
+    let calibrate = |more: &[&str]| {
+        let mut args = vec!["calibrate", &job[..8], "--question", "handwritten"];
+        args.extend(more);
+        typed(&s.shell, &args)
+    };
+    // Outside a project no file can be decided.
+    assert_eq!(calibrate(&[]).unwrap_err().code(), Code::Usage);
+    let project = s.in_project();
+    let found = |size: u32| {
+        let sort = SortAsked {
+            question: "handwritten".into(),
+            option: None,
+            keep_at: 0.8,
+            set_aside_below: 0.3,
+        };
+        let view = decided::view(
+            &s.shell.engine,
+            &s.projects(),
+            s.job,
+            None,
+            &sort,
+            &decided::words("en"),
+        )
+        .unwrap_or_else(|e| panic!("{e:?}"));
+        let asked = kalamu_core::decision::CalibrationAsked {
+            size,
+            ..Default::default()
+        };
+        decided::calibration(&view, &asked)
+    };
+    // The file no page of which was read is not in the sample: it is always to check.
+    let c = found(50);
+    assert_eq!((c.drawn_from, c.files.len(), c.measured.decided), (3, 3, 0));
+    assert_eq!(c.suggested, None);
+    assert_eq!(calibrate(&["--to-decide"]).unwrap(), Code::Done);
+    assert_eq!(found(1).files.len(), 1);
+
+    typed(
+        &s.shell,
+        &["projects", "decide", "box 1932", "keep", "high", "middle"],
+    )
+    .unwrap();
+    typed(
+        &s.shell,
+        &["projects", "decide", "box 1932", "set-aside", "letter"],
+    )
+    .unwrap();
+    let c = found(50);
+    assert_eq!(c.measured.decided, 3);
+    assert_eq!((c.measured.kept.right, c.measured.kept.wrong), (1, 0));
+    assert_eq!((c.measured.set_aside.right, c.measured.check), (1, 1));
+    let suggested = c.suggested.unwrap();
+    assert_eq!(suggested.measured.check, 0);
+    assert!(suggested.keep_at > 0.15 && suggested.keep_at <= 0.5);
+    let checked = calibrate(&["--keep-at", "0.8", "--set-aside-below", "0.3"]);
+    assert_eq!(checked.unwrap(), Code::Done);
+
+    // Applied with its sample, the record says what the sample showed.
+    let mut asked = s.asked("handwritten", 0.3, 0.8);
+    asked.sample = Some(50);
+    decide::decide(&s.shell, asked, OUT).unwrap();
+    let memos = s.projects().memos(project, None).unwrap();
+    assert!(
+        memos[0].body.contains(
+            "Thresholds checked on 3 files decided by hand, of a sample of 3 drawn evenly"
+        ),
+        "{}",
+        memos[0].body
+    );
+    // The decisions given by hand are still there, and count again.
+    assert_eq!(found(50).measured.decided, 3);
 }

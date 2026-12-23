@@ -24,8 +24,18 @@ use crate::{Engine, EngineError};
 /// Pieces prepared for one set-up and not yet sent.
 #[derive(Default)]
 pub(crate) struct Gathered {
-    pub(super) pieces: Vec<(PieceState, PreparedInput)>,
+    pub(super) pieces: Vec<GatheredPiece>,
     pub(super) bytes: usize,
+}
+
+/// A piece prepared for a batch.
+pub(crate) struct GatheredPiece {
+    pub(super) state: PieceState,
+    pub(super) input: PreparedInput,
+    /// The set-up's request, with what this piece's own adds.
+    pub(super) request: String,
+    /// What this piece's request carries that its record keeps: its glossary's terms.
+    pub(super) settings: Vec<kalamu_core::RequestSetting>,
 }
 
 /// How batches ended for a job, for its final status.

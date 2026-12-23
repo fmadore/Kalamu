@@ -31,6 +31,7 @@ fn record(job_id: JobId) -> SortRecord {
         models: vec!["gemini-decision-2".into()],
         overwrite_by_hand: false,
         clear_check: false,
+        measured: None,
     }
 }
 
@@ -251,4 +252,38 @@ fn sorts_applied_within_the_same_millisecond_keep_their_order() {
     times.sort();
     assert_eq!(times.len(), 40);
     assert!(times.windows(2).all(|pair| pair[0] < pair[1]));
+}
+
+/// A decision the researcher gives by hand is theirs even where an application gave the same.
+#[test]
+fn an_applied_decision_confirmed_by_hand_is_a_decision_by_hand() {
+    let f = fixture();
+    let p = f.projects.create("Archives", "").unwrap().id;
+    let docs = f
+        .projects
+        .add_documents(p, vec![f.file("a.pdf", "a"), f.file("b.pdf", "b")], None)
+        .unwrap();
+    let job = JobId::new();
+    let apply = |groups: [Group; 2]| {
+        f.projects
+            .apply_sort(p, &record(job), &placed(&docs, &groups), &words(true))
+            .unwrap()
+    };
+    let by_hand = || f.projects.decided_by_hand(p, &words(true)).unwrap();
+    apply([Group::Kept, Group::SetAside]);
+    f.projects
+        .decide(p, &docs[..1], Decide::Keep, &words(true))
+        .unwrap();
+    assert_eq!(by_hand().into_iter().collect::<Vec<_>>(), docs[..1]);
+    let memos = f.projects.memos(p, None).unwrap();
+    assert!(
+        memos[0].body.contains("- confirmed by hand: page-0.png"),
+        "{}",
+        memos[0].body
+    );
+    assert!(memos[0].body.contains("- set aside: page-1.png"));
+    // A later application leaves it, and the other is still the application's.
+    let applied = apply([Group::SetAside, Group::Kept]);
+    assert_eq!((applied.left_by_hand, applied.kept), (1, 1));
+    assert_eq!(by_hand().into_iter().collect::<Vec<_>>(), docs[..1]);
 }

@@ -64,6 +64,8 @@ struct Batchy {
     made_from: Mutex<Vec<(String, String)>>,
     /// What making a batch from a file fails with, if anything.
     refuse_uploaded: Mutex<Option<ProviderError>>,
+    /// What each item asked beside its page, in order.
+    asked: Mutex<Vec<String>>,
 }
 
 impl Batchy {
@@ -89,7 +91,7 @@ impl Provider for Batchy {
     }
 
     fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
-        &["application/pdf"]
+        &["application/pdf", "text/plain"]
     }
 
     fn request_settings(
@@ -168,6 +170,10 @@ impl kalamu_core::Batching for Batchy {
                 _ => (id.clone(), 0),
             })
             .collect();
+        self.asked
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .extend(requests.iter().map(|(_, r)| r.user_prompt.to_string()));
         let mut sent = self.sent.lock().unwrap_or_else(|p| p.into_inner());
         let remote = format!("remote-{}", sent.len());
         sent.push((remote.clone(), items));
@@ -1014,6 +1020,7 @@ async fn a_page_that_cannot_be_prepared_for_a_batch_keeps_its_id() {
                 state,
                 &CacheKey("page-5".into()),
                 &opened,
+                None,
                 &mut HashMap::new(),
                 &kalamu_core::StopSignal::default(),
             )
@@ -1032,4 +1039,65 @@ async fn a_page_that_cannot_be_prepared_for_a_batch_keeps_its_id() {
     assert!(reason.id.starts_with("media."), "{reason:?}");
     assert!(failed.error.is_some_and(|e| !e.contains("media.")));
     assert_eq!(e.batchy.submitted(), 0, "nothing sent");
+}
+
+#[tokio::test]
+async fn a_batched_translation_sends_each_page_the_glossary_terms_it_holds() {
+    let e = economy();
+    let path = e.f.dir.path().join("lettre.txt");
+    std::fs::write(
+        &path,
+        "--- Page 1 ---\n\nLa médersa de Bobo\n\n--- Page 2 ---\n\nRien de cela\n",
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let source = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    let job =
+        e.f.engine
+            .create_job(NewJob {
+                name: "Translation".into(),
+                task: Task::Translation,
+                sources: vec![source],
+                setups: vec![SetupRequest {
+                    question_set: None,
+                    provider: ProviderId::new("batchy"),
+                    model: "batchy-model".into(),
+                    preset_id: None,
+                    label: None,
+                    options: kalamu_core::SetupOptions {
+                        glossary: Some("medersa = madrasa\nzakat = zakāt".into()),
+                        ..Default::default()
+                    },
+                    merge: None,
+                }],
+                settings: JobSettings {
+                    pace: Pace::Economy,
+                    languages: kalamu_core::LanguageChoice::Explicit(vec![
+                        kalamu_core::LanguageCode::new("en"),
+                    ]),
+                    ..JobSettings::default()
+                },
+                output: OutputSettings {
+                    formats: vec![ExportFormat::Txt],
+                    ..Default::default()
+                },
+            })
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(e.batchy.calls.load(Ordering::SeqCst), 0, "all in a batch");
+    let pieces = e.f.store.pieces(job.id).unwrap_or_default();
+    let kept = |n: usize| {
+        let key = CacheKey(pieces[n].cache_key.clone().unwrap_or_default());
+        let result = e.f.store.cached_result(&key).ok().flatten();
+        result.is_some_and(|r| {
+            r.request
+                .iter()
+                .any(|s| s.name == "glossary" && s.value == "médersa = madrasa")
+        })
+    };
+    assert!(kept(0) && !kept(1), "the terms sent are kept with the page");
+    let asked = e.batchy.asked.lock().unwrap_or_else(|p| p.into_inner());
+    assert_eq!(asked.len(), 2, "{asked:?}");
+    assert!(asked[0].contains("médersa = madrasa"), "{}", asked[0]);
+    assert!(!asked[0].contains("zakat"), "{}", asked[0]);
+    assert!(!asked[1].contains("madrasa"), "{}", asked[1]);
 }

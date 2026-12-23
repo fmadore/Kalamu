@@ -70,6 +70,12 @@ pub(crate) const KEPT_HERE: &str = r#"
 ALTER TABLE projects ADD COLUMN kept_here INTEGER;
 "#;
 
+/// The reference a document is in the researcher's library (#217), as JSON; null when none was
+/// given. A project file carries the column.
+pub(crate) const REFERENCE: &str = r#"
+ALTER TABLE documents ADD COLUMN reference TEXT;
+"#;
+
 /// The links `filter` keeps (`l` is `document_links`), oldest first.
 fn links_where(
     conn: &Connection,
@@ -157,10 +163,19 @@ fn project(
     })
 }
 
-type DocumentRow = (String, String, String, String, i64, String, String);
+type DocumentRow = (
+    String,
+    String,
+    String,
+    String,
+    i64,
+    String,
+    String,
+    Option<String>,
+);
 
 const DOCUMENT_COLUMNS: &str =
-    "id, project_id, title, source, created_at, tags, source_description";
+    "id, project_id, title, source, created_at, tags, source_description, reference";
 
 fn document_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<DocumentRow> {
     Ok((
@@ -171,11 +186,12 @@ fn document_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<DocumentRow> {
         row.get(4)?,
         row.get(5)?,
         row.get(6)?,
+        row.get(7)?,
     ))
 }
 
 fn document(
-    (did, pid, title, source, created, tags, description): DocumentRow,
+    (did, pid, title, source, created, tags, description, reference): DocumentRow,
 ) -> Result<Document, StoreError> {
     Ok(Document {
         id: id(&did)?,
@@ -185,6 +201,10 @@ fn document(
         created_at: Timestamp(created),
         tags: serde_json::from_str(&tags).map_err(corrupt)?,
         source_description: serde_json::from_str(&description).map_err(corrupt)?,
+        reference: reference
+            .map(|r| serde_json::from_str(&r))
+            .transpose()
+            .map_err(corrupt)?,
     })
 }
 
@@ -192,10 +212,10 @@ fn document(
 fn put_document_on(conn: &Connection, document: &Document) -> Result<(), StoreError> {
     conn.execute_cached(
         "INSERT INTO documents
-            (id, project_id, title, source, created_at, tags, source_description)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+            (id, project_id, title, source, created_at, tags, source_description, reference)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
          ON CONFLICT(id) DO UPDATE SET title = ?3, source = ?4, tags = ?6,
-            source_description = ?7",
+            source_description = ?7, reference = ?8",
         params![
             document.id.to_string(),
             document.project_id.to_string(),
@@ -204,6 +224,7 @@ fn put_document_on(conn: &Connection, document: &Document) -> Result<(), StoreEr
             document.created_at.0,
             to_json(&document.tags)?,
             to_json(&document.source_description)?,
+            document.reference.as_ref().map(to_json).transpose()?,
         ],
     )
     .map_err(db)?;

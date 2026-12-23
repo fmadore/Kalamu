@@ -80,7 +80,8 @@ const FORMAT_PLACES: Record<ExportFormat, number> = {
 	vtt: 7,
 	searchable_pdf: 8,
 	alto: 9,
-	page_xml: 10
+	page_xml: 10,
+	tei: 11
 };
 
 /** Every export format, in the order New job offers them, then the provenance file. */

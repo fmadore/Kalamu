@@ -5,7 +5,7 @@
 //! `crates/shell/src/references.rs` for both shells. Nothing is sent anywhere, and the file's paths are
 //! not kept.
 
-use kalamu_core::ProjectId;
+use kalamu_core::{DocumentId, ProjectId};
 use kalamu_projects::{Fill, Filled};
 use tauri::State;
 
@@ -64,4 +64,18 @@ pub async fn unfill_references(
         super::off_thread(move || Ok(shared::unfill(&projects, project, &filled)?)).await?;
     super::projects::refresh_provenance(&state, sources);
     Ok(changed)
+}
+
+/// Forgets a document's reference, its description left as it is; whether it had one.
+#[tauri::command]
+pub async fn forget_reference(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    document: DocumentId,
+) -> CmdResult<bool> {
+    let projects = state.projects.clone();
+    let (had, sources) =
+        super::off_thread(move || Ok(shared::forget(&projects, project, document)?)).await?;
+    super::projects::refresh_provenance(&state, sources);
+    Ok(had)
 }

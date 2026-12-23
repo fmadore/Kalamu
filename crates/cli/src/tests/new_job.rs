@@ -254,3 +254,29 @@ async fn a_pipeline_of_several_models_saves_a_set_up_each() {
     );
     assert!(pipelines::find(&shell, "Three").is_err() && pipelines::find(&shell, "Twice").is_err());
 }
+
+/// A saved pipeline is run as it was saved: every choice typed beside it is refused, never
+/// passed over in silence.
+#[test]
+fn every_choice_is_refused_beside_a_saved_pipeline() {
+    use clap::Args as _;
+    let choices = crate::pipelines::Choices::augment_args(clap::Command::new("choices"));
+    for arg in choices.get_arguments() {
+        let long = format!("--{}", arg.get_long().unwrap_or_default());
+        for pipeline in ["--pipeline", "--pipeline-file"] {
+            let mut typed = vec!["kalamu-cli", "run", pipeline, "kept", &long];
+            if arg.get_action().takes_values() {
+                let possible = arg.get_possible_values();
+                let value = possible.first().map_or("1", |v| v.get_name()).to_string();
+                typed.push(Box::leak(value.into_boxed_str()));
+            }
+            typed.extend(["--", "letter.txt"]);
+            let refused = Cli::try_parse_from(&typed).err().map(|e| e.kind());
+            assert_eq!(
+                refused,
+                Some(clap::error::ErrorKind::ArgumentConflict),
+                "{typed:?}"
+            );
+        }
+    }
+}

@@ -16,6 +16,10 @@ parts: Array<PlannedPart>,
  */
 title: TitleChange | null, 
 /**
- * How many things the fill changes: the parts it writes, and the title.
+ * The fill's reference is not the one the document has: it takes its place.
+ */
+reference: boolean, 
+/**
+ * How many things the fill changes: the parts it writes, the title and the reference.
  */
 changes: number, };

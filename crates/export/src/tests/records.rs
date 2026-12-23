@@ -2,6 +2,8 @@
 //! corrected rows; a page not read marked in its place; cells a spreadsheet would compute
 //! written as text in the CSV and exactly in the JSON.
 
+#![allow(clippy::unwrap_used)]
+
 use kalamu_core::{PieceRef, records};
 
 use super::*;
@@ -446,4 +448,81 @@ fn records_of_labelled_pages_add_the_label_beside_the_page() {
     assert_eq!(rows[0]["page"], "1");
     assert_eq!(rows[0]["page_label"], "p. 41");
     assert!(rows.last().is_some_and(|r| r.get("page_label").is_none()));
+}
+
+/// The joined table's rows of a document read with the page before.
+fn joined(doc: &ExportDocument) -> Vec<Vec<String>> {
+    let columns = records::columns(doc.setup.prompt.schema.as_ref().unwrap());
+    crate::records::joined::table(doc, columns).rows
+}
+
+/// An entry a page break cut is one row of the table beside, both pages named; the table kept
+/// page by page has its two rows as before.
+#[test]
+fn an_entry_cut_by_the_page_break_is_one_row_of_the_joined_table() {
+    let doc = register_read_with_the_page_before();
+    let files = crate::exporter(ExportFormat::Csv)
+        .unwrap()
+        .export_files(&doc)
+        .unwrap();
+    let names: Vec<&str> = files.iter().map(|f| f.suffix.as_str()).collect();
+    assert_eq!(names, ["csv", "joined.csv"]);
+    check("records-joined.csv", &files[1].bytes);
+    let rows = joined(&doc);
+    assert_eq!(rows.len(), 3);
+    assert_eq!(
+        rows[1][..6],
+        [
+            "registre-1897.pdf",
+            "1; 2",
+            "2; 1",
+            "the 3rd",
+            "Baptism",
+            "Jeanne, daughter of Pierre Martin and of Anne"
+        ]
+    );
+    // Read alone, there is one table.
+    let mut alone = doc;
+    alone.setup.options.page_before = false;
+    let files = crate::exporter(ExportFormat::Csv)
+        .unwrap()
+        .export_files(&alone)
+        .unwrap();
+    assert_eq!(files.len(), 1);
+}
+
+/// An entry that fills a whole page runs over three; one whose page before could not be read, or
+/// has no row left, stands on its own, and a page not read keeps its place.
+#[test]
+fn an_entry_is_joined_only_to_a_page_that_was_read() {
+    let doc = register_read_with_the_page_before();
+    let schema = doc.setup.prompt.schema.clone().unwrap();
+    let only = |doc: &mut ExportDocument, at: usize, keep: usize| {
+        if let FieldValue::Entries(rows) = &mut doc.parts[at].fields[0].value {
+            rows.truncate(keep);
+        }
+    };
+    let mut three = doc.clone();
+    only(&mut three, 1, 1);
+    let mut last = three.parts[1].clone();
+    last.piece = PieceRef::page(3);
+    last.fields[0].value =
+        FieldValue::Entries(vec![row(&schema, &[t(""), t("Burial"), t("his wife.")])]);
+    three.parts.push(last);
+    let rows = joined(&three);
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[1][1], "1; 2; 3");
+    assert_eq!(rows[1][4], "Baptism; Burial", "two choices are both given");
+    assert!(rows[1][5].ends_with("and of Anne his wife."));
+
+    let mut unread = doc.clone();
+    unread.parts[0].failed = Some("cut off".into());
+    let rows = joined(&unread);
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows[0].last().unwrap(), "[Not read: cut off]");
+    assert_eq!(rows[1][1], "2");
+
+    let mut emptied = doc;
+    only(&mut emptied, 0, 0);
+    assert_eq!(joined(&emptied)[0][1], "2");
 }

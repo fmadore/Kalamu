@@ -14,8 +14,8 @@ use thiserror::Error;
 use ts_rs::TS;
 
 use crate::{
-    CollectionId, DocumentId, JobId, KeptAside, Memo, MemoId, ProjectId, SampleSpec, SetupId,
-    SourceFile, SourceId, StoreError, Task, Timestamp,
+    CollectionId, DocumentId, DocumentReference, JobId, KeptAside, Memo, MemoId, ProjectId,
+    SampleSpec, SetupId, SourceFile, SourceId, StoreError, Task, Timestamp,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -224,6 +224,10 @@ pub struct Document {
     /// The researcher's description of its source; a part left out takes the project's.
     #[serde(default)]
     pub source_description: SourceDescription,
+    /// What it is in the researcher's library, kept whole from a bibliography file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reference: Option<DocumentReference>,
 }
 
 impl Document {

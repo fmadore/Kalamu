@@ -104,6 +104,13 @@ pub struct SetupOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub resolution: Option<String>,
+    /// For a translation, the researcher's glossary (#167), one term a line with the translation
+    /// to use ([`crate::glossary`]). Each page is sent only the terms its text holds, which its
+    /// cache key carries in place of the whole glossary. Left out when empty and for every other
+    /// task.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub glossary: Option<String>,
 }
 
 /// The default correction preset that keeps every line in its place for ALTO / PAGE XML / searchable PDF.

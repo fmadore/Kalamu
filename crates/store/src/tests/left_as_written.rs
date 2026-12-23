@@ -38,6 +38,7 @@ fn place(store: SqliteStore) -> Result<Place, StoreError> {
         created_at: Timestamp(2),
         tags: Vec::new(),
         source_description: Default::default(),
+        reference: None,
     };
     store.put_document(&document)?;
     let entry = Entry {
@@ -47,6 +48,7 @@ fn place(store: SqliteStore) -> Result<Place, StoreError> {
         label: "Rose".into(),
         forms: vec!["Rose".into()],
         reviewed: true,
+        translations: Default::default(),
         created_at: Timestamp(3),
         updated_at: Timestamp(3),
     };

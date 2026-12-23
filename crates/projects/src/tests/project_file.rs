@@ -94,6 +94,7 @@ fn the_originals_missing_are_listed_then_found_again() {
         created_at: Timestamp::now(),
         tags: Vec::new(),
         source_description: Default::default(),
+        reference: None,
     };
     f.projects
         .add_documents(p.id, vec![a.clone(), b.clone()], None)

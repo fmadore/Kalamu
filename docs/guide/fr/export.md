@@ -27,9 +27,19 @@ n’ont pas pu être écrits :*, avec la raison.
 | Sous-titres | Les transcriptions avec leur horodatage, à superposer à une vidéo. |
 | PDF interrogeable | Le PDF d’origine avec le texte derrière, pour pouvoir y chercher et en copier des passages. Produit seulement à partir d’un PDF (ou d’une correction d’une extraction placée issue d’un PDF) : dans Nouveau traitement, il ne peut pas être coché quand aucun des fichiers choisis n’en est un, et une image placée à côté d’un PDF reçoit seulement les autres formats. |
 | ALTO XML, PAGE XML | Chaque mot avec sa place sur la page, pour les bibliothèques numériques et les éditions. Proposés pour les extractions placées et pour les traitements **Corriger un texte existant** qui en dérivent ; vos corrections sont incluses. |
+| TEI XML | Le texte d’une extraction, d’une transcription, d’une correction ou d’une traduction en TEI P5, le standard des éditions savantes, pour continuer l’encodage dans Oxygen, FairCopy ou TEI Publisher. |
 
 Les exports utilisent toujours le texte **tel que vous l’avez corrigé**. La page sur les
 [formats de sortie](../../formats.md) (en anglais) décrit chaque fichier, champ par champ.
+
+**Ce que contient le fichier TEI.** Kalamu l’écrit par règle, à partir du texte et de ce qu’il
+sait déjà : aucun modèle n’est appelé et rien n’est deviné. Un texte lu sur des pages a ses
+pages, ses paragraphes et ses lignes, avec la place de chaque ligne quand le modèle l’a donnée ;
+une transcription horodatée a ses tours de parole, avec qui parle et quand. Une lecture marquée
+`[illegible]` ou `[mot?]` devient une lacune ou une lecture incertaine. L’en-tête donne votre
+description de la source, le modèle, et ce que vous avez corrigé et relu. Les noms, les dates et
+les lieux ne sont pas balisés : cette part de l’encodage vous revient. La description d’un
+entretien (qui parle, son consentement) reste hors de l’en-tête.
 
 **Quel tableau choisir.** Prenez le `.xlsx` pour ouvrir un tableau vous-même. Un `.csv` ouvert
 d’un double-clic dans un Excel réglé en français ou en allemand peut afficher tout le tableau
@@ -44,7 +54,8 @@ avez modifiées ou ajoutées ; `reviewed` marque toutes les lignes d’une pag
 relue. Un registre lu avec **Lire chaque page avec la page précédente** a en plus une colonne
 `(inferred)` à côté de chaque colonne de texte, puis `inferred_from` et `continues`
 ([Entrées sur deux pages](tasks.md#entrees-sur-deux-pages)) : ce qui est écrit reste
-dans sa propre colonne.
+dans sa propre colonne. Un second tableau, `.joined.xlsx` ou `.joined.csv`, réunit sur une
+ligne chaque entrée qui passe d’une page à l’autre.
 
 `kalamu-cli export` écrit les mêmes fichiers depuis un terminal, un format à la fois : voyez
 [Exporter les résultats](command-line-jobs.md#exporter).

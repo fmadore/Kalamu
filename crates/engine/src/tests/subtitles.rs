@@ -12,7 +12,7 @@ use super::*;
 
 /// Translates whatever it is sent: numbered lines into the same numbers, each prefixed `EN:`,
 /// or a passage of text as one field. Can be told to leave out a line for some answers.
-struct Translator {
+pub(super) struct Translator {
     calls: AtomicUsize,
     /// What each call read, and the request that came with it.
     sent: Mutex<Vec<(String, String)>>,
@@ -29,11 +29,11 @@ impl Translator {
         })
     }
 
-    fn calls(&self) -> usize {
+    pub(super) fn calls(&self) -> usize {
         self.calls.load(Ordering::SeqCst)
     }
 
-    fn sent(&self) -> Vec<(String, String)> {
+    pub(super) fn sent(&self) -> Vec<(String, String)> {
         self.sent.lock().unwrap_or_else(|p| p.into_inner()).clone()
     }
 }
@@ -116,8 +116,8 @@ impl Provider for Translator {
 
 pub(super) struct Subtitles {
     pub(super) engine: Arc<Engine>,
-    translator: Arc<Translator>,
-    dir: tempfile::TempDir,
+    pub(super) translator: Arc<Translator>,
+    pub(super) dir: tempfile::TempDir,
 }
 
 pub(super) fn subtitles() -> Subtitles {
@@ -182,6 +182,11 @@ impl Subtitles {
     }
 
     pub(super) fn translation(&self, sources: Vec<SourceFile>) -> Job {
+        self.translation_with(sources, None)
+    }
+
+    /// A translation with a glossary (#167), when one is given.
+    pub(super) fn translation_with(&self, sources: Vec<SourceFile>, glossary: Option<&str>) -> Job {
         self.engine
             .create_job(NewJob {
                 name: "Translation".into(),
@@ -193,7 +198,10 @@ impl Subtitles {
                     model: "translator-1".into(),
                     preset_id: Some("translation.research".into()),
                     label: None,
-                    options: Default::default(),
+                    options: kalamu_core::SetupOptions {
+                        glossary: glossary.map(str::to_string),
+                        ..Default::default()
+                    },
                     merge: None,
                 }],
                 settings: JobSettings {

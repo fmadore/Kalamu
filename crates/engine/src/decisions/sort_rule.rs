@@ -25,7 +25,7 @@ pub(super) struct FileGiven<'a> {
 
 /// The thresholds a question takes: a probability from 0 to 1, or a scale's levels, from 1 to
 /// its number of levels.
-fn threshold_range(question: &Question) -> (f64, f64) {
+pub(super) fn threshold_range(question: &Question) -> (f64, f64) {
     match &question.kind {
         QuestionKind::Scale { levels } => (1.0, levels.len().max(1) as f64),
         QuestionKind::YesNo { .. } | QuestionKind::Choice { .. } => (0.0, 1.0),
