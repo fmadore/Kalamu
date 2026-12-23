@@ -90,7 +90,7 @@ entry true in the pull request that changes its crate.
 ## `media`
 
 - Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg,
-  reading text inputs.
+  reading text inputs; a source opened once and asked for its pieces (`open_source.rs`).
 - The files a drop of files and folders gives a task (`expand`).
 - A Word draft's paragraphs and notes, read to check its quotations (`draft.rs`).
 - Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
@@ -149,9 +149,12 @@ entry true in the pull request that changes its crate.
   `audio.rs`, Silero VAD `vad.rs`, text clean-up `text.rs`, a window's steps `window.rs`, a
   piece's checks, speakers and output).
 - Neither engine imports from the other.
+- Every engine's name (`EngineName`), by which `shell`'s one list of them, the command line and the
+  interface know it.
 - Pure-Rust offline speaker diarisation (`diarize/`, `tract-onnx` + `rustfft`, shared by the
-  speech models), Tesseract, the OCR vision models, the small language models for
-  analyses, tables of contents and corrections (`llm/`), the embedding model for the search by
+  speech models), Tesseract, the OCR vision models (`vision/`), the small language models for
+  analyses, tables of contents and corrections (`llm/`), each with its files and how each model runs
+  in `models.rs`, the embedding model for the search by
   meaning (`embed/`: texts `text.rs`, images and recordings `media.rs`, each in a warm
   `llama-server`) and the decision model for quick decisions (`decide/`: llama.cpp's
   `llama-server` started on `127.0.0.1` with a key of each start, kept loaded for a job's pieces
@@ -325,8 +328,8 @@ entry true in the pull request that changes its crate.
   report (`quotations.rs`), its theme matrix and what a synthesis or a brief sends, built there
   for both shells and written in the interface's language unless another is asked (`themes.rs`),
   its names in the order the interface lists them (`collate.rs`), a server found, tried, saved
-  and removed with its consent withdrawn (`servers.rs`), the offline engines' model files
-  (`offline.rs`), a suggested Ollama model's checks (`ollama.rs`), the second place of the
+  and removed with its consent withdrawn (`servers.rs`), the one list of offline engines with their
+  files and whether each can run (`offline.rs`), a suggested Ollama model's checks (`ollama.rs`), the second place of the
   safety copies (`second_place.rs`), a dictionary's proposals asked (`dictionary.rs`), a
   document's pseudonymised copy and its frozen snapshot (`pseudonyms.rs`), a bibliography file
   matched, filled and undone (`references.rs`), a job's or a project's REFI-QDA file (`qda.rs`),

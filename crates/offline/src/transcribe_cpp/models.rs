@@ -1,5 +1,6 @@
 //! The families transcribe.cpp runs here: their model files, pinned, and their languages.
 
+use crate::EngineName;
 use crate::hardware::MemoryRequirement;
 use crate::models::{ModelFile, ModelSet, VAD};
 use crate::transcription::SAMPLE_RATE;
@@ -11,6 +12,9 @@ pub struct Family {
     pub id: &'static str,
     /// The name errors give it.
     pub name: &'static str,
+    pub engine: EngineName,
+    /// Its models' folder, in the data folder.
+    pub folder: &'static str,
     pub set: &'static ModelSet,
     /// The languages it reads, as `crates/catalog/catalog.json` lists them.
     pub languages: &'static [&'static str],
@@ -24,6 +28,8 @@ pub const GIGAAM_ID: &str = "gigaam";
 pub static COHERE_FAMILY: Family = Family {
     id: COHERE_ID,
     name: "Cohere Transcribe 2",
+    engine: EngineName::Cohere,
+    folder: "cohere-models",
     set: &COHERE,
     languages: &COHERE_LANGUAGES,
     window: WINDOW,
@@ -32,12 +38,17 @@ pub static COHERE_FAMILY: Family = Family {
 pub static GIGAAM_FAMILY: Family = Family {
     id: GIGAAM_ID,
     name: "GigaAM Multilingual",
+    engine: EngineName::Gigaam,
+    folder: "gigaam-models",
     set: &GIGAAM,
     languages: &GIGAAM_LANGUAGES,
     // Trained on 25 seconds at most: given two minutes, which transcribe.cpp cuts by the clock, it
     // left out a fifth of the words of a recording in Kazakh.
     window: 20 * SAMPLE_RATE,
 };
+
+/// Every family, in the order Settings lists them: one added here is offered by both shells.
+pub static FAMILIES: [&Family; 2] = [&COHERE_FAMILY, &GIGAAM_FAMILY];
 
 /// Pinned Hugging Face commits from `handy-computer` (Apache 2.0 GGUF conversions of Cohere
 /// Transcribe 2, as verified in Live Translation's `whisper/models.rs`).

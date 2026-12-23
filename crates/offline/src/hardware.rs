@@ -306,17 +306,19 @@ pub fn estimate_usability(hw: &HardwareProfile, req: MemoryRequirement) -> Model
 /// runs (`llama-server` v1.2.0 peak RSS on Apple Silicon at `-c 32768`, plus download sizes).
 /// Nothing here names a model: a new one states its own.
 pub fn model_requirement(id: &str) -> Option<MemoryRequirement> {
-    SETS.iter().find_map(|set| set.find(id)?.memory)
+    let families = crate::transcribe_cpp::FAMILIES.iter().map(|f| f.set);
+    SETS.iter()
+        .copied()
+        .chain(families)
+        .find_map(|set| set.find(id)?.memory)
 }
 
-/// Every engine's models.
-static SETS: [&ModelSet; 8] = [
+/// Every engine's models, but the families of transcribe.cpp, which list themselves.
+static SETS: [&ModelSet; 6] = [
     &crate::llm::LLM,
     &crate::vision::VISION,
     &crate::decide::DECISION,
     &crate::models::WHISPER,
-    &crate::transcribe_cpp::COHERE,
-    &crate::transcribe_cpp::GIGAAM,
     &crate::embed::EMBEDDING,
     &crate::diarize::DIARISATION,
 ];

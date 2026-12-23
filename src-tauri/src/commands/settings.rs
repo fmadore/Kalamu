@@ -130,8 +130,8 @@ pub(crate) fn put(
         &settings,
         &state.engine,
         &[
-            state.llama.as_ref() as &dyn GraphicsChoice,
-            state.whisper.as_ref(),
+            state.offline.llama.as_ref() as &dyn GraphicsChoice,
+            state.offline.whisper.as_ref(),
         ],
     );
     *current = settings;

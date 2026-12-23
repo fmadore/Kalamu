@@ -20,50 +20,37 @@ vi.mock('./tauri.js', async () => {
 		saved: p.id !== 'openai'
 	}));
 	const offline: OfflineStatus = {
-		models: [],
-		cohere_models: [],
-		transcribe_engine: true,
-		gigaam_models: [],
-		diarisation_models: [],
-		language_data: [],
+		engines: (
+			[
+				['ocr', 'local-ocr'],
+				['language', 'local-llm']
+			] as const
+		).map(([name, provider]) => ({
+			name,
+			task: null,
+			available: true,
+			models: catalog.models
+				.filter((m) => m.provider === provider)
+				.map((m) => ({
+					id: m.id,
+					bytes: 0,
+					installed: true,
+					downloading: false,
+					downloaded_bytes: 0,
+					in_use: false,
+					languages: []
+				}))
+		})),
 		tesseract_version: '5.5.2',
-		ocr_models: catalog.models
-			.filter((m) => m.provider === 'local-ocr')
-			.map((m) => ({
-				id: m.id,
-				bytes: 0,
-				installed: true,
-				downloading: false,
-				downloaded_bytes: 0,
-				in_use: false,
-				languages: []
-			})),
-		ocr_engine: true,
 		ocr_seconds_per_page: {},
 		ocr_devices: {},
 		ocr_graphics_processor: null,
 		graphics_processors: [],
-		llm_models: catalog.models
-			.filter((m) => m.provider === 'local-llm')
-			.map((m) => ({
-				id: m.id,
-				bytes: 0,
-				installed: true,
-				downloading: false,
-				downloaded_bytes: 0,
-				in_use: false,
-				languages: []
-			})),
-		llm_engine: true,
 		llm_devices: {},
 		llm_licence: {
 			name: 'Mistral 5 Ecosystem Open-Weight License',
 			url: 'https://huggingface.co/'
 		},
-		embedding_models: [],
-		embedding_engine: true,
-		decision_models: [],
-		decision_engine: true,
 		decision_licence: { name: 'LFM Open License v1.0', url: 'https://www.liquid.ai/lfm-license' },
 		can_work: true,
 		missing_cpu: [],

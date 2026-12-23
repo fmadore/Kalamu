@@ -12,14 +12,14 @@ use std::future::Future;
 use std::time::{Duration, Instant};
 
 use clap::Subcommand;
-use kalamu_offline::{ModelManager, OfflineError, UsabilityLevel, UsabilityReason};
+use kalamu_offline::{EngineName, ModelManager, OfflineError, UsabilityLevel, UsabilityReason};
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
 use crate::storage::size;
-use kalamu_shell::offline::{engines, hardware_and_usability, manager};
+use kalamu_shell::offline::{Engine, engines, hardware_and_usability, manager};
 use kalamu_shell::providers::Offline;
 
 #[derive(Subcommand)]
@@ -128,17 +128,13 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
             }),
         );
     }
-    let programs = [
-        ("cohere", offline.cohere.available()),
-        ("gigaam", offline.gigaam.available()),
-        ("ocr", offline.vision.available()),
-        ("language", offline.llm.available()),
-        ("decision", offline.llm.decides()),
-        ("embedding", offline.embedder.available()),
-    ];
-    for (engine, models) in engines(offline) {
-        let program = programs.iter().find(|(e, _)| *e == engine).map(|(_, a)| *a);
-        if program == Some(false) {
+    for Engine {
+        name: engine,
+        models,
+        available,
+    } in engines(offline)
+    {
+        if !available {
             out.say(
                 format!("{engine}: this copy of Kalamu does not carry the program it runs with"),
                 json!({ "event": "offline_engine", "engine": engine, "available": false }),
@@ -186,10 +182,10 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
                 }),
             );
         }
-        if engine == LANGUAGE {
+        if engine == EngineName::Language {
             llm_licence(out);
         }
-        if engine == DECISION {
+        if engine == EngineName::Decision {
             licence(out);
         }
     }
@@ -205,11 +201,6 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
     }
     Ok(Code::Done)
 }
-
-/// The offline language models' engine, as `offline` names it.
-const LANGUAGE: &str = "language";
-/// The decision models' engine, as `offline` names it.
-const DECISION: &str = "decision";
 
 /// Mistral 5 Nano's licence, named, linked and said in plain words: not a free licence, so each
 /// researcher reads its limit before downloading.
@@ -228,7 +219,7 @@ fn llm_licence(out: Out) {
         ),
         json!({
             "event": "offline_licence",
-            "engine": LANGUAGE,
+            "engine": EngineName::Language,
             "licence": name,
             "url": url,
             "free": false,
@@ -255,7 +246,7 @@ fn licence(out: Out) {
         ),
         json!({
             "event": "offline_licence",
-            "engine": DECISION,
+            "engine": EngineName::Decision,
             "licence": name,
             "url": url,
             "free": false,

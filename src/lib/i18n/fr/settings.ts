@@ -3,6 +3,9 @@
 
 import type { Messages } from '../en/index.js';
 
+const speechCpu = (missing: string) =>
+	`Il manque à ce processeur ${missing}, dont la transcription hors ligne a besoin. Utilisez plutôt un modèle en ligne.`;
+
 export const settings: Messages['settings'] = {
 	title: 'Paramètres',
 	lede: 'Clés, modèles hors ligne, Ollama et autres serveurs, traitement, apparence et langue, stockage, dépenses.',
@@ -28,18 +31,6 @@ export const settings: Messages['settings'] = {
 		rateLimit: 'limite requêtes par minute débit quota ralentir api',
 		offline: 'hors ligne local privé confidentiel télécharger modèle sur cet ordinateur',
 		graphics: 'gpu carte graphique processeur graphique cuda vulkan metal accélération matérielle',
-		whisper: 'whisper audio parole transcription enregistrement voix entretien local',
-		cohere: 'cohere transcribe audio parole transcription enregistrement entretien',
-		gigaam:
-			'gigaam audio parole transcription enregistrement entretien asie centrale caucase kazakh kirghize ouzbek tadjik turkmène azéri russe',
-		diarisation: 'locuteurs diarisation identification entretien qui parle pyannote',
-		tesseract: 'tesseract ocr imprimé numérisation scan pdf langue données de langue extraction',
-		ocr: 'ocr htr vision numérisation scan manuscrit journal colonnes tableaux extraction',
-		llm: 'llm modèle de langue analyse table des matières correction gemma qwen mistral nemochonk ia locale',
-		decision:
-			'décision rapide tri filtrage classification d1-2b liquid nemotron nvidia openmdw licence',
-		embedding:
-			'recherche par le sens recherche sémantique plongements vecteurs carte embeddinggemma',
 		ollama: 'ollama serveur local université établissement auto-hébergé openai tunnel ssh adresse',
 		addServer: 'ajouter un serveur connecter ollama compatible openai adresse',
 		theme: 'apparence mode sombre mode clair thème couleur système',
@@ -192,30 +183,85 @@ export const settings: Messages['settings'] = {
 	ollamaHint:
 		'Les modèles ci-dessus ont été choisis et mesurés pour Kalamu. Pour un modèle plus grand ou différent, Ollama en fait tourner bien d’autres sur cet ordinateur, et vos fichiers y restent : ajoutez-le comme serveur. Kalamu essaie chacun de ses modèles par trois petites requêtes avant de le proposer ; c’est donc à vous de juger de ce qu’il vaut.',
 	ollamaOpen: 'Ajouter Ollama comme serveur',
-	whisperTitle: 'Transcription avec Whisper',
-	cohereTitle: 'Transcription avec Cohere Transcribe 2',
-	cohereHint:
-		'Tourne sur le processeur. Dans ses quatorze langues, il est souvent plus rapide et plus précis que Whisper, mais il ne sait pas prendre une liste de vocabulaire ni traduire en anglais. Nano convient à la plupart des ordinateurs.',
-	cohereNoEngine:
-		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner Cohere Transcribe 2 : les installateurs et la version du Store le contiennent.',
-	gigaamTitle: 'Transcription avec GigaAM Multilingual',
-	gigaamHint:
-		'Tourne sur le processeur. Il transcrit le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène, les langues du Caucase et le russe, là où Whisper est faible ou échoue. Il ne sait pas prendre une liste de vocabulaire ni traduire en anglais.',
-	gigaamNoEngine:
-		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner GigaAM : les installateurs et la version du Store le contiennent.',
-	diarisationTitle: 'Identification des locuteurs',
-	diarisationHint:
-		'Deux petits modèles, pyannote-segmentation-3.0 et WeSpeaker ResNet34-LM, qui indiquent qui parle quand, avec Whisper, Cohere Transcribe 2 ou GigaAM. Ils tournent sur le processeur.',
 	diarisationName: 'Identification des locuteurs',
-	tesseractTitle: 'Extraction de texte avec Tesseract',
+	engines: {
+		whisper: {
+			title: 'Transcription avec Whisper',
+			hint: 'Plus lent que les modèles en ligne. Large v3 Turbo convient à la plupart des ordinateurs ; téléchargez Identification des locuteurs ci-dessous pour identifier les locuteurs hors ligne.',
+			keywords: 'whisper audio parole transcription enregistrement voix entretien local',
+			cpu: speechCpu
+		},
+		cohere: {
+			title: 'Transcription avec Cohere Transcribe 2',
+			hint: 'Tourne sur le processeur. Dans ses quatorze langues, il est souvent plus rapide et plus précis que Whisper, mais il ne sait pas prendre une liste de vocabulaire ni traduire en anglais. Nano convient à la plupart des ordinateurs.',
+			noEngine:
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner Cohere Transcribe 2 : les installateurs et la version du Store le contiennent.',
+			keywords: 'cohere transcribe audio parole transcription enregistrement entretien',
+			cpu: speechCpu
+		},
+		gigaam: {
+			title: 'Transcription avec GigaAM Multilingual',
+			hint: 'Tourne sur le processeur. Il transcrit le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène, les langues du Caucase et le russe, là où Whisper est faible ou échoue. Il ne sait pas prendre une liste de vocabulaire ni traduire en anglais.',
+			noEngine:
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner GigaAM : les installateurs et la version du Store le contiennent.',
+			keywords:
+				'gigaam audio parole transcription enregistrement entretien asie centrale caucase kazakh kirghize ouzbek tadjik turkmène azéri russe',
+			cpu: speechCpu
+		},
+		diarisation: {
+			title: 'Identification des locuteurs',
+			hint: 'Deux petits modèles, pyannote-segmentation-3.0 et WeSpeaker ResNet34-LM, qui indiquent qui parle quand, avec Whisper, Cohere Transcribe 2 ou GigaAM. Ils tournent sur le processeur.',
+			keywords: 'locuteurs diarisation identification entretien qui parle pyannote'
+		},
+		tesseract: {
+			title: 'Extraction de texte avec Tesseract',
+			keywords: 'tesseract ocr imprimé numérisation scan pdf langue données de langue extraction'
+		},
+		ocr: {
+			title: 'Extraction de texte avec des modèles OCR',
+			hint: 'De petits modèles de vision entraînés à lire des pages. Ils lisent bien mieux que Tesseract l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les mises en page mêlées, mais bien plus lentement : de quelques dizaines de secondes à plus d’une minute par page sur le processeur, plusieurs fois plus vite sur un processeur graphique. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page : comparez les pages douteuses avec Tesseract ou un modèle en ligne.',
+			noEngine:
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles OCR : les installateurs et la version du Store le contiennent.',
+			cpu: (missing: string) =>
+				`Il manque à ce processeur ${missing}, dont les modèles OCR hors ligne ont besoin. Utilisez plutôt Tesseract ou un modèle en ligne.`,
+			keywords: 'ocr htr vision numérisation scan manuscrit journal colonnes tableaux extraction'
+		},
+		language: {
+			title: 'Analyses avec des modèles de langue',
+			hint: 'Modèles de langue sélectionnés (Gemma 4 et Qwen 4 sous Apache 2.0, plus Mistral 5 Nano sous la Mistral 5 Ecosystem Open-Weight License), pour les analyses, les tables des matières, les corrections et les traductions. Le modèle reste chargé en mémoire pendant un traitement, puis se décharge une fois inactif. Même les plus grands modèles restent en dessous des meilleurs modèles en ligne : vérifiez un échantillon. Ils lisent des textes d’environ 11 000 mots au plus et des pages photographiées ; pour analyser un PDF, extrayez d’abord son texte.',
+			noEngine:
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles de langue hors ligne : les installateurs et la version du Store le contiennent.',
+			cpu: (missing: string) =>
+				`Il manque à ce processeur ${missing}, dont les modèles de langue hors ligne ont besoin. Utilisez plutôt un modèle en ligne.`,
+			keywords:
+				'llm modèle de langue analyse table des matières correction gemma qwen mistral nemochonk ia locale'
+		},
+		decision: {
+			title: 'Décisions rapides',
+			hint: 'Répondent par des probabilités aux questions fermées d’une décision rapide, sur cet ordinateur : rien n’est envoyé nulle part. d1-2B (textes, images et pages de PDF) et d1-Omni-2B (qui ajoute l’audio) de Liquid AI conviennent aux ordinateurs de 8 Go ; Nemotron 3.5 Decision 8B de NVIDIA (texte seul, licence ouverte permissive OpenMDW-1.1) est quatre fois plus grand et convient dès 16 Go. Chacun lit au plus environ 4 000 mots d’un texte à la fois, tourne sur le processeur ou avec Metal sur un Mac, et reste chargé pendant qu’un traitement tourne.',
+			noEngine:
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner le modèle de décision hors ligne : les installateurs et la version du Store le contiennent.',
+			cpu: (missing: string) =>
+				`Il manque à ce processeur ${missing}, dont le modèle de décision hors ligne a besoin. Utilisez plutôt Gemini Decision 2.`,
+			keywords:
+				'décision rapide tri filtrage classification d1-2b liquid nemotron nvidia openmdw licence'
+		},
+		embedding: {
+			title: 'Recherche par le sens',
+			hint: 'Permet à la recherche d’un projet de trouver des passages d’après ce qu’ils veulent dire, pas seulement d’après leurs mots, et dessine la carte de ses documents. Il est rapide, même sur le processeur, et demande moins d’un gigaoctet de mémoire libre pendant qu’il travaille.',
+			noEngine:
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner la recherche par le sens hors ligne : les installateurs et la version du Store le contiennent.',
+			cpu: (missing: string) =>
+				`Il manque à ce processeur ${missing}, dont la recherche par le sens hors ligne a besoin. Choisissez plutôt un modèle en ligne pour elle.`,
+			keywords:
+				'recherche par le sens recherche sémantique plongements vecteurs carte embeddinggemma'
+		}
+	},
 	tesseractHint: (version: string) =>
 		`Tesseract ${version}, intégré à Kalamu, est fait pour l’imprimé net : l’écriture manuscrite, les pages pâlies ou abîmées et les mises en page complexes se lisent mieux avec un modèle en ligne. Il lui faut d’environ une seconde à plusieurs secondes par page. Il ne détecte pas la langue : téléchargez chaque langue que vous lisez, puis choisissez-la dans Nouveau traitement.`,
 	latinScript: (languages: string) =>
 		`Langues écrites en lettres latines sans modèle propre : ${languages}`,
 	noLanguageData: 'Aucune langue téléchargée pour l’instant.',
-	ocrTitle: 'Extraction de texte avec des modèles OCR',
-	ocrHint:
-		'De petits modèles de vision entraînés à lire des pages. Ils lisent bien mieux que Tesseract l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les mises en page mêlées, mais bien plus lentement : de quelques dizaines de secondes à plus d’une minute par page sur le processeur, plusieurs fois plus vite sur un processeur graphique. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page : comparez les pages douteuses avec Tesseract ou un modèle en ligne.',
 	goodFor: 'Convient pour :',
 	ocrSpeed: (seconds: number, graphics: boolean) =>
 		`Sur cet ordinateur${graphics ? ', avec son processeur graphique' : ''} : environ ${seconds} s par page, d’après les dernières pages lues.`,
@@ -228,20 +274,9 @@ export const settings: Messages['settings'] = {
 	graphicsDeviceHint:
 		'Kalamu prend une carte graphique avant une puce graphique intégrée et, parmi les cartes, celle qui a le plus de mémoire ; choisissez-en une autre pour laisser celle-ci libre, ou quand l’autre est plus rapide. Le changement s’applique dès la page, l’enregistrement ou la requête suivants. Si la carte choisie n’est plus trouvée, Kalamu revient à son propre choix.',
 	ocrNotTimed: 'Pas encore mesuré sur cet ordinateur : les premières pages lues le diront.',
-	ocrNoEngine:
-		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles OCR : les installateurs et la version du Store le contiennent.',
-	ocrCpu: (missing: string) =>
-		`Il manque à ce processeur ${missing}, dont les modèles OCR hors ligne ont besoin. Utilisez plutôt Tesseract ou un modèle en ligne.`,
-	llmTitle: 'Analyses avec des modèles de langue',
-	llmHint:
-		'Modèles de langue sélectionnés (Gemma 4 et Qwen 4 sous Apache 2.0, plus Mistral 5 Nano sous la Mistral 5 Ecosystem Open-Weight License), pour les analyses, les tables des matières, les corrections et les traductions. Le modèle reste chargé en mémoire pendant un traitement, puis se décharge une fois inactif. Même les plus grands modèles restent en dessous des meilleurs modèles en ligne : vérifiez un échantillon. Ils lisent des textes d’environ 11 000 mots au plus et des pages photographiées ; pour analyser un PDF, extrayez d’abord son texte.',
 	/** Beside Mistral 5 Nano in the language models section: its licence is not a free one. */
 	llmLicence: (name: string) =>
 		`Licence non libre (Mistral 5 Nano) : Mistral le publie sous la ${name}. Tout le monde peut s’en servir pour la recherche, l’enseignement ou tout autre travail, sauf qu’une licence commerciale de Mistral est requise pour une activité de modèle en tant que service (Model as a Service) ou pour une organisation dont le chiffre d’affaires cumulé, filiales comprises, dépasse 1 milliard de dollars américains sur 12 mois consécutifs. Kalamu ne distribue pas le modèle : il est téléchargé depuis Hugging Face (ggml-org), sous cette licence. Gemma 4 et Qwen 4 sont sous Apache 2.0.`,
-	llmNoEngine:
-		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles de langue hors ligne : les installateurs et la version du Store le contiennent.',
-	llmCpu: (missing: string) =>
-		`Il manque à ce processeur ${missing}, dont les modèles de langue hors ligne ont besoin. Utilisez plutôt un modèle en ligne.`,
 	addLanguageModel: 'Autres modèles de langue (pour les ordinateurs avec plus de mémoire)',
 	findLanguageModel: 'Choisir un modèle de langue plus grand',
 	noLanguageModelFound: 'Aucun modèle de langue correspondant.',
@@ -250,26 +285,12 @@ export const settings: Messages['settings'] = {
 		`${name} est recommandé pour ${needGb} Go de mémoire ou plus, alors que cet ordinateur en a ${hasGb} Go. Il risque de manquer de mémoire ou de bloquer. Le télécharger quand même ?`,
 	downloadAnyway: 'Télécharger quand même',
 	cancel: 'Annuler',
-	embeddingTitle: 'Recherche par le sens',
-	embeddingHint:
-		'Permet à la recherche d’un projet de trouver des passages d’après ce qu’ils veulent dire, pas seulement d’après leurs mots, et dessine la carte de ses documents. Il est rapide, même sur le processeur, et demande moins d’un gigaoctet de mémoire libre pendant qu’il travaille.',
-	embeddingNoEngine:
-		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner la recherche par le sens hors ligne : les installateurs et la version du Store le contiennent.',
-	embeddingCpu: (missing: string) =>
-		`Il manque à ce processeur ${missing}, dont la recherche par le sens hors ligne a besoin. Choisissez plutôt un modèle en ligne pour elle.`,
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
 		'Le modèle de Google qui rapproche les textes de sens voisin, dans plus d’une centaine de langues. Ajoutez le projecteur multimodal ci-dessous pour vectoriser images, audio et vidéo dans le même espace.',
 	embeddingMediaName: 'EmbeddingGemma 2 — images, audio et vidéo',
 	embeddingMediaDescription:
 		'Encodeurs vision et audio facultatifs pour EmbeddingGemma 2 (nécessite EmbeddingGemma 2 ci-dessus). Vectorise images, enregistrements et images vidéo sur cet ordinateur dans le même espace que le texte ; demande environ 1,5 Go de mémoire libre pendant qu’il travaille.',
-	decisionTitle: 'Décisions rapides',
-	decisionHint:
-		'Répondent par des probabilités aux questions fermées d’une décision rapide, sur cet ordinateur : rien n’est envoyé nulle part. d1-2B (textes, images et pages de PDF) et d1-Omni-2B (qui ajoute l’audio) de Liquid AI conviennent aux ordinateurs de 8 Go ; Nemotron 3.5 Decision 8B de NVIDIA (texte seul, licence ouverte permissive OpenMDW-1.1) est quatre fois plus grand et convient dès 16 Go. Chacun lit au plus environ 4 000 mots d’un texte à la fois, tourne sur le processeur ou avec Metal sur un Mac, et reste chargé pendant qu’un traitement tourne.',
-	decisionNoEngine:
-		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner le modèle de décision hors ligne : les installateurs et la version du Store le contiennent.',
-	decisionCpu: (missing: string) =>
-		`Il manque à ce processeur ${missing}, dont le modèle de décision hors ligne a besoin. Utilisez plutôt Gemini Decision 2.`,
 	/** Beside Liquid AI's decision models: their licence is not a free one. */
 	decisionLicence: (name: string) =>
 		`Licence non libre (d1-2B et d1-Omni-2B) : Liquid AI les publie sous la ${name}. Tout le monde peut s’en servir pour la recherche, l’enseignement ou tout autre travail non commercial. L’usage commercial n’est permis qu’aux personnes et aux organisations dont le chiffre d’affaires annuel, filiales comprises, est inférieur à 10 millions de dollars américains ; une association à but non lucratif reconnue n’a pas cette limite pour un usage non commercial ou de recherche. Kalamu ne distribue pas ces modèles : ils sont téléchargés depuis les dépôts de Liquid AI, sous cette licence. Nemotron 3.5 Decision 8B est sous la licence ouverte permissive OpenMDW-1.1 de NVIDIA.`,
@@ -279,10 +300,6 @@ export const settings: Messages['settings'] = {
 	findLanguageData: 'Chercher une langue par son nom',
 	oneDownload:
 		'Un téléchargement à la fois : le suivant pourra commencer une fois celui-ci terminé.',
-	offlineHint:
-		'Plus lent que les modèles en ligne. Large v3 Turbo convient à la plupart des ordinateurs ; téléchargez Identification des locuteurs ci-dessous pour identifier les locuteurs hors ligne.',
-	offlineCpu: (missing: string) =>
-		`Il manque à ce processeur ${missing}, dont la transcription hors ligne a besoin. Utilisez plutôt un modèle en ligne.`,
 	modelInstalled: 'Téléchargé',
 	modelMissing: 'Non téléchargé',
 	modelDownloading: (pct: number) => `Téléchargement… ${pct} %`,

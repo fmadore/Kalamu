@@ -11,6 +11,7 @@
 import type { Blocker } from '../bindings/Blocker.js';
 import type { CannotRun } from '../bindings/CannotRun.js';
 import type { Catalog } from '../bindings/Catalog.js';
+import type { EngineName } from '../bindings/EngineName.js';
 import type { ExampleWorkflowAsk } from '../bindings/ExampleWorkflowAsk.js';
 import type { ExportFormat } from '../bindings/ExportFormat.js';
 import type { KeyStatus } from '../bindings/KeyStatus.js';
@@ -35,6 +36,7 @@ import type { WorkflowExample } from '../bindings/WorkflowExample.js';
 import type { WorkflowStep } from '../bindings/WorkflowStep.js';
 import { staysHere } from '../catalogText.js';
 import { LAYOUT_FORMATS, rulesFor, TIMED_FORMATS } from '../newJob.js';
+import { allOf, engineOf, modelsOf } from '../offlineList.js';
 import {
 	acceptsPrompt,
 	asksQuestion,
@@ -76,23 +78,17 @@ export function readinessOf(
 	offline: OfflineStatus
 ): MockReadiness {
 	const installed = new Set<string>(
-		[
-			...offline.models,
-			...offline.cohere_models,
-			...offline.gigaam_models,
-			...offline.ocr_models,
-			...offline.llm_models,
-			...offline.decision_models
-		]
+		allOf(offline)
 			.filter((m) => m.installed)
 			.map((m) => m.id)
 	);
+	const carries = (name: EngineName) => engineOf(offline, name)?.available ?? false;
 	const engines: Record<string, boolean> = {
-		whisper: true,
-		'cohere-transcribe': offline.transcribe_engine,
-		gigaam: offline.transcribe_engine,
-		'local-ocr': offline.ocr_engine,
-		'local-llm': offline.llm_engine
+		whisper: carries('whisper'),
+		'cohere-transcribe': carries('cohere'),
+		gigaam: carries('gigaam'),
+		'local-ocr': carries('ocr'),
+		'local-llm': carries('language')
 	};
 	const local = (provider: string) => catalog.providers.some((p) => p.id === provider && p.local);
 	return {
@@ -105,7 +101,7 @@ export function readinessOf(
 			return installed.has(model) ? null : 'not_downloaded';
 		},
 		speakersMissing: (request) =>
-			local(request.provider) && !offline.diarisation_models.some((m) => m.installed)
+			local(request.provider) && !modelsOf(offline, 'diarisation').some((m) => m.installed)
 	};
 }
 

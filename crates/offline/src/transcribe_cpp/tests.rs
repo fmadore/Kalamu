@@ -22,8 +22,6 @@ fn provider(dir: &std::path::Path, helper: Option<PathBuf>) -> TranscribeCpp {
     TranscribeCpp::new(&COHERE_FAMILY, dir.to_owned(), helper, None)
 }
 
-const FAMILIES: [&Family; 2] = [&COHERE_FAMILY, &GIGAAM_FAMILY];
-
 #[test]
 fn model_sets_pin_valid_hashes_and_silero_vad() {
     assert_eq!((COHERE.files.len(), GIGAAM.files.len()), (2, 1));

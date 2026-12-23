@@ -19,6 +19,7 @@
 	import { acceptsPrompt, findModel, readsImages, replacedModel } from '#lib/newJobModels.js';
 	import { messages, shownName } from '#lib/i18n/index.js';
 	import { forget, go, guardDraft, returnTo } from '#lib/nav.svelte.js';
+	import { modelsOf } from '#lib/offlineList.js';
 	import { app, type FromProject } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { baseName } from '#lib/paths.js';
@@ -141,8 +142,9 @@
 			const found = all.find((x) => x.id === workflowId);
 			let opened = blankWorkflow();
 			if (!found && example) {
-				const installedLanguages =
-					app.offline?.language_data.filter((d) => d.installed).flatMap((d) => d.languages) ?? [];
+				const installedLanguages = modelsOf(app.offline, 'tesseract')
+					.filter((d) => d.installed)
+					.flatMap((d) => d.languages);
 				const uiLang = m.locale.tag.slice(0, 2);
 				const defaultLanguage =
 					installedLanguages.find((code) => code === uiLang) ?? installedLanguages[0] ?? uiLang;

@@ -18,7 +18,6 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import type { Server } from 'node:http';
 import { chromium, type Browser, type Page } from '@playwright/test';
-// @ts-expect-error: a plain Node script without types.
 import { start as startStandIn } from '../scripts/app-driven/stand-in.mjs';
 
 const repo = resolve(import.meta.dirname, '..');

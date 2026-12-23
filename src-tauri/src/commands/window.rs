@@ -133,16 +133,17 @@ pub fn release_before_exit(app: &AppHandle) {
     let Some(state) = app.try_state::<AppState>() else {
         return;
     };
-    if !state.whisper.release(RELEASE_WAIT) {
+    let offline = &state.offline;
+    if !offline.whisper.release(RELEASE_WAIT) {
         tracing::warn!("Whisper was still transcribing as the app exited");
     }
-    if !state.cohere.release(RELEASE_WAIT) {
-        tracing::warn!("Cohere Transcribe was still transcribing as the app exited");
+    for transcriber in &offline.transcribers {
+        if !transcriber.release(RELEASE_WAIT) {
+            let name = transcriber.family().name;
+            tracing::warn!("{name} was still transcribing as the app exited");
+        }
     }
-    if !state.gigaam.release(RELEASE_WAIT) {
-        tracing::warn!("GigaAM was still transcribing as the app exited");
-    }
-    if !state.diarizer.release(RELEASE_WAIT) {
+    if !offline.diarizer.release(RELEASE_WAIT) {
         tracing::warn!("Offline speaker diarisation was still running as the app exited");
     }
 }

@@ -38,7 +38,9 @@ use crate::transcription::{
     label_speakers, output, voice_detection,
 };
 
-pub use models::{COHERE, COHERE_FAMILY, COHERE_ID, Family, GIGAAM, GIGAAM_FAMILY, GIGAAM_ID};
+pub use models::{
+    COHERE, COHERE_FAMILY, COHERE_ID, FAMILIES, Family, GIGAAM, GIGAAM_FAMILY, GIGAAM_ID,
+};
 
 /// The helper's file name, beside the app's executable (Tauri's sidecar layout).
 const HELPER: &str = "transcribe-helper";
@@ -89,6 +91,11 @@ impl TranscribeCpp {
     pub fn locate_helper(dirs: &[PathBuf]) -> Option<PathBuf> {
         let name = format!("{HELPER}{}", std::env::consts::EXE_SUFFIX);
         dirs.iter().map(|dir| dir.join(&name)).find(|p| p.is_file())
+    }
+
+    /// The family it runs.
+    pub fn family(&self) -> &'static Family {
+        self.inner.family
     }
 
     pub fn models(&self) -> &ModelManager {

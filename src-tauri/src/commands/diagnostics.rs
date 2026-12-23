@@ -10,6 +10,7 @@
 
 use std::sync::Arc;
 
+use super::offline::OfflineEngine;
 use kalamu_diagnostics::DiagnosticsEntry;
 use kalamu_offline::ModelStatus;
 use tauri::{AppHandle, Manager, State};
@@ -78,6 +79,16 @@ impl Gathered {
                 .map(|m| m.id.clone())
                 .collect()
         };
+        // By engine: whether this copy carries its program, and the ids of what is downloaded.
+        let by_engine = |of: &dyn Fn(&OfflineEngine) -> serde_json::Value| {
+            offline
+                .engines
+                .iter()
+                .map(|engine| (engine.name.to_string(), of(engine)))
+                .collect::<serde_json::Map<_, _>>()
+        };
+        let available = by_engine(&|engine| engine.available.into());
+        let models = by_engine(&|engine| installed(&engine.models).into());
         let mut put = |key: &str, value: serde_json::Value| shared.put(key, value);
         put("copy", platform::copy_source().into());
         put("webview", tauri::webview_version().ok().into());
@@ -88,7 +99,7 @@ impl Gathered {
         );
         put(
             "whisper_graphics_processor",
-            state.whisper.graphics_processor().into(),
+            state.offline.whisper.graphics_processor().into(),
         );
         put(
             "graphics_processors",
@@ -97,23 +108,11 @@ impl Gathered {
         put(
             "engines",
             serde_json::json!({
-                "whisper_models": installed(&offline.models),
-                "transcribe_engine": offline.transcribe_engine,
-                "cohere_models": installed(&offline.cohere_models),
-                "gigaam_models": installed(&offline.gigaam_models),
-                "diarisation_models": installed(&offline.diarisation_models),
-                "language_data": installed(&offline.language_data),
-                "ocr_engine": offline.ocr_engine,
-                "ocr_models": installed(&offline.ocr_models),
+                "available": available,
+                "installed": models,
                 "ocr_devices": offline.ocr_devices,
                 "ocr_seconds_per_page": offline.ocr_seconds_per_page,
-                "language_model_engine": offline.llm_engine,
-                "language_models": installed(&offline.llm_models),
                 "language_model_devices": offline.llm_devices,
-                "decision_engine": offline.decision_engine,
-                "decision_models": installed(&offline.decision_models),
-                "embedding_engine": offline.embedding_engine,
-                "embedding_models": installed(&offline.embedding_models),
                 "missing_processor_features": offline.missing_cpu,
             }),
         );
@@ -121,7 +120,7 @@ impl Gathered {
         Self {
             shared,
             ffmpeg: state.engine.ffmpeg().cloned(),
-            llama: state.llama.clone(),
+            llama: state.offline.llama.clone(),
             servers: Vec::new(),
         }
     }
