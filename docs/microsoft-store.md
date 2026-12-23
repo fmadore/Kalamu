@@ -10,7 +10,7 @@ This follows what [Live Translation](https://github.com/fmadore/Live-translation
 the same Partner Center account (its `docs/microsoft-store.md`, `partner-center-walkthrough.md`,
 `store-updates.md` and `packaging-msix.md`); where Kalamu differs, the reason is given here.
 
-## Status (23 December 2026)
+## Status
 
 **Version 1.16.0 is live in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
 (product ID `9MXT5555BZ1H`, package version 1.16.0.0) since 16 December 2026. The next update is
@@ -65,7 +65,7 @@ this repository's notes, and Microsoft renumbers them from time to time.
 | 10.8.2 Payments outside Microsoft commerce | A voluntary donation through a secure third-party provider is allowed, and must be declared in Partner Center | The Buy Me a Coffee link unlocks nothing; tick the Product declaration and explain the link in the certification notes |
 | 11.2 and 10.1 Trademarks | Other companies' names only descriptively, no logos, no implied endorsement | Providers, YouTube and Word are named to say what the app works with; a trademark line ends the description |
 | 11.16 Live generative AI content | Disclose generative AI in the listing and in Partner Center; a way to report inappropriate output | The description and the Generative AI property say so; Report a problem opens GitHub's issue forms, `output.yml` among them |
-| 11.5 Offensive content | No offensive content in the app or its metadata, screenshots included | Screenshots and sample files show screened everyday material only; 1.4.0 was refused for a 1915 masthead ([Status](#status-8-december-2026)) |
+| 11.5 Offensive content | No offensive content in the app or its metadata, screenshots included | Screenshots and sample files show screened everyday material only; 1.4.0 was refused for a 1915 masthead ([Status](#status)) |
 | Licence terms | Microsoft's Standard Application License Terms forbid reverse engineering, which the LGPL (FFmpeg) must allow | Kalamu's own [licence terms](store-license-terms.md) in "Additional license terms" |
 
 ## What is done
