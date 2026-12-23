@@ -15,7 +15,8 @@ import {
 	setCurrency,
 	setLocale
 } from './index.js';
-import { CREDIT_URLS } from '../credits.js';
+import type { ModelInfo } from '../bindings/ModelInfo.js';
+import { CREDIT_URLS, licencesOf } from '../credits.js';
 
 /** Every key of a catalog, as dotted paths, with what each holds: text, a list or a function
  * of so many arguments. The type check catches a missing key; this also catches a list or a
@@ -94,6 +95,16 @@ describe('placeholders', () => {
 			expect(CREDIT_URLS).toHaveProperty(part.name);
 			expect(en.settings.creditNames).toHaveProperty(part.name);
 		}
+	});
+
+	it('names a licence for every download but a language of Tesseract', () => {
+		expect(licencesOf('ocr', undefined)).toEqual([]);
+		for (const engine of ['diarisation', 'embedding'] as const) {
+			expect(licencesOf(engine, undefined).every((l) => l.page.startsWith('https://'))).toBe(true);
+			expect(licencesOf(engine, undefined)).not.toEqual([]);
+		}
+		const own = { name: 'CC BY-SA 4.0', page: 'https://example.org' };
+		expect(licencesOf('ocr', { licence: own } as ModelInfo)).toEqual([own]);
 	});
 });
 

@@ -303,6 +303,15 @@ impl Reasoning {
     }
 }
 
+/// The licence of a model Kalamu does not ship but downloads when asked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ModelLicence {
+    pub name: String,
+    /// Its publisher's page, where the licence and the model's own account of itself are.
+    pub page: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ModelInfo {
@@ -322,6 +331,11 @@ pub struct ModelInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub good_for: Option<String>,
+    /// What a model downloaded to this computer is published under, and its publisher's page.
+    /// Every offline model has one. Older builds ignore the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub licence: Option<ModelLicence>,
     pub tasks: Vec<Task>,
     /// MIME types the model reads, for any of its tasks.
     pub inputs: Vec<String>,

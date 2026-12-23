@@ -43,8 +43,12 @@
 {/if}
 {#each rows as { status, name } (status.id)}
 	{@const asked = isWanted(status, wanted)}
-	{@const description = asked ? m.settings.askedByNewJob : ''}
-	{@render row({ status, name, goodFor: undefined, description, blocked: false }, asked)}
+	{@const notes = status.languages.map((code) => m.settings.languageDataNotes[code] ?? '')}
+	{@const description = [asked ? m.settings.askedByNewJob : '', ...notes].filter(Boolean).join(' ')}
+	{@render row(
+		{ status, name, goodFor: undefined, description, licences: [], blocked: false },
+		asked
+	)}
 {/each}
 {#if offered.length > 0}
 	<div class="add-language">

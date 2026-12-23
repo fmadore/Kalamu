@@ -43,29 +43,29 @@ pub(super) fn chat_body(
     } else {
         format!("{}\n", recipe.prompt)
     };
+    let mut content = vec![json!({
+        "type": "image_url",
+        "image_url": { "url": format!("data:{mime};base64,{encoded}") }
+    })];
+    if !recipe.prompt.is_empty() {
+        content.push(json!({ "type": "text", "text": prompt }));
+    }
     let mut messages = Vec::new();
     if let Some(system) = recipe.system_prompt {
         messages.push(json!({ "role": "system", "content": system }));
     }
-    messages.push(json!({
-        "role": "user",
-        "content": [
-            {
-                "type": "image_url",
-                "image_url": { "url": format!("data:{mime};base64,{encoded}") }
-            },
-            {
-                "type": "text",
-                "text": prompt
-            }
-        ]
-    }));
-    chat::streamed(json!({
+    messages.push(json!({ "role": "user", "content": content }));
+    let mut request = json!({
         "model": recipe.model,
         "messages": messages,
         "temperature": 0,
         "max_tokens": recipe.max_tokens,
-    }))
+    });
+    if let Some(repeats) = recipe.repeats {
+        request["repeat_penalty"] = json!(repeats.penalty);
+        request["repeat_last_n"] = json!(repeats.window);
+    }
+    chat::streamed(request)
 }
 
 /// A parsed OCR completion from `llama-server`.
@@ -153,6 +153,25 @@ mod tests {
             soma_msgs[1]["content"][1]["text"],
             "Parse the page into layout blocks with their text."
         );
+    }
+
+    /// The German handwriting model is given the page alone; the penalty its author asks for is
+    /// sent, and none to a model that does not.
+    #[test]
+    fn a_model_without_an_instruction_is_sent_the_page_alone() {
+        let body = |model: &str| -> Value {
+            let recipe = recipe(model).unwrap();
+            serde_json::from_slice(&chat_body(recipe, b"img", "image/png").unwrap()).unwrap()
+        };
+        let german = body("german-handwriting-1b");
+        let parts = german["messages"][0]["content"].as_array().unwrap();
+        assert_eq!(parts.len(), 1);
+        assert_eq!(parts[0]["type"], "image_url");
+        assert_eq!(german["repeat_penalty"], 1.1);
+        assert_eq!(german["repeat_last_n"], 20);
+        let nuqta = body("nuqta-ocr-0.8b");
+        assert!(nuqta.get("repeat_penalty").is_none());
+        assert_eq!(nuqta["messages"][0]["content"].as_array().unwrap().len(), 2);
     }
 
     #[test]

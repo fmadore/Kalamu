@@ -1,6 +1,7 @@
 //! Offline OCR vision models on this computer: text extraction from page images with
-//! vision-language models (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite), for the print and
-//! handwriting Tesseract reads badly (degraded type, old newspapers in columns, mixed layouts,
+//! vision-language models (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite, and three trained for one
+//! material: German handwriting, printed Arabic, Urdu), for the print and handwriting Tesseract
+//! reads badly (degraded type, old newspapers in columns, mixed layouts,
 //! tables), with nothing sent anywhere and no key.
 //!
 //! On CPU, Apple Silicon Metal, and Windows/Linux Vulkan, the models run warm inside Kalamu's
@@ -13,7 +14,7 @@
 //!
 //! These models write text, not word positions. LightOnOCR-3, asked for its `grounding` mode,
 //! places each block of text on the page, which gives ALTO and a searchable PDF as Mistral OCR's
-//! blocks do; Soma-1X Lite returns `<block>` regions; GLM-OCR returns the text alone. Language
+//! blocks do; Soma-1X Lite returns `<block>` regions; the others return the text alone. Language
 //! models can also write text that is not on the page; the catalogue's descriptions say so.
 
 mod answer;
@@ -33,13 +34,13 @@ use kalamu_core::{
 use crate::cpu::{self, threads};
 use crate::device::{Placement, Speeds};
 use crate::host::{LlamaHost, Work, fingerprint, lock};
-use crate::llama::{PageFile, SILENCE, page_image};
+use crate::llama::{PageFile, PageSize, SILENCE, page_image_at};
 use crate::llama_server::{
     Server, Wanted, Warm, off_the_runtime, same_device, take_turn, version_of,
 };
 use crate::models::{ModelFile, ModelManager};
 
-use answer::{blocks, grounded, without_runaway};
+use answer::{blocks, grounded, lines, plain, without_runaway};
 use command::{chat_body, parse_reply, server_arguments};
 use models::{RECIPES, Reading, Recipe, recipe};
 pub use models::{VISION, VISION_MODELS};
@@ -152,7 +153,10 @@ fn arguments(
     // `<__media__>` places the image, the instruction follows it, and a line break ends it as the
     // models' own chat templates do (`<|image_pad|>grounding\n<|im_end|>`): without it
     // LightOnOCR ignored `grounding` and wrote no block positions.
-    let prompt = format!("<__media__>{}\n", recipe.prompt);
+    let prompt = match recipe.prompt {
+        "" => "<__media__>".to_owned(),
+        prompt => format!("<__media__>{prompt}\n"),
+    };
     let mut args = vec![
         "-m".to_owned(),
         path(model),
@@ -187,6 +191,12 @@ fn arguments(
         // largest image `--image-max-tokens` allows.
         "--no-warmup".to_owned(),
     ];
+    if let Some(repeats) = recipe.repeats {
+        args.push("--repeat-penalty".to_owned());
+        args.push(repeats.penalty.to_string());
+        args.push("--repeat-last-n".to_owned());
+        args.push(repeats.window.to_string());
+    }
     if let Some(sys) = recipe.system_prompt {
         args.push("-sys".to_owned());
         args.push(sys.to_owned());
@@ -238,9 +248,23 @@ impl Provider for Vision {
             RequestSetting::new("instruction", recipe.prompt),
             RequestSetting::new("temperature", 0),
             RequestSetting::new("max_output_tokens", recipe.max_tokens),
-            RequestSetting::new("image_max_side", recipe.max_side),
-            RequestSetting::new("image_max_tokens", recipe.image_max_tokens),
         ];
+        match recipe.size {
+            PageSize::Longest(side) => settings.push(RequestSetting::new("image_max_side", side)),
+            PageSize::Page(pixels) => settings.push(RequestSetting::new("image_pixels", pixels)),
+            PageSize::Between(least, most) => {
+                settings.push(RequestSetting::new("image_least_pixels", least));
+                settings.push(RequestSetting::new("image_most_pixels", most));
+            }
+        }
+        settings.push(RequestSetting::new(
+            "image_max_tokens",
+            recipe.image_max_tokens,
+        ));
+        if let Some(repeats) = recipe.repeats {
+            settings.push(RequestSetting::new("repeat_penalty", repeats.penalty));
+            settings.push(RequestSetting::new("repeat_last_n", repeats.window));
+        }
         if let Some(encoder) = file.pair {
             settings.push(RequestSetting::new("encoder_file", encoder.file));
             settings.push(RequestSetting::new("encoder_sha256", encoder.sha256));
@@ -286,7 +310,7 @@ impl Provider for Vision {
         let (raw_text, truncated, version) = off_the_runtime("The offline OCR model", move || {
             // Before the turn, so the page is ready when the one before it ends and the model
             // does not wait while it is made smaller: a second for a newspaper page.
-            let (image, extension) = page_image(&bytes, &mime, recipe.max_side)?;
+            let (image, extension) = page_image_at(&bytes, &mime, recipe.size)?;
             // Where `sent_settings` said, just before, that this page would be read. Asked here,
             // off the runtime's workers: it may wait for the graphics builds to list their
             // devices.
@@ -400,7 +424,8 @@ impl Provider for Vision {
         let (text, regions) = match recipe.reading {
             Reading::Grounded => grounded(&answer),
             Reading::Blocks => blocks(&answer),
-            Reading::Plain => (answer.trim().to_owned(), Vec::new()),
+            Reading::Plain => (plain(&answer), Vec::new()),
+            Reading::Lines => (lines(&answer), Vec::new()),
         };
         Ok(ProcessOutput {
             decisions: Vec::new(),

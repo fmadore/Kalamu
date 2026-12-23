@@ -422,6 +422,10 @@ impl Provider for Tesseract {
     fn sent_settings(&self, request: &ProcessRequest<'_>, _batched: bool) -> Vec<RequestSetting> {
         let mut settings = self.request_settings(request.task, request.model, request.tuning);
         if let Ok(files) = data_for(request.languages) {
+            // The data's own source, where it is not the one every language has.
+            for setting in settings.iter_mut().filter(|s| s.name == "language_data") {
+                *setting = RequestSetting::new("language_data", tessdata::revision(&files));
+            }
             settings.push(RequestSetting::new("languages", names(&files)));
         }
         if let Some(dpi) = drawn_resolution(&request.input.bytes) {
@@ -442,6 +446,7 @@ impl Provider for Tesseract {
             )));
         }
         let files = data_for(request.languages)?;
+        let data = tessdata::revision(&files);
         self.start_janitor();
         let inner = self.inner.clone();
         let bytes = request.input.bytes.clone();
@@ -479,7 +484,7 @@ impl Provider for Tesseract {
                 pages: 1,
                 ..Usage::default()
             },
-            model_version: Some(format!("tesseract-{} {DATA_REVISION}", Self::version())),
+            model_version: Some(format!("tesseract-{} {data}", Self::version())),
             fields: Vec::new(),
             regions,
             truncated: false,

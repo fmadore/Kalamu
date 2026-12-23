@@ -25,7 +25,9 @@ directement l’écriture manuscrite et les numérisations abîmées.
 Hors ligne, **Tesseract** lit gratuitement l’imprimé net et donne à chaque mot sa place sur la
 page. Pour l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les archives en langues
 africaines, trois modèles de vision faits pour l’OCR (**LightOnOCR-3** 1B & 4B, **GLM-OCR** et
-**Soma-1X Lite**) fonctionnent aussi hors ligne. Voir
+**Soma-1X Lite**) fonctionnent aussi hors ligne. Les manuscrits allemands, l’arabe imprimé, l’ourdou
+imprimé et les imprimés hébreux anciens ont chacun
+[leur propre modèle](offline.md#des-modeles-pour-une-seule-ecriture). Voir
 [Travailler hors ligne](offline.md).
 
 ![Une page manuscrite à côté de sa transcription](../../store/screenshots/windows/fr/03-handwriting.png)

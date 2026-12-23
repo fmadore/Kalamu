@@ -16,8 +16,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    Catalog, LanguageHints, LanguageSupport, Limits, ModelInfo, ModelStatus, Pricing, Tier,
-    Translation,
+    Catalog, LanguageHints, LanguageSupport, Limits, ModelInfo, ModelLicence, ModelStatus, Pricing,
+    Tier, Translation,
 };
 
 /// A decision model as the catalogue file writes it: what `models` entries say where it
@@ -36,6 +36,9 @@ pub struct DecisionEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub good_for: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub licence: Option<ModelLicence>,
     /// MIME types the model reads.
     pub inputs: Vec<String>,
     pub status: ModelStatus,
@@ -121,6 +124,7 @@ impl From<DecisionEntry> for DecisionModel {
             description: e.description,
             summary: e.summary,
             good_for: e.good_for,
+            licence: e.licence,
             tasks: vec![Task::QuickDecision],
             inputs: e.inputs,
             inputs_by_task: Default::default(),
@@ -185,6 +189,7 @@ impl From<DecisionModel> for DecisionEntry {
             description: m.description,
             summary: m.summary,
             good_for: m.good_for,
+            licence: m.licence,
             inputs: m.inputs,
             status: m.status,
             tier: m.tier,

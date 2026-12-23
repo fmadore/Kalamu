@@ -8,7 +8,8 @@ export const locale: Messages['locale'] = { name: 'Français', tag: 'fr' };
 /** Languages a model lists that the system has no name for. */
 export const languageNames: Messages['languageNames'] = {
 	kea: 'capverdien',
-	rup: 'aroumain'
+	rup: 'aroumain',
+	'he-x-oldprint': 'hébreu (imprimés anciens)'
 } as Record<string, string>;
 
 export const app: Messages['app'] = {

@@ -46,6 +46,8 @@ entry true in the pull request that changes its crate.
 
 ## `catalog`
 
+- What each model is, reads, costs and suits, and the licence each downloaded one is published
+  under, read from there by Settings, the command line and the third-party notices (`model.rs`).
 - Model catalogue: loading, refreshing, capability queries (tasks, inputs, languages, limits,
   prices), and each model's line: the successor its provider names, retired models, ids once
   used (aliases).

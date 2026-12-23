@@ -26,14 +26,46 @@ connexion Internet et de l’espace disque.
 | Les enregistrements (14 langues) | **Cohere Transcribe 2** (Nano et 2B) | Tourne sur le processeur ; souvent plus rapide et plus précis que Whisper dans ses 14 langues (anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen, vietnamien). Sans liste de vocabulaire ni traduction. Un traitement dans une autre langue est refusé à son démarrage : choisissez alors Whisper ou un modèle en ligne. |
 | Les enregistrements (Asie centrale, Caucase, russe) | **GigaAM Multilingual v2** (828 Mo) | Tourne sur le processeur. Transcrit le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène, que Whisper lit à peine, ainsi que l’azéri, le tatar, le bachkir, l’arménien, le géorgien, le biélorusse, le russe, l’anglais, le français, l’allemand, l’espagnol, l’italien, le néerlandais, le polonais, le portugais et le roumain. Sans liste de vocabulaire ni traduction, et un traitement dans une autre langue est refusé, comme avec Cohere Transcribe 2. |
 | Identification des locuteurs (hors ligne) | **Identification des locuteurs** (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM`, 33 Mo) | Identifie les locuteurs sur cet ordinateur avec Whisper, Cohere Transcribe 2 ou GigaAM, quand **Identifier les locuteurs** est coché dans **Nouveau traitement**. Tourne sur le processeur. |
-| L’imprimé net | **Tesseract** | Rapide, gratuit, chaque mot avec sa place sur la page. Les données se téléchargent langue par langue, dont le kazakh, le kirghize, l’ouzbek (latin ou cyrillique), le tadjik, l’ouïghour, le mongol et le pachto. Ne lit pas l’écriture manuscrite. |
+| L’imprimé net | **Tesseract** | Rapide, gratuit, chaque mot avec sa place sur la page. Les données se téléchargent langue par langue, dont le kazakh, le kirghize, l’ouzbek (latin ou cyrillique), le tadjik, l’ouïghour, le mongol et le pachto, et **hébreu (imprimés anciens)** à côté de l’hébreu. Ne lit pas l’écriture manuscrite. |
 | L’imprimé abîmé, les colonnes, les tableaux, les langues africaines et les archives | **LightOnOCR-3** (1B et 4B), **GLM-OCR**, **Soma-1X Lite** | Modèles de vision gardés chargés en mémoire d’une page à l’autre. Bien meilleurs que Tesseract sur les pages difficiles, mais bien plus lents sur le processeur. **LightOnOCR-3 1B** (1,1 Go), **LightOnOCR-3 4B** (4,8 Go, recommandé dès 16 Go, le plus précis sur les archives et les manuscrits) et **Soma-1X Lite** (2,7 Go, entraîné pour dix langues africaines, les manuscrits et les archives) placent chaque bloc sur la page (ALTO, PAGE XML, PDF interrogeable) ; **GLM-OCR** (1,4 Go) excelle sur les langues CJK, les tableaux et les formules sans boîtes de mise en page. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page. |
+| Les manuscrits allemands, l’arabe imprimé, l’ourdou imprimé | **Historic German Handwriting 1B**, **Nuqta OCR 0.8B**, **Urdu Nastaliq OCR 2B** | Un modèle pour chacun, meilleur sur son matériau que les modèles ci-dessus et fait pour rien d’autre : voir [plus bas](#des-modeles-pour-une-seule-ecriture). Ils rendent le texte seul, sans son emplacement sur la page. |
 | La recherche par le sens | **EmbeddingGemma 2** (+ projecteur multimodal facultatif, 555 Mo) | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte), avec un projecteur vision et audio facultatif pour vectoriser localement images, audio et vidéo dans le même espace. |
 | Les analyses, les tables des matières, la correction, la traduction | **Gemma 4** (E2B, E4B, 12B, 26B-A4B, 31B), **Qwen 4** (35B-A3B) et **Mistral 5 Nano** (95B-A7B, aperçu) | Modèles de langue sélectionnés selon la mémoire (8 à 96 Go+), gardés chargés pendant un traitement. Gemma 4 et Qwen 4 sont sous licence Apache 2.0 ; Mistral 5 Nano (55,2 Go, 96 Go+) est sous la licence non libre *Mistral 5 Ecosystem Open-Weight License* (licence commerciale requise pour un service de modèle ou un chiffre d’affaires supérieur à 1 milliard de dollars par an). Plus solides dans les grandes tailles, tout en restant en dessous des meilleurs modèles en ligne : vérifiez un échantillon. |
 | Les décisions rapides | **d1-2B** (2,0 Go) et **d1-Omni-2B** (2,2 Go, Liquid AI), **Nemotron 3.5 Decision 8B** (5,8 Go, NVIDIA) | Répondent par des probabilités aux questions fermées d’une [décision rapide](quick-decision.md) : **d1-2B** pour les textes, images et pages de PDF ; **d1-Omni-2B** ajoute les enregistrements audio (fiable sur les événements sonores et la langue parlée, moins sûr sur de longs passages parlés) ; **Nemotron 3.5 Decision 8B** (16 Go+, licence ouverte permissive OpenMDW-1.1) est quatre fois plus grand pour les corpus texte seul. Les modèles de Liquid AI sont sous licence non libre : voir [plus bas](#decisions-rapides-sur-cet-ordinateur). |
 
 Rien n’est envoyé nulle part et rien n’est facturé. Le prix à payer, c’est le temps, et pour les
 modèles de langue, la qualité.
+
+## Des modèles pour une seule écriture {#des-modeles-pour-une-seule-ecriture}
+
+Quatre téléchargements sont faits pour un seul type de page. Chacun le lit mieux que les modèles
+généraux, et rien d’autre. Essayez d’abord quelques pages à vous, à côté du modèle que vous
+utilisez : **Nouveau traitement** peut lancer les deux sur les mêmes pages
+([Comparer des modèles](review.md#comparer-des-modeles)).
+
+| Pour | Téléchargement | Ce qu’ont montré les essais de Kalamu |
+| --- | --- | --- |
+| Les manuscrits en allemand, surtout du XIXe siècle, en Kurrent ou en écriture latine | **Historic German Handwriting 1B**, 1,5 Go (Bernd Straub, CC BY-SA 4.0) | Deux pages de procès-verbaux suisses : 16 % et 31 % des caractères faux, contre 33 % et 45 % avec LightOnOCR-3 1B. Lisible, à corriger en regard de la page. |
+| L’arabe imprimé, vocalisé ou non | **Nuqta OCR 0.8B**, 1,1 Go (Apache 2.0) | 0,4 % des caractères faux sur une page nette, contre 3 % avec Tesseract, et 4 à 16 % sur trois pages plus difficiles, contre 32 à 77 %. Sur des manuscrits, il a sauté des lignes et inventé du texte : prenez pour eux un modèle en ligne. |
+| L’ourdou imprimé moderne en nastaliq | **Urdu Nastaliq OCR 2B**, 2,7 Go (Apache 2.0) | 3 à 9 % des caractères faux sur des coupures de presse, contre 35 % avec Tesseract. Lent sur un processeur. Les livres anciens n’ont pas été mesurés. |
+| Les imprimés hébreux anciens, en caractères carrés | **hébreu (imprimés anciens)**, 3,6 Mo, une langue de Tesseract (HeOCR R8b, Apache 2.0) | 79 à 88 % des mots justes dans des livres rabbiniques de 1794 à 1935, contre 62 à 78 % avec **hébreu**. Pour les numérisations et photographies de pages récentes, gardez **hébreu**. Ni points-voyelles ni lettres latines : ajoutez **anglais** quand la page en contient. |
+
+Ce sont de petits échantillons, quelques pages chacun. Les trois premiers écrivent le texte seul,
+sans son emplacement sur la page : ils ne donnent donc ni ALTO, ni PAGE XML, ni PDF interrogeable ;
+**hébreu (imprimés anciens)** les donne, comme toute langue de Tesseract. Comme tout modèle de
+langue, les trois premiers peuvent écrire du texte qui n’est pas sur la page.
+
+**Historic German Handwriting 1B** garde l’orthographe et les lignes de la page, et note les gestes
+du scripteur par des signes que Kalamu laisse tels quels :
+
+| Signe | Sens |
+| --- | --- |
+| `⟦…⟧` | biffé |
+| `⟨…⟩` | inséré |
+| `〔…〕` | souligné |
+| `⌈…⌉` et `⌊…⌋` | en exposant, en indice |
+| `⌈+⌉` | le signe d’insertion du scripteur lui-même |
+| `▨` | un endroit que le modèle n’a pas pu lire |
 
 ## Télécharger un modèle
 
@@ -47,7 +79,8 @@ aucun compte n’est nécessaire, et une fois téléchargé un modèle fonctionn
 internet), par ce qui est déjà sur votre ordinateur (*Sur cet ordinateur : 5 modèles et 2 langues
 pour Tesseract, 8,4 Go*, ou *Rien n’est encore téléchargé.*) et par la mémoire et le processeur
 graphique détectés (*Cet ordinateur : 16 Go de mémoire · …*). Chaque modèle commence
-par une ligne, **Convient pour :**, qui dit à quels documents il convient. Il affiche aussi une pastille
+par une ligne, **Convient pour :**, qui dit à quels documents il convient, et finit par sa **Licence :**, un
+lien vers la page de son éditeur. Il affiche aussi une pastille
 d’estimation selon votre matériel : **Confortable** (vert — tient aisément dans la mémoire unifiée
 ou graphique), **Lent ou juste** (jaune — tient en mémoire vive, mais tourne en partie ou en
 totalité sur le processeur, ou avec peu de marge) ou **Trop lourd** (rouge — dépasse la mémoire de
@@ -75,7 +108,7 @@ langues des documents ne sont pas choisies et téléchargées, **Lancer** reste 
 pourquoi juste en dessous.
 
 Depuis un terminal, `kalamu-cli offline download` télécharge les mêmes fichiers depuis les mêmes
-sources : voyez [Les modèles hors ligne](command-line-settings.md#hors-ligne).
+sources, et `kalamu-cli models` dit à quoi chacun convient et sa licence : voyez [Les modèles hors ligne](command-line-settings.md#hors-ligne).
 
 ## Décisions rapides sur cet ordinateur {#decisions-rapides-sur-cet-ordinateur}
 

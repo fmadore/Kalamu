@@ -2,6 +2,7 @@
 
 use crate::device::Backend;
 use crate::hardware::MemoryRequirement;
+use crate::llama::PageSize;
 use crate::models::{ModelFile, ModelSet};
 
 /// LightOnOCR-3 1B (Apache 2.0), converted to GGUF by prithivMLmods; LightOn publishes no GGUF
@@ -18,6 +19,16 @@ const GLM: &str =
 /// Soma-1X Lite 2B (Apache 2.0), Amini's own Q8_0 GGUF conversion (Amini advises against 4-bit
 /// quantisation because layout detection degrades).
 const SOMA: &str = "https://huggingface.co/AminiTech/Soma-1X-lite-GGUF/resolve/1f69046c9f5e9cd3c5004cbcfe233ac845274812";
+
+/// LightOnOCR-3 1B fine-tuned on whole pages of German handwriting, most of 1820 to 1880, by
+/// Bernd Straub (CC BY-SA 4.0), in the author's own conversion.
+const GERMAN: &str = "https://huggingface.co/b-straub/LightOnOCR-3-1B-Historic-German-Handwriting/resolve/88e5812e76894e89d95595ba67f5111661407726";
+/// Nuqta OCR 0.8B, printed Arabic with the vowel marks the page has (Apache 2.0), in its authors'
+/// own conversion. The 4B reads print no better and takes twice as long
+/// (docs/decisions/2026-12-23-specialist-ocr-models.md).
+const NUQTA: &str = "https://huggingface.co/SalahALHaismawi/Nuqta-Arabic-OCR-0.8B-GGUF/resolve/65f1372ac46f891145b453606af0659fd87e5913";
+/// Qwen3-VL 2B fine-tuned on Urdu in Nastaliq (Apache 2.0), in its author's own conversion.
+const URDU: &str = "https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF/resolve/09159ffbbd0d5b0efb63d832651136ea8d6ee3fd";
 
 /// Soma-1X Lite's trained system prompt, verbatim from `AminiTech/Soma-1X-lite-GGUF`.
 const SOMA_SYSTEM_PROMPT: &str = include_str!("soma_system_prompt.txt");
@@ -76,8 +87,41 @@ static SOMA_ENCODER: ModelFile = ModelFile {
     memory: None,
 };
 
+static GERMAN_ENCODER: ModelFile = ModelFile {
+    id: "german-handwriting-1b-encoder",
+    file: "mmproj-bf16.gguf",
+    bytes: 828_905_408,
+    sha256: "419421b9b894e7794e856087f729f7243ddbb3729db25dacda30525be60f545d",
+    source: GERMAN,
+    languages: &[],
+    pair: None,
+    memory: None,
+};
+
+static NUQTA_ENCODER: ModelFile = ModelFile {
+    id: "nuqta-ocr-0.8b-encoder",
+    file: "nuqta-ocr-0.8b-mmproj-f16.gguf",
+    bytes: 204_986_688,
+    sha256: "ca24aaf3a572147676411ba661f754eeadb66aa1daf8d133dc001e556370ed41",
+    source: NUQTA,
+    languages: &[],
+    pair: None,
+    memory: None,
+};
+
+static URDU_ENCODER: ModelFile = ModelFile {
+    id: "urdu-nastaliq-2b-encoder",
+    file: "urdu-ocr-2b-v3-mmproj-f16.gguf",
+    bytes: 819_394_912,
+    sha256: "f282698dbe50a592029cdb1f5a7eace8894936891848aa978912c180c5d48249",
+    source: URDU,
+    languages: &[],
+    pair: None,
+    memory: None,
+};
+
 /// The models, each with its image encoder. `id` is the model id in the catalogue.
-pub static VISION_MODELS: [ModelFile; 4] = [
+pub static VISION_MODELS: [ModelFile; 7] = [
     ModelFile {
         id: "lightonocr-3-1b",
         file: "LightOnOCR-3-1B.Q8_0.gguf",
@@ -118,6 +162,36 @@ pub static VISION_MODELS: [ModelFile; 4] = [
         pair: Some(&SOMA_ENCODER),
         memory: Some(MemoryRequirement::new(3.6, 8, true)),
     },
+    ModelFile {
+        id: "german-handwriting-1b",
+        file: "text-q8_0.gguf",
+        bytes: 639_443_296,
+        sha256: "94c54222e13e26a94a653fa157d329960e5783286cb198ac4e809fef59a2d681",
+        source: GERMAN,
+        languages: &[],
+        pair: Some(&GERMAN_ENCODER),
+        memory: Some(MemoryRequirement::new(3.5, 8, true)),
+    },
+    ModelFile {
+        id: "nuqta-ocr-0.8b",
+        file: "nuqta-ocr-0.8b-Q8_0.gguf",
+        bytes: 872_607_744,
+        sha256: "9e668a31aaaa0262134737262298d53f8240f390004f5ff72270334acc90532c",
+        source: NUQTA,
+        languages: &[],
+        pair: Some(&NUQTA_ENCODER),
+        memory: Some(MemoryRequirement::new(2.0, 8, true)),
+    },
+    ModelFile {
+        id: "urdu-nastaliq-2b",
+        file: "urdu-ocr-2b-v3-Q8_0.gguf",
+        bytes: 1_834_427_616,
+        sha256: "569cf9a54485a02b8731d31aaddff625980c8d2d30217c66d5b0bdd97455802b",
+        source: URDU,
+        languages: &[],
+        pair: Some(&URDU_ENCODER),
+        memory: Some(MemoryRequirement::new(4.4, 8, true)),
+    },
 ];
 
 pub static VISION: ModelSet = ModelSet {
@@ -136,6 +210,18 @@ pub(super) enum Reading {
     Blocks,
     /// Markdown for the whole page.
     Plain,
+    /// The page as it is written, a line for a line, with a sign of its own for a line break
+    /// inside a table's cell.
+    Lines,
+}
+
+/// How much less likely a word just written is made, for a model that otherwise writes the same
+/// words over and over on a page it reads badly.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Repeats {
+    pub penalty: f64,
+    /// How many of the last tokens count as just written.
+    pub window: u32,
 }
 
 /// How one model is asked to read a page: the fixed instruction it was trained with (they take
@@ -143,23 +229,26 @@ pub(super) enum Reading {
 #[derive(Debug)]
 pub(super) struct Recipe {
     pub model: &'static str,
+    /// Empty for a model that is given the page and nothing else.
     pub prompt: &'static str,
     /// Optional fixed system prompt passed through `-sys` (CLI) or `role: system` (server).
     pub system_prompt: Option<&'static str>,
     /// Optional Jinja chat template passed through `--chat-template` on the CLI fallback.
     pub chat_template: Option<&'static str>,
     pub reading: Reading,
-    /// The longest side of the page image sent, in pixels. The engine resizes larger images to
-    /// what the model's encoder takes anyway; sending them smaller saves the time.
-    pub max_side: u32,
+    /// The size the page image is sent at. The engine resizes larger images to what the model's
+    /// encoder takes anyway; sending them smaller saves the time.
+    pub size: PageSize,
     /// The most tokens the page image may take (`--image-max-tokens`): as many as a page of
-    /// `max_side` makes, so the engine never makes it smaller. llama.cpp 1.2.0 caps an image at
+    /// `size` makes, so the engine never makes it smaller. llama.cpp 1.2.0 caps an image at
     /// 2,116 tokens unless told otherwise, where b12110 let GLM-OCR take 4,096 and LightOnOCR-3
     /// as many as its longest side gave; with this the page is read at the size it was
     /// (docs/decisions/2026-12-17-llama-cpp-1-2-0.md).
     pub image_max_tokens: u32,
     /// The most tokens this model's answer may run to (`-n` / `max_tokens`).
     pub max_tokens: u32,
+    /// Against words written over and over, where its authors ask for it.
+    pub repeats: Option<Repeats>,
     /// Context window (`-c`): room for any system prompt, the page image's tokens and `max_tokens`.
     pub context: u32,
     pub quantisation: &'static str,
@@ -176,7 +265,7 @@ const MAX_TOKENS: u32 = 6144;
 /// `image_max_tokens`) and the answer.
 const CONTEXT: u32 = 10_240;
 
-pub(super) const RECIPES: [Recipe; 4] = [
+pub(super) const RECIPES: [Recipe; 7] = [
     // LightOn's own advice: pages at about 1540 pixels on their longest side. Its encoder
     // (`lightonocr`) makes a token of 28 pixels square (patches of 14, merged two by two), and
     // its preprocessing keeps the longest side at 1540, so a page takes at most 55 × 55 tokens.
@@ -186,9 +275,10 @@ pub(super) const RECIPES: [Recipe; 4] = [
         system_prompt: None,
         chat_template: None,
         reading: Reading::Grounded,
-        max_side: 1540,
+        size: PageSize::Longest(1540),
         image_max_tokens: 55 * 55,
         max_tokens: MAX_TOKENS,
+        repeats: None,
         context: CONTEXT,
         quantisation: "Q8_0",
         graphics: &[Backend::Vulkan],
@@ -203,9 +293,10 @@ pub(super) const RECIPES: [Recipe; 4] = [
         system_prompt: None,
         chat_template: None,
         reading: Reading::Grounded,
-        max_side: 1540,
+        size: PageSize::Longest(1540),
         image_max_tokens: 55 * 55,
         max_tokens: MAX_TOKENS,
+        repeats: None,
         context: CONTEXT,
         quantisation: "Q8_0",
         graphics: &[Backend::Vulkan],
@@ -218,9 +309,10 @@ pub(super) const RECIPES: [Recipe; 4] = [
         system_prompt: None,
         chat_template: None,
         reading: Reading::Plain,
-        max_side: 1800,
+        size: PageSize::Longest(1800),
         image_max_tokens: 64 * 64,
         max_tokens: MAX_TOKENS,
+        repeats: None,
         context: CONTEXT,
         quantisation: "Q8_0",
         graphics: &[Backend::Vulkan, Backend::OpenCl],
@@ -235,10 +327,66 @@ pub(super) const RECIPES: [Recipe; 4] = [
         system_prompt: Some(SOMA_SYSTEM_PROMPT),
         chat_template: Some(SOMA_CHAT_TEMPLATE),
         reading: Reading::Blocks,
-        max_side: 1792,
+        size: PageSize::Longest(1792),
         image_max_tokens: 56 * 56,
         max_tokens: MAX_TOKENS,
+        repeats: None,
         context: 12_288,
+        quantisation: "Q8_0",
+        graphics: &[Backend::Vulkan],
+    },
+    // The German handwriting model takes the page alone, at LightOnOCR-3's size, and keeps its
+    // author's guard against runaway pages: a penalty over the last twenty tokens only, which
+    // leaves a form's repeated words alone.
+    Recipe {
+        model: "german-handwriting-1b",
+        prompt: "",
+        system_prompt: None,
+        chat_template: None,
+        reading: Reading::Lines,
+        size: PageSize::Longest(1540),
+        image_max_tokens: 55 * 55,
+        max_tokens: MAX_TOKENS,
+        repeats: Some(Repeats {
+            penalty: 1.1,
+            window: 20,
+        }),
+        context: CONTEXT,
+        quantisation: "Q8_0",
+        graphics: &[Backend::Vulkan],
+    },
+    // Nuqta was trained on pages of 2.4 megapixels, and a small scan sent as it is costs it many
+    // words. At 32 pixels square a token, such a page takes about 2,350.
+    Recipe {
+        model: "nuqta-ocr-0.8b",
+        prompt: "Transcribe the Arabic text in this image exactly as written. Include only the diacritics (tashkeel) that are visible in the image.",
+        system_prompt: None,
+        chat_template: None,
+        reading: Reading::Plain,
+        size: PageSize::Page(2_400_000),
+        image_max_tokens: 64 * 64,
+        max_tokens: MAX_TOKENS,
+        repeats: None,
+        context: CONTEXT,
+        quantisation: "Q8_0",
+        graphics: &[Backend::Vulkan],
+    },
+    // Nastaliq's letters are small for their line: a cutting under 1.6 megapixels is made larger
+    // so that a letter fills more than one of the encoder's squares of 32 pixels.
+    Recipe {
+        model: "urdu-nastaliq-2b",
+        prompt: "Read the Urdu text in this image and write it out exactly, in Urdu script. Keep the original words and punctuation. Output only the text, nothing else.",
+        system_prompt: None,
+        chat_template: None,
+        reading: Reading::Plain,
+        size: PageSize::Between(1_600_000, 2_400_000),
+        image_max_tokens: 64 * 64,
+        max_tokens: MAX_TOKENS,
+        repeats: Some(Repeats {
+            penalty: 1.05,
+            window: 64,
+        }),
+        context: CONTEXT,
         quantisation: "Q8_0",
         graphics: &[Backend::Vulkan],
     },

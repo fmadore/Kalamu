@@ -1,6 +1,6 @@
 # llama.cpp, bundled for the offline OCR and language models
 
-Kalamu runs its offline OCR models (LightOnOCR-3, GLM-OCR) in llama.cpp's multimodal program,
+Kalamu runs its offline OCR models in llama.cpp's multimodal program,
 `llama-mtmd-cli`, shipped next to the app's executable as FFmpeg is and started once per page.
 Its offline language models read texts and page images in llama.cpp's server, `llama-server`,
 kept warm between requests
@@ -57,8 +57,8 @@ was, and the device is used again. A run that hangs there gives the device up at
 ([decision](decisions/2026-11-10-offline-robustness.md)).
 
 The OpenCL build is asked the same way and keeps the Adreno only. Each model lists the graphics
-builds it was measured correct with (`graphics` in `crates/offline/src/vision/mod.rs` and
-`llm/mod.rs`): LightOnOCR-3 the Vulkan build, GLM-OCR the Vulkan and OpenCL builds, the Gemma models
+builds it was measured correct with (`graphics` in `crates/offline/src/vision/models.rs` and
+`llm/models.rs`): LightOnOCR-3 the Vulkan build, GLM-OCR the Vulkan and OpenCL builds, the Gemma models
 the Vulkan build. The OCR models put every layer on the device (`-ngl 99`); the Gemma models,
 several times larger, as many as its memory holds beside their fixed context, the rest on the
 processor (`-ngl auto --fit on`), so a card with little memory of its own still speeds them up.

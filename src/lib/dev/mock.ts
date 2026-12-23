@@ -425,6 +425,7 @@ export function installMock(): void {
 								['tesseract-fra', ['fr'], 3_972_885, true],
 								['tesseract-eng', ['en'], 15_400_601, true],
 								['tesseract-ara', ['ar'], 12_603_724, false],
+								['tesseract-heocr-r8b', ['he-x-oldprint'], 3_633_477, false],
 								['tesseract-latin', ['ha', 'mos', 'wo', 'bm', 'dyu'], 101_402_885, false]
 							].map(([id, languages, bytes, installed]) => ({
 								id: id as string,
@@ -446,7 +447,10 @@ export function installMock(): void {
 								['lightonocr-3-1b', 1_088_895_872, true, 0],
 								['lightonocr-3-4b', 4_849_297_920, false, 0],
 								['glm-ocr', 1_434_837_056, false, 512_000_000],
-								['soma-1x-lite', 2_680_238_368, false, 0]
+								['soma-1x-lite', 2_680_238_368, false, 0],
+								['german-handwriting-1b', 1_468_348_704, false, 0],
+								['nuqta-ocr-0.8b', 1_077_594_432, false, 0],
+								['urdu-nastaliq-2b', 2_653_822_528, false, 0]
 							].map(([id, bytes, installed, kept]) => ({
 								id: id as string,
 								bytes: bytes as number,
@@ -548,7 +552,10 @@ export function installMock(): void {
 						'lightonocr-3-1b': 'cpu',
 						'lightonocr-3-4b': 'cpu',
 						'glm-ocr': 'cpu',
-						'soma-1x-lite': 'cpu'
+						'soma-1x-lite': 'cpu',
+						'german-handwriting-1b': 'cpu',
+						'nuqta-ocr-0.8b': 'cpu',
+						'urdu-nastaliq-2b': 'cpu'
 					},
 					ocr_graphics_processor:
 						cardChosen !== null && cards.includes(cardChosen) ? cardChosen : (cards[0] ?? null),

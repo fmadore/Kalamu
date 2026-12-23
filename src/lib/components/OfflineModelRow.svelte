@@ -2,8 +2,10 @@
 	// One model of Settings › Offline models: its name, size and state, what it is good for, its
 	// download's progress, and its one button (download, continue, stop or remove) at the end of
 	// the row, under the words in a narrow window.
+	import ExternalLink from './ExternalLink.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import UsabilityBadge from './UsabilityBadge.svelte';
+	import type { ModelLicence } from '#lib/bindings/ModelLicence.js';
 	import type { ModelUsability } from '#lib/bindings/ModelUsability.js';
 	import type { OfflineModel } from '#lib/bindings/OfflineModel.js';
 	import { describeError } from '#lib/errors.js';
@@ -18,6 +20,7 @@
 		name,
 		goodFor,
 		description,
+		licences,
 		blocked,
 		asked = false,
 		downloading,
@@ -33,6 +36,8 @@
 		/** The material or the work it suits best, before its description. */
 		goodFor: string | undefined;
 		description: string;
+		/** What it is published under, each with its publisher's page. */
+		licences: ModelLicence[];
 		/** Its engine is missing, or this processor cannot run it. */
 		blocked: boolean;
 		/** A language New job asked for: brought into view and focused. */
@@ -86,6 +91,14 @@
 		{/if}
 		{#if description}
 			<p class="muted small">{description}</p>
+		{/if}
+		{#if licences.length > 0}
+			<p class="muted small">
+				{m.settings.licence}
+				{#each licences as licence, i (licence.page)}{i > 0 ? ', ' : ''}<ExternalLink
+						href={licence.page}>{licence.name}</ExternalLink
+					>{/each}
+			</p>
 		{/if}
 		{#if s?.downloading || stopped}
 			<ProgressBar done={received} total={size} label={name} />

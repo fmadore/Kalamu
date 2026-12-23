@@ -13,7 +13,8 @@ export function takesLanguage(model: ModelInfo | undefined): boolean {
 
 /**
  * The languages every chosen model can use. Models that read any language leave the whole
- * catalogue; a model with its own list (Whisper) narrows it.
+ * catalogue, but for what only a model naming it reads (Hebrew in older print); a model with
+ * its own list (Whisper) narrows it.
  */
 export function offeredLanguages(
 	catalog: Catalog,
@@ -22,7 +23,7 @@ export function offeredLanguages(
 	const lists = models.flatMap((m) =>
 		m && takesLanguage(m) && Array.isArray(m.languages) ? [m.languages] : []
 	);
-	if (lists.length === 0) return catalog.languages;
+	if (lists.length === 0) return catalog.languages.filter((l) => !l.named_only);
 	const [first, ...rest] = lists;
 	const codes = first.filter((code) => rest.every((list) => list.includes(code)));
 	return codes.map(
