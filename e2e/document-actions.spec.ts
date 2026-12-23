@@ -71,3 +71,24 @@ test('document actions apply to the visible selection and clearing filters resto
 	await expect(search).toHaveValue('');
 	await expect(main.getByRole('toolbar', { name: '4 selected' })).toBeVisible();
 });
+
+test('More opens again when pressed as soon as its menu has closed', async ({ page }) => {
+	await page.goto('/?mock&idle&view=project');
+	const main = page.getByRole('main');
+	await main.getByRole('checkbox', { name: 'Select all documents shown' }).check();
+	const more = main
+		.getByRole('toolbar', { name: '4 selected' })
+		.getByRole('button', { name: 'More', exact: true });
+	await more.press('Enter');
+	const menu = page.getByRole('menu');
+	await expect(menu).toBeVisible();
+	// Closed and pressed in one go: the menu is told that it closed only after the press.
+	await more.evaluate((button: HTMLElement) => {
+		document.querySelector<HTMLElement>('[role="menu"]:popover-open')!.hidePopover();
+		button.click();
+	});
+	await expect(menu.getByRole('menuitem').first()).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(menu).toHaveCount(0);
+	await expect(more).toBeFocused();
+});
