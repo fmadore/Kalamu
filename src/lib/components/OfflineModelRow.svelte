@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One model of Settings › Offline models: its name, size and state, what it is for, its
+	// One model of Settings › Offline models: its name, size and state, what it is good for, its
 	// download's progress, and its one button (download, continue, stop or remove) at the end of
 	// the row, under the words in a narrow window.
 	import ProgressBar from './ProgressBar.svelte';
@@ -16,6 +16,7 @@
 		status: s,
 		id,
 		name,
+		goodFor,
 		description,
 		blocked,
 		asked = false,
@@ -29,6 +30,8 @@
 		status: OfflineModel | undefined;
 		id: string;
 		name: string;
+		/** The material or the work it suits best, before its description. */
+		goodFor: string | undefined;
 		description: string;
 		/** Its engine is missing, or this processor cannot run it. */
 		blocked: boolean;
@@ -78,6 +81,9 @@
 				<span class="chip">{m.settings.modelMissing}</span>
 			{/if}
 		</div>
+		{#if goodFor}
+			<p class="small"><strong>{m.settings.goodFor}</strong> {goodFor}</p>
+		{/if}
 		{#if description}
 			<p class="muted small">{description}</p>
 		{/if}

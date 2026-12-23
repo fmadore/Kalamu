@@ -30,3 +30,15 @@ test('a download starting is shown at once, and no second one can be started', a
 	await expect(base).toContainText('Not downloaded');
 	await expect(e2b.getByRole('button', { name: 'Download', exact: true })).toBeEnabled();
 });
+
+test('each offline model says first what it is good for', async ({ page }) => {
+	await openMock(page, 'idle&view=settings');
+	const main = page.getByRole('main');
+	await main.getByRole('tab', { name: 'Offline models' }).click();
+	const soma = main
+		.locator('.model')
+		.filter({ has: page.getByText('Soma-1X Lite 2B', { exact: true }) });
+	await expect(soma.locator('.about > p').first()).toHaveText(
+		/^Good for: print, handwriting and archives in African languages/
+	);
+});

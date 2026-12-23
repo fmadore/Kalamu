@@ -33,6 +33,9 @@ pub struct DecisionEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub good_for: Option<String>,
     /// MIME types the model reads.
     pub inputs: Vec<String>,
     pub status: ModelStatus,
@@ -117,6 +120,7 @@ impl From<DecisionEntry> for DecisionModel {
             name: e.name,
             description: e.description,
             summary: e.summary,
+            good_for: e.good_for,
             tasks: vec![Task::QuickDecision],
             inputs: e.inputs,
             inputs_by_task: Default::default(),
@@ -180,6 +184,7 @@ impl From<DecisionModel> for DecisionEntry {
             name: m.name,
             description: m.description,
             summary: m.summary,
+            good_for: m.good_for,
             inputs: m.inputs,
             status: m.status,
             tier: m.tier,

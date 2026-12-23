@@ -478,6 +478,7 @@ impl OwnModel {
             // The interface words a server's models itself, from the provider's `own`.
             description: String::new(),
             summary: None,
+            good_for: None,
             tasks,
             inputs,
             inputs_by_task,

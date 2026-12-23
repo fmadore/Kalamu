@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-23",
-  "revision": 33,
+  "revision": 34,
   "latest_version": "2.2.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. exchange_rates are approximate units of each display currency per 1 USD (from ECB reference rates checked on the date above), used for display only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "exchange_rates": {
@@ -2333,6 +2333,7 @@
       "name": "Whisper Large v3 Turbo",
       "description": "Close to Large v3 accuracy at several times its speed; the best choice on most computers.",
       "summary": "Offline. The best choice on most computers. 574 MB.",
+      "good_for": "most recordings, in most languages: the one to try first.",
       "tasks": [
         "audio_transcription"
       ],
@@ -2388,7 +2389,8 @@
       "translations": {
         "fr": {
           "description": "Presque aussi précis que Large v3, plusieurs fois plus rapide ; le meilleur choix sur la plupart des ordinateurs.",
-          "summary": "Hors ligne. Le meilleur choix sur la plupart des ordinateurs. 574 Mo."
+          "summary": "Hors ligne. Le meilleur choix sur la plupart des ordinateurs. 574 Mo.",
+          "good_for": "la plupart des enregistrements, dans la plupart des langues : le premier à essayer."
         }
       }
     },
@@ -2398,6 +2400,7 @@
       "name": "Whisper Large v3",
       "description": "The most accurate Whisper, and the slowest: expect about real time on a laptop.",
       "summary": "Offline. The most accurate Whisper, and the slowest. 1.1 GB.",
+      "good_for": "difficult recordings, when accuracy matters more than time.",
       "tasks": [
         "audio_transcription"
       ],
@@ -2452,7 +2455,8 @@
       "translations": {
         "fr": {
           "description": "Le plus précis des Whisper, et le plus lent : comptez environ la durée de l’enregistrement sur un portable.",
-          "summary": "Hors ligne. Le Whisper le plus précis, et le plus lent. 1,1 Go."
+          "summary": "Hors ligne. Le Whisper le plus précis, et le plus lent. 1,1 Go.",
+          "good_for": "les enregistrements difficiles, quand la précision compte plus que le temps."
         }
       }
     },
@@ -2462,6 +2466,7 @@
       "name": "Whisper Small",
       "description": "Fast on any computer, for clear recordings in widely spoken languages.",
       "summary": "Offline. Fast, for clear recordings. 190 MB.",
+      "good_for": "clear recordings in widely spoken languages, on a slower computer.",
       "tasks": [
         "audio_transcription"
       ],
@@ -2516,7 +2521,8 @@
       "translations": {
         "fr": {
           "description": "Rapide sur tout ordinateur, pour des enregistrements clairs dans des langues très parlées.",
-          "summary": "Hors ligne. Rapide, pour des enregistrements clairs. 190 Mo."
+          "summary": "Hors ligne. Rapide, pour des enregistrements clairs. 190 Mo.",
+          "good_for": "les enregistrements clairs dans des langues répandues, sur un ordinateur plus lent."
         }
       }
     },
@@ -2526,6 +2532,7 @@
       "name": "Whisper Base",
       "description": "Very fast and rough: a quick look at what a recording contains.",
       "summary": "Offline. Very fast and rough, for a first look. 60 MB.",
+      "good_for": "a quick first look at what a recording contains.",
       "tasks": [
         "audio_transcription"
       ],
@@ -2580,7 +2587,8 @@
       "translations": {
         "fr": {
           "description": "Très rapide et approximatif : un premier aperçu de ce que contient un enregistrement.",
-          "summary": "Hors ligne. Très rapide et approximatif, pour un premier aperçu. 60 Mo."
+          "summary": "Hors ligne. Très rapide et approximatif, pour un premier aperçu. 60 Mo.",
+          "good_for": "un premier aperçu rapide de ce que contient un enregistrement."
         }
       }
     },
@@ -2590,6 +2598,7 @@
       "name": "Cohere Transcribe 2 Nano",
       "description": "Faster and often more accurate than Whisper Large v3 Turbo on its fourteen languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean, Vietnamese).",
       "summary": "Offline. Fast and accurate on 14 languages; runs on the processor. 528 MB.",
+      "good_for": "recordings in its fourteen languages, Arabic, French and German among them, without a graphics processor.",
       "tasks": [
         "audio_transcription"
       ],
@@ -2629,7 +2638,8 @@
       "translations": {
         "fr": {
           "description": "Plus rapide et souvent plus précis que Whisper Large v3 Turbo dans ses quatorze langues (anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen, vietnamien).",
-          "summary": "Hors ligne. Rapide et précis dans 14 langues ; tourne sur le processeur. 528 Mo."
+          "summary": "Hors ligne. Rapide et précis dans 14 langues ; tourne sur le processeur. 528 Mo.",
+          "good_for": "les enregistrements dans ses quatorze langues, dont l’arabe, le français et l’allemand, sans processeur graphique."
         }
       }
     },
@@ -2639,6 +2649,7 @@
       "name": "Cohere Transcribe 2",
       "description": "The larger 2B model: more accurate than Nano across its fourteen languages, and slower.",
       "summary": "Offline. Highest offline accuracy on 14 languages; slower on the processor. 1.4 GB.",
+      "good_for": "the most accurate offline transcription in the same fourteen languages.",
       "tasks": [
         "audio_transcription"
       ],
@@ -2676,7 +2687,8 @@
       "translations": {
         "fr": {
           "description": "Le grand modèle (2B) : plus précis que Nano dans ses quatorze langues, et plus lent.",
-          "summary": "Hors ligne. La meilleure précision hors ligne dans 14 langues ; plus lent. 1,4 Go."
+          "summary": "Hors ligne. La meilleure précision hors ligne dans 14 langues ; plus lent. 1,4 Go.",
+          "good_for": "la transcription hors ligne la plus précise dans ces mêmes quatorze langues."
         }
       }
     },
@@ -2686,6 +2698,7 @@
       "name": "Tesseract 5",
       "description": "For clean printed pages: each word comes back with its place on the page (ALTO, searchable PDF). Not for handwriting, and weak on damaged print, faded newspapers and complex layouts. From about a second to several seconds a page, depending on this computer's processor. Does not detect the language: each language chosen is downloaded once (3 to 15 MB; 100 MB for languages written in Latin letters without a model of their own, such as Hausa, Mooré or Wolof).",
       "summary": "Offline and free, for clean printed pages; not for handwriting.",
+      "good_for": "clean printed pages, with the place of each word on the page.",
       "tasks": [
         "text_extraction"
       ],
@@ -2753,7 +2766,8 @@
       "translations": {
         "fr": {
           "description": "Pour les pages imprimées nettes : chaque mot revient avec son emplacement sur la page (ALTO, PDF interrogeable). Pas pour l’écriture manuscrite, et faible sur l’imprimé abîmé, les journaux pâlis et les mises en page complexes. D’environ une seconde à plusieurs secondes par page, selon le processeur de cet ordinateur. Ne détecte pas la langue : chaque langue choisie se télécharge une fois (3 à 15 Mo ; 100 Mo pour les langues écrites en lettres latines sans modèle propre, comme le haoussa, le mooré ou le wolof).",
-          "summary": "Hors ligne et gratuit, pour les pages imprimées nettes ; pas pour l’écriture manuscrite."
+          "summary": "Hors ligne et gratuit, pour les pages imprimées nettes ; pas pour l’écriture manuscrite.",
+          "good_for": "les pages imprimées nettes, avec la place de chaque mot sur la page."
         }
       }
     },
@@ -2763,6 +2777,7 @@
       "name": "LightOnOCR-3 1B",
       "description": "Trained on whole pages, best in European languages: reads degraded print, old newspapers in columns, tables and forms, and places each block of text on the page (ALTO, searchable PDF, by block). Can write text that is not on the page.",
       "summary": "Offline. Degraded print, old newspapers and tables; slower. 1.1 GB.",
+      "good_for": "worn print, old newspapers in columns, tables and forms, in European languages.",
       "tasks": [
         "text_extraction"
       ],
@@ -2798,7 +2813,8 @@
       "translations": {
         "fr": {
           "description": "Entraîné sur des pages entières, au mieux dans les langues européennes : lit l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les formulaires, et place chaque bloc de texte sur la page (ALTO, PDF interrogeable, par bloc). Peut écrire du texte qui n’est pas sur la page.",
-          "summary": "Hors ligne. Imprimé abîmé, vieux journaux et tableaux ; plus lent. 1,1 Go."
+          "summary": "Hors ligne. Imprimé abîmé, vieux journaux et tableaux ; plus lent. 1,1 Go.",
+          "good_for": "l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les formulaires, dans les langues européennes."
         }
       }
     },
@@ -2808,6 +2824,7 @@
       "name": "LightOnOCR-3 4B",
       "description": "Flagship of the LightOnOCR-3 family (4B, Q8_0, Apache 2.0), for computers with 16 GB of memory or more: stronger than 1B on degraded archival print, historical handwriting, complex layouts and tables, while still placing each block on the page (ALTO, PAGE XML, searchable PDF). Needs about 6 GB of free memory. Can write text that is not on the page.",
       "summary": "Offline for 16 GB computers: strongest LightOnOCR, with layout blocks. 4.8 GB.",
+      "good_for": "the hardest printed pages, complex layouts and historical handwriting, in European languages.",
       "tasks": [
         "text_extraction"
       ],
@@ -2842,7 +2859,8 @@
       "translations": {
         "fr": {
           "description": "Le plus grand modèle de la famille LightOnOCR-3 (4 Md, Q8_0, Apache 2.0), pour les ordinateurs d’au moins 16 Go de mémoire : nettement plus précis que 1B sur l’imprimé ancien abîmé, l’écriture manuscrite, les mises en page complexes et les tableaux, tout en plaçant chaque bloc sur la page (ALTO, PAGE XML, PDF interrogeable). Demande environ 6 Go de mémoire libre. Peut écrire du texte qui n’est pas sur la page.",
-          "summary": "Hors ligne (16 Go+) : meilleur LightOnOCR, blocs de mise en page. 4,8 Go."
+          "summary": "Hors ligne (16 Go+) : meilleur LightOnOCR, blocs de mise en page. 4,8 Go.",
+          "good_for": "les imprimés les plus difficiles, les mises en page complexes et les manuscrits anciens, dans les langues européennes."
         }
       }
     },
@@ -2852,6 +2870,7 @@
       "name": "GLM-OCR",
       "description": "Strong on tables, formulas and Chinese, Japanese and Korean as well as European languages; returns the text alone, without its place on the page. Can write text that is not on the page.",
       "summary": "Offline. Tables, formulas, Chinese, Japanese, Korean; slower. 1.4 GB.",
+      "good_for": "tables, formulas, and pages in Chinese, Japanese or Korean.",
       "tasks": [
         "text_extraction"
       ],
@@ -2884,7 +2903,8 @@
       "translations": {
         "fr": {
           "description": "À l’aise avec les tableaux, les formules et le chinois, le japonais et le coréen comme avec les langues européennes ; rend le texte seul, sans son emplacement sur la page. Peut écrire du texte qui n’est pas sur la page.",
-          "summary": "Hors ligne. Tableaux, formules, chinois, japonais, coréen ; plus lent. 1,4 Go."
+          "summary": "Hors ligne. Tableaux, formules, chinois, japonais, coréen ; plus lent. 1,4 Go.",
+          "good_for": "les tableaux, les formules et les pages en chinois, japonais ou coréen."
         }
       }
     },
@@ -2894,6 +2914,7 @@
       "name": "Soma-1X Lite 2B",
       "description": "Amini's 2B document-parsing model, trained for African languages (Swahili, Yoruba, Hausa, Wolof, Lingala, Xhosa, Afrikaans, Kinyarwanda, Chichewa, Sango) as well as English, French and Spanish, historical archival scans, handwriting and tables; places each block of text on the page (ALTO, PAGE XML, searchable PDF, by block). Larger and slower than LightOnOCR-3; needs about 4–5 GB of free memory. Can write text that is not on the page.",
       "summary": "Offline. African languages, handwriting, archives and layout; slower. 2.7 GB.",
+      "good_for": "print, handwriting and archives in African languages: Hausa, Yoruba, Wolof, Swahili, Lingala and others.",
       "tasks": [
         "text_extraction"
       ],
@@ -2931,7 +2952,8 @@
       "translations": {
         "fr": {
           "description": "Modèle d’analyse de documents 2B d’Amini, entraîné pour les langues africaines (swahili, yoruba, haoussa, wolof, lingala, xhosa, afrikaans, kinyarwanda, chichewa, sango) ainsi que le français, l’anglais et l’espagnol, les archives, les manuscrits et les tableaux ; place chaque bloc de texte sur la page (ALTO, PAGE XML, PDF interrogeable, par bloc). Plus volumineux et plus lent que LightOnOCR-3 ; demande environ 4 à 5 Go de mémoire libre. Peut écrire du texte qui n’est pas sur la page.",
-          "summary": "Hors ligne. Langues africaines, manuscrits, archives et mise en page ; plus lent. 2,7 Go."
+          "summary": "Hors ligne. Langues africaines, manuscrits, archives et mise en page ; plus lent. 2,7 Go.",
+          "good_for": "imprimés, manuscrits et archives en langues africaines : haoussa, yoruba, wolof, swahili, lingala et d’autres."
         }
       }
     },
@@ -2941,6 +2963,7 @@
       "name": "Gemma 4 E4B",
       "description": "Default laptop Gemma model, best in widely spoken languages. Far weaker than cloud models, and can miss or invent names and facts. Needs about 7 GB of free memory while running.",
       "summary": "Offline laptop default; far weaker than cloud models. 6.1 GB.",
+      "good_for": "analyses, corrections and translations on an ordinary laptop, in widely spoken languages.",
       "tasks": [
         "analysis"
       ],
@@ -2969,7 +2992,8 @@
       "translations": {
         "fr": {
           "description": "Modèle Gemma par défaut pour portable, au mieux dans les langues très parlées. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 7 Go de mémoire libre.",
-          "summary": "Modèle hors ligne par défaut pour portable ; bien moins bon qu’en ligne. 6,1 Go."
+          "summary": "Modèle hors ligne par défaut pour portable ; bien moins bon qu’en ligne. 6,1 Go.",
+          "good_for": "les analyses, corrections et traductions sur un portable ordinaire, dans des langues répandues."
         }
       }
     },
@@ -2979,6 +3003,7 @@
       "name": "Gemma 4 E2B",
       "description": "The smallest Gemma, for 8 GB computers with less memory: faster than E4B, and noticeably weaker. Far weaker than cloud models, and can miss or invent names and facts. Needs about 5 GB of free memory.",
       "summary": "Offline. Smaller and faster than E4B, and weaker. 4.3 GB.",
+      "good_for": "short, simple analyses on a computer with little memory.",
       "tasks": [
         "analysis"
       ],
@@ -3005,7 +3030,8 @@
       "translations": {
         "fr": {
           "description": "Le plus petit des Gemma, pour les ordinateurs à 8 Go de mémoire : plus rapide que E4B, et nettement moins bon. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 5 Go de mémoire libre.",
-          "summary": "Hors ligne. Plus petit et plus rapide que E4B, et moins bon. 4,3 Go."
+          "summary": "Hors ligne. Plus petit et plus rapide que E4B, et moins bon. 4,3 Go.",
+          "good_for": "les analyses courtes et simples, sur un ordinateur qui a peu de mémoire."
         }
       }
     },
@@ -3015,6 +3041,7 @@
       "name": "Gemma 4 12B",
       "description": "Google’s 12-billion-parameter Gemma 4 (Q4_0 QAT), for 16 GB computers: noticeably stronger multilingual analyses, corrections and page reading than E4B. Still weaker than cloud models; check a sample. Needs about 9.5 GB of free memory.",
       "summary": "Offline for 16 GB computers: stronger than E4B. 7.2 GB.",
+      "good_for": "analyses and corrections in several languages, on a computer with 16 GB of memory.",
       "tasks": [
         "analysis"
       ],
@@ -3041,7 +3068,8 @@
       "translations": {
         "fr": {
           "description": "Gemma 4 12 milliards de paramètres de Google (Q4_0 QAT), pour les ordinateurs de 16 Go : analyses multilingues, corrections et lecture de pages nettement plus solides que E4B. Reste moins bon que les modèles en ligne ; vérifiez un échantillon. Demande environ 9,5 Go de mémoire libre.",
-          "summary": "Hors ligne pour ordinateurs de 16 Go : plus solide que E4B. 7,2 Go."
+          "summary": "Hors ligne pour ordinateurs de 16 Go : plus solide que E4B. 7,2 Go.",
+          "good_for": "les analyses et corrections en plusieurs langues, sur un ordinateur de 16 Go de mémoire."
         }
       }
     },
@@ -3051,6 +3079,7 @@
       "name": "Gemma 4 26B-A4B",
       "description": "Google’s mixture-of-experts Gemma 4 (26B total, 4B active, Q4_0 QAT), for 32 GB computers: stronger than 12B and roughly twice as fast on unified memory. Still weaker than top cloud models; check a sample. Needs about 17.5 GB of free memory.",
       "summary": "Offline for 32 GB computers: fast MoE, stronger than 12B. 15.6 GB.",
+      "good_for": "long series of analyses on a computer with 32 GB of memory: quick for its size.",
       "tasks": [
         "analysis"
       ],
@@ -3077,7 +3106,8 @@
       "translations": {
         "fr": {
           "description": "Gemma 4 à mélange d’experts de Google (26 Md au total, 4 Md actifs, Q4_0 QAT), pour les ordinateurs de 32 Go : plus fort que 12B et environ deux fois plus rapide sur mémoire unifiée. Reste en dessous des meilleurs modèles en ligne ; vérifiez un échantillon. Demande environ 17,5 Go de mémoire libre.",
-          "summary": "Hors ligne pour ordinateurs de 32 Go : MoE rapide, plus fort que 12B. 15,6 Go."
+          "summary": "Hors ligne pour ordinateurs de 32 Go : MoE rapide, plus fort que 12B. 15,6 Go.",
+          "good_for": "les longues séries d’analyses sur un ordinateur de 32 Go de mémoire : rapide pour sa taille."
         }
       }
     },
@@ -3087,6 +3117,7 @@
       "name": "Gemma 4 31B",
       "description": "Google’s dense Gemma 4 (31B, Q4_0 QAT, Apache 2.0), for 32–64 GB computers: slower than Gemma 4 26B-A4B, but stronger on nuanced historical analysis and translation when quality matters over speed. Needs about 24 GB of free memory.",
       "summary": "Offline for 32–64 GB computers: dense Gemma 4, higher quality, slower than 26B-A4B. 18.9 GB.",
+      "good_for": "nuanced historical analysis and translation, when quality matters more than speed.",
       "tasks": [
         "analysis"
       ],
@@ -3113,7 +3144,8 @@
       "translations": {
         "fr": {
           "description": "Gemma 4 dense de Google (31 Md, Q4_0 QAT, Apache 2.0), pour les ordinateurs de 32 à 64 Go : plus lent que Gemma 4 26B-A4B, mais plus solide pour l’analyse historique fine et la traduction lorsque la qualité prime sur la vitesse. Demande environ 24 Go de mémoire libre.",
-          "summary": "Hors ligne (32–64 Go) : Gemma 4 dense, plus précis que 26B-A4B. 18,9 Go."
+          "summary": "Hors ligne (32–64 Go) : Gemma 4 dense, plus précis que 26B-A4B. 18,9 Go.",
+          "good_for": "les analyses historiques nuancées et la traduction, quand la qualité compte plus que la vitesse."
         }
       }
     },
@@ -3123,6 +3155,7 @@
       "name": "Qwen 4 35B-A3B",
       "description": "Alibaba’s mixture-of-experts Qwen 4 (35B total, 3B active, Q4_K_M, Apache 2.0), for 64 GB computers: strong multilingual analyses, corrections and page reading on high-memory machines. Needs about 38 GB of free memory.",
       "summary": "Offline for 64 GB computers: strong multilingual MoE. 38.2 GB.",
+      "good_for": "analyses and corrections in many languages, on a computer with 64 GB of memory.",
       "tasks": [
         "analysis"
       ],
@@ -3149,7 +3182,8 @@
       "translations": {
         "fr": {
           "description": "Qwen 4 à mélange d’experts d’Alibaba (35 Md au total, 3 Md actifs, Q4_K_M, Apache 2.0), pour les ordinateurs de 64 Go : analyses multilingues, corrections et lecture de pages solides sur les machines à grande mémoire. Demande environ 38 Go de mémoire libre.",
-          "summary": "Hors ligne pour ordinateurs de 64 Go : MoE multilingue solide. 38,2 Go."
+          "summary": "Hors ligne pour ordinateurs de 64 Go : MoE multilingue solide. 38,2 Go.",
+          "good_for": "les analyses et corrections dans de nombreuses langues, sur un ordinateur de 64 Go de mémoire."
         }
       }
     },
@@ -3159,6 +3193,7 @@
       "name": "Mistral 5 Nano",
       "description": "Mistral’s mixture-of-experts NemoChonk Nano (95B total, 6.7B active, MXFP4, preview, Mistral 5 Ecosystem Open-Weight License — not a free licence), for 96–128 GB workstations: strong multilingual analyses, corrections, translations and scanned-page reading on high-memory machines. Needs about 55 GB of free memory.",
       "summary": "Offline for 96 GB+ computers: Mistral’s 95B-A7B multimodal MoE (preview). 55.2 GB.",
+      "good_for": "demanding analyses and translations in many languages, on a workstation with 96 GB of memory or more.",
       "tasks": [
         "analysis"
       ],
@@ -3185,7 +3220,8 @@
       "translations": {
         "fr": {
           "description": "NemoChonk Nano à mélange d’experts de Mistral (95 Md au total, 6,7 Md actifs, MXFP4, aperçu, Mistral 5 Ecosystem Open-Weight License — licence non libre), pour les stations de 96 à 128 Go : analyses multilingues, corrections, traductions et lecture de pages numérisées très solides sur les machines à grande mémoire. Demande environ 55 Go de mémoire libre.",
-          "summary": "Hors ligne (96 Go+) : MoE multimodal 95B-A7B de Mistral (aperçu). 55,2 Go."
+          "summary": "Hors ligne (96 Go+) : MoE multimodal 95B-A7B de Mistral (aperçu). 55,2 Go.",
+          "good_for": "les analyses et traductions exigeantes, dans de nombreuses langues, sur une station d’au moins 96 Go de mémoire."
         }
       }
     }
@@ -3302,6 +3338,7 @@
       "name": "d1-2B",
       "description": "Liquid AI's decision model, run on this computer: it answers closed questions about each text, picture or PDF page (yes or no, one option among several, a level on a scale) with probabilities, and nothing is sent anywhere. Smaller than Gemini Decision 2 and less sure on questions that call for knowledge of the world; reads at most about 4,000 words of a text at once. Not under a free licence: Liquid AI's LFM Open License v1.0 licenses commercial use only to organisations with less than 10 million US dollars of annual revenue. Needs about 3 GB of free memory.",
       "summary": "Offline. Closed questions answered with probabilities. 2.0 GB.",
+      "good_for": "sorting texts, pictures and PDF pages by closed questions, on most computers.",
       "inputs": [
         "text/plain",
         "image/png",
@@ -3318,7 +3355,8 @@
       "translations": {
         "fr": {
           "description": "Le modèle de décision de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n'est envoyé nulle part. Plus petit que Gemini Decision 2 et moins sûr sur les questions qui demandent des connaissances générales ; lit au plus environ 4 000 mots d'un texte à la fois. Sa licence n'est pas libre : la LFM Open License v1.0 de Liquid AI n'autorise l'usage commercial qu'aux organisations dont le chiffre d'affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3 Go de mémoire libre.",
-          "summary": "Hors ligne. Questions fermées, réponses en probabilités. 2,0 Go."
+          "summary": "Hors ligne. Questions fermées, réponses en probabilités. 2,0 Go.",
+          "good_for": "trier des textes, des images et des pages de PDF par des questions fermées, sur la plupart des ordinateurs."
         }
       }
     },
@@ -3328,6 +3366,7 @@
       "name": "d1-Omni-2B",
       "description": "Liquid AI's multimodal decision model, run on this computer: it answers closed questions about each recording, text, picture or PDF page (yes or no, one option among several, a level on a scale) with probabilities, and nothing is sent anywhere. Strong on sound events and spoken-language identification, but far less sure on long spoken passages (and most of all outside Latin-script languages); use d1-2B for texts and pictures alone, or Gemini Decision 2 for spoken content and video. Reads at most about 4,000 words of a text or 4 minutes of audio per piece. Not under a free licence: Liquid AI's LFM Open License v1.0 licenses commercial use only to organisations with less than 10 million US dollars of annual revenue. Needs about 3.5 GB of free memory.",
       "summary": "Offline. Closed questions on audio, texts and pictures. 2.2 GB.",
+      "good_for": "sorting recordings by what is heard: music, noise, or the language spoken.",
       "inputs": [
         "text/plain",
         "image/png",
@@ -3347,7 +3386,8 @@
       "translations": {
         "fr": {
           "description": "Le modèle de décision multimodal de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque enregistrement, texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n’est envoyé nulle part. Fiable sur les événements sonores et la langue parlée, mais bien moins sûr sur de longs passages parlés (surtout hors langues à écriture latine) ; préférez d1-2B pour les textes et images seuls, ou Gemini Decision 2 pour le contenu parlé et la vidéo. Lit au plus environ 4 000 mots d’un texte ou 4 minutes d’audio par morceau. Sa licence n’est pas libre : la LFM Open License v1.0 de Liquid AI n’autorise l’usage commercial qu’aux organisations dont le chiffre d’affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3,5 Go de mémoire libre.",
-          "summary": "Hors ligne. Questions fermées sur audio, textes et images. 2,2 Go."
+          "summary": "Hors ligne. Questions fermées sur audio, textes et images. 2,2 Go.",
+          "good_for": "trier des enregistrements selon ce qu’on y entend : musique, bruits ou langue parlée."
         }
       }
     },
@@ -3357,6 +3397,7 @@
       "name": "Nemotron 3.5 Decision 8B",
       "description": "NVIDIA's 8-billion-parameter decision model (Q4_K_M, OpenMDW-1.1), run on this computer for 16 GB+ machines: answers closed questions about text files (yes or no, one option among several, a level on a scale) with calibrated probabilities, and nothing is sent anywhere. Four times the size of d1-2B and under a permissive open licence, but reads text only (no pictures, PDF pages or audio): extract the text of scans first, or choose d1-2B / d1-Omni-2B for images and audio. Reads up to about 4,000 words per text. Needs about 7.5 GB of free memory.",
       "summary": "Offline for 16 GB+ computers: stronger text-only decisions (OpenMDW-1.1). 5.8 GB.",
+      "good_for": "surer answers to closed questions about texts, on a computer with 16 GB of memory.",
       "inputs": [
         "text/plain"
       ],
@@ -3370,7 +3411,8 @@
       "translations": {
         "fr": {
           "description": "Le modèle de décision à 8 milliards de paramètres de NVIDIA (Q4_K_M, OpenMDW-1.1), sur cet ordinateur pour les machines de 16 Go et plus : répond par des probabilités calibrées aux questions fermées sur des fichiers texte (oui ou non, une option parmi plusieurs, un niveau sur une échelle), et rien n’est envoyé nulle part. Quatre fois plus grand que d1-2B et sous licence ouverte permissive, mais ne lit que du texte (ni images, ni pages de PDF, ni audio) : extrayez d’abord le texte des numérisations, ou choisissez d1-2B / d1-Omni-2B pour les images et l’audio. Lit au plus environ 4 000 mots par texte. Demande environ 7,5 Go de mémoire libre.",
-          "summary": "Hors ligne (16 Go+) : décisions plus solides sur texte seul (OpenMDW-1.1). 5,8 Go."
+          "summary": "Hors ligne (16 Go+) : décisions plus solides sur texte seul (OpenMDW-1.1). 5,8 Go.",
+          "good_for": "des réponses plus sûres à des questions fermées sur des textes, avec 16 Go de mémoire."
         }
       }
     }

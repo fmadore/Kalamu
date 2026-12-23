@@ -14,7 +14,7 @@
 	import { onMount, tick } from 'svelte';
 	import ExternalLink from './ExternalLink.svelte';
 	import TermLink from './TermLink.svelte';
-	import { modelDescription, modelSummary } from '#lib/catalogText.js';
+	import { modelDescription, modelGoodFor, modelSummary } from '#lib/catalogText.js';
 	import type { OfflineModel } from '#lib/bindings/OfflineModel.js';
 	import { describeError } from '#lib/errors.js';
 	import { listNames, messages, readerOrder } from '#lib/i18n/index.js';
@@ -165,7 +165,7 @@
 			.map((mod) => ({
 				id: mod.id,
 				name: mod.name,
-				summary: modelSummary(mod),
+				summary: modelGoodFor(mod) ?? modelSummary(mod),
 				bytes: Number(llmStatus(mod.id)?.bytes ?? 0),
 				recommendedMemoryGb: mod.recommended_memory_gb ?? 16,
 				usability: usabilityOf(mod.id)
@@ -198,6 +198,11 @@
 	/** The search by meaning's model, listed by the app rather than the model list. */
 	const embedding = $derived(keptFirst(app.offline?.embedding_models ?? [], first, byId));
 	const noEmbeddingEngine = $derived(app.offline !== null && !app.offline.embedding_engine);
+	/** What a model of the catalogue suits best; nothing for language data or the app's own. */
+	function goodForOf(id: string): string | undefined {
+		const mod = local.find((one) => one.id === id);
+		return mod && modelGoodFor(mod);
+	}
 	/** How long a page took with an OCR model on this computer, in words. */
 	function ocrSpeed(id: string): string {
 		const seconds = secondsPerPage(id);
@@ -456,6 +461,7 @@
 		status={s}
 		{id}
 		{name}
+		goodFor={goodForOf(id)}
 		{description}
 		{blocked}
 		{asked}

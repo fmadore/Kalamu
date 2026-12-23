@@ -209,6 +209,7 @@ export const settings: Messages['settings'] = {
 	ocrTitle: 'Extraction de texte avec des modèles OCR',
 	ocrHint:
 		'De petits modèles de vision entraînés à lire des pages. Ils lisent bien mieux que Tesseract l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les mises en page mêlées, mais bien plus lentement : de quelques dizaines de secondes à plus d’une minute par page sur le processeur, plusieurs fois plus vite sur un processeur graphique. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page : comparez les pages douteuses avec Tesseract ou un modèle en ligne.',
+	goodFor: 'Convient pour :',
 	ocrSpeed: (seconds: number, graphics: boolean) =>
 		`Sur cet ordinateur${graphics ? ', avec son processeur graphique' : ''} : environ ${seconds} s par page, d’après les dernières pages lues.`,
 	ocrGraphics: (name: string) =>

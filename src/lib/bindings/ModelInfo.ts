@@ -16,7 +16,13 @@ export type ModelInfo = { provider: ProviderId, id: string, name: string, descri
  * What it is for in a few words, shown whole in the model list; the description, shown
  * under the chosen model, says the rest. Older builds ignore the field.
  */
-summary?: string, tasks: Array<Task>, 
+summary?: string, 
+/**
+ * The material or the work it suits best, in one sentence, shown first wherever the model
+ * is described: every offline model has one, since its name says nothing of it. Older
+ * builds ignore the field.
+ */
+good_for?: string, tasks: Array<Task>, 
 /**
  * MIME types the model reads, for any of its tasks.
  */

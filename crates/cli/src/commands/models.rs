@@ -41,9 +41,14 @@ pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliEr
                 .collect::<Vec<_>>()
                 .join(" ")
         });
+        // What an offline model is good for, on a line of its own under it.
+        let good_for = model
+            .good_for
+            .as_ref()
+            .map_or_else(String::new, |g| format!("\n{:<12} good for: {g}", ""));
         out.say(
             format!(
-                "{:<12} {:<36} {:<46} {}",
+                "{:<12} {:<36} {:<46} {}{good_for}",
                 model.provider.as_str(),
                 model.id,
                 tasks.join(", "),
@@ -56,6 +61,7 @@ pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliEr
                 "name": model.name,
                 "tasks": model.tasks,
                 "status": model.status,
+                "good_for": model.good_for,
                 "reasoning": model.reasoning.as_ref().map(|r| &r.levels),
                 "suggested_reasoning": suggested,
             }),

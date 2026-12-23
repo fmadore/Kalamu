@@ -10,7 +10,7 @@ import type { Translation } from "./Translation";
  * A decision model as the catalogue file writes it: what `models` entries say where it
  * applies, and the most questions one request takes.
  */
-export type DecisionEntry = { provider: ProviderId, id: string, name: string, description: string, summary?: string, 
+export type DecisionEntry = { provider: ProviderId, id: string, name: string, description: string, summary?: string, good_for?: string, 
 /**
  * MIME types the model reads.
  */

@@ -10,7 +10,7 @@ import type { Translation } from "./Translation";
  * A decision model in memory: the model as the catalogue's lookups know models, read from and
  * written as a [`DecisionEntry`].
  */
-export type DecisionModel = { provider: ProviderId, id: string, name: string, description: string, summary?: string, 
+export type DecisionModel = { provider: ProviderId, id: string, name: string, description: string, summary?: string, good_for?: string, 
 /**
  * MIME types the model reads.
  */

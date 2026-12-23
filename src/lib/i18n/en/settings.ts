@@ -211,6 +211,8 @@ export const settings = {
 	ocrTitle: 'Text extraction with OCR models',
 	ocrHint:
 		'Small vision models trained to read pages. They read degraded print, old newspapers in columns, tables and mixed layouts far better than Tesseract, but much more slowly: from tens of seconds to over a minute a page on the processor, several times faster on a graphics processor. Like any language model they can write text that is not on the page, so compare doubtful pages with Tesseract or a cloud model.',
+	/** Before what an offline model suits best, first under its name. */
+	goodFor: 'Good for:',
 	ocrSpeed: (seconds: number, graphics: boolean) =>
 		`On this computer${graphics ? ', with its graphics processor' : ''}: about ${seconds} s a page, from the pages it read last.`,
 	ocrGraphics: (name: string) =>
