@@ -233,6 +233,24 @@
         "model": "soma-1x-lite",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "local-ocr",
+        "model": "german-handwriting-1b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-ocr",
+        "model": "nuqta-ocr-0.8b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-ocr",
+        "model": "urdu-nastaliq-2b",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [],

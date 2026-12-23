@@ -96,8 +96,10 @@
 			<p class="muted small">
 				{m.settings.licence}
 				{#each licences as licence, i (licence.page)}{i > 0 ? ', ' : ''}<ExternalLink
-						href={licence.page}>{licence.name}</ExternalLink
-					>{/each}
+						href={licence.page}
+					>
+						{licence.name}
+					</ExternalLink>{/each}
 			</p>
 		{/if}
 		{#if s?.downloading || stopped}

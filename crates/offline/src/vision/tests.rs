@@ -310,9 +310,7 @@ async fn smoke() {
     let vision = Vision::new(ModelManager::new(dir.into(), &VISION), host);
     println!("== reading on {:?}", vision.placements());
     let own = std::env::var_os("VISION_SMOKE_PAGE").map(std::path::PathBuf::from);
-    let page = own
-        .clone()
-        .unwrap_or_else(|| sample("bulletin-page.jpg").into());
+    let page = own.clone().unwrap_or_else(|| sample("bulletin-page.jpg"));
     let png = page.extension().is_some_and(|e| e == "png");
     let page = std::fs::read(page).unwrap();
     let input = kalamu_core::PreparedInput {

@@ -3125,7 +3125,7 @@
         "fr": {
           "description": "LightOnOCR-3 1B entraîné davantage par Bernd Straub sur des pages manuscrites entières, écrites pour la plupart entre 1820 et 1880 en Kurrent ou en écriture latine, en allemand avec un peu de français et de latin. Écrit la page ligne par ligne dans son orthographe, et marque ce que la main a biffé ⟦…⟧, inséré ⟨…⟩, souligné 〔…〕 ou mis en exposant ⌈…⌉, avec ▨ pour un endroit illisible. Rend le texte seul, sans son emplacement sur la page. Une main éloignée de celles qu’il a apprises est lue avec beaucoup de fautes : relisez en regard de la page. Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne. Manuscrits allemands, surtout du XIXe siècle (Kurrent) ; plus lent. 1,5 Go.",
-          "good_for": "les lettres, procès-verbaux et registres manuscrits en allemand, surtout du XIXe siècle (Kurrent)."
+          "good_for": "lettres, procès-verbaux et registres manuscrits en allemand, surtout du XIXe siècle (Kurrent)."
         }
       }
     },
@@ -3166,7 +3166,7 @@
         "fr": {
           "description": "Lit l’arabe imprimé, et n’écrit que les signes de vocalisation (tashkīl) imprimés sur la page. Rend le texte seul, sans son emplacement sur la page. Pas pour les manuscrits, où il saute des lignes et en invente d’autres ; peut changer l’ordre des colonnes d’un tableau. Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne. Arabe imprimé, avec sa vocalisation ; pas les manuscrits. 1,1 Go.",
-          "good_for": "les livres et documents imprimés en arabe, avec la vocalisation de la page ; pas les manuscrits."
+          "good_for": "livres et documents imprimés en arabe, avec la vocalisation de la page ; pas les manuscrits."
         }
       }
     },
@@ -3207,7 +3207,7 @@
         "fr": {
           "description": "Qwen3-VL 2B entraîné davantage sur l’ourdou en nastaliq, l’écriture inclinée de presque tout l’imprimé en ourdou, que Tesseract lit mal. Convient à l’imprimé moderne, surtout aux journaux ; son auteur annonce environ un tiers des caractères faux sur un livre de 1908. Entraîné aussi sur l’écriture manuscrite, que Kalamu n’a pas testée. Rend le texte seul, sans son emplacement sur la page. Le plus lent des modèles OCR hors ligne : plusieurs minutes par page sur un processeur. Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne. Ourdou imprimé moderne en nastaliq ; lent sur un processeur. 2,7 Go.",
-          "good_for": "l’ourdou imprimé moderne en nastaliq, surtout les journaux ; pas les livres anciens."
+          "good_for": "ourdou imprimé moderne en nastaliq, surtout les journaux ; pas les livres anciens."
         }
       }
     },

@@ -257,7 +257,10 @@
 	}
 </script>
 
-{#snippet row({ status: s, name, goodFor, description, licences, blocked }: EngineRow, asked = false)}
+{#snippet row(
+	{ status: s, name, goodFor, description, licences, blocked }: EngineRow,
+	asked = false
+)}
 	<OfflineModelRow
 		status={s}
 		id={s.id}
