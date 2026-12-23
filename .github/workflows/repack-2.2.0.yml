@@ -15,6 +15,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Which declarations the packaging tool accepts
+        shell: pwsh
+        run: |
+          $sdk = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1).FullName
+          $t = (Get-Content -Raw 'src-tauri/gen/windows/AppxManifest.xml.template').Replace('{{PUBLISHER}}', 'CN=5D0ECC96-3998-452E-B7E9-29BE9B576F86').Replace('{{VERSION}}', '2.2.0.0').Replace('{{ARCH}}', 'x64').Replace('{{PUBLISHER_DISPLAY_NAME}}', 'FMadore').Replace('{{MIN_VERSION}}', '10.0.17763.0').Replace('{{EXECUTABLE}}', 'kalamu.exe').Replace('{{DESCRIPTION}}', 'Kalamu').Replace('{{CAPABILITIES}}', '<rescap:Capability Name="runFullTrust" />')
+          $ns = $t.Replace('xmlns:rescap=', "xmlns:uap5=`"http://schemas.microsoft.com/appx/manifest/uap/windows10/5`"`n  xmlns:desktop4=`"http://schemas.microsoft.com/appx/manifest/desktop/windows10/4`"`n  xmlns:rescap=").Replace('"uap uap3 com', '"uap uap3 uap5 desktop4 com')
+          $five = $ns.Replace('uap3:Extension', 'uap5:Extension').Replace('uap3:AppExecutionAlias', 'uap5:AppExecutionAlias').Replace('desktop:ExecutionAlias', 'uap5:ExecutionAlias')
+          $console = $five.Replace('<uap5:AppExecutionAlias>', '<uap5:AppExecutionAlias desktop4:Subsystem="console">')
+          $all = [ordered]@{ 'as the template' = $t; 'uap5' = $five; 'uap5, console alias' = $console
+            'uap5, console alias, app with several instances' = $console.Replace('<Application Id="App"', '<Application Id="App" desktop4:SupportsMultipleInstances="true"') }
+          New-Item -ItemType Directory probe/cli -Force | Out-Null
+          Copy-Item -Recurse src-tauri/gen/windows/Assets probe/Assets
+          Copy-Item C:\Windows\System32\where.exe probe/kalamu.exe; Copy-Item C:\Windows\System32\where.exe probe/cli/kalamu-cli.exe
+          foreach ($k in $all.Keys) {
+            [IO.File]::WriteAllText("$PWD\probe\AppxManifest.xml", $all[$k])
+            $said = & $sdk pack /v /d probe /p probe.msix /o 2>&1
+            Write-Output "$k -> $LASTEXITCODE"
+            if ($LASTEXITCODE) { $said | Where-Object { $_ -match 'error|warning|line' } | Write-Output }
+          }
+          exit 0
       - name: Repack
         shell: pwsh
         env:
