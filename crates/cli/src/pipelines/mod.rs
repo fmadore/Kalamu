@@ -4,10 +4,13 @@
 //! here is the record the app's *Export* writes, and the app imports it. What a pipeline is
 //! made of, checked, is `make.rs`'s, which `run` also uses when no pipeline is named.
 
+mod checks;
+mod choices;
 mod make;
 mod questions;
 
-pub use make::{Choices, NewPipeline, NewPipelineArgs, made, new, task_of};
+pub use choices::Choices;
+pub use make::{NewPipeline, NewPipelineArgs, made, new, task_of};
 
 use std::path::{Path, PathBuf};
 
