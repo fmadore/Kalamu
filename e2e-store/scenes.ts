@@ -287,7 +287,10 @@ async function offline(stage: Stage): Promise<void> {
 	const { page, m } = stage;
 	await sidebar(stage).getByRole('button', { name: m.nav.settings, exact: true }).click();
 	await main(page).getByRole('tab', { name: m.settings.tabs.offline, exact: true }).click();
-	const whisper = main(page).getByRole('heading', { name: m.settings.whisperTitle, exact: true });
+	const whisper = main(page).getByRole('heading', {
+		name: m.settings.engines.whisper.title,
+		exact: true
+	});
 	await shown(whisper);
 	await whisper.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 }

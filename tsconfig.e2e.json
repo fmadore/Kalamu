@@ -1,0 +1,10 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"noImplicitAny": false,
+		"skipLibCheck": true,
+		"types": ["node"]
+	},
+	"include": ["e2e-app", "e2e-store"]
+}
