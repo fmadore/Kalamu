@@ -1,11 +1,11 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
-first, where 1.16.0 is live and 2.2.0's *What's new* is ready below
+first, where 1.16.0 is live and 2.2.0 was submitted on 23 December 2026
 (the first version, 1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france). The
-[Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where 1.10.1, the
-first version on the store, is still in review (1.6.0 was withdrawn after 13 days). The
+[Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where no
+version is published yet and 2.2.0 was submitted on 23 December 2026. The
 submission and update steps are in [microsoft-store.md](microsoft-store.md) and
 [mac-app-store.md](mac-app-store.md). Check every block against the app as packaged before
 pasting: a listing that promises what a reviewer cannot find fails certification.
@@ -25,11 +25,11 @@ screenshots in [store/screenshots/windows/fr/](store/screenshots/windows/fr/). I
 add French (France) under **Store listings** → *Manage additional languages*, then fill it from
 [French (France)](#french-france) below. German follows once the interface is translated.
 
-*What's new* holds the text of the next submission, 2.2.0. It also covers 2.0.0 and 2.1.0, which
+*What's new* holds the text of 2.2.0, submitted on 23 December 2026. It also covers 2.0.0 and 2.1.0, which
 did not go to the Store; those of earlier versions are in this file's history.
 
-**For 2.2.0, leave TEI out**: the description, the features and the French texts name TEI export,
-which comes with 2.3.0. Paste those blocks as they are at the `v2.2.0` tag.
+**If 2.2.0 has to be submitted again, leave TEI out**: the description, the features and the French
+texts name TEI export, which comes with 2.3.0. Paste those blocks as they are at the `v2.2.0` tag.
 
 **Before pasting**, replace the provider model names if the catalogue has changed, and check
 that the features listed still match the app.
@@ -569,10 +569,10 @@ that the screenshots match the app.
 
 Paste-ready text for the Mac App Store listing. Version 1.6.0, the first submission, was sent
 with an earlier text and withdrawn from review on 24 November 2026; 1.10.1 took its place the
-same day, in review with build 41 and the description and review notes below, the notes'
+same day, with build 41 and the description and review notes below, the notes'
 bracket answered *No test key is provided: the offline route above shows the app's features
-without one.* The steps,
-the age rating and the App Privacy answers are in [mac-app-store.md](mac-app-store.md).
+without one.* 2.2.0 was submitted on
+23 December 2026. The steps, the age rating and the App Privacy answers are in [mac-app-store.md](mac-app-store.md).
 App Store Connect's limits, checked when this text was written: name and subtitle 30
 characters, promotional text 170, description 4,000, keywords 100 (comma-separated, without
 spaces after the commas, and no other company's trademark, Guideline 2.3.7), review notes

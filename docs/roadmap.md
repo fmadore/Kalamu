@@ -11,8 +11,8 @@ On 23 December 2026:
 | Where | Version |
 | --- | --- |
 | [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | [2.2.0](release-2.2.0.md), since 23 December |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.16.0, since 16 December; 2.2.0 to submit |
-| Mac App Store | 1.10.1 in review; 2.2.0 uploaded by its build |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.16.0, since 16 December; 2.2.0 submitted on 23 December |
+| Mac App Store | No version yet; 2.2.0 submitted on 23 December |
 
 **Built for the next release, 2.3.0:** thresholds of a quick decision checked on a sample,
 the whole Zotero reference kept, a register's entries joined over the page, a glossary for
@@ -30,7 +30,8 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate
 
-- **2.2.0 in the stores**: submit it to the Microsoft Store, and follow Apple's review.
+- **2.2.0 in the stores**: submitted to both on 23 December; follow Microsoft's certification and
+  Apple's review.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
@@ -123,7 +124,7 @@ what its row lists gets an issue of its own when the work is taken up.
 
 Live since 1.0.0 (2 November 2026). The steps are in [microsoft-store.md](microsoft-store.md), the
 package in [packaging-msix.md](packaging-msix.md), the texts in
-[store-listing.md](store-listing.md). Next: the update to 2.2.0.
+[store-listing.md](store-listing.md). The update to 2.2.0 was submitted on 23 December.
 
 ## Toward the Mac App Store
 
