@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-23",
-  "revision": 34,
+  "revision": 35,
   "latest_version": "2.2.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. exchange_rates are approximate units of each display currency per 1 USD (from ECB reference rates checked on the date above), used for display only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "exchange_rates": {
@@ -57,6 +57,18 @@
       "translations": {
         "fr": {
           "name": "Cohere Transcribe (sur cet ordinateur)"
+        }
+      }
+    },
+    {
+      "id": "gigaam",
+      "name": "GigaAM (on this computer)",
+      "key_url": "",
+      "key_prefix": null,
+      "local": true,
+      "translations": {
+        "fr": {
+          "name": "GigaAM (sur cet ordinateur)"
         }
       }
     },
@@ -2693,6 +2705,64 @@
       }
     },
     {
+      "provider": "gigaam",
+      "id": "gigaam-multilingual-v2",
+      "name": "GigaAM Multilingual v2",
+      "description": "Transcribes Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, which Whisper hardly reads, with Azerbaijani, Tatar, Bashkir, Armenian, Georgian, Belarusian, Russian and nine other European languages. Writes punctuation and capitals. Made by Sber; needs about 2 GB of free memory.",
+      "summary": "Offline. Central Asia, the Caucasus and Russian, 21 languages; runs on the processor. 828 MB.",
+      "good_for": "interviews and broadcasts in Central Asian languages, Russian and the languages of the Caucasus.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "ru",
+        "en",
+        "kk",
+        "ky",
+        "uz",
+        "tg",
+        "tk",
+        "az",
+        "tt",
+        "ba",
+        "hy",
+        "ka",
+        "be",
+        "fr",
+        "es",
+        "de",
+        "it",
+        "nl",
+        "pl",
+        "pt",
+        "ro"
+      ],
+      "language_hints": "one",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "audio_transcription"
+      ],
+      "accepts_prompt": false,
+      "vocabulary": false,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Transcrit le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène, que Whisper lit à peine, ainsi que l’azéri, le tatar, le bachkir, l’arménien, le géorgien, le biélorusse, le russe et neuf autres langues européennes. Écrit la ponctuation et les majuscules. Créé par Sber ; demande environ 2 Go de mémoire libre.",
+          "summary": "Hors ligne. Asie centrale, Caucase et russe, 21 langues ; tourne sur le processeur. 828 Mo.",
+          "good_for": "les entretiens et les émissions en langues d’Asie centrale, en russe et dans les langues du Caucase."
+        }
+      }
+    },
+    {
       "provider": "tesseract",
       "id": "tesseract-5",
       "name": "Tesseract 5",
@@ -3649,6 +3719,34 @@
     {
       "code": "ps",
       "name": "Pashto"
+    },
+    {
+      "code": "az",
+      "name": "Azerbaijani"
+    },
+    {
+      "code": "tt",
+      "name": "Tatar"
+    },
+    {
+      "code": "ba",
+      "name": "Bashkir"
+    },
+    {
+      "code": "hy",
+      "name": "Armenian"
+    },
+    {
+      "code": "ka",
+      "name": "Georgian"
+    },
+    {
+      "code": "be",
+      "name": "Belarusian"
+    },
+    {
+      "code": "ro",
+      "name": "Romanian"
     }
   ]
 }

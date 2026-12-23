@@ -1,5 +1,5 @@
 //! Persistent speech helper programs (`helpers/whisper-vulkan`, `helpers/transcribe-helper`),
-//! seen from `whisper` and `cohere`: started when a piece needs one, kept with its loaded model
+//! seen from `whisper` and `transcribe_cpp`: started when a piece needs one, kept with its loaded model
 //! while it is in use, and stopped on timeout, error or job cancellation. Ported from Live
 //! Translation's `whisper/gpu.rs`.
 use std::collections::VecDeque;
@@ -49,7 +49,7 @@ pub(crate) const WHISPER_TIMEOUTS: HelperTimeouts = HelperTimeouts {
     retry_failed_window: true,
 };
 
-pub(crate) const COHERE_TIMEOUTS: HelperTimeouts = HelperTimeouts {
+pub(crate) const TRANSCRIBE_TIMEOUTS: HelperTimeouts = HelperTimeouts {
     load: Duration::from_secs(180),
     detect: Duration::from_secs(120),
     decode: Duration::from_secs(600),

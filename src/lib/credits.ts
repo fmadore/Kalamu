@@ -10,6 +10,7 @@ export const CREDIT_URLS: Record<string, string> = {
 	models: 'https://github.com/openai/whisper',
 	transcribe: 'https://github.com/cjpais/transcribe.cpp',
 	cohere: 'https://huggingface.co/CohereLabs/cohere-transcribe-03-2026',
+	gigaam: 'https://huggingface.co/ai-sage/GigaAM-Multilingual-v2',
 	tesseract: 'https://github.com/tesseract-ocr/tesseract',
 	leptonica: 'https://github.com/DanBloomberg/leptonica',
 	hayro: 'https://github.com/LaurenzV/hayro',

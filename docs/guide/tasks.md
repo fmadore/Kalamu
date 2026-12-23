@@ -32,8 +32,8 @@ computer. See [Working offline](offline.md).
 
 **Transcribe audio** takes recordings and video files on your computer (MP3, M4A, WAV, MP4, MOV,
 WebM, MKV, AVI, MPEG) and
-returns the text with speakers and timestamps. In the cloud, or offline with **Whisper** or
-**Cohere Transcribe 2** (with offline **Speaker labelling** for both), skipping silence and music.
+returns the text with speakers and timestamps. In the cloud, or offline with **Whisper**,
+**Cohere Transcribe 2** or **GigaAM** (with offline **Speaker labelling** for all three), skipping silence and music.
 In the review, the player follows the text: choose a line to hear it.
 Speakers can be given their real names once, for the whole recording, under **Speakers** below
 the transcript in its review.

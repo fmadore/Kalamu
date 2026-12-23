@@ -1,13 +1,13 @@
-//! What the two offline speech engines, Whisper (`whisper/`) and Cohere Transcribe 2
-//! (`cohere/`), share, written once: the recording as floats cut into windows at pauses
+//! What the two offline speech engines, whisper.cpp (`whisper/`) and transcribe.cpp
+//! (`transcribe_cpp/`), share, written once: the recording as floats cut into windows at pauses
 //! (`audio.rs`), Silero's voice-activity detection (`vad.rs`), the text cleaned of the loops and
 //! credits both write and joined into sentences (`text.rs`), the one-transcription-at-a-time
 //! slot that keeps a model loaded between pieces (`slot.rs`), and the steps of a window and a
 //! piece that are the same in both (`window.rs`, and the functions below).
 //!
 //! What differs stays with each engine: Whisper's placement on a graphics processor, its
-//! language detection, prompt and translation; Cohere's helper program and its fourteen
-//! languages.
+//! language detection, prompt and translation; transcribe.cpp's helper program and
+//! its families' languages.
 
 pub(crate) mod audio;
 mod slot;

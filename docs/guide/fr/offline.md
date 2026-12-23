@@ -4,7 +4,7 @@ lang: fr
 title: Travailler hors ligne
 order: 6
 lede: "Certaines sources ne peuvent pas être envoyées sur les serveurs d’une entreprise, et certains budgets sont nuls. Kalamu peut lire, transcrire et analyser sur votre propre ordinateur, avec des modèles téléchargés une fois pour toutes."
-description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper, Cohere Transcribe 2, Tesseract et de petits modèles locaux."
+description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper, Cohere Transcribe 2, GigaAM, Tesseract et de petits modèles locaux."
 ---
 
 [English](../offline.md)
@@ -24,8 +24,9 @@ connexion Internet et de l’espace disque.
 | --- | --- | --- |
 | Les enregistrements | **Whisper**, en plusieurs tailles | Une bonne transcription dans de nombreuses langues. Les grandes tailles sont plus justes et plus lentes. |
 | Les enregistrements (14 langues) | **Cohere Transcribe 2** (Nano et 2B) | Tourne sur le processeur ; souvent plus rapide et plus précis que Whisper dans ses 14 langues (anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen, vietnamien). Sans liste de vocabulaire ni traduction. Un traitement dans une autre langue est refusé à son démarrage : choisissez alors Whisper ou un modèle en ligne. |
-| Identification des locuteurs (hors ligne) | **Identification des locuteurs** (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM`, 33 Mo) | Identifie les locuteurs sur cet ordinateur avec Whisper ou Cohere Transcribe 2, quand **Identifier les locuteurs** est coché dans **Nouveau traitement**. Tourne sur le processeur. |
-| L’imprimé net | **Tesseract** | Rapide, gratuit, chaque mot avec sa place sur la page. Les données se téléchargent langue par langue. Ne lit pas l’écriture manuscrite. |
+| Les enregistrements (Asie centrale, Caucase, russe) | **GigaAM Multilingual v2** (828 Mo) | Tourne sur le processeur. Transcrit le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène, que Whisper lit à peine, ainsi que l’azéri, le tatar, le bachkir, l’arménien, le géorgien, le biélorusse, le russe, l’anglais, le français, l’allemand, l’espagnol, l’italien, le néerlandais, le polonais, le portugais et le roumain. Sans liste de vocabulaire ni traduction, et un traitement dans une autre langue est refusé, comme avec Cohere Transcribe 2. |
+| Identification des locuteurs (hors ligne) | **Identification des locuteurs** (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM`, 33 Mo) | Identifie les locuteurs sur cet ordinateur avec Whisper, Cohere Transcribe 2 ou GigaAM, quand **Identifier les locuteurs** est coché dans **Nouveau traitement**. Tourne sur le processeur. |
+| L’imprimé net | **Tesseract** | Rapide, gratuit, chaque mot avec sa place sur la page. Les données se téléchargent langue par langue, dont le kazakh, le kirghize, l’ouzbek (latin ou cyrillique), le tadjik, l’ouïghour, le mongol et le pachto. Ne lit pas l’écriture manuscrite. |
 | L’imprimé abîmé, les colonnes, les tableaux, les langues africaines et les archives | **LightOnOCR-3** (1B et 4B), **GLM-OCR**, **Soma-1X Lite** | Modèles de vision gardés chargés en mémoire d’une page à l’autre. Bien meilleurs que Tesseract sur les pages difficiles, mais bien plus lents sur le processeur. **LightOnOCR-3 1B** (1,1 Go), **LightOnOCR-3 4B** (4,8 Go, recommandé dès 16 Go, le plus précis sur les archives et les manuscrits) et **Soma-1X Lite** (2,7 Go, entraîné pour dix langues africaines, les manuscrits et les archives) placent chaque bloc sur la page (ALTO, PAGE XML, PDF interrogeable) ; **GLM-OCR** (1,4 Go) excelle sur les langues CJK, les tableaux et les formules sans boîtes de mise en page. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page. |
 | La recherche par le sens | **EmbeddingGemma 2** (+ projecteur multimodal facultatif, 555 Mo) | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte), avec un projecteur vision et audio facultatif pour vectoriser localement images, audio et vidéo dans le même espace. |
 | Les analyses, les tables des matières, la correction, la traduction | **Gemma 4** (E2B, E4B, 12B, 26B-A4B, 31B), **Qwen 4** (35B-A3B) et **Mistral 5 Nano** (95B-A7B, aperçu) | Modèles de langue sélectionnés selon la mémoire (8 à 96 Go+), gardés chargés pendant un traitement. Gemma 4 et Qwen 4 sont sous licence Apache 2.0 ; Mistral 5 Nano (55,2 Go, 96 Go+) est sous la licence non libre *Mistral 5 Ecosystem Open-Weight License* (licence commerciale requise pour un service de modèle ou un chiffre d’affaires supérieur à 1 milliard de dollars par an). Plus solides dans les grandes tailles, tout en restant en dessous des meilleurs modèles en ligne : vérifiez un échantillon. |
@@ -45,7 +46,8 @@ La page commence par ce que tous ses modèles ont en commun (rien n’est envoy�
 aucun compte n’est nécessaire, et une fois téléchargé un modèle fonctionne sans connexion
 internet), par ce qui est déjà sur votre ordinateur (*Sur cet ordinateur : 5 modèles et 2 langues
 pour Tesseract, 8,4 Go*, ou *Rien n’est encore téléchargé.*) et par la mémoire et le processeur
-graphique détectés (*Cet ordinateur : 16 Go de mémoire · …*). Chaque modèle affiche une pastille
+graphique détectés (*Cet ordinateur : 16 Go de mémoire · …*). Chaque modèle commence
+par une ligne, **Convient pour :**, qui dit à quels documents il convient. Il affiche aussi une pastille
 d’estimation selon votre matériel : **Confortable** (vert — tient aisément dans la mémoire unifiée
 ou graphique), **Lent ou juste** (jaune — tient en mémoire vive, mais tourne en partie ou en
 totalité sur le processeur, ou avec peu de marge) ou **Trop lourd** (rouge — dépasse la mémoire de
@@ -126,7 +128,7 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
   processeur, ce qui est plus lent, parfois beaucoup plus pour les modèles de vision et de langue.
   Sous Linux, le pilote Vulkan de la carte doit être installé : celui de Mesa pour Intel et AMD,
   que la plupart des distributions installent, ou celui de NVIDIA pour ses cartes.
-- Tesseract, Cohere Transcribe 2 et Identification des locuteurs tournent toujours sur le processeur ; Tesseract est rapide partout, Cohere Transcribe 2 Nano est généralement plus rapide que Whisper Large v3 Turbo sur le processeur, et Identification des locuteurs ajoute quelques secondes par minute d’enregistrement (les numéros de locuteurs restent cohérents dans chaque partie de 20 minutes d’un enregistrement découpé, mais peuvent s’échanger à une coupure de 20 minutes, comme avec les modèles en ligne).
+- Tesseract, Cohere Transcribe 2, GigaAM et Identification des locuteurs tournent toujours sur le processeur ; Tesseract est rapide partout, Cohere Transcribe 2 Nano est généralement plus rapide que Whisper Large v3 Turbo sur le processeur, et Identification des locuteurs ajoute quelques secondes par minute d’enregistrement (les numéros de locuteurs restent cohérents dans chaque partie de 20 minutes d’un enregistrement découpé, mais peuvent s’échanger à une coupure de 20 minutes, comme avec les modèles en ligne).
 - Quand un modèle ne peut pas du tout fonctionner sur cet ordinateur (un processeur sans les instructions dont Whisper a besoin, par exemple), **Nouveau traitement** le dit sous le modèle, *Ce modèle ne peut pas fonctionner sur cet ordinateur.*, et **Lancer** reste inactif tant que vous n’avez pas choisi un autre modèle.
 
 Sous Windows et Linux, **Paramètres** › **Modèles hors ligne** a, en haut de la page sous

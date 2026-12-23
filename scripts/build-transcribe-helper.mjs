@@ -1,4 +1,4 @@
-// Builds the Cohere Transcribe 2 helper (helpers/transcribe-helper) for one target and puts it
+// Builds the Cohere Transcribe 2 and GigaAM helper (helpers/transcribe-helper) for one target and puts it
 // where a release build looks for it: src-tauri/binaries/transcribe-helper-<target>(.exe), the
 // sidecar tauri.ffmpeg*.conf.json declares (docs/decisions/2026-12-14-cohere-transcribe-2.md).
 //

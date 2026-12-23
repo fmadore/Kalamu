@@ -14,11 +14,16 @@ models: Array<OfflineModel>,
  */
 cohere_models: Array<OfflineModel>, 
 /**
- * Whether this copy of the app carries `transcribe-helper`.
+ * GigaAM Multilingual's speech models.
  */
-cohere_engine: boolean, 
+gigaam_models: Array<OfflineModel>, 
 /**
- * Offline speaker diarisation shared by Whisper and Cohere Transcribe 2.
+ * Whether this copy of the app carries `transcribe-helper`, which runs Cohere Transcribe 2
+ * and GigaAM.
+ */
+transcribe_engine: boolean, 
+/**
+ * Offline speaker diarisation shared by the speech models.
  */
 diarisation_models: Array<OfflineModel>, 
 /**

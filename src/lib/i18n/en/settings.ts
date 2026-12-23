@@ -29,6 +29,8 @@ export const settings = {
 		graphics: 'gpu graphics card video card cuda vulkan metal hardware acceleration',
 		whisper: 'whisper audio speech transcription recording voice interview local',
 		cohere: 'cohere transcribe audio speech transcription recording interview',
+		gigaam:
+			'gigaam audio speech transcription recording interview central asia caucasus kazakh kyrgyz uzbek tajik turkmen azerbaijani russian',
 		diarisation: 'speaker speakers diarization diarisation labels interview who speaks pyannote',
 		tesseract: 'tesseract ocr print scan pdf language data text extraction',
 		ocr: 'ocr htr vision scan handwriting newspaper columns tables text extraction',
@@ -198,9 +200,14 @@ export const settings = {
 		'Runs on the processor. On its fourteen languages it is often faster and more accurate than Whisper, but it cannot take a vocabulary list or translate into English. Nano suits most computers.',
 	cohereNoEngine:
 		'This copy of Kalamu was built without the engine that runs Cohere Transcribe 2: the installers and the Store’s version carry it.',
+	gigaamTitle: 'Transcription with GigaAM Multilingual',
+	gigaamHint:
+		'Runs on the processor. It reads Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, the languages of the Caucasus and Russian, where Whisper is weak or fails. It cannot take a vocabulary list or translate into English.',
+	gigaamNoEngine:
+		'This copy of Kalamu was built without the engine that runs GigaAM: the installers and the Store’s version carry it.',
 	diarisationTitle: 'Speaker labelling',
 	diarisationHint:
-		'Two small models, pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, that label who speaks when, alongside Whisper or Cohere Transcribe 2. They run on the processor.',
+		'Two small models, pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, that label who speaks when, alongside Whisper, Cohere Transcribe 2 or GigaAM. They run on the processor.',
 	diarisationName: 'Speaker labelling',
 	tesseractTitle: 'Text extraction with Tesseract',
 	tesseractHint: (version: string) =>
@@ -324,7 +331,7 @@ export const settings = {
 	dataFolder: 'Data folder',
 	/** `{name}` marks a link; the names it shows are in `creditNames`. */
 	credits:
-		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0), {mistral5} (Mistral 5 Ecosystem Open-Weight License) and {nemotron} (OpenMDW-1.1). The full licences are in the licences folder installed with the app.',
+		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {gigaam} (MIT), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0), {mistral5} (Mistral 5 Ecosystem Open-Weight License) and {nemotron} (OpenMDW-1.1). The full licences are in the licences folder installed with the app.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'source',
@@ -333,6 +340,7 @@ export const settings = {
 		models: 'Whisper models',
 		transcribe: 'transcribe.cpp',
 		cohere: 'Cohere Transcribe 2',
+		gigaam: 'GigaAM Multilingual',
 		tesseract: 'Tesseract',
 		leptonica: 'Leptonica',
 		hayro: 'hayro',

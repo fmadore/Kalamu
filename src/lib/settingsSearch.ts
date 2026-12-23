@@ -118,6 +118,16 @@ export function buildSettingsIndex(
 			fallbackId: 'offline-title'
 		},
 		{
+			id: 'offline-gigaam',
+			tab: 'offline',
+			title: m.settings.gigaamTitle,
+			section: tabs.offline,
+			keywords: kw.gigaam,
+			targetId: 'offline-gigaam',
+			focusHeading: true,
+			fallbackId: 'offline-title'
+		},
+		{
 			id: 'offline-diarisation',
 			tab: 'offline',
 			title: m.settings.diarisationTitle,

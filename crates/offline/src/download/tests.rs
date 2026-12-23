@@ -148,7 +148,8 @@ fn production_downloads_are_pinned_https() {
     for model in MODELS
         .iter()
         .chain([&VAD])
-        .chain(&crate::cohere::COHERE_MODELS)
+        .chain(crate::COHERE.files)
+        .chain(crate::GIGAAM.files)
         .chain(&crate::diarize::DIARISATION_MODELS)
         .chain([&crate::diarize::SEGMENTATION_MODEL])
         .chain(TESSDATA.files)

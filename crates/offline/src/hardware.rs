@@ -310,12 +310,13 @@ pub fn model_requirement(id: &str) -> Option<MemoryRequirement> {
 }
 
 /// Every engine's models.
-static SETS: [&ModelSet; 7] = [
+static SETS: [&ModelSet; 8] = [
     &crate::llm::LLM,
     &crate::vision::VISION,
     &crate::decide::DECISION,
     &crate::models::WHISPER,
-    &crate::cohere::COHERE,
+    &crate::transcribe_cpp::COHERE,
+    &crate::transcribe_cpp::GIGAAM,
     &crate::embed::EMBEDDING,
     &crate::diarize::DIARISATION,
 ];

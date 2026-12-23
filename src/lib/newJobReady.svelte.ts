@@ -32,7 +32,7 @@ export class JobReadiness {
 	);
 	/** The name of the first offline model chosen that is not downloaded, which Start waits for
 	 * (#379); none when every one is on this computer. Also covers offline speaker labelling when
-	 * Label speakers is on for Whisper or Cohere Transcribe 2 (#310). */
+	 * Label speakers is on for an offline speech model (#310). */
 	readonly #notDownloaded = $derived.by(
 		() =>
 			this.#blockedName('not_downloaded') ??

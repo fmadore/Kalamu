@@ -15,6 +15,7 @@ fn transcription_language_hints_match_the_providers() -> Result<(), CatalogError
         let expected = match (model.provider.as_str(), model.id.as_str()) {
             ("whisper", _)
             | ("cohere-transcribe", _)
+            | ("gigaam", _)
             | ("openai", "gpt-4o-transcribe-diarize")
             | ("mistral", _) => LanguageHints::One,
             _ => LanguageHints::Several,

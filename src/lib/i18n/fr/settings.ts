@@ -30,6 +30,8 @@ export const settings: Messages['settings'] = {
 		graphics: 'gpu carte graphique processeur graphique cuda vulkan metal accélération matérielle',
 		whisper: 'whisper audio parole transcription enregistrement voix entretien local',
 		cohere: 'cohere transcribe audio parole transcription enregistrement entretien',
+		gigaam:
+			'gigaam audio parole transcription enregistrement entretien asie centrale caucase kazakh kirghize ouzbek tadjik turkmène azéri russe',
 		diarisation: 'locuteurs diarisation identification entretien qui parle pyannote',
 		tesseract: 'tesseract ocr imprimé numérisation scan pdf langue données de langue extraction',
 		ocr: 'ocr htr vision numérisation scan manuscrit journal colonnes tableaux extraction',
@@ -196,9 +198,14 @@ export const settings: Messages['settings'] = {
 		'Tourne sur le processeur. Dans ses quatorze langues, il est souvent plus rapide et plus précis que Whisper, mais il ne sait pas prendre une liste de vocabulaire ni traduire en anglais. Nano convient à la plupart des ordinateurs.',
 	cohereNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner Cohere Transcribe 2 : les installateurs et la version du Store le contiennent.',
+	gigaamTitle: 'Transcription avec GigaAM Multilingual',
+	gigaamHint:
+		'Tourne sur le processeur. Il transcrit le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène, les langues du Caucase et le russe, là où Whisper est faible ou échoue. Il ne sait pas prendre une liste de vocabulaire ni traduire en anglais.',
+	gigaamNoEngine:
+		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner GigaAM : les installateurs et la version du Store le contiennent.',
 	diarisationTitle: 'Identification des locuteurs',
 	diarisationHint:
-		'Deux petits modèles, pyannote-segmentation-3.0 et WeSpeaker ResNet34-LM, qui indiquent qui parle quand, avec Whisper ou Cohere Transcribe 2. Ils tournent sur le processeur.',
+		'Deux petits modèles, pyannote-segmentation-3.0 et WeSpeaker ResNet34-LM, qui indiquent qui parle quand, avec Whisper, Cohere Transcribe 2 ou GigaAM. Ils tournent sur le processeur.',
 	diarisationName: 'Identification des locuteurs',
 	tesseractTitle: 'Extraction de texte avec Tesseract',
 	tesseractHint: (version: string) =>
@@ -320,7 +327,7 @@ export const settings: Messages['settings'] = {
 	version: (v: string) => `Version ${v}`,
 	dataFolder: 'Dossier des données',
 	credits:
-		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0), {mistral5} (Mistral 5 Ecosystem Open-Weight License) et {nemotron} (OpenMDW-1.1). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
+		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {gigaam} (MIT), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT), {soma} (Apache 2.0), {gemma} (Apache 2.0), {qwen} (Apache 2.0), {mistral5} (Mistral 5 Ecosystem Open-Weight License) et {nemotron} (OpenMDW-1.1). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'code source',
@@ -329,6 +336,7 @@ export const settings: Messages['settings'] = {
 		models: 'modèles Whisper',
 		transcribe: 'transcribe.cpp',
 		cohere: 'Cohere Transcribe 2',
+		gigaam: 'GigaAM Multilingual',
 		tesseract: 'Tesseract',
 		leptonica: 'Leptonica',
 		hayro: 'hayro',

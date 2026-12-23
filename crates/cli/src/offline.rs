@@ -130,6 +130,7 @@ pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
     }
     let programs = [
         ("cohere", offline.cohere.available()),
+        ("gigaam", offline.gigaam.available()),
         ("ocr", offline.vision.available()),
         ("language", offline.llm.available()),
         ("decision", offline.llm.decides()),

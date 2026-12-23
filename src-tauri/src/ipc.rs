@@ -151,6 +151,7 @@ impl Host for AppHost {
             embedder: state.embedder.clone(),
             whisper: state.whisper.clone(),
             cohere: state.cohere.clone(),
+            gigaam: state.gigaam.clone(),
             diarizer: state.diarizer.clone(),
         }
     }

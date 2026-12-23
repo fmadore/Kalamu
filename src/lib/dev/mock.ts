@@ -373,7 +373,18 @@ export function installMock(): void {
 							in_use: false,
 							languages: []
 						})),
-					cohere_engine: true,
+					gigaam_models: catalog.models
+						.filter((mod) => mod.provider === 'gigaam')
+						.map((mod) => ({
+							id: mod.id,
+							bytes: 827_548_800,
+							installed: installedOffline(false),
+							downloading: false,
+							downloaded_bytes: 0,
+							in_use: false,
+							languages: []
+						})),
+					transcribe_engine: true,
 					diarisation_models: [
 						{
 							id: 'speaker-diarisation',

@@ -1,6 +1,6 @@
-//! Kalamu's Cohere Transcribe 2, through transcribe.cpp.
+//! Kalamu's Cohere Transcribe 2 and GigaAM Multilingual, through transcribe.cpp.
 //!
-//! The app starts this program beside itself (`crates/offline/src/cohere/mod.rs`), sends it the
+//! The app starts this program beside itself (`crates/offline/src/transcribe_cpp/mod.rs`), sends it the
 //! model to load, then each window to decode, over standard input and output. It speaks the same
 //! length-prefixed JSON + float32 protocol as `whisper-vulkan` (the `kalamu-speech-protocol`
 //! crate), so the app drives both with `speech_helper::Worker`. It answers each request in turn
@@ -15,14 +15,16 @@ use std::process::ExitCode;
 
 use sha2::{Digest, Sha256};
 use transcribe_cpp::{
-    Backend, Model, ModelOptions, RunOptions, Session, SessionOptions, TimestampKind, Transcript,
+    Backend, Model, ModelOptions, RunOptions, Session, SessionOptions, TimestampKind, Token,
+    Transcript, Word,
 };
 
 use kalamu_speech_protocol::{self as speech_protocol, Decode, RawSegment, Request, Response};
 
-/// The architecture transcribe.cpp names Cohere Transcribe 2 by. Any other model is refused: the
-/// app pins the files it downloads, and this program decodes no other family.
-const ARCHITECTURE: &str = "cohere_v2";
+/// The architectures transcribe.cpp names Cohere Transcribe 2 and GigaAM by. Any other model is
+/// refused: the app pins the files it downloads, and this program decodes no other family.
+const ARCHITECTURES: [&str; 2] = ["cohere_v2", GIGAAM];
+const GIGAAM: &str = "gigaam";
 
 fn main() -> ExitCode {
     // transcribe.cpp's own log is for its developers; the app reads only what fails.
@@ -64,7 +66,7 @@ fn serve(input: &mut impl Read, output: &mut impl Write) -> io::Result<()> {
                         loaded = Some(model);
                         Response::Loaded {
                             device: "cpu".into(),
-                            // No prompt: Cohere takes neither a context nor a vocabulary.
+                            // No prompt: these models take neither a context nor a vocabulary.
                             text_context: 0,
                         }
                     }
@@ -115,8 +117,8 @@ fn load(path: &Path, bytes: u64, sha256: &str) -> Result<Loaded, String> {
         },
     )
     .map_err(|e| format!("Could not load the model: {e}"))?;
-    if model.arch() != ARCHITECTURE {
-        return Err(format!("Not a Cohere Transcribe model: {}", model.arch()));
+    if !ARCHITECTURES.contains(&model.arch().as_ref()) {
+        return Err(format!("Not a model this program runs: {}", model.arch()));
     }
     Ok(Loaded {
         model,
@@ -162,7 +164,7 @@ impl Loaded {
     /// One window as segments in the shared speech protocol's terms.
     fn decode(&mut self, decode: &Decode, samples: &[f32]) -> Result<Vec<RawSegment>, String> {
         if decode.translate {
-            return Err("Cohere Transcribe does not translate".into());
+            return Err("This model does not translate".into());
         }
         let threads = decode.threads.max(1);
         if self.session.as_ref().is_none_or(|(n, _)| *n != threads) {
@@ -176,16 +178,21 @@ impl Loaded {
                 .map_err(|e| format!("Could not prepare the model: {e}"))?;
             self.session = Some((threads, session));
         }
+        // Word times (10 ms) to split the window into timed sentences: aligning them costs little
+        // beside the decoding itself. GigaAM times its tokens only, which `words` joins.
+        let timestamps = if self.model.arch() == GIGAAM {
+            TimestampKind::Token
+        } else {
+            TimestampKind::Word
+        };
         let Some((_, session)) = self.session.as_mut() else {
             return Err("No session".into());
         };
-        let transcript = match session.run(
+        let mut transcript = match session.run(
             samples,
             &RunOptions {
                 language: decode.language.clone(),
-                // Word times (10 ms) to split the window into timed sentences: aligning them
-                // costs little beside the decoding itself.
-                timestamps: TimestampKind::Word,
+                timestamps,
                 ..Default::default()
             },
         ) {
@@ -203,10 +210,43 @@ impl Loaded {
                     ..
                 },
             ) => *partial,
-            Err(e) => return Err(format!("Cohere failed: {e}")),
+            Err(e) => return Err(format!("transcribe.cpp failed: {e}")),
         };
+        if transcript.words.is_empty() {
+            transcript.words = words(&transcript.tokens);
+        }
         Ok(segments(&transcript, samples.len()))
     }
+}
+
+/// The words a model that times only its tokens wrote: SentencePiece pieces, a `▁` before each
+/// word, joined from the first piece's start to the last one's end.
+fn words(tokens: &[Token]) -> Vec<Word> {
+    let mut words: Vec<Word> = Vec::new();
+    let mut open = false;
+    for token in tokens {
+        for (i, part) in token.text.split('▁').enumerate() {
+            // Every part but the first follows a `▁`, which closes the word before it.
+            open &= i == 0;
+            if part.is_empty() {
+                continue;
+            }
+            match words.last_mut() {
+                Some(word) if open => {
+                    word.text.push_str(part);
+                    word.t1_ms = token.t1_ms;
+                }
+                _ => words.push(Word {
+                    text: part.to_owned(),
+                    t0_ms: token.t0_ms,
+                    t1_ms: token.t1_ms,
+                    ..Default::default()
+                }),
+            }
+            open = true;
+        }
+    }
+    words
 }
 
 /// The transcript as segments, in centiseconds from the window's start: one a sentence, timed by
@@ -387,6 +427,37 @@ mod tests {
         let digest = hex::encode(Sha256::digest(b"not a model"));
         assert!(load(&path, 11, &digest).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn timed_tokens_are_joined_into_timed_words() {
+        let token = |text: &str, t0_ms: i64| Token {
+            text: text.into(),
+            t0_ms,
+            t1_ms: t0_ms + 40,
+            ..Default::default()
+        };
+        let joined = words(&[
+            token("С", 1_440),
+            token("пект", 1_600),
+            token("▁", 2_280),
+            token("баш", 2_400),
+            token("ка.", 2_520),
+            token("▁Ал", 3_000),
+        ]);
+        let told: Vec<_> = joined
+            .iter()
+            .map(|w| (w.text.as_str(), w.t0_ms, w.t1_ms))
+            .collect();
+        assert_eq!(
+            told,
+            [
+                ("Спект", 1_440, 1_640),
+                ("башка.", 2_400, 2_560),
+                ("Ал", 3_000, 3_040)
+            ]
+        );
+        assert!(words(&[]).is_empty());
     }
 
     #[test]

@@ -35,11 +35,11 @@ coding rules are in [AGENTS.md](../AGENTS.md).
   `--exclude whisper-vulkan`. To run Whisper through it from a development build, copy
   `src-tauri/binaries/whisper-vulkan-<target>` (`.exe` on Windows) beside the app as
   `whisper-vulkan`.
-- To build Cohere Transcribe 2's helper (`helpers/transcribe-helper`, shipped on Windows, macOS
+- To build Cohere Transcribe 2's and GigaAM's helper (`helpers/transcribe-helper`, shipped on Windows, macOS
   and Linux): it uses CMake and the C++ compiler only (no GPU SDK) and is included in
   `--workspace --exclude whisper-vulkan`. Run `npm run build:transcribe-helper -- <target>`, and
   copy `src-tauri/binaries/transcribe-helper-<target>` (`.exe` on Windows) beside the app as
-  `transcribe-helper` to use Cohere Transcribe 2 from a development build.
+  `transcribe-helper` to use either from a development build.
 - To run Whisper on a real recording: `WHISPER_SMOKE_MODEL=<ggml-base-q5_1.bin>
   WHISPER_SMOKE_VAD=<ggml-silero-v5.1.2.bin> cargo test -p kalamu-offline whisper::tests::smoke
   -- --ignored --exact --nocapture`, as CI does; `whisper::tests::vulkan_smoke` does the same

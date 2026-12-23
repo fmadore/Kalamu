@@ -1,14 +1,16 @@
-//! Cohere Transcribe 2 on this computer, through `helpers/transcribe-helper` (`transcribe-cpp`):
-//! nothing leaves the computer and no key is needed.
+//! The speech models transcribe.cpp runs on this computer, through `helpers/transcribe-helper`:
+//! Cohere Transcribe 2, and GigaAM Multilingual for Central Asia and the Caucasus. Nothing leaves
+//! the computer and no key is needed. Each is a [`Family`], a provider of its own with its
+//! models, its languages and its helper process; everything else is the same.
 //!
 //! `transcribe-cpp` statically links its own ggml, which shares 632 global symbol names with
 //! whisper.cpp's ggml, so inference always runs in the separate `transcribe-helper` process over
 //! the shared length-prefixed stdin/stdout protocol (`speech_protocol.rs`, `speech_helper.rs`).
 //! It runs on the processor on every system and shares with Whisper what `transcription/` holds:
-//! the CPU instruction-set gate, silence-cut two-minute windows (`audio.rs`), Silero
+//! the CPU instruction-set gate, silence-cut windows (`audio.rs`), Silero
 //! voice-activity detection (`vad.rs`, essential because Cohere Nano hallucinates over pure
 //! silence), post-processing (`text.rs`) and the slot that keeps one model loaded (`slot.rs`).
-//! Its model files and languages are in `models.rs`.
+//! The families, their model files and their languages are in `models.rs`.
 
 mod models;
 
@@ -18,16 +20,16 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, LanguageChoice, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId,
-    RequestSetting, Segment, SetupOptions, StopSignal, Task, Tuning,
+    ApiKey, LanguageChoice, LanguageCode, ProcessOutput, ProcessRequest, Provider, ProviderError,
+    ProviderId, RequestSetting, Segment, SetupOptions, StopSignal, Task, Tuning,
 };
 
 use crate::cpu::threads;
 use crate::diarize::{self, Diarizer};
-use crate::models::{ModelLease, ModelManager};
-use crate::speech_helper::{COHERE_TIMEOUTS, Failure, Worker};
+use crate::models::{ModelFile, ModelLease, ModelManager};
+use crate::speech_helper::{Failure, TRANSCRIBE_TIMEOUTS, Worker};
 use crate::speech_protocol::Decode;
-use crate::transcription::audio::{WINDOW, to_float, windows};
+use crate::transcription::audio::{to_float, windows};
 use crate::transcription::text::without_loops;
 use crate::transcription::vad::Vad;
 use crate::transcription::window::{padded, preview, push_lines, speech_in};
@@ -36,20 +38,20 @@ use crate::transcription::{
     label_speakers, output, voice_detection,
 };
 
-pub use models::{COHERE, COHERE_LANGUAGES, COHERE_MODELS};
-
-pub const COHERE_ID: &str = "cohere-transcribe";
+pub use models::{COHERE, COHERE_FAMILY, COHERE_ID, Family, GIGAAM, GIGAAM_FAMILY, GIGAAM_ID};
 
 /// The helper's file name, beside the app's executable (Tauri's sidecar layout).
 const HELPER: &str = "transcribe-helper";
 /// Provenance runtime label, matching the pinned `transcribe-cpp` version in `helpers/transcribe-helper`.
 const RUNTIME: &str = "transcribe-cpp-0.6.0";
 
-pub struct CohereTranscribe {
+/// One family of models run by transcribe.cpp, as a provider.
+pub struct TranscribeCpp {
     inner: Arc<Inner>,
 }
 
 struct Inner {
+    family: &'static Family,
     models: ModelManager,
     helper: Option<PathBuf>,
     /// The helper kept running with its model between pieces.
@@ -57,23 +59,24 @@ struct Inner {
     diarizer: Option<Arc<Diarizer>>,
 }
 
-impl CohereTranscribe {
-    pub fn new(models: ModelManager, helper: Option<PathBuf>) -> Self {
-        Self::with_diarizer(models, helper, None)
-    }
-
-    pub fn with_diarizer(
-        models: ModelManager,
+impl TranscribeCpp {
+    /// `family` with its models kept in `dir`, run by `helper` when this copy of the app
+    /// carries it.
+    pub fn new(
+        family: &'static Family,
+        dir: PathBuf,
         helper: Option<PathBuf>,
         diarizer: Option<Arc<Diarizer>>,
     ) -> Self {
+        let models = ModelManager::new(dir, family.set);
         let slot = Slot::new(
             &models,
-            "releasing the idle Cohere Transcribe helper",
-            "releasing the deleted Cohere Transcribe model",
+            "releasing an idle transcribe-helper",
+            "releasing a deleted transcribe-helper model",
         );
         Self {
             inner: Arc::new(Inner {
+                family,
                 models,
                 helper,
                 slot,
@@ -111,17 +114,24 @@ impl CohereTranscribe {
 }
 
 impl Inner {
+    fn no_engine(&self) -> ProviderError {
+        ProviderError::Unsupported(format!(
+            "This copy of Kalamu was built without the {} engine",
+            self.family.name
+        ))
+    }
+
+    fn failed(&self, e: impl std::fmt::Display) -> ProviderError {
+        ProviderError::Other(format!("{} failed: {e}", self.family.name))
+    }
+
     fn load(
         &self,
         existing: Option<Loaded<Worker>>,
         lease: &ModelLease,
         stop: &StopSignal,
     ) -> Result<Loaded<Worker>, ProviderError> {
-        let program = self.helper.as_deref().ok_or_else(|| {
-            ProviderError::Unsupported(
-                "This copy of Kalamu was built without the Cohere Transcribe engine".into(),
-            )
-        })?;
+        let program = self.helper.as_deref().ok_or_else(|| self.no_engine())?;
         let model = lease.model;
         if let Some(loaded) = existing {
             if loaded.model.id == model.id {
@@ -129,12 +139,13 @@ impl Inner {
             }
             drop(loaded);
         }
-        let worker = Worker::start_with_timeouts(program, lease, COHERE_TIMEOUTS, None, Some(stop))
-            .map_err(|failure| match failure {
-                Failure::Stopped => ProviderError::Interrupted,
-                Failure::Failed(reason) => cohere_error(reason),
-            })?;
-        tracing::info!(model = model.id, "Cohere Transcribe loaded");
+        let worker =
+            Worker::start_with_timeouts(program, lease, TRANSCRIBE_TIMEOUTS, None, Some(stop))
+                .map_err(|failure| match failure {
+                    Failure::Stopped => ProviderError::Interrupted,
+                    Failure::Failed(reason) => self.failed(reason),
+                })?;
+        tracing::info!(model = model.id, "transcribe-helper model loaded");
         Ok(Loaded {
             engine: worker,
             model,
@@ -143,35 +154,44 @@ impl Inner {
     }
 }
 
-/// The language to ask Cohere Transcribe 2 for: the researcher's single choice when it is among
-/// the fourteen supported languages, otherwise `None`.
-fn language(choice: &LanguageChoice) -> Option<String> {
-    match choice.codes() {
-        [one] if COHERE_LANGUAGES.contains(&one.as_str()) => Some(one.as_str().to_owned()),
-        _ => None,
+impl Family {
+    fn model(&self, id: &str) -> Result<&'static ModelFile, ProviderError> {
+        self.set
+            .find(id)
+            .ok_or_else(|| ProviderError::Unsupported(format!("Unknown {} model {id}", self.name)))
+    }
+
+    fn reads(&self, code: &LanguageCode) -> bool {
+        self.languages.contains(&code.as_str())
+    }
+
+    /// The language to ask for: the researcher's single choice when it is one the family reads,
+    /// otherwise `None`, which leaves it to the model.
+    fn language(&self, choice: &LanguageChoice) -> Option<String> {
+        match choice.codes() {
+            [one] if self.reads(one) => Some(one.as_str().to_owned()),
+            _ => None,
+        }
+    }
+
+    /// Refuses languages none of which the family reads, before a job starts: left to itself a
+    /// model would write one of its own for a recording in another. No choice, or several with
+    /// one it reads among them, is left to the model.
+    fn readable(&self, choice: &LanguageChoice) -> Result<(), ProviderError> {
+        let codes = choice.codes();
+        if codes.is_empty() || codes.iter().any(|code| self.reads(code)) {
+            return Ok(());
+        }
+        let asked: Vec<&str> = codes.iter().map(|code| code.as_str()).collect();
+        Err(ProviderError::Unsupported(format!(
+            "{} does not read {}; choose Whisper or a cloud model",
+            self.name,
+            asked.join(", ")
+        )))
     }
 }
 
-/// Refuses languages none of which Cohere Transcribe 2 reads, before a job starts: left to
-/// itself it would write one of its fourteen for a recording in another. No choice, or several
-/// with one it reads among them, is left to the model.
-fn readable(choice: &LanguageChoice) -> Result<(), ProviderError> {
-    let codes = choice.codes();
-    if codes.is_empty()
-        || codes
-            .iter()
-            .any(|code| COHERE_LANGUAGES.contains(&code.as_str()))
-    {
-        return Ok(());
-    }
-    let asked: Vec<&str> = codes.iter().map(|code| code.as_str()).collect();
-    Err(ProviderError::Unsupported(format!(
-        "Cohere Transcribe 2 does not read {}; choose Whisper or a cloud model",
-        asked.join(", ")
-    )))
-}
-
-/// Cohere Transcribe 2 writes the language spoken, never English from another.
+/// These models write the language spoken, never English from another.
 fn no_translation(model: &str, translate: bool) -> Result<(), ProviderError> {
     if translate {
         Err(ProviderError::Unsupported(format!(
@@ -182,13 +202,10 @@ fn no_translation(model: &str, translate: bool) -> Result<(), ProviderError> {
     }
 }
 
-fn cohere_error(e: impl std::fmt::Display) -> ProviderError {
-    ProviderError::Other(format!("Cohere Transcribe failed: {e}"))
-}
-
 fn transcribe(
     worker: &mut Worker,
     samples: &[f32],
+    window: usize,
     language: Option<&str>,
     mut vad: Option<&mut Vad>,
     stop: &StopSignal,
@@ -196,7 +213,7 @@ fn transcribe(
 ) -> Result<Vec<Segment>, Failure> {
     let threads = threads(std::thread::available_parallelism().map_or(2, usize::from));
     let mut segments = Vec::new();
-    let spans = windows(samples);
+    let spans = windows(samples, window);
     let total = spans.len();
     for (window_index, (start, end)) in spans.into_iter().enumerate() {
         if stop.is_stopped() {
@@ -222,9 +239,9 @@ fn transcribe(
 }
 
 #[async_trait]
-impl Provider for CohereTranscribe {
+impl Provider for TranscribeCpp {
     fn id(&self) -> ProviderId {
-        ProviderId::new(COHERE_ID)
+        ProviderId::new(self.inner.family.id)
     }
 
     fn needs_key(&self) -> bool {
@@ -234,14 +251,11 @@ impl Provider for CohereTranscribe {
     fn check_ready(&self, model: &str, languages: &LanguageChoice) -> Result<(), ProviderError> {
         ensure_cpu()?;
         if !self.available() {
-            return Err(ProviderError::Unsupported(
-                "This copy of Kalamu was built without the Cohere Transcribe engine".into(),
-            ));
+            return Err(self.inner.no_engine());
         }
-        let file = COHERE.find(model).ok_or_else(|| {
-            ProviderError::Unsupported(format!("Unknown Cohere Transcribe model {model}"))
-        })?;
-        readable(languages)?;
+        let family = self.inner.family;
+        let file = family.model(model)?;
+        family.readable(languages)?;
         if self.inner.models.is_installed(file) {
             Ok(())
         } else {
@@ -269,7 +283,7 @@ impl Provider for CohereTranscribe {
             return Vec::new();
         }
         vec![
-            RequestSetting::new("window_seconds", WINDOW / SAMPLE_RATE),
+            RequestSetting::new("window_seconds", self.inner.family.window / SAMPLE_RATE),
             RequestSetting::new("repetition_guard", true),
             RequestSetting::new("helper", HELPER),
             RequestSetting::new("runtime", RUNTIME),
@@ -302,17 +316,14 @@ impl Provider for CohereTranscribe {
         request: ProcessRequest<'_>,
         on_preview: Option<Arc<dyn Fn(String) + Send + Sync>>,
     ) -> Result<ProcessOutput, ProviderError> {
-        ensure_pcm(&request.input.mime, "Cohere Transcribe")?;
+        let family = self.inner.family;
+        ensure_pcm(&request.input.mime, family.name)?;
         ensure_cpu()?;
         if !self.available() {
-            return Err(ProviderError::Unsupported(
-                "This copy of Kalamu was built without the Cohere Transcribe engine".into(),
-            ));
+            return Err(self.inner.no_engine());
         }
-        let model = COHERE.find(request.model).ok_or_else(|| {
-            ProviderError::Unsupported(format!("Unknown Cohere Transcribe model {}", request.model))
-        })?;
-        readable(request.languages)?;
+        let model = family.model(request.model)?;
+        family.readable(request.languages)?;
         no_translation(model.id, request.options.translate)?;
         diarizer_ready(self.inner.diarizer.as_ref(), request.options.diarize)?;
         self.start_janitor();
@@ -320,7 +331,7 @@ impl Provider for CohereTranscribe {
         let samples = to_float(&request.input.bytes);
         let diarize = request.options.diarize;
         let expected_speakers = request.options.speakers;
-        let lang = language(request.languages);
+        let lang = family.language(request.languages);
         let stop = request.stop.clone();
         let (segments, sample_count) = tokio::task::spawn_blocking(move || {
             let segments = {
@@ -335,6 +346,7 @@ impl Provider for CohereTranscribe {
                 let result = transcribe(
                     &mut current.engine,
                     &samples,
+                    inner.family.window,
                     lang.as_deref(),
                     vad.as_mut(),
                     &stop,
@@ -342,7 +354,7 @@ impl Provider for CohereTranscribe {
                 )
                 .map_err(|failure| match failure {
                     Failure::Stopped => ProviderError::Interrupted,
-                    Failure::Failed(reason) => cohere_error(reason),
+                    Failure::Failed(reason) => inner.failed(reason),
                 });
                 current.last_used = Instant::now();
                 // A helper that failed or was stopped mid-window is of no further use.
@@ -363,7 +375,7 @@ impl Provider for CohereTranscribe {
         })
         .await
         .map_err(|e| {
-            ProviderError::Other(format!("Cohere Transcribe stopped unexpectedly: {e}"))
+            ProviderError::Other(format!("{} stopped unexpectedly: {e}", family.name))
         })??;
 
         Ok(output(
@@ -375,7 +387,11 @@ impl Provider for CohereTranscribe {
     }
 
     async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
-        Ok(COHERE_MODELS
+        Ok(self
+            .inner
+            .family
+            .set
+            .files
             .iter()
             .filter(|m| self.inner.models.is_installed(m))
             .map(|m| m.id.to_owned())

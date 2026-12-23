@@ -139,6 +139,9 @@ pub fn release_before_exit(app: &AppHandle) {
     if !state.cohere.release(RELEASE_WAIT) {
         tracing::warn!("Cohere Transcribe was still transcribing as the app exited");
     }
+    if !state.gigaam.release(RELEASE_WAIT) {
+        tracing::warn!("GigaAM was still transcribing as the app exited");
+    }
     if !state.diarizer.release(RELEASE_WAIT) {
         tracing::warn!("Offline speaker diarisation was still running as the app exited");
     }

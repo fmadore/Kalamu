@@ -79,6 +79,7 @@ export function readinessOf(
 		[
 			...offline.models,
 			...offline.cohere_models,
+			...offline.gigaam_models,
 			...offline.ocr_models,
 			...offline.llm_models,
 			...offline.decision_models
@@ -88,7 +89,8 @@ export function readinessOf(
 	);
 	const engines: Record<string, boolean> = {
 		whisper: true,
-		'cohere-transcribe': offline.cohere_engine,
+		'cohere-transcribe': offline.transcribe_engine,
+		gigaam: offline.transcribe_engine,
 		'local-ocr': offline.ocr_engine,
 		'local-llm': offline.llm_engine
 	};

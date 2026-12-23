@@ -67,3 +67,28 @@ test('Cohere Transcribe 2 appears in Settings and New job for audio transcriptio
 	).toBeVisible();
 	await expect(main).toContainText('Cohere Transcribe 2 Nano');
 });
+
+test('GigaAM waits for its download, and Settings says what it is good for', async ({ page }) => {
+	await openView(page, 'new');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: /^Transcribe audio/ }).click();
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
+	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
+	await setups
+		.getByRole('combobox', { name: 'Provider' })
+		.selectOption({ label: 'GigaAM (on this computer)' });
+	await expect(setups.getByRole('combobox', { name: 'Model' }).first()).toHaveText(
+		/GigaAM Multilingual v2/
+	);
+	await expect(setups).toContainText('Good for:');
+	await main
+		.getByRole('complementary')
+		.getByRole('button', { name: 'Download in Settings', exact: true })
+		.click();
+	await expect(
+		main.getByRole('heading', { level: 3, name: 'Transcription with GigaAM Multilingual' })
+	).toBeVisible();
+	await expect(main).toContainText(
+		/Good for: interviews and broadcasts in Central Asian languages/
+	);
+});

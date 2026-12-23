@@ -368,12 +368,14 @@ export function buildTaskIndex(
 	const missingCpu = offline.missing_cpu.length > 0;
 	const entries: OfflineTaskEntry[] = [];
 
-	// 1. Transcribe audio: Whisper, Cohere Transcribe 2, Speaker labelling.
+	// 1. Transcribe audio: Whisper, Cohere Transcribe 2, GigaAM, Speaker labelling.
 	const whisperModels = local.filter((m) => findStatus(offline.models, m.id));
-	const cohereModels = local.filter((m) => findStatus(offline.cohere_models, m.id));
+	// What transcribe.cpp's helper runs: Cohere Transcribe 2 and GigaAM.
+	const helperStatuses = [...offline.cohere_models, ...offline.gigaam_models];
+	const helperModels = local.filter((m) => findStatus(helperStatuses, m.id));
 	const transcriptionStatuses: (OfflineModel | undefined)[] = [
 		...whisperModels.map((m) => findStatus(offline.models, m.id)),
-		...cohereModels.map((m) => findStatus(offline.cohere_models, m.id)),
+		...helperModels.map((m) => findStatus(helperStatuses, m.id)),
 		...offline.diarisation_models
 	];
 	if (transcriptionStatuses.length > 0) {
@@ -387,12 +389,12 @@ export function buildTaskIndex(
 					needsCpu: true,
 					downloadable: true
 				})),
-			...cohereModels
+			...helperModels
 				.filter((m) => isDownloadableTaskModel(m, 'audio_transcription'))
 				.map((mod) => ({
 					mod,
-					status: findStatus(offline.cohere_models, mod.id),
-					enginePresent: offline.cohere_engine && !missingCpu,
+					status: findStatus(helperStatuses, mod.id),
+					enginePresent: offline.transcribe_engine && !missingCpu,
 					needsCpu: true,
 					downloadable: true
 				}))
@@ -407,8 +409,9 @@ export function buildTaskIndex(
 				? buildSuggestedFromModel(
 						{
 							...chosen,
-							enginePresent:
-								chosen.mod.provider === 'cohere-transcribe' ? offline.cohere_engine : true
+							enginePresent: findStatus(helperStatuses, chosen.mod.id)
+								? offline.transcribe_engine
+								: true
 						},
 						'audio_transcription',
 						offline,
@@ -577,6 +580,7 @@ export function buildDownloadActivity(
 	const named = (s: OfflineModel) => nameById.get(s.id) ?? s.id;
 	inspect(offline.models.filter(listed), 'audio_transcription', named);
 	inspect(offline.cohere_models.filter(listed), 'audio_transcription', named);
+	inspect(offline.gigaam_models.filter(listed), 'audio_transcription', named);
 	inspect(offline.diarisation_models, 'audio_transcription', () => lookup.diarisationName);
 	if (hasTesseract) {
 		inspect(offline.language_data, 'text_extraction', (s) => lookup.languageName(s.id));
