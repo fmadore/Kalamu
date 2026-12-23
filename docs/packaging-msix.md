@@ -15,7 +15,7 @@ Windows SDK's `MakeAppx`.
 | Path | What it is |
 | --- | --- |
 | `src-tauri/gen/windows/bundle.config.json` | Publisher, capabilities (`internetClient`; the bundler adds `runFullTrust`), resource index |
-| `src-tauri/gen/windows/AppxManifest.xml.template` | The manifest, with the reserved identity written out, the `Cli` console application entry (`uap5:AppExecutionAlias` for `kalamu-cli.exe`, hidden from Start via `AppListEntry="none"`), and `{{PLACEHOLDER}}`s the bundler fills per architecture |
+| `src-tauri/gen/windows/AppxManifest.xml.template` | The manifest, with the reserved identity written out, the alias of the app that runs `kalamu-cli.exe` (`uap3:AppExecutionAlias`; an application of its own, hidden from Start, is refused by Partner Center without a waiver), and `{{PLACEHOLDER}}`s the bundler fills per architecture |
 | `src-tauri/gen/windows/Assets/*.png` | Store logo, tiles and the 42 taskbar sizes, rendered by `scripts/msix-assets.py` |
 | `scripts/bundle-msix.mjs` | `npm run bundle:msix:{x64,arm64}`: checks FFmpeg is fetched, then runs the bundler with FFmpeg's configuration; `--prebuilt` packages an app already built |
 | `scripts/third-party-notices.mjs` | Writes `licenses/THIRD-PARTY-NOTICES.txt`, which every installer and package carries |

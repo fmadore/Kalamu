@@ -3,12 +3,10 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
-  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap3 uap5 com desktop desktop4 rescap">
+  IgnorableNamespaces="uap uap3 com desktop rescap">
 
   <!-- Identity/Name and the two display names are literals, not tauri-windows-bundle
        placeholders: Partner Center assigned them and ingestion fails unless they match
@@ -48,34 +46,21 @@
         Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
-
-{{EXTENSIONS}}
-    </Application>
-
-    <!-- Command-line entry point: hidden from the Start list (`AppListEntry="none"`), exposed to
-         terminals via `%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe` under this package's
-         identity so it shares the same redirected data folder and local IPC channel as the app. -->
-    <Application Id="Cli"
-      Executable="cli\kalamu-cli.exe"
-      EntryPoint="Windows.FullTrustApplication"
-      desktop4:Subsystem="console"
-      desktop4:SupportsMultipleInstances="true">
-      <uap:VisualElements
-        DisplayName="Kalamu Command Line"
-        Description="{{DESCRIPTION}}"
-        BackgroundColor="transparent"
-        Square150x150Logo="Assets\Square150x150Logo.png"
-        Square44x44Logo="Assets\Square44x44Logo.png"
-        AppListEntry="none" />
+      <!-- The command line, reached from a terminal through its alias
+           (`%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe`) under this package's identity,
+           so it shares the app's data folder and local IPC channel. An alias of this application,
+           never an application of its own: the Store refuses one hidden from the Start list
+           without a waiver ("HeadlessAppBypass"), and one shown would be a second tile.
+           An extension the bundler would generate goes in this list too. -->
       <Extensions>
-        <uap5:Extension
+        <uap3:Extension
           Category="windows.appExecutionAlias"
           Executable="cli\kalamu-cli.exe"
           EntryPoint="Windows.FullTrustApplication">
-          <uap5:AppExecutionAlias desktop4:Subsystem="console">
-            <uap5:ExecutionAlias Alias="kalamu-cli.exe" />
-          </uap5:AppExecutionAlias>
-        </uap5:Extension>
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="kalamu-cli.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
       </Extensions>
     </Application>
   </Applications>

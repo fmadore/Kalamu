@@ -2312,9 +2312,9 @@ same engine, never a second way of doing the work:
 - **Settings › General › Command line** says where the program is and copies its path, and makes
   it reachable from a terminal, then undoes it: on Windows (installer) its folder added to or
   removed from the user's `Path` (never the machine's, no administrator); on Windows (Microsoft
-  Store MSIX) nothing to do, the package registering `cli\kalamu-cli.exe` as a console
-  `uap5:AppExecutionAlias` (`%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe`, hidden from
-  Start via `AppListEntry="none"` and sharing the package's data folder and local IPC channel); on
+  Store MSIX) nothing to do, the package registering `cli\kalamu-cli.exe` as an
+  execution alias of the app (`%LOCALAPPDATA%\Microsoft\WindowsApps\kalamu-cli.exe`,
+  sharing the package's data folder and local IPC channel); on
   macOS (`.dmg` / Homebrew) one symbolic link, `/usr/local/bin/kalamu-cli` (macOS asks for an
   administrator's password when that folder is not writable); on Linux (`.deb`) nothing to do, the
   package having put `/usr/bin/kalamu-cli` on the `PATH`. Nothing else outside Kalamu's folders is
@@ -2572,7 +2572,7 @@ the setup at Apple, the answers in App Store Connect and the steps are in
 The command line is carried by the direct installers: the Windows installer (x64 and ARM64) puts
 `kalamu-cli.exe` in a `cli` folder of the app's own, the macOS disk image signs and notarises it
 inside the app (`Kalamu.app/Contents/MacOS/kalamu-cli`), and the Linux `.deb` installs
-`/usr/bin/kalamu-cli`. The Microsoft Store package, the Mac App Store build and the AppImage do
-not carry it: the first would need an app execution alias, the second a sandboxed program sharing
-the app's container, the third has no place on the PATH
+`/usr/bin/kalamu-cli`. The Microsoft Store package carries it too, behind an execution alias. The
+Mac App Store build and the AppImage do not: the first would need a sandboxed program sharing the
+app's container, the second has no place on the PATH
 ([decision](decisions/2026-12-15-the-command-line-in-the-app.md)).

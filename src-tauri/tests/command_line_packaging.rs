@@ -1,6 +1,6 @@
 //! Which packages carry `kalamu-cli`, held to the decision
 //! (docs/decisions/2026-12-15-the-command-line-in-the-app.md): the Windows installer and the
-//! Microsoft Store's MSIX package (via a console `uap5:AppExecutionAlias`), in a folder of its
+//! Microsoft Store's MSIX package (via an execution alias of the app), in a folder of its
 //! own; the macOS disk image, as a sidecar beside every other; the Linux `.deb`, in `/usr/bin`.
 //! Never the Mac App Store's sandboxed build or the Linux AppImage.
 
@@ -66,7 +66,9 @@ fn the_microsoft_store_package_exposes_the_command_line_alias() {
     assert!(manifest.contains(r#"Executable="cli\kalamu-cli.exe""#));
     assert!(manifest.contains(r#"Category="windows.appExecutionAlias""#));
     assert!(manifest.contains(r#"Alias="kalamu-cli.exe""#));
-    assert!(manifest.contains(r#"AppListEntry="none""#));
+    // An alias of the app itself: the Store refuses an application hidden from the Start list.
+    assert_eq!(manifest.matches("<Application Id=").count(), 1);
+    assert!(!manifest.contains("AppListEntry"));
 }
 
 #[test]

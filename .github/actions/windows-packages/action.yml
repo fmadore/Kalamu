@@ -286,12 +286,15 @@ runs:
         foreach ($snippet in @(
           'Executable="cli\kalamu-cli.exe"',
           'Category="windows.appExecutionAlias"',
-          'Alias="kalamu-cli.exe"',
-          'AppListEntry="none"'
+          'Alias="kalamu-cli.exe"'
         )) {
           if ($manifest -notlike "*$snippet*") {
             throw "AppxManifest.xml in the MSIX package is missing expected CLI declaration: $snippet"
           }
+        }
+        # Partner Center refuses an application hidden from the Start list without a waiver.
+        if ($manifest -like '*AppListEntry*' -or ([regex]::Matches($manifest, '<Application ')).Count -ne 1) {
+          throw 'AppxManifest.xml must declare the app alone, with kalamu-cli as its alias.'
         }
         Write-Output "The package carries every required file and the kalamu-cli execution alias."
 
