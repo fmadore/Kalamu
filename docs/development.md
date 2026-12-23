@@ -635,7 +635,7 @@ formats suit it) from `src/lib/dev/taskRules.json`, which `cargo test` writes fr
 after changing the catalogue or the rules, and commit the file.
 
 Which models a form is offered, which of them can run now and what keeps a set-up from starting
-are Rust's to say (`task_choices` and `resolve_setups`, in `crates/catalog/src/choice.rs` and
+are Rust's to say (`task_choices` and `resolve_setups`, in `crates/catalog/src/choice/offered.rs` and
 `choice/ready.rs`). The sample data answers the two itself (`src/lib/dev/mockChoices.ts`), on its
 own stand-in computer (which keys are saved, which models are downloaded), and is held to
 Rust's answers: `cargo test` writes them to `src/lib/dev/choiceAnswers.json` for the bundled

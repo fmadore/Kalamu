@@ -25,6 +25,30 @@ test('a glossary is offered for a translation only, and its terms are counted', 
 	await expect(box).toHaveCount(0);
 });
 
+test('a glossary typed before the task has finished loading is kept', async ({ page }) => {
+	const main = await openView(page, 'new');
+	const choose = main.getByRole('button', { name: /^Translate a text/ });
+	// Typed the moment the box is drawn, while the task's prompts and models are still awaited.
+	await choose.evaluate((button: HTMLElement) => {
+		const typed = new Promise<void>((resolve) => {
+			new MutationObserver((_, observer) => {
+				const box = document.querySelector<HTMLTextAreaElement>(
+					'textarea[aria-labelledby="glossary-title"]'
+				);
+				if (!box) return;
+				observer.disconnect();
+				box.value = 'zakat = zakāt';
+				box.dispatchEvent(new Event('input', { bubbles: true }));
+				resolve();
+			}).observe(document.body, { childList: true, subtree: true });
+		});
+		button.click();
+		return typed;
+	});
+	await expect(main.getByText('1 term.')).toBeVisible();
+	await expect(main.getByRole('textbox', { name: 'Glossary' })).toHaveValue('zakat = zakāt');
+});
+
 test('a dictionary entry is given a translation, shown in its details and taken away', async ({
 	page
 }) => {

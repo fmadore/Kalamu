@@ -1,15 +1,17 @@
 <script lang="ts">
 	// One document: its original and how an archive describes it, its collections and tags, and
-	// every result read from it across jobs, task by task, each opening its review. The researcher can mark the result they rely on as
+	// every result read from it across jobs, task by task, each opening its review. The researcher
+	// can mark the result they rely on as
 	// preferred; a newer run never takes its place.
+	import DocumentGroups from './DocumentGroups.svelte';
+	import DocumentReading from './DocumentReading.svelte';
 	import DocumentResults from './DocumentResults.svelte';
 	import DescriptionFields from './DescriptionFields.svelte';
 	import MemoPanel from './MemoPanel.svelte';
-	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import PseudonymisedCopy from './PseudonymisedCopy.svelte';
 	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
-	import TagInput from './TagInput.svelte';
+	import SameContent from './SameContent.svelte';
 	import type { DocumentDetail } from '#lib/bindings/DocumentDetail.js';
 	import type { DocumentResult } from '#lib/bindings/DocumentResult.js';
 	import type { ProjectView } from '#lib/bindings/ProjectView.js';
@@ -44,66 +46,6 @@
 
 	/** The collection the table showed, to go back to it. */
 	const from = $derived(app.view.name === 'projects' ? app.view.collectionId : undefined);
-
-	type ReadingPlan =
-		| { kind: 'none' }
-		| { kind: 'unreviewable'; count: number }
-		| { kind: 'direct'; basis: 'preferred' | 'reviewed' | 'only'; result: DocumentResult }
-		| {
-				kind: 'ambiguous';
-				basis: 'preferred' | 'reviewed' | 'unreviewed';
-				choices: DocumentResult[];
-		  };
-
-	/** What the direct review strip near the heading offers: the single preferred or reviewed
-	 *  reading (or the sole reviewable result) with explicit identity, an explicit chooser when
-	 *  several candidates compete, or an honest empty state. Never changes preferences. */
-	const reading = $derived.by((): ReadingPlan => {
-		const results = detail?.results ?? [];
-		if (results.length === 0) return { kind: 'none' };
-		const reviewable = results.filter((r) => r.task !== 'quick_decision');
-		if (reviewable.length === 0) return { kind: 'unreviewable', count: results.length };
-		const preferred = reviewable.filter((r) => r.preferred);
-		if (preferred.length === 1) return { kind: 'direct', basis: 'preferred', result: preferred[0] };
-		if (preferred.length > 1) return { kind: 'ambiguous', basis: 'preferred', choices: preferred };
-		const reviewed = reviewable.filter((r) => r.reviewed > 0);
-		if (reviewed.length === 1) return { kind: 'direct', basis: 'reviewed', result: reviewed[0] };
-		if (reviewed.length > 1) return { kind: 'ambiguous', basis: 'reviewed', choices: reviewed };
-		if (reviewable.length === 1) return { kind: 'direct', basis: 'only', result: reviewable[0] };
-		return { kind: 'ambiguous', basis: 'unreviewed', choices: reviewable };
-	});
-
-	function modelIdentity(r: DocumentResult): string {
-		return r.setup_label && r.setup_label !== r.model ? `${r.model} (${r.setup_label})` : r.model;
-	}
-
-	function readingProgress(r: DocumentResult): string | null {
-		const d = m.projects.document;
-		if (r.reviewed > 0) return d.reviewedSummary(r.reviewed, r.pieces, r.corrected);
-		if (r.finished < r.pieces || r.failed > 0) return d.readSummary(r.finished, r.pieces, r.failed);
-		return null;
-	}
-
-	function directProgress(
-		r: DocumentResult,
-		basis: 'preferred' | 'reviewed' | 'only'
-	): string | null {
-		const progress = readingProgress(r);
-		if (progress) return progress;
-		return basis === 'preferred' ? m.projects.document.notReviewed : null;
-	}
-
-	function choiceLabel(r: DocumentResult, choices: DocumentResult[]): string {
-		const model = modelIdentity(r);
-		const duplicate = choices.some(
-			(other) => other !== r && other.task === r.task && modelIdentity(other) === model
-		);
-		const parts = [m.task[r.task], model];
-		if (duplicate) parts.push(r.job_name);
-		const progress = readingProgress(r);
-		if (progress) parts.push(progress);
-		return parts.join(' · ');
-	}
 
 	function openReview(r: DocumentResult) {
 		go({ name: 'review', jobId: r.job_id, sourceId: r.source_id, setupId: r.setup_id });
@@ -253,112 +195,12 @@
 
 {#if detail && project}
 	{@const doc = detail.document}
-	{@const totalResults = detail.results.length}
-	<section class="reading-bar" aria-label={m.projects.document.readingRegion}>
-		<div class="reading-summary">
-			{#if reading.kind === 'direct'}
-				{@const target = reading.result}
-				{@const model = modelIdentity(target)}
-				{@const progress = directProgress(target, reading.basis)}
-				<div class="reading-identity">
-					{#if reading.basis === 'preferred'}
-						<span class="chip preferred">
-							<Icon name="star" size={12} filled />{m.projects.document.preferred}
-						</span>
-					{:else if reading.basis === 'reviewed'}
-						<span class="chip reviewed">
-							<Icon name="check" size={12} />{m.projects.document.reviewed}
-						</span>
-					{:else}
-						<span class="chip">{m.projects.document.notReviewed}</span>
-					{/if}
-					<span class="reading-task">
-						<Icon name={target.task} size={14} />{m.task[target.task]}
-					</span>
-					<span class="reading-sep" aria-hidden="true">·</span>
-					<span class="mono reading-model">{model}</span>
-					{#if progress}
-						<span class="reading-sep" aria-hidden="true">·</span>
-						<span class="muted small num">{progress}</span>
-					{/if}
-				</div>
-			{:else if reading.kind === 'ambiguous'}
-				<div class="reading-identity">
-					{#if reading.basis === 'preferred'}
-						<span class="chip preferred">
-							<Icon name="star" size={12} filled />{m.projects.document.preferred}
-						</span>
-						<span class="reading-note">
-							{m.projects.document.severalPreferred(reading.choices.length)}
-						</span>
-					{:else if reading.basis === 'reviewed'}
-						<span class="chip reviewed">
-							<Icon name="check" size={12} />{m.projects.document.reviewed}
-						</span>
-						<span class="reading-note">
-							{m.projects.document.severalReviewed(reading.choices.length)}
-						</span>
-					{:else}
-						<span class="reading-note">
-							{m.projects.document.severalUnreviewed(reading.choices.length)}
-						</span>
-					{/if}
-				</div>
-			{:else if reading.kind === 'unreviewable'}
-				<p class="reading-note">{m.projects.document.onlyDecisions(reading.count)}</p>
-			{:else if detail.missing}
-				<p class="reading-missing">{m.projects.document.missingOriginalUnread}</p>
-			{:else}
-				<p class="muted">{m.projects.noResults}</p>
-			{/if}
-			{#if detail.missing && reading.kind !== 'none'}
-				<p class="reading-missing">{m.projects.document.missingOriginalReview}</p>
-			{/if}
-		</div>
-
-		{#if reading.kind !== 'none'}
-			<div class="reading-actions">
-				{#if reading.kind === 'direct'}
-					{@const target = reading.result}
-					<button
-						type="button"
-						class="btn sm"
-						aria-label={m.projects.document.openReadingLabel(
-							m.task[target.task],
-							modelIdentity(target)
-						)}
-						onclick={() => openReview(target)}
-					>
-						{m.projects.document.openReading}
-					</button>
-					{#if totalResults > 1}
-						<button type="button" class="btn ghost sm" onclick={jumpToResults}>
-							{m.projects.document.allResults(totalResults)}
-						</button>
-					{/if}
-				{:else if reading.kind === 'ambiguous'}
-					{@const choices = reading.choices}
-					<ProjectActionMenu
-						label={m.projects.document.chooseReading}
-						menuLabel={m.projects.document.chooseReadingLabel}
-						items={choices.map((r) => ({
-							id: `${r.job_id}/${r.setup_id}`,
-							label: choiceLabel(r, choices),
-							icon: r.task,
-							run: () => openReview(r)
-						}))}
-					/>
-					<button type="button" class="btn ghost sm" onclick={jumpToResults}>
-						{m.projects.document.allResults(totalResults)}
-					</button>
-				{:else if reading.kind === 'unreviewable'}
-					<button type="button" class="btn ghost sm" onclick={jumpToResults}>
-						{m.projects.document.seeResults(totalResults)}
-					</button>
-				{/if}
-			</div>
-		{/if}
-	</section>
+	<DocumentReading
+		results={detail.results}
+		missing={detail.missing}
+		onopen={openReview}
+		onall={jumpToResults}
+	/>
 
 	<div class="sheet">
 		<DocumentResults
@@ -419,72 +261,21 @@
 			{/if}
 		</section>
 
-		<section class="card block" aria-labelledby="collections-title">
-			<h2 id="collections-title">{m.projects.document.collections}</h2>
-			{#if project.collections.length === 0}
-				<p class="muted">{m.projects.document.notInCollection}</p>
-			{:else}
-				<div class="memberships">
-					{#each project.collections as c (c.collection.id)}
-						{@const member = detail.collections.includes(c.collection.id)}
-						<label class="member">
-							<input
-								type="checkbox"
-								checked={member}
-								onchange={() => toggleCollection(c.collection.id, member)}
-							/>
-							{c.collection.name}
-						</label>
-					{/each}
-				</div>
-			{/if}
-		</section>
-
-		<section class="card block" aria-labelledby="tags-title">
-			<h2 id="tags-title">{m.projects.document.tags}</h2>
-			{#if detail.document.tags.length === 0}
-				<p class="muted">{m.projects.document.noTags}</p>
-			{:else}
-				<ul class="tags">
-					{#each detail.document.tags as tag (tag)}
-						<li class="chip">
-							<Icon name="tag" size={11} />{tag}
-							<button
-								class="untag"
-								aria-label={m.projects.removeTagFrom(tag)}
-								title={m.projects.removeTagFrom(tag)}
-								onclick={() => removeTag(tag)}
-							>
-								<Icon name="close" size={11} />
-							</button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-			<TagInput known={project.tags.map((t) => t.name)} onadd={addTag} />
-		</section>
+		<DocumentGroups
+			{project}
+			collections={detail.collections}
+			tags={detail.document.tags}
+			oncollection={toggleCollection}
+			ontag={addTag}
+			onuntag={removeTag}
+		/>
 
 		{#if detail.same_content.length > 0}
-			<section class="card block" aria-labelledby="same-title">
-				<h2 id="same-title">{m.projects.document.sameContentTitle}</h2>
-				<p class="muted">{m.projects.document.sameContentLede}</p>
-				<ul class="same">
-					{#each detail.same_content as other (other.id)}
-						<li>
-							<button
-								class="link"
-								onclick={() => go({ name: 'projects', projectId, documentId: other.id })}
-							>
-								{other.title}
-							</button>
-							<span class="mono muted path">{other.path}</span>
-							<button class="btn sm" onclick={() => merge(other.id, other.title)}>
-								<Icon name="merge" size={14} />{m.projects.document.merge}
-							</button>
-						</li>
-					{/each}
-				</ul>
-			</section>
+			<SameContent
+				{projectId}
+				documents={detail.same_content}
+				onmerge={(id, title) => void merge(id, title)}
+			/>
 		{/if}
 
 		<MemoPanel
@@ -536,76 +327,9 @@
 	.title-input {
 		min-width: 18rem;
 	}
-	.reading-bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-4);
-		padding: var(--space-3) var(--space-5);
-		background: var(--surface-1);
-		border-bottom: 1px solid var(--line);
-		font-size: var(--type-sm);
-	}
-	.reading-summary {
-		display: grid;
-		gap: var(--space-1);
-		flex: 1 1 16rem;
-		min-width: 0;
-	}
-	.reading-identity {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1) var(--space-2);
-		min-width: 0;
-		color: var(--text-body);
-	}
-	.reading-task {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		color: var(--text-bright);
-		font-weight: 500;
-	}
-	.reading-model {
-		color: var(--text-bright);
-		overflow-wrap: anywhere;
-	}
-	.reading-sep {
-		color: var(--text-muted);
-	}
-	.reading-note {
-		color: var(--text-secondary);
-		overflow-wrap: anywhere;
-	}
-	.reading-missing {
-		color: var(--warn-text);
-		font-size: var(--type-xs);
-		overflow-wrap: anywhere;
-	}
-	.reading-actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		flex: none;
-		max-width: 100%;
-	}
-	.chip.preferred {
-		background: var(--hand-wash);
-		color: var(--hand);
-	}
-	.chip.reviewed {
-		background: var(--ok-wash);
-		color: var(--ok-text);
-	}
 	@media (max-width: 820px) {
 		.banner {
 			margin: var(--space-3) var(--space-4) 0;
-		}
-		.reading-bar {
-			padding: var(--space-3) var(--space-4);
 		}
 	}
 	.block {
@@ -624,60 +348,5 @@
 		gap: var(--space-2) var(--space-3);
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
-	}
-	.tags {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		margin: 0 0 var(--space-3);
-		padding: 0;
-		list-style: none;
-	}
-	.untag {
-		display: inline-flex;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-	.untag:hover {
-		color: var(--text-bright);
-	}
-	.memberships {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-4);
-	}
-	.member {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-	}
-	.same {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: var(--space-2);
-	}
-	.same li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
-	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font-weight: 500;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
 	}
 </style>

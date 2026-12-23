@@ -114,10 +114,10 @@ test('estimated regions look approximate, and a correction leaves a region unmar
 	const block = regions.getByRole('button');
 	await expect(block).toHaveCount(1);
 	// The block is the model's own: outlined. Its line, estimated within it: dashed.
-	expect(await block.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid');
+	await expect(block).toHaveCSS('border-top-style', 'solid');
 	await zoomIn(main, 3);
 	const line = regions.getByRole('button');
-	expect(await line.first().evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('dashed');
+	await expect(line.first()).toHaveCSS('border-top-style', 'dashed');
 	await line.first().click();
 	const note = page.locator('.region-note');
 	await expect(note).toContainText('Approximate');
