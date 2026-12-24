@@ -72,6 +72,15 @@ pub struct ImageDocument {
     pub warnings: Vec<kalamu_core::InputWarning>,
 }
 
+/// How the text `source` is read, found now for a document added to its project before Kalamu
+/// kept it, so that new work reads it in full, and an answer made from a text read otherwise is
+/// not given for this one.
+pub(crate) fn settle_reading(source: &mut SourceFile) {
+    if source.read_as.is_none() && source.derived_from.is_none() {
+        source.read_as = kalamu_media::text_reading(source.kind, source.path.as_ref());
+    }
+}
+
 impl Engine {
     pub fn create_job(&self, new: NewJob) -> Result<Job, EngineError> {
         self.create_job_for(new, None)
@@ -96,11 +105,7 @@ impl Engine {
         for source in &mut new.sources {
             source.settle_pages();
             self.attach_preparations(source)?;
-            // A document added to its project before Kalamu kept how a text is read: found now,
-            // so that an answer made from a text read otherwise is not given for this one.
-            if source.read_as.is_none() && source.derived_from.is_none() {
-                source.read_as = kalamu_media::text_reading(source.kind, source.path.as_ref());
-            }
+            settle_reading(source);
         }
         let catalog = self.current_catalog();
         self.check_new(&catalog, &new)?;

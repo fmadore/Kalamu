@@ -1,20 +1,30 @@
 #![allow(clippy::unwrap_used)]
 
-use std::io::Write;
+use std::io::{Cursor, Write};
 
 use super::*;
 
 /// A Word file of these parts, as Word writes them.
 fn file(parts: &[(&str, &str)]) -> Vec<u8> {
+    let whole = |xml| {
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><w:x xmlns:w="w" xmlns:mc="mc">{xml}</w:x>"#
+        )
+    };
+    packed(
+        &parts
+            .iter()
+            .map(|(n, x)| (*n, whole(x)))
+            .collect::<Vec<_>>(),
+    )
+}
+
+fn packed(parts: &[(&str, String)]) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for (name, xml) in parts {
         zip.start_file(*name, zip::write::SimpleFileOptions::default())
             .unwrap();
-        write!(
-            zip,
-            r#"<?xml version="1.0" encoding="UTF-8"?><w:x xmlns:w="w" xmlns:mc="mc">{xml}</w:x>"#
-        )
-        .unwrap();
+        zip.write_all(xml.as_bytes()).unwrap();
     }
     zip.finish().unwrap().into_inner()
 }
@@ -67,6 +77,86 @@ fn a_file_that_is_not_word_is_refused() {
         assert!(draft(bytes).is_err());
         assert!(text(bytes).is_err());
         assert!(reading(bytes).is_err());
+    }
+}
+
+/// Word itself names the main part `document2.xml` in some files, and its notes as it likes.
+#[test]
+fn the_parts_are_found_by_what_the_file_says_of_them() {
+    const KIND: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    let bytes = file(&[
+        (
+            "_rels/.rels",
+            &format!(
+                r#"<Relationship Id="rId2" Type="{KIND}/extended-properties" Target="docProps/app.xml"/>
+                <Relationship Id="rId1" Type="{KIND}/officeDocument" Target="/word/document2.xml"/>"#
+            ),
+        ),
+        (
+            "word/_rels/document2.xml.rels",
+            &format!(
+                r#"<Relationship Id="rId1" Type="{KIND}/footnotes" Target="./notes/footnotes1.xml"/>
+                <Relationship Id="rId2" Type="{KIND}/styles" Target="../Styles.xml"/>"#
+            ),
+        ),
+        (
+            "word/document2.xml",
+            r#"<w:p><w:pPr><w:pStyle w:val="Citation"/></w:pPr><w:r><w:t>Né à Ségou</w:t></w:r>
+              <w:r><w:footnoteReference w:id="1"/></w:r></w:p>"#,
+        ),
+        (
+            "word/notes/footnotes1.xml",
+            r#"<w:footnote w:id="1"><w:p><w:r><w:t>Triaud.</w:t></w:r></w:p></w:footnote>"#,
+        ),
+        ("styles.xml", STYLES),
+    ]);
+    assert_eq!(text(&bytes).unwrap(), "Né à Ségou[^1]\n\n[^1]: Triaud.");
+    assert_eq!(earlier_text(&bytes).unwrap(), "Né à Ségou");
+    assert!(draft(&bytes).unwrap().paragraphs[0].quotation);
+}
+
+#[test]
+fn a_file_cut_short_is_refused() {
+    for body in ["", "<w:p>", "<w:p><w:r><w:t>Né à"] {
+        let bytes = packed(&[("word/document.xml", format!("<w:document>{body}"))]);
+        assert!(text(&bytes).is_err(), "{body}");
+        assert!(reading(&bytes).is_err(), "{body}");
+        // `docx-rs` would wait for the rest for ever.
+        assert!(earlier_text(&bytes).is_err(), "{body}");
+    }
+}
+
+#[test]
+fn a_file_is_read_in_full_when_the_text_says_more_than_it_did() {
+    let read_as = |xml: &str| reading(&file(&[("word/document.xml", xml)])).unwrap();
+    let a = "<w:r><w:t>Awa</w:t></w:r>";
+    for same in [
+        format!("<w:p>{a}</w:p>"),
+        format!(r#"<w:p><w:fldSimple w:instr="AUTHOR">{a}</w:fldSimple></w:p>"#),
+        format!("<w:p><w:sdt><w:sdtContent>{a}</w:sdtContent></w:sdt></w:p>"),
+        // A table's width in points, as a *Strict Open XML* file gives it.
+        format!(
+            r#"<w:tbl><w:tblPr><w:tblW w:w="120.5pt" w:type="dxa"/></w:tblPr>
+              <w:tr><w:tc><w:tcPr><w:tcW w:w="2cm"/></w:tcPr><w:p>{a}</w:p></w:tc></w:tr></w:tbl>"#
+        ),
+    ] {
+        assert_eq!(read_as(&same), TextReading::Word, "{same}");
+    }
+    for more in [
+        format!("<w:sdt><w:sdtContent><w:p>{a}</w:p></w:sdtContent></w:sdt>"),
+        format!("<w:p><w:moveTo>{a}</w:moveTo></w:p>"),
+        format!(
+            "<w:tbl><w:tr><w:tc><w:tbl><w:tr><w:tc><w:p>{a}</w:p></w:tc></w:tr></w:tbl></w:tc></w:tr></w:tbl>"
+        ),
+        "<w:p><w:r><w:t>Bobo</w:t><w:noBreakHyphen/><w:t>Dioulasso</w:t></w:r></w:p>".to_string(),
+        // Tables in one another past what `docx-rs` has room for.
+        format!(
+            "{}<w:p>{a}</w:p>{}",
+            "<w:tbl><w:tr><w:tc>".repeat(2_000),
+            "</w:tc></w:tr></w:tbl>".repeat(2_000)
+        ),
+    ] {
+        assert_eq!(read_as(&more), TextReading::WordInFull, "{more:.200}");
     }
 }
 
@@ -133,6 +223,22 @@ fn a_text_box_is_read_once_and_a_table_in_a_cell_with_the_cell() {
         ),
         "Encadré\nLe corps\nImam\tné 1901 \tKita"
     );
+}
+
+#[test]
+fn what_is_given_in_several_forms_is_read_in_the_first() {
+    let form =
+        |name: &str, said: &str| format!("<mc:{name}><w:r><w:t>{said}</w:t></w:r></mc:{name}>");
+    let forms = |forms: &str| {
+        body(&format!(
+            r#"<w:p><mc:AlternateContent>{forms}</mc:AlternateContent>
+              <w:r><w:t><![CDATA[ <fin>]]></w:t></w:r></w:p>"#
+        ))
+    };
+    let (new, newer) = (form("Choice", "Encadré"), form("Choice", "Autre"));
+    let old = form("Fallback", "Ancien");
+    assert_eq!(forms(&format!("{new}{newer}{old}")), "Encadré <fin>");
+    assert_eq!(forms(&old), "Ancien <fin>");
 }
 
 #[test]

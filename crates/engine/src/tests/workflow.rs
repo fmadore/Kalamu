@@ -112,6 +112,27 @@ fn states(view: &RunView) -> Vec<StepState> {
     view.steps.iter().map(|s| s.state).collect()
 }
 
+/// A text added to its project before Kalamu kept how it is read is read with its accents by a
+/// workflow's steps, as by a new job.
+#[tokio::test]
+async fn a_text_added_before_is_read_in_full_by_a_workflow() {
+    let f = fixture();
+    let path = f.dir.path().join("lettre.txt");
+    std::fs::write(&path, b"N\xe9 \xe0 S\xe9gou").unwrap_or_else(|e| panic!("{e}"));
+    let mut source = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    source.read_as = None;
+    let mut workflow = extract_then_analyse(false, "fake-model");
+    workflow.steps.remove(0);
+    workflow.steps[0].input = StepInput::Sources;
+    let view = f.run_workflow(workflow, vec![source]).await;
+    let read = f.fake.read.lock().unwrap_or_else(|p| p.into_inner());
+    assert_eq!(*read, ["Né à Ségou"]);
+    assert_eq!(
+        view.run.sources[0].read_as,
+        Some(kalamu_core::TextReading::Windows1252)
+    );
+}
+
 #[tokio::test]
 async fn a_workflow_extracts_then_analyses_the_text_it_extracted() {
     let f = fixture();

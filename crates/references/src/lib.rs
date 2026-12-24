@@ -243,7 +243,7 @@ pub fn read(bytes: &[u8]) -> Result<Bibliography, ReferenceError> {
     if bytes.len() as u64 > MAX_BYTES {
         return Err(ReferenceError::TooLarge);
     }
-    let (text, _) = kalamu_core::text_reading::read(bytes);
+    let text = kalamu_core::text_reading::read(bytes);
     let text = text.as_str();
     let start = text.trim_start();
     if start.is_empty() {

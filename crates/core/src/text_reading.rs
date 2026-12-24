@@ -4,8 +4,9 @@
 //! or the researcher saw it.
 //!
 //! A mark at the start of the file settles it; otherwise UTF-8, and Windows-1252 for a file
-//! whose accents are not UTF-8's. How a file was read is kept with the job's source
-//! ([`crate::SourceFile::read_as`]), enters its cache keys and is said in the provenance.
+//! whose accents are not UTF-8's. How a file is read is found once and kept with the job's source
+//! ([`crate::SourceFile::read_as`]), which goes on being read so; it enters its cache keys and is
+//! said in the provenance.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -24,7 +25,8 @@ pub enum TextReading {
     /// A Word file.
     Word,
     /// A Word file with what Kalamu did not read in one before it kept how a text is read:
-    /// notes, text boxes, content controls, simple fields, no-break hyphens.
+    /// notes, text boxes, equations, tables in a table's cell, paragraphs in a content control,
+    /// text moved with changes tracked, no-break hyphens.
     WordInFull,
 }
 
@@ -44,21 +46,25 @@ impl TextReading {
 /// How these bytes, a text file's, are read.
 pub fn reading(bytes: &[u8]) -> TextReading {
     match bytes {
+        [0xef, 0xbb, 0xbf, ..] => TextReading::Utf8,
         [0xff, 0xfe, ..] | [0xfe, 0xff, ..] => TextReading::Utf16,
         _ if is_utf8(bytes) => TextReading::Utf8,
         _ => TextReading::Windows1252,
     }
 }
 
-/// The text these bytes hold, without a byte-order mark, and how it was read.
-pub fn read(bytes: &[u8]) -> (String, TextReading) {
-    let reading = reading(bytes);
-    let text = match reading {
+/// The text these bytes hold, read as they say.
+pub fn read(bytes: &[u8]) -> String {
+    read_as(bytes, reading(bytes))
+}
+
+/// The text these bytes hold, read so, without a byte-order mark.
+pub fn read_as(bytes: &[u8], reading: TextReading) -> String {
+    match reading {
         TextReading::Utf16 => utf16(bytes),
         TextReading::Windows1252 => bytes.iter().map(|&b| windows_1252(b)).collect(),
-        _ => as_utf8(bytes),
-    };
-    (text, reading)
+        TextReading::Utf8 | TextReading::Word | TextReading::WordInFull => as_utf8(bytes),
+    }
 }
 
 /// These bytes read as UTF-8 whatever they are, a byte-order mark left out and what is not
@@ -69,14 +75,14 @@ pub fn as_utf8(bytes: &[u8]) -> String {
         .to_string()
 }
 
-/// A text that starts with UTF-16's mark, which says the order of its bytes.
+/// UTF-16's text, the order of its bytes told by the mark it starts with.
 fn utf16(bytes: &[u8]) -> String {
-    let unit = if bytes.starts_with(&[0xfe, 0xff]) {
-        u16::from_be_bytes
-    } else {
-        u16::from_le_bytes
+    let (unit, bytes): (fn([u8; 2]) -> u16, _) = match bytes {
+        [0xfe, 0xff, rest @ ..] => (u16::from_be_bytes, rest),
+        [0xff, 0xfe, rest @ ..] => (u16::from_le_bytes, rest),
+        _ => (u16::from_le_bytes, bytes),
     };
-    let (pairs, _) = bytes[2..].as_chunks::<2>();
+    let (pairs, _) = bytes.as_chunks::<2>();
     let units: Vec<u16> = pairs.iter().map(|&pair| unit(pair)).collect();
     String::from_utf16_lossy(&units)
 }
@@ -84,14 +90,18 @@ fn utf16(bytes: &[u8]) -> String {
 /// Whether the bytes are UTF-8, all of them or most of what is not plain ASCII: a UTF-8 file
 /// with a damaged letter here and there is not another encoding. In Windows-1252 an accent
 /// followed by a plain letter is never valid, and two bytes that happen to be (`É` before a
-/// closing quotation mark) are rare beside those.
+/// closing quotation mark) are rare beside those. As many of one as of the other, a letter
+/// of Western Europe settles it: its two bytes would be a capital `Â`, `Ã` or `Å` and a sign.
 fn is_utf8(bytes: &[u8]) -> bool {
-    let (mut letters, mut stray) = (0, 0);
+    let (mut letters, mut stray, mut western) = (0, 0, false);
     for chunk in bytes.utf8_chunks() {
-        letters += chunk.valid().chars().filter(|c| !c.is_ascii()).count();
+        for c in chunk.valid().chars().filter(|c| !c.is_ascii()) {
+            letters += 1;
+            western |= matches!(c, '\u{80}'..='\u{ff}' | '\u{140}'..='\u{17f}');
+        }
         stray += usize::from(!chunk.invalid().is_empty());
     }
-    stray == 0 || stray < letters
+    stray == 0 || stray < letters || (stray == letters && western)
 }
 
 /// The characters Windows-1252 has where Latin-1 has control codes, from `0x80`; the five it
@@ -112,10 +122,14 @@ fn windows_1252(byte: u8) -> char {
 mod tests {
     use super::*;
 
+    fn both(bytes: &[u8]) -> (String, TextReading) {
+        (read(bytes), reading(bytes))
+    }
+
     #[test]
     fn utf_8_is_read_as_it_always_was() {
         let same = |bytes: &[u8], text: &str| {
-            assert_eq!(read(bytes), (text.to_string(), TextReading::Utf8));
+            assert_eq!(both(bytes), (text.to_string(), TextReading::Utf8));
         };
         same(b"", "");
         same(b"plain", "plain");
@@ -123,20 +137,26 @@ mod tests {
         same("ƙauye, ẹ̀kọ́, الحج".as_bytes(), "ƙauye, ẹ̀kọ́, الحج");
         // Damaged here and there: still UTF-8, the damage left to be seen.
         same(b"N\xc3\xa9 \xc3\xa0 S\xc3\xa9gou\xe9", "Né à Ségou�");
+        // One letter damaged and one whole.
+        same(b"N\xc3\xa9 \xe0 Kita", "Né � Kita");
+        same(b"\xc5\x93uvre d\xe9truite", "œuvre d�truite");
+        // Its mark settles it, whatever the damage.
+        same(b"\xef\xbb\xbfN\xe9 \xe0 S\xe9gou", "N� � S�gou");
     }
 
     #[test]
     fn windows_1252_keeps_accents_quotation_marks_and_dashes() {
         let (text, reading) =
-            read(b"\x93L\x92\x9cuvre\x94 \x96 No\xebl, 5 \x80, na\xefve, Stra\xdfe, \xbfqu\xe9?");
+            both(b"\x93L\x92\x9cuvre\x94 \x96 No\xebl, 5 \x80, na\xefve, Stra\xdfe, \xbfqu\xe9?");
         assert_eq!(text, "“L’œuvre” – Noël, 5 €, naïve, Straße, ¿qué?");
         assert_eq!(reading, TextReading::Windows1252);
         // Capitals before a closing quotation mark look like UTF-8, and are not.
-        let (text, _) = read(b"\xabLIBERT\xc9\xbb, \xe9galit\xe9, fraternit\xe9");
+        let text = read(b"\xabLIBERT\xc9\xbb, \xe9galit\xe9, fraternit\xe9");
         assert_eq!(text, "«LIBERTÉ», égalité, fraternité");
+        assert_eq!(read(b"\xabLIBERT\xc9\xbb"), "«LIBERTÉ»");
         // One accent in the whole file is enough.
-        assert_eq!(read(b"Traor\xe9").0, "Traoré");
-        assert_eq!(read(b"a\x81b").0, "a�b");
+        assert_eq!(read(b"Traor\xe9"), "Traoré");
+        assert_eq!(read(b"a\x81b"), "a�b");
     }
 
     #[test]
@@ -149,7 +169,11 @@ mod tests {
             [&[0xff, 0xfe], &little[..]].concat(),
             [&[0xfe, 0xff], &big[..]].concat(),
         ] {
-            assert_eq!(read(&wide), (text.to_string(), TextReading::Utf16));
+            assert_eq!(both(&wide), (text.to_string(), TextReading::Utf16));
+        }
+        // A file kept as UTF-16 and cut to nothing since.
+        for short in [&b""[..], b"\xff", b"\xff\xfe", b"\xff\xfeN"] {
+            assert_eq!(read_as(short, TextReading::Utf16), "");
         }
     }
 

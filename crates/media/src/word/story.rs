@@ -1,6 +1,7 @@
 //! The XML of a Word file's parts, read event by event: its styles, and the paragraphs and notes
 //! of a part, with what is said of each.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use kalamu_core::draft::DraftParagraph;
@@ -12,7 +13,7 @@ use quick_xml::events::{BytesStart, Event};
 const SET_IN: i32 = 280;
 
 /// An attribute by its name without the prefix.
-fn attribute(e: &BytesStart, name: &str) -> Option<String> {
+pub(super) fn attribute(e: &BytesStart, name: &str) -> Option<String> {
     e.attributes()
         .flatten()
         .find_map(|a| (a.key.local_name().as_ref() == name).then(|| a.value.into_owned()))
@@ -50,12 +51,8 @@ pub(super) fn styles(xml: &[u8]) -> Result<HashMap<String, Style>, String> {
     let mut reader = Reader::from_reader(xml);
     let mut out = HashMap::new();
     let mut open: Option<(String, Style)> = None;
-    let mut buffer = Vec::new();
     loop {
-        match reader
-            .read_event_into(&mut buffer)
-            .map_err(|e| e.to_string())?
-        {
+        match reader.read_event().map_err(|e| e.to_string())? {
             Event::Start(e) | Event::Empty(e) => {
                 let name = e.local_name();
                 if name.as_ref() == "style" {
@@ -74,12 +71,11 @@ pub(super) fn styles(xml: &[u8]) -> Result<HashMap<String, Style>, String> {
             Event::Eof => return Ok(out),
             _ => {}
         }
-        buffer.clear();
     }
 }
 
 /// What a style says, taking from the one it is based on what it leaves out.
-fn said(styles: &HashMap<String, Style>, id: &str) -> Said {
+fn said_by(styles: &HashMap<String, Style>, id: &str) -> Said {
     let mut out = Said::default();
     let mut left = None;
     let mut next = Some(id.to_string());
@@ -143,6 +139,7 @@ impl ReadParagraph {
         self.paragraph.bibliography = has(&["bibliograph", "literaturverzeichnis"]);
         self.paragraph.list |= self.said.list;
         self.paragraph.indented = self.left.unwrap_or(self.said.left) >= SET_IN;
+        self.said = Said::default();
         self
     }
 }
@@ -163,6 +160,9 @@ struct Around {
     /// The content controls open, each with whether it only shows its prompt (*Click here to
     /// enter text*), which nobody wrote.
     controls: Vec<bool>,
+    /// The contents given in several forms open (a text box, and the older copy of it Word
+    /// keeps), each with whether one was read.
+    forms: Vec<bool>,
 }
 
 impl Around {
@@ -175,6 +175,7 @@ impl Around {
             }
             "tc" if self.tables == 1 => self.place += 1,
             "sdt" => self.controls.push(false),
+            "AlternateContent" => self.forms.push(false),
             _ => {}
         }
     }
@@ -185,8 +186,20 @@ impl Around {
             "sdt" => {
                 self.controls.pop();
             }
+            "AlternateContent" => {
+                self.forms.pop();
+            }
             _ => {}
         }
+    }
+
+    /// Whether this is another form of what was just read: the first is the one shown.
+    fn is_another_form(&mut self, name: &str) -> bool {
+        matches!(name, "Choice" | "Fallback")
+            && self
+                .forms
+                .last_mut()
+                .is_some_and(|read| std::mem::replace(read, true))
     }
 
     fn cell(&self) -> Option<Cell> {
@@ -208,36 +221,58 @@ impl Around {
     }
 }
 
+/// The words an event holds, its line ends written one way.
+fn words<'a>(event: &Event<'a>) -> Option<Cow<'a, str>> {
+    match event {
+        Event::Text(t) => Some(t.xml10_content()),
+        Event::CData(t) => Some(t.xml10_content()),
+        Event::GeneralRef(r) => match r.resolve_char_ref() {
+            Ok(Some(c)) => Some(c.to_string().into()),
+            _ => quick_xml::escape::resolve_predefined_entity(r).map(Cow::from),
+        },
+        _ => None,
+    }
+}
+
 /// The paragraphs of a part of the file, or its notes. Text deleted or moved away with changes
-/// tracked is left out, the older copy Word keeps of a text box, and the prompt of a content
-/// control nobody filled.
+/// tracked is left out, every form but the first of what is given in several, and the prompt of a
+/// content control nobody filled. A part that ends before its elements do is refused: its last
+/// words are missing.
 pub(super) fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story, String> {
-    const LEFT_OUT: [&str; 4] = ["del", "moveFrom", "Fallback", "pPrChange"];
+    const LEFT_OUT: [&str; 3] = ["del", "moveFrom", "pPrChange"];
     let mut reader = Reader::from_reader(xml);
     let mut out = Story::default();
     let mut open: Vec<ReadParagraph> = Vec::new();
     let mut note: Option<(String, usize)> = None;
-    let mut out_of: usize = 0;
     let mut around = Around::default();
+    // How deep the reader stands, and how deep what is left out began.
+    let mut depth: usize = 0;
+    let mut out_of: Option<usize> = None;
     // A paragraph's properties name its tab stops as its text names a tab.
     let mut properties = false;
     let mut text = false;
-    let mut buffer = Vec::new();
     loop {
-        let event = reader
-            .read_event_into(&mut buffer)
-            .map_err(|e| e.to_string())?;
+        let event = reader.read_event().map_err(|e| e.to_string())?;
         let empty = matches!(event, Event::Empty(_));
+        if text
+            && out_of.is_none()
+            && let Some(p) = open.last_mut()
+            && let Some(words) = words(&event)
+        {
+            p.push(&words);
+        }
         match event {
+            Event::Eof if depth > 0 => return Err("it is cut short".to_string()),
             Event::Eof => return Ok(out),
             Event::Start(e) | Event::Empty(e) => {
                 let name = e.local_name();
                 let name = name.as_ref();
-                if LEFT_OUT.contains(&name) {
-                    out_of += usize::from(!empty);
+                depth += usize::from(!empty);
+                if out_of.is_some() {
+                    continue;
                 }
-                if out_of > 0 {
-                    buffer.clear();
+                if LEFT_OUT.contains(&name) || around.is_another_form(name) {
+                    out_of = (!empty).then_some(depth);
                     continue;
                 }
                 if !empty {
@@ -264,7 +299,7 @@ pub(super) fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story
                                 "noBreakHyphen" => p.push("-"),
                                 "pStyle" => {
                                     if let Some(id) = attribute(&e, "val") {
-                                        p.said = said(styles, &id);
+                                        p.said = said_by(styles, &id);
                                     }
                                 }
                                 "ind" => p.left = left(&e),
@@ -284,48 +319,35 @@ pub(super) fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story
                     }
                 }
             }
-            Event::Text(t) if text && out_of == 0 => {
-                if let Some(p) = open.last_mut() {
-                    p.push(&t);
-                }
-            }
-            Event::GeneralRef(r) if text && out_of == 0 => {
-                let c = match r.resolve_char_ref() {
-                    Ok(Some(c)) => Some(c.to_string()),
-                    _ => quick_xml::escape::resolve_predefined_entity(&r).map(str::to_string),
-                };
-                if let (Some(p), Some(c)) = (open.last_mut(), c) {
-                    p.push(&c);
-                }
-            }
             Event::End(e) => {
+                let closed = depth;
+                depth = depth.saturating_sub(1);
+                if let Some(from) = out_of {
+                    out_of = (from != closed).then_some(from);
+                    continue;
+                }
                 let name = e.local_name();
                 let name = name.as_ref();
-                if LEFT_OUT.contains(&name) {
-                    out_of = out_of.saturating_sub(1);
-                } else if out_of == 0 {
-                    around.closed(name);
-                    match name {
-                        "t" => text = false,
-                        "pPr" => properties = false,
-                        "p" => {
-                            if let Some(p) = open.pop() {
-                                out.paragraphs.push(p.finished());
-                            }
+                around.closed(name);
+                match name {
+                    "t" => text = false,
+                    "pPr" => properties = false,
+                    "p" => {
+                        if let Some(p) = open.pop() {
+                            out.paragraphs.push(p.finished());
                         }
-                        "footnote" | "endnote" => {
-                            if let Some((id, from)) = note.take() {
-                                let paragraphs = out.paragraphs.drain(from..);
-                                out.notes
-                                    .push((id, paragraphs.map(|p| p.paragraph).collect()));
-                            }
-                        }
-                        _ => {}
                     }
+                    "footnote" | "endnote" => {
+                        if let Some((id, from)) = note.take() {
+                            let paragraphs = out.paragraphs.drain(from..);
+                            out.notes
+                                .push((id, paragraphs.map(|p| p.paragraph).collect()));
+                        }
+                    }
+                    _ => {}
                 }
             }
             _ => {}
         }
-        buffer.clear();
     }
 }

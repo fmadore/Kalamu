@@ -165,12 +165,15 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
 }
 
 /// How a text file is read ([`kalamu_core::text_reading`]); `None` for a file of another kind,
-/// or one that cannot be read, which its job reports.
+/// or one that cannot be read, which its job reports. A Word file that cannot be read now is
+/// read in full once it can.
 pub fn text_reading(kind: InputKind, path: &Path) -> Option<TextReading> {
     if kind != InputKind::Text {
         return None;
     }
-    TextSource::open(path).ok()?.reading().ok()
+    let text = TextSource::open(path).ok()?;
+    let unread = text.is_word().then_some(TextReading::WordInFull);
+    text.reading().ok().or(unread)
 }
 
 /// When a file was last modified, in milliseconds since 1970, where the system says.

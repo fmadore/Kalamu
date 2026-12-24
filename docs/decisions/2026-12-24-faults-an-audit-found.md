@@ -30,10 +30,12 @@ else is trusted too far are fixed in 2.3.0; the others are in issues
   `provenance.json` is beside it and it was not changed since. Settled when the job is recorded, or
   when a project file brings it: a file made between then and the first write is not seen, and
   another computer's results in a shared folder, which no job kept here wrote, are still replaced.
-- **Word sources go through the reader that already served a draft's quotations**, with notes, text
-  boxes, fields and no-break hyphens. A file that holds none of them reads the same to the
-  character, so nothing answered to it is paid for again. One that does says so in
-  `provenance.json` (`word_in_full`).
+- **Word sources go through the reader that already served a draft's quotations**, with the notes,
+  text boxes, equations, tables in a cell and no-break hyphens `docx-rs` leaves out. A file that
+  holds none of them reads the same to the character, which adding it checks against `docx-rs`, so
+  nothing answered to it is paid for again. One that does says so in `provenance.json`
+  (`word_in_full`). `docx-rs` is given the text alone, never a file cut short or its elements deep
+  in one another: it waits for ever on the first and runs out of stack on the second.
 
 ### What goes out, and what stays
 

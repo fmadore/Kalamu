@@ -8,8 +8,18 @@ use crate::{MediaError, word};
 
 pub struct TextSource {
     path: PathBuf,
-    /// Read as before Kalamu kept how a text is read ([`Self::of_job`]).
-    earlier: bool,
+    how: How,
+}
+
+/// How a text file is read.
+#[derive(Debug, Clone, Copy)]
+enum How {
+    /// As its bytes say.
+    Found,
+    /// As they said when the file was added.
+    Kept(TextReading),
+    /// As before Kalamu kept it.
+    Earlier,
 }
 
 impl TextSource {
@@ -18,7 +28,7 @@ impl TextSource {
     /// and the memos on them, are places in that text.
     pub fn of_job(source: &SourceFile) -> Result<Self, MediaError> {
         Ok(Self {
-            earlier: source.read_as.is_none(),
+            how: source.read_as.map_or(How::Earlier, How::Kept),
             ..Self::open(Path::new(&source.path))?
         })
     }
@@ -32,24 +42,28 @@ impl TextSource {
         }
         Ok(Self {
             path: path.to_path_buf(),
-            earlier: false,
+            how: How::Found,
         })
     }
 
     /// The document's text: a Word file's paragraphs, tables and notes ([`word::text`]), any
-    /// other read in the encoding it is saved in ([`text_reading::read`]).
+    /// other read in the encoding it is saved in ([`text_reading`]).
     pub fn text(&self) -> Result<String, MediaError> {
         let bytes = self.bytes()?;
-        match (self.is_word(), self.earlier) {
-            (true, false) => word::text(&bytes).map_err(|e| self.unread(e)),
-            (true, true) => word::earlier_text(&bytes).map_err(|e| self.unread(e)),
-            (false, false) => Ok(text_reading::read(&bytes).0),
-            (false, true) => Ok(text_reading::as_utf8(&bytes)),
+        match (self.is_word(), self.how) {
+            (true, How::Earlier) => word::earlier_text(&bytes).map_err(|e| self.unread(e)),
+            (true, _) => word::text(&bytes).map_err(|e| self.unread(e)),
+            (false, How::Found) => Ok(text_reading::read(&bytes)),
+            (false, How::Kept(reading)) => Ok(text_reading::read_as(&bytes, reading)),
+            (false, How::Earlier) => Ok(text_reading::as_utf8(&bytes)),
         }
     }
 
-    /// How the document is read now.
+    /// How the document is read: what its job keeps, else what its bytes say.
     pub fn reading(&self) -> Result<TextReading, MediaError> {
+        if let How::Kept(reading) = self.how {
+            return Ok(reading);
+        }
         let bytes = self.bytes()?;
         if self.is_word() {
             return word::reading(&bytes).map_err(|e| self.unread(e));
@@ -57,7 +71,7 @@ impl TextSource {
         Ok(text_reading::reading(&bytes))
     }
 
-    fn is_word(&self) -> bool {
+    pub(crate) fn is_word(&self) -> bool {
         extension(&self.path) == "docx"
     }
 
@@ -258,6 +272,27 @@ mod tests {
             TextSource::open(&path).unwrap().text().unwrap(),
             "Né à Ségou"
         );
+    }
+
+    /// A job goes on reading its file as it was found to be when added, whatever its bytes would
+    /// say now, and one made before Kalamu kept that as it was read then.
+    #[test]
+    fn a_job_reads_its_text_as_it_was_added() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lettre.txt");
+        std::fs::write(&path, b"N\xe9").unwrap();
+        let added = crate::inspect(&path, None).unwrap();
+        assert_eq!(added.read_as, Some(TextReading::Windows1252));
+        let read = |read_as| {
+            let source = SourceFile {
+                read_as,
+                ..added.clone()
+            };
+            TextSource::of_job(&source).unwrap().text().unwrap()
+        };
+        assert_eq!(read(added.read_as), "Né");
+        assert_eq!(read(Some(TextReading::Utf8)), "N\u{fffd}");
+        assert_eq!(read(None), "N\u{fffd}");
     }
 
     #[test]

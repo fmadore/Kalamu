@@ -2535,9 +2535,9 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
   format the provider accepts, and long recordings split at silences with a short overlap.
 - **Reading inputs** for analyses: Word, PDF, Markdown, CSV and plain text, and a photographed
   page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF). A Word file
-  is read with its tables, text boxes, content controls and notes: `[^1]` where the text calls a
-  note, and the notes after the text. A job made before version 2.3, which read none of these but
-  the tables, goes on reading its files as it did.
+  is read with its tables, text boxes, equations and notes: `[^1]` where the text calls a note,
+  and the notes after the text. A job made before version 2.3, which read none of these but the
+  tables, goes on reading its files as it did.
 
 Licences matter for an MIT app in the Store. hayro is MIT or Apache 2.0; Tesseract (Apache 2.0)
 and Leptonica (BSD-2-Clause) are compiled into the app, their licences in the third-party

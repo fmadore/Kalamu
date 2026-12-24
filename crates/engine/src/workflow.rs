@@ -132,13 +132,14 @@ impl Engine {
         let StartRun {
             workflow,
             name,
-            sources,
+            mut sources,
             project,
             collection,
         } = start;
         if sources.is_empty() {
             return Err(EngineError::EmptyJob);
         }
+        sources.iter_mut().for_each(crate::setup::settle_reading);
         check_steps(&workflow.shape()).map_err(EngineError::Workflow)?;
         let catalog = self.current_catalog();
         let texts: Vec<SourceFile> = sources.iter().map(as_text).collect();
