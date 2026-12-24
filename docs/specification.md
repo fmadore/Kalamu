@@ -204,7 +204,8 @@ analysis prompt may use beside its others: each entry has its own small fields a
 quotations. The transcript is sent with its turns numbered; the model names the turn and gives
 the words; Kalamu looks for those words in that turn, then in the nearest, and keeps a
 quotation only when it finds it word for word, forgiving nothing but spacing, the kind of
-apostrophe or quotation mark, an ellipsis, and what a model wraps a quotation in. What is kept
+apostrophe or quotation mark, an ellipsis, a note's call (`[^1]`) and what a model wraps a
+quotation in. What is kept
 is the transcript's own text with its place in it; the speaker and the time are the turn's,
 copied by Kalamu and never taken from the model. A quotation found nowhere is left out and
 counted, an entry left with none is dropped and counted, and the result says how many; an
@@ -2517,7 +2518,10 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
 - **Audio and video with FFmpeg**: the audio track extracted from video, files converted to a
   format the provider accepts, and long recordings split at silences with a short overlap.
 - **Reading inputs** for analyses: Word, PDF, Markdown, CSV and plain text, and a photographed
-  page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF).
+  page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF). A Word file
+  is read with its tables, text boxes, content controls and notes: `[^1]` where the text calls a
+  note, and the notes after the text. A job made before version 2.3, which read none of these but
+  the tables, goes on reading its files as it did.
 
 Licences matter for an MIT app in the Store. hayro is MIT or Apache 2.0; Tesseract (Apache 2.0)
 and Leptonica (BSD-2-Clause) are compiled into the app, their licences in the third-party

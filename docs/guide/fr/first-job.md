@@ -103,6 +103,10 @@ français, de l’allemand et des autres langues d’Europe occidentale, et le d
 Si le texte est dans une autre langue, comme l’arabe ou le russe, enregistrez-le en UTF-8 depuis
 le programme qui l’a écrit et ajoutez-le de nouveau.
 
+Un fichier Word est lu avec ses tableaux, ses zones de texte et ses notes : `[^1]` se trouve là
+où le texte appelle une note, et les notes suivent le texte, celles de fin de document numérotées
+à la suite de celles de bas de page.
+
 Avec des photos, Kalamu les compare aussi entre elles sur votre ordinateur et vous prévient
 quand deux semblent montrer la même page prise deux fois, ou quand l’une semble floue. Il les
 montre côte à côte et propose la plus nette : rien n’est retiré sans votre choix, et le

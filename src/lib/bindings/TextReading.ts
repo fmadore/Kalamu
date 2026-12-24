@@ -3,4 +3,4 @@
 /**
  * How a text file is read, found when it is added.
  */
-export type TextReading = "utf8" | "utf16" | "windows1252" | "word";
+export type TextReading = "utf8" | "utf16" | "windows1252" | "word" | "word_in_full";

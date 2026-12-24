@@ -23,6 +23,9 @@ pub enum TextReading {
     Windows1252,
     /// A Word file.
     Word,
+    /// A Word file with what Kalamu did not read in one before it kept how a text is read:
+    /// notes, text boxes, content controls, simple fields, no-break hyphens.
+    WordInFull,
 }
 
 impl TextReading {
@@ -33,6 +36,7 @@ impl TextReading {
             Self::Utf8 | Self::Word => None,
             Self::Utf16 => Some("read_as_utf_16"),
             Self::Windows1252 => Some("read_as_windows_1252"),
+            Self::WordInFull => Some("word_in_full"),
         }
     }
 }
@@ -52,7 +56,7 @@ pub fn read(bytes: &[u8]) -> (String, TextReading) {
     let text = match reading {
         TextReading::Utf16 => utf16(bytes),
         TextReading::Windows1252 => bytes.iter().map(|&b| windows_1252(b)).collect(),
-        TextReading::Utf8 | TextReading::Word => as_utf8(bytes),
+        _ => as_utf8(bytes),
     };
     (text, reading)
 }
@@ -153,6 +157,7 @@ mod tests {
     fn only_what_is_read_otherwise_than_before_is_a_step() {
         assert_eq!(TextReading::Utf8.step(), None);
         assert_eq!(TextReading::Word.step(), None);
+        assert_eq!(TextReading::WordInFull.step(), Some("word_in_full"));
         assert_eq!(TextReading::Utf16.step(), Some("read_as_utf_16"));
         assert_eq!(
             TextReading::Windows1252.step(),

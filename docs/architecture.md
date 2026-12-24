@@ -95,7 +95,8 @@ entry true in the pull request that changes its crate.
 - Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg,
   reading text inputs; a source opened once and asked for its pieces (`open_source.rs`).
 - The files a drop of files and folders gives a task (`expand`).
-- A Word draft's paragraphs and notes, read to check its quotations (`draft.rs`).
+- A Word file's paragraphs, tables and notes, for the text a model reads and for a draft whose
+  quotations are checked (`word.rs`; `word/earlier.rs` reads one as jobs made before 2.3 do).
 - Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
   fixes.
 - A page's preparation (turn, crop, fold) applied to the decoded picture.

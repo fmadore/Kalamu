@@ -2,14 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use docx_rs::{
-    DocumentChild, InsertChild, Paragraph, ParagraphChild, RunChild, TableCellContent, TableChild,
-    TableRowChild,
-};
-
 use kalamu_core::{InputKind, PageHalf, PieceRef, SourceFile, TextReading, text_reading};
 
-use crate::MediaError;
+use crate::{MediaError, word};
 
 pub struct TextSource {
     path: PathBuf,
@@ -41,25 +36,25 @@ impl TextSource {
         })
     }
 
-    /// The document's text: Word files flattened to paragraphs, any other read in the encoding
-    /// it is saved in ([`text_reading::read`]).
+    /// The document's text: a Word file's paragraphs, tables and notes ([`word::text`]), any
+    /// other read in the encoding it is saved in ([`text_reading::read`]).
     pub fn text(&self) -> Result<String, MediaError> {
         let bytes = self.bytes()?;
-        if self.is_word() {
-            return docx_text(&bytes);
+        match (self.is_word(), self.earlier) {
+            (true, false) => word::text(&bytes).map_err(|e| self.unread(e)),
+            (true, true) => word::earlier_text(&bytes).map_err(|e| self.unread(e)),
+            (false, false) => Ok(text_reading::read(&bytes).0),
+            (false, true) => Ok(text_reading::as_utf8(&bytes)),
         }
-        if self.earlier {
-            return Ok(text_reading::as_utf8(&bytes));
-        }
-        Ok(text_reading::read(&bytes).0)
     }
 
-    /// How the document is read now, without reading a Word file's words.
+    /// How the document is read now.
     pub fn reading(&self) -> Result<TextReading, MediaError> {
+        let bytes = self.bytes()?;
         if self.is_word() {
-            return Ok(TextReading::Word);
+            return word::reading(&bytes).map_err(|e| self.unread(e));
         }
-        Ok(text_reading::reading(&self.bytes()?))
+        Ok(text_reading::reading(&bytes))
     }
 
     fn is_word(&self) -> bool {
@@ -67,10 +62,14 @@ impl TextSource {
     }
 
     fn bytes(&self) -> Result<Vec<u8>, MediaError> {
-        std::fs::read(&self.path).map_err(|e| MediaError::Read {
+        std::fs::read(&self.path).map_err(|e| self.unread(e.to_string()))
+    }
+
+    fn unread(&self, message: String) -> MediaError {
+        MediaError::Read {
             path: self.path.display().to_string(),
-            message: e.to_string(),
-        })
+            message,
+        }
     }
 }
 
@@ -203,78 +202,6 @@ fn extension(path: &Path) -> String {
         .to_ascii_lowercase()
 }
 
-/// Paragraphs and table cells of a Word file, one per line, in reading order. The archive is
-/// read in memory; nothing is extracted to disk.
-fn docx_text(bytes: &[u8]) -> Result<String, MediaError> {
-    let docx = docx_rs::read_docx(bytes).map_err(|e| MediaError::Read {
-        path: "Word file".into(),
-        message: e.to_string(),
-    })?;
-    let mut lines = Vec::new();
-    for child in &docx.document.children {
-        match child {
-            DocumentChild::Paragraph(p) => lines.push(paragraph_text(p)),
-            DocumentChild::Table(table) => {
-                for TableChild::TableRow(row) in &table.rows {
-                    let cells: Vec<String> = row
-                        .cells
-                        .iter()
-                        .map(|TableRowChild::TableCell(cell)| {
-                            cell.children
-                                .iter()
-                                .filter_map(|c| match c {
-                                    TableCellContent::Paragraph(p) => Some(paragraph_text(p)),
-                                    _ => None,
-                                })
-                                .collect::<Vec<_>>()
-                                .join(" ")
-                        })
-                        .collect();
-                    lines.push(cells.join("\t"));
-                }
-            }
-            _ => {}
-        }
-    }
-    Ok(lines.join("\n").trim().to_string())
-}
-
-fn paragraph_text(paragraph: &Paragraph) -> String {
-    let mut out = String::new();
-    for child in &paragraph.children {
-        match child {
-            ParagraphChild::Run(run) => run_text(&run.children, &mut out),
-            ParagraphChild::Insert(insert) => {
-                for c in &insert.children {
-                    if let InsertChild::Run(run) = c {
-                        run_text(&run.children, &mut out);
-                    }
-                }
-            }
-            ParagraphChild::Hyperlink(link) => {
-                for c in &link.children {
-                    if let ParagraphChild::Run(run) = c {
-                        run_text(&run.children, &mut out);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
-fn run_text(children: &[RunChild], out: &mut String) {
-    for child in children {
-        match child {
-            RunChild::Text(t) => out.push_str(&t.text),
-            RunChild::Tab(_) => out.push('\t'),
-            RunChild::Break(_) => out.push('\n'),
-            _ => {}
-        }
-    }
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -282,7 +209,7 @@ mod tests {
 
     #[test]
     fn reads_word_paragraphs_and_tables_and_plain_text() {
-        use docx_rs::{Docx, Run, Table, TableCell, TableRow};
+        use docx_rs::{Docx, Paragraph, Run, Table, TableCell, TableRow};
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lettre.docx");
         let file = std::fs::File::create(&path).unwrap();

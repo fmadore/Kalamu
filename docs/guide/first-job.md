@@ -91,6 +91,9 @@ Kalamu reads it as Windows-1252, which keeps the accents of French, German and t
 languages of Western Europe, and says so beside the file. If the text is in another language,
 such as Arabic or Russian, save it as UTF-8 from the program that wrote it and add it again.
 
+A Word file is read with its tables, its text boxes and its notes: `[^1]` stands where the text
+calls a note, and the notes follow the text, the endnotes numbered on from the footnotes.
+
 For photographs, Kalamu also compares images locally and flags when two look like duplicate
 shots of the same page, or when one appears blurred. It displays them side by side and suggests
 the sharper image; nothing is excluded unless you choose it, and the file stays untouched on

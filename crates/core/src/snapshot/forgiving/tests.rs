@@ -103,6 +103,21 @@ fn a_final_punctuation_mark_is_forgiven_and_the_texts_own_kept() {
 }
 
 #[test]
+fn a_note_called_inside_a_quotation_may_be_left_out() {
+    let text = "Le tissu[^12] de Kita[^a], dit-on [^3] ; il est [^là] cher[^4].";
+    assert_eq!(found(text, "Le tissu de Kita"), ["Le tissu[^12] de Kita"]);
+    assert_eq!(
+        found(text, "Le tissu[^12] de Kita"),
+        ["Le tissu[^12] de Kita"]
+    );
+    assert_eq!(found(text, "dit-on ; il est"), ["dit-on [^3] ; il est"]);
+    // Nothing else in brackets is a note's call.
+    assert!(find("un [mot] ici", "un ici").is_empty());
+    assert!(find("un [^] ici", "un ici").is_empty());
+    assert!(find("un [^deux mots] ici", "un ici").is_empty());
+}
+
+#[test]
 fn nothing_else_is_forgiven() {
     let text = "Nous partions tôt au marché.";
     // Case, accents, a word changed, missing or added, an elision in the middle.

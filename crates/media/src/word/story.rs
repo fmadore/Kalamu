@@ -1,106 +1,15 @@
-//! A Word file read as a draft: paragraphs, footnotes and endnotes, with the styles and
-//! indents that mark a quotation. Its XML is read directly, since `docx-rs` leaves the notes
-//! out. The file is only ever read, in memory.
+//! The XML of a Word file's parts, read event by event: its styles, and the paragraphs and notes
+//! of a part, with what is said of each.
 
 use std::collections::HashMap;
-use std::io::{Cursor, Read};
-use std::path::Path;
 
-use kalamu_core::draft::{Draft, DraftNote, DraftParagraph};
+use kalamu_core::draft::DraftParagraph;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
-use zip::ZipArchive;
 
-use crate::MediaError;
-
-/// The most one part of the file may unpack to: a long book's text is a few megabytes.
-const MOST: u64 = 256 * 1024 * 1024;
 /// How far in a paragraph stands before it is taken for set in, in twentieths of a point (half
 /// a centimetre).
 const SET_IN: i32 = 280;
-
-/// Reads the Word file at `path` as a draft.
-pub fn read_draft(path: &Path) -> Result<Draft, MediaError> {
-    let failed = |message: String| MediaError::Read {
-        path: path.display().to_string(),
-        message,
-    };
-    if !path
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("docx"))
-    {
-        return Err(MediaError::UnsupportedKind);
-    }
-    let bytes = std::fs::read(path).map_err(|e| failed(e.to_string()))?;
-    draft(&bytes).map_err(failed)
-}
-
-fn draft(bytes: &[u8]) -> Result<Draft, String> {
-    let mut file = ZipArchive::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
-    let styles = match part(&mut file, "word/styles.xml")? {
-        Some(xml) => styles(&xml)?,
-        None => HashMap::new(),
-    };
-    let body = part(&mut file, "word/document.xml")?.ok_or("it holds no document")?;
-    let body = story(&body, &styles)?;
-    let mut out = Draft::default();
-    // Each note is numbered by where the text calls it, whatever its id.
-    let mut at: HashMap<(bool, String), usize> = HashMap::new();
-    for (endnote, name) in [(false, "word/footnotes.xml"), (true, "word/endnotes.xml")] {
-        let mut notes: HashMap<String, Vec<DraftParagraph>> = match part(&mut file, name)? {
-            Some(xml) => story(&xml, &styles)?.notes.into_iter().collect(),
-            None => continue,
-        };
-        let called = body
-            .paragraphs
-            .iter()
-            .flat_map(|p| p.calls.iter())
-            .filter(|c| c.endnote == endnote);
-        let mut number = 0;
-        for call in called {
-            let Some(paragraphs) = notes.remove(&call.id) else {
-                continue;
-            };
-            number += 1;
-            at.insert((endnote, call.id.clone()), out.notes.len());
-            out.notes.push(DraftNote {
-                number,
-                endnote,
-                paragraphs,
-            });
-        }
-    }
-    out.paragraphs = body
-        .paragraphs
-        .into_iter()
-        .map(|p| DraftParagraph {
-            calls: p
-                .calls
-                .into_iter()
-                .filter_map(|c| Some((c.at, *at.get(&(c.endnote, c.id))?)))
-                .collect(),
-            ..p.paragraph
-        })
-        .collect();
-    Ok(out)
-}
-
-fn part(file: &mut ZipArchive<Cursor<&[u8]>>, name: &str) -> Result<Option<Vec<u8>>, String> {
-    let entry = match file.by_name(name) {
-        Ok(entry) => entry,
-        Err(zip::result::ZipError::FileNotFound) => return Ok(None),
-        Err(e) => return Err(e.to_string()),
-    };
-    let mut out = Vec::new();
-    entry
-        .take(MOST + 1)
-        .read_to_end(&mut out)
-        .map_err(|e| e.to_string())?;
-    if out.len() as u64 > MOST {
-        return Err(format!("{name} is too large"));
-    }
-    Ok(Some(out))
-}
 
 /// An attribute by its name without the prefix.
 fn attribute(e: &BytesStart, name: &str) -> Option<String> {
@@ -109,8 +18,13 @@ fn attribute(e: &BytesStart, name: &str) -> Option<String> {
         .find_map(|a| (a.key.local_name().as_ref() == name).then(|| a.value.into_owned()))
 }
 
+/// Whether a property that is on or off is on: it is unless it says otherwise.
+fn is_on(e: &BytesStart) -> bool {
+    attribute(e, "val").is_none_or(|v| !matches!(v.as_str(), "0" | "false" | "off"))
+}
+
 #[derive(Debug, Clone, Default)]
-struct Style {
+pub(super) struct Style {
     name: String,
     based_on: Option<String>,
     left: Option<i32>,
@@ -132,7 +46,7 @@ fn left(e: &BytesStart) -> Option<i32> {
         .ok()
 }
 
-fn styles(xml: &[u8]) -> Result<HashMap<String, Style>, String> {
+pub(super) fn styles(xml: &[u8]) -> Result<HashMap<String, Style>, String> {
     let mut reader = Reader::from_reader(xml);
     let mut out = HashMap::new();
     let mut open: Option<(String, Style)> = None;
@@ -184,22 +98,39 @@ fn said(styles: &HashMap<String, Style>, id: &str) -> Said {
     out
 }
 
-struct Call {
-    at: usize,
-    endnote: bool,
-    id: String,
+/// Where a paragraph calls a note, in characters, and the note's id.
+pub(super) struct Call {
+    pub(super) at: usize,
+    pub(super) endnote: bool,
+    pub(super) id: String,
+}
+
+/// Where a paragraph stands in the outermost table that holds it: its row, counted over the
+/// whole part, and its place in the row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Cell {
+    pub(super) row: usize,
+    place: usize,
 }
 
 #[derive(Default)]
-struct ReadParagraph {
-    paragraph: DraftParagraph,
-    calls: Vec<Call>,
+pub(super) struct ReadParagraph {
+    pub(super) paragraph: DraftParagraph,
+    pub(super) calls: Vec<Call>,
+    pub(super) cell: Option<Cell>,
     chars: usize,
     left: Option<i32>,
     said: Said,
 }
 
 impl ReadParagraph {
+    fn new(cell: Option<Cell>) -> Self {
+        Self {
+            cell,
+            ..Self::default()
+        }
+    }
+
     fn push(&mut self, text: &str) {
         self.paragraph.text.push_str(text);
         self.chars += text.chars().count();
@@ -217,21 +148,79 @@ impl ReadParagraph {
 }
 
 #[derive(Default)]
-struct Story {
-    paragraphs: Vec<ReadParagraph>,
-    /// The notes of a file of notes, by id.
-    notes: Vec<(String, Vec<DraftParagraph>)>,
+pub(super) struct Story {
+    pub(super) paragraphs: Vec<ReadParagraph>,
+    /// The notes of a part of notes, by id.
+    pub(super) notes: Vec<(String, Vec<DraftParagraph>)>,
+}
+
+/// Where the reader stands among the tables and content controls open around it.
+#[derive(Default)]
+struct Around {
+    tables: usize,
+    row: usize,
+    place: usize,
+    /// The content controls open, each with whether it only shows its prompt (*Click here to
+    /// enter text*), which nobody wrote.
+    controls: Vec<bool>,
+}
+
+impl Around {
+    fn opened(&mut self, name: &str) {
+        match name {
+            "tbl" => self.tables += 1,
+            "tr" if self.tables == 1 => {
+                self.row += 1;
+                self.place = 0;
+            }
+            "tc" if self.tables == 1 => self.place += 1,
+            "sdt" => self.controls.push(false),
+            _ => {}
+        }
+    }
+
+    fn closed(&mut self, name: &str) {
+        match name {
+            "tbl" => self.tables = self.tables.saturating_sub(1),
+            "sdt" => {
+                self.controls.pop();
+            }
+            _ => {}
+        }
+    }
+
+    fn cell(&self) -> Option<Cell> {
+        (self.tables > 0).then_some(Cell {
+            row: self.row,
+            place: self.place,
+        })
+    }
+
+    /// The innermost content control only shows its prompt.
+    fn prompts(&mut self) {
+        if let Some(prompt) = self.controls.last_mut() {
+            *prompt = true;
+        }
+    }
+
+    fn in_a_prompt(&self) -> bool {
+        self.controls.contains(&true)
+    }
 }
 
 /// The paragraphs of a part of the file, or its notes. Text deleted or moved away with changes
-/// tracked is left out, and the older copy Word keeps of a text box.
-fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story, String> {
+/// tracked is left out, the older copy Word keeps of a text box, and the prompt of a content
+/// control nobody filled.
+pub(super) fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story, String> {
     const LEFT_OUT: [&str; 4] = ["del", "moveFrom", "Fallback", "pPrChange"];
     let mut reader = Reader::from_reader(xml);
     let mut out = Story::default();
     let mut open: Vec<ReadParagraph> = Vec::new();
     let mut note: Option<(String, usize)> = None;
     let mut out_of: usize = 0;
+    let mut around = Around::default();
+    // A paragraph's properties name its tab stops as its text names a tab.
+    let mut properties = false;
     let mut text = false;
     let mut buffer = Vec::new();
     loop {
@@ -251,9 +240,14 @@ fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story, String> {
                     buffer.clear();
                     continue;
                 }
+                if !empty {
+                    around.opened(name);
+                }
                 match name {
-                    "p" if !empty => open.push(ReadParagraph::default()),
-                    "p" => out.paragraphs.push(ReadParagraph::default()),
+                    "p" if !empty => open.push(ReadParagraph::new(around.cell())),
+                    "p" => out.paragraphs.push(ReadParagraph::new(around.cell())),
+                    "pPr" => properties = !empty,
+                    "showingPlcHdr" if is_on(&e) => around.prompts(),
                     "footnote" | "endnote" => {
                         // Those with a type are the lines Word draws above the notes.
                         note = attribute(&e, "id")
@@ -263,7 +257,8 @@ fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story, String> {
                     _ => {
                         if let Some(p) = open.last_mut() {
                             match name {
-                                "t" => text = !empty,
+                                "t" => text = !empty && !around.in_a_prompt(),
+                                "tab" if properties => {}
                                 "tab" => p.push("\t"),
                                 "br" | "cr" => p.push("\n"),
                                 "noBreakHyphen" => p.push("-"),
@@ -309,8 +304,10 @@ fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story, String> {
                 if LEFT_OUT.contains(&name) {
                     out_of = out_of.saturating_sub(1);
                 } else if out_of == 0 {
+                    around.closed(name);
                     match name {
                         "t" => text = false,
+                        "pPr" => properties = false,
                         "p" => {
                             if let Some(p) = open.pop() {
                                 out.paragraphs.push(p.finished());
@@ -330,70 +327,5 @@ fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story, String> {
             _ => {}
         }
         buffer.clear();
-    }
-}
-
-#[cfg(test)]
-#[allow(clippy::unwrap_used)]
-mod tests {
-    use super::*;
-    use std::io::Write;
-
-    /// A Word file of these parts, as Word writes them.
-    fn word(parts: &[(&str, &str)]) -> Vec<u8> {
-        let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
-        for (name, xml) in parts {
-            zip.start_file(*name, zip::write::SimpleFileOptions::default())
-                .unwrap();
-            write!(
-                zip,
-                r#"<?xml version="1.0" encoding="UTF-8"?><w:x xmlns:w="w" xmlns:mc="mc">{xml}</w:x>"#
-            )
-            .unwrap();
-        }
-        zip.finish().unwrap().into_inner()
-    }
-
-    const STYLES: &str = r#"
-        <w:style w:styleId="Citation"><w:name w:val="Quote"/><w:pPr><w:ind w:left="720"/></w:pPr></w:style>
-        <w:style w:styleId="Mine"><w:name w:val="Mine"/><w:basedOn w:val="Citation"/></w:style>
-        <w:style w:styleId="Titre1"><w:name w:val="heading 1"/></w:style>"#;
-
-    #[test]
-    fn paragraphs_notes_and_what_marks_a_quotation_are_read() {
-        let bytes = word(&[
-            ("word/styles.xml", STYLES),
-            (
-                "word/document.xml",
-                r#"<w:p><w:pPr><w:pStyle w:val="Titre1"/></w:pPr><w:r><w:t>Intro</w:t></w:r></w:p>
-                <w:p><w:r><w:t xml:space="preserve">Il dit « oui &amp; non » </w:t></w:r>
-                  <w:r><w:footnoteReference w:id="7"/></w:r><w:del><w:r><w:t>retiré</w:t></w:r></w:del>
-                  <w:r><w:t>.</w:t></w:r></w:p>
-                <w:p><w:pPr><w:pStyle w:val="Mine"/></w:pPr><w:r><w:t>Un bloc</w:t></w:r></w:p>
-                <w:p><w:pPr><w:numPr/><w:ind w:left="900"/></w:pPr><w:r><w:t>Point</w:t></w:r></w:p>"#,
-            ),
-            (
-                "word/footnotes.xml",
-                r#"<w:footnote w:id="0" w:type="separator"><w:p><w:r><w:t>x</w:t></w:r></w:p></w:footnote>
-                <w:footnote w:id="7"><w:p><w:r><w:t>Triaud, p. 23.</w:t></w:r></w:p></w:footnote>"#,
-            ),
-        ]);
-        let draft = draft(&bytes).unwrap();
-        let p = &draft.paragraphs;
-        assert_eq!(p.len(), 4);
-        assert!(p[0].heading);
-        assert_eq!(p[1].text, "Il dit « oui & non » .");
-        assert_eq!(p[1].calls, [(21, 0)]);
-        assert!(p[2].quotation && p[2].indented);
-        assert!(p[3].list && p[3].indented && !p[3].quotation);
-        assert_eq!(draft.notes.len(), 1);
-        assert_eq!(draft.notes[0].number, 1);
-        assert_eq!(draft.notes[0].paragraphs[0].text, "Triaud, p. 23.");
-    }
-
-    #[test]
-    fn a_file_that_is_not_word_is_refused() {
-        assert!(draft(b"not a zip").is_err());
-        assert!(draft(&word(&[("other.xml", "")])).is_err());
     }
 }

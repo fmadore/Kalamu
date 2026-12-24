@@ -9,6 +9,8 @@
 //!   `„`, `«`, `»`, `‹`, `›`), with the spaces French typography puts inside guillemets (or a
 //!   model leaves out around a mark): `« oui »` matches `"oui"`.
 //! - **An ellipsis character** for three dots, either way.
+//! - **A note's call** (`[^1]`, as Kalamu writes one of a Word file and models one of a page),
+//!   which a quotation may leave out.
 //! - **What a model puts around a quotation**: an ellipsis or quotation marks before or after
 //!   it, and a final punctuation mark the text does not have there.
 //!
@@ -47,15 +49,31 @@ fn fold_char(c: char) -> char {
     }
 }
 
+/// How many characters the call of a note that opens `text` takes, if one does.
+fn note_call(text: &str) -> Option<u32> {
+    let (label, _) = text.strip_prefix("[^")?.split_once(']')?;
+    let call = !label.is_empty() && label.len() <= 8 && label.chars().all(char::is_alphanumeric);
+    call.then(|| label.chars().count() as u32 + 3)
+}
+
 /// The text folded: white space runs made one space (none beside a quotation mark, nor at
-/// either end), every quotation mark and apostrophe one of each, an ellipsis three dots.
+/// either end), every quotation mark and apostrophe one of each, an ellipsis three dots, a
+/// note's call left out.
 fn fold(text: &str) -> Folded {
     let mut chars = Vec::new();
     let mut spans = Vec::new();
     // A run of white space not yet written: where it started and ended.
     let mut gap: Option<(u32, u32)> = None;
-    for (i, c) in text.chars().enumerate() {
+    // Where the note's call being passed over ends.
+    let mut past = 0;
+    for (i, (at, c)) in text.char_indices().enumerate() {
         let i = i as u32;
+        if let Some(call) = note_call(&text[at..]) {
+            past = i + call;
+        }
+        if i < past {
+            continue;
+        }
         if c.is_whitespace() {
             gap = Some(gap.map_or((i, i + 1), |(from, _)| (from, i + 1)));
             continue;

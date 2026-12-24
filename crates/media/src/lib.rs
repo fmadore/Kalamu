@@ -10,7 +10,6 @@ mod audio;
 mod audio_format;
 pub mod bundled;
 mod checks;
-mod draft;
 mod expand;
 mod ffmpeg;
 mod fitted;
@@ -29,6 +28,7 @@ mod text_quality;
 mod text_source;
 mod video;
 mod wav;
+mod word;
 
 use std::fs::File;
 use std::io::{BufReader, Read};
@@ -40,7 +40,6 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub use audio::{AudioSource, DEFAULT_PIECE_MS, Playback, audio_mime, plan};
-pub use draft::read_draft;
 pub use expand::{Expanded, Refused, expand, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
 pub use fitted::within_side;
@@ -58,6 +57,9 @@ pub use region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 pub use render::{THUMBNAIL_MAX_WIDTH, thumbnail};
 pub use text_source::TextSource;
 pub use video::{VideoSource, video_mime};
+pub use word::read_draft;
+#[cfg(any(test, feature = "test-support"))]
+pub use word::sample_docx;
 
 #[derive(Debug, Error)]
 pub enum MediaError {
