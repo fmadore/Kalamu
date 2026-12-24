@@ -87,7 +87,7 @@ impl Company {
                     Companion {
                         word: word.into_iter().collect(),
                         near: n,
-                        times: (b > 0.0).then(|| (a / near) / (b / far)),
+                        times: (b > 0.0).then_some((a / near) / (b / far)),
                     },
                 ))
             })

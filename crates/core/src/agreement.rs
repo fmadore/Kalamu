@@ -128,7 +128,7 @@ impl ChoiceCounts {
     }
 
     fn agreement(&self) -> Option<f64> {
-        (self.pieces > 0).then(|| self.same as f64 / self.pieces as f64)
+        (self.pieces > 0).then_some(self.same as f64 / self.pieces as f64)
     }
 
     /// κ = (pₒ − pₑ) / (1 − pₑ), with pₒ = same / n and pₑ = Σ firstₖ · secondₖ / n². Multiplied

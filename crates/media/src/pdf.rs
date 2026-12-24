@@ -178,7 +178,7 @@ impl PdfSource {
                 widest = widest.max(w);
             }
         }
-        (widest > 0 && width_pt > 0.0).then(|| (widest as f32 / (width_pt / 72.0)) as u32)
+        (widest > 0 && width_pt > 0.0).then_some((widest as f32 / (width_pt / 72.0)) as u32)
     }
 
     /// The text layer of one page, as the PDF stores it; empty for a scan without one.
