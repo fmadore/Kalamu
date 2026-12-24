@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 23 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 24 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -223,7 +223,8 @@ computed from the text. Nothing is computed until you choose a model and start p
   meaning is sent to the same provider. No filenames, project names, or source descriptions are
   sent. The 2D map and nearest-document rankings are computed locally and send nothing.
 - **Stored on your computer**: the embedding vectors in `vectors.sqlite` inside the app's data
-  folder (which you can clear model by model), and in the job database the chosen model, when
+  folder (which you can clear model by model, and which are removed with the job or the document
+  they were made from), and in the job database the chosen model, when
   you gave consent, query counts and costs, and preparation counts and costs (deleted when the
   project is deleted). Your search queries themselves are not stored.
 - **Provider retention (as published on 2 December 2026)**: OpenAI states that it retains API
@@ -956,6 +957,12 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **24 December 2026**: a document's pseudonymised copy is sent under its title with the same
+  replacements applied, and the `provenance.json` of its results names neither the original file,
+  the document nor the project; a Word file's notes and text boxes are sent with its text; the logs
+  and the diagnostics file can no longer hold a document's title or a stretch of an answer, which
+  earlier versions could write there; a job deleted with `kalamu-cli` leaves the search index at
+  once, and the vectors made of a picture or a recording are removed with its document.
 - **23 December 2026 (OCR models for one script)**: adds three offline OCR models, for handwritten
   German, printed Arabic and printed Urdu, and Tesseract data for older Hebrew print, each
   downloaded when the user asks from a pinned repository on Hugging Face and verified by size and

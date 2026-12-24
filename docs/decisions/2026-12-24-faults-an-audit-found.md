@@ -1,0 +1,70 @@
+# Faults an audit found, fixed before 2.3.0
+
+**Date:** 24 December 2026
+**Context:** an audit of the whole app before the tag of 2.3.0 found faults that 2.2.0 has too.
+Those where words are lost, a name goes out, money is spent past a ceiling, or a file from someone
+else is trusted too far are fixed in 2.3.0; the others are in issues
+([#580](https://github.com/fmadore/Kalamu/issues/580) to
+[#586](https://github.com/fmadore/Kalamu/issues/586)), and the features the audit proposes in
+[#587](https://github.com/fmadore/Kalamu/issues/587) to
+[#591](https://github.com/fmadore/Kalamu/issues/591).
+
+## Decisions
+
+### Work kept
+
+- **The review saves its changes one after another.** A cell typed just before *Mark as reviewed*
+  was sent and then overwritten by the page as it stood before. A page is now marked reviewed once
+  the changes asked for before are kept, and stays unmarked when one of them fails.
+- **A saved item never takes another's place in silence.** An item's id was made from its name, so
+  a second *My questions* replaced the first. A new question set, export profile or workflow is
+  numbered, an id already used is never given again, and a pipeline, found by its name, asks before
+  saving over one (`--replace` on the command line).
+- **How a text file's bytes are read is found when it is added**, and kept with the job's source:
+  UTF-16 by its mark, Windows-1252 when its accents are not UTF-8's. A job made before reads its
+  files as it did, since its quotations are places in that text.
+- **Word sources go through the reader that already served a draft's quotations**, with notes, text
+  boxes, fields and no-break hyphens. A file that holds none of them reads the same to the
+  character, so nothing answered to it is paid for again. One that does says so in
+  `provenance.json` (`word_in_full`).
+
+### What goes out, and what stays
+
+- **A pseudonymised copy goes out under the document's title with its replacements applied**, and
+  its provenance names neither the original file, the title, the description nor the project. The
+  ids stay, so that the file can be matched. The title was the person's name in most projects of
+  interviews.
+- **A copy finds more, and says what it leaves.** Names cut by a hyphen at a line's end, touched by
+  a note's number or written with characters nobody sees are replaced. A surname or a first name
+  alone is still never replaced by rule, as someone else may bear it: it is underlined and listed,
+  with a button to replace it everywhere. A translation's glossary goes on finding its terms as
+  before, since they are part of a page's cache key
+  ([#581](https://github.com/fmadore/Kalamu/issues/581)).
+- **A log line is never handed a document's words or title.** A test reads every log line in the
+  code. The diagnostics file cuts them out of the lines earlier versions wrote.
+- **What is deleted leaves the search with it.** A job deleted with `kalamu-cli` leaves the index at
+  once, as in the app. The vectors made of a picture or a recording itself, which no job holds,
+  leave with its document or its project; those earlier versions left go when the index is next
+  opened (`Search::forget_deleted_documents`).
+
+### Files from elsewhere
+
+- **A project file is read as a file from elsewhere**, whoever sent it: the kinds of file it may
+  carry, the names it may write and what its database may hold are checked before anything is
+  opened (`store/src/project_file/foreign.rs`, `SECURITY.md`).
+
+### Spending
+
+- **A job in economy mode keeps to its ceiling**: recorded with
+  [the rest of spending](2026-11-28-spending.md).
+
+## Consequences
+
+- No new column. Two stored records gain optional fields (`SourceFile::read_as` and
+  `origin_path`, `BatchRecord::estimate_usd`), read as absent in what was written before. The
+  release adds its database to the fixtures CI migrates.
+- A copy made for a job by 2.2.0 keeps the name it was given: resuming that job sends it as before.
+  A new job makes a new copy.
+- The estimate of a Word document added before 2.3.0 does not count its notes.
+- Each fix has a test that failed before it. None has been tried by hand on a real Windows PC or a
+  real Mac, nor with a provider's real service.
