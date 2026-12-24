@@ -75,6 +75,11 @@ const parts: FeaturePart[] = [
 				guide('extract-text', 'choisir-un-modèle-pour-vos-pages')
 			],
 			[
+				'Langues d’Asie centrale',
+				'Les enregistrements en kazakh, kirghize, ouzbek, tadjik et turkmène, et les imprimés dans les quatre premières, sur votre ordinateur.',
+				guide('offline', 'les-langues-des-modèles-de-transcription')
+			],
+			[
 				'Entretiens et enregistrements',
 				'Qui parle et quand, sans les silences, avec les noms et les mots orthographiés comme vous le voulez.',
 				page('interviews', 'fr')
@@ -186,8 +191,8 @@ const parts: FeaturePart[] = [
 				guide('correct', 'traduire-un-texte')
 			],
 			[
-				'Questions fermées',
-				'<i>Cette page est-elle manuscrite ?</i> Une réponse pour chacun de milliers de fichiers, avec la certitude du modèle, pour en garder ou en écarter beaucoup d’un coup.',
+				'Décision rapide',
+				'Une question fermée, comme <i>Cette page est-elle manuscrite ?</i>, posée à des milliers de fichiers. Chaque réponse vient avec la certitude du modèle, de quoi garder ou écarter beaucoup de fichiers d’un coup.',
 				guide('quick-decision')
 			]
 		]

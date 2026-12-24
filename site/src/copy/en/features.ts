@@ -85,6 +85,11 @@ const parts: FeaturePart[] = [
 				guide('extract-text', 'choose-a-model-for-your-pages')
 			],
 			[
+				'Languages of Central Asia',
+				'Recordings in Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, and print in the first four, on your computer.',
+				guide('offline', 'languages-of-the-speech-models')
+			],
+			[
 				'Interviews and recordings',
 				'Who speaks and when, without the silences, with names and words spelled your way.',
 				page('interviews', 'en')
@@ -196,8 +201,8 @@ const parts: FeaturePart[] = [
 				guide('correct', 'translate-a-text')
 			],
 			[
-				'Closed questions',
-				'<i>Is this page handwritten?</i> An answer for each of thousands of files, with how sure the model is, to keep or set aside many at once.',
+				'Quick decision',
+				'A closed question, such as <i>Is this page handwritten?</i>, put to thousands of files. Each answer says how sure the model is, to keep or set aside many at once.',
 				guide('quick-decision')
 			]
 		]
