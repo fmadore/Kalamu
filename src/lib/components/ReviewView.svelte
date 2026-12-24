@@ -281,8 +281,7 @@
 
 	function toggleReviewed() {
 		const first = setups[0];
-		if (first && lead && lead.ai_text !== null)
-			void save(first, lead.corrected_text, !lead.reviewed);
+		if (first && lead && lead.ai_text !== null) void review.mark(first, index, !lead.reviewed);
 	}
 
 	/** Turns to another piece, asking first when a correction holds changes. */
@@ -539,7 +538,7 @@
 	{player}
 	switchable={readText ? { onswitch: () => (originalChosen = !originalChosen) } : null}
 	regions={offerRegions ? regions : undefined}
-	regionPage={{ text: base, refresh: () => review.refresh() }}
+	regionPage={{ text: base, refresh: () => review.change(() => review.refresh()) }}
 	witness={{
 		label: setups[0]?.label ?? '',
 		siglum: setups.length > 1 ? siglum(0) : null,
@@ -662,7 +661,7 @@
 				const text = shownText(v);
 				editing = { setupId: s.id, text, from: text };
 			}}
-			onreviewed={(s, v, on) => save(s, v.corrected_text, on)}
+			onreviewed={(s, v, on) => void review.mark(s, v.index, on)}
 		/>
 	{/if}
 </ReviewFrame>

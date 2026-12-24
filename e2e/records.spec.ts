@@ -95,6 +95,28 @@ test('a page’s rows are corrected, added, removed and reviewed from the keyboa
 	await expect(rows.getByRole('textbox', { name: 'Name, row 1' })).toHaveValue('Diop (Amadou)');
 });
 
+test('a cell typed just before the page is marked reviewed is kept', async ({ page }) => {
+	await openView(page, 'review-records');
+	const main = page.getByRole('main');
+	const cell = (name: string) => main.getByRole('textbox', { name, exact: true });
+
+	// Left for the button: the click ends the typing and marks the page at once.
+	await cell('Name, row 1').fill('Abadie (Jean)');
+	await main.getByRole('button', { name: 'Mark as reviewed' }).click();
+	await expect(main.getByRole('button', { name: /^Reviewed/ })).toBeVisible();
+	await expect(cell('Name, row 1')).toHaveValue('Abadie (Jean)');
+	await expect(main.getByRole('button', { name: 'Back to model output' })).toBeVisible();
+
+	// Marked from the keyboard with the cell still being typed in.
+	await main.getByRole('button', { name: 'Next', exact: true }).click();
+	await main.getByRole('button', { name: 'Next', exact: true }).click();
+	await cell('Name, row 1').fill('Diop (Aminata)');
+	await page.keyboard.press(`${await primary(page)}+Enter`);
+	await expect(main.getByRole('button', { name: /^Reviewed/ })).toBeVisible();
+	await expect(main.getByRole('button', { name: 'Back to model output' })).toBeVisible();
+	await expect(cell('Name, row 1')).toHaveValue('Diop (Aminata)');
+});
+
 test('New job draws a records analysis page by page, one row per entry', async ({ page }) => {
 	await openView(page, 'new');
 	const main = page.getByRole('main');

@@ -110,6 +110,8 @@ export class Review {
 	readonly paged = $derived(this.source?.kind === 'pdf' || this.source?.kind === 'image');
 	readonly #scored: boolean;
 	#page = -1;
+	/** The changes asked for and not yet made: whether all of them were. */
+	#changes: Promise<boolean> | null = null;
 
 	/** `lead`: the set-up to show first, an item's from the list of what to check; the job's
 	 * first otherwise. */
@@ -182,6 +184,28 @@ export class Review {
 			});
 	}
 
+	/** Makes a change once those asked for before it are made: each on what the one before left,
+	 * and what must not act on answers about to change waits for them all (`mark`). What `work`
+	 * gives, or null when it failed, the error shown. */
+	async change<T>(work: () => Promise<T>): Promise<T | null> {
+		this.error = null;
+		const before = this.#changes;
+		let settle: (made: boolean) => void = () => undefined;
+		const own = new Promise<boolean>((resolve) => (settle = resolve));
+		this.#changes = own;
+		let made = (await before) ?? true;
+		try {
+			return await work();
+		} catch (e) {
+			made = false;
+			this.error = describeError(e, messages());
+			return null;
+		} finally {
+			settle(made);
+			if (this.#changes === own) this.#changes = null;
+		}
+	}
+
 	/** Stores a correction, or only whether a piece is reviewed, and shows the piece as it now
 	 * reads (the result files are written again a few seconds later). False when it failed, the error shown. */
 	async save(c: {
@@ -191,8 +215,7 @@ export class Review {
 		fields?: FieldAnswer[] | null;
 		reviewed: boolean;
 	}): Promise<boolean> {
-		this.error = null;
-		try {
+		const saved = await this.change(async () => {
 			const saved = await api.saveCorrection({
 				job_id: this.jobId,
 				setup_id: c.setup.id,
@@ -208,77 +231,77 @@ export class Review {
 				this.views = corrected(this.views, saved);
 				if (this.#scored) this.#rescoring.ask();
 			} else await this.refresh();
-			toast(messages().review.saved);
 			return true;
-		} catch (e) {
-			this.error = describeError(e, messages());
-			return false;
-		}
+		});
+		if (saved) toast(messages().review.saved);
+		return saved ?? false;
+	}
+
+	/** Marks a piece reviewed, or not, with the text and answers it then holds: a change still
+	 * being made (a cell just left for the button) is waited for, and when it fails the piece is
+	 * left as it was, the reason still shown. */
+	async mark(setup: Setup, index: number, reviewed: boolean): Promise<boolean> {
+		while (this.#changes) if (!(await this.#changes)) return false;
+		const view = this.views.find((v) => v.setup_id === setup.id && v.index === index);
+		if (!view) return false;
+		return this.save({
+			setup,
+			index,
+			text: view.corrected_text,
+			fields: view.corrected_fields,
+			reviewed
+		});
 	}
 
 	/** Makes one change to a page's rows in a records analysis (a cell, a row added or
 	 * removed), kept apart from the model's, and reads the pieces again. False when it failed,
 	 * the error shown. */
 	async editRows(setup: Setup, index: number, change: RowEdit): Promise<boolean> {
-		this.error = null;
-		try {
+		const made = await this.change(async () => {
 			await api.editRows(this.jobId, setup.id, this.sourceId, index, change);
 			await this.refresh();
 			return true;
-		} catch (e) {
-			this.error = describeError(e, messages());
-			return false;
-		}
+		});
+		return made ?? false;
 	}
 
 	/** Renames a listed name in every set-up that found it, or takes it out when `to` is null,
 	 * all or none, and reads the pieces again. The set-ups' corrections as they stood, to put
 	 * back with `putBack`; null when it failed, the error shown. */
-	async renameListed(
+	renameListed(
 		index: number,
 		key: string,
 		from: string,
 		to: string | null
 	): Promise<Correction[] | null> {
-		this.error = null;
-		try {
+		return this.change(async () => {
 			const before = await api.renameListed(this.jobId, this.sourceId, index, key, from, to);
 			await this.refresh();
 			return before;
-		} catch (e) {
-			this.error = describeError(e, messages());
-			return null;
-		}
+		});
 	}
 
 	/** Adds names or choices a model missed to a list answer in every set-up that read the
 	 * piece, and reads the pieces again when any was added. What became of each item, with the
 	 * set-ups' corrections as they stood to put back with `putBack`; null when it failed, the
 	 * error shown. */
-	async addListed(index: number, key: string, text: string): Promise<ListedAdded | null> {
-		this.error = null;
-		try {
+	addListed(index: number, key: string, text: string): Promise<ListedAdded | null> {
+		return this.change(async () => {
 			const result = await api.addListed(this.jobId, this.sourceId, index, key, [text]);
 			if (result.before.length > 0) await this.refresh();
 			return result;
-		} catch (e) {
-			this.error = describeError(e, messages());
-			return null;
-		}
+		});
 	}
 
 	/** Puts corrections back as they stood, all or none, and reads the pieces again. False when
 	 * it failed, the error shown. */
 	async putBack(corrections: Correction[]): Promise<boolean> {
-		this.error = null;
-		try {
+		const made = await this.change(async () => {
 			await api.saveCorrections(corrections);
 			await this.refresh();
 			return true;
-		} catch (e) {
-			this.error = describeError(e, messages());
-			return false;
-		}
+		});
+		return made ?? false;
 	}
 }
 

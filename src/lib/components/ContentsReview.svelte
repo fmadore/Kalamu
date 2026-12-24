@@ -298,7 +298,8 @@
 	bind:searching
 	reviewed={combined && done && !editing ? combined.reviewed : null}
 	showResult={editing !== null}
-	onreviewed={() => combined && save(combined.corrected_fields, !combined.reviewed)}
+	onreviewed={() =>
+		setup && combined && void review.mark(setup, combined.index, !combined.reviewed)}
 	onstep={step}
 	source="scan"
 	piece={shownPage ? pieceName(shownPage, m) : m.review.page(String(pageNumber))}
