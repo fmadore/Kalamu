@@ -4,7 +4,7 @@
 //!
 //! The text is the snapshot's when the source was frozen from a result, with the snapshot's
 //! turns, or the turns read again from its text when it was frozen before turns were kept; a
-//! plain text file is read in paragraphs. A scan or a recording given directly has no text to
+//! text file is read in paragraphs, which a Word file holds one to a line. A scan or a recording given directly has no text to
 //! quote, and such a job is refused before anything is sent ([`Engine::check_cited`]). A text
 //! longer than the model reads at once is read in parts ([`crate::windows`]); only one the model
 //! cannot read even so, a turn of it alone too long, is refused ([`Engine::check_length`]),
@@ -227,7 +227,16 @@ impl Engine {
             ));
         }
         let (text, parts) = kalamu_core::snapshot::plain(&read);
-        let turns = kalamu_core::snapshot::turns_of(Task::Analysis, &text, &parts);
+        // A job made before Kalamu kept how its files are read goes on numbering a Word file as
+        // it did: its quotations name those numbers.
+        let turns = if source
+            .read_as
+            .is_some_and(kalamu_core::TextReading::is_word)
+        {
+            kalamu_core::snapshot::turns_by_line(&text, &parts)
+        } else {
+            kalamu_core::snapshot::turns_of(Task::Analysis, &text, &parts)
+        };
         Ok(Quotable::new(text, parts, turns, BTreeMap::new()))
     }
 

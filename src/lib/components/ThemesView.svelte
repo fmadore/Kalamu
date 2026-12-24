@@ -161,7 +161,6 @@
 			selectedDocId = docId;
 			openQuotationMemo = null;
 			synthOpen = false;
-			synthPanel?.reset();
 		});
 	}
 

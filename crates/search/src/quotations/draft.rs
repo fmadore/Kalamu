@@ -34,6 +34,64 @@ const MARKS: [(char, char); 6] = [
     ('"', '"'),
 ];
 
+/// Words that begin with ʿayn in Arabic, as they are written without marks on their letters:
+/// names first, then the terms an historian of Islam uses.
+const AYN: [&str; 68] = [
+    "abbas", "abbasid", "abd", "abdallah", "abdou", "abduh", "abdul", "abdullah", "adil", "adnan",
+    "afifi", "aicha", "ain", "aisha", "alam", "alawi", "alawite", "ali", "allal", "ammar", "amr",
+    "antar", "aqida", "aqil", "aqiqa", "aql", "arab", "arabi", "arafa", "arafat", "asabiyya",
+    "ashura", "asr", "ata", "attar", "ayn", "aziz", "id", "idda", "ilm", "imad", "iraq", "irfan",
+    "isa", "ishq", "iyad", "izz", "oulema", "oulémas", "oumar", "omar", "osman", "othman", "ubayd",
+    "ubayda", "ulama", "ulema", "umar", "umra", "umrah", "uqba", "urf", "urs", "ushr", "utba",
+    "uthman", "uthmani", "uzayr",
+];
+
+/// A letter only a transliteration writes: a long vowel, or a consonant with its dot or line.
+fn transliterated(c: char) -> bool {
+    matches!(
+        c.to_lowercase().next().unwrap_or(c),
+        'ā' | 'ī'
+            | 'ū'
+            | 'ē'
+            | 'ō'
+            | 'ḥ'
+            | 'ḫ'
+            | 'ẖ'
+            | 'ḏ'
+            | 'ḍ'
+            | 'ṯ'
+            | 'ṭ'
+            | 'ṣ'
+            | 'ẓ'
+            | 'ġ'
+            | 'ǧ'
+            | 'ḡ'
+            | 'ḳ'
+            | 'ʾ'
+            | 'ʿ'
+            | '\u{304}'
+            | '\u{323}'
+            | '\u{331}'
+    )
+}
+
+/// Whether the `‘` at `at` begins a word that Arabic begins with ʿayn: *‘Abd*, *‘ulamā’*.
+fn begins_with_ayn(text: &[char], at: usize) -> bool {
+    let word: Vec<char> = text[at + 1..]
+        .iter()
+        .take_while(|c| c.is_alphabetic() || transliterated(**c) || matches!(**c, '‘' | '’'))
+        .copied()
+        .collect();
+    let plain: String = word.iter().filter(|c| c.is_alphabetic()).collect();
+    word.iter().any(|c| transliterated(*c)) || AYN.contains(&plain.to_lowercase().as_str())
+}
+
+/// Whether a `‘` at `at` stands inside a word or at its end (*sharī‘a*, *jāmi‘*): a letter, which
+/// opens nothing.
+fn within_word(text: &[char], at: usize) -> bool {
+    at > 0 && (text[at - 1].is_alphanumeric() || transliterated(text[at - 1]))
+}
+
 /// Where a quotation stands in a paragraph: its text's `[start, end)` and its marks' end.
 #[derive(Debug, PartialEq)]
 struct Span {
@@ -51,19 +109,40 @@ fn spans(text: &[char]) -> Vec<Span> {
             i += 1;
             continue;
         };
+        if open == '‘' && within_word(text, i) {
+            i += 1;
+            continue;
+        }
         // German closes with the mark English opens with: `“` opens only when no `„` is open,
-        // and a `’` followed by a letter is an apostrophe.
+        // and a `’` followed by a letter is an apostrophe. A `‘` that is a letter opens nothing.
         let mut depth = 1;
         let end = (i + 1..text.len()).find(|&j| {
             let c = text[j];
             let letter_after = text.get(j + 1).is_some_and(|c| c.is_alphanumeric());
             if c == close && !(close == '’' && letter_after) {
                 depth -= 1;
-            } else if c == open && open != close {
+            } else if c == open
+                && open != close
+                && !(open == '‘' && (within_word(text, j) || begins_with_ayn(text, j)))
+            {
                 depth += 1;
             }
             depth == 0
         });
+        // A `‘` before a word that begins with ʿayn is that letter when what would close it is a
+        // hamza (*‘Abd al-Qādir … fuqahā’*), or when a quotation would be lost between the two.
+        if open == '‘'
+            && begins_with_ayn(text, i)
+            && end.is_some_and(|end| {
+                transliterated(text[end - 1])
+                    || spans(&text[i + 1..end])
+                        .iter()
+                        .any(|s| count(&text_of(&text[i + 1 + s.start..i + 1 + s.end])) >= FEWEST)
+            })
+        {
+            i += 1;
+            continue;
+        }
         match end {
             Some(end) => {
                 out.push(Span {
@@ -388,6 +467,42 @@ mod tests {
                 pair("it wasn’t the imam’s own mosque", ""),
                 pair("nul ne sait ce qui advint", "p. 3."),
             ]
+        );
+    }
+
+    /// The `‘` many write for ʿayn, and the `’` for hamza, are letters (#581): one swallowed the
+    /// quotation after it, which was then never checked.
+    #[test]
+    fn an_ayn_is_not_a_quotation_mark() {
+        let texts = |text: &str| -> Vec<String> {
+            let draft = Draft {
+                paragraphs: vec![paragraph(text)],
+                notes: Vec::new(),
+            };
+            found(&draft).into_iter().map(|(text, _)| text).collect()
+        };
+        let school = "la zāwiya était fermée depuis trois ans";
+        for written in [
+            format!("Selon ‘Abd al-Qādir, « {school} » : les fuqahā’ le savaient."),
+            format!("Les ‘ulamā’ de la jāmi‘ écrivent que « {school} » et que la sharī‘a l’exige."),
+            format!("D’après ‘Umar, “{school}”, dit-on chez les fuqahā’."),
+            format!("Le qāḍī ‘Alī dit « {school} » (les élèves’ archives)."),
+        ] {
+            assert_eq!(texts(&written), [school], "{written}");
+        }
+        // Between single marks, a name in ʿayn neither ends nor hides the quotation.
+        assert_eq!(
+            texts("He wrote ‘the followers of ‘Abd al-Qādir were few in this town’ in 1912."),
+            ["the followers of ‘Abd al-Qādir were few in this town"]
+        );
+        // A quotation in English, one between other marks inside it, is one as before.
+        assert_eq!(
+            texts("He said ‘the imam told us “the mosque was full that day” and left’ then."),
+            ["the imam told us “the mosque was full that day” and left"]
+        );
+        assert_eq!(
+            texts("One wrote ‘Ali went to the market with his brother’ in a letter."),
+            ["Ali went to the market with his brother"]
         );
     }
 

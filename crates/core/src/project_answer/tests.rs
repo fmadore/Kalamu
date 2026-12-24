@@ -127,6 +127,64 @@ fn an_answer_whose_quotations_all_fail_is_told_apart_from_the_models_no() {
     assert_eq!(said_no.unchecked, ["Peut-être."]);
 }
 
+/// What introduces a passage is sent with it, and none of it is the speaker's words: a
+/// quotation of it is left out (#581), and one of words found in both stands in the passage.
+#[test]
+fn what_introduces_a_passage_is_read_and_never_quoted() {
+    let sent = [
+        (
+            "[Entretien · Awa · turn 3] (Awa regrets that the land was sold.) ",
+            "On a vendu la terre. Awa regrets that, she says.",
+        ),
+        (
+            "[Entretien · Moussa · turn 9] ",
+            "La terre, on ne la vend pas.",
+        ),
+    ];
+    let p = Passages::introduced(sent.map(|(head, words)| (head.to_string(), words)));
+    let whole = Passages::new(&sent.map(|(head, words)| format!("{head}{words}")));
+    assert_eq!(
+        p.numbered(),
+        whole.numbered(),
+        "sent as one text all the same"
+    );
+    let answer = json!({
+        "answered": "yes",
+        "sentences": [
+            {"sentence": "Awa regrette la vente.",
+             "quotes": [{"turn": 1, "words": "regrets that the land was sold"}]},
+            {"sentence": "Awa le dit.",
+             "quotes": [{"turn": 1, "words": "Awa regrets that"},
+                        {"turn": 2, "words": "Entretien · Moussa"}]},
+            {"sentence": "Moussa ne vend pas.",
+             "quotes": [{"turn": 2, "words": "on ne la vend pas"}]},
+        ],
+    });
+    let mut fields = schema().read_answer(&answer).unwrap();
+    place_all(&mut fields, &p);
+    let read_back = read(&fields, &p);
+    assert_eq!(read_back.unchecked, ["Awa regrette la vente."]);
+    assert_eq!(read_back.left_out, 2);
+    let quoted: Vec<(u32, &str, u32)> = read_back
+        .sentences
+        .iter()
+        .flat_map(|s| &s.quotes)
+        .map(|q| (q.passage, q.quote.as_str(), q.start))
+        .collect();
+    assert_eq!(
+        quoted,
+        [(1, "Awa regrets that", 21), (2, "on ne la vend pas", 10)]
+    );
+
+    // An answer an earlier version kept, its quotations taken from the introductions too.
+    let mut fields = schema().read_answer(&answer).unwrap();
+    place_all(&mut fields, &whole);
+    assert_eq!(read(&fields, &whole).left_out, 0);
+    let old = read(&fields, &p);
+    assert_eq!(old.unchecked, ["Awa regrette la vente.", "Awa le dit."]);
+    assert_eq!((old.sentences.len(), old.left_out), (1, 3));
+}
+
 #[test]
 fn passages_that_do_not_answer_are_said_not_to() {
     let answer = checked(json!({"answered": "no", "sentences": []}));

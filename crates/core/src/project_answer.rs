@@ -108,24 +108,47 @@ pub fn request(question: &str) -> String {
 pub struct Passages {
     text: String,
     parts: Vec<SnapshotPart>,
+    /// Each passage as it is sent, with what introduces it.
     turns: Vec<Turn>,
+    /// Each passage's own words, the only ones a quotation may be.
+    words: Vec<Turn>,
 }
 
 impl Passages {
     pub fn new(texts: &[String]) -> Self {
-        let mut text = String::new();
-        let mut parts = Vec::new();
-        let mut turns = Vec::new();
+        Self::introduced(texts.iter().map(|text| (String::new(), text.as_str())))
+    }
+
+    /// Passages each sent after an introduction: which interview it is from, who speaks, what an
+    /// earlier model wrote of it. The model reads the introduction, and nothing in it can be
+    /// quoted, since those words are nobody's in the documents.
+    pub fn introduced<'a>(passages: impl IntoIterator<Item = (String, &'a str)>) -> Self {
+        let mut out = Self {
+            text: String::new(),
+            parts: Vec::new(),
+            turns: Vec::new(),
+            words: Vec::new(),
+        };
+        let turn = |start, end| Turn {
+            start,
+            end,
+            speaker: None,
+            start_ms: None,
+            end_ms: None,
+        };
         let mut at = 0u32;
-        for (i, passage) in texts.iter().enumerate() {
+        for (i, (introduction, words)) in passages.into_iter().enumerate() {
             if i > 0 {
-                text.push_str("\n\n");
+                out.text.push_str("\n\n");
                 at += 2;
             }
             let start = at;
-            text.push_str(passage);
-            at += passage.chars().count() as u32;
-            parts.push(SnapshotPart {
+            out.text.push_str(&introduction);
+            at += introduction.chars().count() as u32;
+            let spoken = at;
+            out.text.push_str(words);
+            at += words.chars().count() as u32;
+            out.parts.push(SnapshotPart {
                 piece: PieceRef::Passage {
                     number: i as u32 + 1,
                 },
@@ -134,15 +157,10 @@ impl Passages {
                 reviewed: false,
                 corrected: false,
             });
-            turns.push(Turn {
-                start,
-                end: at,
-                speaker: None,
-                start_ms: None,
-                end_ms: None,
-            });
+            out.turns.push(turn(start, at));
+            out.words.push(turn(spoken, at));
         }
-        Self { text, parts, turns }
+        out
     }
 
     /// How many passages there are.
@@ -163,7 +181,7 @@ impl Passages {
         CitedText {
             text: &self.text,
             parts: &self.parts,
-            turns: &self.turns,
+            turns: &self.words,
         }
     }
 }
@@ -176,7 +194,7 @@ pub struct CheckedQuote {
     pub passage: u32,
     /// The passage's own words there.
     pub quote: String,
-    /// Where they stand in the passage, in characters.
+    /// Where they stand in the passage, in characters, what introduces it left out.
     pub start: u32,
     pub end: u32,
 }
@@ -249,7 +267,9 @@ pub fn place_all(fields: &mut [FieldAnswer], passages: &Passages) {
     }
 }
 
-/// The answer as kept (its quotations placed by [`place_all`]), read for the researcher.
+/// The answer as kept (its quotations placed by [`place_all`]), read for the researcher. A
+/// quotation an earlier version kept from what introduces a passage is left out, as one found
+/// nowhere is.
 pub fn read(fields: &[FieldAnswer], passages: &Passages) -> CheckedAnswer {
     let answered = fields
         .iter()
@@ -277,7 +297,7 @@ pub fn read(fields: &[FieldAnswer], passages: &Passages) -> CheckedAnswer {
             .evidence
             .iter()
             .filter_map(|e| {
-                let turn = passages.turns.get(e.turn.checked_sub(1)? as usize)?;
+                let turn = passages.words.get(e.turn.checked_sub(1)? as usize)?;
                 let start = e.anchor.start.checked_sub(turn.start)?;
                 let end = e.anchor.end.checked_sub(turn.start)?;
                 slice(&passages.text, e.anchor.start, e.anchor.end)?;
@@ -289,6 +309,7 @@ pub fn read(fields: &[FieldAnswer], passages: &Passages) -> CheckedAnswer {
                 })
             })
             .collect();
+        out.left_out += (entry.evidence.len() - quotes.len()) as u32;
         if text.is_empty() && quotes.is_empty() {
             continue;
         }

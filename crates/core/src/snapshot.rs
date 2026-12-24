@@ -283,6 +283,20 @@ pub fn turns_of(task: Task, text: &str, parts: &[SnapshotPart]) -> Vec<Turn> {
         .collect()
 }
 
+/// The turns of a text that holds a paragraph to a line, as a Word file's does
+/// ([`crate::TextReading::is_word`]): one to each line, where [`turns_of`], which cuts at blank
+/// lines, would find a single one for the whole file.
+pub fn turns_by_line(text: &str, parts: &[SnapshotPart]) -> Vec<Turn> {
+    parts
+        .iter()
+        .filter_map(|part| {
+            let own = slice(text, part.start, part.end)?;
+            Some(turns::by_line(&part.piece, own, part.start))
+        })
+        .flatten()
+        .collect()
+}
+
 /// A plain text as a snapshot holds one: its end trimmed, one part for the whole of it.
 pub fn plain(text: &str) -> (String, Vec<SnapshotPart>) {
     build(&[PartText {

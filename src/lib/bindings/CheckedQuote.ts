@@ -13,6 +13,6 @@ passage: number,
  */
 quote: string, 
 /**
- * Where they stand in the passage, in characters.
+ * Where they stand in the passage, in characters, what introduces it left out.
  */
 start: number, end: number, };

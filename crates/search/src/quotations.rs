@@ -8,6 +8,7 @@
 //! ([`aligned`]).
 
 use std::collections::{HashMap, HashSet};
+use std::ops::RangeInclusive;
 use std::sync::Arc;
 
 use kalamu_core::draft::Draft;
@@ -34,7 +35,8 @@ use draft::{Quoted, quotations};
 
 /// How many passages are set word by word against a quotation.
 const CLOSEST: usize = 10;
-/// How many words of the page before are read with a page, for a quotation that runs over.
+/// How many words of the page before are read with a page, for a quotation that runs over. A
+/// longer quotation is given as many as it has itself.
 const CARRIED: usize = 80;
 /// How many other documents holding a quotation are named.
 const MAX_OTHERS: usize = 5;
@@ -203,8 +205,14 @@ impl Wanted {
         out
     }
 
-    /// Keeps a passage for the stretches it may hold.
-    fn offer(&mut self, read: Read) {
+    /// The words of the longest stretch looked for.
+    fn longest(&self) -> usize {
+        let words = self.looked.iter().map(|l| l.text.words.len());
+        words.max().unwrap_or_default()
+    }
+
+    /// Keeps a passage for the stretches it may hold, of those with so many words.
+    fn offer(&mut self, read: Read, lengths: RangeInclusive<usize>) {
         let ids: Vec<Option<u32>> = plain(&read.text)
             .iter()
             .map(|w| self.ids.get(w).copied())
@@ -232,6 +240,9 @@ impl Wanted {
         let read = Arc::new(read);
         for (at, (words, pairs)) in shared {
             let looked = &mut self.looked[at];
+            if !lengths.contains(&looked.text.words.len()) {
+                continue;
+            }
             // A passage called the same, differing by half its words at most, shares half of
             // them, and one pair unless every other word was misread.
             if (words as usize) * 5 < looked.words * 2 || (pairs == 0 && looked.pairs > 0) {
@@ -313,6 +324,7 @@ impl Search {
         let texts = self.texts(project, scope, stop, progress)?;
         let cut: Vec<Vec<String>> = quoted.iter().map(|q| pieces(&q.text)).collect();
         let mut wanted = Wanted::new(cut.iter().flatten().cloned());
+        let longest = wanted.longest();
         let mut before: Option<Arc<Passage>> = None;
         let mut stopped = false;
         if !quoted.is_empty() {
@@ -326,7 +338,11 @@ impl Search {
                 }
                 let passage = Arc::new(passage);
                 for part in 0..passage.parts.len() {
-                    wanted.offer(read(&passage, part, before.as_ref()));
+                    let read = |carried| read(&passage, part, before.as_ref(), carried);
+                    wanted.offer(read(CARRIED), 0..=CARRIED);
+                    if longest > CARRIED {
+                        wanted.offer(read(longest), CARRIED + 1..=longest);
+                    }
                 }
                 before = Some(passage);
                 true
@@ -372,8 +388,14 @@ impl Search {
     }
 }
 
-/// A passage read with the end of the one before it, when it follows it in the same source.
-fn read(passage: &Arc<Passage>, part: usize, before: Option<&Arc<Passage>>) -> Read {
+/// A passage read with the end of the one before it, `carried` words of it, when it follows it in
+/// the same source.
+fn read(
+    passage: &Arc<Passage>,
+    part: usize,
+    before: Option<&Arc<Passage>>,
+    carried: usize,
+) -> Read {
     let follows = before.filter(|b| {
         let (a, b) = (&b.key, &passage.key);
         part == 0
@@ -383,7 +405,7 @@ fn read(passage: &Arc<Passage>, part: usize, before: Option<&Arc<Passage>>) -> R
     let own = &passage.parts[part].text;
     let end = follows.and_then(|b| b.parts.last()).map(|p| {
         let text = Lettered::new(&p.text);
-        let from = text.words.len().saturating_sub(CARRIED);
+        let from = text.words.len().saturating_sub(carried);
         let start = text.words.get(from).map_or(0, |w| w.start);
         (
             text.text[start..].iter().collect::<String>(),

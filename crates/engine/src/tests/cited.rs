@@ -296,6 +296,55 @@ async fn a_plain_text_is_read_in_paragraphs_and_a_scan_is_refused() {
     assert_eq!(f.model.calls(), 1);
 }
 
+/// A Word file's text holds a paragraph to a line and no blank line between two: each is a
+/// passage of its own, where the whole file was one (#581). A job made before Kalamu kept how its
+/// files are read numbers it as it did, since its quotations name those numbers.
+#[tokio::test]
+async fn a_word_file_is_read_in_its_paragraphs() {
+    let f = interviews();
+    let path = f.dir.path().join("entretien.docx");
+    let text = "Nous partions tôt au marché.\nLe soir, on comptait.\nLa tontine a payé.";
+    std::fs::write(
+        &path,
+        kalamu_media::sample_docx(text, "Une caisse commune."),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let word = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    f.model.script(&[serde_json::json!({
+        "summary": "s",
+        "themes": [],
+        "guide_themes_not_found": [], "keywords": [],
+        "people": [], "places": [], "organisations": [],
+        "quotations": [{"why_it_matters": "w",
+                        "quotes": [{"turn": 3, "words": "La tontine a payé"}]}],
+    })]);
+    let job = f
+        .analysis(vec![word.clone()], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(
+        f.model.sent()[0].0,
+        "[1] Nous partions tôt au marché.\n[2] Le soir, on comptait.\n\
+         [3] La tontine a payé.[^1]\n[4] [^1]: Une caisse commune."
+    );
+    let quotations = cited(&f.fields(&job, 0), "quotations");
+    let evidence = &quotations.entries[0].evidence[0];
+    assert_eq!(
+        (evidence.quote.as_str(), evidence.turn),
+        ("La tontine a payé", 3)
+    );
+
+    let earlier = kalamu_core::SourceFile {
+        read_as: None,
+        ..word
+    };
+    let earlier = f
+        .engine
+        .quotable_text(&earlier)
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(earlier.turns.len(), 1, "{}", earlier.numbered);
+}
+
 mod guide;
 mod length;
 mod parts;

@@ -20,6 +20,8 @@
 //! 3. **`Speaker:` lines** without times, in a transcription: a turn at each label.
 //! 4. **Paragraphs**, separated by blank lines: any other text, a page read from a scan
 //!    included, so every text a later step reads has numbered passages to point to.
+//!
+//! A Word file given directly holds a paragraph to a line, and is read so ([`by_line`]).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -150,6 +152,8 @@ enum Reading {
     Labelled,
     /// A turn per paragraph.
     Paragraphs,
+    /// A turn per line that holds words.
+    Lines,
 }
 
 /// A speaker label opening `line` (already trimmed): the label and where the words after its
@@ -199,6 +203,16 @@ impl Open {
     }
 }
 
+/// The turns of one part whose text, starting at character `base`, holds a paragraph to a line.
+pub(super) fn by_line(piece: &PieceRef, text: &str, base: u32) -> Vec<Turn> {
+    let mut turns = cut(Reading::Lines, piece, text);
+    for turn in &mut turns {
+        turn.start += base;
+        turn.end += base;
+    }
+    turns
+}
+
 /// A part's turns read from its text: stamped lines, labelled lines or paragraphs.
 fn from_text(task: Task, piece: &PieceRef, text: &str) -> Vec<Turn> {
     let first_line = text.split('\n').map(str::trim).find(|l| !l.is_empty());
@@ -214,6 +228,11 @@ fn from_text(task: Task, piece: &PieceRef, text: &str) -> Vec<Turn> {
     } else {
         Reading::Paragraphs
     };
+    cut(reading, piece, text)
+}
+
+/// A part's text cut into turns as `reading` says.
+fn cut(reading: Reading, piece: &PieceRef, text: &str) -> Vec<Turn> {
     let (offset, piece_end) = match piece {
         PieceRef::Segment {
             start_ms, end_ms, ..
@@ -255,6 +274,7 @@ fn from_text(task: Task, piece: &PieceRef, text: &str) -> Vec<Turn> {
                 label(trimmed).map(|(name, words)| (None, Some(name.to_string()), words))
             }
             Reading::Paragraphs => open.is_none().then_some((None, None, 0)),
+            Reading::Lines => Some((None, None, 0)),
         };
         let words_at = match begins {
             Some((start_ms, speaker, words)) => {

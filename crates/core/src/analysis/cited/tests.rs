@@ -376,6 +376,13 @@ fn the_text_is_sent_with_its_turns_numbered() {
         numbered(&text, &turns),
         "[1] Premier paragraphe.\n[2] Second."
     );
+    // A Word file's: one to a line, the same text otherwise (#581).
+    let (text, parts) = crate::snapshot::plain("Premier\n  Deuxième, suite\n\nTroisième.\n");
+    let turns = crate::snapshot::turns_by_line(&text, &parts);
+    assert_eq!(
+        numbered(&text, &turns),
+        "[1] Premier\n[2] Deuxième, suite\n[3] Troisième."
+    );
 }
 
 #[test]
