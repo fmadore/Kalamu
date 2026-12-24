@@ -353,7 +353,7 @@ impl Meaning {
                 Err(ProviderError::Interrupted) => break,
                 Err(e) => {
                     tracing::warn!(
-                        document = %doc.title,
+                        document = %doc.id,
                         part = part.part,
                         error = %e,
                         "skipping media part that could not be extracted"

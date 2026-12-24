@@ -43,6 +43,22 @@ fn a_mac_path_ends_where_the_message_goes_on() {
 }
 
 #[test]
+fn an_apostrophe_is_part_of_a_folders_name() {
+    assert_eq!(
+        plain(
+            r"open failed path=C:\Users\N'Diaye\L'enquête de Kita\Entretien d'Awa.txt error=denied"
+        ),
+        r"open failed path=…\L'enquête de Kita\Entretien d'Awa.txt error=denied"
+    );
+    assert_eq!(plain("in /Users/N'Diaye"), "in …/Users/(user)");
+    // Between apostrophes, a path ends at the one no letter follows.
+    assert_eq!(
+        plain("cannot open '/home/N'Diaye/Fonds/L'enquête.txt' for reading"),
+        "cannot open '…/Fonds/L'enquête.txt' for reading"
+    );
+}
+
+#[test]
 fn a_share_is_shortened() {
     assert_eq!(
         plain(r"copied to \\labo-serveur\archives\2024\scan.tif"),
@@ -123,6 +139,21 @@ fn ids_and_hashes_are_kept() {
     ] {
         assert_eq!(plain(line), line);
     }
+}
+
+#[test]
+fn a_title_and_a_repeated_stretch_an_earlier_version_logged_are_left_out() {
+    assert_eq!(
+        plain("skipping media part document=Entretien Moussa Ouédraogo part=2 error=no sound"),
+        "skipping media part document=(text left out) part=2 error=no sound"
+    );
+    assert_eq!(
+        plain("an answer that repeats itself was stopped stretch=il est mort à Kita repeats=40"),
+        "an answer that repeats itself was stopped stretch=(text left out) repeats=40"
+    );
+    // The document's identifier, logged instead of its title, is kept.
+    let line = "part left out document=0194c1f0-8a3e-7cc2-9f7e-2b1f6d4e5a60 part=2";
+    assert_eq!(plain(line), line);
 }
 
 #[test]

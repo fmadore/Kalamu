@@ -143,7 +143,7 @@ fn path_at(line: &str, i: usize) -> Option<usize> {
     if !starts {
         return None;
     }
-    let len = path_end(rest);
+    let len = path_end(rest, before == Some('\''));
     let path = &rest[..len];
     let parts = path
         .split(['\\', '/'])
@@ -154,8 +154,10 @@ fn path_at(line: &str, i: usize) -> Option<usize> {
 }
 
 /// Where a path ends: at a quotation mark or bracket, a line's end, `: ` or ` (` (where a
-/// message goes on), `, ` or ` field=` (where a log line's next field starts).
-fn path_end(rest: &str) -> usize {
+/// message goes on), `, ` or ` field=` (where a log line's next field starts). An apostrophe is
+/// part of a name (`N'Diaye`, `L'enquête`), except the one that closes a path written between
+/// two (`quoted`), which no letter follows.
+fn path_end(rest: &str, quoted: bool) -> usize {
     let mut chars = rest.char_indices().peekable();
     while let Some((i, c)) = chars.next() {
         if matches!(
@@ -168,10 +170,10 @@ fn path_end(rest: &str) -> usize {
         if c == '\\' && rest[i + 1..].starts_with('"') {
             return i;
         }
-        if c == '\'' && i > 0 {
+        let next = chars.peek().map(|&(_, n)| n);
+        if c == '\'' && quoted && !next.is_some_and(char::is_alphanumeric) {
             return i;
         }
-        let next = chars.peek().map(|&(_, n)| n);
         if (c == ':' || c == ',') && i > 2 && next.is_some_and(char::is_whitespace) {
             return i;
         }
