@@ -280,7 +280,7 @@ impl Engine {
                 // The provider does the work now: the computer may sleep, and the wait picks
                 // up again when it wakes.
                 drop(awake);
-                let outcome = self.wait_for_batches(&job, &control, &spent).await?;
+                let outcome = self.wait_for_batches(&job, &control, &spent, false).await?;
                 batch_outcome.merge(outcome);
             }
             // The key or the account is refused: the job is paused, not ended, since batches sent
@@ -402,6 +402,13 @@ impl Engine {
                     continue;
                 }
             };
+            // Each page's glossary, as its batch sent it: its answer is kept under a key that
+            // says so.
+            let pieces = |setup| {
+                let own = mine.iter().filter(|p| p.setup_id == setup);
+                own.map(|p| p.piece.clone()).collect()
+            };
+            let glossed = self.glossed(job, &opened, pieces, None).await?;
             for state in mine {
                 if stop_requested(control).is_some()
                     || self.hold_if_over(job.id, limits, spent, stop)
@@ -414,6 +421,13 @@ impl Engine {
                 };
                 let key = kalamu_core::CacheKey(state.cache_key.clone().unwrap_or_default());
                 let input = crate::piece::Input::Open(opened.clone());
+                let input = match glossed
+                    .as_ref()
+                    .and_then(|g| g.found(setup.id, &state.piece))
+                {
+                    Some(terms) => crate::glossary::with_terms(input, terms),
+                    None => input,
+                };
                 match self
                     .process_piece(
                         job,

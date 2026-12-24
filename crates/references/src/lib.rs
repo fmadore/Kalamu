@@ -69,10 +69,17 @@ impl Name {
         }
     }
 
+    /// The names a list ends without giving, BibTeX's `and others`. It is kept as a name of that
+    /// word, as a CSL JSON item made from BibTeX has it, and written *et al.*.
+    fn is_the_others(&self) -> bool {
+        self.given.is_none() && self.family == "others"
+    }
+
     /// `Family, Given`, or the name written whole.
     pub fn written(&self) -> String {
         match &self.given {
             Some(given) => format!("{}, {given}", self.family),
+            None if self.is_the_others() => "et al.".to_string(),
             None => self.family.clone(),
         }
     }

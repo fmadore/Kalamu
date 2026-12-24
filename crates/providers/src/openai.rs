@@ -24,7 +24,7 @@ use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, BatchContext, BatchLimits, BatchProgress, Batching, CutReason, LanguageChoice,
     PieceRef, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId, RequestSetting,
-    Segment, SetupOptions, Task, Tuning, Usage,
+    Segment, SetupOptions, Task, Tuning, UploadLog, Usage,
 };
 use reqwest::Client;
 use reqwest::multipart::Form;
@@ -205,7 +205,10 @@ impl OpenAi {
                     "OpenAI stopped before writing any text ({reason}); try again, or choose \
                      another model"
                 )),
-                None => ProviderError::Other("OpenAI returned no text".into()),
+                None => ProviderError::Unusable {
+                    reason: "OpenAI returned no text".into(),
+                    usage: Self::usage(response),
+                },
             });
         }
         Ok(ProcessOutput {
@@ -516,6 +519,26 @@ impl Batching for OpenAi {
         requests: &[(String, ProcessRequest<'_>)],
     ) -> Result<String, ProviderError> {
         self.submit(key, requests).await
+    }
+
+    async fn upload_batch(
+        &self,
+        key: &ApiKey,
+        requests: &[(String, ProcessRequest<'_>)],
+        log: &dyn UploadLog,
+    ) -> Result<Option<String>, ProviderError> {
+        let file = self.upload_requests(key, requests).await?;
+        log.uploaded(&file)?;
+        Ok(Some(file))
+    }
+
+    async fn submit_uploaded_batch(
+        &self,
+        key: &ApiKey,
+        file: &str,
+        _requests: &[(String, ProcessRequest<'_>)],
+    ) -> Result<String, ProviderError> {
+        self.create(key, file).await
     }
 
     async fn poll_batch(

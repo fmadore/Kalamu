@@ -164,15 +164,19 @@ impl Word {
     }
 }
 
-/// A Word file of one paragraph that ends calling a footnote, for tests here and in other crates.
+/// A Word file with a paragraph for each line of `text`, the last one calling a footnote, for
+/// tests here and in other crates.
 #[cfg(any(test, feature = "test-support"))]
 pub fn sample_docx(text: &str, note: &str) -> Vec<u8> {
     use docx_rs::{Docx, Footnote, Paragraph, Run};
     let said = |text: &str| Paragraph::new().add_run(Run::new().add_text(text));
     let note = Footnote::new().add_content(said(note));
-    let paragraph = said(text).add_run(Run::new().add_footnote_reference(note));
+    let (first, last) = text.rsplit_once('\n').unwrap_or(("", text));
+    let paragraph = said(last).add_run(Run::new().add_footnote_reference(note));
     let mut out = std::io::Cursor::new(Vec::new());
-    Docx::new()
+    first
+        .lines()
+        .fold(Docx::new(), |docx, line| docx.add_paragraph(said(line)))
         .add_paragraph(paragraph)
         .build()
         .pack(&mut out)

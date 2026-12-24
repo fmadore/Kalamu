@@ -25,6 +25,10 @@ impl SseCollector for Events {
         &mut self.pending
     }
 
+    fn finished(&self) -> bool {
+        self.response.is_some()
+    }
+
     fn end(self) -> Result<Value, ProviderError> {
         self.response.ok_or_else(|| {
             ProviderError::Transient("OpenAI's answer stopped before its end".into())

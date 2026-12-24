@@ -6,8 +6,8 @@ use rusqlite::{Transaction, params};
 
 use super::{Cached, SqliteStore, corrupt, db, to_json};
 
-/// Batches whose job was deleted while their files at the provider were still to delete: kept
-/// apart from the jobs, which `batches` follows when they are deleted, until the cleanup ends.
+/// Batches whose job was deleted while the provider still held something of them: kept apart from
+/// the jobs, which `batches` follows when they are deleted, until the cleanup ends.
 pub(crate) const LEFTOVERS: &str = r#"
 CREATE TABLE batch_leftovers (
     id TEXT PRIMARY KEY,
@@ -62,7 +62,7 @@ pub(crate) fn put_batch_leftover(
     batch: &BatchRecord,
 ) -> Result<(), StoreError> {
     let conn = store.conn();
-    if batch.cleanup_pending() {
+    if batch.at_provider() {
         conn.execute(
             "INSERT OR REPLACE INTO batch_leftovers (id, data) VALUES (?1, ?2)",
             params![batch.id, to_json(batch)?],
@@ -74,7 +74,8 @@ pub(crate) fn put_batch_leftover(
     Ok(())
 }
 
-/// Within a job's deletion, keeps the batches whose files are still to delete at the provider.
+/// Within a job's deletion, keeps the batches their provider still holds something of: one it is
+/// answering, to be stopped there, or files to delete ([`BatchRecord::at_provider`]).
 pub(crate) fn keep_leftovers(tx: &Transaction<'_>, job: JobId) -> Result<(), StoreError> {
     let datas = {
         let mut stmt = tx
@@ -87,7 +88,7 @@ pub(crate) fn keep_leftovers(tx: &Transaction<'_>, job: JobId) -> Result<(), Sto
     };
     for data in datas {
         let batch: BatchRecord = serde_json::from_str(&data).map_err(corrupt)?;
-        if batch.cleanup_pending() {
+        if batch.at_provider() {
             tx.execute_cached(
                 "INSERT OR REPLACE INTO batch_leftovers (id, data) VALUES (?1, ?2)",
                 params![batch.id, data],

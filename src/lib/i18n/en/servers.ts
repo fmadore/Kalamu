@@ -96,7 +96,7 @@ export const servers = {
 	priceIn: 'Price per million tokens read',
 	priceOut: 'Price per million tokens written',
 	priceHint:
-		'In US dollars. Left empty, a job’s cost reads as nothing to pay for a server on this computer, and as not priced for one on the network, which may cost something.',
+		'In US dollars. With one of the two alone, the other counts as 0. Left empty, a job’s cost reads as nothing to pay for a server on this computer, and as not priced for one on the network, which may cost something.',
 	atOnce: 'Requests at the same time',
 	atOnceHint: (most: string) =>
 		`From 1 to ${most}. More is faster only if the server answers several at once.`,

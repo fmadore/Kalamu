@@ -56,6 +56,12 @@ pub enum ProviderError {
     /// and the researcher reads it again by hand, rather than the engine at once.
     #[error("{}", cut_off_message(*reason))]
     CutOff { usage: Usage, reason: CutReason },
+    /// An answer the provider wrote and billed, of which nothing can be kept: it holds no text,
+    /// or covers only part of what was sent. Asked again at once it would most often come back the
+    /// same and be billed again, so the piece fails with `reason`; `usage` is what it consumed,
+    /// which the engine adds to the job's cost.
+    #[error("The provider's answer could not be used: {reason}")]
+    Unusable { reason: String, usage: Usage },
     /// An offline engine whose model has not been downloaded.
     #[error("Not installed: {0}")]
     NotInstalled(String),
@@ -120,6 +126,7 @@ impl ProviderError {
             Self::Unsupported(_) => "provider.unsupported",
             Self::Other(_) => "provider.other",
             Self::InvalidAnswer { .. } => "provider.invalid_answer",
+            Self::Unusable { .. } => "provider.unusable",
             Self::CutOff { reason, .. } => match reason {
                 CutReason::Limit => "provider.cut_off",
                 CutReason::Filter => "provider.cut_off_filter",
@@ -147,9 +154,9 @@ impl ProviderError {
             | Self::Other(s)
             | Self::NotInstalled(s) => Some(s.as_str()),
             Self::RateLimited { message, .. } => Some(message.as_str()),
-            Self::Blocked { reason, .. } | Self::InvalidAnswer { reason, .. } => {
-                Some(reason.as_str())
-            }
+            Self::Blocked { reason, .. }
+            | Self::InvalidAnswer { reason, .. }
+            | Self::Unusable { reason, .. } => Some(reason.as_str()),
             // A whole sentence in English, naming the provider: the id's sentence says it.
             Self::Proxy(_)
             | Self::CutOff { .. }
@@ -187,7 +194,9 @@ impl ProviderError {
     /// were refused before the model answered.
     pub fn billed(&self) -> Option<&Usage> {
         match self {
-            Self::InvalidAnswer { usage, .. } | Self::CutOff { usage, .. } => Some(usage),
+            Self::InvalidAnswer { usage, .. }
+            | Self::CutOff { usage, .. }
+            | Self::Unusable { usage, .. } => Some(usage),
             Self::Blocked { usage, .. } => usage.as_ref(),
             _ => None,
         }
@@ -196,7 +205,9 @@ impl ProviderError {
     /// What a failed call was billed for, to mark it as billed at a batch's price.
     pub fn billed_mut(&mut self) -> Option<&mut Usage> {
         match self {
-            Self::InvalidAnswer { usage, .. } | Self::CutOff { usage, .. } => Some(usage),
+            Self::InvalidAnswer { usage, .. }
+            | Self::CutOff { usage, .. }
+            | Self::Unusable { usage, .. } => Some(usage),
             Self::Blocked { usage, .. } => usage.as_mut(),
             _ => None,
         }

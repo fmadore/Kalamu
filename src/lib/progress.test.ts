@@ -79,6 +79,24 @@ describe('live progress', () => {
 		expect(app.live.latest.previewOf).toEqual({ setupId: 'setup', sourceId: 'source', index: 4 });
 	});
 
+	it('says that the rest of a job waits for its batch, until a batch says it does not (#580)', () => {
+		const waiting = (rest_waits: boolean) =>
+			applyProgress({
+				type: 'batch_waiting',
+				job_id: 'ceiling',
+				setup_id: 'setup',
+				pieces: 4,
+				finished: 0,
+				submitted_at: 0,
+				due_by: 1,
+				rest_waits
+			});
+		waiting(true);
+		expect(app.live.ceiling.restWaits).toBe(true);
+		waiting(false);
+		expect(app.live.ceiling.restWaits).toBe(false);
+	});
+
 	it('lets the pieces of a job go once it ends, and all of a job deleted (#461)', () => {
 		const piece = (index: number, status: 'running' | 'failed') =>
 			applyProgress({

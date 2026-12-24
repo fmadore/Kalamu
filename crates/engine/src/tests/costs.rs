@@ -4,8 +4,9 @@
 use super::*;
 
 /// An answer the provider billed but the engine refused, for breaking its fields, is paid for:
-/// it counts in what the job spent, with the answers kept, and so does one a filter stopped
-/// after the provider counted it; a failure the provider did not bill adds nothing.
+/// it counts in what the job spent, with the answers kept, and so do one a filter stopped after
+/// the provider counted it and one that holds no text; a failure the provider did not bill adds
+/// nothing.
 #[tokio::test]
 async fn answers_billed_but_refused_count_in_the_cost() {
     let f = fixture();
@@ -40,32 +41,40 @@ async fn answers_billed_but_refused_count_in_the_cost() {
         4,
         vec![ProviderError::Blocked {
             reason: "RECITATION".into(),
-            usage: Some(usage),
+            usage: Some(usage.clone()),
         }],
     );
-    let job = f.new_job(vec![f.pdf("letters.pdf", 4)], &["priced-model"]);
+    // Page 5's answer held no text: billed, and not asked again at once.
+    f.fake.fail(
+        5,
+        vec![ProviderError::Unusable {
+            reason: "Claude returned no text".into(),
+            usage,
+        }],
+    );
+    let job = f.new_job(vec![f.pdf("letters.pdf", 5)], &["priced-model"]);
     assert_eq!(f.run(job.id).await, JobStatus::CompletedWithErrors);
-    assert_eq!(f.fake.calls(), 6);
+    assert_eq!(f.fake.calls(), 7);
 
-    // Each call read 1,000 tokens and wrote 100: $0.001125. Three kept, two refused.
+    // Each call read 1,000 tokens and wrote 100: $0.001125. Three kept, three refused.
     let call = 0.001_125;
     let charges = f.store.charges(job.id).unwrap_or_default();
-    assert_eq!(charges.len(), 2, "only the billed failures: {charges:?}");
+    assert_eq!(charges.len(), 3, "only the billed failures: {charges:?}");
     let mut charged: Vec<u32> = charges.iter().map(|c| c.index).collect();
     charged.sort_unstable();
-    assert_eq!(charged, [1, 3]);
+    assert_eq!(charged, [1, 3, 4]);
     assert!(
         charges
             .iter()
             .all(|c| c.cost_usd.is_some_and(|c| (c - call).abs() < 1e-12))
     );
     let spent = f.store.spent(job.id).unwrap_or_default();
-    assert!((spent - 5.0 * call).abs() < 1e-12, "{spent}");
+    assert!((spent - 6.0 * call).abs() < 1e-12, "{spent}");
     let listed = f.store.list_jobs().unwrap_or_default();
     assert!(
         listed[0]
             .cost_usd
-            .is_some_and(|c| (c - 5.0 * call).abs() < 1e-12)
+            .is_some_and(|c| (c - 6.0 * call).abs() < 1e-12)
     );
 
     // Provenance lists the refused answer apart from the results kept.
@@ -73,8 +82,8 @@ async fn answers_billed_but_refused_count_in_the_cost() {
         &std::fs::read(f.dir.path().join("letters.provenance.json")).unwrap_or_default(),
     )
     .unwrap_or_default();
-    assert_eq!(provenance["refused"]["answers"], 2);
-    assert_eq!(provenance["refused"]["usage"]["input_tokens"], 2000);
+    assert_eq!(provenance["refused"]["answers"], 3);
+    assert_eq!(provenance["refused"]["usage"]["input_tokens"], 3000);
     assert!(
         provenance["cost_usd"]
             .as_f64()

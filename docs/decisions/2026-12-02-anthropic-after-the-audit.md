@@ -45,8 +45,11 @@ The audit of the four providers' modules on 2 December
   recorded cost uses the call's own input tokens. The estimate uses the largest or average call
   of each kind of work: a page of small print with the instructions, a document of average
   length in an analysis, a part of average length; pages and corrections never come near
-  100,000 tokens, so only long analyses change. Haiku 5.5 is the only model given one; Gemini's
-  and OpenAI's notes stay notes until a request of Kalamu's can reach them.
+  100,000 tokens, so only long analyses change. Haiku 5.5 was the only model given one until
+  24 December: an analysis sends a whole document, so it can reach OpenAI's 272,000 tokens and
+  Gemini 3.1 Pro's 200,000, whose prices a note alone gave
+  ([#580](https://github.com/fmadore/Kalamu/issues/580)). A test now refuses such a note without
+  its prices.
 - **Each attempt priced at its own model.** `Usage` gains `attempts` (the model and usage of
   each billed attempt, when the provider ran several) and `cache_write_hour_tokens`.
   `Catalog::actual_cost` prices each attempt at its model's prices, or at the requested model's

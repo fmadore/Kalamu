@@ -249,3 +249,40 @@ fn a_recording_whose_length_is_unknown_has_no_price_never_nothing() {
     // Nor priced as part of a job with a recording whose length is known.
     assert_eq!(price(&[read, unread]), None);
 }
+
+/// A photograph is a picture of its own in an analysis too, which OpenAI counts for more than a
+/// PDF's page: ten of them were estimated as ten pages of a PDF, a sixth under what they cost.
+#[test]
+fn photographs_in_an_analysis_are_priced_as_pictures() {
+    let f = fixture();
+    let pdf = f.pdf("letters.pdf", 10);
+    let photographs = SourceFile {
+        kind: InputKind::Image,
+        ..pdf.clone()
+    };
+    let estimate = |preset: &str, source: &SourceFile| {
+        f.engine
+            .estimate(&EstimateRequest {
+                task: Task::Analysis,
+                sources: vec![source.clone()],
+                setups: vec![SetupRequest {
+                    question_set: None,
+                    provider: ProviderId::new("openai"),
+                    model: "gpt-6.2-sol".into(),
+                    preset_id: Some(preset.into()),
+                    label: None,
+                    options: Default::default(),
+                    merge: None,
+                }],
+                sample_pages: None,
+                sample_spread: false,
+            })
+            .total_usd
+            .unwrap_or_default()
+    };
+    // Ten pictures of 3,000 tokens for ten pages of 1,100, at $2 a million.
+    for preset in ["analysis.summary_research", "analysis.register"] {
+        let more = estimate(preset, &photographs) - estimate(preset, &pdf);
+        assert!((more - 0.038).abs() < 1e-9, "{preset}: ${more:.4}");
+    }
+}

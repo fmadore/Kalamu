@@ -67,7 +67,7 @@ impl Engine {
         if tally.batch.fatal.is_none() {
             tally.awake = None;
             let back = self
-                .wait_for_batches(run.job, run.control, run.spent)
+                .wait_for_batches(run.job, run.control, run.spent, true)
                 .await?;
             tally.awake = Some(self.stay_awake());
             tally.batch.merge(back);

@@ -3,8 +3,10 @@
 **Date:** 24 December 2026
 **Context:** an audit of the whole app before the tag of 2.3.0 found faults that 2.2.0 has too.
 Those where words are lost, a name goes out, money is spent past a ceiling, or a file from someone
-else is trusted too far are fixed in 2.3.0; the others are in issues
-([#580](https://github.com/fmadore/Kalamu/issues/580) to
+else is trusted too far were fixed first, then those that cost money
+([#580](https://github.com/fmadore/Kalamu/issues/580)), then those that spoil a result
+([#581](https://github.com/fmadore/Kalamu/issues/581)); the others are in issues
+([#582](https://github.com/fmadore/Kalamu/issues/582) to
 [#586](https://github.com/fmadore/Kalamu/issues/586)), and the features the audit proposes in
 [#587](https://github.com/fmadore/Kalamu/issues/587) to
 [#591](https://github.com/fmadore/Kalamu/issues/591).
@@ -39,6 +41,22 @@ else is trusted too far are fixed in 2.3.0; the others are in issues
   nothing answered to it is paid for again. One that does says so in `provenance.json`
   (`word_in_full`). `docx-rs` is given the text alone, never a file cut short or its elements deep
   in one another: it waits for ever on the first and runs out of stack on the second.
+
+### Quotations, references and records
+
+- **A quotation is looked for in the document's words alone.** The passages of a synthesis are each
+  sent after their interview, their speaker and what the analysis that found them wrote. The model
+  still reads that introduction, and a quotation taken from it is now left out as one found nowhere
+  is, in the answers already kept too.
+- **A Word file is cited by its paragraphs, its text unchanged**, since a blank line between them
+  would have every one of them paid for again. An answer names its passages by number, so a job made
+  before keeps the numbers it was given.
+- **What a bibliography file says is kept where it cannot be resolved**: an abbreviation the file
+  does not define stays as written, and a month's number is given to a month alone.
+- **A record holds each prompt as it was sent**, headings included, since its fingerprint is printed
+  beside it: a workflow's record sets its own headings a level lower instead.
+- **What a server of the researcher's own was asked is recorded once it answered**, since a server
+  that refuses timed segments is asked again for the text alone.
 
 ### What goes out, and what stays
 
@@ -77,6 +95,25 @@ else is trusted too far are fixed in 2.3.0; the others are in issues
 
 - **A job in economy mode keeps to its ceiling**: recorded with
   [the rest of spending](2026-11-28-spending.md).
+- **A batch is sent again only where none can exist**: after a refusal for the rate, a connection
+  never made, or an upload cut short. The request for the batch itself, left without an answer, may
+  have made it, and a second would pay twice. A connection lost pauses the job, as it does for any
+  call: the pages of a batch failed instead.
+- **A batch nobody will read is stopped at its provider.** One given up on was left there, billed
+  and never collected; so was one whose job was deleted while it was on its way, of which Kalamu
+  kept no record at all. A deleted job's batch now keeps its record apart, where only files still to
+  delete were kept, until the provider has stopped it, at the next launch if it does not answer now.
+- **What a provider bills is counted even when none of it can be kept**
+  (`ProviderError::Unusable`): an answer with no text, a text a server of the researcher's own read
+  in part, a video longer than one answer. It is not asked again at once, since it would most often
+  come back the same and be billed again.
+- **An answer the provider says is finished is kept whatever becomes of the connection after it.**
+  Mistral's chat is now streamed as the other clouds' are, so that a long analysis is not stopped
+  at the quarter of an hour an answer sent whole may take. This follows Mistral's API description
+  and was not tried with its real service.
+- **A server's error passes whatever its number**: every code from 500 up is tried again but 501 and
+  505, which say that the service will never do what it is asked. Only the codes known by name were,
+  so one of Cloudflare's own, met once while a batch was waited for, gave the batch up.
 
 ## Consequences
 

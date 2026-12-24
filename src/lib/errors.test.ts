@@ -12,7 +12,7 @@ function rustIds(): string[] {
 		'crates/prompts/src/lib.rs',
 		'crates/core/src/analysis/cited/edit.rs',
 		'crates/core/src/workflow.rs',
-		'crates/core/src/provider.rs',
+		'crates/core/src/provider/error.rs',
 		'crates/core/src/units.rs',
 		'crates/core/src/profile.rs',
 		'crates/core/src/dictionary.rs',

@@ -496,7 +496,7 @@ Monsieur le Gouverneur,"
     for cut_off in ["long", "hop"] {
         assert!(matches!(
             run(cut_off).await,
-            Err(ProviderError::InvalidRequest(m)) if m.contains("too long")
+            Err(ProviderError::Unusable { reason, .. }) if reason.contains("too long")
         ));
     }
 }
@@ -563,7 +563,7 @@ async fn gemini_analyses_a_youtube_video_from_its_link() {
         .process(&key, request(Task::Analysis, "long", &input, &langs, &opts))
         .await;
     assert!(
-        matches!(&long, Err(ProviderError::InvalidRequest(m)) if m.contains("too long to read") && m.starts_with("the answer")),
+        matches!(&long, Err(ProviderError::Unusable { reason, .. }) if reason.contains("too long to read") && reason.starts_with("the answer")),
         "{long:?}"
     );
 }

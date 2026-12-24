@@ -36,6 +36,7 @@ mod discover;
 mod embed;
 mod embed_trial;
 mod failure;
+mod heard;
 mod here;
 mod identity;
 mod limits;
@@ -205,13 +206,19 @@ impl OwnServer {
         Limits { context, answer }
     }
 
-    fn settings(&self, task: Task, limits: &Limits, tuning: &Tuning) -> Vec<RequestSetting> {
+    fn settings(
+        &self,
+        task: Task,
+        model: &str,
+        limits: &Limits,
+        tuning: &Tuning,
+    ) -> Vec<RequestSetting> {
         if task == Task::QuickDecision {
             return Vec::new();
         }
         if task == Task::AudioTranscription {
             return match self.config.dialect {
-                Dialect::OpenAi => transcribe::settings(),
+                Dialect::OpenAi => transcribe::settings(self.plain_only(model)),
                 Dialect::Ollama => Vec::new(),
             };
         }
@@ -421,7 +428,7 @@ impl Provider for OwnServer {
     }
 
     fn request_settings(&self, task: Task, model: &str, tuning: &Tuning) -> Vec<RequestSetting> {
-        self.settings(task, &self.limits(model, tuning), tuning)
+        self.settings(task, model, &self.limits(model, tuning), tuning)
     }
 
     /// The settings, and for a picture the largest side the engine made it fit

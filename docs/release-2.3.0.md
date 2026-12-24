@@ -79,7 +79,32 @@ Earlier versions have them too
   their notes, text boxes and no-break hyphens. Files that held none of these read as before, so
   nothing is paid for again.
 - **The spending ceiling holds in the cheaper mode**: a job sends what the ceiling leaves room for,
-  and the rest once that is back. The month's ceiling counts the batches every job has out.
+  and the rest once that is back, as its page says. The month's ceiling counts the batches every
+  job has out.
+- **The cheaper mode wastes less.** When the connection drops while pages are sent, the job pauses
+  and goes on by itself; its pages failed before. One odd answer from a provider's server no longer
+  gives a whole batch up, and a job deleted while its batch is sent has it stopped at the provider:
+  both were billed, their answers never read. A page sent again on its own keeps its glossary.
+- **An answer you pay for is kept, or counted.** One that had ended when the connection dropped is
+  kept, and a long analysis by a Mistral model is no longer stopped after 15 minutes: both were
+  billed and lost. An answer with no text, a text your own server read only in part and a video too
+  long for one answer now count in the cost.
+- **Very long requests are priced as they are billed.** Eight models cost about twice as much above
+  200,000 or 272,000 tokens, which the estimate, the ceiling and *Spending* did not count.
+  Photographs in an analysis are now estimated as pictures, and a price typed alone for a model on
+  your own server is used.
+- **A quotation is always the speaker's words.** A synthesis or a brief across interviews could quote
+  what an earlier model had written of a passage. In a new job, a Word file is cited by its
+  paragraphs: without empty lines between them, the whole file counted as one passage.
+- **A draft's quotations** are all checked after a name such as *‘Abd al-Qādir*, and a long one that
+  is exact is no longer said to differ because it runs over a page.
+- **A theme's synthesis stays with its theme** when you open another while it is being written.
+- **A bibliography file is read as its author wrote it**: BibTeX's abbreviations, *and others*, two
+  entries on one line, and unpublished works in RIS. Merging two documents keeps the reference.
+- **The record of a pipeline or a workflow** names a quick decision's questions, a translation's
+  glossary and the names to spell, and copies each prompt to the letter.
+- **A caption beside a picture** is kept in Mistral OCR's text. What your own server transcribes is
+  recorded with its language's code and the format its answer came in.
 - **Keep on this computer stops a job that is already sending** the project's files, and the
   preparation of its search by meaning. Both went on to their end.
 - **A text or a recording changed while its job runs** is refused, no longer sent as the file you

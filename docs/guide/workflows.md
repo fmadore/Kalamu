@@ -44,7 +44,8 @@ Export one to cite it or to hand it to a colleague. Kalamu writes two files:
 
 - a `.json` file that another Kalamu reads with **Import a pipeline**, prompts included;
 - the same as Markdown, for a methods section or an appendix: each model and its settings, the full
-  text of every prompt, and the fields of an analysis.
+  text of every prompt, the fields of an analysis, the questions of a quick decision, the glossary
+  of a translation and the names a transcription was told to spell.
 
 Neither holds an API key, a file of yours or the name of your folder.
 

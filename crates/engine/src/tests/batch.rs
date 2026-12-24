@@ -9,6 +9,7 @@ use super::*;
 
 mod ceiling;
 mod cleanup;
+mod on_its_way;
 
 /// A batch as the fake service holds it: its id, and each item's id and page number.
 type Sent = (String, Vec<(String, u32)>);
@@ -22,6 +23,8 @@ struct Batchy {
     working_polls: AtomicUsize,
     expire: AtomicBool,
     cancelled: Mutex<Vec<String>>,
+    /// What cancelling a batch fails with, if anything.
+    cancel_error: Mutex<Option<ProviderError>>,
     /// The effort its requests carry, which an update of the app may change mid-batch.
     effort: Mutex<&'static str>,
     /// A page whose answer breaks its fields, billed all the same (0: none).
@@ -29,6 +32,8 @@ struct Batchy {
     /// A page the batch refuses as blocked, as Claude's batches refuse what its server-side
     /// fallback would answer one by one (0: none).
     blocked: std::sync::atomic::AtomicU32,
+    /// Every page is refused as blocked, likewise.
+    blocks_all: AtomicBool,
     /// What every poll fails with, if anything.
     poll_error: Mutex<Option<ProviderError>>,
     polls: AtomicUsize,
@@ -67,11 +72,64 @@ struct Batchy {
     refuse_uploaded: Mutex<Option<ProviderError>>,
     /// What each item asked beside its page, in order.
     asked: Mutex<Vec<String>>,
+    /// What each call outside a batch asked beside its page, in order.
+    asked_alone: Mutex<Vec<String>>,
     /// Done once, at the first call outside a batch.
     at_first_call: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    /// The network is down: no request reaches the provider.
+    offline: AtomicBool,
+    /// Submissions tried, whatever became of them.
+    tries: AtomicUsize,
+    /// What the next submissions fail with, in order, no batch made as far as they say.
+    submit_errors: Mutex<Vec<ProviderError>>,
+    /// What the next uploads fail with, in order.
+    upload_errors: Mutex<Vec<ProviderError>>,
+    /// The next upload, its file already with the provider, and the next batch, already made:
+    /// each held there until the test lets its answer go.
+    slow_upload: Mutex<Option<Arc<Slow>>>,
+    slow_submission: Mutex<Option<Arc<Slow>>>,
+}
+
+/// A request the provider has taken and whose answer is held.
+#[derive(Default)]
+struct Slow {
+    reached: tokio::sync::Notify,
+    go: tokio::sync::Notify,
+}
+
+impl Slow {
+    /// Held here, if this is the request to hold.
+    async fn hold(which: &Mutex<Option<Arc<Slow>>>) {
+        let held = which.lock().unwrap_or_else(|p| p.into_inner()).take();
+        if let Some(held) = held {
+            held.reached.notify_one();
+            held.go.notified().await;
+        }
+    }
+}
+
+/// The next failure of `which`, if it has one left.
+fn next_failure(which: &Mutex<Vec<ProviderError>>) -> Option<ProviderError> {
+    let mut failures = which.lock().unwrap_or_else(|p| p.into_inner());
+    (!failures.is_empty()).then(|| failures.remove(0))
 }
 
 impl Batchy {
+    /// What a request fails with while the network is down.
+    fn connected(&self) -> Result<(), ProviderError> {
+        if self.offline.load(Ordering::SeqCst) {
+            return Err(ProviderError::Unreachable("no network".into()));
+        }
+        Ok(())
+    }
+
+    fn cancelled(&self) -> Vec<String> {
+        self.cancelled
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+    }
+
     fn submitted(&self) -> usize {
         self.sent.lock().unwrap_or_else(|p| p.into_inner()).len()
     }
@@ -110,9 +168,13 @@ impl Provider for Batchy {
     async fn process(
         &self,
         _key: &ApiKey,
-        _request: ProcessRequest<'_>,
+        request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        self.asked_alone
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(request.user_prompt.to_string());
         let first = self
             .at_first_call
             .lock()
@@ -128,6 +190,7 @@ impl Provider for Batchy {
     }
 
     async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
+        self.connected()?;
         Ok(Vec::new())
     }
 
@@ -157,6 +220,11 @@ impl kalamu_core::Batching for Batchy {
         _key: &ApiKey,
         requests: &[(String, ProcessRequest<'_>)],
     ) -> Result<String, ProviderError> {
+        self.tries.fetch_add(1, Ordering::SeqCst);
+        self.connected()?;
+        if let Some(err) = next_failure(&self.submit_errors) {
+            return Err(err);
+        }
         if self.rate_limits.load(Ordering::SeqCst) > 0 {
             self.rate_limits.fetch_sub(1, Ordering::SeqCst);
             let wait = if self.short_limits.load(Ordering::SeqCst) {
@@ -185,9 +253,13 @@ impl kalamu_core::Batching for Batchy {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .extend(requests.iter().map(|(_, r)| r.user_prompt.to_string()));
-        let mut sent = self.sent.lock().unwrap_or_else(|p| p.into_inner());
-        let remote = format!("remote-{}", sent.len());
-        sent.push((remote.clone(), items));
+        let remote = {
+            let mut sent = self.sent.lock().unwrap_or_else(|p| p.into_inner());
+            let remote = format!("remote-{}", sent.len());
+            sent.push((remote.clone(), items));
+            remote
+        };
+        Slow::hold(&self.slow_submission).await;
         Ok(remote)
     }
 
@@ -200,12 +272,17 @@ impl kalamu_core::Batching for Batchy {
         if !self.uploads.load(Ordering::SeqCst) {
             return Ok(None);
         }
+        self.connected()?;
+        if let Some(err) = next_failure(&self.upload_errors) {
+            return Err(err);
+        }
         let file = {
             let mut uploaded = self.uploaded.lock().unwrap_or_else(|p| p.into_inner());
             let file = format!("upload-{}", uploaded.len());
             uploaded.push(file.clone());
             file
         };
+        Slow::hold(&self.slow_upload).await;
         log.uploaded(&file)?;
         Ok(Some(file))
     }
@@ -278,7 +355,9 @@ impl kalamu_core::Batching for Batchy {
                         let reason = "not valid JSON".into();
                         return (id, Err(ProviderError::InvalidAnswer { reason, usage }));
                     }
-                    if self.blocked.load(Ordering::SeqCst) == number {
+                    if self.blocks_all.load(Ordering::SeqCst)
+                        || self.blocked.load(Ordering::SeqCst) == number
+                    {
                         let reason = "refused by the safety filter".into();
                         let usage = Some(usage);
                         return (id, Err(ProviderError::Blocked { reason, usage }));
@@ -297,6 +376,14 @@ impl kalamu_core::Batching for Batchy {
     }
 
     async fn cancel_batch(&self, _key: &ApiKey, batch_id: &str) -> Result<(), ProviderError> {
+        let refused = self
+            .cancel_error
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        if let Some(err) = refused {
+            return Err(err);
+        }
         self.cancelled
             .lock()
             .unwrap_or_else(|p| p.into_inner())
@@ -558,12 +645,8 @@ async fn a_batched_answer_refused_is_charged_at_the_batch_price() {
     assert!(charges[0].usage.batch, "billed as a batch");
 }
 
-/// A page a batch refuses as blocked, for a model whose provider answers it one by one with a
-/// fallback model (Claude): charged at the batch's price, sent once more alone at the usual
-/// price, never put in a batch again, and kept marked so a resume sends it alone too.
-#[tokio::test]
-async fn a_page_a_batch_refuses_is_sent_alone_once_for_a_model_with_a_fallback() {
-    let e = economy();
+/// The model of these jobs, listed with a server-side fallback, as Claude's are.
+fn with_fallback(e: &Economy) {
     let mut catalog = kalamu_catalog::Catalog::clone(&e.f.engine.catalog());
     let mut model = catalog
         .models
@@ -578,6 +661,15 @@ async fn a_page_a_batch_refuses_is_sent_alone_once_for_a_model_with_a_fallback()
     model.retired = false;
     catalog.models.push(model);
     e.f.engine.set_catalog(catalog);
+}
+
+/// A page a batch refuses as blocked, for a model whose provider answers it one by one with a
+/// fallback model (Claude): charged at the batch's price, sent once more alone at the usual
+/// price, never put in a batch again, and kept marked so a resume sends it alone too.
+#[tokio::test]
+async fn a_page_a_batch_refuses_is_sent_alone_once_for_a_model_with_a_fallback() {
+    let e = economy();
+    with_fallback(&e);
     e.batchy.blocked.store(2, Ordering::SeqCst);
 
     let job = e.job(3, Pace::Economy);
@@ -844,10 +936,7 @@ async fn cancelling_a_job_cancels_its_batches_at_the_provider() {
     let events = e.start_until_waiting(job.id, 1).await;
     e.f.engine.cancel(job.id);
     assert_eq!(e.finish(job.id, events).await, JobStatus::Cancelled);
-    assert_eq!(
-        *e.batchy.cancelled.lock().unwrap_or_else(|p| p.into_inner()),
-        vec!["remote-0".to_string()]
-    );
+    assert_eq!(e.batchy.cancelled(), ["remote-0"]);
     let batches = e.f.store.batches(job.id).unwrap_or_default();
     assert!(batches.iter().all(|b| b.phase == BatchPhase::Abandoned));
 }
@@ -895,6 +984,11 @@ async fn a_batch_that_cannot_be_read_is_given_up_on_with_the_reason() {
     let job = e.job(2, Pace::Economy);
     assert_eq!(e.f.run(job.id).await, JobStatus::CompletedWithErrors);
     assert_eq!(e.batchy.polls.load(Ordering::SeqCst), 1, "asked once");
+    assert_eq!(
+        e.batchy.cancelled(),
+        ["remote-0"],
+        "stopped at the provider: nobody will read its answers"
+    );
     let pieces = e.f.store.pieces(job.id).unwrap_or_default();
     assert_eq!(count(&pieces, PieceStatus::Failed), 2);
     assert!(
@@ -1070,9 +1164,9 @@ async fn a_page_that_cannot_be_prepared_for_a_batch_keeps_its_id() {
     assert_eq!(e.f.engine.calls_in_flight(), 0, "its estimate given back");
 }
 
-#[tokio::test]
-async fn a_batched_translation_sends_each_page_the_glossary_terms_it_holds() {
-    let e = economy();
+/// A translation of two pages in economy mode, with a glossary of which the first page holds
+/// one term.
+fn with_glossary(e: &Economy) -> Job {
     let path = e.f.dir.path().join("lettre.txt");
     std::fs::write(
         &path,
@@ -1080,53 +1174,84 @@ async fn a_batched_translation_sends_each_page_the_glossary_terms_it_holds() {
     )
     .unwrap_or_else(|e| panic!("{e}"));
     let source = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
-    let job =
-        e.f.engine
-            .create_job(NewJob {
-                name: "Translation".into(),
-                task: Task::Translation,
-                sources: vec![source],
-                setups: vec![SetupRequest {
-                    question_set: None,
-                    provider: ProviderId::new("batchy"),
-                    model: "batchy-model".into(),
-                    preset_id: None,
-                    label: None,
-                    options: kalamu_core::SetupOptions {
-                        glossary: Some("medersa = madrasa\nzakat = zakāt".into()),
-                        ..Default::default()
-                    },
-                    merge: None,
-                }],
-                settings: JobSettings {
-                    pace: Pace::Economy,
-                    languages: kalamu_core::LanguageChoice::Explicit(vec![
-                        kalamu_core::LanguageCode::new("en"),
-                    ]),
-                    ..JobSettings::default()
-                },
-                output: OutputSettings {
-                    formats: vec![ExportFormat::Txt],
+    e.f.engine
+        .create_job(NewJob {
+            name: "Translation".into(),
+            task: Task::Translation,
+            sources: vec![source],
+            setups: vec![SetupRequest {
+                question_set: None,
+                provider: ProviderId::new("batchy"),
+                model: "batchy-model".into(),
+                preset_id: None,
+                label: None,
+                options: kalamu_core::SetupOptions {
+                    glossary: Some("medersa = madrasa\nzakat = zakāt".into()),
                     ..Default::default()
                 },
-            })
-            .unwrap_or_else(|e| panic!("{e}"));
+                merge: None,
+            }],
+            settings: JobSettings {
+                pace: Pace::Economy,
+                languages: kalamu_core::LanguageChoice::Explicit(vec![
+                    kalamu_core::LanguageCode::new("en"),
+                ]),
+                ..JobSettings::default()
+            },
+            output: OutputSettings {
+                formats: vec![ExportFormat::Txt],
+                ..Default::default()
+            },
+        })
+        .unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// Whether page `n`'s answer is kept with the term its glossary sent.
+fn kept_with_terms(e: &Economy, job: &Job, n: usize) -> bool {
+    let pieces = e.f.store.pieces(job.id).unwrap_or_default();
+    let key = CacheKey(pieces[n].cache_key.clone().unwrap_or_default());
+    let result = e.f.store.cached_result(&key).ok().flatten();
+    result.is_some_and(|r| {
+        r.request
+            .iter()
+            .any(|s| s.name == "glossary" && s.value == "médersa = madrasa")
+    })
+}
+
+#[tokio::test]
+async fn a_batched_translation_sends_each_page_the_glossary_terms_it_holds() {
+    let e = economy();
+    let job = with_glossary(&e);
     assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
     assert_eq!(e.batchy.calls.load(Ordering::SeqCst), 0, "all in a batch");
-    let pieces = e.f.store.pieces(job.id).unwrap_or_default();
-    let kept = |n: usize| {
-        let key = CacheKey(pieces[n].cache_key.clone().unwrap_or_default());
-        let result = e.f.store.cached_result(&key).ok().flatten();
-        result.is_some_and(|r| {
-            r.request
-                .iter()
-                .any(|s| s.name == "glossary" && s.value == "médersa = madrasa")
-        })
-    };
-    assert!(kept(0) && !kept(1), "the terms sent are kept with the page");
+    assert!(
+        kept_with_terms(&e, &job, 0) && !kept_with_terms(&e, &job, 1),
+        "the terms sent are kept with the page"
+    );
     let asked = e.batchy.asked.lock().unwrap_or_else(|p| p.into_inner());
     assert_eq!(asked.len(), 2, "{asked:?}");
     assert!(asked[0].contains("médersa = madrasa"), "{}", asked[0]);
     assert!(!asked[0].contains("zakat"), "{}", asked[0]);
     assert!(!asked[1].contains("madrasa"), "{}", asked[1]);
+}
+
+/// A page its batch refused is sent on its own with its glossary's terms: its answer is kept
+/// under a key that says it had them, so a later run gives the same one.
+#[tokio::test]
+async fn a_page_sent_alone_after_its_batch_keeps_its_glossary() {
+    let e = economy();
+    with_fallback(&e);
+    e.batchy.blocks_all.store(true, Ordering::SeqCst);
+    let job = with_glossary(&e);
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    let asked = e
+        .batchy
+        .asked_alone
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone();
+    assert_eq!(asked.len(), 2, "{asked:?}");
+    assert!(asked[0].contains("médersa = madrasa"), "{}", asked[0]);
+    assert!(!asked[1].contains("madrasa"), "{}", asked[1]);
+    assert!(kept_with_terms(&e, &job, 0) && !kept_with_terms(&e, &job, 1));
 }

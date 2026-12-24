@@ -202,10 +202,12 @@ fn said(
         ProgressEvent::SourceFailed {
             source_id, error, ..
         } => out.note(format!("[step {}] {}: {error}", step + 1, file(source_id))),
-        ProgressEvent::BatchWaiting { pieces, .. } => out.note(format!(
-            "[step {}] {pieces} piece(s) sent to the provider's batch service: waiting for its \
-             answer",
-            step + 1
+        ProgressEvent::BatchWaiting {
+            pieces, rest_waits, ..
+        } => out.note(format!(
+            "[step {}] {}",
+            step + 1,
+            crate::commands::batch_words(*pieces, *rest_waits)
         )),
         ProgressEvent::JobFinished { status, .. } => out.note(format!(
             "Step {} “{name}” ended: {}",

@@ -234,6 +234,7 @@ impl Catalog {
             Task::Contents => page_by_page(
                 model,
                 work.pages,
+                work.image_pages,
                 work.prompt_chars,
                 CONTENTS_OUTPUT_TOKENS_PER_PAGE + THINKING_TOKENS_PER_PAGE * thinks,
             ),
@@ -272,7 +273,7 @@ impl Catalog {
             // prompts charges more.
             Task::Analysis => {
                 let documents = f64::from(work.documents.max(1));
-                let tokens_in = f64::from(work.pages) * INPUT_TOKENS_PER_PAGE
+                let tokens_in = pages_input(model, work.pages, work.image_pages)
                     + work.text_chars as f64 / CHARS_PER_TOKEN as f64
                     + documents * prompt_tokens;
                 p.io(tokens_in / documents).map(|(input, output)| {
@@ -318,18 +319,19 @@ impl Catalog {
     }
 
     /// A rough cost for a records analysis of `pages` pages (a directory or a register, one row
-    /// per entry; the caller knows it by the analysis's fields) at the `reasoning` level chosen
-    /// (`None`: the suggestion): unlike an analysis answered once per document, it reads each
-    /// page on its own, the instructions sent with every page, and writes a page of rows for
-    /// each.
+    /// per entry; the caller knows it by the analysis's fields), `image_pages` of them pictures
+    /// of their own ([`Workload::image_pages`]), at the `reasoning` level chosen (`None`: the
+    /// suggestion): unlike an analysis answered once per document, it reads each page on its
+    /// own, the instructions sent with every page, and writes a page of rows for each.
     pub fn estimate_records(
         &self,
         model: &ModelInfo,
         pages: u32,
+        image_pages: u32,
         prompt_chars: usize,
         reasoning: Option<&str>,
     ) -> CostEstimate {
-        self.estimate_records_with(model, pages, prompt_chars, reasoning, (0, 0))
+        self.estimate_records_with(model, pages, image_pages, prompt_chars, reasoning, (0, 0))
     }
 
     /// [`Catalog::estimate_records`] with `more` tokens sent and written for each page, in that
@@ -339,6 +341,7 @@ impl Catalog {
         &self,
         model: &ModelInfo,
         pages: u32,
+        image_pages: u32,
         prompt_chars: usize,
         reasoning: Option<&str>,
         more: (u32, u32),
@@ -347,6 +350,7 @@ impl Catalog {
         let usd = page_by_page(
             model,
             pages,
+            image_pages,
             prompt_chars + more.0 as usize * CHARS_PER_TOKEN as usize,
             RECORDS_OUTPUT_TOKENS_PER_PAGE + THINKING_TOKENS_PER_PAGE * thinks + f64::from(more.1),
         );
@@ -487,18 +491,29 @@ pub fn embedding_cost(model: &EmbeddingModel, input_tokens: u64) -> Option<f64> 
         .map(|per_mtok| input_tokens as f64 * per_mtok / 1_000_000.0)
 }
 
-/// Pages read one at a time, the instructions sent with each, and `output_per_page` tokens
-/// written for each; `None` for a model not priced by the token.
+/// What `pages` pages add to the input, `image_pages` of them pictures of their own
+/// (photographs, scans given as image files), which the model's provider may count for more than
+/// a PDF's pages ([`ModelInfo::image_page_tokens`]).
+fn pages_input(model: &ModelInfo, pages: u32, image_pages: u32) -> f64 {
+    f64::from(pages) * INPUT_TOKENS_PER_PAGE
+        + f64::from(image_pages.min(pages)) * model.image_page_extra().0
+}
+
+/// Pages read one at a time, `image_pages` of them pictures of their own, the instructions sent
+/// with each, and `output_per_page` tokens written for each; `None` for a model not priced by
+/// the token.
 fn page_by_page(
     model: &ModelInfo,
     pages: u32,
+    image_pages: u32,
     prompt_chars: usize,
     output_per_page: f64,
 ) -> Option<f64> {
     let prompt_tokens = prompt_chars as f64 / CHARS_PER_TOKEN as f64;
     let (input, output) = model.pricing.io(INPUT_TOKENS_PER_PAGE + prompt_tokens)?;
+    let read = pages_input(model, pages.max(1), image_pages);
     let pages = f64::from(pages.max(1));
-    let tokens_in = pages * (INPUT_TOKENS_PER_PAGE + prompt_tokens);
+    let tokens_in = read + pages * prompt_tokens;
     let tokens_out = pages * output_per_page;
     Some((tokens_in * input + tokens_out * output) / 1_000_000.0)
 }

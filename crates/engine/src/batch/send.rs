@@ -2,17 +2,20 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use std::time::Duration;
 
 use kalamu_core::{
-    ApiKey, BatchItem, BatchPhase, BatchRecord, CacheKey, Job, JobId, PieceState, PieceStatus,
-    ProcessRequest, Provider, ProviderError, Setup, SetupId, SourceFile, SourceId, StopSignal,
-    Timestamp,
+    ApiKey, BatchItem, BatchPhase, BatchRecord, CacheKey, Job, JobHold, JobId, PieceState,
+    PieceStatus, ProcessRequest, Provider, ProviderError, Setup, SetupId, SourceFile, SourceId,
+    StopSignal, Timestamp,
 };
 use kalamu_media::OpenSource;
 
 use super::{BatchOutcome, Gathered, GatheredPiece, ToGather, waiting};
 use crate::gate::Told;
 use crate::in_flight::Reservation;
+use crate::piece::UNREACHABLE_IN_A_ROW;
+use crate::retry::{Retry, wait_unless_stopped};
 use crate::{Engine, EngineError, source_stem};
 
 impl Engine {
@@ -184,8 +187,10 @@ impl Engine {
         Ok(outcome)
     }
 
-    /// Records a batch, marks its pieces as submitted, then sends it. A pause or cancel while
-    /// it waits out a rate limit puts its pieces back in the queue, unsent.
+    /// Records a batch, marks its pieces as submitted, then sends it. Paused or cancelled before
+    /// it goes, or cancelled while its files are uploaded, its pieces go back in the queue; so do
+    /// they when the connection is lost, and the job pauses until it is back, as for any call
+    /// ([`crate::held`]).
     pub(super) async fn send(
         &self,
         job: &Job,
@@ -193,6 +198,10 @@ impl Engine {
         bucket: Gathered,
         stop: &StopSignal,
     ) -> Result<BatchOutcome, EngineError> {
+        // Its pieces are still in the queue.
+        if stop.is_stopped() {
+            return Ok(BatchOutcome::default());
+        }
         let provider = self.provider(&setup.provider)?;
         let api_key = self.api_key(setup)?;
         let now = Timestamp::now();
@@ -265,62 +274,63 @@ impl Engine {
             states.push(state);
         }
 
-        // Only a refusal for the rate is retried: a timed-out request may have created the
-        // batch, and sending it again would pay twice. Sent at the provider's pace, shared with
-        // every call to it ([`crate::gate`]): a limit one of them meets holds the batch too,
-        // and the batch's own refusal holds them, for as long as the provider asks.
+        // Sent at the provider's pace, shared with every call to it ([`crate::gate`]): a limit
+        // one of them meets holds the batch too, and the batch's own refusal holds them, for as
+        // long as the provider asks.
         let gate = self.gate(&setup.provider);
-        let mut attempt = 0;
-        let sent = loop {
+        let mut retry = Retry::new(&self.config);
+        // What the provider answered; `None` when the job stopped first.
+        let answered = loop {
             if gate.ready(stop).await {
-                drop(requests);
-                record.phase = BatchPhase::Abandoned;
-                record.updated_at = Timestamp::now();
-                Self::due_for_cleanup(&mut record);
-                self.store.put_batch(&record)?;
-                for mut state in states {
-                    state.status = PieceStatus::Pending;
-                    self.save(&mut state, None)?;
-                }
-                self.clean_up(&mut record).await?;
-                return Ok(BatchOutcome::default());
+                break None;
             }
             let sent = self
-                .submit(provider.as_ref(), &api_key, &requests, &mut record)
+                .submit(provider.as_ref(), &api_key, &requests, &mut record, stop)
                 .await?;
-            gate.tell(match &sent {
+            let in_a_row = gate.tell(match &sent {
                 Ok(_) => Told::Passed,
-                Err(err) => Told::Failed(err),
+                Err(not_made) => Told::Failed(&not_made.err),
             });
-            attempt += 1;
-            let limited = matches!(sent, Err(ProviderError::RateLimited { .. }));
-            if !limited || attempt >= self.config.max_attempts {
-                break sent;
+            let not_made = match sent {
+                Ok(remote) => break Some(Ok(remote)),
+                Err(not_made) => not_made,
+            };
+            let lost = JobHold::Unreachable {
+                provider: setup.provider.clone(),
+            };
+            let paused = matches!(not_made.err, ProviderError::Unreachable(_))
+                && in_a_row >= UNREACHABLE_IN_A_ROW
+                && self.hold_job(job.id, lost, stop);
+            if paused || matches!(not_made.err, ProviderError::Interrupted) {
+                break None;
+            }
+            let Some(delay) = not_made.again_after(&mut retry) else {
+                break Some(Err(not_made.err));
+            };
+            tracing::info!(job = %job.id, ?delay, error = %not_made.err, "batch sent again");
+            if wait_unless_stopped(delay, stop).await {
+                break None;
             }
         };
         drop(requests);
 
-        record.updated_at = Timestamp::now();
-        match sent {
-            Ok(remote) => {
+        match answered {
+            Some(Ok(remote)) => {
                 record.remote_id = Some(remote);
                 record.phase = BatchPhase::Waiting;
-                self.store.put_batch(&record)?;
+                record.updated_at = Timestamp::now();
+                self.record_batch(&record).await?;
                 self.batch_out(job.id, &record.id, bucket.reserved);
-                self.emit(waiting(&record, 0));
+                self.emit(waiting(&record, 0, false));
                 Ok(BatchOutcome::default())
             }
-            Err(err) => {
+            None => {
+                self.not_made(record, states, None).await?;
+                Ok(BatchOutcome::default())
+            }
+            Some(Err(err)) => {
                 tracing::warn!(job = %job.id, error = %err, "batch refused");
-                record.phase = BatchPhase::Abandoned;
-                Self::due_for_cleanup(&mut record);
-                self.store.put_batch(&record)?;
-                for mut state in states {
-                    state.fail(&err);
-                    self.save(&mut state, None)?;
-                }
-                // A file uploaded for a batch never made is deleted now.
-                self.clean_up(&mut record).await?;
+                self.not_made(record, states, Some(&err)).await?;
                 Ok(BatchOutcome {
                     failed: true,
                     fatal: err.is_fatal_for_job().then(|| err.to_string()),
@@ -330,60 +340,139 @@ impl Engine {
         }
     }
 
+    /// Settles a batch that was never made: its pieces failed with the provider's refusal, or,
+    /// with none, put back in the queue. A file uploaded for it is deleted now.
+    async fn not_made(
+        &self,
+        mut record: BatchRecord,
+        states: Vec<PieceState>,
+        refused: Option<&ProviderError>,
+    ) -> Result<(), EngineError> {
+        record.phase = BatchPhase::Abandoned;
+        record.updated_at = Timestamp::now();
+        Self::due_for_cleanup(&mut record);
+        self.record_batch(&record).await?;
+        for mut state in states {
+            match refused {
+                Some(err) => state.fail(err),
+                None => {
+                    state.status = PieceStatus::Pending;
+                    state.attempts = state.attempts.saturating_sub(1);
+                }
+            }
+            self.save(&mut state, None)?;
+        }
+        self.clean_up(&mut record).await
+    }
+
     /// Sends a recorded batch once: uploaded first as a file where the provider takes it so,
     /// the file's id recorded before the batch is made from it. A file already uploaded (the
-    /// batch is tried again after a rate limit) is not uploaded again. Only the store failing
-    /// is an error here; the provider's answer is returned as it came.
+    /// batch is tried again after a rate limit) is not uploaded again, and no batch is made from
+    /// one whose job was cancelled, stopped or deleted while it was uploaded. Only the store
+    /// failing is an error here; the provider's answer is returned as it came.
     async fn submit(
         &self,
         provider: &dyn Provider,
         key: &ApiKey,
         requests: &[(String, ProcessRequest<'_>)],
         record: &mut BatchRecord,
-    ) -> Result<Result<String, ProviderError>, EngineError> {
+        stop: &StopSignal,
+    ) -> Result<Result<String, NotMade>, EngineError> {
         let service = match super::service(provider) {
             Ok(service) => service,
-            Err(err) => return Ok(Err(err)),
+            Err(err) => return Ok(Err(NotMade::asked(err))),
         };
         let file = match record.requests_file.clone() {
             Some(file) => file,
             None => {
                 // Files uploaded by an attempt that failed before its requests' file are
                 // recorded already; a new attempt uploads its own, recorded beside them.
-                let log = RecordUploads::new(self.store.as_ref(), record);
+                let log = RecordUploads::new(self.store.as_ref(), record, stop.in_flight());
                 let uploaded = service.upload_batch(key, requests, &log).await;
-                log.finished()?;
+                if let Err(e) = log.finished() {
+                    self.let_go(record.clone()).await;
+                    return Err(e);
+                }
                 match uploaded {
                     Ok(Some(file)) => {
                         record.requests_file = Some(file.clone());
                         record.updated_at = Timestamp::now();
-                        self.store.put_batch(record)?;
+                        self.record_batch(record).await?;
                         file
                     }
-                    Ok(None) => return Ok(service.submit_batch(key, requests).await),
-                    Err(err) => return Ok(Err(err)),
+                    Ok(None) => {
+                        let made = service.submit_batch(key, requests).await;
+                        return Ok(made.map_err(NotMade::asked));
+                    }
+                    Err(err) => return Ok(Err(NotMade::uploading(err))),
                 }
             }
         };
-        Ok(service.submit_uploaded_batch(key, &file, requests).await)
+        let made = service.submit_uploaded_batch(key, &file, requests).await;
+        Ok(made.map_err(NotMade::asked))
+    }
+}
+
+/// Why sending a batch made none, as far as Kalamu knows.
+struct NotMade {
+    err: ProviderError,
+    /// Met while its files were uploaded, before any batch was asked for.
+    uploading: bool,
+}
+
+impl NotMade {
+    fn uploading(err: ProviderError) -> Self {
+        Self {
+            err,
+            uploading: true,
+        }
+    }
+
+    fn asked(err: ProviderError) -> Self {
+        Self {
+            err,
+            uploading: false,
+        }
+    }
+
+    /// How long to wait before sending the batch again, `None` to give up. It is sent again only
+    /// where none can exist: refused for the rate, a connection never made, or an upload cut
+    /// short. A request for the batch itself that got no answer may have made it, and a second
+    /// would pay twice.
+    fn again_after(&self, retry: &mut Retry) -> Option<Duration> {
+        match &self.err {
+            ProviderError::Unreachable(_) => retry.not_connected(),
+            err if self.uploading || matches!(err, ProviderError::RateLimited { .. }) => {
+                retry.after(err)
+            }
+            _ => None,
+        }
     }
 }
 
 /// The batch's record as the provider uploads its files: each one written into it at once
 /// ([`BatchRecord::uploaded`]), so whatever happens next, it is deleted when the batch is
-/// cleaned up. A record that cannot be written stops the uploading, and is the engine's error.
+/// cleaned up. A record that cannot be written stops the uploading, and is the engine's error;
+/// so does `stop`, the job cancelled, stopped at once or deleted meanwhile, once the file on its
+/// way is recorded.
 struct RecordUploads<'a> {
     store: &'a dyn kalamu_core::JobStore,
     record: std::sync::Mutex<&'a mut BatchRecord>,
     failed: std::sync::Mutex<Option<kalamu_core::StoreError>>,
+    stop: StopSignal,
 }
 
 impl<'a> RecordUploads<'a> {
-    fn new(store: &'a dyn kalamu_core::JobStore, record: &'a mut BatchRecord) -> Self {
+    fn new(
+        store: &'a dyn kalamu_core::JobStore,
+        record: &'a mut BatchRecord,
+        stop: StopSignal,
+    ) -> Self {
         Self {
             store,
             record: std::sync::Mutex::new(record),
             failed: std::sync::Mutex::new(None),
+            stop,
         }
     }
 
@@ -417,6 +506,10 @@ impl kalamu_core::UploadLog for RecordUploads<'_> {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(e);
             ProviderError::Other(format!("the batch's record could not be written: {words}"))
-        })
+        })?;
+        if self.stop.is_stopped() {
+            return Err(ProviderError::Interrupted);
+        }
+        Ok(())
     }
 }

@@ -7,7 +7,7 @@ use kalamu_core::BatchCleanup;
 use super::*;
 
 /// An economy job whose pages all go in one batch, the fake able to see the store.
-fn one_batch() -> Economy {
+pub(super) fn one_batch() -> Economy {
     let e = economy();
     e.batchy.max_items.store(1_000, Ordering::SeqCst);
     *e.batchy.store.lock().unwrap_or_else(|p| p.into_inner()) = Some(e.f.store.clone());
@@ -296,13 +296,13 @@ async fn a_batch_the_provider_keeps_is_deleted_once_and_again_after_a_restart_if
 }
 
 /// An economy job whose batch goes as a file uploaded first.
-fn uploaded_batch() -> Economy {
+pub(super) fn uploaded_batch() -> Economy {
     let e = one_batch();
     e.batchy.uploads.store(true, Ordering::SeqCst);
     e
 }
 
-fn uploads(e: &Economy) -> Vec<String> {
+pub(super) fn uploads(e: &Economy) -> Vec<String> {
     e.batchy
         .uploaded
         .lock()

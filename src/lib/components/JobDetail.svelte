@@ -430,7 +430,10 @@
 	{/each}
 
 	{#if held > 0 && running && dueBy > 0}
-		<p class="banner calm" role="status">{m.jobs.waitingNotice(held, formatDateTime(dueBy))}</p>
+		<p class="banner calm" role="status">
+			{m.jobs.waitingNotice(held, formatDateTime(dueBy))}
+			{#if live?.restWaits}{m.jobs.restWaits}{/if}
+		</p>
 	{:else if held > 0 && !running}
 		<p class="banner" role="status">{m.jobs.heldNotice(held)}</p>
 	{:else if stopped && summary.hold?.kind === 'unreachable'}

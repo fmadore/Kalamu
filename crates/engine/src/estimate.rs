@@ -448,6 +448,7 @@ impl Engine {
                             catalog.estimate_records_with(
                                 model,
                                 pages,
+                                read.image_pages.min(pages),
                                 prompt_chars,
                                 reasoning,
                                 more,
@@ -458,7 +459,13 @@ impl Engine {
                     };
                     if page_before {
                         let pages = read.pages.saturating_sub(cached);
-                        let alone = catalog.estimate_records(model, pages, prompt_chars, reasoning);
+                        let alone = catalog.estimate_records(
+                            model,
+                            pages,
+                            read.image_pages.min(pages),
+                            prompt_chars,
+                            reasoning,
+                        );
                         before_cost = Some(PageBeforeCost {
                             tokens_per_page: more.0 + more.1,
                             usd: price(read, cached)

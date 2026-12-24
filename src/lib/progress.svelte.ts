@@ -26,6 +26,8 @@ export interface LiveJob {
 	problems: string[];
 	/** Batches with the provider in economy mode, by set-up: size, answers so far, due time. */
 	batches: Record<string, { pieces: number; finished: number; dueBy: number }>;
+	/** The job's other pieces are sent once its batches are back, for room under a ceiling. */
+	restWaits: boolean;
 	/** How each model of a server is running, as the server said once it was loaded (#375),
 	 * by `provider/model`. */
 	loads: Record<string, ModelLoad>;
@@ -50,6 +52,7 @@ export function liveJob(id: string): LiveJob {
 			written: [],
 			problems: [],
 			batches: {},
+			restWaits: false,
 			loads: {},
 			pausing: false
 		};
@@ -188,6 +191,7 @@ export function applyProgress(event: ProgressEvent): void {
 				finished: event.finished,
 				dueBy: event.due_by
 			};
+			live.restWaits = event.rest_waits;
 			break;
 		case 'model_loaded':
 			live.loads[`${event.provider}/${event.model}`] = event.load;

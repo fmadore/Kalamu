@@ -502,7 +502,11 @@ pub(crate) fn status_error(
             retry_after,
             message,
         },
-        408 | 409 | 425 | 500 | 502 | 503 | 504 | 529 => ProviderError::Transient(message),
+        // The two that say the service does not do this at all; every other failure of a server
+        // passes: 520 to 527 and 530 are Cloudflare's, sent while the service behind it is slow
+        // or down, and a code nobody knows counts as the 500 of its class (RFC 9110, 15).
+        501 | 505 => ProviderError::InvalidRequest(message),
+        408 | 409 | 425 | 500..=599 => ProviderError::Transient(message),
         413 => ProviderError::InvalidRequest(format!("the page or file is too large: {message}")),
         _ => ProviderError::InvalidRequest(message),
     }

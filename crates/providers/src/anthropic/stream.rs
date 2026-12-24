@@ -35,6 +35,10 @@ impl SseCollector for Events {
         &mut self.pending
     }
 
+    fn finished(&self) -> bool {
+        self.stopped
+    }
+
     /// The message once the stream has ended: an error when it ended before `message_stop`.
     fn end(self) -> Result<Value, ProviderError> {
         match self.message {

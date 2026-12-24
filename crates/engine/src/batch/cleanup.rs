@@ -10,8 +10,15 @@
 //! is deleted with the rest, or alone when the batch was never made.
 //! A failed round is logged and tried again later, [`BatchCleanup::MAX_FAILURES`] times, after
 //! which the record says the files were left; no failure here touches a job or its results.
+//!
+//! A job may be deleted while a batch of it is on its way to the provider, or just taken by it.
+//! Nobody will read that batch: its record, kept apart from its job, has it stopped at the
+//! provider first, so that it is not billed, then cleaned up like any other
+//! ([`Engine::let_go`]).
 
-use kalamu_core::{BatchCleanup, BatchRecord, JobId, ProviderError};
+use kalamu_core::{
+    BATCH_WINDOW_MS, BatchCleanup, BatchPhase, BatchRecord, JobId, ProviderError, Timestamp,
+};
 
 use crate::control::lock;
 use crate::{Engine, EngineError};
@@ -150,9 +157,73 @@ impl Engine {
             }
             self.clean_up_job(job.id).await?;
         }
-        for mut batch in self.store.batch_leftovers()? {
-            self.clean_up_kept(&mut batch, Kept::Leftover).await?;
+        for batch in self.store.batch_leftovers()? {
+            self.end_leftover(batch).await?;
         }
         Ok(())
+    }
+
+    /// Records `batch` with its job as it now stands. When it cannot be, its job deleted
+    /// meanwhile or the disk full, nothing else would know what the provider holds of it: it is
+    /// let go at once, and the store's error returned.
+    pub(super) async fn record_batch(&self, batch: &BatchRecord) -> Result<(), EngineError> {
+        if let Err(e) = self.store.put_batch(batch) {
+            self.let_go(batch.clone()).await;
+            return Err(e.into());
+        }
+        Ok(())
+    }
+
+    /// A batch whose record could not be written with its job: stopped at the provider, and what
+    /// it uploaded deleted. Kept apart meanwhile, where it can be, so that a provider that does
+    /// not answer now is asked again at the next launch.
+    pub(super) async fn let_go(&self, batch: BatchRecord) {
+        let id = batch.id.clone();
+        if let Err(e) = self.store.put_batch_leftover(&batch) {
+            tracing::warn!(batch = %id, error = %e, "batch of a job no longer there not kept");
+        }
+        if let Err(e) = self.end_leftover(batch).await {
+            tracing::warn!(batch = %id, error = %e, "batch of a job no longer there not ended");
+        }
+    }
+
+    /// Ends the batches of jobs just deleted that their provider still had: made between the
+    /// moment the job's batches were stopped and the moment it was deleted, or never made though
+    /// their files were uploaded.
+    pub(crate) async fn end_leftovers_of(&self, jobs: &[JobId]) -> Result<(), EngineError> {
+        for batch in self.store.batch_leftovers()? {
+            if !batch.has_ended() && jobs.contains(&batch.job_id) {
+                self.end_leftover(batch).await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Stops a batch kept apart from its deleted job, when the provider may still be answering
+    /// it, then deletes what it left. One the provider cannot be asked about now keeps its record
+    /// as it is and is asked about at the next launch, until its window is over: it has ended by
+    /// then.
+    async fn end_leftover(&self, mut batch: BatchRecord) -> Result<(), EngineError> {
+        if !batch.has_ended() {
+            let over = Timestamp::now().0 > batch.submitted_at.0 + BATCH_WINDOW_MS;
+            let asked_later = match self.stop_at_provider(&batch).await {
+                // A key or an account refused says nothing of the batch, no more than silence.
+                Ok(refused) => {
+                    refused.is_some_and(|err| err.is_retryable() || err.is_fatal_for_job())
+                }
+                Err(e) => {
+                    tracing::warn!(batch = %batch.id, error = %e, "batch not cancelled");
+                    true
+                }
+            };
+            if asked_later && !over {
+                return Ok(());
+            }
+            batch.phase = BatchPhase::Abandoned;
+            batch.updated_at = Timestamp::now();
+            Self::due_for_cleanup(&mut batch);
+            self.store.put_batch_leftover(&batch)?;
+        }
+        self.clean_up_kept(&mut batch, Kept::Leftover).await
     }
 }

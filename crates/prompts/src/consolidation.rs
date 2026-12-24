@@ -7,6 +7,7 @@
 use kalamu_core::analysis::cited::{consolidate, has_cited};
 use kalamu_core::{PromptSnapshot, Task};
 
+use crate::render::filled;
 use crate::{Preset, RenderContext, describe, render};
 
 /// The step's own instructions, before the prompt's.
@@ -60,7 +61,7 @@ impl Preset {
             text: render(&format!("{template}{}", describe(&schema)), ctx),
             template,
             user_prompt: CONSOLIDATION_REQUEST.to_string(),
-            schema: Some(schema),
+            schema: Some(filled(&schema, ctx)),
         })
     }
 }
@@ -99,6 +100,21 @@ mod tests {
         let themes = schema.fields.iter().find(|f| f.key == "themes").unwrap();
         assert!(matches!(themes.kind, FieldKind::Entries { .. }));
         assert!(!step.text.contains("{languages}"));
+        // Nor in the fields sent beside them, of any prompt that has such a step (#581).
+        let french = crate::RenderContext {
+            language_names: vec!["French".into()],
+            ..ctx()
+        };
+        let mut named = 0;
+        for preset in library.list(Some(kalamu_core::Task::Analysis)) {
+            let Some(step) = preset.consolidation_snapshot(&french) else {
+                continue;
+            };
+            let sent = serde_json::to_string(&step.schema).unwrap();
+            assert!(!sent.contains("{languages}"), "{}", preset.id);
+            named += usize::from(sent.contains("French"));
+        }
+        assert!(named > 0, "a prompt whose field names the language");
         // A prompt that cites nothing has no such step.
         let summary = library.get("analysis.summary_research").unwrap();
         assert!(summary.consolidation_snapshot(&ctx()).is_none());

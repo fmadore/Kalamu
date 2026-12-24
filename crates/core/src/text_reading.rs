@@ -31,6 +31,11 @@ pub enum TextReading {
 }
 
 impl TextReading {
+    /// A Word file, whose text holds one paragraph to a line and no blank line between two.
+    pub fn is_word(self) -> bool {
+        matches!(self, Self::Word | Self::WordInFull)
+    }
+
     /// What the cache key and the provenance file say of it. `None` for what was read the same
     /// way before Kalamu kept it, whose keys stay as they were.
     pub fn step(self) -> Option<&'static str> {

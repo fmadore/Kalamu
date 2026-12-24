@@ -18,7 +18,7 @@ use crate::{Engine, EngineError};
 /// Calls to a provider that could not connect, in a row and across all its calls, after which
 /// a job pauses until a request passes again: a network that dropped or a computer just woken
 /// fails them all, where one alone may be a hiccup.
-const UNREACHABLE_IN_A_ROW: u32 = 3;
+pub(crate) const UNREACHABLE_IN_A_ROW: u32 = 3;
 
 impl Engine {
     /// One call with its retries, at the provider's pace ([`crate::gate`]): a refusal for the
@@ -205,8 +205,6 @@ impl Call for PieceCall<'_> {
             questions: crate::check::questions_of(job.task, options),
             stop: self.stop,
         };
-        let mut sent = crate::sent::sent_settings(self.provider.as_ref(), &request);
-        sent.extend(check.map(|c| c.settings()).unwrap_or_default());
         let mut empty = false;
         let on_preview = {
             let events = engine.events.clone();
@@ -251,7 +249,11 @@ impl Call for PieceCall<'_> {
         {
             return Err(Err(e));
         }
-        Ok(answer.map(|output| (output, sent)))
+        Ok(answer.map(|output| {
+            let mut sent = crate::sent::sent_settings(self.provider.as_ref(), &request);
+            sent.extend(check.map(|c| c.settings()).unwrap_or_default());
+            (output, sent)
+        }))
     }
 
     fn failed(

@@ -206,6 +206,9 @@ export const jobs = {
 		`Paused by Kalamu: ${folder ? `the disk that holds ${folder}` : 'the disk that holds Kalamu’s data'} is ${free ? `too full to work on (${free} free)` : 'full'}. Free some space, then Resume. Finished pieces are saved; Settings › Storage shows what Kalamu keeps.`,
 	waitingNotice: (n: number, due: string) =>
 		`${n === 1 ? '1 piece is' : `${n} pieces are`} with the provider’s batch service, answered by ${due} at the latest. Kalamu can be closed in the meantime: it collects the answers when it opens again.`,
+	/** Beside `waitingNotice`, while the job's other pieces wait for the batch. */
+	restWaits:
+		'The job’s other pieces wait until these are back: sent now, they could cost more than it may spend.',
 	heldNotice: (n: number) =>
 		`${n === 1 ? '1 piece is' : `${n} pieces are`} still with the provider’s batch service. Resume to collect the answers; nothing is sent or paid for twice.`,
 	pace: 'Speed',

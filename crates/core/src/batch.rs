@@ -144,8 +144,24 @@ impl BatchRecord {
     /// up on, and its files are neither all deleted nor left after too many failures. Never
     /// true of a batch still sending or waiting, whose files are still needed.
     pub fn cleanup_pending(&self) -> bool {
+        self.has_ended() && self.cleanup.as_ref().is_some_and(BatchCleanup::pending)
+    }
+
+    /// Collected or given up on: nothing more is asked of it, but to delete what it left.
+    pub fn has_ended(&self) -> bool {
         matches!(self.phase, BatchPhase::Collected | BatchPhase::Abandoned)
-            && self.cleanup.as_ref().is_some_and(BatchCleanup::pending)
+    }
+
+    /// The provider holds something of this batch: requests it is answering, files uploaded for
+    /// one not made yet, or what an ended one left to delete. Its record outlives its job then,
+    /// so that a batch whose job is deleted is stopped rather than billed unread, and its files
+    /// deleted.
+    pub fn at_provider(&self) -> bool {
+        match self.phase {
+            BatchPhase::Sending => !self.uploaded.is_empty(),
+            BatchPhase::Waiting => true,
+            BatchPhase::Collected | BatchPhase::Abandoned => self.cleanup_pending(),
+        }
     }
 }
 

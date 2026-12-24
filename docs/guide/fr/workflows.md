@@ -47,7 +47,8 @@ Exportez-en une pour la citer ou la transmettre à un collègue. Kalamu écrit d
 
 - un fichier `.json` qu’un autre Kalamu lit avec **Importer une configuration**, prompts compris ;
 - le même contenu en Markdown, pour une section méthodologique ou une annexe : chaque modèle et ses
-  réglages, le texte complet de chaque prompt, et les champs d’une analyse.
+  réglages, le texte complet de chaque prompt, les champs d’une analyse, les questions d’une décision
+  rapide, le glossaire d’une traduction et les noms donnés à écrire à une transcription.
 
 Aucun des deux ne contient de clé API, de fichier à vous ni le nom de votre dossier.
 

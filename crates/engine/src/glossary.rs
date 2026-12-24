@@ -1,6 +1,7 @@
 //! A translation sent with its glossary (#167): the terms each page holds, found once as the
 //! source is planned ([`kalamu_core::glossary`]), which its cache key, its request and its record
-//! then carry. A page that holds none is sent, keyed and recorded as if there were no glossary.
+//! then carry, however it is sent: at once, in a batch, or on its own after a batch refused it. A
+//! page that holds none is sent, keyed and recorded as if there were no glossary.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -12,7 +13,6 @@ use kalamu_media::OpenSource;
 use crate::aligned::Lines;
 use crate::check::AnswerCheck;
 use crate::piece::Input;
-use crate::plan::SourcePlan;
 use crate::{Engine, EngineError};
 
 /// The terms found in a source, by set-up and piece; pieces that hold none are not listed.
@@ -25,14 +25,14 @@ impl Glossed {
 }
 
 impl Engine {
-    /// The glossary terms each piece of a planned source holds, for every set-up with a glossary;
-    /// none when no set-up has one. A page whose text cannot be read has none: it fails when it
-    /// is sent, with the reason.
+    /// The glossary terms each piece of a source holds, for every set-up with a glossary, whose
+    /// pieces `pieces` gives; none when no set-up has one. A page whose text cannot be read has
+    /// none: it fails when it is sent, with the reason.
     pub(crate) async fn glossed(
         &self,
         job: &Job,
         opened: &Arc<OpenSource>,
-        plan: &SourcePlan,
+        pieces: impl Fn(SetupId) -> Vec<PieceRef>,
         lines: Option<Arc<Lines>>,
     ) -> Result<Option<Arc<Glossed>>, EngineError> {
         if job.task != Task::Translation {
@@ -43,7 +43,7 @@ impl Engine {
             .iter()
             .filter_map(|s| {
                 let glossary = Glossary::read(s.options.glossary.as_deref()?)?;
-                Some((s.id, glossary, plan.for_setup(s.id).to_vec()))
+                Some((s.id, glossary, pieces(s.id)))
             })
             .collect();
         if asked.is_empty() {

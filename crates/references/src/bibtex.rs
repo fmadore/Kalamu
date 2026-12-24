@@ -5,7 +5,13 @@
 //!
 //! The file is cut into entries at each line that starts with `@`, where every exporter starts
 //! one, so an entry whose braces never close, or which cannot be read past some point, is set
-//! aside alone and the next one is read as if nothing happened.
+//! aside alone and the next one is read as if nothing happened. One that closes before its lines
+//! end leaves the rest to an entry that follows it there.
+//!
+//! An abbreviation (`@string{jwah = {Journal of West African History}}`) stands for its text in
+//! the entries after it, as BibTeX reads it; one the file does not define is kept as written.
+
+use std::collections::HashMap;
 
 use crate::latex::plain;
 use crate::{
@@ -15,22 +21,28 @@ use crate::{
 
 /// Whether a text holds a BibTeX entry: a line starting with `@` and a type then a brace.
 pub fn looks_like(text: &str) -> bool {
-    text.lines().any(|line| {
-        let line = line.trim_start();
-        line.strip_prefix('@').is_some_and(|rest| {
-            let name: String = rest.chars().take_while(char::is_ascii_alphabetic).collect();
-            !name.is_empty() && rest[name.len()..].trim_start().starts_with(['{', '('])
-        })
+    text.lines().any(|line| starts_entry(line.trim_start()))
+}
+
+/// Whether an entry starts here: `@`, a type, then a brace.
+fn starts_entry(text: &str) -> bool {
+    text.strip_prefix('@').is_some_and(|rest| {
+        let after = rest.trim_start_matches(|c: char| c.is_ascii_alphabetic());
+        after.len() < rest.len() && after.trim_start().starts_with(['{', '('])
     })
 }
+
+/// What a file's `@string`s define, each abbreviation in small letters with its text still raw.
+type Abbreviations = HashMap<String, String>;
 
 /// A BibTeX text read, entry by entry.
 pub fn read(text: &str) -> Bibliography {
     let mut references = Vec::new();
     let mut set_aside = Vec::new();
     let mut place = 0u32;
+    let mut abbreviations = Abbreviations::new();
     for (line, entry) in entries(text) {
-        let read = match parse(&entry) {
+        let read = match parse(&entry, &mut abbreviations) {
             Ok(Some(read)) => read,
             // `@comment`, `@preamble`, `@string`: not references.
             Ok(None) => continue,
@@ -66,9 +78,59 @@ pub fn read(text: &str) -> Bibliography {
     }
 }
 
-/// The entries of a text, each from a line starting with `@` to the next one, with its first
-/// line's number from 1. What comes before the first is a comment.
+/// The entries of a text, each with its first line's number from 1: those of the lines from one
+/// starting with `@` to the next. What comes before the first is a comment.
 fn entries(text: &str) -> Vec<(u32, String)> {
+    let mut out = Vec::new();
+    for (mut line, lines) in lines_of_entries(text) {
+        let mut rest = lines.as_str();
+        while let Some((entry, next)) = first_of_two(rest) {
+            out.push((line, entry.to_string()));
+            let passed = &rest[..rest.len() - next.len()];
+            line += u32::try_from(passed.matches('\n').count()).unwrap_or(0);
+            rest = next;
+        }
+        out.push((line, rest.to_string()));
+    }
+    out
+}
+
+/// An entry and what follows it, when another starts after its closing brace: `None` when it is
+/// alone, and when it never closes.
+fn first_of_two(lines: &str) -> Option<(&str, &str)> {
+    let (entry, rest) = lines.split_at(end_of(lines)?);
+    let next = rest
+        .match_indices('@')
+        .find(|(at, _)| starts_entry(&rest[*at..]))?
+        .0;
+    Some((entry, &rest[next..]))
+}
+
+/// Where the entry `text` starts with ends, past its closing brace; `None` when it never closes.
+fn end_of(text: &str) -> Option<usize> {
+    let open = text.find(['{', '('])?;
+    let close = if text[open..].starts_with('{') {
+        '}'
+    } else {
+        ')'
+    };
+    let (mut depth, mut quoted, mut escaped) = (0usize, false, false);
+    for (i, c) in text[open + 1..].char_indices() {
+        match c {
+            _ if escaped => escaped = false,
+            '\\' => escaped = true,
+            '"' if depth == 0 => quoted = !quoted,
+            c if c == close && depth == 0 && !quoted => return Some(open + 1 + i + c.len_utf8()),
+            '{' => depth += 1,
+            '}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The lines from each one starting with `@` to the next, with the first one's number from 1.
+fn lines_of_entries(text: &str) -> Vec<(u32, String)> {
     let mut out: Vec<(u32, String)> = Vec::new();
     for (i, line) in text.lines().enumerate() {
         if line.trim_start().starts_with('@') {
@@ -91,8 +153,9 @@ struct Entry {
 
 type Failed = (Option<String>, SetAsideReason);
 
-/// One entry; `None` for one that holds no reference.
-fn parse(entry: &str) -> Result<Option<Entry>, Failed> {
+/// One entry; `None` for one that holds no reference, whose abbreviations are added to
+/// `abbreviations`.
+fn parse(entry: &str, abbreviations: &mut Abbreviations) -> Result<Option<Entry>, Failed> {
     let chars: Vec<char> = entry.trim_start().chars().collect();
     let mut at = 1; // after `@`
     let kind: String = chars[at..]
@@ -108,8 +171,15 @@ fn parse(entry: &str) -> Result<Option<Entry>, Failed> {
         _ => return Err((None, SetAsideReason::Unreadable)),
     };
     at += 1;
-    if matches!(kind.as_str(), "comment" | "preamble" | "string") {
-        return Ok(None);
+    match kind.as_str() {
+        "comment" | "preamble" => return Ok(None),
+        // One that cannot be read defines nothing: what uses it keeps its name.
+        "string" => {
+            let defined = fields(&chars, &mut at, close, abbreviations).unwrap_or_default();
+            abbreviations.extend(defined);
+            return Ok(None);
+        }
+        _ => {}
     }
     // The key, up to the first comma, or the end of an entry that is a key alone.
     let start = at;
@@ -120,34 +190,49 @@ fn parse(entry: &str) -> Result<Option<Entry>, Failed> {
     if at >= chars.len() {
         return Err((key, SetAsideReason::Unclosed));
     }
+    match fields(&chars, &mut at, close, abbreviations) {
+        Ok(fields) => Ok(Some(Entry { kind, key, fields })),
+        Err(reason) => Err((key, reason)),
+    }
+}
+
+/// The `name = value` pairs up to the entry's `close`, names in small letters.
+fn fields(
+    chars: &[char],
+    at: &mut usize,
+    close: char,
+    abbreviations: &Abbreviations,
+) -> Result<Vec<(String, String)>, SetAsideReason> {
     let mut fields = Vec::new();
     loop {
-        while matches!(chars.get(at), Some(c) if c.is_whitespace() || *c == ',') {
-            at += 1;
+        while matches!(chars.get(*at), Some(c) if c.is_whitespace() || *c == ',') {
+            *at += 1;
         }
-        match chars.get(at) {
-            None => return Err((key, SetAsideReason::Unclosed)),
-            Some(c) if *c == close => break,
+        match chars.get(*at) {
+            None => return Err(SetAsideReason::Unclosed),
+            Some(c) if *c == close => return Ok(fields),
             _ => {}
         }
-        let name_start = at;
-        while matches!(chars.get(at), Some(c) if c.is_alphanumeric() || matches!(c, '_' | '-' | ':' | '.' | '+'))
-        {
-            at += 1;
+        let name = word(chars, at).to_lowercase();
+        skip_spaces(chars, at);
+        if name.is_empty() || chars.get(*at) != Some(&'=') {
+            return Err(SetAsideReason::Unreadable);
         }
-        let name: String = chars[name_start..at]
-            .iter()
-            .collect::<String>()
-            .to_lowercase();
-        skip_spaces(&chars, &mut at);
-        if name.is_empty() || chars.get(at) != Some(&'=') {
-            return Err((key, SetAsideReason::Unreadable));
-        }
-        at += 1;
-        let value = value(&chars, &mut at, close).map_err(|reason| (key.clone(), reason))?;
-        fields.push((name, value));
+        *at += 1;
+        fields.push((name, value(chars, at, close, abbreviations)?));
     }
-    Ok(Some(Entry { kind, key, fields }))
+}
+
+/// The word at `at`, a field's or an abbreviation's name or a number: every character but those
+/// BibTeX gives a meaning.
+fn word(chars: &[char], at: &mut usize) -> String {
+    let start = *at;
+    while matches!(chars.get(*at), Some(c) if !c.is_whitespace()
+        && !matches!(c, '"' | '#' | '%' | '\'' | '(' | ')' | ',' | '=' | '{' | '}' | '\\'))
+    {
+        *at += 1;
+    }
+    chars[start..*at].iter().collect()
 }
 
 fn skip_spaces(chars: &[char], at: &mut usize) {
@@ -156,25 +241,28 @@ fn skip_spaces(chars: &[char], at: &mut usize) {
     }
 }
 
-/// A field's value, raw: its parts joined by `#`, a bare month as its number.
-fn value(chars: &[char], at: &mut usize, close: char) -> Result<String, SetAsideReason> {
+/// A field's value, raw: its parts joined by `#`, an abbreviation as the text it stands for.
+fn value(
+    chars: &[char],
+    at: &mut usize,
+    close: char,
+    abbreviations: &Abbreviations,
+) -> Result<String, SetAsideReason> {
     let mut out = String::new();
     loop {
         skip_spaces(chars, at);
         match chars.get(*at) {
             Some('{') => out.push_str(&grouped(chars, at, '}')?),
             Some('"') => out.push_str(&grouped(chars, at, '"')?),
-            Some(c) if c.is_alphanumeric() => {
-                let start = *at;
-                while matches!(chars.get(*at), Some(c) if c.is_alphanumeric() || matches!(c, '_' | '-' | ':' | '.'))
-                {
-                    *at += 1;
-                }
-                let word: String = chars[start..*at].iter().collect();
-                out.push_str(&month(&word).map_or(word, |m| m.to_string()));
-            }
             None => return Err(SetAsideReason::Unclosed),
-            _ => return Err(SetAsideReason::Unreadable),
+            Some(_) => {
+                let word = word(chars, at);
+                if word.is_empty() {
+                    return Err(SetAsideReason::Unreadable);
+                }
+                let known = abbreviations.get(&word.to_lowercase());
+                out.push_str(known.unwrap_or(&word));
+            }
         }
         skip_spaces(chars, at);
         match chars.get(*at) {
@@ -219,7 +307,7 @@ fn grouped(chars: &[char], at: &mut usize, close: char) -> Result<String, SetAsi
     Err(SetAsideReason::Unclosed)
 }
 
-/// A month's number from the macro BibTeX writes bare (`mar`) or its English name.
+/// A `month` field's number, from the abbreviation BibTeX defines (`mar`) or its English name.
 fn month(word: &str) -> Option<u32> {
     const MONTHS: [&str; 12] = [
         "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",

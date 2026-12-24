@@ -1,8 +1,10 @@
 <script lang="ts">
 	// A theme synthesised across interviews, in the themes pane's drawer: the model (shared with
 	// the next-interview brief), a counter-reading asked or not, what it would cost, and the
-	// verified synthesis with each sentence's passages. Shown while `open`; what it found stays
-	// until `reset`, which the pane calls when another cell is opened.
+	// verified synthesis with each sentence's passages. Shown while `open`. A synthesis stays with
+	// the theme it was made for, whichever is open when it arrives, until `reset`, which the pane
+	// calls when another project is shown.
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import ModelPicker from './ModelPicker.svelte';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { CrossInterviewEstimate } from '#lib/bindings/CrossInterviewEstimate.js';
@@ -45,13 +47,20 @@
 	const numberFormat = new Intl.NumberFormat(m.locale.tag);
 
 	let estimate = $state<CrossInterviewEstimate | null>(null);
-	let result = $state<ThemeSynthesisResult | null>(null);
 	let estimating = $state(false);
-	let running = $state(false);
+	/** The syntheses made, and those being made, by their theme's name. */
+	const made = new SvelteMap<string, ThemeSynthesisResult>();
+	const making = new SvelteSet<string>();
+	const result = $derived(made.get(theme.name));
+	const running = $derived(making.has(theme.name));
+	/** Raised by `reset`: what was asked before it belongs to another project. */
+	let round = 0;
 
-	/** Forgets the synthesis and its estimate. */
+	/** Forgets the syntheses, those still to come too, and the estimate. */
 	export function reset() {
-		result = null;
+		round += 1;
+		made.clear();
+		making.clear();
 		estimate = null;
 	}
 
@@ -90,14 +99,18 @@
 
 	async function run() {
 		if (!provider || !model || !catalog || !runsNow(taskChoices, provider, model)) return;
-		running = true;
+		const request = asked(theme);
+		const name = theme.name;
+		const mine = round;
+		making.add(name);
 		try {
 			if (!(await askConsent([provider], catalog))) return;
-			result = await citedApi.synthesiseTheme(...asked(theme));
+			const found = await citedApi.synthesiseTheme(...request);
+			if (mine === round) made.set(name, found);
 		} catch (e) {
-			action.fail(e);
+			if (mine === round) action.fail(e);
 		} finally {
-			running = false;
+			if (mine === round) making.delete(name);
 		}
 	}
 </script>

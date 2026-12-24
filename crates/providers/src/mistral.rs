@@ -2,9 +2,9 @@
 //! with layout blocks), Voxtral for transcription, as in iwac-ai-pipelines (`common/mistral_ocr.py`,
 //! `02b_AI_transcribe_audio_voxtral.py`), and the chat models ([`chat`]) for analyses and for
 //! prompted text extraction (where PDF pages are rendered to images so the vision encoder reads
-//! handwriting and degraded scans directly instead of Document QnA's OCR). Pages go inline as
-//! data URLs rather than through the file upload the Python code uses, since each request carries
-//! a single page.
+//! handwriting and degraded scans directly instead of Document QnA's OCR), their answers streamed
+//! ([`stream`]). Pages go inline as data URLs rather than through the file upload the Python code
+//! uses, since each request carries a single page.
 //!
 //! Economy mode sends OCR and analysis requests as one batch job of an uploaded file
 //! ([`batch`]), at half price; recordings too, each uploaded first and named by its id, at the
@@ -16,6 +16,7 @@
 mod batch;
 mod chat;
 mod embed;
+mod stream;
 mod transcribe;
 
 use async_trait::async_trait;
@@ -28,7 +29,7 @@ use reqwest::Client;
 use serde_json::{Value, json};
 
 use crate::analysis;
-use crate::http::{data_url, ids, send_json};
+use crate::http::{STREAMED_LIMIT, data_url, ids, receive_streamed, send_json};
 
 const BASE_URL: &str = "https://api.mistral.ai/v1";
 const OCR_TABLE_FORMAT: &str = "html";
@@ -65,6 +66,22 @@ impl Mistral {
             // Paragraph boxes, for searchable PDFs (OCR 4 and later).
             "include_blocks": true,
         })
+    }
+
+    /// Asks a chat model with `body` and reads its answer as it is written.
+    async fn chat(&self, key: &ApiKey, mut body: Value) -> Result<ProcessOutput, ProviderError> {
+        body["stream"] = json!(true);
+        let response = receive_streamed::<stream::Events>(
+            self.client
+                .post(format!("{}/chat/completions", self.base_url))
+                .bearer_auth(key.expose())
+                .header(reqwest::header::ACCEPT, "text/event-stream")
+                .timeout(STREAMED_LIMIT)
+                .json(&body),
+            "Mistral",
+        )
+        .await?;
+        chat::parse(&response)
     }
 
     fn parse_ocr(response: &Value) -> Result<ProcessOutput, ProviderError> {
@@ -164,22 +181,49 @@ fn page_regions(page: &Value) -> Vec<TextRegion> {
         .collect()
 }
 
-/// Mistral OCR leaves `![img-0.jpeg](img-0.jpeg)` where pictures were; they point nowhere.
+/// Mistral OCR leaves `![img-0.jpeg](img-0.jpeg)` where pictures were; they point nowhere. What
+/// stands beside one on its line, a caption, is kept.
 fn strip_image_links(markdown: &str) -> String {
-    let mut out: Vec<&str> = Vec::new();
+    let mut out: Vec<String> = Vec::new();
     for line in markdown.lines() {
-        let t = line.trim();
-        if t.starts_with("![") && t.ends_with(')') && t.contains("](") {
-            continue;
-        }
-        // Removing a picture leaves two blank lines; keep one.
-        if t.is_empty() && out.last().is_some_and(|l| l.trim().is_empty()) {
-            continue;
+        let words = without_image_links(line);
+        if words.trim().is_empty() {
+            // A picture alone on its line leaves nothing, and the blank lines around it one.
+            let pictures_alone = !line.trim().is_empty();
+            if pictures_alone || out.last().is_some_and(|l| l.is_empty()) {
+                continue;
+            }
         }
         // Markdown's two-space line breaks mean nothing in a text file.
-        out.push(line.trim_end());
+        out.push(words.trim_end().to_string());
     }
     out.join("\n").trim().to_string()
+}
+
+/// A line without its `![…](…)`, each with the spaces before what follows it.
+fn without_image_links(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(at) = rest.find("![") {
+        let after = &rest[at + 2..];
+        let link = after
+            .split_once("](")
+            .filter(|(name, _)| !name.contains([']', '[']))
+            .and_then(|(_, target)| target.split_once(')'))
+            .filter(|(target, _)| !target.contains(char::is_whitespace));
+        match link {
+            Some((_, following)) => {
+                out.push_str(&rest[..at]);
+                rest = following.trim_start();
+            }
+            None => {
+                out.push_str(&rest[..at + 2]);
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 #[async_trait]
@@ -264,30 +308,15 @@ impl Provider for Mistral {
                 .await?;
                 Self::parse_ocr(&response)
             }
-            Task::TextExtraction => {
-                let response = send_json(
-                    self.client
-                        .post(format!("{}/chat/completions", self.base_url))
-                        .bearer_auth(key.expose())
-                        .json(&chat::extraction_body(&request)),
-                )
-                .await?;
-                chat::parse(&response)
-            }
+            Task::TextExtraction => self.chat(key, chat::extraction_body(&request)).await,
             Task::AudioTranscription => self.transcribe(key, &request).await,
             Task::QuickDecision => Err(ProviderError::Unsupported(
                 "Mistral has no decision model for quick decisions".into(),
             )),
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
                 let fields = analysis::fields(&request)?;
-                let response = send_json(
-                    self.client
-                        .post(format!("{}/chat/completions", self.base_url))
-                        .bearer_auth(key.expose())
-                        .json(&chat::body(&request, fields)),
-                )
-                .await?;
-                analysis::finish(chat::parse(&response)?, fields)
+                let answer = self.chat(key, chat::body(&request, fields)).await?;
+                analysis::finish(answer, fields)
             }
         }
     }
@@ -378,5 +407,26 @@ impl Batching for Mistral {
 
     async fn delete_batch_file(&self, key: &ApiKey, file_id: &str) -> Result<(), ProviderError> {
         crate::batch::delete_file(&self.client, &self.base_url, key, file_id).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A picture's link points nowhere and goes; the caption beside it is the page's (#581).
+    #[test]
+    fn a_picture_s_link_goes_and_its_caption_stays() {
+        let page = "# Le port\n\n![img-0.jpeg](img-0.jpeg)\n\n\
+                    ![img-1.jpeg](img-1.jpeg) Fig. 3. Le quai (détail)\n\
+                    Vue du ![img-2.jpeg](img-2.jpeg) wharf  \n\
+                    | ![img-3.jpeg](img-3.jpeg) | Lomé |\n\n\
+                    Prix ![!] : [voir la note](1)";
+        assert_eq!(
+            strip_image_links(page),
+            "# Le port\n\nFig. 3. Le quai (détail)\nVue du wharf\n| | Lomé |\n\n\
+             Prix ![!] : [voir la note](1)"
+        );
+        assert_eq!(strip_image_links("![img-0.jpeg](img-0.jpeg)"), "");
     }
 }

@@ -321,6 +321,7 @@ export const error: Messages['error'] = {
 	'provider.blocked': 'Le fournisseur a refusé de renvoyer le texte de cette page.',
 	'provider.invalid_request': 'Le fournisseur a rejeté la requête.',
 	'provider.other': 'Le fournisseur a envoyé une réponse inattendue.',
+	'provider.unusable': 'La réponse du fournisseur n’a pas pu être utilisée.',
 	'provider.invalid_answer':
 		'La réponse du modèle ne donnait pas les champs de l’analyse, même après une nouvelle demande. Choisissez un niveau plus élevé sous Réflexion, ou un autre modèle.',
 	'provider.cut_off':

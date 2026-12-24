@@ -96,12 +96,15 @@ pub(super) fn parse(
         chat_completions::count(response, "prompt_tokens"),
     ) && read.saturating_mul(MAX_CHARS_PER_TOKEN) < chars as u64
     {
-        return Err(ProviderError::InvalidRequest(format!(
-            "{name} read only part of the text: it counted {read} tokens for {chars} \
-             characters sent, fewer than one token for {MAX_CHARS_PER_TOKEN} characters. The \
-             server may cut a text longer than its model's context; send shorter pieces, or \
-             raise the model's context on the server."
-        )));
+        return Err(ProviderError::Unusable {
+            reason: format!(
+                "{name} read only part of the text: it counted {read} tokens for {chars} \
+                 characters sent, fewer than one token for {MAX_CHARS_PER_TOKEN} characters. The \
+                 server may cut a text longer than its model's context; send shorter pieces, or \
+                 raise the model's context on the server."
+            ),
+            usage: chat_completions::usage(response),
+        });
     }
     let content = chat_completions::text(response);
     let text = without_picture_markers(without_thinking(&content));
@@ -144,7 +147,11 @@ mod tests {
         assert!(filtered.truncated);
         assert_eq!(filtered.cut_reason, CutReason::Filter);
         let empty = parse(&answer(json!(""), "length"), "Lab", None);
-        assert!(matches!(empty, Err(ProviderError::Other(m)) if m.starts_with("Lab ")));
+        assert!(
+            matches!(&empty, Err(ProviderError::Unusable { reason, usage })
+                if reason.starts_with("Lab ") && usage.input_tokens == 100),
+            "{empty:?}"
+        );
     }
 
     #[test]
@@ -153,8 +160,9 @@ mod tests {
         assert!(parse(&answer(json!("ok"), "stop"), "Lab", Some(800)).is_ok());
         let part = parse(&answer(json!("ok"), "stop"), "Lab", Some(801));
         assert!(
-            matches!(&part, Err(ProviderError::InvalidRequest(m))
-                if m.contains("Lab read only part") && !m.contains("  ")),
+            matches!(&part, Err(ProviderError::Unusable { reason, usage })
+                if reason.contains("Lab read only part") && !reason.contains("  ")
+                    && (usage.input_tokens, usage.output_tokens) == (100, 5)),
             "{part:?}"
         );
         assert!(!part.as_ref().unwrap_err().is_retryable());

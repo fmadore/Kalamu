@@ -81,6 +81,32 @@ fn a_quotation_over_two_pages_and_one_cut_by_an_ellipsis_are_found() {
     assert_eq!(said(&q), "Exact | Le Musulman 12 | 2 | 0");
 }
 
+/// A quotation with more of its words before the page ends than are read with a page by default
+/// (#581): it was reported as changed, though it is exact.
+#[test]
+fn a_long_quotation_over_two_pages_is_found_whole() {
+    let f = Fixture::new();
+    let a = f.document("Le Musulman 14", InputKind::Pdf);
+    let words = |from: u32, to: u32| {
+        (from..to)
+            .map(|n| format!("mot{n}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    f.extraction(&a, &[&words(0, 300), &words(300, 600)]);
+    for (from, to) in [(180, 320), (290, 420), (10, 290)] {
+        let q = f.checked(&words(from, to));
+        let page = if from < 300 { 1 } else { 2 };
+        assert_eq!(
+            said(&q),
+            format!("Exact | Le Musulman 14 | {page} | 0"),
+            "{from} to {to}"
+        );
+    }
+    let q = f.checked(&words(180, 320).replace("mot250", "autre"));
+    assert_eq!(said(&q), "Close | Le Musulman 14 | 1 | 1");
+}
+
 #[test]
 fn the_document_that_wrote_it_comes_before_one_that_quotes_it() {
     let f = fixture();

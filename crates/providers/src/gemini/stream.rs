@@ -28,13 +28,19 @@ impl SseCollector for Events {
         &mut self.pending
     }
 
-    fn end(self) -> Result<Value, ProviderError> {
+    /// The chunk that gives the finish reason gives the final counts too; a prompt refused gets
+    /// no answer at all.
+    fn finished(&self) -> bool {
         let blocked = self
             .prompt_feedback
             .as_ref()
             .and_then(|f| f.get("blockReason"))
             .is_some();
-        if !blocked && self.finish_reason.is_none() {
+        blocked || self.finish_reason.is_some()
+    }
+
+    fn end(self) -> Result<Value, ProviderError> {
+        if !self.finished() {
             return Err(ProviderError::Transient(
                 "Gemini's answer stopped before its end".into(),
             ));

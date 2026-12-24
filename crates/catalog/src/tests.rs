@@ -501,7 +501,7 @@ fn estimates_meet_what_the_rc2_test_pass_was_billed() {
     // Near or under before, and still: a records analysis of a 4-page issue, a translation of
     // a 207-word text, a page of Mistral OCR.
     let records = catalog
-        .estimate_records(hydrogen, 4, 2_829, None)
+        .estimate_records(hydrogen, 4, 0, 2_829, None)
         .usd
         .unwrap_or_default();
     within(records, billed(hydrogen, 9_088, 3_210), "records");
@@ -637,13 +637,13 @@ fn a_records_analysis_is_priced_page_by_page() {
     };
     // 400 characters of instructions are 100 tokens. Each page: 1,100 + 100 tokens in at $2,
     // 1,000 out at $10: $0.0124.
-    let four = catalog.estimate_records(&model, 4, 400, None);
+    let four = catalog.estimate_records(&model, 4, 0, 400, None);
     let (Some(usd), Some(economy)) = (four.usd, four.economy_usd) else {
         panic!("{four:?}");
     };
     assert!((usd - 4.0 * 0.0124).abs() < 1e-12, "{usd}");
     assert!((economy - usd / 2.0).abs() < 1e-12);
-    let eight = catalog.estimate_records(&model, 8, 400, None).usd;
+    let eight = catalog.estimate_records(&model, 8, 0, 400, None).usd;
     assert!(eight.is_some_and(|e| (e - 2.0 * usd).abs() < 1e-12));
     // Once per document: 4,400 + 100 tokens in, 1,500 out: $0.024, under half.
     let once = catalog
@@ -662,7 +662,7 @@ fn a_records_analysis_is_priced_page_by_page() {
         per_page: Some(0.001),
         ..Pricing::default()
     };
-    assert_eq!(catalog.estimate_records(&model, 4, 400, None).usd, None);
+    assert_eq!(catalog.estimate_records(&model, 4, 0, 400, None).usd, None);
 }
 
 /// Gemini 3.5 Transcribe is estimated by the minute, as Google estimates it, but its answer
@@ -744,6 +744,82 @@ fn a_long_prompt_on_haiku_is_billed_at_its_higher_prices() {
     let chars = 2 * 150_000 * CHARS_PER_TOKEN;
     assert!((at(&haiku, chars) - 5.0 * at(&flat, chars)).abs() < 1e-9);
     assert!((at(&haiku, 4_000) - at(&flat, 4_000)).abs() < 1e-12);
+}
+
+/// OpenAI's models cost about twice as much past 272,000 tokens, Gemini 3.1 Pro past 200,000.
+/// The list said so in a note alone, so a document of 300,000 tokens answered by GPT-6.2 Sol
+/// counted as $0.65 and cost $1.28.
+#[test]
+fn a_long_request_costs_what_its_model_s_note_says() {
+    let catalog = Catalog::bundled();
+    let find = |provider: &str, id: &str| {
+        catalog
+            .model(&ProviderId::new(provider), id)
+            .unwrap_or_else(|| panic!("no {id}"))
+    };
+    let billed = |model: &ModelInfo, input_tokens, cached_input_tokens| {
+        catalog
+            .actual_cost(
+                model,
+                &kalamu_core::Usage {
+                    input_tokens,
+                    cached_input_tokens,
+                    output_tokens: 5_000,
+                    ..kalamu_core::Usage::default()
+                },
+            )
+            .unwrap_or_default()
+    };
+    let sol = find("openai", "gpt-6.2-sol");
+    assert!((billed(sol, 300_000, 0) - 1.275).abs() < 1e-9);
+    // Exactly at the limit, still the usual prices; cached tokens count towards it.
+    assert!((billed(sol, 272_000, 0) - 0.594).abs() < 1e-9);
+    assert!((billed(sol, 300_000, 100_000) - 0.895).abs() < 1e-9);
+    let pro = find("gemini", "gemini-3.1-pro-preview");
+    assert!((billed(pro, 250_000, 0) - 1.09).abs() < 1e-9);
+
+    // The estimate of such an analysis too.
+    let long = Workload {
+        text_chars: 300_000 * CHARS_PER_TOKEN,
+        documents: 1,
+        ..Workload::default()
+    };
+    let usd = catalog.estimate(sol, Task::Analysis, &long).usd;
+    assert!(usd.is_some_and(|usd| usd > 1.2), "{usd:?}");
+}
+
+/// A price "above" a number of tokens is one the code reads, never a note alone, and the note
+/// gives the same figures.
+#[test]
+fn a_note_on_long_requests_gives_the_prices_kept_beside_it() {
+    let dollars = |usd: f64| {
+        if usd.fract() == 0.0 {
+            format!("${usd:.0}")
+        } else {
+            format!("${usd:.2}")
+        }
+    };
+    let mut checked = 0;
+    for model in Catalog::bundled().models {
+        let note = model.pricing.note.as_deref().unwrap_or_default();
+        let Some(long) = &model.pricing.long_prompt else {
+            assert!(!note.contains("above"), "{}: {note}", model.id);
+            continue;
+        };
+        let limit = format!("{}k ", long.above_input_tokens / 1_000);
+        let prices = format!(
+            "{} / {}",
+            dollars(long.input_per_mtok),
+            dollars(long.output_per_mtok)
+        );
+        assert!(
+            note.contains(&limit) && note.contains(&prices),
+            "{}: {limit}and {prices}, but the note says: {note}",
+            model.id
+        );
+        checked += 1;
+    }
+    assert_eq!(checked, 9);
 }
 
 /// Claude's batches write the cache to keep for an hour, at twice the input price.
@@ -1234,5 +1310,27 @@ fn pictures_are_priced_at_the_detail_their_model_is_sent() {
         .unwrap_or_else(|| panic!("no GPT-6.2 Sol"));
     assert_eq!(sol.image_detail, None);
     sol.pricing = model.pricing.clone();
-    assert!((input(&sol, picture) - 3_000.0).abs() < 1e-6);
+    assert!((input(&sol, picture.clone()) - 3_000.0).abs() < 1e-6);
+
+    // An analysis, a table of contents and a register send the same pictures.
+    let photographs = |task, image_pages| {
+        let work = Workload {
+            image_pages,
+            documents: 1,
+            ..pages(10)
+        };
+        catalog.estimate(&sol, task, &work).usd.unwrap_or_default() * 1_000_000.0
+    };
+    for task in [Task::Analysis, Task::Contents] {
+        let more = photographs(task, 10) - photographs(task, 0);
+        assert!((more - 10.0 * 1_900.0).abs() < 1e-6, "{task:?}: {more}");
+    }
+    let register = |image_pages| {
+        catalog
+            .estimate_records(&sol, 10, image_pages, 400, None)
+            .usd
+            .unwrap_or_default()
+            * 1_000_000.0
+    };
+    assert!((register(4) - register(0) - 4.0 * 1_900.0).abs() < 1e-6);
 }

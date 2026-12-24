@@ -45,7 +45,7 @@ A few things cost more than you might think:
 When a ceiling is reached, Kalamu sends nothing more and pauses. What was already sent is saved, and paid for. The job's page says *Paused by Kalamu*, with what it has cost, and lets you raise the ceiling or go on without one. The month's ceiling counts every job and the search by
 meaning. Models that cost nothing go on working.
 
-In the cheaper mode, a batch holds only the pages the ceiling leaves room for. The others wait until it is back and what it really cost is known, so with a ceiling below the estimate a job takes several batches, one after another, each up to a day. If you close Kalamu in
+In the cheaper mode, a batch holds only the pages the ceiling leaves room for. The others wait until it is back and what it really cost is known, and the job's page says so. With a ceiling below the estimate, a job therefore takes several batches, one after another, each up to a day. If you close Kalamu in
 between, press **Resume** to send the rest. The batches your other jobs have sent and not got back count towards the month's ceiling, at their estimate.
 
 Two other things protect you:

@@ -50,10 +50,14 @@
 	let result = $state<NextInterviewBrief | null>(null);
 	let estimating = $state(false);
 	let running = $state(false);
+	/** Raised by `reset`: a brief asked before it belongs to another project. */
+	let round = 0;
 
-	/** Forgets the brief and its estimate; what was typed stays. */
+	/** Forgets the brief, one still to come too, and its estimate; what was typed stays. */
 	export function reset() {
+		round += 1;
 		result = null;
+		running = false;
 		estimate = null;
 	}
 
@@ -97,14 +101,16 @@
 
 	async function run() {
 		if (!provider || !model || !catalog || !runsNow(taskChoices, provider, model)) return;
+		const mine = round;
 		running = true;
 		try {
 			if (!(await askConsent([provider], catalog))) return;
-			result = await citedApi.nextInterviewBrief(...asked());
+			const found = await citedApi.nextInterviewBrief(...asked());
+			if (mine === round) result = found;
 		} catch (e) {
-			action.fail(e);
+			if (mine === round) action.fail(e);
 		} finally {
-			running = false;
+			if (mine === round) running = false;
 		}
 	}
 </script>

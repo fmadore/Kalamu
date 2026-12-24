@@ -280,25 +280,11 @@ impl Engine {
         self.check_kept_project_provider(req.project_id, &req.provider)?;
         let model = self.analysis_model(&provider, &req.provider, &req.model)?;
 
-        let formatted: Vec<String> = req
-            .passages
-            .iter()
-            .map(|p| {
-                let mut meta = vec![p.document_name.clone()];
-                if let Some(speaker) = p.speaker.as_deref().filter(|s| !s.trim().is_empty()) {
-                    meta.push(speaker.to_string());
-                }
-                if let Some(turn) = p.turn {
-                    meta.push(format!("turn {turn}"));
-                }
-                let head = format!("[{}]", meta.join(" · "));
-                match p.description.as_deref().filter(|d| !d.trim().is_empty()) {
-                    Some(desc) => format!("{head} ({desc}) {}", p.quote),
-                    None => format!("{head} {}", p.quote),
-                }
-            })
-            .collect();
-        let passages = Passages::new(&formatted);
+        let passages = Passages::introduced(
+            req.passages
+                .iter()
+                .map(|p| (introduction(p), p.quote.as_str())),
+        );
         let placed = passages.clone();
         let numbered = passages.numbered();
         let schema = asked::schema();
@@ -553,6 +539,23 @@ fn next_interview_schema() -> AnalysisSchema {
                 FieldKind::List { max: None },
             ),
         ],
+    }
+}
+
+/// What a passage is sent after: its interview, its speaker and its turn, then what the analysis
+/// that found it wrote of the theme there, a model's words that no quotation may be taken from.
+fn introduction(p: &CrossPassage) -> String {
+    let mut meta = vec![p.document_name.clone()];
+    if let Some(speaker) = p.speaker.as_deref().filter(|s| !s.trim().is_empty()) {
+        meta.push(speaker.to_string());
+    }
+    if let Some(turn) = p.turn {
+        meta.push(format!("turn {turn}"));
+    }
+    let head = format!("[{}]", meta.join(" · "));
+    match p.description.as_deref().filter(|d| !d.trim().is_empty()) {
+        Some(desc) => format!("{head} ({desc}) "),
+        None => format!("{head} "),
     }
 }
 

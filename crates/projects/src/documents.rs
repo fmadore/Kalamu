@@ -204,9 +204,9 @@ impl Projects {
 
     /// Makes two documents one, when the researcher decides they are the same item: `from`'s
     /// links, collections, tags and memos move to `into`, which keeps its own title, preferred
-    /// results and description (taking `from`'s for each part it leaves empty), and `from` is
-    /// removed, last, so a merge stopped part-way is finished by asking again. Nothing is read
-    /// again.
+    /// results, description (taking `from`'s for each part it leaves empty) and bibliography
+    /// reference (taking `from`'s when it has none), and `from` is removed, last, so a merge
+    /// stopped part-way is finished by asking again. Nothing is read again.
     pub fn merge_documents(
         &self,
         project: ProjectId,
@@ -231,6 +231,10 @@ impl Projects {
                 kept.source_description.insert(*field, value.clone());
                 changed = true;
             }
+        }
+        if kept.reference.is_none() && merged.reference.is_some() {
+            kept.reference = merged.reference;
+            changed = true;
         }
         if changed {
             self.store.put_document(&kept)?;
