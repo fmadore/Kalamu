@@ -29,6 +29,7 @@
 		"test:site": "playwright test -c playwright.site.config.ts",
 		"time:app": "playwright test -c playwright.timings.config.ts",
 		"screenshots:store": "node scripts/store-screenshots.mjs",
+		"screenshots:site": "node scripts/site-pictures.mjs",
 		"tauri": "tauri",
 		"fetch:ffmpeg": "node scripts/fetch-ffmpeg.mjs",
 		"fetch:llama": "node scripts/fetch-llama.mjs",

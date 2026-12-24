@@ -448,6 +448,11 @@ each page's title, description and other language, both languages alike, nothing
 host. From the root, `npm run test:site` opens the built pages in Chromium: axe in both themes, a
 phone 320 pixels wide, and each part a visitor can use.
 
+The app's screens on the site's own pages are taken from the preview with sample data, in both
+languages and both themes. `npm run screenshots:site`, from the root, takes them again
+(`site/src/assets/app/`), or those of one scene with `-- --scene new-job`; the guide's own
+pictures are the store's and those of `docs/guide/images/`.
+
 `.github/workflows/site.yml` publishes `main`. It needs **Settings → Pages → Source: GitHub
 Actions** in the repository, where the domain is set too.
 
