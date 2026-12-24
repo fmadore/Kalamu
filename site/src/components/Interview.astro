@@ -1,0 +1,247 @@
+---
+// A short recording with its transcript: choose a line to hear it, as in the review. The sound is
+// fetched only when a visitor asks for it.
+import { LOUDNESS, RECORDING, SPEAKERS, TURNS } from '../data/interview.ts';
+
+interface Props {
+	words: { play: string; pause: string; from: (time: string) => string };
+}
+
+const { words } = Astro.props;
+const time = (seconds: number): string => `00:00:${String(seconds).padStart(2, '0')}`;
+const spoken = (i: number): 0 | 1 => {
+	const at = ((i + 0.5) / LOUDNESS.length) * RECORDING.seconds;
+	return TURNS.findLast((turn) => turn.at <= at)!.speaker;
+};
+const step = 100 / LOUDNESS.length;
+---
+
+<div class="recording" data-recording>
+	<div class="player">
+		<button
+			class="play"
+			type="button"
+			aria-label={words.play}
+			data-play={words.play}
+			data-pause={words.pause}
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path class="on-play" d="M7 4.5v15l12-7.5z"></path>
+				<path class="on-pause" d="M8 5v14M16 5v14"></path>
+			</svg>
+		</button>
+		<svg class="wave" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+			{LOUDNESS.map((loud, i) => (
+				<rect
+					class={spoken(i) ? 'second' : 'first'}
+					x={(i * step).toFixed(3)}
+					y={(20 - loud * 0.19).toFixed(2)}
+					width={(step * 0.62).toFixed(3)}
+					height={(loud * 0.38).toFixed(2)}
+				/>
+			))}
+			<rect class="head" x="0" y="0" width="0.35" height="40"></rect>
+		</svg>
+		<audio src={RECORDING.file} preload="none"></audio>
+	</div>
+	<ol lang="fr">
+		{TURNS.map((turn) => (
+			<li>
+				<button type="button" data-at={turn.at} aria-label={words.from(time(turn.at))}>
+					<span class="time">{time(turn.at)}</span>
+				</button>
+				<div>
+					<b class:list={['who', { second: turn.speaker }]}>{SPEAKERS[turn.speaker]}</b>
+					<p>{turn.text}</p>
+				</div>
+			</li>
+		))}
+	</ol>
+</div>
+
+<style>
+	.recording {
+		display: grid;
+		background: var(--raised);
+	}
+
+	.player {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.875rem 1.25rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.play {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--ink);
+		color: var(--on-ink);
+		cursor: pointer;
+	}
+
+	.play:hover {
+		background: var(--ink-hover);
+	}
+
+	.play svg {
+		width: 1.25rem;
+	}
+
+	.on-play {
+		fill: currentColor;
+	}
+
+	.on-pause {
+		display: none;
+		stroke: currentColor;
+		stroke-width: 3;
+		stroke-linecap: round;
+	}
+
+	.playing .on-play {
+		display: none;
+	}
+
+	.playing .on-pause {
+		display: block;
+	}
+
+	.wave {
+		flex: 1;
+		min-width: 0;
+		height: 3rem;
+		cursor: pointer;
+	}
+
+	.wave .first {
+		fill: var(--ink);
+	}
+
+	.wave .second {
+		fill: var(--control-line);
+	}
+
+	.wave .head {
+		fill: var(--ink);
+		opacity: 0;
+	}
+
+	.started .head {
+		opacity: 1;
+	}
+
+	ol {
+		padding: 0.5rem 0;
+	}
+
+	li {
+		position: relative;
+		display: grid;
+		grid-template-columns: 5rem 1fr;
+		gap: 0.75rem;
+		padding: 0.625rem 1.25rem;
+	}
+
+	li:hover,
+	li.now {
+		background: var(--quiet);
+	}
+
+	li button {
+		align-self: start;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	/* The whole line is the button. */
+	li button::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+
+	.time {
+		color: var(--muted);
+		font: 400 0.8125rem/1.6rem var(--mono);
+	}
+
+	.now .time {
+		color: var(--ink);
+	}
+
+	.who {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		color: var(--secondary);
+		font: 500 0.9375rem/1.6rem var(--sans);
+	}
+
+	.who::before {
+		content: '';
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: var(--ink);
+	}
+
+	.who.second::before {
+		background: var(--control-line);
+	}
+
+	li p {
+		font: 400 1.0625rem/1.55 var(--serif);
+	}
+</style>
+
+<script>
+	for (const recording of document.querySelectorAll<HTMLElement>('[data-recording]')) {
+		const audio = recording.querySelector('audio')!;
+		const play = recording.querySelector<HTMLButtonElement>('.play')!;
+		const wave = recording.querySelector<SVGSVGElement>('.wave')!;
+		const head = recording.querySelector<SVGRectElement>('.head')!;
+		const lines = [...recording.querySelectorAll<HTMLButtonElement>('[data-at]')];
+		const length = (): number => (Number.isFinite(audio.duration) ? audio.duration : 39);
+
+		const start = (at?: number): void => {
+			recording.classList.add('started');
+			if (at !== undefined) audio.currentTime = at;
+			void audio.play();
+		};
+		const follow = (): void => {
+			head.setAttribute('x', String((audio.currentTime / length()) * 100));
+			const now = lines.findLast((line) => Number(line.dataset.at) <= audio.currentTime + 0.05);
+			for (const line of lines) line.parentElement!.classList.toggle('now', line === now);
+			if (!audio.paused) requestAnimationFrame(follow);
+		};
+		const say = (): void => {
+			recording.classList.toggle('playing', !audio.paused);
+			play.setAttribute('aria-label', audio.paused ? play.dataset.play! : play.dataset.pause!);
+		};
+
+		play.addEventListener('click', () => (audio.paused ? start() : audio.pause()));
+		for (const line of lines) {
+			line.addEventListener('click', () => start(Number(line.dataset.at)));
+		}
+		wave.addEventListener('click', (event) => {
+			const { left, width } = wave.getBoundingClientRect();
+			start(((event.clientX - left) / width) * length());
+		});
+		audio.addEventListener('play', () => {
+			say();
+			follow();
+		});
+		audio.addEventListener('pause', say);
+		audio.addEventListener('ended', say);
+	}
+</script>

@@ -1,0 +1,98 @@
+---
+import { Font, fontData } from 'astro:assets';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import Search from '../components/Search.astro';
+import { chrome } from '../copy/chrome.ts';
+import { page } from '../paths.ts';
+import { cardOf, sitePage, type SitePage } from '../registry.ts';
+import { SITE_URL } from '../site.ts';
+import { structured } from '../structured.ts';
+import '../styles/base.css';
+
+interface Props {
+	/** The page's address, whose title and the rest the registry gives. */
+	path?: string;
+	/** A page of no address of its own, which no search engine is to list: the 404. */
+	unlisted?: Pick<SitePage, 'language' | 'title' | 'description'>;
+}
+
+const { path, unlisted } = Astro.props;
+const me = path ? await sitePage(path) : undefined;
+const said = me ?? unlisted;
+if (!said) throw new Error('A page needs its path, or what an unlisted page says');
+
+const { language, title, description } = said;
+const t = chrome[language];
+const other = language === 'en' ? 'fr' : 'en';
+const at = (address: string) => new URL(address, SITE_URL).href;
+const twin = me?.alternate;
+const english = language === 'en' ? me?.path : twin;
+// The upright Latin files, which every page shows; the others wait for a page that needs them.
+const fonts = (['--font-sans', '--font-serif'] as const).map((v) => fontData[v][0]!.src[0]!.url);
+---
+
+<!doctype html>
+<html lang={language}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		{me ? (
+			<>
+				<link rel="canonical" href={at(me.path)} />
+				{twin && (
+					<>
+						<link rel="alternate" hreflang={language} href={at(me.path)} />
+						<link rel="alternate" hreflang={other} href={at(twin)} />
+						<link rel="alternate" hreflang="x-default" href={at(english!)} />
+					</>
+				)}
+				<meta property="og:type" content={me.kind === 'chapter' ? 'article' : 'website'} />
+				<meta property="og:site_name" content="Kalamu" />
+				<meta property="og:title" content={title} />
+				<meta property="og:description" content={description} />
+				<meta property="og:url" content={at(me.path)} />
+				<meta property="og:locale" content={t.locale} />
+				{twin && <meta property="og:locale:alternate" content={chrome[other].locale} />}
+				<meta property="og:image" content={at(cardOf(me.path))} />
+				<meta property="og:image:width" content="1200" />
+				<meta property="og:image:height" content="630" />
+				<meta property="og:image:alt" content={me.name} />
+				<meta name="twitter:card" content="summary_large_image" />
+			</>
+		) : (
+			<meta name="robots" content="noindex" />
+		)}
+		<meta name="theme-color" content="#fdfcfa" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#1d1c1a" media="(prefers-color-scheme: dark)" />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="/mark.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link
+			rel="alternate"
+			type="application/atom+xml"
+			title="Kalamu releases"
+			href="/releases.atom"
+		/>
+		{fonts.map((url) => (
+			<link rel="preload" href={url} as="font" type="font/woff2" crossorigin />
+		))}
+		<Font cssVariable="--font-sans" />
+		<Font cssVariable="--font-serif" />
+		<Font cssVariable="--font-mono" />
+		{me && <script is:inline type="application/ld+json" set:html={structured(me)} />}
+	</head>
+	<body>
+		<a class="skip" href="#content">
+			{t.skip}
+		</a>
+		<Header language={language} section={me?.section} alternate={twin ?? page('home', other)} />
+		<main id="content">
+			<slot />
+		</main>
+		<Footer language={language} />
+		<Search language={language} />
+	</body>
+</html>

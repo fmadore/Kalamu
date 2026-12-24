@@ -1,0 +1,124 @@
+---
+title: Search a project and check quotations
+nav: Search and quotations
+lede: Find a word with its context, a passage by its meaning, or the source of every quotation in your draft.
+description: Full-text search of your documents, words in context, search by meaning with a map, answers with their passages, and quotations checked in a Word draft.
+---
+
+[Français](fr/search.md)
+
+**Search**, in a project's side panel, reads the text as you corrected it. It has four ways of asking.
+
+| Choose | To | Sends something? |
+| --- | --- | --- |
+| **Words** | Find the passages that hold your words | Never |
+| **Words in context** | See every place a word stands, line by line, and count it | Never |
+| **Quotations** | Check that what you quote is what the source says | Never |
+| **Meaning** | Find the passages that speak of your subject in other words | Only if you choose an online model |
+
+Every search says what it read and what it did not (documents not read yet, pages that failed), so that an empty result is never taken for proof
+of absence.
+
+## Find a passage
+
+Under **Words**, type what you are looking for. Capitals, accents and Arabic vowel marks do not matter. Click a match to open its source at that very
+passage, and **Back** to return to the list.
+
+**Filters** narrows the search to a collection, a tag, a task or a review status, and asks for the words anywhere on a page or within a few words of each other.
+Tick **Also search what models wrote about them: analyses and tables of contents** to look in those as well. What a model wrote is marked **Written by a
+model**, and what you added to it **Written by you**.
+
+If the search ever seems out of date, expand **How Kalamu prepares the text for search** to rebuild its index.
+
+## A word in context
+
+**Words in context** lists every place a word stands, one line each, with the words before and after it. It answers questions of use: who is called an *imam*, and
+when does *laïcité* appear?
+
+1. Type the word and press **List**. `*` stands for any letters (`imam*` finds *imams* and *imamat*), and `OR` in capitals between two words finds either.
+2. Open **Options** to **Ignore accents**, to **Tell capitals apart**, or to look for **Words near each other**. **Early print spellings** takes *u* and *v*, *i* and
+   *j*, *ſ* and *s* as one letter, and joins the words cut at the end of a line.
+3. Click a line to read it on its page.
+
+Here accents count, because *ou* and *où* are two words, and only whole words are listed.
+
+| Look at | For |
+| --- | --- |
+| **Over time** | How often the word occurs for every 10,000 words, by year or by decade |
+| **By document** | How often each document uses it |
+| **Words often beside it** | What stands within five words of it more often than elsewhere on the same pages |
+
+**Export the lines…** and **Export the counts…** write Excel workbooks, with a CSV beside each.
+
+Before you cite a number, know what was counted. Each document counts once, in the reading you made preferred or the only one it has. Documents with several readings and none
+preferred are left out, and named. **Text read**, under **Options**, counts in translations or summaries instead. And a word that a model misread is not found: check a few lines against
+their pages.
+
+## Check your quotations
+
+Before you send off a chapter, let **Quotations** compare what it quotes with your documents. Your draft is only read, on your computer.
+
+- **One quotation**: paste it and press **Check it**. Write `[...]` where it is cut.
+- **A whole draft**: press **Check a Word draft…** and choose the `.docx`. Kalamu checks every passage of five words or more between quotation marks, and every paragraph set apart as a
+  quotation, in the text, the footnotes and the endnotes.
+
+| Verdict | What it means |
+| --- | --- |
+| **Exact** | Every word, in order. Capitals, punctuation and spaces are not compared |
+| **Close** | A few words differ |
+| **Differs** | Clearly this passage, changed in several places |
+| **Not found** | In none of the texts read. It may come from a work outside the project, or from a page not read, or misread |
+
+For **Close** and **Differs**, your draft and the source stand one above the other, with the words that differ underlined and ▵ where words are missing. **Open in the review** shows the page: the
+slip may be yours, or the model's. If your note gives a page number, Kalamu compares it with the page it found, and says when a whole document is a few pages off, as after a preface.
+
+**Export the list and a report…** writes a workbook, a CSV and a Word report to work from. A quotation you translated yourself is not in the original: choose the translation under **Text read** to check it
+against one made in Kalamu.
+
+## Search by meaning, and the map
+
+**Meaning** finds the passages that speak of your subject in words you did not think of. *Disputes over land* can bring up *the quarrel about the plot beside the market*.
+
+![A search by meaning: a question in plain words, and the closest documents with their passages](../store/screenshots/windows/en/05-search.png)
+*A question in your own words finds passages that say it in theirs, each with how close it is.*
+
+It rests on figures (embeddings) that a model works out from your text, so each project is prepared once:
+
+1. Choose **Meaning**, then a model. **EmbeddingGemma 2** works on your computer after a download in **Settings › Offline models**: nothing is sent and nothing is paid. Gemini, OpenAI and Mistral
+   are faster and cost little. Kalamu asks first, because the text of the documents, then each question you type, goes to them. A model on
+   [a server of your own](other-servers.md#for-the-search-by-meaning) can do it too.
+2. Look at the estimated cost and start. You can pause, and go on later.
+3. Type a question or a description. Each document is ranked by its closest passage, however long it is.
+
+When you correct a text, Kalamu says how many pages changed and offers to update them. It never does so by itself with a model you pay for.
+
+### The map
+
+![The map of a project grouped by collection, one document chosen with its nearest documents](images/en/map.png)
+*The map: a document chosen, and the documents nearest to it.*
+
+**Map** draws each document as a point, near those it resembles, grouped by collection or by tag. Choose a point to list its nearest neighbours.
+
+Take it as a way in, not as a result. The places are approximate, the axes mean nothing, and the point of a long document is an average of all it holds. Documents that would lie on top of each other are
+drawn a little apart; zoom in to see them where they are.
+
+### Pictures, recordings and videos
+
+EmbeddingGemma 2 can also place photographs, PDF pages, recordings and videos beside your texts, on your computer. Download **EmbeddingGemma 2 — images, audio & video** in **Settings › Offline models**, choose
+**Prepare images, audio & video**, then tick **Include images, audio & video** in the filters. Each match says what it is, with its page or its time.
+
+## An answer from the passages found
+
+Under the results of a search by meaning, **Write an answer from these passages** asks a model for a few sentences that draw them together.
+
+- **Every sentence carries its quotations.** Kalamu checks that each one stands word for word in its passage. A sentence whose quotations cannot be found is taken out of the answer, and listed under
+  **Sentences that could not be checked**. Do not rely on those.
+- **You see what is sent, and what it costs, first.** Your question and the twelve closest passages at most, to the model you choose. No title, file name or project name goes with them. A model on this computer
+  sends nothing.
+- **The model may say that the passages do not answer.** That is its judgement on these passages. It does not mean that your documents never speak of it: try other words, or have every document read with
+  [Which of these speak of my question?](projects.md#which-of-these-speak-of-my-question)
+- **Copy the answer** takes the sentences, their passages, and the document and page of each.
+
+> The answer draws only on the passages listed, not on all your documents, nor on what the model knows. It is not kept with the project: copy it if you need it.
+
+From a terminal, `kalamu-cli projects` runs the same searches, with the same index and the same questions of consent: see [Searching a project](command-line-projects.md#searching-a-project).

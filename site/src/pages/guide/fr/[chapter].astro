@@ -1,0 +1,8 @@
+---
+import Chapter from '../../../components/guide/Chapter.astro';
+import { paths } from '../../../guide/chapters.ts';
+
+export const getStaticPaths = () => paths('fr');
+---
+
+<Chapter slug={Astro.params.chapter!} language="fr" />

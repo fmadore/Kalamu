@@ -1,4 +1,8 @@
-# Output formats
+---
+title: Output formats
+lede: Every file Kalamu writes, field by field, for those who read them with a program of their own.
+description: "Every file Kalamu writes, field by field: text, Word, CSV and Excel, JSON, subtitles, searchable PDF, ALTO, PAGE and TEI XML, REFI-QDA and provenance.json."
+---
 
 Every result is written from the job database, with the user's corrections applied, into the
 formats chosen for the job. Each source also gets a `provenance.json`. In comparison mode, file

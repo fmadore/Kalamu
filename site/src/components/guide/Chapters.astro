@@ -1,0 +1,64 @@
+---
+import { chapters } from '../../guide/chapters.ts';
+import type { Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+	current: string;
+}
+
+const { language, current } = Astro.props;
+const list = await chapters(language);
+const groups = [...new Set(list.map((c) => c.group))];
+---
+
+{groups.map((group) => (
+	<section>
+		<h2>{group}</h2>
+		<ul>
+			{list
+				.filter((c) => c.group === group)
+				.map((c) => (
+					<li>
+						<a href={c.href} aria-current={c.slug === current ? 'page' : undefined}>
+							{c.nav}
+						</a>
+					</li>
+				))}
+		</ul>
+	</section>
+))}
+
+<style>
+	section + section {
+		margin-top: 1.5rem;
+	}
+
+	h2 {
+		padding: 0 0.625rem 0.25rem;
+		color: var(--ink);
+		font: 600 0.9375rem/1.4 var(--sans);
+		letter-spacing: 0;
+	}
+
+	a {
+		display: block;
+		padding: 0.25rem 0.625rem;
+		border-radius: var(--radius);
+		color: var(--secondary);
+		font-size: 0.9375rem;
+		line-height: 1.4;
+		text-decoration: none;
+	}
+
+	a:hover {
+		color: var(--ink);
+		background: var(--wash);
+	}
+
+	a[aria-current] {
+		color: var(--ink);
+		background: var(--wash);
+		font-weight: 600;
+	}
+</style>

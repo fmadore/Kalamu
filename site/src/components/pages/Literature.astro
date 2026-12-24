@@ -1,0 +1,72 @@
+---
+import { literature as en } from '../../copy/en/literature.ts';
+import { literature as fr } from '../../copy/fr/literature.ts';
+import { hundredArticles } from '../../data/estimates.ts';
+import { CHECKED, day } from '../../data/models.ts';
+import { questions } from '../../data/questions.ts';
+import Base from '../../layouts/Base.astro';
+import { page, type Language } from '../../paths.ts';
+import Choose from '../Choose.astro';
+import GetIt from '../GetIt.astro';
+import InTheGuide from '../InTheGuide.astro';
+import Opening from '../Opening.astro';
+import Part from '../Part.astro';
+import Points from '../Points.astro';
+import Steps from '../Steps.astro';
+import Questions from './Questions.astro';
+import Quotations from './Quotations.astro';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const words = language === 'fr' ? fr : en;
+const { first, zotero, quotations, models, wrong } = words;
+const asked = questions('analysis.summary_publication', language);
+if (asked.length !== 14) {
+	throw new Error(`The literature page says 14 questions; the analysis asks ${asked.length}`);
+}
+---
+
+<Base path={page('literature', language)}>
+	<Opening heading={words.heading} lede={words.lede}>
+		<GetIt language={language} />
+	</Opening>
+	<Part
+		id="questions"
+		heading={words.questions.heading(words.questions.number)}
+		lede={words.questions.lede}
+	>
+		<Questions questions={asked} caption={words.questions.caption} />
+	</Part>
+	<Part id="first" heading={first.heading} ground="quiet">
+		<Steps steps={first.steps} />
+	</Part>
+	<Part id="zotero" heading={zotero.heading}>
+		<Points points={zotero.points} />
+	</Part>
+	<Part
+		id={language === 'fr' ? 'citations' : 'quotations'}
+		heading={quotations.heading}
+		lede={quotations.lede}
+		ground="chrome"
+	>
+		<Quotations language={language} words={quotations} />
+	</Part>
+	<Part id="models" heading={models.heading} lede={models.lede}>
+		<Choose
+			language={language}
+			cases={models.cases}
+			price={hundredArticles}
+			free={models.free}
+			note={models.note(day(CHECKED, language))}
+		/>
+	</Part>
+	<Part id="wrong" heading={wrong.heading}>
+		<Points points={wrong.points} />
+	</Part>
+	<Part id="guide" heading={words.guide} ground="chrome">
+		<InTheGuide language={language} slugs={['analyse', 'projects', 'describe-sources', 'search']} />
+	</Part>
+</Base>

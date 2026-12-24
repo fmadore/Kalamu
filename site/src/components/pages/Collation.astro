@@ -1,0 +1,220 @@
+---
+// Two readings of one page, set against it place by place, as an editor collates two witnesses.
+import { Picture } from 'astro:assets';
+import places from '../../assets/letter-places.jpg';
+import { DIFFERENCES, ON_THE_PAGE, onItsPlace, PLACE } from '../../data/letter.ts';
+
+interface Props {
+	words: {
+		place: string;
+		first: string;
+		second: string;
+		what: string;
+		scan: (n: number) => string;
+		differences: string[];
+		page: string;
+		caption: string;
+	};
+}
+
+const { words } = Astro.props;
+const percent = (n: number, of: number): string => `${((n / of) * 100).toFixed(2)}%`;
+---
+
+<figure class="collation">
+	<p class="head" aria-hidden="true">
+		<span>{words.place}</span>
+		<span>
+			<i class="siglum">A</i> {words.first}
+		</span>
+		<span>
+			<i class="siglum">B</i> {words.second}
+		</span>
+		<span>{words.what}</span>
+	</p>
+	<ol>
+		{DIFFERENCES.map((d, i) => {
+			const [left, top, right, bottom] = onItsPlace(d.box);
+			return (
+				<li>
+					<div class="place">
+						<div class="strip">
+							<Picture
+								src={places}
+								formats={['avif', 'webp']}
+								widths={[760]}
+								sizes="27rem"
+								alt={words.scan(i + 1)}
+								style={`object-position:0 ${((i / (DIFFERENCES.length - 1)) * 100).toFixed(3)}%`}
+							/>
+							<span
+								class="light"
+								style={`left:${percent(left, PLACE.width)};top:${percent(top, PLACE.height)};width:${percent(right - left, PLACE.width)};height:${percent(bottom - top, PLACE.height)}`}
+							/>
+						</div>
+					</div>
+					<p class="reading">
+						<i class="siglum" title={words.first}>
+							A
+						</i>
+						<span lang="fr">{d.a}</span>
+					</p>
+					<p class="reading">
+						<i class="siglum" title={words.second}>
+							B
+						</i>
+						<span lang="fr">{d.b}</span>
+					</p>
+					<p class="what">
+						<span set:html={words.differences[i]} />
+						{d.opens && (
+							<span class="own">
+								{words.page} <b lang="fr">{ON_THE_PAGE}</b>
+							</span>
+						)}
+					</p>
+				</li>
+			);
+		})}
+	</ol>
+	<figcaption set:html={words.caption} />
+</figure>
+
+<style>
+	.collation {
+		border: 1px solid var(--line-strong);
+		background: var(--raised);
+	}
+
+	.head {
+		display: none;
+		color: var(--secondary);
+		font-size: 0.9375rem;
+	}
+
+	.siglum {
+		display: inline-grid;
+		place-items: center;
+		flex: none;
+		width: 1.375rem;
+		height: 1.375rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 4px;
+		color: var(--secondary);
+		font: normal 400 0.75rem/1 var(--mono);
+	}
+
+	li {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		border-top: 1px solid var(--line);
+	}
+
+	li:first-child {
+		border-top: 0;
+	}
+
+	/* Strips of the page, laid on the stage one under the other. */
+	.place {
+		grid-column: 1 / -1;
+		padding: 0.625rem;
+		background: var(--stage);
+	}
+
+	.strip {
+		position: relative;
+	}
+
+	.strip :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 760 / 230;
+		object-fit: cover;
+	}
+
+	/* A highlighter on paper: the ink stays under it. */
+	.light {
+		position: absolute;
+		border-radius: 3px;
+		background: #ffd84d;
+		mix-blend-mode: multiply;
+		opacity: 0.85;
+	}
+
+	.reading {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.875rem 0.5rem 0.25rem 1.25rem;
+		font: 400 1.25rem/1.3 var(--serif);
+	}
+
+	.what {
+		grid-column: 1 / -1;
+		padding: 0.125rem 1.25rem 1rem;
+		color: var(--secondary);
+	}
+
+	/* What the researcher writes in its place, as the review shows a correction. */
+	.own {
+		display: block;
+	}
+
+	.own b {
+		color: var(--ink);
+		font: 400 1.25rem/1.3 var(--serif);
+		text-decoration: underline 2px var(--hand);
+		text-underline-offset: 0.25em;
+	}
+
+	figcaption {
+		padding: 0.875rem 1.25rem;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	@media (min-width: 56rem) {
+		.head,
+		li {
+			display: grid;
+			grid-template-columns: minmax(0, 27rem) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+			align-items: center;
+		}
+
+		.head {
+			min-height: 3rem;
+			border-bottom: 1px solid var(--line);
+		}
+
+		.head span {
+			display: flex;
+			align-items: center;
+			gap: 0.625rem;
+			padding-inline: 1.5rem;
+		}
+
+		.place {
+			grid-column: auto;
+		}
+
+		.reading,
+		.what {
+			grid-column: auto;
+			padding: 0.5rem 1.5rem;
+		}
+
+		.reading {
+			font-size: 1.5rem;
+		}
+
+		.reading .siglum {
+			display: none;
+		}
+
+		figcaption {
+			padding-inline: 1.5rem;
+		}
+	}
+</style>

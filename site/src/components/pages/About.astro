@@ -1,0 +1,109 @@
+---
+import { about as en } from '../../copy/en/about.ts';
+import { about as fr } from '../../copy/fr/about.ts';
+import { DOI } from '../../data/doi.ts';
+import { published } from '../../data/releases.ts';
+import Base from '../../layouts/Base.astro';
+import { page, type Language } from '../../paths.ts';
+import { REPOSITORY, VERSION } from '../../site.ts';
+import Beside from '../Beside.astro';
+import Copyable from '../Copyable.astro';
+import Opening from '../Opening.astro';
+import Rows from '../Rows.astro';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const { heading, lede, toCite, author, cite, method, licence, help, sources, site } =
+	language === 'fr' ? fr : en;
+const year = published(VERSION).getUTCFullYear();
+const bibtex = `@software{madore_kalamu,
+  author  = {Madore, Frédérick},
+  title   = {Kalamu},
+  version = {${VERSION}},
+  year    = {${year}},
+  doi     = {${DOI}},
+  url     = {${REPOSITORY}}
+}`;
+---
+
+<Base path={page('about', language)}>
+	<Opening heading={heading} lede={lede}>
+		<a class="button quiet" href="#cite">
+			{toCite}
+		</a>
+	</Opening>
+	<Beside id="author" heading={author.heading}>
+		<div class="text">
+			{author.text.map((text) => (
+				<p set:html={text} />
+			))}
+		</div>
+	</Beside>
+	<div class="rule">
+		<Beside id="cite" heading={cite.heading}>
+			<div class="text">
+				<p set:html={cite.before} />
+				<Copyable language={language} text={cite.reference(VERSION, year)} prose />
+				<Copyable language={language} text={bibtex} />
+				<p set:html={cite.after} />
+			</div>
+		</Beside>
+	</div>
+	<div class="rule">
+		<Beside id="method" heading={method.heading}>
+			<div class="text">
+				<p set:html={method.before} />
+				<Copyable language={language} text={method.sentence} prose />
+				<p set:html={method.after} />
+			</div>
+		</Beside>
+	</div>
+	<div class="rule">
+		<Beside id="licence" heading={licence.heading}>
+			<div class="text">
+				{licence.text.map((text) => (
+					<p set:html={text} />
+				))}
+			</div>
+		</Beside>
+	</div>
+	<div class="rule">
+		<Beside id="help" heading={help.heading}>
+			<Rows rows={help.rows} />
+		</Beside>
+	</div>
+	<div class="rule">
+		<Beside id="sources" heading={sources.heading} lede={sources.lede}>
+			<Rows rows={sources.rows} />
+		</Beside>
+	</div>
+	<div class="rule">
+		<Beside id="site" heading={site.heading}>
+			<div class="text">
+				{site.text.map((text) => (
+					<p set:html={text} />
+				))}
+			</div>
+		</Beside>
+	</div>
+</Base>
+
+<style>
+	.rule {
+		border-top: 1px solid var(--line);
+	}
+
+	.text {
+		display: grid;
+		gap: 1rem;
+		max-width: 46rem;
+	}
+
+	.text > :global(p b) {
+		color: var(--ink);
+		font-weight: 600;
+	}
+</style>

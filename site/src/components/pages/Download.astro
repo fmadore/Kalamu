@@ -1,0 +1,241 @@
+---
+import { download as en } from '../../copy/en/download.ts';
+import { download as fr } from '../../copy/fr/download.ts';
+import { published } from '../../data/releases.ts';
+import Base from '../../layouts/Base.astro';
+import { ENGLISH_ONLY, page, type Language } from '../../paths.ts';
+import { DOWNLOADS, VERSION } from '../../site.ts';
+import Copyable from '../Copyable.astro';
+import InTheGuide from '../InTheGuide.astro';
+import Opening from '../Opening.astro';
+import Part from '../Part.astro';
+import Points from '../Points.astro';
+import Systems from '../Systems.astro';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const words = language === 'fr' ? fr : en;
+const { reading, samples, check } = words;
+const day = published(VERSION).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', {
+	dateStyle: 'long',
+	timeZone: 'UTC'
+});
+---
+
+<Base path={page('download', language)}>
+	<Opening heading={words.heading} lede={words.lede}>
+		<p class="version">{words.version(VERSION)}</p>
+		<p>{day}</p>
+		<p>
+			<a href={ENGLISH_ONLY.releases} hreflang="en">
+				{words.news}
+			</a>
+		</p>
+	</Opening>
+	<section class="systems" aria-labelledby="system">
+		<div class="wide">
+			<h2 id="system" class="visually-hidden">
+				{words.systems}
+			</h2>
+			<Systems language={language} full />
+		</div>
+	</section>
+	<Part id="reading" heading={reading.heading} lede={reading.lede}>
+		<Points points={reading.points} />
+	</Part>
+	<Part id="samples" heading={samples.heading} lede={samples.lede} ground="quiet">
+		<table>
+			<thead>
+				<tr>
+					{samples.columns.map((column) => (
+						<th scope="col">{column}</th>
+					))}
+				</tr>
+			</thead>
+			<tbody>
+				{samples.rows.map(([file, what, todo, noKey]) => (
+					<tr>
+						<th scope="row">
+							<code>{file}</code>
+						</th>
+						<td>{what}</td>
+						<td>
+							{todo}
+							{noKey && <span>{samples.noKey}</span>}
+						</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+		<div class="take">
+			<a class="button quiet" href={DOWNLOADS.samples}>
+				{samples.button}
+			</a>
+			<p>{samples.rights}</p>
+		</div>
+	</Part>
+	<Part id="check" heading={check.heading}>
+		<div class="check">
+			<p set:html={check.updates} />
+			<div>
+				<p set:html={check.how} />
+				<dl>
+					{check.commands.map(([system, command]) => (
+						<div>
+							<dt>{system}</dt>
+							<dd>
+								<code>{command}</code>
+							</dd>
+						</div>
+					))}
+				</dl>
+				<p set:html={check.compare} />
+				<p set:html={check.built} />
+				<Copyable language={language} text={check.attest} />
+				<p set:html={check.older} />
+			</div>
+		</div>
+	</Part>
+	<Part id="guide" heading={words.guide} ground="chrome">
+		<InTheGuide language={language} slugs={['install', 'first-job', 'offline', 'command-line']} />
+	</Part>
+</Base>
+
+<style>
+	.version {
+		margin: 0;
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	.systems {
+		padding-block: clamp(2rem, 1.25rem + 2.4vw, 3.25rem) var(--section);
+		border-top: 1px solid var(--line);
+		background: var(--chrome);
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		text-align: left;
+	}
+
+	thead th {
+		padding: 0 1.5rem 0.625rem 0;
+		border-bottom: 1px solid var(--control-line);
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	tbody th {
+		font-weight: 400;
+	}
+
+	tbody :is(th, td) {
+		padding: 0.75rem 1.5rem 0.75rem 0;
+		border-bottom: 1px solid var(--line-strong);
+		color: var(--secondary);
+		vertical-align: baseline;
+	}
+
+	tbody code {
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+
+	td span {
+		display: block;
+		color: var(--ok);
+		font-size: 0.9375rem;
+	}
+
+	.take {
+		display: grid;
+		gap: 1rem 2.5rem;
+		align-items: center;
+		justify-items: start;
+		margin-top: 1.75rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.take p {
+		max-width: var(--measure);
+	}
+
+	.check {
+		display: grid;
+		gap: 2rem 4rem;
+	}
+
+	.check > div {
+		display: grid;
+		gap: 1rem;
+		min-width: 0;
+	}
+
+	.check p {
+		max-width: var(--measure);
+	}
+
+	.check p :global(b) {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	dl {
+		border-top: 1px solid var(--line-strong);
+	}
+
+	dl > div {
+		padding-block: 0.625rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	dd code {
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+
+	@media (max-width: 40rem) {
+		thead {
+			display: none;
+		}
+
+		tbody :is(th, td) {
+			display: block;
+			padding: 0;
+			border: 0;
+		}
+
+		tbody tr {
+			display: block;
+			padding-block: 0.875rem;
+			border-bottom: 1px solid var(--line-strong);
+		}
+
+		tbody tr:first-child {
+			border-top: 1px solid var(--line-strong);
+		}
+	}
+
+	@media (min-width: 48rem) {
+		.take {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+
+		dl > div {
+			display: grid;
+			grid-template-columns: 6rem minmax(0, 1fr);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.check {
+			grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+		}
+	}
+</style>

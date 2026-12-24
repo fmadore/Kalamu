@@ -1,10 +1,7 @@
 ---
-layout: guide
-lang: fr
 title: Ollama et autres serveurs
-order: 7
-lede: "Votre université fait peut-être tourner des modèles d’IA pour ses membres, ou un ordinateur plus puissant de votre bureau fait tourner Ollama. Kalamu peut se servir de leurs modèles, après avoir essayé chacun."
-description: "Ajouter Ollama ou le serveur de type OpenAI d’une université à Kalamu, ce pour quoi ses modèles sont proposés, et où vont vos fichiers."
+lede: Votre université fait peut-être tourner des modèles d’IA pour ses membres, ou un ordinateur plus puissant de votre bureau fait tourner Ollama. Kalamu peut se servir de leurs modèles, après avoir essayé chacun.
+description: Utiliser dans Kalamu les modèles d’Ollama, de LM Studio, de vLLM ou d’un serveur universitaire, ici ou par un tunnel SSH, et savoir où vont vos fichiers.
 ---
 
 [English](../other-servers.md)
@@ -485,7 +482,7 @@ réussi son essai est proposé sous **Décision rapide**, à côté de celui de 
 
 Un modèle de plongements qui a réussi son essai est proposé dans la **Recherche** › **Sens** du
 projet, parmi les modèles de la
-[recherche par le sens](projects.md#la-recherche-par-le-sens-et-la-carte), sous son nom sur le
+[recherche par le sens](search.md#la-recherche-par-le-sens-et-la-carte), sous son nom sur le
 serveur ; ceux de Kalamu et des entreprises y restent. À côté, Kalamu dit où va le texte :
 *Sur cet ordinateur, par* (le serveur) *: rien n’en sort*, ou *Envoyé à* (le serveur)*, un
 serveur à l’adresse* (son hôte).

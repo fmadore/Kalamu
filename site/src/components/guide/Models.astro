@@ -1,0 +1,242 @@
+---
+import catalog from '../../../../crates/catalog/catalog.json';
+import { referenceWords } from '../../copy/reference.ts';
+import { hour, hundredNewspaperPages, hundredPages, hundredTexts } from '../../data/estimates.ts';
+import { CHECKED, day, dollars, isLocal, said, sizeOf, type Model } from '../../data/models.ts';
+import Guide from '../../layouts/Guide.astro';
+import { chapter, type Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const t = referenceWords[language].models;
+
+const provider = (id: string) => catalog.providers.find((p) => p.id === id)!;
+const successor = (m: Model) => ('successor' in m ? (m.successor as string) : undefined);
+
+const current = catalog.models.filter((m) => m.status !== 'deprecated' && !successor(m));
+const online = current.filter((m) => !isLocal(m));
+const here = current.filter((m) => isLocal(m));
+const old = catalog.models.filter((m) => m.status === 'deprecated' || successor(m));
+
+/** The models for a task with what the same work costs on each, the cheapest first. */
+function priced(task: string, ...costs: ((m: Model) => number | undefined)[]) {
+	return online
+		.filter((m) => m.tasks.includes(task))
+		.map((m) => ({ m, costs: costs.map((cost) => cost(m)) }))
+		.sort((a, b) => (a.costs[0] ?? Infinity) - (b.costs[0] ?? Infinity));
+}
+
+const tables = [
+	{ words: t.pages, rows: priced('text_extraction', hundredPages, hundredNewspaperPages) },
+	{ words: t.audio, rows: priced('audio_transcription', hour) },
+	{ words: t.texts, rows: priced('analysis', hundredTexts) }
+].map((table) => ({
+	...table,
+	halved: table.rows.every(({ m }) => m.pricing.batch_discount === 0.5)
+}));
+
+const decisions = catalog.decision_models;
+const local = [
+	{
+		title: t.local.groups.audio,
+		rows: here.filter((m) => m.tasks.includes('audio_transcription'))
+	},
+	{ title: t.local.groups.pages, rows: here.filter((m) => m.tasks.includes('text_extraction')) },
+	{ title: t.local.groups.texts, rows: here.filter((m) => m.tasks.includes('analysis')) },
+	{ title: t.local.groups.decisions, rows: decisions.filter((d) => isLocal(d)) }
+];
+type LocalModel = (typeof local)[number]['rows'][number];
+
+const memory = (m: LocalModel) =>
+	'recommended_memory_gb' in m && m.recommended_memory_gb
+		? t.local.memory(m.recommended_memory_gb)
+		: undefined;
+const upper = (text = '') => text.charAt(0).toUpperCase() + text.slice(1).replace(/\.$/, '');
+
+const cloudDecision = decisions.find((d) => !isLocal(d))!;
+const decisionPages =
+	(1_000 *
+		(cloudDecision.resolutions!.find((r) => r.name === cloudDecision.resolution)!.page_tokens *
+			cloudDecision.input_price)) /
+	1_000_000;
+/** A page of 2,500 characters, four to a token. */
+const preparing = (price: number) => (1_000 * 2_500 * price) / 4 / 1_000_000;
+
+const headings = [
+	...tables.map(({ words }) => words.title),
+	t.local.title,
+	t.decisions.title,
+	t.meaning.title,
+	t.replaced.title
+].map((text, i) => ({
+	depth: 2,
+	text,
+	slug: ['pages', 'recordings', 'texts', 'on-this-computer', 'decisions', 'meaning', 'replaced'][i]!
+}));
+---
+
+<Guide slug="models" language={language} headings={headings}>
+	<p>{t.intro(day(CHECKED, language))}</p>
+	<p>
+		<a href={chapter('other-servers', language)}>{t.own[0]}</a> {t.own[1]}
+	</p>
+
+	{tables.map(({ words, rows, halved }, i) => (
+		<>
+			<h2 id={headings[i]!.slug}>{words.title}</h2>
+			<p>{words.lede}</p>
+			<div class="table">
+				<table class="prices">
+					<thead>
+						<tr>
+							{words.columns.map((column) => (
+								<th scope="col">{column}</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map(({ m, costs }) => (
+							<tr>
+								<th scope="row">
+									{m.name} <span>{provider(m.provider).name}</span>
+									<small>{said(m, language).summary}</small>
+								</th>
+								{costs.map((cost) => (
+									<td>{cost === undefined ? '' : dollars(cost, language)}</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			{halved && <p>{t.cheaper}</p>}
+		</>
+	))}
+
+	<h2 id="on-this-computer">{t.local.title}</h2>
+	<p>
+		{t.local.lede} <a href={chapter('offline', language)}>{t.local.link}</a>
+	</p>
+	{local.map(({ title, rows }) => (
+		<>
+			<h3>{title}</h3>
+			<div class="table">
+				<table class="local">
+					<thead>
+						<tr>
+							{t.local.columns.map((column) => (
+								<th scope="col">{column}</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((m) => (
+							<tr>
+								<th scope="row">{m.name}</th>
+								<td>{upper(said(m, language).good_for)}</td>
+								<td>
+									{sizeOf(m, language) ?? t.local.byLanguage}{' '}
+									{memory(m) && <small>{memory(m)}</small>}
+								</td>
+								<td>
+									{'licence' in m && m.licence && <a href={m.licence.page}>{m.licence.name}</a>}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</>
+	))}
+
+	<h2 id="decisions">{t.decisions.title}</h2>
+	<p>{t.decisions.text(cloudDecision.name, dollars(decisionPages, language))}</p>
+
+	<h2 id="meaning">{t.meaning.title}</h2>
+	<p>{t.meaning.lede}</p>
+	<div class="table">
+		<table class="prices">
+			<thead>
+				<tr>
+					{t.meaning.columns.map((column) => (
+						<th scope="col">{column}</th>
+					))}
+				</tr>
+			</thead>
+			<tbody>
+				{catalog.embedding_models.map((m) => (
+					<tr>
+						<th scope="row">
+							{m.name} {m.input_price !== null && <span>{provider(m.provider).name}</span>}
+						</th>
+						<td>
+							{m.input_price === null
+								? t.meaning.free
+								: dollars(preparing(m.input_price), language)}
+						</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+
+	<h2 id="replaced">{t.replaced.title}</h2>
+	<p>{t.replaced.lede}</p>
+	<ul>
+		{old.map((m) => {
+			const next = catalog.models.find((other) => other.id === successor(m));
+			return (
+				<li>
+					{m.name}, {next ? `${t.replaced.by} ${next.name}` : t.replaced.gone}
+				</li>
+			);
+		})}
+	</ul>
+</Guide>
+
+<style>
+	tbody th {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	tbody th span {
+		color: var(--muted);
+		font-weight: 400;
+	}
+
+	small {
+		display: block;
+		color: var(--muted);
+		font-size: 0.9375rem;
+		font-weight: 400;
+	}
+
+	.prices :is(td, thead th:not(:first-child)) {
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.prices td {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.local {
+		min-width: 38rem;
+	}
+
+	.local tbody th {
+		width: 11rem;
+	}
+
+	.local td:nth-child(3) {
+		width: 9rem;
+	}
+
+	.local td:nth-child(4) {
+		width: 8rem;
+	}
+</style>

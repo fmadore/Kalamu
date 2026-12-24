@@ -99,9 +99,8 @@ this repository's notes, and Microsoft renumbers them from time to time.
 
 In this order; the [roadmap](roadmap.md#toward-the-store-release) tracks them.
 
-1. **Publish the privacy policy.** Turn on GitHub Pages for the repository (Settings → Pages →
-   Deploy from a branch → `main`, `/docs`), so [privacy.md](privacy.md) is served at
-   `https://kalamu.frederickmadore.com/privacy`, and check the page.
+1. **Publish the privacy policy.** The [website](development.md#the-website) serves
+   [privacy.md](privacy.md) at `https://kalamu.frederickmadore.com/privacy`: check the page.
 2. **Live runs** from the installed package: every provider, economy mode, offline Whisper on
    `interview.wav`, extraction of `dodington-1755.jpg`, a table of contents, a correction of
    `daily-nebraskan-1911.pdf`, and the YouTube player under the

@@ -1,11 +1,8 @@
 ---
-layout: guide
-lang: fr
 title: La ligne de commande
-nav: Ligne de commande
-order: 11
-lede: "kalamu-cli fait depuis un terminal ce que l’application fait dans sa fenêtre. Lancer une configuration sur un dossier de numérisations pendant la nuit, suivre et exporter les traitements, ranger les projets, sur le même dossier des données que l’application."
-description: "kalamu-cli, la ligne de commande de Kalamu : l’installer sous Windows, macOS et Linux, un premier traitement depuis un terminal, et les règles que suit chaque commande pour le consentement, les clés et les coûts."
+nav: Premiers pas
+lede: kalamu-cli fait depuis un terminal ce que l’application fait dans sa fenêtre. Lancer une configuration sur un dossier de numérisations pendant la nuit, suivre et exporter les traitements, ranger les projets, sur le même dossier des données que l’application.
+description: "kalamu-cli, la ligne de commande de Kalamu sous Windows, macOS et Linux : un premier traitement depuis un terminal, et les règles sur le consentement et les coûts."
 ---
 
 [English](../command-line.md)
@@ -19,6 +16,8 @@ et leurs réglages, enregistrés sous un nom) sur les fichiers que vous lui donn
 jusqu’à sa fin, puis liste, reprend et exporte les traitements. Elle range aussi les projets, y
 cherche, gère les prompts, les chaînes de traitement, les serveurs et les Paramètres : presque tout
 ce que fait l’application, avec le même code.
+
+> **La nuit, gardez l’ordinateur éveillé.** L’application le fait pendant un traitement ; `kalamu-cli` seule ne le fait pas. Laissez Kalamu ouvert, et il [exécute la commande lui-même](#un-seul-kalamu-a-la-fois), ou désactivez la mise en veille dans les réglages de votre système.
 
 Elle s’adresse aux chercheurs à l’aise dans un terminal. Rien ici n’est nécessaire pour se servir
 de Kalamu : l’application de bureau fait tout cela aussi, et ce chapitre dit où.
@@ -38,7 +37,7 @@ du Mac App Store et l’AppImage pour Linux ne la contiennent pas : le bac à s
 d’Apple n’autorise pas d’outil en ligne de commande autonome qui lise des fichiers arbitraires hors
 du conteneur de l’application, et une AppImage se monte à un chemin temporaire à chaque lancement.
 Sous macOS, installez Kalamu depuis l’image disque notariée du site de Kalamu (ou avec
-`brew install --cask kalamu`) pour disposer de `kalamu-cli` ; sur tout système, vous pouvez aussi
+`brew install --cask fmadore/tap/kalamu`) pour disposer de `kalamu-cli` ; sur tout système, vous pouvez aussi
 la compiler depuis le code source.
 
 `kalamu-cli` s’installe avec Kalamu et se retire avec lui. Dans l’application, **Paramètres ›
@@ -104,7 +103,7 @@ chacune ; une commande qui a des sous-commandes prend `--help` après n’impor
    aucune.
 3. **Lancer avec Kalamu ouvert ou fermé.** Si Kalamu est ouvert sur le même dossier des données,
    `kalamu-cli` transmet la commande à l’application en cours sur un canal local pour que les
-   traitements s’affichent en direct dans **Traitements** ; si Kalamu est fermé, `kalamu-cli`
+   traitements s’affichent en direct dans **Traitements** ; si Kalamu est fermé, `kalamu-cli`
    tourne seul ([Travailler à côté de l’application ouverte](#un-seul-kalamu-a-la-fois)).
 
 ## Un premier traitement, du début à la fin {#un-premier-traitement}
@@ -270,7 +269,7 @@ dépenses, la cadence des fournisseurs et la mémoire des modèles hors ligne re
   `settings set` et `servers` modifient aussitôt ce que l’application elle-même détient. Si le
   Kalamu ouvert n’est pas de la même version que votre `kalamu-cli`, une ligne dit lequel exécute
   la commande. Un texte passé à une commande par l’entrée standard (`-`) est refusé au-delà de
-  15 Mo tant que l’application est ouverte : enregistrez-le dans un fichier que vous nommez, ou
+  15 Mo tant que l’application est ouverte : enregistrez-le dans un fichier que vous nommez, ou
   fermez d’abord Kalamu.
 - **Tant qu’un `kalamu-cli` autonome tourne**, ouvrir Kalamu (ou un second `kalamu-cli` autonome)
   le signale et vous invite à laisser la commande se terminer (code `3` pour un second
@@ -279,7 +278,7 @@ dépenses, la cadence des fournisseurs et la mémoire des modèles hors ligne re
   d’un dossier déplacé n’est pas branché, `kalamu-cli` s’arrête avec le code `3` plutôt que de
   déplacer des dossiers lui-même.
 - Si `settings.json` est là mais illisible, `kalamu-cli` s’arrête et le laisse tel quel, plutôt que
-  de travailler sans vos plafonds ni vos accords : ouvrez Kalamu, qui le met de côté et le signale.
+  de travailler sans vos plafonds ni vos accords : ouvrez Kalamu, qui le met de côté et le signale.
 - Si la base des traitements est illisible, `kalamu-cli` n’y touche pas : ouvrez Kalamu pour la
   restaurer depuis ses copies de sécurité.
 

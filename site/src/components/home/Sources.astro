@@ -1,0 +1,285 @@
+---
+// What goes in and what comes out, on real sources: a newspaper issue, an interview, a cast list.
+import { Picture } from 'astro:assets';
+import cast from '../../assets/cast-1911.jpg';
+import issue from '../../assets/issue-1911.jpg';
+import type { home } from '../../copy/en/home.ts';
+import { CAST, CONTENTS } from '../../data/newspaper.ts';
+import { page, type Language } from '../../paths.ts';
+import Interview from '../Interview.astro';
+
+interface Props {
+	language: Language;
+	words: (typeof home)['sources'];
+}
+
+const { language, words } = Astro.props;
+const { newspapers, interviews, lists } = words;
+---
+
+<section class="wide sources" aria-labelledby="sources">
+	<header>
+		<h2 id="sources">{words.heading}</h2>
+		<p class="lede">{words.lede}</p>
+	</header>
+
+	<div class="row">
+		<div class="text">
+			<h3>{newspapers.heading}</h3>
+			<p>{newspapers.text}</p>
+			<p>
+				<a href={page('newspapers', language)}>{newspapers.link}</a>
+			</p>
+		</div>
+		<div class="exhibit pair">
+			<div class="stage issue">
+				<Picture
+					src={issue}
+					formats={['avif', 'webp']}
+					widths={[420, 840, 1260]}
+					sizes="(min-width: 64rem) 22rem, 86vw"
+					alt={newspapers.scan}
+				/>
+			</div>
+			<div class="paper contents">
+				<ol lang="en">
+					<li>
+						<b>{CONTENTS.first.title}</b>
+						<span>
+							{newspapers.page} {CONTENTS.first.page}
+						</span>
+						<p>{CONTENTS.first.summary}</p>
+					</li>
+					{CONTENTS.next.map((entry) => (
+						<li>
+							<b>{entry.title}</b>
+							<span>
+								{newspapers.page} {entry.page}
+							</span>
+						</li>
+					))}
+				</ol>
+				<p class="total">{newspapers.entries(CONTENTS.total)}</p>
+			</div>
+		</div>
+	</div>
+
+	<div class="row">
+		<div class="text">
+			<h3>{interviews.heading}</h3>
+			<p>{interviews.text}</p>
+			<p>
+				<a href={page('interviews', language)}>{interviews.link}</a>
+			</p>
+			<p class="note">{interviews.note}</p>
+		</div>
+		<div class="exhibit">
+			<Interview words={interviews} />
+		</div>
+	</div>
+
+	<div class="row">
+		<div class="text">
+			<h3>{lists.heading}</h3>
+			<p>{lists.text}</p>
+			<p>
+				<a href={lists.href}>{lists.link}</a>
+			</p>
+		</div>
+		<div class="exhibit pair">
+			<div class="stage list">
+				<Picture
+					src={cast}
+					formats={['avif', 'webp']}
+					widths={[448, 896]}
+					sizes="(min-width: 64rem) 22rem, 86vw"
+					alt={lists.scan}
+				/>
+			</div>
+			<div class="paper">
+				<table lang="en">
+					<thead lang={language}>
+						<tr>
+							{lists.columns.map((column) => (
+								<th scope="col">{column}</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{CAST.map(([role, player]) => (
+							<tr>
+								<td>{role}</td>
+								<td>{player}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+
+	<p class="more" set:html={words.more} />
+</section>
+
+<style>
+	.sources {
+		padding-block: var(--section);
+	}
+
+	header {
+		max-width: 46rem;
+	}
+
+	header .lede {
+		margin-top: 1rem;
+	}
+
+	.row {
+		display: grid;
+		gap: 1.5rem 3rem;
+		margin-top: clamp(2.5rem, 1.5rem + 3vw, 4rem);
+		padding-top: 1.75rem;
+		border-top: 1px solid var(--line-strong);
+	}
+
+	h3 {
+		font: 500 1.4375rem/1.25 var(--serif);
+		letter-spacing: -0.01em;
+	}
+
+	.text > p {
+		margin-top: 0.75rem;
+	}
+
+	.note {
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.exhibit {
+		min-width: 0;
+		border: 1px solid var(--line-strong);
+	}
+
+	.stage {
+		background: var(--stage);
+		overflow: hidden;
+	}
+
+	/* A page lies on the stage as in the review: whole, or running off its lower edge. */
+	.stage {
+		display: grid;
+		place-items: center;
+		padding: 1.75rem;
+	}
+
+	.stage.issue {
+		position: relative;
+		min-height: 24rem;
+	}
+
+	.stage.issue :global(picture) {
+		position: absolute;
+		inset: 1.75rem 1.75rem auto;
+	}
+
+	.stage :global(img) {
+		border-radius: 2px;
+		box-shadow:
+			0 1px 2px rgb(0 0 0 / 0.45),
+			0 16px 40px rgb(0 0 0 / 0.4);
+	}
+
+	.paper {
+		padding: 1.25rem 1.5rem;
+		background: var(--raised);
+	}
+
+	.contents {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.contents li {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0 1rem;
+		padding-block: 0.625rem;
+		border-bottom: 1px solid var(--line);
+		font: 400 1rem/1.5 var(--serif);
+	}
+
+	.contents b {
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.contents li span {
+		color: var(--muted);
+		font: 400 0.8125rem/1.5rem var(--mono);
+	}
+
+	.contents li p {
+		grid-column: 1 / -1;
+		margin-top: 0.25rem;
+	}
+
+	.total {
+		margin-top: auto;
+		padding-top: 0.875rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font: 400 0.9375rem/1.45 var(--serif);
+	}
+
+	th {
+		padding: 0 0.75rem 0.5rem 0;
+		border-bottom: 1px solid var(--line-strong);
+		color: var(--secondary);
+		font: 500 0.9375rem/1.4 var(--sans);
+		text-align: left;
+	}
+
+	td {
+		padding: 0.3125rem 0.75rem 0.3125rem 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	td:last-child {
+		padding-right: 0;
+		white-space: nowrap;
+	}
+
+	tr:last-child td {
+		border-bottom: 0;
+	}
+
+	.more {
+		max-width: 52rem;
+		margin-top: clamp(2.5rem, 1.5rem + 3vw, 4rem);
+		padding-top: 1.75rem;
+	}
+
+	@media (min-width: 40rem) {
+		.pair {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.row {
+			grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+		}
+
+		.more {
+			margin-left: 24rem;
+			padding-top: 0;
+		}
+	}
+</style>

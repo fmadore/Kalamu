@@ -1,0 +1,200 @@
+---
+// The site's own search: Pagefind's index, made at the build and fetched from here on the first
+// opening. Nothing typed leaves the reader's browser.
+import { chrome } from '../copy/chrome.ts';
+import type { Language } from '../paths.ts';
+
+interface Props {
+	language: Language;
+}
+
+const t = chrome[Astro.props.language].search;
+---
+
+<dialog
+	id="search-dialog"
+	aria-labelledby="search-title"
+	data-none={t.none}
+	data-one={t.one}
+	data-many={t.many}
+	data-failed={t.failed}
+>
+	<form role="search" method="dialog">
+		<h2 id="search-title" class="visually-hidden">
+			{t.title}
+		</h2>
+		<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+			<circle cx="11" cy="11" r="8"></circle>
+			<path d="m21 21-4.34-4.34"></path>
+		</svg>
+		<input
+			type="search"
+			name="q"
+			aria-labelledby="search-title"
+			placeholder={t.placeholder}
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
+			enterkeyhint="search"
+			autofocus
+		/>
+		<button type="button" aria-label={t.close}>
+			<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+				<path d="M18 6 6 18M6 6l12 12"></path>
+			</svg>
+		</button>
+	</form>
+	<p role="status"></p>
+	<ol></ol>
+</dialog>
+
+<script>
+	import '../scripts/search.ts';
+</script>
+
+<style is:global>
+	#search-dialog {
+		width: min(44rem, 100vw - 2rem);
+		max-width: none;
+		max-height: min(40rem, 100dvh - 2rem);
+		margin: max(1rem, 10vh) auto auto;
+		padding: 0;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-large);
+		background: var(--surface);
+		color: var(--body);
+		overflow: hidden;
+	}
+
+	#search-dialog[open] {
+		display: flex;
+		flex-direction: column;
+	}
+
+	#search-dialog::backdrop {
+		background: rgb(23 22 18 / 0.45);
+	}
+
+	#search-dialog form {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0 0.75rem 0 1.125rem;
+	}
+
+	#search-dialog svg {
+		fill: none;
+		stroke: var(--muted);
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	#search-dialog input {
+		width: 100%;
+		min-width: 0;
+		padding: 1.0625rem 0;
+		border: 0;
+		background: none;
+		color: var(--ink);
+		font-size: 1.1875rem;
+		line-height: 1.4;
+		appearance: none;
+	}
+
+	#search-dialog input::-webkit-search-cancel-button {
+		display: none;
+	}
+
+	#search-dialog input::placeholder {
+		color: var(--muted);
+		opacity: 1;
+	}
+
+	/* The whole panel is the field while it is open: its caret says so. */
+	#search-dialog input:focus-visible {
+		outline: 0;
+	}
+
+	#search-dialog button {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius);
+		background: none;
+		cursor: pointer;
+	}
+
+	#search-dialog button:hover {
+		background: var(--wash);
+	}
+
+	#search-dialog p[role='status'] {
+		padding: 0.75rem 1.125rem;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	#search-dialog p[role='status']:empty {
+		display: none;
+	}
+
+	#search-dialog ol {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0 0.5rem 0.5rem;
+	}
+
+	#search-dialog ol:empty {
+		display: none;
+	}
+
+	#search-dialog li + li {
+		margin-top: 0.25rem;
+	}
+
+	#search-dialog a {
+		display: block;
+		padding: 0.5rem 0.625rem;
+		border-radius: var(--radius);
+		text-decoration: none;
+	}
+
+	#search-dialog a:hover,
+	#search-dialog a:focus-visible {
+		background: var(--wash);
+		outline-offset: -2px;
+	}
+
+	#search-dialog strong {
+		display: block;
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	#search-dialog a span {
+		display: block;
+		color: var(--secondary);
+		font-size: 0.9375rem;
+		line-height: 1.5;
+	}
+
+	#search-dialog .section {
+		margin-left: 0.875rem;
+	}
+
+	#search-dialog .section strong {
+		font-size: 0.9375rem;
+		font-weight: 500;
+	}
+
+	#search-dialog mark {
+		background: var(--marker);
+		color: var(--on-marker);
+	}
+</style>

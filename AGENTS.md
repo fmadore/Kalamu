@@ -47,6 +47,9 @@ change ships to both. The maintainer works on Windows, so the Mac is the side to
   (one file per part of the app, the same names in each language). When a screenshot in the
   guide no longer matches the app, say so in the pull request, so the next screenshot session
   retakes it.
+- The [website](docs/development.md#the-website) (`site/`) publishes the guide and says what
+  Kalamu does. A feature added or withdrawn also changes its features page, in English and French
+  (`site/src/copy/en/features.ts` and `fr/`), in the same pull request.
 - **Everything a researcher can do, the command line can do too.** A change that adds or
   changes something a researcher can do in the app also makes it doable with `kalamu-cli`, in
   the same pull request: through the engine, the library crates and `kalamu-shell` (`crates/shell/`),

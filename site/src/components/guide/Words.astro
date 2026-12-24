@@ -1,0 +1,25 @@
+---
+// The words scripts/guide.ts puts on what it adds to a page.
+import { guideWords } from '../../copy/guide.ts';
+import type { Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+}
+
+const t = guideWords[Astro.props.language];
+---
+
+<div
+	id="guide-words"
+	hidden
+	data-enlarge={t.enlarge}
+	data-close={t.close}
+	data-copy={t.copy}
+	data-copied={t.copied}
+	data-link={t.linkTo('%')}
+></div>
+
+<script>
+	import '../../scripts/guide.ts';
+</script>

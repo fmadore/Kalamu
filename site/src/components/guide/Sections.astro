@@ -1,0 +1,84 @@
+---
+// A long page's sections, the one being read marked as it scrolls (scripts/guide.ts).
+import type { MarkdownHeading } from 'astro';
+import { guideWords } from '../../copy/guide.ts';
+import type { Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+	headings: MarkdownHeading[];
+}
+
+const { language, headings } = Astro.props;
+const sections = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{sections.length > 1 && (
+	<nav class="sections" aria-labelledby="on-this-page">
+		<h2 id="on-this-page">{guideWords[language].onThisPage}</h2>
+		<ul>
+			{sections.map((h) => (
+				<li class:list={{ inner: h.depth === 3 }}>
+					<a href={`#${h.slug}`}>{h.text}</a>
+				</li>
+			))}
+		</ul>
+	</nav>
+)}
+
+<style>
+	.sections {
+		display: none;
+	}
+
+	h2 {
+		color: var(--ink);
+		font: 600 0.9375rem/1.4 var(--sans);
+		letter-spacing: 0;
+	}
+
+	li {
+		margin-top: 0.4375rem;
+	}
+
+	.inner {
+		padding-left: 0.875rem;
+	}
+
+	a {
+		display: block;
+		color: var(--muted);
+		font-size: 0.875rem;
+		line-height: 1.4;
+		text-decoration: none;
+	}
+
+	a:hover,
+	a[aria-current] {
+		color: var(--ink);
+	}
+
+	a[aria-current] {
+		font-weight: 600;
+	}
+
+	@media (min-width: 78rem) {
+		.sections {
+			display: block;
+			position: sticky;
+			top: 0;
+			max-height: 100dvh;
+			padding-block: clamp(1.75rem, 4vw, 3rem) 3rem;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scrollbar-width: thin;
+			scrollbar-color: var(--line-strong) transparent;
+		}
+	}
+
+	@media print {
+		.sections {
+			display: none;
+		}
+	}
+</style>

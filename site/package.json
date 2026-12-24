@@ -1,0 +1,40 @@
+{
+	"name": "kalamu-site",
+	"description": "The website and guide of Kalamu: https://kalamu.frederickmadore.com",
+	"license": "MIT",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": "^22.23.4 || ^24.0.0"
+	},
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build && pagefind --site dist",
+		"preview": "astro preview",
+		"check": "astro check",
+		"test": "node scripts/check.ts"
+	},
+	"dependencies": {
+		"@astrojs/markdown-satteri": "^0.5.1",
+		"@fontsource-variable/instrument-sans": "^5.3.1",
+		"@fontsource-variable/source-serif-4": "^5.3.2",
+		"@fontsource/ibm-plex-mono": "^5.3.2",
+		"astro": "^7.5.3",
+		"satteri": "^0.11.7",
+		"sharp": "^0.35.6"
+	},
+	"devDependencies": {
+		"@astrojs/check": "^0.9.12",
+		"@fontsource/instrument-sans": "^5.3.1",
+		"@fontsource/source-serif-4": "^5.3.2",
+		"@types/node": "^24.19.5",
+		"pagefind": "^1.6.0",
+		"satori": "^0.67.1",
+		"schema-dts": "^2.1.0",
+		"typescript": "^6.0.3"
+	},
+	"overrides": {
+		"css-what": "^8.1.0",
+		"domutils": "^4.1.2"
+	}
+}

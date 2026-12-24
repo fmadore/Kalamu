@@ -1,0 +1,147 @@
+---
+// A draft's quotations against their source, one above the other as the app shows them: the words
+// that differ underlined, the verdict in the app's own words.
+import { QUOTATIONS, type Text } from '../../data/quotations.ts';
+import { appWords } from '../../i18n.ts';
+import type { Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+	words: {
+		cited: (page: number) => string;
+		otherPage: (cited: number, found: number) => string;
+		caption: string;
+	};
+}
+
+const { language, words } = Astro.props;
+const { quotations: app } = appWords(language);
+const [open, close] = language === 'fr' ? ['«\u00a0', '\u00a0»'] : ['“', '”'];
+const sides = (draft: Text, source?: Text): [string, Text][] =>
+	source
+		? [
+				[app.yours, draft],
+				[app.source, source]
+			]
+		: [[app.yours, draft]];
+---
+
+<figure class="quotations">
+	<ol>
+		{QUOTATIONS.map((q) => (
+			<li>
+				<div class="verdict">
+					<h3>{app.verdicts[q.verdict]}</h3>
+					<p>{app.verdictHints[q.verdict]}</p>
+				</div>
+				<div class="sides">
+					{sides(q.draft, q.verdict === 'exact' ? undefined : q.source).map(([side, text]) => (
+						<div>
+							<p class="side">{side}</p>
+							<p class="text" lang="en">
+								{open}
+								{text.map((part) => (typeof part === 'string' ? part : <b>{part[0]}</b>))}
+								{close}
+							</p>
+						</div>
+					))}
+					{q.found && q.found !== q.cited && (
+						<p class="page">
+							<mark>{words.otherPage(q.cited, q.found)}</mark>
+						</p>
+					)}
+				</div>
+			</li>
+		))}
+	</ol>
+	<figcaption set:html={words.caption} />
+</figure>
+
+<style>
+	.quotations {
+		border: 1px solid var(--line-strong);
+		background: var(--raised);
+	}
+
+	li {
+		display: grid;
+		gap: 0.75rem 2rem;
+		padding: 1.25rem 1.5rem 1.375rem;
+		border-top: 1px solid var(--line);
+	}
+
+	li:first-child {
+		border-top: 0;
+	}
+
+	h3 {
+		font: 500 1.3125rem/1.35 var(--serif);
+	}
+
+	.verdict p {
+		color: var(--secondary);
+		font-size: 0.9375rem;
+	}
+
+	.sides {
+		display: grid;
+		gap: 0.625rem;
+		align-content: start;
+	}
+
+	.sides > div {
+		display: grid;
+		gap: 0 1.25rem;
+	}
+
+	.side {
+		color: var(--muted);
+		font-size: 0.9375rem;
+		line-height: 1.8rem;
+	}
+
+	.text {
+		font: 400 1.125rem/1.6 var(--serif);
+	}
+
+	/* As the app marks a word that differs. */
+	.text b {
+		font-weight: 600;
+		text-decoration: underline 1.5px;
+		text-underline-offset: 0.25em;
+	}
+
+	.page {
+		font-size: 0.9375rem;
+	}
+
+	mark {
+		padding: 0.125em 0.375em;
+		border-radius: 2px;
+		background: var(--marker);
+		color: var(--on-marker);
+	}
+
+	figcaption {
+		padding: 0.875rem 1.5rem;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	@media (min-width: 40rem) {
+		.sides > div {
+			grid-template-columns: 7rem minmax(0, 1fr);
+		}
+
+		.page {
+			padding-left: 8.25rem;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		li {
+			grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+		}
+	}
+</style>

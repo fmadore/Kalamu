@@ -1,0 +1,148 @@
+---
+// The workflows that come with the app, step by step, in its own words
+// (src/lib/i18n/en/workflows.ts). Each waits for its first step to be checked, as
+// `example_workflow` builds them (crates/engine/src/starts/examples.rs).
+import { appWords } from '../../i18n.ts';
+import type { Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+	/** How many the caption says there are. */
+	number: number;
+	caption: string;
+}
+
+const { language, number, caption } = Astro.props;
+const { examples, diagram } = appWords(language).workflows;
+const all = Object.values(examples);
+if (all.length !== number) {
+	throw new Error(`The features page says ${number} workflows; the app has ${all.length}`);
+}
+---
+
+<figure class="workflows">
+	<ul>
+		{all.map(({ name, steps: [first, ...rest] }) => (
+			<li>
+				<h3>{name}</h3>
+				<ol>
+					<li>{first}</li>
+					<li class="check">
+						<mark>{diagram.check}</mark>
+					</li>
+					{rest.map((step) => (
+						<li>{step}</li>
+					))}
+				</ol>
+			</li>
+		))}
+	</ul>
+	<figcaption set:html={caption} />
+</figure>
+
+<style>
+	.workflows {
+		margin-top: 2.5rem;
+		border: 1px solid var(--line-strong);
+		background: var(--raised);
+	}
+
+	ul {
+		padding-inline: 1.25rem;
+	}
+
+	ul > li {
+		padding-block: 1rem 1.125rem;
+	}
+
+	ul > li + li {
+		border-top: 1px solid var(--line);
+	}
+
+	h3 {
+		font: 500 1.125rem/1.45 var(--serif);
+		text-wrap: pretty;
+	}
+
+	ol {
+		margin-top: 0.5rem;
+		color: var(--secondary);
+		font-size: 0.9375rem;
+	}
+
+	/* The line that leads from a step to the next. */
+	ol li {
+		position: relative;
+		padding: 0.1875rem 0 0.1875rem 1.125rem;
+	}
+
+	ol li::before {
+		position: absolute;
+		inset: 0 auto 0 0;
+		border-left: 1px solid var(--control-line);
+		content: '';
+	}
+
+	ol li:first-child::before {
+		top: 0.875rem;
+	}
+
+	ol li:last-child::before {
+		bottom: calc(100% - 0.9375rem);
+	}
+
+	ol li::after {
+		position: absolute;
+		top: calc(0.9375rem - 2px);
+		left: -2px;
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: var(--control-line);
+		content: '';
+	}
+
+	mark {
+		padding: 0.0625rem 0.3125rem;
+		background: var(--marker);
+		color: var(--on-marker);
+	}
+
+	figcaption {
+		padding: 0.75rem 1.25rem;
+		border-top: 1px solid var(--line-strong);
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	@media (min-width: 52rem) {
+		ol {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			row-gap: 0.25rem;
+		}
+
+		ol li {
+			padding: 0;
+		}
+
+		ol li + li {
+			padding-left: 2.75rem;
+		}
+
+		ol li::before,
+		ol li:first-child::before,
+		ol li:last-child::before {
+			inset: 50% auto auto 0.625rem;
+			width: 1.5rem;
+			border-top: 1px solid var(--control-line);
+			border-left: 0;
+		}
+
+		ol li:first-child::before,
+		ol li::after {
+			content: none;
+		}
+	}
+</style>

@@ -399,6 +399,63 @@ catalogue on three stand-in computers, and `mockChoices.test.ts` asks the same o
 data. A rule changed in Rust and not in `mockChoices.ts` fails `npm test`; run `cargo test`,
 commit the file, then bring `mockChoices.ts` to it.
 
+## The website
+
+[kalamu.frederickmadore.com](https://kalamu.frederickmadore.com/), the guide included, is made
+from `site/` by [Astro](https://astro.build/), into plain HTML files that GitHub Pages serves
+([decision](decisions/2026-12-24-the-website-leaves-jekyll.md)). It has its own packages; Node
+22.23.4 or later is enough.
+
+```bash
+cd site && npm ci && npm run dev
+```
+
+This serves it at `http://localhost:4321` and shows each change at once, except the search, whose
+index is made by the build.
+
+| To change | Edit |
+| --- | --- |
+| A chapter of the guide | `docs/guide/` and `docs/guide/fr/`, under the same name |
+| The privacy policy, the release notes, the output formats | `docs/privacy.md`, `docs/releases.md`, `docs/formats.md` |
+| The home page, the features, the download and about pages, a page for one kind of source | Its words in `site/src/copy/en/` and `fr/`; its layout in `site/src/components/` |
+| The title and description of a page, for search engines | `site/src/copy/meta.ts`; for a chapter or a document, the lines at the top of its Markdown |
+| The order of the chapters | `site/src/guide/chapters.ts` |
+| The address of a page, in each language | `site/src/paths.ts` |
+
+A new chapter is a file in each language and a line in `chapters.ts`; a new page starts as a name
+in `paths.ts`, and the checks below say what it still lacks. The addresses that released versions
+of Kalamu open never change (`KEPT` in `site/scripts/check.ts`), and a section moved to another
+chapter goes into `site/src/guide/moved.json`, so that a link to it still arrives.
+
+The Markdown stays plain, for GitHub shows it too. A chapter starts with its `title`, a `lede`
+and a `description` of 80 to 170 characters, with `nav` for a shorter name in the list of
+chapters. A picture followed by a line in italics is a figure with its caption.
+`## Heading {#anchor}` gives a heading an anchor of its own.
+
+What the app already says, the site reads there rather than repeat: the models with their prices
+and languages (`crates/catalog/catalog.json`), the ready-made prompts
+(`crates/prompts/src/defaults.rs`), the glossary, the shortcuts and the interface's labels
+(`src/lib/`), the version to download (`latest_version`, so never one still to be published). A
+change to the app can therefore stop the site's build, which is why `site.yml` runs on every pull
+request.
+
+```bash
+npm run check && npm run build && npm test
+```
+
+in `site/` checks the types, builds the site in `site/dist/`, then reads it: every link and anchor,
+each page's title, description and other language, both languages alike, nothing asked of another
+host. From the root, `npm run test:site` opens the built pages in Chromium: axe in both themes, a
+phone 320 pixels wide, and each part a visitor can use.
+
+The app's screens on the site's own pages are taken from the preview with sample data, in both
+languages and both themes. `npm run screenshots:site`, from the root, takes them again
+(`site/src/assets/app/`), or those of one scene with `-- --scene new-job`; the guide's own
+pictures are the store's and those of `docs/guide/images/`.
+
+`.github/workflows/site.yml` publishes `main`. It needs **Settings → Pages → Source: GitHub
+Actions** in the repository, where the domain is set too.
+
 ## The model list
 
 `crates/catalog/catalog.json` is read by every installed copy from `main`, so a merge reaches
@@ -534,8 +591,8 @@ git tag v1.0.0-rc1 && git push origin v1.0.0-rc1
    candidate (`rc2`, and so on).
 4. Write the release notes in `docs/release-<x.y.z>.md`: they become the release's body,
    followed by [checking-downloads.md](checking-downloads.md) with the version filled in. Add
-   the new version to [docs/releases.md](releases.md) and update `softwareVersion` in
-   `docs/index.html` and `docs/fr/index.html`. They
+   the new version to [docs/releases.md](releases.md), in the same shape as the others, which
+   the website reads. They
    may be merged after the candidate: what changes only documentation does not need a new one.
    If the day has moved, set `date-released` in `CITATION.cff` to the day the release goes out
    in the same way: the gate counts that file as documentation, and `prepare` refuses a final
@@ -556,7 +613,7 @@ git tag v1.0.0 && git push origin v1.0.0
    `crates/catalog/catalog.json` to its version and `updated` to the day, raise `revision` by
    one, and merge. Copies installed from the releases page (not the Store apps) read it at
    their next refresh and say that the new version is out, with a link to its page here
-   ([decision](decisions/2026-11-10-shell.md)). Only a plain version (`1.6.0`) is read; the
+   ([decision](decisions/2026-11-10-shell.md)). The website's download buttons follow it too. Only a plain version (`1.6.0`) is read; the
    app never names one before its release is public, since the link is made from the number.
    The run's *Homebrew cask* job has already pointed the Homebrew cask at the new disk image
    ([winget and Homebrew](#kalamu-through-winget-and-homebrew)); check that the tap's *Tests*
@@ -569,8 +626,8 @@ final tag finds them again. Their drafts can be deleted.
 
 `prepare` refuses a final tag (`vX.Y.Z`, no hyphen) before any build time is spent unless a
 candidate of the same version, `vX.Y.Z-rcN`, points at the tag's commit, or at an ancestor of it
-whose later commits change only files under `docs/`, Markdown files at the repository's root and
-`CITATION.cff` ([decision](decisions/2026-11-25-release-gate.md),
+whose later commits change only files under `docs/` and `site/`, Markdown files at the
+repository's root and `CITATION.cff` ([decision](decisions/2026-11-25-release-gate.md),
 [CITATION.cff](decisions/2026-11-28-citing-and-contributing.md)). The refusal names each candidate it
 weighed, the commits since it and the files they changed. The rule is
 `scripts/release-gate.sh`, run in a clone with every tag; `bash scripts/release-gate.test.sh`
@@ -706,8 +763,8 @@ A DOI for each release is the maintainer's to set up, once:
    fails while the three disagree. Until then nothing is shown, never a placeholder.
 5. In the README, replace the comment that marks the DOI badge under *How to cite* with
    Zenodo's badge for the concept DOI (Zenodo's record → the DOI badge → Markdown), and add the
-   DOI to the citation and the BibTeX entry there. The website's footer may carry the same
-   badge.
+   DOI to the citation and the BibTeX entry there. The website reads it from
+   `src/lib/citation.ts`.
 
 The concept DOI is the one the app and the README carry, because a version's own DOI exists
 only after its release is published, so it can never be built into that version. A researcher

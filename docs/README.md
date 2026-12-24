@@ -4,13 +4,12 @@
 
 | Document | What it covers |
 | --- | --- |
-| [Home page](index.html) | The public home page at [kalamu.frederickmadore.com](https://kalamu.frederickmadore.com/): one self-contained HTML file with its fonts and pictures in `assets/home/`, its wording taken from the [store listing](store-listing.md) and the README, its screenshots from `store/screenshots/`; change those first, then the page. The French version is [fr/index.html](fr/index.html), with the same styles and script and its text from the French store listing and `src/lib/i18n/fr/` |
-| [Guide](guide/index.md) | How to use Kalamu, chapter by chapter; published at [kalamu.frederickmadore.com/guide](https://kalamu.frederickmadore.com/guide/) in the home page's look (`_layouts/guide.html`, `_includes/`, `assets/site.css`); in French in [guide/fr](guide/fr/index.md), published at [kalamu.frederickmadore.com/guide/fr](https://kalamu.frederickmadore.com/guide/fr/), the same layout listing each language's chapters and quoting the interface's own French labels |
-| Search engines | The site is served at its own domain (`CNAME`). `_includes/seo.html` gives the guide, the release notes and the privacy policy their address, the other language and link previews; the two home pages write the same tags in their own markup, with the app described for search engines (schema.org). [sitemap.xml](sitemap.xml) lists the home pages, the guide, the release notes and the privacy policy, never the developers' documents; [robots.txt](robots.txt) points to it. A new public page goes into the sitemap. The icons are the app's own (`src-tauri/icons/`): `favicon.ico` is its `icon.ico`, `apple-touch-icon.png` and `assets/home/icon-192.png` are `source.png` scaled; every page links them with `assets/home/mark.svg` |
-| [Release notes (site)](releases.md) | Public release history at [kalamu.frederickmadore.com/releases.html](https://kalamu.frederickmadore.com/releases.html), laid out with `_layouts/page.html` and linking each version to GitHub Releases for downloads and checksums |
+| Website | [kalamu.frederickmadore.com](https://kalamu.frederickmadore.com/), in English and French, made from [`site/`](../site) with the guide, the release notes, the privacy policy and the output formats; [how to change it](development.md#the-website) |
+| [Guide](guide/index.md) | How to use Kalamu, chapter by chapter; published at [kalamu.frederickmadore.com/guide](https://kalamu.frederickmadore.com/guide/), in French at [kalamu.frederickmadore.com/guide/fr](https://kalamu.frederickmadore.com/guide/fr/) ([its Markdown](guide/fr/index.md)), quoting the interface's own labels in each language |
+| [Release notes](releases.md) | The public history of versions, at [kalamu.frederickmadore.com/releases.html](https://kalamu.frederickmadore.com/releases.html), each linked to its page on GitHub for the downloads and checksums |
 | [Specification](specification.md) | What the app must do, and why: tasks, review, comparison, resuming, privacy |
-| [Output formats](formats.md) | Every export format and `provenance.json` |
-| [Privacy policy](privacy.md) | What the app sends, to whom, and what it keeps; published for the Store listing in the same look (`_layouts/page.html`) |
+| [Output formats](formats.md) | Every export format and `provenance.json`; published at [kalamu.frederickmadore.com/formats.html](https://kalamu.frederickmadore.com/formats.html) |
+| [Privacy policy](privacy.md) | What the app sends, to whom, and what it keeps; published at [kalamu.frederickmadore.com/privacy](https://kalamu.frederickmadore.com/privacy), the address the store listings give |
 
 ## Plans and decisions
 

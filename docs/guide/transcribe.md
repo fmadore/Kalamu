@@ -1,0 +1,113 @@
+---
+title: Transcribe recordings and videos
+nav: Transcribe
+lede: Who speaks, when, and what they say, from a recording, a video file or a YouTube link.
+description: Transcribe interviews and video files with speakers and timestamps, online or offline, spell names right, and read YouTube videos with sound and picture.
+---
+
+[Français](fr/transcribe.md)
+
+## Recordings and video files
+
+**Transcribe audio** takes the recordings and video files on your computer (MP3, M4A, WAV, MP4,
+MOV, WebM, MKV, AVI, MPEG) and returns the text with speakers and timestamps. It skips silence and
+music. The work is done online, or on your own computer with **Whisper**, **Cohere Transcribe 2** or
+**GigaAM**; download **Speaker labelling** as well and all three can tell the speakers apart.
+[Working offline](offline.md#what-runs-offline) says which languages each one knows.
+
+In the review, the player follows the text: choose a line to hear it. Under **Speakers**, below the
+transcript, give each speaker their real name once, for the whole recording.
+
+![A transcript with speakers and timestamps beside the audio player](../store/screenshots/windows/en/06-transcript.png)
+*A transcript: speakers, timestamps, and the recording to listen to while you check.*
+
+Three online models are made only for speech:
+
+| Model | Speakers | Timestamps | Billed by |
+| --- | --- | --- | --- |
+| **Gemini Transcribe 1** (Google) | Yes | Yes | The tokens it reads and writes |
+| **Voxtral** (Mistral) | Yes | Yes | The minute |
+| **GPT Transcribe** (OpenAI) | No | No, so no subtitles | The minute |
+
+They take no prompt, since a plain transcript needs none. When you leave the language for them to
+detect, Gemini Transcribe 1 and Voxtral say which one they heard. When you choose a language for
+Gemini Transcribe 1, Kalamu sends all its regional variants, for example European and Canadian
+French.
+
+Gemini's general models, such as Gemini Helium, transcribe too, and follow a [prompt](prompts.md)
+that you can read and change: **Interview or recording, transcribed** writes down what is said word
+for word, in the languages spoken.
+
+## Names and words to spell
+
+A model spells a name it has never seen the way it sounds. With Whisper, Gemini Transcribe 1, GPT
+Transcribe or Voxtral, New job offers **Names and words to spell**: people, places and terms as you
+write them, one on each line, or **Add the names in this project's dictionary**. They are hints. The
+model writes a name only when it hears it.
+
+Whisper reads your list on your computer. The others receive it with the recording: Gemini
+Transcribe 1 up to 1,000 terms, Voxtral the first 6,000 characters or so, GPT Transcribe with each
+part of the recording.
+
+## Long recordings
+
+A long recording is cut at pauses, sent in parts, and joined again into one transcript. New job
+counts the parts before you start (*Cut at pauses into 3 pieces of about 60 min*).
+
+- Parts last up to 20 minutes, or less where a model takes less: 12 minutes with Gemini Transcribe
+  1, which labels speakers in no more than 15.
+- **Speakers' labels may differ from one part to the next.** The person called *Speaker 1* at the
+  start may be *Speaker 2* later on. Giving real names in the review settles it.
+- With **Label speakers** off, Gemini Transcribe 1 is sent an hour at a time, so there are fewer
+  seams, at the same price. Pieces over 15 minutes go through Google's Files API and are deleted as
+  soon as the answer returns.
+
+Kalamu tells you when an answer looks wrong. If a model was asked for speakers and returned none,
+returned no text, or gave times that do not fit the recording, the review says so above the
+transcript, which is left as the model wrote it. An answer caught repeating itself is refused and
+asked for again.
+
+## In another language
+
+There are three ways to get a transcript in a language other than the one spoken:
+
+- **Transcribe, check, then translate.** This is the safest, because you correct the transcript
+  first. Choose **Use this text in a new job**, then **Translate it**. The translation keeps the
+  speakers and the times line by line, so it can be written as subtitles too.
+- **In one go, online.** With one of Gemini's general models, the prompt **Interview or recording,
+  translated into English** gives everything said in English, with speakers and timestamps. For
+  another language, duplicate the prompt and change the language it names.
+- **In one go, on your computer.** With Whisper Large v3, Small or Base, tick **Write it in
+  English**.
+
+In the last two, the words spoken are not written down: check the translation by listening.
+
+## YouTube videos
+
+**Read a YouTube video** takes the links of public videos and reads them with Gemini, sound and
+picture. Under the links, **What to ask of the video** offers five choices:
+
+- **Transcript**: what is said, with timestamps and speakers, as for a recording.
+- **Transcript with visual notes**: the transcript, with timed notes of what is seen (text on
+  screen, slides, a change of scene, a document shown), each on a line of its own that begins
+  with `[Visual: …]`. Subtitle files (SRT and VTT) leave the notes out; the other formats keep
+  them.
+- **Visual description**: what the video shows, scene by scene, with timestamps, the text on
+  screen and the people, places and organisations named. Useful when the picture is the source:
+  footage with little speech, a ceremony, a demonstration.
+- **Summary**: what is said and shown, its main parts with timestamps, so each point can be
+  checked against the video.
+- **Closed questions**: a saved question set of [Quick decision](quick-decision.md), asked with
+  Gemini Decision 2, which answers with probabilities and not with free text.
+
+The description and the summary are analyses: their answers come in fields, reviewed and exported
+as any analysis is. Each choice starts from a ready-made prompt that you can change like any other.
+
+Whatever you ask for, Google reads the video itself from its link, in one call. Nothing is
+downloaded to your computer, and the video is billed by its length. Reading YouTube links is a
+preview feature of Gemini, and it suits videos up to about two hours. A summary made from a
+transcript, in a workflow of two steps, costs less but sees only the words.
+
+In the review, the video plays from YouTube beside its transcript. On macOS and Linux, where
+YouTube's player does not play inside Kalamu, **Open on YouTube** opens it in your browser, and a
+click on a line opens it at that moment.

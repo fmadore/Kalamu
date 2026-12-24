@@ -15,6 +15,8 @@ export default defineConfig(
 			'crates/',
 			'target/',
 			'docs/',
+			// Astro's own project, checked by `astro check` (site/package.json).
+			'site/',
 			'.claude/'
 		]
 	},
@@ -35,6 +37,7 @@ export default defineConfig(
 						'eslint.config.js',
 						'playwright.config.ts',
 						'playwright.app.config.ts',
+						'playwright.site.config.ts',
 						'playwright.store.config.ts',
 						'playwright.timings.config.ts'
 					],

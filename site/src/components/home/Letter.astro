@@ -1,0 +1,572 @@
+---
+// The opening figure: a page of 1755, and what one model read on it, twice. A visitor does here
+// what Kalamu's review is for: look at the place on the page, take a reading or type their own.
+import { Picture } from 'astro:assets';
+import letter from '../../assets/letter-1755.jpg';
+import { DIFFERENCES, LINES, SCAN } from '../../data/letter.ts';
+import { appWords } from '../../i18n.ts';
+import type { Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+	words: {
+		scan: string;
+		firstReading: string;
+		secondReading: string;
+		differ: string;
+		look: string;
+		onThePage: string;
+		caption: string;
+	};
+}
+
+const { language, words } = Astro.props;
+const { review } = appWords(language);
+const opens = DIFFERENCES.findIndex((d) => d.opens);
+const opened = DIFFERENCES[opens]!;
+
+const percent = (n: number, of: number): string => `${((n / of) * 100).toFixed(2)}%`;
+const centre = ([left, top, right, bottom]: [number, number, number, number]): string =>
+	`--x:${((left + right) / 2 / SCAN.width).toFixed(4)};--y:${((top + bottom) / 2 / SCAN.height).toFixed(4)}`;
+let index = 0;
+
+/** A phone shows the scan 210vw wide, on a screen finer than the ink: a smaller file does. */
+const sizes = '(min-width: 64rem) 58vw, 160vw';
+---
+
+<figure class="letter" style={`--ratio:${(SCAN.width / SCAN.height).toFixed(5)}`} data-letter>
+	<div class="stage">
+		<div class="window">
+			<div class="sheet" style={centre(opened.box)}>
+				<Picture
+					src={letter}
+					formats={['avif', 'webp']}
+					widths={[720, 1080, 1440, 2000, 2832]}
+					{sizes}
+					alt={words.scan}
+					loading="eager"
+					fetchpriority="high"
+				/>
+				{DIFFERENCES.map(({ box: [left, top, right, bottom] }, i) => (
+					<span
+						class:list={['spot', { on: i === opens }]}
+						style={`left:${percent(left, SCAN.width)};top:${percent(top, SCAN.height)};width:${percent(right - left, SCAN.width)};height:${percent(bottom - top, SCAN.height)}`}
+						data-centre={centre([left, top, right, bottom])}
+					/>
+				))}
+			</div>
+		</div>
+	</div>
+
+	<div class="reading">
+		<div class="bar">
+			<span class="siglum">A</span>
+			<span class="which">{words.firstReading}</span>
+			<span class="count">
+				<i class="swatch"></i>
+				{review.differences(DIFFERENCES.length)}
+			</span>
+			<span class="steps live">
+				<button type="button" data-step="-1" aria-label={review.previousDifference}>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="m5 12 7-7 7 7M12 19V5"></path>
+					</svg>
+				</button>
+				<button type="button" data-step="1" aria-label={review.nextDifference}>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M12 5v14m7-7-7 7-7-7"></path>
+					</svg>
+				</button>
+			</span>
+		</div>
+
+		<ol class="lines" lang="fr">
+			{LINES.map((parts, line) => (
+				<li data-line={line + 2}>
+					{parts.map((part) => {
+						if (typeof part === 'string') return part;
+						const i = index++;
+						return (
+							<button
+								type="button"
+								class:list={['mark', { on: i === opens }]}
+								data-a={part.a}
+								data-b={part.b}
+								aria-current={i === opens ? 'true' : undefined}
+								set:text={part.a}
+							/>
+						);
+					})}
+				</li>
+			))}
+		</ol>
+
+		<div class="variants">
+			<p class="head">
+				<span>{words.differ}</span>{' '}
+				<span class="place mono">{review.differenceOf(opens + 1, DIFFERENCES.length)}</span>
+			</p>
+			<ul>
+				<li>
+					<span class="siglum" title={words.firstReading}>
+						A
+					</span>
+					<b lang="fr" data-reading="a">
+						{opened.a}
+					</b>
+					<span class="use in-text">{review.inUse}</span>
+				</li>
+				<li>
+					<span class="siglum" title={words.secondReading}>
+						B
+					</span>
+					<span lang="fr" data-reading="b">
+						{opened.b}
+					</span>
+					<button class="use live" type="button" data-use>
+						{review.useReading}
+					</button>
+				</li>
+			</ul>
+			<form class="live">
+				<input
+					type="text"
+					lang="fr"
+					autocomplete="off"
+					autocapitalize="off"
+					spellcheck="false"
+					aria-label={review.ownReading}
+					placeholder={review.ownReadingPlaceholder}
+				/>
+				<button type="submit">{review.apply}</button>
+			</form>
+			<p class="note" role="status" data-kept={review.readingKept} data-right={words.onThePage}>
+				{words.look}
+			</p>
+			<noscript>
+				<style is:inline>
+					.letter .live {
+						display: none !important;
+					}
+				</style>
+				<ul class="apparatus" lang="fr">
+					{LINES.flatMap((parts, line) =>
+						parts
+							.filter((part) => typeof part !== 'string')
+							.map((part) => (
+								<li>
+									{line + 2} {part.a} <i>A</i> : {part.b} <i>B</i>
+								</li>
+							))
+					)}
+				</ul>
+			</noscript>
+		</div>
+	</div>
+
+	<figcaption set:html={words.caption} />
+</figure>
+
+<style>
+	.letter {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		border-block: 1px solid var(--line);
+	}
+
+	/* The stage: the page is the brightest thing on it, in both themes. */
+	.stage {
+		position: relative;
+		background: var(--stage);
+		aspect-ratio: 4 / 3;
+	}
+
+	/* Measured by its own edges: a grid item stretched to its row has no height to give `cqh`. */
+	.window {
+		position: absolute;
+		inset: 0;
+		container-type: size;
+		overflow: hidden;
+	}
+
+	.sheet {
+		--k: 2.1;
+		--w: max(100cqw, 100cqh * var(--ratio));
+		--h: calc(var(--w) / var(--ratio));
+		position: absolute;
+		inset: 0 auto auto 0;
+		width: var(--w);
+		height: var(--h);
+		transform-origin: 0 0;
+		/* The place asked for in the middle, the sheet never leaving the stage's edges. */
+		transform: translate(
+				clamp(100cqw - var(--w) * var(--k), 50cqw - var(--w) * var(--k) * var(--x), 0px),
+				clamp(100cqh - var(--h) * var(--k), 50cqh - var(--h) * var(--k) * var(--y), 0px)
+			)
+			scale(var(--k));
+		transition: transform 520ms cubic-bezier(0.3, 0, 0.1, 1);
+	}
+
+	.sheet :global(picture),
+	.sheet :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	/* A highlighter on paper: the ink stays under it. */
+	.spot {
+		position: absolute;
+		border-radius: 3px;
+		background: #ffd84d;
+		mix-blend-mode: multiply;
+		opacity: 0.6;
+		transition: opacity 160ms ease-out;
+	}
+
+	.spot.on {
+		opacity: 1;
+	}
+
+	.reading {
+		display: flex;
+		flex-direction: column;
+		background: var(--raised);
+	}
+
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 3rem;
+		padding-inline: var(--gutter);
+		border-bottom: 1px solid var(--line);
+		color: var(--secondary);
+		font-size: 0.9375rem;
+	}
+
+	.siglum {
+		display: inline-grid;
+		place-items: center;
+		flex: none;
+		width: 1.375rem;
+		height: 1.375rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 4px;
+		color: var(--secondary);
+		font: 400 0.75rem/1 var(--mono);
+	}
+
+	.which {
+		color: var(--ink);
+		font-weight: 500;
+	}
+
+	/* On a phone, the line above the two readings counts them. */
+	.count {
+		display: none;
+	}
+
+	@media (min-width: 28rem) {
+		.count {
+			display: inline;
+		}
+	}
+
+	.swatch {
+		display: inline-block;
+		width: 0.75rem;
+		height: 0.75rem;
+		margin-right: 0.5rem;
+		border-radius: 2px;
+		background: var(--marker);
+		vertical-align: -0.0625rem;
+	}
+
+	.steps {
+		display: flex;
+		gap: 0.375rem;
+		margin-left: auto;
+	}
+
+	.steps button {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		padding: 0;
+		border: 1px solid var(--control-line);
+		border-radius: var(--radius);
+		background: var(--raised);
+		cursor: pointer;
+	}
+
+	.steps button:hover {
+		border-color: var(--ink);
+	}
+
+	.steps svg {
+		width: 1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.lines {
+		--size: clamp(1.0625rem, 0.9rem + 0.45vw, 1.25rem);
+		padding: 1.125rem var(--gutter) 1.375rem;
+		font: 400 var(--size) / 1.75 var(--serif);
+	}
+
+	.lines li {
+		position: relative;
+		padding-left: 1.75rem;
+	}
+
+	.lines li::before {
+		content: attr(data-line);
+		position: absolute;
+		left: 0;
+		color: var(--muted);
+		font: 400 0.75rem/1 var(--mono);
+		line-height: calc(1.75 * var(--size));
+	}
+
+	.mark {
+		margin: 0 -2px;
+		padding: 0.0625em 2px;
+		border: 0;
+		border-radius: 2px;
+		background: var(--marker);
+		color: var(--on-marker);
+		font: inherit;
+		line-height: 1.3;
+		cursor: pointer;
+	}
+
+	.mark.on,
+	.mark:hover {
+		box-shadow: 0 0 0 1.5px var(--ink);
+	}
+
+	.mark:focus-visible {
+		outline-offset: 3px;
+	}
+
+	/* The researcher's hand: blue, under the words, in place of the yellow. */
+	.mark.corrected {
+		background: none;
+		color: inherit;
+		text-decoration: underline 2px var(--hand);
+		text-underline-offset: 0.25em;
+	}
+
+	.variants {
+		margin-top: auto;
+		padding: 1rem var(--gutter) 1.25rem;
+		border-top: 1px solid var(--line);
+		background: var(--quiet);
+	}
+
+	.head {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		color: var(--secondary);
+		font-size: 0.9375rem;
+	}
+
+	.place {
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
+
+	.variants li {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 2.75rem;
+		border-bottom: 1px solid var(--line);
+		font: 400 1.1875rem/1.3 var(--serif);
+	}
+
+	.use {
+		padding: 0.375rem 0;
+		border: 0;
+		background: none;
+		color: var(--ink);
+		font: 500 0.9375rem/1.3 var(--sans);
+	}
+
+	button.use {
+		cursor: pointer;
+		text-decoration: underline 1px color-mix(in srgb, currentColor 45%, transparent);
+		text-underline-offset: 0.2em;
+	}
+
+	.in-text {
+		color: var(--muted);
+		font-weight: 400;
+	}
+
+	form {
+		display: flex;
+		gap: 0.5rem;
+		margin-top: 0.875rem;
+	}
+
+	input {
+		flex: 1;
+		min-width: 0;
+		height: 2.5rem;
+		padding: 0 0.75rem;
+		border: 1px solid var(--control-line);
+		border-radius: var(--radius);
+		background: var(--raised);
+		font: 400 1.125rem/1 var(--serif);
+	}
+
+	input::placeholder {
+		color: var(--muted);
+		opacity: 1;
+	}
+
+	form button {
+		height: 2.5rem;
+		padding: 0 1rem;
+		border: 1px solid var(--control-line);
+		border-radius: var(--radius);
+		background: var(--raised);
+		font-weight: 500;
+		font-size: 0.9375rem;
+		cursor: pointer;
+	}
+
+	form button:hover {
+		border-color: var(--ink);
+	}
+
+	.note {
+		min-height: 1.5rem;
+		margin-top: 0.625rem;
+		color: var(--secondary);
+		font-size: 0.9375rem;
+		line-height: 1.5;
+	}
+
+	.apparatus li {
+		display: block;
+		min-height: 0;
+		border: 0;
+		font-size: 1rem;
+	}
+
+	figcaption {
+		padding: 0.875rem var(--gutter);
+		color: var(--muted);
+		font-size: 0.9375rem;
+		line-height: 1.5;
+	}
+
+	@media (min-width: 64rem) {
+		.letter {
+			grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+		}
+
+		.stage {
+			aspect-ratio: auto;
+			min-height: 34rem;
+		}
+
+		.sheet {
+			--k: 1;
+		}
+
+		.sheet.close {
+			--k: 1.9;
+		}
+
+		.reading {
+			border-left: 1px solid var(--line);
+		}
+
+		.bar,
+		.lines,
+		.variants {
+			padding-left: 2rem;
+			padding-right: var(--edge);
+		}
+
+		figcaption {
+			grid-column: 1 / -1;
+			padding-inline: var(--edge);
+			border-top: 1px solid var(--line);
+		}
+	}
+</style>
+
+<script>
+	for (const figure of document.querySelectorAll<HTMLElement>('[data-letter]')) {
+		const one = <T extends Element>(selector: string): T => figure.querySelector<T>(selector)!;
+		const marks = [...figure.querySelectorAll<HTMLButtonElement>('.mark')];
+		const spots = [...figure.querySelectorAll<HTMLElement>('.spot')];
+		const sheet = one<HTMLElement>('.sheet');
+		const place = one<HTMLElement>('.place');
+		const field = one<HTMLInputElement>('input');
+		const note = one<HTMLElement>('.note');
+		const readings = {
+			a: one<HTMLElement>('[data-reading="a"]'),
+			b: one<HTMLElement>('[data-reading="b"]')
+		};
+		const of = place.textContent!.replace(/^\d+/, '').trimStart();
+		let now = marks.findIndex((mark) => mark.classList.contains('on'));
+
+		const show = (next: number, look: boolean): void => {
+			now = (next + marks.length) % marks.length;
+			marks.forEach((mark, i) => {
+				mark.classList.toggle('on', i === now);
+				if (i === now) mark.setAttribute('aria-current', 'true');
+				else mark.removeAttribute('aria-current');
+				spots[i]!.classList.toggle('on', i === now);
+			});
+			const mark = marks[now]!;
+			readings.a.textContent = mark.dataset.a!;
+			readings.b.textContent = mark.dataset.b!;
+			place.textContent = `${now + 1} ${of}`;
+			field.value = '';
+			note.textContent = '';
+			if (!look) return;
+			// Closer on the page, from the sharpest copy.
+			sheet.querySelector('img')!.sizes = '2832px';
+			sheet.style.cssText = spots[now]!.dataset.centre!;
+			sheet.classList.add('close');
+		};
+
+		const correct = (words: string): void => {
+			const mark = marks[now]!;
+			const own = words !== mark.dataset.a;
+			mark.textContent = words;
+			mark.classList.toggle('corrected', own);
+			note.textContent = !own
+				? ''
+				: mark.dataset.a!.includes('20') && /44/.test(words)
+					? `${note.dataset.right} ${note.dataset.kept}`
+					: note.dataset.kept!;
+		};
+
+		marks.forEach((mark, i) => mark.addEventListener('click', () => show(i, true)));
+		for (const step of figure.querySelectorAll<HTMLButtonElement>('[data-step]')) {
+			step.addEventListener('click', () => show(now + Number(step.dataset.step), true));
+		}
+		one<HTMLButtonElement>('[data-use]').addEventListener('click', () =>
+			correct(marks[now]!.dataset.b!)
+		);
+		one<HTMLFormElement>('form').addEventListener('submit', (event) => {
+			event.preventDefault();
+			if (field.value.trim()) correct(field.value.trim());
+		});
+	}
+</script>

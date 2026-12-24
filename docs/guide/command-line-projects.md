@@ -1,10 +1,8 @@
 ---
-layout: guide
 title: Projects from the command line
-nav: "Command line: projects"
-order: 14
+nav: Projects
 lede: Organise a project's documents, save it as one file, search its text by words or by meaning, describe its sources, reconcile its names and write pseudonymised copies, from a terminal.
-description: kalamu-cli projects, its search, search by meaning, themes, descriptions, dictionary, pseudonyms and screening, and export profiles.
+description: "Organise, search and describe a project from a terminal with kalamu-cli projects: themes, dictionary, pseudonyms, screening and export profiles."
 ---
 
 [Français](fr/command-line-projects.md)
@@ -188,7 +186,7 @@ an article to draw them again (six digits at most). `--remove` is **Remove the s
 ## Searching a project
 
 These do what a project's **Search** tab does, on the same index and vectors: a search made here
-shows the same passages in the app ([Search a project](projects.md#search-a-project)).
+shows the same passages in the app ([Search a project](search.md)).
 
 ### By words (`projects search`)
 
@@ -227,7 +225,7 @@ lost.
 
 `projects concordance` lists every place a word stands with the words around it, then how often it
 occurs by document, by year and by decade, as **Words in context** does
-([A word in context](projects.md#a-word-in-context)). Nothing is sent.
+([A word in context](search.md#a-word-in-context)). Nothing is sent.
 
 ```bash
 kalamu-cli projects concordance interviews "imam*" --context 10 --order after
@@ -247,7 +245,7 @@ kalamu-cli projects concordance interviews laïcité --export laicite.xlsx --exp
 
 `projects quotation` looks for one quotation, and `projects check-draft` for every one of a Word
 draft, which is only read. Each is said to be exact, close, different or not found, with its place
-and the words that differ ([Check your quotations](projects.md#check-your-quotations)). Nothing is
+and the words that differ ([Check your quotations](search.md#check-your-quotations)). Nothing is
 sent.
 
 ```bash
@@ -274,7 +272,7 @@ kalamu-cli projects timeline interviews --collection "First visit" --tag market 
 ### By meaning (`projects meaning`)
 
 `projects meaning` is the **Search by** › **Meaning** set-up and search
-([Search by meaning, and the map](projects.md#search-by-meaning-and-the-map)). A model turns each
+([Search by meaning, and the map](search.md#search-by-meaning-and-the-map)). A model turns each
 passage of the project into numbers once, when you prepare the text, and then each question you ask.
 
 ```bash
@@ -311,7 +309,7 @@ The app asks once per project before sending its text (**Agree to send it**) and
 project kept on this computer is refused any model that would send its text (exit `5`).
 
 **An answer from the passages.** `ask --answer-with <MODEL>` then does **Write an answer from these
-passages** with that model ([An answer from the passages found](projects.md#an-answer-from-the-passages-found)):
+passages** with that model ([An answer from the passages found](search.md#an-answer-from-the-passages-found)):
 the passages found are sent to it, its estimate is printed first, then the answer, each sentence with
 the passages it rests on; only what Kalamu could check word for word is shown. `--estimate` stops
 after the estimate, but the question is still searched, and so still sent to the search's model when
@@ -326,7 +324,7 @@ kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with 
 
 `projects themes` lists the **Themes** tab's matrix: each theme with the interviews that raise it
 and its quotations, then the guide's themes absent from some interviews
-([Themes across interviews](projects.md#themes-across-interviews-and-analytic-memos)).
+([Themes across interviews](themes.md)).
 
 ```bash
 kalamu-cli projects themes interviews
@@ -365,7 +363,7 @@ English. So the same synthesis or brief asked in the app and here is paid for on
 
 `projects describe` shows a document's **Source and fieldwork description**, or, with `--shared`,
 the parts its project's documents share (**Shared by its documents**), which a document's own
-replace ([Describe your sources](projects.md#describe-your-sources)). `--set PART=VALUE` writes a
+replace ([Describe your sources](describe-sources.md)). `--set PART=VALUE` writes a
 part and `--clear PART` empties one, each repeated; the other parts stay as they were. The
 provenance of results already written is written again, as **Save description** does.
 
@@ -387,7 +385,7 @@ conditions**), `interview_languages` (**Languages spoken**), `interpreter` (**In
 ### Descriptions from a bibliography file (`projects references`)
 
 `projects references` is **Fill descriptions from Zotero**
-([Fill descriptions from Zotero](projects.md#fill-descriptions-from-zotero)): a BibTeX, RIS or CSL
+([Fill descriptions from Zotero](describe-sources.md#fill-descriptions-from-zotero)): a BibTeX, RIS or CSL
 JSON file exported from Zotero is read on this computer and matched to the project's documents, by
 an attachment's file name, then by title. Nothing is sent.
 
@@ -417,7 +415,7 @@ kalamu-cli projects references interviews forget "Interview 3"                  
 ## The dictionary and pseudonyms
 
 These do what a project's **Dictionary** and its **Pseudonyms** do
-([The dictionary](projects.md#the-dictionary)). Only `dictionary propose` and `pseudonyms analyse`
+([The dictionary](dictionary.md)). Only `dictionary propose` and `pseudonyms analyse`
 send anything.
 
 ### The dictionary (`projects dictionary`)
@@ -485,7 +483,7 @@ kalamu-cli projects dictionary interviews proposals forget 6b2d                 
 ### Pseudonyms
 
 `projects pseudonyms` lists the rows given a replacement (**Replace with**)
-([Pseudonyms](projects.md#pseudonyms)).
+([Pseudonyms](dictionary.md#pseudonyms)).
 
 ```bash
 kalamu-cli projects pseudonyms interviews                                       # the replacements

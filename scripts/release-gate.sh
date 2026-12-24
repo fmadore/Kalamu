@@ -51,15 +51,16 @@ if ! commit=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}"); then
 fi
 
 # What may change between a candidate and the final tag without a new candidate: the
-# documentation folder (release notes, test-pass results, the guide), the Markdown files at
-# the repository's root, and CITATION.cff, whose date-released is set to the day the release
-# goes out (scripts/check-version-files.sh). Not Markdown elsewhere: the default prompts
+# documentation folder (release notes, test-pass results, the guide), the website (site/, of
+# which nothing goes into the app), the Markdown files at the repository's root, and
+# CITATION.cff, whose date-released is set to the day the release goes out
+# (scripts/check-version-files.sh). Not Markdown elsewhere: the default prompts
 # (crates/prompts/defaults) are Markdown compiled into the app.
 documentation_only() {
   local path
   while IFS= read -r -d '' path; do
     case $path in
-      docs/* | CITATION.cff) ;;
+      docs/* | site/* | CITATION.cff) ;;
       */*) return 1 ;;
       *.md) ;;
       *) return 1 ;;
@@ -71,7 +72,7 @@ files_outside_documentation() {
   local path
   while IFS= read -r -d '' path; do
     case $path in
-      docs/* | CITATION.cff) ;;
+      docs/* | site/* | CITATION.cff) ;;
       */*) echo "    $path" ;;
       *.md) ;;
       *) echo "    $path" ;;

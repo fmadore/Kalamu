@@ -1,0 +1,61 @@
+---
+// How a page opens: what it is about, a sentence or two, and beside them what to do next.
+interface Props {
+	heading: string;
+	lede: string;
+}
+
+const { heading, lede } = Astro.props;
+---
+
+<section class="wide opening">
+	<h1>{heading}</h1>
+	<div class="under">
+		<p class="lede" set:html={lede} />
+		<div class="next">
+			<slot />
+		</div>
+	</div>
+</section>
+
+<style>
+	.opening {
+		padding-block: clamp(1.75rem, 1rem + 2.4vw, 3rem) clamp(1.5rem, 1rem + 1.4vw, 2.25rem);
+	}
+
+	/* The first part of a page opens it as much as its heading does. */
+	.opening + :global(.part) {
+		padding-top: clamp(2.25rem, 1.5rem + 2.4vw, 3.5rem);
+	}
+
+	h1 {
+		max-width: 24em;
+	}
+
+	.under {
+		display: grid;
+		gap: 1.5rem 4rem;
+		margin-top: 1rem;
+	}
+
+	.lede {
+		max-width: 43rem;
+	}
+
+	.next > :global(p) {
+		margin-top: 0.5rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	@media (min-width: 60rem) {
+		.under {
+			grid-template-columns: 1fr auto;
+			align-items: start;
+		}
+
+		.next {
+			text-align: right;
+		}
+	}
+</style>

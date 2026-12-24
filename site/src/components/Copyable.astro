@@ -1,0 +1,88 @@
+---
+// Something to take into a terminal or a bibliography, with a button that copies it.
+import { guideWords } from '../copy/guide.ts';
+import type { Language } from '../paths.ts';
+
+interface Props {
+	language: Language;
+	text: string;
+	/** Read as a sentence, not as code. */
+	prose?: boolean;
+}
+
+const { language, text, prose } = Astro.props;
+const { copy, copied } = guideWords[language];
+---
+
+<div class="copyable">
+	{prose ? (
+		<p class="text" set:html={text} />
+	) : (
+		<pre class="text" tabindex="0"><code>{text}</code></pre>
+	)}
+	<button type="button" data-copied={copied} hidden>
+		{copy}
+	</button>
+</div>
+
+<script>
+	import { copies } from '../scripts/copy.ts';
+
+	for (const button of document.querySelectorAll<HTMLButtonElement>('.copyable button')) {
+		const text = button.previousElementSibling?.textContent ?? '';
+		copies(button, text, button.dataset.copied ?? '');
+		button.hidden = false;
+	}
+</script>
+
+<style>
+	.copyable {
+		display: grid;
+		align-items: start;
+		border: 1px solid var(--line-strong);
+		background: var(--raised);
+	}
+
+	.text {
+		overflow-x: auto;
+		margin: 0;
+		padding: 0.875rem 1.125rem;
+		color: var(--ink);
+	}
+
+	p.text {
+		overflow-wrap: anywhere;
+		font: 400 1.125rem/1.6 var(--serif);
+	}
+
+	pre {
+		line-height: 1.6;
+	}
+
+	button {
+		justify-self: end;
+		margin: 0 0.5rem 0.5rem;
+		padding: 0.25rem 0.625rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 5px;
+		background: var(--raised);
+		color: var(--secondary);
+		font-size: 0.875rem;
+		cursor: pointer;
+	}
+
+	button:hover {
+		border-color: var(--control-line);
+		color: var(--ink);
+	}
+
+	@media (min-width: 40rem) {
+		.copyable {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+
+		button {
+			margin: 0.5rem;
+		}
+	}
+</style>

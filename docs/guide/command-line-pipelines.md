@@ -1,10 +1,8 @@
 ---
-layout: guide
 title: Models, pipelines and workflows
-nav: "Command line: pipelines"
-order: 13
+nav: Models and pipelines
 lede: List the models Kalamu offers, save pipelines and prompts of your own, share them to cite your method, and chain pipelines into workflows that wait for your review, from a terminal.
-description: kalamu-cli models, pipelines, prompts, workflows and runs.
+description: List models, save and share pipelines and prompts, and chain them into workflows from a terminal, with kalamu-cli models, pipelines, prompts, workflows and runs.
 ---
 
 [Français](fr/command-line-pipelines.md)
@@ -294,7 +292,7 @@ kalamu-cli questions import sorting.json
 ## Workflows (`workflows`)
 
 A workflow runs pipelines one after another on the same files, as **Workflows** does in the app:
-extract the text, check it, then analyse it ([One job after another](tasks.md#one-job-after-another)).
+extract the text, check it, then analyse it ([One job after another](workflows.md#one-job-after-another)).
 
 ```bash
 kalamu-cli workflows                       # the saved workflows, with their versions and steps

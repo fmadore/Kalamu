@@ -1,0 +1,109 @@
+---
+import dark from '../../assets/app/new-job-en-dark.webp';
+import light from '../../assets/app/new-job-en-light.webp';
+import darkFrench from '../../assets/app/new-job-fr-dark.webp';
+import lightFrench from '../../assets/app/new-job-fr-light.webp';
+import { features as en } from '../../copy/en/features.ts';
+import { features as fr } from '../../copy/fr/features.ts';
+import Base from '../../layouts/Base.astro';
+import { page, type Language } from '../../paths.ts';
+import Beside from '../Beside.astro';
+import GetIt from '../GetIt.astro';
+import Opening from '../Opening.astro';
+import Part from '../Part.astro';
+import Rows from '../Rows.astro';
+import Screen from '../Screen.astro';
+import Systems from '../Systems.astro';
+import Workflows from './Workflows.astro';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const words = language === 'fr' ? fr : en;
+const { newJob, workflows, get } = words;
+const [first, ...others] = words.parts;
+---
+
+<Base path={page('features', language)}>
+	<Opening heading={words.heading} lede={words.lede}>
+		<GetIt language={language} />
+	</Opening>
+	<nav class="wide" aria-label={words.jump}>
+		<ul>
+			{words.parts.map(({ id, short }) => (
+				<li>
+					<a href={`#${id}`}>{short}</a>
+				</li>
+			))}
+		</ul>
+	</nav>
+	<Beside id={first!.id} heading={first!.heading} lede={first!.lede}>
+		<Rows rows={first!.features} />
+	</Beside>
+	<div class="new-job">
+		<figure class="wide">
+			<Screen
+				light={language === 'fr' ? lightFrench : light}
+				dark={language === 'fr' ? darkFrench : dark}
+				alt={newJob.alt}
+				sizes="(max-width: 40rem) 1008px, (max-width: 82rem) 91vw, 1184px"
+				widths={[1008, 1512, 2016]}
+				phone={{ shape: '336 / 604', from: '100% 100%' }}
+			/>
+			<figcaption>{newJob.caption}</figcaption>
+		</figure>
+	</div>
+	{others.map((part, i) => (
+		<div class:list={{ rule: i > 0 }}>
+			<Beside id={part.id} heading={part.heading} lede={part.lede}>
+				<Rows rows={part.features} />
+				{part === words.parts[5] && (
+					<Workflows language={language} number={workflows.number} caption={workflows.caption} />
+				)}
+			</Beside>
+		</div>
+	))}
+	<Part id="download" heading={get.heading} lede={get.lede} ground="chrome">
+		<Systems language={language} />
+	</Part>
+</Base>
+
+<style>
+	nav ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem 1.75rem;
+		padding-block: 0.875rem;
+		border-block: 1px solid var(--line);
+		color: var(--secondary);
+		font-size: 0.9375rem;
+	}
+
+	nav a {
+		text-decoration-line: none;
+	}
+
+	nav a:hover {
+		color: var(--ink);
+		text-decoration-line: underline;
+	}
+
+	.new-job {
+		padding-block: clamp(2rem, 1rem + 4vw, 4rem);
+		border-block: 1px solid var(--line);
+		background: var(--chrome);
+	}
+
+	figcaption {
+		max-width: var(--measure);
+		margin-top: 0.875rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.rule {
+		border-top: 1px solid var(--line);
+	}
+</style>

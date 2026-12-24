@@ -1,0 +1,124 @@
+---
+import { chrome } from '../copy/chrome.ts';
+import { oneChapter } from '../guide/chapters.ts';
+import { ENGLISH_ONLY, page, type Language } from '../paths.ts';
+import { AUTHOR, ISSUES, REPOSITORY, SUPPORT } from '../site.ts';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const t = chrome[language].footer;
+const { features, download } = chrome[language];
+const inGuide = await Promise.all(
+	['index', 'first-job', 'models', 'offline', 'command-line'].map((slug) =>
+		oneChapter(slug, language)
+	)
+);
+
+const groups = [
+	{
+		title: t.kalamu,
+		links: [
+			{ word: features, href: page('features', language) },
+			{ word: download, href: page('download', language) },
+			{ word: t.releases, href: ENGLISH_ONLY.releases, english: true },
+			{ word: t.about, href: page('about', language) }
+		]
+	},
+	{
+		title: t.sources,
+		links: (['handwriting', 'newspapers', 'interviews', 'literature'] as const).map((name) => ({
+			word: t[name],
+			href: page(name, language)
+		}))
+	},
+	{ title: t.guide, links: inGuide.map(({ title, href }) => ({ word: title, href })) },
+	{
+		title: t.project,
+		links: [
+			{ word: t.code, href: REPOSITORY },
+			{ word: t.issues, href: ISSUES },
+			{ word: t.privacy, href: ENGLISH_ONLY.privacy, english: true },
+			{ word: t.support, href: SUPPORT }
+		]
+	}
+] satisfies { title: string; links: { word: string; href: string; english?: boolean }[] }[];
+---
+
+<footer class="site-footer">
+	<div class="wide">
+		<nav aria-label={t.title}>
+			{groups.map(({ title, links }) => (
+				<section>
+					<h2>{title}</h2>
+					<ul>
+						{links.map((link) => {
+							const english = 'english' in link && link.english && language !== 'en';
+							return (
+								<li>
+									<a href={link.href} hreflang={english ? 'en' : undefined}>
+										{link.word}
+									</a>
+									{english && ` ${t.inEnglish}`}
+								</li>
+							);
+						})}
+					</ul>
+				</section>
+			))}
+		</nav>
+		<div class="legal">
+			<p>
+				{t.licence[0]} <a href={AUTHOR.url}>{AUTHOR.name}</a> {t.licence[1]}
+			</p>
+			<p>{t.marks}</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		padding-block: clamp(2.5rem, 5vw, 4rem);
+		border-top: 1px solid var(--line);
+		background: var(--quiet);
+		font-size: 0.9375rem;
+	}
+
+	nav {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+		gap: 2rem 2.5rem;
+	}
+
+	h2 {
+		color: var(--ink);
+		font: 600 0.9375rem/1.5 var(--sans);
+		letter-spacing: 0;
+	}
+
+	li {
+		margin-top: 0.4375rem;
+		color: var(--muted);
+	}
+
+	li a {
+		color: var(--secondary);
+		text-decoration-line: none;
+	}
+
+	li a:hover {
+		color: var(--ink);
+		text-decoration-line: underline;
+	}
+
+	.legal {
+		display: grid;
+		gap: 0.75rem;
+		max-width: 60rem;
+		margin-top: 2.5rem;
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+</style>

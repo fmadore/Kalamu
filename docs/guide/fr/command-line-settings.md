@@ -1,11 +1,8 @@
 ---
-layout: guide
-lang: fr
 title: Paramètres, serveurs et stockage
-nav: "Ligne de commande : paramètres"
-order: 15
-lede: "Changer les paramètres de Kalamu, enregistrer et tester des clés, ajouter vos propres serveurs, télécharger des modèles hors ligne, voir ce qu’a coûté votre travail et prendre soin du dossier des données, depuis un terminal."
-description: "kalamu-cli settings, keys, servers, ollama, offline, spending, storage, copies, diagnostics et about."
+nav: Paramètres et stockage
+lede: Changer les paramètres de Kalamu, enregistrer et tester des clés, ajouter vos propres serveurs, télécharger des modèles hors ligne, voir ce qu’a coûté votre travail et prendre soin du dossier des données, depuis un terminal.
+description: Enregistrer des clés, ajouter des serveurs, télécharger des modèles, suivre les dépenses et prendre soin du dossier des données depuis un terminal, avec kalamu-cli.
 ---
 
 [English](../command-line-settings.md)
@@ -219,7 +216,7 @@ kalamu-cli spending export --year 2026
 
 `storage` montre ce que montre **Paramètres › Stockage** : le dossier des données, la place que
 prend chacune de ses parties et ce qui reste libre sur son disque
-([Ce que Kalamu garde](help.md#ce-que-kalamu-garde-et-la-place-que-cela-prend)).
+([Ce que Kalamu garde](data.md#ce-que-kalamu-garde-et-la-place-que-cela-prend)).
 
 ```bash
 kalamu-cli storage
@@ -240,7 +237,7 @@ Déplacer le dossier des données reste dans l’application.
 ### Les copies de sécurité (`copies`) {#copies-de-securite}
 
 `copies` liste les **Copies de sécurité** de la base des traitements, et le second endroit où va
-aussi la plus récente ([Les copies de sécurité de votre travail](help.md#les-copies-de-securite-de-votre-travail)).
+aussi la plus récente ([Les copies de sécurité de votre travail](data.md#les-copies-de-securite-de-votre-travail)).
 
 ```bash
 kalamu-cli copies

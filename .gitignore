@@ -12,6 +12,9 @@ node_modules/
 /dist/
 /build/
 .svelte-kit/
+# The website (site/): what it builds, and what Astro generates.
+/site/dist/
+/site/.astro/
 *.log
 .env
 .env.*
