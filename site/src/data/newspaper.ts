@@ -99,3 +99,77 @@ export const CONCORDANCE: [before: string, found: string, after: string][] = [
 		'reporting, 23 came from and 22 expect to'
 	]
 ];
+
+/** An article of 5 April 1911, second column. */
+export const ARTICLE = {
+	/** The text the library supplies with the scan (`pdftotext -raw samples/daily-nebraskan-1911.pdf`),
+	 * line by line and unchanged; what is not on the page stands in a list of its own. */
+	supplied: [
+		['MUMPS FOR ', ['8MALLP.OX.']],
+		['Howard ', ['Gullfoll'], ' Enjoys Freedom but'],
+		[['.Threepays.']],
+		['We are now able to ', ['bolTevc'], ' the'],
+		['proverb which says that troubles'],
+		['never come singly. In fact ', ['It'], ' might'],
+		['be said of them, as is declared of prim-'],
+		['itive man, that they are gregarious.'],
+		['Such has proven true in the ', ['caso'], ' of'],
+		['Howard ', ['Gullfoll.'], ' Acquitted on the'],
+		[['cTiargo'], ' of smallpox, ', ['ho'], ' was released'],
+		['from the pest house a week ago ', ['"Satur-']],
+		['day. He had enjoyed ', ['IiIb'], ' freedom'],
+		['from pestilence but three days, when'],
+		['he was stricken with that ', ['moBt'], ' potent'],
+		['of beauty-', ['destroyin- g']],
+		['ailments, the'],
+		['mumps. At present he is convalescing'],
+		['much ', ['ngainst'], ' his will for with an in-'],
+		['duced fatalism, as the result of his'],
+		['misadventures, the patient sees before'],
+		['him the complete list of ', ['colnngioiiB']],
+		['maladies.']
+	] as (string | [string])[][],
+	/** The same article as the page prints it, its own misprint (“cotnagious”) included. */
+	printed: {
+		headline: 'MUMPS FOR SMALLPOX.',
+		under: 'Howard Guilfoil Enjoys Freedom but Three Days.',
+		text: 'We are now able to believe the proverb which says that troubles never come singly. In fact it might be said of them, as is declared of primitive man, that they are gregarious. Such has proven true in the case of Howard Guilfoil. Acquitted on the charge of smallpox, he was released from the pest house a week ago Saturday. He had enjoyed his freedom from pestilence but three days, when he was stricken with that most potent of beauty-destroying ailments, the mumps. At present he is convalescing much against his will for with an induced fatalism, as the result of his misadventures, the patient sees before him the complete list of cotnagious maladies.'
+	}
+};
+
+/** The issue of 24 May 1911 as another run listed it: the Windows screenshots of 1.12 show the
+ * first three entries, and the titles read on page 1 (docs/store/screenshots/windows/en/09-contents.png).
+ * That run lost a word of the first title. Where each article stands is marked by hand here, on
+ * the page drawn 900 wide and 1,284 high: left, top, right, bottom. */
+export const PAGE_ONE = {
+	width: 900,
+	height: 1284,
+	total: 12,
+	entries: [
+		{
+			title: 'COLLINS IS READY TO APPEAR BOARD',
+			summary:
+				"The eligibility committee of the athletic board will meet tonight in Dr. Wolf's office to receive evidence against Sidney Collins regarding professionalism, with sporting editor Clyde Elliott invited to present charges. Collins stated he is willing to appear before the committee at any time.",
+			places: [[47, 146, 239, 1042]]
+		},
+		{
+			title: 'COTNER HERE TOMORROW',
+			summary:
+				'The only inter-collegiate baseball game at Nebraska will take place Thursday when Cotner meets the University Outlaws. Cotner has saved their best pitcher, and the Outlaws have only been defeated once this season.',
+			places: [
+				[53, 1050, 243, 1191],
+				[237, 146, 423, 320]
+			]
+		},
+		{ title: 'WIN TENNIS CHAMPIONSHIP', places: [[240, 328, 425, 693]] },
+		{
+			title: 'PLACE NOT YET SETTLED.',
+			places: [
+				[241, 700, 427, 946],
+				[423, 146, 610, 362]
+			]
+		},
+		{ title: 'WEDDING INVITATIONS OUT.', places: [[425, 370, 612, 589]] },
+		{ title: 'COMPET FRIDAY', places: [[427, 594, 613, 777]] }
+	] as { title: string; summary?: string; places: [number, number, number, number][] }[]
+};

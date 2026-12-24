@@ -2,7 +2,7 @@
 import catalog from '../../../../crates/catalog/catalog.json';
 import { referenceWords } from '../../copy/reference.ts';
 import { hour, hundredNewspaperPages, hundredPages, hundredTexts } from '../../data/estimates.ts';
-import { CHECKED, day, dollars, type Model } from '../../data/models.ts';
+import { CHECKED, day, dollars, isLocal, said, sizeOf, type Model } from '../../data/models.ts';
 import Guide from '../../layouts/Guide.astro';
 import { chapter, type Language } from '../../paths.ts';
 
@@ -13,21 +13,12 @@ interface Props {
 const { language } = Astro.props;
 const t = referenceWords[language].models;
 
-interface Words {
-	description: string;
-	summary: string;
-	good_for?: string;
-}
-type Named = Pick<Model, 'description' | 'summary'> & { good_for?: string; translations?: unknown };
-const said = (m: Named): Words =>
-	language === 'fr' ? (m.translations as { fr: Words }).fr : (m as Words);
 const provider = (id: string) => catalog.providers.find((p) => p.id === id)!;
-const isLocal = (id: string) => 'local' in provider(id);
 const successor = (m: Model) => ('successor' in m ? (m.successor as string) : undefined);
 
 const current = catalog.models.filter((m) => m.status !== 'deprecated' && !successor(m));
-const online = current.filter((m) => !isLocal(m.provider));
-const here = current.filter((m) => isLocal(m.provider));
+const online = current.filter((m) => !isLocal(m));
+const here = current.filter((m) => isLocal(m));
 const old = catalog.models.filter((m) => m.status === 'deprecated' || successor(m));
 
 /** The models for a task with what the same work costs on each, the cheapest first. */
@@ -55,19 +46,17 @@ const local = [
 	},
 	{ title: t.local.groups.pages, rows: here.filter((m) => m.tasks.includes('text_extraction')) },
 	{ title: t.local.groups.texts, rows: here.filter((m) => m.tasks.includes('analysis')) },
-	{ title: t.local.groups.decisions, rows: decisions.filter((d) => isLocal(d.provider)) }
+	{ title: t.local.groups.decisions, rows: decisions.filter((d) => isLocal(d)) }
 ];
 type LocalModel = (typeof local)[number]['rows'][number];
 
-/** The size a summary ends with: “574 MB.”, « 1,1 Go. ». */
-const size = (m: LocalModel) => /([\d.,]+\s[MG][Bo])\.$/.exec(said(m).summary)?.[1];
 const memory = (m: LocalModel) =>
 	'recommended_memory_gb' in m && m.recommended_memory_gb
 		? t.local.memory(m.recommended_memory_gb)
 		: undefined;
 const upper = (text = '') => text.charAt(0).toUpperCase() + text.slice(1).replace(/\.$/, '');
 
-const cloudDecision = decisions.find((d) => !isLocal(d.provider))!;
+const cloudDecision = decisions.find((d) => !isLocal(d))!;
 const decisionPages =
 	(1_000 *
 		(cloudDecision.resolutions!.find((r) => r.name === cloudDecision.resolution)!.page_tokens *
@@ -113,7 +102,7 @@ const headings = [
 							<tr>
 								<th scope="row">
 									{m.name} <span>{provider(m.provider).name}</span>
-									<small>{said(m).summary}</small>
+									<small>{said(m, language).summary}</small>
 								</th>
 								{costs.map((cost) => (
 									<td>{cost === undefined ? '' : dollars(cost, language)}</td>
@@ -147,9 +136,10 @@ const headings = [
 						{rows.map((m) => (
 							<tr>
 								<th scope="row">{m.name}</th>
-								<td>{upper(said(m).good_for)}</td>
+								<td>{upper(said(m, language).good_for)}</td>
 								<td>
-									{size(m) ?? t.local.byLanguage} {memory(m) && <small>{memory(m)}</small>}
+									{sizeOf(m, language) ?? t.local.byLanguage}{' '}
+									{memory(m) && <small>{memory(m)}</small>}
 								</td>
 								<td>
 									{'licence' in m && m.licence && <a href={m.licence.page}>{m.licence.name}</a>}

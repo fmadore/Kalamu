@@ -1,0 +1,57 @@
+---
+// The chapters that go further than a page, each with what it opens on.
+import { chapters } from '../guide/chapters.ts';
+import type { Language } from '../paths.ts';
+
+interface Props {
+	language: Language;
+	slugs: string[];
+}
+
+const { language, slugs } = Astro.props;
+const all = await chapters(language);
+const shown = slugs.map((slug) => {
+	const found = all.find((c) => c.slug === slug);
+	if (!found) throw new Error(`The guide has no chapter ${slug}`);
+	return found;
+});
+---
+
+<ul class="chapters">
+	{shown.map((c) => (
+		<li>
+			<h3>
+				<a href={c.href}>{c.title}</a>
+			</h3>
+			<p>{c.lede}</p>
+		</li>
+	))}
+</ul>
+
+<style>
+	.chapters {
+		display: grid;
+		gap: 2rem 3rem;
+	}
+
+	h3 {
+		font: 500 1.25rem/1.35 var(--serif);
+	}
+
+	p {
+		margin-top: 0.375rem;
+		color: var(--secondary);
+	}
+
+	@media (min-width: 40rem) {
+		.chapters {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.chapters {
+			grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		}
+	}
+</style>

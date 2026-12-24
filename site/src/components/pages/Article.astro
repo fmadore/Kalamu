@@ -1,0 +1,148 @@
+---
+// One article three times: on the page, in the text the library supplies with the scan, and as
+// printed. The supplied text is a machine's, so it is set in its type, its wrong words marked.
+import { Picture } from 'astro:assets';
+import mumps from '../../assets/mumps-1911.jpg';
+import { ARTICLE } from '../../data/newspaper.ts';
+
+interface Props {
+	words: {
+		scan: string;
+		supplied: string;
+		printed: string;
+		caption: (wrong: number) => string;
+	};
+}
+
+const { words } = Astro.props;
+const wrong = ARTICLE.supplied.flat().filter((part) => typeof part !== 'string').length;
+---
+
+<figure class="article">
+	<div class="stage">
+		<Picture
+			src={mumps}
+			formats={['avif', 'webp']}
+			widths={[437]}
+			sizes="27rem"
+			alt={words.scan}
+			loading="eager"
+			fetchpriority="high"
+		/>
+	</div>
+	<div class="supplied">
+		<h3>{words.supplied}</h3>
+		<p lang="en">
+			{ARTICLE.supplied.map((line) => (
+				<>
+					{line.map((part) => (typeof part === 'string' ? part : <mark>{part[0]}</mark>))}
+					<br />
+				</>
+			))}
+		</p>
+	</div>
+	<div class="printed">
+		<h3>{words.printed}</h3>
+		<div lang="en">
+			<p>
+				{ARTICLE.printed.headline}
+				<br />
+				{ARTICLE.printed.under}
+			</p>
+			<p>{ARTICLE.printed.text}</p>
+		</div>
+	</div>
+	<figcaption set:html={words.caption(wrong)} />
+</figure>
+
+<style>
+	.article {
+		display: grid;
+		border: 1px solid var(--line-strong);
+	}
+
+	.stage {
+		display: grid;
+		place-items: center;
+		padding: 1.75rem;
+		background: var(--stage);
+	}
+
+	.stage :global(img) {
+		width: 100%;
+		max-width: 27rem;
+		border-radius: 2px;
+	}
+
+	.supplied,
+	.printed {
+		padding: 1.25rem 1.5rem 1.5rem;
+		border-top: 1px solid var(--line);
+		background: var(--raised);
+	}
+
+	.supplied {
+		background: var(--quiet);
+	}
+
+	h3 {
+		color: var(--secondary);
+		font: 500 0.9375rem/1.4 var(--sans);
+	}
+
+	.supplied p {
+		margin-top: 0.875rem;
+		font: 400 0.8125rem/1.7 var(--mono);
+		overflow-wrap: anywhere;
+	}
+
+	mark {
+		padding: 0.05em 2px;
+		margin-inline: -2px;
+		border-radius: 2px;
+		background: var(--marker);
+		color: var(--on-marker);
+	}
+
+	.printed p {
+		margin-top: 0.75rem;
+		font: 400 1.0625rem/1.6 var(--serif);
+	}
+
+	figcaption {
+		padding: 0.875rem 1.5rem;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	@media (min-width: 46rem) {
+		.article {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.stage,
+		figcaption {
+			grid-column: 1 / -1;
+		}
+
+		.printed {
+			border-left: 1px solid var(--line);
+		}
+	}
+
+	@media (min-width: 72rem) {
+		.article {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 22.5rem) minmax(0, 1fr);
+		}
+
+		.stage {
+			grid-column: auto;
+		}
+
+		.supplied,
+		.printed {
+			border-top: 0;
+		}
+	}
+</style>

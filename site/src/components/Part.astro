@@ -1,0 +1,46 @@
+---
+// A part of a page: its heading, a sentence under it, and what it shows.
+interface Props {
+	id: string;
+	heading: string;
+	lede?: string | undefined;
+	/** What it lies on, when not the page itself. */
+	ground?: 'quiet' | 'chrome' | undefined;
+}
+
+const { id, heading, lede, ground } = Astro.props;
+---
+
+<section class:list={['part', ground]} aria-labelledby={id}>
+	<div class="wide">
+		<header>
+			<h2 id={id}>{heading}</h2>
+			{lede && <p class="lede" set:html={lede} />}
+		</header>
+		<slot />
+	</div>
+</section>
+
+<style>
+	.part {
+		padding-block: var(--section);
+		border-top: 1px solid var(--line);
+	}
+
+	.quiet {
+		background: var(--quiet);
+	}
+
+	.chrome {
+		background: var(--chrome);
+	}
+
+	header {
+		max-width: 46rem;
+		margin-bottom: clamp(2rem, 1rem + 3vw, 3.25rem);
+	}
+
+	.lede {
+		margin-top: 1rem;
+	}
+</style>
