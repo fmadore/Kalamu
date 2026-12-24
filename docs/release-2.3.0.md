@@ -70,6 +70,8 @@ new models are downloaded from Hugging Face.
   ([#576](https://github.com/fmadore/Kalamu/pull/576)).
 - **`kalamu-cli run --pipeline`** refuses `--question-set` typed beside it, which it ignored in
   silence, and **`--vocabulary`** takes *Émile* and *émile* as one term, as New job does.
+- **French wording corrected**, thanks to @vashisht-k
+  ([#595](https://github.com/fmadore/Kalamu/pull/595)).
 - **For whoever maintains Kalamu**: an offline engine is described in one place, and the largest
   files are split ([#572](https://github.com/fmadore/Kalamu/pull/572),
   [#576](https://github.com/fmadore/Kalamu/pull/576)).
