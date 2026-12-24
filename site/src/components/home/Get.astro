@@ -1,0 +1,73 @@
+---
+import type { home } from '../../copy/en/home.ts';
+import { chapter, page, type Language } from '../../paths.ts';
+import Systems from '../Systems.astro';
+
+interface Props {
+	language: Language;
+	words: (typeof home)['get'];
+	about: (typeof home)['about'];
+}
+
+const { language, words, about } = Astro.props;
+---
+
+<section class="get" id="download" aria-labelledby="get">
+	<div class="wide">
+		<header>
+			<h2 id="get">{words.heading}</h2>
+			<p class="lede">{words.lede}</p>
+		</header>
+		<Systems language={language} />
+		<p class="links">
+			<a href={page('download', language)}>{words.more}</a>
+			<a href={chapter('first-job', language)}>{words.first}</a>
+		</p>
+		<div class="colophon">
+			<p set:html={words.repeat} />
+			<p>
+				<Fragment set:html={`${about.name} ${about.text}`} />{' '}
+				<a href={page('about', language)}>{about.cite}</a>
+			</p>
+		</div>
+	</div>
+</section>
+
+<style>
+	.get {
+		padding-block: var(--section);
+		border-top: 1px solid var(--line);
+		background: var(--chrome);
+	}
+
+	header {
+		max-width: 46rem;
+		margin-bottom: clamp(2rem, 1rem + 3vw, 3rem);
+	}
+
+	.lede {
+		margin-top: 1rem;
+	}
+
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 2rem;
+		margin-top: 2.5rem;
+	}
+
+	.colophon {
+		display: grid;
+		gap: 1rem 4rem;
+		margin-top: clamp(2.5rem, 1.5rem + 3vw, 4rem);
+		padding-top: 1.75rem;
+		border-top: 1px solid var(--line-strong);
+		color: var(--secondary);
+	}
+
+	@media (min-width: 52rem) {
+		.colophon {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+</style>

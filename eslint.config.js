@@ -15,6 +15,8 @@ export default defineConfig(
 			'crates/',
 			'target/',
 			'docs/',
+			// Astro's own project, checked by `astro check` (site/package.json).
+			'site/',
 			'.claude/'
 		]
 	},

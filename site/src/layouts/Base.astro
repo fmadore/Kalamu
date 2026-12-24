@@ -1,0 +1,43 @@
+---
+import { Font } from 'astro:assets';
+import Header from '../components/Header.astro';
+import { chrome } from '../copy/chrome.ts';
+import type { Language, PageName } from '../paths.ts';
+import '../styles/base.css';
+
+interface Props {
+	language: Language;
+	title: string;
+	description: string;
+	section?: PageName;
+	alternate?: string;
+}
+
+const { language, title, description, section, alternate } = Astro.props;
+const t = chrome[language];
+---
+
+<!doctype html>
+<html lang={language}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="/mark.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<Font cssVariable="--font-sans" />
+		<Font cssVariable="--font-serif" />
+		<Font cssVariable="--font-mono" />
+	</head>
+	<body>
+		<a class="skip" href="#content">
+			{t.skip}
+		</a>
+		<Header language={language} section={section} alternate={alternate} />
+		<main id="content">
+			<slot />
+		</main>
+	</body>
+</html>

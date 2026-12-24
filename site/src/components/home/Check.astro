@@ -1,0 +1,107 @@
+---
+import reviewDarkEn from '../../assets/app/review-en-dark.webp';
+import reviewLightEn from '../../assets/app/review-en-light.webp';
+import reviewDarkFr from '../../assets/app/review-fr-dark.webp';
+import reviewLightFr from '../../assets/app/review-fr-light.webp';
+import type { home } from '../../copy/en/home.ts';
+import { chapter, type Language } from '../../paths.ts';
+import Screen from '../Screen.astro';
+
+interface Props {
+	language: Language;
+	words: (typeof home)['check'];
+}
+
+const { language, words } = Astro.props;
+const [light, dark] =
+	language === 'fr' ? [reviewLightFr, reviewDarkFr] : [reviewLightEn, reviewDarkEn];
+---
+
+<section class="check" aria-labelledby="check">
+	<div class="wide">
+		<header>
+			<h2 id="check">{words.heading}</h2>
+			<p class="lede">{words.lede}</p>
+		</header>
+		<figure>
+			<Screen
+				light={light}
+				dark={dark}
+				alt={words.screenshot}
+				sizes="(min-width: 82rem) 74rem, (min-width: 40rem) 92vw, 185vw"
+			/>
+			<figcaption>{words.caption}</figcaption>
+		</figure>
+		<dl>
+			{words.points.map(([term, text]) => (
+				<div>
+					<dt>{term}</dt>
+					<dd>{text}</dd>
+				</div>
+			))}
+		</dl>
+		<p class="link">
+			<a href={chapter('review', language)}>{words.link}</a>
+		</p>
+	</div>
+</section>
+
+<style>
+	.check {
+		padding-block: var(--section);
+		border-block: 1px solid var(--line);
+		background: var(--chrome);
+	}
+
+	header {
+		display: grid;
+		gap: 1rem 4rem;
+	}
+
+	figure {
+		margin-top: clamp(2rem, 1rem + 3vw, 3.5rem);
+	}
+
+	figcaption {
+		margin-top: 0.75rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	dl {
+		display: grid;
+		gap: 1.75rem 3rem;
+		margin-top: clamp(2rem, 1rem + 3vw, 3.25rem);
+	}
+
+	dt {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	dd {
+		margin-top: 0.25rem;
+		color: var(--secondary);
+	}
+
+	.link {
+		margin-top: 2.25rem;
+	}
+
+	@media (min-width: 40rem) {
+		dl {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		header {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+			align-items: end;
+		}
+
+		dl {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+</style>

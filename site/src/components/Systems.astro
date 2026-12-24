@@ -1,0 +1,97 @@
+---
+// Where Kalamu is got for each system.
+import { systems as en } from '../copy/en/download.ts';
+import { systems as fr } from '../copy/fr/download.ts';
+import type { Language } from '../paths.ts';
+import { DOWNLOADS } from '../site.ts';
+
+interface Props {
+	language: Language;
+}
+
+const t = Astro.props.language === 'fr' ? fr : en;
+---
+
+<ul class="systems">
+	<li id="windows">
+		<h3>{t.windows.name}</h3>
+		<p>{t.windows.needs}</p>
+		<a class="button" href={t.windows.href}>
+			{t.windows.button}
+		</a>
+		<p class="terminal">
+			<span>{t.terminal}</span>
+			<code>{t.windows.terminal}</code>
+		</p>
+	</li>
+	<li id="macos">
+		<h3>{t.mac.name}</h3>
+		<p>{t.mac.needs}</p>
+		<a class="button" href={DOWNLOADS.mac}>
+			{t.mac.button}
+		</a>
+		<p class="terminal">
+			<span>{t.terminal}</span>
+			<code>{t.mac.terminal}</code>
+		</p>
+	</li>
+	<li id="linux">
+		<h3>{t.linux.name}</h3>
+		<p>{t.linux.needs}</p>
+		<a class="button" href={DOWNLOADS.deb}>
+			{t.linux.button}
+		</a>
+		<p class="terminal">
+			<a href={DOWNLOADS.appImage}>{t.linux.or}</a> {t.linux.others}
+		</p>
+	</li>
+</ul>
+
+<style>
+	.systems {
+		display: grid;
+		gap: 2rem 3rem;
+	}
+
+	li {
+		display: grid;
+		align-content: start;
+		justify-items: start;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--line-strong);
+	}
+
+	h3 {
+		font: 500 1.4375rem/1.25 var(--serif);
+	}
+
+	p {
+		margin-top: 0.375rem;
+		color: var(--secondary);
+	}
+
+	.button {
+		margin-top: 1.25rem;
+	}
+
+	.terminal {
+		margin-top: 1.25rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.terminal span {
+		display: block;
+	}
+
+	code {
+		color: var(--body);
+		overflow-wrap: anywhere;
+	}
+
+	@media (min-width: 52rem) {
+		.systems {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+</style>

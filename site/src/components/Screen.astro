@@ -1,0 +1,68 @@
+---
+// A screenshot of the app, in the theme the visitor's system asks for, as the app itself does.
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+	light: ImageMetadata;
+	dark?: ImageMetadata;
+	alt: string;
+	sizes: string;
+	widths?: number[];
+}
+
+const { light, dark, alt, sizes, widths = [720, 1080, 1480, 2120, 2720] } = Astro.props;
+const fits = (source: ImageMetadata): number[] => [
+	...new Set(widths.map((width) => Math.min(width, source.width)))
+];
+const set = async (source: ImageMetadata, format: 'avif' | 'webp') =>
+	(await getImage({ src: source, format, widths: fits(source), sizes })).srcSet.attribute;
+const plain = await getImage({ src: light, format: 'webp', width: Math.min(1480, light.width) });
+---
+
+<picture class="screen">
+	{dark && (
+		<>
+			<source
+				type="image/avif"
+				media="(prefers-color-scheme: dark)"
+				srcset={await set(dark, 'avif')}
+				sizes={sizes}
+			/>
+			<source
+				type="image/webp"
+				media="(prefers-color-scheme: dark)"
+				srcset={await set(dark, 'webp')}
+				sizes={sizes}
+			/>
+		</>
+	)}
+	<source type="image/avif" srcset={await set(light, 'avif')} sizes={sizes} />
+	<img
+		src={plain.src}
+		srcset={await set(light, 'webp')}
+		sizes={sizes}
+		width={light.width}
+		height={light.height}
+		alt={alt}
+		loading="lazy"
+		decoding="async"
+	/>
+</picture>
+
+<style>
+	.screen img {
+		width: 100%;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-large);
+	}
+
+	/* On a phone the whole window would be too small to read: its text pane shows instead. */
+	@media (max-width: 40rem) {
+		.screen img {
+			aspect-ratio: 5 / 6;
+			object-fit: cover;
+			object-position: 100% 0;
+		}
+	}
+</style>

@@ -1,0 +1,86 @@
+---
+import { home as en } from '../../copy/en/home.ts';
+import { home as fr } from '../../copy/fr/home.ts';
+import Base from '../../layouts/Base.astro';
+import { page, type Language } from '../../paths.ts';
+import Check from './Check.astro';
+import Corpus from './Corpus.astro';
+import Exports from './Exports.astro';
+import Get from './Get.astro';
+import Letter from './Letter.astro';
+import Sources from './Sources.astro';
+import Where from './Where.astro';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const words = language === 'fr' ? fr : en;
+const other: Language = language === 'fr' ? 'en' : 'fr';
+---
+
+<Base
+	language={language}
+	title={words.title}
+	description={words.description}
+	section="home"
+	alternate={page('home', other)}
+>
+	<section class="wide opening">
+		<h1>{words.heading}</h1>
+		<div class="under">
+			<p class="lede">{words.lede}</p>
+			<div class="get">
+				<a class="button" href={page('download', language)}>
+					{words.download}
+				</a>
+				<p>{words.systems}</p>
+			</div>
+		</div>
+	</section>
+	<Letter language={language} words={words.letter} />
+	<Sources language={language} words={words.sources} />
+	<Check language={language} words={words.check} />
+	<Corpus language={language} words={words.corpus} />
+	<Where language={language} words={words.where} />
+	<Exports language={language} words={words.exports} />
+	<Get language={language} words={words.get} about={words.about} />
+</Base>
+
+<style>
+	.opening {
+		padding-block: clamp(1.75rem, 1rem + 2.4vw, 3rem) clamp(1.5rem, 1rem + 1.4vw, 2.25rem);
+	}
+
+	h1 {
+		max-width: 24em;
+	}
+
+	.under {
+		display: grid;
+		gap: 1.5rem 4rem;
+		margin-top: 1rem;
+	}
+
+	.lede {
+		max-width: 43rem;
+	}
+
+	.get p {
+		margin-top: 0.5rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	@media (min-width: 60rem) {
+		.under {
+			grid-template-columns: 1fr auto;
+			align-items: start;
+		}
+
+		.get {
+			text-align: right;
+		}
+	}
+</style>

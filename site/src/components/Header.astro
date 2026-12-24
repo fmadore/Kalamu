@@ -1,0 +1,125 @@
+---
+import { chrome } from '../copy/chrome.ts';
+import { page, type Language, type PageName } from '../paths.ts';
+
+interface Props {
+	language: Language;
+	/** The part of the site this page belongs to, marked in the navigation. */
+	section?: PageName | undefined;
+	/** This page in the other language, where it exists. */
+	alternate?: string | undefined;
+}
+
+const { language, section, alternate } = Astro.props;
+const t = chrome[language];
+const other: Language = language === 'en' ? 'fr' : 'en';
+const links: PageName[] = ['features', 'guide', 'download'];
+const words: Partial<Record<PageName, string>> = {
+	features: t.features,
+	guide: t.guide,
+	download: t.download
+};
+---
+
+<header class="site-header">
+	<div class="wide row">
+		<a class="brand" href={page('home', language)} aria-label={t.home}>
+			<img src="/mark.svg" alt="" width="28" height="28" />
+			<span>Kalamu</span>
+		</a>
+		<nav aria-label={t.site}>
+			<ul>
+				{links.map((name) => (
+					<li>
+						<a href={page(name, language)} aria-current={section === name ? 'true' : undefined}>
+							{words[name]}
+						</a>
+					</li>
+				))}
+			</ul>
+		</nav>
+		<a
+			class="language"
+			href={alternate ?? page('home', other)}
+			hreflang={other}
+			lang={other}
+			title={t.otherLanguageTitle}
+		>
+			{t.otherLanguage}
+		</a>
+	</div>
+</header>
+
+<style>
+	.site-header {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.row {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		grid-template-areas: 'brand language' 'nav nav';
+		align-items: center;
+		column-gap: 2.5rem;
+	}
+
+	.brand {
+		grid-area: brand;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.625rem;
+		justify-self: start;
+		padding-block: 0.875rem;
+		color: var(--ink);
+		font: 600 1.375rem/1 var(--serif);
+		text-decoration: none;
+	}
+
+	nav {
+		grid-area: nav;
+	}
+
+	ul {
+		display: flex;
+		gap: 1.5rem;
+	}
+
+	nav a,
+	.language {
+		display: block;
+		padding-block: 0.625rem;
+		color: var(--secondary);
+		font-size: 1rem;
+		text-decoration: none;
+	}
+
+	nav a:hover,
+	.language:hover {
+		color: var(--ink);
+	}
+
+	nav a[aria-current] {
+		color: var(--ink);
+		box-shadow: inset 0 -2px 0 var(--ink);
+	}
+
+	.language {
+		grid-area: language;
+	}
+
+	@media (min-width: 44rem) {
+		.row {
+			grid-template-columns: auto 1fr auto;
+			grid-template-areas: 'brand nav language';
+		}
+
+		ul {
+			gap: 2rem;
+		}
+
+		nav a,
+		.language {
+			padding-block: 1.25rem;
+		}
+	}
+</style>
