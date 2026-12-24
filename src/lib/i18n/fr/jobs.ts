@@ -277,8 +277,8 @@ export const jobs: Messages['jobs'] = {
 				'Les textes de ces documents ont été lus par des traitements différents. Choisissez des documents lus par un même traitement.',
 			undecided: (titles: string, n: number) =>
 				n === 1
-					? `${titles} a été lu plusieurs fois, sans lecture préférée. Choisissez-en une dans le document d’abord.`
-					: `${titles} ont été lus plusieurs fois, sans lecture préférée. Choisissez-en une dans chaque document d’abord.`,
+					? `${titles} a été lu plusieurs fois, sans lecture retenue. Choisissez-en une dans le document d’abord.`
+					: `${titles} ont été lus plusieurs fois, sans lecture retenue. Choisissez-en une dans chaque document d’abord.`,
 			no_text: (titles: string) => `Aucun texte n’a encore été lu dans ${titles}.`
 		}
 	},

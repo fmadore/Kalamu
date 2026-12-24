@@ -10,8 +10,8 @@ export const coverage: Messages['coverage'] = {
 	withoutText: (n) => `${documents(n)} sans texte pour l’instant.`,
 	undecided: (n) =>
 		n < 2
-			? `${n} document laissé de côté : il a plusieurs lectures et aucune préférée. Choisissez-en une dans le document pour l’inclure.`
-			: `${n} documents laissés de côté : chacun a plusieurs lectures et aucune préférée. Choisissez-en une dans chaque document pour l’inclure.`,
+			? `${n} document laissé de côté : il a plusieurs lectures et aucune retenue. Choisissez-en une dans le document pour l’inclure.`
+			: `${n} documents laissés de côté : chacun a plusieurs lectures et aucune retenue. Choisissez-en une dans chaque document pour l’inclure.`,
 	piecesUnread: (n) =>
 		n < 2
 			? `${n} page ou partie reste à lire, ou n’a pas pu l’être.`
@@ -19,7 +19,7 @@ export const coverage: Messages['coverage'] = {
 };
 
 export const concordance: Messages['concordance'] = {
-	lede: 'Chaque endroit où un mot figure dans les documents, une ligne par occurrence avec les mots qui l’entourent, et sa fréquence par document et dans le temps. Chaque document est lu une fois, dans sa lecture préférée. Rien n’est envoyé.',
+	lede: 'Chaque endroit où un mot figure dans les documents, une ligne par occurrence avec les mots qui l’entourent, et sa fréquence par document et dans le temps. Chaque document est lu une fois, dans sa lecture retenue. Rien n’est envoyé.',
 	query: 'Mot à relever',
 	placeholder: 'laïcité, imam*, « mission catholique »…',
 	go: 'Relever',

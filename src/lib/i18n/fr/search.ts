@@ -330,7 +330,7 @@ export const meaning: Messages['meaning'] = {
 		changed: (n: number) =>
 			n <= 1 ? `${n} corrigé depuis sa préparation.` : `${n} corrigés depuis leur préparation.`,
 		withoutPreference: (n: number) =>
-			`${n} avec plusieurs lectures et aucune préférée : la première lecture est placée.`,
+			`${n} avec plusieurs lectures et aucune retenue : la première lecture est placée.`,
 		tooFew: (placed: number) =>
 			`Une carte demande au moins cinq documents placés, et ${placed === 0 ? 'aucun ne l’est' : placed === 1 ? 'un seul l’est' : `seulement ${placed} le sont`}. Préparez davantage le texte du projet, ou ajoutez des documents.`,
 		noModel:
