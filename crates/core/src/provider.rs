@@ -76,7 +76,7 @@ pub struct PreparedInput {
 }
 
 /// Everything a provider needs for one call.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct ProcessRequest<'a> {
     pub task: Task,
     pub model: &'a str,
@@ -233,7 +233,9 @@ pub trait Provider: Send + Sync {
     /// The settings `request` itself carries, as provenance records them: they may depend on
     /// what it sends (a text, a page, a video) and on whether it goes through the batch service
     /// (`batched`). A provider whose settings vary overrides this, deciding them with the same
-    /// code that builds the request, so the record cannot claim what was not sent.
+    /// code that builds the request, so the record cannot claim what was not sent. A piece's are
+    /// asked once it is answered: a server of the researcher's own that refused a format was
+    /// sent another within the call.
     fn sent_settings(&self, request: &ProcessRequest<'_>, batched: bool) -> Vec<RequestSetting> {
         let _ = batched;
         self.request_settings(request.task, request.model, request.tuning)

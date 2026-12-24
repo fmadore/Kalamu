@@ -82,8 +82,9 @@ entry true in the pull request that changes its crate.
 ## `prompts`
 
 - Default and user presets, variables, import/export.
-- Kalamu's DOI, as `CITATION.cff` names it, for the records (`citation.rs`).
-- Saved pipelines, workflow definitions and export profiles.
+- Saved pipelines, workflow definitions and export profiles, and the record a pipeline and a
+  workflow are written as (`record.rs`, its tables in `record/tables.rs`), with Kalamu's DOI as
+  `CITATION.cff` names it (`citation.rs`).
 - The workflow editor's rules, for both shells: what a step may read, and a step added, moved,
   removed or given another prompt with what the others read kept (`workflow_steps.rs`,
   `Workflow::edit`).
@@ -131,8 +132,9 @@ entry true in the pull request that changes its crate.
 - And `own`, a server of the researcher's own (Ollama, or any OpenAI-style server), one provider
   per server added: found, each model tried, a reading in part refused, streaming repetition
   guard (`repetition.rs`), echoed image markers stripped (`own/markers.rs`), OpenAI-style
-  `/audio/transcriptions` (`own/transcribe.rs`), and its embedding models an `Embedder` of their
-  own (`own/embed.rs`, tried in `own/embed_trial.rs`).
+  `/audio/transcriptions` (`own/transcribe.rs`, the language's name turned into its code in
+  `own/heard.rs`), and its embedding models an `Embedder` of their own (`own/embed.rs`, tried in
+  `own/embed_trial.rs`).
 - What the two Chat Completions speakers (Mistral's chat, `own`) share, written once
   (`chat_completions.rs`).
 - What every provider's requests share (`http/`: the client, sending and streaming, with

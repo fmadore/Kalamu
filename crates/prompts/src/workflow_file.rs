@@ -90,14 +90,7 @@ impl WorkflowFile {
         }
         for (i, (step, file)) in w.steps.iter().zip(&self.steps).enumerate() {
             let _ = writeln!(out, "\n## Step {}: {}\n", i + 1, step.pipeline.name);
-            // Each pipeline's sections, a level down under its step.
-            for line in file.sections().lines() {
-                if line.starts_with('#') {
-                    out.push('#');
-                }
-                out.push_str(line);
-                out.push('\n');
-            }
+            out.push_str(&file.sections(3));
         }
         out
     }
@@ -156,6 +149,35 @@ mod tests {
             })
             .collect();
         WorkflowFile::new(workflow, "1.0.0", steps)
+    }
+
+    /// A prompt with headings of its own keeps them, whatever level the step's are at: the text
+    /// printed is the one its fingerprint is of (#581).
+    #[test]
+    fn a_step_s_prompt_is_written_as_it_was_sent() {
+        let prompts = PromptLibrary::in_memory();
+        let mut shared = file(&prompts, extract_then_analyse("Letters"));
+        let text = "# Tone\r\n\n## What to find\n\n```\n# not a heading\n```\n";
+        shared.steps[0].setups = vec![crate::SetupRecord {
+            provider_name: "Mistral".into(),
+            model_name: "Mistral Small 4".into(),
+            request: Vec::new(),
+            prompt: Some(kalamu_core::provenance::ProvenancePrompt {
+                preset_id: Some("a".into()),
+                preset_name: "Tone".into(),
+                text: text.into(),
+                user_prompt: "## Read this".into(),
+                sha256: "abc".into(),
+                schema: None,
+            }),
+            merge: None,
+        }];
+        let markdown = shared.to_markdown();
+        assert!(markdown.contains(&format!("\n#### Instructions\n\n````text\n{text}\n````\n")));
+        assert!(
+            markdown
+                .contains("\n#### Request sent with each piece\n\n```text\n## Read this\n```\n")
+        );
     }
 
     #[test]

@@ -53,7 +53,8 @@ kalamu-cli projects decide interviews keep "Interview 3"      # Kept, or set-asi
 ```
 
 - `merge-documents <PROJECT> <FROM> <INTO>` merges the first document into the second, with its
-  results, ties, tags and memos, and its description for the parts the second leaves empty.
+  results, ties, tags and memos, its description for the parts the second leaves empty, and its
+  bibliography reference if the second has none.
 - `delete-documents` takes documents out of the project; their jobs, results and files stay.
 - `decide <PROJECT> keep|set-aside|clear <DOCUMENTS…>` is **Keep** and **Set aside** on the
   project's page: one decision tag left on each document, *Kept* or *Set aside* in the interface

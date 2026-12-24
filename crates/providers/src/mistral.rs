@@ -181,22 +181,49 @@ fn page_regions(page: &Value) -> Vec<TextRegion> {
         .collect()
 }
 
-/// Mistral OCR leaves `![img-0.jpeg](img-0.jpeg)` where pictures were; they point nowhere.
+/// Mistral OCR leaves `![img-0.jpeg](img-0.jpeg)` where pictures were; they point nowhere. What
+/// stands beside one on its line, a caption, is kept.
 fn strip_image_links(markdown: &str) -> String {
-    let mut out: Vec<&str> = Vec::new();
+    let mut out: Vec<String> = Vec::new();
     for line in markdown.lines() {
-        let t = line.trim();
-        if t.starts_with("![") && t.ends_with(')') && t.contains("](") {
-            continue;
-        }
-        // Removing a picture leaves two blank lines; keep one.
-        if t.is_empty() && out.last().is_some_and(|l| l.trim().is_empty()) {
-            continue;
+        let words = without_image_links(line);
+        if words.trim().is_empty() {
+            // A picture alone on its line leaves nothing, and the blank lines around it one.
+            let pictures_alone = !line.trim().is_empty();
+            if pictures_alone || out.last().is_some_and(|l| l.is_empty()) {
+                continue;
+            }
         }
         // Markdown's two-space line breaks mean nothing in a text file.
-        out.push(line.trim_end());
+        out.push(words.trim_end().to_string());
     }
     out.join("\n").trim().to_string()
+}
+
+/// A line without its `![…](…)`, each with the spaces before what follows it.
+fn without_image_links(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(at) = rest.find("![") {
+        let after = &rest[at + 2..];
+        let link = after
+            .split_once("](")
+            .filter(|(name, _)| !name.contains([']', '[']))
+            .and_then(|(_, target)| target.split_once(')'))
+            .filter(|(target, _)| !target.contains(char::is_whitespace));
+        match link {
+            Some((_, following)) => {
+                out.push_str(&rest[..at]);
+                rest = following.trim_start();
+            }
+            None => {
+                out.push_str(&rest[..at + 2]);
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 #[async_trait]
@@ -380,5 +407,26 @@ impl Batching for Mistral {
 
     async fn delete_batch_file(&self, key: &ApiKey, file_id: &str) -> Result<(), ProviderError> {
         crate::batch::delete_file(&self.client, &self.base_url, key, file_id).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A picture's link points nowhere and goes; the caption beside it is the page's (#581).
+    #[test]
+    fn a_picture_s_link_goes_and_its_caption_stays() {
+        let page = "# Le port\n\n![img-0.jpeg](img-0.jpeg)\n\n\
+                    ![img-1.jpeg](img-1.jpeg) Fig. 3. Le quai (détail)\n\
+                    Vue du ![img-2.jpeg](img-2.jpeg) wharf  \n\
+                    | ![img-3.jpeg](img-3.jpeg) | Lomé |\n\n\
+                    Prix ![!] : [voir la note](1)";
+        assert_eq!(
+            strip_image_links(page),
+            "# Le port\n\nFig. 3. Le quai (détail)\nVue du wharf\n| | Lomé |\n\n\
+             Prix ![!] : [voir la note](1)"
+        );
+        assert_eq!(strip_image_links("![img-0.jpeg](img-0.jpeg)"), "");
     }
 }

@@ -1971,6 +1971,13 @@ async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fal
     );
     assert_eq!(out.segments.len(), 1);
     assert!((out.usage.audio_seconds - 3.5).abs() < 1e-6);
+    assert_eq!(
+        server.sent_settings(&request, false),
+        [kalamu_core::RequestSetting::new(
+            "response_format",
+            "verbose_json"
+        )]
+    );
 
     // Server that rejects `verbose_json` with 400 falls back once to `json`.
     let fallback_mock = server_here().await;
@@ -2013,6 +2020,11 @@ async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fal
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(out.text, "Fallback ok.");
+    // What is recorded with it is the format it came in (#581).
+    assert_eq!(
+        fallback_server.sent_settings(&request(), false),
+        [kalamu_core::RequestSetting::new("response_format", "json")]
+    );
     // Its next part goes straight to `json`: never sent twice again.
     let again = fallback_server
         .process(&no_key(), request())

@@ -93,6 +93,18 @@ Earlier versions have them too
   200,000 or 272,000 tokens, which the estimate, the ceiling and *Spending* did not count.
   Photographs in an analysis are now estimated as pictures, and a price typed alone for a model on
   your own server is used.
+- **A quotation is always the speaker's words.** A synthesis or a brief across interviews could quote
+  what an earlier model had written of a passage. In a new job, a Word file is cited by its
+  paragraphs: without empty lines between them, the whole file counted as one passage.
+- **A draft's quotations** are all checked after a name such as *‘Abd al-Qādir*, and a long one that
+  is exact is no longer said to differ because it runs over a page.
+- **A theme's synthesis stays with its theme** when you open another while it is being written.
+- **A bibliography file is read as its author wrote it**: BibTeX's abbreviations, *and others*, two
+  entries on one line, and unpublished works in RIS. Merging two documents keeps the reference.
+- **The record of a pipeline or a workflow** names a quick decision's questions, a translation's
+  glossary and the names to spell, and copies each prompt to the letter.
+- **A caption beside a picture** is kept in Mistral OCR's text. What your own server transcribes is
+  recorded with its language's code and the format its answer came in.
 - **Keep on this computer stops a job that is already sending** the project's files, and the
   preparation of its search by meaning. Both went on to their end.
 - **A text or a recording changed while its job runs** is refused, no longer sent as the file you

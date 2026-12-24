@@ -4,8 +4,9 @@
 **Context:** an audit of the whole app before the tag of 2.3.0 found faults that 2.2.0 has too.
 Those where words are lost, a name goes out, money is spent past a ceiling, or a file from someone
 else is trusted too far were fixed first, then those that cost money
-([#580](https://github.com/fmadore/Kalamu/issues/580)); the others are in issues
-([#581](https://github.com/fmadore/Kalamu/issues/581) to
+([#580](https://github.com/fmadore/Kalamu/issues/580)), then those that spoil a result
+([#581](https://github.com/fmadore/Kalamu/issues/581)); the others are in issues
+([#582](https://github.com/fmadore/Kalamu/issues/582) to
 [#586](https://github.com/fmadore/Kalamu/issues/586)), and the features the audit proposes in
 [#587](https://github.com/fmadore/Kalamu/issues/587) to
 [#591](https://github.com/fmadore/Kalamu/issues/591).
@@ -40,6 +41,22 @@ else is trusted too far were fixed first, then those that cost money
   nothing answered to it is paid for again. One that does says so in `provenance.json`
   (`word_in_full`). `docx-rs` is given the text alone, never a file cut short or its elements deep
   in one another: it waits for ever on the first and runs out of stack on the second.
+
+### Quotations, references and records
+
+- **A quotation is looked for in the document's words alone.** The passages of a synthesis are each
+  sent after their interview, their speaker and what the analysis that found them wrote. The model
+  still reads that introduction, and a quotation taken from it is now left out as one found nowhere
+  is, in the answers already kept too.
+- **A Word file is cited by its paragraphs, its text unchanged**, since a blank line between them
+  would have every one of them paid for again. An answer names its passages by number, so a job made
+  before keeps the numbers it was given.
+- **What a bibliography file says is kept where it cannot be resolved**: an abbreviation the file
+  does not define stays as written, and a month's number is given to a month alone.
+- **A record holds each prompt as it was sent**, headings included, since its fingerprint is printed
+  beside it: a workflow's record sets its own headings a level lower instead.
+- **What a server of the researcher's own was asked is recorded once it answered**, since a server
+  that refuses timed segments is asked again for the text alone.
 
 ### What goes out, and what stays
 

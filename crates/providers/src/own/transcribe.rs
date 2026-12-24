@@ -5,7 +5,8 @@
 //!
 //! - **Format.** Asks for `verbose_json` first so the review's player gets segment timestamps
 //!   (and speaker labels where the server returns them). If the server refuses with an invalid
-//!   request (e.g. a server that only supports `json`), falls back once to `json`.
+//!   request (e.g. a server that only supports `json`), falls back once to `json`; the record
+//!   of an answer names the format it came in.
 //! - **Language & vocabulary.** A single two-letter language code is sent as `language`; names
 //!   and words to spell ([`SetupOptions::vocabulary_terms`]) are joined into `prompt` up to
 //!   [`VOCABULARY_CHARS`] characters (Whisper's 224-token prompt limit).
@@ -14,8 +15,8 @@
 //!   recognised without requiring a spoken word in any particular language.
 
 use kalamu_core::{
-    ApiKey, LanguageChoice, LanguageCode, PieceRef, ProcessOutput, ProcessRequest, ProviderError,
-    RequestSetting, Segment, SetupOptions, Usage,
+    ApiKey, LanguageChoice, PieceRef, ProcessOutput, ProcessRequest, ProviderError, RequestSetting,
+    Segment, SetupOptions, Usage,
 };
 use reqwest::multipart::{Form, Part};
 use serde_json::Value;
@@ -68,9 +69,17 @@ fn vocabulary_prompt(options: &SetupOptions) -> Option<String> {
     (!out.is_empty()).then_some(out)
 }
 
+/// The format asked for, of a model that takes `verbose_json` or, `plain_only`, that refused it.
+fn response_format(plain_only: bool) -> &'static str {
+    if plain_only { "json" } else { "verbose_json" }
+}
+
 /// Settings Kalamu sets on an own-server transcription, for provenance.
-pub(super) fn settings() -> Vec<RequestSetting> {
-    vec![RequestSetting::new("response_format", "verbose_json")]
+pub(super) fn settings(plain_only: bool) -> Vec<RequestSetting> {
+    vec![RequestSetting::new(
+        "response_format",
+        response_format(plain_only),
+    )]
 }
 
 /// Multipart form for `POST {base}/audio/transcriptions`.
@@ -177,9 +186,7 @@ pub(super) fn parse(
     let detected_language = response
         .get("language")
         .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(LanguageCode::new);
+        .and_then(super::heard::language);
     let audio_seconds = response
         .get("duration")
         .and_then(Value::as_f64)
@@ -210,6 +217,11 @@ pub(super) fn parse(
 }
 
 impl OwnServer {
+    /// Whether `model` refused `verbose_json` and answered in `json`.
+    pub(super) fn plain_only(&self, model: &str) -> bool {
+        super::lock(&self.plain_json).contains(model)
+    }
+
     /// Sends a recording to `POST {base}/audio/transcriptions`, falling back once from
     /// `verbose_json` to `json` if the server rejects the request as invalid. A model that took
     /// only `json` is remembered, so a recording's next parts are not each sent twice.
@@ -219,8 +231,8 @@ impl OwnServer {
         request: &ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         let url = format!("{}/audio/transcriptions", self.base());
-        let plain_only = crate::own::lock(&self.plain_json).contains(request.model);
-        let first = form(request, if plain_only { "json" } else { "verbose_json" })?;
+        let plain_only = self.plain_only(request.model);
+        let first = form(request, response_format(plain_only))?;
         let response = match self
             .send(
                 self.client.post(&url).multipart(first),
@@ -233,7 +245,7 @@ impl OwnServer {
             Err(ProviderError::InvalidRequest(ref msg))
                 if !plain_only && super::failure::refused_for(msg) == (false, false) =>
             {
-                let fallback = form(request, "json")?;
+                let fallback = form(request, response_format(true))?;
                 let answer = self
                     .send(
                         self.client.post(&url).multipart(fallback),
@@ -283,6 +295,7 @@ impl OwnServer {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
+    use kalamu_core::LanguageCode;
     use serde_json::json;
 
     use super::*;
@@ -304,7 +317,7 @@ mod tests {
         let out = parse(
             &json!({
                 "text": "  Bonjour, je suis à Bamako. ",
-                "language": "fr",
+                "language": "french",
                 "duration": 4.25,
                 "segments": [
                     { "start": 0.0, "end": 1.5, "speaker": "A", "text": " Bonjour," },

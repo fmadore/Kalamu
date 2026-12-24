@@ -9,12 +9,16 @@ use std::fmt::Write as _;
 use crate::citation::{KALAMU_DOI, doi_url};
 use kalamu_core::provenance::{GeneratorInfo, ProvenancePrompt};
 use kalamu_core::{
-    FieldKind, LanguageChoice, LineBreaks, OutputDestination, RequestSetting, Task, Timestamp,
+    LanguageChoice, LineBreaks, OutputDestination, RequestSetting, Task, Timestamp, glossary,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{Pipeline, PipelineLibrary, Preset, PromptError, PromptLibrary};
+
+mod tables;
+
+use tables::{fenced, fields_table, glossary_table, questions};
 
 const FILE_FORMAT: &str = "kalamu-pipeline";
 /// Files exported before the app was renamed from Scriptorium.
@@ -105,16 +109,6 @@ impl PipelineFile {
         Ok(pipeline)
     }
 
-    /// The record's sections without its title and introduction, from `## Task` on, for a
-    /// workflow's record to place under each step.
-    pub(crate) fn sections(&self) -> String {
-        let markdown = self.to_markdown();
-        match markdown.find("## Task") {
-            Some(at) => markdown[at..].to_string(),
-            None => markdown,
-        }
-    }
-
     /// The record as Markdown, for a methods section or an appendix.
     pub fn to_markdown(&self) -> String {
         let p = &self.pipeline;
@@ -129,7 +123,18 @@ impl PipelineFile {
             self.generator.version
         );
         cite_kalamu(&mut out, KALAMU_DOI);
-        out.push_str("## Task\n\n");
+        out.push_str(&self.sections(2));
+        out
+    }
+
+    /// The record's sections, from *Task* on, under headings of `level`: a workflow's record has
+    /// them a level down, under each step. What a prompt holds is never rewritten: it is the text
+    /// its fingerprint is of, headings of its own included.
+    pub(crate) fn sections(&self, level: usize) -> String {
+        let p = &self.pipeline;
+        let h = "#".repeat(level);
+        let mut out = String::new();
+        let _ = writeln!(out, "{h} Task\n");
         let _ = writeln!(out, "- Task: {}", task_name(p.task));
         // An analysis's, a table of contents' or a translation's language is the one its
         // answers are written in.
@@ -195,9 +200,9 @@ impl PipelineFile {
                 .filter(|l| !l.trim().is_empty())
                 .unwrap_or_else(|| record.model_name.clone());
             if several {
-                let _ = writeln!(out, "\n## Set-up {}: {title}\n", i + 1);
+                let _ = writeln!(out, "\n{h} Set-up {}: {title}\n", i + 1);
             } else {
-                let _ = writeln!(out, "\n## Model and prompt\n");
+                let _ = writeln!(out, "\n{h} Model and prompt\n");
             }
             if p.task == Task::Contents {
                 out.push_str("Each page is read for the articles or items on it.\n\n");
@@ -211,10 +216,23 @@ impl PipelineFile {
                 if let Some(n) = setup.options.speakers {
                     let _ = writeln!(out, "- Expected speakers: {n}");
                 }
+                let names = setup.options.vocabulary_terms();
+                if !names.is_empty() {
+                    let _ = writeln!(out, "- Names and words to spell: {}", names.join(", "));
+                }
+            }
+            if setup.options.page_before {
+                out.push_str("- Pages: each read with the last entry of the page before\n");
+            }
+            if setup.options.with_page {
+                out.push_str("- Pages: each page's image sent beside its text\n");
             }
             request_settings(&mut out, record);
             let Some(prompt) = &record.prompt else {
-                out.push_str("- Prompt: none, this model takes no instructions\n");
+                match &setup.options.questions {
+                    Some(set) => questions(&mut out, &h, setup, &set.questions),
+                    None => out.push_str("- Prompt: none, this model takes no instructions\n"),
+                }
                 continue;
             };
             let origin = self
@@ -228,18 +246,21 @@ impl PipelineFile {
                 });
             let _ = writeln!(out, "- Prompt: {}{origin}", prompt.preset_name);
             let _ = writeln!(out, "- Prompt SHA-256: `{}`", prompt.sha256);
-            out.push_str("\n### Instructions\n\n");
+            let _ = writeln!(out, "\n{h}# Instructions\n");
             fenced(&mut out, &prompt.text);
-            out.push_str("\n### Request sent with each piece\n\n");
+            let _ = writeln!(out, "\n{h}# Request sent with each piece\n");
             fenced(&mut out, &prompt.user_prompt);
+            if let Some(text) = &setup.options.glossary {
+                glossary_table(&mut out, &h, &glossary::terms(text));
+            }
             if let Some(schema) = &prompt.schema {
-                out.push_str("\n### Fields\n\n");
+                let _ = writeln!(out, "\n{h}# Fields\n");
                 out.push_str("| Field | Answer | Instructions | Reason |\n");
                 out.push_str("| --- | --- | --- | --- |\n");
                 fields_table(&mut out, &schema.fields, "");
             }
             if let Some(merge) = &record.merge {
-                out.push_str("\n### Combining the pages\n\n");
+                let _ = writeln!(out, "\n{h}# Combining the pages\n");
                 out.push_str(
                     "Each document's page readings are then combined into one entry per article \
                      or item, in one call.\n\n",
@@ -250,9 +271,9 @@ impl PipelineFile {
                 request_settings(&mut out, merge);
                 if let Some(prompt) = &merge.prompt {
                     let _ = writeln!(out, "- Prompt SHA-256: `{}`", prompt.sha256);
-                    out.push_str("\n#### Instructions\n\n");
+                    let _ = writeln!(out, "\n{h}## Instructions\n");
                     fenced(&mut out, &prompt.text);
-                    out.push_str("\n#### Request\n\n");
+                    let _ = writeln!(out, "\n{h}## Request\n");
                     fenced(&mut out, &prompt.user_prompt);
                 }
             }
@@ -271,38 +292,6 @@ fn request_settings(out: &mut String, record: &SetupRecord) {
             .map(|s| format!("`{}` = `{}`", s.name, s.value))
             .collect();
         let _ = writeln!(out, "- Request settings: {}", settings.join(", "));
-    }
-}
-
-/// One row per field; an entries field's own fields follow it, marked as belonging to it.
-fn fields_table(out: &mut String, fields: &[kalamu_core::Field], parent: &str) {
-    for field in fields {
-        let answer = match &field.kind {
-            FieldKind::Text => "text".to_string(),
-            FieldKind::List { max: Some(max) } => format!("list, at most {max}"),
-            FieldKind::List { max: None } => "list".to_string(),
-            FieldKind::Choice { values } => format!("one of: {}", values.join(", ")),
-            FieldKind::Choices { values } => format!("any of: {}", values.join(", ")),
-            FieldKind::Entries { .. } => "entries, each with the fields below".to_string(),
-            FieldKind::Cited { max: Some(max), .. } => format!(
-                "entries citing the text, at most {max}, each with the fields below and its quotations"
-            ),
-            FieldKind::Cited { max: None, .. } => {
-                "entries citing the text, each with the fields below and its quotations".to_string()
-            }
-        };
-        let _ = writeln!(
-            out,
-            "| {parent}{} (`{}`) | {} | {} | {} |",
-            cell(&field.label),
-            field.key,
-            cell(&answer),
-            cell(&field.instructions),
-            if field.reason { "yes" } else { "no" }
-        );
-        if let FieldKind::Entries { fields } | FieldKind::Cited { fields, .. } = &field.kind {
-            fields_table(out, fields, &format!("{parent}{} › ", cell(&field.label)));
-        }
     }
 }
 
@@ -403,22 +392,6 @@ pub(crate) fn task_name(task: Task) -> &'static str {
     }
 }
 
-/// A fence longer than any run of backticks in the text, so a prompt quoting code stays whole.
-fn fenced(out: &mut String, text: &str) {
-    let mut longest = 0;
-    let mut run = 0;
-    for c in text.chars() {
-        run = if c == '`' { run + 1 } else { 0 };
-        longest = longest.max(run);
-    }
-    let fence = "`".repeat(longest.max(2) + 1);
-    let _ = writeln!(out, "{fence}text\n{}\n{fence}", text.trim_end());
-}
-
-fn cell(text: &str) -> String {
-    text.replace('|', "\\|").replace(['\r', '\n'], " ")
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -485,6 +458,72 @@ mod tests {
         assert!(md.contains("### Instructions\n\n```text\n# Tone of the document"));
         assert!(md.contains("| Tone (`tone`) | one of: Positive, Neutral, Negative, Mixed |"));
         assert!(!md.contains("someone"));
+    }
+
+    /// A set-up's own words are part of the method (#581): the questions of a quick decision, a
+    /// translation's glossary and the names a transcription was given to spell.
+    #[test]
+    fn the_record_names_the_questions_the_glossary_and_the_names_to_spell() {
+        let prompts = PromptLibrary::in_memory();
+        let with = |task, prompt: bool, options: SetupOptions, set: Option<&str>| {
+            let mut file = file(&prompts, "analysis.tone");
+            file.pipeline.task = task;
+            file.pipeline.setups[0].options = options;
+            file.pipeline.setups[0].question_set = set.map(str::to_string);
+            if !prompt {
+                file.setups[0].prompt = None;
+            }
+            file.to_markdown()
+        };
+
+        let questions = serde_json::from_str(
+            r#"{"questions": [
+                {"key": "handwritten", "instructions": "Is this page | handwritten?",
+                 "kind": {"type": "yes_no", "yes": "most of it is"}},
+                {"key": "kind", "instructions": "What is it?",
+                 "kind": {"type": "choice", "options": [
+                    {"id": "letter", "description": "a letter or a note"}, {"id": "map"}]}},
+                {"key": "legible", "instructions": "How legible is it?",
+                 "kind": {"type": "scale", "levels": ["Illegible", "Easy to read"]}}]}"#,
+        )
+        .unwrap();
+        let decision = SetupOptions {
+            questions: Some(questions),
+            ..SetupOptions::default()
+        };
+        let md = with(Task::QuickDecision, false, decision, Some("Kind of page"));
+        assert!(
+            md.contains("- Questions: 3, the set Kind of page\n"),
+            "{md}"
+        );
+        assert!(!md.contains("Prompt: none"), "{md}");
+        assert!(md.contains(
+            "### Questions\n\n| Question | Answers |\n| --- | --- |\n\
+             | Is this page \\| handwritten? (`handwritten`) | yes (most of it is); no |\n\
+             | What is it? (`kind`) | letter (a letter or a note); map |\n\
+             | How legible is it? (`legible`) | 1: Illegible; 2: Easy to read |\n"
+        ));
+
+        let translation = SetupOptions {
+            glossary: Some("Tijaniyya | Tidjaniya = Tijāniyya\nzakat = alms".into()),
+            ..SetupOptions::default()
+        };
+        let md = with(Task::Translation, true, translation, None);
+        assert!(
+            md.contains("| Tijaniyya, Tidjaniya | Tijāniyya |\n| zakat | alms |\n"),
+            "{md}"
+        );
+
+        let transcription = SetupOptions {
+            vocabulary: Some("Sindou, Hampâté Bâ\nsindou".into()),
+            ..SetupOptions::default()
+        };
+        let md = with(Task::AudioTranscription, false, transcription, None);
+        assert!(
+            md.contains("- Names and words to spell: Sindou, Hampâté Bâ\n"),
+            "{md}"
+        );
+        assert!(md.contains("- Prompt: none, this model takes no instructions\n"));
     }
 
     #[test]

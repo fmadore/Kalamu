@@ -185,6 +185,43 @@ fn kept(key: &str) -> kalamu_core::DocumentReference {
     }
 }
 
+/// Two documents made one keep the reference of the one that had one, and the kept document's own
+/// when both had (#581).
+#[test]
+fn a_merged_document_hands_its_reference_to_the_one_kept() {
+    let f = fixture();
+    let p = f.projects.create("Readings", "").unwrap();
+    let docs = f
+        .projects
+        .add_documents(
+            p.id,
+            vec![
+                f.file("a.pdf", "a"),
+                f.file("b.pdf", "b"),
+                f.file("c.pdf", "c"),
+            ],
+            None,
+        )
+        .unwrap();
+    let of = |document, key: &str| Fill {
+        reference: Some(kept(key)),
+        ..reference_fill(document)
+    };
+    f.projects
+        .fill_descriptions(p.id, &[of(docs[1], "traore2019"), of(docs[2], "kone2020")])
+        .unwrap();
+    for from in [docs[1], docs[2]] {
+        f.projects.merge_documents(p.id, from, docs[0]).unwrap();
+        let reference = f
+            .projects
+            .document(p.id, docs[0])
+            .unwrap()
+            .document
+            .reference;
+        assert_eq!(reference, Some(kept("traore2019")));
+    }
+}
+
 /// The reference is kept whole, replaced by another file's, taken back to the one before,
 /// written in every table and forgotten when asked.
 #[test]

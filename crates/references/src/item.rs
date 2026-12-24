@@ -38,7 +38,7 @@ fn csl_type(kind: &str) -> &'static str {
         "phdthesis" | "mastersthesis" | "thesis" | "thes" => "thesis",
         "techreport" | "report" | "rprt" | "govdoc" => "report",
         "online" | "electronic" | "www" | "elec" => "webpage",
-        "unpublished" | "manscpt" | "unpb" => "manuscript",
+        "unpublished" | "manscpt" | "unpb" | "unpd" => "manuscript",
         "letter" | "pcomm" => "personal_communication",
         "map" => "map",
         "video" | "movie" => "motion_picture",

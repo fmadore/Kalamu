@@ -16,14 +16,15 @@ use crate::{
     file_name_of, kept,
 };
 
-/// The types RIS defines; any other is read as `GEN`.
+/// The types RIS defines, and `UNPD`, which some tools write for its `UNPB`, an unpublished work;
+/// any other is read as `GEN`.
 const TYPES: &[&str] = &[
     "ABST", "ADVS", "AGGR", "ANCIENT", "ART", "BILL", "BLOG", "BOOK", "CASE", "CHAP", "CHART",
     "CLSWK", "COMP", "CONF", "CPAPER", "CTLG", "DATA", "DBASE", "DICT", "EBOOK", "ECHAP", "EDBOOK",
     "EJOUR", "ELEC", "ENCYC", "EQUA", "FIGURE", "GEN", "GOVDOC", "GRANT", "HEAR", "ICOMM", "INPR",
     "JFULL", "JOUR", "LEGAL", "MANSCPT", "MAP", "MGZN", "MPCT", "MULTI", "MUSIC", "NEWS", "PAMP",
-    "PAT", "PCOMM", "RPRT", "SER", "SLIDE", "SOUND", "STAND", "STAT", "THES", "UNBILL", "UNPD",
-    "VIDEO", "WEB",
+    "PAT", "PCOMM", "RPRT", "SER", "SLIDE", "SOUND", "STAND", "STAT", "THES", "UNBILL", "UNPB",
+    "UNPD", "VIDEO", "WEB",
 ];
 
 /// A line's tag and value: two characters, a capital then a capital or digit, then spaces, a

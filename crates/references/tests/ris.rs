@@ -199,3 +199,18 @@ fn ris_is_told_from_its_bytes_not_its_name() {
     let ris = b"TY  - JOUR\nTI  - T\nAB  - It quotes\n@article{a,\nER  - \n";
     assert_eq!(read(ris).unwrap().format, BibliographyFormat::Ris);
 }
+
+/// RIS spells an unpublished work `UNPB`, and some tools `UNPD`: both are a manuscript (#581).
+#[test]
+fn an_unpublished_work_is_a_manuscript_however_its_code_is_spelt() {
+    for code in ["UNPB", "UNPD"] {
+        let file = format!("TY  - {code}\nTI  - Notes sur le canton de Kita\nER  - \n");
+        let read = read(file.as_bytes()).unwrap();
+        assert_eq!(read.references.len(), 1, "{code}");
+        assert_eq!(
+            read.references[0].csl_item()["type"],
+            "manuscript",
+            "{code}"
+        );
+    }
+}

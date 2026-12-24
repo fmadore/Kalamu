@@ -205,8 +205,6 @@ impl Call for PieceCall<'_> {
             questions: crate::check::questions_of(job.task, options),
             stop: self.stop,
         };
-        let mut sent = crate::sent::sent_settings(self.provider.as_ref(), &request);
-        sent.extend(check.map(|c| c.settings()).unwrap_or_default());
         let mut empty = false;
         let on_preview = {
             let events = engine.events.clone();
@@ -251,7 +249,11 @@ impl Call for PieceCall<'_> {
         {
             return Err(Err(e));
         }
-        Ok(answer.map(|output| (output, sent)))
+        Ok(answer.map(|output| {
+            let mut sent = crate::sent::sent_settings(self.provider.as_ref(), &request);
+            sent.extend(check.map(|c| c.settings()).unwrap_or_default());
+            (output, sent)
+        }))
     }
 
     fn failed(

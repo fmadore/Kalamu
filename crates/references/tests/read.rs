@@ -27,6 +27,79 @@ fn a_list_of_authors_over_several_lines_is_read_name_by_name() {
     );
 }
 
+/// Four faults that said nothing (#581): an abbreviation left as it was or read as a month, the
+/// authors a list leaves out taken for one of them, and the second of two entries on a line lost.
+#[test]
+fn abbreviations_others_and_entries_sharing_a_line_are_read() {
+    let file = r#"
+@string{mayfield = {Mayfield Publishing}}
+@STRING( jsh = "Journal of " # {Sahelian History} )
+@article{a, title = {T}, author = {Traoré, Aminata and others}, journal = JSH # ", new series",
+  publisher = mayfield, month = mar, year = 2019} @book{b, title = {U, by "one" author},
+  publisher = marabout, year = 1958}@misc(c, title = "V (reprint)", month = "April", year = 1960)
+@book{d, title = {W}, editor = {Others, Ann and others}}
+"#;
+    let read = read(file.as_bytes()).unwrap();
+    assert_eq!(read.set_aside, []);
+    let keys: Vec<_> = read.references.iter().map(|r| r.key.as_deref()).collect();
+    assert_eq!(keys, [Some("a"), Some("b"), Some("c"), Some("d")]);
+
+    let [a, b, c, d] = read.references.as_slice() else {
+        panic!("four references");
+    };
+    assert_eq!(
+        a.container.as_deref(),
+        Some("Journal of Sahelian History, new series")
+    );
+    assert_eq!(a.publisher.as_deref(), Some("Mayfield Publishing"));
+    assert_eq!(a.date.as_deref(), Some("2019-03"));
+    assert_eq!(
+        description(a).get(&F::Creator).map(String::as_str),
+        Some("Traoré, Aminata; et al.")
+    );
+    assert_eq!(
+        citation(a),
+        "Traoré, Aminata; et al. 2019. T. Journal of Sahelian History, new series. \
+         Mayfield Publishing."
+    );
+    // As pandoc writes an item from BibTeX, whose readers turn that name into "et al.".
+    assert_eq!(
+        a.csl_item()["author"],
+        serde_json::json!([{"family": "Traoré", "given": "Aminata"}, {"literal": "others"}])
+    );
+
+    // An abbreviation the file does not define is kept as written, not read as a month.
+    assert_eq!(b.publisher.as_deref(), Some("marabout"));
+    assert_eq!(c.title.as_deref(), Some("V (reprint)"));
+    assert_eq!(c.date.as_deref(), Some("1960-04"));
+    assert_eq!(
+        description(d).get(&F::Creator).map(String::as_str),
+        Some("Others, Ann; et al.")
+    );
+}
+
+/// The line named for an entry that cannot be read is its own, whether or not it starts it.
+#[test]
+fn an_entry_set_aside_after_another_on_its_line_is_named_by_its_line() {
+    let file = b"@book{a, title = {T},\n year = 1958} @book{b, title = {U} year}\n\
+        @book{c, title = {V}} @book{d, title = {W}";
+    let read = read(file).unwrap();
+    let keys: Vec<_> = read.references.iter().map(|r| r.key.as_deref()).collect();
+    assert_eq!(keys, [Some("a"), Some("c")]);
+    let aside: Vec<_> = read
+        .set_aside
+        .iter()
+        .map(|s| (s.place, s.line, s.key.as_deref(), s.reason.clone()))
+        .collect();
+    assert_eq!(
+        aside,
+        [
+            (2, Some(2), Some("b"), SetAsideReason::Unreadable),
+            (4, Some(3), Some("d"), SetAsideReason::Unclosed),
+        ]
+    );
+}
+
 #[test]
 fn a_file_saved_by_an_older_program_keeps_its_accents() {
     // As EndNote and older Windows programs save it, in Windows-1252 and not in UTF-8.
