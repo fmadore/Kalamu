@@ -370,12 +370,16 @@ export const error = {
 	'file.open': 'This file could not be opened. It may have been moved or deleted.',
 	'file.missing':
 		'The file is no longer where it was added, so its pages cannot be shown. Its results are kept; put it back to see it here.',
+	'file.other_kind':
+		'Kalamu opens only the kinds of file it reads, and this file is of another kind, so it was not opened.',
 	'app.internal': 'Something went wrong inside the app.',
 	'app.jobs_running': 'Not while a job is running: pause it or wait for it to finish.',
 	'app.notDesktop': 'This works only in the desktop app.',
 	'project.file_not_kalamu': 'This file is not a Kalamu project file.',
 	'project.file_damaged':
 		'This project file is damaged, perhaps cut short while it was copied. Ask for it again, or copy it again.',
+	'project.file_foreign':
+		'This project file carries a file of a kind Kalamu does not read, which no project saved by Kalamu does, so it was not opened. Ask whoever sent it to save the project again.',
 	'project.file_newer':
 		'This project file was saved by a newer version of Kalamu. Update Kalamu, then open it again.',
 	'project.file_write':

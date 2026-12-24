@@ -188,7 +188,8 @@ can be opened.", then says:
 
 If a part of the file no longer matches what was saved (a copy cut short, a damaged disk), the
 check says "This file is damaged" and names that part: ask for the file again, or save it again.
-A file saved by a newer version of Kalamu is refused as when opening it.
+A file saved by a newer version of Kalamu, or that carries a file of a kind Kalamu does not read,
+is refused as when opening it.
 
 ### Open a project file
 
@@ -198,6 +199,11 @@ When the file holds the original files, Kalamu copies them into its data folder,
 of the new project's own. **Delete project** (at the foot of the **Project** menu) removes them with it, and says so before you
 confirm; the jobs the file brought keep their results and show those files as missing. Files
 you keep elsewhere are never touched.
+
+Kalamu opens only what a project it saved can hold: a file that carries anything other than the
+kinds of file Kalamu reads is refused. A document whose file is on a network folder
+(`\\server\folder`) shows **File missing** until you say where the file is
+([below](#find-missing-files-again)), unless you opened the project file from that same server.
 
 The way photographs were turned, cropped or split comes with the project, so the next jobs on
 them read them prepared as before, and the message shown after opening says how many pages it

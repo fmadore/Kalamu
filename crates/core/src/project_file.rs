@@ -209,6 +209,9 @@ pub enum ProjectFileError {
     NotProjectFile,
     #[error("The project file is damaged: {0}")]
     Damaged(String),
+    /// It carries a file of a kind Kalamu does not read, which no project holds: its name.
+    #[error("The project file carries a file of a kind Kalamu does not read ({0})")]
+    Foreign(String),
     /// A format or a schema this version does not know.
     #[error("The project file was made by a newer version of Kalamu ({0})")]
     Newer(String),
@@ -234,6 +237,7 @@ impl ProjectFileError {
         match self {
             Self::NotProjectFile => "project.file_not_kalamu",
             Self::Damaged(_) => "project.file_damaged",
+            Self::Foreign(_) => "project.file_foreign",
             Self::Newer(_) => "project.file_newer",
             Self::Write(_) => "project.file_write",
             Self::Read(_) => "project.file_read",
@@ -411,6 +415,7 @@ mod tests {
         let codes = [
             ProjectFileError::NotProjectFile.code(),
             ProjectFileError::Damaged(String::new()).code(),
+            ProjectFileError::Foreign(String::new()).code(),
             ProjectFileError::Newer(String::new()).code(),
             ProjectFileError::Write(String::new()).code(),
             ProjectFileError::Read(String::new()).code(),

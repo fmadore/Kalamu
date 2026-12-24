@@ -180,7 +180,8 @@ entry true in the pull request that changes its crate.
 - SQLite job database and result cache, and the project, dictionary and search-by-meaning tables
   beside them.
 - The word search's index and the vector index, each a file of its own.
-- A project saved as one file and opened again (`project_file/`).
+- A project saved as one file and opened again (`project_file/`), and what a file from elsewhere
+  may bring in (`project_file/foreign.rs`).
 - Photographs' preparations (`preparations.rs`).
 - The job database kept safe (`protect/`: its copies, its check, the way back from a damaged
   file, the newest copy sent to a second place and a copy brought in from another folder).

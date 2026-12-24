@@ -17,6 +17,7 @@ use super::*;
 mod check;
 mod copied;
 mod failures;
+mod foreign;
 mod frozen;
 mod moved;
 mod paths;

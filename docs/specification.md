@@ -1495,9 +1495,11 @@ analysed, compared. A **project** keeps it together
   fingerprint, never by name alone; it shows what it found, the files of a missing file's name
   but other content (never used) and what is still missing, and only on confirmation points the
   documents, and the rows of the jobs that read them, at the files found, so the review shows
-  their pages and a retry or a new job reads them. No file is moved or changed. A file that is not a project file, a damaged one, or
-  one saved by a newer Kalamu is refused in a sentence; an open that fails leaves nothing
-  behind. *Check a project file…* beside it reads a file without opening it, writing nothing
+  their pages and a retry or a new job reads them. No file is moved or changed. A file that is not a project file, a damaged one,
+  one saved by a newer Kalamu, or one that carries a file of a kind Kalamu does not read is
+  refused in a sentence; an open that fails leaves nothing behind. A path on a network share is
+  kept only when the project file was opened from the same server: any other document shows as
+  missing until its file is found again. *Check a project file…* beside it reads a file without opening it, writing nothing
   and calling no provider ([#246](https://github.com/fmadore/Kalamu/issues/246)): a verdict
   first (whole, opens with texts missing, or damaged), then each frozen text and original
   checked against its fingerprint, the documents whose originals are not in it, and the

@@ -393,6 +393,8 @@ export const error: Messages['error'] = {
 	'file.open': 'Ce fichier n’a pas pu être ouvert. Il a peut-être été déplacé ou supprimé.',
 	'file.missing':
 		'Le fichier n’est plus là où il a été ajouté : ses pages ne peuvent pas être affichées. Ses résultats sont conservés ; remettez-le à sa place pour le voir ici.',
+	'file.other_kind':
+		'Kalamu n’ouvre que les types de fichiers qu’il sait lire. Celui-ci est d’un autre type : il n’a pas été ouvert.',
 	'app.internal': 'Une erreur s’est produite dans l’application.',
 	'app.jobs_running':
 		'Pas pendant qu’un traitement est en cours : mettez-le en pause ou attendez qu’il se termine.',
@@ -400,6 +402,8 @@ export const error: Messages['error'] = {
 	'project.file_not_kalamu': 'Ce fichier n’est pas un fichier de projet Kalamu.',
 	'project.file_damaged':
 		'Ce fichier de projet est abîmé, peut-être coupé pendant sa copie. Demandez-le de nouveau, ou copiez-le de nouveau.',
+	'project.file_foreign':
+		'Ce fichier de projet contient un fichier d’un type que Kalamu ne lit pas, ce qu’aucun projet enregistré par Kalamu ne contient : il n’a pas été ouvert. Demandez à la personne qui vous l’a envoyé d’enregistrer de nouveau le projet.',
 	'project.file_newer':
 		'Ce fichier de projet a été enregistré par une version plus récente de Kalamu. Mettez Kalamu à jour, puis ouvrez-le de nouveau.',
 	'project.file_write':

@@ -16,6 +16,7 @@ use kalamu_core::{
 use rusqlite::{Connection, ErrorCode, OpenFlags};
 
 use super::carried;
+use super::foreign::guard;
 use super::open::Placement;
 use super::{ROLE_ORIGINAL, ROLE_SNAPSHOT, read_err, schema};
 
@@ -56,6 +57,7 @@ pub(super) fn readable(
     }
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let file = Connection::open_with_flags(path, flags).map_err(refused)?;
+    guard(&file).map_err(refused)?;
     let (format, version, manifest): (String, i64, String) = file
         .query_row(
             "SELECT format, version, manifest FROM kalamu_project_file",
@@ -100,6 +102,7 @@ pub(super) fn readable(
     std::fs::copy(path, &copy).map_err(read_err)?;
     let upgraded = Upgraded(copy);
     let file = Connection::open(&upgraded.0).map_err(read_err)?;
+    guard(&file).map_err(read_err)?;
     crate::migrate(&file).map_err(ProjectFileError::Store)?;
     Ok((Some(upgraded), file, manifest))
 }
@@ -192,7 +195,7 @@ pub(super) fn check(
                 documents.join(", ")
             });
         }
-        let to = placement.place(root, c);
+        let to = placement.place(root, c)?;
         let to = to
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())

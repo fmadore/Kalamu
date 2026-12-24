@@ -17,6 +17,7 @@ use rusqlite::{Connection, ErrorCode};
 
 use super::carried::{self, Carried};
 use super::check::{readable, refused};
+use super::foreign::{self, Elsewhere};
 use super::remap::Remap;
 use super::{IDENTIFIED, PREPARATIONS, RESULTS, ROLE_SNAPSHOT, TABLES, rows};
 use crate::SqliteStore;
@@ -52,16 +53,12 @@ pub(super) fn open(
         .and_then(|id| id.parse().ok())
         .ok_or_else(|| ProjectFileError::Damaged("it holds no project".into()))?;
 
+    let root = places.originals.join(project_id.to_string());
+    remap.elsewhere = Some(Elsewhere::new(root.clone(), path));
+
     let mut written: Vec<PathBuf> = Vec::new();
     let opened = (|| {
-        let originals = write_carried(
-            &file,
-            places,
-            project_id,
-            &mut remap,
-            &mut written,
-            progress,
-        )?;
+        let originals = write_carried(&file, places, &root, &mut remap, &mut written, progress)?;
         name_page_documents(&file, &mut remap)?;
         let (name, preparations) = put_rows(store, &file, &remap, &old_project, &manifest)?;
         let count = |table: &str| -> Result<u32, ProjectFileError> {
@@ -89,20 +86,21 @@ pub(super) fn open(
         for path in &written {
             let _ = std::fs::remove_file(path);
         }
-        let _ = std::fs::remove_dir_all(places.originals.join(project_id.to_string()));
+        let _ = std::fs::remove_dir_all(&root);
     }
     opened
 }
 
 /// Writes the files the project file carries: frozen texts into the snapshots folder, named by
-/// their content and never rewritten; originals into a folder of this project, a folder for
+/// their content and never rewritten; originals into the project's folder, `root`, a folder for
 /// each folder they shared, each under its own name, numbered when an earlier original of its
 /// folder took that name once cleaned (`draft?.pdf` and `draft_.pdf`, or names apart only by
 /// case: `draft_ (2).pdf`). Records the new paths; returns how many originals were written.
+/// Each is given its place before any is written, so a file refused for one writes none.
 fn write_carried(
     file: &Connection,
     places: &ArchivePlaces,
-    project: ProjectId,
+    root: &Path,
     remap: &mut Remap,
     written: &mut Vec<PathBuf>,
     progress: &dyn Fn(ProjectFileProgress),
@@ -111,20 +109,19 @@ fn write_carried(
     let total = carried.iter().map(|c| c.size).sum();
     let mut done = 0;
     progress(ProjectFileProgress { done, total });
-    let root = places.originals.join(project.to_string());
     let mut placement = Placement::default();
+    let placed = carried
+        .iter()
+        .map(|c| match c.role.as_str() {
+            ROLE_SNAPSHOT => Ok(places.snapshots.join(foreign::frozen_name(c))),
+            _ => placement.place(root, c),
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let mut originals = 0;
-    for c in &carried {
-        let to = if c.role == ROLE_SNAPSHOT {
-            places
-                .snapshots
-                .join(pf::portable_name(pf::last_part(&c.path), &c.sha256))
-        } else {
-            placement.place(&root, c)
-        };
+    for (c, to) in carried.iter().zip(placed) {
         if c.role == ROLE_SNAPSHOT && holds(&to, &c.sha256) {
             // The same text frozen here already: one file, never rewritten. A file of that
-            // name holding anything else (damaged, or another text) is written again.
+            // name holding anything else is damaged, and is written again.
             done += c.size;
         } else {
             carried::extract(file, c, &to, &mut done, total, progress)?;
@@ -145,15 +142,6 @@ fn holds(path: &Path, sha256: &str) -> bool {
     })
 }
 
-fn fallback_name(c: &Carried) -> String {
-    let name = pf::portable_name(&c.file_name, "");
-    if name.is_empty() {
-        c.sha256.clone()
-    } else {
-        name
-    }
-}
-
 /// Where the originals a file carries are written under a project's folder, given in the order
 /// the file lists them: opening writes them there, and a check names those whose name changes.
 #[derive(Default)]
@@ -166,18 +154,17 @@ pub(super) struct Placement {
 }
 
 impl Placement {
-    /// The path the original `c` takes under `root`.
-    pub fn place(&mut self, root: &Path, c: &Carried) -> PathBuf {
+    /// The path the original `c` takes under `root`; refused when it is not of a kind Kalamu
+    /// reads.
+    pub fn place(&mut self, root: &Path, c: &Carried) -> Result<PathBuf, ProjectFileError> {
+        let name = foreign::original_name(c)?;
         let folder = self.folder_for(root, &c.path);
         let name = self
             .names
             .entry(folder.clone())
             .or_default()
-            .give_file(&pf::portable_name(
-                pf::last_part(&c.path),
-                &fallback_name(c),
-            ));
-        folder.join(name)
+            .give_file(&name);
+        Ok(folder.join(name))
     }
 
     /// The folder of this computer for the files of one folder of the other: named after it, a

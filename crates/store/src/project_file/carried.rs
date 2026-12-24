@@ -11,6 +11,7 @@ use kalamu_core::{MissingText, ProjectFileError};
 use rusqlite::{Connection, params};
 use sha2::{Digest, Sha256};
 
+use super::foreign;
 use super::selection::Listed;
 use super::{CHUNK, ROLE_ORIGINAL, ROLE_SNAPSHOT, read_err, write_err};
 
@@ -229,7 +230,14 @@ pub(super) fn carried(file: &Connection) -> Result<Vec<Carried>, ProjectFileErro
             })
         })
         .map_err(read_err)?;
-    rows.collect::<Result<_, _>>().map_err(read_err)
+    let rows: Vec<Carried> = rows.collect::<Result<_, _>>().map_err(read_err)?;
+    match rows.iter().find(|c| !foreign::is_fingerprint(&c.sha256)) {
+        Some(c) => Err(ProjectFileError::Damaged(format!(
+            "{} has no fingerprint",
+            c.file_name
+        ))),
+        None => Ok(rows),
+    }
 }
 
 /// Reads one carried file's bytes, chunk by chunk in order, through `each`, and says whether

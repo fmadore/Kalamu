@@ -608,7 +608,9 @@ Kalamu had), holding one project's rows only, and three tables of its own.
   `<sha256>.txt` or `.pdf`), carried always; `original` for the researcher's own file, carried
   only when chosen.
 - `path`: where it was on the saving computer, written as that system writes paths. Kalamu
-  reads its name and folder by splitting at both `\` and `/`, never as this system's path.
+  reads its name and folder by splitting at both `\` and `/`, never as this system's path. An
+  original whose name is not of a kind Kalamu reads makes the whole file refused; a frozen text is
+  written under its fingerprint, whatever its path says.
 - `file_name`: its name as the source records it.
 - `sha256`: its fingerprint, lowercase hexadecimal; the bytes carried match it.
 - `size`: its size in bytes when the source was read.

@@ -217,7 +217,8 @@ exemple « Ce fichier est complet : tout ce qu’il contient peut être ouvert
 Si une partie du fichier ne correspond plus à ce qui a été enregistré (une copie interrompue, un
 disque abîmé), la vérification indique « Ce fichier est abîmé » et nomme cette partie :
 demandez-le de nouveau, ou enregistrez-le de nouveau. Un fichier enregistré par une
-version plus récente de Kalamu est refusé, comme à l’ouverture.
+version plus récente de Kalamu, ou qui contient un fichier d’un type que Kalamu ne lit pas, est
+refusé, comme à l’ouverture.
 
 ### Ouvrir un fichier de projet
 
@@ -228,6 +229,12 @@ copie dans son dossier de données, dans un dossier propre au nouveau projet. **
 projet** (au bas du menu **Projet**) les supprime avec lui, et le dit avant que vous confirmiez ; les traitements apportés
 par le fichier gardent leurs résultats et indiquent ces fichiers comme manquants. Les fichiers
 que vous gardez ailleurs ne sont jamais touchés.
+
+Kalamu n’ouvre que ce que peut contenir un projet qu’il a enregistré : un fichier qui contient
+autre chose que les types de fichiers que Kalamu sait lire est refusé. Un document dont le fichier
+est dans un dossier du réseau (`\\serveur\dossier`) s’affiche comme **Fichier introuvable** tant
+que vous n’avez pas indiqué où est le fichier ([ci-dessous](#retrouver-des-fichiers-introuvables)),
+sauf si vous avez ouvert le fichier de projet depuis ce même serveur.
 
 La façon dont les photos ont été tournées, recadrées ou partagées vient avec le projet : les
 prochains traitements les lisent préparées comme avant, et le message affiché après l’ouverture

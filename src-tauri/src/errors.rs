@@ -264,6 +264,8 @@ pub mod id {
     pub const OPEN: &str = "file.open";
     /// A job's source file that is no longer where it was added, so its pages cannot be shown.
     pub const FILE_MISSING: &str = "file.missing";
+    /// A job's source of a kind Kalamu does not read: never handed to the system to open.
+    pub const OTHER_KIND: &str = "file.other_kind";
     pub const INTERNAL: &str = "app.internal";
     /// Work that would send a project kept on this computer elsewhere (#282).
     pub const KEPT_HERE: &str = "project.kept_here";

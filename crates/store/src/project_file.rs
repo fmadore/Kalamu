@@ -27,6 +27,7 @@ use super::SqliteStore;
 mod carried;
 mod check;
 mod copied;
+mod foreign;
 mod open;
 mod relink;
 mod remap;
