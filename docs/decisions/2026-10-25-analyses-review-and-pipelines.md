@@ -90,6 +90,8 @@ it is compiled (`cargo tree -i glib` for both Windows targets is empty), and not
 `VariantStrIter`. It cannot be updated until Tauri moves off gtk 0.18, so the advisory is
 ignored in `.cargo/audit.toml` with this reason.
 
+*Since 24 December 2026* the advisory is no longer ignored: Tauri's GTK stack uses glib 0.22.
+
 ## Consequences
 
 - Output files of analyses end in `.analysis` instead of `.summary`.
