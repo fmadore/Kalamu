@@ -24,8 +24,8 @@ le nom. Ouvrez-en une pour voir toutes ses graphies, et où il a été trouvé.
   **Probable** ou **Possible**. C’est le mot du modèle, pas une probabilité. Rien n’est fusionné avant que vous l’acceptiez, et un modèle hors ligne peut le faire aussi.
 - **Dites quand ils sont deux.** Deux frères peuvent porter le même nom de famille. **Garder distinctes** règle la question, et la paire n’est plus proposée.
 
-Une fois réunis, les noms servent ailleurs. Les exports peuvent donner les réponses de vos analyses sous vos libellés. Une nouvelle analyse peut recevoir les noms que vous avez, pour les écrire
-comme vous. Dans [Thèmes](themes.md), des thèmes réunis en une entrée ne forment plus qu’une ligne.
+Une fois réunis, les noms servent ailleurs. Les exports peuvent donner les réponses de vos analyses sous vos libellés. Une nouvelle transcription peut les recevoir, avec
+**Ajouter les noms du dictionnaire de ce projet** sous **Noms et mots à orthographier**, et les écrit comme vous. Dans [Thèmes](themes.md), des thèmes réunis en une entrée ne forment plus qu’une ligne.
 
 Les réponses elles-mêmes ne changent jamais : le dictionnaire se tient à côté d’elles.
 

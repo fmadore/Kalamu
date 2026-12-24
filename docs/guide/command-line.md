@@ -16,6 +16,8 @@ files you give it, follows the job until it ends, and lists, resumes and exports
 organises projects, searches them, manages prompts, workflows, servers and Settings: almost
 everything the app does, by the same code.
 
+> **Overnight, keep the computer awake.** The app does so while a job runs; `kalamu-cli` on its own does not. Leave Kalamu open, and it [runs the command itself](#one-kalamu-at-a-time), or turn sleep off in your system's settings.
+
 It is for researchers at ease in a terminal. Nothing here is needed to use Kalamu: the desktop app
 does all of it too, and this chapter says where.
 

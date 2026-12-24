@@ -24,8 +24,8 @@ one to see every spelling, and where it was found.
   **Likely** or **Possible**. That is the model's own word, not a probability. Nothing is merged until you accept it, and an offline model can do it too.
 - **Say when two are different.** Two brothers may share a surname. **Keep apart** settles it, and the pair is not proposed again.
 
-Once gathered, the names serve elsewhere. Exports can give the answers of your analyses under your labels. A new analysis can be given the names you have, so
-that it spells them your way. In [Themes](themes.md), themes gathered into one entry become one row.
+Once gathered, the names serve elsewhere. Exports can give the answers of your analyses under your labels. A new transcription can be given them, with
+**Add the names in this project's dictionary** under **Names and words to spell**, and spells them your way. In [Themes](themes.md), themes gathered into one entry become one row.
 
 The answers themselves never change: the dictionary stands beside them.
 
