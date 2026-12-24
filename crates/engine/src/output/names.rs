@@ -1,27 +1,33 @@
 //! The names a job's files take: where each source writes its results and the name they start
-//! from ([`OutputNames`]), and whether a new job's files carry its set-up's label so two jobs
-//! never write over each other's ([`Engine::settle_labels`]).
+//! from ([`OutputNames`]), and whether its files carry its set-up's label, so no two jobs write
+//! over each other's files and none over a file of the researcher's
+//! ([`Engine::settle_labels`], [`Engine::settle_opened`]).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use kalamu_core::file_names::FolderNames;
-use kalamu_core::{Job, JobId, OutputDestination, SourceFile, SourceId, Task};
+use kalamu_core::file_names::{FolderNames, folded, is_one};
+use kalamu_core::{
+    Job, JobId, JobStore, OutputDestination, SourceFile, SourceId, StoreError, Task,
+};
 
+use super::there::There;
 use crate::{Engine, EngineError};
 
 impl Engine {
     /// Settles, before a new job is recorded, whether its files carry its set-up's label
-    /// ([`kalamu_core::OutputSettings::labelled`]): a job of one set-up whose plain names
-    /// another job still kept writes, or will write, for one of its sources takes its label, as
-    /// a comparison does, so the two never write over each other's files (a Tesseract job then
-    /// a LightOnOCR-3 job on one PDF, in the 1.10.0 test pass). The first job keeps its plain
-    /// names; jobs already recorded never change theirs.
+    /// ([`kalamu_core::OutputSettings::labelled`]). A job of one set-up takes its label, as a
+    /// comparison does, when its plain names are not free for one of its sources:
     ///
-    /// Who writes a name is read from the store, every kept job's names worked out as its own
-    /// writes work them out, never from a file being there: that file may be the researcher's
-    /// own. `continues` is the job this one carries on (the sample whose rest it reads), whose
-    /// names it may take over.
+    /// - another job still kept writes them, or will (a Tesseract job then a LightOnOCR-3 job on
+    ///   one PDF, in the 1.10.0 test pass). The first job keeps its plain names; jobs already
+    ///   recorded never change theirs. Who writes a name is read from the store, every kept
+    ///   job's names worked out as its own writes work them out;
+    /// - a file already there has one of them that no job wrote, or that was changed since: it
+    ///   is the researcher's ([`There`]).
+    ///
+    /// `continues` is the job this one carries on (the sample whose rest it reads), whose names
+    /// it may take over.
     pub(crate) fn settle_labels(
         &self,
         job: &mut Job,
@@ -29,93 +35,134 @@ impl Engine {
     ) -> Result<(), EngineError> {
         job.output.labelled = false;
         job.output.numbered = None;
-        let names = OutputNames::of(job);
-        let mine = |job: &Job| -> std::collections::HashSet<(String, String)> {
-            job.sources
-                .iter()
-                .flat_map(|source| job.setups.iter().map(|s| names.base(job, source, &s.label)))
-                .map(|(dir, base)| name_key(&dir, &base))
-                .collect()
-        };
-        let plain = mine(job);
-        if plain.is_empty() {
+        Ok(Taken::of(&*self.store)?.settle(job, &|other| Some(other) == continues)?)
+    }
+
+    /// Settles the names of the jobs a project file brought, recorded with those settled where
+    /// they were made, against what this computer has: a job whose names another job kept here
+    /// writes, or a file of the researcher's has, takes others as a new job does. Among
+    /// themselves they were settled there, and stay as they are.
+    pub fn settle_opened(&self, opened: &[JobId]) -> Result<(), StoreError> {
+        let among: HashSet<JobId> = opened.iter().copied().collect();
+        let mut taken = Taken::of(&*self.store)?;
+        for id in opened {
+            let mut job = self.store.job(*id)?;
+            if taken.are(&job, &|other| among.contains(&other))? {
+                taken.settle(&mut job, &|_| false)?;
+                self.store.set_job_output(*id, &job.output)?;
+                taken.names.remove(id);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A folder and a name in it that a job's files start from, as two are set against each other:
+/// they meet when both are the same but for case.
+type Name = (String, String);
+
+/// What is in the way of a job's names: those every other job kept writes, or will write, and
+/// the files already there.
+///
+/// Read lightly: which jobs there are, and what their sources are called, from their own rows
+/// ([`JobStore::job_heads`], [`JobStore::job_sources`], no piece counted); and only a job one of
+/// whose sources is named as one of the job's begins, or the other way round ([`Stems`]), is
+/// loaded whole, once. Every name a job writes begins with the name of one of its sources, so no
+/// other job's names can meet this one's.
+struct Taken<'a> {
+    store: &'a dyn JobStore,
+    jobs: Vec<(JobId, Stems)>,
+    /// The names of the jobs loaded so far.
+    names: HashMap<JobId, HashSet<Name>>,
+    there: There,
+}
+
+impl<'a> Taken<'a> {
+    fn of(store: &'a dyn JobStore) -> Result<Self, StoreError> {
+        let kept: HashSet<JobId> = store.job_heads()?.into_iter().map(|h| h.id).collect();
+        let jobs = store
+            .job_sources()?
+            .into_iter()
+            .filter(|job| kept.contains(&job.job_id))
+            .map(|job| (job.job_id, Stems::of(&job.names)))
+            .collect();
+        Ok(Self {
+            store,
+            jobs,
+            names: HashMap::new(),
+            there: There::default(),
+        })
+    }
+
+    /// Gives `job` names that are free: those it has, then its label, as a comparison has, then
+    /// the first number that frees them all (#396: a comparison wrote over the files of an
+    /// earlier one of the same models). A job for which `aside` holds may share them.
+    fn settle(&mut self, job: &mut Job, aside: &dyn Fn(JobId) -> bool) -> Result<(), StoreError> {
+        if !self.are(job, aside)? {
             return Ok(());
         }
-        let taken = self.names_taken(job, continues)?;
-        let meets =
-            |names: &std::collections::HashSet<(String, String)>| !names.is_disjoint(&taken);
-        if !meets(&plain) {
-            return Ok(());
-        }
-        // A job of one set-up first takes its label, as a comparison has.
         if !job.is_comparison() {
             job.output.labelled = true;
-            if !meets(&mine(job)) {
+            job.output.numbered = None;
+            if !self.are(job, aside)? {
                 return Ok(());
             }
         }
-        // Its labelled names are another job's too: the first number that frees them all
-        // (#396: a comparison wrote over the files of an earlier one of the same models).
         for n in 2.. {
             job.output.numbered = Some(n);
-            if !meets(&mine(job)) {
+            if !self.are(job, aside)? {
                 break;
             }
         }
         Ok(())
     }
 
-    /// The names every other kept job writes, or will write, that could meet one of `job`'s,
-    /// worked out as its own writes work them out; `continues`, the job a new one carries on,
-    /// is left out, as its names may be taken over.
-    ///
-    /// Read lightly: which jobs there are from their own rows ([`JobStore::job_heads`], no
-    /// piece counted), and only a job one of whose sources is named as one of this job's
-    /// begins, or the other way round ([`Stems`]), is loaded whole. Every name a job writes
-    /// begins with the name of one of its sources, so no other job's names can meet this one's.
-    ///
-    /// [`JobStore::job_heads`]: kalamu_core::JobStore::job_heads
-    fn names_taken(
-        &self,
-        job: &Job,
-        continues: Option<JobId>,
-    ) -> Result<std::collections::HashSet<(String, String)>, EngineError> {
-        let mut taken = std::collections::HashSet::new();
+    /// Whether one of the job's names is taken, by another job for which `aside` does not hold
+    /// or by a file of the researcher's.
+    fn are(&mut self, job: &Job, aside: &dyn Fn(JobId) -> bool) -> Result<bool, StoreError> {
+        let written = OutputNames::of(job);
+        let names = names_of(job, &written);
         let mine = Stems::of_job(job);
-        let near: std::collections::HashSet<JobId> = self
-            .store
-            .job_sources()?
-            .into_iter()
-            .filter(|other| mine.meets(&other.names))
-            .map(|other| other.job_id)
-            .collect();
-        for head in self.store.job_heads()? {
-            if head.id == job.id || Some(head.id) == continues || !near.contains(&head.id) {
+        for (id, theirs) in &self.jobs {
+            if *id == job.id || aside(*id) || !mine.meets(theirs) {
                 continue;
             }
-            let other = match self.store.job(head.id) {
-                Ok(other) => other,
-                // Deleted meanwhile: it writes nothing.
-                Err(kalamu_core::StoreError::NotFound) => continue,
-                Err(e) => return Err(e.into()),
-            };
-            let theirs = OutputNames::of(&other);
-            for source in &other.sources {
-                for setup in &other.setups {
-                    let (dir, base) = theirs.base(&other, source, &setup.label);
-                    taken.insert(name_key(&dir, &base));
-                }
+            if !self.names.contains_key(id) {
+                let theirs = match self.store.job(*id) {
+                    Ok(other) => names_of(&other, &OutputNames::of(&other)),
+                    // Deleted meanwhile: it writes nothing.
+                    Err(StoreError::NotFound) => HashSet::new(),
+                    Err(e) => return Err(e),
+                };
+                self.names.insert(*id, theirs);
+            }
+            if self.names.get(id).is_some_and(|n| !names.is_disjoint(n)) {
+                return Ok(true);
             }
         }
-        Ok(taken)
+        Ok(self.there.keeps(job, &written))
     }
 }
 
+/// Every name a job writes its files from, worked out as its own writes work them out.
+fn names_of(job: &Job, names: &OutputNames) -> HashSet<Name> {
+    job.sources
+        .iter()
+        .flat_map(|source| job.setups.iter().map(|s| names.base(job, source, &s.label)))
+        .map(|(dir, base)| (folder_key(&dir), base.to_lowercase()))
+        .collect()
+}
+
 /// The names a job's sources start its files' names from, folded so that two names equal but
-/// for case ([`name_key`]) begin with stems one of which begins the other.
+/// for case begin with stems one of which begins the other.
 struct Stems(Vec<String>);
 
 impl Stems {
+    /// Those of sources called `names`: a file's name, a video's title.
+    fn of(names: &[String]) -> Self {
+        Self(names.iter().flat_map(|name| stems_of(name)).collect())
+    }
+
     fn of_job(job: &Job) -> Self {
         Self(
             job.sources
@@ -125,30 +172,22 @@ impl Stems {
         )
     }
 
-    /// Whether a job whose sources are named `names` (a file's name, a video's title) could
-    /// write a name this job writes: one of its stems begins one of these, or is begun by it.
-    fn meets(&self, names: &[String]) -> bool {
-        names.iter().flat_map(|name| stems_of(name)).any(|theirs| {
+    /// Whether two jobs whose sources give these could write one name: a stem of one begins a
+    /// stem of the other.
+    fn meets(&self, theirs: &Self) -> bool {
+        theirs.0.iter().any(|theirs| {
             self.0
                 .iter()
-                .any(|mine| mine.starts_with(&theirs) || theirs.starts_with(mine.as_str()))
+                .any(|mine| mine.starts_with(theirs) || theirs.starts_with(mine.as_str()))
         })
     }
 }
 
 /// Both stems a source's name may give ([`place`]): the name whole (a video's title, a document
-/// of pages' name) and without its extension, folded letter by letter. `to_lowercase` on a whole
-/// name writes a capital sigma by what follows it, so a name and the same name with a label
-/// after it could differ there: both sigmas are read as one here, which only ever keeps a job
-/// that could have been left out.
+/// of pages' name) and without its extension, folded letter by letter ([`folded`]), so a name
+/// and the same name with a label after it never differ before the label.
 fn stems_of(name: &str) -> [String; 2] {
-    let fold = |s: &str| -> String {
-        s.chars()
-            .flat_map(char::to_lowercase)
-            .map(|c| if c == 'ς' { 'σ' } else { c })
-            .collect()
-    };
-    [fold(name), fold(&crate::source_stem(name, "result"))]
+    [folded(name), folded(&crate::source_stem(name, "result"))]
 }
 
 /// Where each source of a job writes its results, and the name they start from: the source's
@@ -239,6 +278,11 @@ impl OutputNames {
             Task::QuickDecision => base.push_str(".decision"),
             Task::TextExtraction | Task::AudioTranscription => {}
         }
+        // A video's title and a set-up's label come from the job's record: a name in this folder,
+        // never a way out of it.
+        if !is_one(&base) {
+            base = base.replace(['/', '\\', ':'], "-");
+        }
         (dir, base)
     }
 }
@@ -269,11 +313,6 @@ fn given(
 /// Two folders are one when they are the same but for case.
 fn folder_key(dir: &Path) -> String {
     dir.to_string_lossy().to_lowercase()
-}
-
-/// Two names meet when their folder and name are the same but for case.
-fn name_key(dir: &Path, stem: &str) -> (String, String) {
-    (folder_key(dir), stem.to_lowercase())
 }
 
 /// The folder a source's results go to, and the name they start from: the source's own.
@@ -308,12 +347,12 @@ mod tests {
     #[test]
     fn a_job_is_near_when_a_stem_begins_another() {
         let mine = stems(&["Scan.v2.pdf"]);
-        assert!(mine.meets(&["scan.pdf".into()]));
-        assert!(mine.meets(&["SCAN.V2.extra.tif".into()]));
-        assert!(!mine.meets(&["scar.pdf".into()]));
-        assert!(!mine.meets(&[]));
+        assert!(mine.meets(&stems(&["scan.pdf"])));
+        assert!(mine.meets(&stems(&["SCAN.V2.extra.tif"])));
+        assert!(!mine.meets(&stems(&["scar.pdf"])));
+        assert!(!mine.meets(&stems(&[])));
         // A video's title, whose dots are no extension, is read whole too.
-        assert!(stems(&["A talk. Part 2"]).meets(&["a talk. part 2.analysis".into()]));
+        assert!(stems(&["A talk. Part 2"]).meets(&stems(&["a talk. part 2.analysis"])));
     }
 
     #[test]
@@ -324,7 +363,7 @@ mod tests {
             plain.to_lowercase(),
             labelled.to_lowercase()[..plain.to_lowercase().len()]
         );
-        assert!(stems(&["ΟΔΟΣ.pdf"]).meets(&["οδος.v2.pdf".into()]));
-        assert!(stems(&["οδοσ.v2.pdf"]).meets(&["ΟΔΟΣ.pdf".into()]));
+        assert!(stems(&["ΟΔΟΣ.pdf"]).meets(&stems(&["οδος.v2.pdf"])));
+        assert!(stems(&["οδοσ.v2.pdf"]).meets(&stems(&["ΟΔΟΣ.pdf"])));
     }
 }

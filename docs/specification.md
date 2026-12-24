@@ -1225,13 +1225,14 @@ results together.
   ([decision](decisions/2026-12-09-compare-from-finished-work.md),
   [#361](https://github.com/fmadore/Kalamu/issues/361)).
 - **Every version is kept**, with the set-up in the file name. So is a later job of one
-  set-up whose plain names another job still kept writes for one of its sources: its files take
-  its set-up's label, as a comparison's do, while the first job keeps its plain names. This is
-  settled once, from the jobs kept (never from a file being there), when the job is recorded,
-  and kept with it (`OutputSettings::labelled`), so a resume or a new export never renames.
-  When the labelled names are another kept job's too (a comparison of the same models as an
-  earlier one, or a third job of one model), the job takes the first number that frees them,
-  after the label (`issue.gemini-4-hydrogen (2).txt`), settled and kept the same way
+  set-up whose plain names are taken for one of its sources, by another job still kept or by a
+  file of the researcher's: its files take its set-up's label, as a comparison's do, while the
+  first job, or the researcher's file, keeps its name. This is settled once, when the job is
+  recorded or the project file that brings it is opened, and kept with it
+  (`OutputSettings::labelled`), so a resume or a new export never renames. When the labelled
+  names are taken too (a comparison of the same models as an earlier one, or a third job of one
+  model), the job takes the first number that frees them, after the label
+  (`issue.gemini-4-hydrogen (2).txt`), settled and kept the same way
   (`OutputSettings::numbered`); a job's page lists only the files under its own names.
 - **Built on the cache.** Adding a third model to an existing comparison only runs the new one.
 

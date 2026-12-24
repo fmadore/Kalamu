@@ -83,16 +83,16 @@ pub struct OutputSettings {
     pub options: ExportOptions,
     /// The files carry the set-up's label after the source's name, as a comparison's do
     /// (`issue.lightonocr-3-1b.txt`): when the job was recorded, another job still kept would
-    /// write one of its sources' plain names. Settled once, by the engine, so a job resumed or
-    /// written again keeps its names; absent in jobs made before it, which keep their plain
-    /// names.
+    /// write one of its sources' plain names, or a file of the researcher's had it. Settled once,
+    /// by the engine, so a job resumed or written again keeps its names; absent in jobs made
+    /// before it, which keep their plain names.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub labelled: bool,
     /// The files carry ` (n)` after the set-up's label (`issue.gemini-4-hydrogen (2).txt`):
-    /// when the job was recorded, another job still kept would write the same labelled names,
-    /// as a comparison with the same models as an earlier one does. Settled once with
-    /// `labelled`; absent in jobs made before it, and whenever the labelled names are free.
+    /// when the job was recorded, the labelled names were taken too, as by a comparison with the
+    /// same models. Settled once with `labelled`; absent in jobs made before it, and whenever
+    /// the labelled names are free.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub numbered: Option<u32>,

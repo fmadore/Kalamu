@@ -70,8 +70,11 @@ Earlier versions have them too
   hyphen at a line's end or touched by a note's number, and lists the surnames and first names left
   standing alone, with a button to replace each.
 - **A cell typed just before *Mark as reviewed*** is kept. It was lost, though it stayed on screen.
+- **A file of your own is never replaced by a result.** A `letter.txt` you had written beside
+  `letter.pdf` was replaced by the first job that wrote text there. The job now writes beside it,
+  under its model's name.
 - **A new question set, export profile, workflow or pipeline** no longer takes the place of one of
-  the same name.
+  the same name: it is numbered, and for a pipeline Kalamu asks first.
 - **Text files saved by older Windows programs** keep their accents, and **Word files** are read with
   their notes, text boxes and no-break hyphens. Files that held none of these read as before, so
   nothing is paid for again.

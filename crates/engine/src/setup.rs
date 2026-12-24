@@ -217,7 +217,7 @@ impl Engine {
                 .clone()
                 .filter(|l| !l.trim().is_empty())
                 .unwrap_or_else(|| request.model.clone());
-            label = sanitize_label(&label);
+            label = kalamu_core::file_names::label(&label);
             // Two set-ups with the same model (different prompts) need distinct file names.
             let base = label.clone();
             let mut n = 2;
@@ -497,31 +497,6 @@ fn questions_for(
     };
     questions.check_limits(limits)?;
     Ok(questions)
-}
-
-/// Safe in a file name on Windows and macOS, and short in characters (Windows) and in UTF-8
-/// bytes (macOS).
-fn sanitize_label(label: &str) -> String {
-    let cleaned: String = label
-        .chars()
-        .map(|c| {
-            if c.is_alphanumeric() || matches!(c, '-' | '_' | '.') {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect();
-    let mut bytes = 0;
-    cleaned
-        .trim_matches(['-', '.'])
-        .chars()
-        .take(60)
-        .take_while(|c| {
-            bytes += c.len_utf8();
-            bytes <= 90
-        })
-        .collect()
 }
 
 /// A set-up's options with the question and the themes its analysis prompt keeps

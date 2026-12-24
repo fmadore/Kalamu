@@ -50,13 +50,13 @@ async fn sources_of_the_same_name_keep_their_files_apart() {
 
 /// Two jobs on one file never write over each other's files (a Tesseract job then a
 /// LightOnOCR-3 job in the 1.10.0 test pass): the first keeps its plain names, a later job of
-/// one set-up takes its label as a comparison does. Settled when the job is recorded, from the
-/// jobs kept rather than from the files there, and kept through a resume and a new export.
+/// one set-up takes its label as a comparison does. Settled when the job is recorded, before
+/// the first job has written any file, and kept through a resume and a new export.
 #[tokio::test]
 async fn a_second_job_on_a_file_takes_its_label_and_the_first_keeps_its_names() {
     let f = fixture();
     let source = f.pdf("letters.pdf", 1);
-    // The researcher's own file of the plain name claims nothing.
+    // A file of the researcher's in a format the job does not write is in nobody's way.
     std::fs::write(f.dir.path().join("letters.md"), "my notes").unwrap_or_else(|_| panic!());
     let first = f.new_job(vec![source.clone()], &["tesseract-like"]);
     assert!(!first.output.labelled);
@@ -137,4 +137,169 @@ async fn a_name_met_through_another_job_s_label_is_still_found() {
     assert!(plain.output.labelled, "its plain name is the comparison's");
     let apart = f.new_job(vec![f.pdf("lettersbook.pdf", 1)], &["v2"]);
     assert!(!apart.output.labelled);
+}
+
+/// The researcher's own files beside a source are never replaced: a job that would write one of
+/// their names takes its label, then a number, as it does for another job's.
+#[tokio::test]
+async fn a_file_of_the_researcher_s_keeps_its_name() {
+    let f = fixture();
+    let own = |name: &str| {
+        std::fs::write(f.dir.path().join(name), "my own transcription")
+            .unwrap_or_else(|e| panic!("{e}"));
+    };
+    let read = |name: &str| {
+        std::fs::read_to_string(f.dir.path().join(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
+    };
+    let source = f.pdf("letters.pdf", 1);
+    own("Letters.TXT");
+    let job = f.new_job(vec![source.clone()], &["fake-model"]);
+    assert!(job.output.labelled);
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(read("Letters.TXT"), "my own transcription");
+    assert_eq!(read("letters.fake-model.txt").trim(), "fake-model page 1");
+
+    // Of a format the job does not write, or of another name: no concern of it.
+    let minutes = f.pdf("minutes.pdf", 1);
+    own("minutes.docx");
+    own("minutes 2.txt");
+    own("minutes.notes.txt");
+    assert!(!f.new_job(vec![minutes], &["fake-model"]).output.labelled);
+
+    // The label's own name too, for a comparison as for a job of one set-up: a number.
+    let register = f.pdf("register.pdf", 1);
+    own("register.json");
+    own("register.fake-model.txt");
+    let single = f.new_job(vec![register.clone()], &["fake-model"]);
+    assert_eq!(single.output.numbered, Some(2));
+    let several = f.new_job(vec![register], &["fake-model", "priced-model"]);
+    assert_eq!(several.output.numbered, Some(3), "two is the first job's");
+    assert_eq!(f.run(several.id).await, JobStatus::Completed);
+    assert_eq!(read("register.fake-model.txt"), "my own transcription");
+    assert!(read("register.fake-model (3).txt").contains("fake-model page 1"));
+}
+
+/// What a job wrote is replaced by the next one on the same file once it is deleted, unless the
+/// researcher changed it since: then it is theirs.
+#[tokio::test]
+async fn a_result_changed_by_hand_is_the_researcher_s() {
+    let f = fixture();
+    let source = f.pdf("letters.pdf", 1);
+    let again = || {
+        let job = f.new_job(vec![source.clone()], &["fake-model"]);
+        let labelled = job.output.labelled;
+        (job, labelled)
+    };
+    let gone = |id| f.store.delete_job(id).unwrap_or_else(|e| panic!("{e}"));
+    let (first, _) = again();
+    assert_eq!(f.run(first.id).await, JobStatus::Completed);
+    gone(first.id);
+    let (second, labelled) = again();
+    assert!(!labelled, "as the first one left them");
+    gone(second.id);
+
+    let text = f.dir.path().join("letters.txt");
+    let changed = |later: u64| {
+        let written = std::fs::metadata(f.dir.path().join("letters.provenance.json"))
+            .and_then(|m| m.modified())
+            .unwrap_or_else(|e| panic!("{e}"));
+        std::fs::File::options()
+            .write(true)
+            .open(&text)
+            .and_then(|file| file.set_modified(written + Duration::from_secs(later)))
+            .unwrap_or_else(|e| panic!("{e}"));
+    };
+    // A disk that keeps the time to two seconds says one file is later than the other.
+    changed(2);
+    let (third, labelled) = again();
+    assert!(!labelled);
+    gone(third.id);
+    changed(60);
+    assert!(again().1, "corrected in a word processor since");
+}
+
+/// A job's results never go over another of its own sources, though a job wrote that file.
+#[test]
+fn a_source_of_the_job_keeps_its_name() {
+    let f = fixture();
+    let scan = f.pdf("scan.pdf", 1);
+    let searchable = f.pdf("scan.searchable.pdf", 1);
+    std::fs::write(f.dir.path().join("scan.provenance.json"), "{}")
+        .unwrap_or_else(|e| panic!("{e}"));
+    let mut job = f.new_job(vec![scan.clone()], &["fake-model"]);
+    let mut settled = |sources: Vec<SourceFile>, format: ExportFormat| {
+        job.id = JobId::new();
+        job.sources = sources;
+        job.output.formats = vec![format];
+        f.engine
+            .settle_labels(&mut job, None)
+            .unwrap_or_else(|e| panic!("{e}"));
+        job.output.labelled
+    };
+    f.store
+        .delete_jobs(
+            &f.store
+                .job_heads()
+                .unwrap_or_default()
+                .iter()
+                .map(|j| j.id)
+                .collect::<Vec<_>>(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    // Written by an earlier job beside the scan: a new job on the scan alone replaces it.
+    assert!(!settled(vec![scan.clone()], ExportFormat::SearchablePdf));
+    assert!(settled(
+        vec![scan.clone(), searchable],
+        ExportFormat::SearchablePdf
+    ));
+    // The source a result would be named as is no other file: its result goes beside it.
+    let mut text = scan;
+    text.path = f.dir.path().join("notes.txt").display().to_string();
+    text.file_name = "notes.txt".into();
+    std::fs::write(&text.path, "notes").unwrap_or_else(|e| panic!("{e}"));
+    assert!(!settled(vec![text], ExportFormat::Txt));
+}
+
+/// The jobs a project file brings are settled against what is here, not among themselves: a
+/// sample and the job that reads its rest share their names, as they did where they were made.
+#[tokio::test]
+async fn the_jobs_of_an_opened_project_take_names_that_are_free_here() {
+    let f = fixture();
+    let own = f.new_job(vec![f.pdf("letters.pdf", 1)], &["fake-model"]);
+    assert_eq!(f.run(own.id).await, JobStatus::Completed);
+    // As a project file puts them in the store: recorded, their names as they were.
+    let brought = |source: SourceFile, models: &[&str]| {
+        let mut job = f.new_job(vec![source], models);
+        job.output.labelled = false;
+        job.output.numbered = None;
+        f.store
+            .set_job_output(job.id, &job.output)
+            .unwrap_or_else(|e| panic!("{e}"));
+        job.id
+    };
+    let (sample, rest) = (
+        brought(f.pdf("minutes.pdf", 3), &["fake-model"]),
+        brought(f.pdf("minutes.pdf", 3), &["fake-model"]),
+    );
+    let again = brought(own.sources[0].clone(), &["fake-model"]);
+    let compared = brought(own.sources[0].clone(), &["fake-model", "priced-model"]);
+    std::fs::write(f.dir.path().join("plans.txt"), "mine").unwrap_or_else(|e| panic!("{e}"));
+    let plans = brought(f.pdf("plans.pdf", 1), &["fake-model"]);
+    f.engine
+        .settle_opened(&[sample, rest, again, compared, plans])
+        .unwrap_or_else(|e| panic!("{e}"));
+    let named = |id: JobId| {
+        let output = f.store.job(id).unwrap_or_else(|e| panic!("{e}")).output;
+        (output.labelled, output.numbered)
+    };
+    assert_eq!(named(own.id), (false, None), "kept here: never renamed");
+    assert_eq!((named(sample), named(rest)), ((false, None), (false, None)));
+    // The comparison's names met nothing here, and still are its own.
+    assert_eq!(named(compared), (false, None));
+    assert_eq!(
+        named(again),
+        (true, Some(2)),
+        "its label is the comparison's"
+    );
+    assert_eq!(named(plans), (true, None));
 }

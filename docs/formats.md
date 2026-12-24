@@ -5,7 +5,10 @@ formats chosen for the job. Each source also gets a `provenance.json`. In compar
 names carry the set-up's label: `letter.gemini-4-hydrogen.txt`. Two sources that would share a
 name in one folder (`scan.pdf` and `scan.tif`, or two `scan.pdf` sent to one folder) keep apart:
 the later ones in the job are numbered, `scan (2).txt`, regardless of case. A numbered name is
-kept too: a later `scan (2).pdf` in the same folder becomes `scan (2) (2).txt`.
+kept too: a later `scan (2).pdf` in the same folder becomes `scan (2) (2).txt`. A name another job
+still kept writes, or that a file of the researcher's own has, is left to it: the job's files take
+the set-up's label, then a number (`letter.gemini-4-hydrogen (2).txt`). A file with a job's
+`provenance.json` beside it, and not changed since, is the job's; any other is the researcher's.
 
 Images read as the pages of one document ([#52](https://github.com/fmadore/Kalamu/issues/52))
 give one result, as a PDF does: one `.txt`, `.md`, `.docx`, `.json`, `.xlsx` and `.csv`, its pages

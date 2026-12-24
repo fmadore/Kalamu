@@ -24,6 +24,7 @@ entry true in the pull request that changes its crate.
   (`found`, read by `providers`, mapped by `catalog`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
+- What a file Kalamu writes may be called (`file_names`), and version numbers compared (`version`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
 - A description's date read as written, for comparing and for placing in time (`dated`).
@@ -294,6 +295,9 @@ entry true in the pull request that changes its crate.
   earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
+- The names a job's files take, settled when it is recorded or the project file that brings it is
+  opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's
+  (`output/there.rs`).
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder
   through the names and writes of the job's own files (`Engine::export_to`, `output.rs`), for
   the command line's export.

@@ -16,13 +16,20 @@ else is trusted too far are fixed in 2.3.0; the others are in issues
 - **The review saves its changes one after another.** A cell typed just before *Mark as reviewed*
   was sent and then overwritten by the page as it stood before. A page is now marked reviewed once
   the changes asked for before are kept, and stays unmarked when one of them fails.
-- **A saved item never takes another's place in silence.** An item's id was made from its name, so
-  a second *My questions* replaced the first. A new question set, export profile or workflow is
-  numbered, an id already used is never given again, and a pipeline, found by its name, asks before
-  saving over one (`--replace` on the command line).
+- **A saved item never takes another's place in silence.** A new item saved under a name already
+  used took the id of the one that had it, so a second *My questions* replaced the first. A new
+  question set, export profile or workflow is now numbered, and a pipeline, found by its name, asks
+  before saving over one (`--replace` on the command line).
 - **How a text file's bytes are read is found when it is added**, and kept with the job's source:
   UTF-16 by its mark, Windows-1252 when its accents are not UTF-8's. A job made before reads its
   files as it did, since its quotations are places in that text.
+- **A job never writes over a file of the researcher's.** Names were settled from the jobs kept
+  alone, so a transcription of one's own beside its scan, `letter.txt` beside `letter.pdf`, was
+  replaced by the first job that wrote text there. A file already there under one of a job's names
+  now takes that name from the job, which writes under its model's, unless a job's
+  `provenance.json` is beside it and it was not changed since. Settled when the job is recorded, or
+  when a project file brings it: a file made between then and the first write is not seen, and
+  another computer's results in a shared folder, which no job kept here wrote, are still replaced.
 - **Word sources go through the reader that already served a draft's quotations**, with notes, text
   boxes, fields and no-break hyphens. A file that holds none of them reads the same to the
   character, so nothing answered to it is paid for again. One that does says so in

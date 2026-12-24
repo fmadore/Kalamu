@@ -9,8 +9,8 @@ use std::sync::{Mutex, MutexGuard};
 
 use kalamu_core::{
     BatchRecord, CacheKey, Charge, Correction, Job, JobId, JobProgress, JobSources, JobStatus,
-    JobStore, JobSummary, OutdatedFiles, PieceState, SetupId, SourceId, SpeakerNames, StoreError,
-    StoredResult,
+    JobStore, JobSummary, OutdatedFiles, OutputSettings, PieceState, SetupId, SourceId,
+    SpeakerNames, StoreError, StoredResult,
 };
 use rusqlite::Connection;
 
@@ -336,6 +336,10 @@ impl JobStore for SqliteStore {
 
     fn rename_job(&self, id: JobId, name: &str) -> Result<(), StoreError> {
         jobs::rename_job(self, id, name)
+    }
+
+    fn set_job_output(&self, id: JobId, output: &OutputSettings) -> Result<(), StoreError> {
+        jobs::set_job_output(self, id, output)
     }
 
     fn delete_job(&self, id: JobId) -> Result<(), StoreError> {
