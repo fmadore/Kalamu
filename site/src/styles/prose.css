@@ -1,5 +1,9 @@
 /* A chapter's text: the Markdown under docs/ and the pages made from the app's data. */
 
+.prose {
+	overflow-wrap: break-word;
+}
+
 .prose > * + * {
 	margin-top: 1.125em;
 }
@@ -96,6 +100,10 @@
 	overflow-wrap: anywhere;
 }
 
+.prose code.whole {
+	white-space: nowrap;
+}
+
 .prose kbd {
 	display: inline-block;
 	min-width: 1.6em;
@@ -116,7 +124,7 @@
 	overflow-x: auto;
 	border: 1px solid var(--line);
 	border-radius: var(--radius-large);
-	background: var(--quiet) !important;
+	background: var(--quiet);
 	font: 400 0.875rem/1.6 var(--mono);
 	tab-size: 2;
 }
@@ -125,16 +133,11 @@
 	font-size: 1em;
 }
 
-.astro-code,
-.astro-code span {
-	color: var(--shiki-light);
-}
-
-@media (prefers-color-scheme: dark) {
-	.astro-code,
-	.astro-code span {
-		color: var(--shiki-dark);
-	}
+/* Colour means something on these pages, and syntax is not it: what is not named here is ink. */
+.astro-code {
+	--astro-code-background: var(--quiet);
+	--astro-code-foreground: var(--ink);
+	--astro-code-token-comment: var(--muted);
 }
 
 .prose .table {

@@ -40,7 +40,8 @@ export default defineConfig({
 	build: { format: 'preserve' },
 	markdown: {
 		processor: satteri({ mdastPlugins, hastPlugins }),
-		shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false }
+		// Coloured by src/styles/prose.css, in the site's own inks.
+		shikiConfig: { theme: 'css-variables' }
 	},
 	// AVIF at sharp's usual effort takes nine times as long for the same size.
 	image: {

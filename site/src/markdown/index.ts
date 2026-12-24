@@ -38,6 +38,14 @@ export const mdastPlugins: MdastPluginInput[] = [
 			if (/^(Français|English)$/.test(ctx.textContent(node))) ctx.removeNode(node);
 		}
 	}),
+	// `--setup` is not cut after its dashes at the end of a line.
+	defineMdastPlugin({
+		name: 'kalamu-options',
+		inlineCode(node, ctx) {
+			if (node.value.length > 24 || !node.value.includes('-')) return;
+			ctx.setField(node, 'data', { hProperties: { className: ['whole'] } });
+		}
+	}),
 	defineMdastPlugin({
 		name: 'kalamu-links',
 		link(node, ctx) {

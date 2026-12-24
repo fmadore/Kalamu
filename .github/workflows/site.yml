@@ -1,0 +1,84 @@
+name: Site
+
+# The website and the guide (`site/`, docs/development.md#the-website). Built and checked for
+# every pull request, since the site reads the app's words, models and prices as well as the
+# documents, and published on GitHub Pages from `main`.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  # A site half published is never cut short for the next.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Each page says when its text last changed: every commit, without the files' contents.
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      - run: npm run check
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+      # Links and anchors, what each page says of itself, both languages alike.
+      - run: npm test
+        working-directory: site
+      # An advisory stops a pull request, not the publication of the guide; audit.yml asks weekly.
+      - run: npm audit --audit-level=high
+        if: github.event_name == 'pull_request'
+        working-directory: site
+      # The pages in a browser, with the app's own Playwright and axe.
+      - run: npm ci
+      - name: Chromium for Playwright
+        run: npx playwright install chromium
+      - run: npm run test:site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site/dist
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # While the repository's settings say "Deploy from a branch", GitHub refuses the deployment
+      # with an error that does not say why.
+      - name: GitHub Pages is published from here
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)" != workflow ]; then
+            echo "::error::Choose GitHub Actions under Settings > Pages > Build and deployment > Source, then run this job again."
+            exit 1
+          fi
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -37,6 +37,7 @@ export default defineConfig(
 						'eslint.config.js',
 						'playwright.config.ts',
 						'playwright.app.config.ts',
+						'playwright.site.config.ts',
 						'playwright.store.config.ts',
 						'playwright.timings.config.ts'
 					],

@@ -42,3 +42,6 @@ jobs:
       # job beside its signing secrets: their high and critical advisories fail too.
       - name: npm audit (build and test tools)
         run: npm audit --audit-level=high
+      - name: npm audit (the website)
+        run: npm audit --audit-level=high
+        working-directory: site

@@ -32,6 +32,23 @@ updates:
           - "1.66.0"
           - "1.66.1"
 
+  # The website (site/), with its own lock file.
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      site-minor-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # TypeScript majors need @astrojs/check support first.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+
   - package-ecosystem: cargo
     directory: /
     schedule:
