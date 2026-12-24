@@ -16,7 +16,7 @@ La source est à gauche : le scan sur un fond sombre, ou le lecteur pour un enr
 | Pour | Faites ceci |
 | --- | --- |
 | Tourner les pages | <kbd>Pg suiv</kbd> et <kbd>Pg préc</kbd>, ou la liste des pages |
-| Regarder de plus près | Tournez la molette sur le scan en maintenant <kbd>Ctrl</kbd> (<kbd>⌘</kbd> sur un Mac), et faites glisser pour vous déplacer. **Ajuster à la largeur** revient à la page entière |
+| Regarder de plus près | Tournez la molette sur le scan en maintenant <kbd>Ctrl</kbd> (<kbd>⌘</kbd> sur un Mac), et faites glisser pour vous déplacer. **Ajuster à la largeur** la montre de nouveau sur toute sa largeur |
 | Écouter une ligne | Choisissez-la dans la transcription : le lecteur s’y rend |
 | Trouver un mot dans le document | <kbd>Ctrl</kbd> <kbd>F</kbd>, ou <kbd>⌘</kbd> <kbd>F</kbd> sur un Mac |
 | Emporter le texte ailleurs | **Copier le texte**. La petite flèche à côté copie tout le document |

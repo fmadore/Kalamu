@@ -27,6 +27,13 @@ export const releases: Release[] = [...text.matchAll(ONE)].map(([, version, day,
 	notes: `${RELEASES}/tag/v${version}`
 }));
 
+/** When a version was published. */
+export function published(version: string): Date {
+	const found = releases.find((release) => release.version === version);
+	if (!found) throw new Error(`docs/releases.md says nothing of ${version}`);
+	return found.date;
+}
+
 const headings = text.match(/^## \d+\.\d+\.\d+$/gm)?.length ?? 0;
 if (releases.length === 0 || releases.length !== headings) {
 	throw new Error(

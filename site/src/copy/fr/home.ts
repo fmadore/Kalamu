@@ -118,7 +118,7 @@ export const home: typeof en = french({
 				'Chaque thème à travers tous vos entretiens, avec ses citations, ses contre-exemples et les entretiens qui n’en disent rien.'
 			]
 		],
-		link: 'Les projets, dans le guide'
+		link: 'Chercher dans un projet, dans le guide'
 	},
 
 	where: {

@@ -14,7 +14,7 @@ fournisseur en ligne que vous choisissez, ou par un modèle sur votre propre ord
 
 ## Par où commencer
 
-[Installez Kalamu](install.md), puis lancez [votre premier traitement](first-job.md) sur deux ou trois pages. Comptez un quart d’heure. Ensuite, allez à ce que vous avez :
+[Installez Kalamu](install.md), puis lancez [votre premier traitement](first-job.md) sur deux ou trois pages. Ensuite, allez à ce que vous avez :
 
 | Vous avez | Lisez |
 | --- | --- |

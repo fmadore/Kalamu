@@ -4,6 +4,7 @@ import type { home } from '../../copy/en/home.ts';
 import { CONCORDANCE } from '../../data/newspaper.ts';
 import { appWords } from '../../i18n.ts';
 import { chapter, type Language } from '../../paths.ts';
+import Points from '../Points.astro';
 
 interface Props {
 	language: Language;
@@ -68,16 +69,11 @@ const sorted = rows.toSorted((a, b) => a.byBefore.localeCompare(b.byBefore, 'en'
 	</figure>
 
 	<div class="wide">
-		<dl>
-			{words.points.map(([term, text]) => (
-				<div>
-					<dt>{term}</dt>
-					<dd>{text}</dd>
-				</div>
-			))}
-		</dl>
+		<div class="points">
+			<Points points={words.points} />
+		</div>
 		<p class="link">
-			<a href={chapter('projects', language)}>{words.link}</a>
+			<a href={chapter('search', language)}>{words.link}</a>
 		</p>
 	</div>
 </section>
@@ -189,20 +185,8 @@ const sorted = rows.toSorted((a, b) => a.byBefore.localeCompare(b.byBefore, 'en'
 		font-size: 0.9375rem;
 	}
 
-	dl {
-		display: grid;
-		gap: 1.75rem 3rem;
+	.points {
 		margin-top: clamp(2rem, 1rem + 3vw, 3.25rem);
-	}
-
-	dt {
-		color: var(--ink);
-		font-weight: 600;
-	}
-
-	dd {
-		margin-top: 0.25rem;
-		color: var(--secondary);
 	}
 
 	.link {
@@ -218,18 +202,6 @@ const sorted = rows.toSorted((a, b) => a.byBefore.localeCompare(b.byBefore, 'en'
 			flex: 1;
 			padding-inline: 0.375rem;
 			font-size: 0.875rem;
-		}
-	}
-
-	@media (min-width: 40rem) {
-		dl {
-			grid-template-columns: 1fr 1fr;
-		}
-	}
-
-	@media (min-width: 64rem) {
-		dl {
-			grid-template-columns: repeat(3, 1fr);
 		}
 	}
 </style>

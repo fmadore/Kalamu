@@ -1,5 +1,5 @@
 ---
-// Where Kalamu is got for each system.
+// Where Kalamu is got for each system; in full on the download page.
 import { systems as en } from '../copy/en/download.ts';
 import { systems as fr } from '../copy/fr/download.ts';
 import type { Language } from '../paths.ts';
@@ -7,43 +7,79 @@ import { DOWNLOADS } from '../site.ts';
 
 interface Props {
 	language: Language;
+	/** With the other installers, and what to know of each. */
+	full?: boolean;
 }
 
-const t = Astro.props.language === 'fr' ? fr : en;
+const { language, full } = Astro.props;
+const { windows, mac, linux, terminal } = language === 'fr' ? fr : en;
 ---
 
 <ul class="systems">
 	<li id="windows">
-		<h3>{t.windows.name}</h3>
-		<p>{t.windows.needs}</p>
-		<a class="button" href={t.windows.href}>
-			{t.windows.button}
+		<h3>{windows.name}</h3>
+		<p>{windows.needs}</p>
+		<a class="button" href={windows.href}>
+			{windows.button}
 		</a>
+		{full && <p class="note" set:html={windows.note} />}
 		<p class="terminal">
-			<span>{t.terminal}</span>
-			<code>{t.windows.terminal}</code>
+			<span>{terminal}</span>
+			<code>{windows.terminal}</code>
 		</p>
+		{full && (
+			<div class="other">
+				<h4>{windows.without}</h4>
+				<p>
+					<a href={DOWNLOADS.windowsX64}>{windows.intel}</a>
+				</p>
+				<p>
+					<a href={DOWNLOADS.windowsArm64}>{windows.snapdragon}</a>
+				</p>
+				<p class="note" set:html={windows.unsigned} />
+			</div>
+		)}
 	</li>
 	<li id="macos">
-		<h3>{t.mac.name}</h3>
-		<p>{t.mac.needs}</p>
+		<h3>{mac.name}</h3>
+		<p>{mac.needs}</p>
 		<a class="button" href={DOWNLOADS.mac}>
-			{t.mac.button}
+			{mac.button}
 		</a>
+		{full && <p class="note" set:html={mac.note} />}
 		<p class="terminal">
-			<span>{t.terminal}</span>
-			<code>{t.mac.terminal}</code>
+			<span>{terminal}</span>
+			<code>{mac.terminal}</code>
 		</p>
+		{full && (
+			<>
+				<p class="note" set:html={mac.homebrew} />
+				<p class="note" set:html={mac.intel} />
+			</>
+		)}
 	</li>
 	<li id="linux">
-		<h3>{t.linux.name}</h3>
-		<p>{t.linux.needs}</p>
+		<h3>{linux.name}</h3>
+		<p>{linux.needs}</p>
 		<a class="button" href={DOWNLOADS.deb}>
-			{t.linux.button}
+			{linux.button}
 		</a>
-		<p class="terminal">
-			<a href={DOWNLOADS.appImage}>{t.linux.or}</a> {t.linux.others}
-		</p>
+		{full ? (
+			<>
+				<p class="note" set:html={linux.note} />
+				<div class="other">
+					<h4>{linux.without}</h4>
+					<p>
+						<a href={DOWNLOADS.appImage}>{linux.or}</a>
+					</p>
+					<p class="note" set:html={linux.appImage} />
+				</div>
+			</>
+		) : (
+			<p class="terminal">
+				<a href={DOWNLOADS.appImage}>{linux.or}</a> {linux.others}
+			</p>
+		)}
 	</li>
 </ul>
 
@@ -82,6 +118,24 @@ const t = Astro.props.language === 'fr' ? fr : en;
 
 	.terminal span {
 		display: block;
+	}
+
+	.note {
+		margin-top: 0.75rem;
+		font-size: 0.9375rem;
+	}
+
+	.note :global(b) {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	.other {
+		margin-top: 1.75rem;
+	}
+
+	.other h4 {
+		font: 600 1rem/1.5 var(--sans);
 	}
 
 	code {

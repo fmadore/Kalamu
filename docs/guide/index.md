@@ -14,7 +14,7 @@ work is done by an online provider you choose, or by a model on your own compute
 
 ## Where to begin
 
-[Install Kalamu](install.md), then run [your first job](first-job.md) on two or three pages. That takes about a quarter of an hour. After that, go to what you have:
+[Install Kalamu](install.md), then run [your first job](first-job.md) on two or three pages. After that, go to what you have:
 
 | You have | Read |
 | --- | --- |

@@ -37,7 +37,7 @@ const en: Metas = {
 		title: 'About Kalamu, its licence and how to cite it',
 		name: 'About Kalamu',
 		description:
-			'Who makes Kalamu and why, its open-source licence, how to cite the software and a text made with it, and what this website records about you: nothing.'
+			'Who makes Kalamu, its open-source licence, how to cite the software and a text made with it, and where the documents on this site come from.'
 	},
 	handwriting: {
 		title: 'Transcribe handwritten documents with AI (HTR) · Kalamu',
@@ -88,7 +88,7 @@ const fr: Metas = french({
 		title: 'À propos de Kalamu, sa licence et comment le citer',
 		name: 'À propos de Kalamu',
 		description:
-			'Qui développe Kalamu et pourquoi, sa licence libre, comment citer le logiciel et un texte qu’il a produit, et ce que ce site retient de vous : rien.'
+			'Qui développe Kalamu, sa licence libre, comment citer le logiciel et un texte qu’il a produit, et d’où viennent les documents montrés sur ce site.'
 	},
 	handwriting: {
 		title: 'Transcrire des manuscrits avec l’IA (HTR) · Kalamu',

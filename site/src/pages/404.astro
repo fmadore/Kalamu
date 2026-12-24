@@ -1,0 +1,77 @@
+---
+import { missing } from '../copy/missing.ts';
+import Base from '../layouts/Base.astro';
+import { LANGUAGES } from '../paths.ts';
+---
+
+<Base
+	unlisted={{
+		language: 'en',
+		title: `${missing.en.heading} · Kalamu`,
+		description: missing.en.text
+	}}
+>
+	<div class="wide">
+		{LANGUAGES.map((language, i) => {
+			const { heading, text, links } = missing[language];
+			const Heading = i === 0 ? 'h1' : 'h2';
+			return (
+				<section lang={language}>
+					<Heading>{heading}</Heading>
+					<p class="lede">{text}</p>
+					<ul>
+						{links.map(([word, href]) => (
+							<li>
+								<a href={href}>{word}</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			);
+		})}
+	</div>
+</Base>
+
+<script>
+	// French first for whoever came from a French page.
+	if (/^\/(guide\/)?fr\//.test(location.pathname)) {
+		document.querySelector('main > div')?.classList.add('french');
+	}
+</script>
+
+<style>
+	.wide {
+		display: grid;
+		gap: 3.5rem 5rem;
+		padding-block: var(--section);
+	}
+
+	section :is(h1, h2) {
+		font-size: clamp(1.75rem, 1.25rem + 2vw, 2.625rem);
+		line-height: 1.14;
+	}
+
+	.lede {
+		margin-top: 0.75rem;
+	}
+
+	ul {
+		margin-top: 1.75rem;
+		border-top: 1px solid var(--line-strong);
+	}
+
+	li {
+		padding-block: 0.625rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.french section:last-child {
+		order: -1;
+	}
+
+	@media (min-width: 52rem) {
+		.wide {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+</style>

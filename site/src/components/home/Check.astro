@@ -5,6 +5,7 @@ import reviewDarkFr from '../../assets/app/review-fr-dark.webp';
 import reviewLightFr from '../../assets/app/review-fr-light.webp';
 import type { home } from '../../copy/en/home.ts';
 import { chapter, type Language } from '../../paths.ts';
+import Points from '../Points.astro';
 import Screen from '../Screen.astro';
 
 interface Props {
@@ -32,14 +33,9 @@ const [light, dark] =
 			/>
 			<figcaption>{words.caption}</figcaption>
 		</figure>
-		<dl>
-			{words.points.map(([term, text]) => (
-				<div>
-					<dt>{term}</dt>
-					<dd>{text}</dd>
-				</div>
-			))}
-		</dl>
+		<div class="points">
+			<Points points={words.points} />
+		</div>
 		<p class="link">
 			<a href={chapter('review', language)}>{words.link}</a>
 		</p>
@@ -68,40 +64,18 @@ const [light, dark] =
 		font-size: 0.9375rem;
 	}
 
-	dl {
-		display: grid;
-		gap: 1.75rem 3rem;
+	.points {
 		margin-top: clamp(2rem, 1rem + 3vw, 3.25rem);
-	}
-
-	dt {
-		color: var(--ink);
-		font-weight: 600;
-	}
-
-	dd {
-		margin-top: 0.25rem;
-		color: var(--secondary);
 	}
 
 	.link {
 		margin-top: 2.25rem;
 	}
 
-	@media (min-width: 40rem) {
-		dl {
-			grid-template-columns: 1fr 1fr;
-		}
-	}
-
 	@media (min-width: 64rem) {
 		header {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
 			align-items: end;
-		}
-
-		dl {
-			grid-template-columns: repeat(3, 1fr);
 		}
 	}
 </style>

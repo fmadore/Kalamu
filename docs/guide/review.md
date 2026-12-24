@@ -16,7 +16,7 @@ The source is on the left: the scan on a dark ground, or the player for a record
 | To | Do this |
 | --- | --- |
 | Turn the pages | <kbd>Page Down</kbd> and <kbd>Page Up</kbd>, or the list of pages |
-| Look closer | Roll the wheel over the scan with <kbd>Ctrl</kbd> held down (<kbd>⌘</kbd> on a Mac), and drag to move. **Fit width** goes back to the whole page |
+| Look closer | Roll the wheel over the scan with <kbd>Ctrl</kbd> held down (<kbd>⌘</kbd> on a Mac), and drag to move. **Fit width** brings back its whole width |
 | Hear a line | Choose it in the transcript: the player goes there |
 | Find a word in the document | <kbd>Ctrl</kbd> <kbd>F</kbd>, or <kbd>⌘</kbd> <kbd>F</kbd> on a Mac |
 | Take the text elsewhere | **Copy text**. The small arrow beside it copies the whole document |

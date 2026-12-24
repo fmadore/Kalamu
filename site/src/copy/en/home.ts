@@ -112,7 +112,7 @@ export const home = {
 				'Each theme across all your interviews, with its quotations, its counter-examples and the interviews that are silent on it.'
 			]
 		],
-		link: 'Projects, in the guide'
+		link: 'Searching a project, in the guide'
 	},
 
 	where: {

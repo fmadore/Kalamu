@@ -2,6 +2,8 @@
 // moved, a link beside each heading, where the reader is in the page, screenshots seen whole,
 // commands copied. The page reads the same without it.
 
+import { copies } from './copy.ts';
+
 const words = document.getElementById('guide-words')?.dataset ?? {};
 const text = document.querySelector('.prose');
 
@@ -102,15 +104,9 @@ for (const code of text?.querySelectorAll<HTMLElement>('pre') ?? []) {
 	copy.type = 'button';
 	copy.className = 'copy';
 	copy.textContent = words.copy ?? '';
-	copy.addEventListener('click', async () => {
-		await navigator.clipboard.writeText(code.querySelector('code')?.textContent ?? '');
-		copy.textContent = words.copied ?? '';
-		setTimeout(() => (copy.textContent = words.copy ?? ''), 1500);
-	});
+	copies(copy, code.querySelector('code')?.textContent ?? '', words.copied ?? '');
 	const frame = document.createElement('div');
 	frame.className = 'code';
 	code.replaceWith(frame);
 	frame.append(code, copy);
 }
-
-export {};
