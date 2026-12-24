@@ -4,6 +4,9 @@
 //! local mock server. `fixtures/own/ollama_ps.json` is written from Ollama's documentation
 //! (docs.ollama.com/api/ps), not recorded: no real server has been asked yet.
 
+mod common;
+
+use common::server_here;
 use kalamu_core::{
     ApiKey, LanguageChoice, LoadPlace, PieceRef, PreparedInput, ProcessRequest, Provider,
     ProviderId, SetupOptions, StopSignal, Task, Tuning,
@@ -79,7 +82,7 @@ fn page() -> PreparedInput {
 
 #[tokio::test]
 async fn a_job_s_request_to_this_computer_keeps_the_model_loaded_and_records_its_durations() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(says("Bamako"))
@@ -179,7 +182,7 @@ fn a_server_on_the_network_keeps_its_own_setting() {
 
 #[tokio::test]
 async fn what_the_server_holds_in_memory_is_asked_after_a_trial_which_keeps_nothing_loaded() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(says("4729 Bamako 1957"))
@@ -207,7 +210,7 @@ async fn what_the_server_holds_in_memory_is_asked_after_a_trial_which_keeps_noth
 
 #[tokio::test]
 async fn a_server_that_does_not_say_says_nothing_and_the_provider_answers_for_it() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/ps"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("ollama_ps.json")))

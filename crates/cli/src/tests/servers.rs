@@ -64,7 +64,7 @@ fn says(content: &str) -> ResponseTemplate {
 /// asked is answered with what the trial's picture holds, so it reads pages and fills no form.
 /// `answers` false: it answers nothing at all.
 async fn ollama(answers: bool) -> MockServer {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "version": "0.40.21" })))

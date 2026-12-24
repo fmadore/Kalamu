@@ -3,8 +3,11 @@
 //! connection, and a server on the network refused before anything is sent. The streams are
 //! written from Ollama's documentation of `/api/pull`; none was recorded.
 
+mod common;
+
 use std::time::Duration;
 
+use common::server_here;
 use kalamu_core::StopSignal;
 use kalamu_core::pull::{PullEnd, PullProgress, PullStage};
 use kalamu_providers::client;
@@ -12,7 +15,7 @@ use kalamu_providers::own::{PullError, pull};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use wiremock::matchers::{method, path};
-use wiremock::{Mock, MockServer, ResponseTemplate};
+use wiremock::{Mock, ResponseTemplate};
 
 fn fixture(name: &str) -> String {
     let path = format!("{}/tests/fixtures/own/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -25,7 +28,7 @@ fn lines(name: &str) -> ResponseTemplate {
 
 #[tokio::test]
 async fn ollama_here_is_asked_for_the_model_by_name_and_its_progress_told() {
-    let ollama = MockServer::start().await;
+    let ollama = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/pull"))
         .respond_with(lines("ollama_pull.ndjson"))
@@ -60,7 +63,7 @@ async fn ollama_here_is_asked_for_the_model_by_name_and_its_progress_told() {
 
 #[tokio::test]
 async fn a_failure_is_said_in_ollama_s_words_before_or_during_the_stream() {
-    let ollama = MockServer::start().await;
+    let ollama = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/pull"))
         .respond_with(lines("ollama_pull_error.ndjson"))
@@ -83,7 +86,7 @@ async fn a_failure_is_said_in_ollama_s_words_before_or_during_the_stream() {
     );
 
     // An HTTP error before the stream, in the shape of Ollama's errors page.
-    let refusing = MockServer::start().await;
+    let refusing = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/pull"))
         .respond_with(

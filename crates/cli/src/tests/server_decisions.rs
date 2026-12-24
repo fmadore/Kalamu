@@ -11,7 +11,7 @@ use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
 use super::decisions::QUESTIONS;
-use super::{Folder, OUT};
+use super::{Folder, OUT, server_here};
 use crate::commands::{self, RunAsked};
 use crate::exit::Code;
 use crate::keys::{CliKeys, KeyPlaces};
@@ -74,7 +74,7 @@ impl Respond for Decides {
 
 /// llama.cpp's server with one decision model, which reads texts only and answers no chat.
 async fn llama_server() -> MockServer {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/v1/models"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({

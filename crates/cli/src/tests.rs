@@ -64,6 +64,14 @@ const MODEL: &str = "gemini-helium";
 /// A script reads JSON lines, and a test is never asked at a terminal.
 const OUT: Out = Out { json: true };
 
+/// A stand-in for a server on this computer, for one test alone. `MockServer::start()` lends the
+/// same servers from one test to the next, and all of this program's requests to this computer go
+/// through one client: a test could be handed a connection that ends with the test before it,
+/// whose runtime it belongs to ("error sending request").
+async fn server_here() -> wiremock::MockServer {
+    wiremock::MockServer::builder().start().await
+}
+
 /// A company's service, standing in for Gemini: each page read is counted, and answered with
 /// a few cents' worth of tokens at most, or, `heavy`, with far more than the estimate counted.
 struct StandIn {

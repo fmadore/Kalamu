@@ -13,10 +13,13 @@
 //! from the unstreamed answers beside them; the loop (`ollama_stream_loop`) is the one the first
 //! run by hand met (#411), shortened. None was captured from a real server yet.
 
+mod common;
+
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use common::server_here;
 use kalamu_core::{
     AnalysisSchema, ApiKey, CutReason, Field, FieldKind, FieldValue, LanguageChoice, PieceRef,
     PreparedInput, ProcessRequest, Provider, ProviderError, ProviderId, Reach, ServerRecord,
@@ -162,7 +165,7 @@ fn streamed(name: &str) -> ResponseTemplate {
 
 #[tokio::test]
 async fn ollama_reads_a_page_asking_for_no_cut() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(body_partial_json(json!({
@@ -220,7 +223,7 @@ async fn ollama_reads_a_page_asking_for_no_cut() {
 
 #[tokio::test]
 async fn ollama_fills_an_analysis_through_its_schema() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(body_partial_json(json!({ "format": { "type": "object" } })))
@@ -250,7 +253,7 @@ async fn ollama_fills_an_analysis_through_its_schema() {
 
 #[tokio::test]
 async fn ollama_marks_an_answer_cut_at_its_length() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(streamed("ollama_stream_length.ndjson"))
@@ -267,7 +270,7 @@ async fn ollama_marks_an_answer_cut_at_its_length() {
 
 #[tokio::test]
 async fn ollama_refusing_a_text_too_long_is_said_plainly_and_not_retried() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(ResponseTemplate::new(400).set_body_json(fixture("ollama_overflow.json")))
@@ -302,7 +305,7 @@ async fn ollama_reasoning_written_without_an_opening_tag_is_kept_out_of_the_answ
     let recorded = fixture("ollama_unopened_thinking.json");
     let content = recorded["message"]["content"].as_str().unwrap_or_default();
     assert!(!content.contains("<think>") && content.contains("</think>"));
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(|r: &Request| !sends_form(r))
@@ -347,7 +350,7 @@ async fn ollama_reasoning_written_without_an_opening_tag_is_kept_out_of_the_answ
 #[tokio::test]
 async fn ollama_a_picture_s_marker_echoed_at_the_edges_is_left_out_and_one_inside_kept() {
     // A model that echoes the marker its picture was given under, before and after the page.
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(streamed("ollama_stream_marker.ndjson"))
@@ -386,7 +389,7 @@ async fn ollama_a_picture_s_marker_echoed_at_the_edges_is_left_out_and_one_insid
 
 #[tokio::test]
 async fn a_model_gone_from_the_server_and_a_server_that_does_not_answer_are_named() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(
@@ -422,7 +425,7 @@ async fn a_model_gone_from_the_server_and_a_server_that_does_not_answer_are_name
 
 #[tokio::test]
 async fn a_saved_key_is_sent_to_a_server_behind_a_proxy() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(header("authorization", "Bearer proxy-key"))
@@ -450,7 +453,7 @@ async fn a_saved_key_is_sent_to_a_server_behind_a_proxy() {
 
 #[tokio::test]
 async fn an_error_in_the_middle_of_an_answer_is_the_failure_it_names() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(streamed("ollama_stream_error.ndjson"))
@@ -484,7 +487,7 @@ async fn an_error_in_the_middle_of_an_answer_is_the_failure_it_names() {
             "longer than gemma3:12b reads on Office Mac",
         ),
     ] {
-        let mock = MockServer::start().await;
+        let mock = server_here().await;
         let head = stream_fixture("ollama_stream_page.ndjson")
             .lines()
             .take(3)
@@ -509,7 +512,7 @@ async fn an_error_in_the_middle_of_an_answer_is_the_failure_it_names() {
 
 #[tokio::test]
 async fn an_answer_that_repeats_itself_is_stopped_and_kept_as_nothing() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(streamed("ollama_stream_loop.ndjson"))
@@ -625,13 +628,13 @@ async fn a_stop_between_two_lines_closes_the_connection_and_leaves_the_page_to_r
 #[tokio::test]
 async fn a_server_on_this_computer_is_never_asked_through_a_proxy() {
     // A proxy, as the system's settings may name one, and the server.
-    let proxy = MockServer::start().await;
+    let proxy = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(streamed("ollama_stream_page.ndjson"))
         .mount(&proxy)
         .await;
-    let ollama = MockServer::start().await;
+    let ollama = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(streamed("ollama_stream_page.ndjson"))
@@ -673,7 +676,7 @@ async fn a_server_on_this_computer_is_never_asked_through_a_proxy() {
 
 #[tokio::test]
 async fn an_openai_style_server_reads_a_page_with_only_portable_fields() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/v1/chat/completions"))
         .and(body_partial_json(
@@ -724,7 +727,7 @@ async fn an_openai_style_server_reads_a_page_with_only_portable_fields() {
 
 #[tokio::test]
 async fn an_openai_style_server_fills_an_analysis_through_a_strict_schema() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/chat/completions"))
         .and(body_partial_json(json!({
@@ -747,7 +750,7 @@ async fn an_openai_style_server_fills_an_analysis_through_a_strict_schema() {
 
 #[tokio::test]
 async fn an_openai_style_answer_cut_at_its_length_is_marked() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/chat/completions"))
         .respond_with(ok(fixture("chat_length.json")))
@@ -769,7 +772,7 @@ async fn an_openai_style_answer_loses_a_picture_s_marker_at_its_edges_only() {
         body["choices"][0]["message"]["content"] = json!(content);
         ok(body)
     };
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     for content in [
         "<|image|>\nBamako, le 3 mai 1957",
         "Bamako, le 3 mai 1957\n<end_of_image>",
@@ -809,7 +812,7 @@ async fn an_openai_style_answer_loses_a_picture_s_marker_at_its_edges_only() {
 
 #[tokio::test]
 async fn an_openai_style_server_refusing_a_text_too_long_is_said_plainly() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/chat/completions"))
         .respond_with(ResponseTemplate::new(400).set_body_json(fixture("vllm_overflow.json")))
@@ -828,7 +831,7 @@ async fn an_openai_style_server_refusing_a_text_too_long_is_said_plainly() {
 
 #[tokio::test]
 async fn a_text_read_in_part_is_refused_and_one_without_usage_is_taken_on_its_word() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     let input = PreparedInput {
         bytes: "Bamako. ".repeat(500).into_bytes().into(),
         ..document()
@@ -872,7 +875,7 @@ async fn a_text_read_in_part_is_refused_and_one_without_usage_is_taken_on_its_wo
 
 #[tokio::test]
 async fn openrouter_alone_is_told_not_to_compress() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
         .respond_with(ok(fixture("chat_page.json")))
@@ -926,7 +929,7 @@ impl Respond for Noted {
 
 #[tokio::test]
 async fn requests_wait_for_the_server_s_turn() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     let delay = Duration::from_millis(400);
     let received = Arc::new(Mutex::new(Vec::new()));
     Mock::given(method("POST"))
@@ -1045,7 +1048,7 @@ async fn a_server_says_where_it_is_and_what_it_is_not_used_for() {
 
 #[tokio::test]
 async fn each_server_lists_its_models() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/tags"))
         .respond_with(ok(fixture("ollama_tags.json")))
@@ -1162,7 +1165,7 @@ fn cloud_tag() -> Value {
 /// An Ollama server answering discovery with `tags`, and the recorded `/api/show` of four of
 /// its models; the others' details cannot be read.
 async fn ollama_server(tags: Value) -> MockServer {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ok(fixture("ollama_version.json")))
@@ -1328,7 +1331,7 @@ async fn an_embedding_model_is_known_on_what_its_details_say() {
 
 #[tokio::test]
 async fn an_openai_style_server_is_found_at_its_address_or_under_v1() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/models"))
         .respond_with(ok(fixture("vllm_models.json")))
@@ -1344,7 +1347,7 @@ async fn an_openai_style_server_is_found_at_its_address_or_under_v1() {
     assert_eq!(found.models[0].context, Some(32_768));
     assert_eq!(found.models[0].vision, None);
 
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/v1/models"))
         .respond_with(ok(fixture("other_models.json")))
@@ -1362,7 +1365,7 @@ async fn an_openai_style_server_is_found_at_its_address_or_under_v1() {
 
 #[tokio::test]
 async fn llama_server_single_model_discovery_and_props() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/v1/models"))
         .respond_with(ok(fixture("llamacpp_models.json")))
@@ -1390,7 +1393,7 @@ async fn llama_server_single_model_discovery_and_props() {
 
 #[tokio::test]
 async fn llama_server_router_mode_does_not_autoload_unloaded_models() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/v1/models"))
         .respond_with(ok(fixture("llamacpp_router_models.json")))
@@ -1437,7 +1440,7 @@ async fn llama_server_router_mode_does_not_autoload_unloaded_models() {
 
 #[tokio::test]
 async fn lm_studio_discovery_enriches_from_api_v1_models() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/v1/models"))
         .respond_with(ok(fixture("lmstudio_models.json")))
@@ -1492,7 +1495,7 @@ async fn lm_studio_discovery_enriches_from_api_v1_models() {
 
 #[tokio::test]
 async fn unsloth_studio_prefers_v1_over_bare_models_and_reads_props() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     // Unsloth serves both GET /models and GET /v1/models, while chat lives only under /v1.
     Mock::given(method("GET"))
         .and(path("/models"))
@@ -1539,7 +1542,7 @@ async fn overflow_errors_from_llamacpp_lmstudio_and_unsloth_are_recognised() {
         "lmstudio_overflow.json",
         "unsloth_overflow.json",
     ] {
-        let mock = MockServer::start().await;
+        let mock = server_here().await;
         Mock::given(method("POST"))
             .and(path("/chat/completions"))
             .respond_with(ResponseTemplate::new(400).set_body_json(fixture(name)))
@@ -1571,13 +1574,13 @@ async fn each_failure_to_find_a_server_is_told_apart() {
         .unwrap_or_default();
     assert!(!words.contains("internet"), "{words}");
 
-    let nothing = MockServer::start().await;
+    let nothing = server_here().await;
     assert!(matches!(
         discover(&client(), &nothing.uri(), None).await,
         Err(DiscoverError::NotAServer { .. })
     ));
 
-    let locked = MockServer::start().await;
+    let locked = server_here().await;
     Mock::given(method("GET"))
         .respond_with(ResponseTemplate::new(401).set_body_json(json!({"error": "unauthorized"})))
         .mount(&locked)
@@ -1666,7 +1669,7 @@ fn says(content: &str) -> ResponseTemplate {
 }
 
 async fn trial_server(picture: &str, form: &str) -> MockServer {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(sends_picture)
@@ -1775,7 +1778,7 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
 
 #[tokio::test]
 async fn a_model_that_does_not_answer_stops_the_trial_with_the_server_s_words() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(ResponseTemplate::new(500).set_body_json(json!({
@@ -1825,7 +1828,7 @@ fn a_discovery_and_a_trial_can_run_on_a_task_of_their_own() {
 
 #[tokio::test]
 async fn an_openai_style_speech_model_earns_audio_transcription_in_its_trial() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     // Dedicated speech server (speaches / whisper.cpp): `/chat/completions` returns 404,
     // `/audio/transcriptions` returns JSON with `text`.
     Mock::given(method("POST"))
@@ -1860,7 +1863,7 @@ async fn an_openai_style_speech_model_earns_audio_transcription_in_its_trial() {
     // Multimodal OpenAI-style model reporting `vision: Some(true)` and `audio: Some(true)`
     // (such as Gemma 4 on `llama-server`): still runs chat, picture and form trials normally
     // rather than short-circuiting to audio-only.
-    let multi_mock = MockServer::start().await;
+    let multi_mock = server_here().await;
     let openai_reply = |content: &str| {
         ResponseTemplate::new(200).set_body_json(json!({
             "choices": [{ "message": { "content": content }, "finish_reason": "stop" }],
@@ -1906,7 +1909,7 @@ async fn an_openai_style_speech_model_earns_audio_transcription_in_its_trial() {
 
 #[tokio::test]
 async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fallback() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/audio/transcriptions"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
@@ -1965,7 +1968,7 @@ async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fal
     assert!((out.usage.audio_seconds - 3.5).abs() < 1e-6);
 
     // Server that rejects `verbose_json` with 400 falls back once to `json`.
-    let fallback_mock = MockServer::start().await;
+    let fallback_mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/audio/transcriptions"))
         .and(|r: &Request| String::from_utf8_lossy(&r.body).contains("verbose_json"))
