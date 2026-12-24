@@ -2,8 +2,9 @@
 
 import type { APIRoute } from 'astro';
 import { meta } from '../copy/meta.ts';
+import { DOI } from '../data/doi.ts';
 import { sitePages, type SitePage } from '../registry.ts';
-import { AUTHOR, DOI, REPOSITORY, SITE_URL } from '../site.ts';
+import { AUTHOR, REPOSITORY, SITE_URL } from '../site.ts';
 
 const line = ({ name, path, description }: SitePage) =>
 	`- [${name}](${new URL(path, SITE_URL).href}): ${description}`;

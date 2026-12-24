@@ -3,9 +3,10 @@
 import type * as schema from 'schema-dts';
 import { guideWords } from './copy/guide.ts';
 import { meta } from './copy/meta.ts';
+import { DOI } from './data/doi.ts';
 import { page } from './paths.ts';
 import { cardOf, type SitePage } from './registry.ts';
-import { AUTHOR, DOI, REPOSITORY, SITE_URL, STORE, VERSION } from './site.ts';
+import { AUTHOR, REPOSITORY, SITE_URL, STORE, VERSION } from './site.ts';
 
 const at = (path: string) => new URL(path, SITE_URL).href;
 const day = (date: Date) => date.toISOString().slice(0, 10);

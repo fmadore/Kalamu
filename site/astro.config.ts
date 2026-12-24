@@ -35,6 +35,8 @@ function variants(
 
 export default defineConfig({
 	site: SITE_URL,
+	// Also for the app's files that the site reads, whose own settings need the app's packages.
+	vite: { tsconfig: 'tsconfig.json' },
 	markdown: {
 		processor: satteri({ mdastPlugins, hastPlugins }),
 		// Coloured by src/styles/prose.css, in the site's own inks.

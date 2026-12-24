@@ -1,5 +1,6 @@
+import { DOI } from '../../data/doi.ts';
 import { chapter, ENGLISH_ONLY } from '../../paths.ts';
-import { AUTHOR, DOI, ISSUES, REPOSITORY, SUPPORT } from '../../site.ts';
+import { AUTHOR, ISSUES, REPOSITORY, SUPPORT } from '../../site.ts';
 import type { about as en } from '../en/about.ts';
 import { french } from '../french.ts';
 import type { Row } from '../row.ts';
