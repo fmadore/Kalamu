@@ -132,6 +132,15 @@ test('a surname still in the copy is listed and underlined, then replaced too', 
 	).toBeVisible();
 });
 
+test('the copy’s analysis says the name it goes out under', async ({ page }) => {
+	await openView(page, 'document&pseudonyms');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Show the pseudonymised copy' }).click();
+	await main.getByRole('button', { name: 'Analyse this pseudonymised copy…' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Analyse this pseudonymised copy' });
+	await expect(dialog).toContainText('under the name “Letter from Town 1-pseudonymised.txt”');
+});
+
 test('a name left as written is kept, and the export is refused once the dictionary changed', async ({
 	page
 }) => {

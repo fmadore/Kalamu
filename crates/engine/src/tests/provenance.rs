@@ -16,9 +16,9 @@ impl SourceDocuments for Described {
         let shelfmark = self.0.lock().unwrap_or_else(|p| p.into_inner()).clone();
         Ok(vec![ProvenanceDocument {
             project_id: kalamu_core::ProjectId::new(),
-            project_name: "Archives".into(),
+            project_name: Some("Archives".into()),
             document_id: kalamu_core::DocumentId::new(),
-            title: "Bulletin".into(),
+            title: Some("Bulletin".into()),
             kept_here: None,
             citation_key: None,
             description: [(

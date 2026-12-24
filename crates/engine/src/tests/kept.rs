@@ -940,6 +940,7 @@ async fn cross_interview_calls_refuse_kept_project_and_pseudonymised_snapshot_hi
                 earlier.id,
                 earlier.setups[0].id,
                 interview.id,
+                "Person A-pseudonymised.txt".into(),
                 "[00:00:05] Speaker 1: I met [Person A] in Kankan.".into(),
                 "hash-1".into(),
                 std::collections::BTreeMap::from([(

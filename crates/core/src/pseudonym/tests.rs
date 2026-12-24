@@ -414,6 +414,8 @@ fn a_copys_title_holds_no_part_of_a_replaced_name() {
         // Part of a name, or its words in another order: nothing else of the title is kept.
         ("Ouedraogo_Moussa_entretien_mars", "Person 1"),
         ("OuedraogoM 12 rue des Écoles", "Person 1"),
+        ("mouedraogo_1987", "Person 1"),
+        ("Entretien M.Ouédraogo2", "Person 1"),
         ("Moussa Ouédraogo et la famille Ouédraogo", "Person 1"),
     ] {
         assert_eq!(copied_title(title, &rules), copied, "{title}");

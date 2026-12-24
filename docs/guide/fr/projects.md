@@ -642,9 +642,11 @@ part des copies que vous partagez.
 
 Depuis la **Copie pseudonymisée** d’un document, vous pouvez aussi lancer **Analyser cette
 copie pseudonymisée…** ou **Vérifier les identifiants indirects…** (afin de repérer métiers,
-fonctions, liens familiaux ou dates qui pourraient encore identifier quelqu’un). Kalamu fige
-uniquement le texte pseudonymisé affiché — sans chemin d’origine ni vrais noms — pour le confier
-au modèle choisi. Un projet gardé sur cet ordinateur le reste : sa copie et ses analyses sur
+fonctions, liens familiaux ou dates qui pourraient encore identifier quelqu’un). Kalamu fige la
+copie affichée et n’envoie qu’elle au modèle choisi, sous le titre du document où les noms sont
+remplacés : jamais le nom ni l’emplacement du fichier d’origine, ni un nom remplacé. Les résultats
+portent ce même nom, à côté de l’original, et leur `provenance.json` ne nomme ni l’original ni son
+projet. Un projet gardé sur cet ordinateur le reste : sa copie et ses analyses sur
 copie pseudonymisée ne peuvent alors tourner que sur un modèle hors ligne ou un serveur local de
 cet ordinateur.
 

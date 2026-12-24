@@ -134,10 +134,12 @@ pub fn exported_text(
 }
 
 /// The pseudonymised copy shown for a document frozen as a text a new analysis reads
-/// (*Analyse this pseudonymised copy…*), the document and its text left unchanged and the
-/// original file's path kept out of the frozen text's provenance. A result's speakers keep their
-/// roles under their pseudonyms. Refused, as an export is, when the text or the dictionary no
-/// longer make the copy shown (`sha256`, `made_with`), or when there is no text any more.
+/// (*Analyse this pseudonymised copy…*), the document and its text left unchanged. The copy goes
+/// under the document's title with the names replaced, never the original file's name, since a
+/// model is told what a text is called and the results are named after it. A result's speakers
+/// keep their roles under their pseudonyms. Refused, as an export is, when the text or the
+/// dictionary no longer make the copy shown (`sha256`, `made_with`), or when there is no text any
+/// more.
 pub fn snapshot(
     projects: &Projects,
     engine: &Engine,
@@ -150,6 +152,10 @@ pub fn snapshot(
     let Some(chosen) = projects.document_texts(project, &[document])?.pop() else {
         return Err(DictionaryError::CopyChanged.into());
     };
+    let file_name = format!(
+        "{}-pseudonymised.txt",
+        kalamu_core::ordered::file_name_of(&dictionary.copied_title(project, &chosen.title)?)
+    );
     match chosen.text {
         TextOf::Result {
             job_id,
@@ -177,6 +183,7 @@ pub fn snapshot(
                 job_id,
                 setup_id,
                 source_id,
+                file_name,
                 copy,
                 made_with.to_string(),
                 roles,
@@ -186,7 +193,6 @@ pub fn snapshot(
             let text = engine.own_text(&source)?;
             let copy =
                 dictionary.pseudonymised_text(project, document, &text, sha256, made_with)?;
-            let file_name = format!("{}-pseudonymised.txt", chosen.title);
             Ok(engine.snapshot_pseudonymised_own(&source, file_name, copy)?)
         }
         TextOf::Undecided | TextOf::Nothing => Err(DictionaryError::CopyChanged.into()),

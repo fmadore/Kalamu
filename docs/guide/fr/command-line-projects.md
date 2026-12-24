@@ -558,7 +558,8 @@ auxquels vous avez donné un remplacement, là où le texte les écrit comme le 
 toute la copie avant de la partager.
 
 `analyse <DOCUMENT>` fait ce que fait **Analyser cette copie pseudonymisée…** : la copie, telle que
-`copy` la montre, est figée comme un texte à part et seul ce texte est envoyé, puis analysé comme
+`copy` la montre, est figée comme un texte à part et seul ce texte est envoyé, sous le titre du
+document où les noms sont remplacés, puis analysé comme
 [`interview`](command-line-jobs.md#entretien) analyse une transcription, avec ses options
 (`--question`, `--theme`, `--prompt`, `--counter-reading`, `--model`, `--language`, `--name`,
 `--dry-run`, `--allow-send`, `--ceiling`). `--check-identifiers` correspond à **Vérifier les

@@ -300,7 +300,8 @@ export them (to Markdown or `.qdpx`).
 When you choose *Analyse this pseudonymised copy…* or *Check for indirect identifiers…* from a
 document's pseudonymised copy, Kalamu freezes only the pseudonymised text copy (with your
 dictionary replacements applied and any speaker roles pseudonymised) in `snapshots` and sends only
-that pseudonymised text to the model you choose, after the same provider confirmation used for
+that pseudonymised text to the model you choose, under the document's title with the same
+replacements applied (never the original's file name), after the same provider confirmation used for
 jobs. With a local model, nothing is sent. A project kept on this computer still refuses cloud and
 network models for pseudonymised copies too.
 
@@ -629,7 +630,8 @@ chosen folder, each with a `provenance.json` that records the model, prompt and 
 for a server of the user's own its name and address, and, for a source that is a document of a
 project, the project's name, the document's title
 and the description of its source the user typed, and whether, and since when, that project
-was kept on this computer; for pages fetched from a library, the manifest's address and, for
+was kept on this computer (for a pseudonymised copy, none of its project's name, its title, its
+description or its original file's name and place); for pages fetched from a library, the manifest's address and, for
 each page, its canvas and the image address it was fetched from.
 
 ### A project saved to a file

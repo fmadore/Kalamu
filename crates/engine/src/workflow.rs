@@ -91,7 +91,7 @@ pub(crate) fn as_text(source: &SourceFile) -> SourceFile {
             job_id: JobId::new(),
             setup_id: SetupId::new(),
             source_id: source.id,
-            original_path: source.path.clone(),
+            original_path: source.original_path().to_string(),
             unit: None,
             timed: false,
             pseudonymised: false,
@@ -102,7 +102,8 @@ pub(crate) fn as_text(source: &SourceFile) -> SourceFile {
         }),
         pages: Vec::new(),
         prepared: Vec::new(),
-        origin_sha256: None,
+        origin_sha256: source.origin_sha256.clone(),
+        origin_path: None,
         read_as: None,
     }
 }

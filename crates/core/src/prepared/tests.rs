@@ -275,6 +275,7 @@ fn an_image_read_whole_is_its_first_page_and_other_sources_have_none() {
             preparation: turned,
         }],
         origin_sha256: None,
+        origin_path: None,
         read_as: None,
     };
     assert_eq!(photo.preparation_fix(&PieceRef::Whole), Some(turned.fix()));

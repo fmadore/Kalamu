@@ -342,3 +342,46 @@ async fn a_frozen_text_cut_short_is_written_again_from_the_store() {
     assert_ne!(f.run(later.id).await, JobStatus::Completed);
     assert_eq!(std::fs::read(&path).unwrap_or_default(), b"cut");
 }
+
+/// A text read from a pseudonymised copy (#214), its translation here, names the original no
+/// more than the copy does, in its own name or in the provenance of what is read from it, and
+/// its results still go beside the researcher's file.
+#[tokio::test]
+async fn a_text_read_from_a_pseudonymised_copy_names_the_original_no_more_than_the_copy() {
+    let t = super::subtitles::subtitles();
+    let original = t.dir.path().join("mtraore_1998.txt");
+    std::fs::write(&original, "Moussa Traoré kept the group's book.")
+        .unwrap_or_else(|e| panic!("{e}"));
+    let original = kalamu_media::inspect(&original, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(!original.pseudonymised());
+    let copy = t
+        .engine
+        .snapshot_pseudonymised_own(
+            &original,
+            "Person 1-pseudonymised.txt".into(),
+            "Person 1 kept the group's book.".into(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(copy.original_path(), original.path);
+    let mut read = vec![copy];
+    for _ in 0..2 {
+        let job = t.translation(read);
+        assert_eq!(t.run(job.id).await, JobStatus::Completed);
+        read = t
+            .engine
+            .snapshot(job.id, job.setups[0].id)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(read[0].pseudonymised());
+        assert!(read[0].file_name.starts_with("Person 1"), "{read:?}");
+        assert_eq!(read[0].original_path(), original.path);
+        let written = t
+            .engine
+            .export(job.id, job.setups[0].id, job.sources[0].id)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(written.iter().any(|w| w.ends_with(".provenance.json")));
+        for file in written {
+            let holds = std::fs::read_to_string(&file).unwrap_or_default();
+            assert!(!holds.contains("traore"), "{file}: {holds}");
+        }
+    }
+}

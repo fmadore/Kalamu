@@ -1600,8 +1600,11 @@ dictionary does not hold, details that point to someone, a voice in a recording)
 the copy anonymous. The replacements and the names left as written are kept in the job
 database only: never in a project file, the dictionary's export or `provenance.json`, deleted
 with their project (and the names left as written with their document); the replacements are
-saved on their own on request. Sending
-the copy to a model is not built yet, and a project kept on this computer stays kept,
+saved on their own on request. The copy can be analysed as an interview, or checked for indirect
+identifiers: it is frozen as a text of its own, sent alone and under the document's title with its
+names replaced; its results are the document's, written beside the original under that name, with a
+`provenance.json` that says it is a pseudonymised copy and names neither the original, its title
+nor its project; and so is any text read from it later. A project kept on this computer stays kept,
 pseudonymised or not ([decision](decisions/2026-12-02-assisted-pseudonymisation.md)).
 
 ### Project search

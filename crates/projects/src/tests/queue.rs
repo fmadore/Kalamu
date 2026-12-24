@@ -566,6 +566,7 @@ fn f_source() -> SourceFile {
         pages: Vec::new(),
         prepared: Vec::new(),
         origin_sha256: None,
+        origin_path: None,
         read_as: None,
     }
 }

@@ -278,14 +278,10 @@ fn name_key(dir: &Path, stem: &str) -> (String, String) {
 
 /// The folder a source's results go to, and the name they start from: the source's own.
 fn place(job: &Job, source: &SourceFile) -> (PathBuf, String) {
-    // Text frozen from an earlier result is kept in the app's data folder: its results go
-    // beside the original it was read from.
-    let beside = source
-        .derived_from
-        .as_ref()
-        .map_or(source.path.as_str(), |d| d.original_path.as_str());
+    // Text Kalamu froze is kept in the app's data folder: its results go beside the original it
+    // was made from.
     let dir = match &job.output.destination {
-        OutputDestination::BesideSources => Path::new(beside)
+        OutputDestination::BesideSources => Path::new(source.original_path())
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_default(),

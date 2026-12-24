@@ -74,6 +74,7 @@ impl Fixture {
             pages: Vec::new(),
             prepared: Vec::new(),
             origin_sha256: None,
+            origin_path: None,
             read_as: None,
         }
     }
@@ -406,6 +407,42 @@ fn an_analysis_of_frozen_text_joins_the_document_it_was_read_from() {
     assert!(tasks.contains(&Task::Analysis) && tasks.contains(&Task::TextExtraction));
 }
 
+/// A pseudonymised copy of a text file no job had read (#214) is a text of its own: its
+/// analysis is the document's all the same, of two files alike the one it was made from.
+#[test]
+fn an_analysis_of_a_text_files_pseudonymised_copy_joins_the_document_it_was_made_from() {
+    let f = fixture();
+    let p = f.projects.create("Letters", "").unwrap();
+    let mut twin = f.file("copie.txt", "Moussa");
+    let mut own = f.file("a.txt", "Moussa");
+    (own.kind, twin.kind) = (InputKind::Text, InputKind::Text);
+    assert_eq!(own.sha256, twin.sha256);
+    let docs = f
+        .projects
+        .add_documents(p.id, vec![twin, own.clone()], None)
+        .unwrap();
+    let copy = |path: Option<String>| {
+        let mut copy = f.file("Person 1-pseudonymised.txt", "Person 1");
+        copy.kind = InputKind::Text;
+        copy.origin_sha256 = Some(own.sha256.clone());
+        copy.origin_path = path;
+        copy
+    };
+    let analysis = f.job(Task::Analysis, vec![copy(Some(own.path.clone()))]);
+    assert_eq!(
+        f.projects.link_job(p.id, analysis.id, None).unwrap(),
+        [docs[1]],
+        "the document it was made from, not a new one"
+    );
+    // A copy frozen before Kalamu kept the file's place has its content alone to go by.
+    let before = f.job(Task::Analysis, vec![copy(None)]);
+    assert_eq!(
+        f.projects.link_job(p.id, before.id, None).unwrap(),
+        [docs[0]]
+    );
+    assert_eq!(f.store.documents(p.id).unwrap().len(), 2);
+}
+
 #[test]
 fn a_preferred_result_is_the_researchers_and_survives_a_newer_run() {
     let f = fixture();
@@ -572,6 +609,7 @@ fn a_project_and_its_organisation_survive_a_restart() {
         pages: Vec::new(),
         prepared: Vec::new(),
         origin_sha256: None,
+        origin_path: None,
         read_as: None,
     };
     let (project, collection) = {

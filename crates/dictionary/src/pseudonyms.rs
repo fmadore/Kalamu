@@ -239,9 +239,15 @@ impl Dictionary {
         })
     }
 
-    /// Short labels (a speaker's name, a title) with the project's replacements applied, in the
-    /// order given: the dictionary read once for all of them. No name is left as written in a
-    /// label, those choices being kept for a document's text.
+    /// A document's title as its pseudonymised copy carries it, to a model and in the names of
+    /// the files written from it: no part of a replaced name stands in it.
+    pub fn copied_title(&self, project: ProjectId, title: &str) -> Result<String, DictionaryError> {
+        Ok(pseudonym::copied_title(title, &self.rules(project)?))
+    }
+
+    /// Short labels (a speaker's name) with the project's replacements applied, in the order
+    /// given: the dictionary read once for all of them. No name is left as written in a label,
+    /// those choices being kept for a document's text.
     pub fn pseudonymise_labels<'a>(
         &self,
         project: ProjectId,

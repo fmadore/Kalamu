@@ -167,7 +167,9 @@
 				? t.pseudonymisedTitle
 				: t.title}
 	</h2>
-	<p class="lede">{pseudonymised ? t.pseudonymisedLede : t.lede}</p>
+	<p class="lede">
+		{pseudonymised ? t.pseudonymisedLede(sources?.[0]?.file_name ?? '') : t.lede}
+	</p>
 	{#if a.keptProject}
 		<p class="notice" role="note">
 			<Icon name="lock" size={14} />{m.projects.keptChoicesOf(a.keptProject.name)}

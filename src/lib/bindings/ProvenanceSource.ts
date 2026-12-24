@@ -18,6 +18,11 @@ title?: string,
  */
 read_at?: Timestamp, 
 /**
+ * The text read is a pseudonymised copy, or was read from one: names replaced by the
+ * project's dictionary. The original is then named nowhere in this file.
+ */
+pseudonymised?: boolean, 
+/**
  * For text frozen from an earlier result: which result, and how much of it the researcher
  * had checked when it was frozen. `sha256` above is the frozen text's.
  */

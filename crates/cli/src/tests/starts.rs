@@ -10,9 +10,11 @@ use kalamu_core::{Job, ProjectId};
 use super::*;
 use crate::{Cli, Command, projects, starts};
 
-/// A company's service standing in for Gemini that reads a PDF's pages and a text alike.
+/// A company's service standing in for Gemini that reads a PDF's pages and a text alike, and
+/// keeps all it was sent as text.
 struct Reader {
     calls: AtomicU32,
+    sent: std::sync::Mutex<Vec<String>>,
 }
 
 #[async_trait::async_trait]
@@ -28,11 +30,17 @@ impl Provider for Reader {
     async fn process(
         &self,
         _key: &ApiKey,
-        _request: ProcessRequest<'_>,
+        request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        let mut sent = vec![request.prompt, request.user_prompt];
+        let document = kalamu_core::structured::tagged_document(request.input);
+        if request.input.mime == "text/plain" {
+            sent.push(&document);
+        }
+        self.sent.lock().unwrap().push(sent.join("\n"));
         Ok(ProcessOutput {
-            text: "The market women lent each other money.".into(),
+            text: "Moussa Traoré and the market women lent each other money.".into(),
             usage: Usage {
                 input_tokens: 1_000,
                 output_tokens: 100,
@@ -50,7 +58,7 @@ impl Provider for Reader {
 /// A data folder whose letter was read by *Letters* and tied to the project *Entretiens*.
 struct Set {
     /// Holds the data folder for as long as the shell uses it.
-    _f: Folder,
+    f: Folder,
     reader: Arc<Reader>,
     shell: Shell,
     first: Job,
@@ -62,6 +70,7 @@ impl Set {
         let f = Folder::new();
         let reader = Arc::new(Reader {
             calls: AtomicU32::new(0),
+            sent: Default::default(),
         });
         let shell = Shell::assemble(
             f.data(),
@@ -81,7 +90,7 @@ impl Set {
         let project = projects.create("Entretiens", "").unwrap().id;
         projects.link_job(project, first.id, None).unwrap();
         Self {
-            _f: f,
+            f,
             reader,
             shell,
             first,
@@ -93,10 +102,12 @@ impl Set {
         self.reader.calls.load(Ordering::SeqCst)
     }
 
-    fn keep_here(&self) {
+    fn projects(&self) -> kalamu_projects::Projects {
         kalamu_projects::Projects::new(self.shell.store.clone(), self.shell.store.clone())
-            .set_kept_here(self.project, true)
-            .unwrap();
+    }
+
+    fn keep_here(&self) {
+        self.projects().set_kept_here(self.project, true).unwrap();
     }
 
     /// The jobs made after the first, newest first.
@@ -113,7 +124,7 @@ impl Set {
 
     /// Whether the job is tied to the project, as the app's Start ties it.
     fn tied(&self, job: &Job) -> bool {
-        kalamu_projects::Projects::new(self.shell.store.clone(), self.shell.store.clone())
+        self.projects()
             .view(self.project)
             .unwrap()
             .jobs
@@ -324,4 +335,106 @@ async fn a_pseudonymised_copy_is_analysed_as_a_text_of_its_own() {
     };
     assert_eq!(e.code(), Code::KeptHere, "{e}");
     assert_eq!(s.calls(), again);
+}
+
+/// Every file under `folder`, each as its name and what it holds.
+fn files_of(folder: &Path) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(folder).unwrap().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let holds = std::fs::read(entry.path()).unwrap_or_default();
+        out.push((name, String::from_utf8_lossy(&holds).into_owned()));
+    }
+    out
+}
+
+/// A document named after the person who speaks in it, its file too: what a model is sent of its
+/// pseudonymised copy, and all that is written about it, names the person nowhere.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pseudonymised_copy_goes_out_and_is_written_about_without_the_persons_name() {
+    let s = Set::new().await;
+    let named = |text: &str| {
+        let text = text.to_lowercase();
+        ["moussa", "traor"].iter().any(|n| text.contains(n))
+    };
+    let store = s.shell.store.clone();
+    kalamu_dictionary::Dictionary::new(store.clone(), store.clone(), store)
+        .set_replacement(
+            s.project,
+            "people",
+            &kalamu_dictionary::Item::Form {
+                form: "Moussa Traoré".into(),
+            },
+            Some("Person 1"),
+        )
+        .unwrap();
+
+    // One document read by a model, one a text file nothing has read.
+    let folder = s.f.dir.path().join("Entretiens");
+    std::fs::create_dir(&folder).unwrap();
+    let scan = folder.join("Moussa Traoré, 3 mars.pdf");
+    std::fs::copy(s.f.letter(), &scan).unwrap();
+    let transcript = folder.join("mtraore_1998.txt");
+    std::fs::write(
+        &transcript,
+        "Moussa Traoré: I kept the savings group's book.",
+    )
+    .unwrap();
+    let mut read = s.f.run(true, None);
+    (read.files, read.out) = (vec![scan.clone()], Some(folder.join("read")));
+    commands::run(&s.shell, read, OUT).await.unwrap();
+    let by_pages = s.made()[0].id;
+    s.projects().link_job(s.project, by_pages, None).unwrap();
+    let transcript = transcript.display().to_string();
+    s.cli(&["projects", "add", "Entretiens", &transcript])
+        .await
+        .unwrap();
+    let documents = |s: &Set| s.projects().view(s.project).unwrap().documents.len();
+    assert_eq!(documents(&s), 3);
+
+    for (document, called) in [
+        ("Moussa Traoré, 3 mars", "Person 1, 3 mars-pseudonymised"),
+        ("mtraore_1998", "Person 1-pseudonymised"),
+    ] {
+        let (sent, before) = (s.reader.sent.lock().unwrap().len(), files_of(&folder).len());
+        let words = ["projects", "pseudonyms", "Entretiens", "analyse", document];
+        s.cli(&[&words[..], &["--check-identifiers", "--allow-send"]].concat())
+            .await
+            .unwrap();
+        let analysis = s.made().remove(0);
+        assert_eq!(analysis.sources[0].file_name, format!("{called}.txt"));
+        assert!(!named(&analysis.name), "{}", analysis.name);
+        for sent in &s.reader.sent.lock().unwrap()[sent..] {
+            assert!(
+                sent.contains(&format!("<document name=\"{called}")),
+                "{sent}"
+            );
+            assert!(!named(sent), "{sent}");
+        }
+        // The results lie beside the original, as any result does.
+        let written: Vec<_> = files_of(&folder)
+            .into_iter()
+            .filter(|(name, _)| name.starts_with("Person 1"))
+            .collect();
+        assert!(files_of(&folder).len() > before && !written.is_empty());
+        for (name, holds) in &written {
+            assert!(!named(holds), "{name}: {holds}");
+        }
+        let provenance = written
+            .iter()
+            .find(|(name, _)| name.ends_with(".provenance.json"))
+            .map(|(_, holds)| serde_json::from_str::<serde_json::Value>(holds).unwrap())
+            .unwrap();
+        assert_eq!(provenance["source"]["pseudonymised"], true);
+        assert_eq!(
+            provenance["documents"][0]["project_id"],
+            s.project.to_string()
+        );
+        // It is the document's analysis, not a document of its own.
+        assert!(s.tied(&analysis));
+        assert_eq!(documents(&s), 3);
+        for (name, _) in written {
+            std::fs::remove_file(folder.join(name)).unwrap();
+        }
+    }
 }

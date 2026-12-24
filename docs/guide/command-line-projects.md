@@ -527,7 +527,8 @@ anonymous**: Kalamu replaces only the names you gave a replacement, where the te
 the dictionary does. Read the whole copy before you share it.
 
 `analyse <DOCUMENT>` is **Analyse this pseudonymised copy…**: the copy, as `copy` shows it, is
-frozen as a text of its own and only that text is sent, then analysed as
+frozen as a text of its own and only that text is sent, under the document's title with its names
+replaced, then analysed as
 [`interview`](command-line-jobs.md#analysing-an-interview-interview) analyses a transcript, with its
 options (`--question`, `--theme`, `--prompt`, `--counter-reading`, `--model`, `--language`,
 `--name`, `--dry-run`, `--allow-send`, `--ceiling`). `--check-identifiers` is **Check for indirect

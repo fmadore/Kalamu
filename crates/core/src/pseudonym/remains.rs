@@ -279,8 +279,8 @@ pub fn remains(copy: &mut Applied, rules: &[Rule]) -> Vec<Remain> {
     listed
 }
 
-/// The entries of the names a title still holds part of, whatever its capitals: a file's name
-/// often has none.
+/// The entries of the names a title still holds part of, whatever its capitals and wherever in a
+/// word: a file's name often has none, and puts an initial before a surname (`mtraore`).
 fn left_in_title(copy: &Applied, rules: &[Rule]) -> BTreeSet<usize> {
     let parts = parts(rules);
     let sought = sought(&parts);
@@ -288,9 +288,11 @@ fn left_in_title(copy: &Applied, rules: &[Rule]) -> BTreeSet<usize> {
     for text in texts(&copy.pieces) {
         let f = folded(text, Look::Names);
         for i in 0..f.len() {
-            if let Some((m, _)) = part_at(&sought, &f, i)
-                && (m.length >= SHORT || !small(text, f[i]))
-            {
+            let found = part_at(&sought, &f, i)
+                .map(|(m, _)| m)
+                .filter(|m| m.length >= SHORT || !small(text, f[i]))
+                .or_else(|| sought.at(&f, i).find(|m| m.length > SHORT));
+            if let Some(m) = found {
                 out.extend(parts[m.number].of.iter().map(|(rule, _)| *rule));
             }
         }

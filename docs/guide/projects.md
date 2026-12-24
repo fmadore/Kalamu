@@ -569,8 +569,10 @@ every pseudonym to the real name, so keep it apart from the copies you share.
 
 Now on a document's **Pseudonymised copy**, you can also choose **Analyse this pseudonymised
 copy…** or **Check for indirect identifiers…** (to check professions, offices, kin links or dates
-that may still point to someone). Kalamu freezes only the pseudonymised text shown—never the
-original file path or replaced names—and sends it to the analysis model you pick. A project kept
+that may still point to someone). Kalamu freezes the copy shown and sends only that to the model
+you pick, under the document's title with its names replaced: never the original file's name or
+place, nor a name you replaced. The results take the same name, beside the original, and their
+`provenance.json` names neither the original nor its project. A project kept
 on this computer still stays kept: its copies and pseudonymised snapshots can be made and
 exported locally, and can only be analysed with an offline model or local server on this
 computer.

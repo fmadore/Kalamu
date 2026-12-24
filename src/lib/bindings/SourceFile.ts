@@ -75,8 +75,14 @@ pages?: Array<PageFile>,
  */
 prepared?: Array<PreparedPage>, 
 /**
- * Original document content SHA-256 when this source was derived from a plain-text document
- * without an upstream job (e.g., a pseudonymised copy of a `TextOf::Own` project document),
- * so `KeptHere` still traces it back to its project.
+ * For a pseudonymised copy, and a text read from one, the SHA-256 of the original's
+ * content: what ties it to its document, and to a project kept on this computer
+ * (`KeptHere`). `None` for every other source.
  */
-origin_sha256?: string, };
+origin_sha256?: string, 
+/**
+ * For a pseudonymised copy of a text file no job had read, where that file lies: results
+ * are written beside it, as beside [`crate::DerivedFrom::original_path`] for the copy of a
+ * result. Never sent, nor written in a result's files.
+ */
+origin_path?: string, };
