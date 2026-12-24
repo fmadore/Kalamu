@@ -12,7 +12,7 @@ const ARABE: &str = "قال الإمام: السلام عليكم";
 
 /// A comparison of the fixture's job on its letter, with the letter's corrected pages frozen
 /// as its reference.
-fn compared(f: &Fixture) -> Result<(Job, FrozenReference), StoreError> {
+pub(super) fn compared(f: &Fixture) -> Result<(Job, FrozenReference), StoreError> {
     let mut comparison = job();
     comparison.name = "Two models".into();
     comparison.sources = vec![f.job.sources[0].clone()];

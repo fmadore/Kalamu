@@ -9,6 +9,11 @@ impl Fixture {
         let path = self.dir.path().join(name);
         std::fs::write(&path, tone_wav()).unwrap_or_else(|_| panic!("write recording"));
         let source = kalamu_media::inspect(&path, None).unwrap_or_else(|_| panic!("inspect"));
+        self.piece_of(source, start_ms, end_ms)
+    }
+
+    /// The same over the recording `source` records.
+    fn piece_of(&self, source: SourceFile, start_ms: u64, end_ms: u64) -> (Job, SourceFile) {
         let job = self.new_job_for(
             Task::AudioTranscription,
             vec![source.clone()],
@@ -107,4 +112,22 @@ fn a_converted_piece_is_kept_and_found_again() {
         b"kept",
         "not converted twice"
     );
+}
+
+/// The copies are named by the recording's fingerprint. A record that gives something else in its
+/// place names a copy here too, never a file somewhere else.
+#[test]
+fn a_piece_is_never_heard_from_outside_the_cache() {
+    let f = fixture();
+    let (_, mut source) = f.recording_piece("interview.wma", 0, 1_000);
+    let listening = f.dir.path().join("listening");
+    std::fs::create_dir_all(&listening).unwrap_or_else(|e| panic!("{e}"));
+    std::fs::write(f.dir.path().join("other-0-1000.ogg"), b"OggS")
+        .unwrap_or_else(|e| panic!("{e}"));
+    source.id = SourceId::new();
+    source.sha256 = "../other".into();
+    let (job, source) = f.piece_of(source, 0, 1_000);
+    // Without FFmpeg nothing can be converted, and nothing lying elsewhere is played instead.
+    let heard = f.engine.piece_audio(job.id, source.id, 1, false);
+    assert!(matches!(heard, Err(EngineError::Media(_))), "{heard:?}");
 }

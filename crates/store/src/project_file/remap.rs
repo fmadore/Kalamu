@@ -1,23 +1,27 @@
-//! What changes in a row as it comes in from a project file: every identifier the file holds
-//! given a new one wherever it appears (a column, a JSON document, a scope's name), every
-//! path of a file the project file carried pointed at where it was written on this computer, and
-//! every path on another computer given a place here. The models' answers are never passed
-//! through it.
+//! What changes in a row's texts: when a project file is opened, every identifier it holds
+//! given a new one wherever it appears (a column, a JSON document, a scope's name); when
+//! originals are found again, every path of theirs pointed at the file found. The models'
+//! answers are never passed through it.
 
 use std::collections::HashMap;
 
-use super::foreign::{Elsewhere, PATHS};
+use kalamu_core::JobId;
 
 /// Old identifiers to new ones, old paths to new ones.
 #[derive(Debug, Default)]
 pub(super) struct Remap {
     pub ids: HashMap<String, String>,
     pub paths: HashMap<String, String>,
-    /// Where paths on another computer go: for a file being opened.
-    pub elsewhere: Option<Elsewhere>,
 }
 
 impl Remap {
+    /// Gives an identifier of the file a new one, which names nothing here.
+    pub fn renew(&mut self, id: String) {
+        self.ids
+            .entry(id)
+            .or_insert_with(|| JobId::new().to_string());
+    }
+
     /// The text with its paths and identifiers replaced, or `None` when nothing changed. Paths
     /// first, as a path may hold an identifier (a folder Kalamu named after a project): the new
     /// path holds only new ones, which no file can have named.
@@ -61,43 +65,36 @@ impl Remap {
         Some(out)
     }
 
-    /// The paths in a JSON document: every string that is wholly a path the file carried, and
-    /// every field that names a file or a folder on another computer.
+    /// The paths in a JSON document: every string that is wholly one replaced.
     fn json_paths(&self, text: &str) -> Option<String> {
-        if self.paths.is_empty() && self.elsewhere.is_none()
-            || !(text.starts_with('{') || text.starts_with('['))
-        {
+        if self.paths.is_empty() || !text.trim_start().starts_with(['{', '[']) {
             return None;
         }
         let mut value: serde_json::Value = serde_json::from_str(text).ok()?;
-        if !self.walk(&mut value, "") {
+        if !self.walk(&mut value) {
             return None;
         }
         serde_json::to_string(&value).ok()
     }
 
-    /// Replaces every path in `value`, the value of `field`, walking all of it; whether any was.
-    fn walk(&self, value: &mut serde_json::Value, field: &str) -> bool {
+    /// Replaces every path in `value`, walking all of it; whether any was.
+    fn walk(&self, value: &mut serde_json::Value) -> bool {
         let mut changed = false;
         match value {
             serde_json::Value::String(s) => {
-                let new = self.paths.get(s.as_str()).cloned().or_else(|| {
-                    let elsewhere = self.elsewhere.as_ref()?;
-                    PATHS.contains(&field).then(|| elsewhere.moved(s))?
-                });
-                if let Some(new) = new {
-                    *s = new;
+                if let Some(new) = self.paths.get(s.as_str()) {
+                    s.clone_from(new);
                     changed = true;
                 }
             }
             serde_json::Value::Array(items) => {
                 for item in items {
-                    changed |= self.walk(item, field);
+                    changed |= self.walk(item);
                 }
             }
             serde_json::Value::Object(map) => {
-                for (name, value) in map {
-                    changed |= self.walk(value, name);
+                for value in map.values_mut() {
+                    changed |= self.walk(value);
                 }
             }
             _ => {}

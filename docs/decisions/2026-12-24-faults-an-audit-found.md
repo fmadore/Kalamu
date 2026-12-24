@@ -56,9 +56,15 @@ else is trusted too far are fixed in 2.3.0; the others are in issues
 
 ### Files from elsewhere
 
-- **A project file is read as a file from elsewhere**, whoever sent it: the kinds of file it may
-  carry, the names it may write and what its database may hold are checked before anything is
-  opened (`store/src/project_file/foreign.rs`, `SECURITY.md`).
+- **A project file is read as a file from elsewhere**, whoever sent it. Its database is held to the
+  one the release that saved it makes, every record in it is read as the store reads its own, and
+  the paths, names and addresses it gives are settled for this computer before anything is put in
+  the store ([what opening settles](../formats.md#what-opening-settles), `SECURITY.md`). Saving ends
+  with the same reading, so a file Kalamu saved is one it opens: the databases of every release
+  from 1.0.0 are saved and opened in the tests.
+- **What was opened before is not trusted either** where it is used: a name in a record is never a
+  path, a frozen text is written only under its own fingerprint, a folder is not taken for a
+  document, and only a video's address is opened as one.
 
 ### Spending
 

@@ -19,6 +19,7 @@ mod copied;
 mod failures;
 mod foreign;
 mod frozen;
+mod hostile;
 mod moved;
 mod paths;
 mod prepared;
@@ -97,6 +98,13 @@ fn file_source(path: &Path, bytes: &[u8]) -> Result<SourceFile, StoreError> {
     source.sha256 = kalamu_core::fingerprint::sha256_hex(bytes);
     source.size_bytes = bytes.len() as u64;
     Ok(source)
+}
+
+/// A job over one file, as [`super::job`], its fingerprint one a file has.
+fn job() -> Job {
+    let mut job = super::job();
+    job.sources[0].sha256 = kalamu_core::fingerprint::sha256_hex(b"a letter");
+    job
 }
 
 fn project(name: &str) -> Project {

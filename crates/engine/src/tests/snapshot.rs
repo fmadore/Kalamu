@@ -211,6 +211,20 @@ async fn a_corrected_text_is_read_without_being_frozen() {
         f.engine.own_text(&scan),
         Err(EngineError::NotText)
     ));
+    // A text file has, as it was added: one changed since is refused, as a job of it is.
+    let notes = f.dir.path().join("notes.txt");
+    std::fs::write(&notes, "Cher Moussa").unwrap_or_else(|e| panic!("{e}"));
+    let mut added = kalamu_media::inspect(&notes, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        f.engine.own_text(&added).ok().as_deref(),
+        Some("Cher Moussa")
+    );
+    std::fs::write(&notes, "Autre texte").unwrap_or_else(|e| panic!("{e}"));
+    added.modified_ms = None;
+    assert!(matches!(
+        f.engine.own_text(&added),
+        Err(EngineError::Media(kalamu_media::MediaError::Changed))
+    ));
 }
 
 #[tokio::test]
@@ -333,6 +347,15 @@ async fn a_frozen_text_cut_short_is_written_again_from_the_store() {
         .snapshot(extraction.id, extraction.setups[0].id)
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(std::fs::read(&path).unwrap_or_default(), whole);
+
+    // A record that names another frozen text's file never has it written over with its own.
+    let others = path.with_file_name(format!("{}.txt", "a".repeat(64)));
+    std::fs::write(&others, b"another text").unwrap_or_else(|e| panic!("{e}"));
+    let mut elsewhere = sources.clone();
+    elsewhere[0].path = others.display().to_string();
+    let read = analysis_of(&f, elsewhere);
+    assert_ne!(f.run(read.id).await, JobStatus::Completed);
+    assert_eq!(std::fs::read(&others).unwrap_or_default(), b"another text");
 
     // Corrected since: the store no longer gives the text frozen, so nothing is written under
     // its fingerprint and the job that reads it is refused as before.

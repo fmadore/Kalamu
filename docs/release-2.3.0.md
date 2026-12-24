@@ -84,7 +84,8 @@ Earlier versions have them too
 - **What you delete leaves the search**: a job deleted with `kalamu-cli` at once, and the vectors of
   a picture or a recording with its document.
 - **Project files are checked more closely** before they are opened: update before you open one
-  that someone else sent you.
+  that someone else sent you. A project opened on another computer writes its results in its own
+  folder when the one it wrote in is not there.
 
 ### Also
 

@@ -181,8 +181,10 @@ entry true in the pull request that changes its crate.
 - SQLite job database and result cache, and the project, dictionary and search-by-meaning tables
   beside them.
 - The word search's index and the vector index, each a file of its own.
-- A project saved as one file and opened again (`project_file/`), and what a file from elsewhere
-  may bring in (`project_file/foreign.rs`).
+- A project saved as one file and opened again (`project_file/`), read as a file from elsewhere:
+  its database held to the one Kalamu makes (`schema.rs`), every record read as the store reads
+  its own (`readable.rs`), what it may bring in (`foreign.rs`) and what its paths, names and
+  addresses are on this computer (`settle.rs`).
 - Photographs' preparations (`preparations.rs`).
 - The job database kept safe (`protect/`: its copies, its check, the way back from a damaged
   file, the newest copy sent to a second place and a copy brought in from another folder).

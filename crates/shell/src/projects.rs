@@ -152,9 +152,11 @@ pub fn save_project_file(
 
 /// Opens the file at `path` as a new project; refused before anything is written when the
 /// data folder's disk (`data`) would keep less than the room every job keeps once the file's
-/// contents are in.
+/// contents are in. The jobs it brings then take file names that neither another job kept here
+/// nor a file of the researcher's has.
 pub fn open_project_file(
     archive: &dyn ProjectArchive,
+    engine: &Engine,
     path: &Path,
     data: &Path,
     places: &ArchivePlaces,
@@ -163,7 +165,11 @@ pub fn open_project_file(
     if let Ok(meta) = std::fs::metadata(path) {
         super::disk::room_at(data, room_to_take_in(meta.len())).map_err(FileRefused::Room)?;
     }
-    Ok(archive.open_project_file(path, places, tell)?)
+    let opened = archive.open_project_file(path, places, tell)?;
+    engine
+        .settle_opened(&opened.job_ids)
+        .map_err(ProjectFileError::Store)?;
+    Ok(opened)
 }
 
 /// A project's originals not looked for.

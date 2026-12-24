@@ -233,7 +233,7 @@ impl Engine {
                 original_source,
             };
             self.store.put_snapshot(&snapshot)?;
-            let stem = crate::source_stem(&source.file_name, &source.file_name);
+            let stem = crate::source_stem(&source.file_name, "document");
             out.push(SourceFile {
                 id: SourceId::new(),
                 path: path.display().to_string(),
@@ -435,11 +435,13 @@ impl Engine {
         Ok(self.frozen_text(&job, setup_id, source_id)?.text)
     }
 
-    /// A document's own words, a text file's, as a job made of it now would read them.
+    /// A document's own words, a text file's, as a job made of it now would read them: refused
+    /// when the file changed since it was added, as a job is.
     pub fn own_text(&self, source: &SourceFile) -> Result<String, EngineError> {
         if source.kind != InputKind::Text {
             return Err(EngineError::NotText);
         }
+        kalamu_media::check_unchanged(source)?;
         Ok(kalamu_media::TextSource::open(std::path::Path::new(&source.path))?.text()?)
     }
 
@@ -554,8 +556,11 @@ impl Engine {
             return Ok(false);
         };
         let path = std::path::Path::new(&source.path);
+        // A frozen text lies under its own fingerprint: a file of another name is another text's,
+        // or not one of Kalamu's.
+        let own = self.config.snapshots.join(format!("{}.txt", source.sha256));
         // A unit's pages are a PDF cut from the original, not a text the store can give.
-        if from.unit.is_some() || path.parent() != Some(self.config.snapshots.as_path()) {
+        if from.unit.is_some() || path != own {
             return Ok(false);
         }
         let whole = std::fs::read(path)

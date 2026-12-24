@@ -120,7 +120,8 @@ pub fn show(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
     out.note(format!("  jobs       {}", view.jobs.len()));
     if view.copied_originals > 0 {
         out.note(format!(
-            "  {} original files copied in when it was opened, removed if it is deleted",
+            "  {} files in its own folder (originals copied in when it was opened, results written \
+             there), removed if it is deleted",
             view.copied_originals
         ));
     }
@@ -198,8 +199,8 @@ pub fn keep(ctx: &Ctx, asked: &str, kept: bool, out: Out) -> Result<Code, CliErr
     Ok(Code::Done)
 }
 
-/// Deletes a project's rows, then the originals Kalamu copied into its data folder when it was
-/// opened from a file: only its own folder there.
+/// Deletes a project's rows, then the folder of its own in Kalamu's data folder: the originals
+/// copied there when it was opened from a file, and the results written there.
 pub fn delete(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
     let p = find::project(ctx, asked)?;
     let sources = ctx.projects.sources_of(p.id, None).map_err(refused)?;
@@ -214,7 +215,7 @@ pub fn delete(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
     );
     if left > 0 {
         out.note(
-            "Some copied-in originals could not be removed: Kalamu tries again at its next launch.",
+            "Some files of its own folder could not be removed: Kalamu tries again at its next launch.",
         );
     }
     Ok(Code::Done)

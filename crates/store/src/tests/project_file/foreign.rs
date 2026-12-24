@@ -36,55 +36,77 @@ fn texts(store: &SqliteStore) -> Result<Vec<String>, StoreError> {
     Ok(out)
 }
 
-/// The letter saved with its original as `written` on the other computer, then opened and
-/// checked: whether both refuse it, nothing written or created.
-fn refused(written: &str, file_name: Option<&str>) -> Result<bool, ProjectFileError> {
+/// Every file under a folder, by its name.
+pub(super) fn files(folder: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        if entry.path().is_dir() {
+            found.extend(files(&entry.path()));
+        } else {
+            found.push(entry.file_name().to_string_lossy().into_owned());
+        }
+    }
+    found
+}
+
+/// The letter saved with its original as `written` on the other computer, under `file_name`,
+/// then opened and checked: the names of the files written, with whether its document has its
+/// file.
+fn written_as(written: &str, file_name: &str) -> Result<(Vec<String>, bool), ProjectFileError> {
     let f = fixture()?;
     let path = f.saved(true)?;
     written_elsewhere(&path, &f.letter.display().to_string(), written)?;
-    if let Some(name) = file_name {
-        edit(
-            &path,
-            "UPDATE kalamu_files SET file_name = ?1 WHERE role = 'original'",
-            &[name],
-        )?;
-    }
+    edit(
+        &path,
+        "UPDATE kalamu_files SET file_name = ?1 WHERE role = 'original'",
+        &[file_name],
+    )?;
     let there = SqliteStore::in_memory()?;
     let places = f.places("there");
-    let opened = opened(&f, &there, &path, "there");
-    let checked = there.check_project_file(&path, &places, &|_| {});
-    if opened.is_ok() && checked.is_ok() {
-        return Ok(false);
-    }
-    // Both name the file refused, not the name the other list gives it.
-    let name = file_name.unwrap_or_else(|| kalamu_core::project_file::last_part(written));
-    let name = name.trim_end_matches(['.', ' ']);
-    assert!(matches!(opened, Err(ProjectFileError::Foreign(n)) if n == name));
-    assert!(matches!(checked, Err(ProjectFileError::Foreign(n)) if n == name));
-    assert!(there.projects()?.is_empty());
-    let left = std::fs::read_dir(&places.originals)
-        .into_iter()
-        .flatten()
-        .count();
-    assert_eq!(left, 0, "nothing written");
-    Ok(true)
+    let checked = there.check_project_file(&path, &places, &|_| {})?;
+    let opened = opened(&f, &there, &path, "there")?;
+    let doc = &there.documents(opened.project_id)?[0];
+    let found = Path::new(&doc.source.path).is_file();
+    // The check says what opening does.
+    assert_eq!(checked.originals, opened.originals);
+    assert_eq!(checked.originals_left, u32::from(!found));
+    let to_find: &[&str] = if found { &[] } else { &["Letter of 1915"] };
+    assert_eq!(checked.to_find, to_find);
+    assert_eq!(files(&places.originals).len() as u32, opened.originals);
+    Ok((files(&places.originals), found))
 }
 
 #[test]
-fn a_file_carrying_another_kind_than_kalamu_reads_is_refused() -> Result<(), ProjectFileError> {
+fn an_original_of_another_kind_than_kalamu_reads_is_left_out() -> Result<(), ProjectFileError> {
     for name in [
         "letter.hta",
         "letter.pdf.exe",
         "letter.PDF.Js ",
         "letter.lnk.",
         "letter",
+        // Added before 1.8.0, which read workbooks.
+        "letter.xlsx",
     ] {
         let written = format!(r"C:\Users\Ama\Archives\{name}");
-        assert!(refused(&written, None)?, "{name}");
+        assert_eq!(written_as(&written, name)?, (vec![], false), "{name}");
     }
-    // The name beside the path, taken when the path gives none.
-    assert!(refused(r"C:\Users\Ama\Archives\..", Some("letter.exe"))?);
-    assert!(!refused(r"C:\Users\Ama\Archives\letter.PDF", None)?);
+    assert_eq!(
+        written_as(r"C:\Users\Ama\Archives\..", "letter.exe")?,
+        (vec![], false)
+    );
+    // Its own name, or the one it was added under when its path's says nothing: an original
+    // found again under another name.
+    for (written, file_name, name) in [
+        (r"C:\Users\Ama\Archives\letter.PDF", "", "letter.PDF"),
+        (r"D:\copies\0001", "letter.pdf", "letter.pdf"),
+        (r"D:\copies\0001.tmp", "letter.pdf", "letter.pdf"),
+    ] {
+        assert_eq!(
+            written_as(written, file_name)?,
+            (vec![name.to_string()], true),
+            "{written}"
+        );
+    }
     Ok(())
 }
 
@@ -151,7 +173,8 @@ fn a_path_on_another_computer_is_not_kept() -> Result<(), ProjectFileError> {
                 "{server} kept in {text}"
             );
         }
-        // Missing, in the project's own folder, its folders and its name still said.
+        // Missing, in the project's own folder, its folders and its name still said; so are the
+        // results that went to a folder there.
         let doc = &there.documents(opened.project_id)?[0];
         let root = f
             .places("there")
@@ -163,6 +186,10 @@ fn a_path_on_another_computer_is_not_kept() -> Result<(), ProjectFileError> {
         assert!(!here.exists());
         let job = there.job(there.links(opened.project_id)?[0].job_id)?;
         assert_eq!(job.sources[0].path, doc.source.path);
+        assert_eq!(
+            job.output.destination,
+            OutputDestination::Folder(root.join("results").join("archives").display().to_string())
+        );
 
         // Found again where the researcher says it is.
         let found = FoundOriginal {
@@ -209,25 +236,5 @@ fn a_frozen_text_takes_no_other_name_than_its_contents() -> Result<(), ProjectFi
         std::fs::read_to_string(&derived.sources[0].path).map_err(corrupt)?,
         "Mon très cher Père,"
     );
-    Ok(())
-}
-
-#[test]
-fn a_file_with_a_view_in_place_of_a_table_is_refused() -> Result<(), ProjectFileError> {
-    let f = fixture()?;
-    let path = f.saved(true)?;
-    let file = rusqlite::Connection::open(&path).map_err(db)?;
-    file.execute_batch(
-        "PRAGMA foreign_keys = OFF; ALTER TABLE memos RENAME TO other;
-         CREATE VIEW memos AS SELECT * FROM other;",
-    )
-    .map_err(db)?;
-    drop(file);
-    let there = SqliteStore::in_memory()?;
-    assert!(matches!(
-        opened(&f, &there, &path, "there"),
-        Err(ProjectFileError::Read(_))
-    ));
-    assert!(there.projects()?.is_empty());
     Ok(())
 }

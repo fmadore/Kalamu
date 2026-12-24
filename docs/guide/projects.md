@@ -188,22 +188,29 @@ can be opened.", then says:
 
 If a part of the file no longer matches what was saved (a copy cut short, a damaged disk), the
 check says "This file is damaged" and names that part: ask for the file again, or save it again.
-A file saved by a newer version of Kalamu, or that carries a file of a kind Kalamu does not read,
-is refused as when opening it.
+A file saved by a newer version of Kalamu, or that holds anything Kalamu does not save in a
+project file, is refused as when opening it.
 
 ### Open a project file
 
 On the other computer (Windows, macOS or Linux), choose **Open a project file…** in the list of
 projects. It opens as a new project beside the others: nothing you already have is changed.
 When the file holds the original files, Kalamu copies them into its data folder, in a folder
-of the new project's own. **Delete project** (at the foot of the **Project** menu) removes them with it, and says so before you
-confirm; the jobs the file brought keep their results and show those files as missing. Files
-you keep elsewhere are never touched.
+of the new project's own. **Delete project** (at the foot of the **Project** menu) removes that
+folder with it, with any result files jobs wrote there, and says so before you confirm; the jobs
+the file brought keep their results in Kalamu and show those originals as missing. Files you keep
+elsewhere are never touched.
 
 Kalamu opens only what a project it saved can hold: a file that carries anything other than the
-kinds of file Kalamu reads is refused. A document whose file is on a network folder
-(`\\server\folder`) shows **File missing** until you say where the file is
-([below](#find-missing-files-again)), unless you opened the project file from that same server.
+kinds of file Kalamu reads, or holds anything Kalamu does not save in a project file, is refused.
+A document whose file on this computer is not the one that was read, or is in a network folder
+(`\\server\folder`), shows **File missing** until you say where the file is
+([below](#find-missing-files-again)). A network folder you opened the project file from is read
+as usual.
+
+The project's jobs go on writing their results beside the originals. Those that wrote in a folder
+of the other computer write in the project's own folder instead: on a job's page, **Show in
+folder** opens it.
 
 The way photographs were turned, cropped or split comes with the project, so the next jobs on
 them read them prepared as before, and the message shown after opening says how many pages it

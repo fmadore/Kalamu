@@ -84,7 +84,8 @@ pub(super) enum Action {
         project: String,
     },
     /// Delete a project and how it organised its documents; the jobs, their results and your
-    /// files stay. Originals Kalamu copied in when it was opened from a file are removed.
+    /// files stay. Its own folder in Kalamu's data folder is removed: originals copied in when it
+    /// was opened from a file, results written there.
     Delete {
         /// The project, by name (any case) or the first characters of its id.
         project: String,

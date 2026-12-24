@@ -60,7 +60,7 @@ impl Fixture {
             id: SourceId::new(),
             path: path.display().to_string(),
             file_name: name.into(),
-            sha256: format!("sha-of-{content}"),
+            sha256: kalamu_core::fingerprint::sha256_hex(content.as_bytes()),
             size_bytes: content.len() as u64,
             modified_ms: None,
             kind: InputKind::Pdf,
@@ -218,6 +218,12 @@ fn documents_are_added_once_and_grouped_without_copies() {
     // A file moved or deleted since is said to be missing; the document stays.
     std::fs::remove_file(&a.path).unwrap();
     assert!(f.projects.view(p.id).unwrap().documents[0].missing);
+    // A folder in its place is not the file: new work handed it would read all it holds.
+    std::fs::create_dir(&a.path).unwrap();
+    let row = &f.projects.view(p.id).unwrap().documents[0];
+    assert!(row.missing);
+    assert_eq!(row.file_for_new_job(), None);
+    assert_eq!(f.projects.missing_originals(p.id).unwrap().len(), 1);
 }
 
 #[test]

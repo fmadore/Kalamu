@@ -217,8 +217,8 @@ exemple « Ce fichier est complet : tout ce qu’il contient peut être ouvert
 Si une partie du fichier ne correspond plus à ce qui a été enregistré (une copie interrompue, un
 disque abîmé), la vérification indique « Ce fichier est abîmé » et nomme cette partie :
 demandez-le de nouveau, ou enregistrez-le de nouveau. Un fichier enregistré par une
-version plus récente de Kalamu, ou qui contient un fichier d’un type que Kalamu ne lit pas, est
-refusé, comme à l’ouverture.
+version plus récente de Kalamu, ou qui contient quoi que ce soit que Kalamu n’enregistre pas dans
+un fichier de projet, est refusé, comme à l’ouverture.
 
 ### Ouvrir un fichier de projet
 
@@ -226,15 +226,22 @@ Sur l’autre ordinateur (Windows, macOS ou Linux), choisissez **Ouvrir un fichi
 liste des projets. Il s’ouvre comme un nouveau projet, à côté des autres : rien de ce que
 vous avez déjà n’est modifié. Quand le fichier contient les fichiers originaux, Kalamu les
 copie dans son dossier de données, dans un dossier propre au nouveau projet. **Supprimer le
-projet** (au bas du menu **Projet**) les supprime avec lui, et le dit avant que vous confirmiez ; les traitements apportés
-par le fichier gardent leurs résultats et indiquent ces fichiers comme manquants. Les fichiers
-que vous gardez ailleurs ne sont jamais touchés.
+projet** (au bas du menu **Projet**) supprime ce dossier avec lui, avec les fichiers de résultats
+que des traitements y ont écrits, et le dit avant que vous confirmiez ; les traitements apportés par
+le fichier gardent leurs résultats dans Kalamu et indiquent ces originaux comme manquants. Les
+fichiers que vous gardez ailleurs ne sont jamais touchés.
 
 Kalamu n’ouvre que ce que peut contenir un projet qu’il a enregistré : un fichier qui contient
-autre chose que les types de fichiers que Kalamu sait lire est refusé. Un document dont le fichier
-est dans un dossier du réseau (`\\serveur\dossier`) s’affiche comme **Fichier introuvable** tant
-que vous n’avez pas indiqué où est le fichier ([ci-dessous](#retrouver-des-fichiers-introuvables)),
-sauf si vous avez ouvert le fichier de projet depuis ce même serveur.
+autre chose que les types de fichiers que Kalamu sait lire, ou quoi que ce soit que Kalamu
+n’enregistre pas dans un fichier de projet, est refusé. Un document dont le fichier, sur cet
+ordinateur, n’est pas celui qui a été lu, ou se trouve dans un dossier du réseau
+(`\\serveur\dossier`), s’affiche comme **Fichier introuvable** tant que vous n’avez pas indiqué où est
+le fichier ([ci-dessous](#retrouver-des-fichiers-introuvables)). Un dossier du réseau depuis lequel
+vous avez ouvert le fichier de projet est lu comme d’habitude.
+
+Les traitements du projet continuent d’écrire leurs résultats à côté des originaux. Ceux qui
+écrivaient dans un dossier de l’autre ordinateur écrivent dans le dossier propre au projet : sur la
+page d’un traitement, **Afficher dans le dossier** l’ouvre.
 
 La façon dont les photos ont été tournées, recadrées ou partagées vient avec le projet : les
 prochains traitements les lisent préparées comme avant, et le message affiché après l’ouverture

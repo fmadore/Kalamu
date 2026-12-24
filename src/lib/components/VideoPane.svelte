@@ -98,9 +98,14 @@
 		return () => window.removeEventListener('message', onMessage);
 	});
 
+	function openAt(ms: number) {
+		const address = videoAt(url, ms);
+		if (address) void openLink(address);
+	}
+
 	function playFrom(ms: number) {
 		if (blocked) {
-			void openLink(videoAt(url, ms));
+			openAt(ms);
 			return;
 		}
 		now = ms / 1000;
@@ -131,7 +136,7 @@
 				{#if blocked}
 					<div class="card">
 						<p>{refused === 'here' ? m.review.videoNotHere : m.review.videoBlocked}</p>
-						<button class="btn on-stage" onclick={() => openLink(videoAt(url, now * 1000))}>
+						<button class="btn on-stage" onclick={() => openAt(now * 1000)}>
 							{m.review.openVideo}
 						</button>
 					</div>
@@ -159,7 +164,7 @@
 		<div class="under">
 			<span class="muted small">{blocked ? m.review.videoHintOpen : m.review.videoHint}</span>
 			{#if !blocked}
-				<button class="btn sm ghost" onclick={() => openLink(videoAt(url, now * 1000))}>
+				<button class="btn sm ghost" onclick={() => openAt(now * 1000)}>
 					{m.review.openVideo}
 				</button>
 			{/if}

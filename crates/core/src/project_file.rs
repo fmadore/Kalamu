@@ -109,6 +109,11 @@ pub struct ProjectFileOpened {
     /// Of those, the pages this computer already had a preparation for: its own was kept and
     /// the file's left out, so nothing prepared here is overwritten.
     pub preparations_kept_here: u32,
+    /// Every job the file brought, oldest first, for the shell to settle the names of the files
+    /// they write here. The interface is not told.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub job_ids: Vec<crate::JobId>,
 }
 
 /// A frozen text a project file did not carry, and who read it.
@@ -209,9 +214,6 @@ pub enum ProjectFileError {
     NotProjectFile,
     #[error("The project file is damaged: {0}")]
     Damaged(String),
-    /// It carries a file of a kind Kalamu does not read, which no project holds: its name.
-    #[error("The project file carries a file of a kind Kalamu does not read ({0})")]
-    Foreign(String),
     /// A format or a schema this version does not know.
     #[error("The project file was made by a newer version of Kalamu ({0})")]
     Newer(String),
@@ -237,7 +239,6 @@ impl ProjectFileError {
         match self {
             Self::NotProjectFile => "project.file_not_kalamu",
             Self::Damaged(_) => "project.file_damaged",
-            Self::Foreign(_) => "project.file_foreign",
             Self::Newer(_) => "project.file_newer",
             Self::Write(_) => "project.file_write",
             Self::Read(_) => "project.file_read",
@@ -288,18 +289,17 @@ pub trait ProjectArchive: Send + Sync {
         progress: &dyn Fn(ProjectFileProgress),
     ) -> Result<ProjectFileCheck, ProjectFileError>;
 
-    /// How many of the originals Kalamu copied in when `project` was opened from a file
-    /// deleting it would remove: those in its folder under `places.originals` that no
-    /// document of another project names.
+    /// How many files of `project`'s own folder under `places.originals` deleting it would
+    /// remove (the originals copied in when it was opened from a file, the results written
+    /// there): those that no document of another project names.
     fn copied_originals(
         &self,
         project: ProjectId,
         places: &ArchivePlaces,
     ) -> Result<u32, ProjectFileError>;
 
-    /// Removes the originals Kalamu copied in for `project`, once the project is deleted: only
-    /// files in its own folder under `places.originals`, never one a document of another
-    /// project names. Refused while the project exists.
+    /// Removes `project`'s own folder under `places.originals`, once the project is deleted, but
+    /// for what a document of another project names. Refused while the project exists.
     fn remove_copied_originals(
         &self,
         project: ProjectId,
@@ -415,7 +415,6 @@ mod tests {
         let codes = [
             ProjectFileError::NotProjectFile.code(),
             ProjectFileError::Damaged(String::new()).code(),
-            ProjectFileError::Foreign(String::new()).code(),
             ProjectFileError::Newer(String::new()).code(),
             ProjectFileError::Write(String::new()).code(),
             ProjectFileError::Read(String::new()).code(),

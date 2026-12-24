@@ -9,7 +9,7 @@ import type { Task } from './bindings/Task.js';
 import { mayResumeChanged, mayUseChanged, usedBy } from './changedModels.js';
 import { listNames, messages } from './i18n/index.js';
 import { documentExtensions, taskExtensions } from './newJob.js';
-import { baseName } from './paths.js';
+import { baseName, offeredName } from './paths.js';
 import { consentMessage } from './servers.js';
 import { dialogPlugin } from './dialogPlugin.js';
 import { api, isTauri, PRIVACY_URL } from './tauri.js';
@@ -47,12 +47,22 @@ export async function pickFolder(): Promise<string | null> {
 	return typeof picked === 'string' ? picked : null;
 }
 
-/** Where to write a JSON file named `name`: a preset, a profile, a dictionary, a project's
- *  descriptions or a pipeline's record, some with a CSV or Markdown twin written beside it. */
-export async function pickJsonSave(name: string): Promise<string | null> {
+/** Where to save a file of one kind, `name` offered with its extension. The names offered are
+ *  made of what the researcher, or whoever made the project or the prompt opened here, called
+ *  it: offered as a file's name, never as a path (`offeredName`). */
+async function pickSave(name: string, fileType: string, extension: string): Promise<string | null> {
 	if (!isTauri()) return null;
 	const { save } = await dialogPlugin();
-	return save({ defaultPath: `${name}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
+	return save({
+		defaultPath: `${offeredName(name)}.${extension}`,
+		filters: [{ name: fileType, extensions: [extension] }]
+	});
+}
+
+/** Where to write a JSON file named `name`: a preset, a profile, a dictionary, a project's
+ *  descriptions or a pipeline's record, some with a CSV or Markdown twin written beside it. */
+export function pickJsonSave(name: string): Promise<string | null> {
+	return pickSave(name, 'JSON', 'json');
 }
 
 /** Where to write the diagnostics file, `name` (with its extension) offered. */
@@ -63,30 +73,18 @@ export async function pickDiagnosticsSave(name: string, fileType: string): Promi
 }
 
 /** Where to write a table named `name`: an Excel workbook, its CSV twin written beside it. */
-export async function pickTableSave(name: string): Promise<string | null> {
-	if (!isTauri()) return null;
-	const { save } = await dialogPlugin();
-	return save({ defaultPath: `${name}.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
+export function pickTableSave(name: string): Promise<string | null> {
+	return pickSave(name, 'Excel', 'xlsx');
 }
 
 /** Where to write a plain text file named `name`: a document's pseudonymised copy (#214). */
-export async function pickTextSave(name: string): Promise<string | null> {
-	if (!isTauri()) return null;
-	const { save } = await dialogPlugin();
-	return save({
-		defaultPath: `${name}.txt`,
-		filters: [{ name: messages().pseudonyms.textFile, extensions: ['txt'] }]
-	});
+export function pickTextSave(name: string): Promise<string | null> {
+	return pickSave(name, messages().pseudonyms.textFile, 'txt');
 }
 
 /** Where to write a Markdown file named `name` (analytic memos export). */
-export async function pickMarkdownSave(name: string): Promise<string | null> {
-	if (!isTauri()) return null;
-	const { save } = await dialogPlugin();
-	return save({
-		defaultPath: `${name}.md`,
-		filters: [{ name: 'Markdown', extensions: ['md'] }]
-	});
+export function pickMarkdownSave(name: string): Promise<string | null> {
+	return pickSave(name, 'Markdown', 'md');
 }
 
 /** A researcher's Word draft, to check its quotations (#478). */
@@ -101,13 +99,8 @@ export async function pickDraft(): Promise<string | null> {
 }
 
 /** Where to write a REFI-QDA project named `name`, for NVivo, MAXQDA and ATLAS.ti (#285). */
-export async function pickQdaSave(name: string): Promise<string | null> {
-	if (!isTauri()) return null;
-	const { save } = await dialogPlugin();
-	return save({
-		defaultPath: `${name}.qdpx`,
-		filters: [{ name: 'REFI-QDA', extensions: ['qdpx'] }]
-	});
+export function pickQdaSave(name: string): Promise<string | null> {
+	return pickSave(name, 'REFI-QDA', 'qdpx');
 }
 
 /** What to say once a table export is written: `message`, and the files beside the chosen one
@@ -132,13 +125,8 @@ export async function pickQuestionsFile(): Promise<string | null> {
 }
 
 /** Where to write the question set named `name`, to share. */
-export async function pickQuestionsSave(name: string): Promise<string | null> {
-	if (!isTauri()) return null;
-	const { save } = await dialogPlugin();
-	return save({
-		defaultPath: `${name}.json`,
-		filters: [{ name: messages().questions.fileType, extensions: ['json'] }]
-	});
+export function pickQuestionsSave(name: string): Promise<string | null> {
+	return pickSave(name, messages().questions.fileType, 'json');
 }
 
 export async function pickPresetFile(): Promise<string | null> {

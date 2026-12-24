@@ -1,9 +1,10 @@
-//! Opening a project file: checked (a Kalamu project file, whole, of a version this Kalamu
-//! knows), its carried files written into this computer's places, then every row put in the
-//! store in one transaction, identifiers new and paths pointed at the files written. Anything
-//! that fails rolls the rows back and deletes the originals written, so the store is as it was.
+//! Opening a project file: read whole and every record of it as the store reads its own
+//! ([`super::readable`]), each path it names settled ([`super::settle`]), its carried files
+//! written into this computer's places, then every row put in the store in one transaction,
+//! identifiers new. Anything that fails rolls the rows back and deletes the originals written,
+//! so the store is as it was.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use kalamu_core::file_names::FolderNames;
@@ -16,10 +17,11 @@ use rusqlite::types::Value;
 use rusqlite::{Connection, ErrorCode};
 
 use super::carried::{self, Carried};
-use super::check::{readable, refused};
-use super::foreign::{self, Elsewhere};
+use super::foreign;
+use super::readable::{readable, refused};
 use super::remap::Remap;
-use super::{IDENTIFIED, PREPARATIONS, RESULTS, ROLE_SNAPSHOT, TABLES, rows};
+use super::settle::{self, Settled};
+use super::{IDENTIFIED, PREPARATIONS, RESULTS, ROLE_SNAPSHOT, TABLES, rest_piece, rows};
 use crate::SqliteStore;
 
 pub(super) fn open(
@@ -28,8 +30,8 @@ pub(super) fn open(
     places: &ArchivePlaces,
     progress: &dyn Fn(ProjectFileProgress),
 ) -> Result<ProjectFileOpened, ProjectFileError> {
-    // The copy first: what is bound first is dropped last, after the connection that holds it.
-    let (_upgraded, file, manifest) = readable(path, &places.working)?;
+    let read = readable(path, places)?;
+    let (file, manifest) = (&read.file, &read.manifest);
     let mut remap = Remap::default();
     for table in IDENTIFIED {
         let mut stmt = file
@@ -39,28 +41,29 @@ pub(super) fn open(
             .query_map([], |row| row.get::<_, String>(0))
             .map_err(refused)?;
         for id in ids {
-            remap
-                .ids
-                .insert(id.map_err(refused)?, JobId::new().to_string());
+            remap.renew(id.map_err(refused)?);
         }
     }
-    let old_project: String = file
-        .query_row("SELECT id FROM projects", [], |row| row.get(0))
-        .map_err(|_| ProjectFileError::Damaged("it holds no project".into()))?;
+    let old_project = read.project.to_string();
     let project_id: ProjectId = remap
         .ids
         .get(&old_project)
         .and_then(|id| id.parse().ok())
         .ok_or_else(|| ProjectFileError::Damaged("it holds no project".into()))?;
 
+    // Everything asked of the file and settled before anything is written.
     let root = places.originals.join(project_id.to_string());
-    remap.elsewhere = Some(Elsewhere::new(root.clone(), path));
+    let carried = carried::carried(file)?;
+    let placed = placed(&carried, places, &root);
+    let settled = Settled::of(file, path, &root, written(&placed))?;
+    for stray in settled.strays() {
+        remap.renew(stray.clone());
+    }
 
-    let mut written: Vec<PathBuf> = Vec::new();
+    let mut originals: Vec<PathBuf> = Vec::new();
     let opened = (|| {
-        let originals = write_carried(&file, places, &root, &mut remap, &mut written, progress)?;
-        name_page_documents(&file, &mut remap)?;
-        let (name, preparations) = put_rows(store, &file, &remap, &old_project, &manifest)?;
+        write_carried(file, &placed, &mut originals, progress)?;
+        let (name, preparations) = put_rows(store, file, &remap, &settled, &old_project, manifest)?;
         let count = |table: &str| -> Result<u32, ProjectFileError> {
             file.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
                 row.get::<_, i64>(0)
@@ -74,16 +77,17 @@ pub(super) fn open(
             documents: count("documents")?,
             // The jobs that read its documents, as its card counts them.
             jobs: count("(SELECT DISTINCT job_id FROM document_links)")?,
-            originals,
+            originals: originals.len() as u32,
             with_originals: manifest.with_originals,
             saved_at: manifest.saved_at,
-            missing_texts: carried::missing(&file)?,
+            missing_texts: carried::missing(file)?,
             preparations: preparations.carried,
             preparations_kept_here: preparations.kept_here,
+            job_ids: job_ids(file, &remap)?,
         })
     })();
     if opened.is_err() {
-        for path in &written {
+        for path in &originals {
             let _ = std::fs::remove_file(path);
         }
         let _ = std::fs::remove_dir_all(&root);
@@ -91,48 +95,78 @@ pub(super) fn open(
     opened
 }
 
-/// Writes the files the project file carries: frozen texts into the snapshots folder, named by
-/// their content and never rewritten; originals into the project's folder, `root`, a folder for
-/// each folder they shared, each under its own name, numbered when an earlier original of its
-/// folder took that name once cleaned (`draft?.pdf` and `draft_.pdf`, or names apart only by
-/// case: `draft_ (2).pdf`). Records the new paths; returns how many originals were written.
-/// Each is given its place before any is written, so a file refused for one writes none.
-fn write_carried(
-    file: &Connection,
+/// The jobs the file holds, under the identifiers they take here, oldest first.
+fn job_ids(file: &Connection, remap: &Remap) -> Result<Vec<JobId>, ProjectFileError> {
+    let mut stmt = file
+        .prepare("SELECT id FROM jobs ORDER BY created_at, id")
+        .map_err(refused)?;
+    let old = stmt
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(refused)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(refused)?;
+    Ok(old
+        .iter()
+        .filter_map(|id| remap.ids.get(id)?.parse().ok())
+        .collect())
+}
+
+/// Where each file carried is written here: frozen texts into the snapshots folder, named by
+/// their content; originals into the project's folder, `root`, a folder for each folder they
+/// shared, each under its own name, numbered when an earlier original of its folder took that
+/// name once cleaned (`draft?.pdf` and `draft_.pdf`, or names apart only by case:
+/// `draft_ (2).pdf`). An original of a kind Kalamu does not read is left out.
+fn placed<'a>(
+    carried: &'a [Carried],
     places: &ArchivePlaces,
     root: &Path,
-    remap: &mut Remap,
-    written: &mut Vec<PathBuf>,
+) -> Vec<(&'a Carried, PathBuf)> {
+    let mut placement = Placement::new();
+    carried
+        .iter()
+        .filter_map(|c| {
+            let to = if c.role == ROLE_SNAPSHOT {
+                places.snapshots.join(foreign::frozen_name(c))
+            } else {
+                placement.place(root, c)?
+            };
+            Some((c, to))
+        })
+        .collect()
+}
+
+/// The path each file carried had, and the one it takes.
+pub(super) fn written(placed: &[(&Carried, PathBuf)]) -> HashMap<String, String> {
+    placed
+        .iter()
+        .map(|(c, to)| (c.path.clone(), to.display().to_string()))
+        .collect()
+}
+
+/// Writes the files the project file carries, each in its place; a frozen text already here is
+/// never rewritten. Records the originals written.
+fn write_carried(
+    file: &Connection,
+    placed: &[(&Carried, PathBuf)],
+    originals: &mut Vec<PathBuf>,
     progress: &dyn Fn(ProjectFileProgress),
-) -> Result<u32, ProjectFileError> {
-    let carried = carried::carried(file)?;
-    let total = carried.iter().map(|c| c.size).sum();
+) -> Result<(), ProjectFileError> {
+    let total = carried::total(placed.iter().map(|(c, _)| *c));
     let mut done = 0;
     progress(ProjectFileProgress { done, total });
-    let mut placement = Placement::default();
-    let placed = carried
-        .iter()
-        .map(|c| match c.role.as_str() {
-            ROLE_SNAPSHOT => Ok(places.snapshots.join(foreign::frozen_name(c))),
-            _ => placement.place(root, c),
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut originals = 0;
-    for (c, to) in carried.iter().zip(placed) {
-        if c.role == ROLE_SNAPSHOT && holds(&to, &c.sha256) {
-            // The same text frozen here already: one file, never rewritten. A file of that
-            // name holding anything else is damaged, and is written again.
+    for (c, to) in placed {
+        if c.role == ROLE_SNAPSHOT && holds(to, &c.sha256) {
+            // The same text frozen here already: one file. A file of that name holding anything
+            // else is damaged, and is written again.
             done += c.size;
-        } else {
-            carried::extract(file, c, &to, &mut done, total, progress)?;
-            if c.role != ROLE_SNAPSHOT {
-                written.push(to.clone());
-                originals += 1;
-            }
+            continue;
         }
-        remap.paths.insert(c.path.clone(), to.display().to_string());
+        carried::extract(file, c, to, &mut done, total, progress)?;
+        if c.role != ROLE_SNAPSHOT {
+            originals.push(to.clone());
+        }
     }
-    Ok(originals)
+    Ok(())
 }
 
 /// Whether the file at `path` is there and holds exactly the text `sha256` names.
@@ -144,7 +178,6 @@ fn holds(path: &Path, sha256: &str) -> bool {
 
 /// Where the originals a file carries are written under a project's folder, given in the order
 /// the file lists them: opening writes them there, and a check names those whose name changes.
-#[derive(Default)]
 pub(super) struct Placement {
     /// The folder given to each folder of the other computer, and the names taken among them.
     folders: HashMap<String, PathBuf>,
@@ -154,17 +187,28 @@ pub(super) struct Placement {
 }
 
 impl Placement {
-    /// The path the original `c` takes under `root`; refused when it is not of a kind Kalamu
+    /// No folder given yet, the names of those the project's folder has of its own taken.
+    pub fn new() -> Self {
+        Self {
+            folders: HashMap::new(),
+            taken: [settle::ELSEWHERE, settle::RESULTS]
+                .map(str::to_string)
+                .into(),
+            names: HashMap::new(),
+        }
+    }
+
+    /// The path the original `c` takes under `root`; `None` when it is not of a kind Kalamu
     /// reads.
-    pub fn place(&mut self, root: &Path, c: &Carried) -> Result<PathBuf, ProjectFileError> {
-        let name = foreign::original_name(c)?;
+    pub fn place(&mut self, root: &Path, c: &Carried) -> Option<PathBuf> {
+        let name = foreign::original_name(&c.path, &c.file_name, &c.sha256)?;
         let folder = self.folder_for(root, &c.path);
         let name = self
             .names
             .entry(folder.clone())
             .or_default()
             .give_file(&name);
-        Ok(folder.join(name))
+        Some(folder.join(name))
     }
 
     /// The folder of this computer for the files of one folder of the other: named after it, a
@@ -187,63 +231,6 @@ impl Placement {
     }
 }
 
-/// A document of images names itself in its first page's folder: once its pages are written
-/// here, its own path follows them, so its results are written beside them.
-fn name_page_documents(file: &Connection, remap: &mut Remap) -> Result<(), ProjectFileError> {
-    let mut found: BTreeMap<String, String> = BTreeMap::new();
-    for sql in ["SELECT source FROM documents", "SELECT data FROM jobs"] {
-        let mut stmt = file.prepare(sql).map_err(refused)?;
-        let texts = stmt
-            .query_map([], |row| row.get::<_, String>(0))
-            .map_err(refused)?;
-        for text in texts {
-            let Ok(value) = serde_json::from_str::<serde_json::Value>(&text.map_err(refused)?)
-            else {
-                continue;
-            };
-            page_documents(&value, remap, &mut found);
-        }
-    }
-    remap.paths.extend(found);
-    Ok(())
-}
-
-pub(super) fn page_documents(
-    value: &serde_json::Value,
-    remap: &Remap,
-    found: &mut BTreeMap<String, String>,
-) {
-    match value {
-        serde_json::Value::Object(map) => {
-            if let (Some(serde_json::Value::String(path)), Some(serde_json::Value::Array(pages))) =
-                (map.get("path"), map.get("pages"))
-                && let Some(first) = pages
-                    .first()
-                    .and_then(|p| p.get("path"))
-                    .and_then(|p| p.as_str())
-                && let Some(new_first) = remap.paths.get(first)
-                && !remap.paths.contains_key(path)
-            {
-                let folder = Path::new(new_first)
-                    .parent()
-                    .map(Path::to_path_buf)
-                    .unwrap_or_default();
-                let name = pf::portable_name(pf::last_part(path), "Document");
-                found.insert(path.clone(), folder.join(name).display().to_string());
-            }
-            for v in map.values() {
-                page_documents(v, remap, found);
-            }
-        }
-        serde_json::Value::Array(items) => {
-            for v in items {
-                page_documents(v, remap, found);
-            }
-        }
-        _ => {}
-    }
-}
-
 /// The photographs' preparations a file carried, and those this computer already had.
 #[derive(Debug, Default, Clone, Copy)]
 struct Preparations {
@@ -254,12 +241,13 @@ struct Preparations {
 /// Every row of the file into the store, in one transaction. The project keeps its name unless
 /// one of this computer's projects has it; it then takes the date the file was saved, then a
 /// number. A photograph's preparation comes in only where this computer has none for that
-/// page: its own is kept, never overwritten. Returns the project's name here and what came of
-/// the preparations.
+/// page: its own is kept, never overwritten. Nothing comes in running, or held in a batch.
+/// Returns the project's name here and what came of the preparations.
 fn put_rows(
     store: &SqliteStore,
     file: &Connection,
     remap: &Remap,
+    settled: &Settled,
     old_project: &str,
     manifest: &Manifest,
 ) -> Result<(String, Preparations), ProjectFileError> {
@@ -281,7 +269,7 @@ fn put_rows(
         )
         .map_err(refused)?;
     let name = free_name(&name, manifest.saved_at, &names);
-    let settled = settled_statuses(file, remap)?;
+    let statuses = settled_statuses(file, remap)?;
     let now = Timestamp::now().0;
     let tx = conn
         .transaction()
@@ -297,42 +285,49 @@ fn put_rows(
         }
         rows::copy(file, &tx, table, "", &[], as_they_are, |columns, row| {
             if as_they_are {
-                return;
+                return Ok(());
             }
             let identified = IDENTIFIED.contains(table);
             for (column, value) in columns.iter().zip(row.iter_mut()) {
-                if let Value::Text(text) = value {
-                    let new = if identified && column == "id" {
-                        remap.cell(text)
-                    } else {
-                        remap.text(text)
-                    };
-                    if let Some(new) = new {
-                        *text = new;
-                    }
+                let Value::Text(text) = value else { continue };
+                if let Some(here) = settled.cell(table, column, text)? {
+                    *text = here;
+                }
+                let new = if identified && column == "id" {
+                    remap.cell(text)
+                } else {
+                    remap.text(text)
+                };
+                if let Some(new) = new {
+                    *text = new;
                 }
             }
-            if *table == "jobs"
-                && let (Some(id), Some(at)) =
-                    (rows::column(columns, "id"), rows::column(columns, "status"))
-                && let Value::Text(id) = &row[id]
-                && let Some(status) = settled.get(id)
-            {
-                row[at] = Value::Text((*status).to_string());
-            }
-            if *table == "projects" {
-                for (column, value) in [
-                    ("name", Value::Text(name.clone())),
-                    ("archived", Value::Integer(0)),
-                    ("updated_at", Value::Integer(now)),
-                ] {
-                    if let Some(at) = rows::column(columns, column) {
-                        row[at] = value;
+            match *table {
+                "jobs" => {
+                    if let (Some(id), Some(at)) =
+                        (rows::column(columns, "id"), rows::column(columns, "status"))
+                        && let Value::Text(id) = &row[id]
+                        && let Some(status) = statuses.get(id)
+                    {
+                        row[at] = Value::Text((*status).to_string());
                     }
                 }
+                "pieces" => rest_piece(columns, row),
+                "projects" => {
+                    for (column, value) in [
+                        ("name", Value::Text(name.clone())),
+                        ("archived", Value::Integer(0)),
+                        ("updated_at", Value::Integer(now)),
+                    ] {
+                        if let Some(at) = rows::column(columns, column) {
+                            row[at] = value;
+                        }
+                    }
+                }
+                _ => {}
             }
-        })
-        .map_err(put_failed)?;
+            Ok::<(), NotPut>(())
+        })?;
     }
     tx.commit()
         .map_err(|e| ProjectFileError::Store(crate::db(e)))?;
@@ -375,8 +370,11 @@ fn preparations_here(
     })
 }
 
-/// The status of each job a file saved by 1.10.0-rc1 holds as waiting to start although its
-/// pieces were read, keyed by the job's new identity. That version saved the status a job was
+/// The status of each job that is not as its row says, keyed by the job's new identity.
+///
+/// One running goes as interrupted: nothing runs in a file, and one left running here could be
+/// neither resumed nor started. One a file saved by 1.10.0-rc1 holds as waiting to start although
+/// its pieces were read goes as it had come out: that version saved the status a job was
 /// created with rather than the one it reached, so a finished job came back unfinished, with
 /// Resume. A job waiting to start has no pieces yet: one that has them was started, and goes as
 /// finished when every piece was read or failed, as interrupted otherwise.
@@ -386,10 +384,10 @@ fn settled_statuses(
 ) -> Result<HashMap<String, &'static str>, ProjectFileError> {
     let mut stmt = file
         .prepare(
-            "SELECT j.id, COUNT(*), COALESCE(SUM(p.status IN ('done', 'cached')), 0),
-                    COALESCE(SUM(p.status = 'failed'), 0)
-             FROM jobs j JOIN pieces p ON p.job_id = j.id
-             WHERE j.status = 'pending' GROUP BY j.id",
+            "SELECT j.id, COUNT(p.job_id), COALESCE(SUM(p.status IN ('done', 'cached')), 0),
+                    COALESCE(SUM(p.status = 'failed'), 0), j.status = 'running'
+             FROM jobs j LEFT JOIN pieces p ON p.job_id = j.id
+             WHERE j.status IN ('pending', 'running') GROUP BY j.id",
         )
         .map_err(refused)?;
     let rows = stmt
@@ -399,13 +397,17 @@ fn settled_statuses(
                 row.get::<_, i64>(1)?,
                 row.get::<_, i64>(2)?,
                 row.get::<_, i64>(3)?,
+                row.get::<_, bool>(4)?,
             ))
         })
         .map_err(refused)?;
     let mut out = HashMap::new();
     for row in rows {
-        let (old, pieces, read, failed) = row.map_err(refused)?;
-        let status = if read + failed < pieces {
+        let (old, pieces, read, failed, running) = row.map_err(refused)?;
+        if pieces == 0 && !running {
+            continue;
+        }
+        let status = if running || read + failed < pieces {
             JobStatus::Interrupted
         } else if failed > 0 {
             JobStatus::CompletedWithErrors
@@ -419,12 +421,35 @@ fn settled_statuses(
     Ok(out)
 }
 
+/// Why a row was not put in the store.
+enum NotPut {
+    Record(ProjectFileError),
+    Row(rusqlite::Error),
+}
+
+impl From<ProjectFileError> for NotPut {
+    fn from(e: ProjectFileError) -> Self {
+        Self::Record(e)
+    }
+}
+
+impl From<rusqlite::Error> for NotPut {
+    fn from(e: rusqlite::Error) -> Self {
+        Self::Row(e)
+    }
+}
+
 /// A row the store refuses (one that names what the file does not hold) means a damaged file;
 /// anything else is the store's own trouble.
-fn put_failed(e: rusqlite::Error) -> ProjectFileError {
-    match e.sqlite_error_code() {
-        Some(ErrorCode::ConstraintViolation) => ProjectFileError::Damaged(e.to_string()),
-        _ => ProjectFileError::Store(crate::db(e)),
+impl From<NotPut> for ProjectFileError {
+    fn from(e: NotPut) -> Self {
+        match e {
+            NotPut::Record(e) => e,
+            NotPut::Row(e) => match e.sqlite_error_code() {
+                Some(ErrorCode::ConstraintViolation) => Self::Damaged(e.to_string()),
+                _ => Self::Store(crate::db(e)),
+            },
+        }
     }
 }
 
@@ -448,6 +473,32 @@ fn free_name(name: &str, saved_at: Timestamp, taken: &HashSet<String>) -> String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The folders of the project's own keep their names: an original written into one would be
+    /// a file of a path this computer does not have, or one of a job's results.
+    #[test]
+    fn a_folder_never_takes_the_name_of_one_of_the_project_s_own() {
+        let root = Path::new("own");
+        let mut placement = Placement::new();
+        let mut place = |folder: &str| {
+            let original = Carried {
+                id: 1,
+                role: super::super::ROLE_ORIGINAL.into(),
+                path: format!("/scans/{folder}/lettre.pdf"),
+                file_name: "lettre.pdf".into(),
+                sha256: "ab".repeat(32),
+                size: 1,
+            };
+            placement.place(root, &original)
+        };
+        for (folder, given) in [
+            ("Results", "Results 2"),
+            ("elsewhere", "elsewhere 2"),
+            ("Archives", "Archives"),
+        ] {
+            assert_eq!(place(folder), Some(root.join(given).join("lettre.pdf")));
+        }
+    }
 
     #[test]
     fn a_name_in_use_takes_the_date_then_a_number() {

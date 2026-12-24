@@ -13,7 +13,7 @@ fn edit(path: &Path, sql: &str) -> Result<(), StoreError> {
 }
 
 /// How many rows each table the file carries holds in the store.
-fn counts(store: &SqliteStore) -> Result<Vec<(String, i64)>, StoreError> {
+pub(super) fn counts(store: &SqliteStore) -> Result<Vec<(String, i64)>, StoreError> {
     let conn = store.conn();
     tables()
         .iter()
@@ -91,17 +91,16 @@ fn an_open_stopped_half_way_leaves_the_store_as_it_was() -> Result<(), ProjectFi
     let f = fixture()?;
     let before = counts(&f.store)?;
     let path = f.saved(true)?;
-    // A late row the store refuses: a pair kept apart naming an entry the file does not hold.
-    edit(
-        &path,
-        "INSERT INTO dictionary_apart (project_id, a, b)
-         SELECT id, 'no-such-entry', 'nor-this-one' FROM projects",
-    )?;
+    // The store stops at one of the last rows, as a disk that is full would stop it.
+    f.store
+        .conn()
+        .execute_batch(
+            "CREATE TEMP TRIGGER full BEFORE INSERT ON main.dictionary_apart
+             BEGIN SELECT RAISE(ABORT, 'full'); END;",
+        )
+        .map_err(db)?;
     let refused = opened(&f, &f.store, &path, "here");
-    assert!(
-        matches!(refused, Err(ProjectFileError::Damaged(_))),
-        "{refused:?}"
-    );
+    assert!(refused.is_err(), "{refused:?}");
     assert_eq!(counts(&f.store)?, before, "nothing half-imported");
     // The original written before the rows were refused is gone again.
     let originals = f.places("here").originals;

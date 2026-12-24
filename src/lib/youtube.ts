@@ -9,10 +9,19 @@ export function splitLinks(text: string): string[] {
 	return [...new Set(text.split(/[\s,]+/).filter(Boolean))];
 }
 
-/** A video's address opened at a moment, as YouTube's own "copy link at time" writes it. */
-export function videoAt(url: string, ms: number): string {
+/** The video an address names, null for any other address: a project made elsewhere brings its
+ * documents' addresses, and only a video's is opened or embedded. */
+function videoId(url: string): string | null {
+	const video = /^https:\/\/(?:www\.youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})$/;
+	return video.exec(url)?.[1] ?? null;
+}
+
+/** A video's address opened at a moment, as YouTube's own "copy link at time" writes it; null
+ * when `url` is not a video's. */
+export function videoAt(url: string, ms: number): string | null {
+	const id = videoId(url);
 	const seconds = Math.max(0, Math.floor(ms / 1000));
-	return `${url}${url.includes('?') ? '&' : '?'}t=${seconds}s`;
+	return id === null ? null : `https://www.youtube.com/watch?v=${id}&t=${seconds}s`;
 }
 
 /** Where the embedded player lives: YouTube's privacy-enhanced domain, the one the app allows. */
@@ -51,8 +60,8 @@ export function embedUrl(
 	origin: string,
 	options: { language?: string; startMs?: number; autoplay?: boolean } = {}
 ): string | null {
-	const id = new URL(watchUrl).searchParams.get('v');
-	if (!id) return null;
+	const id = videoId(watchUrl);
+	if (id === null) return null;
 	const query = new URLSearchParams({ enablejsapi: '1', rel: '0', playsinline: '1', origin });
 	if (options.language) query.set('hl', options.language);
 	if (options.startMs) query.set('start', String(Math.floor(options.startMs / 1000)));

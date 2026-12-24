@@ -51,7 +51,7 @@ export const projects: Messages['projects'] = {
 	deleteConfirm: (name: string, copied: number) =>
 		copied === 0
 			? `Supprimer le projet « ${name} » ? Ses collections et ses documents sont retirés de Kalamu. Les fichiers sur votre ordinateur sont conservés, et les traitements et leurs résultats restent dans Traitements.`
-			: `Supprimer le projet « ${name} » ? Ses collections et ses documents sont retirés de Kalamu, avec ${copied === 1 ? 'le fichier original que Kalamu a copié' : `les ${copied} fichiers originaux que Kalamu a copiés`} dans son dossier de données à l’ouverture du fichier de projet. Vos propres fichiers ailleurs sont conservés, et les traitements et leurs résultats restent dans Traitements, où ${copied === 1 ? 'ce fichier apparaîtra comme manquant' : 'ces fichiers apparaîtront comme manquants'}.`,
+			: `Supprimer le projet « ${name} » ? Ses collections et ses documents sont retirés de Kalamu, avec ${copied === 1 ? 'le fichier' : `les ${copied} fichiers`} de son propre dossier, dans le dossier de données de Kalamu : les originaux copiés à l’ouverture du fichier de projet, et les fichiers de résultats que des traitements y ont écrits. Vos propres fichiers ailleurs sont conservés, et les traitements et leurs résultats restent dans Traitements, où ces originaux apparaîtront comme manquants.`,
 	allDocuments: 'Tous les documents',
 	collections: 'Collections',
 	newCollection: 'Nouvelle collection',

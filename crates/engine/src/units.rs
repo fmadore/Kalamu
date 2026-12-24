@@ -492,7 +492,7 @@ impl Engine {
 
 /// A source's name without its extension.
 fn stem(source: &SourceFile) -> String {
-    crate::source_stem(&source.file_name, &source.file_name)
+    crate::source_stem(&source.file_name, "document")
 }
 
 fn file_name(path: &Path) -> String {

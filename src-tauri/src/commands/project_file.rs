@@ -83,12 +83,14 @@ pub async fn open_project_file(
     path: String,
 ) -> CmdResult<ProjectFileOpened> {
     let archive = state.archive.clone();
+    let engine = state.engine.clone();
     let places = places(&state.paths.data);
     let tell = tell(&app);
     let data = state.paths.data.clone();
     let opened = super::off_thread(move || {
         kalamu_shell::projects::open_project_file(
             archive.as_ref(),
+            &engine,
             Path::new(&path),
             &data,
             &places,

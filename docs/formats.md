@@ -613,7 +613,8 @@ Kalamu had), holding one project's rows only, and three tables of its own.
 - `path`: where it was on the saving computer, written as that system writes paths. Kalamu
   reads its name and folder by splitting at both `\` and `/`, never as this system's path. An
   original whose name is not of a kind Kalamu reads makes the whole file refused; a frozen text is
-  written under its fingerprint, whatever its path says.
+  written under its fingerprint, whatever its path says; any other path is settled on opening
+  ([below](#what-opening-settles)).
 - `file_name`: its name as the source records it.
 - `sha256`: its fingerprint, lowercase hexadecimal; the bytes carried match it.
 - `size`: its size in bytes when the source was read.
@@ -668,3 +669,28 @@ that folder, and a folder whose project no longer exists is removed at launch. A
 an older Kalamu is brought up to date on a copy in the data folder's `project-file-scratch/`,
 deleted when done and emptied at launch. Nothing outside Kalamu should rely on more than the manifest and the files'
 tables.
+
+### What opening settles
+
+A project file is read as a file from someone else, whoever saved it. *Check a project file…*, *Open
+a project file…* and the reading back that ends a save ask the same of it, before anything of it is
+used ([decision](decisions/2026-12-24-faults-an-audit-found.md)):
+
+- its database is whole (SQLite's `integrity_check`), and holds the tables and indexes the
+  release that saved it makes and nothing else;
+- every record in it is one Kalamu can read back, with identifiers and fingerprints that are
+  some, and names no row of another project.
+
+Then what its records name is settled for this computer:
+
+- **An original not carried** keeps its path when the file there has the size recorded, or when
+  this computer has no such folder (a drive not plugged in). Any other path, and any on another
+  computer than the one the project file is opened from, becomes one in
+  `originals/<project id>/elsewhere/`, where nothing is: the document shows as missing until the
+  researcher finds its file. When the file was last changed is forgotten, so a job reads its
+  fingerprint again before anything else.
+- **A folder jobs write their results in** is kept when results of Kalamu's are there; otherwise
+  the project's jobs write in `originals/<project id>/results/`.
+- **A video** is opened at the address made of its identifier.
+- **A job's files** take names no other job writes and no file of the researcher's has, as a new
+  job's do.

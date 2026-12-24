@@ -24,7 +24,24 @@ describe('YouTube links', () => {
 	it('opens a video at the start of a line', () => {
 		const url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 		expect(videoAt(url, 70_900)).toBe(`${url}&t=70s`);
-		expect(videoAt('https://youtu.be/dQw4w9WgXcQ', 0)).toBe('https://youtu.be/dQw4w9WgXcQ?t=0s');
+		expect(videoAt('https://youtu.be/dQw4w9WgXcQ', 0)).toBe(`${url}&t=0s`);
+	});
+
+	it('opens and embeds nothing but a video', () => {
+		for (const url of [
+			'https://example.org/watch?v=dQw4w9WgXcQ',
+			'https://www.youtube.com.example.org/watch?v=dQw4w9WgXcQ',
+			'https://www.youtube.com@example.org/watch?v=dQw4w9WgXcQ',
+			'http://www.youtube.com/watch?v=dQw4w9WgXcQ',
+			'https://www.youtube.com/redirect?q=https://example.org',
+			'https://www.youtube.com/watch?v=../../redirect',
+			'https://www.youtube.com/watch?v=dQw4w9WgXcQ&q=1',
+			'file:///C:/a.exe',
+			''
+		]) {
+			expect(videoAt(url, 0), url).toBeNull();
+			expect(embedUrl(url, 'x'), url).toBeNull();
+		}
 	});
 
 	it('embeds a video from the privacy-enhanced domain and reads the player', () => {
