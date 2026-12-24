@@ -26,7 +26,7 @@ interface PageFound {
 const PAGES = 12;
 const SECTIONS = 3;
 
-const dialog = document.querySelector<HTMLDialogElement>('#search')!;
+const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
 const field = dialog.querySelector('input')!;
 const status = dialog.querySelector('p')!;
 const list = dialog.querySelector('ol')!;

@@ -12,7 +12,7 @@ const t = chrome[Astro.props.language].search;
 ---
 
 <dialog
-	id="search"
+	id="search-dialog"
 	aria-labelledby="search-title"
 	data-none={t.none}
 	data-one={t.one}
@@ -53,7 +53,7 @@ const t = chrome[Astro.props.language].search;
 </script>
 
 <style is:global>
-	#search {
+	#search-dialog {
 		width: min(44rem, 100vw - 2rem);
 		max-width: none;
 		max-height: min(40rem, 100dvh - 2rem);
@@ -66,16 +66,16 @@ const t = chrome[Astro.props.language].search;
 		overflow: hidden;
 	}
 
-	#search[open] {
+	#search-dialog[open] {
 		display: flex;
 		flex-direction: column;
 	}
 
-	#search::backdrop {
+	#search-dialog::backdrop {
 		background: rgb(23 22 18 / 0.45);
 	}
 
-	#search form {
+	#search-dialog form {
 		display: grid;
 		grid-template-columns: auto 1fr auto;
 		align-items: center;
@@ -83,7 +83,7 @@ const t = chrome[Astro.props.language].search;
 		padding: 0 0.75rem 0 1.125rem;
 	}
 
-	#search svg {
+	#search-dialog svg {
 		fill: none;
 		stroke: var(--muted);
 		stroke-width: 2;
@@ -91,7 +91,7 @@ const t = chrome[Astro.props.language].search;
 		stroke-linejoin: round;
 	}
 
-	#search input {
+	#search-dialog input {
 		width: 100%;
 		min-width: 0;
 		padding: 1.0625rem 0;
@@ -103,21 +103,21 @@ const t = chrome[Astro.props.language].search;
 		appearance: none;
 	}
 
-	#search input::-webkit-search-cancel-button {
+	#search-dialog input::-webkit-search-cancel-button {
 		display: none;
 	}
 
-	#search input::placeholder {
+	#search-dialog input::placeholder {
 		color: var(--muted);
 		opacity: 1;
 	}
 
 	/* The whole panel is the field while it is open: its caret says so. */
-	#search input:focus-visible {
+	#search-dialog input:focus-visible {
 		outline: 0;
 	}
 
-	#search button {
+	#search-dialog button {
 		display: grid;
 		place-items: center;
 		width: 2.25rem;
@@ -129,71 +129,71 @@ const t = chrome[Astro.props.language].search;
 		cursor: pointer;
 	}
 
-	#search button:hover {
+	#search-dialog button:hover {
 		background: var(--wash);
 	}
 
-	#search p[role='status'] {
+	#search-dialog p[role='status'] {
 		padding: 0.75rem 1.125rem;
 		border-top: 1px solid var(--line);
 		color: var(--muted);
 		font-size: 0.9375rem;
 	}
 
-	#search p[role='status']:empty {
+	#search-dialog p[role='status']:empty {
 		display: none;
 	}
 
-	#search ol {
+	#search-dialog ol {
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		padding: 0 0.5rem 0.5rem;
 	}
 
-	#search ol:empty {
+	#search-dialog ol:empty {
 		display: none;
 	}
 
-	#search li + li {
+	#search-dialog li + li {
 		margin-top: 0.25rem;
 	}
 
-	#search a {
+	#search-dialog a {
 		display: block;
 		padding: 0.5rem 0.625rem;
 		border-radius: var(--radius);
 		text-decoration: none;
 	}
 
-	#search a:hover,
-	#search a:focus-visible {
+	#search-dialog a:hover,
+	#search-dialog a:focus-visible {
 		background: var(--wash);
 		outline-offset: -2px;
 	}
 
-	#search strong {
+	#search-dialog strong {
 		display: block;
 		color: var(--ink);
 		font-weight: 600;
 	}
 
-	#search a span {
+	#search-dialog a span {
 		display: block;
 		color: var(--secondary);
 		font-size: 0.9375rem;
 		line-height: 1.5;
 	}
 
-	#search .section {
+	#search-dialog .section {
 		margin-left: 0.875rem;
 	}
 
-	#search .section strong {
+	#search-dialog .section strong {
 		font-size: 0.9375rem;
 		font-weight: 500;
 	}
 
-	#search mark {
+	#search-dialog mark {
 		background: var(--marker);
 		color: var(--on-marker);
 	}
