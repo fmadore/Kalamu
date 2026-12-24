@@ -124,8 +124,7 @@ fn part(
 fn notebook(dir: &tempfile::TempDir) -> ExportDocument {
     let path = dir.path().join("carnet.pdf");
     pdf_of_pages(&path, &[(595, 842), (595, 842), (595, 842)]);
-    let mut src = source("carnet.pdf", InputKind::Pdf);
-    src.path = path.display().to_string();
+    let mut src = read_from(source("carnet.pdf", InputKind::Pdf), &path);
     src.split_spreads = true;
 
     let first = [
@@ -392,8 +391,7 @@ fn a_moved_block_is_exported_at_its_new_place_with_its_words() {
 fn written_over(dir: &tempfile::TempDir) -> ExportDocument {
     let path = dir.path().join("lettre.pdf");
     pdf_of_pages(&path, &[(595, 842)]);
-    let mut src = source("lettre.pdf", InputKind::Pdf);
-    src.path = path.display().to_string();
+    let src = read_from(source("lettre.pdf", InputKind::Pdf), &path);
     let model = [
         placed(vec![line(0.1, 0.1, &["Dakar,", "le", "3", "mal", "1908"])]),
         placed(vec![line(0.1, 0.2, &["Le", "Gouverneur"])]),

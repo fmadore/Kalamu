@@ -298,6 +298,37 @@ fn a_block_placed_whole_gets_estimated_lines_and_words() {
     assert_eq!((page.lines[1].x, page.lines[1].y), (0.1, 0.25));
 }
 
+/// Arabic starts at the block's right edge, each word to the left of the one before, and its last
+/// line ends early on the left; a Latin line in it keeps its own way.
+#[test]
+fn an_arabic_block_is_laid_out_from_its_right_edge() {
+    let region = TextRegion::block(
+        0.1,
+        0.2,
+        0.4,
+        0.1,
+        "كتب القاضي إلى الوالي\nفي 1957\nKankan, 1957",
+    );
+    let lines = region.estimated_lines(1.414);
+    assert_laid_out(&region, &lines);
+    let read = |line: &TextLine| {
+        line.words
+            .iter()
+            .map(|w| w.text.clone())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    // The words stay in the order read, whatever their place.
+    assert_eq!(read(&lines[0]), "كتب القاضي إلى الوالي");
+    for line in &lines[..2] {
+        assert!(line.words.windows(2).all(|w| w[0].x > w[1].x), "{line:?}");
+        let first = &line.words[0];
+        assert!((first.x + first.width - 0.5).abs() < 1e-5, "{line:?}");
+    }
+    assert!(lines[2].words[0].x < lines[2].words[1].x);
+    assert_eq!(lines[2].x, 0.1);
+}
+
 /// Each word of `lines` lies on its line, and the lines fill `region` from top to bottom.
 fn assert_laid_out(region: &TextRegion, lines: &[TextLine]) {
     let height = region.height / lines.len() as f32;

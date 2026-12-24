@@ -88,24 +88,25 @@ impl Layout {
                     (n, (px(w), px(h)), Some(dpi))
                 })
                 .collect(),
-            // Each page measured in its own file: one image, or a document of images, whose
-            // pages are files of their own sizes.
+            // Each page measured in its own file: one image, whose pages may differ when it is a
+            // TIFF, or a document of images, whose pages are files of their own sizes.
             InputKind::Image => {
-                let mut measured: HashMap<&str, (f32, f32)> = HashMap::new();
+                let mut measured: HashMap<&str, Vec<(f32, f32)>> = HashMap::new();
                 let mut sizes = Vec::new();
                 for &n in by_page.keys() {
-                    let path = layout_source
+                    let (path, frame) = layout_source
                         .page_file(n)
-                        .map_or(layout_source.path.as_str(), |(p, _)| p.path.as_str());
-                    let size = match measured.get(path) {
-                        Some(size) => *size,
-                        None => {
-                            let size = image_size(path).map_err(|e| fail(&e))?;
-                            measured.insert(path, size);
-                            size
-                        }
-                    };
-                    sizes.push((n, size, None));
+                        .map_or((layout_source.path.as_str(), n), |(p, frame)| {
+                            (p.path.as_str(), frame)
+                        });
+                    if !measured.contains_key(path) {
+                        measured.insert(path, image_sizes(path).map_err(|e| fail(&e))?);
+                    }
+                    let size = measured
+                        .get(path)
+                        .and_then(|sizes| sizes.get(frame.checked_sub(1)? as usize))
+                        .ok_or_else(|| fail(&format!("{path} has no page {frame}")))?;
+                    sizes.push((n, *size, None));
                 }
                 sizes
             }
@@ -241,22 +242,34 @@ pub(crate) fn written(dpi: f32) -> String {
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
-/// An image's width and height as shown, after its EXIF orientation.
-fn image_size(path: &str) -> Result<(f32, f32), image::ImageError> {
+/// The width and height of each page of an image as a model is shown it: a TIFF's pages as
+/// stored, each of its own size, and any other image's one page after its EXIF orientation.
+fn image_sizes(path: &str) -> Result<Vec<(f32, f32)>, Box<dyn std::error::Error>> {
     use image::ImageDecoder;
-    let mut decoder = image::ImageReader::open(path)?
-        .with_guessed_format()?
-        .into_decoder()?;
+    let reader = image::ImageReader::open(path)?.with_guessed_format()?;
+    if reader.format() == Some(image::ImageFormat::Tiff) {
+        let mut decoder = tiff::decoder::Decoder::new(reader.into_inner())?;
+        let mut sizes = Vec::new();
+        loop {
+            let (w, h) = decoder.dimensions()?;
+            sizes.push((w as f32, h as f32));
+            if !decoder.more_images() {
+                return Ok(sizes);
+            }
+            decoder.next_image()?;
+        }
+    }
+    let mut decoder = reader.into_decoder()?;
     let (w, h) = decoder.dimensions();
     let turned = decoder.orientation().is_ok_and(|o| {
         use image::metadata::Orientation::*;
         matches!(o, Rotate90 | Rotate270 | Rotate90FlipH | Rotate270FlipH)
     });
-    Ok(if turned {
+    Ok(vec![if turned {
         (h as f32, w as f32)
     } else {
         (w as f32, h as f32)
-    })
+    }])
 }
 
 /// Text escaped for an XML attribute: line breaks and tabs become spaces, and characters XML

@@ -105,6 +105,14 @@ Earlier versions have them too
   glossary and the names to spell, and copies each prompt to the letter.
 - **A caption beside a picture** is kept in Mistral OCR's text. What your own server transcribes is
   recorded with its language's code and the format its answer came in.
+- **Arabic and Hebrew read the right way in the files Kalamu writes.** Chrome and Edge found an Arabic
+  word of a searchable PDF only when it was typed backwards. ALTO and the review now place a block's
+  words from its right edge, and a Word file says which paragraphs read right to left.
+- **A searchable PDF keeps its pages.** Some PDFs came out white. One changed since it was read is
+  refused with the reason, as its text could lie over other pages.
+- **ALTO gives each page of a TIFF its own size**, not the first page's.
+- **Subtitles in Japanese, Chinese and Thai** are cut into cues a screen can hold. A long line was one
+  cue, gone before its end.
 - **Keep on this computer stops a job that is already sending** the project's files, and the
   preparation of its search by meaning. Both went on to their end.
 - **A text or a recording changed while its job runs** is refused, no longer sent as the file you

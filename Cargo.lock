@@ -2949,6 +2949,7 @@ dependencies = [
  "sha2 0.10.9",
  "thiserror 2.0.21",
  "ts-rs",
+ "unicode-bidi",
  "unicode-normalization",
  "url",
  "uuid",
@@ -3020,6 +3021,8 @@ dependencies = [
  "rust_xlsxwriter",
  "serde_json",
  "tempfile",
+ "tiff",
+ "unicode-segmentation",
  "uuid",
  "zip 9.10.1",
 ]

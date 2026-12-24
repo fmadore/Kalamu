@@ -20,7 +20,9 @@ mod page_xml;
 mod qdpx;
 mod records;
 mod researcher;
+mod right_to_left;
 mod screening;
+mod searchable_pdf;
 mod tei;
 mod visual_notes;
 
@@ -46,6 +48,15 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         origin_path: None,
         read_as: None,
     }
+}
+
+/// `source` as the file at `path`, whose content it was read from.
+fn read_from(mut source: SourceFile, path: &std::path::Path) -> SourceFile {
+    let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("{e}"));
+    source.path = path.display().to_string();
+    source.size_bytes = bytes.len() as u64;
+    source.sha256 = kalamu_core::fingerprint::sha256_hex(&bytes);
+    source
 }
 
 fn uuid_nil() -> uuid::Uuid {
@@ -927,6 +938,38 @@ fn subtitles_cut_a_line_into_even_cues_the_same_in_both_files() {
     assert!(long - short < 20, "{adama:?}");
 }
 
+/// Japanese writes no space, so a line of a hundred characters was one cue, which left the screen
+/// after six seconds of its seventeen.
+#[test]
+fn a_japanese_line_is_cut_into_cues_that_stay_until_it_ends() {
+    let text = "一九五七年に学校が開かれたとき、村の人々は遠くの町まで歩いて行きました。\
+                私の父もその一人で、毎朝まだ暗いうちに家を出て、夕方遅くに帰って来ました。\
+                そのころは道も橋もなく、雨が降ると川を渡れませんでした。";
+    let line = Segment {
+        start_ms: 1_000,
+        end_ms: 18_000,
+        speaker: None,
+        text: text.into(),
+    };
+    let cues = crate::cues(std::slice::from_ref(&line), false);
+    assert!(cues.len() >= 3, "{cues:?}");
+    assert_eq!(
+        cues.iter().map(|c| c.text.as_str()).collect::<String>(),
+        text
+    );
+    for cue in &cues {
+        // As wide as 84 Latin letters, two lines of a screen.
+        assert!(cue.text.chars().count() <= 42, "{cue:?}");
+        assert!(!cue.text.starts_with(['。', '、']), "{cue:?}");
+    }
+    // Shown until the line ends, without a gap.
+    assert!(
+        cues.windows(2).all(|c| c[0].end_ms == c[1].start_ms),
+        "{cues:?}"
+    );
+    assert_eq!(cues.last().map(|c| c.end_ms), Some(18_000));
+}
+
 #[test]
 fn a_translation_without_times_or_whose_correction_changed_its_lines_has_no_subtitles() {
     let refusal = |doc: &ExportDocument, format: ExportFormat| {
@@ -1011,8 +1054,7 @@ fn searchable_pdf_adds_an_invisible_text_layer_to_the_original() {
     let path = dir.path().join("lettre.pdf");
     a4_pdf(&path);
 
-    let mut src = source("lettre.pdf", InputKind::Pdf);
-    src.path = path.display().to_string();
+    let src = read_from(source("lettre.pdf", InputKind::Pdf), &path);
     let doc = document(
         Task::TextExtraction,
         src,

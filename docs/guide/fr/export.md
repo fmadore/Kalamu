@@ -37,8 +37,8 @@ des fichiers pour le même original, ou quand vous avez vous-même un fichier de
 aussi le nom de leur modèle, comme `lettre.lightonocr-3-1b.txt` : rien n’est remplacé. Si ce nom est pris lui
 aussi, un numéro le suit.
 
-Si un fichier ne peut pas être écrit (des sous-titres pour une transcription sans horodatage, un dossier
-inaccessible), le traitement se termine *Terminé avec des erreurs*, et sa page donne la raison sous
+Si un fichier ne peut pas être écrit (des sous-titres pour une transcription sans horodatage, un PDF
+interrogeable dont l’original a changé depuis sa lecture, un dossier inaccessible), le traitement se termine *Terminé avec des erreurs*, et sa page donne la raison sous
 *Certains fichiers n’ont pas pu être écrits :*.
 
 Pour écrire d’autres formats d’un traitement terminé depuis un terminal, voyez

@@ -1,55 +1,51 @@
 //! A report written as a Word document, to read or print.
 
-use std::io::Cursor;
-
-use docx_rs::{Docx, Paragraph, Run};
+use docx_rs::{Docx, Run};
 use kalamu_core::ExportError;
 use kalamu_core::report::Report;
 
-fn said(text: &str) -> Run {
-    // XML forbids some characters, which docx-rs writes as they are.
-    let text: String = text
-        .chars()
-        .filter(|c| crate::layout::xml_allows(*c))
-        .collect();
-    Run::new().add_text(text)
+use crate::word::{add, pack, paragraph, runs, said};
+
+/// How a line's words are set.
+#[derive(Clone, Copy)]
+enum Set {
+    Label,
+    Words,
+    /// Words that differ from what they are compared with.
+    Differ,
 }
 
 pub fn report_docx(report: &Report) -> Result<Vec<u8>, ExportError> {
-    let mut docx =
-        Docx::new().add_paragraph(Paragraph::new().add_run(said(&report.title).bold().size(32)));
+    let mut docx = Docx::new().add_paragraph(said(&report.title, |run| run.bold().size(32)));
     for line in &report.intro {
-        docx = docx.add_paragraph(Paragraph::new().add_run(said(line)));
+        docx = docx.add_paragraph(said(line, |run| run));
     }
     for section in &report.sections {
-        docx = docx.add_paragraph(
-            Paragraph::new()
-                .keep_next(true)
-                .add_run(said(&section.heading).bold().size(24)),
-        );
+        docx =
+            docx.add_paragraph(said(&section.heading, |run| run.bold().size(24)).keep_next(true));
         for line in &section.lines {
-            let mut paragraph =
-                Paragraph::new().add_run(said(&format!("{}: ", line.label)).color("666666"));
+            let label = format!("{}: ", line.label);
+            let mut pieces = vec![(label.as_str(), Set::Label)];
             for (i, words) in line.words.iter().enumerate() {
                 if i > 0 {
-                    paragraph = paragraph.add_run(said(" "));
+                    pieces.push((" ", Set::Words));
                 }
-                let run = said(&words.text);
-                paragraph = paragraph.add_run(if words.differ {
-                    run.bold().underline("single")
+                let set = if words.differ {
+                    Set::Differ
                 } else {
-                    run
-                });
+                    Set::Words
+                };
+                pieces.push((words.text.as_str(), set));
             }
-            docx = docx.add_paragraph(paragraph);
+            docx = docx.add_paragraph(add(
+                paragraph(false),
+                runs(&pieces, false, |run: Run, set| match set {
+                    Set::Label => run.color("666666"),
+                    Set::Words => run,
+                    Set::Differ => run.bold().underline("single"),
+                }),
+            ));
         }
     }
-    let mut out = Cursor::new(Vec::new());
-    docx.build()
-        .pack(&mut out)
-        .map_err(|e| ExportError::Write {
-            format: "Word",
-            message: e.to_string(),
-        })?;
-    Ok(out.into_inner())
+    pack(docx)
 }

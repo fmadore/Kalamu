@@ -8,6 +8,7 @@
 //! a word changed takes the box of the word it replaces, words added share the box of the word
 //! before them, and a word removed leaves its box empty.
 
+use kalamu_core::direction::right_to_left;
 use kalamu_core::export::RegionPath;
 use kalamu_core::{TextLine, TextRegion, TextWord};
 use similar::{Algorithm, DiffOp, capture_diff_slices};
@@ -434,7 +435,7 @@ fn place(word: &TextWord, tokens: &[&str]) -> Vec<TextWord> {
             // Each word's characters and the space after it.
             let total: usize = many.iter().map(|t| t.chars().count() + 1).sum::<usize>() - 1;
             let unit = word.width / total.max(1) as f32;
-            let rtl = many.iter().any(|t| is_rtl(t));
+            let rtl = right_to_left(&many.join(" "));
             let mut offset = 0.0;
             many.iter()
                 .map(|t| {
@@ -477,12 +478,6 @@ fn fit_line(words: Vec<TextWord>) -> Option<TextLine> {
         height: y1 - y0,
         words,
     })
-}
-
-/// Written right to left: Hebrew, Arabic, Syriac, Thaana, N'Ko and their presentation forms.
-fn is_rtl(text: &str) -> bool {
-    text.chars()
-        .any(|c| matches!(c, '\u{0590}'..='\u{08FF}' | '\u{FB1D}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFF}'))
 }
 
 #[cfg(test)]

@@ -58,6 +58,20 @@ else is trusted too far were fixed first, then those that cost money
 - **What a server of the researcher's own was asked is recorded once it answered**, since a server
   that refuses timed segments is asked again for the text alone.
 
+### Files written
+
+- **A searchable PDF's text is set as it is seen.** Chrome, Edge and Firefox take a page's text in the
+  order it is drawn and turn right-to-left words back into the order read, so Arabic set in the order
+  read came out backwards. The Unicode algorithm places it (`kalamu_core::direction`, the
+  `unicode-bidi` crate). A Latin name in an Arabic line is found word by word in Chrome and Edge,
+  which give its words back in the other order; Firefox finds it whole.
+- **A searchable PDF is made of the PDF that was read**, known by its fingerprint. What a program adds
+  at the end of the file, as many do when a note is saved in it, is left out: the pages before it are
+  those that were read. Any other change is refused, since nothing says which page is which any more.
+- **A subtitle line without spaces is cut between characters**, never before a stop or a small letter,
+  and without a dictionary: a word of Japanese, Chinese or Thai can be cut in two. A dictionary for
+  each language would weigh more than the fault.
+
 ### What goes out, and what stays
 
 - **A pseudonymised copy goes out under the document's title with its replacements applied**, and

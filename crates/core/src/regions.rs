@@ -52,6 +52,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::direction::{line_right_to_left, places, right_to_left};
 use crate::{PageHalf, TextLine, TextRegion, TextWord};
 
 mod drawn;
@@ -351,7 +352,9 @@ impl TextRegion {
     /// its characters into as many lines as its length fills. A shorter line stays as the engine
     /// broke it, so text whose own lines fit the block is laid out line for line. The lines
     /// share the block's height and their words a line's width by their length, a wrapped
-    /// paragraph's last line ending where its words do. No text, no lines.
+    /// paragraph's last line ending where its words do. A text written right to left is laid from
+    /// the block's right edge ([`crate::direction`]), its words still given in the order read. No
+    /// text, no lines.
     pub fn estimated_lines(&self, page_aspect: f32) -> Vec<TextLine> {
         let texts: Vec<Vec<&str>> = self
             .text
@@ -375,31 +378,40 @@ impl TextRegion {
             rows.extend(wrapped.into_iter().map(|row| (row, unit)));
         }
         let height = self.height / rows.len().max(1) as f32;
+        let block = right_to_left(&self.text);
         rows.iter()
             .enumerate()
             .map(|(i, (words, unit))| {
                 let unit = *unit;
                 let y = self.y + i as f32 * height;
                 let extent = (chars(words) as f32 * unit).min(self.width);
-                let mut offset = 0.0;
+                let line = words.join(" ");
+                let x = if line_right_to_left(&line, block) {
+                    self.x + (self.width - extent)
+                } else {
+                    self.x
+                };
+                // Where each character is seen, and so each word: at its leftmost.
+                let places = places(&line, line_right_to_left(&line, block));
+                let mut read = 0;
                 let words = words
                     .iter()
                     .map(|w| {
-                        let width = w.chars().count() as f32 * unit;
-                        let word = TextWord {
-                            x: self.x + offset,
+                        let count = w.chars().count();
+                        let left = places[read..read + count].iter().min().copied();
+                        read += count + 1;
+                        TextWord {
+                            x: x + left.unwrap_or(0) as f32 * unit,
                             y,
-                            width,
+                            width: count as f32 * unit,
                             height,
                             text: (*w).to_owned(),
                             confidence: None,
-                        };
-                        offset += width + unit;
-                        word
+                        }
                     })
                     .collect();
                 TextLine {
-                    x: self.x,
+                    x,
                     y,
                     width: extent,
                     height,

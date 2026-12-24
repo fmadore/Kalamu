@@ -5,6 +5,7 @@
 //! never calls a provider again.
 
 mod alto;
+mod breaks;
 mod cited;
 mod contents;
 mod csv_export;
@@ -26,6 +27,7 @@ mod tei;
 mod text;
 mod timeline;
 pub mod units;
+mod word;
 
 use kalamu_core::{ExportDocument, ExportFormat, Exporter};
 
