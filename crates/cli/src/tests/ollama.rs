@@ -14,7 +14,7 @@ use crate::ollama::{self, OllamaAction};
 const PULLED: &str = include_str!("../../../providers/tests/fixtures/own/ollama_pull.ndjson");
 
 async fn ollama_here() -> MockServer {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "version": "0.40.21" })))
@@ -227,7 +227,7 @@ async fn a_server_on_the_network_is_refused_a_download_as_before() {
 async fn a_failed_name_lookup_is_said_to_be_on_the_servers_side() {
     let f = Folder::new();
     let shell = f.shell();
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/pull"))
         .respond_with(ResponseTemplate::new(200).set_body_raw(

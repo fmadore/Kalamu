@@ -3,6 +3,9 @@
 //! passing its trial on the picture; and every request reading in the model's one context.
 //! Against a local mock server; the streamed answers are of the shape `own.rs` describes.
 
+mod common;
+
+use common::server_here;
 use kalamu_core::{
     ApiKey, LanguageChoice, PieceRef, PreparedInput, ProcessRequest, Provider, ProviderId,
     RequestSetting, SetupOptions, StopSignal, Task, Tuning,
@@ -74,7 +77,7 @@ fn sends_picture(request: &Request) -> bool {
 
 #[tokio::test]
 async fn think_false_is_sent_and_recorded_only_where_the_catalogue_says_so() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(says("Bamako"))
@@ -126,7 +129,7 @@ async fn think_false_is_sent_and_recorded_only_where_the_catalogue_says_so() {
 /// documentation: no recorded model lists them.
 #[tokio::test]
 async fn the_reasoning_level_is_sent_as_think_and_recorded() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(says("Bamako"))
@@ -183,7 +186,7 @@ async fn the_reasoning_level_is_sent_as_think_and_recorded() {
 
 #[tokio::test]
 async fn a_model_that_reads_only_pages_passes_its_trial_on_the_picture() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(sends_picture)
@@ -219,7 +222,7 @@ async fn a_model_that_reads_only_pages_passes_its_trial_on_the_picture() {
 
 #[tokio::test]
 async fn the_trial_sends_think_as_the_model_s_requests_will() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(says("Kalamu"))
@@ -252,7 +255,7 @@ async fn the_trial_sends_think_as_the_model_s_requests_will() {
 /// the model `think: false` leaves it room.
 #[tokio::test]
 async fn the_trial_leaves_a_model_that_may_think_room_to_reason() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(says("Kalamu"))
@@ -276,7 +279,7 @@ async fn the_trial_leaves_a_model_that_may_think_room_to_reason() {
 /// sent the model's *Reads up to*; the picture's largest side is recorded for the page alone.
 #[tokio::test]
 async fn every_request_reads_in_the_model_s_context_and_a_picture_s_side_is_recorded() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(says("Bamako"))
@@ -349,7 +352,7 @@ async fn every_request_reads_in_the_model_s_context_and_a_picture_s_side_is_reco
 
 #[tokio::test]
 async fn ollama_discovers_mistral_5_nano_with_named_thinking_levels() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "version": "0.40.25" })))

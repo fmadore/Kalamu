@@ -7,8 +7,11 @@
 //! `ollama_embed.json` and `ollama_embed_overflow.json` are written from Ollama's documentation
 //! and source, not captured from a server: the first run by hand recorded no `/api/embed`.
 
+mod common;
+
 use std::time::{Duration, Instant};
 
+use common::server_here;
 use kalamu_core::{
     EmbedLimits, EmbedRequest, EmbedRole, Embedder, ProviderError, ProviderId, Reach, StopSignal,
 };
@@ -69,7 +72,7 @@ fn length(v: &[f32]) -> f64 {
 }
 
 async fn answering(template: ResponseTemplate) -> MockServer {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/api/embed"))
         .respond_with(template)
@@ -183,7 +186,7 @@ async fn a_stop_closes_the_request_and_the_server_s_work() {
 
 #[tokio::test]
 async fn the_model_s_version_is_the_digest_the_server_gives_now() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/tags"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("ollama_tags.json")))
@@ -340,7 +343,7 @@ async fn an_embedding_model_earns_the_search_by_meaning_in_a_trial() {
 
 #[tokio::test]
 async fn discovery_reads_the_length_of_an_embedding_model_s_vectors() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("ollama_version.json")))
@@ -374,7 +377,7 @@ async fn discovery_reads_the_length_of_an_embedding_model_s_vectors() {
     assert_eq!(gemma.serving_context, Some(2_048));
     // Models listed with `details.embedding_length` in `/api/tags` still carry it even when
     // `/api/show` is not read; a model without it in `/api/tags` or `/api/show` has none.
-    let without_details = MockServer::start().await;
+    let without_details = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("ollama_version.json")))
@@ -398,7 +401,7 @@ async fn embeddinggemma_2_prefers_projected_output_length_over_backbone_width() 
     // Recorded from Ollama 0.40.23 (Apple Silicon MLX): `/api/show` reports the 512-dim backbone
     // width (`embedding_gemma2.embedding_length`), while `/api/tags` (`details.embedding_length`)
     // and `/api/embed` report the projected 768-dim output vector.
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("ollama_version.json")))
@@ -460,7 +463,7 @@ async fn embeddinggemma_2_prefers_projected_output_length_over_backbone_width() 
     // GGUF builds expose `<arch>.embedding_length_out` (768) beside `<arch>.embedding_length` (512)
     // in `/api/show`'s `model_info`; prefer `embedding_length_out` even when `/api/tags` omits
     // `details.embedding_length`.
-    let gguf_mock = MockServer::start().await;
+    let gguf_mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("ollama_version.json")))

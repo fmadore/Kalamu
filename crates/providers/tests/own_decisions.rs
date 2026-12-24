@@ -5,6 +5,9 @@
 //! v1.2.0 and Ollama's API reference (`fixtures/own/systemone_*.json` and the answers below),
 //! never recorded from a server: replace them once a real one has been tried.
 
+mod common;
+
+use common::server_here;
 use kalamu_core::decision::{ChoiceOption, Probabilities};
 use kalamu_core::{
     ApiKey, LanguageChoice, PieceRef, PreparedInput, ProcessRequest, Provider, ProviderError,
@@ -127,7 +130,7 @@ async fn bodies(server: &MockServer) -> Vec<Value> {
 
 #[tokio::test]
 async fn llama_cpp_s_server_is_asked_at_v1_with_a_data_url() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/v1/systemone"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("systemone_llamacpp.json")))
@@ -155,7 +158,7 @@ async fn llama_cpp_s_server_is_asked_at_v1_with_a_data_url() {
 
 #[tokio::test]
 async fn ollama_is_asked_with_bare_base64_and_its_keep_alive() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/v1/systemone"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("systemone_llamacpp.json")))
@@ -173,7 +176,7 @@ async fn ollama_is_asked_with_bare_base64_and_its_keep_alive() {
 
 #[tokio::test]
 async fn a_model_that_does_not_decide_is_refused_in_the_server_s_words() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/v1/systemone"))
         .respond_with(ResponseTemplate::new(501).set_body_json(json!({
@@ -192,7 +195,7 @@ async fn a_model_that_does_not_decide_is_refused_in_the_server_s_words() {
 
 #[tokio::test]
 async fn a_recording_is_refused_before_anything_is_sent() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     let server = OwnServer::new(client(), config(&mock.uri(), Dialect::Ollama));
     let recording = PreparedInput {
         piece: PieceRef::Whole,
@@ -264,7 +267,7 @@ impl Respond for Trial {
 }
 
 async fn trial_server(right: bool) -> MockServer {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/v1/systemone"))
         .respond_with(Trial { right })
@@ -315,7 +318,7 @@ async fn a_model_that_answers_wrongly_or_not_at_all_earns_nothing() {
     );
 
     // Not a decision model at all: a failure, worded as every provider's.
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("POST"))
         .and(path("/v1/systemone"))
         .respond_with(ResponseTemplate::new(400).set_body_json(json!({
@@ -338,7 +341,7 @@ async fn a_model_that_answers_wrongly_or_not_at_all_earns_nothing() {
 #[tokio::test]
 async fn a_listing_names_its_decision_models() {
     // llama.cpp's router, as its README at v1.2.0 shows a decision model not loaded.
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/v1/models"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
@@ -368,7 +371,7 @@ async fn a_listing_names_its_decision_models() {
     assert_eq!(found.models[0].vision, Some(true));
 
     // Ollama, by `decision` among a model's capabilities.
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "version": "0.40.21" })))
@@ -400,7 +403,7 @@ async fn a_listing_names_its_decision_models() {
 /// Kalamu's decision trial without pictures.
 #[tokio::test]
 async fn nemotron_3_5_decision_on_ollama_is_discovered_and_passes_the_trial() {
-    let mock = MockServer::start().await;
+    let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "version": "0.40.23" })))
