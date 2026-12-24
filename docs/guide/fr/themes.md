@@ -15,7 +15,7 @@ ligne par thème.
 
 ## Lire la matrice
 
-- **Choisissez une case ou un thème** pour lire ses citations, avec qui parle et où. **Ouvrir dans la révision** vous mène au passage dans sa
+- **Choisissez une case ou un thème** pour lire ses citations, avec qui parle et où. **Ouvrir dans la relecture** vous mène au passage dans sa
   transcription, pour l’écouter.
 - **Guide** marque un thème de votre guide d’entretien, **Émergé** un thème venu des entretiens, et **Mixte** un thème trouvé des deux façons.
 - Les **Thèmes du guide absents de certains entretiens** sont listés à part : un silence apparaît ainsi comme un silence.

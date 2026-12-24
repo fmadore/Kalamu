@@ -43,9 +43,8 @@ review found:
 
 ## Consequences
 
-- **Before this reaches `main`, the repository's Pages source must be GitHub Actions** (Settings →
-  Pages). `docs/CNAME` stays only for that moment: while the source is the branch, removing it takes
-  the domain away. It can go once the workflow has published.
+- **The repository's Pages source is GitHub Actions** (Settings → Pages), since the first publication
+  on 24 December 2026. The domain is set there: the `docs/CNAME` of the old site is gone.
 - The developers' documents are read on GitHub. An old link to one of them reaches a page that says
   where they are.
 - A change of the app that breaks what the site reads stops the site's build, in that pull request.
