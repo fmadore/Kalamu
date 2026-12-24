@@ -1,10 +1,7 @@
 ---
-layout: guide
-lang: fr
 title: Coûts et confidentialité
-order: 8
-lede: "Ce que coûte un traitement, comment payer moins, et où vont vos fichiers, exactement."
-description: "Coûts estimés, mode moins cher par lots, résultats réutilisés et confidentialité dans Kalamu."
+lede: Ce que coûte un traitement, comment payer moins, et où vont vos fichiers, exactement.
+description: Ce que coûtent la transcription et l’OCR par IA dans Kalamu, comment payer moitié moins ou fixer un plafond, et quels fichiers sont envoyés, à qui.
 ---
 
 [English](../costs.md)

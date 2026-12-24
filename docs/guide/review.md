@@ -1,9 +1,7 @@
 ---
-layout: guide
 title: Checking results
-order: 4
 lede: The review is where Kalamu earns its keep. Every result sits beside its source, your corrections never overwrite what the model wrote, and two models read against each other show you where to look.
-description: Reviewing, correcting and comparing AI results against their source in Kalamu.
+description: Check AI transcriptions beside the scan or the recording, compare two models line by line, correct in place, and measure error rates on your own pages.
 ---
 
 [Français](fr/review.md)

@@ -1,9 +1,7 @@
 ---
-layout: guide
 title: Quick decision
-order: 3.5
-lede: A few closed questions asked of every file, such as "Is this page handwritten?", answered with how sure the model is. Useful to sort thousands of files before reading any of them closely.
-description: Making a question set for a quick decision in Kalamu, each kind of question with an example, and what to keep in mind when writing them.
+lede: "A few closed questions asked of every file, such as \"Is this page handwritten?\", answered with how sure the model is. Useful to sort thousands of files before reading any of them closely."
+description: Sort thousands of scans, recordings or texts with closed questions, each answered with how sure the model is, and thresholds checked on a sample.
 ---
 
 [Français](fr/quick-decision.md)

@@ -1,11 +1,8 @@
 ---
-layout: guide
-lang: fr
 title: La ligne de commande
-nav: Ligne de commande
-order: 11
-lede: "kalamu-cli fait depuis un terminal ce que l’application fait dans sa fenêtre. Lancer une configuration sur un dossier de numérisations pendant la nuit, suivre et exporter les traitements, ranger les projets, sur le même dossier des données que l’application."
-description: "kalamu-cli, la ligne de commande de Kalamu : l’installer sous Windows, macOS et Linux, un premier traitement depuis un terminal, et les règles que suit chaque commande pour le consentement, les clés et les coûts."
+nav: Premiers pas
+lede: kalamu-cli fait depuis un terminal ce que l’application fait dans sa fenêtre. Lancer une configuration sur un dossier de numérisations pendant la nuit, suivre et exporter les traitements, ranger les projets, sur le même dossier des données que l’application.
+description: "kalamu-cli, la ligne de commande de Kalamu sous Windows, macOS et Linux : un premier traitement depuis un terminal, et les règles sur le consentement et les coûts."
 ---
 
 [English](../command-line.md)

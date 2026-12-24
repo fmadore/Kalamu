@@ -1,10 +1,7 @@
 ---
-layout: guide
-lang: fr
 title: Décision rapide
-order: 3.5
-lede: "Quelques questions fermées posées à chaque fichier, par exemple « Cette page est-elle manuscrite ? », avec pour chaque réponse le degré de certitude du modèle. Utile pour trier des milliers de fichiers avant d’en lire un seul de près."
-description: "Faire un jeu de questions pour une décision rapide dans Kalamu, chaque sorte de question avec un exemple, et ce qu’il faut garder en tête en les écrivant."
+lede: Quelques questions fermées posées à chaque fichier, par exemple « Cette page est-elle manuscrite ? », avec pour chaque réponse le degré de certitude du modèle. Utile pour trier des milliers de fichiers avant d’en lire un seul de près.
+description: Trier des milliers de scans, d’enregistrements ou de textes par des questions fermées, avec la certitude du modèle et des seuils vérifiés sur un échantillon.
 ---
 
 [English](../quick-decision.md)

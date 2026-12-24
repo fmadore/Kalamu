@@ -1,10 +1,8 @@
 ---
-layout: guide
 title: The command line
-nav: Command line
-order: 11
+nav: First steps
 lede: kalamu-cli does from a terminal what the app does in its window. Run a pipeline on a folder of scans overnight, follow and export the jobs, and organise projects, on the same data folder as the app.
-description: kalamu-cli, Kalamu's command line, installed on Windows, macOS and Linux, a first run from a terminal, and the rules every command follows on consent, keys and costs.
+description: "kalamu-cli, Kalamu’s command line for Windows, macOS and Linux: a first run from a terminal, and the rules on consent, keys and costs."
 ---
 
 [Français](fr/command-line.md)

@@ -1,9 +1,7 @@
 ---
-layout: guide
 title: Exporting and citing
-order: 9
 lede: Take your checked results where you need them, with a record of how they were made that you can cite.
-description: Export formats and provenance in Kalamu.
+description: Export to Word, Excel, CSV, searchable PDF, ALTO, PAGE and TEI XML, subtitles or REFI-QDA, with a provenance record to cite in your methods section.
 ---
 
 [Français](fr/export.md)
@@ -48,7 +46,7 @@ a register or directory tick the `.xlsx` for you.
 In a register or directory, the `corrected` column marks only the rows you changed or added;
 `reviewed` marks every row of a page you reviewed. A register read with **Read each page with
 the page before** also has an `(inferred)` column beside each text column, `inferred_from` and
-`continues` ([Entries that run over a page](tasks.md#entries-that-run-over-a-page)): what is
+`continues` ([Entries that run over a page](analyse.md#entries-that-run-over-a-page)): what is
 written stays in its own column. A second table, `.joined.xlsx` or `.joined.csv`, sets each
 entry that runs over a page on one row.
 

@@ -1,10 +1,7 @@
 ---
-layout: guide
-lang: fr
 title: Exporter et citer
-order: 9
-lede: "Emportez vos résultats vérifiés là où vous en avez besoin, avec une trace de leur fabrication que vous pouvez citer."
-description: "Les formats d’export et la provenance dans Kalamu."
+lede: Emportez vos résultats vérifiés là où vous en avez besoin, avec une trace de leur fabrication que vous pouvez citer.
+description: Exporter en Word, Excel, CSV, PDF interrogeable, ALTO, PAGE et TEI XML, sous-titres ou REFI-QDA, avec la provenance à citer dans votre méthodologie.
 ---
 
 [English](../export.md)
@@ -53,7 +50,7 @@ Dans un registre ou un annuaire, la colonne `corrected` ne marque que les lignes
 avez modifiées ou ajoutées ; `reviewed` marque toutes les lignes d’une page que vous avez
 relue. Un registre lu avec **Lire chaque page avec la page précédente** a en plus une colonne
 `(inferred)` à côté de chaque colonne de texte, puis `inferred_from` et `continues`
-([Entrées sur deux pages](tasks.md#entrees-sur-deux-pages)) : ce qui est écrit reste
+([Entrées sur deux pages](analyse.md#entrees-sur-deux-pages)) : ce qui est écrit reste
 dans sa propre colonne. Un second tableau, `.joined.xlsx` ou `.joined.csv`, réunit sur une
 ligne chaque entrée qui passe d’une page à l’autre.
 

@@ -1,10 +1,8 @@
 ---
-layout: guide
 title: Settings, servers and storage
-nav: "Command line: settings"
-order: 15
+nav: Settings and storage
 lede: Change Kalamu's settings, save and test keys, add your own servers, download offline models, see what your work cost and look after the data folder, from a terminal.
-description: kalamu-cli settings, keys, servers, ollama, offline, spending, storage, copies, diagnostics and about.
+description: Set keys, add servers, download offline models, follow spending and look after the data folder from a terminal, with kalamu-cli.
 ---
 
 [Français](fr/command-line-settings.md)
@@ -205,7 +203,7 @@ kalamu-cli spending export --year 2026
 ## The data folder (`storage`, `copies`)
 
 `storage` shows what **Settings › Storage** shows: the data folder, what each part of it takes and
-what its disk has free ([What Kalamu keeps](help.md#what-kalamu-keeps-and-how-much-room-it-takes)).
+what its disk has free ([What Kalamu keeps](data.md#what-kalamu-keeps-and-how-much-room-it-takes)).
 
 ```bash
 kalamu-cli storage
@@ -225,7 +223,7 @@ Moving the data folder stays in the app.
 ### Safety copies (`copies`)
 
 `copies` lists the **Safety copies** of the job database, and the second place the newest also goes
-to ([Safety copies of your work](help.md#safety-copies-of-your-work)).
+to ([Safety copies of your work](data.md#safety-copies-of-your-work)).
 
 ```bash
 kalamu-cli copies

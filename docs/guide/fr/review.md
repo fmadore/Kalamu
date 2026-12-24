@@ -1,10 +1,7 @@
 ---
-layout: guide
-lang: fr
 title: Vérifier les résultats
-order: 4
-lede: "C’est dans la relecture que Kalamu montre tout son intérêt. Chaque résultat est placé à côté de sa source, vos corrections n’effacent jamais ce que le modèle a écrit, et deux modèles confrontés l’un à l’autre vous montrent où regarder."
-description: "Relire, corriger et comparer les résultats de l’IA face à leur source dans Kalamu."
+lede: C’est dans la relecture que Kalamu montre tout son intérêt. Chaque résultat est placé à côté de sa source, vos corrections n’effacent jamais ce que le modèle a écrit, et deux modèles confrontés l’un à l’autre vous montrent où regarder.
+description: Vérifier une transcription par IA face au scan ou à l’enregistrement, comparer deux modèles ligne à ligne, corriger sur place et mesurer le taux d’erreur.
 ---
 
 [English](../review.md)

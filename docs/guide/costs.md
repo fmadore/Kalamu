@@ -1,9 +1,7 @@
 ---
-layout: guide
 title: Costs and privacy
-order: 8
 lede: What a job costs, how to pay less, and exactly where your files go.
-description: Estimated costs, the cheaper batch mode, caching and privacy in Kalamu.
+description: What AI transcription and OCR cost in Kalamu, how to halve the price or set a ceiling, and exactly which files are sent, to whom, and what is kept.
 ---
 
 [Français](fr/costs.md)
