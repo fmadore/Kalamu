@@ -96,3 +96,13 @@ export function hundredTexts(model: Model): number | undefined {
 	);
 	return text && 100 * text;
 }
+
+/** A hundred articles of 25 pages, read as PDFs, the questions of a literature review answered. */
+export function hundredArticles(model: Model): number | undefined {
+	const article = charged(
+		model,
+		25 * PAGE.read + instructions('analysis.summary_publication'),
+		ANALYSIS.written + ANALYSIS.thought * thinks(model, true)
+	);
+	return article && 100 * article;
+}
