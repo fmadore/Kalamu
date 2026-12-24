@@ -40,6 +40,10 @@ Kalamu runs on x86-64 computers. Take the file for your system from the [release
 
 On GNOME, Ubuntu's AppIndicator extension shows Kalamu's icon in the top bar.
 
+## Update Kalamu
+
+The Microsoft Store updates Kalamu by itself. Any other copy says when a version is available, at the foot of the sidebar and in **Settings › About**, where **What's new, and the download** opens its page. Install it over the one you have, or run `brew upgrade` if it came from Homebrew. Your jobs, corrections, settings and keys stay.
+
 ## The first launch
 
 With no key saved and no model installed, Kalamu opens on **Settings** with **Welcome to Kalamu**. Choose **Recording**, **Scan or photo**, **Existing text** or **YouTube link** to see where your material would go and what it would cost.

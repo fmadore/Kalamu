@@ -17,7 +17,7 @@ With an offline model, nothing is sent and nothing is paid. There is no key and 
 | --- | --- | --- |
 | Recordings | **Whisper Large v3 Turbo**, in most languages | **Cohere Transcribe 2** or **GigaAM**, in [their languages](#languages-of-the-speech-models) |
 | Who is speaking | **Speaker labelling**, beside any of the three | An online model |
-| Clean print | **Tesseract**, with the data of each language | **LightOnOCR-3 1B** |
+| Clean print | **Tesseract**, with the data of [each language](#languages-of-tesseract) | **LightOnOCR-3 1B** |
 | Worn print, columns, tables, forms | **LightOnOCR-3 1B** | **LightOnOCR-3 4B**, on a computer with 16 GB of memory |
 | Hausa, Yoruba, Wolof, Swahili and other African languages | **Soma-1X Lite** | An online model |
 | Chinese, Japanese or Korean pages, and formulas | **GLM-OCR** | An online model |
@@ -37,6 +37,18 @@ Whisper covers most languages, some of them poorly. The two others know fewer an
 - **Cohere Transcribe 2**: English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean and Vietnamese.
 - **GigaAM Multilingual v2**: Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, which Whisper hardly reads, with Azerbaijani, Tatar, Bashkir, Armenian, Georgian, Belarusian, Russian, English, French, German, Spanish, Italian, Dutch, Polish, Portuguese
   and Romanian.
+
+### Languages of Tesseract
+
+Each language is a download of its own, of 3 to 15 MB:
+
+- **Europe**: English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian, Greek and Latin.
+- **The Middle East and South Asia**: Arabic, Persian, Turkish, Hebrew, Urdu and Hindi.
+- **Central Asia**: Kazakh, Kyrgyz, Uzbek in either alphabet, Tajik, Uyghur, Mongolian and Pashto.
+- **East and South-East Asia**: Chinese, Japanese, Korean, Indonesian and Malay.
+- **Africa**: Afrikaans, Amharic, Swahili and Yoruba.
+
+Tesseract has no data for Bambara, Dioula, Ewe, Fon, Fula, Hausa, Igbo, Lingala, Malagasy, Mooré, Somali, Turkmen, Twi, Wolof, Xhosa and Zulu. Kalamu reads them with one download of 100 MB, made for every language written in Latin letters.
 
 ## Models for one script
 
@@ -65,7 +77,7 @@ give no searchable PDF, ALTO or PAGE XML.
 
 ## Download a model
 
-1. Open **Settings › Offline models** and pick your task under **By task**.
+1. Open **Settings › Offline models** and pick your task under **By task**. Each model says what it is good for, its size and its licence.
 2. Look at the badge, which compares the model with your computer. **Comfortable** fits. **Slow or tight** will run, partly on the processor or with little room to spare. **Too large** needs more memory than you have.
 3. Press **Download**. If the connection drops, the download goes on later from where it stopped. Kalamu checks each file against its published fingerprint before using it.
 

@@ -86,7 +86,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Languages of Central Asia',
-				'Recordings in Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, and print in the first four, on your computer.',
+				'Recordings in Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, and print in these, in Uyghur, Mongolian and Pashto, on your computer.',
 				guide('offline', 'languages-of-the-speech-models')
 			],
 			[

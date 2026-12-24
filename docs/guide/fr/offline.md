@@ -17,7 +17,7 @@ Avec un modèle hors ligne, rien n’est envoyé et rien n’est payé. Il ne fa
 | --- | --- | --- |
 | Les enregistrements | **Whisper Large v3 Turbo**, dans la plupart des langues | **Cohere Transcribe 2** ou **GigaAM**, dans [leurs langues](#les-langues-des-modèles-de-transcription) |
 | Savoir qui parle | **Identification des locuteurs**, à côté de l’un des trois | Un modèle en ligne |
-| L’imprimé net | **Tesseract**, avec les données de chaque langue | **LightOnOCR-3 1B** |
+| L’imprimé net | **Tesseract**, avec les données de [chaque langue](#les-langues-de-tesseract) | **LightOnOCR-3 1B** |
 | L’imprimé abîmé, les colonnes, les tableaux, les formulaires | **LightOnOCR-3 1B** | **LightOnOCR-3 4B**, sur un ordinateur de 16 Go de mémoire |
 | Le haoussa, le yoruba, le wolof, le swahili et d’autres langues africaines | **Soma-1X Lite** | Un modèle en ligne |
 | Les pages en chinois, en japonais ou en coréen, et les formules | **GLM-OCR** | Un modèle en ligne |
@@ -37,6 +37,18 @@ Whisper couvre la plupart des langues, certaines assez mal. Les deux autres en c
 - **Cohere Transcribe 2** : anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen et vietnamien.
 - **GigaAM Multilingual v2** : kazakh, kirghize, ouzbek, tadjik et turkmène, que Whisper transcrit à peine, ainsi qu’azéri, tatar, bachkir, arménien, géorgien, biélorusse, russe, anglais, français, allemand, espagnol, italien, néerlandais, polonais, portugais et
   roumain.
+
+### Les langues de Tesseract
+
+Chaque langue est un téléchargement à part, de 3 à 15 Mo :
+
+- **Europe** : anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, russe, grec et latin.
+- **Moyen-Orient et Asie du Sud** : arabe, persan, turc, hébreu, ourdou et hindi.
+- **Asie centrale** : kazakh, kirghize, ouzbek dans les deux alphabets, tadjik, ouïghour, mongol et pachto.
+- **Asie de l’Est et du Sud-Est** : chinois, japonais, coréen, indonésien et malais.
+- **Afrique** : afrikaans, amharique, swahili et yoruba.
+
+Tesseract n’a pas de données pour le bambara, le dioula, l’éwé, le fon, le haoussa, l’igbo, le lingala, le malgache, le mooré, le peul, le somali, le turkmène, le twi, le wolof, le xhosa et le zoulou. Kalamu les lit avec un seul téléchargement de 100 Mo, fait pour toutes les langues écrites en lettres latines.
 
 ## Des modèles pour une seule écriture {#des-modeles-pour-une-seule-ecriture}
 
@@ -65,7 +77,7 @@ page : ils ne donnent donc ni PDF interrogeable, ni ALTO, ni PAGE XML.
 
 ## Télécharger un modèle
 
-1. Ouvrez **Paramètres › Modèles hors ligne** et choisissez votre tâche sous **Par tâche**.
+1. Ouvrez **Paramètres › Modèles hors ligne** et choisissez votre tâche sous **Par tâche**. Chaque modèle dit à quoi il convient, sa taille et sa licence.
 2. Regardez la pastille, qui compare le modèle à votre ordinateur. **Confortable** convient. **Lent ou juste** fonctionnera, en partie sur le processeur ou avec peu de marge. **Trop lourd** demande plus de mémoire que vous n’en avez.
 3. Cliquez sur **Télécharger**. Si la connexion est coupée, le téléchargement reprend plus tard là où il s’était arrêté. Kalamu vérifie chaque fichier avec son empreinte publiée avant de s’en servir.
 

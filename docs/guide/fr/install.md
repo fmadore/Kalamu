@@ -40,6 +40,10 @@ Kalamu fonctionne sur les ordinateurs x86-64. Prenez le fichier de votre systèm
 
 Sous GNOME, l’extension AppIndicator d’Ubuntu affiche l’icône de Kalamu dans la barre du haut.
 
+## Mettre Kalamu à jour
+
+Le Microsoft Store met Kalamu à jour tout seul. Toute autre copie vous dit quand une version est disponible, au bas de la barre latérale et dans **Paramètres › À propos**, où **Les nouveautés et le téléchargement** ouvre sa page. Installez-la par-dessus celle que vous avez, ou lancez `brew upgrade` si elle vient de Homebrew. Vos traitements, vos corrections, vos réglages et vos clés restent.
+
 ## Le premier lancement
 
 Sans clé enregistrée ni modèle installé, Kalamu s’ouvre sur **Paramètres**, avec **Bienvenue dans Kalamu**. Choisissez **Enregistrement**, **Scan ou photo**, **Texte existant** ou **Lien YouTube** pour voir où iraient vos documents et ce que cela

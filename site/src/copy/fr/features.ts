@@ -76,7 +76,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Langues d’Asie centrale',
-				'Les enregistrements en kazakh, kirghize, ouzbek, tadjik et turkmène, et les imprimés dans les quatre premières, sur votre ordinateur.',
+				'Les enregistrements en kazakh, kirghize, ouzbek, tadjik et turkmène, et les imprimés dans ces langues, en ouïghour, en mongol et en pachto, sur votre ordinateur.',
 				guide('offline', 'les-langues-des-modèles-de-transcription')
 			],
 			[
