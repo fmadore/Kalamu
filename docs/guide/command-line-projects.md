@@ -99,7 +99,8 @@ kalamu-cli projects lift-lock interviews
 
 `keep` is **Keep on this computer** ([Projects](projects.md#keep-a-project-on-this-computer)): from
 then on the project's documents are read only by engines on this computer, and every command
-refuses work that would send them elsewhere (exit `5`), for jobs already tied to it too. Nothing is
+refuses work that would send them elsewhere (exit `5`), for jobs already tied to it too. A job the
+open app is running on them pauses. Nothing is
 sent or read again; the `provenance.json` of its results already written is written again to say
 so. `lift-lock` is **Lift the lock**.
 

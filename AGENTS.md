@@ -147,7 +147,9 @@ Rules that keep this modular:
   that makes or starts work (a job created, started, resumed or retried, a workflow run or step,
   a passage or region asked, the search by meaning, an answer from its passages, a sample's next step) asks `kept.rs` before
   it sends, through `reach()` and the projects the shell gives the engine
-  (`SourceDocuments::kept_here`); the shell asks the same before consent. A new way of making
+  (`SourceDocuments::kept_here`); the shell asks the same before consent. A command that keeps a
+  project, or puts a file or a job in one, then calls `Engine::pause_kept_jobs`, which stops what
+  was sending. A new way of making
   work asks it too, with a test in `tests/kept.rs`
   ([decision](docs/decisions/2026-11-28-a-project-kept-on-this-computer.md)).
 - **Nothing is sent off this computer without the researcher's consent, in the engine.** The

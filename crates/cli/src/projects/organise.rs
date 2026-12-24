@@ -182,10 +182,11 @@ pub fn archive(ctx: &Ctx, asked: &str, archived: bool, out: Out) -> Result<Code,
 /// Keeps a project on this computer, or lifts that, as its page's switch does (#282): nothing
 /// is sent or read again, and the provenance of its results already written says it. The
 /// engine then refuses work on its documents that would leave the computer, for jobs already
-/// tied to it too (`run`, `resume`: exit 5).
+/// tied to it too (`run`, `resume`: exit 5), and a job the open app is running on them is paused.
 pub fn keep(ctx: &Ctx, asked: &str, kept: bool, out: Out) -> Result<Code, CliError> {
     let p = find::project(ctx, asked)?;
     let project = ctx.projects.set_kept_here(p.id, kept).map_err(refused)?;
+    ctx.shell.engine.pause_kept_jobs();
     rewrite(ctx, &ctx.projects.sources_of(p.id, None).map_err(refused)?);
     said(
         out,
@@ -248,6 +249,7 @@ pub fn add(
         .projects
         .add_documents(view.project.id, sources, collection)
         .map_err(refused)?;
+    ctx.shell.engine.pause_kept_jobs();
     for (id, name) in ids.iter().zip(names) {
         out.say(
             format!("added {}  {name}", short(id)),

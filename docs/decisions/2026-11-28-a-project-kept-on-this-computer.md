@@ -207,3 +207,21 @@ project kept nothing is asked. The engine's refusals are unchanged.
 Tests: `crates/engine/src/tests/kept.rs` (by bytes, by a frozen text, none once lifted) and
 `e2e/kept-choices.spec.ts` (New job given the kept project's file, and the same without the
 lock). The shell's command is first compiled by CI; untried in the packaged app.
+
+## Added 24 December: what is running when a project is kept
+
+The refusals were asked when work was made or started, so a job already running went on sending the
+documents of a project kept meanwhile, to its last page, and a preparation for the search by meaning
+to its last batch.
+
+- **A running job that Start would refuse now pauses** (`Engine::pause_kept_jobs`), its calls in
+  flight kept, as on any pause; Resume then says why it is refused. Both shells call it once a
+  project is kept, a job is tied to one, a file is added to one, or a project file that opens kept
+  is opened. A command run in a terminal while the app is open reaches the app's own jobs.
+- **A job in economy mode asks again after each wait for its batches**, which may take a day.
+- **A preparation for the search by meaning asks before each batch**; what it embedded is kept.
+- What had gone before is not recalled: no provider offers it for a call, and a batch out is
+  collected, since it is paid for.
+
+Tests: `engine` (`tests/kept.rs`, `tests/batch/ceiling.rs`, `meaning/tests.rs`) and `cli`
+(`tests/ipc.rs`, a command handed to the app).

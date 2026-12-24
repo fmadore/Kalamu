@@ -65,8 +65,9 @@ provider before: it refuses every such job, workflow, dictionary proposal, passa
 again, cross-interview synthesis, next-interview preparation brief, and search by meaning, and
 offers only the engines on this computer. A server at an address of this computer that you said
 leads to another computer counts as on a network here too. It recognises the project's documents by their links to
-the project and by their files' content. What was sent before the project was kept is not recalled
-from the provider. Keeping or lifting it sends nothing. The setting and the day it was set are
+the project and by their files' content. A job that is sending its documents when you keep it, or a
+preparation of its search by meaning, stops: what had already gone is not recalled
+from the provider, and its answers are kept. Keeping or lifting it sends nothing. The setting and the day it was set are
 kept in the job database, written into each result's `provenance.json`, and carried in a project
 saved to a file.
 
@@ -962,7 +963,9 @@ given release is the one dated for it in the repository.
   the document nor the project; a Word file's notes and text boxes are sent with its text; the logs
   and the diagnostics file can no longer hold a document's title or a stretch of an answer, which
   earlier versions could write there; a job deleted with `kalamu-cli` leaves the search index at
-  once, and the vectors made of a picture or a recording are removed with its document.
+  once, and the vectors made of a picture or a recording are removed with its document; keeping a
+  project on this computer also stops a job, or a preparation of the search by meaning, that is
+  sending its documents, which earlier versions let finish.
 - **23 December 2026 (OCR models for one script)**: adds three offline OCR models, for handwritten
   German, printed Arabic and printed Urdu, and Tesseract data for older Hebrew print, each
   downloaded when the user asks from a pinned repository on Hugging Face and verified by size and

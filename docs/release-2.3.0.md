@@ -80,6 +80,8 @@ Earlier versions have them too
   nothing is paid for again.
 - **The spending ceiling holds in the cheaper mode**: a job sends what the ceiling leaves room for,
   and the rest once that is back.
+- **Keep on this computer stops a job that is already sending** the project's files, and the
+  preparation of its search by meaning. Both went on to their end.
 - **Logs and the diagnostics file** can no longer hold a document's title or words from it.
 - **What you delete leaves the search**: a job deleted with `kalamu-cli` at once, and the vectors of
   a picture or a recording with its document.

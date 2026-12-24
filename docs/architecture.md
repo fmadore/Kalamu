@@ -294,6 +294,9 @@ entry true in the pull request that changes its crate.
   past its estimate. What is in flight, calls and the pieces batches hold, counted before
   anything more is sent (`in_flight.rs`), and room made for it by a run once only its batches hold
   it (`run/room.rs`).
+- A running job paused once Start would refuse it (`Engine::pause_if_refused`): its files kept on
+  this computer since, when a shell says so (`Engine::pause_kept_jobs`), and after each wait for its
+  batches.
 - A comparison made from finished work (`compare_with.rs`), its reference frozen from the
   earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each

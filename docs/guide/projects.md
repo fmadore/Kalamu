@@ -136,6 +136,8 @@ network, a university's included, are refused.
   when it refuses.
 - What was read before you locked the project stays as it was. A job you add to the project
   afterwards can no longer send anything once it is in the project.
+- A job that is sending the project's documents when you lock it pauses, and preparing the search by
+  meaning stops. What had already gone cannot be called back: its answers are kept.
 - A YouTube link in a kept project cannot be read, since only Gemini reads one.
 - Each result's `provenance.json` records that its project was kept, and since when. A project
   saved to a file opens kept on another computer.

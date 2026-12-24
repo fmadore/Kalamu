@@ -78,7 +78,8 @@ pub async fn archive_project(app: AppHandle, id: ProjectId, archived: bool) -> C
 
 /// Keeps the project on this computer, or lifts that (#282). Nothing is sent or read again;
 /// the provenance of its results already written says it, written again away from the
-/// command. The second place for the safety copies is told at once (#381).
+/// command. A job running now that would send its files elsewhere is paused. The second place
+/// for the safety copies is told at once (#381).
 #[tauri::command]
 pub async fn set_project_kept_here(
     app: AppHandle,
@@ -87,8 +88,10 @@ pub async fn set_project_kept_here(
     kept: bool,
 ) -> CmdResult<Project> {
     let projects = state.projects.clone();
+    let engine = state.engine.clone();
     let (project, sources) = super::off_thread(move || {
         let project = projects.set_kept_here(id, kept)?;
+        engine.pause_kept_jobs();
         let sources = projects.sources_of(id, None)?;
         Ok((project, sources))
     })

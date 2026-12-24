@@ -246,6 +246,72 @@ async fn a_key_refused_while_waiting_for_room_pauses_the_job() {
     assert!(matches!(hold(&e, &job), Some(JobHold::Ceiling { .. })));
 }
 
+/// A project is kept on this computer while one of its jobs waits for its batches: they are
+/// collected, and nothing more is sent.
+#[tokio::test]
+async fn a_job_whose_project_is_kept_while_its_batches_are_out_sends_no_more() {
+    let e = priced();
+    let projects = kalamu_projects::Projects::new(e.f.store.clone(), e.f.store.clone());
+    e.f.engine.set_source_documents(Arc::new(projects.clone()));
+    let project = projects
+        .create("Entretiens", "")
+        .unwrap_or_else(|e| panic!("{e}"));
+    e.batchy.working_polls.store(usize::MAX, Ordering::SeqCst);
+    let job = e.job(10, Pace::Economy);
+    projects
+        .link_job(project.id, job.id, None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    ceiling(&e, &job, Some(4.5 * PAGE));
+    let events = e.start_until_waiting(job.id, 2).await;
+    projects
+        .set_kept_here(project.id, true)
+        .unwrap_or_else(|e| panic!("{e}"));
+    e.batchy.working_polls.store(0, Ordering::SeqCst);
+    assert_eq!(e.finish(job.id, events).await, JobStatus::Paused);
+    assert_eq!(e.batchy.pages_sent(), vec![1, 2, 3, 4]);
+    let pieces = e.f.store.pieces(job.id).unwrap_or_default();
+    assert_eq!(
+        count(&pieces, PieceStatus::Done),
+        4,
+        "what came back is kept"
+    );
+    assert!(matches!(
+        e.f.engine.start(job.id),
+        Err(EngineError::KeptHere { .. })
+    ));
+}
+
+/// Consent withdrawn meanwhile stops the job the same way, saying which provider needs it.
+#[tokio::test]
+async fn a_job_whose_consent_is_withdrawn_while_its_batches_are_out_sends_no_more() {
+    let mut e = economy();
+    let (engine, consents) = asking_engine(
+        e.f.store.clone(),
+        vec![e.batchy.clone()],
+        kalamu_catalog::Catalog::bundled(),
+        EngineConfig {
+            batch_poll: Duration::from_millis(10),
+            ..test_config(e.f.dir.path())
+        },
+    );
+    e.f.engine = engine;
+    price(&e.f.engine, by_the_page());
+    e.batchy.working_polls.store(usize::MAX, Ordering::SeqCst);
+    let job = e.job(10, Pace::Economy);
+    ceiling(&e, &job, Some(4.5 * PAGE));
+    let events = e.start_until_waiting(job.id, 2).await;
+    consents.only(&[]);
+    e.batchy.working_polls.store(0, Ordering::SeqCst);
+    assert_eq!(e.finish(job.id, events).await, JobStatus::Paused);
+    assert_eq!(e.batchy.pages_sent(), vec![1, 2, 3, 4]);
+    assert_eq!(
+        hold(&e, &job),
+        Some(JobHold::NoConsent {
+            provider: ProviderId::new("batchy")
+        })
+    );
+}
+
 /// An engine with a second provider beside the one that batches, at `pricing`, and a job
 /// comparing the two over `pages` pages in economy mode.
 fn compared(

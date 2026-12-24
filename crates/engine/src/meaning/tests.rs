@@ -544,6 +544,29 @@ async fn a_project_kept_on_this_computer_sends_neither_its_text_nor_a_question_e
     ));
 }
 
+/// The project is kept while its text is being prepared: what was embedded is kept, and the next
+/// batch is not sent.
+#[tokio::test]
+async fn a_project_kept_while_its_text_is_prepared_sends_no_more_of_it() {
+    let f = fixture(6);
+    let projects = kalamu_projects::Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    f.choose("cloud");
+    f.meaning.consent(f.project).unwrap();
+    let project = f.project;
+    f.cloud.after_call(move |_| {
+        projects.set_kept_here(project, true).unwrap();
+    });
+    let refused = f.prepare().await.err().unwrap();
+    assert_eq!(refused.code(), "project.kept_here");
+    assert_eq!(f.cloud.calls().len(), 1);
+    let runs = f.store.embedding_runs(f.project).unwrap();
+    assert_eq!(runs[0].state, EmbeddingRunState::Failed);
+    assert_eq!(runs[0].chunks, 2, "what was embedded is kept");
+}
+
 #[tokio::test]
 async fn consent_for_now_lets_one_run_send_and_is_never_recorded() {
     let f = fixture(3);

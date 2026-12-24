@@ -153,7 +153,8 @@ pub fn save_project_file(
 /// Opens the file at `path` as a new project; refused before anything is written when the
 /// data folder's disk (`data`) would keep less than the room every job keeps once the file's
 /// contents are in. The jobs it brings then take file names that neither another job kept here
-/// nor a file of the researcher's has.
+/// nor a file of the researcher's has. A project that opens kept on this computer pauses a job
+/// running now that would send one of its files elsewhere.
 pub fn open_project_file(
     archive: &dyn ProjectArchive,
     engine: &Engine,
@@ -169,6 +170,7 @@ pub fn open_project_file(
     engine
         .settle_opened(&opened.job_ids)
         .map_err(ProjectFileError::Store)?;
+    engine.pause_kept_jobs();
     Ok(opened)
 }
 

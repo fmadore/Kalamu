@@ -626,6 +626,43 @@ async fn a_job_deleted_by_a_handed_command_leaves_the_apps_search_index() {
     assert!(super::project_search::indexed(&f.data()).is_empty());
 }
 
+/// A project kept on this computer from a terminal, or a job tied to one that is, stops the job
+/// the app is running on its files, which would have gone on sending them.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_handed_command_that_keeps_a_project_pauses_the_apps_running_job() {
+    let (f, _server, engine, _host) = start_live_with_host(Duration::from_millis(100)).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let work = f.dir.path().to_path_buf();
+    let handed = async |args: &[&str]| {
+        let (_, err, code) = send_command(endpoint.port, &endpoint.token, args, &work).await;
+        assert_eq!(code, Some(0), "{args:?}: {err}");
+    };
+    handed(&["projects", "new", "Letters"]).await;
+    for (name, pages, link_first) in [("a.pdf", 60, true), ("b.pdf", 61, false)] {
+        let pdf = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        std::fs::write(work.join(name), pdf).unwrap();
+        let args = ["run", "--pipeline", "letters", name, "--out", "out"];
+        let run = send_command(endpoint.port, &endpoint.token, &args, &work);
+        let keep = async {
+            let job = loop {
+                let jobs = engine.jobs().unwrap();
+                match jobs.iter().find(|j| j.status == JobStatus::Running) {
+                    Some(job) => break job.id.to_string(),
+                    None => tokio::time::sleep(Duration::from_millis(5)).await,
+                }
+            };
+            if link_first {
+                handed(&["projects", "link", "letters", &job]).await;
+                handed(&["projects", "keep", "letters"]).await;
+            } else {
+                handed(&["projects", "link", "letters", &job]).await;
+            }
+        };
+        let ((_, _, code), ()) = tokio::join!(run, keep);
+        assert_eq!(code, Some(Code::Paused.number()), "{name}");
+    }
+}
+
 /// `copies second-place` handed to the app tells it what became of the copy, and that the place
 /// was given up: Settings in the open window would otherwise show the launch's answer.
 #[tokio::test(flavor = "multi_thread")]

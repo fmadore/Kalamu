@@ -1468,7 +1468,9 @@ analysed, compared. A **project** keeps it together
   project, by its bytes (the same file wherever it lies, however the job was made), and through
   every text frozen from its results; a job of a kept and an open project's documents is
   refused. A job linked to a kept project after it was made can no longer send; what was read
-  before the lock stays. *Lift the lock* asks first and says what it means. The lock is
+  before the lock stays. A job sending a project's documents when it is kept pauses, the calls in
+  flight kept, and a preparation for the search by meaning stops after the batch in flight.
+  *Lift the lock* asks first and says what it means. The lock is
   recorded in each document's `provenance.json` (`kept_here`, since when) and in a saved
   project file, which opens kept. A YouTube link in a kept project cannot be read, since only
   Gemini reads one; the model list's refresh sends nothing of a project and is unchanged.

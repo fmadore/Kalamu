@@ -1,7 +1,8 @@
 //! A project's ties to jobs (a job's files attached as documents, a preferred result, a job
 //! linked or detached) and its review list (the queue, a sample of it, results set aside, the
 //! list exported). Organising only: none of these calls a model or changes a result; a change
-//! to what a result's provenance names writes it again (`projects::refresh_provenance`).
+//! to what a result's provenance names writes it again (`projects::refresh_provenance`), and a
+//! running job tied to a project kept on this computer is paused if it sends its files elsewhere.
 
 use kalamu_core::{
     CollectionId, DocumentId, JobId, ProjectId, ReviewQueue, SampleSpec, SetupId, SourceId, Task,
@@ -58,6 +59,7 @@ pub async fn attach_job(
 ) -> CmdResult<Vec<DocumentId>> {
     super::with_state(app, move |state| {
         let documents = state.projects.attach(project, job, &choices, collection)?;
+        state.engine.pause_kept_jobs();
         refresh_job(state, job);
         Ok(documents)
     })
@@ -74,6 +76,7 @@ pub async fn link_job(
 ) -> CmdResult<Vec<DocumentId>> {
     super::with_state(app, move |state| {
         let documents = state.projects.link_job(project, job, collection)?;
+        state.engine.pause_kept_jobs();
         // A job already run, added from its menu; one just created has written nothing yet.
         refresh_job(state, job);
         Ok(documents)
@@ -94,6 +97,7 @@ pub async fn link_jobs(
     let engine = state.engine.clone();
     let (documents, sources) = super::off_thread(move || {
         let documents = projects.link_jobs(project, &jobs, collection)?;
+        engine.pause_kept_jobs();
         let sources: Vec<(JobId, SourceId)> = jobs
             .iter()
             .flat_map(|job| sources_of_job(&engine, *job))

@@ -158,6 +158,9 @@ université, sont refusés.
   et ceux d’un autre projet est refusé. Rien n’est envoyé quand Kalamu refuse.
 - Ce qui a été lu avant que le projet soit gardé reste tel quel. Un traitement ajouté au projet
   ensuite ne peut plus rien envoyer une fois dans le projet.
+- Un traitement en train d’envoyer les documents du projet quand vous le gardez se met en pause, et
+  la préparation de la recherche par le sens s’arrête. Ce qui était déjà parti ne peut pas être
+  rappelé : les réponses reçues sont conservées.
 - Un lien YouTube dans un projet gardé ne peut pas être lu, car seul Gemini les lit.
 - Le `provenance.json` de chaque résultat indique que son projet était gardé, et depuis quand.
   Un projet enregistré dans un fichier s’ouvre gardé sur un autre ordinateur.

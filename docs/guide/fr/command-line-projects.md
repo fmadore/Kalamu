@@ -104,7 +104,8 @@ kalamu-cli projects lift-lock entretiens
 `keep` fait ce que fait **Garder sur cet ordinateur**
 ([Projets](projects.md#garder-un-projet-sur-cet-ordinateur)) : désormais, les documents du projet ne
 sont lus que par des moteurs de cet ordinateur, et chaque commande refuse le travail qui les
-enverrait ailleurs (code `5`), y compris pour les traitements déjà liés. Rien n’est envoyé ni relu ;
+enverrait ailleurs (code `5`), y compris pour les traitements déjà liés. Un traitement que
+l’application ouverte exécute sur eux se met en pause. Rien n’est envoyé ni relu ;
 le `provenance.json` de ses résultats déjà écrits est réécrit pour le dire. `lift-lock` fait ce que
 fait **Lever le verrou**.
 

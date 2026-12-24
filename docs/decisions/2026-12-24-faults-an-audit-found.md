@@ -49,6 +49,8 @@ else is trusted too far are fixed in 2.3.0; the others are in issues
   with a button to replace it everywhere. A translation's glossary goes on finding its terms as
   before, since they are part of a page's cache key
   ([#581](https://github.com/fmadore/Kalamu/issues/581)).
+- **Keeping a project on this computer stops what is sending its files**: recorded with
+  [the lock](2026-11-28-a-project-kept-on-this-computer.md).
 - **A log line is never handed a document's words or title.** A test reads every log line in the
   code. The diagnostics file cuts them out of the lines earlier versions wrote.
 - **What is deleted leaves the search with it.** A job deleted with `kalamu-cli` leaves the index at

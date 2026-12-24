@@ -73,6 +73,7 @@ impl Engine {
             stop_for(run.control, run.job.id, message);
             run.stop.finish_in_flight();
         }
-        Ok(())
+        // A batch may take a day: what comes next is sent only if the job could start now.
+        self.pause_if_refused(run.job.id)
     }
 }

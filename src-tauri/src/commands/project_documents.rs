@@ -50,7 +50,8 @@ pub async fn delete_collection(
     .await
 }
 
-/// Files inspected by `inspect_files`, added as documents.
+/// Files inspected by `inspect_files`, added as documents. Into a project kept on this
+/// computer, a job running now that would send one of them elsewhere is paused.
 #[tauri::command]
 pub async fn add_documents(
     app: AppHandle,
@@ -59,7 +60,9 @@ pub async fn add_documents(
     collection: Option<CollectionId>,
 ) -> CmdResult<Vec<DocumentId>> {
     super::with_state(app, move |state| {
-        Ok(state.projects.add_documents(project, sources, collection)?)
+        let documents = state.projects.add_documents(project, sources, collection)?;
+        state.engine.pause_kept_jobs();
+        Ok(documents)
     })
     .await
 }
