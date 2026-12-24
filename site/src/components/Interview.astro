@@ -1,11 +1,10 @@
 ---
 // A short recording with its transcript: choose a line to hear it, as in the review. The sound is
 // fetched only when a visitor asks for it.
-import { LOUDNESS, RECORDING, SPEAKERS, TURNS } from '../../data/interview.ts';
-import type { home } from '../../copy/en/home.ts';
+import { LOUDNESS, RECORDING, SPEAKERS, TURNS } from '../data/interview.ts';
 
 interface Props {
-	words: (typeof home)['sources']['interviews'];
+	words: { play: string; pause: string; from: (time: string) => string };
 }
 
 const { words } = Astro.props;

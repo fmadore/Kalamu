@@ -41,3 +41,47 @@ export const LOUDNESS = [
 	15, 2, 2, 2, 45, 51, 34, 43, 8, 41, 25, 50, 63, 44, 49, 38, 42, 53, 54, 55, 36, 52, 50, 49, 23, 2,
 	2, 2, 2, 2
 ];
+
+/** One theme of the interview's analysis, as a model gave it with a researcher's guide of two
+ * themes: the guide's screenshots show it (docs/guide/images/{en,fr}/interview-review.png). */
+export const THEME = {
+	en: {
+		name: 'Printing and typesetting',
+		summary:
+			'Sawadogo explains that headlines were composed by hand letter by letter while body text was set using a linotype machine, with the whole team working until midnight on Thursdays for the Friday morning edition.',
+		quotations: [
+			{
+				at: 9,
+				text: 'Je suis entré au journal Le Réveil en 1982 à Ouagadougou comme apprenti typographe.'
+			},
+			{ at: 26, text: TURNS[3]!.text }
+		]
+	},
+	fr: {
+		name: 'L’atelier et la composition',
+		summary:
+			'L’interviewé décrit la composition manuelle des titres, l’utilisation de la linotype pour le texte courant et le bouclage du jeudi soir jusqu’à minuit.',
+		quotations: [{ at: 26, text: TURNS[3]!.text }]
+	}
+} as const;
+
+/** The second turn, cut where a name is replaced and where a detail still points to its speaker:
+ * the replacements are what the dictionary's rule gives (crates/dictionary), the details are
+ * marked by hand. */
+export const PSEUDONYMISED: (
+	string | { name: string; kind: 'person' | 'organisation' | 'place' } | { detail: string }
+)[] = [
+	"Bonjour. Je m'appelle ",
+	{ name: 'Adama Sawadogo', kind: 'person' },
+	'. Je suis entré au journal ',
+	{ name: 'Le Réveil', kind: 'organisation' },
+	' ',
+	{ detail: 'en 1982' },
+	' à ',
+	{ name: 'Ouagadougou', kind: 'place' },
+	' comme ',
+	{ detail: 'apprenti typographe' },
+	'. ',
+	{ detail: "J'avais 17 ans" },
+	'.'
+];

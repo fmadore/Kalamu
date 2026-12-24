@@ -9,9 +9,11 @@ interface Props {
 	alt: string;
 	sizes: string;
 	widths?: number[];
+	/** Shown whole on a phone too: a detail of the window, not the window. */
+	detail?: boolean;
 }
 
-const { light, dark, alt, sizes, widths = [720, 1080, 1480, 2120, 2720] } = Astro.props;
+const { light, dark, alt, sizes, widths = [720, 1080, 1480, 2120, 2720], detail } = Astro.props;
 const fits = (source: ImageMetadata): number[] => [
 	...new Set(widths.map((width) => Math.min(width, source.width)))
 ];
@@ -20,7 +22,7 @@ const set = async (source: ImageMetadata, format: 'avif' | 'webp') =>
 const plain = await getImage({ src: light, format: 'webp', width: Math.min(1480, light.width) });
 ---
 
-<picture class="screen">
+<picture class:list={['screen', { detail }]}>
 	{dark && (
 		<>
 			<source
@@ -59,7 +61,7 @@ const plain = await getImage({ src: light, format: 'webp', width: Math.min(1480,
 
 	/* On a phone the whole window would be too small to read: its text pane shows instead. */
 	@media (max-width: 40rem) {
-		.screen img {
+		.screen:not(.detail) img {
 			aspect-ratio: 5 / 6;
 			object-fit: cover;
 			object-position: 100% 0;

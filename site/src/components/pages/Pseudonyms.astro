@@ -1,0 +1,143 @@
+---
+// One turn of an interview and its pseudonymised copy: the names Kalamu replaced, as the app marks
+// them, and what still points to the speaker.
+import { PSEUDONYMISED } from '../../data/interview.ts';
+
+interface Props {
+	words: {
+		transcript: string;
+		copy: string;
+		table: string;
+		replacements: Record<'person' | 'organisation' | 'place', string>;
+		caption: string;
+	};
+}
+
+const { words } = Astro.props;
+const names = PSEUDONYMISED.filter((part) => typeof part !== 'string' && 'name' in part);
+---
+
+<figure class="pseudonyms">
+	<div>
+		<h3>{words.transcript}</h3>
+		<p class="text" lang="fr">
+			{PSEUDONYMISED.map((part) =>
+				typeof part === 'string' ? part : 'name' in part ? part.name : part.detail
+			)}
+		</p>
+	</div>
+	<div>
+		<h3>{words.copy}</h3>
+		<p class="text" lang="fr">
+			{PSEUDONYMISED.map((part) =>
+				typeof part === 'string' ? (
+					part
+				) : 'name' in part ? (
+					<span class="replaced">{words.replacements[part.kind]}</span>
+				) : (
+					<mark>{part.detail}</mark>
+				)
+			)}
+		</p>
+	</div>
+	<div class="table">
+		<h3 id="replacements">{words.table}</h3>
+		<table aria-labelledby="replacements">
+			<tbody>
+				{names.map((part) => (
+					<tr>
+						<th scope="row" lang="fr">
+							{part.name}
+						</th>
+						<td>{words.replacements[part.kind]}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<figcaption set:html={words.caption} />
+</figure>
+
+<style>
+	.pseudonyms {
+		display: grid;
+		border: 1px solid var(--line-strong);
+		background: var(--raised);
+	}
+
+	.pseudonyms > div {
+		padding: 1.25rem 1.5rem 1.5rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	h3 {
+		color: var(--secondary);
+		font: 500 0.9375rem/1.4 var(--sans);
+	}
+
+	.text {
+		margin-top: 0.75rem;
+		font: 400 1.125rem/1.75 var(--serif);
+	}
+
+	/* As the app marks a name it replaced. */
+	.replaced {
+		padding: 0 2px;
+		border-radius: 3px;
+		background: var(--hand-wash);
+	}
+
+	mark {
+		padding: 0.05em 2px;
+		border-radius: 2px;
+		background: var(--marker);
+		color: var(--on-marker);
+	}
+
+	.table {
+		background: var(--quiet);
+	}
+
+	table {
+		width: 100%;
+		margin-top: 0.5rem;
+		border-collapse: collapse;
+		font: 400 1rem/1.5 var(--serif);
+	}
+
+	th,
+	td {
+		padding: 0.4375rem 0;
+		border-bottom: 1px solid var(--line);
+		font-weight: 400;
+		text-align: left;
+	}
+
+	th {
+		padding-right: 1.25rem;
+	}
+
+	tr:last-child > * {
+		border-bottom: 0;
+	}
+
+	figcaption {
+		padding: 0.875rem 1.5rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	@media (min-width: 60rem) {
+		.pseudonyms {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 20rem);
+		}
+
+		.pseudonyms > div + div {
+			border-left: 1px solid var(--line);
+		}
+
+		figcaption {
+			grid-column: 1 / -1;
+		}
+	}
+</style>
