@@ -27,7 +27,35 @@ use crate::batch::{self, Answer, Body};
 use crate::http::{send_json, upload_timeout};
 
 impl OpenAi {
+    /// Uploads the requests and makes the batch in one step, for a caller that records nothing
+    /// in between.
     pub(super) async fn submit(
+        &self,
+        key: &ApiKey,
+        requests: &[(String, ProcessRequest<'_>)],
+    ) -> Result<String, ProviderError> {
+        let file_id = self.upload_requests(key, requests).await?;
+        let created = self.create(key, &file_id).await;
+        if created.is_err() {
+            // No batch will name the file: it is deleted now, or it would stay in the account's
+            // storage with the pages it holds. Should the batch have been made all the same
+            // (a request timed out), it then fails to start instead of being billed unread.
+            if let Err(err) = batch::delete_file(&self.client, &self.base_url, key, &file_id).await
+            {
+                tracing::warn!(
+                    provider = "openai",
+                    %file_id,
+                    error = %err,
+                    "could not delete orphan batch file"
+                );
+            }
+        }
+        created
+    }
+
+    /// Uploads the requests as a file and returns its id, which the batch is made from
+    /// ([`OpenAi::create`]).
+    pub(super) async fn upload_requests(
         &self,
         key: &ApiKey,
         requests: &[(String, ProcessRequest<'_>)],
@@ -62,28 +90,19 @@ impl OpenAi {
                 ),
         )
         .await?;
-        let file_id = uploaded
+        uploaded
             .get("id")
             .and_then(Value::as_str)
-            .ok_or_else(|| ProviderError::Other("OpenAI gave the batch file no id".into()))?;
-        let created = self.create(key, file_id).await;
-        if created.is_err() {
-            // No batch will name the file: it is deleted now, or it would stay in the account's
-            // storage with the pages it holds. Should the batch have been made all the same
-            // (a request timed out), it then fails to start instead of being billed unread.
-            if let Err(err) = batch::delete_file(&self.client, &self.base_url, key, file_id).await {
-                tracing::warn!(
-                    provider = "openai",
-                    file_id,
-                    error = %err,
-                    "could not delete orphan batch file"
-                );
-            }
-        }
-        created
+            .map(str::to_string)
+            .ok_or_else(|| ProviderError::Other("OpenAI gave the batch file no id".into()))
     }
 
-    async fn create(&self, key: &ApiKey, file_id: &str) -> Result<String, ProviderError> {
+    /// Makes a batch from the requests' uploaded file.
+    pub(super) async fn create(
+        &self,
+        key: &ApiKey,
+        file_id: &str,
+    ) -> Result<String, ProviderError> {
         let created = send_json(
             self.client
                 .post(format!("{}/batches", self.base_url))

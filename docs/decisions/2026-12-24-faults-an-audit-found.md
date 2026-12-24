@@ -77,6 +77,17 @@ else is trusted too far are fixed in 2.3.0; the others are in issues
 
 - **A job in economy mode keeps to its ceiling**: recorded with
   [the rest of spending](2026-11-28-spending.md).
+- **A batch is sent again only where none can exist**: after a refusal for the rate, a connection
+  never made, or an upload cut short. The request for the batch itself, left without an answer, may
+  have made it, and a second would pay twice. A connection lost pauses the job, as it does for any
+  call: the pages of a batch failed instead.
+- **A batch nobody will read is stopped at its provider.** One given up on was left there, billed
+  and never collected; so was one whose job was deleted while it was on its way, of which Kalamu
+  kept no record at all. A deleted job's batch now keeps its record apart, where only files still to
+  delete were kept, until the provider has stopped it, at the next launch if it does not answer now.
+- **A server's error passes whatever its number**: every code from 500 up is tried again but 501 and
+  505, which say that the service will never do what it is asked. Only the codes known by name were,
+  so one of Cloudflare's own, met once while a batch was waited for, gave the batch up.
 
 ## Consequences
 

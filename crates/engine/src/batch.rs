@@ -88,7 +88,8 @@ impl Engine {
     }
 }
 
-pub(super) fn waiting(batch: &BatchRecord, finished: u32) -> ProgressEvent {
+/// `rest_waits`: pieces of the job are sent only once its batches are back.
+pub(super) fn waiting(batch: &BatchRecord, finished: u32, rest_waits: bool) -> ProgressEvent {
     ProgressEvent::BatchWaiting {
         job_id: batch.job_id,
         setup_id: batch.setup_id,
@@ -96,6 +97,7 @@ pub(super) fn waiting(batch: &BatchRecord, finished: u32) -> ProgressEvent {
         finished,
         submitted_at: batch.submitted_at,
         due_by: Timestamp(batch.submitted_at.0 + BATCH_WINDOW_MS),
+        rest_waits,
     }
 }
 

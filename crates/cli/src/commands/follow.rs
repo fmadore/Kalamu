@@ -20,6 +20,20 @@ pub(crate) enum Begin {
     Retry,
 }
 
+/// What a batch waited for says: its size, and when the job's other pieces wait for it, that
+/// they do.
+pub(crate) fn batch_words(pieces: u32, rest_waits: bool) -> String {
+    let others = if rest_waits {
+        "; the job's other pieces wait until these are back: sent now, they could cost more than \
+         it may spend"
+    } else {
+        ""
+    };
+    format!(
+        "{pieces} piece(s) sent to the provider's batch service: waiting for its answer{others}"
+    )
+}
+
 /// Starts the job (its failed pieces put back first, for [`Begin::Retry`]) and writes its
 /// progress until it ends; Ctrl+C pauses it, waits for the pieces in flight to finish (Ctrl+C
 /// again stops them at once), and ends with [`Code::Interrupted`].
@@ -133,9 +147,9 @@ pub(crate) async fn follow(
                 let file = files.get(&source_id).map_or("?", String::as_str);
                 out.note(format!("{file}: {error}"));
             }
-            ProgressEvent::BatchWaiting { pieces, .. } => out.note(format!(
-                "{pieces} piece(s) sent to the provider's batch service: waiting for its answer"
-            )),
+            ProgressEvent::BatchWaiting {
+                pieces, rest_waits, ..
+            } => out.note(batch_words(pieces, rest_waits)),
             ProgressEvent::JobFinished { status, .. } => break status,
             _ => {}
         }

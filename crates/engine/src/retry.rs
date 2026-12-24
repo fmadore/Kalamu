@@ -20,8 +20,9 @@
 //! The loop that asks the policy is written once too ([`send`]): each path says, through
 //! [`Call`], what an attempt is and what it does of a failure.
 //!
-//! A batch's submission keeps its own rule (`batch/send.rs`): only a refusal for the rate is
-//! sent again, because a request that timed out may have made the batch, and a second would
+//! A batch's submission keeps its own rule (`batch/send.rs`): it is sent again only where no
+//! batch can have been made (a refusal for the rate, a connection never made, an upload cut
+//! short), because a request for the batch that timed out may have made it, and a second would
 //! pay twice.
 
 use std::time::Duration;

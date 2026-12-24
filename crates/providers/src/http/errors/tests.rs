@@ -37,6 +37,34 @@ fn errors_are_sorted_by_what_to_do_next() {
     assert!(!status_error(StatusCode::BAD_REQUEST, None, "bad", "Mistral").is_retryable());
 }
 
+/// Cloudflare's own codes (520 to 527, 530), sent while the service behind it is slow or down,
+/// pass like a 503, and so does a code nobody knows: one met while a batch was waited for gave the
+/// batch up. A service that does not do what it is asked will not do it later.
+#[test]
+fn a_server_s_failure_passes_whatever_its_code() {
+    let said = |code: u16| {
+        let status = StatusCode::from_u16(code).unwrap_or_default();
+        status_error(status, None, "<html>Error</html>", "Claude")
+    };
+    for code in (520..=527).chain([500, 502, 503, 504, 507, 529, 530, 599]) {
+        assert!(
+            matches!(said(code), ProviderError::Transient(_)),
+            "{code}: {:?}",
+            said(code)
+        );
+    }
+    assert_eq!(
+        said(520),
+        ProviderError::Transient("Claude could not answer the request (520).".into())
+    );
+    for code in [501, 505] {
+        assert!(
+            matches!(said(code), ProviderError::InvalidRequest(_)),
+            "{code}"
+        );
+    }
+}
+
 /// The page Mistral answered an inline batch of two photographed pages with (1.10.0-rc2),
 /// shortened.
 const DJANGO_400: &str = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <title>Bad Request \

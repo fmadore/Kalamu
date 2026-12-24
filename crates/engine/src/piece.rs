@@ -17,6 +17,8 @@ use crate::{Engine, EngineError};
 
 mod call;
 
+pub(crate) use call::UNREACHABLE_IN_A_ROW;
+
 /// What a call reads: a piece still to cut from its source, or an input already made (a table
 /// of contents' pages, gathered for its second step).
 pub(crate) enum Input {

@@ -828,7 +828,7 @@ fn batches_are_kept_with_their_job_and_survive_startup() -> Result<(), StoreErro
     batch.remote_id = Some("batches/123".into());
     batch.phase = BatchPhase::Waiting;
     store.put_batch(&batch)?;
-    assert_eq!(store.batches(job.id)?, vec![batch]);
+    assert_eq!(store.batches(job.id)?, vec![batch.clone()]);
 
     // A piece waiting at the provider is not lost work: it stays submitted.
     store.mark_running_as_interrupted()?;
@@ -836,10 +836,30 @@ fn batches_are_kept_with_their_job_and_survive_startup() -> Result<(), StoreErro
 
     store.delete_job(job.id)?;
     assert!(store.batches(job.id)?.is_empty());
-    assert!(
-        store.batch_leftovers()?.is_empty(),
-        "a waiting batch has nothing to delete yet"
+    assert_eq!(
+        store.batch_leftovers()?,
+        vec![batch],
+        "the provider is still answering it: kept, to be stopped there"
     );
+    Ok(())
+}
+
+/// A batch never sent leaves nothing behind its job, unless files were uploaded for it.
+#[test]
+fn a_deleted_job_s_unsent_batch_is_kept_for_the_files_it_uploaded() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let job = job();
+    store.create_job(&job)?;
+    let mut unsent = ended_batch(&job, "b1", None);
+    unsent.phase = BatchPhase::Sending;
+    unsent.remote_id = None;
+    let mut uploading = unsent.clone();
+    uploading.id = "b2".into();
+    uploading.uploaded = vec!["file-in".into()];
+    store.put_batch(&unsent)?;
+    store.put_batch(&uploading)?;
+    store.delete_job(job.id)?;
+    assert_eq!(store.batch_leftovers()?, vec![uploading]);
     Ok(())
 }
 

@@ -231,7 +231,8 @@ impl Engine {
         });
 
         // A translation's glossary is sent page by page, each with the terms it holds.
-        let glossed = self.glossed(job, &opened, &plan, lines.clone()).await?;
+        let pieces = |setup| plan.for_setup(setup).to_vec();
+        let glossed = self.glossed(job, &opened, pieces, lines.clone()).await?;
         let mut work = self.record_pieces_quoting(
             job,
             run.setups,

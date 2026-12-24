@@ -116,6 +116,31 @@ async fn a_batch_holds_only_the_pages_its_jobs_ceiling_leaves_room_for() {
     assert!((cost(&e, &job) - 10.0 * PAGE).abs() < 1e-9);
 }
 
+/// Whether each batch waited for, in the events heard so far, says that the rest of its job
+/// waits for it.
+fn rest_waits(events: &mut tokio::sync::broadcast::Receiver<ProgressEvent>) -> Vec<bool> {
+    let mut said = Vec::new();
+    loop {
+        match events.try_recv() {
+            Ok(ProgressEvent::BatchWaiting { rest_waits, .. }) => said.push(rest_waits),
+            Ok(_) | Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => {}
+            Err(_) => return said,
+        }
+    }
+}
+
+/// A job whose pages are all with the provider has nothing else to wait for them.
+#[tokio::test]
+async fn a_job_sent_whole_says_nothing_of_a_rest() {
+    let e = priced();
+    e.batchy.working_polls.store(3, Ordering::SeqCst);
+    let mut events = e.f.engine.subscribe();
+    let job = e.job(4, Pace::Economy);
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    let said = rest_waits(&mut events);
+    assert!(!said.is_empty() && !said.contains(&true), "{said:?}");
+}
+
 /// The room a batch leaves by costing less than its estimate is used by the next one: a job
 /// whose real cost stays under its ceiling is finished, not paused at what it was estimated to
 /// cost.
@@ -140,10 +165,15 @@ async fn nothing_more_is_sent_while_the_batches_out_fill_the_ceiling() {
     e.batchy.working_polls.store(usize::MAX, Ordering::SeqCst);
     let job = e.job(10, Pace::Economy);
     ceiling(&e, &job, Some(4.5 * PAGE));
-    let events = e.start_until_waiting(job.id, 2).await;
+    let mut events = e.start_until_waiting(job.id, 2).await;
     a_while().await;
     assert_eq!(e.batchy.pages_sent(), vec![1, 2, 3, 4]);
     assert_eq!(*e.f.engine.awake().borrow(), 0, "the computer may sleep");
+    assert_eq!(
+        rest_waits(&mut events).last(),
+        Some(&true),
+        "the job's page says that its other pages wait"
+    );
     e.f.engine.pause(job.id);
     assert_eq!(e.finish(job.id, events).await, JobStatus::Paused);
     assert_eq!(

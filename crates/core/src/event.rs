@@ -57,6 +57,9 @@ pub enum ProgressEvent {
         submitted_at: Timestamp,
         /// The latest the provider promises to answer by.
         due_by: Timestamp,
+        /// The job's other pieces wait for its batches: sent now, they could pass a spending
+        /// limit.
+        rest_waits: bool,
     },
     /// The job was paused, by the researcher or by Kalamu: nothing new starts, and the pieces
     /// in flight are finished and kept before it ends as paused. Pause asked again stops them

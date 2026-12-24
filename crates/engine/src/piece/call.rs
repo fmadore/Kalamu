@@ -18,7 +18,7 @@ use crate::{Engine, EngineError};
 /// Calls to a provider that could not connect, in a row and across all its calls, after which
 /// a job pauses until a request passes again: a network that dropped or a computer just woken
 /// fails them all, where one alone may be a hiccup.
-const UNREACHABLE_IN_A_ROW: u32 = 3;
+pub(crate) const UNREACHABLE_IN_A_ROW: u32 = 3;
 
 impl Engine {
     /// One call with its retries, at the provider's pace ([`crate::gate`]): a refusal for the

@@ -209,6 +209,8 @@ export const jobs: Messages['jobs'] = {
 		`Mis en pause par Kalamu : ${folder ? `le disque qui contient ${folder}` : 'le disque qui contient les données de Kalamu'} est ${free ? `trop plein pour travailler (${free} libres)` : 'plein'}. Libérez de la place, puis Reprendre. Les segments terminés sont enregistrés ; Paramètres › Stockage montre ce que Kalamu garde.`,
 	waitingNotice: (n: number, due: string) =>
 		`${n === 1 ? '1 segment est' : `${n} segments sont`} au service de traitement par lots du fournisseur, avec une réponse au plus tard le ${due}. Kalamu peut être fermé entre-temps : il récupère les réponses à sa prochaine ouverture.`,
+	restWaits:
+		'Les autres segments du traitement attendent leur retour : envoyés maintenant, ils pourraient coûter plus que ce qu’il peut dépenser.',
 	heldNotice: (n: number) =>
 		`${n === 1 ? '1 segment est' : `${n} segments sont`} encore au service de traitement par lots du fournisseur. Reprenez pour récupérer les réponses ; rien n’est envoyé ni payé deux fois.`,
 	pace: 'Rapidité',

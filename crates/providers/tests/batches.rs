@@ -300,6 +300,71 @@ async fn openai_uploads_a_jsonl_file_and_reads_the_output_and_error_files() {
     assert!(matches!(answers[1].1, Err(ProviderError::Transient(_))));
 }
 
+/// Sent by the engine, OpenAI's requests are uploaded and told to the batch's record first; the
+/// batch is then made from the file. An upload cut short made no batch, and one whose batch gets no
+/// answer is left to the record to delete.
+#[tokio::test]
+async fn openai_uploads_its_requests_before_it_makes_the_batch() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/files"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(serde_json::json!({ "id": "file-in" })),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/batches"))
+        .and(body_partial_json(
+            serde_json::json!({ "input_file_id": "file-in" }),
+        ))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(serde_json::json!({ "id": "batch_1" })),
+        )
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/batches"))
+        .respond_with(ResponseTemplate::new(522))
+        .with_priority(10)
+        .mount(&server)
+        .await;
+    let openai = OpenAi::with_base_url(client(), &server.uri());
+    let key = ApiKey::new("k");
+    let (pages, langs, opts) = ([page(1)], LanguageChoice::Auto, SetupOptions::default());
+    let batch = requests("gpt-6-luna", &pages, &langs, &opts);
+    let log = UploadList::default();
+    assert_eq!(
+        openai.upload_batch(&key, &batch, &log).await,
+        Ok(Some("file-in".to_string()))
+    );
+    assert_eq!(log.files(), ["file-in"]);
+    let paths = |sent: Vec<wiremock::Request>| -> Vec<String> {
+        sent.iter()
+            .map(|r| format!("{} {}", r.method, r.url.path()))
+            .collect()
+    };
+    assert_eq!(
+        paths(server.received_requests().await.unwrap_or_default()),
+        ["POST /files"],
+        "no batch asked for yet"
+    );
+    assert_eq!(
+        openai.submit_uploaded_batch(&key, "file-in", &batch).await,
+        Ok("batch_1".to_string())
+    );
+    assert!(matches!(
+        openai.submit_uploaded_batch(&key, "file-in", &batch).await,
+        Err(ProviderError::Transient(_))
+    ));
+    assert_eq!(
+        paths(server.received_requests().await.unwrap_or_default()),
+        ["POST /files", "POST /batches", "POST /batches"],
+        "the file uploaded once, and deleted by whoever recorded it"
+    );
+}
+
 /// Gemini's batches are written item by item into the body that is sent: still one JSON
 /// document of the documented shape, each request under its id, sent as JSON.
 #[tokio::test]
