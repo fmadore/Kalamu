@@ -39,4 +39,10 @@ uploaded: Array<string>,
  * requests name (a transcription's recordings). `None` until that file is uploaded: a
  * batch tried again after a rate limit is made from it without uploading anything again.
  */
-requests_file: string | null, };
+requests_file: string | null, 
+/**
+ * What the batch was estimated to cost when it was sent, counted against the ceilings
+ * until its answers come back, after a restart too. `None` when it could not be
+ * estimated, and for a batch sent before Kalamu recorded it.
+ */
+estimate_usd: number | null, };

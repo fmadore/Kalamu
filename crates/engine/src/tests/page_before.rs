@@ -21,13 +21,30 @@ struct PageAnswer {
 /// A register's pages, answered as a model with structured output answers: JSON read back by
 /// the fields the request asked for. Records every request; can stop a page once, or fail
 /// pages until told otherwise.
-struct Register {
+pub(super) struct Register {
     calls: AtomicUsize,
     /// Each request: the page, the request sent with it, the fields asked.
     sent: Mutex<Vec<(u32, String, Vec<String>)>>,
     pages: HashMap<u32, PageAnswer>,
     stop_once: Mutex<Vec<u32>>,
     failing: Mutex<Vec<u32>>,
+}
+
+impl Register {
+    /// A register of three pages ([`register_pages`]).
+    pub(super) fn new() -> Self {
+        Self {
+            calls: AtomicUsize::new(0),
+            sent: Mutex::new(Vec::new()),
+            pages: register_pages(),
+            stop_once: Mutex::new(Vec::new()),
+            failing: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub(super) fn calls(&self) -> usize {
+        self.calls.load(Ordering::SeqCst)
+    }
 }
 
 #[async_trait]
@@ -184,13 +201,7 @@ struct Fixture {
 
 fn register_fixture() -> Fixture {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
-    let register = Arc::new(Register {
-        calls: AtomicUsize::new(0),
-        sent: Mutex::new(Vec::new()),
-        pages: register_pages(),
-        stop_once: Mutex::new(Vec::new()),
-        failing: Mutex::new(Vec::new()),
-    });
+    let register = Arc::new(Register::new());
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
     let engine = test_engine(
         store.clone(),
@@ -249,7 +260,7 @@ impl Fixture {
     }
 
     fn calls(&self) -> usize {
-        self.register.calls.load(Ordering::SeqCst)
+        self.register.calls()
     }
 
     fn sent(&self) -> Vec<(u32, String, Vec<String>)> {

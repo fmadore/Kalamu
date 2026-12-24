@@ -12,10 +12,11 @@ use kalamu_media::OpenSource;
 
 use super::{stop_for, stop_requested};
 use crate::aligned::Lines;
-use crate::batch::{BatchOutcome, Gathered};
+use crate::batch::{BatchOutcome, Gathered, ToGather};
 use crate::cited::Quotable;
 use crate::failure::Failure;
 use crate::group::Unit;
+use crate::held::Awake;
 use crate::in_flight::{Costs, Reservation};
 use crate::output::OutputNames;
 use crate::piece::{Input, Outcome};
@@ -55,6 +56,8 @@ pub(super) struct Tally {
     pub(super) unread: HashSet<SourceId>,
     pub(super) gathered: HashMap<SetupId, Gathered>,
     pub(super) batch: BatchOutcome,
+    /// The computer kept awake while the run works, not while it waits for a batch.
+    pub(super) awake: Option<Awake>,
 }
 
 /// A source opened and planned, whose units are being sent.
@@ -99,7 +102,7 @@ impl Opened<'_> {
 
 /// What preparing a source came to.
 pub(super) enum Prepared<'j> {
-    Ready(Opened<'j>),
+    Ready(Box<Opened<'j>>),
     /// It could not be opened or planned: reported, and the job goes on without it.
     Unread,
     /// Paused or cancelled while it was planned: the job ends as asked.
@@ -260,10 +263,26 @@ impl Engine {
                     },
                 )
         });
+        let costs = self.source_costs(job, source, &plan);
         for (setup, state, key) in to_batch {
             if stop_requested(run.control).is_some() {
                 break;
             }
+            let state = match self.to_gather(job, &setup, state, &key)? {
+                ToGather::Send(state) => state,
+                ToGather::Settled(outcome) => {
+                    tally.batch.merge(outcome);
+                    continue;
+                }
+            };
+            // Counted from now until its batch is back, so a batch holds only what the
+            // ceilings leave room for ([`super::room`]).
+            let Some(reserved) = self
+                .wait_for_room(run, tally, costs.batched(setup.id), true)
+                .await?
+            else {
+                break;
+            };
             let terms = glossed
                 .as_ref()
                 .and_then(|g| g.found(setup.id, &state.piece));
@@ -273,9 +292,9 @@ impl Engine {
                     source,
                     &setup,
                     state,
-                    &key,
                     &opened,
                     terms,
+                    reserved,
                     &mut tally.gathered,
                     run.stop,
                 )
@@ -286,9 +305,8 @@ impl Engine {
             tally.batch.merge(outcome);
         }
 
-        let costs = self.source_costs(job, source, &plan);
         let queue = self.units(job, source, work).into_iter();
-        Ok(Prepared::Ready(Opened {
+        Ok(Prepared::Ready(Box::new(Opened {
             source,
             index,
             opened,
@@ -301,7 +319,7 @@ impl Engine {
             queue,
             running: 0,
             costs,
-        }))
+        })))
     }
 
     /// Takes the next unit of `from` and returns its call, to run on its own task.
@@ -501,8 +519,8 @@ impl Engine {
             .is_some_and(|text| mine.iter().any(|s| text.parts(s).is_some()));
         // Counted with the calls of other sources still in flight, as a unit is.
         let reserved = if !stopped && (contents || parts) {
-            self.wait_to_send(job.id, run.limits, run.spent, run.stop, done.costs.second())
-                .await
+            self.wait_for_room(run, tally, done.costs.second(), false)
+                .await?
         } else {
             None
         };

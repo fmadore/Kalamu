@@ -55,7 +55,10 @@ the analysis of a long text: the estimate and the cost count it.
   what was already sent is saved and paid for, and a batch already sent in the cheaper mode is
   paid when it comes back. Near its ceiling, a job that sends several pages at the same time
   sends them one at a time where together they would pass it, so it passes its ceiling by one
-  page at most, or a little more when a page costs more than estimated. The job's page says
+  page at most, or a little more when a page costs more than estimated. In the cheaper mode, a
+  batch holds only the pages the ceiling leaves room for, and the others wait until it is back
+  and what it cost is known: with a ceiling below the estimate, the job can take several batches,
+  one after another, each up to a day. The job's page says
   *Paused by Kalamu* with what it cost; to go on, type a higher amount under **New ceiling
   (USD)** and press **Resume with this ceiling**, or press **Resume without a ceiling**. The ceiling holds across a restart of Kalamu.
 - **A default ceiling.** In **Settings › Spending**, **Stop a job at (USD)** fills that
@@ -66,7 +69,7 @@ the analysis of a long text: the estimate and the cost count it.
   and what the search by meaning cost, as **What was spent** adds them up. Once the month's
   spending reaches it, each job pauses before its next paid call, with what was already sent
   saved and paid for (a job whose models cost nothing, such as the offline ones, goes on); near it, as near a job's ceiling, pages that would pass it together are
-  sent one at a time. The job's page says *Paused by Kalamu* with what the month has cost; type a
+  sent one at a time, and a batch holds only the pages it leaves room for. The job's page says *Paused by Kalamu* with what the month has cost; type a
   higher amount under **New monthly ceiling (USD)** and press **Resume with this monthly
   ceiling**, or press **Resume without a monthly ceiling**: either changes the setting for every
   job. A job paused this way can also be resumed in the next month. Preparing a project's text

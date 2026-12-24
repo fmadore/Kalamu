@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use futures::StreamExt;
 use futures::stream::FuturesUnordered;
+use kalamu_core::Pace;
 
 use super::opened::{Opened, Prepared, Shared, Tally};
 use super::{halt, stop_for, stop_requested};
@@ -25,6 +26,7 @@ impl Engine {
     ) -> Result<bool, EngineError> {
         let (job, control, stop) = (run.job, run.control, run.stop);
         let job_id = job.id;
+        let economy = job.settings.pace == Pace::Economy;
         // One pool of calls for the whole job, fed source after source: the limit on calls at
         // the same time holds across the job's files, so a folder of one-page photographs is
         // read as many at once as a long PDF. A source is opened only when those open have
@@ -52,12 +54,19 @@ impl Engine {
                 // of it, a unit waits while it and the calls in flight are estimated to pass it
                 // (#383).
                 if let Some(from) = open.iter_mut().find(|o| o.has_next()) {
-                    let Some(reserved) = self
-                        .wait_to_send(job_id, run.limits, run.spent, stop, from.next_cost())
+                    let reserved = match self
+                        .wait_for_room(run, tally, from.next_cost(), false)
                         .await
-                    else {
-                        stopped = true;
-                        break;
+                    {
+                        Ok(Some(reserved)) => reserved,
+                        Ok(None) => {
+                            stopped = true;
+                            break;
+                        }
+                        Err(e) => {
+                            halt(stop, &mut stopped, &mut engine_error, e);
+                            break;
+                        }
                     };
                     let index = from.index;
                     if let Some(call) = self.send_unit(run, from, reserved) {
@@ -82,7 +91,7 @@ impl Engine {
                     continue;
                 }
                 match self.prepare(run, tally, index, source).await {
-                    Ok(Prepared::Ready(opened)) => open.push(opened),
+                    Ok(Prepared::Ready(opened)) => open.push(*opened),
                     Ok(Prepared::Unread) => {}
                     Ok(Prepared::Stopped) => stopped = true,
                     Err(e) => halt(stop, &mut stopped, &mut engine_error, e),
@@ -130,6 +139,14 @@ impl Engine {
                             &mut engine_error,
                             EngineError::Output(e.to_string()),
                         ),
+                    }
+                    continue;
+                }
+                // A page of a chain, waiting on its own task, needs room only the job's batches
+                // hold: made from here, since nothing else asks after them ([`super::room`]).
+                () = self.room_wanted(job_id), if economy && !in_flight.is_empty() => {
+                    if let Err(e) = self.make_room(run, tally).await {
+                        halt(stop, &mut stopped, &mut engine_error, e);
                     }
                     continue;
                 }

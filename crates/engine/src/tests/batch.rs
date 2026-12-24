@@ -7,6 +7,7 @@ use kalamu_core::{BatchContext, BatchLimits, BatchPhase, BatchProgress, JobSetti
 
 use super::*;
 
+mod ceiling;
 mod cleanup;
 
 /// A batch as the fake service holds it: its id, and each item's id and page number.
@@ -260,6 +261,7 @@ impl kalamu_core::Batching for Batchy {
                     let usage = Usage {
                         input_tokens: 1000,
                         output_tokens: 100,
+                        pages: 1,
                         ..Usage::default()
                     };
                     if self.refused.load(Ordering::SeqCst) == number {
@@ -401,7 +403,11 @@ fn economy() -> Economy {
 
 impl Economy {
     fn job(&self, pages: usize, pace: Pace) -> Job {
-        let source = self.f.pdf("register.pdf", pages);
+        self.job_of("register.pdf", pages, pace)
+    }
+
+    fn job_of(&self, file: &str, pages: usize, pace: Pace) -> Job {
+        let source = self.f.pdf(file, pages);
         self.f
             .engine
             .create_job(NewJob {
@@ -996,6 +1002,14 @@ async fn a_page_that_cannot_be_prepared_for_a_batch_keeps_its_id() {
     let (source, setup) = (&job.sources[0], &job.setups[0]);
     let opened =
         Arc::new(kalamu_media::OpenSource::open(source, None).unwrap_or_else(|e| panic!("{e}")));
+    let stop = kalamu_core::StopSignal::default();
+    let (limits, spent) = (kalamu_core::JobLimits::default(), Mutex::new(0.0));
+    let crate::in_flight::Check::Send(reserved) =
+        e.f.engine
+            .check_to_send(job.id, &limits, &spent, &stop, Some(0.0), true)
+    else {
+        panic!("no ceiling")
+    };
     // A page the file does not have.
     let state = kalamu_core::PieceState {
         job_id: job.id,
@@ -1018,11 +1032,11 @@ async fn a_page_that_cannot_be_prepared_for_a_batch_keeps_its_id() {
                 source,
                 setup,
                 state,
-                &CacheKey("page-5".into()),
                 &opened,
                 None,
+                reserved,
                 &mut HashMap::new(),
-                &kalamu_core::StopSignal::default(),
+                &stop,
             )
             .await
             .unwrap_or_else(|e| panic!("{e}"));
@@ -1039,6 +1053,7 @@ async fn a_page_that_cannot_be_prepared_for_a_batch_keeps_its_id() {
     assert!(reason.id.starts_with("media."), "{reason:?}");
     assert!(failed.error.is_some_and(|e| !e.contains("media.")));
     assert_eq!(e.batchy.submitted(), 0, "nothing sent");
+    assert_eq!(e.f.engine.calls_in_flight(), 0, "its estimate given back");
 }
 
 #[tokio::test]

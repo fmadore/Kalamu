@@ -19,6 +19,7 @@ use kalamu_core::{
     Provider, ProviderError, ProviderId, Setup, Timestamp,
 };
 
+use crate::in_flight::Reservation;
 use crate::{Engine, EngineError};
 
 /// Pieces prepared for one set-up and not yet sent.
@@ -26,6 +27,9 @@ use crate::{Engine, EngineError};
 pub(crate) struct Gathered {
     pub(super) pieces: Vec<GatheredPiece>,
     pub(super) bytes: usize,
+    /// What each piece is estimated to cost, counted against the ceilings from now until the
+    /// batch is back.
+    pub(super) reserved: Vec<Reservation>,
 }
 
 /// A piece prepared for a batch.
@@ -36,6 +40,14 @@ pub(crate) struct GatheredPiece {
     pub(super) request: String,
     /// What this piece's request carries that its record keeps: its glossary's terms.
     pub(super) settings: Vec<kalamu_core::RequestSetting>,
+}
+
+/// What a piece for a batch turned out to need.
+pub(crate) enum ToGather {
+    /// To be sent, under the key its state now holds.
+    Send(PieceState),
+    /// Nothing: its answer was in the cache, or its model is no longer served.
+    Settled(BatchOutcome),
 }
 
 /// How batches ended for a job, for its final status.

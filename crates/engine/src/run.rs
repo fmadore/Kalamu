@@ -19,6 +19,7 @@ use crate::{Control, Engine, EngineError};
 
 mod opened;
 mod passes;
+mod room;
 mod sources;
 
 use opened::{Shared, Tally};
@@ -166,7 +167,10 @@ impl Engine {
         // How each model runs on its server, asked after its first answer ([`crate::loaded`]).
         self.watch_loads(job.id);
         // The computer kept awake while the job sends at once; not while it waits for a batch.
-        let awake = self.stay_awake();
+        let mut tally = Tally {
+            awake: Some(self.stay_awake()),
+            ..Tally::default()
+        };
         self.store.set_job_status(job_id, JobStatus::Running)?;
         self.reopen_unsent(job_id)?;
         // Set-ups sent as batches; the others, and every set-up of a fast job, go one by one. A
@@ -211,10 +215,10 @@ impl Engine {
         let spent = Arc::new(Mutex::new(earlier));
         // What the job may spend: checked before anything more is sent ([`crate::spending`]).
         let limits = self.limits_for_run(&job)?;
+        self.count_batches_out(job_id, limits.estimate_usd)?;
         // The names of the job's files, worked out once for every source the run writes.
         let names = Arc::new(OutputNames::of(&job));
         let setups = crate::plan::shared_setups(&job);
-        let mut tally = Tally::default();
         // Model by model where changing model is costly ([`passes`]); otherwise one pass.
         for (n, pass) in self.passes(&job).iter().enumerate() {
             let fresh: Existing;
@@ -257,13 +261,14 @@ impl Engine {
             unread,
             mut gathered,
             batch: mut batch_outcome,
+            awake,
         } = tally;
 
         // Economy mode: send what is gathered, then wait for every batch of the job, including
         // those sent before the app was last closed.
         if !batched.is_empty() {
-            // A batch is sent whole while the job is under its ceiling, and paid when it comes
-            // back, even past it.
+            // What was gathered fitted under the ceilings then; if calls cost more than they
+            // were estimated at since, and the job reached one, it is left for a later run.
             let to_send = gathered.values().any(|g| !g.pieces.is_empty());
             if stop_requested(&control).is_none()
                 && !(to_send && self.hold_if_over(job_id, &limits, &spent, &stop))

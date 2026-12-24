@@ -189,10 +189,12 @@ impl Engine {
     }
 
     /// Forgets what the engine held for the run of `id` that just ended: the job is no longer
-    /// running, and the next run asks its providers again which models they hold and how they
-    /// run. A hold outlives the run ([`Engine::keep_held`]).
+    /// running, its batches no longer asked after, and the next run asks its providers again
+    /// which models they hold and how they run. A hold outlives the run
+    /// ([`Engine::keep_held`]).
     fn forget_run(&self, id: JobId) {
         lock(&self.runs.running).remove(&id);
+        self.forget_batches_out(id);
         self.forget_identities(id);
         self.forget_loads(id);
     }

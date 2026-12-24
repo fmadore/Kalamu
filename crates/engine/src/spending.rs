@@ -22,7 +22,7 @@ use kalamu_core::{
 };
 
 use crate::control::lock;
-use crate::in_flight::Book;
+use crate::in_flight::{BatchesOut, Book};
 use crate::{Engine, EngineError, EstimateRequest};
 
 /// The researcher's choices in Settings › Spending.
@@ -67,6 +67,8 @@ pub(crate) struct Spending {
     /// Every job's calls in flight, counted against a ceiling before another is sent
     /// ([`crate::in_flight`]).
     pub(crate) in_flight: Arc<Book>,
+    /// What the batches with the providers hold of it, until each is back.
+    pub(crate) batches: BatchesOut,
 }
 
 /// How long this month's total is kept in memory before the ledger is added up again: what the

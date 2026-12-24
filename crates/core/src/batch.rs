@@ -127,6 +127,11 @@ pub struct BatchRecord {
     /// batch tried again after a rate limit is made from it without uploading anything again.
     #[serde(default)]
     pub requests_file: Option<String>,
+    /// What the batch was estimated to cost when it was sent, counted against the ceilings
+    /// until its answers come back, after a restart too. `None` when it could not be
+    /// estimated, and for a batch sent before Kalamu recorded it.
+    #[serde(default)]
+    pub estimate_usd: Option<f64>,
 }
 
 impl BatchRecord {

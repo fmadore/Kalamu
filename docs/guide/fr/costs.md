@@ -64,8 +64,11 @@ le coût en tiennent compte.
   déjà envoyé en mode moins cher est payé à son retour. Près de son plafond, un traitement qui
   envoie plusieurs pages à la fois les envoie une par une là où, ensemble, elles le
   dépasseraient : il dépasse donc son plafond d’une page au plus, ou d’un peu plus quand une page
-  coûte plus que prévu. La page du traitement indique *Mis en pause par Kalamu* avec ce qu’il a
-  coûté ; pour continuer, saisissez un montant plus élevé sous **Nouveau
+  coûte plus que prévu. En mode moins cher, un lot ne contient que les pages pour lesquelles le
+  plafond laisse de la place, et les autres attendent son retour, quand on sait ce qu’il a coûté :
+  avec un plafond inférieur à l’estimation, le traitement peut donc passer par plusieurs lots, l’un
+  après l’autre, chacun d’une journée au plus. La page du traitement indique *Mis en pause par
+  Kalamu* avec ce qu’il a coûté ; pour continuer, saisissez un montant plus élevé sous **Nouveau
   plafond ($US)** et cliquez sur **Reprendre avec ce plafond**, ou cliquez sur **Reprendre sans
   plafond**. Le plafond tient même si Kalamu est relancé.
 - **Un plafond par défaut.** Dans **Paramètres › Dépenses**, **Arrêter un traitement à ($US)**
@@ -78,7 +81,8 @@ le coût en tiennent compte.
   sens, comme les additionne **Ce qui a été dépensé**. Quand les dépenses du mois l’atteignent,
   chaque traitement se met en pause avant son prochain appel payant ; ce qui était déjà envoyé est
   enregistré et payé. Près de ce plafond, comme près de celui d’un traitement, les pages qui le
-  dépasseraient ensemble sont envoyées une par une. La page du traitement indique *Mis en pause
+  dépasseraient ensemble sont envoyées une par une, et un lot ne contient que les pages pour
+  lesquelles il reste de la place. La page du traitement indique *Mis en pause
   par Kalamu* avec ce qu’a coûté le mois ; tapez un montant plus élevé
   sous **Nouveau plafond mensuel ($US)** et appuyez sur
   **Reprendre avec ce plafond mensuel**, ou appuyez sur **Reprendre sans plafond mensuel** : l’un

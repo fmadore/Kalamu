@@ -600,7 +600,10 @@ Still to come: thresholds calibrated on a labelled sample.
   already sent stored and paid, a batch already sent paid when it comes back. Short of it, a
   call waits while it and the calls in flight are estimated to pass it together, so a job passes
   its ceiling by one call sent alone at most, and by what calls cost past their estimates; the
-  margin past the estimate and the month's ceiling are counted the same way. Until the ceiling
+  margin past the estimate and the month's ceiling are counted the same way. In economy mode a
+  batch is paid only when it comes back, so the pieces it holds are counted as in flight until
+  then: a batch holds only what the ceilings leave room for, and the rest goes once it is back
+  and its real cost known. Until the ceiling
   is reached, the job's page shows it under what it has spent; once it is reached, the page says why
   and resumes it with a higher ceiling or none. A job whose cost passes its estimate by half as
   much again, and at least ten cents more, pauses too, and Resume lets it go on without pausing

@@ -805,6 +805,7 @@ fn batches_are_kept_with_their_job_and_survive_startup() -> Result<(), StoreErro
         cleanup: None,
         uploaded: Vec::new(),
         requests_file: None,
+        estimate_usd: None,
     };
     store.put_batch(&batch)?;
     batch.remote_id = Some("batches/123".into());
@@ -839,6 +840,7 @@ fn ended_batch(job: &Job, id: &str, cleanup: Option<BatchCleanup>) -> BatchRecor
         cleanup,
         uploaded: Vec::new(),
         requests_file: None,
+        estimate_usd: None,
     }
 }
 
