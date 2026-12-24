@@ -176,8 +176,10 @@ jobs:
           dir="$RUNNER_TEMP/tessdata"
           mkdir -p "$dir"
           base=https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec
-          curl -fsSL "$base/fra.traineddata" -o "$dir/fra.traineddata"
-          curl -fsSL "$base/eng.traineddata" -o "$dir/eng.traineddata"
+          curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors \
+            "$base/fra.traineddata" -o "$dir/fra.traineddata"
+          curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors \
+            "$base/eng.traineddata" -o "$dir/eng.traineddata"
           cd "$dir"
           printf '%s  %s\n' \
             907743d98915c91a3906dfbf6e48b97598346698fe53aaa797e1a064ffcac913 fra.traineddata \
