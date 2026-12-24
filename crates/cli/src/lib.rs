@@ -385,6 +385,7 @@ fn side_effects(command: &Command) -> ipc::Changed {
         workflows: matches!(command, Command::Workflows { action: Some(_) }),
         profiles: matches!(command, Command::Profiles { action: Some(_) }),
         questions: matches!(command, Command::Questions { action: Some(_) }),
+        kept: matches!(command, Command::Projects(asked) if asked.changes_kept()),
     }
 }
 

@@ -501,29 +501,19 @@ pub async fn retry_failed(state: State<'_, AppState>, id: JobId) -> CmdResult<()
     Ok(state.engine.retry_failed(id)?)
 }
 
-// `async`: a job waiting for its batches asks the provider to stop them first, so a deleted
-// job is not billed for answers nobody will read (`Engine::delete_jobs_and_batches`, which
-// `kalamu-cli delete` calls too).
+/// Deletes a job, as [`delete_jobs`] does several.
 #[tauri::command]
 pub async fn delete_job(state: State<'_, AppState>, id: JobId) -> CmdResult<()> {
-    state.engine.delete_jobs_and_batches(&[id]).await?;
-    // Its passages leave the search index with it; one missed is pruned at the next start.
-    if let Err(e) = state.search.forget_job(id) {
-        tracing::warn!(job = %id, error = %e, "passages not removed from the search index");
-    }
-    Ok(())
+    delete_jobs(state, vec![id]).await
 }
 
-/// Deletes the jobs chosen on the Jobs page, all or none; their batches are cancelled and their
-/// passages leave the search index as [`delete_job`] does for one.
+/// Deletes the jobs chosen on the Jobs page, all or none, and their text from the search's
+/// index, as `kalamu-cli delete` does. A job waiting for its batches asks the provider to stop
+/// them first, so it is not billed for answers nobody will read.
 #[tauri::command]
 pub async fn delete_jobs(state: State<'_, AppState>, ids: Vec<JobId>) -> CmdResult<()> {
     state.engine.delete_jobs_and_batches(&ids).await?;
-    for id in ids {
-        if let Err(e) = state.search.forget_job(id) {
-            tracing::warn!(job = %id, error = %e, "passages not removed from the search index");
-        }
-    }
+    kalamu_shell::search::forget(&state.search, &ids);
     Ok(())
 }
 

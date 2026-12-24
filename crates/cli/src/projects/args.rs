@@ -14,6 +14,22 @@ pub struct ProjectsArgs {
     pub(super) action: Option<Action>,
 }
 
+impl ProjectsArgs {
+    /// Whether the command may change which projects are kept on this computer, or their names.
+    pub fn changes_kept(&self) -> bool {
+        matches!(
+            self.action,
+            Some(
+                Action::Update { .. }
+                    | Action::Keep { .. }
+                    | Action::LiftLock { .. }
+                    | Action::Delete { .. }
+                    | Action::Open { check: false, .. }
+            )
+        )
+    }
+}
+
 #[derive(Subcommand)]
 pub(super) enum Action {
     /// List the projects, newest first; archived ones only with --archived.

@@ -131,6 +131,32 @@ pub(super) fn code(shell: &Shell, args: &[&str]) -> Code {
     }
 }
 
+/// The jobs whose text the search's index in the data folder holds.
+pub(super) fn indexed(data: &std::path::Path) -> Vec<kalamu_core::JobId> {
+    let index = kalamu_shell::search::index(data).unwrap();
+    index.indexed_jobs().unwrap()
+}
+
+/// `delete` takes the job's text out of the search's index at once, as the app does, rather
+/// than leaving it there until the next search or launch.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deleted_jobs_text_leaves_the_search_index() {
+    let s = Set::new();
+    s.f.agree_in_settings();
+    let shell = s.shell();
+    s.letters(&shell).await;
+    ok(&shell, &["search", "letters", "kankan"]);
+    let job = shell.engine.jobs().unwrap()[0].id;
+    assert_eq!(indexed(&s.f.data()), [job]);
+
+    let asked = crate::jobs::DeleteArgs {
+        jobs: vec![job.to_string()],
+        yes: true,
+    };
+    crate::jobs::delete(&shell, asked, OUT).await.unwrap();
+    assert!(indexed(&s.f.data()).is_empty());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_project_is_searched_its_index_prepared_and_rebuilt_sending_nothing() {
     let s = Set::new();
