@@ -9,59 +9,80 @@ description: Corriger l’OCR d’un PDF ou d’un fichier texte en voyant chaqu
 
 ## Corriger un texte existant
 
-Pour un texte qu’une machine a déjà mal lu : la couche texte d’un PDF, un fichier texte venu
-d’une bibliothèque numérique ou le texte figé d’une extraction précédente. Avant d’envoyer quoi que
-ce soit, Kalamu vérifie localement les premières pages d’un PDF et signale toute couche de texte
-illisible (mauvais encodage, OCR défectueux ou lettres tracées comme des formes), en indiquant les
-pages concernées et en proposant **Extraire le texte**. Un modèle le corrige
-page par page en gardant l’orthographe et la formulation de l’époque, et chaque modification est
-montrée face à l’original : vous l’acceptez en connaissance de cause. Choisissez **Document
-imprimé ou journal** pour un texte imprimé, **Document manuscrit** pour la transcription d’un
-manuscrit, ou **Correction OCR en gardant la mise en page** pour corriger les mots mal lus ligne
-par ligne sans déplacer de mots d’une ligne à l’autre afin que les fichiers ALTO XML, PAGE XML
-et le PDF interrogeable gardent leurs positions.
+Choisissez **Corriger un texte existant** quand une machine a déjà lu la page, et l’a mal lue. Le
+texte peut être :
 
-Quand la source est un PDF ou une extraction figée et que le modèle choisi lit les images,
-**Images des pages** propose **Envoyer l’image de chaque page avec son texte**. En cochant cette
-option, Kalamu envoie l’image rendue de chaque page avec son texte OCR afin que le modèle puisse
-vérifier les mots douteux sur la numérisation ; le coût est plus élevé que la correction du texte
-seul (l’estimation inclut les jetons d’image), et **Nouveau traitement** l’indique au-dessus de
-**Lancer**.
+- la couche de texte d’un PDF, celle que l’on peut y sélectionner ;
+- un fichier texte venu d’une bibliothèque numérique ou d’un ancien projet ;
+- le texte d’un traitement précédent, envoyé avec **Utiliser ce texte dans un nouveau traitement**.
 
-**Garder la position des mots (ALTO, PAGE XML, PDF interrogeable).** Si le texte vient d’une
-extraction qui place le texte (Tesseract, LightOnOCR-3, Soma-1X Lite ou Mistral OCR), **Résultats** propose
-aussi **ALTO XML**, **PAGE XML** et **PDF interrogeable** (pour les PDF) sur le traitement de
-correction, en replaçant le texte corrigé dans les boîtes figées (ou dans un bloc estimé sur la
-page entière si la page a été profondément réécrite). Dans **Chaînes de traitement**, l’exemple
-**Lire et corriger, en gardant les positions** enchaîne Tesseract en local puis une correction
-ligne par ligne avec l’image de chaque page ; dans l’éditeur de chaîne, vous pouvez choisir la
-langue du document pour Tesseract et activer ou non l’envoi de l’image de chaque page à l’étape 2.
-N’utilisez cette chaîne que sur des pages que
-Tesseract lit déjà lisiblement : pour des numérisations dégradées, des colonnes complexes, des
-tableaux ou des manuscrits que Tesseract lit mal, extrayez plutôt directement avec LightOnOCR-3
-(hors ligne) ou Mistral OCR.
+Un modèle le corrige page par page, en gardant l’orthographe et la formulation de l’époque. La
+relecture signale tout ce qu’il a changé par rapport à l’original : vous vérifiez les changements, et
+non toute la page. Trois prompts sont prêts :
+
+| Prompt | Pour |
+| --- | --- |
+| **Document imprimé ou journal** | Un texte imprimé, dont les colonnes sont remises dans l’ordre |
+| **Document manuscrit** | La transcription d’un manuscrit : seuls changent les mots mal lus, jamais l’orthographe ni les abréviations de l’auteur |
+| **Correction OCR en gardant la mise en page** | Un texte dont les lignes ne doivent pas bouger, pour l’ALTO XML, le PAGE XML et un PDF interrogeable |
+
+Certains PDF contiennent un texte qui paraît juste à l’écran et n’a aucun sens en dessous : mauvais
+encodage, OCR défectueux, ou lettres tracées comme des formes. Kalamu vérifie les premières pages sur
+votre ordinateur avant tout envoi, nomme celles qu’il ne peut pas lire et propose **Extraire le
+texte** à la place.
+
+### Laisser le modèle voir la page
+
+Un modèle qui n’a que le texte devine les mots mal lus. S’il lit aussi les images, il peut regarder.
+Sous **Images des pages**, cochez **Envoyer l’image de chaque page avec son texte**, pour un PDF ou le
+texte d’une extraction précédente. Cela coûte plus cher que le texte seul. L’estimation compte les
+images, et Nouveau traitement indique au-dessus de **Lancer** qu’elles seront envoyées.
+
+### Garder les mots à leur place
+
+Tesseract, LightOnOCR-3, Soma-1X Lite et Mistral OCR disent où se trouve le texte sur la page. Quand
+vous corrigez un texte venu de l’un d’eux, **Résultats** propose de nouveau **ALTO XML**, **PAGE XML**
+et, pour un PDF, **PDF interrogeable** : les mots corrigés reprennent la place des mots mal lus. Si une
+page a été largement réécrite, son texte est posé sur la page entière, à titre d’estimation.
+
+L’exemple de chaîne de traitement **Lire et corriger, en gardant les positions** fait tout cela en
+deux étapes : Tesseract lit sur votre ordinateur, puis un modèle corrige ligne par ligne. Vous
+choisissez la langue des documents pour la première, et si la seconde voit l’image de chaque page.
+
+Cela marche pour des pages que Tesseract lit déjà assez bien. Pour des scans abîmés, des colonnes
+compliquées, des tableaux ou des manuscrits, extrayez plutôt le texte avec LightOnOCR-3 ou Mistral
+OCR.
 
 ## Traduire un texte
 
-Un fichier texte, la couche texte d’un PDF, ou le texte d’un traitement précédent tel que vous
-l’avez corrigé, traduit dans la langue de votre choix, page par page, sans rien résumer ni
-omettre, et en gardant les noms tels qu’ils sont écrits. Comme pour **Corriger un texte
-existant**, Kalamu vérifie localement les premières pages d’un PDF avant l’envoi et signale toute
-couche de texte illisible en proposant **Extraire le texte**. La relecture montre la traduction à
-côté du texte.
+**Traduire un texte** prend un fichier texte, la couche de texte d’un PDF ou le texte que vous avez
+corrigé dans un traitement précédent, et le met dans la langue de votre choix, page par page. Rien
+n’est résumé ni laissé de côté, et les noms restent tels qu’ils sont écrits. La relecture montre la
+traduction à côté du texte. Comme pour une correction, un PDF dont le texte est illisible est repéré
+avant tout envoi.
 
-**Un glossaire, pour qu’un terme soit toujours traduit de la même façon.** Sous **Glossaire**,
-écrivez les termes et les noms dont vous voulez choisir la traduction, un par ligne, comme
-*medersa | médersa = madrasa* : une barre sépare les graphies d’un même terme, et la traduction à
-employer vient après le signe égal. Les majuscules, les accents et les retours à la ligne ne
-comptent pas. Chaque page n’est envoyée qu’avec les termes qui s’y trouvent : un long glossaire
-n’ajoute donc que quelques mots à une page, que l’estimation ne compte pas, et une page qui n’en
-contient aucun est envoyée comme avant. Le modèle est invité à suivre le glossaire et peut
-accorder un terme selon la phrase ; c’est à la relecture que vous vérifiez qu’il l’a fait. Si vous
-modifiez un terme et relancez, seules les pages qui le contiennent sont traduites, et payées, de
-nouveau. Les termes envoyés avec chaque page sont gardés dans `provenance.json`, et une
-configuration enregistrée garde son glossaire.
+Corrigez d’abord, traduisez ensuite : une traduction ne vaut que ce que vaut le texte dont elle part.
+Une transcription traduite garde ses locuteurs et son horodatage : la traduction peut donc aussi être
+enregistrée en [sous-titres](export.md#formats).
 
-Si vous avez lancé le traitement depuis un projet, **Ajouter les traductions de ce projet (…)**
-remplit le glossaire à partir du
-[dictionnaire du projet](dictionary.md#traductions-pour-un-glossaire).
+### Un glossaire de vos propres termes
+
+Un terme doit être traduit de la même façon à chaque page. Sous **Glossaire**, écrivez un terme par
+ligne, avec la traduction voulue après un signe égal, et une barre entre ses graphies :
+
+```text
+medersa | médersa = madrasa
+```
+
+Les majuscules, les accents et les retours à la ligne ne comptent pas. Dans un projet, **Ajouter les
+traductions de ce projet (…)** remplit la liste à partir de
+[son dictionnaire](dictionary.md#traductions-pour-un-glossaire).
+
+- **Vérifiez qu’il a été suivi.** Le modèle est invité à employer votre traduction, et peut accorder
+  un terme selon la phrase. C’est à la relecture que vous voyez s’il l’a fait.
+- **Il ne coûte presque rien.** Chaque page n’est envoyée qu’avec les termes qui s’y trouvent.
+  L’estimation ne compte pas ces quelques mots.
+- **Changez un terme, et ne payez que ses pages.** Relancez le traitement : seules les pages qui
+  contiennent ce terme sont traduites de nouveau.
+- **Il est conservé.** `provenance.json` consigne les termes envoyés avec chaque page, et une
+  [configuration](workflows.md#les-configurations-des-réglages-à-reprendre) enregistrée garde son glossaire.

@@ -35,7 +35,7 @@ du Mac App Store et l’AppImage pour Linux ne la contiennent pas : le bac à s
 d’Apple n’autorise pas d’outil en ligne de commande autonome qui lise des fichiers arbitraires hors
 du conteneur de l’application, et une AppImage se monte à un chemin temporaire à chaque lancement.
 Sous macOS, installez Kalamu depuis l’image disque notariée du site de Kalamu (ou avec
-`brew install --cask kalamu`) pour disposer de `kalamu-cli` ; sur tout système, vous pouvez aussi
+`brew install --cask fmadore/tap/kalamu`) pour disposer de `kalamu-cli` ; sur tout système, vous pouvez aussi
 la compiler depuis le code source.
 
 `kalamu-cli` s’installe avec Kalamu et se retire avec lui. Dans l’application, **Paramètres ›

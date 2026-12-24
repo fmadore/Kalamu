@@ -35,7 +35,7 @@ export const GROUPS: Group[] = [
 	{ title: { en: 'Results', fr: 'Les résultats' }, chapters: ['review', 'export'] },
 	{
 		title: { en: 'Projects', fr: 'Les projets' },
-		chapters: ['projects', 'describe-sources', 'search', 'dictionary', 'themes']
+		chapters: ['projects', 'describe-sources', 'search', 'dictionary', 'themes', 'project-files']
 	},
 	{
 		title: { en: 'Models and costs', fr: 'Modèles et coûts' },

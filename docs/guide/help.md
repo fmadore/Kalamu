@@ -9,176 +9,81 @@ description: "A key that does not work, pages that failed, text cut off, a slow 
 
 ## A key does not work
 
-In **Settings › API keys**, press **Test**. If the provider refuses the key: check that you
-copied all of it, that the key has not been deleted on the provider's site, and that the
-account has billing set up (most providers refuse API calls without it, even for cheap
-models).
+Press **Test** beside it, in **Settings › API keys**.
 
-If Kalamu says that a proxy or a firewall answered in the provider's place, the key was not
-checked: the network you are on stops the request before it reaches the provider. Kalamu goes
-through the proxy your system is set to use; ask the network's administrators to let Kalamu
-reach the provider, or connect through another network. A proxy that asks for a name and
-password cannot be used yet.
+- **The provider refuses the key.** Check that you copied all of it, that it has not been deleted on the provider's site, and that the account has billing set up. Most providers refuse a key without it, even for cheap models.
+- **A proxy or a firewall answered instead of the provider.** Your network stopped the request. Kalamu goes through the proxy your system uses, so ask the people who run the network to let it reach the provider, or try another connection. A proxy that asks for a name and a password cannot be used yet.
 
-## A job stopped or some pages failed
+## A job stopped, or some pages failed
 
-Open the job: each failed page explains why in plain language. The usual causes are a dropped
-connection, a busy provider (Kalamu waits and retries automatically), or a page the provider
-refused. Click **Retry failed pages** on the job's page and only the failed pages are retried.
+Open the job. Each failed page says why. Most often the connection dropped, the provider was busy, or it refused the page. **Retry failed pages** sends only those again.
 
-An analysis that returns an empty answer for a long text is not saved: Kalamu retries with
-higher reasoning effort where supported (*Medium*, then *High*) and keeps the first complete
-answer, recording the level used. If every attempt still comes back empty, the page lists the
-levels tried: choose another model rather than running it again.
+- **The provider asks Kalamu to slow down.** Accounts have a limit of requests a minute, and new ones a low one. Kalamu waits as long as it is asked, then goes on more slowly. If you know your limit, set it in **Settings › API keys**, under **More choices**: **Requests a minute, at most**.
+- **The connection dropped.** After three failures in a row, Kalamu pauses and says *Paused by Kalamu*. It goes on by itself once the provider answers again. Nothing is lost or paid twice.
+- **An analysis came back empty.** Kalamu tries again with more thinking, if the model has it, and keeps the first full answer. If none comes, choose another model rather than running it again.
+- **The job is gone from the screen.** Look under **To resume**, at the foot of the sidebar.
 
-A job that was paused, or cut short because the app was closed, is at the foot of the sidebar
-under *To resume*.
-
-## A provider asks Kalamu to slow down
-
-Providers limit how many requests an account may send a minute, and their lower tiers allow
-few. When a provider refuses for that reason, Kalamu waits as long as it asks, and every job
-sending to that provider waits with it, then sends more slowly and speeds up again as answers
-come back. Such a refusal is not counted among a page's tries, so a burst of them no longer
-fails pages that a minute's wait would have read.
-
-If you know your account's limit, set it in **Settings › API keys**: under the provider, open
-**More choices** and fill in **Requests a minute, at most**. It applies at once, to jobs already
-running too, and leaving it empty removes it. It costs nothing and sends nothing.
-
-## The connection dropped during a job
-
-When three requests in a row to a provider cannot connect (the network dropped, the laptop
-slept), Kalamu pauses the job and says so: *Paused by Kalamu*. Nothing is lost: the pages
-being read go back in the queue and nothing is paid twice. The job resumes on its own once the
-provider answers again; to know, Kalamu asks the provider for its list of models, after 15
-seconds and then less often, which is free and carries none of your files. Press **Resume** to
-try at once, or **Pause** to keep it paused until you resume it.
-
-While a job runs, Kalamu keeps the computer from going to sleep (the screen may still turn
-off). A job waiting for a batch in the cheaper mode does not keep it awake: the provider does
-the work, and Kalamu collects the answers when the computer is back.
+Kalamu keeps the computer awake while a job runs. A job in the cheaper mode does not need it: the provider does the work, and Kalamu collects the answers later.
 
 ## The text is cut off, or lines are missing
 
-- A page marked as cut off reached the model's output limit: read fewer pages per call.
-- Lines missing in the middle of a page are a model's mistake. Read the page with a second
-  model and [compare](review.md#compare-models), or use a stronger model for those pages.
-- For a spread photographed as one image, accept the fix New job proposes, so each page is
-  read on its own.
+- **The page is marked as cut off.** The answer reached the longest text the model can write. Send fewer pages at a time.
+- **Lines are missing in the middle.** That is the model's mistake. Read the page with a second model and [compare](review.md#compare-models), or take a stronger one for those pages.
+- **Two pages are in one picture.** Let New job split them, so that each page is read by itself.
+
+## An offline model is slow, or runs out of memory
+
+Slowness is normal on a computer without a usable graphics processor, above all for the OCR and language models. Take a smaller one, Tesseract for clean print, or an online model. See [How fast?](offline.md#how-fast)
+
+If a page fails because *the computer ran short of memory*, close other apps, then press **Retry failed pages**. Kalamu has already tried twice. If it happens again, take a smaller model.
 
 ## A server of your own does not answer
 
-When adding Ollama or a university's server fails, or one of its models stops working, Kalamu
-says why in a sentence; [Ollama and other servers](other-servers.md#when-it-does-not-work) lists
-each one with what to check.
-
-## An offline model is very slow
-
-That is expected on a computer without a usable graphics processor, above all for the vision
-and language models. Use a smaller Whisper size, Tesseract for clean print, or a cloud model.
-See [Working offline](offline.md#how-fast).
-
-## An offline model ran short of memory
-
-A page that fails with "The computer ran short of memory, or of graphics memory, for the
-offline model" asked for more memory than was free at that moment, as can happen on an 8 GB Mac
-when other apps are open. Kalamu has already read it once more by itself, a few seconds later,
-and it ran short again. Close other apps, then click **Retry failed pages**: the pages already
-read are kept. If it happens again, choose a smaller model. The engine's own words are in the
-log, and in the diagnostics file you save for a report.
+Kalamu says why in a sentence. [Ollama and other servers](other-servers.md#when-it-does-not-work) lists each one, with what to check.
 
 ## The cost is higher than I expected
 
-Look at the job's actual usage, and at the model's price in the list. The estimate counts what
-a model writes and the thinking it is billed for before writing, at the level chosen under
-*Thinking* (some models, such as Gemini 4, think far more than others), and treats pages read
-with the *Newspaper or magazine* prompt, as well as PDFs whose text layer is small print, as pages
-full of small print. A region read again is priced as the part of the page sent.
-Long handwritten pages, a newspaper scanned as images and read with another prompt, and
-analyses with long answers can still cost more than the estimate's averages. For the next batch:
-a smaller model, or the [cheaper mode](costs.md#three-ways-to-pay-less).
+Look at what the job really used, on its page. Estimates rest on averages. Long handwritten pages, a newspaper read with another prompt than *Newspaper or magazine*, long answers and a high level of thinking can all cost more. Next time, set [a ceiling](costs.md#keeping-to-a-budget), take a smaller model, or
+use the [cheaper mode](costs.md#three-ways-to-pay-less).
 
 ## Where are my results?
 
-On your computer, in Kalamu's data folder, until you delete the job. Deleting a job deletes
-its corrections and its place in your projects; the answers the models gave stay in Kalamu's
-store, so the same pages are never paid for twice, until **Clear unused results** (**Settings ›
-Storage**) removes them. Your original files are never touched. To keep or share results,
-export them.
+In Kalamu, on your computer, until you delete the job. [Export](export.md) them to use them elsewhere.
 
-What is deleted is overwritten in Kalamu's files as it goes, not left in their free space. It
-stays in the [safety copies](data.md#safety-copies-of-your-work) until they are replaced, after three
-days on which you open Kalamu.
+Deleting a job deletes your corrections and takes its results out of your projects. The model's answers are kept, so that you never pay for the same pages again, until **Clear unused results** in **Settings › Storage** removes them. Your own files are never touched. What you delete also stays in the
+[safety copies](data.md#safety-copies-of-your-work) for three days of use.
 
 ## The disk is full
 
-Before a job starts, Kalamu checks that the disk holding its data has at least 1 GB free, and
-the disk the results are written to at least 256 MB. If not, or if the disk fills while the
-job runs, Kalamu pauses the job and says so: *Paused by Kalamu*, with the disk that is full.
-The pages already read are kept. Free some space (**Settings › Storage** shows what
-Kalamu keeps), then press **Resume**. A page whose answer arrived just as the disk filled is
-asked for again, and paid for again. A project saved to a file is checked first too: the disk
-you save it to must have room for the file and 256 MB more, and opening a project file needs
-room for it on the disk of Kalamu's data with 1 GB left after. Short of that, Kalamu writes
-nothing and says how much is free and how much is needed. Elsewhere (an export, a table) a full
-disk gets the same message as a job: free some space and try again.
+Kalamu pauses the job and names the disk. The pages already read are kept. Free some space, then press **Resume**. **Settings › Storage** shows what Kalamu itself takes. A job needs at least 1 GB free on the disk of Kalamu's data, and 256 MB where the results are written.
 
-## Kalamu says its job database cannot be read
+## Kalamu cannot read its job database
 
-If the file was damaged (a power cut, a failing disk), Kalamu says so as it starts, before its
-window opens, and offers **Open the copy**, naming the copy's date, or, when there is no copy
-yet, **Start with an empty list**. Either way the damaged file is kept, never deleted, in the
-copies folder the message names; **Quit** changes nothing. The message also names the folder
-of Kalamu's logs, to send with a [report](https://github.com/fmadore/Kalamu/issues).
+A power cut or a failing disk can damage it. Kalamu says so as it starts, and offers **Open the copy**, with its date, or **Start with an empty list** if there is no copy yet. The damaged file is kept, never deleted, in the folder the message names. **Quit** changes nothing.
 
-Some damage shows only when Kalamu checks the whole file, a moment after it opens: it then
-asks whether to open the newest copy in its place, and **Settings › Storage › Safety copies**
-says so until you do.
-
-If a job made by a newer version of Kalamu cannot be read, it is left out of the list and
-named once when Kalamu starts; it is kept as it is.
+Some damage only shows a moment after Kalamu opens. It then asks whether to open the newest copy instead.
 
 ## A screen stopped working
 
-Kalamu then says *This screen stopped working* in its place. Everything you saved is kept, and
-running jobs carry on. Click **Go back**, or choose another screen in the sidebar; if a screen
-keeps failing, click **Reload the window**. Kalamu writes what went wrong to its log, without
-any of your documents' text: the `logs` folder inside the data folder Settings shows on
-Windows, `~/Library/Logs/Kalamu` on a Mac, and `~/.local/state/kalamu` on Linux. Attach the diagnostics file when you report the
-problem.
+What you saved is safe, and running jobs carry on. Press **Go back**, or choose another screen. If it keeps failing, press **Reload the window**, and please [report it](#reporting-a-problem).
 
 ## Reporting a problem
 
-**Settings › About** has **Report a problem**, which opens GitHub's forms in your browser, and
-beside it **Save a diagnostics file…**. That button gathers into one zip file what helps find a
-bug: the logs of the last seven days, what Kalamu wrote if it crashed (`panic.log`), the
-versions of Kalamu, your system, the webview, FFmpeg, llama.cpp and Tesseract, the offline
-models installed, the graphics processors found and the one chosen, your settings, and, for each Ollama server
-you added that answers, its version and the models it holds in memory with their sizes. Before
-you save it, the
-dialog lists each file it holds and its size, and says what is never in it: your documents or
-any text read from them, your prompts and the answers, your API keys, your user name, and the
-names and addresses of your own servers. Every path keeps only its last two parts, so a folder
-named after you does not show.
+1. In **Settings › About**, press **Save a diagnostics file…**. It gathers Kalamu's logs, its settings and the versions of what it runs on. The dialog lists every file before you save.
+2. Press **Report a problem**, beside it. It opens a form on GitHub. Attach the file, and say what you were doing.
 
-Click **Save…**, choose where the file goes, then attach it to your report on GitHub: the bug
-form asks for it, with your system (Windows x64, Windows ARM64, macOS or Linux) and where your copy
-came from. Kalamu sends nothing itself, and saving the file costs nothing. You can open the zip
-to see what it holds before you attach it.
+The diagnostics file never holds your documents, any text read from them, your prompts, your keys, your user name or the addresses of your servers. Kalamu sends nothing by itself, and you can open the file to see for yourself.
 
-From a terminal, `kalamu-cli diagnostics save` writes the same file: see [Diagnostics and
-version](command-line-settings.md#diagnostics-and-version-diagnostics-about).
+From a terminal, `kalamu-cli diagnostics save` writes the same file: see [Diagnostics and version](command-line-settings.md#diagnostics-and-version-diagnostics-about).
 
 ## Questions
 
-**Is Kalamu really free?** Yes: free and open source, with every feature. You pay only the AI
-provider you choose, if you choose one.
+**Is Kalamu really free?** Yes. It is free and open source, with every feature. You pay only the provider you choose, if you choose one.
 
-**Does it work in French?** The interface is in English and French. Documents can be in any language the model reads.
+**Which languages does it work in?** The interface is in English and French. Your documents can be in any language the model reads.
 
-**Can I trust the result?** As much as you checked it. Kalamu makes checking quick and keeps a
-record of it; it cannot make a model reliable.
+**Can I trust the result?** As much as you checked it. Kalamu makes checking quick and keeps a record of it. It cannot make a model reliable.
 
-**Something else?** Open an [issue](https://github.com/fmadore/Kalamu/issues) on GitHub, or
-look up a word in the app's **Glossary**.
+**Does it train a model on my documents?** Kalamu does not. What a provider may do is in its terms: see [Where your files go](costs.md#where-your-files-go).
+
+**Something else?** Open an [issue](https://github.com/fmadore/Kalamu/issues) on GitHub, or look the word up in the [glossary](https://kalamu.frederickmadore.com/guide/glossary.html).

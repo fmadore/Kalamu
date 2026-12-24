@@ -193,7 +193,7 @@ que fait **Retirer le tirage**.
 
 Ces commandes font ce que fait l’onglet **Rechercher** d’un projet, sur le même index et les mêmes
 vecteurs : une recherche faite ici montre les mêmes passages dans l’application
-([Chercher dans un projet](search.md#chercher-dans-un-projet)).
+([Chercher dans un projet](search.md)).
 
 ### Par les mots (`projects search`) {#par-les-mots}
 
@@ -338,7 +338,7 @@ kalamu-cli projects meaning entretiens ask "qui dirige la prière" --answer-with
 
 `projects themes` liste la matrice de l’onglet **Thèmes** : chaque thème avec les entretiens qui
 l’abordent et ses citations, puis les thèmes du guide absents de certains entretiens
-([Thèmes entre entretiens](themes.md#thèmes-entre-entretiens-et-mémos-analytiques)).
+([Thèmes entre entretiens](themes.md)).
 
 ```bash
 kalamu-cli projects themes entretiens
@@ -379,7 +379,7 @@ Ainsi, la même synthèse ou la même note demandée dans l’application et ici
 
 `projects describe` affiche la **Description archivistique et de terrain** d’un document ou, avec
 `--shared`, les éléments que partagent les documents de son projet (**Commune à ses documents**),
-que ceux d’un document remplacent ([Décrire vos sources](describe-sources.md#décrire-vos-sources)).
+que ceux d’un document remplacent ([Décrire vos sources](describe-sources.md)).
 `--set ÉLÉMENT=VALEUR` écrit un élément et `--clear ÉLÉMENT` en vide un, chacun répété ; les autres
 éléments restent tels quels. La provenance des résultats déjà écrits est réécrite, comme le fait
 **Enregistrer la description**.
@@ -434,7 +434,7 @@ kalamu-cli projects references entretiens forget "Entretien 3"                  
 ## Le dictionnaire et les pseudonymes {#dictionnaire-et-pseudonymes}
 
 Ces commandes font ce que font le **Dictionnaire** d’un projet et ses **Pseudonymes**
-([Le dictionnaire](dictionary.md#le-dictionnaire)). Seules `dictionary propose` et
+([Le dictionnaire](dictionary.md)). Seules `dictionary propose` et
 `pseudonyms analyse` envoient quelque chose.
 
 ### Le dictionnaire (`projects dictionary`) {#dictionnaire}

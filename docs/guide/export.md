@@ -6,105 +6,117 @@ description: Export to Word, Excel, CSV, searchable PDF, ALTO, PAGE and TEI XML,
 
 [Français](fr/export.md)
 
+There is no export step to remember. You tick the formats under **Results** in New job, and Kalamu writes
+the files when the job ends, then again after each of your corrections.
+
 ## Formats
 
-In **New job**, under **Results**, you tick the formats that suit the kind of result. Kalamu
-writes the files beside your originals, or in a folder you choose, and writes them again after
-your corrections. When a file cannot be written (subtitles for a transcript without timestamps,
-a folder that cannot be reached), the job ends *Done with errors*, and its page lists each file
-under *Some files could not be written:* with the reason.
+Every file holds the text **as you corrected it**. New job offers the formats that suit the task.
 
 | Format | Good for |
 | --- | --- |
-| Plain text, Markdown | Reading, quoting, any other tool. |
-| Word | Sharing with colleagues, editing further. Words a model wrote between emphasis marks (\*italics\*, \*\*bold\*\*) are set in italics or bold. |
-| Spreadsheet for Excel (`.xlsx`) | Reading, sorting and filtering a table in Excel, LibreOffice or Numbers: it opens with a double click, whatever language your spreadsheet is set to. Analyses export one row per document, or one per entry for a register. |
-| Table for other tools (`.csv`), JSON | The same table for R, Python, statistics software or a database import. |
-| Subtitles | Transcripts with their timestamps, to lay over a video. |
-| Searchable PDF | The original PDF with the text behind it, so it can be searched and copied. Made only from a PDF (or a correction of a placed extraction from a PDF): in New job it cannot be ticked when no file chosen is one, and an image beside a PDF gets the other formats only. |
-| ALTO XML, PAGE XML | Each word with its place on the page, for digital libraries and editions. Offered on placed extractions and on **Correct existing text** jobs derived from them; your corrections are included. |
-| TEI XML | The text of an extraction, a transcription, a correction or a translation in TEI P5, the standard of scholarly editions, to go on encoding in Oxygen, FairCopy or TEI Publisher. |
+| Plain text, Markdown | Reading, quoting, any other tool |
+| Word | Sharing with colleagues, editing further. Titles and italics marked by the model are set as such |
+| Spreadsheet for Excel (`.xlsx`) | Reading, sorting and filtering a table in Excel, LibreOffice or Numbers |
+| Table for other tools (`.csv`), JSON | The same table for R, Python, statistics software or a database |
+| Subtitles (`.srt`, `.vtt`) | A transcript with timestamps, or its translation, to lay over a video |
+| Searchable PDF | Your PDF with the text behind the picture, so that it can be searched and copied. Made only from a PDF |
+| ALTO XML, PAGE XML | The text with its place on the page, for digital libraries, Transkribus or eScriptorium. Needs a model that gives places, or a [correction](correct.md#keep-the-words-in-their-place) of its text |
+| TEI XML | A scholarly edition, to go on encoding in Oxygen, FairCopy or TEI Publisher |
+| REFI-QDA project (`.qdpx`) | Interviews and coded passages in [your qualitative analysis software](#for-nvivo-maxqda-or-atlasti) |
 
-Exports always use the text **as you corrected it**. The [output formats](../formats.md) page
-describes every file field by field.
+[Output formats](../formats.md) describes each file field by field.
 
-**What the TEI file holds.** Kalamu writes it by rule from the text and what it already knows: no
-model is called and nothing is guessed. A text read off pages has its pages, paragraphs and
-lines, and the place of each line when the model gave one; a transcript with times has its
-turns, with who speaks and when. A reading marked `[illegible]` or `[word?]` becomes a gap or an
-unclear reading. The header gives your description of the source, the model, and what you
-corrected and reviewed. Names, dates and places are not marked: that part of the encoding is
-yours. An interview’s description (who speaks, their consent) is left out of the header.
+## Where the files go
 
-**Which table to pick.** Choose the `.xlsx` to open a table yourself. A `.csv` opened with a
-double click in Excel set to French or German can show the whole table in the first column,
-because those versions of Excel expect semicolons; the `.xlsx` has no such problem. Every cell
-of the `.xlsx` is kept as text exactly as it was read or corrected, so a telephone number, a
-date written in the source's own way or a page number stays as it is. A table of contents and
-a register or directory tick the `.xlsx` for you.
+The files stand beside your originals, or in a folder you choose in New job, and are named after them:
+`letter.txt` for `letter.pdf`. When another job you kept already writes files for the same original, the
+new ones carry the name of their model as well, as in `letter.lightonocr-3-1b.txt`, so that neither
+replaces the other. If that name is taken too, a number follows it.
 
-In a register or directory, the `corrected` column marks only the rows you changed or added;
-`reviewed` marks every row of a page you reviewed. A register read with **Read each page with
-the page before** also has an `(inferred)` column beside each text column, `inferred_from` and
-`continues` ([Entries that run over a page](analyse.md#entries-that-run-over-a-page)): what is
-written stays in its own column. A second table, `.joined.xlsx` or `.joined.csv`, sets each
-entry that runs over a page on one row.
+If a file cannot be written (subtitles for a transcript without timestamps, a folder that cannot be
+reached), the job ends *Done with errors*, and its page gives the reason under *Some files could not be
+written:*.
 
-`kalamu-cli export` writes the same files from a terminal, one format at a time: see [Exporting
-results](command-line-jobs.md#exporting-results-export).
+To write other formats of a finished job from a terminal, see
+[Exporting results](command-line-jobs.md#exporting-results-export).
+
+## Tables
+
+Take the `.xlsx` to open a table yourself. Excel in French or German expects semicolons, and may show a
+whole `.csv` in one column when you double-click it. In the `.xlsx`, every cell is kept as text, just as it
+was read or corrected: a telephone number, a page number or a date in the source's own style is never
+turned into something else.
+
+An analysis gives one row for each document; a register or a directory, one row for each entry. In a
+register, `corrected` marks the rows you changed or added, and `reviewed` every row of a page you
+reviewed. The columns that come with [entries that run over a
+page](analyse.md#entries-that-run-over-a-page) are described there.
+
+## TEI for an edition
+
+The TEI file is written by rule, from the text and from what Kalamu already knows. No model is called and
+nothing is guessed. It holds:
+
+- the pages, paragraphs and lines of a document, with the place of each line when the model gave one;
+- the turns of a transcript, with who speaks and when;
+- a gap or an unclear reading for each `[illegible]` or `[word?]`;
+- a header with your description of the source, the model, and what you corrected and reviewed. The
+  description of an interview (who speaks, their consent) is left out.
+
+Names, dates and places are not marked. That part of the encoding is yours.
 
 ## For NVivo, MAXQDA or ATLAS.ti
 
-An analysis whose answers quote the text, such as **Analyse this interview**, can go on into
-your qualitative analysis software. Either from an analysis's job page (**Export as a REFI-QDA
-project…**, under **For NVivo, MAXQDA or ATLAS.ti**) or for the entire project under **Themes**
-(**Export project (.qdpx)…**), Kalamu saves a `.qdpx` file, the open exchange format these programs
-import. A single-job export holds each analysed document's text and coded quotations; a
-whole-project export adds reconciled dictionary codes, archival and fieldwork variables, document
-cases, your analytic memos as project notes, and collection and tag sets. Your
-corrections count: a theme or a quotation you removed is not there, and one you added is marked
-as yours. Every other passage says the model proposed it, and whether you marked that
-document's analysis as checked, so nothing a model proposed passes for your own coding. The
-file is made from what Kalamu holds: nothing is sent and nothing is paid.
+An analysis whose answers quote the text, such as **Analyse this interview**, can go on into your
+qualitative analysis software, as a REFI-QDA project (`.qdpx`), the open format these programs share.
 
-Open it with your program's REFI-QDA import; each creates a new project from it. This
-export is new and has not yet been tried in each program: if one shows passages in the wrong
-place or refuses the file, say so with **Report a problem**.
+- **From one job**: on its page, under **For NVivo, MAXQDA or ATLAS.ti**, choose **Export as a REFI-QDA
+  project…**. The file holds each document's text and its coded quotations.
+- **From a whole project**: under **Themes**, choose **Export project (.qdpx)…**. It adds the codes your
+  dictionary brought together, the descriptions of your sources as variables, one case for each document,
+  your memos as notes, and your collections and tags as sets.
+
+Your corrections count. A theme or a quotation you removed is not there, and one you added is marked as
+yours. Every other passage says that a model proposed it, and whether you checked that document's analysis,
+so nothing a model wrote passes for your own coding. Nothing is sent and nothing is paid.
+
+Open the file with your program's REFI-QDA import, which makes a new project from it. This export is new and
+has not yet been tried in each program. If one shows a passage in the wrong place or refuses the file, please
+say so with **Report a problem**.
 
 ## Provenance
 
-Every export comes with a `provenance.json`. It records, for each result:
+Every export comes with a `provenance.json`. For each result, it records:
 
-- the provider and the exact model; for a [server of your own](other-servers.md#the-exact-model-page-by-page),
-  also the server and the model's exact version that read each page (`read_on`);
+- the provider and the exact model; for a
+  [server of your own](other-servers.md#the-exact-model-page-by-page), also the server and the exact version
+  that read each page;
 - the full prompt and the settings;
-- when it was run;
-- whether the text was corrected and reviewed by a person;
+- the date;
+- whether a person corrected and reviewed the text;
 - how the source is described in its project (repository, shelfmark, citation).
 
-Keep it with the exported files. It is what lets you, or a reviewer, say exactly how a text was
-produced, and it is what makes a result reproducible as far as these models allow.
+Keep it with the files. It lets you, or a reviewer, say exactly how a text was produced, and it makes a
+result as reproducible as these models allow.
 
 ## Citing your method
 
-For a methods section, a **pipeline** can be exported with its model, settings and full
-prompts. A sentence along these lines is then enough, with the files in an appendix or a
-repository:
+For a methods section, export the [pipeline](workflows.md#pipelines-a-set-up-you-can-start-again), with its model, settings and full prompts, as an
+appendix. One sentence is then enough:
 
-> The pages were transcribed with *model* (*provider*, *month and year*) using Kalamu
-> *version*, with the prompt given in the appendix. *N* pages of *M* were checked against the
-> scans and corrected by the author; the uncorrected and corrected texts are both preserved.
+> The pages were transcribed with *model* (*provider*, *month and year*) using Kalamu *version*, with the
+> prompt given in the appendix. *N* pages of *M* were checked against the scans and corrected by the
+> author; the uncorrected and corrected texts are both preserved.
 
-For a large collection reviewed by sample, export the project's review list as well: it
-records which pages were drawn and how many were checked. See
-[What to check](projects.md#what-to-check).
+If you reviewed a large collection by sample, export the project's review list too. It records which pages
+were drawn and how many were checked: see [What to check](projects.md#what-to-check).
 
-`kalamu-cli pipelines export` writes the same record from a terminal: see [Sharing a
+From a terminal, `kalamu-cli pipelines export` writes the same record: see [Sharing a
 pipeline](command-line-pipelines.md#sharing-a-pipeline).
 
 ## Citing Kalamu
 
-Kalamu is open source under the MIT licence. Cite the version you used and its DOI
-([10.5281/zenodo.24730622](https://doi.org/10.5281/zenodo.24730622)), both shown in **Settings ›
-About**, or use *Cite this repository* on
-[github.com/fmadore/Kalamu](https://github.com/fmadore/Kalamu).
+Kalamu is open source, under the MIT licence. Cite the version you used and its DOI
+([10.5281/zenodo.24730622](https://doi.org/10.5281/zenodo.24730622)), both shown in **Settings › About**, or
+use *Cite this repository* on [github.com/fmadore/Kalamu](https://github.com/fmadore/Kalamu).

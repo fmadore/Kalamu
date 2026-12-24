@@ -7,25 +7,64 @@ description: "OCR et lecture de manuscrits pour la recherche : quel modèle pou
 
 [English](../extract-text.md)
 
-## Extraire le texte
-
-Pour les documents imprimés et manuscrits, en PDF ou en images. Les lignes peuvent être gardées
-comme sur la page ou réunies en un texte continu. Les pages sont lues une par une ou plusieurs à
-la fois, et toujours relues page par page.
-
-Avec Mistral, **Mistral OCR 4.1** reste le choix par défaut pour une reconnaissance rapide sans
-prompt avec les blocs de mise en page (nécessaires pour les PDF interrogeables, ALTO et PAGE
-XML), tandis que **Mistral 5 Nano** et **Mistral 5 Flash** suivent votre prompt et lisent chaque
-page en image (les pages d’un PDF sont converties en images avant l’envoi) afin de lire
-directement l’écriture manuscrite et les numérisations abîmées.
-
-Hors ligne, **Tesseract** lit gratuitement l’imprimé net et donne à chaque mot sa place sur la
-page. Pour l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les archives en langues
-africaines, trois modèles de vision faits pour l’OCR (**LightOnOCR-3** 1B & 4B, **GLM-OCR** et
-**Soma-1X Lite**) fonctionnent aussi hors ligne. Les manuscrits allemands, l’arabe imprimé, l’ourdou
-imprimé et les imprimés hébreux anciens ont chacun
-[leur propre modèle](offline.md#des-modeles-pour-une-seule-ecriture). Voir
-[Travailler hors ligne](offline.md).
+**Extraire le texte** transforme des pages en texte, imprimées ou manuscrites, à partir d’un PDF ou
+d’images (JPEG, PNG, TIFF). Chaque page est ensuite vérifiée à côté de son image.
 
 ![Une page manuscrite à côté de sa transcription](../../store/screenshots/windows/fr/03-handwriting.png)
 *Une écriture manuscrite, lue par un modèle en ligne et vérifiée face à la page.*
+
+## Choisir un modèle pour vos pages
+
+| Vos pages | En ligne | Sur votre ordinateur |
+| --- | --- | --- |
+| Imprimé net, dactylographie | Un petit modèle bon marché, ou **Mistral OCR 4.1** | **Tesseract** |
+| Vieux journaux en colonnes, impression pâlie ou abîmée | Un modèle moyen | **LightOnOCR-3** |
+| Tableaux et formulaires | Un modèle moyen, ou **Mistral OCR 4.1** | **GLM-OCR**, **LightOnOCR-3** |
+| Écriture manuscrite | L’un des modèles les plus puissants, comparé à un second | **LightOnOCR-3 4B** ; pour l’allemand, **Historic German Handwriting 1B** |
+| Langues d’Afrique | Un modèle moyen ou puissant | **Soma-1X Lite**, entraîné pour dix d’entre elles |
+| Arabe imprimé, ourdou imprimé, imprimés hébreux anciens | Un modèle moyen | [Un modèle à part](offline.md#des-modeles-pour-une-seule-ecriture) pour chacun |
+
+Dans Nouveau traitement, la liste dit à quoi convient chaque modèle et ce qu’il coûte.
+[Modèles et tarifs](https://kalamu.frederickmadore.com/guide/fr/models.html) les met côte à côte, et
+[Travailler hors ligne](offline.md) dit ce que demandent les modèles gratuits. Quel que soit votre
+choix, essayez-le sur trois ou quatre pages typiques avant de lui confier toute la boîte.
+
+## Avec un prompt, ou sans
+
+La plupart des modèles en ligne suivent un [prompt](prompts.md), et *Quel prompt le modèle doit-il
+suivre ?* en propose un pour chaque sorte de page : **Document imprimé ou dactylographié**,
+**Journal ou magazine**, **Document manuscrit**, et d’autres. Vous pouvez le lire et le modifier,
+par exemple pour que les abréviations soient gardées ou développées.
+
+Les modèles faits seulement pour lire des pages n’en prennent pas. Plusieurs disent aussi où se
+trouve le texte sur la page, ce dont ont besoin un PDF interrogeable et les
+[fichiers ALTO et PAGE XML](export.md#formats) : Tesseract donne la place de chaque mot ;
+Mistral OCR 4.1, LightOnOCR-3 et Soma-1X Lite celle de chaque bloc.
+
+Mistral propose les deux. **Mistral OCR 4.1**, choisi par défaut, est rapide et donne les places.
+**Mistral 5 Nano** et **Mistral 5 Flash** suivent votre prompt et reçoivent chaque page en image
+(les pages d’un PDF sont d’abord converties), ce qui convient aux manuscrits et aux scans abîmés.
+
+## Comment sont gardées les lignes
+
+**Retours à la ligne** offre deux choix :
+
+- **Texte continu** réunit les lignes en paragraphes et recolle les mots coupés en fin de ligne.
+  C’est celui qu’il faut pour lire, chercher et analyser.
+- **Comme sur la page** garde chaque ligne là où elle finit, traits d’union compris. C’est le plus
+  facile à vérifier face au scan, et ce que demande une transcription diplomatique.
+
+Un modèle qui ne prend pas de prompt dispose les lignes à sa façon : ce choix ne s’applique pas à
+lui.
+
+## Une page à la fois, ou plusieurs
+
+**Pages par appel** peut rester sur **Une page à la fois**. Avec **Plusieurs pages ensemble**, le
+modèle voit un article en entier quand il se poursuit à la page suivante, et **Le document entier**
+envoie autant de pages qu’il peut en écrire en une réponse. Kalamu redécoupe ensuite la réponse en
+pages pour la relecture, et relit seule toute page que le modèle aurait omise. Les images sont
+toujours lues une par une, comme les PDF dont les doubles pages sont scindées.
+
+La photo d’un livre ouvert contient deux pages. Cochez **Scinder les doubles pages** à côté du
+fichier, ou [indiquez où elles se rejoignent](prepare-files.md#tourner-ou-recadrer-une-photo) quand
+le pli n’est pas au milieu.

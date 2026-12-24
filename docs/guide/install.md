@@ -6,83 +6,66 @@ description: Install Kalamu on Windows 11, macOS or Linux, then download an offl
 
 [Français](fr/install.md)
 
-## Install
+## Windows
 
-**Windows.** Install Kalamu from the
-[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H), which signs it and keeps it up
-to date. From a terminal, `winget install 9MXT5555BZ1H -s msstore` installs the same copy.
+Install Kalamu from the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H), which signs it and keeps it up to date. From a terminal, this installs the same copy:
 
-If your computer cannot use the Store, download the installer from the
-[releases page](https://github.com/fmadore/Kalamu/releases): `Kalamu_<version>_x64-setup.exe`
-for Intel and AMD PCs, `Kalamu_<version>_arm64-setup.exe` for Snapdragon laptops. These two are
-not signed yet, so check the file first, as the release's notes explain under *Checking a
-download*: its SHA-256 must match its line in `SHA256SUMS`. Windows SmartScreen then warns the
-first time: choose **More info**, then **Run anyway**.
+```sh
+winget install 9MXT5555BZ1H -s msstore
+```
 
-**macOS.** Download `Kalamu_<version>_aarch64.dmg` from the
-[releases page](https://github.com/fmadore/Kalamu/releases), open it and drag Kalamu to
-Applications. The app is signed and notarised by Apple, so macOS opens it after its usual
+If your computer cannot use the Store, take the installer from the [releases page](https://github.com/fmadore/Kalamu/releases): `Kalamu_<version>_x64-setup.exe` for Intel and AMD PCs,
+`Kalamu_<version>_arm64-setup.exe` for Snapdragon laptops. These two are not signed yet:
+
+1. Check the file first, as the release's notes explain under *Checking a download*. Its SHA-256 must match its line in `SHA256SUMS`.
+2. Windows SmartScreen warns the first time. Choose **More info**, then **Run anyway**.
+
+## macOS
+
+Download `Kalamu_<version>_aarch64.dmg` from the [releases page](https://github.com/fmadore/Kalamu/releases), open it and drag Kalamu to Applications. Apple has checked and notarised it, so macOS opens it after its usual
 question about an app from the internet.
 
-With [Homebrew](https://brew.sh), one command installs the same disk image, puts `kalamu-cli`
-on your `PATH`, and `brew upgrade` follows each release:
+With [Homebrew](https://brew.sh), one command installs the same app and puts `kalamu-cli` on your `PATH`. After that, `brew upgrade` follows each release:
 
 ```sh
 brew install --cask fmadore/tap/kalamu
 ```
 
-**Linux.** On Ubuntu 24.04 or later, Debian 13 or a system built on them, download
-`Kalamu_<version>_amd64.deb` from the [releases page](https://github.com/fmadore/Kalamu/releases),
-check it against `SHA256SUMS`, and install it with `sudo apt install ./Kalamu_<version>_amd64.deb`
-(or by opening it in your software centre). On another distribution recent enough (a C library of
-version 2.39 or later, such as Fedora 41), download `Kalamu_<version>_amd64.AppImage`, make it
-executable and open it. Kalamu runs on x86-64 computers only. Its tray icon shows where the desktop
-shows one; on GNOME, Ubuntu's AppIndicator extension provides it. Closing the window quits Kalamu,
-after asking whether to keep a running job going.
+## Linux
+
+Kalamu runs on x86-64 computers. Take the file for your system from the [releases page](https://github.com/fmadore/Kalamu/releases) and check it against `SHA256SUMS`.
+
+- **Ubuntu 24.04 or later, Debian 13, or a system built on them**: `Kalamu_<version>_amd64.deb`. Open it in your software centre, or run `sudo apt install ./Kalamu_<version>_amd64.deb`.
+- **Another recent distribution**, such as Fedora 41: `Kalamu_<version>_amd64.AppImage`. Make it executable and open it. It needs a C library of version 2.39 or later.
+
+On GNOME, Ubuntu's AppIndicator extension shows Kalamu's icon in the top bar.
 
 ## The first launch
 
-The first time Kalamu opens, with no key saved and nothing installed on the computer, it opens
-on **Settings** with **Welcome to Kalamu**. Choose **Recording**, **Scan or photo**,
-**Existing text** or **YouTube link** to see where your material goes and what it
-costs. Exploring these choices sends nothing and starts no download. For a public
-YouTube link, only the online option applies. Adding the link in **New job** asks
-YouTube for the title. Google bills by duration when you run the job.
+With no key saved and no model installed, Kalamu opens on **Settings** with **Welcome to Kalamu**. Choose **Recording**, **Scan or photo**, **Existing text** or **YouTube link** to see where your material would go and what it would cost.
+Looking sends nothing and downloads nothing. **Go straight to settings** skips it.
 
-**Go straight to settings** skips the introduction. **Show setup choices** brings
-it back while you have no key or installed model. For files on your computer you
-can choose either route.
+There are two ways to go on:
 
-- **Use a model on this computer**: free, with no account, and nothing leaves your computer.
-  The model is downloaded once and is slower than an online one. See
-  [Working offline](offline.md).
-- **Add a key from an online provider**: faster and often more accurate. You open an account
-  with the provider, which charges for what you use, and your files are sent to it. See below.
+- **Use a model on this computer.** It is free, needs no account, and nothing leaves your computer. The model is downloaded once and is slower than an online one. See [Working offline](offline.md).
+- **Add a key from an online provider.** It is faster and often more accurate. You open an account with the provider, which charges for what you use, and your files are sent to it.
 
-Once either is in place, Kalamu no longer opens on Settings. **Read the guide**, in the welcome,
-the **Glossary** and **Settings › About**, opens this guide in the language of the interface.
+You can have both, and choose for each job. A YouTube video needs an online model. Once one or the other is in place, Kalamu no longer opens on Settings.
 
 ## Add an API key
 
-1. Open **Settings** (<kbd>Ctrl</kbd> <kbd>,</kbd> on Windows and Linux, <kbd>⌘</kbd> <kbd>,</kbd>
-   on a Mac), then **API keys**.
-2. Beside the provider you want, **Get a key** opens the provider's own page, where you create
-   the key. Copy it. (The Mac App Store version omits this button; open the provider's website in
-   your browser to create and copy the key.)
-3. Paste the key and choose **Save**. Kalamu tests the key and reports how many models it can
-   use. For a saved key, **Test** asks the provider again without sending your documents.
-   Choose **Change** to enter a replacement. **Cancel** keeps the saved key.
+1. Open **Settings** (<kbd>Ctrl</kbd> <kbd>,</kbd> on Windows and Linux, <kbd>⌘</kbd> <kbd>,</kbd> on a Mac), then **API keys**.
+2. Beside the provider you want, **Get a key** opens the page where the provider creates it. Copy it. (The Mac App Store version has no such button: go to the provider's website in your browser.)
+3. Paste the key and choose **Save**. Kalamu tests it and says how many models it can use.
 
-The key is kept in Windows Credential Manager, the macOS Keychain or, on Linux, your desktop's
-keyring (GNOME Keyring or KWallet, through the Secret Service), never in a file of Kalamu's, and is sent only to its provider. On Linux a keyring must be open: if none is, as after a
-login without a password, Kalamu says so and saves nothing until you create or unlock one. Your files go straight from your computer to that
-provider; they never pass through a server of Kalamu's, because there is none.
+> **Which provider?** Any of them reads print and handwriting well. If you have no preference, take the one your institution already has an agreement with, or Gemini, whose smaller models are cheap enough to try freely. You can add several
+> keys and [compare models](review.md#compare-models) on your own documents, which tells you more than any ranking.
 
-**Remove**, beside a saved key, asks first: the key is deleted from Windows Credential Manager,
-the macOS Keychain or your desktop's keyring, and using that provider again means pasting a key again. **Cancel** keeps it.
+### Where the key is kept
 
-> **Which provider?** Any of them reads print and handwriting well. If you have no preference,
-> start with the one your institution already has an agreement with, or with Gemini, whose
-> smaller models are cheap enough to try freely. You can add several keys and
-> [compare models](review.md#compare-models) on your own documents, which tells you more than
-> any ranking.
+The key is kept by your system: in Windows Credential Manager, in the macOS Keychain or, on Linux, in your desktop's keyring (GNOME Keyring or KWallet). It is never written in a file of Kalamu's, and is sent only to its provider. Your files go
+straight from your computer to that provider too: there is no Kalamu server in between.
+
+- **Test** asks the provider again, without sending any document.
+- **Change** replaces the key, and **Remove** deletes it from your system after asking.
+- On Linux, a keyring must be open. If none is, as after a login without a password, Kalamu says so and saves nothing until you create or unlock one.

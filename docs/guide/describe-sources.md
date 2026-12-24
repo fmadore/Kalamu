@@ -1,61 +1,75 @@
 ---
 title: Describe your sources
 lede: "A date, an archive and its reference, or who was interviewed and where: written once, and carried into the search, the timeline and every export."
-description: Give each document its title, date, archival reference or fieldwork details, by hand or from a Zotero library, and find them in every export.
+description: Give each document its title, date, archival reference or fieldwork details, by hand or from a Zotero library, and export them in columns of your own.
 ---
 
 [Français](fr/describe-sources.md)
 
-## Describe your sources
+A description is yours. No model writes it, and none changes it. It goes with the document everywhere: a
+date places it on the [timeline](projects.md#the-timeline), a description narrows a [search](search.md), and
+`provenance.json` names the source of every result.
 
-Each document can be described both as an archive would describe it (**Archival description**:
-repository, fonds, shelfmark, creator, date, citation, rights) and by its fieldwork context
-(**Fieldwork and interview context**: interlocutor, social position or role, field site,
-setting and conditions, languages spoken, interpreter, consent and access, interview number).
-What all the documents of a project share is given once for the project (open **Project** and choose **Edit**). Under **Project**, **Export descriptions** writes them as three files under the name you choose: a
-JSON file (`name.json`), a spreadsheet for Excel (`name.xlsx`) and a CSV (`name.csv`), in
-Kalamu's columns or in columns of your own that you can save for the next project, beside each
-document's corrected text, review status or analysis answers.
+## What a description holds
 
-Only the JSON file's name is asked about. If a spreadsheet or a CSV of yours already has that
-name in the folder, Kalamu leaves it as it is, writes the table as `name (2).xlsx` and
-`name (2).csv`, and tells you so. Files from an earlier export of Kalamu that you have not
-changed since are replaced. **Export the whole table**, **Export the list** and the
-dictionary's export keep your files in the same way.
+On a document's page, two groups of fields wait for you. Fill in what you need, and leave the rest empty.
 
-### Fill descriptions from Zotero
+| Group | Fields |
+| --- | --- |
+| **Archival description** | Repository, fonds or collection, series, box or folder, shelfmark or call number, creator, date, web address, citation, rights |
+| **Fieldwork and interview context** | Interlocutor (or pseudonym), social position or role, field site, setting and conditions, languages spoken, interpreter, consent and access, interview number |
 
-If your sources are articles, chapters or books already in Zotero, Kalamu can take their
-references from a file you export, instead of typing them again. Nothing is sent anywhere,
-and no Zotero account is needed: Kalamu reads the file on your computer.
+Whatever all the documents share, such as the repository or the field site, is written once for the project:
+open **Project** and choose **Edit**. A document's own value takes the place of the shared one.
 
-1. In Zotero, right-click the collection (on a Mac, Control-click it) and choose **Export
-   Collection…**. Choose the format **BibTeX** and press **OK**, then save the file. BibTeX is
-   best: it gives the name of each reference's PDF, so Kalamu finds the document by its file
-   name. **RIS** is read too, as Zotero, EndNote and library catalogues write it; Zotero puts
-   the PDFs' names in it only when **Export Files** is ticked (it then copies each PDF beside
-   the file). **CSL JSON** is read too, but Zotero does not put the PDFs' names in it, so Kalamu can
-   only match a reference to a document with the same title (or to a PDF Zotero renamed
-   *Author - Year - Title*).
-2. On the project's page, open **Project**, choose **Fill descriptions from Zotero**, then **Choose the file…**.
-3. Kalamu shows each document it matched, how (**Same file name** or **Same title**), and what
-   it would fill: the **Creator** (the authors), the **Date**, the **Web address** (the DOI's
-   address, or the URL), a **Citation**, and for archival items the **Repository** and the
-   **Shelfmark or call number**. A document still named after its file also takes the reference's title. A part
-   you already wrote is kept, and shown as *Kept: yours*. Untick what you do not want.
-4. Press **Fill *N* descriptions**. Until you close the window, **Undo** takes out what was just
-   filled, except what you have changed since. Afterwards, change a description on its
-   document's page as usual.
+## Fill descriptions from Zotero
 
-Below the matches, Kalamu lists what it left alone, so nothing is guessed: documents that fit
-more than one reference (describe them by hand), documents with no reference, references with
-no document, and entries of the file it could not read. An unreadable entry is skipped on its own;
-the rest of the file is still read.
+If your sources are already in Zotero, export their references to a file and let Kalamu read it. Nothing is
+sent, and no Zotero account is needed.
 
-**The whole reference is kept.** Each document filled also keeps its reference whole, with its
-citation key, even when every part was already written by you. The document's page says so under
-**Reference** (*Reference kept from your library, citation key …*), and **Forget this reference**
-takes it off when it was the wrong one, leaving the description as it is. The key is what joins
-an analysis back to your library: a `citation_key` column is added to the project's table of
-answers and of descriptions, an export profile can place it (**Citation key**), and each result's
-`provenance.json` names it. The descriptions' JSON holds the reference itself, in CSL JSON.
+1. In Zotero, right-click the collection (Control-click on a Mac), choose **Export Collection…** and the
+   format **BibTeX**, then save the file.
+2. In Kalamu, on the project's page, open **Project**, choose **Fill descriptions from Zotero**, then
+   **Choose the file…**.
+3. Kalamu shows each document it matched, how (**Same file name** or **Same title**), and what it would fill
+   in: the creator, the date, the web address, a citation, and for an archival item its repository and
+   shelfmark. What you already wrote is kept, and shown as *Kept: yours*. Untick what you do not want.
+4. Press **Fill *N* descriptions**. **Undo** takes them back until you close the window.
+
+Below the matches stands what Kalamu left alone, so that nothing is guessed: documents that fit more than one
+reference, documents and references without a match, and entries of the file it could not read.
+
+**Which format to choose.** BibTeX gives the name of each reference's PDF, so Kalamu can find the document by
+its file. **RIS** is read too, as Zotero, EndNote and library catalogues write it; Zotero puts the names of the
+PDFs in it only when **Export Files** is ticked. **CSL JSON** never has them, so only the titles can match.
+
+### The reference stays with the document
+
+Kalamu keeps the whole reference of each document it filled, with its citation key. The key joins your results
+back to your library: it has its own `citation_key` column in the project's tables of answers and of
+descriptions, and each `provenance.json` names it. If a reference was the wrong one, **Forget this reference**,
+on the document's page, takes it off and leaves the description as it is.
+
+## Export the descriptions
+
+Under **Project**, **Export descriptions** writes three files under the name you choose: a spreadsheet for Excel,
+a CSV and a JSON file. By default, they hold every part of every description, and where each part came from.
+
+For a library's import form, a finding aid or a database, make a **profile**: your own columns, in your order,
+under your own headings.
+
+1. Choose **New profile**, then **From every column** or **From Dublin Core terms**.
+2. For each column, write a **Heading** and choose its **Value**: something about the document (its title, file,
+   collections, tags or citation key), a part of its description, or a text that is the same in every row.
+3. A column can also hold a result: how far the document was reviewed, the model that read it, its text as you
+   corrected it, or its answer to one field of an analysis.
+
+A profile is kept for all your projects. **Share…** saves it as a file for a colleague, who opens it with **Import
+a profile…**.
+
+> When a document has several results for the same task, the column reads the one you marked as
+> [preferred](projects.md#several-readings-of-one-document). If you marked none, the cell stays empty: Kalamu does not
+> choose for you.
+
+Kalamu never writes over a table of yours. If a spreadsheet or a CSV with that name is already in the folder, and
+Kalamu did not make it or you have changed it since, the new one is called `name (2).xlsx`, and Kalamu tells you.

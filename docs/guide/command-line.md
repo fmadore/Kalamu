@@ -31,7 +31,7 @@ the Linux `.deb` package include `kalamu-cli`, beside the app. The Mac App Store
 Linux AppImage do not include it: Apple's App Sandbox does not allow a standalone command-line
 tool that reads arbitrary files outside the app's container, and an AppImage mounts at a temporary
 path on each launch. On macOS, install Kalamu from the notarised disk image on Kalamu's website
-(or `brew install --cask kalamu`) to have `kalamu-cli`; on any system you can also build it from
+(or `brew install --cask fmadore/tap/kalamu`) to have `kalamu-cli`; on any system you can also build it from
 the source code.
 
 `kalamu-cli` is installed with Kalamu, and removed with it. In the app, **Settings › General ›

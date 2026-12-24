@@ -185,7 +185,7 @@ an article to draw them again (six digits at most). `--remove` is **Remove the s
 ## Searching a project
 
 These do what a project's **Search** tab does, on the same index and vectors: a search made here
-shows the same passages in the app ([Search a project](search.md#search-a-project)).
+shows the same passages in the app ([Search a project](search.md)).
 
 ### By words (`projects search`)
 
@@ -323,7 +323,7 @@ kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with 
 
 `projects themes` lists the **Themes** tab's matrix: each theme with the interviews that raise it
 and its quotations, then the guide's themes absent from some interviews
-([Themes across interviews](themes.md#themes-across-interviews-and-analytic-memos)).
+([Themes across interviews](themes.md)).
 
 ```bash
 kalamu-cli projects themes interviews
@@ -362,7 +362,7 @@ English. So the same synthesis or brief asked in the app and here is paid for on
 
 `projects describe` shows a document's **Source and fieldwork description**, or, with `--shared`,
 the parts its project's documents share (**Shared by its documents**), which a document's own
-replace ([Describe your sources](describe-sources.md#describe-your-sources)). `--set PART=VALUE` writes a
+replace ([Describe your sources](describe-sources.md)). `--set PART=VALUE` writes a
 part and `--clear PART` empties one, each repeated; the other parts stay as they were. The
 provenance of results already written is written again, as **Save description** does.
 
@@ -414,7 +414,7 @@ kalamu-cli projects references interviews forget "Interview 3"                  
 ## The dictionary and pseudonyms
 
 These do what a project's **Dictionary** and its **Pseudonyms** do
-([The dictionary](dictionary.md#the-dictionary)). Only `dictionary propose` and `pseudonyms analyse`
+([The dictionary](dictionary.md)). Only `dictionary propose` and `pseudonyms analyse`
 send anything.
 
 ### The dictionary (`projects dictionary`)
