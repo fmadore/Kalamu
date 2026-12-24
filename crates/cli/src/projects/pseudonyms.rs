@@ -11,7 +11,7 @@
 use std::path::PathBuf;
 
 use clap::Subcommand;
-use kalamu_core::pseudonym::{Applied, Piece};
+use kalamu_core::pseudonym::{Applied, Piece, Remain};
 use kalamu_dictionary::PseudonymisedCopy;
 use serde_json::json;
 
@@ -39,6 +39,19 @@ pub enum PseudonymsAction {
         #[arg(long)]
         field: Option<String>,
     },
+    /// Replace a word of a row's name too, wherever it stands on its own: a surname, a first
+    /// name. `copy` lists those a copy still holds. It becomes a spelling of the row, which
+    /// `dictionary split` takes out again.
+    Also {
+        /// The row, which has a replacement: an entry by its label, one of its forms, or the
+        /// first characters of its id.
+        row: String,
+        /// The word, as the copy writes it.
+        word: String,
+        /// The field, by its key or its label; needed only when the analyses list several.
+        #[arg(long)]
+        field: Option<String>,
+    },
     /// Suggest a replacement: the kind given and the next number no replacement uses with it.
     Suggest {
         /// The kind of name the replacement starts with (Person, Village…).
@@ -50,7 +63,8 @@ pub enum PseudonymsAction {
         /// The workbook to write (.xlsx is added); the CSV goes beside it.
         file: PathBuf,
     },
-    /// Show a document's pseudonymised copy; with --names, each name found and where.
+    /// Show a document's pseudonymised copy, and the words of a replaced name still in it; with
+    /// --names, each name found and where.
     Copy {
         /// The document, by title or file name (any case) or the first characters of its id.
         document: String,
@@ -177,6 +191,31 @@ pub fn dispatch(
             );
             Ok(Code::Done)
         }
+        Some(PseudonymsAction::Also { row, word, field }) => {
+            let namespace = d.field(field.as_deref())?;
+            let r = d.row(&namespace, &row)?;
+            let (Some(entry), Some(replacement)) = (r.entry, &r.replacement) else {
+                return Err(CliError::Usage(format!(
+                    "“{}” has no replacement: give it one with `pseudonyms … set`",
+                    r.label
+                )));
+            };
+            d.dictionary
+                .replace_too(p, entry, &word)
+                .map_err(rows::refused)?;
+            let word = word.trim();
+            out.say(
+                format!("“{word}” is replaced by “{replacement}” too"),
+                json!({
+                    "event": "replacement",
+                    "field": namespace,
+                    "row": r.label,
+                    "word": word,
+                    "replacement": replacement,
+                }),
+            );
+            Ok(Code::Done)
+        }
         Some(PseudonymsAction::Suggest { kind }) => {
             let suggested = d
                 .dictionary
@@ -205,6 +244,9 @@ pub fn dispatch(
                 }
             } else {
                 out.note(text_of(&copy));
+            }
+            for line in copy.remains.iter().map(remains_line) {
+                out.note(line);
             }
             out.say(
                 format!(
@@ -399,6 +441,21 @@ fn text_of(copy: &PseudonymisedCopy) -> String {
 
 fn names_found(copy: &PseudonymisedCopy) -> u32 {
     applied(copy).names()
+}
+
+/// A word still in the copy that is part of a replaced name: how often, of which names, and
+/// what replaces each.
+fn remains_line(r: &Remain) -> String {
+    let of: Vec<String> =
+        r.of.iter()
+            .map(|o| format!("“{}” ({})", o.name, o.replacement))
+            .collect();
+    format!(
+        "still in the copy: “{}”, {} time(s), part of {}",
+        r.written,
+        r.times,
+        of.join(" and ")
+    )
 }
 
 /// A name found, as `leave` takes it: its number, where it stands, and what it became.

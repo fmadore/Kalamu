@@ -197,7 +197,7 @@ fn names(copy: &PseudonymisedCopy) -> Vec<(u32, EntryId, String)> {
             Piece::Name {
                 at, entry, written, ..
             } => Some((*at, *entry, written.clone())),
-            Piece::Text { .. } => None,
+            Piece::Text { .. } | Piece::Part { .. } => None,
         })
         .collect()
 }
@@ -296,7 +296,7 @@ fn a_name_left_as_written_is_kept_when_the_copy_is_shown_again_and_put_back() {
         .iter()
         .filter_map(|p| match p {
             Piece::Name { kept, .. } => Some(*kept),
-            Piece::Text { .. } => None,
+            Piece::Text { .. } | Piece::Part { .. } => None,
         })
         .collect();
     assert_eq!(kept, [false, true, false]);
@@ -517,4 +517,116 @@ fn the_replacement_table_is_its_own_export_and_the_others_never_hold_it() {
     );
     let csv = kalamu_export::table_csv(&f.dictionary.forms_table(p).unwrap()).unwrap();
     assert!(!csv.contains("Place 1"), "nor its table of forms");
+}
+
+/// What remains of the names in the copy of `text`: each word, how often, and what replaces the
+/// names it is part of.
+fn remains(f: &Fixture, text: &str) -> Vec<(String, u32, Vec<String>)> {
+    f.dictionary
+        .pseudonymise(f.project, doc(f), "Letter", text)
+        .unwrap()
+        .remains
+        .into_iter()
+        .map(|r| {
+            let of = r.of.into_iter().map(|o| o.replacement).collect();
+            (r.written, r.times, of)
+        })
+        .collect()
+}
+
+#[test]
+fn a_surname_left_in_the_copy_is_listed_then_replaced_too_when_asked() {
+    let (f, person) = replaced();
+    let text = "Moussa Ouédraogo wrote. Ouédraogo’s wife, a Traoré, answered Ouédraogo.";
+    let person_1 = vec!["Person 1".to_string()];
+    assert_eq!(remains(&f, text), [("Ouédraogo".into(), 2, person_1)]);
+    let copied = |f: &Fixture| {
+        let copy = f
+            .dictionary
+            .pseudonymise(f.project, doc(f), "Letter", text)
+            .unwrap();
+        f.dictionary
+            .pseudonymised_text(f.project, doc(f), text, &copy.sha256, &copy.made_with)
+            .unwrap()
+    };
+    assert!(copied(&f).contains("Ouédraogo’s wife"), "never by rule");
+
+    f.dictionary
+        .replace_too(f.project, person, " Ouédraogo ")
+        .unwrap();
+    assert_eq!(remains(&f, text), []);
+    assert_eq!(
+        copied(&f),
+        "Person 1 wrote. Person 1’s wife, a Traoré, answered Person 1."
+    );
+    // It is a spelling of the entry, taken out again like any other.
+    let view = f.view();
+    let entry = row(&view, "people", "Moussa Ouédraogo");
+    let forms: Vec<&str> = entry.forms.iter().map(|v| v.form.as_str()).collect();
+    assert_eq!(forms, ["Moussa Ouédraogo", "M. Ouédraogo", "Ouédraogo"]);
+    f.dictionary
+        .split(f.project, person, &["Ouédraogo".into()])
+        .unwrap();
+    assert_eq!(remains(&f, text).len(), 1);
+}
+
+#[test]
+fn a_word_that_is_an_entry_of_its_own_takes_the_replacement_and_keeps_its_decisions() {
+    let (f, person) = replaced();
+    let p = f.project;
+    let own = f
+        .dictionary
+        .merge(
+            p,
+            "people",
+            &[form("Ouédraogo"), form("Ouedraogo")],
+            "Ouédraogo (the family)",
+        )
+        .unwrap();
+    f.dictionary.replace_too(p, person, "Ouédraogo").unwrap();
+    let view = f.view();
+    let kept = row(&view, "people", "Ouédraogo (the family)");
+    assert_eq!(kept.entry, Some(own.id));
+    assert_eq!(kept.replacement.as_deref(), Some("Person 1"));
+    assert_eq!(kept.forms.len(), 2);
+    assert_eq!(row(&view, "people", "Moussa Ouédraogo").forms.len(), 2);
+}
+
+#[test]
+fn a_word_is_replaced_too_only_with_a_name_that_has_a_replacement() {
+    let (f, person) = replaced();
+    f.dictionary
+        .set_reviewed(f.project, "people", &[form("Awa Sawadogo")], true)
+        .unwrap();
+    let awa = row(&f.view(), "people", "Awa Sawadogo").entry.unwrap();
+    let asked = |entry, word| f.dictionary.replace_too(f.project, entry, word);
+    assert!(matches!(
+        asked(awa, "Awa"),
+        Err(DictionaryError::NoReplacement)
+    ));
+    assert!(matches!(asked(person, "  "), Err(DictionaryError::NoLabel)));
+    assert!(matches!(
+        asked(person, "person 1"),
+        Err(DictionaryError::ReplacementIsAName)
+    ));
+    assert!(matches!(
+        asked(EntryId::new(), "Awa"),
+        Err(DictionaryError::NoEntry)
+    ));
+}
+
+#[test]
+fn a_copys_title_keeps_no_part_of_a_name_it_replaces() {
+    let (f, _) = replaced();
+    for (title, copied) in [
+        ("ouedraogo_moussa_1987", "Person 1"),
+        ("Moussa_Ouédraogo_1987", "Person 1 1987"),
+        ("Awa Sawadogo, Koupéla", "Awa Sawadogo, Place 1"),
+    ] {
+        let copy = f
+            .dictionary
+            .pseudonymise(f.project, doc(&f), title, TEXT)
+            .unwrap();
+        assert_eq!(copy.title, copied);
+    }
 }

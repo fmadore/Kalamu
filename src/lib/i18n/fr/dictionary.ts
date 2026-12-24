@@ -153,8 +153,16 @@ export const pseudonyms: Messages['pseudonyms'] = {
 	noText: 'Rien n’a encore été lu dans ce document.',
 	foundTitle: 'Ce qui a été remplacé',
 	nothingFound: 'Aucun des noms auxquels vous avez donné un remplacement n’apparaît dans ce texte.',
+	quoted: (written: string) => `« ${written} »`,
 	times: (n: number) => (n === 1 ? 'une fois' : `${n} fois`),
 	left: (n: number) => (n === 1 ? '1 laissé tel quel' : `${n} laissés tels quels`),
+	remainsTitle: 'Parties d’un nom remplacé encore dans la copie',
+	remainsHint:
+		'Un nom de famille ou un prénom seul, ou un nom collé à un autre mot. Kalamu les laisse, car quelqu’un d’autre peut porter le même nom, et les souligne dans la copie. Remplacez ceux qui désignent la même personne ou le même lieu : chacun devient une graphie de ce nom dans le dictionnaire, pour tous les documents du projet.',
+	partOf: (name: string) => `partie de « ${name} »`,
+	replaceToo: (replacement: string) => `Remplacer par ${replacement}`,
+	replaceTooLabel: (written: string, replacement: string) =>
+		`Remplacer par ${replacement} : « ${written} »`,
 	textTitle: 'La copie',
 	textHint:
 		'Cliquez sur un nom remplacé pour le laisser tel quel à cet endroit ; cliquez de nouveau pour le remplacer. Kalamu garde vos choix pour ce texte, dans la base de données des traitements de cet ordinateur seulement.',

@@ -252,6 +252,9 @@ export const projectsApi = {
 			written,
 			leave
 		}),
+	/** Replaces a word still in the copy with what replaces the name it is part of. */
+	pseudonymReplaceToo: (project: string, entry: string, word: string) =>
+		invoke<void>('pseudonym_replace_too', { project, entry, word }),
 	/** Writes the copy shown; refused when its text or the dictionary changed since. */
 	exportPseudonymised: (
 		project: string,

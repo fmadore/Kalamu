@@ -533,7 +533,13 @@ every place it did so.
    without spaces, such as Chinese, Japanese or Thai, a short name can also stand inside a longer
    word: look at what was replaced. Kalamu keeps these
    choices for the document's text, so the copy shows them again the next time you open it.
-4. Click **Export the pseudonymised copy…** to save it as a text file. The file holds the copy's
+4. A surname or a first name may still stand in the copy on its own. The card lists these words
+   under *Parts of a replaced name still in the copy*, with how often each appears, and underlines
+   them in the text. Kalamu does not replace them by itself, since someone else may bear the same
+   name. **Replace with Person 1** replaces a word too: it becomes a spelling of that name in the
+   dictionary, for every document of the project, and you can still leave it as written where it is
+   someone else.
+5. Click **Export the pseudonymised copy…** to save it as a text file. The file holds the copy's
    text and nothing else.
 
 The document, its text and your corrections are never changed: the copy is made again each time
@@ -549,7 +555,8 @@ written is replaced again…*), so look at the copy again.
 
 > **A pseudonymised copy is not anonymous.** Kalamu replaces only the names you gave a
 > replacement, and only where the text writes them as the dictionary does (capitals, accents,
-> apostrophes and line breaks aside). It does not find a name written another way, a name the
+> apostrophes and line breaks aside, and also when a hyphen cuts a name at the end of a line or a
+> note's number touches it). It does not find a name written another way, a name the
 > dictionary does not hold, or the details that point to someone without naming them: a job, a
 > village, a relative, a date. Read the whole copy before you share it. A recording still carries
 > the voices: shared beside its transcript, it tells who is speaking.

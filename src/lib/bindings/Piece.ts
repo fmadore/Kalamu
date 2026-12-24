@@ -5,7 +5,7 @@ import type { EntryId } from "./EntryId";
  * A stretch of the copy: text as written, or a name found, replaced unless the researcher
  * left it as written.
  */
-export type Piece = { "kind": "text", text: string, } | { "kind": "name", 
+export type Piece = { "kind": "text", text: string, } | { "kind": "part", written: string, } | { "kind": "name", 
 /**
  * Numbered from 0 in the text's order.
  */

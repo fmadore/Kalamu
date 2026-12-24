@@ -1581,7 +1581,12 @@ of name and the next free number, *Person 3*), never by a model. A document's pa
 a *Pseudonymised copy*: the text the project reads the document in, corrected, with every
 spelling an entry holds replaced, whole words only (in a script written without spaces, such as
 Chinese, Japanese or Thai, wherever the name stands), capitals, accents and apostrophes set
-aside. The copy is made each time it is shown and never stored; every replacement is listed
+aside, and what a page does to a name with them: a hyphen that cuts it at a line's end, a note's
+number that touches it, characters nobody sees. The words of a replaced name that still stand in
+the copy on their own (a surname, a first name, a name joined to another word) are never replaced
+by rule, since they may be someone else's: they are listed, with how often each appears, and marked,
+and one click makes one a spelling of the entry, replaced too in every document. The copy is made
+each time it is shown and never stored; every replacement is listed
 and marked, and each can be left as written, a choice kept in the job database with the text it
 was made on (the place in that text, the entry and the spelling) and applied only while the text and all
 three are unchanged, so it is shown again when the copy is reopened and never lands on other words;

@@ -436,6 +436,7 @@ pub fn run() {
             commands::pseudonyms::export_replacement_table,
             commands::pseudonyms::pseudonymised_document,
             commands::pseudonyms::pseudonym_leave_as_written,
+            commands::pseudonyms::pseudonym_replace_too,
             commands::pseudonyms::export_pseudonymised,
             commands::search::project_search,
             commands::search::rebuild_search_index,

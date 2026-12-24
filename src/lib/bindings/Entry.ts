@@ -16,7 +16,8 @@ namespace: string,
  */
 label: string, 
 /**
- * The forms the analyses wrote, as written, each in one entry of the namespace at most.
+ * The forms the analyses wrote, as written, and the words the researcher had replaced with
+ * them in pseudonymised copies, each in one entry of the namespace at most.
  */
 forms: Array<string>, 
 /**

@@ -519,6 +519,7 @@ kalamu-cli projects pseudonyms entretiens suggest Personne                      
 kalamu-cli projects pseudonyms entretiens set "Moussa Traoré" "Personne 3"      # --none : retirer le remplacement
 kalamu-cli projects pseudonyms entretiens copy "Entretien 3"                    # le texte de la copie
 kalamu-cli projects pseudonyms entretiens copy "Entretien 3" --names            # chaque nom trouvé, numéroté
+kalamu-cli projects pseudonyms entretiens also "Moussa Traoré" "Traoré"         # Remplacer par Personne 3, le nom de famille seul aussi
 kalamu-cli projects pseudonyms entretiens leave "Entretien 3" 4                 # le nom 4 laissé tel quel ; --undo
 kalamu-cli projects pseudonyms entretiens export "Entretien 3" "Entretien 3 (pseudonymisé).txt"
 kalamu-cli projects pseudonyms entretiens table "Table des remplacements entretiens.xlsx"
@@ -531,7 +532,11 @@ kalamu-cli projects pseudonyms entretiens table "Table des remplacements entreti
   le projet lit le document (le résultat retenu, vos corrections et les noms des locuteurs compris),
   affichée, et jamais enregistrée. Un document lu plusieurs fois sans résultat retenu est refusé
   jusqu’à ce que vous en choisissiez un (`projects prefer`). `--names` liste chaque nom trouvé avec
-  son numéro, sa place et ce qui le remplace.
+  son numéro, sa place et ce qui le remplace. Viennent ensuite, dans les deux cas, les mots d’un nom
+  remplacé qui se trouvent encore seuls dans la copie (**Parties d’un nom remplacé encore dans la
+  copie**).
+- `also` correspond à **Remplacer par …** à côté d’un tel mot : il devient une graphie de la ligne,
+  pour tous les documents du projet. `dictionary split` l’en retire.
 - `leave` revient à cliquer sur un nom marqué : il laisse tels qu’écrits, à cet endroit, les noms
   numérotés (`--undo` les remplace de nouveau). Kalamu garde ce choix pour ce texte seulement, comme
   l’application.

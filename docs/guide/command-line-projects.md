@@ -492,6 +492,7 @@ kalamu-cli projects pseudonyms interviews suggest Person                        
 kalamu-cli projects pseudonyms interviews set "Moussa Traoré" "Person 3"        # --none: Remove the replacement
 kalamu-cli projects pseudonyms interviews copy "Interview 3"                    # the copy's text
 kalamu-cli projects pseudonyms interviews copy "Interview 3" --names            # each name found, numbered
+kalamu-cli projects pseudonyms interviews also "Moussa Traoré" "Traoré"         # Replace with Person 3, the surname on its own too
 kalamu-cli projects pseudonyms interviews leave "Interview 3" 4                 # name 4 left as written; --undo
 kalamu-cli projects pseudonyms interviews export "Interview 3" "Interview 3 (pseudonymised).txt"
 kalamu-cli projects pseudonyms interviews table "Interviews replacement table.xlsx"
@@ -504,7 +505,10 @@ kalamu-cli projects pseudonyms interviews table "Interviews replacement table.xl
   (the reading you preferred, your corrections and the speakers' names included), printed, and
   never stored. A document read more than once with no reading preferred is refused until you choose
   one (`projects prefer`). `--names` lists each name found with its number, where it stands and what
-  replaces it.
+  replaces it. After either come the words of a replaced name still in the copy on their own
+  (**Parts of a replaced name still in the copy**).
+- `also` is **Replace with …** beside such a word: it becomes a spelling of the row, for every
+  document of the project. `dictionary split` takes it out again.
 - `leave` is clicking a marked name: it leaves the names numbered as written at that place
   (`--undo` replaces them again). Kalamu keeps the choice for that text only, as the app does.
 - `export` is **Export the pseudonymised copy…**: a UTF-8 text file holding the copy's text and

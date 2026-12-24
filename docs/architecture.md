@@ -14,8 +14,9 @@ entry true in the pull request that changes its crate.
   `CorrectionIndex`).
 - Where a provider sends its files (`Reach`), which work touches a project kept on this computer
   (`KeptHere`), the researcher's consent to a provider as the engine asks it of the shell
-  (`consent`, `Consents`), a text's names replaced by the dictionary's pseudonyms (`pseudonym`),
-  and a translation's glossary read and the terms a page holds found by the same rules
+  (`consent`, `Consents`), a text's names replaced by the dictionary's pseudonyms (`pseudonym`;
+  `matching` finds them as a page writes them, `remains` lists the parts of them left in the
+  copy), and a translation's glossary read and the terms a page holds found by the same matching
   (`glossary`), a photograph's preparation and its place in a page's cache key (`prepared`), the
   one rule for a server's address and whether a server is on this computer, its address and the
   researcher's *leads to another computer* box (`address`, `server_on_this_computer`) and how a
@@ -210,7 +211,7 @@ entry true in the pull request that changes its crate.
 - A project's dictionary: the names its analyses listed, gathered through the corrected answers,
   and the researcher's entries, merges and pairs kept apart.
 - The replacements of a pseudonymised copy, applied to a text it is given, the copy never
-  stored.
+  stored; a word of a name it still holds, replaced too.
 - The entries' translations and the glossary they make (`translations.rs`).
 - Never calls a model or changes a result.
 

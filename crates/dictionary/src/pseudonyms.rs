@@ -2,7 +2,8 @@
 //! them each time it is asked for, every replacement placed and listed.
 //!
 //! Replacement is not anonymisation: only the spellings an entry holds are found
-//! ([`kalamu_core::pseudonym`]), and the interface says what is not. The replacements are kept by
+//! ([`kalamu_core::pseudonym`]), what is left of them is listed, and the interface says what is
+//! not found. The replacements are kept by
 //! the [`DictionaryStore`](kalamu_core::DictionaryStore) apart from the entries, so no export of
 //! the dictionary and no project file carries them; [`Dictionary::replacement_table`] writes
 //! them out only when asked. Nothing here changes a result or calls a model.
@@ -11,8 +12,8 @@ use std::collections::BTreeSet;
 
 use kalamu_core::dictionary::form_of;
 use kalamu_core::fingerprint::sha256_hex;
-use kalamu_core::pseudonym::{self, Applied, Found, LeftAsWritten, Piece, Rule};
-use kalamu_core::{CsvCells, DictionaryError, DocumentId, EntryId, ProjectId, Table};
+use kalamu_core::pseudonym::{self, Applied, Found, LeftAsWritten, Piece, Remain, Rule};
+use kalamu_core::{CsvCells, DictionaryError, DocumentId, EntryId, ProjectId, Table, Timestamp};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -23,11 +24,15 @@ use crate::{Dictionary, Item};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct PseudonymisedCopy {
-    /// The document's title with the replacements applied, to name the file exported.
+    /// The document's title as the copy carries it, to name the file exported: no part of a
+    /// replaced name stands in it.
     pub title: String,
     pub pieces: Vec<Piece>,
     /// The entries found, each with the spellings found and how many were replaced.
     pub found: Vec<Found>,
+    /// The words still in the copy that are part of a replaced name (a surname on its own), the
+    /// most frequent first, marked in `pieces`: for the researcher to replace too, or leave.
+    pub remains: Vec<Remain>,
     /// The fingerprint of the text the copy was made from, so an export made from what was
     /// shown is refused once the text has changed.
     pub sha256: String,
@@ -102,6 +107,42 @@ impl Dictionary {
             return Err(DictionaryError::ReplacementIsAName);
         }
         self.store.set_replacement(project, entry.id, Some(&text))?;
+        Ok(())
+    }
+
+    /// Replaces a word of a name too, wherever a text of the project holds it on its own (one
+    /// of the words a copy still holds, [`PseudonymisedCopy::remains`]): it becomes a spelling
+    /// of the entry. One that is an entry of its own keeps what was decided about it, and takes
+    /// the same replacement. Refused for an entry with no replacement.
+    pub fn replace_too(
+        &self,
+        project: ProjectId,
+        id: EntryId,
+        word: &str,
+    ) -> Result<(), DictionaryError> {
+        let mut entry = self.entry(project, id)?;
+        let word = form_of(word).ok_or(DictionaryError::NoLabel)?;
+        let replacements = self.store.replacements(project)?;
+        let replacement = replacements
+            .iter()
+            .find_map(|(e, r)| (*e == id).then_some(r))
+            .ok_or(DictionaryError::NoReplacement)?;
+        if pseudonym::same_spelling(&word, replacement) {
+            return Err(DictionaryError::ReplacementIsAName);
+        }
+        let entries = self.store.entries(project)?;
+        match crate::inventory::holder(&entries, &entry.namespace, &word) {
+            Some(own) if own.id != id => {
+                self.store
+                    .set_replacement(project, own.id, Some(replacement))?;
+            }
+            Some(_) => {}
+            None => {
+                entry.forms.push(word);
+                entry.updated_at = Timestamp::now();
+                self.store.put_entry(&entry)?;
+            }
+        }
         Ok(())
     }
 
@@ -184,12 +225,13 @@ impl Dictionary {
         title: &str,
         text: &str,
     ) -> Result<PseudonymisedCopy, DictionaryError> {
-        let made = self.applied(project, document, text)?;
-        let title = pseudonym::apply(title, &made.rules, &BTreeSet::new()).text();
+        let mut made = self.applied(project, document, text)?;
+        let remains = pseudonym::remains(&mut made.applied, &made.rules);
         Ok(PseudonymisedCopy {
-            title,
+            title: pseudonym::copied_title(title, &made.rules),
             pieces: made.applied.pieces,
             found: made.applied.found,
+            remains,
             sha256: made.sha256,
             made_with: made.made_with,
             replacements: made.rules.len() as u32,

@@ -603,7 +603,13 @@ vous, nom par nom, en vous montrant chaque endroit où il l’a fait.
    le thaï, un nom court peut aussi se trouver à l’intérieur d’un mot plus long : regardez ce qui a
    été remplacé. Kalamu garde ces choix pour le texte du document : la copie les
    montre de nouveau la prochaine fois que vous l’ouvrez.
-4. Cliquez sur **Exporter la copie pseudonymisée…** pour l’enregistrer en fichier texte. Le fichier
+4. Un nom de famille ou un prénom peut encore se trouver seul dans la copie. La carte liste ces mots
+   sous *Parties d’un nom remplacé encore dans la copie*, avec le nombre de fois où chacun apparaît,
+   et les souligne dans le texte. Kalamu ne les remplace pas de lui-même, car quelqu’un d’autre peut
+   porter le même nom. **Remplacer par Personne 1** remplace aussi un mot : il devient une graphie
+   de ce nom dans le dictionnaire, pour tous les documents du projet, et vous pouvez toujours le
+   laisser tel quel là où il désigne quelqu’un d’autre.
+5. Cliquez sur **Exporter la copie pseudonymisée…** pour l’enregistrer en fichier texte. Le fichier
    ne contient que le texte de la copie.
 
 Le document, son texte et vos corrections ne sont jamais modifiés : la copie est refaite chaque
@@ -620,7 +626,8 @@ nouveau remplacé…*) ; relisez alors la copie.
 
 > **Une copie pseudonymisée n’est pas anonyme.** Kalamu remplace seulement les noms auxquels vous
 > avez donné un remplacement, et seulement là où le texte les écrit comme le dictionnaire
-> (majuscules, accents, apostrophes et retours à la ligne mis à part). Il ne trouve ni un nom écrit
+> (majuscules, accents, apostrophes et retours à la ligne mis à part, et aussi quand un trait d’union
+> coupe un nom en fin de ligne ou que le numéro d’une note le touche). Il ne trouve ni un nom écrit
 > autrement, ni un nom absent du dictionnaire, ni les détails qui désignent quelqu’un sans le
 > nommer : un métier, un village, un parent, une date. Relisez la copie en entier avant de la
 > partager. Un enregistrement garde les voix : partagé avec sa transcription, il permet de

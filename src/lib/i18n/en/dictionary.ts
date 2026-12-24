@@ -154,8 +154,16 @@ export const pseudonyms = {
 	noText: 'Nothing has been read into text from this document yet.',
 	foundTitle: 'What was replaced',
 	nothingFound: 'None of the names you gave a replacement appears in this text.',
+	quoted: (written: string) => `“${written}”`,
 	times: (n: number) => (n === 1 ? 'once' : `${n} times`),
 	left: (n: number) => (n === 1 ? '1 left as written' : `${n} left as written`),
+	remainsTitle: 'Parts of a replaced name still in the copy',
+	remainsHint:
+		'A surname or a first name on its own, or a name joined to another word. Kalamu leaves them, since someone else may bear the same name, and underlines them in the copy. Replace those that are the same person or place: each becomes a spelling of that name in the dictionary, for every document of the project.',
+	partOf: (name: string) => `part of “${name}”`,
+	replaceToo: (replacement: string) => `Replace with ${replacement}`,
+	replaceTooLabel: (written: string, replacement: string) =>
+		`Replace with ${replacement}: “${written}”`,
 	textTitle: 'The copy',
 	textHint:
 		'Click a replaced name to leave it as written here; click it again to replace it. Kalamu keeps your choices for this text, in this computer’s job database only.',

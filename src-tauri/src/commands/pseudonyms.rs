@@ -147,6 +147,21 @@ pub async fn pseudonym_leave_as_written(
     .await
 }
 
+/// Replaces a word still in a document's copy with what replaces the name it is part of (a
+/// surname on its own): it becomes a spelling of that entry, for every text of the project.
+#[tauri::command]
+pub async fn pseudonym_replace_too(
+    app: tauri::AppHandle,
+    project: ProjectId,
+    entry: EntryId,
+    word: String,
+) -> CmdResult<()> {
+    super::with_state(app, move |state| {
+        Ok(state.dictionary.replace_too(project, entry, &word)?)
+    })
+    .await
+}
+
 /// Writes the copy as it was shown to `path`, a UTF-8 text file holding the copy's text alone.
 /// `sha256` is the fingerprint of the text it was made from, `made_with` that of the dictionary's
 /// replacements and the names left as written that made it. Refused when the text changed since,
