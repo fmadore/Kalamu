@@ -63,7 +63,8 @@ contents' items) are named as their CSV, with `.xlsx`.
   model gave timestamps and speakers.
 - **`.md`**: a heading with the file name and the model, then `## Page N` per page.
 - **`.docx`**: the same structure as Markdown; line breaks inside paragraphs are kept, since
-  diplomatic transcriptions rely on them.
+  diplomatic transcriptions rely on them. A paragraph mostly in Arabic, Hebrew or another script read
+  right to left is marked so, and the runs in it.
 
 ## Searchable PDF (`.searchable.pdf`)
 
@@ -74,7 +75,9 @@ each page; and **Correct existing text** jobs derived from a placed extraction, 
 text is laid back onto the extraction's frozen boxes ([#262](https://github.com/fmadore/Kalamu/issues/262)).
 Text is set invisibly (render mode 3) in a glyph-less Unicode font, so any script stays
 searchable: each of Tesseract's lines over its own box, and each of Mistral's or LightOnOCR's blocks spread
-over the lines that fit its box; every line is stretched to its box's width. A corrected page
+over the lines that fit its box; every line is stretched to its box's width. Arabic and Hebrew are set in
+the order they are seen, as PDF readers expect. The PDF must be the one that was read: a file changed since
+is refused, but for what a program added at its end, which is left out. A corrected page
 keeps its words' places where the engine placed each word (see ALTO below); otherwise it is set
 as one block over the page. Only PDF sources get one, not images, a document of images included; it is written as `<name>.searchable.pdf`,
 never replacing the source. New job says before a job whether it will have one: the format is
@@ -103,7 +106,8 @@ derived from a placed extraction ([#262](https://github.com/fmadore/Kalamu/issue
 OCR and LightOnOCR-3 place blocks only: a paragraph the model wrote on one line is wrapped into
 as many lines as its block holds on the page (taking characters about half as wide as they are
 tall, and lines 1.2 times their height apart), a line the model broke itself is kept, the lines
-share the block's height and their words each line's width by their length, as the review draws
+share the block's height and their words each line's width by their length, from the right edge
+where the text reads right to left, as the review draws
 them; the file says these positions are estimated. A corrected page (whether edited in the review
 or produced by a **Correct existing text** job over a placed extraction) keeps its
 words' places, as iwac-ai-pipelines' ALTO correction does: line by line first when line counts
@@ -387,8 +391,10 @@ any. A translation of any other text has no subtitles.
 
 ## Subtitles and spreadsheets
 
-- **`.srt` / `.vtt`**: cues of at most 84 characters and 6 seconds, from timed segments or from
-  `[hh:mm:ss]` markers in the text. A long line is cut at word boundaries into cues of even
+- **`.srt` / `.vtt`**: cues of at most 84 characters (42 of Chinese or Japanese, each as wide as
+  two) and 6 seconds, from timed segments or from
+  `[hh:mm:ss]` markers in the text. A long line is cut at word boundaries, or between characters
+  in a script that writes no space, into cues of even
   length, its time shared out by length and its last cue ending with it; a line too short to
   show each of its cues for a second is cut into fewer, longer ones, so no cue is a word
   flashed on screen. The SRT file names the speaker at the start of each line (`Speaker 1: …`);

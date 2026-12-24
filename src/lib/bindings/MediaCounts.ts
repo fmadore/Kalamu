@@ -27,6 +27,7 @@ prepared: number,
  */
 missing: number, 
 /**
- * Project documents with media whose original file is missing on disk (skipped).
+ * Original files of the project's documents missing on disk (skipped), each image of a
+ * document made of several counted.
  */
 missing_files: number, };

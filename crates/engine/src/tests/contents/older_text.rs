@@ -92,6 +92,43 @@ async fn a_job_made_before_goes_on_as_it_read_and_a_new_one_reads_the_accents() 
     assert_eq!(t.reader.inputs()[1..], ["Né à Ségou, le Hajj de 1957"]);
 }
 
+/// A passage is known by its number: cut at the paragraphs now, a long text written on Windows
+/// must not be given the answers to the passages an earlier Kalamu cut it into.
+#[tokio::test]
+async fn a_long_text_from_windows_is_cut_at_its_paragraphs_and_never_given_the_earlier_answers() {
+    let t = two();
+    let paragraphs: Vec<String> = (1..=6)
+        .map(|n| vec![format!("Paragraphe {n}. {}", "mot ".repeat(49)); 20].join("\r\n"))
+        .collect();
+    let source = t.file("entretien.txt", paragraphs.join("\r\n\r\n").as_bytes());
+    let earlier = made_before(&t, &source);
+    assert_eq!(t.run(earlier.id).await, JobStatus::Completed);
+    let before = t.reader.inputs();
+
+    let now = correction(&t, source);
+    assert_eq!(t.run(now.id).await, JobStatus::Completed);
+    let mut sent = t.reader.inputs()[before.len()..].to_vec();
+    sent.sort();
+    assert_eq!(
+        sent.len(),
+        3,
+        "every passage is read, none taken from the earlier job"
+    );
+    for (i, passage) in sent.iter().enumerate() {
+        let whole = |n: usize| paragraphs[n].trim_end().replace("\r\n", "\n");
+        assert_eq!(
+            passage,
+            &format!("{}\n\n{}", whole(2 * i), whole(2 * i + 1))
+        );
+    }
+
+    // Each job started again goes on with its own, and nothing is sent twice.
+    let calls = t.reader.calls();
+    assert_eq!(t.run(earlier.id).await, JobStatus::Completed);
+    assert_eq!(t.run(now.id).await, JobStatus::Completed);
+    assert_eq!(t.reader.calls(), calls);
+}
+
 #[tokio::test]
 async fn a_word_file_is_sent_with_its_notes_and_a_job_made_before_goes_on_without() {
     let t = two();

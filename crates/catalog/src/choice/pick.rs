@@ -221,7 +221,9 @@ impl Catalog {
 
     /// Moves `choice` onto a provider in this catalogue when its provider (or merge provider) is
     /// absent from it (for example, a cloud set-up carried into a project kept on this computer,
-    /// #282); `None` when `choice` already stays within this catalogue.
+    /// #282); `None` when `choice` already stays within this catalogue. Only its models change:
+    /// what the researcher chose is kept, and what the new one does not take is not sent
+    /// ([`Catalog::request`]).
     pub fn within_catalog(
         &self,
         task: Task,
@@ -251,13 +253,11 @@ impl Catalog {
         }
         let next = self.new_choice(task, choice.preset_id.as_deref(), needs, usable, used);
         Some(SetupChoice {
-            label: choice.label.clone(),
-            vocabulary: choice.vocabulary.clone(),
-            question: choice.question.clone(),
-            glossary: choice.glossary.clone(),
-            questions: choice.questions.clone(),
-            question_set: choice.question_set.clone(),
-            ..next
+            provider: next.provider,
+            model: next.model,
+            merge_provider: next.merge_provider,
+            merge_model: next.merge_model,
+            ..choice.clone()
         })
     }
 }

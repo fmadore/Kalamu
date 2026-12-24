@@ -4,7 +4,10 @@
 use kalamu_core::timed::{close_ends, segments_from_text, spoken};
 use kalamu_core::{ExportDocument, PieceRef, Segment};
 
-/// Longest subtitle line pair, as in zmo-ai-pipelines' subtitle export.
+use crate::breaks::{Piece, pieces, room};
+
+/// Longest subtitle line pair, as in zmo-ai-pipelines' subtitle export, in letters of the Latin
+/// alphabet: half as many Chinese characters or kana, each as wide as two.
 const MAX_CUE_CHARS: usize = 84;
 /// Longest time a cue stays on screen.
 const MAX_CUE_MS: u64 = 6_000;
@@ -59,7 +62,8 @@ pub struct Cue {
     pub opens_line: bool,
 }
 
-/// Subtitle cues, the same in every subtitle format: a long line is cut at word boundaries into
+/// Subtitle cues, the same in every subtitle format: a long line is cut at word boundaries, or
+/// between the characters of a script that writes no space ([`crate::breaks`]), into
 /// cues of even length, the speaker's name taking its room in the first where names are written
 /// (`speaker_labels`), so no cue is a sliver of a word or two; a line too short to show each cue
 /// for [`MIN_CUE_MS`] is cut into fewer. Time is shared out by length, the last cue ending with
@@ -67,13 +71,13 @@ pub struct Cue {
 pub fn cues(segments: &[Segment], speaker_labels: bool) -> Vec<Cue> {
     let mut out = Vec::new();
     for seg in segments {
-        let words: Vec<&str> = seg.text.split_whitespace().collect();
+        let words = pieces(&seg.text, MAX_CUE_CHARS);
         if words.is_empty() {
             continue;
         }
         // "Name: " before the first cue's words.
         let label = match (&seg.speaker, speaker_labels) {
-            (Some(s), true) => name(s).chars().count() + 2,
+            (Some(s), true) => room(&name(s)) + 2,
             _ => 0,
         };
         let duration = seg.end_ms.saturating_sub(seg.start_ms);
@@ -81,7 +85,7 @@ pub fn cues(segments: &[Segment], speaker_labels: bool) -> Vec<Cue> {
         let lengths: Vec<u64> = chunks
             .iter()
             .enumerate()
-            .map(|(i, c)| (c.chars().count() + if i == 0 { label } else { 0 }) as u64)
+            .map(|(i, c)| (room(c) + if i == 0 { label } else { 0 }) as u64)
             .collect();
         let total = lengths.iter().sum::<u64>().max(1);
         let last = chunks.len() - 1;
@@ -114,13 +118,13 @@ pub(crate) fn name(speaker: &str) -> String {
 /// A line's words in as few cues as fit [`MAX_CUE_CHARS`] (fewer where the line lasts less
 /// than [`MIN_CUE_MS`] a cue), each about as long as the others: the narrowest width that
 /// still cuts it in that many.
-fn cut(words: &[&str], label: usize, duration: u64) -> Vec<String> {
+fn cut(words: &[Piece], label: usize, duration: u64) -> Vec<String> {
     let fit = wrap(words, label, MAX_CUE_CHARS).len();
-    let room = usize::try_from(duration / MIN_CUE_MS).unwrap_or(usize::MAX);
-    let count = fit.min(room).max(1);
+    let most = usize::try_from(duration / MIN_CUE_MS).unwrap_or(usize::MAX);
+    let count = fit.min(most).max(1);
     let length = label
-        + words.iter().map(|w| w.chars().count()).sum::<usize>()
-        + words.len().saturating_sub(1);
+        + words.iter().map(|w| room(w.text)).sum::<usize>()
+        + words.iter().skip(1).filter(|w| w.spaced).count();
     let mut width = length.div_ceil(count);
     loop {
         let chunks = wrap(words, label, width);
@@ -131,23 +135,24 @@ fn cut(words: &[&str], label: usize, duration: u64) -> Vec<String> {
     }
 }
 
-/// Words cut into cues of at most `max` characters (a word longer stands alone), the first cue
-/// starting with `offset` taken.
-fn wrap(words: &[&str], offset: usize, max: usize) -> Vec<String> {
+/// Words cut into cues that take the room of at most `max` letters (a word longer stands alone),
+/// the first cue starting with `offset` taken.
+fn wrap(words: &[Piece], offset: usize, max: usize) -> Vec<String> {
     let mut chunks = Vec::new();
     let mut current = String::new();
     let mut used = offset;
     for word in words {
-        let len = word.chars().count();
-        if !current.is_empty() && used + 1 + len > max {
+        let len = room(word.text);
+        let space = usize::from(word.spaced);
+        if !current.is_empty() && used + space + len > max {
             chunks.push(std::mem::take(&mut current));
             used = 0;
         }
-        if !current.is_empty() {
+        if !current.is_empty() && word.spaced {
             current.push(' ');
             used += 1;
         }
-        current.push_str(word);
+        current.push_str(word.text);
         used += len;
     }
     if !current.is_empty() {

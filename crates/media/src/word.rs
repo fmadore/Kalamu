@@ -48,6 +48,12 @@ pub(crate) fn text(bytes: &[u8]) -> Result<String, String> {
     Ok(Word::of(&Parts::of(bytes)?)?.text())
 }
 
+/// At most how many characters the Word file at `path` holds, told without reading them.
+pub(crate) fn most_chars(path: &Path) -> Option<u64> {
+    let file = std::io::BufReader::new(std::fs::File::open(path).ok()?);
+    parts::unpacked(file).ok()
+}
+
 /// The words of a Word file as Kalamu read them before it kept how a text is read ([`earlier`]).
 pub(crate) fn earlier_text(bytes: &[u8]) -> Result<String, String> {
     earlier::text(&Parts::of(bytes)?.body)
@@ -164,8 +170,8 @@ impl Word {
     }
 }
 
-/// A Word file with a paragraph for each line of `text`, the last one calling a footnote, for
-/// tests here and in other crates.
+/// A Word file with a paragraph for each line of `text`, the last one calling a footnote, and
+/// compressed as Word compresses its own, for tests here and in other crates.
 #[cfg(any(test, feature = "test-support"))]
 pub fn sample_docx(text: &str, note: &str) -> Vec<u8> {
     use docx_rs::{Docx, Footnote, Paragraph, Run};
@@ -181,7 +187,22 @@ pub fn sample_docx(text: &str, note: &str) -> Vec<u8> {
         .build()
         .pack(&mut out)
         .unwrap_or_default();
-    out.into_inner()
+    compressed(out).unwrap_or_default()
+}
+
+/// The zip file `stored` with its parts compressed, which `docx-rs` does not do.
+#[cfg(any(test, feature = "test-support"))]
+fn compressed(stored: std::io::Cursor<Vec<u8>>) -> std::io::Result<Vec<u8>> {
+    let mut from = zip::ZipArchive::new(stored)?;
+    let mut to = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for n in 0..from.len() {
+        let mut part = from.by_index(n)?;
+        let deflated = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        to.start_file(part.name()?.into_owned(), deflated)?;
+        std::io::copy(&mut part, &mut to)?;
+    }
+    Ok(to.finish()?.into_inner())
 }
 
 #[cfg(test)]

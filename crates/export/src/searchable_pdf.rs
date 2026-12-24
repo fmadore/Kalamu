@@ -10,7 +10,9 @@
 //!
 //! The font is a glyph-less Type0 font, as in Tesseract's PDF output: two-byte codes equal to
 //! Unicode code points, a ToUnicode map that says so, and a fixed advance, so any script stays
-//! searchable and line widths are exact. The source is read from disk; nothing else in it
+//! searchable and line widths are exact. An Arabic or Hebrew line is set as it is seen, from its
+//! last word to its first, since that is how a PDF holds it and every reader puts it back in the
+//! order read ([`kalamu_core::direction`]). The source is read from disk; nothing else in it
 //! changes.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -18,8 +20,10 @@ use std::fmt::Write as _;
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
+use kalamu_core::direction::{as_seen, line_right_to_left, right_to_left};
+use kalamu_core::fingerprint::sha256_hex;
 use kalamu_core::{
-    ExportDocument, ExportError, ExportFormat, Exporter, InputKind, Task, TextRegion,
+    ExportDocument, ExportError, ExportFormat, Exporter, InputKind, SourceFile, Task, TextRegion,
 };
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, dictionary};
 
@@ -63,7 +67,7 @@ impl Exporter for SearchablePdfExporter {
         let mut pdf = {
             // The file's bytes are let go once read into the document: a large scan is then
             // held once, not twice, while its text layer is written.
-            let bytes = std::fs::read(&layout_source.path).map_err(error)?;
+            let bytes = as_read(layout_source)?;
             Document::load_mem(&bytes).map_err(error)?
         };
         let font = add_font(&mut pdf);
@@ -78,6 +82,25 @@ impl Exporter for SearchablePdfExporter {
         pdf.save_to(&mut out).map_err(error)?;
         Ok(out)
     }
+}
+
+/// The PDF as it was read. What a program adds at the end of the file when a note or a
+/// highlight is saved in it is left out; a PDF changed in any other way is refused, since its
+/// pages may no longer be those the text was read from.
+fn as_read(source: &SourceFile) -> Result<Vec<u8>, ExportError> {
+    let mut bytes = std::fs::read(&source.path).map_err(error)?;
+    let read = usize::try_from(source.size_bytes).unwrap_or(usize::MAX);
+    if read < bytes.len() && sha256_hex(&bytes[..read]) == source.sha256 {
+        bytes.truncate(read);
+        return Ok(bytes);
+    }
+    if sha256_hex(&bytes) == source.sha256 {
+        return Ok(bytes);
+    }
+    Err(error(
+        "the PDF has changed since its text was read, so the text may no longer lie where it was \
+         read. Put the file back as it was, or start a new job with it",
+    ))
 }
 
 /// What each page's text layer sets, on the whole page; only pages with text.
@@ -293,22 +316,25 @@ fn wrap(text: &str, lines: usize) -> Vec<String> {
 /// The content stream that sets `regions` invisibly on a page `width` × `height` (display
 /// space, points).
 pub(crate) fn text_layer(regions: &[TextRegion], width: f32, height: f32) -> String {
-    // A region whose lines were placed is set line by line, each over its own box.
-    let placed: Vec<TextRegion> = regions
+    // A region whose lines were placed is set line by line, each over its own box; with whether
+    // the region reads right to left.
+    let placed: Vec<(TextRegion, bool)> = regions
         .iter()
         .flat_map(|r| {
+            let block = right_to_left(&r.text);
             if r.lines.is_empty() {
-                vec![r.clone()]
+                vec![(r.clone(), block)]
             } else {
                 r.lines
                     .iter()
                     .map(|l| TextRegion::block(l.x, l.y, l.width, l.height, l.text()))
+                    .map(|line| (line, block))
                     .collect()
             }
         })
         .collect();
     let mut s = String::from("BT\n3 Tr\n");
-    for r in &placed {
+    for (r, block) in &placed {
         let (box_w, box_h) = (r.width * width, r.height * height);
         let chars = r.text.chars().count().max(1) as f32;
         if box_w <= 0.0 || box_h <= 0.0 {
@@ -328,7 +354,7 @@ pub(crate) fn text_layer(regions: &[TextRegion], width: f32, height: f32) -> Str
                 s,
                 "{scale:.1} Tz 1 0 0 1 {:.2} {baseline:.2} Tm {} Tj",
                 r.x * width,
-                hex(line)
+                hex(&as_seen(line, line_right_to_left(line, *block)))
             );
         }
     }
@@ -374,18 +400,21 @@ fn add_text_layer(
     let save = pdf.add_object(Stream::new(dictionary! {}, b"q\n".to_vec()));
     let restore = pdf.add_object(Stream::new(dictionary! {}, b"Q\n".to_vec()));
     let layer = pdf.add_object(Stream::new(dictionary! {}, layer.into_bytes()));
+    let mut contents = vec![Object::Reference(save)];
+    if let Ok(drawn) = page.get(b"Contents") {
+        // The page's content: one stream, a list of them, or a reference to that list, which a
+        // list may not hold.
+        match resolve(pdf, drawn) {
+            Object::Array(items) => contents.extend(items.iter().cloned()),
+            _ => contents.push(drawn.clone()),
+        }
+    }
+    contents.push(Object::Reference(restore));
+    contents.push(Object::Reference(layer));
     let page = pdf
         .get_object_mut(page_id)
         .and_then(Object::as_dict_mut)
         .map_err(error)?;
-    let mut contents = vec![Object::Reference(save)];
-    match page.get(b"Contents") {
-        Ok(Object::Array(items)) => contents.extend(items.iter().cloned()),
-        Ok(other) => contents.push(other.clone()),
-        Err(_) => {}
-    }
-    contents.push(Object::Reference(restore));
-    contents.push(Object::Reference(layer));
     page.set("Contents", contents);
     page.set("Resources", resources);
     Ok(())

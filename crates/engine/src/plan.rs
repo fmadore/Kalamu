@@ -30,20 +30,28 @@ pub(crate) type Work = (Arc<Setup>, PieceState, CacheKey);
 #[derive(Debug, Clone)]
 pub(crate) enum SourcePlan {
     Shared(Vec<PieceRef>),
+    /// A text's passages, cut otherwise than an earlier version cut them.
+    CutAnew(Vec<PieceRef>),
     PerSetup(HashMap<SetupId, Vec<PieceRef>>),
 }
 
 impl SourcePlan {
     pub(crate) fn for_setup(&self, setup: SetupId) -> &[PieceRef] {
         match self {
-            Self::Shared(pieces) => pieces,
+            Self::Shared(pieces) | Self::CutAnew(pieces) => pieces,
             Self::PerSetup(by_setup) => by_setup.get(&setup).map_or(&[], Vec::as_slice),
         }
     }
 
+    /// What the pieces' keys say of how they were cut: a passage's holds its number, not its
+    /// words, so another cut without it would be given the earlier passages' answers.
+    fn fix(&self) -> Option<String> {
+        matches!(self, Self::CutAnew(_)).then(|| "cut_at_paragraphs".to_string())
+    }
+
     pub(crate) fn piece_count(&self) -> usize {
         match self {
-            Self::Shared(pieces) => pieces.len(),
+            Self::Shared(pieces) | Self::CutAnew(pieces) => pieces.len(),
             Self::PerSetup(by_setup) => by_setup.values().map(Vec::len).max().unwrap_or(0),
         }
     }
@@ -55,7 +63,7 @@ impl SourcePlan {
             return self;
         }
         match &mut self {
-            Self::Shared(pieces) => {
+            Self::Shared(pieces) | Self::CutAnew(pieces) => {
                 if pieces.last() != Some(&PieceRef::Whole) {
                     pieces.push(PieceRef::Whole);
                 }
@@ -108,11 +116,14 @@ impl Engine {
             // A correction or a translation reads the text there is: a PDF's pages, a text
             // file's passages.
             let (opened, sample) = (opened.clone(), job.settings.page_sample());
-            let planned = tokio::task::spawn_blocking(move || opened.text_pieces(sample))
-                .await
-                .map_err(|e| EngineError::Output(e.to_string()))?;
+            let planned = tokio::task::spawn_blocking(move || {
+                Ok::<_, kalamu_media::MediaError>((opened.text_pieces(sample)?, opened.cut_anew()?))
+            })
+            .await
+            .map_err(|e| EngineError::Output(e.to_string()))?;
             match planned {
-                Ok(pieces) => SourcePlan::Shared(pieces),
+                Ok((pieces, false)) => SourcePlan::Shared(pieces),
+                Ok((pieces, true)) => SourcePlan::CutAnew(pieces),
                 Err(e) => return Ok(Err(Failure::media(&e, source))),
             }
         } else if source.kind == kalamu_core::InputKind::Audio
@@ -240,6 +251,7 @@ impl Engine {
             // Pages read several at a time are answered in another context than alone: their
             // keys say so, and an answer read one way is never reused for the other.
             let mut fixes = crate::output::preprocessing(source);
+            fixes.extend(plan.fix());
             if let Some(side) = self.image_max_side(&setup.provider, &setup.model) {
                 fixes.push(format!("image_max_side:{side}"));
             }

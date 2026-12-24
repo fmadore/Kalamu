@@ -79,6 +79,9 @@ tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "
 tokio-util = "0.7.20"
 tracing = "0.1.44"
 ts-rs = { version = "12.0.1", features = ["uuid-impl", "serde-json-impl", "no-serde-warnings"] }
+# Unicode's bidirectional algorithm (UAX #9): where the characters of an Arabic or Hebrew line stand
+# on the page. Already built for lopdf (MIT or Apache-2.0).
+unicode-bidi = "0.3.18"
 unicode-normalization = "0.1.26"
 # Grapheme, word and sentence boundaries (UAX #29), where the search by meaning cuts a text into
 # chunks: already built for the tree (MIT or Apache-2.0).

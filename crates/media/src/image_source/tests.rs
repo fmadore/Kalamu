@@ -1,5 +1,6 @@
 #![allow(clippy::unwrap_used)]
 
+use super::tiff_pages::tiff_decoder;
 use super::*;
 
 /// Small TIFFs of the formats scans come in, made for these tests with ImageMagick and
@@ -77,6 +78,38 @@ fn cmyk_pages_are_turned_into_light() {
     assert_eq!(rgb(&source, 1, 12, 0), [255, 255, 255]);
     let (mime, _) = source.prepare(1, None, &["image/jpeg"]).unwrap();
     assert_eq!(mime, "image/jpeg");
+}
+
+/// Colour scans as archives often store them, 48 × 32 pixels with the left half red and the right
+/// half blue: a JPEG within the TIFF, its light and its colours apart and the colours at half the
+/// size, and a page whose reds, greens and blues follow one another. Both were added to a job,
+/// then failed page after page (#581).
+#[test]
+fn a_jpeg_within_a_tiff_and_a_page_stored_channel_by_channel_convert() {
+    for (name, close) in [("ycbcr-jpeg.tif", 6), ("planar-rgb.tif", 0)] {
+        let source = fixture(name);
+        let img = source.decode(1).unwrap();
+        assert_eq!((img.width(), img.height()), (48, 32), "{name}");
+        for (x, expected) in [(3, [200, 40, 30]), (44, [30, 60, 200])] {
+            let read = rgb(&source, 1, x, 20);
+            assert!(
+                read.iter()
+                    .zip(expected)
+                    .all(|(a, b)| a.abs_diff(b) <= close),
+                "{name}: {read:?} at {x}"
+            );
+        }
+        let (mime, _) = source.prepare(1, None, &["image/png"]).unwrap();
+        assert_eq!(mime, "image/png");
+    }
+}
+
+/// A grey page with a transparency, all of it opaque, as image editors save one.
+#[test]
+fn a_grey_page_with_a_transparency_converts() {
+    let source = fixture("gray-alpha.tif");
+    assert_eq!(rgb(&source, 1, 5, 5), [0, 0, 0]);
+    assert_eq!(rgb(&source, 1, 6, 0), [255, 255, 255]);
 }
 
 /// The directory of an uncompressed 16-bit RGB page of `w` × `h` pixels, whose one strip

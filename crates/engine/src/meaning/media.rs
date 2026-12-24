@@ -52,7 +52,8 @@ pub struct MediaCounts {
     pub prepared: u32,
     /// Parts still to embed.
     pub missing: u32,
-    /// Project documents with media whose original file is missing on disk (skipped).
+    /// Original files of the project's documents missing on disk (skipped), each image of a
+    /// document made of several counted.
     pub missing_files: u32,
 }
 
@@ -75,92 +76,90 @@ struct MediaPlan {
     missing_files: u32,
 }
 
+/// The parts a document is prepared in, and how many of its files are no longer where they were. A
+/// document made of images is prepared page by page, the pages of a file that is gone left out.
 fn parts_for_document(
     doc_index: usize,
     doc: &Document,
     video_frames: bool,
-) -> Option<Vec<PlannedPart>> {
-    match doc.source.kind {
+) -> (Vec<PlannedPart>, u32) {
+    let source = &doc.source;
+    let picture = |part: u32, of: u32| PlannedPart {
+        doc_index,
+        kind: MediaKind::Image,
+        part,
+        of,
+        page: Some(part + 1),
+        start_ms: None,
+        end_ms: None,
+    };
+    if matches!(source.kind, InputKind::Text | InputKind::YouTube) {
+        return (Vec::new(), 0);
+    }
+    if source.is_page_set() {
+        let of = source.pages.iter().map(|p| p.frames.max(1)).sum();
+        let (mut parts, mut gone, mut first) = (Vec::new(), 0, 0);
+        for file in &source.pages {
+            let next = first + file.frames.max(1);
+            if Path::new(&file.path).is_file() {
+                parts.extend((first..next).map(|part| picture(part, of)));
+            } else {
+                gone += 1;
+            }
+            first = next;
+        }
+        return (parts, gone);
+    }
+    if !Path::new(&source.path).is_file() {
+        return (Vec::new(), 1);
+    }
+    let parts = match source.kind {
         InputKind::Image | InputKind::Pdf => {
-            if !Path::new(&doc.source.path).is_file() {
-                return None;
-            }
-            let pages = doc.source.page_count.unwrap_or(1).max(1);
-            Some(
-                (0..pages)
-                    .map(|part| PlannedPart {
-                        doc_index,
-                        kind: MediaKind::Image,
-                        part,
-                        of: pages,
-                        page: Some(part + 1),
-                        start_ms: None,
-                        end_ms: None,
-                    })
-                    .collect(),
-            )
+            let pages = source.page_count.unwrap_or(1).max(1);
+            (0..pages).map(|part| picture(part, pages)).collect()
         }
-        InputKind::Audio => {
-            if !Path::new(&doc.source.path).is_file() {
-                return None;
-            }
-            let duration = doc.source.duration_ms.unwrap_or(0);
-            if duration == 0 {
-                return Some(Vec::new());
-            }
-            let windows = duration.div_ceil(MEDIA_AUDIO_WINDOW_MS).max(1) as u32;
-            Some(
-                (0..windows)
-                    .map(|part| {
-                        let start = u64::from(part) * MEDIA_AUDIO_WINDOW_MS;
-                        let end = (start + MEDIA_AUDIO_WINDOW_MS).min(duration);
-                        PlannedPart {
-                            doc_index,
-                            kind: MediaKind::Audio,
-                            part,
-                            of: windows,
-                            page: None,
-                            start_ms: Some(start),
-                            end_ms: Some(end),
-                        }
-                    })
-                    .collect(),
-            )
-        }
+        InputKind::Audio => stretches(
+            doc_index,
+            MediaKind::Audio,
+            source.duration_ms,
+            MEDIA_AUDIO_WINDOW_MS,
+        ),
         InputKind::Video => {
-            if !Path::new(&doc.source.path).is_file() {
-                return None;
-            }
-            let duration = doc.source.duration_ms.unwrap_or(0);
-            if duration == 0 {
-                return Some(Vec::new());
-            }
             let window_ms = if video_frames {
                 MEDIA_VIDEO_WINDOW_MS
             } else {
                 MEDIA_AUDIO_WINDOW_MS
             };
-            let windows = duration.div_ceil(window_ms).max(1) as u32;
-            Some(
-                (0..windows)
-                    .map(|part| {
-                        let start = u64::from(part) * window_ms;
-                        let end = (start + window_ms).min(duration);
-                        PlannedPart {
-                            doc_index,
-                            kind: MediaKind::Video,
-                            part,
-                            of: windows,
-                            page: None,
-                            start_ms: Some(start),
-                            end_ms: Some(end),
-                        }
-                    })
-                    .collect(),
-            )
+            stretches(doc_index, MediaKind::Video, source.duration_ms, window_ms)
         }
-        InputKind::Text | InputKind::YouTube => Some(Vec::new()),
-    }
+        InputKind::Text | InputKind::YouTube => Vec::new(),
+    };
+    (parts, 0)
+}
+
+/// A recording cut into stretches of `window_ms`; none for one whose length is unknown.
+fn stretches(
+    doc_index: usize,
+    kind: MediaKind,
+    duration_ms: Option<u64>,
+    window_ms: u64,
+) -> Vec<PlannedPart> {
+    let duration = duration_ms.unwrap_or(0);
+    let windows = duration.div_ceil(window_ms) as u32;
+    (0..windows)
+        .map(|part| {
+            let start = u64::from(part) * window_ms;
+            PlannedPart {
+                doc_index,
+                kind,
+                part,
+                of: windows,
+                page: None,
+                start_ms: Some(start),
+                end_ms: Some((start + window_ms).min(duration)),
+            }
+        })
+        .collect()
 }
 
 impl Meaning {
@@ -188,17 +187,14 @@ impl Meaning {
         let mut prepared = 0u32;
         let mut missing_files = 0u32;
         for (idx, doc) in documents.iter().enumerate() {
-            match parts_for_document(idx, doc, video_frames) {
-                None => missing_files += 1,
-                Some(parts) => {
-                    for p in parts {
-                        items += 1;
-                        if have.contains(&(doc.id, doc.source.sha256.clone(), p.kind, p.part)) {
-                            prepared += 1;
-                        } else {
-                            pending.push(p);
-                        }
-                    }
+            let (parts, gone) = parts_for_document(idx, doc, video_frames);
+            missing_files += gone;
+            for p in parts {
+                items += 1;
+                if have.contains(&(doc.id, doc.source.sha256.clone(), p.kind, p.part)) {
+                    prepared += 1;
+                } else {
+                    pending.push(p);
                 }
             }
         }
@@ -473,7 +469,7 @@ impl Meaning {
                     ffmpeg.extract_with_stop(
                         &path,
                         start_ms,
-                        end_ms,
+                        Some(end_ms),
                         AudioFormat::Wav,
                         false,
                         &stop_ff,
@@ -535,7 +531,7 @@ impl Meaning {
                     ffmpeg.extract_with_stop(
                         &path,
                         start_ms,
-                        end_ms,
+                        Some(end_ms),
                         AudioFormat::Wav,
                         false,
                         &stop_ff,
@@ -557,7 +553,7 @@ impl Meaning {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use kalamu_core::{SourceDescription, SourceFile, SourceId};
+    use kalamu_core::{PageFile, ProjectStore, SourceDescription, SourceFile, SourceId};
 
     #[test]
     fn video_windows_use_audio_length_when_ffmpeg_is_audio_only() {
@@ -595,7 +591,7 @@ mod tests {
             created_at: Timestamp(0),
         };
 
-        let audio_only = parts_for_document(0, &doc, false).unwrap();
+        let (audio_only, _) = parts_for_document(0, &doc, false);
         assert_eq!(audio_only.len(), 2);
         assert_eq!(audio_only[0].kind, MediaKind::Video);
         assert_eq!(audio_only[0].start_ms, Some(0));
@@ -603,8 +599,50 @@ mod tests {
         assert_eq!(audio_only[1].start_ms, Some(MEDIA_AUDIO_WINDOW_MS));
         assert_eq!(audio_only[1].end_ms, Some(5 * 60 * 1_000));
 
-        let with_frames = parts_for_document(0, &doc, true).unwrap();
+        let (with_frames, _) = parts_for_document(0, &doc, true);
         assert_eq!(with_frames.len(), 5);
         assert_eq!(with_frames[0].end_ms, Some(MEDIA_VIDEO_WINDOW_MS));
+    }
+
+    /// A document photographed page by page has no file of its own: it was taken for one whose
+    /// file is missing, and none of its pages was ever prepared (#581).
+    #[tokio::test]
+    async fn a_document_made_of_several_images_is_prepared_page_by_page() {
+        let f = super::super::tests::fixture(1);
+        f.local.take_media();
+        f.choose("offline");
+        let dir = tempfile::tempdir().unwrap();
+        let photographs: Vec<PageFile> = (1..=3)
+            .map(|n| {
+                let path = dir.path().join(format!("page-{n}.png"));
+                image::RgbImage::from_pixel(8, 8, image::Rgb([n * 40, 0, 0]))
+                    .save(&path)
+                    .unwrap();
+                PageFile::of(&kalamu_media::inspect(&path, None).unwrap()).unwrap()
+            })
+            .collect();
+        let register = Document {
+            id: DocumentId::new(),
+            project_id: f.project,
+            title: "Register".into(),
+            source: SourceFile::image_document("Register", photographs),
+            tags: Vec::new(),
+            source_description: SourceDescription::default(),
+            reference: None,
+            created_at: Timestamp(2),
+        };
+        f.store.put_document(&register).unwrap();
+
+        let ready = f.meaning.check_media(f.project).unwrap();
+        let run = f.meaning.clone().run_media(ready).await.unwrap();
+        assert_eq!((run.state, run.chunks), (EmbeddingRunState::Done, 3));
+        assert_eq!(f.local.media_items(), 3);
+
+        // One page moved away since: the two others are still there, and counted.
+        std::fs::remove_file(dir.path().join("page-2.png")).unwrap();
+        let (parts, gone) = parts_for_document(0, &register, false);
+        let pages: Vec<_> = parts.iter().map(|p| (p.page, p.of)).collect();
+        assert_eq!(pages, [(Some(1), 3), (Some(3), 3)]);
+        assert_eq!(gone, 1);
     }
 }

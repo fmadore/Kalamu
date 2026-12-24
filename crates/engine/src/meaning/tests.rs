@@ -53,7 +53,7 @@ const LIMITS: EmbedLimits = EmbedLimits {
 pub(crate) struct Fixture {
     pub(crate) meaning: Arc<Meaning>,
     pub(crate) cloud: Arc<FakeEmbedder>,
-    local: Arc<FakeEmbedder>,
+    pub(crate) local: Arc<FakeEmbedder>,
     pub(crate) store: Arc<SqliteStore>,
     pub(crate) project: ProjectId,
     /// The providers the researcher agreed to send their files to: every one, until a test

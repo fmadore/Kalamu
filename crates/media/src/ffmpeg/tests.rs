@@ -159,7 +159,7 @@ fn probes_analyses_and_converts_a_real_recording() {
     );
 
     let pcm = ffmpeg
-        .extract(&wav, 1_000, 3_000, AudioFormat::Pcm16k, false)
+        .extract(&wav, 1_000, Some(3_000), AudioFormat::Pcm16k, false)
         .unwrap();
     assert_eq!(
         pcm.len(),
@@ -169,17 +169,76 @@ fn probes_analyses_and_converts_a_real_recording() {
     for format in [AudioFormat::Flac, AudioFormat::Wav] {
         assert!(
             !ffmpeg
-                .extract(&wav, 0, 8_000, format, true)
+                .extract(&wav, 0, None, format, true)
                 .unwrap()
                 .is_empty()
         );
     }
     if ffmpeg.opus {
         let ogg = ffmpeg
-            .extract(&wav, 0, 8_000, AudioFormat::OggOpus, false)
+            .extract(&wav, 0, Some(8_000), AudioFormat::OggOpus, false)
             .unwrap();
         assert!(ogg.starts_with(b"OggS"));
     }
+}
+
+/// A recording written as it was made, as a browser's is, states no length in its header. Kalamu
+/// asked FFmpeg for a stretch of ninety million years, which it refuses, so the recording could
+/// not be converted (#581). Its length is measured, and its last piece runs to its end.
+#[test]
+fn a_recording_that_states_no_length_is_measured_and_converted_to_its_end() {
+    let Some(ffmpeg) = Ffmpeg::locate(&[]) else {
+        eprintln!("no FFmpeg found; skipped");
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("live.flac");
+    // Written to a pipe, FFmpeg cannot go back to say how long it was.
+    let made = quiet(Command::new(&ffmpeg.ffmpeg).args([
+        "-hide_banner",
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=7",
+        "-f",
+        "flac",
+        "pipe:1",
+    ]))
+    .output()
+    .unwrap();
+    std::fs::write(&path, made.stdout).unwrap();
+    assert_eq!(ffmpeg.stated(&path).unwrap().duration_ms, 0);
+
+    let mut source = crate::inspect(&path, Some(&ffmpeg)).unwrap();
+    let measured = source.duration_ms.unwrap();
+    assert!((6_800..=7_100).contains(&measured), "{measured}");
+
+    // Converted whole, whether its length is known or was not when an earlier version added it.
+    source.even_out_volume = true;
+    for duration_ms in [Some(measured), None] {
+        source.duration_ms = duration_ms;
+        let audio = crate::AudioSource::open(&source, Some(&ffmpeg)).unwrap();
+        let pieces = audio.pieces(crate::audio::DEFAULT_PIECE_MS);
+        assert_eq!(pieces.len(), 1);
+        let sent = audio
+            .prepare(&pieces[0], &[AudioFormat::Pcm16k.mime()], "live", None)
+            .unwrap();
+        let seconds = sent.bytes.len() as f32 / (2.0 * 16_000.0);
+        assert!(
+            (6.95..=7.1).contains(&seconds),
+            "{duration_ms:?}: {seconds}"
+        );
+    }
+}
+
+#[test]
+fn how_far_a_run_came_is_read_from_its_last_report() {
+    let log = "out_time_us=1500000\nout_time_ms=1500000\nprogress=continue\n\
+               out_time_us=7000500\nout_time_ms=7000500\nprogress=end\n";
+    assert_eq!(reached(log), Some(7_000));
+    assert_eq!(reached("out_time_us=N/A\nprogress=end\n"), None);
 }
 
 #[test]
@@ -218,7 +277,7 @@ fn a_stopped_run_is_not_a_failure() {
         Err(MediaError::Stopped)
     ));
     assert!(matches!(
-        ffmpeg.extract_with_stop(&wav, 0, 600_000, AudioFormat::Wav, false, &stop),
+        ffmpeg.extract_with_stop(&wav, 0, Some(600_000), AudioFormat::Wav, false, &stop),
         Err(MediaError::Stopped)
     ));
     // Unstopped, the progress reports are not taken for the log.

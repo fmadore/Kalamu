@@ -247,11 +247,10 @@ impl AudioSource {
         let format = ffmpeg
             .choose(accepted)
             .ok_or(MediaError::NeedsConversion(Unprepared::NoAudioFormat))?;
-        let end = if *end_ms == 0 { u64::MAX / 2 } else { *end_ms };
         let bytes = ffmpeg.extract_with_stop(
             &self.path,
             *start_ms,
-            end,
+            self.end(*end_ms),
             format,
             self.even_out,
             &self.stop,
@@ -262,6 +261,13 @@ impl AudioSource {
             mime: format.mime().to_owned(),
             bytes: bytes.into(),
         })
+    }
+
+    /// Where a piece ending at `end_ms` is cut: nowhere for the recording's last, which runs to
+    /// the end of the file, whose length may be unknown (0) or stated a little short.
+    fn end(&self, end_ms: u64) -> Option<u64> {
+        let last = end_ms == 0 || (self.duration_ms > 0 && end_ms >= self.duration_ms);
+        (!last).then_some(end_ms)
     }
 
     /// One piece converted to listen to in the review view, for a recording the player cannot
@@ -287,8 +293,7 @@ impl AudioSource {
         let format = ffmpeg
             .choose(playback.copy)
             .ok_or(MediaError::NeedsConversion(Unprepared::NoPlayingFormat))?;
-        let end = if *end_ms == 0 { u64::MAX / 2 } else { *end_ms };
-        let bytes = ffmpeg.extract_to_listen(&self.path, *start_ms, end, format)?;
+        let bytes = ffmpeg.extract_to_listen(&self.path, *start_ms, self.end(*end_ms), format)?;
         Ok(PreparedInput {
             piece: piece.clone(),
             file_name: format!("listen-{:02}.{}", index + 1, format.extension()),

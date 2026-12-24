@@ -80,13 +80,16 @@ fn too_long_whole(
         .iter()
         .enumerate()
         .filter(|(_, s)| s.kind == InputKind::Text)
-        // A file of no more bytes than the model reads characters surely fits, unread.
-        .filter(|(_, s)| s.size_bytes == 0 || s.size_bytes > most)
         .filter_map(|(at, source)| {
-            let text = kalamu_media::TextSource::of_job(source)
-                .and_then(|t| t.text())
-                .ok()?;
-            let long = model.too_long_chars(text.chars().count() as u64)?;
+            let text = kalamu_media::TextSource::of_job(source).ok()?;
+            // One that cannot hold more than the model reads surely fits, unread.
+            if text
+                .most_chars(source.size_bytes)
+                .is_some_and(|held| held <= most)
+            {
+                return None;
+            }
+            let long = model.too_long_chars(text.text().ok()?.chars().count() as u64)?;
             Some((
                 at,
                 TextTooLong {

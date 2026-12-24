@@ -24,6 +24,7 @@ entry true in the pull request that changes its crate.
   (`found`, read by `providers`, mapped by `catalog`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
+- Which way a line of text reads, and where each of its characters is seen (`direction`).
 - What a file Kalamu writes may be called (`file_names`), and version numbers compared (`version`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
@@ -95,8 +96,9 @@ entry true in the pull request that changes its crate.
 
 ## `media`
 
-- Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg,
-  reading text inputs; a source opened once and asked for its pieces (`open_source.rs`).
+- Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images (a TIFF's pages
+  in `image_source/tiff_pages.rs`), FFmpeg, reading text inputs; a source opened once and asked for
+  its pieces (`open_source.rs`).
 - The files a drop of files and folders gives a task (`expand`).
 - A Word file's paragraphs, tables and notes, for the text a model reads and for a draft whose
   quotations are checked (`word.rs`, the file's parts found in `word/parts.rs`; `word/earlier.rs`
@@ -238,7 +240,9 @@ entry true in the pull request that changes its crate.
 - A model's Markdown emphasis read as the review reads it (`emphasis.rs`).
 - And the one CSV writer for the tables other crates make (`table_csv`).
 - A quick decision's table (`decisions.rs`), written as CSV and as a workbook.
-- A report as a Word document (`report.rs`).
+- A report as a Word document (`report.rs`), and what every Word file is written with, what reads
+  right to left marked so (`word.rs`).
+- Where a line may be cut in a script that writes no space (`breaks.rs`).
 - A register's entries joined over their page breaks (`records/joined.rs`).
 - A text as TEI, by rule (`tei.rs`, its header `tei/header.rs`).
 
