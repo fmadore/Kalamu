@@ -430,7 +430,7 @@ export const newJob = {
 		fast_hint: 'Each page is sent on its own, and results arrive as they are read.',
 		economy: 'Cheaper',
 		economy_hint:
-			'All pages are sent together to the provider’s batch service, at about half the price. Results can take up to a day; Kalamu can be closed in the meantime and collects them when it opens again.'
+			'All pages are sent together to the provider’s batch service, at about half the price. Results can take up to a day; Kalamu can be closed in the meantime and collects them when it opens again. With a ceiling below the estimate, the pages go in several batches, one after another: if Kalamu was closed in between, resume the job to send the rest.'
 	},
 	paceNotBatched: (names: string) =>
 		`${names} has no batch service in Kalamu and still runs page by page, at its usual price.`,

@@ -30,6 +30,9 @@ else is trusted too far are fixed in 2.3.0; the others are in issues
   `provenance.json` is beside it and it was not changed since. Settled when the job is recorded, or
   when a project file brings it: a file made between then and the first write is not seen, and
   another computer's results in a shared folder, which no job kept here wrote, are still replaced.
+- **A file changed while its job runs is not sent.** A text, a recording or a PDF sent whole is read
+  again for each piece, up to a day later in economy mode, and its answer was kept as that of the
+  file that was added. It is now refused with the reason a new run already gave.
 - **Word sources go through the reader that already served a draft's quotations**, with the notes,
   text boxes, equations, tables in a cell and no-break hyphens `docx-rs` leaves out. A file that
   holds none of them reads the same to the character, which adding it checks against `docx-rs`, so

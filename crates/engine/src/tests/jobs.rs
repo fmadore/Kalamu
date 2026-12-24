@@ -127,10 +127,15 @@ async fn a_rejected_key_pauses_the_job_instead_of_failing_every_page() {
     let status = f.run(job.id).await;
     assert_eq!(status, JobStatus::Paused);
     let pieces = f.store.pieces(job.id).unwrap_or_default();
+    // Of the two pages under way, the second is tried only when it was sent before the refusal
+    // of the first came back.
+    let tried = f.fake.calls();
+    assert!((1..=2).contains(&tried), "{tried} pages tried");
+    assert_eq!(count(&pieces, PieceStatus::Failed), tried);
     assert_eq!(
         count(&pieces, PieceStatus::Pending),
-        4,
-        "only the pages already in flight are tried; the rest waits for a new key"
+        6 - tried,
+        "the rest waits for a new key"
     );
 }
 

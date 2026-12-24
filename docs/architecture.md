@@ -293,7 +293,7 @@ entry true in the pull request that changes its crate.
 - What is spent (`spending.rs`): a ledger line where it pays, a job paused at its ceiling or
   past its estimate. What is in flight, calls and the pieces batches hold, counted before
   anything more is sent (`in_flight.rs`), and room made for it by a run once only its batches hold
-  it (`run/room.rs`).
+  it (`run/room.rs`). Another job's batches count as spent.
 - A running job paused once Start would refuse it (`Engine::pause_if_refused`): its files kept on
   this computer since, when a shell says so (`Engine::pause_kept_jobs`), and after each wait for its
   batches.

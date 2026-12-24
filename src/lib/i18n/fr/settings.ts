@@ -450,11 +450,15 @@ export const spending: Messages['spending'] = {
 		`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`,
 	monthNotice: (limit: string, spent: string) =>
 		`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, ce qui atteint le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
+	monthWithBatchesNotice: (limit: string, spent: string, batches: string) =>
+		`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, et les lots d’autres traitements, envoyés et pas encore revenus, sont estimés à ${batches} ; ensemble, ils atteignent le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, reprenez une fois ces lots revenus, ou relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
 	newMonthCeiling: (code: string) => `Nouveau plafond mensuel (${code})`,
 	resumeWithMonth: 'Reprendre avec ce plafond mensuel',
 	resumeWithoutMonth: 'Reprendre sans plafond mensuel',
 	monthCeilingAbove: (spent: string) =>
-		`Fixez un plafond mensuel supérieur à ${spent}, ce que ce mois a déjà coûté.`
+		`Fixez un plafond mensuel supérieur à ${spent}, ce que ce mois a déjà coûté.`,
+	monthCeilingAboveBatches: (reached: string) =>
+		`Fixez un plafond mensuel supérieur à ${reached}, ce que ce mois a coûté avec ces lots.`
 };
 
 export const database: Messages['database'] = {

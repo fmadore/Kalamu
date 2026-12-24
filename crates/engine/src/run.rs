@@ -472,8 +472,12 @@ pub(crate) fn stop_requested(control: &Mutex<Control>) -> Option<StopKind> {
     }
 }
 
-/// Pauses the job: its key or account stopped working, and every further call would fail.
+/// Pauses the job: its key or account stopped working, and every further call would fail. The
+/// calls in flight finish, as on any pause; the pages waiting on a task of their own for their
+/// turn or for room are not sent.
 fn stop_for(control: &Mutex<Control>, job_id: JobId, message: &str) {
     tracing::warn!(job = %job_id, %message, "stopping job");
-    lock(control).pause = true;
+    let mut control = lock(control);
+    control.pause = true;
+    control.stop.finish_in_flight();
 }

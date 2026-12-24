@@ -509,8 +509,13 @@ pub(crate) fn status_words(status: JobStatus, hold: Option<&JobHold>) -> String 
         Some(JobHold::PastEstimate { estimate_usd, .. }) => {
             format!(" (past its estimate of ${estimate_usd:.2})")
         }
-        Some(JobHold::Month { limit_usd, .. }) => {
-            format!(" (the month's ceiling of ${limit_usd:.2} reached)")
+        Some(JobHold::Month {
+            limit_usd,
+            batches_usd,
+            ..
+        }) => {
+            let with = batches_usd.map_or("", |_| " with the batches of other jobs still out");
+            format!(" (the month's ceiling of ${limit_usd:.2} reached{with})")
         }
         Some(JobHold::Unreachable { provider }) => {
             format!(" ({} cannot be reached)", provider.as_str())

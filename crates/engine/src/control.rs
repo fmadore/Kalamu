@@ -233,10 +233,11 @@ impl Engine {
     /// which models they hold and how they run. A hold outlives the run
     /// ([`Engine::keep_held`]).
     fn forget_run(&self, id: JobId) {
-        lock(&self.runs.running).remove(&id);
         self.forget_batches_out(id);
         self.forget_identities(id);
         self.forget_loads(id);
+        // Last: a new run may start from here, and counts its own.
+        lock(&self.runs.running).remove(&id);
     }
 
     /// Whether every source of `job` already has all of `setup`'s pieces finished and still held

@@ -79,9 +79,11 @@ Earlier versions have them too
   their notes, text boxes and no-break hyphens. Files that held none of these read as before, so
   nothing is paid for again.
 - **The spending ceiling holds in the cheaper mode**: a job sends what the ceiling leaves room for,
-  and the rest once that is back.
+  and the rest once that is back. The month's ceiling counts the batches every job has out.
 - **Keep on this computer stops a job that is already sending** the project's files, and the
   preparation of its search by meaning. Both went on to their end.
+- **A text or a recording changed while its job runs** is refused, no longer sent as the file you
+  added.
 - **Logs and the diagnostics file** can no longer hold a document's title or words from it.
 - **What you delete leaves the search**: a job deleted with `kalamu-cli` at once, and the vectors of
   a picture or a recording with its document.

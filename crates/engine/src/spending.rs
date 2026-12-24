@@ -289,17 +289,17 @@ impl Engine {
     /// running, and what the search by meaning paid, count; a ledger that cannot be read holds
     /// nothing back, and is said in the log.
     fn month_hold(&self, ceiling_usd: Option<f64>) -> Option<JobHold> {
-        month_hold(ceiling_usd, self.month_spent_against(ceiling_usd)?)
+        month_hold(ceiling_usd, self.month_spent_against(ceiling_usd)?, 0.0)
     }
 
     /// The monthly ceiling's hold on the job `id`: none for one whose models all cost nothing
     /// (offline ones, a server on this computer), which adds nothing to the month.
-    pub(crate) fn month_hold_of(&self, id: JobId, ceiling_usd: Option<f64>) -> Option<JobHold> {
+    fn month_hold_of(&self, id: JobId, ceiling_usd: Option<f64>) -> Option<JobHold> {
         self.month_hold(ceiling_usd).filter(|_| self.pays(id))
     }
 
     /// Whether any call of the job `id` is paid for; taken to be when the job cannot be read.
-    fn pays(&self, id: JobId) -> bool {
+    pub(crate) fn pays(&self, id: JobId) -> bool {
         self.store.job(id).map_or(true, |job| {
             job.setups.iter().any(|s| {
                 self.priced(&s.provider, &s.model)
@@ -318,7 +318,7 @@ impl Engine {
         ceiling_usd?;
         let mut month = lock(&self.spending.month.0);
         if let Some(usd) = (*month).and_then(|read| read.known(Instant::now()))
-            && month_hold(ceiling_usd, usd).is_none()
+            && month_hold(ceiling_usd, usd, 0.0).is_none()
         {
             return Some(usd);
         }

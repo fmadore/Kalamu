@@ -19,7 +19,7 @@ use crate::reason::Unprepared;
 use crate::region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 use crate::text_source::TextSource;
 use crate::video::VideoSource;
-use crate::{MediaError, checks, render};
+use crate::{MediaError, check_unchanged, checks, render};
 
 /// A source opened for processing: parsed once, then asked for one piece at a time.
 pub enum OpenSource {
@@ -259,6 +259,34 @@ impl OpenSource {
         match max_side {
             Some(side) => within_side(input, side),
             None => Ok(input),
+        }
+    }
+
+    /// [`OpenSource::prepare_fitted`] for a job's run, which may send the piece days after it
+    /// opened `source`: a file read again for it is refused once changed, since the answer would
+    /// be kept as that of the file that was added.
+    pub fn prepare_as_added(
+        &self,
+        source: &SourceFile,
+        piece: &PieceRef,
+        accepted: &[&str],
+        file_stem: &str,
+        most_bytes: Option<u64>,
+        max_side: Option<u32>,
+    ) -> Result<PreparedInput, MediaError> {
+        if self.reads_again(piece) {
+            check_unchanged(source)?;
+        }
+        self.prepare_fitted(piece, accepted, file_stem, most_bytes, max_side)
+    }
+
+    /// Whether `piece` is taken from the file on the disk rather than from what was read of it
+    /// when it was opened. A document's pages look at their own files.
+    fn reads_again(&self, piece: &PieceRef) -> bool {
+        match self {
+            Self::Text(_) | Self::Audio(_) | Self::Video(_) => true,
+            Self::Pdf(_) => *piece == PieceRef::Whole,
+            Self::Image(_) | Self::Pages(_) | Self::YouTube(_) => false,
         }
     }
 

@@ -28,6 +28,10 @@ pub(super) struct Register {
     pages: HashMap<u32, PageAnswer>,
     stop_once: Mutex<Vec<u32>>,
     failing: Mutex<Vec<u32>>,
+    /// A model whose key is refused, and how long it takes to say so.
+    refused: Mutex<Option<(&'static str, Duration)>>,
+    /// How long any other answer takes.
+    slow: Mutex<Duration>,
 }
 
 impl Register {
@@ -39,11 +43,18 @@ impl Register {
             pages: register_pages(),
             stop_once: Mutex::new(Vec::new()),
             failing: Mutex::new(Vec::new()),
+            refused: Mutex::new(None),
+            slow: Mutex::default(),
         }
     }
 
     pub(super) fn calls(&self) -> usize {
         self.calls.load(Ordering::SeqCst)
+    }
+
+    /// Refuses the key for `model`, `after` so long.
+    pub(super) fn refuse(&self, model: &'static str, after: Duration) {
+        *self.refused.lock().unwrap_or_else(|p| p.into_inner()) = Some((model, after));
     }
 }
 
@@ -63,6 +74,15 @@ impl Provider for Register {
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        let refused = *self.refused.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((_, after)) = refused.filter(|(model, _)| *model == request.model) {
+            tokio::time::sleep(after).await;
+            return Err(ProviderError::QuotaExhausted("no credit left".into()));
+        }
+        let slow = *self.slow.lock().unwrap_or_else(|p| p.into_inner());
+        if !slow.is_zero() {
+            tokio::time::sleep(slow).await;
+        }
         let schema = request
             .analysis
             .unwrap_or_else(|| panic!("an analysis answers in fields"));
@@ -229,23 +249,35 @@ impl Fixture {
     }
 
     fn job(&self, sources: Vec<SourceFile>, preset: &str, page_before: bool) -> Job {
+        self.job_of(&["register-1"], sources, preset, page_before)
+    }
+
+    /// A job comparing `models`, each with the same prompt.
+    fn job_of(
+        &self,
+        models: &[&str],
+        sources: Vec<SourceFile>,
+        preset: &str,
+        page_before: bool,
+    ) -> Job {
+        let setup = |model: &&str| SetupRequest {
+            question_set: None,
+            provider: ProviderId::new("register"),
+            model: (*model).into(),
+            preset_id: Some(preset.into()),
+            label: None,
+            options: SetupOptions {
+                page_before,
+                ..SetupOptions::default()
+            },
+            merge: None,
+        };
         self.engine
             .create_job(NewJob {
                 name: "Registre".into(),
                 task: Task::Analysis,
                 sources,
-                setups: vec![SetupRequest {
-                    question_set: None,
-                    provider: ProviderId::new("register"),
-                    model: "register-1".into(),
-                    preset_id: Some(preset.into()),
-                    label: None,
-                    options: SetupOptions {
-                        page_before,
-                        ..SetupOptions::default()
-                    },
-                    merge: None,
-                }],
+                setups: models.iter().map(setup).collect(),
                 settings: Default::default(),
                 output: OutputSettings {
                     formats: vec![ExportFormat::Csv, ExportFormat::Json],
@@ -608,4 +640,24 @@ fn the_estimate_prices_the_page_before_and_economy_sends_it_at_once() {
         Some(AtOnce::PageBefore)
     );
     assert_eq!(at_once(Task::Analysis, &source, Reads::default()), None);
+}
+
+/// The key of one of two models compared is refused: the pages of the other, each waiting for the
+/// one before, are not all read first. The page being read is kept.
+#[tokio::test]
+async fn a_refused_key_stops_the_pages_another_model_reads_one_after_another() {
+    let f = register_fixture();
+    f.register.refuse("register-2", Duration::from_millis(10));
+    *f.register.slow.lock().unwrap_or_else(|p| p.into_inner()) = Duration::from_millis(60);
+    let sources = vec![f.pdf("registre.pdf", 8)];
+    let job = f.job_of(
+        &["register-1", "register-2"],
+        sources,
+        "analysis.register",
+        true,
+    );
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    assert_eq!(f.calls(), 2, "a page each");
+    let pieces = f.store.pieces(job.id).unwrap_or_default();
+    assert_eq!(count(&pieces, PieceStatus::Done), 1);
 }

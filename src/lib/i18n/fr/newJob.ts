@@ -405,7 +405,7 @@ export const newJob: Messages['newJob'] = {
 			'Chaque page est envoyée séparément, et les résultats arrivent au fil de la lecture.',
 		economy: 'Moins cher',
 		economy_hint:
-			'Toutes les pages sont envoyées ensemble au service de traitement par lots du fournisseur, pour environ la moitié du prix. Les résultats peuvent prendre jusqu’à une journée ; Kalamu peut être fermé entre-temps et les récupère à sa prochaine ouverture.'
+			'Toutes les pages sont envoyées ensemble au service de traitement par lots du fournisseur, pour environ la moitié du prix. Les résultats peuvent prendre jusqu’à une journée ; Kalamu peut être fermé entre-temps et les récupère à sa prochaine ouverture. Avec un plafond inférieur à l’estimation, les pages partent en plusieurs lots, l’un après l’autre : si Kalamu a été fermé entre-temps, reprenez le traitement pour envoyer la suite.'
 	},
 	paceNotBatched: (names: string) =>
 		`${names} n’a pas de service de traitement par lots dans Kalamu et s’exécute toujours page par page, à son prix habituel.`,

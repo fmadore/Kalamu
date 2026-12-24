@@ -15,7 +15,8 @@
 //! the batch is collected or given up on, so a batch holds only the pieces the ceilings leave
 //! room for. A call comes back by itself; what batches hold comes back only once the job's run
 //! sends them and asks after them, so that run makes room when nothing else will
-//! ([`crate::run`]).
+//! ([`crate::run`]). No job waits for another's batches: against the month's ceiling, what they
+//! hold counts as spent, and pauses the job when the ceiling is reached with it.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -93,10 +94,24 @@ impl Book {
         lock(&self.jobs).get(&job).copied().unwrap_or_default()
     }
 
-    /// Every job's calls in flight together.
-    fn all(jobs: &HashMap<JobId, Flying>) -> InFlight {
-        jobs.values()
-            .fold(InFlight::default(), |a, b| a.and(b.all()))
+    /// What job `id` waits for against the month's ceiling: every job's calls sent at once, which
+    /// come back by themselves, and what its own batches hold.
+    fn for_month(jobs: &HashMap<JobId, Flying>, id: JobId) -> InFlight {
+        jobs.iter().fold(InFlight::default(), |sum, (job, flying)| {
+            sum.and(if *job == id {
+                flying.all()
+            } else {
+                flying.at_once
+            })
+        })
+    }
+
+    /// What the batches of every job but `id` are estimated to cost.
+    fn others_batches(jobs: &HashMap<JobId, Flying>, id: JobId) -> f64 {
+        jobs.iter()
+            .filter(|(job, _)| **job != id)
+            .map(|(_, flying)| flying.batched.usd)
+            .sum()
     }
 }
 
@@ -247,7 +262,7 @@ impl Engine {
     /// coming back takes only once its cost is added and written: each call is counted, once
     /// as paid or once as in flight, or both for a moment, never neither. The month's total is
     /// the one kept in memory ([`Engine::month_spent_against`]), which a call's cost joins as
-    /// its ledger line is written.
+    /// its ledger line is written, with what the other jobs' batches are estimated to cost.
     pub(crate) fn check_to_send(
         &self,
         id: JobId,
@@ -265,13 +280,12 @@ impl Engine {
         let mut jobs = lock(&self.spending.in_flight.jobs);
         let paid = *lock(spent);
         let month = self.month_spent_against(rules.month_ceiling_usd);
+        let batches = Book::others_batches(&jobs, id);
         // Re-check holds against the snapshot read under the in-flight lock so a call that
         // finished between `hold_if_over` above and locking `jobs` cannot let the next call go
         // alone past the ceiling.
         if let Some(hold) = hold_for(limits, paid, rules.pause_past_estimate).or_else(|| {
-            month
-                .filter(|m| month_hold(rules.month_ceiling_usd, *m).is_some())
-                .and_then(|_| self.month_hold_of(id, rules.month_ceiling_usd))
+            month_hold(rules.month_ceiling_usd, month?, batches).filter(|_| self.pays(id))
         }) {
             drop(jobs);
             self.hold_job(id, hold, stop);
@@ -286,8 +300,10 @@ impl Engine {
                 next_usd,
             )
             // A call that costs nothing never passes the month's ceiling, whatever else is out.
-            && (next_usd == Some(0.0) || month
-                .is_none_or(|m| may_send(rules.month_ceiling_usd, m, Book::all(&jobs), next_usd)));
+            && (next_usd == Some(0.0) || month.is_none_or(|m| {
+                let flying = Book::for_month(&jobs, id);
+                may_send(rules.month_ceiling_usd, m + batches, flying, next_usd)
+            }));
         if !fits {
             return Check::Wait;
         }
@@ -427,6 +443,7 @@ impl Engine {
     /// Every job's calls in flight, for the tests.
     #[cfg(test)]
     pub(crate) fn calls_in_flight(&self) -> u32 {
-        Book::all(&lock(&self.spending.in_flight.jobs)).calls
+        let jobs = lock(&self.spending.in_flight.jobs);
+        jobs.values().map(|flying| flying.all().calls).sum()
     }
 }

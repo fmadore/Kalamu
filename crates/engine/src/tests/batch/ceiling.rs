@@ -7,6 +7,7 @@ use kalamu_catalog::Pricing;
 use kalamu_core::JobHold;
 
 use super::*;
+use crate::in_flight::Check;
 
 /// What a page costs in a batch here, as estimated and as billed.
 const PAGE: f64 = 0.001;
@@ -165,28 +166,68 @@ async fn nothing_more_is_sent_while_the_batches_out_fill_the_ceiling() {
     assert!(matches!(hold(&e, &job), Some(JobHold::Ceiling { .. })));
 }
 
-/// The month's ceiling counts every job's batches: one job's out, another's pages wait for what
-/// they cost.
+/// The month's ceiling counts what every job's batches hold as spent: another job does not wait
+/// a day for them, it goes on while there is room, then pauses saying why.
 #[tokio::test]
 async fn a_months_ceiling_counts_the_batches_of_every_job() {
     let e = priced();
-    month(&e, 4.5 * PAGE);
-    e.batchy.working_polls.store(usize::MAX, Ordering::SeqCst);
     let first = e.job(4, Pace::Economy);
-    let second = e.job_of("letters.pdf", 5, Pace::Economy);
+    let economy = e.job_of("letters.pdf", 5, Pace::Economy);
+    let at_once = e.job_of("reports.pdf", 5, Pace::Fast);
+    month(&e, 4.0 * PAGE);
+    e.batchy.working_polls.store(usize::MAX, Ordering::SeqCst);
     let events = e.start_until_waiting(first.id, 2).await;
-    let others = e.f.engine.subscribe();
-    e.f.engine
-        .start(second.id)
-        .unwrap_or_else(|e| panic!("{e}"));
-    a_while().await;
+    // The four pages out reach it: nothing of the two others is sent.
+    for job in [&economy, &at_once] {
+        assert_eq!(e.f.run(job.id).await, JobStatus::Paused);
+        match hold(&e, job) {
+            Some(JobHold::Month {
+                limit_usd,
+                spent_usd,
+                batches_usd: Some(batches),
+            }) => {
+                assert!((limit_usd - 4.0 * PAGE).abs() < 1e-9 && spent_usd == 0.0);
+                assert!((batches - 4.0 * PAGE).abs() < 1e-9, "{batches}");
+            }
+            other => panic!("{other:?}"),
+        }
+    }
     assert_eq!(e.batchy.submitted(), 2, "the first job's two batches alone");
+    assert_eq!(e.batchy.calls.load(Ordering::SeqCst), 0);
+
+    // Raised, there is room for the other pages while the batches are still out.
+    month(&e, 20.0 * PAGE);
+    assert_eq!(e.f.run(at_once.id).await, JobStatus::Completed);
+    assert_eq!(e.batchy.calls.load(Ordering::SeqCst), 5);
 
     e.batchy.working_polls.store(0, Ordering::SeqCst);
     assert_eq!(e.finish(first.id, events).await, JobStatus::Completed);
-    assert_eq!(e.finish(second.id, others).await, JobStatus::Paused);
-    assert!(matches!(hold(&e, &second), Some(JobHold::Month { .. })));
-    assert_eq!(e.batchy.pages_sent().len(), 5, "one page past it, alone");
+    assert_eq!(e.f.run(economy.id).await, JobStatus::Completed);
+    assert_eq!(e.f.engine.calls_in_flight(), 0);
+}
+
+/// Pages in another job's batch whose cost cannot be estimated say nothing of the month's
+/// ceiling, however near or far: a job beside it sends its own.
+#[tokio::test]
+async fn a_batch_of_unknown_cost_holds_back_no_other_job() {
+    let e = priced();
+    let job = e.job(3, Pace::Fast);
+    month(&e, 100.0 * PAGE);
+    let elsewhere = JobId::new();
+    let limits = kalamu_core::JobLimits::default();
+    let out = e.f.engine.check_to_send(
+        elsewhere,
+        &limits,
+        &Mutex::new(0.0),
+        &Default::default(),
+        None,
+        true,
+    );
+    let Check::Send(out) = out else {
+        panic!("a piece alone always goes");
+    };
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    drop(out);
 }
 
 /// A batch sent before Kalamu recorded its estimate counts its share of the job's: it neither
@@ -312,11 +353,103 @@ async fn a_job_whose_consent_is_withdrawn_while_its_batches_are_out_sends_no_mor
     );
 }
 
+/// A text of six passages, each with `word` in it.
+fn passages(word: &str) -> String {
+    (0..6)
+        .map(|n| {
+            let body = "Il a parlé du marché. ".repeat(400);
+            format!("Passage {n} {word}. {body}\n\n")
+        })
+        .collect()
+}
+
+/// A correction of [`passages`] kept at `path`, at `pace`.
+fn correction(e: &Economy, path: &std::path::Path, pace: Pace) -> Job {
+    std::fs::write(path, passages("un")).unwrap_or_else(|e| panic!("{e}"));
+    let source = kalamu_media::inspect(path, None).unwrap_or_else(|e| panic!("{e}"));
+    let mut new = e.new_job(vec![source], pace);
+    new.task = Task::TextCorrection;
+    e.f.engine
+        .create_job(new)
+        .unwrap_or_else(|e| panic!("create job: {e}"))
+}
+
+/// Checks that `sent` of the job's passages were read, and the others refused as changed.
+fn refused_since(e: &Economy, job: &Job, sent: usize) {
+    let pieces = e.f.store.pieces(job.id).unwrap_or_default();
+    assert!(
+        sent > 0 && sent < pieces.len(),
+        "{sent} of {}",
+        pieces.len()
+    );
+    assert_eq!(count(&pieces, PieceStatus::Done), sent);
+    let refused: Vec<_> = pieces
+        .iter()
+        .filter(|p| p.status == PieceStatus::Failed)
+        .filter_map(|p| p.reason.as_ref().map(|r| r.id.as_str()))
+        .collect();
+    assert_eq!(refused, vec!["media.changed"; pieces.len() - sent]);
+}
+
+/// A file edited while the job waits for its first batches: its other passages would be kept as
+/// the answers of the text that was added, so they are refused rather than sent.
+#[tokio::test]
+async fn a_file_changed_between_two_batches_is_not_sent_as_the_one_added() {
+    let e = economy();
+    price(&e.f.engine, by_the_token());
+    e.batchy.max_items.store(1_000, Ordering::SeqCst);
+    e.batchy.working_polls.store(usize::MAX, Ordering::SeqCst);
+    // A passage has no page number, which the stand-in would take for the page to refuse.
+    e.batchy.refused.store(u32::MAX, Ordering::SeqCst);
+    e.batchy.blocked.store(u32::MAX, Ordering::SeqCst);
+    let path = e.f.dir.path().join("entretien.txt");
+    let job = correction(&e, &path, Pace::Economy);
+    let limits =
+        e.f.engine
+            .limits_for_run(&job)
+            .unwrap_or_else(|e| panic!("{e}"));
+    ceiling(&e, &job, limits.estimate_usd.map(|usd| usd * 0.55));
+    let events = e.start_until_waiting(job.id, 1).await;
+    let sent = e.batchy.pages_sent().len();
+    std::fs::write(&path, passages("deux")).unwrap_or_else(|e| panic!("{e}"));
+    e.batchy.working_polls.store(0, Ordering::SeqCst);
+    e.finish(job.id, events).await;
+    assert_eq!(e.batchy.pages_sent().len(), sent, "nothing of the new text");
+    refused_since(&e, &job, sent);
+}
+
+/// The same of a job sent at once, whose file is edited while its first passage is read.
+#[tokio::test]
+async fn a_file_changed_after_its_first_passage_is_not_sent_as_the_one_added() {
+    let mut e = economy();
+    e.f.engine = test_engine(
+        e.f.store.clone(),
+        vec![e.batchy.clone()],
+        kalamu_catalog::Catalog::bundled(),
+        EngineConfig {
+            concurrency: 1,
+            ..test_config(e.f.dir.path())
+        },
+    );
+    let path = e.f.dir.path().join("entretien.txt");
+    let job = correction(&e, &path, Pace::Fast);
+    let edited = move || {
+        std::fs::write(&path, passages("deux")).unwrap_or_else(|e| panic!("{e}"));
+    };
+    *e.batchy
+        .at_first_call
+        .lock()
+        .unwrap_or_else(|p| p.into_inner()) = Some(Box::new(edited));
+    e.f.run(job.id).await;
+    let sent = e.batchy.calls.load(Ordering::SeqCst);
+    refused_since(&e, &job, sent);
+}
+
 /// An engine with a second provider beside the one that batches, at `pricing`, and a job
 /// comparing the two over `pages` pages in economy mode.
 fn compared(
     other: Arc<dyn Provider>,
-    model: &str,
+    models: &[(&str, Pricing)],
     pricing: Pricing,
     pages: usize,
     task: Task,
@@ -334,7 +467,9 @@ fn compared(
         },
     );
     price(&e.f.engine, pricing);
-    price_of(&e.f.engine, provider.as_str(), model, by_the_token());
+    for (model, pricing) in models {
+        price_of(&e.f.engine, provider.as_str(), model, pricing.clone());
+    }
     let setup = |provider: ProviderId, model: &str, options| SetupRequest {
         question_set: None,
         provider,
@@ -350,14 +485,15 @@ fn compared(
                 name: "Compared".into(),
                 task,
                 sources: vec![e.f.pdf("register.pdf", pages)],
-                setups: vec![
-                    setup(provider, model, options),
-                    setup(
+                setups: models
+                    .iter()
+                    .map(|(model, _)| setup(provider.clone(), model, options.clone()))
+                    .chain([setup(
                         ProviderId::new("batchy"),
                         "batchy-model",
                         Default::default(),
-                    ),
-                ],
+                    )])
+                    .collect(),
                 settings: JobSettings {
                     pace: Pace::Economy,
                     ..JobSettings::default()
@@ -381,7 +517,7 @@ fn estimates(e: &Economy, job: &Job) -> (f64, f64) {
     let costs = e.f.engine.source_costs(job, source, &plan);
     costs
         .unit(&unit)
-        .zip(costs.batched(job.setups[1].id))
+        .zip(costs.batched(job.setups[job.setups.len() - 1].id))
         .unwrap_or_else(|| panic!("a page's estimates"))
 }
 
@@ -392,7 +528,7 @@ async fn pages_sent_at_once_beside_a_batch_share_the_ceiling_with_it() {
     let fake = Fake::new();
     let (e, job) = compared(
         fake.clone(),
-        "priced-model",
+        &[("priced-model", by_the_token())],
         by_the_page(),
         6,
         Task::TextExtraction,
@@ -423,7 +559,7 @@ async fn a_page_read_after_the_page_before_gets_the_room_a_batch_holds() {
     };
     let (e, job) = compared(
         register.clone(),
-        "register-1",
+        &[("register-1", by_the_token())],
         by_the_token(),
         3,
         Task::Analysis,
@@ -436,5 +572,44 @@ async fn a_page_read_after_the_page_before_gets_the_room_a_batch_holds() {
     e.f.run(job.id).await;
     assert_eq!(e.batchy.pages_sent(), vec![1, 2, 3]);
     assert_eq!(register.calls(), 3, "each page of the register is read");
+    assert_eq!(e.f.engine.calls_in_flight(), 0);
+}
+
+/// The key of one model is refused while a page of another waits for the room a batch holds: the
+/// job pauses, rather than look for room for ever. On two threads, so that a run that did would
+/// fail here instead of never ending.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_key_refused_while_a_page_waits_for_room_pauses_the_job() {
+    let register = Arc::new(super::super::page_before::Register::new());
+    register.refuse("register-2", Duration::from_millis(100));
+    let nearly_free = Pricing {
+        input_per_mtok: Some(0.01),
+        output_per_mtok: Some(0.01),
+        ..Pricing::default()
+    };
+    let options = kalamu_core::SetupOptions {
+        page_before: true,
+        ..Default::default()
+    };
+    let (e, job) = compared(
+        register.clone(),
+        &[("register-1", by_the_token()), ("register-2", nearly_free)],
+        by_the_token(),
+        3,
+        Task::Analysis,
+        options,
+    );
+    e.batchy.max_items.store(1_000, Ordering::SeqCst);
+    // As above, the register's second page waits for the batch, still to be sent when the other
+    // model's key is refused.
+    let (at_once, batched) = estimates(&e, &job);
+    ceiling(&e, &job, Some(3.0 * batched + at_once + 0.5 * PAGE));
+    assert_eq!(e.f.run(job.id).await, JobStatus::Paused);
+    assert_eq!(register.calls(), 2, "one page each");
+    assert_eq!(
+        e.batchy.submitted(),
+        0,
+        "nothing is sent of a job that stops"
+    );
     assert_eq!(e.f.engine.calls_in_flight(), 0);
 }

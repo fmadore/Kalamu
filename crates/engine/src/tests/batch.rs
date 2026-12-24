@@ -67,6 +67,8 @@ struct Batchy {
     refuse_uploaded: Mutex<Option<ProviderError>>,
     /// What each item asked beside its page, in order.
     asked: Mutex<Vec<String>>,
+    /// Done once, at the first call outside a batch.
+    at_first_call: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl Batchy {
@@ -111,6 +113,14 @@ impl Provider for Batchy {
         _request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        let first = self
+            .at_first_call
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take();
+        if let Some(act) = first {
+            act();
+        }
         Ok(ProcessOutput {
             text: "one by one".into(),
             ..ProcessOutput::default()
@@ -410,29 +420,33 @@ impl Economy {
         let source = self.f.pdf(file, pages);
         self.f
             .engine
-            .create_job(NewJob {
-                name: "Register".into(),
-                task: Task::TextExtraction,
-                sources: vec![source],
-                setups: vec![SetupRequest {
-                    question_set: None,
-                    provider: ProviderId::new("batchy"),
-                    model: "batchy-model".into(),
-                    preset_id: None,
-                    label: None,
-                    options: Default::default(),
-                    merge: None,
-                }],
-                settings: JobSettings {
-                    pace,
-                    ..JobSettings::default()
-                },
-                output: OutputSettings {
-                    formats: vec![ExportFormat::Txt],
-                    ..Default::default()
-                },
-            })
+            .create_job(self.new_job(vec![source], pace))
             .unwrap_or_else(|e| panic!("create job: {e}"))
+    }
+
+    fn new_job(&self, sources: Vec<SourceFile>, pace: Pace) -> NewJob {
+        NewJob {
+            name: "Register".into(),
+            task: Task::TextExtraction,
+            sources,
+            setups: vec![SetupRequest {
+                question_set: None,
+                provider: ProviderId::new("batchy"),
+                model: "batchy-model".into(),
+                preset_id: None,
+                label: None,
+                options: Default::default(),
+                merge: None,
+            }],
+            settings: JobSettings {
+                pace,
+                ..JobSettings::default()
+            },
+            output: OutputSettings {
+                formats: vec![ExportFormat::Txt],
+                ..Default::default()
+            },
+        }
     }
 
     /// Starts a job and returns, still listening, once the provider holds `batches` batches.

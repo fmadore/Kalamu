@@ -612,7 +612,8 @@ Still to come: thresholds calibrated on a labelled sample.
   ([decision](decisions/2026-11-28-spending.md)). *Stop all work in a month at (USD)*, in
   Settings › Spending, empty for none, is a ceiling for the calendar month in the computer's
   time zone: once the ledger's priced lines of the month (every job's, the search by meaning's,
-  the review's, an answer from passages') reach it, every job pauses before its next paid call,
+  the review's, an answer from passages'), with what other jobs' batches still out are estimated
+  to cost, reach it, every job pauses before its next paid call,
   its page saying what the month cost and resuming it with a higher monthly ceiling or none,
   which changes the setting; a job whose models all cost nothing goes on. A preparation for the search by meaning stops between two batches,
   keeping what it embedded, and an answer from passages, a question of the search by meaning and

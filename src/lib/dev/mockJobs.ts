@@ -139,8 +139,8 @@ export const summaries: JobSummary[] = [
 		workflow: null,
 		// Stops at 40 cents (#281): its page says so under what it has spent, until it is reached.
 		ceiling_usd: 0.4,
-		// `?held=ceiling`, `?held=month` or `?held=estimate`: paused by Kalamu about spending
-		// (#281).
+		// `?held=ceiling`, `?held=month`, `?held=batches` (the month's, with other jobs' batches)
+		// or `?held=estimate`: paused by Kalamu about spending (#281).
 		...heldForSpending()
 	}
 ];
@@ -151,6 +151,8 @@ function heldForSpending(): Pick<JobSummary, 'hold'> {
 	const held = new URLSearchParams(location.search).get('held');
 	if (held === 'ceiling') return { hold: { kind: 'ceiling', limit_usd: 0.4, spent_usd: 0.42 } };
 	if (held === 'month') return { hold: { kind: 'month', limit_usd: 20, spent_usd: 20.35 } };
+	if (held === 'batches')
+		return { hold: { kind: 'month', limit_usd: 20, spent_usd: 12.5, batches_usd: 7.8 } };
 	if (held === 'estimate')
 		return { hold: { kind: 'past_estimate', estimate_usd: 0.002, spent_usd: 0.006 } };
 	return {};

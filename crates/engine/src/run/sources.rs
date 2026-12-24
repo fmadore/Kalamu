@@ -144,7 +144,7 @@ impl Engine {
                 }
                 // A page of a chain, waiting on its own task, needs room only the job's batches
                 // hold: made from here, since nothing else asks after them ([`super::room`]).
-                () = self.room_wanted(job_id), if economy && !in_flight.is_empty() => {
+                () = self.room_wanted(job_id), if economy && !stopped && !in_flight.is_empty() => {
                     if let Err(e) = self.make_room(run, tally).await {
                         halt(stop, &mut stopped, &mut engine_error, e);
                     }

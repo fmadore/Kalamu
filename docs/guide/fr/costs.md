@@ -67,7 +67,8 @@ le coût en tiennent compte.
   coûte plus que prévu. En mode moins cher, un lot ne contient que les pages pour lesquelles le
   plafond laisse de la place, et les autres attendent son retour, quand on sait ce qu’il a coûté :
   avec un plafond inférieur à l’estimation, le traitement peut donc passer par plusieurs lots, l’un
-  après l’autre, chacun d’une journée au plus. La page du traitement indique *Mis en pause par
+  après l’autre, chacun d’une journée au plus. Si vous fermez Kalamu entre-temps, cliquez sur
+  **Reprendre** pour envoyer la suite. La page du traitement indique *Mis en pause par
   Kalamu* avec ce qu’il a coûté ; pour continuer, saisissez un montant plus élevé sous **Nouveau
   plafond ($US)** et cliquez sur **Reprendre avec ce plafond**, ou cliquez sur **Reprendre sans
   plafond**. Le plafond tient même si Kalamu est relancé.
@@ -82,7 +83,8 @@ le coût en tiennent compte.
   chaque traitement se met en pause avant son prochain appel payant ; ce qui était déjà envoyé est
   enregistré et payé. Près de ce plafond, comme près de celui d’un traitement, les pages qui le
   dépasseraient ensemble sont envoyées une par une, et un lot ne contient que les pages pour
-  lesquelles il reste de la place. La page du traitement indique *Mis en pause
+  lesquelles il reste de la place. Les lots que d’autres traitements ont envoyés et qui ne sont pas
+  encore revenus comptent aussi, à leur estimation. La page du traitement indique *Mis en pause
   par Kalamu* avec ce qu’a coûté le mois ; tapez un montant plus élevé
   sous **Nouveau plafond mensuel ($US)** et appuyez sur
   **Reprendre avec ce plafond mensuel**, ou appuyez sur **Reprendre sans plafond mensuel** : l’un

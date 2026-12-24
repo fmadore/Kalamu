@@ -108,13 +108,14 @@ impl Engine {
         let most = self.most_request_bytes(&setup.provider, &setup.model);
         let side = self.image_max_side(&setup.provider, &setup.model);
         let prepared = {
-            let (opened, piece, stem) = (
+            let (opened, source, piece, stem) = (
                 opened.clone(),
+                source.clone(),
                 state.piece.clone(),
                 source_stem(&source.file_name, "page"),
             );
             tokio::task::spawn_blocking(move || {
-                opened.prepare_fitted(&piece, &accepted, &stem, most, side)
+                opened.prepare_as_added(&source, &piece, &accepted, &stem, most, side)
             })
             .await
             .map_err(|e| EngineError::Output(e.to_string()))?

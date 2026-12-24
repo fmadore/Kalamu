@@ -304,7 +304,15 @@ pub enum JobHold {
     /// ceiling the researcher set in Settings (#281): it resumes on their word once the ceiling
     /// is raised or taken away, or in the next month. `spent_usd` is the month's spending, not
     /// the job's.
-    Month { limit_usd: f64, spent_usd: f64 },
+    Month {
+        limit_usd: f64,
+        spent_usd: f64,
+        /// What other jobs' batches, still with their providers, were estimated to cost, when the
+        /// ceiling is reached only with them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        batches_usd: Option<f64>,
+    },
     /// A disk Kalamu writes to is full, or too full to start: the job waits until the
     /// researcher frees space and starts it again ([`crate::disk`]).
     DiskFull {
@@ -326,9 +334,8 @@ pub enum JobHold {
         /// The model's id, or the language data's, as Settings › Offline models lists it.
         model: String,
     },
-    /// The job was paused for want of a connection, and the provider answered again, but the
-    /// researcher withdrew consent to send files to it meanwhile: Kalamu kept it paused until
-    /// they agree again and resume it.
+    /// The researcher withdrew consent to send files to the provider while the job waited for a
+    /// connection or for its batches: Kalamu keeps it paused until they agree again and resume it.
     NoConsent { provider: crate::ProviderId },
 }
 

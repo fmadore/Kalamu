@@ -47,12 +47,15 @@ impl Engine {
 
     /// Sends what the job has gathered, then waits for all its batches: what they cost is then
     /// known, and what they were estimated to cost no longer counted. The computer may sleep
-    /// meanwhile, as at the end of a run.
+    /// meanwhile, as at the end of a run. Nothing is sent of a job that is stopping.
     pub(super) async fn make_room(
         &self,
         run: &Shared<'_>,
         tally: &mut Tally,
     ) -> Result<(), EngineError> {
+        if run.stop.is_stopped() || stop_requested(run.control).is_some() {
+            return Ok(());
+        }
         // Calls cost more than estimated since the pieces were gathered: they are not sent.
         if self.hold_if_over(run.job.id, run.limits, run.spent, run.stop) {
             return Ok(());
@@ -71,7 +74,6 @@ impl Engine {
         }
         if let Some(message) = &tally.batch.fatal {
             stop_for(run.control, run.job.id, message);
-            run.stop.finish_in_flight();
         }
         // A batch may take a day: what comes next is sent only if the job could start now.
         self.pause_if_refused(run.job.id)
