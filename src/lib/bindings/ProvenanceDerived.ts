@@ -11,9 +11,9 @@ import type { Timestamp } from "./Timestamp";
  */
 export type ProvenanceDerived = { snapshot_id: string, job_id: JobId, setup_id: SetupId, source_id: SourceId, task: Task, 
 /**
- * The original the earlier result was read from.
+ * The original the earlier result was read from; absent for a pseudonymised copy.
  */
-original_path: string, frozen_at: Timestamp, 
+original_path?: string, frozen_at: Timestamp, 
 /**
  * Pieces in the frozen text, and how many the researcher had reviewed or corrected.
  */

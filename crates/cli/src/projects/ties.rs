@@ -142,6 +142,7 @@ pub fn attach(
         .projects
         .attach(project, id, &ties, collection)
         .map_err(refused)?;
+    ctx.shell.engine.pause_kept_jobs();
     shared::rewrite_provenance(
         &ctx.shell.engine,
         &shared::sources_of_job(&ctx.shell.engine, id),
@@ -181,6 +182,7 @@ pub fn link(
         .projects
         .link_jobs(view.project.id, &ids, collection)
         .map_err(refused)?;
+    ctx.shell.engine.pause_kept_jobs();
     let sources: Vec<(JobId, SourceId)> = ids
         .iter()
         .flat_map(|job| shared::sources_of_job(&ctx.shell.engine, *job))

@@ -344,8 +344,11 @@ export function presetCommand(cmd: string, a: Record<string, unknown>): unknown 
 		case 'list_pipelines':
 			return pipelines;
 		case 'save_pipeline': {
-			const saved = { ...(a.pipeline as Pipeline), id: `pipeline-${pipelines.length + 1}` };
-			pipelines = [...pipelines.filter((p) => p.name !== saved.name), saved];
+			const pipeline = a.pipeline as Pipeline;
+			const named = pipelines.find((p) => p.name.toLowerCase() === pipeline.name.toLowerCase());
+			if (named && !a.replace) throw { id: 'prompt.pipeline_taken', params: { name: named.name } };
+			const saved = { ...pipeline, id: named?.id ?? `pipeline-${crypto.randomUUID()}` };
+			pipelines = [...pipelines.filter((p) => p.id !== saved.id), saved];
 			return saved;
 		}
 		case 'delete_pipeline':

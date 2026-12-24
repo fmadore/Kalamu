@@ -43,6 +43,8 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         pages: Vec::new(),
         prepared: Vec::new(),
         origin_sha256: None,
+        origin_path: None,
+        read_as: None,
     }
 }
 
@@ -85,6 +87,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
             url: None,
             title: None,
             read_at: None,
+            pseudonymised: false,
             derived_from: None,
             pages: kalamu_core::provenance::ProvenancePage::of(&source.pages),
         },
@@ -621,6 +624,7 @@ fn photographed_letter() -> ExportDocument {
         url: None,
         title: None,
         read_at: None,
+        pseudonymised: false,
         derived_from: None,
         pages: kalamu_core::provenance::ProvenancePage::of(&source.pages),
     };

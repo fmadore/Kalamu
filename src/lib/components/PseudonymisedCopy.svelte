@@ -4,12 +4,13 @@
 	// replaced shown where it stands and listed, each one left as written with a click (kept by
 	// the core with the text it was left on), then exported as a text file. The export names the
 	// copy shown by its fingerprints, and the core refuses it once the text or the dictionary
-	// changed since. The document, its text and the corrections are never changed, and
-	// what replacement cannot promise is said before the copy is shown and beside its export.
+	// changed since. The words of a replaced name still there on their own are underlined and
+	// listed, each replaced too with a click. The document, its text and the corrections are never
+	// changed, and what replacement cannot promise is said before the copy is shown.
 	import Icon from './Icon.svelte';
 	import InterviewDialog from './InterviewDialog.svelte';
 	import TermLink from './TermLink.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import type { Piece } from '#lib/bindings/Piece.js';
 	import type { PseudonymisedDocument } from '#lib/bindings/PseudonymisedDocument.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
@@ -67,6 +68,19 @@
 				// Refused or not, the copy shown is the one the core makes now.
 				await load();
 			}
+		}, null);
+	}
+
+	let foundTitle = $state<HTMLElement | null>(null);
+
+	/** Replaces a word still in the copy too: it becomes a spelling of the name it is part of. */
+	function replaceToo(entry: string, written: string) {
+		void action.run(async () => {
+			await api.pseudonymReplaceToo(projectId, entry, written);
+			await load();
+			await tick();
+			// The word's own row is gone, and its button with it.
+			foundTitle?.focus();
 		}, null);
 	}
 
@@ -140,18 +154,42 @@
 			{#if copy.set_aside > 0}
 				<p class="chip warn" role="status">{m.pseudonyms.setAside(copy.set_aside)}</p>
 			{/if}
-			<h3>{m.pseudonyms.foundTitle}</h3>
+			<h3 bind:this={foundTitle} tabindex="-1">{m.pseudonyms.foundTitle}</h3>
 			{#if copy.found.length === 0}
 				<p class="muted">{m.pseudonyms.nothingFound}</p>
 			{:else}
 				<ul class="found">
 					{#each copy.found as f (f.entry)}
 						<li>
-							<span dir="auto">{f.written.map((w) => `“${w}”`).join(', ')}</span>
+							<span dir="auto">{f.written.map(m.pseudonyms.quoted).join(', ')}</span>
 							<span aria-hidden="true">→</span>
 							<strong dir="auto">{f.replacement}</strong>
 							<span class="muted num">{m.pseudonyms.times(f.replaced)}</span>
 							{#if f.kept > 0}<span class="chip warn num">{m.pseudonyms.left(f.kept)}</span>{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+
+			{#if copy.remains.length > 0}
+				<h3 id="pseudonymised-remains">{m.pseudonyms.remainsTitle}</h3>
+				<p class="muted small lede">{m.pseudonyms.remainsHint}</p>
+				<ul class="found" aria-labelledby="pseudonymised-remains">
+					{#each copy.remains as r (r.written)}
+						<li>
+							<strong dir="auto">{r.written}</strong>
+							<span class="muted num">{m.pseudonyms.times(r.times)}</span>
+							{#each r.of as name (name.entry)}
+								<span class="muted" dir="auto">{m.pseudonyms.partOf(name.name)}</span>
+								<button
+									class="btn sm"
+									disabled={action.busy}
+									aria-label={m.pseudonyms.replaceTooLabel(r.written, name.replacement)}
+									onclick={() => replaceToo(name.entry, r.written)}
+								>
+									{m.pseudonyms.replaceToo(name.replacement)}
+								</button>
+							{/each}
 						</li>
 					{/each}
 				</ul>
@@ -162,7 +200,7 @@
 			<!-- The text's own spaces and line breaks are shown as they are (pre-wrap): nothing of
 			     the template may stand between its pieces, so Prettier leaves these lines alone. -->
 			<!-- prettier-ignore -->
-			<div class="copy" dir="auto" aria-busy={action.busy}>{#each copy.pieces as piece, i (i)}{#if piece.kind === 'text'}{piece.text}{:else}<button class="name" class:kept={piece.kept} aria-pressed={piece.kept} aria-label={piece.kept ? m.pseudonyms.replaceAgain(piece.written, piece.replacement) : m.pseudonyms.leaveAsWritten(piece.written, piece.replacement)} title={piece.kept ? piece.replacement : piece.written} disabled={action.busy} onclick={() => flip(piece)}>{piece.kept ? piece.written : piece.replacement}</button>{/if}{/each}</div>
+			<div class="copy" dir="auto" aria-busy={action.busy}>{#each copy.pieces as piece, i (i)}{#if piece.kind === 'text'}{piece.text}{:else if piece.kind === 'part'}<mark>{piece.written}</mark>{:else}<button class="name" class:kept={piece.kept} aria-pressed={piece.kept} aria-label={piece.kept ? m.pseudonyms.replaceAgain(piece.written, piece.replacement) : m.pseudonyms.leaveAsWritten(piece.written, piece.replacement)} title={piece.kept ? piece.replacement : piece.written} disabled={action.busy} onclick={() => flip(piece)}>{piece.kept ? piece.written : piece.replacement}</button>{/if}{/each}</div>
 			<p class="muted small">{m.pseudonyms.voice}</p>
 			<div class="row">
 				<button class="btn primary sm" disabled={action.busy} onclick={exportCopy}>
@@ -271,5 +309,12 @@
 	}
 	.name:disabled {
 		cursor: progress;
+	}
+	/* Part of a replaced name, still there: not a button, the list above has one. */
+	mark {
+		background: none;
+		color: inherit;
+		text-decoration: underline 2px var(--warn-text);
+		text-underline-offset: 3px;
 	}
 </style>

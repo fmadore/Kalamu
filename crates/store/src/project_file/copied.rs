@@ -1,5 +1,6 @@
 //! The originals a project file carried, written into the data folder when it was opened
-//! (`originals/<project>`), removed once the project is deleted (#274); and what a crash or an
+//! (`originals/<project>`), removed once the project is deleted (#274), with the results jobs
+//! wrote there, which the store still holds; and what a crash or an
 //! earlier version left, swept at launch: working copies of older files, and the folders of
 //! projects that no longer exist.
 //!
@@ -16,7 +17,7 @@ use kalamu_core::project_file::ArchivePlaces;
 use kalamu_core::{FilesRemoved, ProjectFileError, ProjectId, StoreError};
 use rusqlite::OptionalExtension;
 
-use super::check::WORKING_PREFIX;
+use super::readable::WORKING_PREFIX;
 use crate::{SqliteStore, db};
 
 fn store_err(e: rusqlite::Error) -> ProjectFileError {

@@ -11,7 +11,7 @@ to have any of it read.
 
 ## Write your questions
 
-Questions are kept in a **question set**, to be used again from one job to the next. Open **Prompts**, then the **Question sets** tab, and press **New question set**.
+Questions are kept in a **question set**, to be used again from one job to the next. Open **Prompts**, then the **Question sets** tab, and press **New question set**. A new set never replaces another: when its name is taken, a number follows it, as in *My questions (2)*.
 
 ![Prompts › Question sets editor showing a saved question set with its name, description and closed questions](images/en/quick-decision-questions.png)
 *A question set: its name, and the questions it asks.*

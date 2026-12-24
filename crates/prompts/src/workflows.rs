@@ -128,11 +128,12 @@ impl WorkflowLibrary {
         self.0.get(id).map(Workflow::current)
     }
 
-    /// Saves a workflow under its id, or a new one, as its next version. Saving under a name
-    /// already used replaces that workflow, as a pipeline's name does.
+    /// Saves a workflow under its id, or a new one, as its next version. A name another workflow
+    /// has becomes a free one (`Letters (2)`): no workflow takes another's place.
     pub fn save(&mut self, mut workflow: Workflow) -> Result<Workflow, PromptError> {
         workflow.name = workflow.name.trim().to_string();
         workflow.check()?;
+        workflow.name = self.0.free_name_for(&workflow.id, &workflow.name);
         workflow.id = self.0.id_for(&workflow)?;
         workflow.version = self.0.saved(&workflow.id).map_or(0, |w| w.version) + 1;
         workflow.updated_at = Timestamp::now();
@@ -143,18 +144,12 @@ impl WorkflowLibrary {
     pub fn duplicate(&mut self, id: &str, name: &str) -> Result<Workflow, PromptError> {
         let mut copy = self.get(id)?;
         copy.id = String::new();
-        copy.name = self.free_name(name);
+        copy.name = name.to_string();
         self.save(copy)
     }
 
     pub fn delete(&mut self, id: &str) -> Result<(), PromptError> {
         self.0.delete(id)
-    }
-
-    /// `name`, or `name (2)`, `name (3)`… when it is taken: an import or a copy never
-    /// replaces a workflow of the same name.
-    pub(crate) fn free_name(&self, name: &str) -> String {
-        self.0.free_name(name)
     }
 }
 
@@ -217,18 +212,20 @@ pub(crate) mod tests {
         edited.steps[1].review = true;
         let second = library.save(edited).unwrap();
         assert_eq!((second.id.as_str(), second.version), (first.id.as_str(), 2));
-        let by_name = library.save(extract_then_analyse(" LETTERS ")).unwrap();
-        assert_eq!((by_name.id, by_name.version), (first.id.clone(), 3));
 
         let copy = library.duplicate(&first.id, "Letters").unwrap();
         assert_ne!(copy.id, first.id);
         assert_eq!((copy.name.as_str(), copy.version), ("Letters (2)", 1));
 
+        // A new workflow that happens to have the name (two named after one pipeline, say).
+        let another = library.save(extract_then_analyse(" LETTERS ")).unwrap();
+        assert_eq!((another.name.as_str(), another.version), ("LETTERS (3)", 1));
+
         let reopened = WorkflowLibrary::open(dir.path()).unwrap();
-        assert_eq!(reopened.list().len(), 2);
-        assert_eq!(reopened.get(&first.id).unwrap().version, 3);
+        assert_eq!(reopened.list().len(), 3);
+        assert_eq!(reopened.get(&first.id).unwrap().version, 2);
         library.delete(&copy.id).unwrap();
-        assert_eq!(WorkflowLibrary::open(dir.path()).unwrap().list().len(), 1);
+        assert_eq!(WorkflowLibrary::open(dir.path()).unwrap().list().len(), 2);
     }
 
     #[test]

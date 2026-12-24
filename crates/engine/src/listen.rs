@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
+use kalamu_core::fingerprint::{is_sha256, sha256_hex};
 use kalamu_core::{JobId, PieceRef, SourceId, StoreError};
 use kalamu_media::{MediaError, OpenSource};
 use serde::{Deserialize, Serialize};
@@ -73,7 +74,13 @@ impl Engine {
         // The fingerprint of the recording and the span: the same piece of the same recording,
         // whichever job it belongs to.
         let cache = ListeningCache::new(&self.config.listening_cache, LISTENING_CACHE_BYTES);
-        let stem = format!("{}-{start_ms}-{end_ms}", source.sha256);
+        // A fingerprint is a file's name here: what a record gives in its place is made one.
+        let recording = if is_sha256(&source.sha256) {
+            source.sha256.clone()
+        } else {
+            sha256_hex(source.sha256.as_bytes())
+        };
+        let stem = format!("{recording}-{start_ms}-{end_ms}");
         let path = match cache.get(&stem) {
             Some(path) => path,
             None => {

@@ -24,7 +24,7 @@ use tokio::time::Instant;
 
 use super::{OwnServer, STOP_CHECK, ollama};
 use crate::frames::{Frames, LINE};
-use crate::http::{STREAMED_IDLE, STREAMED_LIMIT, exchanged, shortened};
+use crate::http::{STREAMED_IDLE, STREAMED_LIMIT, exchanged};
 use crate::repetition::{Loop, looping};
 
 impl OwnServer {
@@ -87,8 +87,9 @@ impl OwnServer {
                 "{name}'s answer stopped before its end"
             ))),
             Ended::Looping { found, lines } => {
+                // How long the stretch is, never its words, which are the document's.
                 tracing::info!(
-                    stretch = %shortened(&found.stretch),
+                    characters = found.stretch.chars().count(),
                     repeats = found.repeats,
                     lines,
                     "an answer that repeats itself was stopped"

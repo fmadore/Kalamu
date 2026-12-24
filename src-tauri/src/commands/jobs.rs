@@ -1,7 +1,10 @@
 //! Adding files, estimating, and running jobs.
 
+use std::path::Path;
+
 use kalamu_core::{
-    Job, JobId, JobSources, JobSummary, ProjectId, ProviderId, SourceFile, SourceId, Task,
+    InputKind, Job, JobId, JobSources, JobSummary, ProjectId, ProviderId, SourceFile, SourceId,
+    Task,
 };
 use kalamu_engine::{Estimate, EstimateRequest, NewJob};
 use kalamu_providers::youtube::{self, VideoRefused};
@@ -116,9 +119,21 @@ pub async fn open_output(
         .map_err(|e| AppError::new(id::OPEN, e))
 }
 
+/// Whether `path` may be handed to the system to open: a file the job read, so the interface
+/// cannot open anything else on the computer, and of a kind Kalamu reads, since what a job
+/// opened with someone's project file says it read is that file's word.
+fn may_open(sources: &[SourceFile], path: &str) -> CmdResult<()> {
+    if !sources.iter().any(|s| s.files().contains(&path)) {
+        return Err(AppError::new(id::OPEN, path));
+    }
+    if InputKind::from_path(Path::new(path)).is_none() {
+        return Err(AppError::new(id::OTHER_KIND, path));
+    }
+    Ok(())
+}
+
 /// Opens the original file of a page of one of the job's sources, in the app the system has
-/// for it, from the review. Only files the job read, so the interface cannot open anything else
-/// on the computer.
+/// for it, from the review.
 #[tauri::command]
 pub async fn open_original(
     app: tauri::AppHandle,
@@ -129,15 +144,8 @@ pub async fn open_original(
     use tauri_plugin_opener::OpenerExt;
     let engine = state.engine.clone();
     let path = off_thread(move || {
-        let job = engine.job(id)?;
-        if !job
-            .sources
-            .iter()
-            .any(|s| s.files().contains(&path.as_str()))
-        {
-            return Err(AppError::new(id::OPEN, &path));
-        }
-        if !std::path::Path::new(&path).is_file() {
+        may_open(&engine.job(id)?.sources, &path)?;
+        if !Path::new(&path).is_file() {
             return Err(AppError::new(id::FILE_MISSING, &path));
         }
         Ok(path)
@@ -493,29 +501,19 @@ pub async fn retry_failed(state: State<'_, AppState>, id: JobId) -> CmdResult<()
     Ok(state.engine.retry_failed(id)?)
 }
 
-// `async`: a job waiting for its batches asks the provider to stop them first, so a deleted
-// job is not billed for answers nobody will read (`Engine::delete_jobs_and_batches`, which
-// `kalamu-cli delete` calls too).
+/// Deletes a job, as [`delete_jobs`] does several.
 #[tauri::command]
 pub async fn delete_job(state: State<'_, AppState>, id: JobId) -> CmdResult<()> {
-    state.engine.delete_jobs_and_batches(&[id]).await?;
-    // Its passages leave the search index with it; one missed is pruned at the next start.
-    if let Err(e) = state.search.forget_job(id) {
-        tracing::warn!(job = %id, error = %e, "passages not removed from the search index");
-    }
-    Ok(())
+    delete_jobs(state, vec![id]).await
 }
 
-/// Deletes the jobs chosen on the Jobs page, all or none; their batches are cancelled and their
-/// passages leave the search index as [`delete_job`] does for one.
+/// Deletes the jobs chosen on the Jobs page, all or none, and their text from the search's
+/// index, as `kalamu-cli delete` does. A job waiting for its batches asks the provider to stop
+/// them first, so it is not billed for answers nobody will read.
 #[tauri::command]
 pub async fn delete_jobs(state: State<'_, AppState>, ids: Vec<JobId>) -> CmdResult<()> {
     state.engine.delete_jobs_and_batches(&ids).await?;
-    for id in ids {
-        if let Err(e) = state.search.forget_job(id) {
-            tracing::warn!(job = %id, error = %e, "passages not removed from the search index");
-        }
-    }
+    kalamu_shell::search::forget(&state.search, &ids);
     Ok(())
 }
 
@@ -556,4 +554,23 @@ pub async fn job_progress(
 ) -> CmdResult<kalamu_engine::JobProgress> {
     let engine = state.engine.clone();
     off_thread(move || Ok(engine.job_progress(id, &sources)?)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_file_the_job_read_of_a_kind_kalamu_reads_is_opened() {
+        let source = |path: &str| SourceFile {
+            path: path.into(),
+            kind: InputKind::Pdf,
+            ..SourceFile::image_document("issue", Vec::new())
+        };
+        let sources = [source("a/letter.PDF"), source("a/letter.hta")];
+        let refused = |path: &str| may_open(&sources, path).err().map(|e| e.id);
+        assert_eq!(refused("a/letter.PDF"), None);
+        assert_eq!(refused("a/letter.hta"), Some(id::OTHER_KIND.into()));
+        assert_eq!(refused("a/other.pdf"), Some(id::OPEN.into()));
+    }
 }

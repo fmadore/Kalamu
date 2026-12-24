@@ -12,9 +12,10 @@ use crate::layout::{esc, esc_content};
 pub(super) fn header(x: &mut String, doc: &ExportDocument, speakers: &[String], speech: bool) {
     let p = &doc.provenance;
     let title = match p.documents.as_slice() {
-        [one] => one.title.clone(),
-        _ => doc.source.file_name.clone(),
-    };
+        [one] => one.title.as_deref(),
+        _ => None,
+    }
+    .unwrap_or(&doc.source.file_name);
     let read = match doc.task {
         Task::AudioTranscription => "Transcribed by",
         Task::TextCorrection => "Corrected by",
@@ -27,7 +28,7 @@ pub(super) fn header(x: &mut String, doc: &ExportDocument, speakers: &[String], 
 <respStmt>\n          <resp>{read}</resp>\n          <name type=\"model\">{}</name>\n        \
 </respStmt>\n      </titleStmt>\n      <publicationStmt>\n        <p>Unpublished file \
 written by {} {}.</p>\n      </publicationStmt>\n      <sourceDesc>\n",
-        esc_content(&title),
+        esc_content(title),
         esc_content(&format!("{} {}", p.provider.as_str(), p.model)),
         esc_content(&p.generator.name),
         esc_content(&p.generator.version),
@@ -43,8 +44,12 @@ written by {} {}.</p>\n      </publicationStmt>\n      <sourceDesc>\n",
     x.push_str("  </teiHeader>\n");
 }
 
-/// The source as the researcher describes it: where it is kept, then what it is.
+/// The source as the researcher describes it: where it is kept, then what it is. Nothing for a
+/// document left unnamed, a pseudonymised copy's.
 fn described(x: &mut String, document: &ProvenanceDocument) {
+    let Some(title) = &document.title else {
+        return;
+    };
     let part = |field: DescriptionField| {
         document
             .description
@@ -70,7 +75,7 @@ fn described(x: &mut String, document: &ProvenanceDocument) {
         x.push_str("          </msIdentifier>\n        </msDesc>\n");
     }
     x.push_str("        <bibl>\n");
-    element(x, 10, "title", &document.title);
+    element(x, 10, "title", title);
     for (tag, field) in [
         ("author", DescriptionField::Creator),
         ("date", DescriptionField::Date),

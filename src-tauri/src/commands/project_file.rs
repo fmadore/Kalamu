@@ -83,12 +83,14 @@ pub async fn open_project_file(
     path: String,
 ) -> CmdResult<ProjectFileOpened> {
     let archive = state.archive.clone();
+    let engine = state.engine.clone();
     let places = places(&state.paths.data);
     let tell = tell(&app);
     let data = state.paths.data.clone();
-    super::off_thread(move || {
+    let opened = super::off_thread(move || {
         kalamu_shell::projects::open_project_file(
             archive.as_ref(),
+            &engine,
             Path::new(&path),
             &data,
             &places,
@@ -96,7 +98,10 @@ pub async fn open_project_file(
         )
         .map_err(refused)
     })
-    .await
+    .await?;
+    // A project kept on the computer that saved it opens kept.
+    crate::database::kept_changed(&app);
+    Ok(opened)
 }
 
 /// Checks the file at `path` without opening it: nothing is written and no project created.

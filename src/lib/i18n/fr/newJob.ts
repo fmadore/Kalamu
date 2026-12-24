@@ -230,6 +230,8 @@ export const newJob: Messages['newJob'] = {
 	pipelineName: 'Nom de la configuration',
 	pipelineSaved: (name: string) =>
 		`Enregistrée sous « ${name} ». Elle apparaît en haut de Nouveau traitement.`,
+	pipelineReplaceConfirm: (name: string) =>
+		`Une configuration s’appelle déjà « ${name} ». La remplacer par ces réglages ?`,
 	pipelineApplied: (name: string) => `Réglages de « ${name} » appliqués. Ajoutez les fichiers.`,
 	pipelineDelete: (name: string) => `Supprimer la configuration « ${name} »`,
 	pipelineDeleteConfirm: (name: string) =>
@@ -403,7 +405,7 @@ export const newJob: Messages['newJob'] = {
 			'Chaque page est envoyée séparément, et les résultats arrivent au fil de la lecture.',
 		economy: 'Moins cher',
 		economy_hint:
-			'Toutes les pages sont envoyées ensemble au service de traitement par lots du fournisseur, pour environ la moitié du prix. Les résultats peuvent prendre jusqu’à une journée ; Kalamu peut être fermé entre-temps et les récupère à sa prochaine ouverture.'
+			'Toutes les pages sont envoyées ensemble au service de traitement par lots du fournisseur, pour environ la moitié du prix. Les résultats peuvent prendre jusqu’à une journée ; Kalamu peut être fermé entre-temps et les récupère à sa prochaine ouverture. Avec un plafond inférieur à l’estimation, les pages partent en plusieurs lots, l’un après l’autre : si Kalamu a été fermé entre-temps, reprenez le traitement pour envoyer la suite.'
 	},
 	paceNotBatched: (names: string) =>
 		`${names} n’a pas de service de traitement par lots dans Kalamu et s’exécute toujours page par page, à son prix habituel.`,
@@ -604,6 +606,8 @@ export const warning: Messages['warning'] = {
 	unreadable_text_layer: (pages: string) =>
 		`Couche de texte illisible (page ${pages}) : mauvais encodage, OCR défectueux ou lettres tracées comme des formes. Corriger ou traduire ce texte coûterait pour un résultat inutilisable — utilisez plutôt Extraire le texte.`,
 	useExtractText: 'Extraire le texte',
+	not_utf8:
+		'Ce texte n’est pas enregistré en UTF-8. Kalamu le lit en Windows-1252, comme d’anciens programmes Windows enregistrent les langues d’Europe occidentale. Pour une autre langue, enregistrez-le en UTF-8 et ajoutez-le de nouveau.',
 	unsupported_image: (detail: string) => detail,
 	large_file: 'Ce fichier est volumineux ; il sera découpé avant l’envoi.',
 	tool_missing:

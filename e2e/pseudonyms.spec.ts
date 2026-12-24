@@ -107,6 +107,40 @@ test('a document’s pseudonymised copy is checked, one name left as written, an
 	expect(asked?.madeWith).toEqual(expect.any(String));
 });
 
+test('a surname still in the copy is listed and underlined, then replaced too', async ({
+	page
+}) => {
+	await openView(page, 'document&pseudonyms');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Show the pseudonymised copy' }).click();
+	const copy = main.locator('.copy');
+	await expect(copy).toContainText('settled in Town 1. Traoré left that night.');
+	await expect(copy.locator('mark')).toHaveText(['Traoré']);
+	const list = main.getByRole('list', { name: 'Parts of a replaced name still in the copy' });
+	await expect(list).toContainText('Traoré');
+	await expect(list).toContainText('part of “Moussa Traoré”');
+
+	await list.getByRole('button', { name: 'Replace with Person 1: “Traoré”' }).click();
+	await expect(copy).toContainText('settled in Town 1. Person 1 left that night.');
+	await expect(copy.locator('mark')).toHaveCount(0);
+	await expect(list).toHaveCount(0);
+	// The button pressed is gone: the focus is on what was replaced, not lost.
+	await expect(main.getByRole('heading', { name: 'What was replaced' })).toBeFocused();
+	// Like any name replaced, it can be left as written where it is someone else's.
+	await expect(
+		main.getByRole('button', { name: 'Person 1, replacing “Traoré”: leave it as written' })
+	).toBeVisible();
+});
+
+test('the copy’s analysis says the name it goes out under', async ({ page }) => {
+	await openView(page, 'document&pseudonyms');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Show the pseudonymised copy' }).click();
+	await main.getByRole('button', { name: 'Analyse this pseudonymised copy…' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Analyse this pseudonymised copy' });
+	await expect(dialog).toContainText('under the name “Letter from Town 1-pseudonymised.txt”');
+});
+
 test('a name left as written is kept, and the export is refused once the dictionary changed', async ({
 	page
 }) => {

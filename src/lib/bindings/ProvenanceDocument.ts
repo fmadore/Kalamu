@@ -8,7 +8,12 @@ import type { Timestamp } from "./Timestamp";
 /**
  * A project document a source is, as provenance records it.
  */
-export type ProvenanceDocument = { project_id: ProjectId, project_name: string, document_id: DocumentId, title: string, 
+export type ProvenanceDocument = { project_id: ProjectId, 
+/**
+ * Absent, like the title, the citation key and the description, for a result read from a
+ * pseudonymised copy ([`ProvenanceDocument::unnamed`]).
+ */
+project_name?: string, document_id: DocumentId, title?: string, 
 /**
  * Since when its project is kept on this computer (#282), when it is: its documents are
  * read only by engines on this computer from then on.

@@ -249,6 +249,8 @@ export const error = {
 	'records.not_a_choice': 'Choose one of the column’s values, or leave the cell empty.',
 	'records.no_page_before': 'This page was not read with the page before.',
 	'prompt.unnamed_pipeline': 'A pipeline needs a name and at least one model.',
+	'prompt.pipeline_taken': (p: Record<string, string>) =>
+		`A pipeline is already called “${p.name}”. Choose another name.`,
 	'workflow.incomplete': 'A workflow needs a name and at least one step, each with a model.',
 	'workflow.no_steps': 'A workflow needs at least one step.',
 	'workflow.not_earlier': 'A step can only read a step that comes before it.',
@@ -368,6 +370,8 @@ export const error = {
 	'file.open': 'This file could not be opened. It may have been moved or deleted.',
 	'file.missing':
 		'The file is no longer where it was added, so its pages cannot be shown. Its results are kept; put it back to see it here.',
+	'file.other_kind':
+		'Kalamu opens only the kinds of file it reads, and this file is of another kind, so it was not opened.',
 	'app.internal': 'Something went wrong inside the app.',
 	'app.jobs_running': 'Not while a job is running: pause it or wait for it to finish.',
 	'app.notDesktop': 'This works only in the desktop app.',

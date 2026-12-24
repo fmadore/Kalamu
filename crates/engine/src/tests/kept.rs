@@ -231,6 +231,49 @@ async fn an_older_job_is_refused_on_resume_and_retry_once_its_documents_are_kept
     refused(k.f.engine.check_kept_job(job.id));
 }
 
+/// Keeping a project, or putting a running job in one that is kept, stops what the job still had
+/// to send: what is in flight is kept, and other jobs go on.
+#[tokio::test]
+async fn a_running_job_stops_once_its_documents_are_kept() {
+    let k = kept();
+    k.f.fake.slow_ms.store(20, Ordering::SeqCst);
+    let interviews =
+        k.f.new_job(vec![k.f.pdf("entretiens.pdf", 60)], &["fake-model"]);
+    let letters =
+        k.f.new_job(vec![k.f.pdf("lettres.pdf", 60)], &["fake-model"]);
+    let papers =
+        k.f.new_job(vec![k.f.pdf("journal.pdf", 12)], &["fake-model"]);
+    k.link(interviews.id);
+    let start = |job: &Job| {
+        let events = k.f.engine.subscribe();
+        k.f.engine.start(job.id).unwrap_or_else(|e| panic!("{e}"));
+        events
+    };
+    let (mut first, mut second, mut third) = (start(&interviews), start(&letters), start(&papers));
+    while k.f.fake.calls() < 6 {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    k.f.engine.pause_kept_jobs();
+    k.keep(true);
+    k.f.engine.pause_kept_jobs();
+    assert_eq!(finished(&mut first, interviews.id).await, JobStatus::Paused);
+    // The other job's file joins the project only now.
+    k.link(letters.id);
+    k.f.engine.pause_kept_jobs();
+    assert_eq!(finished(&mut second, letters.id).await, JobStatus::Paused);
+    assert_eq!(finished(&mut third, papers.id).await, JobStatus::Completed);
+    for job in [&interviews, &letters] {
+        let pieces = k.f.store.pieces(job.id).unwrap_or_default();
+        assert!(count(&pieces, PieceStatus::Pending) > 0, "stopped part-way");
+        assert_eq!(
+            count(&pieces, PieceStatus::Done) + count(&pieces, PieceStatus::Pending),
+            60,
+            "the calls in flight are kept"
+        );
+        refused(k.f.engine.start(job.id));
+    }
+}
+
 #[tokio::test]
 async fn a_job_made_first_and_linked_to_a_kept_project_afterwards_cannot_start() {
     let k = kept();
@@ -940,6 +983,7 @@ async fn cross_interview_calls_refuse_kept_project_and_pseudonymised_snapshot_hi
                 earlier.id,
                 earlier.setups[0].id,
                 interview.id,
+                "Person A-pseudonymised.txt".into(),
                 "[00:00:05] Speaker 1: I met [Person A] in Kankan.".into(),
                 "hash-1".into(),
                 std::collections::BTreeMap::from([(

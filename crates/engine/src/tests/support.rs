@@ -479,6 +479,16 @@ pub(super) fn test_engine(
     catalog: kalamu_catalog::Catalog,
     config: EngineConfig,
 ) -> Arc<Engine> {
+    asking_engine(store, providers, catalog, config).0
+}
+
+/// [`test_engine`], with what the researcher agreed to, to be changed.
+pub(super) fn asking_engine(
+    store: Arc<dyn JobStore>,
+    providers: Vec<Arc<dyn Provider>>,
+    catalog: kalamu_catalog::Catalog,
+    config: EngineConfig,
+) -> (Arc<Engine>, Arc<crate::consent::testing::Told>) {
     let engine = Engine::new(
         store,
         providers,
@@ -488,8 +498,8 @@ pub(super) fn test_engine(
         config,
     );
     // The researcher agreed to every provider: `tests/consent.rs` holds the refusals.
-    crate::consent::testing::Told::everything(&engine);
-    engine
+    let consents = crate::consent::testing::Told::everything(&engine);
+    (engine, consents)
 }
 
 /// The settings a test's engine starts from: short waits between retries, and its folders in

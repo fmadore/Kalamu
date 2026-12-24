@@ -44,10 +44,18 @@ for it again.
 
 On the other computer, with Windows, macOS or Linux, choose **Open a project file…** in the list of projects. It opens as a new
 project beside the others, and changes nothing you already have. A file saved by a newer version of Kalamu is refused: update Kalamu
-first.
+first. So is a file that holds anything Kalamu does not save in one, such as a kind of file it does not read.
 
-If the file holds the original scans and recordings, Kalamu copies them into its data folder. **Delete project**, at the foot of the
-**Project** menu, removes those copies with it, and says so before you confirm. Files you keep elsewhere are never touched.
+If the file holds the original scans and recordings, Kalamu copies them into its data folder, in a folder of the project's own.
+**Delete project**, at the foot of the **Project** menu, removes that folder with it, with any results your jobs wrote there, and
+says so before you confirm. Files you keep elsewhere are never touched.
+
+A document shows **File missing** when its file on this computer is not the one that was read, or when it is in a network folder
+(`\\server\folder`), until you [say where the file is](#find-missing-files-again). A network folder you opened the project file from is
+read as usual.
+
+The project's jobs go on writing their results beside the originals. Those that wrote in a folder of the other computer write in the
+project's own folder instead: **Show in folder**, on a job's page, opens it.
 
 > A file saved by Kalamu 1.10.0 may lack a corrected text that an analysis or a translation read. It still opens, and Kalamu names each
 > text missing.

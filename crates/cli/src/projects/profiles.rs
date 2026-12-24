@@ -330,13 +330,14 @@ fn save_one(
             b.name
         )));
     }
-    if let Some(existing) = by_id.or(by_name)
-        && !replace
-    {
-        return Err(CliError::Usage(format!(
-            "a profile “{}” is already saved: add --replace to save over it",
-            existing.name
-        )));
+    if let Some(existing) = by_id.or(by_name) {
+        if !replace {
+            return Err(CliError::Usage(format!(
+                "a profile “{}” is already saved: add --replace to save over it",
+                existing.name
+            )));
+        }
+        profile.id = existing.id.clone();
     }
     let saved = library
         .save(profile)

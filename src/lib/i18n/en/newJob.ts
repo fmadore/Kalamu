@@ -250,6 +250,8 @@ export const newJob = {
 	pipelineSave: 'Save as a pipeline',
 	pipelineName: 'Name of the pipeline',
 	pipelineSaved: (name: string) => `Saved as “${name}”. It appears at the top of New job.`,
+	pipelineReplaceConfirm: (name: string) =>
+		`A pipeline is already called “${name}”. Replace it with these settings?`,
 	pipelineApplied: (name: string) => `Settings of “${name}” applied. Add the files.`,
 	pipelineDelete: (name: string) => `Delete the pipeline “${name}”`,
 	pipelineDeleteConfirm: (name: string) =>
@@ -428,7 +430,7 @@ export const newJob = {
 		fast_hint: 'Each page is sent on its own, and results arrive as they are read.',
 		economy: 'Cheaper',
 		economy_hint:
-			'All pages are sent together to the provider’s batch service, at about half the price. Results can take up to a day; Kalamu can be closed in the meantime and collects them when it opens again.'
+			'All pages are sent together to the provider’s batch service, at about half the price. Results can take up to a day; Kalamu can be closed in the meantime and collects them when it opens again. With a ceiling below the estimate, the pages go in several batches, one after another: if Kalamu was closed in between, resume the job to send the rest.'
 	},
 	paceNotBatched: (names: string) =>
 		`${names} has no batch service in Kalamu and still runs page by page, at its usual price.`,
@@ -629,6 +631,9 @@ export const warning = {
 	unreadable_text_layer: (pages: string) =>
 		`Text layer cannot be read (page ${pages}): wrong encoding, garbled OCR, or letters drawn as shapes. Correcting or translating it would spend on nonsense — use Extract text instead.`,
 	useExtractText: 'Extract text',
+	/** A text file read as older Windows programs save Western European text. */
+	not_utf8:
+		'This text is not saved as UTF-8. Kalamu reads it as Windows-1252, as older Windows programs save Western European languages. For another language, save it as UTF-8 and add it again.',
 	unsupported_image: (detail: string) => detail,
 	large_file: 'This file is large; it will be split before sending.',
 	tool_missing:

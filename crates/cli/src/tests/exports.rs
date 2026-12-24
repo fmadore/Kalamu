@@ -244,6 +244,12 @@ fn an_export_profile_is_made_saved_from_its_file_shared_imported_and_used() {
     let saved = library().get(&made.id).unwrap();
     assert_eq!(saved.columns.len(), made.columns.len() + 2);
 
+    // Made again under its name, once asked: the same profile, not a second one.
+    ok(&shell, &["profiles", "new", "omeka", "--replace"]);
+    assert_eq!(library().list().len(), 1);
+    assert_eq!(library().get(&made.id).unwrap().name, "omeka");
+    ok(&shell, &["profiles", "save", &edited, "--replace"]);
+
     // A heading twice is said, and nothing saved.
     let mut twice = serde_json::to_value(&saved).unwrap();
     twice["name"] = json!("Twice");

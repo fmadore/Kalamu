@@ -49,6 +49,39 @@ fn scope_follows_collections_tags_and_links() {
     let _ = unread;
 }
 
+/// What was made of a picture itself belongs to no job, so no deleted job takes it away: it
+/// leaves with its document, and what an earlier version left goes when the index is opened.
+#[test]
+fn the_vectors_of_documents_that_are_gone_are_forgotten() {
+    use kalamu_core::{MediaKind, MediaVector, VectorIndex};
+
+    let f = Fixture::new();
+    let kept = f.document("Mosque", InputKind::Image);
+    let deleted = f.document("Market", InputKind::Image);
+    let left = f.document("School", InputKind::Image);
+    let made = [&kept, &deleted, &left].map(|(id, file)| MediaVector {
+        document_id: *id,
+        sha256: file.sha256.clone(),
+        kind: MediaKind::Image,
+        part: 0,
+        of: 1,
+        page: Some(1),
+        start_ms: None,
+        end_ms: None,
+        vector: vec![1.0; meaning::DIMENSIONS as usize],
+    });
+    f.vectors.put_media(&meaning::space(), &made).unwrap();
+    assert_eq!(f.search.forget_deleted_documents().unwrap(), 0);
+    assert_eq!(f.vectors.media_documents().unwrap().len(), 3);
+
+    f.store.delete_document(deleted.0).unwrap();
+    assert_eq!(f.search.forget_deleted_documents().unwrap(), 1);
+    f.store.delete_document(left.0).unwrap();
+    // No job was deleted.
+    assert_eq!(f.search.prune().unwrap(), 0);
+    assert_eq!(f.vectors.media_documents().unwrap(), [kept.0]);
+}
+
 #[test]
 fn a_lost_index_is_made_again_from_the_store() {
     let dir = tempfile::tempdir().unwrap();

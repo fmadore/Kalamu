@@ -48,7 +48,7 @@ pub use own::{
     OwnInfo, OwnModel, OwnServer, OwnServers, OwnServersError, OwnTrial, SERVER_MEMORY_GB, Saved,
     ServerDraft, ServerProblem, TrialModel, TrialReason, TrialServer, Trials, is_own_id,
 };
-pub use release::{Release, Version};
+pub use release::Release;
 
 /// The catalogue shipped with this build.
 pub const BUNDLED: &str = include_str!("../catalog.json");

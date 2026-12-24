@@ -97,7 +97,8 @@ kalamu-cli projects lift-lock interviews
 
 `keep` is **Keep on this computer** ([Projects](projects.md#keep-a-project-on-this-computer)): from
 then on the project's documents are read only by engines on this computer, and every command
-refuses work that would send them elsewhere (exit `5`), for jobs already tied to it too. Nothing is
+refuses work that would send them elsewhere (exit `5`), for jobs already tied to it too. A job the
+open app is running on them pauses. Nothing is
 sent or read again; the `provenance.json` of its results already written is written again to say
 so. `lift-lock` is **Lift the lock**.
 
@@ -490,6 +491,7 @@ kalamu-cli projects pseudonyms interviews suggest Person                        
 kalamu-cli projects pseudonyms interviews set "Moussa Traoré" "Person 3"        # --none: Remove the replacement
 kalamu-cli projects pseudonyms interviews copy "Interview 3"                    # the copy's text
 kalamu-cli projects pseudonyms interviews copy "Interview 3" --names            # each name found, numbered
+kalamu-cli projects pseudonyms interviews also "Moussa Traoré" "Traoré"         # Replace with Person 3, the surname on its own too
 kalamu-cli projects pseudonyms interviews leave "Interview 3" 4                 # name 4 left as written; --undo
 kalamu-cli projects pseudonyms interviews export "Interview 3" "Interview 3 (pseudonymised).txt"
 kalamu-cli projects pseudonyms interviews table "Interviews replacement table.xlsx"
@@ -502,7 +504,10 @@ kalamu-cli projects pseudonyms interviews table "Interviews replacement table.xl
   (the reading you preferred, your corrections and the speakers' names included), printed, and
   never stored. A document read more than once with no reading preferred is refused until you choose
   one (`projects prefer`). `--names` lists each name found with its number, where it stands and what
-  replaces it.
+  replaces it. After either come the words of a replaced name still in the copy on their own
+  (**Parts of a replaced name still in the copy**).
+- `also` is **Replace with …** beside such a word: it becomes a spelling of the row, for every
+  document of the project. `dictionary split` takes it out again.
 - `leave` is clicking a marked name: it leaves the names numbered as written at that place
   (`--undo` replaces them again). Kalamu keeps the choice for that text only, as the app does.
 - `export` is **Export the pseudonymised copy…**: a UTF-8 text file holding the copy's text and
@@ -521,7 +526,8 @@ anonymous**: Kalamu replaces only the names you gave a replacement, where the te
 the dictionary does. Read the whole copy before you share it.
 
 `analyse <DOCUMENT>` is **Analyse this pseudonymised copy…**: the copy, as `copy` shows it, is
-frozen as a text of its own and only that text is sent, then analysed as
+frozen as a text of its own and only that text is sent, under the document's title with its names
+replaced, then analysed as
 [`interview`](command-line-jobs.md#analysing-an-interview-interview) analyses a transcript, with its
 options (`--question`, `--theme`, `--prompt`, `--counter-reading`, `--model`, `--language`,
 `--name`, `--dry-run`, `--allow-send`, `--ceiling`). `--check-identifiers` is **Check for indirect

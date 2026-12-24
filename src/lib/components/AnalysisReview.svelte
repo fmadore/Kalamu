@@ -232,7 +232,7 @@
 
 	function toggleReviewed() {
 		const first = setups[0];
-		if (first && lead) void save(first, lead.corrected_fields, !lead.reviewed);
+		if (first && lead) void review.mark(first, lead.index, !lead.reviewed);
 	}
 
 	const kindLabel = (f: Field) =>
@@ -455,7 +455,7 @@
 				answered={(v) => v.status !== 'failed'}
 				corrected={(v) => v.corrected_fields != null}
 				onedit={(s) => startEditing(s)}
-				onreviewed={(s, v, on) => save(s, v.corrected_fields, on)}
+				onreviewed={(s, v, on) => void review.mark(s, v.index, on)}
 			/>
 		{/if}
 	</ReviewFrame>

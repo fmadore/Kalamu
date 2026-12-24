@@ -257,6 +257,8 @@ impl Engine {
         batch.updated_at = Timestamp::now();
         Self::due_for_cleanup(batch);
         self.store.put_batch(batch)?;
+        // Its answers are paid: no longer counted as out.
+        self.batch_back(job.id, &batch.id);
         Ok(outcome)
     }
 
@@ -306,6 +308,7 @@ impl Engine {
         batch.updated_at = Timestamp::now();
         Self::due_for_cleanup(&mut batch);
         self.store.put_batch(&batch)?;
+        self.batch_back(job.id, &batch.id);
         self.clean_up(&mut batch).await
     }
 
@@ -333,6 +336,9 @@ impl Engine {
         let job = Arc::new(self.store.job(job_id)?);
         self.store.set_job_status(job_id, JobStatus::Running)?;
         self.reopen_unsent(job_id)?;
+        // Counted against the month's ceiling, as they are on their way back.
+        let estimate = self.store.job_limits(job_id)?.and_then(|l| l.estimate_usd);
+        self.count_batches_out(job_id, estimate)?;
         let spent = Mutex::new(self.store.spent(job_id)?);
         let outcome = self.wait_for_batches(&job, &control, &spent).await?;
         let setups: Vec<SetupId> = job.setups.iter().map(|s| s.id).collect();

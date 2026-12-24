@@ -109,6 +109,11 @@ pub struct ProjectFileOpened {
     /// Of those, the pages this computer already had a preparation for: its own was kept and
     /// the file's left out, so nothing prepared here is overwritten.
     pub preparations_kept_here: u32,
+    /// Every job the file brought, oldest first, for the shell to settle the names of the files
+    /// they write here. The interface is not told.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub job_ids: Vec<crate::JobId>,
 }
 
 /// A frozen text a project file did not carry, and who read it.
@@ -284,18 +289,17 @@ pub trait ProjectArchive: Send + Sync {
         progress: &dyn Fn(ProjectFileProgress),
     ) -> Result<ProjectFileCheck, ProjectFileError>;
 
-    /// How many of the originals Kalamu copied in when `project` was opened from a file
-    /// deleting it would remove: those in its folder under `places.originals` that no
-    /// document of another project names.
+    /// How many files of `project`'s own folder under `places.originals` deleting it would
+    /// remove (the originals copied in when it was opened from a file, the results written
+    /// there): those that no document of another project names.
     fn copied_originals(
         &self,
         project: ProjectId,
         places: &ArchivePlaces,
     ) -> Result<u32, ProjectFileError>;
 
-    /// Removes the originals Kalamu copied in for `project`, once the project is deleted: only
-    /// files in its own folder under `places.originals`, never one a document of another
-    /// project names. Refused while the project exists.
+    /// Removes `project`'s own folder under `places.originals`, once the project is deleted, but
+    /// for what a document of another project names. Refused while the project exists.
     fn remove_copied_originals(
         &self,
         project: ProjectId,

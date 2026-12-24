@@ -99,9 +99,9 @@ impl SourceDocuments for Projects {
                     .collect();
                 out.push(ProvenanceDocument {
                     project_id: project.id,
-                    project_name: project.name.clone(),
+                    project_name: Some(project.name.clone()),
                     document_id: document.id,
-                    title: document.title,
+                    title: Some(document.title),
                     kept_here: project.kept_here,
                     citation_key: document.reference.and_then(|r| r.key),
                     description,

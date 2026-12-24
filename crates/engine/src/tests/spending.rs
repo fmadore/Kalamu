@@ -394,6 +394,7 @@ async fn a_monthly_ceiling_pauses_every_job_once_the_month_reaches_it() {
         Some(JobHold::Month {
             limit_usd,
             spent_usd,
+            batches_usd: None,
         }) => {
             assert!((limit_usd - 3.5 * CALL).abs() < 1e-12);
             assert!(

@@ -206,7 +206,7 @@ impl Engine {
         if source.kind != InputKind::Text {
             return Err(Failure::not_text(&source.file_name));
         }
-        let read = kalamu_media::TextSource::open(std::path::Path::new(&source.path))
+        let read = kalamu_media::TextSource::of_job(source)
             .and_then(|t| t.text())
             .map_err(|e| Failure::media(&e, source))?;
         if let Some(from) = &source.derived_from {

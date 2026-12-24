@@ -277,6 +277,38 @@ fn job_into(f: &Fixture, sources: &[SourceFile], out: &Path) -> Job {
         .unwrap_or_else(|e| panic!("{e}"))
 }
 
+/// Whatever a job's record gives as a video's title or a set-up's label, its files are in the
+/// folder of its results; a title that is a name stays as it was.
+#[test]
+fn a_record_never_names_a_file_outside_the_results_folder() {
+    let f = fixture();
+    let out = f.dir.path().join("results");
+    let mut job = job_into(&f, &[f.pdf("scan.pdf", 1)], &out);
+    job.output.labelled = true;
+    job.sources[0].kind = InputKind::YouTube;
+    let mut base = |title: &str, label: &str| {
+        job.sources[0].file_name = title.into();
+        let (dir, base) = crate::output::OutputNames::of(&job).base(&job, &job.sources[0], label);
+        assert_eq!(dir, out);
+        base
+    };
+    for (title, label) in [
+        ("/etc/motd", "fake"),
+        ("../../motd", "fake"),
+        ("A talk", "../../fake"),
+        ("A talk", "x/../../../fake"),
+        ("..", ".."),
+    ] {
+        let file = out.join(format!("{}.txt", base(title, label)));
+        assert_eq!(file.parent(), Some(out.as_path()), "{title} {label}");
+        assert!(file.file_name().is_some(), "{title} {label}");
+    }
+    assert_eq!(
+        base("A talk. Part 2 [v1]", "gemini-3.8-flash"),
+        "A talk. Part 2 [v1].gemini-3.8-flash"
+    );
+}
+
 /// The bases [`clashing`]'s sources write under, in their order.
 const CLASHING: [&str; 3] = ["scan", "scan (2)", "scan (2) (2)"];
 

@@ -162,6 +162,7 @@ impl Engine {
                     .or_else(|| source.library_manifest().map(str::to_string)),
                 title: source.title.clone(),
                 read_at: first_read.filter(|_| online),
+                pseudonymised: source.pseudonymised(),
                 derived_from: source_snapshot.map(|s| ProvenanceDerived {
                     pieces: s.parts.len() as u32,
                     reviewed: s.parts.iter().filter(|p| p.reviewed).count() as u32,
@@ -171,14 +172,14 @@ impl Engine {
                     setup_id: s.setup_id,
                     source_id: s.source_id,
                     task: s.task,
-                    original_path: s.original_path.clone(),
+                    original_path: (!source.pseudonymised()).then(|| s.original_path.clone()),
                     frozen_at: s.created_at,
                     missing: s.missing.clone(),
                     unit: source.derived_from.as_ref().and_then(|d| d.unit.clone()),
                 }),
                 pages: ProvenancePage::of(&source.pages),
             },
-            documents: self.source_documents(job, source_id),
+            documents: self.source_documents(job, source),
             engine: engine.into(),
             provider: setup.provider.clone(),
             server,
@@ -274,16 +275,24 @@ impl Engine {
         Ok(refused)
     }
 
-    /// The project documents a source is, as they stand. A project that cannot be read leaves
-    /// them out rather than the files unwritten.
-    fn source_documents(&self, job: &Job, source_id: SourceId) -> Vec<ProvenanceDocument> {
+    /// The project documents a source is, as they stand; those of a pseudonymised copy without
+    /// what names them. A project that cannot be read leaves them out rather than the files
+    /// unwritten.
+    fn source_documents(&self, job: &Job, source: &SourceFile) -> Vec<ProvenanceDocument> {
         let Some(documents) = self.documents.get() else {
             return Vec::new();
         };
-        documents.documents(job.id, source_id).unwrap_or_else(|e| {
+        let documents = documents.documents(job.id, source.id).unwrap_or_else(|e| {
             tracing::warn!(job = %job.id, error = %e, "documents left out of provenance");
             Vec::new()
-        })
+        });
+        if source.pseudonymised() {
+            return documents
+                .into_iter()
+                .map(ProvenanceDocument::unnamed)
+                .collect();
+        }
+        documents
     }
 }
 

@@ -28,6 +28,22 @@ fn a_list_of_authors_over_several_lines_is_read_name_by_name() {
 }
 
 #[test]
+fn a_file_saved_by_an_older_program_keeps_its_accents() {
+    // As EndNote and older Windows programs save it, in Windows-1252 and not in UTF-8.
+    let file =
+        b"TY  - JOUR\r\nAU  - Traor\xe9, Aminata\r\nTI  - L\x92\x9cuvre du ma\xeetre\r\nER  - \r\n";
+    let read = read(file).unwrap();
+    assert_eq!(
+        read.references[0].authors,
+        [Name::person("Traoré", "Aminata")]
+    );
+    assert_eq!(
+        read.references[0].title.as_deref(),
+        Some("L’œuvre du maître")
+    );
+}
+
+#[test]
 fn zotero_s_bibtex_is_read_entry_by_entry() {
     let read = read(BIBTEX).unwrap();
     assert_eq!(read.format, BibliographyFormat::Bibtex);

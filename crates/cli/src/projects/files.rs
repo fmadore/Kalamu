@@ -142,6 +142,7 @@ pub fn open(ctx: &Ctx, file: &Path, check: bool, out: Out) -> Result<Code, CliEr
     }
     let opened = shared::open_project_file(
         ctx.archive.as_ref(),
+        &ctx.shell.engine,
         &file,
         &ctx.shell.data,
         &places,

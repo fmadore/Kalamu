@@ -22,6 +22,9 @@ For recordings: a microphone close to the speakers, a quiet room, and one file f
 Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT,
 Markdown, Word, CSV). **Add files** takes single files, and **Add a folder** a whole folder.
 
+A Word file is read with its tables, its text boxes and its notes. `[^1]` stands where the text calls a
+note, and the notes follow the text, the endnotes numbered on from the footnotes.
+
 ![The New job screen, with files, a model, a prompt and the estimated cost](../store/screenshots/windows/en/08-new-job.png)
 *New job: the files, the model, the prompt and what it should cost, before anything is sent.*
 
@@ -32,6 +35,9 @@ Before anything is sent, Kalamu looks at your files and says what could spoil th
 - two pages photographed side by side, very low resolution, or a page that leans;
 - a PDF that already holds text, so that you may not need to extract it;
 - for a correction or a translation, a text layer that cannot be read;
+- a text file that is not in UTF-8, as older Windows programs save them. Kalamu reads it as
+  Windows-1252, which keeps the accents of French, German and the other languages of Western Europe.
+  If it is in another language, such as Arabic or Russian, save it as UTF-8 and add it again;
 - a very quiet recording (tick **Even out the volume**), or one without sound.
 
 Where it can, a warning offers the remedy. Photographs are also compared with each other. When two

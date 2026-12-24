@@ -16,7 +16,7 @@ fn labelled(label: &str) -> Result<String, DictionaryError> {
 
 impl Dictionary {
     /// One of the project's entries.
-    fn entry(&self, project: ProjectId, id: EntryId) -> Result<Entry, DictionaryError> {
+    pub(crate) fn entry(&self, project: ProjectId, id: EntryId) -> Result<Entry, DictionaryError> {
         self.check_project(project)?;
         self.store
             .entries(project)?

@@ -132,15 +132,7 @@ impl Meaning {
         } else {
             None
         };
-        // A project kept on this computer sends neither its text nor a question elsewhere.
-        if embedder.reach() != kalamu_core::Reach::ThisComputer
-            && let Some(kept) = self.engine.kept_project(project)?
-        {
-            return Err(MeaningError::KeptHere {
-                project: kept.name,
-                provider: model.provider.to_string(),
-            });
-        }
+        self.check_kept(project, &model, embedder.as_ref())?;
         // Consent is asked wherever the text leaves this computer: a company's service, or a
         // server of the researcher's own on the network.
         if embedder.reach() != kalamu_core::Reach::ThisComputer && !self.consented(&choice) {
@@ -155,6 +147,25 @@ impl Meaning {
             key,
             max_chars,
         })
+    }
+
+    /// Refuses a model off this computer for a project kept on it: neither its text nor a
+    /// question is sent elsewhere.
+    fn check_kept(
+        &self,
+        project: ProjectId,
+        model: &EmbeddingModel,
+        embedder: &dyn Embedder,
+    ) -> Result<(), MeaningError> {
+        if embedder.reach() != kalamu_core::Reach::ThisComputer
+            && let Some(kept) = self.engine.kept_project(project)?
+        {
+            return Err(MeaningError::KeptHere {
+                project: kept.name,
+                provider: model.provider.to_string(),
+            });
+        }
+        Ok(())
     }
 
     /// Checks that the project's text can be prepared now, and claims the project so a second
@@ -283,6 +294,11 @@ impl Meaning {
         let mut failure = None;
         for batch in pack_batches(&preparation.pending, per_call, call_chars) {
             if stop.is_stopped() {
+                break;
+            }
+            // The project may have been kept on this computer since the last batch.
+            if let Err(e) = self.check_kept(project, &ready.model, ready.embedder.as_ref()) {
+                failure = Some(e);
                 break;
             }
             // A preparation embeds a whole project, batch after batch, each written to the

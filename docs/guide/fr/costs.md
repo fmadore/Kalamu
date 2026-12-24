@@ -45,6 +45,9 @@ Quelques cas coûtent plus qu’on ne le croirait :
 Quand un plafond est atteint, Kalamu n’envoie plus rien et se met en pause. Ce qui était déjà envoyé est enregistré, et payé. La page du traitement indique *Mis en pause par Kalamu*, avec ce qu’il a coûté, et vous laisse relever le plafond ou continuer sans. Le plafond du mois compte tous
 les traitements et la recherche par le sens. Les modèles qui ne coûtent rien continuent de travailler.
 
+En mode moins cher, un lot ne contient que les pages pour lesquelles le plafond laisse de la place. Les autres attendent son retour, quand on sait ce qu’il a vraiment coûté : avec un plafond inférieur à l’estimation, un traitement passe donc par plusieurs lots, l’un après l’autre, chacun
+d’une journée au plus. Si vous fermez Kalamu entre-temps, cliquez sur **Reprendre** pour envoyer la suite. Les lots que vos autres traitements ont envoyés et qui ne sont pas revenus comptent dans le plafond du mois, à leur estimation.
+
 Deux autres choses vous protègent :
 
 - **Un traitement qui coûte bien plus que son estimation se met en pause** dès qu’il la dépasse de moitié, et d’au moins dix cents. Regardez ce qu’ont coûté les pages terminées, puis cliquez sur **Reprendre**. Une case, dans **Paramètres › Dépenses**, désactive ce contrôle.

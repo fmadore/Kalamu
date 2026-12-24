@@ -17,7 +17,6 @@ import type { DerivedState } from './bindings/DerivedState.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { Setup } from './bindings/Setup.js';
 import { utf16Span } from './cited.js';
-import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { wholeView } from './parts.js';
 import type { Review } from './review.svelte.js';
@@ -145,18 +144,25 @@ export class CitedAnswers {
 		// quotation or entry may now hold): it moves on in any case, as if it had been lost.
 		const within = this.#field(setup.id, key)?.contains(document.activeElement) ?? false;
 		this.busy = true;
-		review.error = null;
-		try {
-			for (const change of changes) {
-				await citedApi.editCited(review.jobId, setup.id, review.sourceId, view.index, key, change);
+		const made = await review.change(async () => {
+			try {
+				for (const change of changes) {
+					await citedApi.editCited(
+						review.jobId,
+						setup.id,
+						review.sourceId,
+						view.index,
+						key,
+						change
+					);
+				}
+				return true;
+			} finally {
+				await review.refresh().catch(() => undefined);
 			}
-		} catch (e) {
-			review.error = describeError(e, messages());
-			return false;
-		} finally {
-			this.busy = false;
-			await review.refresh().catch(() => undefined);
-		}
+		});
+		this.busy = false;
+		if (!made) return false;
 		this.span = null;
 		toast(said, {
 			action: { label: messages().common.undo, run: () => void this.#putBack(before, key, back) }

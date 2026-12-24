@@ -60,7 +60,7 @@ impl Fixture {
             id: SourceId::new(),
             path: path.display().to_string(),
             file_name: name.into(),
-            sha256: format!("sha-of-{content}"),
+            sha256: kalamu_core::fingerprint::sha256_hex(content.as_bytes()),
             size_bytes: content.len() as u64,
             modified_ms: None,
             kind: InputKind::Pdf,
@@ -74,6 +74,8 @@ impl Fixture {
             pages: Vec::new(),
             prepared: Vec::new(),
             origin_sha256: None,
+            origin_path: None,
+            read_as: None,
         }
     }
 
@@ -216,6 +218,12 @@ fn documents_are_added_once_and_grouped_without_copies() {
     // A file moved or deleted since is said to be missing; the document stays.
     std::fs::remove_file(&a.path).unwrap();
     assert!(f.projects.view(p.id).unwrap().documents[0].missing);
+    // A folder in its place is not the file: new work handed it would read all it holds.
+    std::fs::create_dir(&a.path).unwrap();
+    let row = &f.projects.view(p.id).unwrap().documents[0];
+    assert!(row.missing);
+    assert_eq!(row.file_for_new_job(), None);
+    assert_eq!(f.projects.missing_originals(p.id).unwrap().len(), 1);
 }
 
 #[test]
@@ -405,6 +413,42 @@ fn an_analysis_of_frozen_text_joins_the_document_it_was_read_from() {
     assert!(tasks.contains(&Task::Analysis) && tasks.contains(&Task::TextExtraction));
 }
 
+/// A pseudonymised copy of a text file no job had read (#214) is a text of its own: its
+/// analysis is the document's all the same, of two files alike the one it was made from.
+#[test]
+fn an_analysis_of_a_text_files_pseudonymised_copy_joins_the_document_it_was_made_from() {
+    let f = fixture();
+    let p = f.projects.create("Letters", "").unwrap();
+    let mut twin = f.file("copie.txt", "Moussa");
+    let mut own = f.file("a.txt", "Moussa");
+    (own.kind, twin.kind) = (InputKind::Text, InputKind::Text);
+    assert_eq!(own.sha256, twin.sha256);
+    let docs = f
+        .projects
+        .add_documents(p.id, vec![twin, own.clone()], None)
+        .unwrap();
+    let copy = |path: Option<String>| {
+        let mut copy = f.file("Person 1-pseudonymised.txt", "Person 1");
+        copy.kind = InputKind::Text;
+        copy.origin_sha256 = Some(own.sha256.clone());
+        copy.origin_path = path;
+        copy
+    };
+    let analysis = f.job(Task::Analysis, vec![copy(Some(own.path.clone()))]);
+    assert_eq!(
+        f.projects.link_job(p.id, analysis.id, None).unwrap(),
+        [docs[1]],
+        "the document it was made from, not a new one"
+    );
+    // A copy frozen before Kalamu kept the file's place has its content alone to go by.
+    let before = f.job(Task::Analysis, vec![copy(None)]);
+    assert_eq!(
+        f.projects.link_job(p.id, before.id, None).unwrap(),
+        [docs[0]]
+    );
+    assert_eq!(f.store.documents(p.id).unwrap().len(), 2);
+}
+
 #[test]
 fn a_preferred_result_is_the_researchers_and_survives_a_newer_run() {
     let f = fixture();
@@ -571,6 +615,8 @@ fn a_project_and_its_organisation_survive_a_restart() {
         pages: Vec::new(),
         prepared: Vec::new(),
         origin_sha256: None,
+        origin_path: None,
+        read_as: None,
     };
     let (project, collection) = {
         let store = Arc::new(SqliteStore::open(&path).unwrap());

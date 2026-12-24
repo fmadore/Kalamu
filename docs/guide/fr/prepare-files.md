@@ -24,6 +24,10 @@ Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrement
 textes (TXT, Markdown, Word, CSV). **Ajouter des fichiers** prend des fichiers un à un, et **Ajouter un
 dossier** un dossier entier.
 
+Un fichier Word est lu avec ses tableaux, ses zones de texte et ses notes. `[^1]` se trouve là où le texte
+appelle une note, et les notes suivent le texte, celles de fin de document numérotées à la suite de celles
+de bas de page.
+
 ![L’écran Nouveau traitement, avec les fichiers, un modèle, un prompt et le coût estimé](../../store/screenshots/windows/fr/08-new-job.png)
 *Nouveau traitement : les fichiers, le modèle, le prompt et ce que cela devrait coûter, avant tout envoi.*
 
@@ -34,6 +38,10 @@ Avant tout envoi, Kalamu examine vos fichiers et dit ce qui pourrait gâcher la 
 - deux pages photographiées côte à côte, une résolution très faible, une page penchée ;
 - un PDF qui contient déjà du texte : vous n’avez peut-être pas besoin de l’extraire ;
 - pour une correction ou une traduction, une couche de texte illisible ;
+- un fichier texte qui n’est pas en UTF-8, comme en enregistrent d’anciens programmes Windows. Kalamu le
+  lit en Windows-1252, ce qui garde les accents du français, de l’allemand et des autres langues d’Europe
+  occidentale. S’il est dans une autre langue, comme l’arabe ou le russe, enregistrez-le en UTF-8 et
+  ajoutez-le de nouveau ;
 - un enregistrement très faible (cochez **Égaliser le volume**), ou sans son.
 
 Quand il le peut, l’avertissement propose le remède. Les photos sont aussi comparées entre elles. Quand

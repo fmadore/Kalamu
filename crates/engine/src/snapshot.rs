@@ -206,10 +206,7 @@ impl Engine {
             // Named by its content: the same text frozen twice is one file, written again only
             // when the file there no longer holds it.
             write_frozen(&path, &text, &sha256)?;
-            let original_path = source
-                .derived_from
-                .as_ref()
-                .map_or_else(|| source.path.clone(), |d| d.original_path.clone());
+            let original_path = source.original_path().to_string();
             let page_count = (placed || has_pages)
                 .then(|| {
                     parts
@@ -236,7 +233,7 @@ impl Engine {
                 original_source,
             };
             self.store.put_snapshot(&snapshot)?;
-            let stem = crate::source_stem(&source.file_name, &source.file_name);
+            let stem = crate::source_stem(&source.file_name, "document");
             out.push(SourceFile {
                 id: SourceId::new(),
                 path: path.display().to_string(),
@@ -267,7 +264,10 @@ impl Engine {
                 }),
                 pages: Vec::new(),
                 prepared: Vec::new(),
-                origin_sha256: None,
+                // A text read from a pseudonymised copy names the original no more than it.
+                origin_sha256: source.origin_sha256.clone(),
+                origin_path: None,
+                read_as: None,
             });
         }
         if out.is_empty() {
@@ -279,11 +279,15 @@ impl Engine {
     /// Freezes a pseudonymised text (already replaced by the project dictionary) as a snapshot
     /// linked back to `(job_id, setup_id, source_id)` with `pseudonymised = true`, so later
     /// cloud or local analyses see only pseudonyms while `kept.rs` still traces its project.
+    /// `file_name` is the copy's, which goes to the model with the text and names the results:
+    /// never the original's.
+    #[allow(clippy::too_many_arguments)] // the result's place, then each part of the copy
     pub fn snapshot_pseudonymised(
         &self,
         job_id: JobId,
         setup_id: SetupId,
         source_id: SourceId,
+        file_name: String,
         pseudonymised_text: String,
         made_with: String,
         speaker_roles: BTreeMap<String, SpeakerRole>,
@@ -316,7 +320,7 @@ impl Engine {
             setup_id,
             source_id: source.id,
             task: job.task,
-            original_path: source.path.clone(),
+            original_path: source.original_path().to_string(),
             sha256: sha256.clone(),
             parts,
             missing: Vec::new(),
@@ -328,7 +332,6 @@ impl Engine {
             original_source: None,
         };
         self.store.put_snapshot(&snapshot)?;
-        let stem = crate::source_stem(&source.file_name, &source.file_name);
         let origin_sha256 = source
             .origin_sha256
             .clone()
@@ -336,7 +339,7 @@ impl Engine {
         Ok(SourceFile {
             id: SourceId::new(),
             path: path.display().to_string(),
-            file_name: format!("{stem}-pseudonymised.txt"),
+            file_name,
             sha256,
             size_bytes: text.len() as u64,
             modified_ms: None,
@@ -352,7 +355,7 @@ impl Engine {
                 job_id,
                 setup_id,
                 source_id: source.id,
-                original_path: source.path.clone(),
+                original_path: source.original_path().to_string(),
                 unit: None,
                 timed: false,
                 pseudonymised: true,
@@ -364,12 +367,15 @@ impl Engine {
             pages: Vec::new(),
             prepared: Vec::new(),
             origin_sha256,
+            origin_path: None,
+            read_as: None,
         })
     }
 
     /// Freezes a pseudonymised copy of a plain-text source (`TextOf::Own`) into the snapshots
     /// folder, keeping `origin_sha256` pointing at the original file's hash so `kept.rs` still
-    /// traces it back to a project kept on this computer.
+    /// traces it back to a project kept on this computer, and `origin_path` at the file, beside
+    /// which the results go. `file_name` is the copy's, never the original's.
     pub fn snapshot_pseudonymised_own(
         &self,
         original: &SourceFile,
@@ -406,6 +412,8 @@ impl Engine {
             pages: Vec::new(),
             prepared: Vec::new(),
             origin_sha256,
+            origin_path: Some(original.original_path().to_string()),
+            read_as: Some(kalamu_core::TextReading::Utf8),
         })
     }
 
@@ -427,11 +435,13 @@ impl Engine {
         Ok(self.frozen_text(&job, setup_id, source_id)?.text)
     }
 
-    /// A text file's own words, as a job reading it would read them.
+    /// A document's own words, a text file's, as a job made of it now would read them: refused
+    /// when the file changed since it was added, as a job is.
     pub fn own_text(&self, source: &SourceFile) -> Result<String, EngineError> {
         if source.kind != InputKind::Text {
             return Err(EngineError::NotText);
         }
+        kalamu_media::check_unchanged(source)?;
         Ok(kalamu_media::TextSource::open(std::path::Path::new(&source.path))?.text()?)
     }
 
@@ -464,6 +474,8 @@ impl Engine {
                 pages: Vec::new(),
                 prepared: Vec::new(),
                 origin_sha256: None,
+                origin_path: None,
+                read_as: Some(kalamu_core::TextReading::Utf8),
             });
         }
         Ok(out)
@@ -544,8 +556,11 @@ impl Engine {
             return Ok(false);
         };
         let path = std::path::Path::new(&source.path);
+        // A frozen text lies under its own fingerprint: a file of another name is another text's,
+        // or not one of Kalamu's.
+        let own = self.config.snapshots.join(format!("{}.txt", source.sha256));
         // A unit's pages are a PDF cut from the original, not a text the store can give.
-        if from.unit.is_some() || path.parent() != Some(self.config.snapshots.as_path()) {
+        if from.unit.is_some() || path != own {
             return Ok(false);
         }
         let whole = std::fs::read(path)

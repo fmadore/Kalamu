@@ -59,8 +59,8 @@ export const interview: Messages['interview'] = {
 		'Inclure une contre-lecture (repère les tensions, contre-exemples et silences pour chaque thème)',
 	pseudonymisedTitle: 'Analyser cette copie pseudonymisée',
 	quasiIdentifiersTitle: 'Vérifier les identifiants indirects de cette copie',
-	pseudonymisedLede:
-		'Kalamu n’envoie que le texte pseudonymisé affiché ici (sans le nom du fichier d’origine ni les noms remplacés). Les remplacements restent sous la forme [Person 1], [Place 1], etc.'
+	pseudonymisedLede: (name: string) =>
+		`Kalamu n’envoie que la copie que vous venez de lire, sous le nom « ${name} » : jamais le nom ni l’emplacement du fichier d’origine, ni un nom remplacé. Les réponses parlent de Personne 1, Lieu 1, etc.`
 };
 
 export const screening: Messages['screening'] = {

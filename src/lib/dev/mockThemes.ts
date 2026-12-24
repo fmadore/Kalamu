@@ -325,7 +325,7 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 			const snap: SourceFile = {
 				id: '00000000-0000-0000-0000-0000000000p1',
 				path: 'C:\\Users\\you\\AppData\\Local\\Kalamu Data\\snapshots\\pseudonymised.txt',
-				file_name: 'entretien-pseudonymised.txt',
+				file_name: 'Letter from Town 1-pseudonymised.txt',
 				sha256: 'cd'.repeat(32),
 				size_bytes: interviewText.length,
 				kind: 'text',

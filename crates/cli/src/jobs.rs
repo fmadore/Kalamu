@@ -286,8 +286,9 @@ pub fn rename(shell: &Shell, job: &str, name: &str, out: Out) -> Result<Code, Cl
 }
 
 /// Jobs deleted as the app's Jobs page deletes them, all or none: their batches still waiting
-/// at a provider stopped there first ([`Engine::delete_jobs_and_batches`]). What they wrote is
-/// left on the disk. Asked first at a terminal; refused without `--yes` elsewhere.
+/// at a provider stopped there first ([`Engine::delete_jobs_and_batches`]), and their text taken
+/// out of the search's index. What they wrote is left on the disk. Asked first at a terminal;
+/// refused without `--yes` elsewhere.
 pub async fn delete(shell: &Shell, asked: DeleteArgs, out: Out) -> Result<Code, CliError> {
     let mut ids: Vec<JobId> = Vec::new();
     for job in &asked.jobs {
@@ -310,6 +311,10 @@ pub async fn delete(shell: &Shell, asked: DeleteArgs, out: Out) -> Result<Code, 
         ));
     }
     shell.engine.delete_jobs_and_batches(&ids).await?;
+    match crate::projects::open_search(shell) {
+        Ok(search) => kalamu_shell::search::forget(&search, &ids),
+        Err(e) => tracing::warn!(error = %e, "passages not removed from the search index"),
+    }
     for id in &ids {
         out.say(
             format!("Job {} deleted", short(id)),
@@ -504,8 +509,13 @@ pub(crate) fn status_words(status: JobStatus, hold: Option<&JobHold>) -> String 
         Some(JobHold::PastEstimate { estimate_usd, .. }) => {
             format!(" (past its estimate of ${estimate_usd:.2})")
         }
-        Some(JobHold::Month { limit_usd, .. }) => {
-            format!(" (the month's ceiling of ${limit_usd:.2} reached)")
+        Some(JobHold::Month {
+            limit_usd,
+            batches_usd,
+            ..
+        }) => {
+            let with = batches_usd.map_or("", |_| " with the batches of other jobs still out");
+            format!(" (the month's ceiling of ${limit_usd:.2} reached{with})")
         }
         Some(JobHold::Unreachable { provider }) => {
             format!(" ({} cannot be reached)", provider.as_str())

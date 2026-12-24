@@ -135,7 +135,7 @@ pub(super) struct Opened {
     pub vectors: Arc<dyn VectorIndex>,
 }
 
-pub(super) fn open_search(shell: &Shell) -> Result<Arc<Search>, CliError> {
+pub(crate) fn open_search(shell: &Shell) -> Result<Arc<Search>, CliError> {
     if let Some(search) = &shell.search {
         return Ok(search.clone());
     }

@@ -388,6 +388,8 @@ impl Engine {
                 pages: Vec::new(),
                 prepared: Vec::new(),
                 origin_sha256: None,
+                origin_path: None,
+                read_as: None,
             });
         }
         if out.is_empty() {
@@ -490,7 +492,7 @@ impl Engine {
 
 /// A source's name without its extension.
 fn stem(source: &SourceFile) -> String {
-    crate::source_stem(&source.file_name, &source.file_name)
+    crate::source_stem(&source.file_name, "document")
 }
 
 fn file_name(path: &Path) -> String {

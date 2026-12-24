@@ -83,16 +83,16 @@ pub struct OutputSettings {
     pub options: ExportOptions,
     /// The files carry the set-up's label after the source's name, as a comparison's do
     /// (`issue.lightonocr-3-1b.txt`): when the job was recorded, another job still kept would
-    /// write one of its sources' plain names. Settled once, by the engine, so a job resumed or
-    /// written again keeps its names; absent in jobs made before it, which keep their plain
-    /// names.
+    /// write one of its sources' plain names, or a file of the researcher's had it. Settled once,
+    /// by the engine, so a job resumed or written again keeps its names; absent in jobs made
+    /// before it, which keep their plain names.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub labelled: bool,
     /// The files carry ` (n)` after the set-up's label (`issue.gemini-4-hydrogen (2).txt`):
-    /// when the job was recorded, another job still kept would write the same labelled names,
-    /// as a comparison with the same models as an earlier one does. Settled once with
-    /// `labelled`; absent in jobs made before it, and whenever the labelled names are free.
+    /// when the job was recorded, the labelled names were taken too, as by a comparison with the
+    /// same models. Settled once with `labelled`; absent in jobs made before it, and whenever
+    /// the labelled names are free.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub numbered: Option<u32>,
@@ -304,7 +304,15 @@ pub enum JobHold {
     /// ceiling the researcher set in Settings (#281): it resumes on their word once the ceiling
     /// is raised or taken away, or in the next month. `spent_usd` is the month's spending, not
     /// the job's.
-    Month { limit_usd: f64, spent_usd: f64 },
+    Month {
+        limit_usd: f64,
+        spent_usd: f64,
+        /// What other jobs' batches, still with their providers, were estimated to cost, when the
+        /// ceiling is reached only with them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        batches_usd: Option<f64>,
+    },
     /// A disk Kalamu writes to is full, or too full to start: the job waits until the
     /// researcher frees space and starts it again ([`crate::disk`]).
     DiskFull {
@@ -326,9 +334,8 @@ pub enum JobHold {
         /// The model's id, or the language data's, as Settings › Offline models lists it.
         model: String,
     },
-    /// The job was paused for want of a connection, and the provider answered again, but the
-    /// researcher withdrew consent to send files to it meanwhile: Kalamu kept it paused until
-    /// they agree again and resume it.
+    /// The researcher withdrew consent to send files to the provider while the job waited for a
+    /// connection or for its batches: Kalamu keeps it paused until they agree again and resume it.
     NoConsent { provider: crate::ProviderId },
 }
 

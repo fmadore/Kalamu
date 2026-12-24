@@ -5,8 +5,61 @@
 //! is itself kept, so a file whose own name is `scan (2)` does not take it again: it becomes
 //! `scan (2) (2)`. Windows and macOS ignore case, so names are compared without it. The names
 //! follow the order they are asked for alone, never what is on disk.
+//!
+//! What a record gives as a name is one name here, never a path ([`is_one`]), and what stands in
+//! the middle of one (a set-up's label) holds no character a system refuses ([`label`]).
 
 use std::collections::HashSet;
+use std::path::{Component, Path};
+
+use unicode_normalization::UnicodeNormalization;
+
+/// Whether `name` is the name of one file on this system: not empty, no folder before it or
+/// after it, neither `.` nor `..`, no drive.
+pub fn is_one(name: &str) -> bool {
+    let mut parts = Path::new(name).components();
+    matches!((parts.next(), parts.next()), (Some(Component::Normal(part)), None) if part == name)
+}
+
+/// Whether a character stands in a set-up's label as it is.
+fn in_a_label(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '-' | '_' | '.')
+}
+
+/// Whether `text` is a label a set-up can have had.
+pub fn is_label(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(in_a_label)
+}
+
+/// A set-up's label as it stands in its files' names: safe on Windows and macOS, and short in
+/// characters (Windows) and in UTF-8 bytes (macOS).
+pub fn label(text: &str) -> String {
+    let cleaned: String = text
+        .chars()
+        .map(|c| if in_a_label(c) { c } else { '-' })
+        .collect();
+    let mut bytes = 0;
+    cleaned
+        .trim_matches(['-', '.'])
+        .chars()
+        .take(60)
+        .take_while(|c| {
+            bytes += c.len_utf8();
+            bytes <= 90
+        })
+        .collect()
+}
+
+/// A name as it is set against the names of the files a folder holds: without case, which
+/// Windows and macOS ignore, and its accents written one way, as macOS reads `é` and `e` with an
+/// accent after it as one name. Letter by letter, so what one name begins with, folded, is what
+/// the other begins with: a sigma is written by what follows it otherwise.
+pub fn folded(name: &str) -> String {
+    name.nfc()
+        .flat_map(char::to_lowercase)
+        .map(|c| if c == 'ς' { 'σ' } else { c })
+        .collect()
+}
 
 /// The names given so far in one folder, compared without case.
 #[derive(Debug, Clone, Default)]
@@ -46,6 +99,44 @@ impl FolderNames {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_is_one_name() {
+        for name in ["lettre 1.pdf", "Église.d’Ouidah", ".notes", "a..b", "…"] {
+            assert!(is_one(name), "{name}");
+        }
+        for name in ["", ".", "..", "/", "a/b", "a/", "/a", "./a", "../a", "a/.."] {
+            assert!(!is_one(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_label_holds_no_separator() {
+        for text in ["gemini-3.8-flash", "Église_2", "gemini-3.8-flash-2"] {
+            assert!(is_label(text));
+            assert_eq!(label(text), text);
+        }
+        for (text, clean) in [
+            ("a/b", "a-b"),
+            (r"..\..\x", "x"),
+            ("../../x", "x"),
+            ("qwen3:8b", "qwen3-8b"),
+            ("/", ""),
+        ] {
+            assert!(!is_label(text), "{text}");
+            assert_eq!(label(text), clean, "{text}");
+        }
+        assert!(label(&"é".repeat(200)).len() <= 90);
+        assert_eq!(label(&"a".repeat(200)).len(), 60);
+    }
+
+    #[test]
+    fn names_a_system_takes_for_one_are_folded_alike() {
+        assert_eq!(folded("Église.PDF"), folded("e\u{301}glise.pdf"));
+        // A capital sigma at a word's end, and the same word with more after it.
+        assert!(folded("ΟΔΟΣ.v2").starts_with(&folded("ΟΔΟΣ")));
+        assert_ne!(folded("lettre"), folded("lettre "));
+    }
 
     #[test]
     fn a_numbered_name_is_kept_too() {

@@ -6,7 +6,12 @@ import type { ProviderId } from "./ProviderId";
  * job is paused as every job is (its pieces pending, nothing lost, resumed by Start); a hold
  * only says why, and whether Kalamu resumes it on its own.
  */
-export type JobHold = { "kind": "unreachable", provider: ProviderId, } | { "kind": "ceiling", limit_usd: number, spent_usd: number, } | { "kind": "past_estimate", estimate_usd: number, spent_usd: number, } | { "kind": "month", limit_usd: number, spent_usd: number, } | { "kind": "disk_full", 
+export type JobHold = { "kind": "unreachable", provider: ProviderId, } | { "kind": "ceiling", limit_usd: number, spent_usd: number, } | { "kind": "past_estimate", estimate_usd: number, spent_usd: number, } | { "kind": "month", limit_usd: number, spent_usd: number, 
+/**
+ * What other jobs' batches, still with their providers, were estimated to cost, when the
+ * ceiling is reached only with them.
+ */
+batches_usd?: number, } | { "kind": "disk_full", 
 /**
  * The folder whose disk is full, as the researcher would find it, when known.
  */

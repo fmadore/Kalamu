@@ -8,14 +8,16 @@ use std::path::{Path, PathBuf};
 
 use kalamu_core::project_file::{self as pf, ArchivePlaces};
 use kalamu_core::{
-    PieceStatus, ProjectFileCheck, ProjectFileError, ProjectFilePlan, ProjectFileProgress,
-    ProjectFileSaved, ProjectFileVerdict, ProjectId,
+    ProjectFileCheck, ProjectFileError, ProjectFilePlan, ProjectFileProgress, ProjectFileSaved,
+    ProjectFileVerdict, ProjectId,
 };
 use rusqlite::types::Value;
 use rusqlite::{Connection, ToSql};
 
 use super::selection::{self, Selection};
-use super::{ROLE_ORIGINAL, TABLES, carried, check, create_schema, manifest, rows, write_err};
+use super::{
+    ROLE_ORIGINAL, TABLES, carried, check, create_schema, manifest, rest_piece, rows, write_err,
+};
 use crate::{SqliteStore, db};
 
 /// The rows of each table a project's file holds, by the named arguments `:project` (its id),
@@ -221,7 +223,7 @@ fn write_checked(
             total: p.total * 2,
         })
     };
-    let check = checked(check::check(part, &places.working, &checking))?;
+    let check = checked(check::check(part, places, &checking))?;
     Ok((originals, originals_left, check))
 }
 
@@ -333,20 +335,10 @@ fn copy_rows(
                 match *table {
                     // Each job kept to the sources the file carries.
                     "jobs" => trim_job(columns, row, &jobs),
-                    // A piece caught running or held in a batch goes as not read yet: nothing
-                    // runs in a file, and a batch belongs to the account and computer that sent it.
-                    "pieces" => {
-                        if let Some(at) = rows::column(columns, "status")
-                            && let Value::Text(status) = &row[at]
-                            && [PieceStatus::Running, PieceStatus::Submitted]
-                                .iter()
-                                .any(|s| s.as_str() == status)
-                        {
-                            row[at] = Value::Text(PieceStatus::Pending.as_str().to_string());
-                        }
-                    }
+                    "pieces" => rest_piece(columns, row),
                     _ => {}
                 }
+                Ok::<(), rusqlite::Error>(())
             },
         )
         .map_err(write_err)?;

@@ -75,15 +75,11 @@
 
 	let table = $state<HTMLElement | null>(null);
 
-	/** The changes sent, one after another: each is made on the rows the one before left. */
-	let sending: Promise<boolean> = Promise.resolve(true);
-
-	/** Sends one change of the page's rows to the engine; the pieces are read again. */
+	/** Sends one change of the page's rows to the engine, made on the rows the one before left;
+	 * the pieces are read again. */
 	function edit(change: RowEdit): Promise<boolean> {
-		const [target, view] = [setup, shown];
-		if (!target || !view) return Promise.resolve(false);
-		sending = sending.then(() => review.editRows(target, view.index, change));
-		return sending;
+		if (!setup || !shown) return Promise.resolve(false);
+		return review.editRows(setup, shown.index, change);
 	}
 
 	/** A cell left changed: saved, unless it reads as it did. */
@@ -92,11 +88,12 @@
 		void edit({ kind: 'cell', row, key: column.key, value });
 	}
 
-	/** Enter saves a cell, as it does in a box of one line; the focus stays. */
+	/** Enter saves a cell, as it does in a box of one line; the focus stays. Ctrl Enter saves it
+	 * too, and goes on to the frame, which marks the page reviewed once the cell is kept. */
 	function keepOnEnter(e: KeyboardEvent, row: number, column: Field) {
-		if (e.key !== 'Enter' || e.isComposing || e.ctrlKey || e.metaKey) return;
-		e.preventDefault();
+		if (e.key !== 'Enter' || e.isComposing) return;
 		commit(row, column, (e.currentTarget as HTMLTextAreaElement).value);
+		if (!e.ctrlKey && !e.metaKey) e.preventDefault();
 	}
 
 	/** Adds an empty row at `at`, its first cell then given the focus. */
@@ -119,14 +116,7 @@
 	}
 
 	function toggleReviewed() {
-		if (setup && shown && done) {
-			void review.save({
-				setup,
-				index: shown.index,
-				fields: shown.corrected_fields,
-				reviewed: !shown.reviewed
-			});
-		}
+		if (setup && shown && done) void review.mark(setup, shown.index, !shown.reviewed);
 	}
 </script>
 

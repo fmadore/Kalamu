@@ -7,12 +7,15 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use kalamu_core::ProjectFileProgress;
+use kalamu_core::fingerprint::is_sha256;
 use kalamu_core::{MissingText, ProjectFileError};
 use rusqlite::{Connection, params};
 use sha2::{Digest, Sha256};
 
+use super::foreign;
+use super::readable::refused;
 use super::selection::Listed;
-use super::{CHUNK, ROLE_ORIGINAL, ROLE_SNAPSHOT, read_err, write_err};
+use super::{CHUNK, ROLE_ORIGINAL, ROLE_SNAPSHOT, write_err};
 
 /// What writing the files came to.
 #[derive(Debug, Default)]
@@ -53,6 +56,12 @@ pub(super) fn write_files(
         let id = file.last_insert_rowid();
         let original = f.role == ROLE_ORIGINAL;
         if !wanted(f) {
+            continue;
+        }
+        // One of a kind Kalamu no longer reads (a workbook, before 1.8.0) is not written where
+        // the file is opened: it is not found, there as here.
+        if original && foreign::original_name(&f.path, &f.file_name, &f.sha256).is_none() {
+            out.originals_left += 1;
             continue;
         }
         let Ok(mut reader) = std::fs::File::open(&f.path) else {
@@ -110,12 +119,12 @@ pub(super) fn missing(file: &Connection) -> Result<Vec<MissingText>, ProjectFile
             "SELECT path, file_name FROM kalamu_files
              WHERE role = ?1 AND carried = 0 ORDER BY id",
         )
-        .map_err(read_err)?;
+        .map_err(refused)?;
     let left: Vec<(String, String)> = stmt
         .query_map([ROLE_SNAPSHOT], |row| Ok((row.get(0)?, row.get(1)?)))
-        .map_err(read_err)?
+        .map_err(refused)?
         .collect::<Result<_, _>>()
-        .map_err(read_err)?;
+        .map_err(refused)?;
     readers(file, left)
 }
 
@@ -131,12 +140,12 @@ pub(super) fn readers(
     // Each job's name and its sources, read loosely: only their ids and paths matter.
     let mut stmt = file
         .prepare("SELECT id, name, data FROM jobs ORDER BY created_at, id")
-        .map_err(read_err)?;
+        .map_err(refused)?;
     let jobs: Vec<(String, String, String)> = stmt
         .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
-        .map_err(read_err)?
+        .map_err(refused)?
         .collect::<Result<_, _>>()
-        .map_err(read_err)?;
+        .map_err(refused)?;
     let jobs: Vec<(String, String, serde_json::Value)> = jobs
         .into_iter()
         .filter_map(|(id, name, data)| Some((id, name, serde_json::from_str(&data).ok()?)))
@@ -146,7 +155,7 @@ pub(super) fn readers(
             "SELECT DISTINCT d.title FROM document_links l JOIN documents d ON d.id = l.document_id
              WHERE l.job_id = ?1 AND l.source_id = ?2 ORDER BY d.title",
         )
-        .map_err(read_err)?;
+        .map_err(refused)?;
     let mut out = Vec::new();
     for (path, file_name) in left {
         let mut text = MissingText {
@@ -170,9 +179,9 @@ pub(super) fn readers(
             for source in read {
                 let found = titles
                     .query_map(params![id, source], |row| row.get::<_, String>(0))
-                    .map_err(read_err)?;
+                    .map_err(refused)?;
                 for title in found {
-                    let title = title.map_err(read_err)?;
+                    let title = title.map_err(refused)?;
                     if !text.documents.contains(&title) {
                         text.documents.push(title);
                     }
@@ -201,6 +210,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 /// A file the project file carries, as listed in it.
+#[derive(Debug)]
 pub(super) struct Carried {
     pub id: i64,
     pub role: String,
@@ -216,7 +226,7 @@ pub(super) fn carried(file: &Connection) -> Result<Vec<Carried>, ProjectFileErro
             "SELECT id, role, path, file_name, sha256, size FROM kalamu_files
              WHERE carried = 1 ORDER BY id",
         )
-        .map_err(read_err)?;
+        .map_err(refused)?;
     let rows = stmt
         .query_map([], |row| {
             Ok(Carried {
@@ -228,8 +238,22 @@ pub(super) fn carried(file: &Connection) -> Result<Vec<Carried>, ProjectFileErro
                 size: row.get::<_, i64>(5)?.max(0) as u64,
             })
         })
-        .map_err(read_err)?;
-    rows.collect::<Result<_, _>>().map_err(read_err)
+        .map_err(refused)?;
+    let rows: Vec<Carried> = rows.collect::<Result<_, _>>().map_err(refused)?;
+    match rows.iter().find(|c| !is_sha256(&c.sha256)) {
+        Some(c) => Err(ProjectFileError::Damaged(format!(
+            "{} has no fingerprint",
+            c.file_name
+        ))),
+        None => Ok(rows),
+    }
+}
+
+/// How many bytes files take together.
+pub(super) fn total<'a>(files: impl IntoIterator<Item = &'a Carried>) -> u64 {
+    files
+        .into_iter()
+        .fold(0, |total, c| total.saturating_add(c.size))
 }
 
 /// Reads one carried file's bytes, chunk by chunk in order, through `each`, and says whether
@@ -246,16 +270,17 @@ pub(super) fn read_through(
     let mut hasher = Sha256::new();
     let mut stmt = file
         .prepare("SELECT data FROM kalamu_file_chunks WHERE file_id = ?1 ORDER BY seq")
-        .map_err(read_err)?;
-    let mut rows = stmt.query([carried.id]).map_err(read_err)?;
-    while let Some(row) = rows.next().map_err(read_err)? {
-        let data: Vec<u8> = row.get(0).map_err(read_err)?;
+        .map_err(refused)?;
+    let mut rows = stmt.query([carried.id]).map_err(refused)?;
+    while let Some(row) = rows.next().map_err(refused)? {
+        let data: Vec<u8> = row.get(0).map_err(refused)?;
         hasher.update(&data);
         each(&data)?;
-        *done += data.len() as u64;
+        *done = done.saturating_add(data.len() as u64);
         progress(ProjectFileProgress { done: *done, total });
     }
-    Ok(hex(hasher.finalize().as_slice()) == carried.sha256)
+    let read = hex(hasher.finalize().as_slice());
+    Ok(read.eq_ignore_ascii_case(&carried.sha256))
 }
 
 /// Writes one carried file to `to`, through a part renamed once its bytes match its

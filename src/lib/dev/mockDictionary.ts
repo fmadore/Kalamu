@@ -381,6 +381,7 @@ export function dictionaryCommand(cmd: string, a: Record<string, unknown>): unkn
 		case 'export_replacement_table':
 		case 'pseudonymised_document':
 		case 'pseudonym_leave_as_written':
+		case 'pseudonym_replace_too':
 		case 'export_pseudonymised':
 			return pseudonymCommand(cmd, a, namespace);
 		case 'dictionary_forget_request':
@@ -395,10 +396,11 @@ export function dictionaryCommand(cmd: string, a: Record<string, unknown>): unkn
 const LETTER =
 	'Bamako, 12 May 1957\n\nDear Father,\n\nMoussa Traoré came to see me after the meeting. ' +
 	'Traore Moussa, as the register spells him, asked that the school stay open; Imam Diallo ' +
-	'agreed, and the matter was settled in Bamako.\n';
+	'agreed, and the matter was settled in Bamako. Traoré left that night.\n';
 
 type MockPiece =
 	| { kind: 'text'; text: string }
+	| { kind: 'part'; written: string }
 	| {
 			kind: 'name';
 			occurrence: number;
@@ -481,6 +483,39 @@ function copyOf(text: string, kept: number[]): { pieces: MockPiece[]; found: Moc
 	return { pieces, found: [...found.values()] };
 }
 
+/** What the core marks and lists in a copy, simplified: the words of a replaced name, written
+ *  with a capital, that stand on their own. */
+function remainsOf(pieces: MockPiece[]) {
+	type PartOf = { entry: string; name: string; replacement: string };
+	const words = new Map<string, PartOf[]>();
+	for (const e of entries.filter((e) => e.replacement)) {
+		for (const name of new Set([...e.forms, e.label])) {
+			for (const word of name.match(/\p{Lu}\p{L}{2,}/gu) ?? []) {
+				const of = words.get(plain(word)) ?? [];
+				if (!of.some((o) => o.entry === e.id))
+					of.push({ entry: e.id, name, replacement: e.replacement ?? '' });
+				words.set(plain(word), of);
+			}
+		}
+	}
+	const remains = new Map<string, { written: string; times: number; of: PartOf[] }>();
+	const marked = pieces.flatMap((piece): MockPiece[] => {
+		if (piece.kind !== 'text') return [piece];
+		return piece.text
+			.split(/(\p{Lu}\p{L}{2,})/u)
+			.filter(Boolean)
+			.map((text): MockPiece => {
+				const of = words.get(plain(text));
+				if (!of) return { kind: 'text', text };
+				const listed = remains.get(plain(text)) ?? { written: text, times: 0, of };
+				listed.times++;
+				remains.set(plain(text), listed);
+				return { kind: 'part', written: text };
+			});
+	});
+	return { pieces: marked, remains: [...remains.values()] };
+}
+
 /** Where the names left as written in the sample copy start, kept as the core keeps them. */
 let leftAt: number[] = [];
 
@@ -536,9 +571,12 @@ function pseudonymCommand(cmd: string, a: Record<string, unknown>, namespace: st
 			record('table');
 			return [];
 		case 'pseudonymised_document': {
-			const { pieces, found } = copyOf(LETTER, leftAt);
+			const { pieces: made, found } = copyOf(LETTER, leftAt);
+			const { pieces, remains } = remainsOf(made);
 			const title = copyOf('Letter from Bamako', [])
-				.pieces.map((p) => (p.kind === 'text' ? p.text : p.replacement))
+				.pieces.map((p) =>
+					p.kind === 'text' ? p.text : p.kind === 'part' ? p.written : p.replacement
+				)
 				.join('');
 			return {
 				state: 'ready',
@@ -546,6 +584,7 @@ function pseudonymCommand(cmd: string, a: Record<string, unknown>, namespace: st
 					title,
 					pieces,
 					found,
+					remains,
 					sha256: 'letter',
 					made_with: madeWith(),
 					replacements: count(),
@@ -558,6 +597,9 @@ function pseudonymCommand(cmd: string, a: Record<string, unknown>, namespace: st
 			leftAt = a.leave ? [...leftAt.filter((x) => x !== at), at] : leftAt.filter((x) => x !== at);
 			return null;
 		}
+		case 'pseudonym_replace_too':
+			entries.find((e) => e.id === a.entry)?.forms.push(String(a.word));
+			return null;
 		case 'export_pseudonymised':
 			if (a.sha256 !== 'letter') throw { id: 'dictionary.copy_changed' };
 			if (a.madeWith !== madeWith()) throw { id: 'dictionary.copy_dictionary_changed' };

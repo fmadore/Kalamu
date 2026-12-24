@@ -23,7 +23,8 @@ iwac-ai-pipelines uses, which the Dublin Core starter follows.
   through the same `Folder` as pipelines and workflows: saving under a name already used
   replaces it, a copy or an import takes a free name (`Omeka S (2)`). `prompts` becomes the crate
   of saved definitions, not only of prompts; a crate of its own for one small library was not
-  worth it.
+  worth it. *Since 24 December 2026* a new profile takes a free name too, and only saving over one
+  replaces it ([decision](2026-12-24-faults-an-audit-found.md)).
 - **A column takes its value from a fixed vocabulary.** `ProfileValue`: the document's id, title,
   file name, path, its project's name, its collections and tags (lists), a part of the
   description as it stands, where that part came from, or a fixed text written in every row (an

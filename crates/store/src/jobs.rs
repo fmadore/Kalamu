@@ -2,9 +2,9 @@
 //! call.
 
 use kalamu_core::{
-    CacheKey, FailureReason, Job, JobHead, JobId, JobSources, JobStatus, JobSummary, PieceRef,
-    PieceState, PieceStatus, ProviderId, PrunedResults, SetupId, SourceId, StoreError,
-    StoredResult, Timestamp, UnusedResults,
+    CacheKey, FailureReason, Job, JobHead, JobId, JobSources, JobStatus, JobSummary,
+    OutputSettings, PieceRef, PieceState, PieceStatus, ProviderId, PrunedResults, SetupId,
+    SourceId, StoreError, StoredResult, Timestamp, UnusedResults,
 };
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
@@ -330,7 +330,24 @@ pub(crate) fn set_job_status(
 }
 
 pub(crate) fn rename_job(store: &SqliteStore, id: JobId, name: &str) -> Result<(), StoreError> {
-    // The name is kept twice, as a column and inside the job's data; both change together.
+    change_job(store, id, |job| job.name = name.to_string())
+}
+
+pub(crate) fn set_job_output(
+    store: &SqliteStore,
+    id: JobId,
+    output: &OutputSettings,
+) -> Result<(), StoreError> {
+    change_job(store, id, |job| job.output = output.clone())
+}
+
+/// Changes what a job's record says and nothing kept beside it. Its name is kept twice, as a
+/// column and inside the record; both change together.
+fn change_job(
+    store: &SqliteStore,
+    id: JobId,
+    change: impl FnOnce(&mut Job),
+) -> Result<(), StoreError> {
     let mut conn = store.conn();
     let tx = conn.transaction().map_err(db)?;
     let data: Option<String> = tx
@@ -342,10 +359,10 @@ pub(crate) fn rename_job(store: &SqliteStore, id: JobId, name: &str) -> Result<(
         .optional()
         .map_err(db)?;
     let mut job: Job = serde_json::from_str(&data.ok_or(StoreError::NotFound)?).map_err(corrupt)?;
-    job.name = name.to_string();
+    change(&mut job);
     tx.execute(
         "UPDATE jobs SET name = ?1, data = ?2 WHERE id = ?3",
-        params![name, to_json(&job)?, id.to_string()],
+        params![job.name, to_json(&job)?, id.to_string()],
     )
     .map_err(db)?;
     tx.commit().map_err(db)

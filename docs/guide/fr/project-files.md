@@ -44,11 +44,19 @@ Enregistrez-le de nouveau, ou demandez-le de nouveau.
 
 Sur l’autre ordinateur, avec Windows, macOS ou Linux, choisissez **Ouvrir un fichier de projet…** dans la liste des projets. Il s’ouvre comme un
 nouveau projet, à côté des autres, et ne change rien à ce que vous avez déjà. Un fichier enregistré par une version plus récente de Kalamu est
-refusé : mettez d’abord Kalamu à jour.
+refusé : mettez d’abord Kalamu à jour. Un fichier qui contient ce que Kalamu n’y enregistre jamais, comme un type de fichier qu’il ne sait pas
+lire, est refusé aussi.
 
-Si le fichier contient les scans et les enregistrements d’origine, Kalamu les copie dans son dossier de données. **Supprimer le projet**, au bas
-du menu **Projet**, supprime ces copies avec lui, et le dit avant que vous confirmiez. Les fichiers que vous gardez ailleurs ne sont jamais
-touchés.
+Si le fichier contient les scans et les enregistrements d’origine, Kalamu les copie dans son dossier de données, dans un dossier propre au
+projet. **Supprimer le projet**, au bas du menu **Projet**, supprime ce dossier avec lui, avec les résultats que vos traitements y ont écrits,
+et le dit avant que vous confirmiez. Les fichiers que vous gardez ailleurs ne sont jamais touchés.
+
+Un document s’affiche comme **Fichier introuvable** quand son fichier, sur cet ordinateur, n’est pas celui qui a été lu, ou quand il se trouve
+dans un dossier du réseau (`\\serveur\dossier`), tant que vous n’avez pas [indiqué où est le fichier](#retrouver-des-fichiers-introuvables). Un dossier du réseau depuis lequel vous
+avez ouvert le fichier de projet est lu comme d’habitude.
+
+Les traitements du projet continuent d’écrire leurs résultats à côté des originaux. Ceux qui écrivaient dans un dossier de l’autre ordinateur
+écrivent dans le dossier propre au projet : **Afficher dans le dossier**, sur la page d’un traitement, l’ouvre.
 
 > Un fichier enregistré par Kalamu 1.10.0 peut ne pas contenir un texte corrigé lu par une analyse ou une traduction. Il s’ouvre quand même, et
 > Kalamu nomme chaque texte manquant.

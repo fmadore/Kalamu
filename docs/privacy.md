@@ -4,7 +4,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: What Kalamu sends, to whom and when, and what it keeps on your computer. It has no account, no server of its own, no telemetry and no advertising.
 ---
 
-**Effective date:** 23 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 24 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -63,8 +63,9 @@ provider before: it refuses every such job, workflow, dictionary proposal, passa
 again, cross-interview synthesis, next-interview preparation brief, and search by meaning, and
 offers only the engines on this computer. A server at an address of this computer that you said
 leads to another computer counts as on a network here too. It recognises the project's documents by their links to
-the project and by their files' content. What was sent before the project was kept is not recalled
-from the provider. Keeping or lifting it sends nothing. The setting and the day it was set are
+the project and by their files' content. A job that is sending its documents when you keep it, or a
+preparation of its search by meaning, stops: what had already gone is not recalled
+from the provider, and its answers are kept. Keeping or lifting it sends nothing. The setting and the day it was set are
 kept in the job database, written into each result's `provenance.json`, and carried in a project
 saved to a file.
 
@@ -221,7 +222,8 @@ computed from the text. Nothing is computed until you choose a model and start p
   meaning is sent to the same provider. No filenames, project names, or source descriptions are
   sent. The 2D map and nearest-document rankings are computed locally and send nothing.
 - **Stored on your computer**: the embedding vectors in `vectors.sqlite` inside the app's data
-  folder (which you can clear model by model), and in the job database the chosen model, when
+  folder (which you can clear model by model, and which are removed with the job or the document
+  they were made from), and in the job database the chosen model, when
   you gave consent, query counts and costs, and preparation counts and costs (deleted when the
   project is deleted). Your search queries themselves are not stored.
 - **Provider retention (as published on 2 December 2026)**: OpenAI states that it retains API
@@ -298,7 +300,8 @@ export them (to Markdown or `.qdpx`).
 When you choose *Analyse this pseudonymised copy…* or *Check for indirect identifiers…* from a
 document's pseudonymised copy, Kalamu freezes only the pseudonymised text copy (with your
 dictionary replacements applied and any speaker roles pseudonymised) in `snapshots` and sends only
-that pseudonymised text to the model you choose, after the same provider confirmation used for
+that pseudonymised text to the model you choose, under the document's title with the same
+replacements applied (never the original's file name), after the same provider confirmation used for
 jobs. With a local model, nothing is sent. A project kept on this computer still refuses cloud and
 network models for pseudonymised copies too.
 
@@ -627,7 +630,8 @@ chosen folder, each with a `provenance.json` that records the model, prompt and 
 for a server of the user's own its name and address, and, for a source that is a document of a
 project, the project's name, the document's title
 and the description of its source the user typed, and whether, and since when, that project
-was kept on this computer; for pages fetched from a library, the manifest's address and, for
+was kept on this computer (for a pseudonymised copy, none of its project's name, its title, its
+description or its original file's name and place); for pages fetched from a library, the manifest's address and, for
 each page, its canvas and the image address it was fetched from.
 
 ### A project saved to a file
@@ -952,6 +956,14 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **24 December 2026**: a document's pseudonymised copy is sent under its title with the same
+  replacements applied, and the `provenance.json` of its results names neither the original file,
+  the document nor the project; a Word file's notes and text boxes are sent with its text; the logs
+  and the diagnostics file can no longer hold a document's title or a stretch of an answer, which
+  earlier versions could write there; a job deleted with `kalamu-cli` leaves the search index at
+  once, and the vectors made of a picture or a recording are removed with its document; keeping a
+  project on this computer also stops a job, or a preparation of the search by meaning, that is
+  sending its documents, which earlier versions let finish.
 - **23 December 2026 (OCR models for one script)**: adds three offline OCR models, for handwritten
   German, printed Arabic and printed Urdu, and Tesseract data for older Hebrew print, each
   downloaded when the user asks from a pinned repository on Hugging Face and verified by size and

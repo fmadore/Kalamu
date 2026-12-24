@@ -19,7 +19,9 @@ the whole Zotero reference kept, a register's entries joined over the page, a gl
 translation, TEI by rule ([decision](decisions/2026-12-23-finishing-shipped-features.md)); words
 in context, a draft's quotations checked and a project's timeline
 ([decision](decisions/2026-12-23-reading-a-corpus.md)); the languages of Central Asia, in print
-and in recordings ([decision](decisions/2026-12-23-central-asian-languages.md)).
+and in recordings ([decision](decisions/2026-12-23-central-asian-languages.md)); and the gravest
+of the faults an audit found before its tag
+([decision](decisions/2026-12-24-faults-an-audit-found.md)).
 
 What was tried by hand on real machines is in the test passes for
 [Windows](windows-test-pass.md#results) and the [Mac](mac-test-day.md#results), and what was run
@@ -36,6 +38,12 @@ In priority order: keeping shipped workflows reliable comes before new features.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
+- **The audit's other faults** ([decision](decisions/2026-12-24-faults-an-audit-found.md)): those
+  that cost money ([#580](https://github.com/fmadore/Kalamu/issues/580)) or spoil a
+  result ([#581](https://github.com/fmadore/Kalamu/issues/581)) first, beginning with the higher
+  prices of long requests, which a change to the model list gives everyone without a release; then
+  the app's smaller ones ([#582](https://github.com/fmadore/Kalamu/issues/582)) and the command
+  line's ([#583](https://github.com/fmadore/Kalamu/issues/583)).
 - **The December architecture checkpoint's last items**
   ([#551](https://github.com/fmadore/Kalamu/issues/551)): the screens and start-up timed on a real
   Windows PC and a real Mac ([`npm run time:app`](development.md#the-app-timed)), and two unused
@@ -111,8 +119,18 @@ what its row lists gets an issue of its own when the work is taken up.
 | Concordance | Other tables of spellings of the time, corpus keyness with `#38` | [#479](https://github.com/fmadore/Kalamu/issues/479) |
 | Timeline | Dates of records' rows (`#54`) and Hijri dates converted | [#482](https://github.com/fmadore/Kalamu/issues/482) |
 
+Proposed by the audit, not decided: reading with the researcher's corrected pages as examples
+([#587](https://github.com/fmadore/Kalamu/issues/587)), which model reads a project best
+([#588](https://github.com/fmadore/Kalamu/issues/588)), what is new in a folder
+([#589](https://github.com/fmadore/Kalamu/issues/589)), more kinds of file
+([#590](https://github.com/fmadore/Kalamu/issues/590)) and prices that carry a date
+([#591](https://github.com/fmadore/Kalamu/issues/591)).
+
 ### 5. Smaller open items
 
+- **From the audit**: speed ([#584](https://github.com/fmadore/Kalamu/issues/584)), the screens
+  ([#585](https://github.com/fmadore/Kalamu/issues/585)) and upkeep
+  ([#586](https://github.com/fmadore/Kalamu/issues/586)).
 - **YouTube**: live run on long/multilingual videos and of the visual notes, description and
   summary (whether notes keep the `[Visual:` mark, small text at low resolution), `countTokens` pre-run estimates, and clipped
   segments once Gemini supports audio clipping on YouTube links again.

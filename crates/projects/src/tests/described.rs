@@ -280,8 +280,8 @@ fn a_results_provenance_names_each_document_its_source_is() {
     let named = f.projects.documents(job.id, source.id).unwrap();
     assert_eq!(named.len(), 1);
     assert_eq!(named[0].document_id, docs[0]);
-    assert_eq!(named[0].project_name, "Archives");
-    assert_eq!(named[0].title, "Lettre");
+    assert_eq!(named[0].project_name.as_deref(), Some("Archives"));
+    assert_eq!(named[0].title.as_deref(), Some("Lettre"));
     let parts: Vec<(F, &str, DescribedBy)> = named[0]
         .description
         .iter()

@@ -96,6 +96,8 @@ ailleurs sur le réseau, y compris celui d’une université, l’est aussi.
 - **Pas de détour possible.** Quoi qu’on choisisse, Kalamu refuse un travail qui enverrait ailleurs un document du projet : un traitement lancé, repris ou
   relancé, une chaîne de traitement, un passage redemandé dans la relecture. Il reconnaît un document à son contenu : le même fichier sous un autre nom, ajouté
   depuis un autre dossier, est refusé lui aussi.
+- **Ce qui est en cours s’arrête.** Un traitement en train d’envoyer les documents du projet se met en pause, et la préparation de la recherche par le sens
+  s’arrête. Ce qui était déjà parti ne peut pas être rappelé : les réponses reçues sont conservées.
 - **C’est consigné.** Le `provenance.json` de chaque résultat dit que le projet était gardé, et depuis quand. Un projet enregistré dans un fichier s’ouvre
   gardé sur un autre ordinateur aussi.
 

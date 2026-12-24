@@ -131,6 +131,90 @@ pub(super) fn code(shell: &Shell, args: &[&str]) -> Code {
     }
 }
 
+/// The jobs whose text the search's index in the data folder holds.
+pub(super) fn indexed(data: &std::path::Path) -> Vec<kalamu_core::JobId> {
+    let index = kalamu_shell::search::index(data).unwrap();
+    index.indexed_jobs().unwrap()
+}
+
+/// `delete` takes the job's text out of the search's index at once, as the app does, rather
+/// than leaving it there until the next search or launch.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deleted_jobs_text_leaves_the_search_index() {
+    let s = Set::new();
+    s.f.agree_in_settings();
+    let shell = s.shell();
+    s.letters(&shell).await;
+    ok(&shell, &["search", "letters", "kankan"]);
+    let job = shell.engine.jobs().unwrap()[0].id;
+    assert_eq!(indexed(&s.f.data()), [job]);
+
+    let asked = crate::jobs::DeleteArgs {
+        jobs: vec![job.to_string()],
+        yes: true,
+    };
+    crate::jobs::delete(&shell, asked, OUT).await.unwrap();
+    assert!(indexed(&s.f.data()).is_empty());
+}
+
+/// The vectors made of a picture or a recording itself leave with its document, however the
+/// document goes: deleted, merged into another, or with its project.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_documents_own_vectors_leave_with_it() {
+    let s = Set::new();
+    let shell = s.shell();
+    let folder = s.f.data().join("photographs");
+    std::fs::create_dir_all(&folder).unwrap();
+    ok(&shell, &["new", "Photographs"]);
+    for name in ["mosque", "market", "school", "station"] {
+        let file = folder.join(format!("{name}.pdf"));
+        std::fs::write(&file, kalamu_media::sample_pdf(&[(595.0, 842.0)], false)).unwrap();
+        ok(&shell, &["add", "photographs", &file.to_string_lossy()]);
+    }
+    let documents = {
+        let all = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
+        let project = all.list().unwrap()[0].project.id;
+        all.view(project).unwrap().documents
+    };
+    let ids: Vec<_> = documents.iter().map(|d| d.document.id).collect();
+    assert_eq!(ids.len(), 4);
+    let vectors = kalamu_shell::search::vectors(&s.f.data()).unwrap();
+    let space = kalamu_core::EmbeddingSpace {
+        provider: ProviderId::new("local-llm"),
+        model: "embeddinggemma-2".into(),
+        dimensions: 3,
+    };
+    let made = ids.iter().map(|id| kalamu_core::MediaVector {
+        document_id: *id,
+        sha256: "photograph".into(),
+        kind: kalamu_core::MediaKind::Image,
+        part: 0,
+        of: 1,
+        page: Some(1),
+        start_ms: None,
+        end_ms: None,
+        vector: vec![1.0, 0.0, 0.0],
+    });
+    vectors
+        .put_media(&space, &made.collect::<Vec<_>>())
+        .unwrap();
+    let held = || {
+        let all = kalamu_shell::search::vectors(&s.f.data()).unwrap();
+        all.media_vectors(&space, &ids).unwrap().len()
+    };
+    assert_eq!(held(), 4);
+
+    ok(&shell, &["delete-documents", "photographs", "mosque"]);
+    assert_eq!(held(), 3);
+    ok(
+        &shell,
+        &["merge-documents", "photographs", "market", "school"],
+    );
+    assert_eq!(held(), 2);
+    ok(&shell, &["delete", "photographs"]);
+    assert_eq!(held(), 0);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_project_is_searched_its_index_prepared_and_rebuilt_sending_nothing() {
     let s = Set::new();

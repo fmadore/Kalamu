@@ -5,7 +5,7 @@ use std::path::Path;
 
 use kalamu_core::{
     InputKind, InputWarning, PageSample, PieceRef, PreparedInput, SourceFile, SourceId, StopSignal,
-    Task, YOUTUBE_LINK,
+    Task, TextReading, WarningKind, YOUTUBE_LINK,
 };
 
 use crate::audio::{AudioSource, Playback};
@@ -19,7 +19,7 @@ use crate::reason::Unprepared;
 use crate::region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 use crate::text_source::TextSource;
 use crate::video::VideoSource;
-use crate::{MediaError, checks, render};
+use crate::{MediaError, check_unchanged, checks, render};
 
 /// A source opened for processing: parsed once, then asked for one piece at a time.
 pub enum OpenSource {
@@ -80,7 +80,7 @@ impl OpenSource {
             InputKind::Audio | InputKind::Video => Ok(Self::Audio(AudioSource::open_with_stop(
                 source, ffmpeg, stop,
             )?)),
-            InputKind::Text => Ok(Self::Text(TextSource::open(path)?)),
+            InputKind::Text => Ok(Self::Text(TextSource::of_job(source)?)),
             InputKind::YouTube => Ok(Self::YouTube(source.path.clone())),
         }
     }
@@ -259,6 +259,34 @@ impl OpenSource {
         match max_side {
             Some(side) => within_side(input, side),
             None => Ok(input),
+        }
+    }
+
+    /// [`OpenSource::prepare_fitted`] for a job's run, which may send the piece days after it
+    /// opened `source`: a file read again for it is refused once changed, since the answer would
+    /// be kept as that of the file that was added.
+    pub fn prepare_as_added(
+        &self,
+        source: &SourceFile,
+        piece: &PieceRef,
+        accepted: &[&str],
+        file_stem: &str,
+        most_bytes: Option<u64>,
+        max_side: Option<u32>,
+    ) -> Result<PreparedInput, MediaError> {
+        if self.reads_again(piece) {
+            check_unchanged(source)?;
+        }
+        self.prepare_fitted(piece, accepted, file_stem, most_bytes, max_side)
+    }
+
+    /// Whether `piece` is taken from the file on the disk rather than from what was read of it
+    /// when it was opened. A document's pages look at their own files.
+    fn reads_again(&self, piece: &PieceRef) -> bool {
+        match self {
+            Self::Text(_) | Self::Audio(_) | Self::Video(_) => true,
+            Self::Pdf(_) => *piece == PieceRef::Whole,
+            Self::Image(_) | Self::Pages(_) | Self::YouTube(_) => false,
         }
     }
 
@@ -465,15 +493,20 @@ impl OpenSource {
         }
     }
 
-    /// Problems likely to hurt the result, found from page sizes and metadata only.
+    /// Problems likely to hurt the result, found from page sizes, metadata and how a text is
+    /// saved.
     pub fn warnings(&self, source_id: SourceId) -> Vec<InputWarning> {
         let kinds = match self {
             Self::Pdf(pdf) => checks::pdf_warnings(pdf),
             Self::Image(img) => checks::image_warnings(img.shape()),
             Self::Pages(set) => set.warnings(),
+            Self::Text(text) => match text.reading() {
+                Ok(TextReading::Windows1252) => vec![WarningKind::NotUtf8],
+                _ => Vec::new(),
+            },
             // Recordings are checked with FFmpeg by `recording_warnings`; a YouTube video is not
             // seen before the provider reads it.
-            Self::Audio(_) | Self::Video(_) | Self::Text(_) | Self::YouTube(_) => Vec::new(),
+            Self::Audio(_) | Self::Video(_) | Self::YouTube(_) => Vec::new(),
         };
         kinds
             .into_iter()

@@ -268,6 +268,14 @@ async fn a_project_file_is_saved_checked_opened_and_its_originals_found_again() 
         .list()
         .unwrap();
     assert_eq!(all.len(), 2);
+    // Its job would write beside the letter under the names the first one has: it takes others,
+    // so a word corrected in one never writes over the other's files.
+    let jobs = shell.engine.jobs().unwrap();
+    assert_eq!(jobs.len(), 2);
+    let named = |id: kalamu_core::JobId| shell.engine.job(id).unwrap().output.labelled;
+    for summary in &jobs {
+        assert_eq!(named(summary.id), summary.id.to_string() != job);
+    }
 
     // The letter moved: found again by its fingerprint, and the project pointed at it.
     let moved = f.dir.path().join("moved");

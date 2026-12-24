@@ -48,7 +48,7 @@ impl Projects {
                     .collect()
             };
             for (path, file_name, sha256, size_bytes) in files {
-                if Path::new(path).exists() {
+                if Path::new(path).is_file() {
                     continue;
                 }
                 match out.iter_mut().find(|m| m.path == path) {

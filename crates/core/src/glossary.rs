@@ -4,8 +4,8 @@
 //! uses, and a term changed has only the pages that hold it translated again.
 //!
 //! A glossary is written one term a line, `spelling | other spelling = translation`. Spellings
-//! are found as pseudonyms are ([`crate::pseudonym`]): whole words, with capitals, accents and
-//! line breaks set aside.
+//! are found by the code that finds the names of a pseudonymised copy ([`crate::pseudonym`]):
+//! whole words, with capitals, accents and line breaks set aside.
 
 use std::collections::BTreeSet;
 
@@ -101,9 +101,7 @@ impl Glossary {
 
     /// The terms `text` holds; none when it holds none.
     pub fn found(&self, text: &str) -> Option<Found> {
-        let applied = pseudonym::apply(text, &self.rules, &BTreeSet::new());
-        let lines: Vec<String> = applied
-            .found
+        let lines: Vec<String> = pseudonym::terms_found(text, &self.rules)
             .iter()
             .map(|f| {
                 let written: Vec<String> = f.written.iter().map(|w| tidy(w)).collect();

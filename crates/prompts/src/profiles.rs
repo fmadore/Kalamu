@@ -55,11 +55,12 @@ impl ProfileLibrary {
         self.0.get(id)
     }
 
-    /// Saves a profile under its id, or a new one, once checked. Saving under a name already
-    /// used replaces that profile, as a pipeline's name does.
+    /// Saves a profile under its id, or a new one, once checked. A name another profile has
+    /// becomes a free one (`Omeka S (2)`): no profile takes another's place.
     pub fn save(&mut self, profile: ExportProfile) -> Result<ExportProfile, PromptError> {
         let mut profile = profile.tidied();
         profile.check()?;
+        profile.name = self.0.free_name_for(&profile.id, &profile.name);
         profile.id = self.0.id_for(&profile)?;
         profile.updated_at = Timestamp::now();
         self.0.put(profile)
@@ -69,7 +70,7 @@ impl ProfileLibrary {
     pub fn duplicate(&mut self, id: &str, name: &str) -> Result<ExportProfile, PromptError> {
         let mut copy = self.get(id)?;
         copy.id = String::new();
-        copy.name = self.0.free_name(name);
+        copy.name = name.to_string();
         self.save(copy)
     }
 
@@ -110,10 +111,8 @@ impl ProfileLibrary {
         if file.format != FILE_FORMAT || file.version > 1 {
             return Err(PromptError::InvalidImport(file.format));
         }
-        let mut profile = file.profile.tidied();
-        profile.check()?;
+        let mut profile = file.profile;
         profile.id = String::new();
-        profile.name = self.0.free_name(&profile.name);
         self.save(profile)
     }
 }
@@ -157,6 +156,12 @@ mod tests {
         assert_eq!(copy.name, "Omeka S (2)");
         assert_ne!(copy.id, saved.id);
         assert_eq!(copy.columns, saved.columns);
+        let another = library.save(profile("OMEKA S")).unwrap();
+        assert_eq!(
+            another.name, "OMEKA S (3)",
+            "a new profile replaces no other"
+        );
+        library.delete(&another.id).unwrap();
         let reopened = ProfileLibrary::open(dir.path()).unwrap();
         assert_eq!(reopened.list().len(), 2);
         library.delete(&copy.id).unwrap();

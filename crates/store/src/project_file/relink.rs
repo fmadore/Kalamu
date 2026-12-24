@@ -4,9 +4,10 @@
 //! carried. Only a cell that is wholly such a path, or a JSON string that is, changes; the
 //! models' answers, the corrections and the photographs' preparations are never read.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 
+use kalamu_core::project_file as pf;
 use kalamu_core::{FoundOriginal, ProjectFileError, ProjectId};
 use rusqlite::types::Value;
 use rusqlite::{ToSql, params_from_iter};
@@ -14,7 +15,7 @@ use rusqlite::{ToSql, params_from_iter};
 use super::remap::Remap;
 use super::save::{arguments, filter};
 use super::selection::{self, files_of};
-use super::{PREPARATIONS, RESULTS, TABLES, open::page_documents};
+use super::{PREPARATIONS, RESULTS, TABLES};
 use crate::{SqliteStore, db};
 
 /// Tables whose text is the models', the researcher's own, or keyed by a photograph's content.
@@ -50,14 +51,22 @@ pub(super) fn relink(
     if remap.paths.is_empty() {
         return Ok(0);
     }
-    // A document of images names itself in its first page's folder: it follows that page.
-    let mut pages: BTreeMap<String, String> = BTreeMap::new();
-    for document in &selection.documents {
-        if let Ok(value) = serde_json::to_value(&document.source) {
-            page_documents(&value, &remap, &mut pages);
-        }
+    // A document of images names itself in its first page's folder: it follows that page, so its
+    // results are written beside its pages.
+    let named: Vec<(String, String)> = selection
+        .documents
+        .iter()
+        .filter_map(|document| {
+            let source = &document.source;
+            let first = remap.paths.get(&source.pages.first()?.path)?;
+            let name = pf::portable_name(pf::last_part(&source.path), "Document");
+            let here = Path::new(first).with_file_name(name);
+            Some((source.path.clone(), here.display().to_string()))
+        })
+        .collect();
+    for (path, here) in named {
+        remap.paths.entry(path).or_insert(here);
     }
-    remap.paths.extend(pages);
     let relinked = selection
         .documents
         .iter()

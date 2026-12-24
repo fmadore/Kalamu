@@ -1,21 +1,39 @@
-//! Text inputs for summaries: plain text, Markdown, CSV and Word files, read as UTF-8 text.
+//! Text inputs: plain text, Markdown, CSV and Word files, read as text.
 
 use std::path::{Path, PathBuf};
 
-use docx_rs::{
-    DocumentChild, InsertChild, Paragraph, ParagraphChild, RunChild, TableCellContent, TableChild,
-    TableRowChild,
-};
+use kalamu_core::{InputKind, PageHalf, PieceRef, SourceFile, TextReading, text_reading};
 
-use kalamu_core::{InputKind, PageHalf, PieceRef};
-
-use crate::MediaError;
+use crate::{MediaError, word};
 
 pub struct TextSource {
     path: PathBuf,
+    how: How,
+}
+
+/// How a text file is read.
+#[derive(Debug, Clone, Copy)]
+enum How {
+    /// As its bytes say.
+    Found,
+    /// As they said when the file was added.
+    Kept(TextReading),
+    /// As before Kalamu kept it.
+    Earlier,
 }
 
 impl TextSource {
+    /// A job's text source, read as the job reads it. One made before Kalamu kept how a text is
+    /// read ([`SourceFile::read_as`]) goes on reading its files as it did then: its quotations,
+    /// and the memos on them, are places in that text.
+    pub fn of_job(source: &SourceFile) -> Result<Self, MediaError> {
+        Ok(Self {
+            how: source.read_as.map_or(How::Earlier, How::Kept),
+            ..Self::open(Path::new(&source.path))?
+        })
+    }
+
+    /// The text file at `path`, as Kalamu reads one now.
     pub fn open(path: &Path) -> Result<Self, MediaError> {
         let ext = extension(path);
         // The one table of what is read as text, which the file pickers are given too.
@@ -24,21 +42,48 @@ impl TextSource {
         }
         Ok(Self {
             path: path.to_path_buf(),
+            how: How::Found,
         })
     }
 
-    /// The document's text: Word files flattened to paragraphs, a byte-order mark dropped, and
-    /// stray bytes that are not UTF-8 replaced rather than refused.
+    /// The document's text: a Word file's paragraphs, tables and notes ([`word::text`]), any
+    /// other read in the encoding it is saved in ([`text_reading`]).
     pub fn text(&self) -> Result<String, MediaError> {
-        let bytes = std::fs::read(&self.path).map_err(|e| MediaError::Read {
-            path: self.path.display().to_string(),
-            message: e.to_string(),
-        })?;
-        if extension(&self.path) == "docx" {
-            return docx_text(&bytes);
+        let bytes = self.bytes()?;
+        match (self.is_word(), self.how) {
+            (true, How::Earlier) => word::earlier_text(&bytes).map_err(|e| self.unread(e)),
+            (true, _) => word::text(&bytes).map_err(|e| self.unread(e)),
+            (false, How::Found) => Ok(text_reading::read(&bytes)),
+            (false, How::Kept(reading)) => Ok(text_reading::read_as(&bytes, reading)),
+            (false, How::Earlier) => Ok(text_reading::as_utf8(&bytes)),
         }
-        let text = String::from_utf8_lossy(&bytes);
-        Ok(text.trim_start_matches('\u{feff}').to_string())
+    }
+
+    /// How the document is read: what its job keeps, else what its bytes say.
+    pub fn reading(&self) -> Result<TextReading, MediaError> {
+        if let How::Kept(reading) = self.how {
+            return Ok(reading);
+        }
+        let bytes = self.bytes()?;
+        if self.is_word() {
+            return word::reading(&bytes).map_err(|e| self.unread(e));
+        }
+        Ok(text_reading::reading(&bytes))
+    }
+
+    pub(crate) fn is_word(&self) -> bool {
+        extension(&self.path) == "docx"
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, MediaError> {
+        std::fs::read(&self.path).map_err(|e| self.unread(e.to_string()))
+    }
+
+    fn unread(&self, message: String) -> MediaError {
+        MediaError::Read {
+            path: self.path.display().to_string(),
+            message,
+        }
     }
 }
 
@@ -171,78 +216,6 @@ fn extension(path: &Path) -> String {
         .to_ascii_lowercase()
 }
 
-/// Paragraphs and table cells of a Word file, one per line, in reading order. The archive is
-/// read in memory; nothing is extracted to disk.
-fn docx_text(bytes: &[u8]) -> Result<String, MediaError> {
-    let docx = docx_rs::read_docx(bytes).map_err(|e| MediaError::Read {
-        path: "Word file".into(),
-        message: e.to_string(),
-    })?;
-    let mut lines = Vec::new();
-    for child in &docx.document.children {
-        match child {
-            DocumentChild::Paragraph(p) => lines.push(paragraph_text(p)),
-            DocumentChild::Table(table) => {
-                for TableChild::TableRow(row) in &table.rows {
-                    let cells: Vec<String> = row
-                        .cells
-                        .iter()
-                        .map(|TableRowChild::TableCell(cell)| {
-                            cell.children
-                                .iter()
-                                .filter_map(|c| match c {
-                                    TableCellContent::Paragraph(p) => Some(paragraph_text(p)),
-                                    _ => None,
-                                })
-                                .collect::<Vec<_>>()
-                                .join(" ")
-                        })
-                        .collect();
-                    lines.push(cells.join("\t"));
-                }
-            }
-            _ => {}
-        }
-    }
-    Ok(lines.join("\n").trim().to_string())
-}
-
-fn paragraph_text(paragraph: &Paragraph) -> String {
-    let mut out = String::new();
-    for child in &paragraph.children {
-        match child {
-            ParagraphChild::Run(run) => run_text(&run.children, &mut out),
-            ParagraphChild::Insert(insert) => {
-                for c in &insert.children {
-                    if let InsertChild::Run(run) = c {
-                        run_text(&run.children, &mut out);
-                    }
-                }
-            }
-            ParagraphChild::Hyperlink(link) => {
-                for c in &link.children {
-                    if let ParagraphChild::Run(run) = c {
-                        run_text(&run.children, &mut out);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
-fn run_text(children: &[RunChild], out: &mut String) {
-    for child in children {
-        match child {
-            RunChild::Text(t) => out.push_str(&t.text),
-            RunChild::Tab(_) => out.push('\t'),
-            RunChild::Break(_) => out.push('\n'),
-            _ => {}
-        }
-    }
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -250,7 +223,7 @@ mod tests {
 
     #[test]
     fn reads_word_paragraphs_and_tables_and_plain_text() {
-        use docx_rs::{Docx, Run, Table, TableCell, TableRow};
+        use docx_rs::{Docx, Paragraph, Run, Table, TableCell, TableRow};
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lettre.docx");
         let file = std::fs::File::create(&path).unwrap();
@@ -275,6 +248,51 @@ mod tests {
             "Entretien\n"
         );
         assert!(TextSource::open(&dir.path().join("table.xlsx")).is_err());
+    }
+
+    #[test]
+    fn a_text_saved_by_an_older_program_keeps_its_accents() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("entretien.txt");
+        // Notepad on a French Windows, saved as *ANSI*: « Né à Ségou », l’œuvre… 5 €
+        std::fs::write(
+            &path,
+            b"\xab\xa0N\xe9 \xe0 S\xe9gou\xa0\xbb, l\x92\x9cuvre\x85 5 \x80",
+        )
+        .unwrap();
+        assert_eq!(
+            TextSource::open(&path).unwrap().text().unwrap(),
+            "«\u{a0}Né à Ségou\u{a0}», l’œuvre… 5 €"
+        );
+        // The same program's *Unicode*, which is UTF-16 with its mark.
+        let mut wide = vec![0xff, 0xfe];
+        wide.extend("Né à Ségou".encode_utf16().flat_map(u16::to_le_bytes));
+        std::fs::write(&path, wide).unwrap();
+        assert_eq!(
+            TextSource::open(&path).unwrap().text().unwrap(),
+            "Né à Ségou"
+        );
+    }
+
+    /// A job goes on reading its file as it was found to be when added, whatever its bytes would
+    /// say now, and one made before Kalamu kept that as it was read then.
+    #[test]
+    fn a_job_reads_its_text_as_it_was_added() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lettre.txt");
+        std::fs::write(&path, b"N\xe9").unwrap();
+        let added = crate::inspect(&path, None).unwrap();
+        assert_eq!(added.read_as, Some(TextReading::Windows1252));
+        let read = |read_as| {
+            let source = SourceFile {
+                read_as,
+                ..added.clone()
+            };
+            TextSource::of_job(&source).unwrap().text().unwrap()
+        };
+        assert_eq!(read(added.read_as), "Né");
+        assert_eq!(read(Some(TextReading::Utf8)), "N\u{fffd}");
+        assert_eq!(read(None), "N\u{fffd}");
     }
 
     #[test]

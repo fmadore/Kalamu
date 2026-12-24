@@ -88,6 +88,9 @@ pub struct Changed {
     pub workflows: bool,
     pub profiles: bool,
     pub questions: bool,
+    /// Which projects are kept on this computer, or their names: Settings says which one holds
+    /// a copy back from the second place, and a copy goes there once none does.
+    pub kept: bool,
 }
 
 impl Changed {
@@ -98,6 +101,7 @@ impl Changed {
             || self.workflows
             || self.profiles
             || self.questions
+            || self.kept
     }
 }
 

@@ -10,7 +10,6 @@ mod audio;
 mod audio_format;
 pub mod bundled;
 mod checks;
-mod draft;
 mod expand;
 mod ffmpeg;
 mod fitted;
@@ -29,18 +28,18 @@ mod text_quality;
 mod text_source;
 mod video;
 mod wav;
+mod word;
 
 use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
-use kalamu_core::{InputKind, InputWarning, SourceFile, SourceId};
+use kalamu_core::{InputKind, InputWarning, SourceFile, SourceId, TextReading};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub use audio::{AudioSource, DEFAULT_PIECE_MS, Playback, audio_mime, plan};
-pub use draft::read_draft;
 pub use expand::{Expanded, Refused, expand, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
 pub use fitted::within_side;
@@ -58,6 +57,9 @@ pub use region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 pub use render::{THUMBNAIL_MAX_WIDTH, thumbnail};
 pub use text_source::TextSource;
 pub use video::{VideoSource, video_mime};
+pub use word::read_draft;
+#[cfg(any(test, feature = "test-support"))]
+pub use word::sample_docx;
 
 #[derive(Debug, Error)]
 pub enum MediaError {
@@ -157,7 +159,21 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
         pages: Vec::new(),
         prepared: Vec::new(),
         origin_sha256: None,
+        origin_path: None,
+        read_as: text_reading(kind, path),
     })
+}
+
+/// How a text file is read ([`kalamu_core::text_reading`]); `None` for a file of another kind,
+/// or one that cannot be read, which its job reports. A Word file that cannot be read now is
+/// read in full once it can.
+pub fn text_reading(kind: InputKind, path: &Path) -> Option<TextReading> {
+    if kind != InputKind::Text {
+        return None;
+    }
+    let text = TextSource::open(path).ok()?;
+    let unread = text.is_word().then_some(TextReading::WordInFull);
+    text.reading().ok().or(unread)
 }
 
 /// When a file was last modified, in milliseconds since 1970, where the system says.

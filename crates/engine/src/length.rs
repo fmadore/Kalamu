@@ -83,7 +83,7 @@ fn too_long_whole(
         // A file of no more bytes than the model reads characters surely fits, unread.
         .filter(|(_, s)| s.size_bytes == 0 || s.size_bytes > most)
         .filter_map(|(at, source)| {
-            let text = kalamu_media::TextSource::open(std::path::Path::new(&source.path))
+            let text = kalamu_media::TextSource::of_job(source)
                 .and_then(|t| t.text())
                 .ok()?;
             let long = model.too_long_chars(text.chars().count() as u64)?;

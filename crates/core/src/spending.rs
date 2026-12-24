@@ -222,12 +222,15 @@ pub fn hold_for(limits: &JobLimits, spent: f64, pause_past_estimate: bool) -> Op
 
 /// The hold that pauses every job once what was spent this month, `month_spent` (the ledger's
 /// priced lines since the month began, every job's and the search by meaning's), reaches the
-/// monthly ceiling `limit`; none without a ceiling or below it.
-pub fn month_hold(limit: Option<f64>, month_spent: f64) -> Option<JobHold> {
+/// monthly ceiling `limit`; none without a ceiling or below it. What the other jobs' batches
+/// still with the providers are estimated to cost, `batches_usd`, counts as spent: they will be
+/// paid when they come back, whatever is sent meanwhile.
+pub fn month_hold(limit: Option<f64>, month_spent: f64, batches_usd: f64) -> Option<JobHold> {
     let limit = limit.filter(|l| l.is_finite() && *l > 0.0)?;
-    (month_spent >= limit).then_some(JobHold::Month {
+    (month_spent + batches_usd >= limit).then_some(JobHold::Month {
         limit_usd: limit,
         spent_usd: month_spent,
+        batches_usd: (month_spent < limit).then_some(batches_usd),
     })
 }
 
@@ -277,6 +280,9 @@ impl InFlight {
     }
 }
 
+/// Amounts added up are off by far less than this, and nothing Kalamu pays costs as little.
+const ROUNDING_USD: f64 = 1e-9;
+
 /// Whether a call estimated at `next_usd` (`None` when it cannot be estimated) may be sent now
 /// against `limit`, with `spent` paid and `in_flight` sent and not yet back: when what they are
 /// all estimated to cost stays within it, or when nothing else is in flight, so that a call
@@ -296,7 +302,9 @@ pub fn may_send(
         return true;
     }
     match next_usd {
-        Some(next) if in_flight.unknown == 0 => spent + in_flight.usd + next <= limit,
+        Some(next) if in_flight.unknown == 0 => {
+            spent + in_flight.usd + next <= limit + ROUNDING_USD
+        }
         _ => false,
     }
 }
@@ -384,24 +392,30 @@ mod tests {
 
     #[test]
     fn a_monthly_ceiling_holds_once_the_month_reaches_it() {
-        assert_eq!(month_hold(None, 1e9), None);
+        assert_eq!(month_hold(None, 1e9, 0.0), None);
         assert_eq!(
-            month_hold(Some(0.0), 1.0),
+            month_hold(Some(0.0), 1.0, 0.0),
             None,
             "a ceiling of nothing is none"
         );
-        assert_eq!(month_hold(Some(f64::NAN), 1.0), None);
-        assert_eq!(month_hold(Some(20.0), 19.99), None);
-        assert_eq!(
-            month_hold(Some(20.0), 20.0),
+        assert_eq!(month_hold(Some(f64::NAN), 1.0, 0.0), None);
+        assert_eq!(month_hold(Some(20.0), 19.99, 0.0), None);
+        let held = |spent_usd, batches_usd| {
             Some(JobHold::Month {
                 limit_usd: 20.0,
-                spent_usd: 20.0
+                spent_usd,
+                batches_usd,
             })
-        );
+        };
+        assert_eq!(month_hold(Some(20.0), 20.0, 0.0), held(20.0, None));
+        // Other jobs' batches count as spent, and are said when the ceiling is reached with them.
+        assert_eq!(month_hold(Some(20.0), 12.0, 7.0), None);
+        assert_eq!(month_hold(Some(20.0), 12.0, 8.0), held(12.0, Some(8.0)));
+        assert_eq!(month_hold(Some(20.0), 21.0, 8.0), held(21.0, None));
         let held = JobHold::Month {
             limit_usd: 20.0,
             spent_usd: 21.0,
+            batches_usd: None,
         };
         assert!(held.is_kept() && !held.resumes_itself());
     }
@@ -439,6 +453,18 @@ mod tests {
             ..terms
         };
         assert_eq!(hold_for(&waived, 2.0, true), None);
+    }
+
+    /// Three calls of ten cents fit a ceiling of thirty, though a computer adding them finds a
+    /// little more.
+    #[test]
+    fn calls_that_make_up_the_ceiling_exactly_all_go() {
+        let mut flying = InFlight::default();
+        for _ in 0..3 {
+            assert!(may_send(Some(0.3), 0.0, flying, Some(0.1)));
+            flying.add(Some(0.1));
+        }
+        assert!(!may_send(Some(0.3), 0.0, flying, Some(0.1)));
     }
 
     /// #383: two pages of $0.025 sent together against a ceiling of $0.02 passed it together.

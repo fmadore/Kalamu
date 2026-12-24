@@ -581,6 +581,44 @@ async fn a_pseudonymised_copy_is_made_left_in_part_and_written_and_its_table_sta
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_surname_still_in_a_copy_is_replaced_too() {
+    let s = Set::new();
+    let shell = s.shell();
+    s.letters(&shell);
+    ok(
+        &shell,
+        &["pseudonyms", "letters", "set", "Amadou Diallo", "Person 1"],
+    );
+    let copy = s.path("letter-pseudonymised.txt");
+    let written = |shell: &Shell| {
+        ok(shell, &["pseudonyms", "letters", "export", "letter", &copy]);
+        std::fs::read_to_string(&copy).unwrap()
+    };
+    ok(&shell, &["pseudonyms", "letters", "copy", "letter"]);
+    assert!(written(&shell).ends_with("Signed: A. Diallo."));
+
+    ok(
+        &shell,
+        &["pseudonyms", "letters", "also", "Amadou Diallo", "Diallo"],
+    );
+    assert!(written(&shell).ends_with("Signed: A. Person 1."));
+    // Taken out again as any spelling is.
+    ok(
+        &shell,
+        &["dictionary", "letters", "split", "Amadou Diallo", "Diallo"],
+    );
+    assert!(written(&shell).ends_with("Signed: A. Diallo."));
+    // Only beside a name that is replaced.
+    assert_eq!(
+        code(
+            &shell,
+            &["pseudonyms", "letters", "also", "Fatou Sow", "Sow"]
+        ),
+        Code::Usage
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn descriptions_are_written_and_filled_from_a_bibliography_then_taken_back() {
     let s = Set::new();
     let shell = s.shell();

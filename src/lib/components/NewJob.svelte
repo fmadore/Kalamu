@@ -18,7 +18,8 @@
 	import type { Pipeline } from '#lib/bindings/Pipeline.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { Task } from '#lib/bindings/Task.js';
-	import { describeError } from '#lib/errors.js';
+	import { ask } from '#lib/dialogs.js';
+	import { describeError, pipelineTaken } from '#lib/errors.js';
 	import { exchangeRate, messages } from '#lib/i18n/index.js';
 	import { primary } from '#lib/platform.js';
 	import { languageLabel } from '#lib/languages.js';
@@ -147,7 +148,15 @@
 		if (!pipelineName) return;
 		error = null;
 		try {
-			const saved = await api.savePipeline(await choices.pipeline(pipelineName, cost.pace));
+			const pipeline = await choices.pipeline(pipelineName, cost.pace);
+			const saved = await api.savePipeline(pipeline, false).catch(async (e) => {
+				const taken = pipelineTaken(e);
+				if (taken === null) throw e;
+				// Saved over only once the researcher agrees; otherwise the name stays, to be changed.
+				const go = await ask(m.newJob.pipelineReplaceConfirm(taken));
+				return go ? api.savePipeline(pipeline, true) : null;
+			});
+			if (!saved) return;
 			pipelines = await api.listPipelines();
 			naming = null;
 			toast(m.newJob.pipelineSaved(saved.name));

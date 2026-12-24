@@ -204,7 +204,8 @@ analysis prompt may use beside its others: each entry has its own small fields a
 quotations. The transcript is sent with its turns numbered; the model names the turn and gives
 the words; Kalamu looks for those words in that turn, then in the nearest, and keeps a
 quotation only when it finds it word for word, forgiving nothing but spacing, the kind of
-apostrophe or quotation mark, an ellipsis, and what a model wraps a quotation in. What is kept
+apostrophe or quotation mark, an ellipsis, a note's call (`[^1]`) and what a model wraps a
+quotation in. What is kept
 is the transcript's own text with its place in it; the speaker and the time are the turn's,
 copied by Kalamu and never taken from the model. A quotation found nowhere is left out and
 counted, an entry left with none is dropped and counted, and the result says how many; an
@@ -599,7 +600,10 @@ Still to come: thresholds calibrated on a labelled sample.
   already sent stored and paid, a batch already sent paid when it comes back. Short of it, a
   call waits while it and the calls in flight are estimated to pass it together, so a job passes
   its ceiling by one call sent alone at most, and by what calls cost past their estimates; the
-  margin past the estimate and the month's ceiling are counted the same way. Until the ceiling
+  margin past the estimate and the month's ceiling are counted the same way. In economy mode a
+  batch is paid only when it comes back, so the pieces it holds are counted as in flight until
+  then: a batch holds only what the ceilings leave room for, and the rest goes once it is back
+  and its real cost known. Until the ceiling
   is reached, the job's page shows it under what it has spent; once it is reached, the page says why
   and resumes it with a higher ceiling or none. A job whose cost passes its estimate by half as
   much again, and at least ten cents more, pauses too, and Resume lets it go on without pausing
@@ -608,7 +612,8 @@ Still to come: thresholds calibrated on a labelled sample.
   ([decision](decisions/2026-11-28-spending.md)). *Stop all work in a month at (USD)*, in
   Settings › Spending, empty for none, is a ceiling for the calendar month in the computer's
   time zone: once the ledger's priced lines of the month (every job's, the search by meaning's,
-  the review's, an answer from passages') reach it, every job pauses before its next paid call,
+  the review's, an answer from passages'), with what other jobs' batches still out are estimated
+  to cost, reach it, every job pauses before its next paid call,
   its page saying what the month cost and resuming it with a higher monthly ceiling or none,
   which changes the setting; a job whose models all cost nothing goes on. A preparation for the search by meaning stops between two batches,
   keeping what it embedded, and an answer from passages, a question of the search by meaning and
@@ -861,6 +866,7 @@ with short tips where they are relevant, and checks each file before a job start
 | **Auto-detect on short or mixed recordings** | Detection is unreliable on little speech | Choose the language(s) explicitly |
 | **Several documents in one file, or one document over several files** (analyses) | An analysis reads each file whole, however many pages, and gives it one set of answers, so keywords and names mix or split | One file per document; a tip says so, as it cannot be checked. A file that holds many documents (an issue, an archival file) suits a detailed table of contents |
 | **A scan without a text layer** (correction, translation) | There is no text to correct or translate | Extract text instead; the page is reported with that advice |
+| **A text file not saved as UTF-8** | Older Windows programs save Western European text as Windows-1252, whose accents are not UTF-8: read as UTF-8, every one of them was lost | Read as Windows-1252, its accents kept, and its row says so, since another language needs the file saved again as UTF-8; UTF-16 is told by its mark. A bibliography file is read the same way. The job keeps how each text was read, which enters its cache keys and `provenance.json`; a job made before that goes on reading its files as it did, since its quotations are places in that text |
 | **A text layer that cannot be read** (correction, translation) | Wrong font encoding, garbled earlier OCR, or letters drawn as vector shapes would be paid for and turned into fluent nonsense | Checked locally per page (replacement or private-use characters, unusual symbols, non-word token share, or dense vector paths without text, script-neutral across Latin, Arabic, Fraktur and tables); names the pages and offers **Extract text** instead |
 
 Checks never block a job: users can dismiss a warning. Fixes are applied to working copies,
@@ -1220,13 +1226,14 @@ results together.
   ([decision](decisions/2026-12-09-compare-from-finished-work.md),
   [#361](https://github.com/fmadore/Kalamu/issues/361)).
 - **Every version is kept**, with the set-up in the file name. So is a later job of one
-  set-up whose plain names another job still kept writes for one of its sources: its files take
-  its set-up's label, as a comparison's do, while the first job keeps its plain names. This is
-  settled once, from the jobs kept (never from a file being there), when the job is recorded,
-  and kept with it (`OutputSettings::labelled`), so a resume or a new export never renames.
-  When the labelled names are another kept job's too (a comparison of the same models as an
-  earlier one, or a third job of one model), the job takes the first number that frees them,
-  after the label (`issue.gemini-4-hydrogen (2).txt`), settled and kept the same way
+  set-up whose plain names are taken for one of its sources, by another job still kept or by a
+  file of the researcher's: its files take its set-up's label, as a comparison's do, while the
+  first job, or the researcher's file, keeps its name. This is settled once, when the job is
+  recorded or the project file that brings it is opened, and kept with it
+  (`OutputSettings::labelled`), so a resume or a new export never renames. When the labelled
+  names are taken too (a comparison of the same models as an earlier one, or a third job of one
+  model), the job takes the first number that frees them, after the label
+  (`issue.gemini-4-hydrogen (2).txt`), settled and kept the same way
   (`OutputSettings::numbered`); a job's page lists only the files under its own names.
 - **Built on the cache.** Adding a third model to an existing comparison only runs the new one.
 
@@ -1462,7 +1469,9 @@ analysed, compared. A **project** keeps it together
   project, by its bytes (the same file wherever it lies, however the job was made), and through
   every text frozen from its results; a job of a kept and an open project's documents is
   refused. A job linked to a kept project after it was made can no longer send; what was read
-  before the lock stays. *Lift the lock* asks first and says what it means. The lock is
+  before the lock stays. A job sending a project's documents when it is kept pauses, the calls in
+  flight kept, and a preparation for the search by meaning stops after the batch in flight.
+  *Lift the lock* asks first and says what it means. The lock is
   recorded in each document's `provenance.json` (`kept_here`, since when) and in a saved
   project file, which opens kept. A YouTube link in a kept project cannot be read, since only
   Gemini reads one; the model list's refresh sends nothing of a project and is unchanged.
@@ -1490,9 +1499,11 @@ analysed, compared. A **project** keeps it together
   fingerprint, never by name alone; it shows what it found, the files of a missing file's name
   but other content (never used) and what is still missing, and only on confirmation points the
   documents, and the rows of the jobs that read them, at the files found, so the review shows
-  their pages and a retry or a new job reads them. No file is moved or changed. A file that is not a project file, a damaged one, or
-  one saved by a newer Kalamu is refused in a sentence; an open that fails leaves nothing
-  behind. *Check a project file…* beside it reads a file without opening it, writing nothing
+  their pages and a retry or a new job reads them. No file is moved or changed. A file that is not a project file, a damaged one,
+  one saved by a newer Kalamu, or one that carries a file of a kind Kalamu does not read is
+  refused in a sentence; an open that fails leaves nothing behind. A path on a network share is
+  kept only when the project file was opened from the same server: any other document shows as
+  missing until its file is found again. *Check a project file…* beside it reads a file without opening it, writing nothing
   and calling no provider ([#246](https://github.com/fmadore/Kalamu/issues/246)): a verdict
   first (whole, opens with texts missing, or damaged), then each frozen text and original
   checked against its fingerprint, the documents whose originals are not in it, and the
@@ -1579,7 +1590,12 @@ of name and the next free number, *Person 3*), never by a model. A document's pa
 a *Pseudonymised copy*: the text the project reads the document in, corrected, with every
 spelling an entry holds replaced, whole words only (in a script written without spaces, such as
 Chinese, Japanese or Thai, wherever the name stands), capitals, accents and apostrophes set
-aside. The copy is made each time it is shown and never stored; every replacement is listed
+aside, and what a page does to a name with them: a hyphen that cuts it at a line's end, a note's
+number that touches it, characters nobody sees. The words of a replaced name that still stand in
+the copy on their own (a surname, a first name, a name joined to another word) are never replaced
+by rule, since they may be someone else's: they are listed, with how often each appears, and marked,
+and one click makes one a spelling of the entry, replaced too in every document. The copy is made
+each time it is shown and never stored; every replacement is listed
 and marked, and each can be left as written, a choice kept in the job database with the text it
 was made on (the place in that text, the entry and the spelling) and applied only while the text and all
 three are unchanged, so it is shown again when the copy is reopened and never lands on other words;
@@ -1593,8 +1609,11 @@ dictionary does not hold, details that point to someone, a voice in a recording)
 the copy anonymous. The replacements and the names left as written are kept in the job
 database only: never in a project file, the dictionary's export or `provenance.json`, deleted
 with their project (and the names left as written with their document); the replacements are
-saved on their own on request. Sending
-the copy to a model is not built yet, and a project kept on this computer stays kept,
+saved on their own on request. The copy can be analysed as an interview, or checked for indirect
+identifiers: it is frozen as a text of its own, sent alone and under the document's title with its
+names replaced; its results are the document's, written beside the original under that name, with a
+`provenance.json` that says it is a pseudonymised copy and names neither the original, its title
+nor its project; and so is any text read from it later. A project kept on this computer stays kept,
 pseudonymised or not ([decision](decisions/2026-12-02-assisted-pseudonymisation.md)).
 
 ### Project search
@@ -1747,7 +1766,9 @@ text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-a
   the full numbers rather than the map. Under five documents there is no map. **Documents
   like this one** is offered from a search result too.
 - **Local and derived.** The numbers are in a file of their own (`vectors.sqlite`), made
-  only from the results; losing it loses what preparing again costs, and nothing else.
+  only from the results and, when asked, from the documents' own pictures and recordings;
+  losing it loses what preparing again costs, and nothing else. A result's numbers are removed
+  with its job, a picture's or a recording's with its document.
 - **Later**: a projection that keeps close groups apart (UMAP or t-SNE; no Rust library
   passed the licence and size checks), the map following the search's filters, analyses'
   answers, and a choice of the numbers' length. Multimodal search over images, PDF pages, audio
@@ -2516,7 +2537,10 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
 - **Audio and video with FFmpeg**: the audio track extracted from video, files converted to a
   format the provider accepts, and long recordings split at silences with a short overlap.
 - **Reading inputs** for analyses: Word, PDF, Markdown, CSV and plain text, and a photographed
-  page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF).
+  page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF). A Word file
+  is read with its tables, text boxes, equations and notes: `[^1]` where the text calls a note,
+  and the notes after the text. A job made before version 2.3, which read none of these but the
+  tables, goes on reading its files as it did.
 
 Licences matter for an MIT app in the Store. hayro is MIT or Apache 2.0; Tesseract (Apache 2.0)
 and Leptonica (BSD-2-Clause) are compiled into the app, their licences in the third-party

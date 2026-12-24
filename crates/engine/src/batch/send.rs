@@ -10,8 +10,9 @@ use kalamu_core::{
 };
 use kalamu_media::OpenSource;
 
-use super::{BatchOutcome, Gathered, GatheredPiece, waiting};
+use super::{BatchOutcome, Gathered, GatheredPiece, ToGather, waiting};
 use crate::gate::Told;
+use crate::in_flight::Reservation;
 use crate::{Engine, EngineError, source_stem};
 
 impl Engine {
@@ -49,21 +50,15 @@ impl Engine {
         Ok(())
     }
 
-    /// Takes one piece for a batch: from the cache when it is there, otherwise prepared and
-    /// gathered, sending the set-up's batch once it is as large as the provider takes.
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) async fn gather(
+    /// Whether a piece for a batch needs sending: its answer is taken from the cache when it
+    /// is there.
+    pub(crate) fn to_gather(
         &self,
         job: &Job,
-        source: &SourceFile,
         setup: &Setup,
         mut state: PieceState,
         key: &CacheKey,
-        opened: &Arc<OpenSource>,
-        terms: Option<&kalamu_core::glossary::Found>,
-        gathered: &mut HashMap<SetupId, Gathered>,
-        stop: &StopSignal,
-    ) -> Result<BatchOutcome, EngineError> {
+    ) -> Result<ToGather, EngineError> {
         // Kept under a key of its own when a cut-off answer is read again ([`crate::served`]):
         // the batch's answer is stored under the piece's key.
         let (key, cached) = self.served(
@@ -78,29 +73,49 @@ impl Engine {
         state.cache_key = Some(key.0.clone());
         if let Some(cached) = cached {
             self.take_cached(state, &cached)?;
-            return Ok(BatchOutcome::default());
+            return Ok(ToGather::Settled(BatchOutcome::default()));
         }
         // A model no longer served is never sent a batch: the piece fails saying why
         // ([`Engine::call`] does the same for a piece sent alone).
         if let Some(gone) = self.retired(&setup.provider, &setup.model) {
             state.fail(&gone);
             self.save(&mut state, None)?;
-            return Ok(BatchOutcome {
+            return Ok(ToGather::Settled(BatchOutcome {
                 failed: true,
                 ..BatchOutcome::default()
-            });
+            }));
         }
+        Ok(ToGather::Send(state))
+    }
+
+    /// Prepares a piece to be sent and gathers it, sending the set-up's batch first once it is
+    /// as large as the provider takes. `reserved` is what the piece is estimated to cost,
+    /// counted until its batch is back.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn gather(
+        &self,
+        job: &Job,
+        source: &SourceFile,
+        setup: &Setup,
+        mut state: PieceState,
+        opened: &Arc<OpenSource>,
+        terms: Option<&kalamu_core::glossary::Found>,
+        reserved: Reservation,
+        gathered: &mut HashMap<SetupId, Gathered>,
+        stop: &StopSignal,
+    ) -> Result<BatchOutcome, EngineError> {
         let accepted = self.accepted(job, setup.step())?;
         let most = self.most_request_bytes(&setup.provider, &setup.model);
         let side = self.image_max_side(&setup.provider, &setup.model);
         let prepared = {
-            let (opened, piece, stem) = (
+            let (opened, source, piece, stem) = (
                 opened.clone(),
+                source.clone(),
                 state.piece.clone(),
                 source_stem(&source.file_name, "page"),
             );
             tokio::task::spawn_blocking(move || {
-                opened.prepare_fitted(&piece, &accepted, &stem, most, side)
+                opened.prepare_as_added(&source, &piece, &accepted, &stem, most, side)
             })
             .await
             .map_err(|e| EngineError::Output(e.to_string()))?
@@ -137,6 +152,7 @@ impl Engine {
             outcome = self.send(job, setup, std::mem::take(bucket), stop).await?;
         }
         bucket.bytes += input.bytes.len();
+        bucket.reserved.push(reserved);
         let request = &setup.prompt.user_prompt;
         bucket.pieces.push(GatheredPiece {
             state,
@@ -236,6 +252,7 @@ impl Engine {
             cleanup: None,
             uploaded: Vec::new(),
             requests_file: None,
+            estimate_usd: bucket.reserved.iter().map(Reservation::usd).sum(),
         };
         self.store.put_batch(&record)?;
         let mut states: Vec<PieceState> = Vec::with_capacity(bucket.pieces.len());
@@ -289,6 +306,7 @@ impl Engine {
                 record.remote_id = Some(remote);
                 record.phase = BatchPhase::Waiting;
                 self.store.put_batch(&record)?;
+                self.batch_out(job.id, &record.id, bucket.reserved);
                 self.emit(waiting(&record, 0));
                 Ok(BatchOutcome::default())
             }

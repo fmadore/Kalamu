@@ -353,7 +353,7 @@ impl Meaning {
                 Err(ProviderError::Interrupted) => break,
                 Err(e) => {
                     tracing::warn!(
-                        document = %doc.title,
+                        document = %doc.id,
                         part = part.part,
                         error = %e,
                         "skipping media part that could not be extracted"
@@ -586,6 +586,8 @@ mod tests {
                 pages: Vec::new(),
                 prepared: Vec::new(),
                 origin_sha256: None,
+                origin_path: None,
+                read_as: None,
             },
             tags: Vec::new(),
             source_description: SourceDescription::default(),

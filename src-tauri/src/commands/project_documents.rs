@@ -50,7 +50,8 @@ pub async fn delete_collection(
     .await
 }
 
-/// Files inspected by `inspect_files`, added as documents.
+/// Files inspected by `inspect_files`, added as documents. Into a project kept on this
+/// computer, a job running now that would send one of them elsewhere is paused.
 #[tauri::command]
 pub async fn add_documents(
     app: AppHandle,
@@ -59,7 +60,9 @@ pub async fn add_documents(
     collection: Option<CollectionId>,
 ) -> CmdResult<Vec<DocumentId>> {
     super::with_state(app, move |state| {
-        Ok(state.projects.add_documents(project, sources, collection)?)
+        let documents = state.projects.add_documents(project, sources, collection)?;
+        state.engine.pause_kept_jobs();
+        Ok(documents)
     })
     .await
 }
@@ -88,6 +91,7 @@ pub async fn delete_documents(
     super::with_state(app, move |state| {
         let sources = state.projects.sources_of(project, Some(&ids))?;
         state.projects.delete_documents(project, &ids)?;
+        kalamu_shell::search::forget_deleted_documents(&state.search);
         refresh_provenance(state, sources);
         Ok(())
     })
@@ -234,6 +238,7 @@ pub async fn merge_documents(
 ) -> CmdResult<()> {
     super::with_state(app, move |state| {
         state.projects.merge_documents(project, from, into)?;
+        kalamu_shell::search::forget_deleted_documents(&state.search);
         refresh_provenance(state, state.projects.sources_of(project, Some(&[into]))?);
         Ok(())
     })

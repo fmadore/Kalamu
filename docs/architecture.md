@@ -14,14 +14,17 @@ entry true in the pull request that changes its crate.
   `CorrectionIndex`).
 - Where a provider sends its files (`Reach`), which work touches a project kept on this computer
   (`KeptHere`), the researcher's consent to a provider as the engine asks it of the shell
-  (`consent`, `Consents`), a text's names replaced by the dictionary's pseudonyms (`pseudonym`),
-  and a translation's glossary read and the terms a page holds found by the same rules
+  (`consent`, `Consents`), a text's names replaced by the dictionary's pseudonyms (`pseudonym`;
+  `matching` finds them as a page writes them, `remains` lists the parts of them left in the
+  copy), and a translation's glossary read and the terms a page holds found by the same matching
   (`glossary`), a photograph's preparation and its place in a page's cache key (`prepared`), the
   one rule for a server's address and whether a server is on this computer, its address and the
   researcher's *leads to another computer* box (`address`, `server_on_this_computer`) and how a
   server is spoken to (`Dialect`), and what a server's listing says of it and its models
   (`found`, read by `providers`, mapped by `catalog`).
 - A project's coded export as its exporter is handed it (`qda`).
+- A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
+- What a file Kalamu writes may be called (`file_names`), and version numbers compared (`version`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
 - A description's date read as written, for comparing and for placing in time (`dated`).
@@ -94,7 +97,9 @@ entry true in the pull request that changes its crate.
 - Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg,
   reading text inputs; a source opened once and asked for its pieces (`open_source.rs`).
 - The files a drop of files and folders gives a task (`expand`).
-- A Word draft's paragraphs and notes, read to check its quotations (`draft.rs`).
+- A Word file's paragraphs, tables and notes, for the text a model reads and for a draft whose
+  quotations are checked (`word.rs`, the file's parts found in `word/parts.rs`; `word/earlier.rs`
+  reads one as jobs made before 2.3 do).
 - Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
   fixes.
 - A page's preparation (turn, crop, fold) applied to the decoded picture.
@@ -177,7 +182,10 @@ entry true in the pull request that changes its crate.
 - SQLite job database and result cache, and the project, dictionary and search-by-meaning tables
   beside them.
 - The word search's index and the vector index, each a file of its own.
-- A project saved as one file and opened again (`project_file/`).
+- A project saved as one file and opened again (`project_file/`), read as a file from elsewhere:
+  its database held to the one Kalamu makes (`schema.rs`), every record read as the store reads
+  its own (`readable.rs`), what it may bring in (`foreign.rs`) and what its paths, names and
+  addresses are on this computer (`settle.rs`).
 - Photographs' preparations (`preparations.rs`).
 - The job database kept safe (`protect/`: its copies, its check, the way back from a damaged
   file, the newest copy sent to a second place and a copy brought in from another folder).
@@ -208,7 +216,7 @@ entry true in the pull request that changes its crate.
 - A project's dictionary: the names its analyses listed, gathered through the corrected answers,
   and the researcher's entries, merges and pairs kept apart.
 - The replacements of a pseudonymised copy, applied to a text it is given, the copy never
-  stored.
+  stored; a word of a name it still holds, replaced too.
 - The entries' translations and the glossary they make (`translations.rs`).
 - Never calls a model or changes a result.
 
@@ -283,11 +291,19 @@ entry true in the pull request that changes its crate.
   for the command line's `--allow-send` (`Meaning::consent_for_now`).
 - Its providers and catalogue replaced while the app runs.
 - What is spent (`spending.rs`): a ledger line where it pays, a job paused at its ceiling or
-  past its estimate.
+  past its estimate. What is in flight, calls and the pieces batches hold, counted before
+  anything more is sent (`in_flight.rs`), and room made for it by a run once only its batches hold
+  it (`run/room.rs`). Another job's batches count as spent.
+- A running job paused once Start would refuse it (`Engine::pause_if_refused`): its files kept on
+  this computer since, when a shell says so (`Engine::pause_kept_jobs`), and after each wait for its
+  batches.
 - A comparison made from finished work (`compare_with.rs`), its reference frozen from the
   earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
+- The names a job's files take, settled when it is recorded or the project file that brings it is
+  opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's
+  (`output/there.rs`).
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder
   through the names and writes of the job's own files (`Engine::export_to`, `output.rs`), for
   the command line's export.
@@ -473,7 +489,8 @@ uses Tauri, and it knows neither shell
 - **`VectorIndex`**: the search by meaning's vectors, chunk by chunk and kept apart by model
   and length of vector (an `EmbeddingSpace`, whose model carries a server's version as
   `name@digest`), a file of its own derived from the job store;
-  losing it loses only what embedding the text again costs.
+  losing it loses only what embedding the text again costs. A passage's vectors leave with its
+  job, those of a picture or a recording itself with its document.
 - **`ProjectArchive`**: a project saved as one file (its rows, the texts it froze, its
   originals when chosen) and opened again as a new project, all or nothing; implemented by the
   job database, whose tables the file holds.

@@ -9,7 +9,10 @@ formats chosen for the job. Each source also gets a `provenance.json`. In compar
 names carry the set-up's label: `letter.gemini-4-hydrogen.txt`. Two sources that would share a
 name in one folder (`scan.pdf` and `scan.tif`, or two `scan.pdf` sent to one folder) keep apart:
 the later ones in the job are numbered, `scan (2).txt`, regardless of case. A numbered name is
-kept too: a later `scan (2).pdf` in the same folder becomes `scan (2) (2).txt`.
+kept too: a later `scan (2).pdf` in the same folder becomes `scan (2) (2).txt`. A name another job
+still kept writes, or that a file of the researcher's own has, is left to it: the job's files take
+the set-up's label, then a number (`letter.gemini-4-hydrogen (2).txt`). A file with a job's
+`provenance.json` beside it, and not changed since, is the job's; any other is the researcher's.
 
 Images read as the pages of one document ([#52](https://github.com/fmadore/Kalamu/issues/52))
 give one result, as a PDF does: one `.txt`, `.md`, `.docx`, `.json`, `.xlsx` and `.csv`, its pages
@@ -438,8 +441,8 @@ Modelled on zmo-ai-pipelines' provenance record:
 | `generator` | `{ "name": "Kalamu", "version": "…" }`, with `"interface": "command line"` when `kalamu-cli` wrote the file (absent when the app did) |
 | `created_at` | Milliseconds since 1970, UTC |
 | `task`, `engine` | `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction` or `translation`; `cloud`, `offline` or `own` |
-| `source` | File name, SHA-256 and size of the original; for a YouTube video, its title with the id (`<title> [<id>]`, or `youtube-<id>` when the title could not be read), the SHA-256 of its id, its `url`, `title` and `read_at`, when the provider first read it; for a volume fetched from a digital library (IIIF), its manifest address (`url`) and each page's canvas and image URL (`pages`); for text frozen from an earlier result (*Use this text in a new job*, or a workflow step reading an earlier one), the frozen text's name, SHA-256 and size, and `derived_from`: that result's `job_id`, `setup_id`, `source_id` and `task`, the `original_path`, when it was frozen (`frozen_at`), how many pieces it holds and how many were `reviewed` and `corrected`, and the pieces `missing` from it; for an item's pages cut from a table of contents' source, the same with `task` `contents`, its pages as the pieces (`reviewed` counting those marked in the table of contents), and `unit`: the item's `id`, `title`, `revision` and `pages` as the original numbers them; for a document of images, the document's name, the SHA-256 of its pages' hashes in their order and their total size, and `pages`: each file in the order read, with `page` (the document's page it begins), its `id` (the same wherever the page is moved), `file_name`, `path`, `sha256`, `size_bytes`, `modified_ms`, `frames` (pages the file holds, more than one for a multi-page TIFF) and the researcher's `label`, if any, typed in New job; a page fetched from a library has its `origin` (the manifest, the canvas, its place, the image's address, when it was fetched and the library's own `label` for the page) |
-| `documents` | The project documents the source is, in each project whose document it is: `project_id`, `project_name`, `document_id`, `title`, `kept_here` (timestamp when the project was locked to this computer, if set), and `description`, each part of the source's description as it stood when the file was written (`repository`, `fonds`, `series`, `file`, `shelfmark`, `creator`, `date`, `url`, `citation`, `rights`) as `{ "value", "from" }`, `from` being `document` or `project`; parts with no value are left out; and `citation_key`, the key of the reference kept from the researcher's library, when it has one. Supplied by the researcher, never by a model. Absent for a job tied to no project |
+| `source` | File name, SHA-256 and size of the original; for a YouTube video, its title with the id (`<title> [<id>]`, or `youtube-<id>` when the title could not be read), the SHA-256 of its id, its `url`, `title` and `read_at`, when the provider first read it; for a volume fetched from a digital library (IIIF), its manifest address (`url`) and each page's canvas and image URL (`pages`); for text frozen from an earlier result (*Use this text in a new job*, or a workflow step reading an earlier one), the frozen text's name, SHA-256 and size, and `derived_from`: that result's `job_id`, `setup_id`, `source_id` and `task`, the `original_path`, when it was frozen (`frozen_at`), how many pieces it holds and how many were `reviewed` and `corrected`, and the pieces `missing` from it; for a document's pseudonymised copy, or a text read from one, `pseudonymised` (`true`) and no `original_path`, since the file then names the original nowhere; for an item's pages cut from a table of contents' source, the same with `task` `contents`, its pages as the pieces (`reviewed` counting those marked in the table of contents), and `unit`: the item's `id`, `title`, `revision` and `pages` as the original numbers them; for a document of images, the document's name, the SHA-256 of its pages' hashes in their order and their total size, and `pages`: each file in the order read, with `page` (the document's page it begins), its `id` (the same wherever the page is moved), `file_name`, `path`, `sha256`, `size_bytes`, `modified_ms`, `frames` (pages the file holds, more than one for a multi-page TIFF) and the researcher's `label`, if any, typed in New job; a page fetched from a library has its `origin` (the manifest, the canvas, its place, the image's address, when it was fetched and the library's own `label` for the page) |
+| `documents` | The project documents the source is, in each project whose document it is: `project_id`, `project_name`, `document_id`, `title`, `kept_here` (timestamp when the project was locked to this computer, if set), and `description`, each part of the source's description as it stood when the file was written (`repository`, `fonds`, `series`, `file`, `shelfmark`, `creator`, `date`, `url`, `citation`, `rights`) as `{ "value", "from" }`, `from` being `document` or `project`; parts with no value are left out; and `citation_key`, the key of the reference kept from the researcher's library, when it has one. Supplied by the researcher, never by a model. For a pseudonymised copy, `project_id`, `document_id` and `kept_here` alone. Absent for a job tied to no project |
 | `provider`, `model` | As requested |
 | `server` | For a server of the researcher's own (`engine: "own"`), its name and address (also recorded on `merge`, `passages` and `region_readings` when they used one). Absent otherwise |
 | `model_versions` | The versions the provider reported, when they differ from `model` (including a fallback model) |
@@ -455,7 +458,7 @@ Modelled on zmo-ai-pipelines' provenance record:
 | `failed` | Pages or segments that could not be read after their retries, marked in the files. Absent when none was |
 | `truncated` | Pages or segments whose answer stopped before its end, at the model's output limit or for another reason the provider gave, so their end may be missing; for a table of contents, the pages read and the combined entries alike. Absent when none was |
 | `cut_by_filter` | Those of `truncated` that a provider's filter (safety, a blocked term) stopped, rather than the output limit. Absent when none was |
-| `preprocessing` | Fixes applied to working copies (`split_spreads`, `even_out_volume`, `sample_first_3_pages`): only those made, so `split_spreads` only where a spread was found, and a sample only of a document longer than it |
+| `preprocessing` | Fixes applied to working copies (`split_spreads`, `even_out_volume`, `sample_first_3_pages`): only those made, so `split_spreads` only where a spread was found, and a sample only of a document longer than it. For a text file not saved as UTF-8, how it was read (`read_as_windows_1252`, `read_as_utf_16`). For a Word file with notes, text boxes or anything else that jobs made before version 2.3 did not read, `word_in_full` |
 | `renamed_speakers` | The model's speaker labels the researcher gave names, which replace them in every file. The names are in the files, not here, so the record can be shared without them. Absent when none was |
 | `usage`, `cost_usd` | Tokens, audio seconds or pages billed, the input read from or written to the provider's prompt cache (`cached_input_tokens`, `cache_write_tokens`, parts of `input_tokens`), whether the calls went through a batch service (`batch`), and the cost from catalogue prices with those discounts, for the results kept |
 | `refused` | Answers the provider billed but nothing was kept from: analysis answers that broke the fields and were asked for again, or several pages read together whose page marks could not be used (each page then read again alone). `answers`, their `usage` and `cost_usd`, not included above. Absent when none was |
@@ -612,7 +615,10 @@ Kalamu had), holding one project's rows only, and three tables of its own.
   `<sha256>.txt` or `.pdf`), carried always; `original` for the researcher's own file, carried
   only when chosen.
 - `path`: where it was on the saving computer, written as that system writes paths. Kalamu
-  reads its name and folder by splitting at both `\` and `/`, never as this system's path.
+  reads its name and folder by splitting at both `\` and `/`, never as this system's path. An
+  original whose name is not of a kind Kalamu reads makes the whole file refused; a frozen text is
+  written under its fingerprint, whatever its path says; any other path is settled on opening
+  ([below](#what-opening-settles)).
 - `file_name`: its name as the source records it.
 - `sha256`: its fingerprint, lowercase hexadecimal; the bytes carried match it.
 - `size`: its size in bytes when the source was read.
@@ -667,3 +673,28 @@ that folder, and a folder whose project no longer exists is removed at launch. A
 an older Kalamu is brought up to date on a copy in the data folder's `project-file-scratch/`,
 deleted when done and emptied at launch. Nothing outside Kalamu should rely on more than the manifest and the files'
 tables.
+
+### What opening settles
+
+A project file is read as a file from someone else, whoever saved it. *Check a project file…*, *Open
+a project file…* and the reading back that ends a save ask the same of it, before anything of it is
+used ([decision](decisions/2026-12-24-faults-an-audit-found.md)):
+
+- its database is whole (SQLite's `integrity_check`), and holds the tables and indexes the
+  release that saved it makes and nothing else;
+- every record in it is one Kalamu can read back, with identifiers and fingerprints that are
+  some, and names no row of another project.
+
+Then what its records name is settled for this computer:
+
+- **An original not carried** keeps its path when the file there has the size recorded, or when
+  this computer has no such folder (a drive not plugged in). Any other path, and any on another
+  computer than the one the project file is opened from, becomes one in
+  `originals/<project id>/elsewhere/`, where nothing is: the document shows as missing until the
+  researcher finds its file. When the file was last changed is forgotten, so a job reads its
+  fingerprint again before anything else.
+- **A folder jobs write their results in** is kept when results of Kalamu's are there; otherwise
+  the project's jobs write in `originals/<project id>/results/`.
+- **A video** is opened at the address made of its identifier.
+- **A job's files** take names no other job writes and no file of the researcher's has, as a new
+  job's do.

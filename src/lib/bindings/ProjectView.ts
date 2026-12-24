@@ -21,9 +21,10 @@ jobs: Array<JobId>,
  */
 choices: Array<ChoiceAnswers>, 
 /**
- * The original files Kalamu copied into its data folder when the project was opened from
- * a file, which deleting it removes (#274): the confirmation says so. Organising never
- * touches a file, so this is 0 here; the shell, which knows the data folder, fills it in
- * from the job database's `ProjectArchive::copied_originals`.
+ * The files in the project's own folder in Kalamu's data folder, which deleting it removes
+ * (#274): the originals copied there when it was opened from a file, and the results
+ * written there. The confirmation says so. Organising never touches a file, so this is 0
+ * here; the shell, which knows the data folder, fills it in from the job database's
+ * `ProjectArchive::copied_originals`.
  */
 copied_originals: number, };

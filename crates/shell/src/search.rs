@@ -48,6 +48,26 @@ pub fn search(
     Arc::new(Search::new(store.clone(), store.clone(), index).with_vectors(vectors))
 }
 
+/// Takes the text of deleted jobs out of the word search's index and the vectors, for it leaves
+/// with them. One missed is logged, and taken out when a shell next opens the index
+/// ([`Search::prune`]).
+pub fn forget(search: &Search, jobs: &[JobId]) {
+    for job in jobs {
+        if let Err(e) = search.forget_job(*job) {
+            tracing::warn!(job = %job, error = %e, "passages not removed from the search index");
+        }
+    }
+}
+
+/// Takes out the vectors made of the pictures and recordings of documents that are gone, once
+/// documents were deleted, merged or left with their project. Missed, it is logged, and done
+/// when a shell next opens the index ([`Search::prune`]).
+pub fn forget_deleted_documents(search: &Search) {
+    if let Err(e) = search.forget_deleted_documents() {
+        tracing::warn!(error = %e, "deleted documents' vectors not removed");
+    }
+}
+
 /// The embedders that never change while a shell runs: each cloud provider's at `addresses`,
 /// then Kalamu's own on this computer. The servers' are handed to the search by meaning apart
 /// ([`super::servers::embedders`]), as they change.

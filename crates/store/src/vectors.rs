@@ -674,6 +674,21 @@ impl VectorIndex for SqliteVectors {
         Ok(out)
     }
 
+    fn media_documents(&self) -> Result<Vec<DocumentId>, StoreError> {
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare("SELECT DISTINCT document_id FROM media_vectors")
+            .map_err(db)?;
+        let rows = stmt
+            .query_map([], |row| row.get::<_, String>(0))
+            .map_err(db)?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(db)?.parse().map_err(corrupt)?);
+        }
+        Ok(out)
+    }
+
     fn remove_media_document(&self, document: DocumentId) -> Result<(), StoreError> {
         self.conn()
             .execute(

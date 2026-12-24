@@ -6,7 +6,8 @@
 //! questions, answers and memo (2.0.0).
 
 use kalamu_core::{
-    CacheKey, DictionaryStore, MemoTarget, PieceStatus, Probabilities, ProjectStore, SpeakerRole,
+    CacheKey, DictionaryStore, MemoTarget, PieceStatus, Probabilities, ProjectArchive,
+    ProjectFileError, ProjectStore, SpeakerRole,
 };
 
 use super::*;
@@ -215,6 +216,86 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
             } else {
                 Vec::new()
             },
+            "{version}"
+        );
+    }
+    Ok(())
+}
+
+/// Every release made its tables with the statements today's first migrations are, word for word:
+/// what a project file it saved is known by, and refused without. A migration that has been in a
+/// release is never edited, only followed by another.
+#[test]
+fn every_release_s_tables_are_those_its_migrations_make() -> Result<(), StoreError> {
+    fn made(conn: &rusqlite::Connection) -> rusqlite::Result<Vec<String>> {
+        let mut stmt = conn.prepare(
+            "SELECT json_array(type, name, tbl_name, sql) FROM sqlite_schema ORDER BY name",
+        )?;
+        stmt.query_map([], |row| row.get(0))?.collect()
+    }
+    for &version in FIXTURES {
+        let (_dir, path) = copied(version)?;
+        let theirs = rusqlite::Connection::open(&path).map_err(db)?;
+        let applied: i64 = theirs
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .map_err(db)?;
+        let ours = rusqlite::Connection::open_in_memory().map_err(db)?;
+        crate::migrate_to(&ours, applied as usize).map_err(crate::OpenFailure::into_store)?;
+        assert_eq!(
+            made(&theirs).map_err(db)?,
+            made(&ours).map_err(db)?,
+            "{version}"
+        );
+    }
+    Ok(())
+}
+
+/// What a release kept of a project is saved to a file by this version and opened again: nothing
+/// it wrote is refused as what no Kalamu writes.
+#[test]
+fn every_release_s_project_is_saved_and_opened() -> Result<(), ProjectFileError> {
+    for &version in FIXTURES {
+        if version_before(version, PROJECTS_FROM) {
+            continue;
+        }
+        let (dir, path) = copied(version)?;
+        let store = SqliteStore::open(&path)?;
+        // The fixtures' letter has no real fingerprint; every file of a researcher's has.
+        let sha256 = kalamu_core::fingerprint::sha256_hex(b"a letter");
+        for (table, column, at) in [
+            ("jobs", "data", "$.sources[0].sha256"),
+            ("documents", "source", "$.sha256"),
+        ] {
+            store
+                .conn()
+                .execute(
+                    &format!("UPDATE {table} SET {column} = json_set({column}, '{at}', ?1)"),
+                    [&sha256],
+                )
+                .map_err(db)?;
+        }
+        let project = store.projects()?[0].id;
+        let places = |name: &str| project_file::places(dir.path(), name);
+        let file = dir.path().join("Mission archives.kalamu");
+        store.save_project_file(project, &file, false, &places("here"), &|_| {})?;
+
+        let there = SqliteStore::in_memory()?;
+        let opened = there.open_project_file(&file, &places("there"), &|_| {})?;
+        assert_eq!(
+            (opened.documents, opened.jobs),
+            (1, 1),
+            "{version}: the letter and its job"
+        );
+        let job = there.job(there.links(opened.project_id)?[0].job_id)?;
+        assert_eq!(
+            there.pieces(job.id)?.len(),
+            store.pieces(store.list_jobs()?[0].id)?.len(),
+            "{version}"
+        );
+        assert_eq!(there.corrections(job.id)?.len(), 1, "{version}");
+        assert_eq!(
+            there.memos(opened.project_id)?.len(),
+            store.memos(project)?.len(),
             "{version}"
         );
     }

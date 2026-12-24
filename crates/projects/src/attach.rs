@@ -22,8 +22,9 @@ pub struct SourceMatch {
     /// Already tied to this document of the project.
     pub linked: Option<DocumentId>,
     /// The document it is taken for unless the researcher says otherwise: the very source a
-    /// document was added with, the document of the result its text was frozen from, or the
-    /// same file at the same place. `None`: a new document.
+    /// document was added with, the document of the result its text was frozen from, the one a
+    /// pseudonymised copy was made of, or the same file at the same place. `None`: a new
+    /// document.
     pub proposed: Option<DocumentId>,
     /// Other documents with the same content, perhaps another copy of the same item: offered,
     /// never chosen for the researcher.
@@ -39,7 +40,8 @@ pub struct AttachChoice {
 }
 
 /// The document a source is: the one added with this very source, the one already tied to the
-/// result it was frozen from, or the same file at the same place.
+/// result it was frozen from, the one whose text file it is a pseudonymised copy of, or the same
+/// file at the same place.
 fn proposed(
     documents: &[Document],
     links: &[DocumentLink],
@@ -55,6 +57,18 @@ fn proposed(
                 .iter()
                 .find(|l| l.job_id == from.job_id && l.source_id == from.source_id)
                 .map(|l| l.document_id)
+        })
+        .or_else(|| {
+            let sha256 = source.origin_sha256.as_deref()?;
+            let copied = |d: &&Document| d.source.sha256 == sha256;
+            // Of two files with the same content, the one at the place the copy was made from.
+            let there =
+                |d: &&Document| Some(d.source.path.as_str()) == source.origin_path.as_deref();
+            documents
+                .iter()
+                .find(|d| copied(d) && there(d))
+                .or_else(|| documents.iter().find(copied))
+                .map(|d| d.id)
         })
         .or_else(|| {
             documents

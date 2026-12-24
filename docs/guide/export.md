@@ -30,9 +30,10 @@ Every file holds the text **as you corrected it**. New job offers the formats th
 ## Where the files go
 
 The files stand beside your originals, or in a folder you choose in New job, and are named after them:
-`letter.txt` for `letter.pdf`. When another job you kept already writes files for the same original, the
-new ones carry the name of their model as well, as in `letter.lightonocr-3-1b.txt`, so that neither
-replaces the other. If that name is taken too, a number follows it.
+`letter.txt` for `letter.pdf`. When another job you kept already writes files for the same original, or
+when you have a file of your own under that name, the new ones carry the name of their model as well, as
+in `letter.lightonocr-3-1b.txt`, so that nothing is replaced. If that name is taken too, a number follows
+it.
 
 If a file cannot be written (subtitles for a transcript without timestamps, a folder that cannot be
 reached), the job ends *Done with errors*, and its page gives the reason under *Some files could not be

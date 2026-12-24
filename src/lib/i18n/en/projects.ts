@@ -51,7 +51,7 @@ export const projects = {
 	deleteConfirm: (name: string, copied: number) =>
 		copied === 0
 			? `Delete the project “${name}”? Its collections and documents are removed from Kalamu. The files on your computer are kept, and the jobs and their results stay under Jobs.`
-			: `Delete the project “${name}”? Its collections and documents are removed from Kalamu, with ${copied === 1 ? 'the original file' : `the ${copied} original files`} Kalamu copied into its data folder when it opened the project file. Your own files elsewhere are kept, and the jobs and their results stay under Jobs, showing ${copied === 1 ? 'that file' : 'those files'} as missing.`,
+			: `Delete the project “${name}”? Its collections and documents are removed from Kalamu, with ${copied === 1 ? 'the file' : `the ${copied} files`} in its own folder, in Kalamu’s data folder: the originals copied there when you opened the project file, and any result files jobs wrote there. Your own files elsewhere are kept, and the jobs and their results stay under Jobs, showing those originals as missing.`,
 	allDocuments: 'All documents',
 	collections: 'Collections',
 	newCollection: 'New collection',

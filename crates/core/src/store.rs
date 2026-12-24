@@ -4,7 +4,7 @@ use ts_rs::TS;
 
 use crate::{
     BatchRecord, CacheKey, Charge, Job, JobId, JobProgress, JobSources, JobStatus, JobSummary,
-    PieceState, SetupId, SourceId, SpeakerNames, StoredResult, Timestamp,
+    OutputSettings, PieceState, SetupId, SourceId, SpeakerNames, StoredResult, Timestamp,
 };
 
 /// A user's edit of one piece, stored on top of the AI output, which is never overwritten.
@@ -171,6 +171,8 @@ pub trait JobStore: Send + Sync {
     fn set_job_status(&self, id: JobId, status: JobStatus) -> Result<(), StoreError>;
     /// Gives a job a new name; nothing else about it changes.
     fn rename_job(&self, id: JobId, name: &str) -> Result<(), StoreError>;
+    /// Says where a job writes its files and under what names; nothing else about it changes.
+    fn set_job_output(&self, id: JobId, output: &OutputSettings) -> Result<(), StoreError>;
     fn delete_job(&self, id: JobId) -> Result<(), StoreError>;
     /// Deletes several jobs at once, all or none: a selection is never left deleted in part.
     fn delete_jobs(&self, ids: &[JobId]) -> Result<(), StoreError>;

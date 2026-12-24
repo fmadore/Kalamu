@@ -39,6 +39,34 @@ fn archive_set(name: &str) -> SavedQuestions {
 }
 
 #[test]
+fn a_new_set_replaces_no_other_of_the_same_name() -> Result<(), PromptError> {
+    let mut library = QuestionLibrary::in_memory();
+    // Every new set starts under the same name in the editor.
+    let first = library.save(archive_set("My questions"))?;
+    let second = library.save(archive_set("my questions"))?;
+    assert_ne!(second.id, first.id);
+    assert_eq!(second.name, "my questions (2)");
+    assert_eq!(library.get(&first.id)?, first, "the first is untouched");
+
+    // Saved again under its own id, a set keeps its name, even with other capitals.
+    let mut edited = first.clone();
+    edited.name = "MY QUESTIONS".into();
+    edited.description = "Sorted again".into();
+    let edited = library.save(edited)?;
+    assert_eq!(
+        (&edited.id, edited.name.as_str()),
+        (&first.id, "MY QUESTIONS")
+    );
+
+    // Given another's name in the editor, it takes a free one, as *Rename* does.
+    let mut renamed = second;
+    renamed.name = "My questions".into();
+    assert_eq!(library.save(renamed)?.name, "My questions (2)");
+    assert_eq!(library.list().len(), 2);
+    Ok(())
+}
+
+#[test]
 fn question_sets_are_saved_listed_renamed_and_deleted() -> Result<(), PromptError> {
     let dir = tempfile::tempdir().map_err(io)?;
     let mut library = QuestionLibrary::open(dir.path())?;

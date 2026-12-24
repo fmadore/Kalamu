@@ -15,6 +15,7 @@ use crate::{Engine, EngineError};
 
 mod again;
 mod names;
+mod there;
 
 pub use again::Exported;
 pub(crate) use names::OutputNames;
@@ -230,35 +231,15 @@ impl Engine {
             for setup in &job.setups {
                 let (dir, base) = names.base(&job, source, &setup.label);
                 for format in &formats {
-                    if format.per_page() {
-                        out.extend(
-                            existing_pages(&dir, &base, *format)
-                                .iter()
-                                .map(|p| p.display().to_string()),
-                        );
-                    } else if let Some(path) =
-                        existing_output(&dir, &base, format.extension(), &source.path)
-                    {
-                        out.push(path.display().to_string());
-                    }
-                    // An analysis that cites the text writes its quotations beside its table;
-                    // records read with the page before, their entries joined over the breaks.
-                    for (beside, written) in [
-                        ("quotations", crate::cited::cites(setup)),
-                        ("joined", setup.options.page_before),
-                    ] {
-                        if format.is_table()
-                            && written
-                            && let Some(path) = existing_output(
-                                &dir,
-                                &base,
-                                &format!("{beside}.{}", format.extension()),
-                                &source.path,
-                            )
-                        {
-                            out.push(path.display().to_string());
-                        }
-                    }
+                    let there = if format.per_page() {
+                        existing_pages(&dir, &base, *format)
+                    } else {
+                        there::ends(*format, setup)
+                            .iter()
+                            .filter_map(|end| existing_output(&dir, &base, end, &source.path))
+                            .collect()
+                    };
+                    out.extend(there.iter().map(|p| p.display().to_string()));
                 }
                 if let Some(path) = existing_output(&dir, &base, "provenance.json", &source.path) {
                     out.push(path.display().to_string());
@@ -378,6 +359,9 @@ pub(crate) fn preprocessing(source: &SourceFile) -> Vec<String> {
     }
     if source.even_out_volume {
         out.push("even_out_volume".to_string());
+    }
+    if let Some(step) = source.read_as.and_then(kalamu_core::TextReading::step) {
+        out.push(step.to_string());
     }
     out
 }

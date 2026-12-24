@@ -248,4 +248,7 @@ fn reload(app: &AppHandle, changed: Changed) {
     {
         *lock(&state.questions) = fresh;
     }
+    if changed.kept {
+        crate::database::kept_changed(app);
+    }
 }

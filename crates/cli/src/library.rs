@@ -312,25 +312,9 @@ pub async fn sources(
         ));
     };
     for warning in &document.warnings {
-        out.say(
-            format!(
-                "{}: warning, {}",
-                document.source.file_name,
-                warning_kind(warning)
-            ),
-            json!({ "event": "warning", "file": document.source.file_name, "warning": warning }),
-        );
+        crate::commands::say_warning(&document.source.file_name, warning, out);
     }
     Ok(Some(vec![document.source]))
-}
-
-/// A warning's kind in words, as `run` says a file's.
-fn warning_kind(warning: &kalamu_core::InputWarning) -> String {
-    let value = serde_json::to_value(&warning.kind).unwrap_or_default();
-    value["kind"]
-        .as_str()
-        .unwrap_or("warning")
-        .replace('_', " ")
 }
 
 /// A library's refusal as the command line says it.

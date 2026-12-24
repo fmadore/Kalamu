@@ -576,6 +576,93 @@ async fn a_handed_export_is_recorded_in_the_apps_own_list() {
     assert!(host.exports.wrote(&f.dir.path().join("spent.csv")));
 }
 
+/// A project kept on this computer by a handed command, or no longer, is told to the app, whose
+/// Settings says which one holds a copy back from the second place; a command that only reads
+/// tells it nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_project_kept_here_by_a_handed_command_is_told_to_the_app() {
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    for (args, told) in [
+        (vec!["projects", "new", "Interviews"], false),
+        (vec!["projects", "show", "interviews"], false),
+        (vec!["projects", "keep", "interviews"], true),
+        (vec!["projects", "lift-lock", "interviews"], true),
+        (vec!["projects", "delete", "interviews"], true),
+    ] {
+        host.changes.lock().unwrap().clear();
+        let (_, err, code) =
+            send_command(endpoint.port, &endpoint.token, &args, f.dir.path()).await;
+        assert_eq!(code, Some(0), "{args:?}: {err}");
+        let kept = Changed {
+            kept: true,
+            ..Changed::default()
+        };
+        let expected = if told { vec![kept] } else { Vec::new() };
+        assert_eq!(*host.changes.lock().unwrap(), expected, "{args:?}");
+    }
+}
+
+/// `delete` handed to the app takes the job's text out of the index the app searches.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_job_deleted_by_a_handed_command_leaves_the_apps_search_index() {
+    let (f, _server, engine, _host) = start_live_with_host(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let work = f.dir.path().to_path_buf();
+    let pdf = kalamu_media::sample_pdf(&[(595.0, 842.0)], false);
+    std::fs::write(work.join("letter.pdf"), pdf).unwrap();
+    let handed = async |args: &[&str]| {
+        let (_, err, code) = send_command(endpoint.port, &endpoint.token, args, &work).await;
+        assert_eq!(code, Some(0), "{args:?}: {err}");
+    };
+    handed(&["run", "--pipeline", "letters", "letter.pdf", "--out", "out"]).await;
+    let job = engine.jobs().unwrap()[0].id;
+    let id = job.to_string();
+    handed(&["projects", "new", "Letters"]).await;
+    handed(&["projects", "link", "letters", &id]).await;
+    handed(&["projects", "search", "letters", "engine"]).await;
+    assert_eq!(super::project_search::indexed(&f.data()), [job]);
+    handed(&["delete", &id, "--yes"]).await;
+    assert!(super::project_search::indexed(&f.data()).is_empty());
+}
+
+/// A project kept on this computer from a terminal, or a job tied to one that is, stops the job
+/// the app is running on its files, which would have gone on sending them.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_handed_command_that_keeps_a_project_pauses_the_apps_running_job() {
+    let (f, _server, engine, _host) = start_live_with_host(Duration::from_millis(100)).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let work = f.dir.path().to_path_buf();
+    let handed = async |args: &[&str]| {
+        let (_, err, code) = send_command(endpoint.port, &endpoint.token, args, &work).await;
+        assert_eq!(code, Some(0), "{args:?}: {err}");
+    };
+    handed(&["projects", "new", "Letters"]).await;
+    for (name, pages, link_first) in [("a.pdf", 60, true), ("b.pdf", 61, false)] {
+        let pdf = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        std::fs::write(work.join(name), pdf).unwrap();
+        let args = ["run", "--pipeline", "letters", name, "--out", "out"];
+        let run = send_command(endpoint.port, &endpoint.token, &args, &work);
+        let keep = async {
+            let job = loop {
+                let jobs = engine.jobs().unwrap();
+                match jobs.iter().find(|j| j.status == JobStatus::Running) {
+                    Some(job) => break job.id.to_string(),
+                    None => tokio::time::sleep(Duration::from_millis(5)).await,
+                }
+            };
+            if link_first {
+                handed(&["projects", "link", "letters", &job]).await;
+                handed(&["projects", "keep", "letters"]).await;
+            } else {
+                handed(&["projects", "link", "letters", &job]).await;
+            }
+        };
+        let ((_, _, code), ()) = tokio::join!(run, keep);
+        assert_eq!(code, Some(Code::Paused.number()), "{name}");
+    }
+}
+
 /// `copies second-place` handed to the app tells it what became of the copy, and that the place
 /// was given up: Settings in the open window would otherwise show the launch's answer.
 #[tokio::test(flavor = "multi_thread")]

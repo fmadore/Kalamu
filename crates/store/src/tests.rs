@@ -57,6 +57,8 @@ fn job() -> Job {
             pages: Vec::new(),
             prepared: Vec::new(),
             origin_sha256: None,
+            origin_path: None,
+            read_as: None,
         }],
         setups: vec![Setup {
             id: SetupId::new(),
@@ -363,6 +365,23 @@ fn a_renamed_job_keeps_everything_else() -> Result<(), StoreError> {
     assert_eq!(listed[0].pieces_finished, 1);
     assert!(matches!(
         store.rename_job(JobId::new(), "x"),
+        Err(StoreError::NotFound)
+    ));
+
+    // The same for where its files go and how they are named.
+    let output = OutputSettings {
+        labelled: true,
+        numbered: Some(2),
+        ..job.output.clone()
+    };
+    store.set_job_output(job.id, &output)?;
+    let settled = store.job(job.id)?;
+    assert_eq!(settled.output, output);
+    assert_eq!(settled.name, renamed.name);
+    assert_eq!(settled.setups, job.setups);
+    assert_eq!(store.list_jobs()?[0].pieces_finished, 1);
+    assert!(matches!(
+        store.set_job_output(JobId::new(), &output),
         Err(StoreError::NotFound)
     ));
     Ok(())
@@ -803,6 +822,7 @@ fn batches_are_kept_with_their_job_and_survive_startup() -> Result<(), StoreErro
         cleanup: None,
         uploaded: Vec::new(),
         requests_file: None,
+        estimate_usd: None,
     };
     store.put_batch(&batch)?;
     batch.remote_id = Some("batches/123".into());
@@ -837,6 +857,7 @@ fn ended_batch(job: &Job, id: &str, cleanup: Option<BatchCleanup>) -> BatchRecor
         cleanup,
         uploaded: Vec::new(),
         requests_file: None,
+        estimate_usd: None,
     }
 }
 

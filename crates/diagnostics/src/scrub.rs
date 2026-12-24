@@ -56,8 +56,11 @@ const KEY_LABELS: &[&str] = &[
     "authorization:",
 ];
 
-/// The fields a log line could carry text in: what a document says, a prompt, an answer.
+/// The fields a log line could carry text in: what a document says, its title, a prompt, an
+/// answer. An identifier standing there is kept.
 const TEXT_FIELDS: &[&str] = &[
+    "document",
+    "stretch",
     "text",
     "answer",
     "body",
@@ -294,8 +297,13 @@ fn text_fields(line: &str) -> String {
                 {
                     let value_from = label_end + 1;
                     let value_len = field_value_len(&line[value_from..]);
+                    let value = &line[value_from..value_from + value_len];
                     out.push_str(&line[i..value_from]);
-                    out.push_str(LEFT_OUT);
+                    out.push_str(if is_identifier(value) {
+                        value
+                    } else {
+                        LEFT_OUT
+                    });
                     i = value_from + value_len;
                     continue 'outer;
                 }
@@ -308,6 +316,16 @@ fn text_fields(line: &str) -> String {
         i += c.len_utf8();
     }
     out
+}
+
+/// Whether `value` is an identifier Kalamu gave (a job's, a document's), which says nothing of
+/// what it names.
+fn is_identifier(value: &str) -> bool {
+    value.len() == 36
+        && value.char_indices().all(|(i, c)| match i {
+            8 | 13 | 18 | 23 => c == '-',
+            _ => c.is_ascii_hexdigit(),
+        })
 }
 
 /// The length of a field's value: a quoted one to its closing mark, any other to the next

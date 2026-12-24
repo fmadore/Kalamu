@@ -280,6 +280,7 @@
     "allow-export-replacement-table",
     "allow-pseudonymised-document",
     "allow-pseudonym-leave-as-written",
+    "allow-pseudonym-replace-too",
     "allow-export-pseudonymised",
     "allow-project-search",
     "allow-rebuild-search-index",

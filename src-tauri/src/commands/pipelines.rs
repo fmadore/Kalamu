@@ -11,10 +11,21 @@ pub fn list_pipelines(state: State<'_, AppState>) -> Vec<Pipeline> {
     crate::lock(&state.pipelines).list()
 }
 
+/// Saves a pipeline under its name. A name already used is refused (`prompt.pipeline_taken`)
+/// unless `replace`, which the interface passes once the researcher has agreed.
 #[tauri::command]
-pub async fn save_pipeline(app: tauri::AppHandle, pipeline: Pipeline) -> CmdResult<Pipeline> {
+pub async fn save_pipeline(
+    app: tauri::AppHandle,
+    pipeline: Pipeline,
+    replace: bool,
+) -> CmdResult<Pipeline> {
     super::with_state(app, move |state| {
-        Ok(crate::lock(&state.pipelines).save(pipeline)?)
+        let mut pipelines = crate::lock(&state.pipelines);
+        Ok(if replace {
+            pipelines.replace(pipeline)
+        } else {
+            pipelines.save(pipeline)
+        }?)
     })
     .await
 }

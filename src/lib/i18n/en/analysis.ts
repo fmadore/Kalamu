@@ -61,8 +61,8 @@ export const interview = {
 		'Include a counter-reading pass (looks for tensions, counter-examples and silences against each theme)',
 	pseudonymisedTitle: 'Analyse this pseudonymised copy',
 	quasiIdentifiersTitle: 'Check for indirect identifiers',
-	pseudonymisedLede:
-		'Kalamu sends only the pseudonymised text copy shown here (without the original file path or replaced names). Replaced tokens stay as [Person 1], [Place 1], etc.'
+	pseudonymisedLede: (name: string) =>
+		`Kalamu sends only the copy you have just read, under the name “${name}”: never the original file’s name or place, nor a name you replaced. The answers speak of Person 1, Town 1 and so on.`
 };
 
 /** "Which of these speak of my question?": a project's documents read against one question,

@@ -25,8 +25,10 @@
 	const ceiling = $derived(parseCeilingInCurrency(typed, exchangeRate()));
 	const codeLabel = currencyLabel();
 	const spent = $derived(hold.spent_usd);
+	/** What other jobs' batches still out will cost, when the month's ceiling is reached with it. */
+	const batches = $derived((hold.kind === 'month' && hold.batches_usd) || 0);
 	/** A ceiling that would stop the job again at once. */
-	const tooLow = $derived(ceiling !== null && ceiling <= spent);
+	const tooLow = $derived(ceiling !== null && ceiling <= spent + batches);
 
 	async function resume(next: number | null) {
 		await api.setJobCeiling(jobId, next);
@@ -67,7 +69,15 @@
 	</div>
 {:else if hold.kind === 'month'}
 	<div class="banner hold" role="status">
-		<p>{m.spending.monthNotice(formatUsd(hold.limit_usd), formatUsd(spent))}</p>
+		<p>
+			{batches
+				? m.spending.monthWithBatchesNotice(
+						formatUsd(hold.limit_usd),
+						formatUsd(spent),
+						formatUsd(batches)
+					)
+				: m.spending.monthNotice(formatUsd(hold.limit_usd), formatUsd(spent))}
+		</p>
 		<form
 			class="again"
 			onsubmit={(e) => {
@@ -86,7 +96,13 @@
 				{m.spending.resumeWithoutMonth}
 			</button>
 		</form>
-		{#if tooLow}<p class="small">{m.spending.monthCeilingAbove(formatUsd(spent))}</p>{/if}
+		{#if tooLow}
+			<p class="small">
+				{batches
+					? m.spending.monthCeilingAboveBatches(formatUsd(spent + batches))
+					: m.spending.monthCeilingAbove(formatUsd(spent))}
+			</p>
+		{/if}
 	</div>
 {:else}
 	<p class="banner" role="status">

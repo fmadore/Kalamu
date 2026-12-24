@@ -33,8 +33,9 @@ qui conviennent à la tâche.
 
 Les fichiers se trouvent à côté de vos originaux, ou dans un dossier choisi dans Nouveau traitement, et
 portent le nom de l’original : `lettre.txt` pour `lettre.pdf`. Quand un autre traitement conservé écrit déjà
-des fichiers pour le même original, les nouveaux portent aussi le nom de leur modèle, comme
-`lettre.lightonocr-3-1b.txt` : aucun ne remplace l’autre. Si ce nom est pris lui aussi, un numéro le suit.
+des fichiers pour le même original, ou quand vous avez vous-même un fichier de ce nom, les nouveaux portent
+aussi le nom de leur modèle, comme `lettre.lightonocr-3-1b.txt` : rien n’est remplacé. Si ce nom est pris lui
+aussi, un numéro le suit.
 
 Si un fichier ne peut pas être écrit (des sous-titres pour une transcription sans horodatage, un dossier
 inaccessible), le traitement se termine *Terminé avec des erreurs*, et sa page donne la raison sous

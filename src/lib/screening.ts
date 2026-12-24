@@ -10,6 +10,7 @@ import type { Estimate } from './bindings/Estimate.js';
 import type { Catalog } from './bindings/Catalog.js';
 import { modelNameOf } from './catalogText.js';
 import { choiceLabel, fieldLabel, listNames, localiseFields, type Messages } from './i18n/index.js';
+import { offeredName } from './paths.js';
 import { raiseContext, withRaise } from './servers.js';
 
 /** The ready-made prompt that reads a document against the researcher's question. */
@@ -105,14 +106,10 @@ export function answeredDocuments(groups: ChoiceAnswers[], key: string): Set<str
 	);
 }
 
-/** The name an analysis's table is offered under: the project's and the job's, without what
- * Windows or macOS refuse in a file name, and not too long to read in the save dialog. */
+/** The name an analysis's table is offered under: the project's and the job's, not too long to
+ * read in the save dialog. */
 export function tableName(project: string, group: ChoiceAnswers): string {
-	return `${project} - ${group.job_name}`
-		.replace(/[<>:"/\\|?*\p{Cc}]/gu, ' ')
-		.replace(/\s+/g, ' ')
-		.slice(0, 80)
-		.replace(/[\s.]+$/, '');
+	return offeredName(offeredName(`${project} - ${group.job_name}`).slice(0, 80));
 }
 
 /** What a row of the table shows under a document's title while it is filtered by an answer:

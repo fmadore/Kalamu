@@ -15,9 +15,9 @@ fn described(doc: &mut ExportDocument) {
     use DescriptionField as F;
     doc.provenance.documents = vec![ProvenanceDocument {
         project_id: kalamu_core::ProjectId(uuid_nil()),
-        project_name: "Archives".into(),
+        project_name: Some("Archives".into()),
         document_id: kalamu_core::DocumentId(uuid_nil()),
-        title: "Letter to the Governor & his cabinet".into(),
+        title: Some("Letter to the Governor & his cabinet".into()),
         kept_here: None,
         citation_key: Some("diallo1957".into()),
         description: [

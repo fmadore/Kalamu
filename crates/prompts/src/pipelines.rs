@@ -75,16 +75,41 @@ impl PipelineLibrary {
         self.0.get(id).map(Pipeline::current)
     }
 
-    /// Saves a pipeline under its id, or a new one. Saving under a name already used replaces
-    /// that pipeline, as saving a file under its name would.
+    /// The pipeline saved under `name`, ignoring case and the spaces around it.
+    pub fn named(&self, name: &str) -> Option<Pipeline> {
+        self.0.named(name).cloned().map(Pipeline::current)
+    }
+
+    /// Saves a pipeline under its id, or a new one. A name another pipeline has is refused, as
+    /// saving a file under a name already used asks first: [`PipelineLibrary::replace`] saves
+    /// over it once the researcher has agreed.
     pub fn save(&mut self, mut pipeline: Pipeline) -> Result<Pipeline, PromptError> {
         pipeline.name = pipeline.name.trim().to_string();
         if pipeline.name.is_empty() || pipeline.setups.is_empty() {
             return Err(PromptError::IncompletePipeline);
         }
+        if let Some(other) = self.0.named(&pipeline.name).filter(|p| p.id != pipeline.id) {
+            return Err(PromptError::PipelineTaken(other.name.clone()));
+        }
         pipeline.id = self.0.id_for(&pipeline)?;
         pipeline.updated_at = Timestamp::now();
         self.0.put(pipeline)
+    }
+
+    /// Saves a pipeline over the one that has its name, once the researcher has agreed, or as a
+    /// new one when none does.
+    pub fn replace(&mut self, mut pipeline: Pipeline) -> Result<Pipeline, PromptError> {
+        pipeline.id = self
+            .0
+            .named(&pipeline.name)
+            .map(|p| p.id.clone())
+            .unwrap_or_default();
+        self.save(pipeline)
+    }
+
+    /// `name`, or `name (2)`, `name (3)`… when it is taken: an import never replaces a pipeline.
+    pub(crate) fn free_name(&self, name: &str) -> String {
+        self.0.free_name(name)
     }
 
     pub fn delete(&mut self, id: &str) -> Result<(), PromptError> {
@@ -121,15 +146,25 @@ mod tests {
     }
 
     #[test]
-    fn pipelines_are_saved_listed_replaced_by_name_and_deleted() {
+    fn pipelines_are_saved_listed_replaced_when_asked_and_deleted() {
         let dir = tempfile::tempdir().unwrap();
         let mut library = PipelineLibrary::open(dir.path()).unwrap();
         let first = library.save(pipeline("Press, people and places")).unwrap();
         library.save(pipeline("Archives")).unwrap();
-        let again = library
-            .save(pipeline(" press, PEOPLE and places "))
-            .unwrap();
-        assert_eq!(again.id, first.id, "the same name replaces the pipeline");
+        let again = pipeline(" press, PEOPLE and places ");
+        assert!(
+            matches!(
+                library.save(again.clone()),
+                Err(PromptError::PipelineTaken(name)) if name == "Press, people and places"
+            ),
+            "a name already used is not replaced without a word"
+        );
+        let mut renamed = library.save(pipeline("Letters")).unwrap();
+        renamed.name = "Archives".into();
+        assert!(library.save(renamed.clone()).is_err(), "nor by renaming");
+        library.delete(&renamed.id).unwrap();
+        let again = library.replace(again).unwrap();
+        assert_eq!(again.id, first.id, "replaced once asked");
         let reopened = PipelineLibrary::open(dir.path()).unwrap();
         let names: Vec<_> = reopened.list().into_iter().map(|p| p.name).collect();
         assert_eq!(names, ["Archives", "press, PEOPLE and places"]);

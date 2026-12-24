@@ -62,7 +62,8 @@ impl Engine {
             return Ok(None);
         };
         let checked = corrections.iter().any(|c| c.reviewed);
-        let text = match self.own_text(source) {
+        // The text the analysis quoted from, whose places its passages are.
+        let text = match kalamu_media::TextSource::of_job(source).and_then(|t| t.text()) {
             Ok(text) => text,
             Err(e) => {
                 tracing::warn!(source = %source.file_name, error = %e, "text missing for QDA export");

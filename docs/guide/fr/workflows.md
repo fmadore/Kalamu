@@ -40,7 +40,8 @@ En bas de Nouveau traitement, **Enregistrer comme configuration** garde sous un 
 formulaire : la tâche, le ou les modèles, le prompt, les langues, les retours à la ligne, les
 formats, le dossier des résultats. Les fichiers n’en font pas partie. Les configurations
 enregistrées apparaissent en haut de Nouveau traitement, sous **Partir d’une configuration** : un
-clic remplit le formulaire, et vous ajoutez le lot de fichiers suivant.
+clic remplit le formulaire, et vous ajoutez le lot de fichiers suivant. Pour en changer une,
+enregistrez les nouveaux réglages sous son nom : Kalamu demande avant de la remplacer.
 
 Exportez-en une pour la citer ou la transmettre à un collègue. Kalamu écrit deux fichiers :
 

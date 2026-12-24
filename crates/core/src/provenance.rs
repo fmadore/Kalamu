@@ -254,9 +254,15 @@ fn is_zero(n: &u32) -> bool {
 #[ts(export)]
 pub struct ProvenanceDocument {
     pub project_id: ProjectId,
-    pub project_name: String,
+    /// Absent, like the title, the citation key and the description, for a result read from a
+    /// pseudonymised copy ([`ProvenanceDocument::unnamed`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub project_name: Option<String>,
     pub document_id: DocumentId,
-    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub title: Option<String>,
     /// Since when its project is kept on this computer (#282), when it is: its documents are
     /// read only by engines on this computer from then on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -270,6 +276,20 @@ pub struct ProvenanceDocument {
     /// project's. Supplied by the researcher, never by a model.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub description: BTreeMap<DescriptionField, ProvenanceDescribed>,
+}
+
+impl ProvenanceDocument {
+    /// The document without anything that could name the person it is about, for a result read
+    /// from a pseudonymised copy: its ids alone, which only this computer's Kalamu can follow.
+    pub fn unnamed(self) -> Self {
+        Self {
+            project_name: None,
+            title: None,
+            citation_key: None,
+            description: BTreeMap::new(),
+            ..self
+        }
+    }
 }
 
 /// A part of a source's description, and where it came from.
@@ -514,6 +534,11 @@ pub struct ProvenanceSource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub read_at: Option<Timestamp>,
+    /// The text read is a pseudonymised copy, or was read from one: names replaced by the
+    /// project's dictionary. The original is then named nowhere in this file.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub pseudonymised: bool,
     /// For text frozen from an earlier result: which result, and how much of it the researcher
     /// had checked when it was frozen. `sha256` above is the frozen text's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -564,8 +589,10 @@ pub struct ProvenanceDerived {
     pub setup_id: crate::SetupId,
     pub source_id: crate::SourceId,
     pub task: Task,
-    /// The original the earlier result was read from.
-    pub original_path: String,
+    /// The original the earlier result was read from; absent for a pseudonymised copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub original_path: Option<String>,
     pub frozen_at: Timestamp,
     /// Pieces in the frozen text, and how many the researcher had reviewed or corrected.
     pub pieces: u32,

@@ -7,9 +7,10 @@ use std::sync::Arc;
 use crate::{
     AnswerTiming, BatchRecord, CacheKey, Charge, Correction, DocumentUnit, DrawnRegion,
     FrozenReference, Job, JobHold, JobId, JobLimits, JobProgress, JobSources, JobStatus, JobStore,
-    JobSummary, OutdatedFiles, PassageProposal, PieceState, PreparedPage, ProviderId,
-    PrunedResults, ReadingEffect, RegionReading, RunId, SetupId, Snapshot, SourceId, SpeakerNames,
-    SpendingLine, StepProgress, StoreError, StoredResult, Task, UnitId, UnreadableJob, WorkflowRun,
+    JobSummary, OutdatedFiles, OutputSettings, PassageProposal, PieceState, PreparedPage,
+    ProviderId, PrunedResults, ReadingEffect, RegionReading, RunId, SetupId, Snapshot, SourceId,
+    SpeakerNames, SpendingLine, StepProgress, StoreError, StoredResult, Task, UnitId,
+    UnreadableJob, WorkflowRun,
 };
 
 /// Told each call's method before it is made; an error is the call's answer, and the store
@@ -58,6 +59,7 @@ passed_on! {
     fn job_sources() -> Vec<JobSources>;
     fn set_job_status(id: JobId, status: JobStatus) -> ();
     fn rename_job(id: JobId, name: &str) -> ();
+    fn set_job_output(id: JobId, output: &OutputSettings) -> ();
     fn delete_job(id: JobId) -> ();
     fn delete_jobs(ids: &[JobId]) -> ();
     fn mark_running_as_interrupted() -> Vec<JobId>;

@@ -54,11 +54,44 @@ Error rates are Kalamu's own, on small samples: try a few of your pages or minut
 
 Everything above is also in `kalamu-cli`. The [guide](https://kalamu.frederickmadore.com/guide/)
 explains each feature in English and French, and the
-[privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 23 December 2026) says what
+[privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 24 December 2026) says what
 each sends and keeps: a glossary's terms go to the translation's provider with the page, and the
 new models are downloaded from Hugging Face.
 
 ## Changed and fixed
+
+### Faults found by an audit
+
+Earlier versions have them too
+([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-24-faults-an-audit-found.md)).
+
+- **A pseudonymised copy no longer carries the person's name**: it was sent, and its results
+  written, under the document's own title or file name. The copy now also replaces names cut by a
+  hyphen at a line's end or touched by a note's number, and lists the surnames and first names left
+  standing alone, with a button to replace each.
+- **A cell typed just before *Mark as reviewed*** is kept. It was lost, though it stayed on screen.
+- **A file of your own is never replaced by a result.** A `letter.txt` you had written beside
+  `letter.pdf` was replaced by the first job that wrote text there. The job now writes beside it,
+  under its model's name.
+- **A new question set, export profile, workflow or pipeline** no longer takes the place of one of
+  the same name: it is numbered, and for a pipeline Kalamu asks first.
+- **Text files saved by older Windows programs** keep their accents, and **Word files** are read with
+  their notes, text boxes and no-break hyphens. Files that held none of these read as before, so
+  nothing is paid for again.
+- **The spending ceiling holds in the cheaper mode**: a job sends what the ceiling leaves room for,
+  and the rest once that is back. The month's ceiling counts the batches every job has out.
+- **Keep on this computer stops a job that is already sending** the project's files, and the
+  preparation of its search by meaning. Both went on to their end.
+- **A text or a recording changed while its job runs** is refused, no longer sent as the file you
+  added.
+- **Logs and the diagnostics file** can no longer hold a document's title or words from it.
+- **What you delete leaves the search**: a job deleted with `kalamu-cli` at once, and the vectors of
+  a picture or a recording with its document.
+- **Project files are checked more closely** before they are opened: update before you open one
+  that someone else sent you. A project opened on another computer writes its results in its own
+  folder when the one it wrote in is not there.
+
+### Also
 
 - **The Microsoft Store package** declares `kalamu-cli` as an alias of the app, not as a hidden
   second application, which the Store refused

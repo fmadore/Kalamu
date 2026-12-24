@@ -11,7 +11,7 @@ avant de payer la lecture d’un seul.
 
 ## Écrire vos questions
 
-Les questions sont gardées dans un **jeu de questions**, à reprendre d’un traitement à l’autre. Ouvrez **Prompts**, puis l’onglet **Jeux de questions**, et cliquez sur **Nouveau jeu de questions**.
+Les questions sont gardées dans un **jeu de questions**, à reprendre d’un traitement à l’autre. Ouvrez **Prompts**, puis l’onglet **Jeux de questions**, et cliquez sur **Nouveau jeu de questions**. Un nouveau jeu n’en remplace jamais un autre : si son nom est pris, un numéro le suit, comme dans *Mes questions (2)*.
 
 ![Onglet Prompts › Jeux de questions montrant un jeu enregistré avec son nom, sa description et ses questions fermées](../images/fr/quick-decision-questions.png)
 *Un jeu de questions : son nom, et les questions qu’il pose.*

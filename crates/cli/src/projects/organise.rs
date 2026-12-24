@@ -19,6 +19,14 @@ fn rewrite(ctx: &Ctx, sources: &[(JobId, SourceId)]) {
     shared::rewrite_provenance(&ctx.shell.engine, sources);
 }
 
+/// The vectors of documents that are gone removed, as the app removes them.
+fn forget_vectors(ctx: &Ctx) {
+    match super::search::open_search(ctx.shell) {
+        Ok(search) => kalamu_shell::search::forget_deleted_documents(&search),
+        Err(e) => tracing::warn!(error = %e, "deleted documents' vectors not removed"),
+    }
+}
+
 /// A project in a line: what it holds, and whether it is kept here or archived.
 fn project_line(p: &Project, documents: u32, jobs: u32) -> String {
     let mut marks = String::new();
@@ -112,7 +120,8 @@ pub fn show(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
     out.note(format!("  jobs       {}", view.jobs.len()));
     if view.copied_originals > 0 {
         out.note(format!(
-            "  {} original files copied in when it was opened, removed if it is deleted",
+            "  {} files in its own folder (originals copied in when it was opened, results written \
+             there), removed if it is deleted",
             view.copied_originals
         ));
     }
@@ -173,10 +182,11 @@ pub fn archive(ctx: &Ctx, asked: &str, archived: bool, out: Out) -> Result<Code,
 /// Keeps a project on this computer, or lifts that, as its page's switch does (#282): nothing
 /// is sent or read again, and the provenance of its results already written says it. The
 /// engine then refuses work on its documents that would leave the computer, for jobs already
-/// tied to it too (`run`, `resume`: exit 5).
+/// tied to it too (`run`, `resume`: exit 5), and a job the open app is running on them is paused.
 pub fn keep(ctx: &Ctx, asked: &str, kept: bool, out: Out) -> Result<Code, CliError> {
     let p = find::project(ctx, asked)?;
     let project = ctx.projects.set_kept_here(p.id, kept).map_err(refused)?;
+    ctx.shell.engine.pause_kept_jobs();
     rewrite(ctx, &ctx.projects.sources_of(p.id, None).map_err(refused)?);
     said(
         out,
@@ -190,12 +200,13 @@ pub fn keep(ctx: &Ctx, asked: &str, kept: bool, out: Out) -> Result<Code, CliErr
     Ok(Code::Done)
 }
 
-/// Deletes a project's rows, then the originals Kalamu copied into its data folder when it was
-/// opened from a file: only its own folder there.
+/// Deletes a project's rows, then the folder of its own in Kalamu's data folder: the originals
+/// copied there when it was opened from a file, and the results written there.
 pub fn delete(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
     let p = find::project(ctx, asked)?;
     let sources = ctx.projects.sources_of(p.id, None).map_err(refused)?;
     ctx.projects.delete(p.id).map_err(refused)?;
+    forget_vectors(ctx);
     let places = shared::places(&ctx.shell.data);
     let left = shared::remove_copied_originals(ctx.archive.as_ref(), p.id, &places);
     rewrite(ctx, &sources);
@@ -205,7 +216,7 @@ pub fn delete(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
     );
     if left > 0 {
         out.note(
-            "Some copied-in originals could not be removed: Kalamu tries again at its next launch.",
+            "Some files of its own folder could not be removed: Kalamu tries again at its next launch.",
         );
     }
     Ok(Code::Done)
@@ -228,11 +239,8 @@ pub fn add(
     for (path, inspected) in absolute.iter().zip(ctx.shell.engine.inspect(&absolute)) {
         let (source, warnings) = inspected
             .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", path.display())))?;
-        for warning in warnings {
-            out.say(
-                format!("{}: warning", source.file_name),
-                json!({ "event": "warning", "file": source.file_name, "warning": warning }),
-            );
+        for warning in &warnings {
+            crate::commands::say_warning(&source.file_name, warning, out);
         }
         sources.push(source);
     }
@@ -241,6 +249,7 @@ pub fn add(
         .projects
         .add_documents(view.project.id, sources, collection)
         .map_err(refused)?;
+    ctx.shell.engine.pause_kept_jobs();
     for (id, name) in ids.iter().zip(names) {
         out.say(
             format!("added {}  {name}", short(id)),
@@ -336,6 +345,7 @@ pub fn delete_documents(
     ctx.projects
         .delete_documents(project, &ids)
         .map_err(refused)?;
+    forget_vectors(ctx);
     rewrite(ctx, &sources);
     for id in ids {
         out.say(
@@ -353,6 +363,7 @@ pub fn merge(ctx: &Ctx, asked: &str, from: &str, into: &str, out: Out) -> Result
     ctx.projects
         .merge_documents(project, from, into)
         .map_err(refused)?;
+    forget_vectors(ctx);
     rewrite(
         ctx,
         &ctx.projects

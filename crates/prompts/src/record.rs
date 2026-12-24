@@ -317,17 +317,7 @@ impl PipelineLibrary {
     ) -> Result<Pipeline, PromptError> {
         let mut pipeline = PipelineFile::parse(json)?.into_pipeline(prompts)?;
         // Never replace a pipeline of the same name.
-        let taken = |name: &str| {
-            self.list()
-                .iter()
-                .any(|p| p.name.to_lowercase() == name.to_lowercase())
-        };
-        let base = pipeline.name.trim().to_string();
-        let mut n = 2;
-        while taken(&pipeline.name) {
-            pipeline.name = format!("{base} ({n})");
-            n += 1;
-        }
+        pipeline.name = self.free_name(&pipeline.name);
         self.save(pipeline)
     }
 }

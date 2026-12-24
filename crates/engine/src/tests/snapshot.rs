@@ -211,6 +211,20 @@ async fn a_corrected_text_is_read_without_being_frozen() {
         f.engine.own_text(&scan),
         Err(EngineError::NotText)
     ));
+    // A text file has, as it was added: one changed since is refused, as a job of it is.
+    let notes = f.dir.path().join("notes.txt");
+    std::fs::write(&notes, "Cher Moussa").unwrap_or_else(|e| panic!("{e}"));
+    let mut added = kalamu_media::inspect(&notes, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        f.engine.own_text(&added).ok().as_deref(),
+        Some("Cher Moussa")
+    );
+    std::fs::write(&notes, "Autre texte").unwrap_or_else(|e| panic!("{e}"));
+    added.modified_ms = None;
+    assert!(matches!(
+        f.engine.own_text(&added),
+        Err(EngineError::Media(kalamu_media::MediaError::Changed))
+    ));
 }
 
 #[tokio::test]
@@ -334,6 +348,15 @@ async fn a_frozen_text_cut_short_is_written_again_from_the_store() {
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(std::fs::read(&path).unwrap_or_default(), whole);
 
+    // A record that names another frozen text's file never has it written over with its own.
+    let others = path.with_file_name(format!("{}.txt", "a".repeat(64)));
+    std::fs::write(&others, b"another text").unwrap_or_else(|e| panic!("{e}"));
+    let mut elsewhere = sources.clone();
+    elsewhere[0].path = others.display().to_string();
+    let read = analysis_of(&f, elsewhere);
+    assert_ne!(f.run(read.id).await, JobStatus::Completed);
+    assert_eq!(std::fs::read(&others).unwrap_or_default(), b"another text");
+
     // Corrected since: the store no longer gives the text frozen, so nothing is written under
     // its fingerprint and the job that reads it is refused as before.
     correct(&f, &extraction, 0, "Une autre lecture.");
@@ -341,4 +364,47 @@ async fn a_frozen_text_cut_short_is_written_again_from_the_store() {
     let later = analysis_of(&f, sources);
     assert_ne!(f.run(later.id).await, JobStatus::Completed);
     assert_eq!(std::fs::read(&path).unwrap_or_default(), b"cut");
+}
+
+/// A text read from a pseudonymised copy (#214), its translation here, names the original no
+/// more than the copy does, in its own name or in the provenance of what is read from it, and
+/// its results still go beside the researcher's file.
+#[tokio::test]
+async fn a_text_read_from_a_pseudonymised_copy_names_the_original_no_more_than_the_copy() {
+    let t = super::subtitles::subtitles();
+    let original = t.dir.path().join("mtraore_1998.txt");
+    std::fs::write(&original, "Moussa Traoré kept the group's book.")
+        .unwrap_or_else(|e| panic!("{e}"));
+    let original = kalamu_media::inspect(&original, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(!original.pseudonymised());
+    let copy = t
+        .engine
+        .snapshot_pseudonymised_own(
+            &original,
+            "Person 1-pseudonymised.txt".into(),
+            "Person 1 kept the group's book.".into(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(copy.original_path(), original.path);
+    let mut read = vec![copy];
+    for _ in 0..2 {
+        let job = t.translation(read);
+        assert_eq!(t.run(job.id).await, JobStatus::Completed);
+        read = t
+            .engine
+            .snapshot(job.id, job.setups[0].id)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(read[0].pseudonymised());
+        assert!(read[0].file_name.starts_with("Person 1"), "{read:?}");
+        assert_eq!(read[0].original_path(), original.path);
+        let written = t
+            .engine
+            .export(job.id, job.setups[0].id, job.sources[0].id)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(written.iter().any(|w| w.ends_with(".provenance.json")));
+        for file in written {
+            let holds = std::fs::read_to_string(&file).unwrap_or_default();
+            assert!(!holds.contains("traore"), "{file}: {holds}");
+        }
+    }
 }

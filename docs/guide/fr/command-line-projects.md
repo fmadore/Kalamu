@@ -101,7 +101,8 @@ kalamu-cli projects lift-lock entretiens
 `keep` fait ce que fait **Garder sur cet ordinateur**
 ([Projets](projects.md#garder-un-projet-sur-cet-ordinateur)) : désormais, les documents du projet ne
 sont lus que par des moteurs de cet ordinateur, et chaque commande refuse le travail qui les
-enverrait ailleurs (code `5`), y compris pour les traitements déjà liés. Rien n’est envoyé ni relu ;
+enverrait ailleurs (code `5`), y compris pour les traitements déjà liés. Un traitement que
+l’application ouverte exécute sur eux se met en pause. Rien n’est envoyé ni relu ;
 le `provenance.json` de ses résultats déjà écrits est réécrit pour le dire. `lift-lock` fait ce que
 fait **Lever le verrou**.
 
@@ -516,6 +517,7 @@ kalamu-cli projects pseudonyms entretiens suggest Personne                      
 kalamu-cli projects pseudonyms entretiens set "Moussa Traoré" "Personne 3"      # --none : retirer le remplacement
 kalamu-cli projects pseudonyms entretiens copy "Entretien 3"                    # le texte de la copie
 kalamu-cli projects pseudonyms entretiens copy "Entretien 3" --names            # chaque nom trouvé, numéroté
+kalamu-cli projects pseudonyms entretiens also "Moussa Traoré" "Traoré"         # Remplacer par Personne 3, le nom de famille seul aussi
 kalamu-cli projects pseudonyms entretiens leave "Entretien 3" 4                 # le nom 4 laissé tel quel ; --undo
 kalamu-cli projects pseudonyms entretiens export "Entretien 3" "Entretien 3 (pseudonymisé).txt"
 kalamu-cli projects pseudonyms entretiens table "Table des remplacements entretiens.xlsx"
@@ -528,7 +530,11 @@ kalamu-cli projects pseudonyms entretiens table "Table des remplacements entreti
   le projet lit le document (le résultat retenu, vos corrections et les noms des locuteurs compris),
   affichée, et jamais enregistrée. Un document lu plusieurs fois sans résultat retenu est refusé
   jusqu’à ce que vous en choisissiez un (`projects prefer`). `--names` liste chaque nom trouvé avec
-  son numéro, sa place et ce qui le remplace.
+  son numéro, sa place et ce qui le remplace. Viennent ensuite, dans les deux cas, les mots d’un nom
+  remplacé qui se trouvent encore seuls dans la copie (**Parties d’un nom remplacé encore dans la
+  copie**).
+- `also` correspond à **Remplacer par …** à côté d’un tel mot : il devient une graphie de la ligne,
+  pour tous les documents du projet. `dictionary split` l’en retire.
 - `leave` revient à cliquer sur un nom marqué : il laisse tels qu’écrits, à cet endroit, les noms
   numérotés (`--undo` les remplace de nouveau). Kalamu garde ce choix pour ce texte seulement, comme
   l’application.
@@ -550,7 +556,8 @@ auxquels vous avez donné un remplacement, là où le texte les écrit comme le 
 toute la copie avant de la partager.
 
 `analyse <DOCUMENT>` fait ce que fait **Analyser cette copie pseudonymisée…** : la copie, telle que
-`copy` la montre, est figée comme un texte à part et seul ce texte est envoyé, puis analysé comme
+`copy` la montre, est figée comme un texte à part et seul ce texte est envoyé, sous le titre du
+document où les noms sont remplacés, puis analysé comme
 [`interview`](command-line-jobs.md#entretien) analyse une transcription, avec ses options
 (`--question`, `--theme`, `--prompt`, `--counter-reading`, `--model`, `--language`, `--name`,
 `--dry-run`, `--allow-send`, `--ceiling`). `--check-identifiers` correspond à **Vérifier les

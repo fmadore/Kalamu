@@ -1,9 +1,11 @@
-//! What changes in a row as it comes in from a project file: every identifier the file holds
-//! given a new one wherever it appears (a column, a JSON document, a scope's name), and every
-//! path of a file the project file carried pointed at where it was written on this computer.
-//! The models' answers are never passed through it.
+//! What changes in a row's texts: when a project file is opened, every identifier it holds
+//! given a new one wherever it appears (a column, a JSON document, a scope's name); when
+//! originals are found again, every path of theirs pointed at the file found. The models'
+//! answers are never passed through it.
 
 use std::collections::HashMap;
+
+use kalamu_core::JobId;
 
 /// Old identifiers to new ones, old paths to new ones.
 #[derive(Debug, Default)]
@@ -13,6 +15,13 @@ pub(super) struct Remap {
 }
 
 impl Remap {
+    /// Gives an identifier of the file a new one, which names nothing here.
+    pub fn renew(&mut self, id: String) {
+        self.ids
+            .entry(id)
+            .or_insert_with(|| JobId::new().to_string());
+    }
+
     /// The text with its paths and identifiers replaced, or `None` when nothing changed. Paths
     /// first, as a path may hold an identifier (a folder Kalamu named after a project): the new
     /// path holds only new ones, which no file can have named.
@@ -56,9 +65,9 @@ impl Remap {
         Some(out)
     }
 
-    /// The paths in a JSON document: every string that is wholly a path the file carried.
+    /// The paths in a JSON document: every string that is wholly one replaced.
     fn json_paths(&self, text: &str) -> Option<String> {
-        if self.paths.is_empty() || !(text.starts_with('{') || text.starts_with('[')) {
+        if self.paths.is_empty() || !text.trim_start().starts_with(['{', '[']) {
             return None;
         }
         let mut value: serde_json::Value = serde_json::from_str(text).ok()?;
@@ -70,21 +79,25 @@ impl Remap {
 
     /// Replaces every path in `value`, walking all of it; whether any was.
     fn walk(&self, value: &mut serde_json::Value) -> bool {
-        let children: Vec<&mut serde_json::Value> = match value {
-            serde_json::Value::String(s) => {
-                let Some(new) = self.paths.get(s.as_str()) else {
-                    return false;
-                };
-                *s = new.clone();
-                return true;
-            }
-            serde_json::Value::Array(items) => items.iter_mut().collect(),
-            serde_json::Value::Object(map) => map.values_mut().collect(),
-            _ => return false,
-        };
         let mut changed = false;
-        for child in children {
-            changed |= self.walk(child);
+        match value {
+            serde_json::Value::String(s) => {
+                if let Some(new) = self.paths.get(s.as_str()) {
+                    s.clone_from(new);
+                    changed = true;
+                }
+            }
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    changed |= self.walk(item);
+                }
+            }
+            serde_json::Value::Object(map) => {
+                for value in map.values_mut() {
+                    changed |= self.walk(value);
+                }
+            }
+            _ => {}
         }
         changed
     }

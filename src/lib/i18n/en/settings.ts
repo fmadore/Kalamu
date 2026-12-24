@@ -474,11 +474,16 @@ export const spending = {
 	/** A job Kalamu paused at the month's ceiling, set in Settings › Spending. */
 	monthNotice: (limit: string, spent: string) =>
 		`Paused by Kalamu: your work has cost ${spent} this month, which reached the monthly ceiling of ${limit} set in Settings › Spending. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, raise the monthly ceiling or remove it; it applies to every job.`,
+	/** The same, when the ceiling is reached only with what other jobs' batches will cost. */
+	monthWithBatchesNotice: (limit: string, spent: string, batches: string) =>
+		`Paused by Kalamu: your work has cost ${spent} this month, and the batches of other jobs, sent and not back yet, are estimated at ${batches}: together they reach the monthly ceiling of ${limit} set in Settings › Spending. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, resume once those batches are back, or raise the monthly ceiling or remove it; it applies to every job.`,
 	newMonthCeiling: (code: string) => `New monthly ceiling (${code})`,
 	resumeWithMonth: 'Resume with this monthly ceiling',
 	resumeWithoutMonth: 'Resume without a monthly ceiling',
 	monthCeilingAbove: (spent: string) =>
-		`Set a monthly ceiling above ${spent}, what this month has cost.`
+		`Set a monthly ceiling above ${spent}, what this month has cost.`,
+	monthCeilingAboveBatches: (reached: string) =>
+		`Set a monthly ceiling above ${reached}, what this month has cost with those batches.`
 };
 
 /** The copies of the job database (Settings › Storage) and what a launch did to it. */

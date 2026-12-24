@@ -25,6 +25,27 @@ test('Prompts opens on its prompts, the question sets one tab away', async ({ pa
 	await expect(page.getByText('such as “Is this page handwritten?”')).toBeVisible();
 });
 
+test('two new sets saved under the name each starts with are both kept', async ({ page }) => {
+	await open(page);
+	for (const [question, saved] of [
+		['Is this page handwritten?', 'My questions 1 question'],
+		['Is there a stamp?', 'My questions (2) 1 question']
+	]) {
+		await page.getByRole('button', { name: 'New question set' }).click();
+		await expect(page.getByLabel('Name', { exact: true })).toHaveValue('My questions');
+		await page
+			.getByRole('group', { name: 'Question 1' })
+			.getByLabel('Question', { exact: true })
+			.fill(question);
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByRole('button', { name: saved, exact: true })).toBeVisible();
+	}
+	await page.getByRole('button', { name: 'My questions 1 question', exact: true }).click();
+	await expect(
+		page.getByRole('group', { name: 'Question 1' }).getByLabel('Question', { exact: true })
+	).toHaveValue('Is this page handwritten?');
+});
+
 test('a set with a question of each kind is made and saved', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'New question set' }).click();

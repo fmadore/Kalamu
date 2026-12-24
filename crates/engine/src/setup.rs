@@ -72,6 +72,15 @@ pub struct ImageDocument {
     pub warnings: Vec<kalamu_core::InputWarning>,
 }
 
+/// How the text `source` is read, found now for a document added to its project before Kalamu
+/// kept it, so that new work reads it in full, and an answer made from a text read otherwise is
+/// not given for this one.
+pub(crate) fn settle_reading(source: &mut SourceFile) {
+    if source.read_as.is_none() && source.derived_from.is_none() {
+        source.read_as = kalamu_media::text_reading(source.kind, source.path.as_ref());
+    }
+}
+
 impl Engine {
     pub fn create_job(&self, new: NewJob) -> Result<Job, EngineError> {
         self.create_job_for(new, None)
@@ -96,6 +105,7 @@ impl Engine {
         for source in &mut new.sources {
             source.settle_pages();
             self.attach_preparations(source)?;
+            settle_reading(source);
         }
         let catalog = self.current_catalog();
         self.check_new(&catalog, &new)?;
@@ -212,7 +222,7 @@ impl Engine {
                 .clone()
                 .filter(|l| !l.trim().is_empty())
                 .unwrap_or_else(|| request.model.clone());
-            label = sanitize_label(&label);
+            label = kalamu_core::file_names::label(&label);
             // Two set-ups with the same model (different prompts) need distinct file names.
             let base = label.clone();
             let mut n = 2;
@@ -492,31 +502,6 @@ fn questions_for(
     };
     questions.check_limits(limits)?;
     Ok(questions)
-}
-
-/// Safe in a file name on Windows and macOS, and short in characters (Windows) and in UTF-8
-/// bytes (macOS).
-fn sanitize_label(label: &str) -> String {
-    let cleaned: String = label
-        .chars()
-        .map(|c| {
-            if c.is_alphanumeric() || matches!(c, '-' | '_' | '.') {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect();
-    let mut bytes = 0;
-    cleaned
-        .trim_matches(['-', '.'])
-        .chars()
-        .take(60)
-        .take_while(|c| {
-            bytes += c.len_utf8();
-            bytes <= 90
-        })
-        .collect()
 }
 
 /// A set-up's options with the question and the themes its analysis prompt keeps

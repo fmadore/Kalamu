@@ -255,6 +255,38 @@ async fn a_pipeline_of_several_models_saves_a_set_up_each() {
     assert!(pipelines::find(&shell, "Three").is_err() && pipelines::find(&shell, "Twice").is_err());
 }
 
+/// A name in use is refused until `--replace` is typed, and the pipeline replaced keeps its
+/// place: what names it by its id still finds it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pipeline_takes_the_place_of_another_only_when_asked() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    let new = ["pipelines", "new", "--name"];
+    let printed = ["--model", MODEL, "--prompt", "printed"];
+    let words = [&new[..], &["Diaries"], &printed].concat();
+    assert_eq!(cli(&mut shell, &words).await.unwrap(), Code::Done);
+    let first = pipelines::find(&shell, "Diaries").unwrap();
+
+    let handwritten = ["--model", MODEL, "--prompt", "handwritten"];
+    let words = [&new[..], &["diaries"], &handwritten].concat();
+    let refused = cli(&mut shell, &words).await;
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("--replace")),
+        "{refused:?}"
+    );
+    assert_eq!(pipelines::find(&shell, "Diaries").unwrap(), first);
+
+    let words = [&words[..], &["--replace"]].concat();
+    assert_eq!(cli(&mut shell, &words).await.unwrap(), Code::Done);
+    let replaced = pipelines::find(&shell, "Diaries").unwrap();
+    assert_eq!(replaced.id, first.id);
+    assert_eq!(
+        replaced.setups[0].preset_id.as_deref(),
+        Some("text_extraction.handwritten")
+    );
+    assert_eq!(shell.pipelines.list().len(), 2, "beside *Letters*");
+}
+
 /// A saved pipeline is run as it was saved: every choice typed beside it is refused, never
 /// passed over in silence.
 #[test]

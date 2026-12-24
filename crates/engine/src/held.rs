@@ -112,12 +112,14 @@ impl Engine {
             JobHold::Month {
                 limit_usd,
                 spent_usd,
+                batches_usd,
             } => JobHold::Month {
                 limit_usd,
                 spent_usd: self
                     .store
                     .spent_this_month(&self.engines_inside())
                     .map_or(spent_usd, |now| spent_usd.max(now)),
+                batches_usd,
             },
             hold if hold.is_kept() => hold.spent_by_now(self.store.spent(id).ok()),
             hold => hold,

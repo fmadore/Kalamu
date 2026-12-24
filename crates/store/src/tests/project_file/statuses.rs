@@ -107,7 +107,7 @@ fn the_jobs_counted_are_those_the_project_s_card_counts() -> Result<(), ProjectF
     proposals.task = Task::Analysis;
     f.store.create_job(&proposals)?;
     f.store.put_request(&ProposalRequest {
-        id: "request-1".into(),
+        id: ProposalRequest::new_id(),
         project_id: f.project,
         namespace: "people".into(),
         collection: None,

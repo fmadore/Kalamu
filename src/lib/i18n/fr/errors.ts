@@ -266,6 +266,8 @@ export const error: Messages['error'] = {
 	'records.not_a_choice': 'Choisissez l’une des valeurs de la colonne, ou laissez la case vide.',
 	'records.no_page_before': 'Cette page n’a pas été lue avec la page précédente.',
 	'prompt.unnamed_pipeline': 'Une configuration demande un nom et au moins un modèle.',
+	'prompt.pipeline_taken': (p: Record<string, string>) =>
+		`Une configuration s’appelle déjà « ${p.name} ». Choisissez un autre nom.`,
 	'workflow.incomplete':
 		'Une chaîne de traitement demande un nom et au moins une étape, chacune avec un modèle.',
 	'workflow.no_steps': 'Une chaîne de traitement demande au moins une étape.',
@@ -391,6 +393,8 @@ export const error: Messages['error'] = {
 	'file.open': 'Ce fichier n’a pas pu être ouvert. Il a peut-être été déplacé ou supprimé.',
 	'file.missing':
 		'Le fichier n’est plus là où il a été ajouté : ses pages ne peuvent pas être affichées. Ses résultats sont conservés ; remettez-le à sa place pour le voir ici.',
+	'file.other_kind':
+		'Kalamu n’ouvre que les types de fichiers qu’il sait lire. Celui-ci est d’un autre type : il n’a pas été ouvert.',
 	'app.internal': 'Une erreur s’est produite dans l’application.',
 	'app.jobs_running':
 		'Pas pendant qu’un traitement est en cours : mettez-le en pause ou attendez qu’il se termine.',

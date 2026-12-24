@@ -32,9 +32,10 @@ pub(crate) fn same_file(a: &SourceFile, b: &SourceFile) -> bool {
 }
 
 /// A file no longer where it was added (a YouTube video has no file); for a document of
-/// pages, any of its files.
+/// pages, any of its files. A folder there is not the file: new work handed it would read all it
+/// holds.
 pub(crate) fn is_missing(source: &SourceFile) -> bool {
-    source.files().iter().any(|f| !Path::new(f).exists())
+    source.files().iter().any(|f| !Path::new(f).is_file())
 }
 
 impl Projects {

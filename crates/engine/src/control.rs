@@ -110,6 +110,46 @@ impl Engine {
         })
     }
 
+    /// Pauses the running job `id` when [`Engine::start`] would refuse it now: its files are of
+    /// a project kept on this computer since it started, or consent was withdrawn. Its calls in
+    /// flight finish and are kept, as on any pause; Start then says why it is refused.
+    pub(crate) fn pause_if_refused(&self, id: JobId) -> Result<(), EngineError> {
+        let Some(control) = self.running_control(id) else {
+            return Ok(());
+        };
+        let stop = lock(&control).stop.clone();
+        // Stopping already: paused again, it would stop its calls in flight.
+        if stop.is_stopped() {
+            return Ok(());
+        }
+        match self
+            .check_kept_job(id)
+            .and_then(|()| self.check_consent_job(id))
+        {
+            Err(EngineError::KeptHere { .. }) => {
+                tracing::warn!(job = %id, "job paused: its files are now kept on this computer");
+                self.pause(id);
+                Ok(())
+            }
+            Err(EngineError::Consent { provider, .. }) => {
+                self.hold_job(id, JobHold::NoConsent { provider }, &stop);
+                Ok(())
+            }
+            other => other,
+        }
+    }
+
+    /// Pauses every running job whose files are now of a project kept on this computer and
+    /// would leave it: asked when the researcher keeps a project, or puts a file or a job in
+    /// one that is kept, since a job started before was allowed to send them.
+    pub fn pause_kept_jobs(&self) {
+        for id in self.running_jobs() {
+            if let Err(e) = self.pause_if_refused(id) {
+                tracing::warn!(job = %id, error = %e, "whether the job may go on is not known");
+            }
+        }
+    }
+
     /// Collects the answers of a job's batches that the provider still holds, and writes the
     /// documents they complete, without sending anything: at launch, a job paused or cut short
     /// by the last close waits for the researcher for the rest.
@@ -189,12 +229,15 @@ impl Engine {
     }
 
     /// Forgets what the engine held for the run of `id` that just ended: the job is no longer
-    /// running, and the next run asks its providers again which models they hold and how they
-    /// run. A hold outlives the run ([`Engine::keep_held`]).
+    /// running, its batches no longer asked after, and the next run asks its providers again
+    /// which models they hold and how they run. A hold outlives the run
+    /// ([`Engine::keep_held`]).
     fn forget_run(&self, id: JobId) {
-        lock(&self.runs.running).remove(&id);
+        self.forget_batches_out(id);
         self.forget_identities(id);
         self.forget_loads(id);
+        // Last: a new run may start from here, and counts its own.
+        lock(&self.runs.running).remove(&id);
     }
 
     /// Whether every source of `job` already has all of `setup`'s pieces finished and still held

@@ -14,6 +14,22 @@ pub struct ProjectsArgs {
     pub(super) action: Option<Action>,
 }
 
+impl ProjectsArgs {
+    /// Whether the command may change which projects are kept on this computer, or their names.
+    pub fn changes_kept(&self) -> bool {
+        matches!(
+            self.action,
+            Some(
+                Action::Update { .. }
+                    | Action::Keep { .. }
+                    | Action::LiftLock { .. }
+                    | Action::Delete { .. }
+                    | Action::Open { check: false, .. }
+            )
+        )
+    }
+}
+
 #[derive(Subcommand)]
 pub(super) enum Action {
     /// List the projects, newest first; archived ones only with --archived.
@@ -68,7 +84,8 @@ pub(super) enum Action {
         project: String,
     },
     /// Delete a project and how it organised its documents; the jobs, their results and your
-    /// files stay. Originals Kalamu copied in when it was opened from a file are removed.
+    /// files stay. Its own folder in Kalamu's data folder is removed: originals copied in when it
+    /// was opened from a file, results written there.
     Delete {
         /// The project, by name (any case) or the first characters of its id.
         project: String,

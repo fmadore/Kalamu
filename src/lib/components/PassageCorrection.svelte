@@ -8,7 +8,6 @@
 	import PassageDialog from './PassageDialog.svelte';
 	import PassageMenu from './PassageMenu.svelte';
 	import type { Correction } from '#lib/bindings/Correction.js';
-	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { selectionBox, selectionInText, type Chosen } from '#lib/passage.js';
 	import type { Review } from '#lib/review.svelte.js';
@@ -120,7 +119,7 @@
 
 	async function accepted(id: string, before: Correction) {
 		asked = null;
-		await review.refresh();
+		await review.change(() => review.refresh());
 		await backToText();
 		toast(m.passage.accepted, {
 			action: { label: m.common.undo, run: () => void undo(id, before) }
@@ -128,13 +127,12 @@
 	}
 
 	async function undo(id: string, before: Correction) {
-		try {
+		const undone = await review.change(async () => {
 			await api.undoPassage(id, before);
 			await review.refresh();
-			toast(m.passage.undone);
-		} catch (e) {
-			review.error = describeError(e, m);
-		}
+			return true;
+		});
+		if (undone) toast(m.passage.undone);
 	}
 </script>
 

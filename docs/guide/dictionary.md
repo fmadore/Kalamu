@@ -44,16 +44,19 @@ An ethics board, a data repository or a publisher may ask for transcripts withou
    is replaced.
 3. On a document's page, press **Show the pseudonymised copy**. Each replaced name is marked where it stands, and listed under *What was replaced*.
 4. Read the copy. Click a marked name to leave it as written in that place: Rose the person, and a rose in the garden. Click again to replace it.
-5. Press **Export the pseudonymised copy…**. The file holds the text of the copy, and nothing else.
+5. Look at *Parts of a replaced name still in the copy*: the surnames and first names that stand there on their own, underlined in the text. Kalamu leaves them, since someone
+   else may bear the same name. **Replace with Person 1** makes one a spelling of that name, in every document of the project.
+6. Press **Export the pseudonymised copy…**. The file holds the text of the copy, and nothing else.
 
-> **A pseudonymised copy is not anonymous.** Kalamu replaces only the names you gave a replacement, and only where the text writes them as the dictionary does. It cannot find a
-> name written another way, or the details that point to someone without naming them: a job, a village, a relative, a date. Read the whole copy before you share it.
-> And a recording still carries the voices.
+> **A pseudonymised copy is not anonymous.** Kalamu replaces only the names you gave a replacement, and only where the text writes them as the dictionary does, even cut by a
+> hyphen at the end of a line or touched by a note's number. It cannot find a name written another way, or the details that point to someone without naming them: a job, a
+> village, a relative, a date. Read the whole copy before you share it. And a recording still carries the voices.
 
 ### Look for what still identifies someone
 
 On the pseudonymised copy, **Check for indirect identifiers…** asks a model to point out professions, offices, family ties and dates that could still lead to a person.
-**Analyse this pseudonymised copy…** runs any other analysis on it. Only the text of the copy is sent, never the names it replaced or the name of the file.
+**Analyse this pseudonymised copy…** runs any other analysis on it. Only the copy is sent, under the document's title with its names replaced: never the original file's name or
+place, nor a name you replaced. The results take that same name, beside the original, and their `provenance.json` names neither the original nor its project.
 
 ### What Kalamu keeps
 

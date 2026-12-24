@@ -44,16 +44,19 @@ Un comité d’éthique, un entrepôt de données ou un éditeur peut demander d
    l’entrée sont remplacées.
 3. Sur la page d’un document, cliquez sur **Afficher la copie pseudonymisée**. Chaque nom remplacé est marqué à sa place, et listé sous *Ce qui a été remplacé*.
 4. Lisez la copie. Cliquez sur un nom marqué pour le laisser tel quel à cet endroit : Rose la personne, et une rose du jardin. Cliquez de nouveau pour le remplacer.
-5. Cliquez sur **Exporter la copie pseudonymisée…**. Le fichier ne contient que le texte de la copie.
+5. Regardez *Parties d’un nom remplacé encore dans la copie* : les noms de famille et les prénoms qui s’y trouvent seuls, soulignés dans le texte. Kalamu les laisse, car quelqu’un d’autre peut
+   porter le même nom. **Remplacer par Personne 1** fait de l’un d’eux une graphie de ce nom, dans tous les documents du projet.
+6. Cliquez sur **Exporter la copie pseudonymisée…**. Le fichier ne contient que le texte de la copie.
 
-> **Une copie pseudonymisée n’est pas anonyme.** Kalamu remplace seulement les noms auxquels vous avez donné un remplacement, et seulement là où le texte les écrit comme le dictionnaire. Il ne peut
-> trouver ni un nom écrit autrement, ni les détails qui désignent quelqu’un sans le nommer : un métier, un village, un parent, une date. Lisez la copie en entier avant de la partager. Et un
-> enregistrement garde les voix.
+> **Une copie pseudonymisée n’est pas anonyme.** Kalamu remplace seulement les noms auxquels vous avez donné un remplacement, et seulement là où le texte les écrit comme le dictionnaire, même
+> coupés par un trait d’union en fin de ligne ou touchés par le numéro d’une note. Il ne peut trouver ni un nom écrit autrement, ni les détails qui désignent quelqu’un sans le nommer : un métier,
+> un village, un parent, une date. Lisez la copie en entier avant de la partager. Et un enregistrement garde les voix.
 
 ### Chercher ce qui identifie encore quelqu’un
 
 Sur la copie pseudonymisée, **Vérifier les identifiants indirects…** demande à un modèle de signaler les métiers, les fonctions, les liens de famille et les dates qui pourraient encore mener à une
-personne. **Analyser cette copie pseudonymisée…** lance toute autre analyse sur elle. Seul le texte de la copie est envoyé, jamais les noms remplacés ni le nom du fichier.
+personne. **Analyser cette copie pseudonymisée…** lance toute autre analyse sur elle. Seule la copie est envoyée, sous le titre du document où les noms sont remplacés : jamais le nom ni
+l’emplacement du fichier d’origine, ni un nom remplacé. Les résultats portent ce même nom, à côté de l’original, et leur `provenance.json` ne nomme ni l’original ni son projet.
 
 ### Ce que Kalamu garde
 

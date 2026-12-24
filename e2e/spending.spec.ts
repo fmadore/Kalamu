@@ -119,6 +119,24 @@ test('a job paused at the monthly ceiling resumes once it is raised or removed',
 	).toBeVisible();
 });
 
+test('a month’s ceiling reached with other jobs’ batches says so', async ({ page }) => {
+	await openMock(page, 'held=batches');
+	await page
+		.getByRole('button', { name: /^Rapports de cercle, Dori/ })
+		.first()
+		.click();
+	const main = page.getByRole('main');
+	await expect(main).toContainText('your work has cost $12.50 this month');
+	await expect(main).toContainText('are estimated at $7.80');
+	const ceiling = main.getByRole('textbox', { name: 'New monthly ceiling (USD)' });
+	const resume = main.getByRole('button', { name: 'Resume with this monthly ceiling' });
+	await ceiling.fill('20');
+	await expect(main).toContainText('Set a monthly ceiling above $20.30');
+	await expect(resume).toBeDisabled();
+	await ceiling.fill('30');
+	await expect(resume).toBeEnabled();
+});
+
 test('a job’s page shows its ceiling under what it has spent before it is reached', async ({
 	page
 }) => {

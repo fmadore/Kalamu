@@ -36,6 +36,7 @@ use crate::shell::Shell;
 pub use args::ProjectsArgs;
 use args::{Action, CollectionAction, ExportAction, MemoAction};
 pub(crate) use find::{project as find_project, refused};
+pub(crate) use search::open_search;
 
 /// What every action reaches: the shell, and the project calls the app's commands make.
 pub(crate) struct Ctx<'a> {
