@@ -250,6 +250,8 @@ export const newJob = {
 	pipelineSave: 'Save as a pipeline',
 	pipelineName: 'Name of the pipeline',
 	pipelineSaved: (name: string) => `Saved as “${name}”. It appears at the top of New job.`,
+	pipelineReplaceConfirm: (name: string) =>
+		`A pipeline is already called “${name}”. Replace it with these settings?`,
 	pipelineApplied: (name: string) => `Settings of “${name}” applied. Add the files.`,
 	pipelineDelete: (name: string) => `Delete the pipeline “${name}”`,
 	pipelineDeleteConfirm: (name: string) =>

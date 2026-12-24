@@ -11,6 +11,7 @@ import type { StartRun } from '../bindings/StartRun.js';
 import type { StepEdit } from '../bindings/StepEdit.js';
 import type { StepInput } from '../bindings/StepInput.js';
 import type { Workflow } from '../bindings/Workflow.js';
+import { freeName } from './freeName.js';
 
 export const WORKFLOW_ID = 'workflow-00000000-0000-0000-0000-0000000000w1';
 export const RUN_ID = '00000000-0000-0000-0000-0000000000r1';
@@ -135,7 +136,8 @@ export function workflowCommand(cmd: string, a: Record<string, unknown>): unknow
 		case 'save_workflow': {
 			const w = a.workflow as Workflow;
 			const id = w.id || `workflow-${workflows.length + 1}`;
-			const saved = { ...w, id, version: w.version + 1, updated_at: Date.now() };
+			const name = freeName(workflows, w.id, w.name);
+			const saved = { ...w, id, name, version: w.version + 1, updated_at: Date.now() };
 			workflows = [...workflows.filter((x) => x.id !== id), saved];
 			return saved;
 		}
@@ -147,7 +149,7 @@ export function workflowCommand(cmd: string, a: Record<string, unknown>): unknow
 			const copy = {
 				...original,
 				id: `workflow-${workflows.length + 1}`,
-				name: a.name as string,
+				name: freeName(workflows, '', a.name as string),
 				version: 1
 			};
 			workflows = [...workflows, copy];

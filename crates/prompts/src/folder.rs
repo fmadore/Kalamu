@@ -1,7 +1,7 @@
-//! A folder of saved definitions, one JSON file each under its id: what pipelines and workflows
-//! share. Saving under a name already used replaces that definition, as saving a file under its
-//! name would; an id that is not one this folder gave is refused, so no path can be built from
-//! one.
+//! A folder of saved definitions, one JSON file each under its id: what pipelines, workflows,
+//! export profiles and question sets share. A definition is replaced only under its own id: a new
+//! one never takes another's place, whatever its name; an id that is not one this folder gave is
+//! refused, so no path can be built from one.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -71,16 +71,19 @@ impl<T: Saved> Folder<T> {
             .ok_or_else(|| PromptError::NotFound(id.to_string()))
     }
 
-    /// The id `item` is saved under: its own, else that of a definition of the same name, else
-    /// a new one.
+    /// The definition saved under `name`, ignoring case and the spaces around it: what a new one
+    /// of that name would have to replace.
+    pub(crate) fn named(&self, name: &str) -> Option<&T> {
+        let name = name.trim().to_lowercase();
+        self.saved
+            .values()
+            .find(|s| s.name().to_lowercase() == name)
+    }
+
+    /// The id `item` is saved under: its own, else a new one.
     pub(crate) fn id_for(&self, item: &T) -> Result<String, PromptError> {
         let id = match item.id() {
-            "" => self
-                .saved
-                .values()
-                .find(|s| s.name().to_lowercase() == item.name().to_lowercase())
-                .map(|s| s.id().to_string())
-                .unwrap_or_else(|| format!("{}{}", T::PREFIX, uuid::Uuid::new_v4())),
+            "" => format!("{}{}", T::PREFIX, uuid::Uuid::new_v4()),
             id => id.to_string(),
         };
         if uuid::Uuid::parse_str(id.trim_start_matches(T::PREFIX)).is_err() {
@@ -114,10 +117,16 @@ impl<T: Saved> Folder<T> {
     /// `name`, or `name (2)`, `name (3)`… when it is taken: an import or a copy never replaces
     /// a definition of the same name.
     pub(crate) fn free_name(&self, name: &str) -> String {
+        self.free_name_for("", name)
+    }
+
+    /// [`Folder::free_name`] for the definition saved under `id`, whose own name is free to it:
+    /// saved again it keeps its name, and given another's it takes a free one.
+    pub(crate) fn free_name_for(&self, id: &str, name: &str) -> String {
         let taken = |n: &str| {
             self.saved
                 .values()
-                .any(|s| s.name().to_lowercase() == n.to_lowercase())
+                .any(|s| s.id() != id && s.name().to_lowercase() == n.to_lowercase())
         };
         let base = name.trim().to_string();
         let mut out = base.clone();

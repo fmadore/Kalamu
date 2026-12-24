@@ -153,7 +153,9 @@ export const api = {
 	listPresets: (task?: Task) =>
 		invoke<Preset[]>('list_presets', { task: task ?? null }).then((p) => p.map(localisePreset)),
 	listPipelines: () => invoke<Pipeline[]>('list_pipelines'),
-	savePipeline: (pipeline: Pipeline) => invoke<Pipeline>('save_pipeline', { pipeline }),
+	/** `replace` saves over the pipeline of that name; without it a name in use is refused. */
+	savePipeline: (pipeline: Pipeline, replace: boolean) =>
+		invoke<Pipeline>('save_pipeline', { pipeline, replace }),
 	deletePipeline: (id: string) => invoke<void>('delete_pipeline', { id }),
 	/** Writes the JSON and its Markdown, and gives where the Markdown went. */
 	exportPipeline: (id: string, path: string) => invoke<string>('export_pipeline', { id, path }),

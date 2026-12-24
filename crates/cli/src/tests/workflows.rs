@@ -162,6 +162,14 @@ fn states(view: &kalamu_engine::RunView) -> Vec<StepState> {
     view.steps.iter().map(|s| s.state).collect()
 }
 
+/// Puts back the only workflow as it was first saved, as its next version.
+fn library_as_it_was(shell: &Shell, saved: &Workflow) {
+    workflows::library(shell)
+        .unwrap()
+        .save(saved.clone())
+        .unwrap();
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_workflow_is_saved_from_a_file_copied_exported_imported_and_deleted() {
     let b = Bench::new();
@@ -186,6 +194,23 @@ async fn a_workflow_is_saved_from_a_file_copied_exported_imported_and_deleted() 
     assert_eq!(library.list().len(), 1);
     assert_eq!(library.get(&saved.id).unwrap().version, 2);
 
+    // The same workflow from another computer, whose id means nothing here, goes by its name.
+    let mut from_elsewhere = saved.clone();
+    from_elsewhere.id = format!("workflow-{}", uuid::Uuid::new_v4());
+    from_elsewhere.name = "LETTERS, read and listed".into();
+    std::fs::write(&file, serde_json::to_string(&from_elsewhere).unwrap()).unwrap();
+    let refused = workflows::save(&shell, &file, false, OUT);
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+    workflows::save(&shell, &file, true, OUT).unwrap();
+    let library = workflows::library(&shell).unwrap();
+    assert_eq!(library.list().len(), 1);
+    let replaced = library.get(&saved.id).unwrap();
+    assert_eq!(
+        (replaced.name.as_str(), replaced.version),
+        ("LETTERS, read and listed", 3)
+    );
+    library_as_it_was(&shell, &saved);
+
     // A step that reads a later one, a model Kalamu does not have, or a prompt not saved, is
     // refused, and nothing is saved.
     let mut broken = saved.clone();
@@ -207,7 +232,7 @@ async fn a_workflow_is_saved_from_a_file_copied_exported_imported_and_deleted() 
     ));
     let library = workflows::library(&shell).unwrap();
     assert_eq!(library.list().len(), 1);
-    assert_eq!(library.get(&saved.id).unwrap().version, 2);
+    assert_eq!(library.get(&saved.id).unwrap().version, 4);
 
     workflows::duplicate(
         &shell,

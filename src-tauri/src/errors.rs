@@ -193,6 +193,8 @@ impl From<PromptError> for AppError {
     fn from(e: PromptError) -> Self {
         match e {
             PromptError::Workflow(e) => e.into(),
+            // The interface asks whether to replace it, by the name it is saved under.
+            PromptError::PipelineTaken(name) => Self::with(id::PIPELINE_TAKEN, [("name", name)]),
             e => Self::new(e.code(), e),
         }
     }
@@ -290,6 +292,8 @@ pub mod id {
     /// A server changed (another address or way of speaking, a model in use unticked) or
     /// removed while a job or workflow run that sends to it runs; names `server`.
     pub const SERVER_IN_USE: &str = "server.in_use";
+    /// A pipeline saved under the name of another; names it (`name`).
+    pub const PIPELINE_TAKEN: &str = "prompt.pipeline_taken";
     /// Work that names a server removed in Settings › Ollama and other servers: a server added
     /// again is a new one, under a new id, which the work does not name.
     pub const SERVER_REMOVED: &str = "server.removed";

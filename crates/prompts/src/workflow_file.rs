@@ -128,7 +128,6 @@ impl WorkflowLibrary {
             remap_presets(&mut step.pipeline, &ids);
         }
         workflow.id = String::new();
-        workflow.name = self.free_name(&workflow.name);
         self.save(workflow)
     }
 }

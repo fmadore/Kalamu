@@ -327,8 +327,9 @@ relire les fichiers.
 Quand vous refaites souvent la même suite d’opérations, enregistrez-la :
 
 - une **configuration**, ce sont les réglages d’un traitement (tâche, modèle, prompt, options)
-  enregistrés sous un nom, pour lancer le lot suivant en un clic, et à exporter pour la partie
-  méthodologique d’un article ;
+  enregistrés sous un nom avec **Enregistrer comme configuration**, pour lancer le lot suivant en
+  un clic, et à exporter pour la partie méthodologique d’un article. Pour en changer une,
+  enregistrez les nouveaux réglages sous son nom : Kalamu demande avant de la remplacer ;
 - une **chaîne de traitement** fait passer plusieurs configurations l’une après l’autre sur un
   dossier ou sur une sélection de documents d’un projet, et s’arrête là où vous avez demandé à
   vérifier le texte d’abord. Chaque étape est un traitement à part entière, et relancer une

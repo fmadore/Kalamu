@@ -232,7 +232,8 @@ until a job asks them.
 ### Making a question set
 
 1. Click **New question set**. It starts with one question and the name *My questions*: give it
-   a **Name** you will recognise, and, if you like, a **Description**.
+   a **Name** you will recognise, and, if you like, a **Description**. A new set never replaces
+   another: when its name is taken, it is saved as *My questions (2)*.
 2. Write the first **Question** as the model should read it, for example *Is this page
    handwritten?*.
 3. Choose its **Answer**: **Yes or no**, **One choice among several** or **A scale** (each is

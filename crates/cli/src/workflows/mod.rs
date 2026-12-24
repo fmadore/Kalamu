@@ -231,13 +231,14 @@ pub fn save(shell: &Shell, file: &Path, replace: bool, out: Out) -> Result<Code,
             b.name
         )));
     }
-    if let Some(existing) = by_id.or(by_name)
-        && !replace
-    {
-        return Err(CliError::Usage(format!(
-            "a workflow “{}” is already saved: add --replace to save this as its next version",
-            existing.name
-        )));
+    if let Some(existing) = by_id.or(by_name) {
+        if !replace {
+            return Err(CliError::Usage(format!(
+                "a workflow “{}” is already saved: add --replace to save this as its next version",
+                existing.name
+            )));
+        }
+        workflow.id = existing.id.clone();
     }
     check_parts(shell, &workflow)?;
     let saved = library

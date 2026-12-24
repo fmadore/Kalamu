@@ -50,6 +50,12 @@ export function failureText(
 	return error ?? '';
 }
 
+/** The saved pipeline whose name was asked for again, by its own name; null for another error. */
+export function pipelineTaken(value: unknown): string | null {
+	const taken = isAppError(value) && value.id === 'prompt.pipeline_taken';
+	return taken ? (value.params?.name ?? '') : null;
+}
+
 /** The step of a workflow an error names, numbered from 1; none for any other error. */
 export function errorStep(value: unknown): number | null {
 	return isAppError(value) && typeof value.step === 'number' ? value.step : null;

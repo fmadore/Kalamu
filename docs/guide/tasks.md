@@ -290,8 +290,9 @@ analyse it, correct it, or translate it, without reading the files again.
 
 When you repeat the same chain often, save it:
 
-- a **pipeline** is a job's settings (task, model, prompt, options) saved under a name, to
-  start the next batch in one click and to export for a methods section;
+- a **pipeline** is a job's settings (task, model, prompt, options) saved under a name with
+  **Save as a pipeline**, to start the next batch in one click and to export for a methods
+  section. To change one, save the new settings under its name: Kalamu asks before replacing it;
 - a **workflow** runs several pipelines one after another on a folder or on a selection of a
   project's documents, pausing where you asked to check the text first. Each step is a job of
   its own, and running a workflow again pays only for the steps that changed. When a provider

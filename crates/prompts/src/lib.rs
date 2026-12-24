@@ -124,6 +124,9 @@ pub enum PromptError {
     Schema(#[from] SchemaError),
     #[error("A pipeline needs a name and at least one model")]
     IncompletePipeline,
+    /// The name the pipeline saved under it has.
+    #[error("A pipeline “{0}” is already saved")]
+    PipelineTaken(String),
     #[error("A workflow needs a name and a model for every step")]
     IncompleteWorkflow,
     #[error(transparent)]
@@ -159,6 +162,7 @@ impl PromptError {
             Self::Schema(SchemaError::GroupNotAlone(_)) => "prompt.group_alone",
             Self::Schema(SchemaError::ReservedName(_)) => "prompt.reserved_field",
             Self::IncompletePipeline => "prompt.unnamed_pipeline",
+            Self::PipelineTaken(_) => "prompt.pipeline_taken",
             Self::IncompleteWorkflow => "workflow.incomplete",
             Self::Workflow(e) => e.code(),
             Self::Profile(e) => e.code(),

@@ -71,18 +71,12 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
     if name.is_empty() {
         return Err(CliError::Usage("a pipeline needs a name".into()));
     }
-    let existing = shell
-        .pipelines
-        .list()
-        .into_iter()
-        .find(|p| p.name.to_lowercase() == name.to_lowercase());
-    if existing.is_some() && !asked.replace {
+    if !asked.replace && shell.pipelines.named(&name).is_some() {
         return Err(CliError::Usage(format!(
             "a pipeline “{name}” is already saved: add --replace to replace it"
         )));
     }
     let mut pipeline = made(shell, &asked.choices, &[])?;
-    pipeline.id = existing.map(|p| p.id).unwrap_or_default();
     pipeline.name = name;
     if let Some(folder) = &asked.out {
         let folder = crate::session::resolve(folder);
@@ -90,7 +84,7 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
     }
     let saved = shell
         .pipelines
-        .save(pipeline)
+        .replace(pipeline)
         .map_err(|e| CliError::Other(format!("the pipeline cannot be saved: {e}")))?;
     out.say(
         format!("Saved pipeline “{}”.", saved.name),

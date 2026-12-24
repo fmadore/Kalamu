@@ -230,6 +230,8 @@ export const newJob: Messages['newJob'] = {
 	pipelineName: 'Nom de la configuration',
 	pipelineSaved: (name: string) =>
 		`Enregistrée sous « ${name} ». Elle apparaît en haut de Nouveau traitement.`,
+	pipelineReplaceConfirm: (name: string) =>
+		`Une configuration s’appelle déjà « ${name} ». La remplacer par ces réglages ?`,
 	pipelineApplied: (name: string) => `Réglages de « ${name} » appliqués. Ajoutez les fichiers.`,
 	pipelineDelete: (name: string) => `Supprimer la configuration « ${name} »`,
 	pipelineDeleteConfirm: (name: string) =>

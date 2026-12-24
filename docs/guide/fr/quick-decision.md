@@ -255,7 +255,8 @@ nulle part : ils restent sur cet ordinateur jusqu’à ce qu’un traitement le
 
 1. Cliquez sur **Nouveau jeu de questions**. Il commence avec une question et le nom *Mes
    questions* : donnez-lui un **Nom** que vous reconnaîtrez et, si vous le souhaitez, une
-   **Description**.
+   **Description**. Un nouveau jeu n’en remplace jamais un autre : si son nom est pris, il est
+   enregistré sous *Mes questions (2)*.
 2. Écrivez la première **Question** telle que le modèle doit la lire, par exemple *Cette page
    est-elle manuscrite ?*.
 3. Choisissez sa **Réponse** : **Oui ou non**, **Un choix parmi plusieurs** ou **Une échelle**

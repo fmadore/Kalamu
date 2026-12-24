@@ -12,6 +12,7 @@ import type { QuestionEdit } from '../bindings/QuestionEdit.js';
 import type { QuestionKind } from '../bindings/QuestionKind.js';
 import type { QuestionProblem } from '../bindings/QuestionProblem.js';
 import type { SavedQuestions } from '../bindings/SavedQuestions.js';
+import { freeName } from './freeName.js';
 
 const FILE = 'C:\\Users\\you\\Documents\\Sorting pages.json';
 
@@ -168,14 +169,6 @@ function edited(set: SavedQuestions, edit: QuestionEdit | null): EditedQuestions
 	return { saved, keys: keysOf(saved.questions), ...(problem ? { problem } : {}) };
 }
 
-function freeName(name: string): string {
-	let free = name.trim();
-	for (let n = 2; sets.some((s) => s.name.toLowerCase() === free.toLowerCase()); n++) {
-		free = `${name.trim()} (${n})`;
-	}
-	return free;
-}
-
 function stored(set: SavedQuestions): SavedQuestions {
 	const problem = problemOf(set);
 	if (problem)
@@ -184,13 +177,10 @@ function stored(set: SavedQuestions): SavedQuestions {
 	const out: SavedQuestions = {
 		...structuredClone(set),
 		id: set.id || `questions-${crypto.randomUUID()}`,
-		name: set.name.trim(),
+		name: freeName(sets, set.id, set.name),
 		questions: set.questions.map((q, i) => ({ ...structuredClone(q), key: keys[i] }))
 	};
-	sets = [
-		...sets.filter((s) => s.id !== out.id && s.name.toLowerCase() !== out.name.toLowerCase()),
-		out
-	].sort((a, b) => a.name.localeCompare(b.name));
+	sets = [...sets.filter((s) => s.id !== out.id), out].sort((a, b) => a.name.localeCompare(b.name));
 	return out;
 }
 
@@ -205,7 +195,7 @@ export function questionsCommand(cmd: string, a: Record<string, unknown>): unkno
 		case 'duplicate_question_set': {
 			const set = sets.find((s) => s.id === a.id);
 			if (!set) throw { id: 'prompt.not_found' };
-			return stored({ ...structuredClone(set), id: '', name: freeName(String(a.name)) });
+			return stored({ ...structuredClone(set), id: '', name: String(a.name) });
 		}
 		case 'delete_question_set':
 			sets = sets.filter((s) => s.id !== a.id);
@@ -214,7 +204,7 @@ export function questionsCommand(cmd: string, a: Record<string, unknown>): unkno
 			window.__kalamuQuestionsExported = { ids: a.ids as string[], path: String(a.path) };
 			return null;
 		case 'import_question_sets': {
-			return [stored({ ...structuredClone(SAMPLE), id: '', name: freeName(SAMPLE.name) })];
+			return [stored({ ...structuredClone(SAMPLE), id: '' })];
 		}
 		// The file a question set is exported to, or imported from.
 		case 'plugin:dialog|save':

@@ -6,6 +6,7 @@ import type { ExportProfile } from '../bindings/ExportProfile.js';
 import type { ProfileColumn } from '../bindings/ProfileColumn.js';
 import type { ProfileError } from '../bindings/ProfileError.js';
 import { FIELDS } from '../described.js';
+import { freeName } from './freeName.js';
 
 const EVERY: ProfileColumn[] = [
 	{ heading: 'document_id', value: { kind: 'document_id' } },
@@ -73,7 +74,8 @@ function check(profile: ExportProfile): ProfileError | null {
 
 function saved(profile: ExportProfile): ExportProfile {
 	const id = profile.id || `profile-${crypto.randomUUID()}`;
-	const out = { ...profile, id, name: profile.name.trim(), updated_at: Date.now() };
+	const name = freeName(profiles, profile.id, profile.name);
+	const out = { ...profile, id, name, updated_at: Date.now() };
 	profiles = [...profiles.filter((p) => p.id !== id), out].sort((a, b) =>
 		a.name.localeCompare(b.name)
 	);

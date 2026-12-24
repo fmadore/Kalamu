@@ -73,7 +73,7 @@ impl QuestionLibrary {
     }
 
     /// The set with the id `asked`, or else the one named so, ignoring case and the spaces
-    /// around it: names are unique, as saving under a name already used replaces that set.
+    /// around it: names are unique, as a set saved under another's name takes a free one.
     pub fn find(&self, asked: &str) -> Option<SavedQuestions> {
         let asked = asked.trim();
         let all = self.list();
@@ -86,8 +86,8 @@ impl QuestionLibrary {
 
     /// Saves a set under its id, or a new one, once it has a name and passes `core`'s checks;
     /// the spaces around its texts are set aside, and a question without a key is given one
-    /// from its text. Saving under a name already used
-    /// replaces that set, as a pipeline's name does.
+    /// from its text. A name another set has becomes a free one (`My questions (2)`): no set
+    /// takes another's place.
     pub fn save(&mut self, mut saved: SavedQuestions) -> Result<SavedQuestions, PromptError> {
         saved.name = saved.name.trim().to_string();
         saved.description = saved.description.trim().to_string();
@@ -97,6 +97,7 @@ impl QuestionLibrary {
         crate::question_edit::tidy(&mut saved.set);
         saved.set.assign_keys();
         saved.set.validate()?;
+        saved.name = self.0.free_name_for(&saved.id, &saved.name);
         saved.id = self.0.id_for(&saved)?;
         self.0.put(saved)
     }
@@ -108,11 +109,7 @@ impl QuestionLibrary {
         if name.is_empty() {
             return Err(PromptError::IncompleteQuestions);
         }
-        if saved.name.to_lowercase() != name.to_lowercase() {
-            saved.name = self.0.free_name(name);
-        } else {
-            saved.name = name.to_string();
-        }
+        saved.name = self.0.free_name_for(id, name);
         self.0.put(saved)
     }
 
@@ -120,7 +117,7 @@ impl QuestionLibrary {
     pub fn duplicate(&mut self, id: &str, name: &str) -> Result<SavedQuestions, PromptError> {
         let mut copy = self.get(id)?;
         copy.id = String::new();
-        copy.name = self.0.free_name(name);
+        copy.name = name.to_string();
         self.save(copy)
     }
 
@@ -152,13 +149,7 @@ impl QuestionLibrary {
     /// prompts, or of anything else, is refused saying what it is.
     pub fn import(&mut self, json: &str) -> Result<Vec<SavedQuestions>, PromptError> {
         let checked = read_file(json)?;
-        checked
-            .into_iter()
-            .map(|mut saved| {
-                saved.name = self.0.free_name(&saved.name);
-                self.save(saved)
-            })
-            .collect()
+        checked.into_iter().map(|saved| self.save(saved)).collect()
     }
 }
 
