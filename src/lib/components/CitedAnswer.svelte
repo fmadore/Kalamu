@@ -49,12 +49,14 @@
 		cited.editing.key === field.key &&
 		cited.editing.entry === entry;
 
-	/** Inline form for adding a new researcher entry to `field` under setup `setupId`. */
-	let adding = $state<{ setupId: string; draft: Record<string, string> } | null>(null);
+	/** The entry of the researcher's own being added to this field. */
+	const adding = $derived(cited.adding?.key === field.key ? cited.adding : null);
 
 	function startAdding(s: Setup) {
-		const initial = Object.fromEntries(own.map((f) => [f.key, '']));
-		adding = { setupId: s.id, draft: initial };
+		cited.alone(() => {
+			const draft = Object.fromEntries(own.map((f) => [f.key, '']));
+			cited.adding = { setupId: s.id, key: field.key, draft };
+		});
 	}
 
 	async function saveAdding(s: Setup, count: number) {
@@ -74,14 +76,16 @@
 			{ entry: count },
 			null
 		);
-		if (ok) adding = null;
+		if (ok) cited.adding = null;
 	}
 
 	function startEditing(s: Setup, entry: number) {
 		const value = citedOf(answersOf(s) ?? [], field.key)?.entries[entry];
 		if (!value) return;
-		const draft = entryDraft(value, own);
-		cited.editing = { setupId: s.id, key: field.key, entry, draft, before: { ...draft } };
+		cited.alone(() => {
+			const draft = entryDraft(value, own);
+			cited.editing = { setupId: s.id, key: field.key, entry, draft, before: { ...draft } };
+		});
 	}
 
 	async function saveEditing(s: Setup, entry: number) {
@@ -104,7 +108,10 @@
 	function removeEntry(s: Setup, card: Card, entry: number, count: number) {
 		const said = card.title ? c.entryRemoved(card.title) : c.thisRemoved;
 		const after = count > 1 ? { entry: Math.min(entry, count - 2) } : null;
-		void cited.change(s, field.key, [{ kind: 'remove_entry', entry }], said, after, { entry });
+		cited.alone(
+			() =>
+				void cited.change(s, field.key, [{ kind: 'remove_entry', entry }], said, after, { entry })
+		);
 	}
 
 	function removeQuote(s: Setup, card: Card, entry: number, quotation: number) {
@@ -312,7 +319,9 @@
 							</label>
 						{/each}
 						<div class="edit-actions">
-							<button class="btn sm" onclick={() => (adding = null)}>{m.common.cancel}</button>
+							<button class="btn sm" onclick={() => (cited.adding = null)}>
+								{m.common.cancel}
+							</button>
 							<button
 								class="btn sm primary"
 								disabled={cited.busy}

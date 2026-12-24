@@ -112,6 +112,57 @@ async fn run_from_exported_pipeline_file_without_importing() {
     assert_eq!(jobs[0].status, JobStatus::Completed);
 }
 
+/// The prompt a pipeline's file brings is added once, with the first job made from it: a dry run
+/// before or after leaves *Prompts* as it was, as a run refused does (#583).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pipeline_file_run_again_adds_its_prompt_once() {
+    let from = Folder::new();
+    let source = make_shell(&from);
+    let base = from.dir.path().join("shared-letters");
+    pipelines::export(&source, "letters", &base, true, OUT).unwrap();
+    let file = base.with_extension("json");
+    let mut json: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    json["presets"][0]["instructions"] = "Transcribe every line, and its number.".into();
+    std::fs::write(&file, json.to_string()).unwrap();
+
+    let to = Folder::new();
+    let shell = make_shell(&to);
+    let pdf = to.dir.path().join("doc.pdf");
+    std::fs::write(&pdf, kalamu_media::sample_pdf(&[(595.0, 842.0)], false)).unwrap();
+    let own = || {
+        shell
+            .engine
+            .with_prompts(|p| p.list(None))
+            .into_iter()
+            .filter(|p| !p.builtin)
+            .count()
+    };
+    let before = own();
+    let asked = |dry_run| RunAsked {
+        pipeline_file: Some(file.clone()),
+        files: vec![pdf.clone()],
+        out: Some(to.results()),
+        dry_run,
+        ..RunAsked::default()
+    };
+    commands::run(&shell, asked(true), OUT).await.unwrap();
+    assert_eq!(own(), before);
+    let gone = RunAsked {
+        files: vec![to.dir.path().join("gone.pdf")],
+        ..asked(false)
+    };
+    assert!(commands::run(&shell, gone, OUT).await.is_err());
+    assert_eq!(own(), before);
+    for _ in 0..2 {
+        let code = commands::run(&shell, asked(false), OUT).await.unwrap();
+        assert_eq!(code, Code::Done);
+        assert_eq!(own(), before + 1);
+    }
+    commands::run(&shell, asked(true), OUT).await.unwrap();
+    assert_eq!(own(), before + 1);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn run_as_one_document_orders_images_naturally_and_counts_labels() {
     let f = Folder::new();

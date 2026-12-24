@@ -90,8 +90,12 @@ fn a_shared_default_edited_with_a_question_arrives_as_a_copy_that_keeps_it()
     );
 
     let mut receiver = PromptLibrary::in_memory();
-    let ids = crate::record::import_presets(vec![edited], "Port", &mut receiver)?;
-    let id = ids.get("analysis.interview").cloned().unwrap_or_default();
+    let received = crate::record::import_presets(vec![edited], "Port", &mut receiver)?;
+    let id = received
+        .ids
+        .get("analysis.interview")
+        .cloned()
+        .unwrap_or_default();
     assert_ne!(id, "analysis.interview");
     assert_eq!(receiver.get(&id)?.question.as_deref(), Some(PORT));
     assert_eq!(receiver.get("analysis.interview")?.question, None);

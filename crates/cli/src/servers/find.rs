@@ -106,7 +106,7 @@ pub(super) async fn find(
     reach: &Reach<'_>,
     out: Out,
 ) -> Result<Code, CliError> {
-    let servers = servers(shell);
+    let servers = servers(shell)?;
     let address = checked_address(&args.address).map_err(|e| refused(e.into()))?;
     // A server saved at this address with its key is asked with it.
     let editing = servers

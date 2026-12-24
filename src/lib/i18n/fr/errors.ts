@@ -398,7 +398,7 @@ export const error: Messages['error'] = {
 		'Kalamu n’ouvre que les types de fichiers qu’il sait lire. Celui-ci est d’un autre type : il n’a pas été ouvert.',
 	'app.internal': 'Une erreur s’est produite dans l’application.',
 	'app.jobs_running':
-		'Pas pendant qu’un traitement est en cours : mettez-le en pause ou attendez qu’il se termine.',
+		'Pas pendant qu’un traitement est en cours ou qu’un projet est préparé pour la recherche par le sens : mettez-le en pause ou attendez qu’il se termine.',
 	'app.notDesktop': 'Cette fonction n’est disponible que dans l’application de bureau.',
 	'project.file_not_kalamu': 'Ce fichier n’est pas un fichier de projet Kalamu.',
 	'project.file_damaged':

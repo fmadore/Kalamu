@@ -152,6 +152,8 @@ pub struct AppInfo {
     /// Where the settings file that could not be read at this launch was moved, as File
     /// Explorer or Finder shows it; the defaults are in use. The interface says so once.
     pub settings_set_aside: Option<String>,
+    /// The same for the list of the researcher's servers: none is in use.
+    pub servers_set_aside: Option<String>,
     /// Jobs whose record this version cannot read, left out of the list: the interface names
     /// them once.
     pub unreadable_jobs: Vec<kalamu_core::UnreadableJob>,
@@ -222,6 +224,13 @@ pub(crate) static SETTINGS_SET_ASIDE: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 pub fn remember_settings_reset(set_aside: Option<PathBuf>) {
     *crate::lock(&SETTINGS_SET_ASIDE) = set_aside;
+}
+
+/// Where an unreadable list of the researcher's servers was moved at this launch, if one was.
+pub(crate) static SERVERS_SET_ASIDE: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+pub fn remember_servers_reset(set_aside: Option<PathBuf>) {
+    *crate::lock(&SERVERS_SET_ASIDE) = set_aside;
 }
 
 /// The providers among `providers` that send files off this computer and that the researcher

@@ -233,7 +233,7 @@ pub async fn dispatch(
 }
 
 /// The servers as they are now ([`Shell::servers`]).
-fn servers(shell: &Shell) -> OwnServers {
+fn servers(shell: &Shell) -> Result<OwnServers, CliError> {
     shell.servers()
 }
 
@@ -252,7 +252,7 @@ fn refused(e: ServerRefused) -> CliError {
 }
 
 fn list(shell: &Shell, out: Out) -> Result<Code, CliError> {
-    let servers = servers(shell);
+    let servers = servers(shell)?;
     if servers.servers.is_empty() {
         out.note(
             "No server of your own: add one with `kalamu-cli servers add <address> --name <name>`.",

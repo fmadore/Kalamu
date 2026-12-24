@@ -5,6 +5,7 @@
 // (`toast.svelte.ts`).
 
 import type { AppInfo } from './bindings/AppInfo.js';
+import type { AtWork } from './bindings/AtWork.js';
 import type { Catalog } from './bindings/Catalog.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import type { JobSummary } from './bindings/JobSummary.js';
@@ -195,7 +196,8 @@ export const app = $state({
 	waiting: {} as Record<string, { runId: string; step: number; state: StepState }>,
 	/** The list of what to check the review was opened from, if it was. */
 	queue: null as QueueTrail | null,
-	closeRequested: false,
+	/** What runs as the window is asked to close: the question to answer, or none. */
+	closeRequested: null as AtWork | null,
 	toast: null as string | null,
 	/** A failure shown until the researcher dismisses it, numbered so the same one shown again
 	 * is read out again. */

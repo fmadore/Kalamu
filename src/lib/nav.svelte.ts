@@ -8,12 +8,21 @@ import { leaving, samePlace, without } from './history.js';
 import { messages } from './i18n/index.js';
 import { app, type View } from './state.svelte.js';
 
+/** What can lose work not saved, each losing more than the one before: turning to something else
+ * in its screen (another page, another note), leaving the screen, closing the window. */
+export type Leaving = 'turn' | 'screen' | 'window';
+const REACH: Record<Leaving, number> = { turn: 0, screen: 1, window: 2 };
+
 /** Work on screen that is not saved yet: a correction, a prompt, a workflow. */
 export interface Draft {
 	/** Whether it differs from what was opened. */
 	dirty: () => boolean;
 	/** Drops it, once the researcher has agreed to. */
 	discard: () => void;
+	/** The least that loses it, a turn inside its screen unless said: the names typed for a
+	 * recording's speakers stay as its pieces are turned, and are asked about when the review is
+	 * left. */
+	lostBy?: Leaving;
 }
 
 /** Reactive, so that whether any holds changes is followed as drafts come and go. */
@@ -35,12 +44,12 @@ export function draftHeld(): boolean {
 	return [...drafts].some((d) => d.dirty());
 }
 
-/** Does `then` at once when no draft holds changes; otherwise asks first, and drops the drafts
- * before doing it only if the researcher agrees. Leaving the screen and turning to another
- * piece in it both go through here, and so does closing the window or quitting, so no way out
- * loses a draft silently. */
-export function leaveThen(then: () => void): void {
-	const dirty = [...drafts].filter((d) => d.dirty());
+/** Does `then` at once when no draft it would lose holds changes; otherwise asks first, and
+ * drops those drafts before doing it only if the researcher agrees. Leaving the screen and
+ * turning to another piece in it both go through here, and so does closing the window or
+ * quitting, so no way out loses a draft silently. */
+export function leaveThen(then: () => void, by: Leaving = 'screen'): void {
+	const dirty = [...drafts].filter((d) => REACH[d.lostBy ?? 'turn'] <= REACH[by] && d.dirty());
 	if (dirty.length === 0) {
 		then();
 		return;

@@ -264,7 +264,8 @@ fn assemble(
     let questions = kalamu_shell::questions::open(&data).map_err(library)?;
     // The researcher's servers, merged into the model list the engine starts with, and each a
     // provider beside the fixed ones.
-    let servers = commands::servers::load(&paths.servers);
+    let (servers, set_aside) = commands::servers::load(&paths.servers);
+    commands::remember_servers_reset(set_aside);
     let catalog: Catalog = commands::servers::catalogue(
         &commands::settings::cached_catalog(&paths.catalog_cache),
         &servers,

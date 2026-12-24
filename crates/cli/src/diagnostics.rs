@@ -46,7 +46,7 @@ pub fn dispatch(
     logs: &Path,
     out: Out,
 ) -> Result<Code, CliError> {
-    let inputs = gathered(shell, logs).inputs(|about| {
+    let inputs = gathered(shell, logs)?.inputs(|about| {
         about.insert(
             "ffmpeg".into(),
             shell.engine.ffmpeg().and_then(|f| f.version()).into(),
@@ -93,8 +93,8 @@ pub fn dispatch(
 }
 
 /// What both shells gather, with what the command line adds: that it made the file.
-fn gathered(shell: &Shell, logs: &Path) -> Gathered {
-    let servers = shell.servers();
+fn gathered(shell: &Shell, logs: &Path) -> Result<Gathered, CliError> {
+    let servers = shell.servers()?;
     let home = std::env::home_dir();
     let mut gathered = Gathered::new(
         logs.to_path_buf(),
@@ -103,5 +103,5 @@ fn gathered(shell: &Shell, logs: &Path) -> Gathered {
         home.as_deref(),
     );
     gathered.put("copy", "command line".into());
-    gathered
+    Ok(gathered)
 }

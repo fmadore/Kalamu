@@ -102,13 +102,15 @@
 	const dueBy = $derived(Math.max(0, ...Object.values(live?.batches ?? {}).map((b) => b.dueBy)));
 
 	async function load() {
+		action.error = null;
 		try {
 			job = await api.getJob(jobId);
 		} catch (e) {
 			action.fail(e);
+			return;
 		}
-		if (job) textSetup = job.setups[0]?.id ?? '';
-		if (job?.sources.some((s) => s.derived_from)) {
+		textSetup = job.setups[0]?.id ?? '';
+		if (job.sources.some((s) => s.derived_from)) {
 			sourcesFrom = await api.derivedState(jobId).catch(() => []);
 		}
 	}
@@ -556,6 +558,15 @@
 	{#if comparing}
 		<CompareDialog {job} onclose={() => (comparing = false)} />
 	{/if}
+{:else if action.error}
+	<!-- The job could not be read: why, and a way to try again, rather than a blank page. -->
+	<header class="masthead">
+		<div><h1>{summary?.name ?? m.jobs.title}</h1></div>
+	</header>
+	<div class="body">
+		<p class="chip danger" role="alert">{action.error}</p>
+		<div><button class="btn" onclick={() => void load()}>{m.unexpected.retry}</button></div>
+	</div>
 {/if}
 
 <style>

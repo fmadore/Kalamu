@@ -183,6 +183,7 @@ impl Projects {
             given: given.clone(),
             ..Decided::default()
         };
+        let mut written = Vec::new();
         for mut document in chosen {
             let change = decision_tags(decide, &document.tags, words);
             let mut changed = false;
@@ -198,14 +199,17 @@ impl Projects {
                 changed |= document.tag(tag);
             }
             if changed {
-                self.store.put_document(&document)?;
+                written.push(document);
                 decided.changed += 1;
             }
         }
-        match decide {
-            Decide::Keep => self.confirm_by_hand(project, ids, TagDecision::Keep)?,
-            Decide::SetAside => self.confirm_by_hand(project, ids, TagDecision::SetAside)?,
-            Decide::Clear => {}
+        let records = match decide {
+            Decide::Keep => self.confirmed_by_hand(project, ids, TagDecision::Keep)?,
+            Decide::SetAside => self.confirmed_by_hand(project, ids, TagDecision::SetAside)?,
+            Decide::Clear => Vec::new(),
+        };
+        if !(written.is_empty() && records.is_empty()) {
+            self.store.put_decided(&written, &records)?;
         }
         if decided.changed > 0 {
             self.touch(project)?;

@@ -27,7 +27,7 @@ The sidebar lists your jobs by what they need from you. **For you to check** com
 
 Two hundred pages can take a while, and you do not have to watch.
 
-- **Close the window.** If a job is running, Kalamu asks. **Keep running in the background** leaves it at work behind an icon: in the notification area on Windows, in the menu bar on a Mac, in the tray on Linux if your desktop shows one.
+- **Close the window.** If a job is running, or a project is being prepared for the search by meaning, Kalamu asks. **Keep running in the background** leaves it at work behind an icon: in the notification area on Windows, in the menu bar on a Mac, in the tray on Linux if your desktop shows one.
   The icon says how far the work is, and opens the window again or pauses every job.
 - **Or stop there.** **Pause and quit** keeps every finished page, and waits a moment for the pages already sent, because they are paid for.
 - **Wait for the notification.** One tells you when a job is done, when some pages failed, or when a workflow has a text for you to check. The taskbar button, or the Dock icon, shows the progress.

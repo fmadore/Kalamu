@@ -108,15 +108,25 @@
 	}
 
 	async function like(d: MeaningDocument) {
-		if (alike[d.document_id]) {
-			const { [d.document_id]: _, ...rest } = alike;
+		const id = d.document_id;
+		const close = () => {
+			const { [id]: _, ...rest } = alike;
 			alike = rest;
+		};
+		if (alike[id]) {
+			close();
 			return;
 		}
-		alike = { ...alike, [d.document_id]: 'loading' };
+		alike = { ...alike, [id]: 'loading' };
+		error = null;
 		try {
-			alike = { ...alike, [d.document_id]: await api.meaningNeighbours(projectId, d.document_id) };
+			const found = await api.meaningNeighbours(projectId, id);
+			// Closed, or another search made, meanwhile: nothing waits for them.
+			if (alike[id] === 'loading') alike = { ...alike, [id]: found };
 		} catch (e) {
+			if (alike[id] !== 'loading') return;
+			// Closed, so the button asks again.
+			close();
 			error = describeError(e, m);
 		}
 	}

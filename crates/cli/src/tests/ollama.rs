@@ -196,7 +196,9 @@ async fn a_server_on_another_computer_is_offered_models_for_its_memory_and_downl
             .any(|r| r.url.path() == "/api/pull")
     );
     // The one rule chooses for the memory saved.
-    let saved = kalamu_shell::servers::load(&f.data().join("servers.json")).servers;
+    let saved = kalamu_shell::servers::read(&f.data().join("servers.json"))
+        .unwrap()
+        .servers;
     let offered = kalamu_shell::ollama::suggestions_for(&saved[0], &[]);
     assert_eq!(offered.memory_gb, Some(16));
     assert!(offered.models.iter().any(|s| s.fits == Some(false)));

@@ -2,6 +2,7 @@
 	// A project's dictionary: the names its analyses listed, field by field, gathered into
 	// entries by the researcher. Every decision is the researcher's and is kept; spellings that
 	// look alike are only pointed out, and a model's proposed merges wait for the researcher.
+	import { tick } from 'svelte';
 	import DictionaryDetails from './DictionaryDetails.svelte';
 	import DictionaryProposals from './DictionaryProposals.svelte';
 	import DictionaryPseudonyms from './DictionaryPseudonyms.svelte';
@@ -22,7 +23,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { fieldLabel, messages } from '#lib/i18n/index.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
-	import { Selection } from '#lib/selection.svelte.js';
+	import { focusRow, Selection } from '#lib/selection.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { askForFolders, pickJsonSave, tableExported } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
@@ -40,10 +41,14 @@
 	/** After a change, the selection and the merge typed are dropped and the rows read again. */
 	const action = new Action({
 		after: async () => {
+			const place = firstChosen();
 			selection.clear();
 			merging = null;
 			await load();
 			if (open) await showEvidence(open);
+			await tick();
+			// The bar of what to do with the rows ticked went with them.
+			if (document.activeElement === document.body) focusRow(table, place, search);
 		}
 	});
 	let scope = $state('');
@@ -70,6 +75,15 @@
 	const paging = new Paging();
 	const drawn = $derived(paging.of(rows));
 	let table = $state<HTMLTableElement | null>(null);
+	let search = $state<HTMLInputElement | null>(null);
+	/** The place of the first row ticked, among those drawn. */
+	const firstChosen = () => drawn.findIndex((r) => selection.has(r.key));
+
+	/** Unticks every row; the keyboard, on the button that goes, returns to the rows. */
+	function clearSelection() {
+		focusRow(table, firstChosen(), search);
+		selection.clear();
+	}
 	$effect(() => {
 		void [namespace, query, filter, scope];
 		paging.reset();
@@ -225,6 +239,7 @@
 				<Icon name="search" size={14} />
 				<input
 					type="text"
+					bind:this={search}
 					bind:value={query}
 					data-find
 					placeholder={m.dictionary.search}
@@ -254,7 +269,7 @@
 			{#if chosen.length > 0}
 				<div class="selection-bar" role="toolbar" aria-label={m.dictionary.selected(chosen.length)}>
 					<span class="num">{m.dictionary.selected(chosen.length)}</span>
-					<button class="btn ghost sm" onclick={() => selection.clear()}>
+					<button class="btn ghost sm" onclick={clearSelection}>
 						{m.dictionary.clearSelection}
 					</button>
 					<span class="grow"></span>

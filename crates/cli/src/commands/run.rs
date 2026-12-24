@@ -217,6 +217,10 @@ pub async fn run_with(
     library: &Library,
     out: Out,
 ) -> Result<Code, CliError> {
+    let mut brought = Brought {
+        shell,
+        prompts: Vec::new(),
+    };
     let saved = if let Some(file) = &asked.pipeline_file {
         let json = crate::pipelines::read_file(file)?;
         let parsed = kalamu_prompts::PipelineFile::parse(&json).map_err(|e| {
@@ -225,10 +229,11 @@ pub async fn run_with(
                 file.display()
             ))
         })?;
-        let pipeline = shell
+        let (pipeline, added) = shell
             .engine
             .with_prompts(|prompts| parsed.into_pipeline(prompts))
             .map_err(|e| CliError::Other(format!("{} cannot be prepared: {e}", file.display())))?;
+        brought.prompts = added;
         Some(pipeline)
     } else {
         match asked.pipeline.trim() {
@@ -325,6 +330,7 @@ pub async fn run_with(
     )?;
     let estimate_usd = estimate_usd(shell, &new);
     let job = shell.engine.create_job_for(new, project)?;
+    brought.prompts.clear();
     if asked.ceiling.is_some() {
         shell.engine.set_job_ceiling(job.id, asked.ceiling)?;
     }
@@ -353,6 +359,23 @@ pub async fn run_with(
     // A quick decision's answers, file by file, once it has ended.
     super::say_decisions(shell, job.id, out)?;
     Ok(code)
+}
+
+/// The prompts a pipeline's file added to *Prompts*: taken back when no job was made with them
+/// (a dry run, a refusal, a stop).
+struct Brought<'a> {
+    shell: &'a Shell,
+    prompts: Vec<String>,
+}
+
+impl Drop for Brought<'_> {
+    fn drop(&mut self) {
+        if !self.prompts.is_empty() {
+            self.shell
+                .engine
+                .with_prompts(|p| p.take_back(self.prompts.iter().map(String::as_str)));
+        }
+    }
 }
 
 /// What a job runs with, in words: a saved pipeline's name, or its models.

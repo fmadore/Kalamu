@@ -2,6 +2,7 @@
 // while the window lives, and the screen it opens on. The window (`+page.svelte`) draws what is
 // kept here: the failure of the first reading, with its way to try again.
 
+import type { AtWork } from './bindings/AtWork.js';
 import type { StateChanged } from './bindings/StateChanged.js';
 import { tellUnreadable, watchDatabase } from './databaseCopies.js';
 import { describeError } from './errors.js';
@@ -25,7 +26,7 @@ import {
 	type View
 } from './state.svelte.js';
 import { api, on, onDragging } from './tauri.js';
-import { sayFailure, toast } from './toast.svelte.js';
+import { sayAtLaunch, sayFailure, toast } from './toast.svelte.js';
 import { installFaultNet } from './unexpected.js';
 
 /** A command `kalamu-cli` handed to the app changed `what`: the window's copy is read again. */
@@ -35,16 +36,16 @@ export function applyStateChanged(what: StateChanged): void {
 	else serversChanged.times++;
 }
 
-/** The window closed or the app quit while changes are not saved or jobs run: the changes are
- * asked about first, as leaving a screen does; once left, the jobs, or the app quits. */
-function onCloseRequested(jobs: boolean) {
+/** The window closed or the app quit while changes are not saved or something runs: the changes
+ * are asked about first, as leaving a screen does; once left, what runs, or the app quits. */
+function onCloseRequested(work: AtWork) {
 	leaveThen(() => {
-		if (jobs) app.closeRequested = true;
+		if (work.jobs || work.preparing.length > 0) app.closeRequested = work;
 		else
 			void api
 				.quitApp()
 				.catch((e: unknown) => toast(describeError(e, messages()), { kind: 'error' }));
-	});
+	}, 'window');
 }
 
 export class Boot {
@@ -130,9 +131,13 @@ export class Boot {
 				refreshRelease()
 			]);
 			this.error = null;
-			// Settings that could not be read were moved aside: said once, until dismissed.
+			// Settings or servers that could not be read were moved aside: said once, until
+			// dismissed.
 			if (info.settings_set_aside) {
-				toast(messages().settings.setAside(info.settings_set_aside), { kind: 'error' });
+				sayAtLaunch(messages().settings.setAside(info.settings_set_aside));
+			}
+			if (info.servers_set_aside) {
+				sayAtLaunch(messages().servers.setAside(info.servers_set_aside));
 			}
 			// Jobs the database holds that this version cannot read, named once (#275).
 			tellUnreadable(info.unreadable_jobs);

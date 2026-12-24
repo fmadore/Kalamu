@@ -14,7 +14,8 @@ use std::fmt::Write as _;
 
 use kalamu_core::decision::{Group, GroupCounts, Judged, Measured};
 use kalamu_core::{
-    Document, DocumentId, JobId, MemoTarget, ProjectError, ProjectId, SourceId, Timestamp, tag_name,
+    Document, DocumentId, JobId, Memo, MemoId, MemoTarget, ProjectError, ProjectId, SourceId,
+    Timestamp, tag_name,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -319,15 +320,15 @@ impl Projects {
         Ok(given)
     }
 
-    /// Writes in the records of earlier applications that the researcher gave `decision` to
+    /// The records of earlier applications that change once the researcher gives `decision` to
     /// `documents` by hand: where the latest record naming one says the application gave it the
     /// same, a sample decided by hand would otherwise count only the decisions that differ.
-    pub(crate) fn confirm_by_hand(
+    pub(crate) fn confirmed_by_hand(
         &self,
         project: ProjectId,
         documents: &[DocumentId],
         decision: TagDecision,
-    ) -> Result<(), ProjectError> {
+    ) -> Result<Vec<Memo>, ProjectError> {
         let mut records: Vec<_> = self
             .store
             .memos(project)?
@@ -336,6 +337,7 @@ impl Projects {
             .collect();
         records.sort_by_key(|m| std::cmp::Reverse(m.created_at));
         let mut left: HashSet<DocumentId> = documents.iter().copied().collect();
+        let mut changed = Vec::new();
         for mut memo in records {
             if left.is_empty() {
                 break;
@@ -371,15 +373,16 @@ impl Projects {
                 .collect();
             memo.body = lines.join("\n");
             memo.updated_at = Timestamp::now();
-            self.store.put_memo(&memo)?;
+            changed.push(memo);
         }
-        Ok(())
+        Ok(changed)
     }
 
     /// Gives the files kept and set aside their decision, leaves those to check as they were
     /// (or takes their decision off with `record.clear_check`), never overwrites a decision
     /// given by hand unless `record.overwrite_by_hand`, and writes the record as a memo on the
-    /// job. One read of the documents and one write per document changed.
+    /// job. One read of the documents and one write of all of it, tags and record together: a
+    /// sort stopped half-way decides nothing.
     pub fn apply_sort(
         &self,
         project: ProjectId,
@@ -453,21 +456,24 @@ impl Projects {
             }
             let _ = writeln!(lines, "{line}{name} (document {})", document.id);
         }
-        for id in &changed {
-            if let Some(document) = by_id.get(id) {
-                self.store.put_document(document)?;
-            }
-        }
         let now = self.after_earlier_records(project)?;
-        let memo = self.save_memo(
-            project,
-            MemoTarget::Job {
+        let memo = Memo {
+            id: MemoId::new(),
+            project_id: project,
+            target: MemoTarget::Job {
                 job_id: record.job_id,
             },
-            &format!("Quick decision: {}", record.question_text),
-            &record.body(&applied, &lines, now),
-            None,
-        )?;
+            title: format!("Quick decision: {}", record.question_text)
+                .trim()
+                .to_string(),
+            body: record.body(&applied, &lines, now).trim().to_string(),
+            created_at: now,
+            updated_at: now,
+        };
+        let changed: Vec<Document> = changed.iter().filter_map(|id| by_id.remove(id)).collect();
+        self.store
+            .put_decided(&changed, std::slice::from_ref(&memo))?;
+        self.touch(project)?;
         applied.memo = Some(memo.id);
         Ok(applied)
     }

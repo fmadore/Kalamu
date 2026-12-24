@@ -19,7 +19,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use super::Moved;
 use crate::commands::AppState;
-use crate::commands::window::{draft_open, jobs_running, show_main_window};
+use crate::commands::window::{at_work, draft_open, show_main_window};
 use crate::grants::Access;
 use crate::start_failure::Webview;
 
@@ -180,15 +180,15 @@ pub use super::unix::keep_children;
 pub use super::unix::restrict_to_current_user;
 
 /// Quit from the application menu (Cmd+Q): at once when idle; otherwise the window comes back
-/// and the interface asks first, whether to leave changes not saved, then whether to pause the
-/// jobs or keep them running from the menu bar. The red button only hides the window, which
-/// loses no changes, so it asks only about the jobs (`lib.rs`).
+/// and the interface asks first, whether to leave changes not saved, then whether to pause what
+/// runs or keep it running from the menu bar. The red button only hides the window, which
+/// loses no changes, so it asks only about what runs (`lib.rs`).
 fn request_quit(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let jobs = jobs_running(&state);
-    if jobs || draft_open(&state) {
+    let work = at_work(&state);
+    if work.any() || draft_open(&state) {
         show_main_window(app);
-        let _ = app.emit(crate::CLOSE_REQUESTED_EVENT, jobs);
+        let _ = app.emit(crate::CLOSE_REQUESTED_EVENT, work);
     } else {
         app.exit(0);
     }

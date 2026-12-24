@@ -154,15 +154,22 @@ fn write_marker(plan: &Plan) -> Result<(), MoveError> {
     write_atomic(&plan.to.join(MARKER), &bytes)
 }
 
-/// The files a move copies now, by their relative paths, with their metadata.
-pub(crate) fn to_copy(from: &Path, extra: &[String]) -> Vec<(PathBuf, Metadata)> {
+/// The files a move copies now, by their relative paths, with their metadata. Anything that
+/// cannot be read stops the move: it would be left behind with nobody told.
+pub(crate) fn to_copy(
+    from: &Path,
+    extra: &[String],
+) -> Result<Vec<(PathBuf, Metadata)>, MoveError> {
     let mut files = Vec::new();
-    walk(
+    let unread = walk(
         from,
         &|rel| left_behind(rel, extra) || database(rel),
         &mut |rel, meta| files.push((rel.to_path_buf(), meta.clone())),
     );
-    files
+    match unread.into_iter().next() {
+        Some(first) => Err(MoveError::io(&first.path, first.error)),
+        None => Ok(files),
+    }
 }
 
 fn copy_files(
@@ -170,7 +177,7 @@ fn copy_files(
     stop: &AtomicBool,
     progress: &mut dyn FnMut(Progress),
 ) -> Result<Vec<Copied>, MoveError> {
-    let files = to_copy(&plan.from, &plan.left_behind);
+    let files = to_copy(&plan.from, &plan.left_behind)?;
     let mut done = Progress {
         bytes: 0,
         total: files.iter().map(|(_, m)| m.len()).sum(),

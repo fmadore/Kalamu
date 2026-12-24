@@ -11,6 +11,9 @@ export const servers = {
 		'Use the models of a server you or your institution run: a service your university or computing centre offers its members, or Ollama on this computer or another one in your office. Kalamu tries each model before offering it, and your files go only to the server you add.',
 	guide: 'How to add a server',
 	empty: 'No server added yet.',
+	/** At launch: the list of servers could not be read. */
+	setAside: (path: string) =>
+		`The list of your servers could not be read, so none is in use. The old file is kept as ${path}. Add your servers again in Settings › Ollama and other servers.`,
 	add: 'Add a server',
 	addTitle: 'Add a server',
 	editTitle: (name: string) => `Change “${name}”`,

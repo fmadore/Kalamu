@@ -128,7 +128,7 @@ async fn a_server_s_decision_model_earns_quick_decisions_and_answers_a_run() {
 
     // Saved for quick decisions on texts alone: it answered the letter's questions, wrote no
     // chat answer, and its server does not say it reads pictures.
-    let servers = kalamu_shell::servers::load(&f.data().join("servers.json"));
+    let servers = kalamu_shell::servers::read(&f.data().join("servers.json")).unwrap();
     let [server] = servers.servers.as_slice() else {
         panic!("{servers:?}");
     };

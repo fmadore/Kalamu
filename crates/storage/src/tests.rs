@@ -91,6 +91,13 @@ impl Computer {
         write(&default.join("snapshots").join("abc.txt"), b"frozen text");
         write(
             &default
+                .join("libraries")
+                .join("5be1c0d2a9e3f417")
+                .join("0001.jpg"),
+            &vec![2u8; 9_000],
+        );
+        write(
+            &default
                 .join("backups")
                 .join("jobs-daily-2026-11-27-101010.sqlite"),
             b"copy",
@@ -178,6 +185,12 @@ fn every_part_is_measured_from_the_folders_listings() {
     assert_eq!(of(Part::Working).bytes, 5);
     assert_eq!(of(Part::SafetyCopies).files, 1);
     assert_eq!(of(Part::Originals).bytes, 70_000);
+    assert_eq!(of(Part::Libraries).bytes, 9_000);
+    assert_eq!(
+        of(Part::Other).files,
+        5,
+        "the settings, a prompt, the open app's two files and the window's"
+    );
     assert_eq!(measured.parts[0].part, Part::Models, "largest first");
     assert_eq!(
         measured.bytes,
@@ -561,6 +574,61 @@ fn a_disk_without_room_for_the_copy_and_a_gigabyte_is_refused() {
         }
         other => panic!("{other:?}"),
     }
+}
+
+/// A folder of the data folder that cannot be listed is never left behind in silence: the move
+/// is refused before it is asked about, during the copy and at the switch, each naming it.
+#[cfg(unix)]
+#[test]
+fn a_folder_that_cannot_be_listed_stops_a_move() {
+    use std::os::unix::fs::PermissionsExt;
+    let c = Computer::new();
+    let closed = c.default.join("originals").join("p1");
+    let bits = |mode| {
+        std::fs::set_permissions(&closed, std::fs::Permissions::from_mode(mode)).unwrap();
+    };
+    let ready = plan_to(&c, &c.elsewhere);
+    let go = AtomicBool::new(false);
+
+    bits(0o000);
+    // The system's administrator lists every folder: a folder that is not there stands for it.
+    let everything = std::fs::read_dir(&closed).is_ok();
+    if everything {
+        bits(0o755);
+        let gone = c.elsewhere.join("gone");
+        let left = webview();
+        let refused = plan(&c.places(&gone, &left), &c.elsewhere);
+        assert!(
+            matches!(&refused, Err(Refusal::Unreadable { path, .. }) if *path == gone),
+            "{refused:?}"
+        );
+        let missing = Plan {
+            from: gone.clone(),
+            ..ready
+        };
+        assert!(copy(&missing, &go, &mut |_| {}).is_err());
+        return;
+    }
+    let left = webview();
+    let refused = plan(&c.places(&c.default, &left), &c.elsewhere);
+    assert!(
+        matches!(&refused, Err(Refusal::Unreadable { path, .. }) if *path == closed),
+        "{refused:?}"
+    );
+    let failed = copy(&ready, &go, &mut |_| {}).unwrap_err();
+    assert!(failed.to_string().contains("p1"), "{failed}");
+    assert!(!ready.to.exists());
+
+    // Closed once the copy was made: the switch fails and the folder in use stays.
+    bits(0o755);
+    copy(&ready, &go, &mut |_| {}).unwrap();
+    bits(0o000);
+    let launched = c.launch(&Plain::new()).switch;
+    bits(0o755);
+    assert!(
+        matches!(&launched, Switch::Failed { reason, .. } if reason.contains("p1")),
+        "{launched:?}"
+    );
 }
 
 #[test]

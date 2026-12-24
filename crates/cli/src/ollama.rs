@@ -80,7 +80,7 @@ fn target(shell: &Shell, asked: Option<&str>, here: &str) -> Result<Target, CliE
             server: None,
         });
     };
-    let servers = shell.servers();
+    let servers = shell.servers()?;
     let server = crate::servers::saved(&servers, asked)?.clone();
     if server.dialect != kalamu_core::Dialect::Ollama {
         return Err(CliError::Usage(format!(
@@ -140,7 +140,7 @@ async fn status(
     out: Out,
 ) -> Result<Code, CliError> {
     let here = target.address.as_str();
-    let servers = shell.servers();
+    let servers = shell.servers()?;
     let Some(version) = own::ollama_version_at(http, here).await else {
         out.say(
             format!("Ollama does not answer at {here}"),

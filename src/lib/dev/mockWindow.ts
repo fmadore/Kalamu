@@ -1,12 +1,13 @@
 // Closing the window in the browser preview, as the desktop app's shell does it (`lib.rs`):
-// while changes are not saved (`set_draft_open`), the interface is asked first with the
-// `close-requested` event; otherwise the window closes. The tests close it through
-// `window.__kalamuCloseWindow()` and read what came of it on `window.__kalamuWindow`. No job
-// runs in the preview, so the event never asks about jobs. A failure the interface sends to the
-// log (`log_interface_error`) is kept on `window.__kalamuLoggedErrors`, for the tests to read.
-// Development builds only.
+// while changes are not saved (`set_draft_open`) or a preparation for the search by meaning
+// runs, the interface is asked first with the `close-requested` event; otherwise the window
+// closes. The tests close it through `window.__kalamuCloseWindow()` and read what came of it on
+// `window.__kalamuWindow`. No job runs in the preview, so the event never asks about jobs. A
+// failure the interface sends to the log (`log_interface_error`) is kept on
+// `window.__kalamuLoggedErrors`, for the tests to read. Development builds only.
 
 import { emit } from '@tauri-apps/api/event';
+import type { AtWork } from '../bindings/AtWork.js';
 
 declare global {
 	interface Window {
@@ -22,10 +23,12 @@ declare global {
 
 const outcome = () => (window.__kalamuWindow ??= { draft: false, closed: false, quit: false });
 
-/** Makes the window's close button available to the tests. */
-export function installClose(): void {
+/** Makes the window's close button available to the tests; `preparing` says which projects are
+ * being prepared for the search by meaning. */
+export function installClose(preparing: () => string[]): void {
 	window.__kalamuCloseWindow = () => {
-		if (outcome().draft) void emit('close-requested', false);
+		const work: AtWork = { jobs: false, preparing: preparing() };
+		if (outcome().draft || work.preparing.length > 0) void emit('close-requested', work);
 		else outcome().closed = true;
 	};
 }

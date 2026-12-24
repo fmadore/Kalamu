@@ -166,7 +166,7 @@ impl Shell {
         let prompts = PromptLibrary::open(&data.join("presets")).map_err(library)?;
         let pipelines = PipelineLibrary::open(&data.join("pipelines")).map_err(library)?;
         // The model list in use, kept current by the app and by `models --refresh`.
-        let servers = kalamu_shell::servers::load(&data.join("servers.json"));
+        let servers = own_servers(&data)?;
         let kept = std::fs::read_to_string(data.join("catalog.json")).ok();
         let catalog = Catalog::newest(kept.as_deref()).with_servers(&servers);
         let programs = kalamu_shell::folders::program_folders();
@@ -303,10 +303,10 @@ impl Shell {
     }
 
     /// The researcher's servers: as the open app holds them, or as `servers.json` does.
-    pub fn servers(&self) -> kalamu_catalog::OwnServers {
+    pub fn servers(&self) -> Result<kalamu_catalog::OwnServers, CliError> {
         match &self.host {
-            Some(host) => host.servers(),
-            None => kalamu_shell::servers::load(&self.data.join("servers.json")),
+            Some(host) => Ok(host.servers()),
+            None => own_servers(&self.data),
         }
     }
 
@@ -456,6 +456,18 @@ pub fn data_folder(asked: Option<&Path>) -> Result<PathBuf, CliError> {
         ));
     }
     Ok(current)
+}
+
+/// The researcher's servers as `servers.json` in the data folder holds them. One that cannot be
+/// read stops the command and stays where it is: the app, which can say so, sets it aside.
+fn own_servers(data: &Path) -> Result<kalamu_catalog::OwnServers, CliError> {
+    kalamu_shell::servers::read(&data.join("servers.json")).map_err(|e| {
+        CliError::Other(format!(
+            "the list of your servers (servers.json in the data folder) cannot be read ({e}): \
+             open Kalamu, which sets the file aside and starts without them, or put the file \
+             right, or move it elsewhere to go on without your servers"
+        ))
+    })
 }
 
 fn in_use(refused: InUse) -> CliError {

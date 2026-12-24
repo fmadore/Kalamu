@@ -374,7 +374,8 @@ export const error = {
 	'file.other_kind':
 		'Kalamu opens only the kinds of file it reads, and this file is of another kind, so it was not opened.',
 	'app.internal': 'Something went wrong inside the app.',
-	'app.jobs_running': 'Not while a job is running: pause it or wait for it to finish.',
+	'app.jobs_running':
+		'Not while a job runs or a project is prepared for the search by meaning: pause it or wait for it to finish.',
 	'app.notDesktop': 'This works only in the desktop app.',
 	'project.file_not_kalamu': 'This file is not a Kalamu project file.',
 	'project.file_damaged':

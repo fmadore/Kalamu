@@ -46,7 +46,9 @@ export class JobFiles {
 	readonly #side: FilesSide;
 	readonly #m = messages();
 	list = $state<InspectedFile[]>([]);
-	inspecting = $state(false);
+	/** The additions being read: files can be added while others are. */
+	#reading = $state(0);
+	readonly inspecting = $derived(this.#reading > 0);
 	/** What the last files added gave that the task does not read, and where else it goes. */
 	setAside = $state<SetAside | null>(null);
 	/** Several images: each a document of its own, or the pages of one document (#52). */
@@ -216,15 +218,18 @@ export class JobFiles {
 				};
 			}
 			if (expanded.paths.length === 0) return;
-			this.inspecting = true;
-			const known = new Set(this.list.map((f) => f.path));
-			const inspected = await api.inspectFiles(expanded.paths.filter((p) => !known.has(p)));
-			this.list = [...this.list, ...inspected];
-			this.suggest(suggestName(paths, expanded.paths));
+			this.#reading += 1;
+			try {
+				const unknown = (path: string) => !this.list.some((f) => f.path === path);
+				const inspected = await api.inspectFiles(expanded.paths.filter(unknown));
+				// The same files added again while these were read are listed by now.
+				this.list = [...this.list, ...inspected.filter((f) => unknown(f.path))];
+				this.suggest(suggestName(paths, expanded.paths));
+			} finally {
+				this.#reading -= 1;
+			}
 		} catch (e) {
 			this.#side.error(describeError(e, this.#m));
-		} finally {
-			this.inspecting = false;
 		}
 	}
 }

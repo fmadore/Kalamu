@@ -372,6 +372,22 @@ impl ProjectStore for SqliteStore {
         put_document_on(&self.conn(), document)
     }
 
+    fn put_decided(
+        &self,
+        documents: &[Document],
+        records: &[kalamu_core::Memo],
+    ) -> Result<(), StoreError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(db)?;
+        for document in documents {
+            put_document_on(&tx, document)?;
+        }
+        for memo in records {
+            super::memos::put(&tx, memo)?;
+        }
+        tx.commit().map_err(db)
+    }
+
     fn documents(&self, pid: ProjectId) -> Result<Vec<Document>, StoreError> {
         let conn = self.read();
         let mut stmt = conn
@@ -610,7 +626,7 @@ impl ProjectStore for SqliteStore {
     }
 
     fn put_memo(&self, memo: &kalamu_core::Memo) -> Result<(), StoreError> {
-        super::memos::put(self, memo)
+        super::memos::put(&self.conn(), memo)
     }
 
     fn delete_memo(&self, id: kalamu_core::MemoId) -> Result<(), StoreError> {

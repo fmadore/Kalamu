@@ -41,7 +41,7 @@ contraires.
 - ceux de votre guide qui sont peu explorés, ou pas du tout ;
 - des questions de relance, et les pistes apparues en chemin.
 
-Donnez-lui votre **Guide d’entretien (un thème par ligne)**, et les notes de terrain que vous voulez poursuivre.
+Donnez-lui votre **Guide d’entretien (un thème par ligne)**, et les notes de terrain que vous voulez poursuivre. Ce que vous avez saisi et la note y restent jusqu’à la fermeture de Kalamu.
 
 ## Vos propres mémos
 

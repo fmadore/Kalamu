@@ -499,7 +499,10 @@ async fn a_second_run_does_not_start_beside_the_first_and_runs_left_running_are_
         f.meaning.check(f.project),
         Err(MeaningError::AlreadyRunning)
     ));
+    // Said while it runs, for the app to ask before it closes.
+    assert_eq!(f.meaning.preparing(), [f.project]);
     f.meaning.clone().run(ready).await.unwrap();
+    assert!(f.meaning.preparing().is_empty());
     assert!(f.meaning.check(f.project).is_ok());
 
     let mut run = f.store.embedding_runs(f.project).unwrap()[0].clone();

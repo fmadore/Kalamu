@@ -1,10 +1,11 @@
 // Closing the window with a correction not saved, against the sample data (`?mock`), in both
 // engines: the shell asks the interface first, which asks the question leaving a screen asks;
-// staying keeps the correction, leaving discards it and quits (#271). The mock closes the
+// staying keeps the correction, leaving discards it and quits (#271). A preparation for the
+// search by meaning is asked about too, and the question goes when it ends. The mock closes the
 // window as the shell does (src/lib/dev/mockWindow.ts).
 
 import { expect, test, type Dialog, type Page } from '@playwright/test';
-import { openView } from './helpers.js';
+import { openMock, openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -66,4 +67,33 @@ test('closing the window with nothing unsaved closes it without a question', asy
 
 	expect(await closeWindow(page, false)).toBeNull();
 	expect(await closing(page)).toEqual({ draft: false, closed: true, quit: false });
+});
+
+test('closing the window while a project is prepared for the search by meaning asks first', async ({
+	page
+}) => {
+	const main = await openMock(page, 'view=search');
+	await main.getByRole('button', { name: 'Meaning', exact: true }).click();
+	const setup = main.getByRole('region', { name: 'Set-up' });
+	await setup.getByRole('combobox', { name: 'Model' }).selectOption({ label: 'Gemini Embedding' });
+	await setup.getByRole('button', { name: 'Agree to send it' }).click();
+	await setup.getByRole('button', { name: 'Prepare the text' }).click();
+	await expect(setup.getByRole('button', { name: 'Pause' })).toBeVisible();
+
+	const question = page.getByRole('alertdialog', { name: /still being prepared/ });
+	await page.evaluate(() => window.__kalamuCloseWindow?.());
+	await expect(question).toContainText('what is prepared is kept');
+	expect((await closing(page))?.closed ?? false).toBe(false);
+	await question.getByRole('button', { name: 'Cancel' }).click();
+	await expect(question).toBeHidden();
+
+	// Asked again and left open: once the preparation ends, nothing is left to ask about.
+	await page.evaluate(() => window.__kalamuCloseWindow?.());
+	await expect(question).toBeVisible();
+	await expect(main.getByRole('button', { name: 'Show the set-up' })).toBeVisible({
+		timeout: 20_000
+	});
+	await expect(question).toBeHidden();
+	await page.evaluate(() => window.__kalamuCloseWindow?.());
+	await expect.poll(async () => (await closing(page))?.closed).toBe(true);
 });

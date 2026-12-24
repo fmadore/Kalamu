@@ -292,7 +292,7 @@
 	</div>
 
 	{#if app.closeRequested}
-		<CloseDialog />
+		<CloseDialog work={app.closeRequested} />
 	{/if}
 {/key}
 

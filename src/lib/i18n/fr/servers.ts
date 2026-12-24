@@ -9,6 +9,8 @@ export const servers: Messages['servers'] = {
 		'Utilisez les modèles d’un serveur que vous ou votre établissement faites tourner : un service que votre université ou votre centre de calcul offre à ses membres, ou Ollama sur cet ordinateur ou sur un autre de votre bureau. Kalamu essaie chaque modèle avant de le proposer, et vos fichiers ne vont qu’au serveur que vous ajoutez.',
 	guide: 'Comment ajouter un serveur',
 	empty: 'Aucun serveur ajouté pour l’instant.',
+	setAside: (path: string) =>
+		`La liste de vos serveurs n’a pas pu être lue : aucun n’est utilisé. L’ancien fichier est conservé sous ${path}. Ajoutez de nouveau vos serveurs dans Paramètres › Ollama et autres serveurs.`,
 	add: 'Ajouter un serveur',
 	addTitle: 'Ajouter un serveur',
 	editTitle: (name: string) => `Modifier « ${name} »`,

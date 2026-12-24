@@ -2,7 +2,7 @@
 //! quotations.
 
 use kalamu_core::{Memo, MemoId, MemoTarget, ProjectId, StoreError, Timestamp};
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, params};
 
 use super::{SqliteStore, corrupt, db, to_json};
 
@@ -60,25 +60,23 @@ pub(crate) fn list(store: &SqliteStore, project: ProjectId) -> Result<Vec<Memo>,
     Ok(out)
 }
 
-pub(crate) fn put(store: &SqliteStore, memo: &Memo) -> Result<(), StoreError> {
-    let target = to_json(&memo.target)?;
-    store
-        .conn()
-        .execute(
-            "INSERT INTO memos (id, project_id, target, title, body, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-             ON CONFLICT(id) DO UPDATE SET target = ?3, title = ?4, body = ?5, updated_at = ?7",
-            params![
-                memo.id.to_string(),
-                memo.project_id.to_string(),
-                target,
-                memo.title,
-                memo.body,
-                memo.created_at.0,
-                memo.updated_at.0,
-            ],
-        )
-        .map_err(db)?;
+/// Inserts or updates a memo on `conn`, which may be a transaction's.
+pub(crate) fn put(conn: &Connection, memo: &Memo) -> Result<(), StoreError> {
+    conn.execute(
+        "INSERT INTO memos (id, project_id, target, title, body, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT(id) DO UPDATE SET target = ?3, title = ?4, body = ?5, updated_at = ?7",
+        params![
+            memo.id.to_string(),
+            memo.project_id.to_string(),
+            to_json(&memo.target)?,
+            memo.title,
+            memo.body,
+            memo.created_at.0,
+            memo.updated_at.0,
+        ],
+    )
+    .map_err(db)?;
     Ok(())
 }
 

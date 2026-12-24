@@ -148,7 +148,7 @@ async fn chats(mock: &MockServer) -> usize {
 }
 
 fn saved(f: &Folder) -> kalamu_catalog::OwnServers {
-    kalamu_shell::servers::load(&f.data().join("servers.json"))
+    kalamu_shell::servers::read(&f.data().join("servers.json")).unwrap()
 }
 
 #[tokio::test(flavor = "multi_thread")]

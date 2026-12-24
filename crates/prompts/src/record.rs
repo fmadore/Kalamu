@@ -100,13 +100,17 @@ impl PipelineFile {
 
     /// Turns a parsed pipeline file into a runnable [`Pipeline`], matching or adding any bundled
     /// presets into `prompts` without saving the pipeline itself into [`PipelineLibrary`] (#345).
-    pub fn into_pipeline(self, prompts: &mut PromptLibrary) -> Result<Pipeline, PromptError> {
-        let ids = import_presets(self.presets, &self.pipeline.name, prompts)?;
+    /// With it, the ids of the presets added, for a caller that ends up not using it.
+    pub fn into_pipeline(
+        self,
+        prompts: &mut PromptLibrary,
+    ) -> Result<(Pipeline, Vec<String>), PromptError> {
+        let received = import_presets(self.presets, &self.pipeline.name, prompts)?;
         let mut pipeline = self.pipeline;
-        remap_presets(&mut pipeline, &ids);
+        remap_presets(&mut pipeline, &received.ids);
         pipeline.id = String::new();
         pipeline.destination = OutputDestination::default();
-        Ok(pipeline)
+        Ok((pipeline, received.added))
     }
 
     /// The record as Markdown, for a methods section or an appendix.
@@ -298,61 +302,71 @@ fn request_settings(out: &mut String, record: &SetupRecord) {
 impl PipelineLibrary {
     /// Adds the pipeline in a shared file, with its presets. A preset identical to one already
     /// here is used as it is; any other becomes a new user preset, so an import never changes
-    /// the user's own prompts or the defaults.
+    /// the user's own prompts or the defaults. A pipeline refused adds none of them.
     pub fn import(
         &mut self,
         json: &str,
         prompts: &mut PromptLibrary,
     ) -> Result<Pipeline, PromptError> {
-        let mut pipeline = PipelineFile::parse(json)?.into_pipeline(prompts)?;
+        let (mut pipeline, added) = PipelineFile::parse(json)?.into_pipeline(prompts)?;
         // Never replace a pipeline of the same name.
         pipeline.name = self.free_name(&pipeline.name);
         self.save(pipeline)
+            .inspect_err(|_| prompts.take_back(added.iter().map(String::as_str)))
     }
 }
 
-/// Adds a shared file's presets: one identical to a preset already here is used as it is; any
-/// other becomes a new user preset (a default's copy named after `owner`), so an import never
-/// changes the user's own prompts or the defaults. Returns the id each preset has here.
-/// Identical means the same words and fields, the question and the themes guide included, all
-/// sent with the request: the density hint is left out, so a file written before it existed
-/// still finds the default it was made from.
+/// A shared file's presets as they are here.
+pub(crate) struct Received {
+    /// The id each preset of the file has here, by its id in the file.
+    pub(crate) ids: BTreeMap<String, String>,
+    /// The ids of those that were not here and were added.
+    pub(crate) added: Vec<String>,
+}
+
+/// Adds a shared file's presets, all or none: one identical to a preset already here is used as
+/// it is, whether it has the same id or came with an earlier import; any other becomes a new user
+/// preset (a default's copy named after `owner`), so an import never changes the user's own
+/// prompts or the defaults. Identical is [`Preset::asks_as`]: under the same id the density hint
+/// is left out, so a file written before it existed still finds the default it was made from.
 pub(crate) fn import_presets(
     presets: Vec<Preset>,
     owner: &str,
     prompts: &mut PromptLibrary,
-) -> Result<BTreeMap<String, String>, PromptError> {
+) -> Result<Received, PromptError> {
     let mut ids = BTreeMap::new();
+    let (mut theirs, mut new) = (Vec::new(), Vec::new());
     for preset in presets {
-        if ids.contains_key(&preset.id) {
+        if ids.contains_key(&preset.id) || theirs.contains(&preset.id) {
             continue;
         }
-        let same = prompts.get(&preset.id).is_ok_and(|local| {
-            local.task == preset.task
-                && local.instructions == preset.instructions
-                && local.user_prompt == preset.user_prompt
-                && local.schema == preset.schema
-                && local.merge_instructions == preset.merge_instructions
-                && local.question == preset.question
-                && local.themes == preset.themes
-        });
-        let id = if same {
-            preset.id.clone()
-        } else {
-            let mut copy = preset.clone();
-            // A file written before the density hint: a default's copy keeps the default's.
-            copy.settle_density();
-            copy.id = String::new();
-            copy.builtin = false;
-            copy.modified = false;
-            if preset.builtin {
-                copy.name = format!("{} ({owner})", preset.name);
+        if prompts
+            .get(&preset.id)
+            .is_ok_and(|local| local.asks_as(&preset))
+        {
+            ids.insert(preset.id.clone(), preset.id);
+            continue;
+        }
+        let id = preset.id.clone();
+        let mut copy = crate::as_new(preset)?;
+        if copy.builtin {
+            copy.name = format!("{} ({owner})", copy.name);
+        }
+        copy.builtin = false;
+        copy.modified = false;
+        match prompts.own_like(&copy) {
+            Some(here) => {
+                ids.insert(id, here);
             }
-            prompts.save(copy)?.id
-        };
-        ids.insert(preset.id, id);
+            None => {
+                theirs.push(id);
+                new.push(copy);
+            }
+        }
     }
-    Ok(ids)
+    let added: Vec<String> = prompts.add_all(new)?.into_iter().map(|p| p.id).collect();
+    ids.extend(theirs.into_iter().zip(added.iter().cloned()));
+    Ok(Received { ids, added })
 }
 
 /// Points a pipeline's set-ups at the presets as imported.
@@ -579,6 +593,63 @@ mod tests {
         );
 
         assert!(pipelines.import("{}", &mut prompts).is_err());
+    }
+
+    /// The same file read again uses the prompt it added the first time, whatever the prompt is
+    /// called by then; and a file refused adds none of its prompts (#582, #583).
+    #[test]
+    fn a_file_read_again_adds_nothing_and_one_refused_adds_nothing() {
+        let own = |prompts: &PromptLibrary| {
+            prompts
+                .list(None)
+                .into_iter()
+                .filter(|p| !p.builtin)
+                .collect::<Vec<_>>()
+        };
+        let mut prompts = PromptLibrary::in_memory();
+        let mut pipelines = PipelineLibrary::in_memory();
+        let mut shared = file(&prompts, "text_extraction.newspaper");
+        shared.presets[0].instructions = "Column by column.".into();
+        // Written before the density hint.
+        shared.presets[0].dense = None;
+        let mut read = || {
+            let (pipeline, added) = shared.clone().into_pipeline(&mut prompts).unwrap();
+            (pipeline.setups[0].preset_id.clone().unwrap(), added.len())
+        };
+        let (first, added) = read();
+        assert_eq!(added, 1);
+        assert_eq!(read(), (first.clone(), 0));
+        let mut renamed = prompts.get(&first).unwrap();
+        renamed.name = "Columns".into();
+        prompts.save(renamed).unwrap();
+        let again = pipelines
+            .import(&shared.to_json().unwrap(), &mut prompts)
+            .unwrap();
+        assert_eq!(again.setups[0].preset_id.as_deref(), Some(first.as_str()));
+        assert_eq!(own(&prompts).len(), 1);
+
+        // Its words changed here since: the file's prompt comes as another.
+        let mut edited = prompts.get(&first).unwrap();
+        edited.instructions = "Row by row.".into();
+        prompts.save(edited).unwrap();
+        let (other, added) = shared.clone().into_pipeline(&mut prompts).unwrap();
+        assert_ne!(other.setups[0].preset_id.as_deref(), Some(first.as_str()));
+        assert_eq!((added.len(), own(&prompts).len()), (1, 2));
+
+        // One of its two prompts cannot be saved; then the pipeline itself.
+        let mut refused = file(&prompts, "analysis.tone");
+        refused.presets[0].instructions = "Judge the tone.".into();
+        let mut empty = prompts.get("analysis.interview").unwrap();
+        empty.instructions = String::new();
+        refused.presets.push(empty);
+        let json = refused.to_json().unwrap();
+        assert!(pipelines.import(&json, &mut prompts).is_err());
+        assert_eq!(own(&prompts).len(), 2);
+        refused.presets.pop();
+        refused.pipeline.setups.clear();
+        let json = refused.to_json().unwrap();
+        assert!(pipelines.import(&json, &mut prompts).is_err());
+        assert_eq!(own(&prompts).len(), 2);
     }
 
     /// A pipeline file written before presets carried a density: the newspaper default, edited,

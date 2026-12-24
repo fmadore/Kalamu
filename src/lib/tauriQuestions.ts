@@ -21,8 +21,11 @@ export const questionsApi = {
 	listQuestionSets: () => invoke<SavedQuestions[]>('list_question_sets'),
 	/** The set with one edit made (none: as it is), the keys saving would give it and what keeps
 	 * it from being saved. Nothing is saved. */
-	editQuestionSet: (saved: SavedQuestions, edit: QuestionEdit | null) =>
-		invoke<EditedQuestions>('edit_question_set', { saved, edit }),
+	editQuestionSet: (
+		saved: SavedQuestions,
+		edit: QuestionEdit | null,
+		held: EditedQuestions['held']
+	) => invoke<EditedQuestions>('edit_question_set', { saved, edit, held }),
 	/** Saved under its id, or as a new set; refused when it cannot be asked or has no name. */
 	saveQuestionSet: (saved: SavedQuestions) =>
 		invoke<SavedQuestions>('save_question_set', { saved }),

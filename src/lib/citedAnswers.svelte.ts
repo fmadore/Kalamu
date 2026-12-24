@@ -16,11 +16,11 @@ import type { Correction } from './bindings/Correction.js';
 import type { DerivedState } from './bindings/DerivedState.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { Setup } from './bindings/Setup.js';
-import { utf16Span } from './cited.js';
+import { draftChanges, utf16Span } from './cited.js';
 import { messages } from './i18n/index.js';
 import { wholeView } from './parts.js';
 import type { Review } from './review.svelte.js';
-import { go } from './nav.svelte.js';
+import { go, leaveThen } from './nav.svelte.js';
 import { app, type View } from './state.svelte.js';
 import { toast } from './toast.svelte.js';
 import { api } from './tauri.js';
@@ -75,6 +75,13 @@ export interface EntryEdit {
 	before: Record<string, string>;
 }
 
+/** An entry of the researcher's own being typed, to join a field's. */
+export interface NewEntry {
+	setupId: string;
+	key: string;
+	draft: Record<string, string>;
+}
+
 export class CitedAnswers {
 	readonly #review: Review;
 	readonly #pane: () => HTMLElement | null;
@@ -87,6 +94,8 @@ export class CitedAnswers {
 	span = $state<{ start: number; end: number } | null>(null);
 	/** The entry whose fields are being typed anew. */
 	editing = $state<EntryEdit | null>(null);
+	/** The entry being added. */
+	adding = $state<NewEntry | null>(null);
 	busy = $state(false);
 
 	constructor(review: Review, pane: () => HTMLElement | null) {
@@ -103,6 +112,31 @@ export class CitedAnswers {
 			citedApi.citedSource(review.jobId, review.sourceId).catch(() => null),
 			api.derivedState(review.jobId).catch(() => [])
 		]);
+	}
+
+	/** Whether what is typed in a card is not saved yet: an entry typed anew, or one being added. */
+	get unsaved(): boolean {
+		const { editing, adding } = this;
+		return (
+			(editing !== null && draftChanges(editing.draft, editing.before).length > 0) ||
+			(adding !== null && Object.values(adding.draft).some((v) => v.trim() !== ''))
+		);
+	}
+
+	/** Closes the entry being typed, as the answers stand. */
+	discard(): void {
+		this.editing = null;
+		this.adding = null;
+	}
+
+	/** Does `then` with no entry being typed, asking first when that would lose something: another
+	 * entry opened takes its place, and one removed or put back moves those after it, which the
+	 * entry typed is counted among. */
+	alone(then: () => void): void {
+		leaveThen(() => {
+			this.discard();
+			then();
+		}, 'turn');
 	}
 
 	/** Where the quotation's recording plays, if it can. */
@@ -165,7 +199,10 @@ export class CitedAnswers {
 		if (!made) return false;
 		this.span = null;
 		toast(said, {
-			action: { label: messages().common.undo, run: () => void this.#putBack(before, key, back) }
+			action: {
+				label: messages().common.undo,
+				run: () => this.alone(() => void this.#putBack(before, key, back))
+			}
 		});
 		await this.focus(setup.id, key, after, within);
 		return true;

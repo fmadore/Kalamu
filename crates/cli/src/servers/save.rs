@@ -35,7 +35,7 @@ pub(super) async fn add(
     reach: &Reach<'_>,
     out: Out,
 ) -> Result<Code, CliError> {
-    let servers = servers(shell);
+    let servers = servers(shell)?;
     let address = checked_address(&args.address).map_err(|e| refused(e.into()))?;
     if args.asks_key && reach.places.keychain.is_none() {
         return Err(CliError::Usage(
@@ -247,7 +247,7 @@ pub(super) fn remove(
     reach: &Reach<'_>,
     out: Out,
 ) -> Result<Code, CliError> {
-    let servers = servers(shell);
+    let servers = servers(shell)?;
     let server = saved(&servers, asked)?.clone();
     if !yes
         && !crate::commands::confirmed(

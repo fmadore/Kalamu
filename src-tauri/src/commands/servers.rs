@@ -361,15 +361,17 @@ mod tests {
     fn a_missing_file_is_no_servers_and_a_bad_one_is_kept_aside() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("servers.json");
-        assert_eq!(load(&path), OwnServers::default());
+        assert_eq!(load(&path), (OwnServers::default(), None));
         crate::settings::write_json(&path, &servers()).unwrap();
-        assert_eq!(load(&path), servers());
+        assert_eq!(load(&path), (servers(), None));
 
         std::fs::write(&path, r#"{"servers": [{"id": "gemini"}]}"#).unwrap();
-        assert_eq!(load(&path), OwnServers::default());
+        // Where it went is returned, for the interface to say.
+        let aside = dir.path().join("servers.json.bad");
+        assert_eq!(load(&path), (OwnServers::default(), Some(aside.clone())));
         assert!(!path.exists());
         assert_eq!(
-            std::fs::read_to_string(dir.path().join("servers.json.bad")).unwrap(),
+            std::fs::read_to_string(aside).unwrap(),
             r#"{"servers": [{"id": "gemini"}]}"#
         );
     }

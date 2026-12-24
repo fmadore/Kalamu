@@ -96,6 +96,32 @@ test('a set with a question of each kind is made and saved', async ({ page }) =>
 	).toHaveValue('how_legible_is_it');
 });
 
+test('a question tried with another kind of answer keeps what was written for the first', async ({
+	page
+}) => {
+	await open(page);
+	await page.getByRole('button', { name: 'New question set' }).click();
+	const first = page.getByRole('group', { name: 'Question 1' });
+	const answer = first.getByLabel('Answer');
+	await first.getByLabel('What “yes” means (optional)').fill('Most of the text is written by hand');
+	await answer.selectOption({ label: 'One choice among several' });
+	await first.getByLabel('Choice 1', { exact: true }).fill('letter');
+	await first.getByLabel('Choice 2', { exact: true }).fill('printed form');
+	await first.getByLabel('What choice 2 means (optional)').fill('A form printed, then filled in');
+	// A scale has no room for what a choice means: it is there again with the choices.
+	await answer.selectOption({ label: 'A scale' });
+	await expect(first.getByLabel('Level 2', { exact: true })).toBeVisible();
+	await answer.selectOption({ label: 'One choice among several' });
+	await expect(first.getByLabel('Choice 2', { exact: true })).toHaveValue('printed form');
+	await expect(first.getByLabel('What choice 2 means (optional)')).toHaveValue(
+		'A form printed, then filled in'
+	);
+	await answer.selectOption({ index: 0 });
+	await expect(first.getByLabel('What “yes” means (optional)')).toHaveValue(
+		'Most of the text is written by hand'
+	);
+});
+
 test('what keeps a set from being saved is said beside it', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'New question set' }).click();

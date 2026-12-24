@@ -23,6 +23,10 @@ app_store: boolean,
  */
 settings_set_aside: string | null, 
 /**
+ * The same for the list of the researcher's servers: none is in use.
+ */
+servers_set_aside: string | null, 
+/**
  * Jobs whose record this version cannot read, left out of the list: the interface names
  * them once.
  */

@@ -86,7 +86,6 @@
 	let counterReading = $state(false);
 	let synthPanel = $state<ThemeSynthesisPanel>();
 	let briefOpen = $state(false);
-	let briefPanel = $state<NextInterviewBriefPanel>();
 
 	async function load() {
 		matrix = await citedApi.projectThemeMatrix(projectId);
@@ -101,11 +100,8 @@
 		selectedDocId = null;
 		synthOpen = false;
 		briefOpen = false;
-		// Not followed: the panels appearing is no other project.
-		untrack(() => {
-			synthPanel?.reset();
-			briefPanel?.reset();
-		});
+		// Not followed: the panel appearing is no other project.
+		untrack(() => synthPanel?.reset());
 		void action.run(load, null);
 	});
 
@@ -229,18 +225,19 @@
 
 	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
 
-	<NextInterviewBriefPanel
-		bind:this={briefPanel}
-		open={briefOpen}
-		{projectId}
-		{matrix}
-		{keptHere}
-		{catalog}
-		{taskChoices}
-		{action}
-		bind:provider
-		bind:model
-	/>
+	{#key projectId}
+		<NextInterviewBriefPanel
+			open={briefOpen}
+			{projectId}
+			{matrix}
+			{keptHere}
+			{catalog}
+			{taskChoices}
+			{action}
+			bind:provider
+			bind:model
+		/>
+	{/key}
 
 	{#if matrix && matrix.themes.length === 0}
 		<p class="muted">{t.empty}</p>

@@ -96,6 +96,13 @@ export function sayFailure(e: unknown): void {
 	if (app.toastError?.text !== text) toast(text, { kind: 'error' });
 }
 
+/** Says a failure of the launch after those already said and not dismissed: each is said once,
+ * so none takes another's place. */
+export function sayAtLaunch(message: string): void {
+	const before = app.toastError?.text;
+	toast(before ? `${before} ${message}` : message, { kind: 'error' });
+}
+
 /** Puts away the failure shown. */
 export function dismissError(): void {
 	app.toastError = null;

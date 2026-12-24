@@ -7,6 +7,7 @@
 
 import type { AnswerField } from './bindings/AnswerField.js';
 import type { AppInfo } from './bindings/AppInfo.js';
+import type { AtWork } from './bindings/AtWork.js';
 import type { Catalog } from './bindings/Catalog.js';
 import type { FetchProgress } from './bindings/FetchProgress.js';
 import type { LibraryFetched } from './bindings/LibraryFetched.js';
@@ -450,7 +451,7 @@ export const on = {
 	progressResync: (handler: () => void) => listen<null>('progress-resync', handler),
 	/** The window closed or the app quit while jobs run or changes are not saved: whether jobs
 	 * run, to ask about them once the changes are settled. */
-	closeRequested: (handler: (jobs: boolean) => void) => listen<boolean>('close-requested', handler),
+	closeRequested: (handler: (work: AtWork) => void) => listen<AtWork>('close-requested', handler),
 	/** Settings… in the application menu (macOS). */
 	openSettings: (handler: () => void) => listen<null>('open-settings', handler),
 	searchProgress: (handler: (event: SearchProgress) => void) => listen('search-progress', handler),

@@ -44,7 +44,8 @@ pub enum QuestionEdit {
         kind: Option<QuestionKind>,
     },
     /// The question given another kind of answer, keeping what the two share: a choice's
-    /// options become a scale's levels and the other way round.
+    /// options become a scale's levels and the other way round. What the new kind has no place
+    /// for is held ([`SavedQuestions::edit_holding`]) and comes back with the kind.
     Kind {
         question: u32,
         kind: KindName,
@@ -161,14 +162,36 @@ pub struct EditedQuestions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub problem: Option<QuestionProblem>,
+    /// What each question held in the kinds of answer it had before its present one, for the
+    /// editor to hand back with the next edit. Never saved with the set.
+    #[serde(default)]
+    pub held: Held,
 }
+
+/// What each question of a set held in the kinds of answer it had before its present one, one
+/// of a kind at most, the last left at the end.
+pub type Held = Vec<Vec<QuestionKind>>;
 
 impl SavedQuestions {
     /// The set with one edit made.
-    pub fn edit(mut self, edit: QuestionEdit) -> Result<Self, QuestionEditError> {
+    pub fn edit(self, edit: QuestionEdit) -> Result<Self, QuestionEditError> {
+        self.edit_holding(edit, &mut Held::new())
+    }
+
+    /// The set with one edit made, `held` keeping what a question loses when it is given another
+    /// kind, and giving it back when the kind it had is chosen again.
+    pub fn edit_holding(
+        mut self,
+        edit: QuestionEdit,
+        held: &mut Held,
+    ) -> Result<Self, QuestionEditError> {
         let questions = &mut self.set.questions;
+        held.resize(questions.len(), Vec::new());
         match edit {
-            QuestionEdit::Add { question } => questions.push(question),
+            QuestionEdit::Add { question } => {
+                questions.push(question);
+                held.push(Vec::new());
+            }
             QuestionEdit::Change {
                 question,
                 instructions,
@@ -188,7 +211,7 @@ impl SavedQuestions {
             }
             QuestionEdit::Kind { question, kind } => {
                 let q = at(questions, question)?;
-                q.kind = converted(&q.kind, kind);
+                q.kind = converted(&q.kind, kind, &mut held[question as usize]);
             }
             QuestionEdit::Move { from, to } => {
                 let count = questions.len();
@@ -198,10 +221,13 @@ impl SavedQuestions {
                 let moved = at(questions, from)?.clone();
                 questions.remove(from as usize);
                 questions.insert(to as usize, moved);
+                let kinds = held.remove(from as usize);
+                held.insert(to as usize, kinds);
             }
             QuestionEdit::Remove { question } => {
                 at(questions, question)?;
                 questions.remove(question as usize);
+                held.remove(question as usize);
             }
             QuestionEdit::AddOption { question } => match &mut at(questions, question)?.kind {
                 QuestionKind::YesNo { .. } => {
@@ -251,6 +277,7 @@ impl SavedQuestions {
             keys: keyed.questions.into_iter().map(|q| q.key).collect(),
             saved: self,
             problem,
+            held: Held::new(),
         }
     }
 }
@@ -381,39 +408,78 @@ fn option_id_fits(id: &str) -> bool {
 
 /// `kind` as a question of kind `to`: unchanged when it is one already; a choice's option ids
 /// as a scale's levels and the other way round, as many as fit; empty ones to the fewest a kind
-/// takes.
-fn converted(kind: &QuestionKind, to: KindName) -> QuestionKind {
+/// takes. A yes or no has no list: the one last written before it is taken. What `to` has no
+/// place for is kept in `held`, and what `held` has of `to` comes back: what yes and no mean, an
+/// option's description, the options a scale had no room for.
+fn converted(kind: &QuestionKind, to: KindName, held: &mut Vec<QuestionKind>) -> QuestionKind {
     if KindName::of(kind) == to {
         return kind.clone();
     }
-    let texts: Vec<String> = match kind {
-        QuestionKind::YesNo { .. } => Vec::new(),
-        QuestionKind::Choice { options } => options.iter().map(|o| o.id.clone()).collect(),
-        QuestionKind::Scale { levels } => levels.clone(),
+    let before = held.iter().find(|k| KindName::of(k) == to).cloned();
+    let listed = std::iter::once(kind)
+        .chain(held.iter().rev())
+        .find(|k| !matches!(k, QuestionKind::YesNo { .. }))
+        .cloned();
+    held.retain(|k| KindName::of(k) != to && KindName::of(k) != KindName::of(kind));
+    held.push(kind.clone());
+
+    let texts: Vec<String> = match &listed {
+        Some(QuestionKind::Choice { options }) => options.iter().map(|o| o.id.clone()).collect(),
+        Some(QuestionKind::Scale { levels }) => levels.clone(),
+        _ => Vec::new(),
     };
-    let padded = |most: usize, fewest: usize| {
-        let mut texts: Vec<String> = texts.iter().take(most).cloned().collect();
-        texts.resize(texts.len().max(fewest), String::new());
-        texts
-    };
-    match to {
-        KindName::YesNo => QuestionKind::YesNo {
+    match (to, before) {
+        (KindName::YesNo, Some(before)) => before,
+        (KindName::YesNo, None) => QuestionKind::YesNo {
             yes: None,
             no: None,
         },
-        KindName::Choice => QuestionKind::Choice {
-            options: padded(MAX_OPTIONS, MIN_OPTIONS)
-                .into_iter()
-                .map(|id| ChoiceOption {
-                    id,
-                    description: String::new(),
+        (KindName::Choice, before) => {
+            let before = match before {
+                Some(QuestionKind::Choice { options }) => options,
+                _ => Vec::new(),
+            };
+            let mut options: Vec<ChoiceOption> = (0..texts.len())
+                .map(|i| ChoiceOption {
+                    description: described(&before, &texts, i),
+                    id: texts[i].clone(),
                 })
-                .collect(),
-        },
-        KindName::Scale => QuestionKind::Scale {
-            levels: padded(MAX_LEVELS, MIN_LEVELS),
-        },
+                .collect();
+            if matches!(listed, Some(QuestionKind::Scale { .. })) {
+                let unshown = before.into_iter().skip(MAX_LEVELS);
+                options.extend(unshown.filter(|o| !texts.contains(&o.id)));
+            }
+            options.truncate(MAX_OPTIONS);
+            options.resize(
+                options.len().max(MIN_OPTIONS),
+                ChoiceOption {
+                    id: String::new(),
+                    description: String::new(),
+                },
+            );
+            QuestionKind::Choice { options }
+        }
+        (KindName::Scale, _) => {
+            let mut levels = texts;
+            levels.truncate(MAX_LEVELS);
+            levels.resize(levels.len().max(MIN_LEVELS), String::new());
+            QuestionKind::Scale { levels }
+        }
     }
+}
+
+/// The description text `i` of `texts` had as one of the options `before`: that of the option
+/// with this text, the one in its place first; or, for a text reworded where it stood, that of
+/// the option it replaced.
+fn described(before: &[ChoiceOption], texts: &[String], i: usize) -> String {
+    let text = &texts[i];
+    let in_place = before.get(i);
+    in_place
+        .filter(|o| o.id == *text)
+        .or_else(|| before.iter().find(|o| o.id == *text))
+        .or_else(|| in_place.filter(|o| !texts.contains(&o.id)))
+        .map(|o| o.description.clone())
+        .unwrap_or_default()
 }
 
 fn no_question(question: u32, count: usize) -> QuestionEditError {

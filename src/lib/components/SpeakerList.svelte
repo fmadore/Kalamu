@@ -1,13 +1,15 @@
 <script lang="ts">
 	// The speakers of a recording, as an edition lists who speaks: each model label with the name
 	// the researcher gives it. Names are a layer over the model's output, applied here and in
-	// every file; the output keeps its own labels.
+	// every file; the output keeps its own labels. What is typed is the review's to hold
+	// (`SpeakerNames`), as this list goes while the transcript is corrected.
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
 	import type { SpeakerRole } from '#lib/bindings/SpeakerRole.js';
 	import { siglum } from '#lib/apparatus.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
+	import type { Role, SpeakerNames } from '#lib/speakerNames.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -16,6 +18,7 @@
 		sourceId,
 		setups,
 		views,
+		typed,
 		manyPieces,
 		onsaved
 	}: {
@@ -24,14 +27,14 @@
 		setups: Setup[];
 		/** The piece under review, one view per set-up. */
 		views: PieceView[];
+		/** The names and roles typed, not saved yet. */
+		typed: SpeakerNames;
 		/** A recording sent in several pieces, where a label may change person between pieces. */
 		manyPieces: boolean;
 		onsaved: () => void | Promise<void>;
 	} = $props();
 
 	const m = messages();
-	let drafts = $state<Record<string, Record<string, string>>>({});
-	let roleDrafts = $state<Record<string, Record<string, SpeakerRole | ''>>>({});
 	/** Saving names, what went wrong said under the list. */
 	const action = new Action();
 	/** The set-up whose names are being saved, whose button waits meanwhile. */
@@ -48,31 +51,13 @@
 		})
 	);
 
-	// Start each set-up's fields from the names and roles already saved.
-	$effect(() => {
-		for (const { setup, view } of named) {
-			drafts[setup.id] ??= { ...view.speaker_names };
-			if (!roleDrafts[setup.id]) {
-				const initial: Record<string, SpeakerRole | ''> = {};
-				for (const [k, r] of Object.entries(view.speaker_roles ?? {})) {
-					if (r) initial[k] = r;
-				}
-				roleDrafts[setup.id] = initial;
-			}
-		}
-	});
-
 	async function save(setup: Setup, view: PieceView) {
 		saving = setup.id;
 		await action.run(async () => {
-			const names = { ...view.speaker_names, ...drafts[setup.id] };
-			const mergedRoles = { ...(view.speaker_roles ?? {}), ...roleDrafts[setup.id] };
-			const roles: Record<string, SpeakerRole> = {};
-			for (const [k, r] of Object.entries(mergedRoles)) {
-				if (r) roles[k] = r;
-			}
-			await api.saveSpeakerNames(jobId, { setup_id: setup.id, source_id: sourceId, names, roles });
+			const sent = typed.whole(view);
+			await api.saveSpeakerNames(jobId, { setup_id: setup.id, source_id: sourceId, ...sent });
 			await onsaved();
+			typed.saved(setup.id, sent);
 			toast(m.review.namesSaved);
 		});
 		saving = null;
@@ -100,21 +85,14 @@
 							dir="auto"
 							placeholder={m.review.speakerPlaceholder}
 							aria-label={m.review.speakerName(label)}
-							value={drafts[setup.id]?.[label] ?? ''}
-							oninput={(e) => {
-								drafts[setup.id] = { ...drafts[setup.id], [label]: e.currentTarget.value };
-							}}
+							value={typed.name(view, label)}
+							oninput={(e) => typed.typeName(setup.id, label, e.currentTarget.value)}
 						/>
 						<select
 							class="role-select"
 							aria-label={m.review.speakerRole(label)}
-							value={roleDrafts[setup.id]?.[label] ?? ''}
-							onchange={(e) => {
-								roleDrafts[setup.id] = {
-									...roleDrafts[setup.id],
-									[label]: e.currentTarget.value as SpeakerRole | ''
-								};
-							}}
+							value={typed.role(view, label)}
+							onchange={(e) => typed.chooseRole(setup.id, label, e.currentTarget.value as Role)}
 						>
 							<option value="">{m.review.speakerRoles.none}</option>
 							{#each ROLES as role (role)}

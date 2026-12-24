@@ -100,6 +100,12 @@ pub enum Refusal {
     },
     /// Its disk could not be asked or reached.
     Unreachable { detail: String },
+    /// Something in the folder in use cannot be read, and a move would leave it behind.
+    Unreadable {
+        #[ts(type = "string")]
+        path: PathBuf,
+        detail: String,
+    },
 }
 
 /// Checks a move of the data folder into `chosen`: the new data folder is `chosen` itself when
@@ -143,7 +149,7 @@ pub fn plan(places: &Places<'_>, chosen: &Path) -> Result<Plan, Refusal> {
     if to.exists() && !empty(&to) {
         return Err(Refusal::NotEmpty { folder: to });
     }
-    let (bytes, files) = copied(places.current, places.left_behind);
+    let (bytes, files) = copied(places.current, places.left_behind)?;
     let there = to
         .ancestors()
         .find(|p| p.exists())
@@ -173,10 +179,11 @@ pub fn plan(places: &Places<'_>, chosen: &Path) -> Result<Plan, Refusal> {
     })
 }
 
-/// What a move copies of `data`: every file but those under the names left behind.
-fn copied(data: &Path, left_behind: &[String]) -> (u64, u64) {
+/// What a move copies of `data`: every file but those under the names left behind. Refused when
+/// any of it cannot be read.
+fn copied(data: &Path, left_behind: &[String]) -> Result<(u64, u64), Refusal> {
     let (mut bytes, mut files) = (0, 0);
-    walk(
+    let unread = walk(
         data,
         &|rel| crate::copy::left_behind(rel, left_behind),
         &mut |_, meta| {
@@ -184,7 +191,13 @@ fn copied(data: &Path, left_behind: &[String]) -> (u64, u64) {
             files += 1;
         },
     );
-    (bytes, files)
+    match unread.into_iter().next() {
+        Some(first) => Err(Refusal::Unreadable {
+            path: first.path,
+            detail: first.error.to_string(),
+        }),
+        None => Ok((bytes, files)),
+    }
 }
 
 /// Whether `folder` is missing or holds nothing.

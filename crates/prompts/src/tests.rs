@@ -181,6 +181,25 @@ fn import_never_overwrites_existing_presets() -> Result<(), PromptError> {
     Ok(())
 }
 
+/// A shared file is added whole or not at all: one prompt of it that cannot be saved adds none
+/// of the others (#582).
+#[test]
+fn an_import_with_a_prompt_refused_adds_none() -> Result<(), PromptError> {
+    let mut library = PromptLibrary::in_memory();
+    let shared = library.export(&[
+        "text_extraction.newspaper".to_string(),
+        "analysis.interview".to_string(),
+        "analysis.tone".to_string(),
+    ])?;
+    let mut file: PresetFile = serde_json::from_str(&shared).map_err(io)?;
+    file.presets[2].instructions = "  ".into();
+    let refused = library.import(&serde_json::to_string(&file).map_err(io)?);
+    assert!(matches!(refused, Err(PromptError::Incomplete)));
+    assert!(library.list(None).iter().all(|p| p.builtin));
+    assert_eq!(library.import(&shared)?.len(), 3);
+    Ok(())
+}
+
 #[test]
 fn chosen_languages_reach_the_prompt() {
     let ctx = RenderContext {

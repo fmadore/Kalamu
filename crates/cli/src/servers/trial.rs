@@ -124,7 +124,7 @@ pub(super) async fn try_again(
     reach: &Reach<'_>,
     out: Out,
 ) -> Result<Code, CliError> {
-    let servers = servers(shell);
+    let servers = servers(shell)?;
     let current = saved(&servers, &args.server)?.clone();
     let address = match &args.address {
         Some(a) => checked_address(a).map_err(|e| refused(e.into()))?,

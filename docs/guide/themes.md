@@ -40,7 +40,7 @@ it could not verify. Tick **Contrast and check tensions (counter-reading)** to h
 - those of your guide that are little explored, or not at all;
 - follow-up questions, and leads that emerged on the way.
 
-Give it your **Interview guide (one theme per line)**, and any field notes you want followed up.
+Give it your **Interview guide (one theme per line)**, and any field notes you want followed up. What you typed and the brief stay there until you close Kalamu.
 
 ## Your own memos
 

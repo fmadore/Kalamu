@@ -1,11 +1,11 @@
 //! A quick decision's saved question sets: listed, edited, saved, renamed, copied, deleted,
-//! exported and imported. The editor's rules are `kalamu_prompts`' (`SavedQuestions::edit`),
+//! exported and imported. The editor's rules are `kalamu_prompts`' (`SavedQuestions::edit_holding`),
 //! which `kalamu-cli questions` follows too; the disk is reached through `crates/shell/src/questions.rs`,
 //! shared with it.
 
 use std::path::Path;
 
-use kalamu_prompts::{EditedQuestions, PromptError, QuestionEdit, SavedQuestions};
+use kalamu_prompts::{EditedQuestions, Held, PromptError, QuestionEdit, SavedQuestions};
 use tauri::State;
 
 use super::AppState;
@@ -18,17 +18,24 @@ pub fn list_question_sets(state: State<'_, AppState>) -> Vec<SavedQuestions> {
 }
 
 /// The set with one edit made (none: as it is), the keys saving it would give and what keeps
-/// it from being saved, placed on its question. Nothing is saved: the editor's *Save* does.
+/// it from being saved, placed on its question. `held` is what the last edit gave back, so a
+/// kind of answer chosen again finds what it held. Nothing is saved: the editor's *Save* does.
 #[tauri::command]
 pub fn edit_question_set(
     saved: SavedQuestions,
     edit: Option<QuestionEdit>,
+    mut held: Held,
 ) -> CmdResult<EditedQuestions> {
     let saved = match edit {
-        Some(edit) => saved.edit(edit).map_err(PromptError::from)?,
+        Some(edit) => saved
+            .edit_holding(edit, &mut held)
+            .map_err(PromptError::from)?,
         None => saved,
     };
-    Ok(saved.checked())
+    Ok(EditedQuestions {
+        held,
+        ..saved.checked()
+    })
 }
 
 #[tauri::command]

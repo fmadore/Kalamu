@@ -996,7 +996,7 @@ async fn servers_changed_in_the_window_meanwhile_are_kept() {
     let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
     let mut shell = f.shell();
     shell.host = Some(host.clone());
-    let read = shell.servers();
+    let read = shell.servers().unwrap();
     *host.servers.lock().unwrap() = a_server();
     let refused = shell
         .publish_servers(&read, &kalamu_catalog::OwnServers::default())
@@ -1007,7 +1007,7 @@ async fn servers_changed_in_the_window_meanwhile_are_kept() {
     );
     assert_eq!(*host.servers.lock().unwrap(), a_server());
     // From the list as it now is, the change goes through.
-    let read = shell.servers();
+    let read = shell.servers().unwrap();
     shell
         .publish_servers(&read, &kalamu_catalog::OwnServers::default())
         .unwrap();
@@ -1046,5 +1046,27 @@ fn settings_that_cannot_be_read_stop_the_command_line() {
         panic!("opened without its settings");
     };
     assert!(refused.to_string().contains("spending limits"), "{refused}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ not json");
+}
+
+/// A list of servers that cannot be read stops it too, and is left for the app, which says where
+/// it sets it aside: set aside here, the servers would be gone with nobody told.
+#[test]
+fn servers_that_cannot_be_read_stop_the_command_line() {
+    let f = Folder::new();
+    let file = f.data().join("servers.json");
+    std::fs::write(&file, "{ not json").unwrap();
+    let opened = Shell::assemble(
+        f.data(),
+        None,
+        Wiring {
+            providers: Some(Vec::new()),
+            keys: Arc::new(CliKeys::given(&[])),
+        },
+    );
+    let Err(refused) = opened else {
+        panic!("opened without the servers");
+    };
+    assert!(refused.to_string().contains("servers.json"), "{refused}");
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ not json");
 }

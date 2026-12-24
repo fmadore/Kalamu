@@ -1,6 +1,7 @@
 // The rows a researcher has ticked in a table or a list: ticked one by one, all at once, cleared,
 // and kept only while the rows still exist. Rows are named by their keys, so the selection holds
-// across filters and sorting.
+// across filters and sorting. A table's bar of what to do with them goes when none is ticked, and
+// the keyboard's place with it: `focusRow` takes it back to the rows.
 
 export class Selection<K = string> {
 	/** The keys ticked, in the order they were ticked. Only ever replaced whole, so it is kept raw:
@@ -46,4 +47,16 @@ export class Selection<K = string> {
 		const kept = new Set(existing);
 		this.keys = this.keys.filter((k) => kept.has(k));
 	}
+}
+
+/** Takes the keyboard to the box that ticks a table's row, by its place among those drawn: the
+ * last when there are fewer now, `otherwise` when there is none. */
+export function focusRow(
+	table: HTMLElement | null,
+	place: number,
+	otherwise?: HTMLElement | null
+): void {
+	const boxes = table?.querySelectorAll<HTMLElement>('tbody td.check input[type="checkbox"]') ?? [];
+	const box = boxes[Math.min(Math.max(place, 0), boxes.length - 1)];
+	(box ?? otherwise)?.focus({ preventScroll: true });
 }

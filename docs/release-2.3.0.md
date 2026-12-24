@@ -125,6 +125,22 @@ Earlier versions have them too
   preparation of its search by meaning. Both went on to their end.
 - **A text or a recording changed while its job runs** is refused, no longer sent as the file you
   added.
+- **What you typed is not lost when you leave a screen**: the changes to an analysis, the names of
+  the speakers and the guide of the next interview are kept, or Kalamu asks first.
+- **A question turned into another kind and back** keeps its choices, and what each one means.
+- **Closing Kalamu while a project is prepared for the search by meaning** asks first, as it does for
+  a job.
+- **A list of servers that cannot be read** is said, in the app and by `kalamu-cli`. Your servers
+  vanished without a word.
+- **Moving Kalamu's data** stops at a file or a folder it cannot read, and names it. It was left
+  behind in silence.
+- **A shared file that is refused** (prompts, a pipeline, a workflow) leaves none of its prompts
+  behind.
+- **A quick decision's sort stopped half-way** changes nothing. What it had decided looked like your
+  own decisions, which a later sort leaves alone.
+- **On the screens**: a job's page that cannot be read says why, files added twice are listed once,
+  *Documents like this one* says when it fails, the keyboard keeps its place after *Clear*, and pages
+  fetched from a library have their own line in *Storage*.
 - **Logs and the diagnostics file** can no longer hold a document's title or words from it.
 - **What you delete leaves the search**: a job deleted with `kalamu-cli` at once, and the vectors of
   a picture or a recording with its document.
