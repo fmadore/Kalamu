@@ -44,6 +44,23 @@ impl Parts {
     }
 }
 
+/// How many bytes the file's XML unpacks to, as the file itself says without unpacking any: no
+/// fewer than the characters it holds.
+pub(super) fn unpacked(file: impl Read + std::io::Seek) -> Result<u64, String> {
+    let mut file = ZipArchive::new(file).map_err(|e| e.to_string())?;
+    let mut out = 0;
+    for n in 0..file.len() {
+        let entry = file.by_index_raw(n).map_err(|e| e.to_string())?;
+        if entry
+            .name()
+            .is_ok_and(|name| name.to_ascii_lowercase().ends_with(".xml"))
+        {
+            out += entry.size();
+        }
+    }
+    Ok(out)
+}
+
 /// What a part says of those it goes with: the kind of each, the last word of the address that
 /// names it (the older addresses and the newer ones differ before it), and where it is.
 struct Relations(Vec<(String, String)>);

@@ -125,8 +125,53 @@ impl Ffmpeg {
         program::run(command, stop, SILENCE).map_err(|ended| ended_error(tool, ended))
     }
 
-    /// Length and streams of an audio or video file.
+    /// Length and streams of an audio or video file. A file that states no length, as one a
+    /// browser recorded, has it measured ([`Self::measure`]); 0 where that fails too.
     pub fn probe(&self, path: &Path) -> Result<Probe, MediaError> {
+        let mut probe = self.stated(path)?;
+        if probe.duration_ms == 0 && probe.has_audio {
+            probe.duration_ms = self.measure(path).unwrap_or_else(|e| {
+                tracing::warn!(error = %e, "a recording states no length, and none was measured");
+                0
+            });
+        }
+        Ok(probe)
+    }
+
+    /// How long the sound lasts, from its packets read to the end of the file without being
+    /// decoded: an hour takes a few seconds.
+    fn measure(&self, path: &Path) -> Result<u64, MediaError> {
+        let path_text = path.to_string_lossy();
+        let output = self.run(
+            &self.ffmpeg,
+            &[
+                "-hide_banner",
+                "-nostats",
+                "-v",
+                "error",
+                "-progress",
+                PROGRESS,
+                "-i",
+                &path_text,
+                "-map",
+                "0:a:0",
+                "-vn",
+                "-c",
+                "copy",
+                "-f",
+                "null",
+                "-",
+            ],
+            &StopSignal::default(),
+        )?;
+        if !output.status.success() {
+            return Err(MediaError::Tool(last_line(&output.stderr)));
+        }
+        Ok(reached(&String::from_utf8_lossy(&output.stderr)).unwrap_or(0))
+    }
+
+    /// What the file's own header says.
+    fn stated(&self, path: &Path) -> Result<Probe, MediaError> {
         let path_text = path.to_string_lossy();
         let output = self.run(
             &self.ffprobe,
@@ -245,13 +290,14 @@ impl Ffmpeg {
         Ok(means.iter().sum::<f32>() / means.len() as f32)
     }
 
-    /// The span `[start_ms, end_ms)` as mono 16 kHz audio in `format`, optionally with the
-    /// volume evened out. Read into memory: a twenty-minute piece is a few megabytes.
+    /// The span from `start_ms` to before `end_ms`, or to the end of the file without one, as
+    /// mono 16 kHz audio in `format`, optionally with the volume evened out. Read into memory: a
+    /// twenty-minute piece is a few megabytes.
     pub fn extract(
         &self,
         path: &Path,
         start_ms: u64,
-        end_ms: u64,
+        end_ms: Option<u64>,
         format: AudioFormat,
         even_out: bool,
     ) -> Result<Vec<u8>, MediaError> {
@@ -264,7 +310,7 @@ impl Ffmpeg {
         &self,
         path: &Path,
         start_ms: u64,
-        end_ms: u64,
+        end_ms: Option<u64>,
         format: AudioFormat,
         even_out: bool,
         stop: &StopSignal,
@@ -273,14 +319,14 @@ impl Ffmpeg {
         self.extract_with(path, (start_ms, end_ms), &encoder, even_out, stop)
     }
 
-    /// The span `[start_ms, end_ms)` to listen to in the review view: like [`Self::extract`],
+    /// The same span to listen to in the review view: like [`Self::extract`],
     /// at the encoder's fastest setting, which for Opus gives the same size in a third of the
     /// time. Never for what is sent to a provider.
     pub fn extract_to_listen(
         &self,
         path: &Path,
         start_ms: u64,
-        end_ms: u64,
+        end_ms: Option<u64>,
         format: AudioFormat,
     ) -> Result<Vec<u8>, MediaError> {
         let stop = StopSignal::default();
@@ -296,13 +342,14 @@ impl Ffmpeg {
     fn extract_with(
         &self,
         path: &Path,
-        (start_ms, end_ms): (u64, u64),
+        (start_ms, end_ms): (u64, Option<u64>),
         encoder_args: &[&str],
         even_out: bool,
         stop: &StopSignal,
     ) -> Result<Vec<u8>, MediaError> {
         let path_text = path.to_string_lossy();
-        let (start, length) = (seconds(start_ms), seconds(end_ms.saturating_sub(start_ms)));
+        let start = seconds(start_ms);
+        let length = end_ms.map(|end| seconds(end.saturating_sub(start_ms)));
         // Input seeking (`-ss` before `-i`) is fast and, for audio, exact.
         let mut args = vec![
             "-hide_banner",
@@ -313,18 +360,13 @@ impl Ffmpeg {
             PROGRESS,
             "-ss",
             &start,
-            "-t",
-            &length,
-            "-i",
-            &path_text,
-            "-map",
-            "0:a:0",
-            "-vn",
-            "-ac",
-            "1",
-            "-ar",
-            "16000",
         ];
+        if let Some(length) = &length {
+            args.extend(["-t", length]);
+        }
+        args.extend([
+            "-i", &path_text, "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000",
+        ]);
         if even_out {
             // Dynamic normalisation: a quiet interviewee and a loud interviewer both end up
             // audible, which is what speech recognition needs (unlike loudnorm, which keeps
@@ -466,6 +508,15 @@ fn is_progress(line: &str) -> bool {
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
             && !value.contains(char::is_whitespace)
     })
+}
+
+/// How far `-progress`'s last report says FFmpeg had come, in milliseconds.
+fn reached(log: &str) -> Option<u64> {
+    log.lines()
+        .rev()
+        .find_map(|line| line.trim().strip_prefix("out_time_us="))
+        .and_then(|us| us.parse::<u64>().ok())
+        .map(|us| us / 1000)
 }
 
 /// What ffprobe says about a file.

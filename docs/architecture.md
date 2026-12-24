@@ -96,8 +96,9 @@ entry true in the pull request that changes its crate.
 
 ## `media`
 
-- Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg,
-  reading text inputs; a source opened once and asked for its pieces (`open_source.rs`).
+- Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images (a TIFF's pages
+  in `image_source/tiff_pages.rs`), FFmpeg, reading text inputs; a source opened once and asked for
+  its pieces (`open_source.rs`).
 - The files a drop of files and folders gives a task (`expand`).
 - A Word file's paragraphs, tables and notes, for the text a model reads and for a draft whose
   quotations are checked (`word.rs`, the file's parts found in `word/parts.rs`; `word/earlier.rs`

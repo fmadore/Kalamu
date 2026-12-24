@@ -159,6 +159,15 @@ impl OpenSource {
             .collect())
     }
 
+    /// Whether the passages of [`Self::text_pieces`] are cut otherwise than an earlier version
+    /// cut them ([`TextSource::cut_anew`]).
+    pub fn cut_anew(&self) -> Result<bool, MediaError> {
+        match self {
+            Self::Text(text) => text.cut_anew(),
+            _ => Ok(false),
+        }
+    }
+
     /// The text a page or passage holds before any model reads it, as a correction sends it.
     pub fn text_of(&self, piece: &PieceRef) -> Result<String, MediaError> {
         self.piece_text(piece)

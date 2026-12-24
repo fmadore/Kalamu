@@ -42,6 +42,17 @@ else is trusted too far were fixed first, then those that cost money
   (`word_in_full`). `docx-rs` is given the text alone, never a file cut short or its elements deep
   in one another: it waits for ever on the first and runs out of stack on the second.
 
+### Files read
+
+- **A passage's key says how its text was cut.** A passage is known by its number, so a long text
+  written on Windows, now cut at its paragraphs, would have been given the answers to the passages it
+  was cut into before. A job made before goes on with those, and a text sent whole is unchanged.
+- **A recording that does not say how long it lasts has it measured**, its sound read to the end
+  without being decoded: an hour takes a few seconds. The last piece of any recording now runs to the
+  end of the file, whose own word on its length can fall a little short.
+- **A Word file is held to its model's limit by what it says its text unpacks to**, and read only when
+  that may be too long: it is compressed, so its size says nothing.
+
 ### Quotations, references and records
 
 - **A quotation is looked for in the document's words alone.** The passages of a synthesis are each

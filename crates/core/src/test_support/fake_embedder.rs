@@ -8,8 +8,8 @@ use std::sync::Mutex;
 use async_trait::async_trait;
 
 use crate::{
-    ApiKey, EmbedLimits, EmbedRequest, EmbedRole, Embedded, Embedder, ProviderError, ProviderId,
-    Reach,
+    ApiKey, EmbedLimits, EmbedRequest, EmbedRole, Embedded, Embedder, MediaEmbedRequest,
+    ProviderError, ProviderId, Reach,
 };
 
 /// A call made, as the fake saw it.
@@ -37,6 +37,10 @@ pub struct FakeEmbedder {
     reach: Mutex<Option<Reach>>,
     /// The version `version` answers, as a server gives a model's digest.
     version: Mutex<Option<String>>,
+    /// Whether it takes pictures and recordings beside texts.
+    media: Mutex<bool>,
+    /// How many it was given.
+    media_items: Mutex<usize>,
 }
 
 impl FakeEmbedder {
@@ -61,7 +65,19 @@ impl FakeEmbedder {
             missing: Mutex::new(false),
             reach: Mutex::new(None),
             version: Mutex::new(None),
+            media: Mutex::new(false),
+            media_items: Mutex::new(0),
         }
+    }
+
+    /// Takes pictures and recordings from now on, as EmbeddingGemma 2 does.
+    pub fn take_media(&self) {
+        *lock(&self.media) = true;
+    }
+
+    /// How many pictures and recordings it was given.
+    pub fn media_items(&self) -> usize {
+        *lock(&self.media_items)
     }
 
     /// Sends its texts to `reach`, whatever its key says: a server of one's own, on this
@@ -238,6 +254,27 @@ impl Embedder for FakeEmbedder {
         Ok(Embedded {
             vectors,
             input_tokens: tokens,
+        })
+    }
+
+    fn supports_media(&self, _model: &str) -> bool {
+        *lock(&self.media)
+    }
+
+    fn check_media_ready(&self, model: &str) -> Result<(), ProviderError> {
+        self.check_ready(model)
+    }
+
+    async fn embed_media(
+        &self,
+        _key: Option<&ApiKey>,
+        request: MediaEmbedRequest<'_>,
+    ) -> Result<Embedded, ProviderError> {
+        let dimensions = request.dimensions.unwrap_or(64) as usize;
+        *lock(&self.media_items) += request.items.len();
+        Ok(Embedded {
+            vectors: vec![fake_vector("a picture", dimensions); request.items.len()],
+            input_tokens: 0,
         })
     }
 }

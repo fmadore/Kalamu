@@ -403,7 +403,8 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
         assert!(toc.merge_defaults.contains_key(key));
     }
 
-    // within_catalog moves a cloud choice onto a local provider while keeping label/question.
+    // within_catalog moves a cloud choice onto a local provider, and changes nothing else: what
+    // the researcher chose went back to its defaults (#581).
     let mut cloud = catalog.new_choice(
         Task::Analysis,
         Some("analysis.screening"),
@@ -419,6 +420,31 @@ fn task_choices_matches_offered_defaults_last_offline_and_kept_here() {
     assert!(local_only.providers.iter().any(|p| p.id == moved.provider));
     assert_eq!(moved.label, "Cloud run");
     assert_eq!(moved.question.as_deref(), Some("Trade"));
+    let chosen = SetupChoice {
+        diarize: false,
+        timestamps: false,
+        translate: true,
+        reasoning: Some("high".into()),
+        page_before: true,
+        with_page: true,
+        resolution: Some("high".into()),
+        ..cloud
+    };
+    let Some(moved) = local_only.within_catalog(Task::Analysis, &chosen, &[], &|_| true, &[])
+    else {
+        panic!("cloud choice moved onto local catalogue");
+    };
+    assert_ne!(moved.provider, chosen.provider);
+    assert_eq!(
+        moved,
+        SetupChoice {
+            provider: moved.provider.clone(),
+            model: moved.model.clone(),
+            merge_provider: moved.merge_provider.clone(),
+            merge_model: moved.merge_model.clone(),
+            ..chosen
+        }
+    );
     assert!(
         local_only
             .within_catalog(Task::Analysis, &moved, &[], &|_| true, &[])

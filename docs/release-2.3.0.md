@@ -113,6 +113,14 @@ Earlier versions have them too
 - **ALTO gives each page of a TIFF its own size**, not the first page's.
 - **Subtitles in Japanese, Chinese and Thai** are cut into cues a screen can hold. A long line was one
   cue, gone before its end.
+- **More of your files are read.** Two kinds of TIFF failed on every page (colour JPEG, and colours
+  stored one after the other), and a recording made in a browser (WebM), which does not say how long
+  it lasts, could not be converted.
+- **A long text saved on Windows is cut at its paragraphs** before it is corrected or translated, not
+  wherever a line ends. A **Word file** too long for its model is refused before it is sent.
+- **The search by meaning prepares documents made of several images**, which it skipped.
+- **A set-up moved to this computer**, in a project kept on it, keeps what you chose: speakers, times,
+  English, thinking and the page before.
 - **Keep on this computer stops a job that is already sending** the project's files, and the
   preparation of its search by meaning. Both went on to their end.
 - **A text or a recording changed while its job runs** is refused, no longer sent as the file you

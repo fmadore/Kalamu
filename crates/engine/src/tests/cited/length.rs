@@ -184,6 +184,32 @@ async fn an_analysis_that_cites_nothing_is_measured_whole() {
     assert!(plain_analysis(&f, vec![fits]).is_ok());
 }
 
+/// A Word file is compressed: one of 60,000 letters takes fewer bytes than the model reads
+/// characters, was taken to fit, unread, and sent (#581).
+#[tokio::test]
+async fn a_word_file_is_measured_by_its_words_not_by_its_size() {
+    let f = interviews_reading(10_000);
+    let word = |name: &str, letters: usize| {
+        let path = f.dir.path().join(name);
+        let bytes = kalamu_media::sample_docx(&"a".repeat(letters), "n");
+        assert!((bytes.len() as u64) < 40_000, "{} bytes", bytes.len());
+        std::fs::write(&path, bytes).unwrap_or_else(|e| panic!("{e}"));
+        kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"))
+    };
+    let long = word("long.docx", 60_000);
+    let named = estimate(&f, vec![long.clone()], None).rows[0]
+        .too_long
+        .clone();
+    assert_eq!(named.len(), 1);
+    let refused = plain_analysis(&f, vec![long]);
+    assert!(
+        matches!(&refused, Err(EngineError::TextTooLong { file, .. }) if file == "long.docx"),
+        "{refused:?}"
+    );
+    let fits = word("fits.docx", 39_000);
+    assert!(plain_analysis(&f, vec![fits]).is_ok());
+}
+
 #[tokio::test]
 async fn a_model_the_catalogue_gives_no_limit_is_left_to_its_provider() {
     let f = interviews();

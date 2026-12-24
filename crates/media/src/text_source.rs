@@ -1,5 +1,6 @@
 //! Text inputs: plain text, Markdown, CSV and Word files, read as text.
 
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 use kalamu_core::{InputKind, PageHalf, PieceRef, SourceFile, TextReading, text_reading};
@@ -71,6 +72,17 @@ impl TextSource {
         Ok(text_reading::reading(&bytes))
     }
 
+    /// At most how many characters the text holds, told from the file's size without reading it:
+    /// a text has no more than its bytes, and a Word file, which is compressed, no more than it
+    /// says its own unpack to. `None` where that is not known.
+    pub fn most_chars(&self, size_bytes: u64) -> Option<u64> {
+        if self.is_word() {
+            word::most_chars(&self.path)
+        } else {
+            (size_bytes > 0).then_some(size_bytes)
+        }
+    }
+
     pub(crate) fn is_word(&self) -> bool {
         extension(&self.path) == "docx"
     }
@@ -94,9 +106,27 @@ pub const PASSAGE_CHARS: usize = 12_000;
 impl TextSource {
     /// The text in the pieces a correction sends: the pages of a text that marks them as
     /// Kalamu and zmo-ai-pipelines write them (`--- Page 3 ---`), otherwise passages of at most
-    /// [`PASSAGE_CHARS`] cut at paragraph breaks. The same text always gives the same pieces.
+    /// [`PASSAGE_CHARS`] cut at paragraph breaks. The same text always gives the same pieces,
+    /// and a job made by an earlier version goes on with those it has.
     pub fn sections(&self) -> Result<Vec<(PieceRef, String)>, MediaError> {
-        Ok(sections(&self.text()?))
+        let text = self.text()?;
+        Ok(match self.how {
+            How::Earlier => sections(&text),
+            How::Found | How::Kept(_) => sections(&plain_line_ends(&text)),
+        })
+    }
+
+    /// Whether the passages are cut otherwise than an earlier version cut them. A passage is
+    /// known by its number: the answer kept for the one that had it then is not this one's.
+    pub fn cut_anew(&self) -> Result<bool, MediaError> {
+        if matches!(self.how, How::Earlier) {
+            return Ok(false);
+        }
+        let text = self.text()?;
+        Ok(match plain_line_ends(&text) {
+            Cow::Borrowed(_) => false,
+            Cow::Owned(plain) => sections(&plain) != sections(&text),
+        })
     }
 
     /// The text of one piece of [`TextSource::sections`].
@@ -106,6 +136,17 @@ impl TextSource {
             .find(|(p, _)| p == piece)
             .map(|(_, text)| text)
             .ok_or_else(|| MediaError::NoSuchPage(piece.label()))
+    }
+}
+
+/// A text too long for one passage with its lines ended by `\n` alone: in one written on Windows
+/// no blank line was seen, and it was cut wherever a line ended (#581). One sent whole is left
+/// as it is.
+fn plain_line_ends(text: &str) -> Cow<'_, str> {
+    if text.contains("\r\n") && text.chars().count() > PASSAGE_CHARS {
+        Cow::Owned(text.replace("\r\n", "\n"))
+    } else {
+        Cow::Borrowed(text)
     }
 }
 
@@ -339,5 +380,41 @@ mod tests {
         // One paragraph longer than a passage is cut at a space.
         let long = "a ".repeat(PASSAGE_CHARS);
         assert!(sections(&long).len() == 2);
+    }
+
+    #[test]
+    fn a_long_text_written_on_windows_is_cut_at_its_paragraphs_too() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("entretien.txt");
+        // Six paragraphs of twenty lines each, longer than two passages.
+        let paragraph = |n: usize| vec![format!("Paragraphe {n}. {}", "mot ".repeat(49)); 20];
+        let text: Vec<String> = (1..=6).map(|n| paragraph(n).join("\r\n")).collect();
+        std::fs::write(&path, text.join("\r\n\r\n")).unwrap();
+        let added = crate::inspect(&path, None).unwrap();
+
+        let now = TextSource::of_job(&added).unwrap();
+        let passages = now.sections().unwrap();
+        assert_eq!(passages.len(), 3);
+        for (piece, passage) in &passages {
+            let paragraphs: Vec<_> = passage.split("\n\n").collect();
+            assert_eq!(paragraphs.len(), 2, "{piece:?} holds two paragraphs, whole");
+            assert!(paragraphs.iter().all(|p| p.lines().count() == 20));
+        }
+        assert!(now.cut_anew().unwrap());
+
+        // A job made by an earlier version goes on with the passages it was cut into.
+        let earlier = SourceFile {
+            read_as: None,
+            ..added
+        };
+        let earlier = TextSource::of_job(&earlier).unwrap();
+        assert_ne!(earlier.sections().unwrap(), passages);
+        assert!(!earlier.cut_anew().unwrap());
+
+        // A short one is sent as it was.
+        std::fs::write(&path, "Un.\r\n\r\nDeux.\r\n").unwrap();
+        let short = TextSource::open(&path).unwrap();
+        assert_eq!(short.sections().unwrap()[0].1, "Un.\r\n\r\nDeux.");
+        assert!(!short.cut_anew().unwrap());
     }
 }
