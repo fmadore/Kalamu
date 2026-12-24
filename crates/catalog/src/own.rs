@@ -395,6 +395,18 @@ impl OwnModel {
             && self.embeds.is_none()
     }
 
+    /// Its prices as typed in Settings. A price typed is always used, so where one of the two is
+    /// typed alone, the other counts as nothing.
+    fn pricing(&self) -> Pricing {
+        let typed = self.input_per_mtok.or(self.output_per_mtok).is_some();
+        let price = |given: Option<f64>| given.or_else(|| typed.then_some(0.0));
+        Pricing {
+            input_per_mtok: price(self.input_per_mtok),
+            output_per_mtok: price(self.output_per_mtok),
+            ..Pricing::default()
+        }
+    }
+
     /// The model as a catalogue's model of `server`, offered for what it did in its trial:
     /// reading pages (a picture, one a call), filling an analysis's form (text), transcribing
     /// recordings (`/audio/transcriptions`), or answering quick decisions (System One: texts,
@@ -508,11 +520,7 @@ impl OwnModel {
             disable_cache_writes: false,
             successor: None,
             retired: false,
-            pricing: Pricing {
-                input_per_mtok: self.input_per_mtok,
-                output_per_mtok: self.output_per_mtok,
-                ..Pricing::default()
-            },
+            pricing: self.pricing(),
             limits: Limits {
                 max_request_mb: None,
                 max_pages: (!audio_only).then_some(1),

@@ -80,6 +80,10 @@ Earlier versions have them too
   nothing is paid for again.
 - **The spending ceiling holds in the cheaper mode**: a job sends what the ceiling leaves room for,
   and the rest once that is back. The month's ceiling counts the batches every job has out.
+- **Very long requests are priced as they are billed.** Eight models cost about twice as much above
+  200,000 or 272,000 tokens, which the estimate, the ceiling and *Spending* did not count.
+  Photographs in an analysis are now estimated as pictures, and a price typed alone for a model on
+  your own server is used.
 - **Keep on this computer stops a job that is already sending** the project's files, and the
   preparation of its search by meaning. Both went on to their end.
 - **A text or a recording changed while its job runs** is refused, no longer sent as the file you

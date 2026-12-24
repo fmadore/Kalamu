@@ -471,6 +471,19 @@ fn a_model_without_a_price_is_not_priced_and_one_with_is() {
     }
     let cost = merged.actual_cost(priced, &usage).unwrap_or_default();
     assert!((cost - (1_000.0 * 0.5 + 100.0 * 1.5) / 1_000_000.0).abs() < 1e-12);
+
+    // One price typed alone is used, the other counting as nothing.
+    for (read, written, expected) in [(Some(0.5), None, 500.0), (None, Some(1.5), 150.0)] {
+        let mut typed = servers();
+        let model = &mut typed.servers[1].models[0];
+        (model.input_per_mtok, model.output_per_mtok) = (read, written);
+        let merged = Catalog::bundled().with_servers(&typed);
+        let one = find(&merged, "own-1234beef", "qwen3-vl:8b");
+        let cost = merged.actual_cost(one, &usage).unwrap_or_default();
+        assert!((cost * 1_000_000.0 - expected).abs() < 1e-9, "{cost}");
+        let estimate = merged.estimate(one, Task::Analysis, &work).usd;
+        assert!(estimate.is_some_and(|usd| usd > 0.0), "{estimate:?}");
+    }
 }
 
 #[test]

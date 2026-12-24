@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-23",
-  "revision": 36,
+  "updated": "2026-12-24",
+  "revision": 37,
   "latest_version": "2.2.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. exchange_rates are approximate units of each display currency per 1 USD (from ECB reference rates checked on the date above), used for display only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "exchange_rates": {
@@ -774,7 +774,13 @@
         "output_per_mtok": 12.0,
         "note": "Up to 200k input tokens; $4 / $18 above.",
         "cached_input_per_mtok": 0.2,
-        "batch_discount": 0.5
+        "batch_discount": 0.5,
+        "long_prompt": {
+          "above_input_tokens": 200000,
+          "input_per_mtok": 4.0,
+          "output_per_mtok": 18.0,
+          "cached_input_per_mtok": 0.4
+        }
       },
       "limits": {
         "max_request_mb": 50,
@@ -879,7 +885,15 @@
         "cached_input_per_mtok": 0.1,
         "cache_write_per_mtok": 2.5,
         "batch_discount": 0.5,
-        "cache_write_hour_per_mtok": 5.0
+        "cache_write_hour_per_mtok": 5.0,
+        "long_prompt": {
+          "above_input_tokens": 272000,
+          "input_per_mtok": 4.0,
+          "output_per_mtok": 15.0,
+          "cached_input_per_mtok": 0.2,
+          "cache_write_per_mtok": 5.0,
+          "cache_write_hour_per_mtok": 10.0
+        }
       },
       "limits": {
         "max_request_mb": 32,
@@ -935,7 +949,15 @@
         "cached_input_per_mtok": 0.1,
         "cache_write_per_mtok": 2.5,
         "batch_discount": 0.5,
-        "cache_write_hour_per_mtok": 5.0
+        "cache_write_hour_per_mtok": 5.0,
+        "long_prompt": {
+          "above_input_tokens": 272000,
+          "input_per_mtok": 4.0,
+          "output_per_mtok": 15.0,
+          "cached_input_per_mtok": 0.2,
+          "cache_write_per_mtok": 5.0,
+          "cache_write_hour_per_mtok": 10.0
+        }
       },
       "limits": {
         "max_request_mb": 32,
@@ -989,7 +1011,15 @@
         "cached_input_per_mtok": 0.05,
         "cache_write_per_mtok": 1.25,
         "batch_discount": 0.5,
-        "cache_write_hour_per_mtok": 2.5
+        "cache_write_hour_per_mtok": 2.5,
+        "long_prompt": {
+          "above_input_tokens": 272000,
+          "input_per_mtok": 2.0,
+          "output_per_mtok": 7.5,
+          "cached_input_per_mtok": 0.1,
+          "cache_write_per_mtok": 2.5,
+          "cache_write_hour_per_mtok": 5.0
+        }
       },
       "limits": {
         "max_request_mb": 32,
@@ -1045,7 +1075,15 @@
         "cached_input_per_mtok": 0.4,
         "cache_write_per_mtok": 10.0,
         "batch_discount": 0.5,
-        "cache_write_hour_per_mtok": 20.0
+        "cache_write_hour_per_mtok": 20.0,
+        "long_prompt": {
+          "above_input_tokens": 272000,
+          "input_per_mtok": 16.0,
+          "output_per_mtok": 60.0,
+          "cached_input_per_mtok": 0.8,
+          "cache_write_per_mtok": 20.0,
+          "cache_write_hour_per_mtok": 40.0
+        }
       },
       "limits": {
         "max_request_mb": 32,
@@ -1101,7 +1139,15 @@
         "cached_input_per_mtok": 0.4,
         "cache_write_per_mtok": 10.0,
         "batch_discount": 0.5,
-        "cache_write_hour_per_mtok": 20.0
+        "cache_write_hour_per_mtok": 20.0,
+        "long_prompt": {
+          "above_input_tokens": 272000,
+          "input_per_mtok": 16.0,
+          "output_per_mtok": 60.0,
+          "cached_input_per_mtok": 0.8,
+          "cache_write_per_mtok": 20.0,
+          "cache_write_hour_per_mtok": 40.0
+        }
       },
       "limits": {
         "max_request_mb": 32,
@@ -1151,12 +1197,21 @@
       "provider_default_for": [],
       "costly": true,
       "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $20 / $75, and cached input twice as much.",
         "input_per_mtok": 10.0,
         "output_per_mtok": 50.0,
         "cached_input_per_mtok": 1.0,
         "cache_write_per_mtok": 12.5,
         "batch_discount": 0.5,
-        "cache_write_hour_per_mtok": 25.0
+        "cache_write_hour_per_mtok": 25.0,
+        "long_prompt": {
+          "above_input_tokens": 272000,
+          "input_per_mtok": 20.0,
+          "output_per_mtok": 75.0,
+          "cached_input_per_mtok": 2.0,
+          "cache_write_per_mtok": 25.0,
+          "cache_write_hour_per_mtok": 50.0
+        }
       },
       "limits": {
         "max_request_mb": 32,
@@ -1210,7 +1265,15 @@
         "cached_input_per_mtok": 0.01,
         "cache_write_per_mtok": 0.125,
         "batch_discount": 0.5,
-        "cache_write_hour_per_mtok": 0.25
+        "cache_write_hour_per_mtok": 0.25,
+        "long_prompt": {
+          "above_input_tokens": 272000,
+          "input_per_mtok": 0.2,
+          "output_per_mtok": 0.75,
+          "cached_input_per_mtok": 0.02,
+          "cache_write_per_mtok": 0.25,
+          "cache_write_hour_per_mtok": 0.5
+        }
       },
       "limits": {
         "max_request_mb": 32,

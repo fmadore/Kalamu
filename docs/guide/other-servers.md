@@ -340,7 +340,8 @@ You do not need to change any of this to start: Kalamu fills in every value. Eac
 - **Price per million tokens read** and **Price per million tokens written**: in US dollars,
   if your institution charges. Left empty, a job's cost reads as *nothing to pay, on this
   computer* for a server on this computer, and as *not priced* for one on the network, which may
-  cost something. A price typed is always used, on this computer too.
+  cost something. A price typed is always used, on this computer too: with one of the two
+  alone, the other counts as nothing.
 
 An embedding model's **More choices** hold **Reads up to** alone, in tokens: *the longest
 passage it is sent at once. Kalamu cuts the text to fit, counting two tokens a character.*

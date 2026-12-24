@@ -363,7 +363,8 @@ ses propres **Plus de choix** :
   américains, si votre établissement facture. Laissés vides, le coût d’un traitement affiche
   « rien à payer, sur cet ordinateur » pour un serveur sur cet ordinateur, et
   « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose. Un prix saisi
-  est toujours utilisé, sur cet ordinateur aussi.
+  est toujours utilisé, sur cet ordinateur aussi : si un seul des deux est rempli, l’autre
+  compte pour zéro.
 
 Les **Plus de choix** d’un modèle de plongements ne contiennent que **Lit jusqu’à**, *en
 jetons : le plus long passage qui lui est envoyé d’un coup. Kalamu découpe le texte en

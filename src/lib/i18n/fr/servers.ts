@@ -86,7 +86,7 @@ export const servers: Messages['servers'] = {
 	priceIn: 'Prix par million de jetons lus',
 	priceOut: 'Prix par million de jetons écrits',
 	priceHint:
-		'En dollars américains. Laissé vide, le coût d’un traitement se lit « rien à payer » pour un serveur sur cet ordinateur, et « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose.',
+		'En dollars américains. Si un seul des deux est rempli, l’autre compte pour 0. Laissés vides, le coût d’un traitement se lit « rien à payer » pour un serveur sur cet ordinateur, et « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose.',
 	atOnce: 'Requêtes simultanées',
 	atOnceHint: (most: string) =>
 		`De 1 à ${most}. Davantage n’accélère que si le serveur répond à plusieurs à la fois.`,
