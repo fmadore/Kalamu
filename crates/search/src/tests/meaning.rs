@@ -9,10 +9,10 @@ use kalamu_core::{ChunkVector, EmbeddingSpace, VectorIndex};
 use super::*;
 use crate::meaning::{MIN_MAP, document_vector};
 
-const DIMENSIONS: u32 = 256;
+pub(super) const DIMENSIONS: u32 = 256;
 const MAX_CHARS: usize = 2000;
 
-fn space() -> EmbeddingSpace {
+pub(super) fn space() -> EmbeddingSpace {
     EmbeddingSpace {
         provider: ProviderId::new("fake"),
         model: "words".into(),

@@ -286,6 +286,10 @@ pub trait VectorIndex: Send + Sync {
     ) -> Result<Vec<MediaVector>, StoreError> {
         Ok(Vec::new())
     }
+    /// The documents that have media vectors, so that those of deleted ones can be removed.
+    fn media_documents(&self) -> Result<Vec<DocumentId>, StoreError> {
+        Ok(Vec::new())
+    }
     /// Removes all media vectors of a deleted document across every space (#475).
     fn remove_media_document(&self, _document: DocumentId) -> Result<(), StoreError> {
         Ok(())

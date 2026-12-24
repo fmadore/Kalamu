@@ -88,6 +88,7 @@ pub async fn delete_documents(
     super::with_state(app, move |state| {
         let sources = state.projects.sources_of(project, Some(&ids))?;
         state.projects.delete_documents(project, &ids)?;
+        kalamu_shell::search::forget_deleted_documents(&state.search);
         refresh_provenance(state, sources);
         Ok(())
     })
@@ -234,6 +235,7 @@ pub async fn merge_documents(
 ) -> CmdResult<()> {
     super::with_state(app, move |state| {
         state.projects.merge_documents(project, from, into)?;
+        kalamu_shell::search::forget_deleted_documents(&state.search);
         refresh_provenance(state, state.projects.sources_of(project, Some(&[into]))?);
         Ok(())
     })

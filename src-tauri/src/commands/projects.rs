@@ -135,9 +135,11 @@ pub async fn delete_project(
     id: ProjectId,
 ) -> CmdResult<()> {
     let projects = state.projects.clone();
+    let search = state.search.clone();
     let sources = super::off_thread(move || {
         let sources = projects.sources_of(id, None)?;
         projects.delete(id)?;
+        kalamu_shell::search::forget_deleted_documents(&search);
         Ok(sources)
     })
     .await?;

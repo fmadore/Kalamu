@@ -59,6 +59,15 @@ pub fn forget(search: &Search, jobs: &[JobId]) {
     }
 }
 
+/// Takes out the vectors made of the pictures and recordings of documents that are gone, once
+/// documents were deleted, merged or left with their project. Missed, it is logged, and done
+/// when a shell next opens the index ([`Search::prune`]).
+pub fn forget_deleted_documents(search: &Search) {
+    if let Err(e) = search.forget_deleted_documents() {
+        tracing::warn!(error = %e, "deleted documents' vectors not removed");
+    }
+}
+
 /// The embedders that never change while a shell runs: each cloud provider's at `addresses`,
 /// then Kalamu's own on this computer. The servers' are handed to the search by meaning apart
 /// ([`super::servers::embedders`]), as they change.

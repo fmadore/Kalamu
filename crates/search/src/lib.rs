@@ -315,6 +315,23 @@ impl Search {
         Ok(self.index.forget_job(job)?)
     }
 
+    /// Forgets the vectors made of a picture or a recording itself whose document is no longer
+    /// in the store: deleted, merged into another, or gone with its project. No job holds them,
+    /// so none takes them with it. How many documents' were forgotten.
+    pub fn forget_deleted_documents(&self) -> Result<u32, SearchError> {
+        let Some(vectors) = &self.vectors else {
+            return Ok(0);
+        };
+        let mut forgotten = 0;
+        for document in vectors.media_documents()? {
+            if matches!(self.projects.document(document), Err(StoreError::NotFound)) {
+                vectors.remove_media_document(document)?;
+                forgotten += 1;
+            }
+        }
+        Ok(forgotten)
+    }
+
     /// The documents of `project`, for media preparation and space management (#475).
     pub fn project_documents(
         &self,
@@ -339,8 +356,9 @@ impl Search {
         Ok(self.vector_index()?.remove_space(space, &jobs)?)
     }
 
-    /// Forgets the passages of every job no longer in the store: those deleted while the index
-    /// could not be told.
+    /// Forgets the passages of every job no longer in the store, and the vectors of every
+    /// document no longer there: those deleted while the index could not be told. How many jobs'
+    /// were forgotten.
     pub fn prune(&self) -> Result<u32, SearchError> {
         let mut forgotten = 0;
         for job in self.index.indexed_jobs()? {
@@ -356,6 +374,7 @@ impl Search {
                 }
             }
         }
+        self.forget_deleted_documents()?;
         Ok(forgotten)
     }
 

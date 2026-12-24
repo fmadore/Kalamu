@@ -19,6 +19,14 @@ fn rewrite(ctx: &Ctx, sources: &[(JobId, SourceId)]) {
     shared::rewrite_provenance(&ctx.shell.engine, sources);
 }
 
+/// The vectors of documents that are gone removed, as the app removes them.
+fn forget_vectors(ctx: &Ctx) {
+    match super::search::open_search(ctx.shell) {
+        Ok(search) => kalamu_shell::search::forget_deleted_documents(&search),
+        Err(e) => tracing::warn!(error = %e, "deleted documents' vectors not removed"),
+    }
+}
+
 /// A project in a line: what it holds, and whether it is kept here or archived.
 fn project_line(p: &Project, documents: u32, jobs: u32) -> String {
     let mut marks = String::new();
@@ -196,6 +204,7 @@ pub fn delete(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
     let p = find::project(ctx, asked)?;
     let sources = ctx.projects.sources_of(p.id, None).map_err(refused)?;
     ctx.projects.delete(p.id).map_err(refused)?;
+    forget_vectors(ctx);
     let places = shared::places(&ctx.shell.data);
     let left = shared::remove_copied_originals(ctx.archive.as_ref(), p.id, &places);
     rewrite(ctx, &sources);
@@ -333,6 +342,7 @@ pub fn delete_documents(
     ctx.projects
         .delete_documents(project, &ids)
         .map_err(refused)?;
+    forget_vectors(ctx);
     rewrite(ctx, &sources);
     for id in ids {
         out.say(
@@ -350,6 +360,7 @@ pub fn merge(ctx: &Ctx, asked: &str, from: &str, into: &str, out: Out) -> Result
     ctx.projects
         .merge_documents(project, from, into)
         .map_err(refused)?;
+    forget_vectors(ctx);
     rewrite(
         ctx,
         &ctx.projects

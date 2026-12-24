@@ -1762,7 +1762,9 @@ text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-a
   the full numbers rather than the map. Under five documents there is no map. **Documents
   like this one** is offered from a search result too.
 - **Local and derived.** The numbers are in a file of their own (`vectors.sqlite`), made
-  only from the results; losing it loses what preparing again costs, and nothing else.
+  only from the results and, when asked, from the documents' own pictures and recordings;
+  losing it loses what preparing again costs, and nothing else. A result's numbers are removed
+  with its job, a picture's or a recording's with its document.
 - **Later**: a projection that keeps close groups apart (UMAP or t-SNE; no Rust library
   passed the licence and size checks), the map following the search's filters, analyses'
   answers, and a choice of the numbers' length. Multimodal search over images, PDF pages, audio

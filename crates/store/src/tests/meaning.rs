@@ -415,6 +415,23 @@ fn media_vectors_round_trip_replace_stale_sha_and_preserve_text_chunks() {
         (2, 24)
     );
 
+    // Each document is listed once, whatever it holds, and one removed leaves every space.
+    let other = space("another-model", 3);
+    let of_other = media.iter().map(|m| MediaVector {
+        vector: vec![1.0, 0.0, 0.0],
+        ..m.clone()
+    });
+    reopened
+        .put_media(&other, &of_other.collect::<Vec<_>>())
+        .unwrap();
+    assert_eq!(reopened.media_documents().unwrap().len(), 2);
+    reopened.remove_media_document(doc_audio).unwrap();
+    assert_eq!(reopened.media_documents().unwrap(), [doc_img]);
+    assert_eq!(
+        reopened.media_space_count(&other, &[doc_audio]).unwrap().0,
+        0
+    );
+
     reopened
         .remove_media_space(&s, &[doc_img, doc_audio])
         .unwrap();

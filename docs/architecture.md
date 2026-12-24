@@ -479,7 +479,8 @@ uses Tauri, and it knows neither shell
 - **`VectorIndex`**: the search by meaning's vectors, chunk by chunk and kept apart by model
   and length of vector (an `EmbeddingSpace`, whose model carries a server's version as
   `name@digest`), a file of its own derived from the job store;
-  losing it loses only what embedding the text again costs.
+  losing it loses only what embedding the text again costs. A passage's vectors leave with its
+  job, those of a picture or a recording itself with its document.
 - **`ProjectArchive`**: a project saved as one file (its rows, the texts it froze, its
   originals when chosen) and opened again as a new project, all or nothing; implemented by the
   job database, whose tables the file holds.
