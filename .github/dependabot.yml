@@ -44,8 +44,11 @@ updates:
           - minor
           - patch
     ignore:
-      # TypeScript majors need @astrojs/check support first.
+      # TypeScript majors need @astrojs/check support first; Node types follow the Node in use.
       - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
 

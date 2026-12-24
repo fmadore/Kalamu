@@ -27,6 +27,7 @@
 		"@astrojs/check": "^0.9.12",
 		"@fontsource/instrument-sans": "^5.3.1",
 		"@fontsource/source-serif-4": "^5.3.2",
+		"@types/node": "^24.19.5",
 		"pagefind": "^1.6.0",
 		"satori": "^0.67.1",
 		"typescript": "^6.0.3"
