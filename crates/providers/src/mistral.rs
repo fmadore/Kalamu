@@ -2,9 +2,9 @@
 //! with layout blocks), Voxtral for transcription, as in iwac-ai-pipelines (`common/mistral_ocr.py`,
 //! `02b_AI_transcribe_audio_voxtral.py`), and the chat models ([`chat`]) for analyses and for
 //! prompted text extraction (where PDF pages are rendered to images so the vision encoder reads
-//! handwriting and degraded scans directly instead of Document QnA's OCR). Pages go inline as
-//! data URLs rather than through the file upload the Python code uses, since each request carries
-//! a single page.
+//! handwriting and degraded scans directly instead of Document QnA's OCR), their answers streamed
+//! ([`stream`]). Pages go inline as data URLs rather than through the file upload the Python code
+//! uses, since each request carries a single page.
 //!
 //! Economy mode sends OCR and analysis requests as one batch job of an uploaded file
 //! ([`batch`]), at half price; recordings too, each uploaded first and named by its id, at the
@@ -16,6 +16,7 @@
 mod batch;
 mod chat;
 mod embed;
+mod stream;
 mod transcribe;
 
 use async_trait::async_trait;
@@ -28,7 +29,7 @@ use reqwest::Client;
 use serde_json::{Value, json};
 
 use crate::analysis;
-use crate::http::{data_url, ids, send_json};
+use crate::http::{STREAMED_LIMIT, data_url, ids, receive_streamed, send_json};
 
 const BASE_URL: &str = "https://api.mistral.ai/v1";
 const OCR_TABLE_FORMAT: &str = "html";
@@ -65,6 +66,22 @@ impl Mistral {
             // Paragraph boxes, for searchable PDFs (OCR 4 and later).
             "include_blocks": true,
         })
+    }
+
+    /// Asks a chat model with `body` and reads its answer as it is written.
+    async fn chat(&self, key: &ApiKey, mut body: Value) -> Result<ProcessOutput, ProviderError> {
+        body["stream"] = json!(true);
+        let response = receive_streamed::<stream::Events>(
+            self.client
+                .post(format!("{}/chat/completions", self.base_url))
+                .bearer_auth(key.expose())
+                .header(reqwest::header::ACCEPT, "text/event-stream")
+                .timeout(STREAMED_LIMIT)
+                .json(&body),
+            "Mistral",
+        )
+        .await?;
+        chat::parse(&response)
     }
 
     fn parse_ocr(response: &Value) -> Result<ProcessOutput, ProviderError> {
@@ -264,30 +281,15 @@ impl Provider for Mistral {
                 .await?;
                 Self::parse_ocr(&response)
             }
-            Task::TextExtraction => {
-                let response = send_json(
-                    self.client
-                        .post(format!("{}/chat/completions", self.base_url))
-                        .bearer_auth(key.expose())
-                        .json(&chat::extraction_body(&request)),
-                )
-                .await?;
-                chat::parse(&response)
-            }
+            Task::TextExtraction => self.chat(key, chat::extraction_body(&request)).await,
             Task::AudioTranscription => self.transcribe(key, &request).await,
             Task::QuickDecision => Err(ProviderError::Unsupported(
                 "Mistral has no decision model for quick decisions".into(),
             )),
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
                 let fields = analysis::fields(&request)?;
-                let response = send_json(
-                    self.client
-                        .post(format!("{}/chat/completions", self.base_url))
-                        .bearer_auth(key.expose())
-                        .json(&chat::body(&request, fields)),
-                )
-                .await?;
-                analysis::finish(chat::parse(&response)?, fields)
+                let answer = self.chat(key, chat::body(&request, fields)).await?;
+                analysis::finish(answer, fields)
             }
         }
     }

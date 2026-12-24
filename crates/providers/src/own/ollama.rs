@@ -122,13 +122,21 @@ pub(super) fn parse(
 ) -> Result<ProcessOutput, ProviderError> {
     let text = without_picture_markers(without_thinking(content));
     let done = last.get("done_reason").and_then(Value::as_str);
-    if text.trim().is_empty() {
-        return Err(ProviderError::Other(format!(
-            "{name} returned no text (done reason: {})",
-            done.unwrap_or("unknown")
-        )));
-    }
     let count = |key: &str| last.get(key).and_then(Value::as_u64).unwrap_or(0);
+    let usage = Usage {
+        input_tokens: count("prompt_eval_count"),
+        output_tokens: count("eval_count"),
+        ..Usage::default()
+    };
+    if text.trim().is_empty() {
+        return Err(ProviderError::Unusable {
+            reason: format!(
+                "{name} returned no text (done reason: {})",
+                done.unwrap_or("unknown")
+            ),
+            usage,
+        });
+    }
     let timing = timing(last);
     if let Some(t) = &timing {
         tracing::debug!(
@@ -144,11 +152,7 @@ pub(super) fn parse(
         text: text.to_string(),
         truncated: done == Some("length"),
         cut_reason: CutReason::Limit,
-        usage: Usage {
-            input_tokens: count("prompt_eval_count"),
-            output_tokens: count("eval_count"),
-            ..Usage::default()
-        },
+        usage,
         timing,
         ..ProcessOutput::default()
     })
@@ -210,8 +214,7 @@ mod tests {
                 "done": true, "done_reason": "length" }),
             "Office Mac",
         );
-        assert!(
-            matches!(empty, Err(ProviderError::Other(m)) if m.contains("Office Mac") && m.contains("length"))
-        );
+        assert!(matches!(&empty, Err(ProviderError::Unusable { reason, .. })
+                if reason.contains("Office Mac") && reason.contains("length")));
     }
 }

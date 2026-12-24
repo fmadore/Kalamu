@@ -134,7 +134,10 @@ mod tests {
             "choices": [{ "index": 0, "finish_reason": "length",
                 "message": { "role": "assistant", "content": "" } }],
         }));
-        assert!(matches!(empty, Err(ProviderError::Other(m)) if m.contains("length")));
+        assert!(
+            matches!(&empty, Err(ProviderError::Unusable { reason, .. }) if reason.contains("length")),
+            "{empty:?}"
+        );
         let cut = parse(&json!({
             "choices": [{ "index": 0, "finish_reason": "length",
                 "message": { "role": "assistant", "content": "{\"summary\":\"Bamako, le" } }],

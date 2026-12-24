@@ -199,9 +199,13 @@ impl Gemini {
             reason,
             usage: Self::usage(response).reported(),
         };
-        let candidate = response
-            .pointer("/candidates/0")
-            .ok_or_else(|| ProviderError::Other("no candidate in the response".into()))?;
+        let candidate =
+            response
+                .pointer("/candidates/0")
+                .ok_or_else(|| ProviderError::Unusable {
+                    reason: "Gemini returned no answer".into(),
+                    usage: Self::usage(response),
+                })?;
         let finish = candidate
             .get("finishReason")
             .and_then(Value::as_str)
@@ -427,9 +431,12 @@ impl Provider for Gemini {
             } else {
                 ("the answer", "read")
             };
-            return Err(ProviderError::InvalidRequest(format!(
-                "{answer} filled the longest answer Gemini can write before the video ended: this video is too long to {read} in one go"
-            )));
+            return Err(ProviderError::Unusable {
+                reason: format!(
+                    "{answer} filled the longest answer Gemini can write before the video ended: this video is too long to {read} in one go"
+                ),
+                usage: output.usage,
+            });
         }
         if request.task.request_task() == Task::Analysis {
             analysis::finish(output, analysis::fields(&request)?)

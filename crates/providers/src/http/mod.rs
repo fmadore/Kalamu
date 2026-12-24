@@ -27,6 +27,8 @@ pub(crate) const STREAMED_IDLE: Duration = Duration::from_secs(600);
 /// The most a streamed request may take in all, in place of the client's 900-second limit on a
 /// request answered whole.
 pub(crate) const STREAMED_LIMIT: Duration = Duration::from_secs(4 * 60 * 60);
+/// How long a stream's own end is waited for once its answer is finished.
+const LAST_BYTES: Duration = Duration::from_secs(10);
 
 /// One client for all providers: it keeps connections alive and follows the system proxy, which
 /// many institutional networks require.
@@ -326,6 +328,10 @@ pub(crate) trait SseCollector: Default {
     /// One event's data, its `data:` lines joined.
     fn event(&mut self, data: &str) -> Result<(), ProviderError>;
 
+    /// The provider has said that the answer is finished: whatever becomes of the connection
+    /// after that, the answer is whole, and billed.
+    fn finished(&self) -> bool;
+
     /// The message the events read make, or the error of a stream that ended too soon.
     fn end(self) -> Result<Value, ProviderError>;
 
@@ -340,9 +346,11 @@ pub(crate) trait SseCollector: Default {
         Ok(())
     }
 
-    /// The message once the stream has ended, a last event without its blank line read first.
+    /// The message once the stream has ended, a last event without its blank line read first,
+    /// unless the answer was finished before it: then it adds nothing, and may be cut.
     fn finish(mut self) -> Result<Value, ProviderError> {
-        if let Some(rest) = self.frames().rest()
+        if !self.finished()
+            && let Some(rest) = self.frames().rest()
             && let Some(data) = Frames::data(&rest)
         {
             self.event(&data)?;
@@ -352,9 +360,11 @@ pub(crate) trait SseCollector: Default {
 }
 
 /// Sends a streamed request and reassembles its answer through `S`, failing after
-/// [`STREAMED_IDLE`] with nothing received. A server that answers with the whole message rather
-/// than a stream (a proxy that buffers it, a test's stand-in) is read as it is. Any mid-stream
-/// error carries the provider's request id from the HTTP response headers when present.
+/// [`STREAMED_IDLE`] with nothing received. An answer the provider has said is finished is kept
+/// even if the connection is lost before the stream's own end. A server that answers with the
+/// whole message rather than a stream (a proxy that buffers it, a test's stand-in) is read as it
+/// is. Any mid-stream error carries the provider's request id from the HTTP response headers when
+/// present.
 pub(crate) async fn receive_streamed<S: SseCollector>(
     request: RequestBuilder,
     who: &str,
@@ -386,12 +396,22 @@ pub(crate) async fn receive_streamed<S: SseCollector>(
             .map_err(|e| attach(ProviderError::Other(format!("invalid JSON: {e}"))));
     }
     let mut read = S::default();
-    while let Some(chunk) = tokio::time::timeout(STREAMED_IDLE, next_chunk(&mut response))
-        .await
-        .map_err(|_| attach(stalled()))?
-        .map_err(attach)?
-    {
-        read.feed(chunk.as_ref()).map_err(attach)?;
+    loop {
+        let idle = if read.finished() {
+            LAST_BYTES
+        } else {
+            STREAMED_IDLE
+        };
+        match tokio::time::timeout(idle, next_chunk(&mut response)).await {
+            Ok(Ok(Some(chunk))) => read.feed(chunk.as_ref()).map_err(attach)?,
+            Ok(Ok(None)) => break,
+            _ if read.finished() => {
+                tracing::debug!(provider = who, "the stream did not end after its answer");
+                break;
+            }
+            Ok(Err(lost)) => return Err(attach(lost)),
+            Err(_) => return Err(attach(stalled())),
+        }
     }
     read.finish().map_err(attach)
 }

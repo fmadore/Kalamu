@@ -301,6 +301,7 @@ export const error = {
 	'provider.blocked': 'The provider refused to return text for this page.',
 	'provider.invalid_request': 'The provider rejected the request.',
 	'provider.other': 'The provider sent an unexpected response.',
+	'provider.unusable': 'The provider’s answer could not be used.',
 	'provider.invalid_answer':
 		'The model’s answer did not give the fields of the analysis, even when asked again. Choose a higher level under Thinking, or another model.',
 	'provider.cut_off':

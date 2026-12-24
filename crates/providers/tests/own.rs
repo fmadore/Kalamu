@@ -382,7 +382,8 @@ async fn ollama_a_picture_s_marker_echoed_at_the_edges_is_left_out_and_one_insid
     assert_eq!(out.text, inside);
     let empty = read().await;
     assert!(
-        matches!(&empty, Err(ProviderError::Other(m)) if m.contains("returned no text")),
+        matches!(&empty, Err(ProviderError::Unusable { reason, usage })
+            if reason.contains("returned no text") && usage.input_tokens == 40),
         "{empty:?}"
     );
 }
@@ -807,7 +808,10 @@ async fn an_openai_style_answer_loses_a_picture_s_marker_at_its_edges_only() {
     let empty = chat
         .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
         .await;
-    assert!(matches!(empty, Err(ProviderError::Other(_))), "{empty:?}");
+    assert!(
+        matches!(&empty, Err(ProviderError::Unusable { usage, .. }) if usage.input_tokens == 1210),
+        "{empty:?}"
+    );
 }
 
 #[tokio::test]
@@ -850,13 +854,14 @@ async fn a_text_read_in_part_is_refused_and_one_without_usage_is_taken_on_its_wo
         .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
         .await
         .err();
-    let Some(ProviderError::InvalidRequest(message)) = &err else {
+    let Some(ProviderError::Unusable { reason, usage }) = &err else {
         panic!("{err:?}");
     };
     assert!(
-        message.contains("Office Mac read only part of the text"),
-        "{message}"
+        reason.contains("Office Mac read only part of the text"),
+        "{reason}"
     );
+    assert_eq!((usage.input_tokens, usage.output_tokens), (100, 21));
 
     let mut silent = fixture("chat_page.json");
     silent

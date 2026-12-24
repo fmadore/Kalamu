@@ -205,7 +205,10 @@ impl OpenAi {
                     "OpenAI stopped before writing any text ({reason}); try again, or choose \
                      another model"
                 )),
-                None => ProviderError::Other("OpenAI returned no text".into()),
+                None => ProviderError::Unusable {
+                    reason: "OpenAI returned no text".into(),
+                    usage: Self::usage(response),
+                },
             });
         }
         Ok(ProcessOutput {

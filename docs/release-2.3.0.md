@@ -85,6 +85,10 @@ Earlier versions have them too
   and goes on by itself; its pages failed before. One odd answer from a provider's server no longer
   gives a whole batch up, and a job deleted while its batch is sent has it stopped at the provider:
   both were billed, their answers never read. A page sent again on its own keeps its glossary.
+- **An answer you pay for is kept, or counted.** One that had ended when the connection dropped is
+  kept, and a long analysis by a Mistral model is no longer stopped after 15 minutes: both were
+  billed and lost. An answer with no text, a text your own server read only in part and a video too
+  long for one answer now count in the cost.
 - **Very long requests are priced as they are billed.** Eight models cost about twice as much above
   200,000 or 272,000 tokens, which the estimate, the ceiling and *Spending* did not count.
   Photographs in an analysis are now estimated as pictures, and a price typed alone for a model on

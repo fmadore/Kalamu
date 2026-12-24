@@ -304,7 +304,10 @@ impl Anthropic {
             })
             .unwrap_or_default();
         if text.is_empty() && stop != "max_tokens" {
-            return Err(ProviderError::Other("Claude returned no text".into()));
+            return Err(ProviderError::Unusable {
+                reason: "Claude returned no text".into(),
+                usage: Self::usage(response),
+            });
         }
         Ok(ProcessOutput {
             decisions: Vec::new(),

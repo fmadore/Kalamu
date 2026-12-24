@@ -18,10 +18,15 @@ pub(crate) fn response_format(schema: Value) -> Value {
     })
 }
 
-/// The answer's text in `choices[0].message.content`: one string, or the text chunks of an
-/// answer given with its thinking, whose thinking chunks are left out. Empty when there is none.
+/// The answer's text in `choices[0].message.content`. Empty when there is none.
 pub(crate) fn text(response: &Value) -> String {
-    match response.pointer("/choices/0/message/content") {
+    written(response.pointer("/choices/0/message/content"))
+}
+
+/// The text of a message's `content`, or of what a streamed one added to it: one string, or the
+/// text chunks of an answer given with its thinking, whose thinking chunks are left out.
+pub(crate) fn written(content: Option<&Value>) -> String {
+    match content {
         Some(Value::String(text)) => text.clone(),
         Some(Value::Array(chunks)) => chunks
             .iter()
@@ -46,21 +51,34 @@ pub(crate) fn count(response: &Value, key: &str) -> Option<u64> {
         .and_then(Value::as_u64)
 }
 
-/// The refusal of an answer with no text, naming the provider and why the model stopped.
+/// What the answer consumed. Cached tokens are part of `prompt_tokens`.
+pub(crate) fn usage(response: &Value) -> Usage {
+    let count = |key| count(response, key).unwrap_or(0);
+    Usage {
+        input_tokens: count("prompt_tokens"),
+        output_tokens: count("completion_tokens"),
+        cached_input_tokens: count("prompt_tokens_details/cached_tokens"),
+        ..Usage::default()
+    }
+}
+
+/// The refusal of an answer with no text, naming the provider and why the model stopped, with
+/// what the answer consumed: it is billed all the same.
 pub(crate) fn no_text(name: &str, response: &Value) -> ProviderError {
-    ProviderError::Other(format!(
-        "{name} returned no text (finish reason: {})",
-        finish(response).unwrap_or("unknown")
-    ))
+    ProviderError::Unusable {
+        reason: format!(
+            "{name} returned no text (finish reason: {})",
+            finish(response).unwrap_or("unknown")
+        ),
+        usage: usage(response),
+    }
 }
 
 /// The answer kept, with `text` as the caller read it. Any early stop with text keeps it,
 /// marked as cut off: by a filter (`content_filter`), at the limit of the answer (`length`) or
-/// of the model's context (`model_length`), or for another reason (`error`). Cached tokens
-/// are part of `prompt_tokens`.
+/// of the model's context (`model_length`), or for another reason (`error`).
 pub(crate) fn output(response: &Value, text: String) -> ProcessOutput {
     let finish = finish(response);
-    let count = |key| count(response, key).unwrap_or(0);
     ProcessOutput {
         text,
         truncated: !matches!(finish, None | Some("stop" | "tool_calls")),
@@ -69,12 +87,7 @@ pub(crate) fn output(response: &Value, text: String) -> ProcessOutput {
             Some("length" | "model_length") | None => CutReason::Limit,
             Some(_) => CutReason::Other,
         },
-        usage: Usage {
-            input_tokens: count("prompt_tokens"),
-            output_tokens: count("completion_tokens"),
-            cached_input_tokens: count("prompt_tokens_details/cached_tokens"),
-            ..Usage::default()
-        },
+        usage: usage(response),
         model_version: response
             .get("model")
             .and_then(Value::as_str)
@@ -142,8 +155,18 @@ mod tests {
     #[test]
     fn no_text_names_the_provider_and_the_reason() {
         let err = no_text("Lab", &answer(json!(""), "length"));
-        assert!(
-            matches!(err, ProviderError::Other(m) if m == "Lab returned no text (finish reason: length)")
+        assert_eq!(
+            err,
+            ProviderError::Unusable {
+                reason: "Lab returned no text (finish reason: length)".into(),
+                usage: Usage {
+                    input_tokens: 120,
+                    output_tokens: 8,
+                    cached_input_tokens: 100,
+                    ..Usage::default()
+                },
+            },
+            "billed all the same"
         );
     }
 }
