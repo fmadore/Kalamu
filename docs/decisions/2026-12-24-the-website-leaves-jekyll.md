@@ -49,5 +49,7 @@ review found:
 - The developers' documents are read on GitHub. An old link to one of them reaches a page that says
   where they are.
 - A change of the app that breaks what the site reads stops the site's build, in that pull request.
+- The release gate still lets the site change between a candidate and its release, as when it was
+  under `docs/`: nothing in it goes into the app.
 - A second set of npm packages is kept up to date, by Dependabot and the weekly audit.
 - The drawing that stood on the home page is the Store's only.

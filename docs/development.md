@@ -621,8 +621,8 @@ final tag finds them again. Their drafts can be deleted.
 
 `prepare` refuses a final tag (`vX.Y.Z`, no hyphen) before any build time is spent unless a
 candidate of the same version, `vX.Y.Z-rcN`, points at the tag's commit, or at an ancestor of it
-whose later commits change only files under `docs/`, Markdown files at the repository's root and
-`CITATION.cff` ([decision](decisions/2026-11-25-release-gate.md),
+whose later commits change only files under `docs/` and `site/`, Markdown files at the
+repository's root and `CITATION.cff` ([decision](decisions/2026-11-25-release-gate.md),
 [CITATION.cff](decisions/2026-11-28-citing-and-contributing.md)). The refusal names each candidate it
 weighed, the commits since it and the files they changed. The rule is
 `scripts/release-gate.sh`, run in a clone with every tag; `bash scripts/release-gate.test.sh`
