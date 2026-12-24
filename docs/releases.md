@@ -1,9 +1,7 @@
 ---
-layout: page
-current: releases
 title: Release notes
-lede: What changed in each version of Kalamu, newest first. Installers, disk images, Linux packages and SHA-256 checksums live on GitHub Releases.
-description: Release notes for Kalamu, listing what changed in each version with links to downloads and full notes on GitHub.
+lede: What changed in each version, newest first. The installers, their checksums and the full notes of each version are on GitHub.
+description: "What changed in each version of Kalamu, newest first: new models, new formats, corrections, with links to the full notes and downloads on GitHub."
 ---
 
 Installing a new version over an earlier one keeps your jobs, settings, presets and keys, and makes

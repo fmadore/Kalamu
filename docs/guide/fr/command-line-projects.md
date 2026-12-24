@@ -1,11 +1,8 @@
 ---
-layout: guide
-lang: fr
 title: Les projets en ligne de commande
-nav: "Ligne de commande : projets"
-order: 14
-lede: "Ranger les documents d’un projet, l’enregistrer en un seul fichier, chercher dans son texte par les mots ou par le sens, décrire ses sources, rapprocher ses noms et écrire des copies pseudonymisées, depuis un terminal."
-description: "kalamu-cli projects, sa recherche, sa recherche par le sens, ses thèmes, ses descriptions, son dictionnaire, ses pseudonymes et son tri, et les profils d’export."
+nav: Projets
+lede: Ranger les documents d’un projet, l’enregistrer en un seul fichier, chercher dans son texte par les mots ou par le sens, décrire ses sources, rapprocher ses noms et écrire des copies pseudonymisées, depuis un terminal.
+description: "Ranger, décrire et fouiller un projet depuis un terminal avec kalamu-cli projects : thèmes, dictionnaire, pseudonymes, tri et profils d’export."
 ---
 
 [English](../command-line-projects.md)
@@ -196,7 +193,7 @@ que fait **Retirer le tirage**.
 
 Ces commandes font ce que fait l’onglet **Rechercher** d’un projet, sur le même index et les mêmes
 vecteurs : une recherche faite ici montre les mêmes passages dans l’application
-([Chercher dans un projet](projects.md#chercher-dans-un-projet)).
+([Chercher dans un projet](search.md)).
 
 ### Par les mots (`projects search`) {#par-les-mots}
 
@@ -236,7 +233,7 @@ corrections à la recherche suivante. Rien n’est perdu.
 
 `projects concordance` relève chaque endroit où figure un mot, avec les mots qui l’entourent, puis
 sa fréquence par document, par année et par décennie, comme **Mots en contexte**
-([Un mot en contexte](projects.md#un-mot-en-contexte)). Rien n’est envoyé.
+([Un mot en contexte](search.md#un-mot-en-contexte)). Rien n’est envoyé.
 
 ```bash
 kalamu-cli projects concordance entretiens "imam*" --context 10 --order after
@@ -257,7 +254,7 @@ kalamu-cli projects concordance entretiens laïcité --export laicite.xlsx --exp
 
 `projects quotation` cherche une citation, et `projects check-draft` toutes celles d’un brouillon
 Word, qui est seulement lu. Chacune est dite exacte, proche, différente ou introuvable, avec son
-endroit et les mots qui diffèrent ([Vérifier vos citations](projects.md#vérifier-vos-citations)).
+endroit et les mots qui diffèrent ([Vérifier vos citations](search.md#vérifier-vos-citations)).
 Rien n’est envoyé.
 
 ```bash
@@ -284,7 +281,7 @@ kalamu-cli projects timeline entretiens --collection "Première visite" --tag ma
 ### Par le sens (`projects meaning`) {#par-le-sens}
 
 `projects meaning` correspond à la préparation et à la recherche de **Chercher par › Sens**
-([La recherche par le sens, et la carte](projects.md#la-recherche-par-le-sens-et-la-carte)). Un
+([La recherche par le sens, et la carte](search.md#la-recherche-par-le-sens-et-la-carte)). Un
 modèle transforme chaque passage du projet en nombres une fois, quand vous préparez le texte, puis
 chaque question que vous posez.
 
@@ -326,7 +323,7 @@ sur cet ordinateur se voit refuser tout modèle qui enverrait son texte (code `5
 
 **Une réponse à partir des passages.** `ask --answer-with <MODEL>` fait ensuite ce que fait **Écrire
 une réponse à partir de ces passages** avec ce modèle
-([Une réponse à partir des passages trouvés](projects.md#une-réponse-à-partir-des-passages-trouvés)) :
+([Une réponse à partir des passages trouvés](search.md#une-réponse-à-partir-des-passages-trouvés)) :
 les passages trouvés lui sont envoyés, son estimation s’affiche d’abord, puis la réponse, chaque
 phrase avec les passages sur lesquels elle s’appuie ; seul ce que Kalamu a pu vérifier mot pour mot
 est montré. `--estimate` s’arrête après l’estimation, mais la question est tout de même cherchée, et
@@ -341,7 +338,7 @@ kalamu-cli projects meaning entretiens ask "qui dirige la prière" --answer-with
 
 `projects themes` liste la matrice de l’onglet **Thèmes** : chaque thème avec les entretiens qui
 l’abordent et ses citations, puis les thèmes du guide absents de certains entretiens
-([Thèmes entre entretiens](projects.md#thèmes-entre-entretiens-et-mémos-analytiques)).
+([Thèmes entre entretiens](themes.md)).
 
 ```bash
 kalamu-cli projects themes entretiens
@@ -382,7 +379,7 @@ Ainsi, la même synthèse ou la même note demandée dans l’application et ici
 
 `projects describe` affiche la **Description archivistique et de terrain** d’un document ou, avec
 `--shared`, les éléments que partagent les documents de son projet (**Commune à ses documents**),
-que ceux d’un document remplacent ([Décrire vos sources](projects.md#décrire-vos-sources)).
+que ceux d’un document remplacent ([Décrire vos sources](describe-sources.md)).
 `--set ÉLÉMENT=VALEUR` écrit un élément et `--clear ÉLÉMENT` en vide un, chacun répété ; les autres
 éléments restent tels quels. La provenance des résultats déjà écrits est réécrite, comme le fait
 **Enregistrer la description**.
@@ -406,7 +403,7 @@ d’entretien**).
 ### Des descriptions tirées d’une bibliographie (`projects references`) {#references}
 
 `projects references` fait ce que fait **Remplir les descriptions depuis Zotero**
-([Remplir les descriptions depuis Zotero](projects.md#remplir-les-descriptions-depuis-zotero)) : un
+([Remplir les descriptions depuis Zotero](describe-sources.md#remplir-les-descriptions-depuis-zotero)) : un
 fichier BibTeX, RIS ou CSL JSON exporté de Zotero est lu sur cet ordinateur et rapproché des
 documents du projet, par le nom de fichier d’une pièce jointe, puis par le titre. Rien n’est
 envoyé.
@@ -437,7 +434,7 @@ kalamu-cli projects references entretiens forget "Entretien 3"                  
 ## Le dictionnaire et les pseudonymes {#dictionnaire-et-pseudonymes}
 
 Ces commandes font ce que font le **Dictionnaire** d’un projet et ses **Pseudonymes**
-([Le dictionnaire](projects.md#le-dictionnaire)). Seules `dictionary propose` et
+([Le dictionnaire](dictionary.md)). Seules `dictionary propose` et
 `pseudonyms analyse` envoient quelque chose.
 
 ### Le dictionnaire (`projects dictionary`) {#dictionnaire}
@@ -511,7 +508,7 @@ kalamu-cli projects dictionary entretiens proposals forget 6b2d                 
 ### Les pseudonymes {#pseudonymes}
 
 `projects pseudonyms` liste les lignes dotées d’un remplacement (**Remplacé par**)
-([Pseudonymes](projects.md#pseudonymes)).
+([Pseudonymes](dictionary.md#pseudonymes)).
 
 ```bash
 kalamu-cli projects pseudonyms entretiens                                       # les remplacements

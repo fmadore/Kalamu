@@ -1,0 +1,93 @@
+---
+import type { home } from '../../copy/en/home.ts';
+import { chapter, type Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+	words: (typeof home)['exports'];
+}
+
+const { language, words } = Astro.props;
+---
+
+<section class="exports wide" aria-labelledby="exports">
+	<div class="formats">
+		<h2 id="exports">{words.heading}</h2>
+		<dl>
+			{words.formats.map(([purpose, files]) => (
+				<div>
+					<dt>{purpose}</dt>
+					<dd>{files}</dd>
+				</div>
+			))}
+		</dl>
+	</div>
+	<div class="method">
+		<h3>{words.method}</h3>
+		<blockquote set:html={words.sentence} />
+		<p set:html={words.provenance} />
+		<p>
+			<a href={chapter('export', language)}>{words.link}</a>
+		</p>
+	</div>
+</section>
+
+<style>
+	.exports {
+		display: grid;
+		gap: 3rem 5rem;
+		padding-block: var(--section);
+	}
+
+	dl {
+		margin-top: 2rem;
+	}
+
+	dl div {
+		display: grid;
+		gap: 0.125rem 1.5rem;
+		padding-block: 0.8125rem;
+		border-top: 1px solid var(--line);
+	}
+
+	dt {
+		color: var(--secondary);
+	}
+
+	dd {
+		color: var(--ink);
+		font-weight: 500;
+	}
+
+	.method {
+		align-self: start;
+	}
+
+	blockquote {
+		margin: 1rem 0 0;
+		padding: 1.5rem 1.75rem;
+		border: 1px solid var(--line-strong);
+		background: var(--raised);
+		font: 400 1.1875rem/1.6 var(--serif);
+	}
+
+	.method p {
+		margin-top: 1.25rem;
+	}
+
+	@media (min-width: 36rem) {
+		dl div {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.exports {
+			grid-template-columns: 1.15fr 1fr;
+		}
+
+		.method {
+			padding-top: 0.75rem;
+		}
+	}
+</style>

@@ -1,0 +1,82 @@
+---
+// The questions a ready-made analysis asks of every text, as the form it is.
+interface Props {
+	questions: [name: string, asked: string][];
+	caption: string;
+}
+
+const { questions, caption } = Astro.props;
+---
+
+<figure class="questions">
+	<ol>
+		{questions.map(([name, asked], i) => (
+			<li>
+				<span class="number" aria-hidden="true">
+					{i + 1}
+				</span>
+				<h3>{name}</h3>
+				<p>{asked}</p>
+			</li>
+		))}
+	</ol>
+	<figcaption set:html={caption} />
+</figure>
+
+<style>
+	.questions {
+		overflow: hidden;
+		border: 1px solid var(--line-strong);
+		background: var(--raised);
+	}
+
+	/* The first line of each column falls on the frame's. */
+	ol {
+		margin-top: -1px;
+		padding: 0 1.25rem;
+	}
+
+	li {
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr);
+		padding-block: 1rem;
+		border-top: 1px solid var(--line);
+		break-inside: avoid;
+	}
+
+	.number {
+		color: var(--muted);
+		font: 400 0.8125rem/1.6rem var(--mono);
+	}
+
+	h3 {
+		font: 500 1.125rem/1.6rem var(--serif);
+	}
+
+	p {
+		grid-column: 2;
+		color: var(--secondary);
+		font-size: 0.9375rem;
+		line-height: 1.55;
+	}
+
+	figcaption {
+		padding: 0.875rem 1.25rem;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	@media (min-width: 52rem) {
+		ol {
+			columns: 2;
+			column-gap: 3.5rem;
+			column-rule: 1px solid var(--line);
+			padding-inline: 1.75rem;
+		}
+
+		figcaption {
+			padding-inline: 1.75rem;
+		}
+	}
+</style>

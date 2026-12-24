@@ -82,6 +82,12 @@ commit_touching CITATION.cff "The citation dated the day of the release"
 tag v1.2.0
 expect 0 "CITATION.cff's date moved after the candidate is allowed" v1.2.0 "1 commit(s) after"
 
+new_repo ancestor-site
+tag v1.2.0-rc1
+commit_touching site/src/copy/en/home.ts "The website reworded"
+tag v1.2.0
+expect 0 "the website changed after the candidate is allowed" v1.2.0 "1 commit(s) after"
+
 new_repo ancestor-code
 tag v1.2.0-rc1
 commit_touching docs/release-1.2.0.md "Release notes for 1.2.0"

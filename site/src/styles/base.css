@@ -1,0 +1,281 @@
+/* The app's design system (DESIGN.md) on a page: warm graphite, one ink, two markers that mean
+   something. Yellow says two readings differ or something is found, blue is the researcher's own
+   correction, and neither decorates. A source lies on the dark stage in both themes. */
+
+:root {
+	color-scheme: light dark;
+
+	--chrome: #efece6;
+	--surface: #fdfcfa;
+	--quiet: #f8f6f2;
+	--raised: #ffffff;
+	--line: #e5e1d9;
+	--line-strong: #d6d1c7;
+	--control-line: #8a8478;
+	--ink: #171612;
+	--ink-hover: #2e2c27;
+	--on-ink: #ffffff;
+	--body: #1e1d19;
+	--secondary: #4d4a42;
+	--muted: #615d54;
+	--wash: rgb(23 22 18 / 0.05);
+	--marker: #ffd84d;
+	--on-marker: #171612;
+	--hand: #2456d6;
+	--hand-wash: rgb(36 86 214 / 0.1);
+	--ok: #1f7a4d;
+
+	--stage: #1f1e1c;
+	--stage-raised: #2b2a27;
+	--stage-line: #383632;
+	--on-stage: #e8e6e1;
+	--on-stage-muted: #aeaaa2;
+
+	--sans: var(--font-sans);
+	--serif: var(--font-serif);
+	--mono: var(--font-mono);
+
+	--gutter: clamp(1.25rem, 4.5vw, 4rem);
+	--wide: 82rem;
+	/* What is left on each side of the wide column, for what bleeds to the window's edge. */
+	--edge: max(var(--gutter), (100vw - var(--wide)) / 2 + var(--gutter));
+	--measure: 42rem;
+	--section: clamp(3.5rem, 2rem + 5.5vw, 6.5rem);
+	--radius: 7px;
+	--radius-large: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--chrome: #171614;
+		--surface: #1d1c1a;
+		--quiet: #222120;
+		--raised: #272522;
+		--line: #2f2d29;
+		--line-strong: #3d3a35;
+		--control-line: #7a756c;
+		--ink: #eeece6;
+		--ink-hover: #ffffff;
+		--on-ink: #171612;
+		--body: #e4e0d8;
+		--secondary: #c4bfb5;
+		--muted: #a09a8f;
+		--wash: rgb(232 230 225 / 0.07);
+		--marker: #e8c547;
+		--hand: #7fa2ff;
+		--hand-wash: rgb(127 162 255 / 0.14);
+		--ok: #6fcf9a;
+		--stage: #100f0e;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	scroll-padding-top: 2rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
+}
+
+body {
+	margin: 0;
+	background: var(--surface);
+	color: var(--body);
+	font: 400 1.0625rem/1.6 var(--sans);
+	text-rendering: optimizeLegibility;
+}
+
+img,
+svg,
+video {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	margin: 0;
+	color: var(--ink);
+	text-wrap: balance;
+}
+
+h1,
+h2 {
+	font-family: var(--serif);
+	font-weight: 420;
+	letter-spacing: -0.018em;
+}
+
+h1 {
+	font-size: clamp(2.125rem, 1.2rem + 3.6vw, 3.625rem);
+	line-height: 1.08;
+}
+
+h2 {
+	font-size: clamp(1.75rem, 1.25rem + 2vw, 2.625rem);
+	line-height: 1.14;
+}
+
+h3 {
+	font-size: 1.0625rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+p {
+	margin: 0;
+	text-wrap: pretty;
+}
+
+ul,
+ol,
+dl,
+dd,
+figure {
+	margin: 0;
+	padding: 0;
+}
+
+ul,
+ol {
+	list-style: none;
+}
+
+/* Links are ink: blue belongs to the researcher's corrections. */
+a {
+	color: inherit;
+	text-decoration-line: underline;
+	text-decoration-thickness: 1px;
+	text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	text-decoration-color: currentColor;
+}
+
+:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+::selection {
+	background: var(--hand-wash);
+}
+
+code,
+kbd,
+.mono {
+	font-family: var(--mono);
+	font-size: 0.875em;
+	font-variant-ligatures: none;
+}
+
+button,
+input,
+select {
+	font: inherit;
+	color: inherit;
+}
+
+.wide {
+	width: 100%;
+	max-width: var(--wide);
+	margin-inline: auto;
+	padding-inline: var(--gutter);
+}
+
+.lede {
+	color: var(--secondary);
+	font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+	line-height: 1.5;
+}
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.625rem;
+	min-height: 2.875rem;
+	padding: 0.5rem 1.25rem;
+	border: 1px solid var(--ink);
+	border-radius: var(--radius);
+	background: var(--ink);
+	color: var(--on-ink);
+	font-weight: 500;
+	line-height: 1.25;
+	text-decoration: none;
+	transition: background-color 120ms ease-out;
+}
+
+.button:hover {
+	background: var(--ink-hover);
+}
+
+.button.quiet {
+	border-color: var(--control-line);
+	background: var(--raised);
+	color: var(--ink);
+}
+
+.button.quiet:hover {
+	border-color: var(--ink);
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+.skip {
+	position: absolute;
+	inset: 0.5rem auto auto 0.5rem;
+	z-index: 20;
+	padding: 0.5rem 0.875rem;
+	border-radius: var(--radius);
+	background: var(--ink);
+	color: var(--on-ink);
+	translate: 0 -200%;
+}
+
+.skip:focus {
+	translate: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}
+
+@media print {
+	.skip,
+	.site-header nav,
+	.site-footer {
+		display: none;
+	}
+}

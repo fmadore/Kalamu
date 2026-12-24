@@ -1,0 +1,122 @@
+// What a visitor can do on the website: step through two readings and correct one, order a
+// concordance, show an article on its page, search, follow an address from before the guide was
+// divided, see a screenshot whole, copy a command.
+
+import { expect, test } from '@playwright/test';
+
+test('the letter: from one difference to the next, and a correction', async ({ page }) => {
+	await page.goto('/');
+	const letter = page.locator('[data-letter]');
+	const now = letter.locator('.mark.on');
+	const b = letter.locator('[data-reading="b"]');
+	const count = await letter.locator('.mark').count();
+	const first = await now.textContent();
+
+	await letter.locator('[data-step="1"]').click();
+	await expect(now).not.toHaveText(first!);
+	await expect(now).toHaveAttribute('aria-current', 'true');
+	await expect(letter.locator('.spot.on')).toHaveCount(1);
+
+	// Past the last one, the first again: as many steps as there are differences.
+	for (let i = 1; i < count; i++) await letter.locator('[data-step="1"]').click();
+	await expect(now).toHaveText(first!);
+
+	const other = await b.textContent();
+	await letter.locator('[data-use]').click();
+	await expect(now).toHaveText(other!.trim());
+	await expect(now).toHaveClass(/corrected/);
+
+	await letter.locator('input').fill('44 m.');
+	await letter.locator('input').press('Enter');
+	await expect(now).toHaveText('44 m.');
+	const note = letter.locator('.note');
+	await expect(note).toContainText((await note.getAttribute('data-right'))!);
+});
+
+test('the concordance is put in another order', async ({ page }) => {
+	await page.goto('/');
+	const figure = page.locator('[data-concordance]');
+	const after = () =>
+		figure.locator('li').evaluateAll((all) => all.map((li) => (li as HTMLElement).dataset.after!));
+	const before = await after();
+	await figure.locator('[data-order="after"]').click();
+	await expect(figure.locator('[data-order="after"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(figure.locator('[data-order="before"]')).toHaveAttribute('aria-pressed', 'false');
+	const sorted = await after();
+	expect(sorted).not.toEqual(before);
+	expect(sorted).toEqual([...before].sort((a, b) => a.localeCompare(b, 'en')));
+});
+
+test('an entry of the issue shows its article on the page', async ({ page }) => {
+	await page.goto('/newspapers/');
+	const issue = page.locator('[data-issue]');
+	const entry = issue.locator('li').last();
+	await entry.getByRole('button').click();
+	await expect(entry.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+	const number = await entry.getAttribute('data-entry');
+	for (const place of await issue.locator('.place.on').all()) {
+		await expect(place).toHaveAttribute('data-entry', number!);
+	}
+	await expect(issue.locator('.place.on').first()).toBeVisible();
+});
+
+test('the search finds a page in the language read', async ({ page }) => {
+	await page.goto('/fr/');
+	await page.keyboard.press('/');
+	const dialog = page.locator('#search-dialog');
+	const field = dialog.locator('input');
+	await expect(field).toBeFocused();
+	await field.fill('pseudonyme');
+	const first = dialog.locator('ol a').first();
+	await expect(first).toHaveAttribute('href', /\/fr\//);
+	await field.fill('zzxqj');
+	await expect(dialog.getByRole('status')).toContainText('zzxqj');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await page.goto('/guide/');
+	await page.locator('header button.search').click();
+	await field.fill('pseudonym');
+	await expect(first).toHaveAttribute('href', /^\/(?!fr\/|guide\/fr\/)/);
+	await first.click();
+	await expect(page.locator('h1')).toBeVisible();
+});
+
+test('an address from before the guide was divided leads to its section', async ({ page }) => {
+	await page.goto('/guide/projects.html#pseudonyms');
+	await expect(page).toHaveURL(/\/guide\/dictionary\.html#pseudonyms$/);
+	await expect(page.locator('#pseudonyms')).toBeInViewport();
+});
+
+test('a screenshot of the guide opens whole, and closes', async ({ page }) => {
+	await page.goto('/guide/review.html');
+	const figure = page.locator('figure[data-zoom]').first();
+	await figure.getByRole('button').click();
+	const whole = page.locator('dialog.zoom');
+	await expect(whole.locator('img')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(whole).toBeHidden();
+});
+
+test('a command and a reference are copied', async ({ page, context }) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	const copied = () => page.evaluate(() => navigator.clipboard.readText());
+	await page.goto('/guide/install.html');
+	const command = page.locator('.code').first();
+	await command.hover();
+	await command.getByRole('button').click();
+	expect(await copied()).toContain('winget install');
+	await page.goto('/about/');
+	await page.locator('.copyable button').first().click();
+	expect(await copied()).toMatch(/^Madore, F\. \(\d{4}\)\. Kalamu \(Version [\d.]+\)/);
+});
+
+test('without JavaScript, the readings and the guide are still there', async ({ browser }) => {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await page.goto('/');
+	await expect(page.locator('.apparatus li').first()).toBeVisible();
+	await expect(page.locator('[data-letter] input')).toBeHidden();
+	await page.goto('/guide/review.html');
+	await expect(page.locator('.prose h2').first()).toBeVisible();
+	await context.close();
+});

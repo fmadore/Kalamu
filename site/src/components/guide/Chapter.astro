@@ -1,0 +1,24 @@
+---
+// Any chapter of the guide: written in Markdown, or a reference page made from the app's data.
+import { oneChapter } from '../../guide/chapters.ts';
+import type { Language } from '../../paths.ts';
+import Glossary from './Glossary.astro';
+import Models from './Models.astro';
+import Prompts from './Prompts.astro';
+import Shortcuts from './Shortcuts.astro';
+import Written from './Written.astro';
+
+interface Props {
+	slug: string;
+	language: Language;
+}
+
+const { slug, language } = Astro.props;
+const { entry } = await oneChapter(slug, language);
+---
+
+{entry && <Written slug={slug} language={language} />}
+{slug === 'models' && <Models language={language} />}
+{slug === 'glossary' && <Glossary language={language} />}
+{slug === 'shortcuts' && <Shortcuts language={language} />}
+{slug === 'ready-made-prompts' && <Prompts language={language} />}

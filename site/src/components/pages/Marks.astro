@@ -1,0 +1,60 @@
+---
+// The signs a transcription uses, as an edition lists them before its text.
+interface Props {
+	marks: string[][];
+}
+
+const { marks } = Astro.props;
+---
+
+<dl class="marks">
+	{marks.map(([signs, meaning]) => (
+		<div>
+			<dt>
+				{signs!.split('  ').map((sign) => (
+					<code>{sign}</code>
+				))}
+			</dt>
+			<dd set:html={meaning} />
+		</div>
+	))}
+</dl>
+
+<style>
+	.marks {
+		border: 1px solid var(--line-strong);
+		background: var(--raised);
+	}
+
+	.marks div {
+		display: grid;
+		gap: 0 1.5rem;
+		padding: 0.75rem 1.25rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.marks div:first-child {
+		border-top: 0;
+	}
+
+	dt {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.25rem;
+	}
+
+	code {
+		font: 400 0.9375rem/1.6875rem var(--mono);
+	}
+
+	dd {
+		color: var(--secondary);
+	}
+
+	@media (min-width: 40rem) {
+		.marks div {
+			grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+			padding-inline: 1.5rem;
+		}
+	}
+</style>

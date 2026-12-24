@@ -1,0 +1,50 @@
+---
+// Short points side by side, each a term and what it means.
+interface Props {
+	points: string[][];
+}
+
+const { points } = Astro.props;
+---
+
+<dl class:list={['points', { pairs: points.length === 4 || points.length === 2 }]}>
+	{points.map(([term, text]) => (
+		<div>
+			<dt>{term}</dt>
+			<dd set:html={text} />
+		</div>
+	))}
+</dl>
+
+<style>
+	.points {
+		display: grid;
+		gap: 1.75rem 3rem;
+	}
+
+	dt {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	dd {
+		margin-top: 0.25rem;
+		color: var(--secondary);
+	}
+
+	@media (min-width: 40rem) {
+		.points {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.points:not(.pairs) {
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.pairs dd {
+			max-width: 32rem;
+		}
+	}
+</style>

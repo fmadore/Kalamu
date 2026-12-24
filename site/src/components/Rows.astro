@@ -1,0 +1,62 @@
+---
+// Things one under the other, each a name and what to know of it.
+import type { Row } from '../copy/row.ts';
+
+interface Props {
+	rows: Row[];
+}
+
+const { rows } = Astro.props;
+---
+
+<dl>
+	{rows.map(([name, text, href]) => (
+		<div>
+			<dt>{href ? <a href={href}>{name}</a> : name}</dt>
+			<dd set:html={text} />
+		</div>
+	))}
+</dl>
+
+<style>
+	dl {
+		border-top: 1px solid var(--line-strong);
+	}
+
+	dl > div {
+		padding-block: 0.875rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	dt {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	dd {
+		margin-top: 0.125rem;
+		color: var(--secondary);
+		text-wrap: pretty;
+	}
+
+	dd :global(b) {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	dd :global(i) {
+		font-family: var(--serif);
+	}
+
+	@media (min-width: 44rem) {
+		dl > div {
+			display: grid;
+			grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+			gap: 0 2.5rem;
+		}
+
+		dd {
+			margin-top: 0;
+		}
+	}
+</style>

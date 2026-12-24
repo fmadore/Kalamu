@@ -1,0 +1,68 @@
+---
+import { newspapers as en } from '../../copy/en/newspapers.ts';
+import { newspapers as fr } from '../../copy/fr/newspapers.ts';
+import { hundredNewspaperPages } from '../../data/estimates.ts';
+import { CHECKED, day } from '../../data/models.ts';
+import Base from '../../layouts/Base.astro';
+import { page, type Language } from '../../paths.ts';
+import Choose from '../Choose.astro';
+import GetIt from '../GetIt.astro';
+import InTheGuide from '../InTheGuide.astro';
+import Opening from '../Opening.astro';
+import Part from '../Part.astro';
+import Points from '../Points.astro';
+import Steps from '../Steps.astro';
+import Article from './Article.astro';
+import Issue from './Issue.astro';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const words = language === 'fr' ? fr : en;
+const { article, issue, steps, models, wrong, then } = words;
+---
+
+<Base path={page('newspapers', language)}>
+	<Opening heading={words.heading} lede={words.lede}>
+		<GetIt language={language} />
+	</Opening>
+	<Part id="article" heading={article.heading} lede={article.lede}>
+		<Article words={article} />
+		<div class="after">
+			<Points points={article.points} />
+		</div>
+	</Part>
+	<Part id="issue" heading={issue.heading} lede={issue.lede} ground="chrome">
+		<Issue words={issue} />
+		<p class="after" set:html={issue.after} />
+	</Part>
+	<Part id="steps" heading={steps.heading}>
+		<Steps steps={steps.steps} />
+	</Part>
+	<Part id="models" heading={models.heading} lede={models.lede} ground="quiet">
+		<Choose
+			language={language}
+			cases={models.cases}
+			price={hundredNewspaperPages}
+			free={models.free}
+			note={models.note(day(CHECKED, language))}
+		/>
+	</Part>
+	<Part id="wrong" heading={wrong.heading}>
+		<Points points={wrong.points} />
+	</Part>
+	<Part id="then" heading={then.heading}>
+		<Points points={then.points} />
+	</Part>
+	<Part id="guide" heading={words.guide} ground="chrome">
+		<InTheGuide language={language} slugs={['extract-text', 'contents', 'review', 'search']} />
+	</Part>
+</Base>
+
+<style>
+	.after {
+		margin-top: clamp(2rem, 1rem + 3vw, 3.25rem);
+	}
+</style>

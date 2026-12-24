@@ -1,0 +1,146 @@
+---
+import themesDarkEn from '../../assets/app/themes-en-dark.webp';
+import themesLightEn from '../../assets/app/themes-en-light.webp';
+import themesDarkFr from '../../assets/app/themes-fr-dark.webp';
+import themesLightFr from '../../assets/app/themes-fr-light.webp';
+import { interviews as en } from '../../copy/en/interviews.ts';
+import { interviews as fr } from '../../copy/fr/interviews.ts';
+import { hour } from '../../data/estimates.ts';
+import { CHECKED, day } from '../../data/models.ts';
+import { appWords } from '../../i18n.ts';
+import Base from '../../layouts/Base.astro';
+import { page, type Language } from '../../paths.ts';
+import Choose from '../Choose.astro';
+import GetIt from '../GetIt.astro';
+
+import Interview from '../Interview.astro';
+import InTheGuide from '../InTheGuide.astro';
+import Opening from '../Opening.astro';
+import Part from '../Part.astro';
+import Points from '../Points.astro';
+import Screen from '../Screen.astro';
+import Pseudonyms from './Pseudonyms.astro';
+import Theme from './Theme.astro';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const words = language === 'fr' ? fr : en;
+const { recording, analysis, pseudonyms, themes, models, wrong } = words;
+const [light, dark] =
+	language === 'fr' ? [themesLightFr, themesDarkFr] : [themesLightEn, themesDarkEn];
+// The approaches and what each looks for, in the app's own words.
+const { presetNames, presetHints } = appWords(language).interview;
+const approaches = Object.entries(presetNames).map(([id, name]) => [name, presetHints[id]!]);
+---
+
+<Base path={page('interviews', language)}>
+	<Opening heading={words.heading} lede={words.lede}>
+		<GetIt language={language} />
+	</Opening>
+	<Part id="recording" heading={recording.heading} lede={recording.lede}>
+		<div class="player">
+			<Interview words={recording} />
+		</div>
+		<div class="after">
+			<Points points={recording.points} />
+		</div>
+	</Part>
+	<Part id="analysis" heading={analysis.heading} lede={analysis.lede} ground="chrome">
+		<Theme language={language} words={analysis} />
+		<h3 class="after">{analysis.approaches}</h3>
+		<div class="approaches">
+			<Points points={approaches} />
+		</div>
+		<p class="counter">{analysis.counter}</p>
+	</Part>
+	<Part id="pseudonyms" heading={pseudonyms.heading} lede={pseudonyms.lede}>
+		<Pseudonyms words={pseudonyms} />
+	</Part>
+	<Part id="themes" heading={themes.heading} ground="quiet">
+		<div class="across">
+			<Screen
+				light={light}
+				dark={dark}
+				alt={themes.screenshot}
+				sizes="(min-width: 64rem) 44rem, 92vw"
+				widths={[728, 1092, 1456]}
+				detail
+			/>
+			<dl>
+				{themes.points.map(([term, text]) => (
+					<div>
+						<dt>{term}</dt>
+						<dd set:html={text} />
+					</div>
+				))}
+			</dl>
+		</div>
+	</Part>
+	<Part id="models" heading={models.heading} lede={models.lede}>
+		<Choose
+			language={language}
+			cases={models.cases}
+			price={hour}
+			free={models.free}
+			note={models.note(day(CHECKED, language))}
+		/>
+	</Part>
+	<Part id="wrong" heading={wrong.heading}>
+		<Points points={wrong.points} />
+	</Part>
+	<Part id="guide" heading={words.guide} ground="chrome">
+		<InTheGuide language={language} slugs={['transcribe', 'analyse', 'dictionary', 'themes']} />
+	</Part>
+</Base>
+
+<style>
+	.after {
+		margin-top: clamp(2rem, 1rem + 3vw, 3.25rem);
+	}
+
+	.player {
+		border: 1px solid var(--line-strong);
+	}
+
+	h3 {
+		font: 500 1.4375rem/1.25 var(--serif);
+	}
+
+	.approaches {
+		margin-top: 1.25rem;
+	}
+
+	.counter {
+		max-width: var(--measure);
+		margin-top: 1.75rem;
+	}
+
+	.across {
+		display: grid;
+		gap: 2rem 3.5rem;
+	}
+
+	dl {
+		display: grid;
+		gap: 1.25rem;
+		align-content: start;
+	}
+
+	dt {
+		font-weight: 600;
+	}
+
+	dd {
+		margin-top: 0.25rem;
+		color: var(--secondary);
+	}
+
+	@media (min-width: 64rem) {
+		.across {
+			grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+		}
+	}
+</style>

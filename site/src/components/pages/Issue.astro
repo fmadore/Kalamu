@@ -1,0 +1,199 @@
+---
+// The first page of an issue beside the table of contents made of it: choose an entry and its
+// article shows on the page, over two columns when it runs on.
+import { Picture } from 'astro:assets';
+import front from '../../assets/front-1911.jpg';
+import { PAGE_ONE } from '../../data/newspaper.ts';
+
+interface Props {
+	words: {
+		scan: string;
+		page: string;
+		entries: (n: number) => string;
+		caption: string;
+	};
+}
+
+const { words } = Astro.props;
+const { width, height, total, entries } = PAGE_ONE;
+const opens = entries.findIndex((entry) => entry.places.length > 1);
+const percent = (n: number, of: number): string => `${((n / of) * 100).toFixed(2)}%`;
+---
+
+<figure class="issue" data-issue>
+	<div class="stage">
+		<div class="sheet">
+			<Picture
+				src={front}
+				formats={['avif', 'webp']}
+				widths={[480, 760, 1140, 1800]}
+				sizes="(min-width: 64rem) 34rem, 88vw"
+				alt={words.scan}
+			/>
+			{entries.map(({ places }, i) =>
+				places.map(([left, top, right, bottom]) => (
+					<span
+						class:list={['place', { on: i === opens }]}
+						data-entry={i}
+						style={`left:${percent(left, width)};top:${percent(top, height)};width:${percent(right - left, width)};height:${percent(bottom - top, height)}`}
+					/>
+				))
+			)}
+		</div>
+	</div>
+	<div class="paper">
+		<ol lang="en">
+			{entries.map(({ title, summary }, i) => (
+				<li class:list={{ on: i === opens }} data-entry={i}>
+					<button type="button" aria-pressed={i === opens ? 'true' : 'false'}>
+						{title}
+					</button>
+					<span class="page">{words.page} 1</span>
+					{summary && <p>{summary}</p>}
+				</li>
+			))}
+		</ol>
+		<p class="total">{words.entries(total)}</p>
+	</div>
+	<figcaption set:html={words.caption} />
+</figure>
+
+<style>
+	.issue {
+		display: grid;
+		border: 1px solid var(--line-strong);
+	}
+
+	.stage {
+		display: grid;
+		place-items: center;
+		padding: clamp(1rem, 4vw, 2rem);
+		background: var(--stage);
+	}
+
+	.sheet {
+		position: relative;
+		width: 100%;
+		max-width: 34rem;
+	}
+
+	.sheet :global(img) {
+		width: 100%;
+	}
+
+	/* A highlighter over the article: the print stays under it. */
+	.place {
+		position: absolute;
+		background: #ffd84d;
+		mix-blend-mode: multiply;
+		opacity: 0;
+		transition: opacity 160ms ease-out;
+	}
+
+	.place.on {
+		opacity: 0.85;
+	}
+
+	.paper {
+		display: flex;
+		flex-direction: column;
+		padding: 1rem 1.5rem 1.25rem;
+		background: var(--raised);
+	}
+
+	li {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0 1rem;
+		padding: 0.875rem 0 0.875rem 0.875rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	/* The entry whose article is shown, marked as the review marks it. */
+	li.on::before {
+		content: '';
+		position: absolute;
+		inset: 0.875rem auto 0.875rem 0;
+		width: 3px;
+		border-radius: 2px;
+		background: var(--marker);
+	}
+
+	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--ink);
+		font: 600 0.9375rem/1.5 var(--serif);
+		text-align: left;
+		cursor: pointer;
+	}
+
+	/* The whole entry answers to a click. */
+	button::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+
+	button:hover {
+		text-decoration: underline 1px;
+		text-underline-offset: 0.2em;
+	}
+
+	.page {
+		color: var(--muted);
+		font: 400 0.8125rem/1.40625rem var(--mono);
+	}
+
+	li p {
+		grid-column: 1 / -1;
+		margin-top: 0.25rem;
+		font: 400 1rem/1.55 var(--serif);
+	}
+
+	.total {
+		margin-top: auto;
+		padding-top: 0.875rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	figcaption {
+		padding: 0.875rem 1.5rem;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	@media (min-width: 60rem) {
+		.issue {
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+		}
+
+		figcaption {
+			grid-column: 1 / -1;
+		}
+	}
+</style>
+
+<script>
+	for (const issue of document.querySelectorAll<HTMLElement>('[data-issue]')) {
+		const parts = [...issue.querySelectorAll<HTMLElement>('[data-entry]')];
+		for (const entry of issue.querySelectorAll<HTMLElement>('li[data-entry]')) {
+			const show = (): void => {
+				for (const part of parts) {
+					const on = part.dataset.entry === entry.dataset.entry;
+					part.classList.toggle('on', on);
+					part.querySelector('button')?.setAttribute('aria-pressed', String(on));
+				}
+			};
+			entry.addEventListener('pointerenter', (event) => {
+				if (event.pointerType === 'mouse') show();
+			});
+			entry.querySelector('button')!.addEventListener('click', show);
+			entry.addEventListener('focusin', show);
+		}
+	}
+</script>

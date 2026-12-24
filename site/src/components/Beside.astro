@@ -1,0 +1,54 @@
+---
+// A part whose heading stands beside what it holds, and stays in view while that is read.
+interface Props {
+	id: string;
+	heading: string;
+	lede?: string | undefined;
+}
+
+const { id, heading, lede } = Astro.props;
+---
+
+<section class="wide beside" aria-labelledby={id}>
+	<header>
+		<h2 id={id}>{heading}</h2>
+		{lede && <p set:html={lede} />}
+	</header>
+	<div class="held">
+		<slot />
+	</div>
+</section>
+
+<style>
+	.beside {
+		display: grid;
+		gap: 1.75rem 4rem;
+		padding-block: clamp(2.5rem, 1.5rem + 3.5vw, 4.5rem);
+	}
+
+	h2 {
+		font-size: clamp(1.625rem, 1.35rem + 1vw, 2.125rem);
+		line-height: 1.18;
+	}
+
+	header p {
+		margin-top: 0.75rem;
+		color: var(--secondary);
+	}
+
+	.held {
+		min-width: 0;
+	}
+
+	@media (min-width: 68rem) {
+		.beside {
+			grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+		}
+
+		header {
+			position: sticky;
+			top: 2rem;
+			align-self: start;
+		}
+	}
+</style>

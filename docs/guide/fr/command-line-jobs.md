@@ -1,11 +1,8 @@
 ---
-layout: guide
-lang: fr
 title: Lancer et suivre des traitements
-nav: "Ligne de commande : traitements"
-order: 12
-lede: "Lancer une configuration sur des fichiers, des dossiers, les documents d’un projet ou le volume d’une bibliothèque, suivre et reprendre le traitement, puis emporter son texte et ses résultats là où vous en avez besoin, depuis un terminal."
-description: "kalamu-cli run, jobs, status, resume, retry, text, export, compare, sample, interview, units et qda."
+nav: Traitements
+lede: Lancer une configuration sur des fichiers, des dossiers, les documents d’un projet ou le volume d’une bibliothèque, suivre et reprendre le traitement, puis emporter son texte et ses résultats là où vous en avez besoin, depuis un terminal.
+description: "Lancer OCR, transcriptions et analyses depuis un terminal avec kalamu-cli : run, jobs, status, resume, retry, text, export, compare, sample, interview et qda."
 ---
 
 [English](../command-line-jobs.md)
@@ -512,7 +509,7 @@ Tirer au hasard des pages à relire dans un projet, c’est
 
 `interview <JOB>` fait ce que fait **Analyser cet entretien** sur la transcription d’un traitement
 terminé, telle que vous l’avez corrigée, figée comme la fenêtre la fige
-([Ce que Kalamu sait faire](tasks.md#un-entretien)). Les réglages, la question, les formats et le
+([Ce que Kalamu sait faire](analyse.md#un-entretien)). Les réglages, la question, les formats et le
 nom viennent du même code que la fenêtre de l’application.
 
 ```bash

@@ -1,0 +1,101 @@
+---
+import { referenceWords } from '../../copy/reference.ts';
+import { prompts } from '../../data/prompts.ts';
+import { appWords } from '../../i18n.ts';
+import Guide from '../../layouts/Guide.astro';
+import type { Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const t = referenceWords[language].prompts;
+const tasks = appWords(language).task;
+const list = prompts(language).map((prompt) => ({
+	...prompt,
+	slug: prompt.id.replace(/[._]/g, '-')
+}));
+const groups = [...new Set(list.map((p) => p.task))].map((task) => ({
+	task,
+	title: tasks[task],
+	prompts: list.filter((p) => p.task === task)
+}));
+const headings = groups.flatMap(({ task, title, prompts }) => [
+	{ depth: 2, slug: task, text: title },
+	...prompts.map((p) => ({ depth: 3, slug: p.slug, text: p.name }))
+]);
+const code = (text: string) => text.replace(/`([^`]+)`/g, '<code>$1</code>');
+---
+
+<Guide slug="ready-made-prompts" language={language} headings={headings}>
+	<p set:html={code(t.intro)} />
+	<p set:html={code(t.variables)} />
+	{groups.map(({ task, title, prompts }) => (
+		<>
+			<h2 id={task}>{title}</h2>
+			{prompts.map((prompt) => (
+				<section>
+					<h3 id={prompt.slug}>{prompt.name}</h3>
+					<p>{prompt.description}</p>
+					{[
+						...(prompt.translation
+							? [{ title: t.translation, text: prompt.translation, lang: language }]
+							: []),
+						{ title: prompt.translation ? t.sent : t.read, text: prompt.sent, lang: 'en' }
+					].map(({ title, text, lang }) => (
+						<details>
+							<summary>{title}</summary>
+							<div class="text" lang={lang}>
+								<pre>{text.instructions}</pre>
+								<h4 lang={language}>{t.request}</h4>
+								<pre>{text.request}</pre>
+								{text.merge && (
+									<>
+										<h4 lang={language}>{t.merge}</h4>
+										<pre>{text.merge}</pre>
+									</>
+								)}
+							</div>
+						</details>
+					))}
+				</section>
+			))}
+		</>
+	))}
+</Guide>
+
+<style>
+	details {
+		margin-top: 0.875rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-large);
+	}
+
+	details + details {
+		margin-top: 0.5rem;
+	}
+
+	summary {
+		padding: 0.625rem 1rem;
+		color: var(--ink);
+		font-weight: 500;
+		cursor: pointer;
+	}
+
+	.text {
+		padding: 0 1rem 1rem;
+	}
+
+	.text h4 {
+		margin-block: 1.25rem 0.5rem;
+		font-size: 1rem;
+	}
+
+	.text pre {
+		margin: 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		color: var(--body);
+	}
+</style>

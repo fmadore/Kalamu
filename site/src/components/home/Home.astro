@@ -1,0 +1,35 @@
+---
+import { home as en } from '../../copy/en/home.ts';
+import { home as fr } from '../../copy/fr/home.ts';
+import Base from '../../layouts/Base.astro';
+import { page, type Language } from '../../paths.ts';
+import GetIt from '../GetIt.astro';
+import Opening from '../Opening.astro';
+import Check from './Check.astro';
+import Corpus from './Corpus.astro';
+import Exports from './Exports.astro';
+import Get from './Get.astro';
+import Letter from './Letter.astro';
+import Sources from './Sources.astro';
+import Where from './Where.astro';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const words = language === 'fr' ? fr : en;
+---
+
+<Base path={page('home', language)}>
+	<Opening heading={words.heading} lede={words.lede}>
+		<GetIt language={language} />
+	</Opening>
+	<Letter language={language} words={words.letter} />
+	<Sources language={language} words={words.sources} />
+	<Check language={language} words={words.check} />
+	<Corpus language={language} words={words.corpus} />
+	<Where language={language} words={words.where} />
+	<Exports language={language} words={words.exports} />
+	<Get language={language} words={words.get} about={words.about} />
+</Base>

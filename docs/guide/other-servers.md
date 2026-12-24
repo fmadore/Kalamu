@@ -1,9 +1,7 @@
 ---
-layout: guide
 title: Ollama and other servers
-order: 7
 lede: Your university may run AI models for its members, or a stronger computer in your office may run Ollama. Kalamu can use their models, once it has tried each one.
-description: Adding Ollama or a university's OpenAI-style server to Kalamu, what its models are offered for, and where your files go.
+description: Use models from Ollama, LM Studio, vLLM or a university server in Kalamu, on this computer or through an SSH tunnel, and know where your files go.
 ---
 
 [Français](fr/other-servers.md)
@@ -447,7 +445,7 @@ is offered under **Quick decision**, beside Google's
 ### For the search by meaning
 
 An embedding model that passed its trial is offered in the project's **Search** › **Meaning**,
-among the [search by meaning](projects.md#search-by-meaning-and-the-map)'s models, under its
+among the [search by meaning](search.md#search-by-meaning-and-the-map)'s models, under its
 name on the server; Kalamu's own and the companies' are still there. Beside it, Kalamu says
 where the text goes: *On this computer, through* (the server)*: nothing leaves it*, or *Sent to*
 (the server)*, a server at* (its host).

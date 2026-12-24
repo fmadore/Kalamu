@@ -1,0 +1,272 @@
+/* A chapter's text: the Markdown under docs/ and the pages made from the app's data. */
+
+.prose {
+	overflow-wrap: break-word;
+}
+
+.prose > * + * {
+	margin-top: 1.125em;
+}
+
+.prose h2 {
+	margin-top: 2.25em;
+	font-size: clamp(1.5rem, 1.35rem + 0.6vw, 1.8125rem);
+	font-weight: 480;
+	line-height: 1.2;
+	letter-spacing: -0.014em;
+}
+
+.prose h3 {
+	margin-top: 2em;
+	font-size: 1.1875rem;
+	line-height: 1.35;
+}
+
+.prose h4 {
+	margin-top: 1.75em;
+	font-size: 1.0625rem;
+	font-weight: 600;
+}
+
+.prose :is(h2, h3, h4) + * {
+	margin-top: 0.75em;
+}
+
+.prose :is(h2, h3, h4) {
+	scroll-margin-top: 1.5rem;
+}
+
+/* The link to a section, given by the script in Guide.astro beside its heading. */
+.prose .anchor {
+	margin-left: 0.4em;
+	color: var(--muted);
+	font: 400 0.8em/1 var(--sans);
+	text-decoration: none;
+	opacity: 0;
+}
+
+.prose :is(h2, h3, h4):hover .anchor,
+.prose .anchor:focus-visible {
+	opacity: 1;
+}
+
+.prose :is(ul, ol) {
+	padding-left: 1.375rem;
+}
+
+.prose ul {
+	list-style: disc;
+}
+
+.prose ol {
+	list-style: decimal;
+}
+
+.prose li::marker {
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.prose li + li {
+	margin-top: 0.5em;
+}
+
+.prose li > :is(p, ul, ol) + :is(p, ul, ol),
+.prose li > :is(ul, ol) {
+	margin-top: 0.5em;
+}
+
+.prose strong {
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.prose blockquote {
+	margin-inline: 0;
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-large);
+	background: var(--quiet);
+}
+
+.prose blockquote > * + * {
+	margin-top: 0.75em;
+}
+
+.prose :not(pre) > code {
+	padding: 0.1em 0.3em;
+	border-radius: 4px;
+	background: var(--wash);
+	overflow-wrap: anywhere;
+}
+
+.prose code.whole {
+	white-space: nowrap;
+}
+
+.prose kbd {
+	display: inline-block;
+	min-width: 1.6em;
+	padding: 0.05em 0.4em;
+	border: 1px solid var(--line-strong);
+	border-bottom-color: var(--control-line);
+	border-radius: 5px;
+	background: var(--raised);
+	color: var(--ink);
+	font: 500 0.8125em/1.5 var(--sans);
+	text-align: center;
+	white-space: nowrap;
+}
+
+.prose pre {
+	position: relative;
+	padding: 0.875rem 1rem;
+	overflow-x: auto;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-large);
+	background: var(--quiet);
+	font: 400 0.875rem/1.6 var(--mono);
+	tab-size: 2;
+}
+
+.prose pre code {
+	font-size: 1em;
+}
+
+/* Colour means something on these pages, and syntax is not it: what is not named here is ink. */
+.astro-code {
+	--astro-code-background: var(--quiet);
+	--astro-code-foreground: var(--ink);
+	--astro-code-token-comment: var(--muted);
+}
+
+.prose .table {
+	overflow-x: auto;
+}
+
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 1rem;
+	line-height: 1.5;
+}
+
+.prose :is(th, td) {
+	padding: 0.625rem 1.25rem 0.625rem 0;
+	border-bottom: 1px solid var(--line);
+	text-align: left;
+	vertical-align: top;
+}
+
+.prose :is(th, td):last-child {
+	padding-right: 0;
+}
+
+.prose thead th {
+	border-bottom-color: var(--control-line);
+	color: var(--ink);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.prose figure {
+	margin-block: 1.75em;
+}
+
+.prose figure img {
+	width: 100%;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius-large);
+}
+
+.prose figure[data-zoom] {
+	position: relative;
+}
+
+.prose figure button {
+	position: absolute;
+	inset: 0 0 auto;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-large);
+	background: none;
+	cursor: zoom-in;
+}
+
+.prose figcaption {
+	margin-top: 0.625rem;
+	color: var(--muted);
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+.prose hr {
+	margin-block: 2.5em;
+	border: 0;
+	border-top: 1px solid var(--line);
+}
+
+.zoom {
+	width: 100vw;
+	max-width: none;
+	height: 100vh;
+	height: 100dvh;
+	max-height: none;
+	margin: 0;
+	padding: clamp(0.75rem, 2vw, 2rem);
+	border: 0;
+	background: var(--stage);
+}
+
+.zoom[open] {
+	display: grid;
+	place-items: center;
+}
+
+.zoom img {
+	max-height: calc(100dvh - 2 * clamp(0.75rem, 2vw, 2rem));
+	border-radius: var(--radius-large);
+	cursor: zoom-out;
+}
+
+.zoom button {
+	position: absolute;
+	inset: 0;
+	border: 0;
+	background: none;
+	cursor: zoom-out;
+}
+
+/* The frame the script puts around a command, for its Copy button. */
+.prose .code {
+	position: relative;
+}
+
+.prose .copy {
+	position: absolute;
+	inset: 0.5rem 0.5rem auto auto;
+	padding: 0.1875rem 0.625rem;
+	border: 1px solid var(--line-strong);
+	border-radius: 5px;
+	background: var(--raised);
+	color: var(--ink);
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	cursor: pointer;
+	opacity: 0;
+}
+
+.prose .code:hover .copy,
+.prose .copy:focus-visible {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.prose .copy {
+		opacity: 1;
+	}
+
+	.prose .code pre {
+		padding-right: 5rem;
+	}
+}

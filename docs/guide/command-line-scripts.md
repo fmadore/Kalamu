@@ -1,10 +1,8 @@
 ---
-layout: guide
 title: The command line in scripts
-nav: "Command line: scripts"
-order: 16
+nav: Scripts
 lede: JSON lines a script can read, exit codes it can rely on, examples in PowerShell and a POSIX shell, and what the command line does not do yet.
-description: kalamu-cli for scripts, with --json and its events, exit codes, scripting examples, and what stays in the desktop app.
+description: Script kalamu-cli with --json and its events, exit codes, and examples in PowerShell and a POSIX shell, and see what stays in the desktop app.
 ---
 
 [Français](fr/command-line-scripts.md)

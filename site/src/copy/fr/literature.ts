@@ -1,0 +1,127 @@
+import { chapter, page } from '../../paths.ts';
+import type { literature as en } from '../en/literature.ts';
+import { french } from '../french.ts';
+
+const guide = (slug: string, anchor?: string) => chapter(slug, 'fr', anchor);
+
+export const literature: typeof en = french({
+	heading: 'Des articles, des livres et des thèses, pour un état de l’art',
+	lede: 'Posez à chaque publication les mêmes questions, et comparez les réponses dans un seul tableau qui garde vos clés de citation Zotero. Kalamu vous aide à décider quoi lire de près. Il vérifie ensuite que vous le citez juste.',
+
+	questions: {
+		heading: (n: string) => `${n} questions, les mêmes pour chaque texte`,
+		number: 'Quatorze',
+		lede: 'Cette analyse est fournie avec Kalamu, pour l’histoire et les sciences sociales. Chaque question est une colonne de votre tableau. Modifiez-en une, retirez-en une, ou écrivez les vôtres.',
+		caption: `Quand un texte ne répond pas à une question, le modèle a pour consigne de la laisser vide et de ne pas deviner. <a href="${guide('ready-made-prompts', 'analysis-summary-publication')}">Lisez le prompt entier</a>.`
+	},
+
+	first: {
+		heading: 'Par quoi commencer à lire',
+		steps: [
+			[
+				'Réunissez les publications dans un projet',
+				'Des PDF, des fichiers Word, ou des scans dont Kalamu lit d’abord le texte.'
+			],
+			[
+				'Posez-leur votre question',
+				'<b>Lesquels parlent de ma question ?</b> Chaque texte revient pertinent, en partie pertinent, non pertinent ou incertain, avec la raison et les passages à l’appui, mot pour mot et avec leurs pages.'
+			],
+			[
+				'Décidez vous-même',
+				'<b>Garder</b> ou <b>Écarter</b>. Votre décision est enregistrée à part de la réponse du modèle, et le tableau entier peut être exporté pour montrer comment les textes ont été choisis.'
+			],
+			[
+				'Revenez quand il y en a d’autres',
+				'Seules les publications ajoutées depuis sont lues face à votre question.'
+			]
+		]
+	},
+
+	zotero: {
+		heading: 'Avec votre bibliothèque Zotero',
+		points: [
+			[
+				'Depuis Zotero',
+				`Exportez une collection en BibTeX, RIS ou CSL JSON. Kalamu associe chaque référence à son PDF et <a href="${guide('describe-sources', 'remplir-les-descriptions-depuis-zotero')}">remplit</a> les auteurs, la date, le DOI et la citation. Ce que vous avez écrit vous-même est gardé.`
+			],
+			[
+				'Vers Zotero',
+				'Le tableau des réponses a une colonne avec chaque clé de citation : chaque ligne ramène à sa référence.'
+			],
+			[
+				'Rien à connecter',
+				'Le fichier est lu sur votre ordinateur. Aucun compte Zotero n’est demandé, et rien n’est envoyé.'
+			]
+		]
+	},
+
+	quotations: {
+		heading: 'Vos citations sont-elles justes ?',
+		lede: 'Donnez à Kalamu votre brouillon en fichier Word. Il cherche chaque citation de cinq mots ou plus dans les textes de votre projet, notes comprises, et vous dit ce qui diffère. Tout se passe sur votre ordinateur, sans aucun modèle.',
+		cited: (n: number) => `p. ${n}`,
+		otherPage: (cited: number, found: number) =>
+			`Le brouillon donne la page ${cited}. Les mots sont à la page ${found}.`,
+		caption: `Quatre citations d’<a href="${page('newspapers', 'fr')}">un article de 1911</a>, avec les écarts qui se glissent dans un brouillon, écrites pour cette page et vérifiées par Kalamu. <a href="${guide('search', 'vérifier-vos-citations')}">Vérifier vos citations</a>, dans le guide.`
+	},
+
+	models: {
+		heading: 'Par quel modèle commencer',
+		lede: 'Un article est long à lire et bref à résumer : même cent d’entre eux coûtent peu. Un texte plus long, comme une thèse, demande un modèle qui puisse le lire en entier.',
+		cases: [
+			{
+				for: 'Pour commencer',
+				models: [
+					['gemini-helium', 'Celui que Kalamu recommande pour les analyses.'],
+					[
+						'mistral-large-4-0',
+						'Le grand modèle de Mistral, une entreprise européenne. Lit de très longs textes.'
+					]
+				]
+			},
+			{
+				for: 'Argumentation dense, livres entiers',
+				models: [
+					['claude-opus-5-6', 'Bon sur les textes difficiles et sur plusieurs langues.'],
+					['gemini-4-neon', 'Une analyse plus poussée, et de très longs documents.']
+				]
+			},
+			{
+				for: 'Rien ne doit quitter votre ordinateur',
+				models: [
+					[
+						'gemma-4-e4b',
+						'Sur un ordinateur portable ordinaire. Lit environ 11 000 mots à la fois. 6,1 Go.'
+					],
+					['gemma-4-12b', 'Plus puissant, dans plusieurs langues. 7,2 Go, avec 16 Go de mémoire.']
+				]
+			}
+		],
+		free: 'gratuit',
+		note: (date: string) =>
+			`Prix de cent articles de 25 pages, avec une réponse à toutes les questions ci-dessus, en dollars américains, estimé comme Kalamu le fait avant un traitement, d’après les prix publiés le ${date}. Le mode moins cher le divise par deux, avec une réponse dans la journée. <a href="${guide('models')}">Tous les modèles et leur prix</a>.`
+	},
+
+	wrong: {
+		heading: 'Où faire attention',
+		points: [
+			[
+				'Un résumé aplatit',
+				'Servez-vous du tableau pour choisir et pour comparer. Avant d’écrire sur un texte, ouvrez-le : la relecture place les réponses à côté de ses pages.'
+			],
+			[
+				'Ce qu’un texte ne dit pas',
+				'Un modèle peut combler un vide avec ce que disent d’ordinaire de telles études. Méfiez-vous d’un tableau sans aucune case vide.'
+			],
+			[
+				'Livres et thèses',
+				'Un texte trop long pour le modèle choisi est signalé avant tout envoi. Choisissez un autre modèle, ou découpez le texte par chapitres.'
+			],
+			[
+				'Les licences de votre bibliothèque',
+				'Certaines n’autorisent pas l’envoi du PDF d’un éditeur à un modèle en ligne. Lisez les vôtres, ou travaillez avec un modèle sur votre ordinateur.'
+			]
+		]
+	},
+
+	guide: 'Dans le guide'
+});

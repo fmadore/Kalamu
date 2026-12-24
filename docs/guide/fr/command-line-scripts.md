@@ -1,11 +1,8 @@
 ---
-layout: guide
-lang: fr
 title: La ligne de commande dans des scripts
-nav: "Ligne de commande : scripts"
-order: 16
-lede: "Des lignes JSON qu’un script peut lire, des codes de sortie sur lesquels compter, des exemples en PowerShell et dans un shell POSIX, et ce que la ligne de commande ne fait pas encore."
-description: "kalamu-cli dans des scripts : --json et ses événements, les codes de sortie, des exemples, et ce qui reste dans l’application de bureau."
+nav: Scripts
+lede: Des lignes JSON qu’un script peut lire, des codes de sortie sur lesquels compter, des exemples en PowerShell et dans un shell POSIX, et ce que la ligne de commande ne fait pas encore.
+description: "Utiliser kalamu-cli dans des scripts : --json et ses événements, les codes de sortie, des exemples en PowerShell et shell POSIX, et ce qui reste dans l’application."
 ---
 
 [English](../command-line-scripts.md)

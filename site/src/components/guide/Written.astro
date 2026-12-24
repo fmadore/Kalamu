@@ -1,0 +1,21 @@
+---
+// A chapter written in Markdown, in docs/guide/.
+import { render } from 'astro:content';
+import { oneChapter } from '../../guide/chapters.ts';
+import Guide from '../../layouts/Guide.astro';
+import type { Language } from '../../paths.ts';
+
+interface Props {
+	slug: string;
+	language: Language;
+}
+
+const { slug, language } = Astro.props;
+const { entry } = await oneChapter(slug, language);
+if (!entry) throw new Error(`“${slug}” is not written in Markdown`);
+const { Content, headings } = await render(entry);
+---
+
+<Guide slug={slug} language={language} headings={headings}>
+	<Content />
+</Guide>

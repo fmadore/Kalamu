@@ -1,0 +1,18 @@
+---
+// The one thing a page asks of a visitor: to try Kalamu.
+import { home as en } from '../copy/en/home.ts';
+import { home as fr } from '../copy/fr/home.ts';
+import { page, type Language } from '../paths.ts';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const { download, systems } = language === 'fr' ? fr : en;
+---
+
+<a class="button" href={page('download', language)}>
+	{download}
+</a>
+<p>{systems}</p>

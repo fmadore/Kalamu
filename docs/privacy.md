@@ -1,9 +1,7 @@
 ---
-layout: page
-current: privacy
 title: Privacy policy
 lede: What the app sends, to whom, and what it keeps on your computer.
-description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
+description: What Kalamu sends, to whom and when, and what it keeps on your computer. It has no account, no server of its own, no telemetry and no advertising.
 ---
 
 **Effective date:** 23 December 2026. For earlier versions and what changed in each, see

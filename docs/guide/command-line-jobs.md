@@ -1,10 +1,8 @@
 ---
-layout: guide
 title: Running and following jobs
-nav: "Command line: jobs"
-order: 12
+nav: Jobs
 lede: Run a pipeline on files, folders, a project's documents or a library's volume, follow and resume the job, and take its text and results where you need them, from a terminal.
-description: kalamu-cli run, jobs, status, resume, retry, text, export, compare, sample, interview, units and qda.
+description: "Run OCR, transcription and analysis jobs from a terminal with kalamu-cli: run, jobs, status, resume, retry, text, export, compare, sample, interview and qda."
 ---
 
 [Français](fr/command-line-jobs.md)
@@ -472,7 +470,7 @@ Drawing review pages at random in a project is
 ## Analysing an interview (`interview`)
 
 `interview <JOB>` is **Analyse this interview** on a finished job's transcript, as you corrected
-it, frozen as the dialog freezes it ([What Kalamu can do](tasks.md#an-interview)). The set-up, the
+it, frozen as the dialog freezes it ([What Kalamu can do](analyse.md#an-interview)). The set-up, the
 question, the formats and the name come from the same code as the app's dialog.
 
 ```bash

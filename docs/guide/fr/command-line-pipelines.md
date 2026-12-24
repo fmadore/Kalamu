@@ -1,11 +1,8 @@
 ---
-layout: guide
-lang: fr
 title: Modèles, configurations et chaînes de traitement
-nav: "Ligne de commande : configurations"
-order: 13
-lede: "Lister les modèles que propose Kalamu, enregistrer vos configurations et vos prompts, les partager pour citer votre méthode, et enchaîner des configurations dans des chaînes de traitement qui attendent votre relecture, depuis un terminal."
-description: "kalamu-cli models, pipelines, prompts, workflows et runs."
+nav: Modèles et configurations
+lede: Lister les modèles que propose Kalamu, enregistrer vos configurations et vos prompts, les partager pour citer votre méthode, et enchaîner des configurations dans des chaînes de traitement qui attendent votre relecture, depuis un terminal.
+description: Lister les modèles, enregistrer et partager configurations et prompts, et les enchaîner depuis un terminal, avec kalamu-cli models, pipelines, workflows et runs.
 ---
 
 [English](../command-line-pipelines.md)
@@ -322,7 +319,7 @@ kalamu-cli questions import tri.json
 
 Une chaîne de traitement fait tourner des configurations l’une après l’autre sur les mêmes fichiers,
 comme **Chaînes de traitement** dans l’application : extraire le texte, le vérifier, puis l’analyser
-([Un traitement après l’autre](tasks.md#un-traitement-après-lautre)).
+([Un traitement après l’autre](workflows.md#un-traitement-après-lautre)).
 
 ```bash
 kalamu-cli workflows                        # les chaînes enregistrées, avec leurs versions et leurs étapes

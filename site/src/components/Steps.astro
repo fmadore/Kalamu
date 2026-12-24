@@ -1,0 +1,67 @@
+---
+// What to do in Kalamu, in order, with the interface's own words.
+interface Props {
+	steps: string[][];
+}
+
+const { steps } = Astro.props;
+---
+
+<ol class="steps">
+	{steps.map(([title, text], i) => (
+		<li>
+			<span class="number" aria-hidden="true">
+				{i + 1}
+			</span>
+			<h3>{title}</h3>
+			<p set:html={text} />
+		</li>
+	))}
+</ol>
+
+<style>
+	li {
+		display: grid;
+		grid-template-columns: 2.25rem minmax(0, 1fr);
+		gap: 0.25rem 0;
+		padding-block: 1.25rem;
+		border-top: 1px solid var(--line-strong);
+	}
+
+	.number {
+		color: var(--muted);
+		font: 400 0.9375rem/1.9rem var(--mono);
+	}
+
+	h3 {
+		font: 500 1.3125rem/1.9rem var(--serif);
+	}
+
+	p {
+		grid-column: 2;
+		max-width: var(--measure);
+	}
+
+	p :global(b) {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	@media (min-width: 64rem) {
+		li {
+			grid-template-columns: 2.25rem minmax(0, 18.75rem) minmax(0, 1fr);
+			gap: 0 3rem;
+			column-gap: 0;
+			padding-block: 1.5rem;
+		}
+
+		h3 {
+			padding-right: 3rem;
+		}
+
+		p {
+			grid-column: 3;
+			padding-top: 0.125rem;
+		}
+	}
+</style>
