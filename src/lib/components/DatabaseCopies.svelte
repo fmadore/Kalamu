@@ -73,7 +73,7 @@
 			<ul class="copies" aria-label={m.database.listLabel}>
 				{#each view.copies as copy (copy.name)}
 					<li>
-						<span class="small" class:strong={copy.name === newest?.name}>
+						<span class={['small', { strong: copy.name === newest?.name }]}>
 							{m.database.line(
 								formatDateTime(copy.made),
 								m.database.kinds[copy.kind],

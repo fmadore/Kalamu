@@ -12,7 +12,7 @@
 
 <div class="report">
 	{#if verdict}
-		<p class="verdict" class:bad={check.verdict !== 'whole'}>{t.verdict[check.verdict]}</p>
+		<p class={['verdict', { bad: check.verdict !== 'whole' }]}>{t.verdict[check.verdict]}</p>
 	{/if}
 	<p class="muted">
 		{t.checkedFile(check.name, formatDateTime(check.saved_at), check.app_version)}

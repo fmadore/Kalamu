@@ -90,13 +90,12 @@
 		</div>
 		<div class="plot" role="group" aria-label={label} bind:this={plot}>
 			{#each lines as line (line)}
-				<div class="line" class:base={line === 0} style:bottom="{(line / top) * 100}%"></div>
+				<div class={['line', { base: line === 0 }]} style:bottom="{(line / top) * 100}%"></div>
 			{/each}
 			{#each bars as b, i (b.start)}
 				<button
 					type="button"
-					class="bar"
-					class:chosen={chosen === b.start}
+					class={['bar', { chosen: chosen === b.start }]}
 					style:left="{at(b.start)}%"
 					style:width="{100 / count}%"
 					tabindex={b.start === stop ? 0 : -1}

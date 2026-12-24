@@ -74,7 +74,7 @@
 </script>
 
 <details class="use-text" bind:this={menu}>
-	<summary class="btn" class:sm={small} aria-disabled={action.busy} title={u.hint}>
+	<summary class={['btn', { sm: small }]} aria-disabled={action.busy} title={u.hint}>
 		{small ? u.short : u.button}<Icon name="chevron" size={12} />
 	</summary>
 	<ul class="menu" role="list">

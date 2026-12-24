@@ -368,7 +368,7 @@
 		</button>
 	{/if}
 	{#if chosen && offerPassage}
-		{@const at = chosen}
+		{const at = $derived(chosen)}
 		<!-- Pressed without taking the selection away, so it stays marked in the text. -->
 		<button
 			class="btn"
@@ -380,7 +380,7 @@
 		</button>
 	{/if}
 	{#if lead && lead.ai_text !== null && setups[0] && !editing}
-		{@const first = setups[0]}
+		{const first = $derived(setups[0])}
 		<button class="btn" title={m.review.edit} onclick={() => correctHere(first.id)}>
 			<Icon name="edit" size={14} /><span class="label">{m.review.edit}</span>
 		</button>
@@ -555,8 +555,8 @@
 	{strip}
 >
 	{#if editing && editedSetup}
-		{@const target = editedSetup}
-		{@const kept = viewFor(target)}
+		{const target = $derived(editedSetup)}
+		{const kept = $derived(viewFor(target))}
 		<CorrectionEditor
 			label={target.label}
 			siglum={setups.length > 1 ? siglum(setups.indexOf(target)) : null}
@@ -615,8 +615,8 @@
 			onaway={readings.pointAway}
 		/>
 		{#if readings.open && textPane}
-			{@const e = readings.open}
-			{@const pane = textPane}
+			{const e = $derived(readings.open)}
+			{const pane = $derived(textPane)}
 			{#key e.id}
 				<ReadingsPopover
 					id="readings"

@@ -62,8 +62,8 @@
 {#snippet transcript(split: boolean)}
 	<svg width={W} height="72" viewBox="0 0 {W} 72">
 		{#each [0, 1, 2, 3] as k (k)}
-			{@const y = 8 + k * 15 + (split && k > 1 ? 4 : 0)}
-			{@const second = split && k > 1 ? k % 2 === 0 : k % 2 === 1}
+			{const y = $derived(8 + k * 15 + (split && k > 1 ? 4 : 0))}
+			{const second = $derived(split && k > 1 ? k % 2 === 0 : k % 2 === 1)}
 			<g class="grow" style="--j: {k}">
 				<rect class="time" x="14" {y} width="16" height="3" rx="1" />
 				<rect
@@ -85,12 +85,12 @@
 
 {#if kind === 'entries'}
 	<!-- Each page read for its articles: their titles found, and one continued overleaf. -->
-	{@const xs = row(shownPages + (pages > shownPages ? 1 : 0), 26, 8)}
+	{const xs = $derived(row(shownPages + (pages > shownPages ? 1 : 0), 26, 8))}
 	<svg width={W} height="72" viewBox="0 0 {W} 72">
 		{#each xs.slice(0, shownPages) as x, j (j)}
 			<rect class="paper" {x} y="6" width="26" height="40" rx="2" />
 			{#each [0, 1] as k (k)}
-				{@const y = 11 + k * 17}
+				{const y = $derived(11 + k * 17)}
 				<g class="marker" style="--j: {j * 2 + k}">
 					<rect class="mark" x={x + 4} y={y - 0.5} width={k === 0 ? 16 : 12} height="5" rx="1" />
 					<rect class="on-mark" x={x + 6} {y} width={k === 0 ? 12 : 8} height="2" rx="1" />
@@ -125,7 +125,7 @@
 	<!-- The pages' readings, joined into one list: each article once, with all its pages. -->
 	<svg width={W} height="72" viewBox="0 0 {W} 72">
 		{#each [0, 1, 2] as p (p)}
-			{@const y = 6 + p * 22}
+			{const y = $derived(6 + p * 22)}
 			<rect class="paper" x="10" {y} width="16" height="18" rx="2" />
 			<rect class="mark" x="13" y={y + 4} width="10" height="3" rx="1" />
 			<rect class="stub" x="13" y={y + 10} width="8" height="2" rx="1" />
@@ -137,7 +137,7 @@
 		{/each}
 		<rect class="paper" x="70" y="8" width="58" height="54" rx="2" />
 		{#each [0, 1] as e (e)}
-			{@const y = 18 + e * 24}
+			{const y = $derived(18 + e * 24)}
 			<g class="grow" style="--j: {3 + e}">
 				<rect class="mark" x="75" y={y - 0.5} width="30" height="5" rx="1" />
 				<rect class="on-mark" x="77" {y} width="26" height="2" rx="1" />
@@ -184,7 +184,7 @@
 	     original and its translation side by side, with nothing to mark between them. -->
 	<svg width={W} height="72" viewBox="0 0 {W} 72">
 		{#each [0, 1] as side (side)}
-			{@const x = side === 0 ? 30 : 74}
+			{const x = $derived(side === 0 ? 30 : 74)}
 			<rect class="paper" {x} y="4" width="36" height="50" rx="2" />
 			{#each { length: 5 } as _, k (k)}
 				<rect
@@ -228,7 +228,7 @@
 		{/if}
 	</svg>
 {:else if kind === 'pages' || kind === 'read' || kind === 'place'}
-	{@const xs = row(shownPages + (pages > shownPages ? 1 : 0), 22, 8)}
+	{const xs = $derived(row(shownPages + (pages > shownPages ? 1 : 0), 22, 8))}
 	<svg width={W} height="72" viewBox="0 0 {W} 72">
 		{#each xs.slice(0, shownPages) as x, j (j)}
 			<g class={kind === 'pages' ? 'fan' : ''} style="--j: {j}; --dx: {W / 2 - 11 - x}px">
@@ -314,8 +314,8 @@
 	<svg width={W} height="72" viewBox="0 0 {W} 72">
 		{#each { length: shownPieces } as _, p (p)}
 			<!-- Cut apart, each piece moves from where it lay in the whole recording. -->
-			{@const whole = ((shownPieces - 1) * CUT_GAP) / 2}
-			{@const shift = kind === 'cut' ? p * CUT_GAP : whole}
+			{const whole = $derived(((shownPieces - 1) * CUT_GAP) / 2)}
+			{const shift = $derived(kind === 'cut' ? p * CUT_GAP : whole)}
 			<g class={kind === 'cut' ? 'part' : ''} style="--dx: {whole - shift}px">
 				{#each bars as h, k (k)}
 					{#if pieceOf(cuts, k) === p}
@@ -330,8 +330,8 @@
 					{/if}
 				{/each}
 				{#if kind === 'cut'}
-					{@const from = cuts[p - 1] ?? 0}
-					{@const to = cuts[p] ?? BARS}
+					{const from = $derived(cuts[p - 1] ?? 0)}
+					{const to = $derived(cuts[p] ?? BARS)}
 					<text class="num" x={left + ((from + to) / 2) * BAR_STEP + p * CUT_GAP} y="62">
 						{p === shownPieces - 1 ? pieces : p + 1}
 					</text>
@@ -340,7 +340,7 @@
 		{/each}
 	</svg>
 {:else if kind === 'transcribe'}
-	{@const xs = row(shownPieces, 20, 6)}
+	{const xs = $derived(row(shownPieces, 20, 6))}
 	<svg width={W} height="72" viewBox="0 0 {W} 72">
 		{#each xs as x, p (p)}
 			<rect class="paper" {x} y="12" width="20" height="34" rx="2" />

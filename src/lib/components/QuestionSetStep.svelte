@@ -62,7 +62,7 @@
 		<p class="hint">{t.setHint}</p>
 		<div class="sets" role="radiogroup" aria-labelledby="question-set-title">
 			{#each sets as set (set.id)}
-				<label class="set" class:selected={chosen === set.name}>
+				<label class={['set', { selected: chosen === set.name }]}>
 					<input
 						type="radio"
 						name="question-set"

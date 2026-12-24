@@ -47,7 +47,7 @@
 	}}
 >
 	{#each indices as i (i)}
-		{@const v = views.find((x) => x.index === i)}
+		{const v = $derived(views.find((x) => x.index === i))}
 		<option value={i}>
 			{views.some((x) => x.index === i && x.reviewed)
 				? m.review.pieceReviewed(labelOf(v))

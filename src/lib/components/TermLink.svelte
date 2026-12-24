@@ -79,7 +79,7 @@
 		<span class="formats">
 			{#each FORMATS as f (f)}
 				<span class="format">
-					<b class:mono={f === 'provenance'}>
+					<b class={{ mono: f === 'provenance' }}>
 						{f === 'provenance' ? 'provenance.json' : m.format[f]}
 					</b>
 					{m.glossary.formats[f]}

@@ -34,7 +34,7 @@
 				<th scope="row">
 					{pieceName(p.piece, t)}
 					{#if p.standing !== 'read'}
-						<span class="chip" class:danger={p.standing !== 'waiting'}>
+						<span class={['chip', { danger: p.standing !== 'waiting' }]}>
 							{t.standing[p.standing]}
 						</span>
 					{/if}
@@ -43,10 +43,10 @@
 					{/if}
 				</th>
 				{#each questions as q (q.key)}
-					{@const own = p.answers.find((a) => a.key === q.key)?.said}
+					{const own = $derived(p.answers.find((a) => a.key === q.key)?.said)}
 					<td>
 						{#if own}
-							{@const w = saidWords(own, t, tag)}
+							{const w = $derived(saidWords(own, t, tag))}
 							<span class="answer">{w.answer}</span>
 							<span class="sure mono">{w.sure}</span>
 							<span class="spread">{spread(own, questionOf(q.key), t, tag)}</span>

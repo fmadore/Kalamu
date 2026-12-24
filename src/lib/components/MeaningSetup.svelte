@@ -315,7 +315,7 @@
 					<li>
 						<span>{formatDateTime(run.started_at)}</span>
 						<span>{run.space.model}</span>
-						<span class:danger-text={run.state === 'failed'}>{s.state[run.state]}</span>
+						<span class={{ 'danger-text': run.state === 'failed' }}>{s.state[run.state]}</span>
 						<span>{s.run(run.chunks, number(run.tokens))}</span>
 						{#if run.cost_usd !== null}<span>{usdText(run.cost_usd, m)}</span>{/if}
 						{#if run.error}<span class="danger-text">

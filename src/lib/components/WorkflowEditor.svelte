@@ -404,9 +404,9 @@
 		{/each}
 		<ol class="steps">
 			{#each workflow.steps as step, i (i)}
-				{@const choices = offers[i]?.inputs ?? []}
-				{@const prompt = promptOf(i)}
-				{@const offered = presetsOf(step.pipeline.task)}
+				{const choices = $derived(offers[i]?.inputs ?? [])}
+				{const prompt = $derived(promptOf(i))}
+				{const offered = $derived(presetsOf(step.pipeline.task))}
 				<li class="card step">
 					<div class="head">
 						<span class="what">
@@ -445,7 +445,7 @@
 					</div>
 					<div class="models">
 						{#each step.pipeline.setups as _, at (at)}
-							{@const next = changes[i].find((row) => row.at === at)?.old.replacement}
+							{const next = $derived(changes[i].find((row) => row.at === at)?.old.replacement)}
 							<span>{stepModel(i, at)}</span>
 							{#if next}
 								<button
@@ -472,7 +472,7 @@
 						</label>
 					{/if}
 					{#if stepNeedsLanguage(i)}
-						{@const language = languageOf(i)}
+						{const language = $derived(languageOf(i))}
 						<label class="field">
 							<span>{w.language}</span>
 							<select value={language} onchange={(e) => setLanguage(i, e.currentTarget.value)}>

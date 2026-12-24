@@ -43,10 +43,10 @@
 
 <div class="problem photo" role="group" aria-label={title}>
 	<p class="title">{title}</p>
-	<div class="photos" class:pair={shown.length === 2}>
+	<div class={['photos', { pair: shown.length === 2 }]}>
 		{#each shown as id (id)}
-			{@const view = viewOf(id)}
-			{@const name = nameOf(id)}
+			{const view = $derived(viewOf(id))}
+			{const name = $derived(nameOf(id))}
 			<figure>
 				{#if view}
 					<div class="stage">

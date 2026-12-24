@@ -35,7 +35,7 @@
 			</thead>
 			<tbody>
 				{#each rows as row (`${row.key} ${row.pair.join('')}`)}
-					<tr class:first={row.span > 0}>
+					<tr class={{ first: row.span > 0 }}>
 						{#if row.span > 0}
 							<th scope={row.span > 1 ? 'rowgroup' : 'row'} rowspan={row.span}>{row.label}</th>
 						{/if}
@@ -48,7 +48,7 @@
 						{/if}
 						<td class="muted">{m.agreement.measures[row.measure]}</td>
 						<td class="num value">{row.agreement}</td>
-						<td class="num" class:muted={row.measure === 'overlap'}>{row.kappa}</td>
+						<td class={['num', { muted: row.measure === 'overlap' }]}>{row.kappa}</td>
 						<td class="num muted">{row.pieces}</td>
 					</tr>
 				{/each}

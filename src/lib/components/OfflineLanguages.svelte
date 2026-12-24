@@ -42,9 +42,11 @@
 	<p class="muted small">{m.settings.noLanguageData}</p>
 {/if}
 {#each rows as { status, name } (status.id)}
-	{@const asked = isWanted(status, wanted)}
-	{@const notes = status.languages.map((code) => m.settings.languageDataNotes[code] ?? '')}
-	{@const description = [asked ? m.settings.askedByNewJob : '', ...notes].filter(Boolean).join(' ')}
+	{const asked = $derived(isWanted(status, wanted))}
+	{const notes = $derived(status.languages.map((code) => m.settings.languageDataNotes[code] ?? ''))}
+	{const description = $derived(
+		[asked ? m.settings.askedByNewJob : '', ...notes].filter(Boolean).join(' ')
+	)}
 	{@render row(
 		{ status, name, goodFor: undefined, description, licences: [], blocked: false },
 		asked

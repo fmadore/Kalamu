@@ -84,7 +84,7 @@
 </script>
 
 {#if menu}
-	{@const at = menu}
+	{const at = $derived(menu)}
 	<JobMenu
 		job={at.job}
 		x={at.x}
@@ -102,7 +102,7 @@
 			</h2>
 			<ul>
 				{#each group.jobs as job (job.id)}
-					<li class:menu-open={menu?.job.id === job.id}>
+					<li class={{ 'menu-open': menu?.job.id === job.id }}>
 						{#if rename.editing?.id === job.id}
 							<input
 								class="rename"
@@ -114,10 +114,11 @@
 							/>
 						{:else}
 							<button
-								class="job"
+								class={[
+									'job',
+									{ current: openJob === job.id, lifted: drag.dragging?.job.id === job.id }
+								]}
 								data-job={job.id}
-								class:current={openJob === job.id}
-								class:lifted={drag.dragging?.job.id === job.id}
 								aria-current={openJob === job.id ? 'page' : undefined}
 								title={group.key === 'finished' && droppable ? m.shell.dragHint : undefined}
 								onpointerdown={group.key === 'finished' ? (e) => drag.press(e, job) : undefined}
@@ -131,9 +132,13 @@
 									<span class="ellipsis">{job.name}</span>
 								</span>
 								<span
-									class="job-meta"
-									class:warn={UNFINISHED.includes(job.status) || group.key === 'waiting'}
-									class:danger={job.status === 'completed_with_errors' && group.key !== 'waiting'}
+									class={[
+										'job-meta',
+										{
+											warn: UNFINISHED.includes(job.status) || group.key === 'waiting',
+											danger: job.status === 'completed_with_errors' && group.key !== 'waiting'
+										}
+									]}
 								>
 									{#if group.key === 'waiting'}
 										{m.workflows.stepState[app.waiting[job.id]?.state ?? 'review']}

@@ -185,12 +185,12 @@
 			{:else if estimates.length > 0}
 				<ul class="rows">
 					{#each estimates as row, i (`${i}/${row.provider}/${row.model}/${row.merge}`)}
-						{@const rowPrice = row.nothing_to_pay ? null : cost(row)}
+						{const rowPrice = $derived(row.nothing_to_pay ? null : cost(row))}
 						<li>
 							<span class="model-name mono">
 								{row.merge ? m.newJob.mergeRow(row.model) : row.model}
 							</span>
-							<span class="cost" class:mono={rowPrice !== null} class:cost-text={rowPrice === null}>
+							<span class={['cost', { mono: rowPrice !== null, 'cost-text': rowPrice === null }]}>
 								<!-- Nothing to pay on this computer, as the engine decides it (#412). -->
 								{row.nothing_to_pay
 									? m.newJob.estimateHere

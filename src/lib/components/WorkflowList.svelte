@@ -203,8 +203,8 @@
 </script>
 
 {#snippet runRow(entry: RunView)}
-	{@const { run } = entry}
-	{@const summary = runSummary(entry)}
+	{const { run } = $derived(entry)}
+	{const summary = $derived(runSummary(entry))}
 	<li>
 		<button class="row" onclick={() => go({ name: 'workflows', runId: run.id })}>
 			<span class="name">
@@ -212,7 +212,7 @@
 				<span class="chip {summary.chipTone}">{summary.chipLabel}</span>
 			</span>
 			{#if summary.detail}
-				<span class="detail" class:urgent={entry.status === 'needs_you'}>{summary.detail}</span>
+				<span class={['detail', { urgent: entry.status === 'needs_you' }]}>{summary.detail}</span>
 			{/if}
 			<span class="meta num">
 				{w.runOf(shownName(run.workflow_name), run.version)} · {w.files(run.sources.length)} ·
@@ -318,7 +318,7 @@
 		<p class="muted hint">{w.examplesHint}</p>
 		<ul class="examples">
 			{#each examples as kind (kind)}
-				{@const words = w.examples[kind]}
+				{const words = $derived(w.examples[kind])}
 				<li class="card example">
 					<h3>{words.name}</h3>
 					<p class="about">{words.about}</p>

@@ -256,7 +256,7 @@
 
 {#key rowMenu.current}
 	{#if rowMenu.current}
-		{@const at = rowMenu.current}
+		{const at = $derived(rowMenu.current)}
 		<DocumentMenu
 			{projectId}
 			{projectName}
@@ -375,13 +375,12 @@
 			</thead>
 			<tbody>
 				{#each drawn as row, i (row.document.id)}
-					{@const doc = row.document}
-					{@const said = rowAnswered?.get(doc.id)}
+					{const doc = $derived(row.document)}
+					{const said = $derived(rowAnswered?.get(doc.id))}
 					<tr
 						data-row={i}
 						aria-rowindex={places.at[i]}
-						class:chosen={selection.has(doc.id)}
-						class:answered={!!said}
+						class={{ chosen: selection.has(doc.id), answered: !!said }}
 						oncontextmenu={(e) => rowMenu.open(e, row)}
 					>
 						<td class="check">
@@ -436,8 +435,7 @@
 								{/each}
 								{#each doc.tags as name (name)}
 									<button
-										class="chip tag"
-										class:on={name === filterTag}
+										class={['chip tag', { on: name === filterTag }]}
 										aria-pressed={name === filterTag}
 										onclick={() => (tag = name === filterTag ? '' : name)}
 									>
@@ -451,18 +449,14 @@
 								<span class="muted">{m.projects.noResults}</span>
 							{:else}
 								{#each row.tasks as t (t.task)}
-									{@const said = m.projects.taskResults(
-										m.task[t.task],
-										t.results,
-										t.reviewed,
-										t.preferred
+									{const said = $derived(
+										m.projects.taskResults(m.task[t.task], t.results, t.reviewed, t.preferred)
 									)}
 									<!-- Each mark says what it counts on pointing. The whole is a button that opens
 									     the document: named by the sentence, which it also shows when the keyboard
 									     reaches it. -->
 									<button
-										class="result"
-										class:reviewed={t.reviewed > 0}
+										class={['result', { reviewed: t.reviewed > 0 }]}
 										title={said}
 										aria-label={said}
 										data-said={said}
@@ -501,9 +495,8 @@
 						     alone left it a narrow strip (#385). It follows its document's row, so the
 						     keyboard and a screen reader reach it after that row's cells. -->
 						<tr
-							class="answer-row"
+							class={['answer-row', { chosen: selection.has(doc.id) }]}
 							aria-rowindex={places.at[i] + 1}
-							class:chosen={selection.has(doc.id)}
 						>
 							<td class="check"></td>
 							<td colspan={narrow.current ? 3 : 5}>

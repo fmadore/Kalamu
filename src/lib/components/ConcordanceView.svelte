@@ -238,7 +238,7 @@
 	{#if busy}<p class="muted" role="status">{t.reading}</p>{/if}
 
 	{#if found}
-		<div class="results" class:stale={busy}>
+		<div class={['results', { stale: busy }]}>
 			<div class="summary" aria-live="polite">
 				<p class="total num">
 					{found.total === 0
@@ -310,7 +310,7 @@
 					{/if}
 					<ol class="lines">
 						{#each found.lines as line, i (i)}
-							{@const place = placeOf(line, m)}
+							{const place = $derived(placeOf(line, m))}
 							<li>
 								<button
 									type="button"

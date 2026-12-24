@@ -66,7 +66,7 @@
 					</thead>
 					<tbody>
 						{#each read as r (`${r.job_id}/${r.setup_id}`)}
-							<tr class:preferred={r.preferred}>
+							<tr class={{ preferred: r.preferred }}>
 								<td>
 									<span class="job">{r.job_name}</span>
 									<span class="muted small num">
@@ -85,8 +85,7 @@
 								</td>
 								<td>
 									<button
-										class="btn ghost sm"
-										class:on={r.preferred}
+										class={['btn ghost sm', { on: r.preferred }]}
 										aria-pressed={r.preferred}
 										title={m.projects.document.preferHint}
 										onclick={() => onprefer(r)}

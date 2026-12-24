@@ -258,7 +258,7 @@
 	{#if draft}
 		<div class="marks" bind:this={sheetEl}>
 			{#if draft.crop}
-				{@const b = draft.crop}
+				{const b = $derived(draft.crop)}
 				<!-- What is cut off: greyed, still seen. -->
 				<span class="cut" style:left="0" style:top="0" style:width="100%" style:height={pct(b.y)}
 				></span>

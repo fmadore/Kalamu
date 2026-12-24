@@ -370,7 +370,7 @@
 				/>
 			{/if}
 			{#each sections.filter(({ engine }) => sectionOf(engine) === task) as { engine, rows } (engine.name)}
-				{@const offered = pickerItems(engine, rows)}
+				{const offered = $derived(pickerItems(engine, rows))}
 				<OfflineEngineSection
 					{engine}
 					rows={rows.filter(({ status }) => !inPicker(engine, status))}
@@ -379,7 +379,7 @@
 				>
 					{#snippet notice()}
 						{#if app.offline && engine.name === 'decision'}
-							{@const licence = app.offline.decision_licence}
+							{const licence = $derived(app.offline.decision_licence)}
 							{@render notFree(
 								'decision-licence',
 								m.settings.decisionLicence(licence.name),
@@ -399,7 +399,7 @@
 						</div>
 					{/if}
 					{#if app.offline && engine.name === 'language' && rows.some(({ status }) => status.id === 'mistral-5-nano')}
-						{@const licence = app.offline.llm_licence}
+						{const licence = $derived(app.offline.llm_licence)}
 						{@render notFree('llm-licence', m.settings.llmLicence(licence.name), licence.url)}
 					{/if}
 					{#if downloads.large && rows.some(({ status }) => status.id === downloads.large?.id)}

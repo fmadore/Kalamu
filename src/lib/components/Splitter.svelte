@@ -63,8 +63,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
 	bind:this={handle}
-	class="splitter"
-	class:dragging
+	class={['splitter', { dragging }]}
 	style:left="{position * 100}%"
 	role="separator"
 	aria-orientation="vertical"

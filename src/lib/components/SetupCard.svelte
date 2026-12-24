@@ -216,7 +216,7 @@
 		{/if}
 	{/if}
 	{#if info}
-		{@const own = ownOf(catalog, info.provider)}
+		{const own = $derived(ownOf(catalog, info.provider))}
 		<!-- Its tier in words (the field shows its bars), then what it is for; for a server's model,
 		     which no tier describes, what serves it and where. -->
 		<p class="muted small desc">
@@ -233,16 +233,16 @@
 		</p>
 	{/if}
 	{#if info && secondsPerPage(info.id) !== undefined}
-		{@const seconds = secondsPerPage(info.id)}
+		{const seconds = $derived(secondsPerPage(info.id))}
 		<!-- An offline OCR model: how long a page takes here, measured, not promised. -->
 		<p class="muted small desc">
 			{seconds ? m.settings.ocrSpeed(seconds, onGraphics(info.id)) : m.settings.ocrNotTimed}
 		</p>
 	{/if}
 	{#if info && Array.isArray(info.languages)}
-		{@const names = info.languages
-			.map((code) => languageLabel(catalog, code))
-			.sort(readerOrder().compare)}
+		{const names = $derived(
+			info.languages.map((code) => languageLabel(catalog, code)).sort(readerOrder().compare)
+		)}
 		<!-- The languages its maker documents, for a model that lists them. -->
 		<details class="langs">
 			<summary class="small">{m.newJob.modelLanguages(names.length)}</summary>
@@ -283,7 +283,7 @@
 				? m.newJob.modelRetired(replaced.model.name)
 				: m.newJob.modelReplaced(replaced.model.name, replaced.replacement?.name ?? '')}
 			{#if replaced.replacement}
-				{@const next = replaced.replacement}
+				{const next = $derived(replaced.replacement)}
 				<button class="btn sm" onclick={() => (d.model = next.id)}>
 					{m.newJob.useModel(next.name)}
 				</button>

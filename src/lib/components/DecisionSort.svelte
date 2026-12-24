@@ -339,7 +339,7 @@
 		{:else if question}
 			<ul class="grid" bind:this={grid} aria-label={t.files}>
 				{#each drawn as place, i (view.sort.files[place].source_id)}
-					{@const file = view.sort.files[place]}
+					{const file = $derived(view.sort.files[place])}
 					<DecisionCard
 						drawnAt={i}
 						{jobId}

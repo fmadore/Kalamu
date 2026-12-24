@@ -12,7 +12,7 @@
 	const m = messages();
 </script>
 
-<div class="load" class:slowed={load.place === 'partly'} data-place={load.place}>
+<div class={['load', { slowed: load.place === 'partly' }]} data-place={load.place}>
 	<p>{loadSentence(m, load)}</p>
 	{#if loadDetails(m, load).length > 0}
 		<p class="muted">{loadDetails(m, load).join(' · ')}</p>

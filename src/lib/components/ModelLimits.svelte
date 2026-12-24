@@ -47,7 +47,7 @@
 </script>
 
 {#if embedsOnly(model)}
-	{@const badContext = embedContextProblem(choice)}
+	{const badContext = $derived(embedContextProblem(choice))}
 	<details class="more" bind:open>
 		<summary>{s.more}</summary>
 		<div class="limits">
@@ -72,9 +72,9 @@
 		</div>
 	</details>
 {:else}
-	{@const problem = limitsProblem(choice)}
-	{@const sideOut = sideProblem(choice)}
-	{@const limitsId = `${prefix}-limits`}
+	{const problem = $derived(limitsProblem(choice))}
+	{const sideOut = $derived(sideProblem(choice))}
+	{const limitsId = $derived(`${prefix}-limits`)}
 	<details class="more" bind:open>
 		<summary>{s.more}</summary>
 		<div class="limits">
@@ -123,7 +123,7 @@
 					aria-invalid={sideOut}
 					disabled={locked}
 				/>
-				<small class:err={sideOut} aria-live="polite">
+				<small class={{ err: sideOut }} aria-live="polite">
 					{sideOut ? s.pictureSideOut(...sides) : s.pictureSideHint(...sides)}
 				</small>
 			</label>

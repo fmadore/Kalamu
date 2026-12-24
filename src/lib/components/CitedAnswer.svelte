@@ -132,7 +132,7 @@
 </script>
 
 {#snippet noteOf(note: CardNote)}
-	{@const f = own.find((x) => x.key === note.key)}
+	{const f = $derived(own.find((x) => x.key === note.key))}
 	{#if f?.kind.type === 'choice'}
 		<!-- A choice (where a theme comes from) said plainly, in the interface language. -->
 		<p class="chip origin">{f.label} <strong>{choiceLabel(f, note.value)}</strong></p>
@@ -142,9 +142,9 @@
 {/snippet}
 
 {#each setups as s, i (s.id)}
-	{@const answers = answersOf(s)}
-	{@const value = answers ? citedOf(answers, field.key) : null}
-	{@const cards = cardsOf(value, own)}
+	{const answers = $derived(answersOf(s))}
+	{const value = $derived(answers ? citedOf(answers, field.key) : null)}
+	{const cards = $derived(cardsOf(value, own))}
 	{#if answers}
 		<div
 			class="cited"
@@ -163,7 +163,7 @@
 				{#each cards as card, e (e)}
 					<li class="card" data-entry={e}>
 						{#if isEditing(s, e) && cited.editing}
-							{@const edit = cited.editing}
+							{const edit = $derived(cited.editing)}
 							<!-- svelte-ignore a11y_no_static_element_interactions -->
 							<div class="edit" onkeydown={keys}>
 								{#each own as f, k (f.key)}
@@ -219,9 +219,9 @@
 							{:else}
 								<ul class="quotes" aria-label={c.quotes}>
 									{#each card.quotes as q, n (n)}
-										{@const said = saidBy(q)}
-										{@const plays = cited.recording(q) !== null}
-										<li data-quote={n} class:hand={q.added}>
+										{const said = $derived(saidBy(q))}
+										{const plays = $derived(cited.recording(q) !== null)}
+										<li data-quote={n} class={{ hand: q.added }}>
 											<blockquote lang="" dir="auto">{q.quote}</blockquote>
 											<div class="said">
 												<button

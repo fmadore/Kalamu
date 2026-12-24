@@ -372,7 +372,7 @@
 		{#if shown.length === 0}<p class="muted">{m.review.noEntryFound}</p>{/if}
 		<ol class="entries" bind:this={list}>
 			{#each shown as { entry, n } (n)}
-				<li value={n} class:here={onPage(entry)} class:opened={opening?.entry === n}>
+				<li value={n} class={{ here: onPage(entry), opened: opening?.entry === n }}>
 					<button class="entry" onclick={() => showEntry(entry)}>
 						<span class="entry-title own-direction">{valueText(entry, TITLE)}</span>
 						<span class="entry-pages mono" title={m.review.goToPage(valueText(entry, PAGES))}>
@@ -381,11 +381,11 @@
 					</button>
 					<dl>
 						{#each details as f (f.key)}
-							{@const v = valueText(entry, f.key)}
+							{const v = $derived(valueText(entry, f.key))}
 							{#if v}
 								<div class="detail">
 									<dt>{f.label}</dt>
-									<dd class:own-direction={f.kind.type !== 'choice'}>
+									<dd class={{ 'own-direction': f.kind.type !== 'choice' }}>
 										{f.kind.type === 'choice' ? choiceLabel(f, v) : v}
 									</dd>
 								</div>

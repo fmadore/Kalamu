@@ -247,7 +247,7 @@
 						/>
 					</li>
 				{:else}
-					{@const own = ownOf(app.catalog, server.id)}
+					{const own = $derived(ownOf(app.catalog, server.id))}
 					<li class="server" aria-labelledby="server-{server.id}">
 						<div class="head">
 							<h4 id="server-{server.id}">{server.name}</h4>
@@ -265,7 +265,7 @@
 						<p class="muted small mono host">{hostOf(server.address)}</p>
 						<ul class="models">
 							{#each server.models as model (model.id)}
-								{@const state = again[againKey(server, model)]}
+								{const state = $derived(again[againKey(server, model)])}
 								<li class="model">
 									<div class="line">
 										<span class="mono id">{model.id}</span>
@@ -346,9 +346,8 @@
 		<div>
 			<button
 				type="button"
-				class="btn"
+				class={['btn', { primary: servers.length === 0 && here === null }]}
 				id="servers-add"
-				class:primary={servers.length === 0 && here === null}
 				onclick={() => {
 					prefill = null;
 					form = 'new';

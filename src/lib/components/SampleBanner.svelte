@@ -56,13 +56,13 @@
 	{#if offered.length > 0}
 		<ul class="rests">
 			{#each offered as s (s.id)}
-				{@const rest = next.rests[s.id]}
+				{const rest = $derived(next.rests[s.id])}
 				<li>
 					<button class="btn primary sm" disabled={next.busy} onclick={() => next.runRest(s)}>
 						{t.runRest(nameOf(s.provider, s.model))}
 					</button>
 					{#if rest}
-						{@const usd = priceOf(rest)}
+						{const usd = $derived(priceOf(rest))}
 						<span class="price">
 							{t.left(leftOf(rest))}, {usd !== null
 								? t.about(formatUsd(usd))

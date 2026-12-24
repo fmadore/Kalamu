@@ -37,7 +37,7 @@
 	{#if answer.passages.length > 0}
 		<ul class="passages" aria-label={t.passagesOf(title)}>
 			{#each answer.passages as passage, i (i)}
-				{@const where = saidBy(passage, m)}
+				{const where = $derived(saidBy(passage, m))}
 				<li class="own-direction">
 					<q>{passage.quote}</q>
 					{#if where}<span class="where">{where}</span>{/if}
@@ -47,8 +47,7 @@
 	{/if}
 	<div class="decide">
 		<button
-			class="btn sm"
-			class:on={decision === 'keep'}
+			class={['btn sm', { on: decision === 'keep' }]}
 			aria-pressed={decision === 'keep'}
 			aria-label={t.keepThis(title)}
 			disabled={busy}
@@ -57,8 +56,7 @@
 			{t.keep}
 		</button>
 		<button
-			class="btn sm"
-			class:on={decision === 'set_aside'}
+			class={['btn sm', { on: decision === 'set_aside' }]}
 			aria-pressed={decision === 'set_aside'}
 			aria-label={t.setAsideThis(title)}
 			disabled={busy}

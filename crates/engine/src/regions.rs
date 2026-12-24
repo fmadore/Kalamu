@@ -121,7 +121,7 @@ impl Engine {
             Some(PageHalf::Left | PageHalf::Right) => width / 2.0,
             None => width,
         };
-        (width > 0.0 && height > 0.0).then(|| height / width)
+        (width > 0.0 && height > 0.0).then_some(height / width)
     }
 
     /// Page `number`'s displayed width and height, in any unit, read from the source file the

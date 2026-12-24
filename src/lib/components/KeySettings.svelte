@@ -135,9 +135,9 @@
 	<p class="muted small">{m.settings.keysHint(osNames().keychain)}</p>
 	<!-- A server's key is set with the server, under Ollama and other servers. -->
 	{#each providers as p, i (p.id)}
-		{@const saved = hasKey(p.id)}
-		{@const revealing = forms.editing[p.id] || (!saved && openWhenMissing)}
-		{@const canCancel = saved || !openWhenMissing}
+		{const saved = $derived(hasKey(p.id))}
+		{const revealing = $derived(forms.editing[p.id] || (!saved && openWhenMissing))}
+		{const canCancel = $derived(saved || !openWhenMissing)}
 		<div
 			id="settings-key-{p.id}"
 			class="key"
@@ -146,7 +146,7 @@
 		>
 			<div class="key-name">
 				<strong id="settings-key-name-{p.id}">{p.name}</strong>
-				<span class="chip" class:ok={saved}>
+				<span class={['chip', { ok: saved }]}>
 					{saved ? m.settings.keySaved : m.settings.keyMissing}
 				</span>
 			</div>
@@ -242,10 +242,11 @@
 			{/if}
 			<!-- Mounted empty, so the result of a test is read out when it comes. -->
 			<p
-				class="small result"
+				class={[
+					'small result',
+					{ ok: forms.status[p.id]?.ok, err: forms.status[p.id] && !forms.status[p.id].ok }
+				]}
 				role="status"
-				class:ok={forms.status[p.id]?.ok}
-				class:err={forms.status[p.id] && !forms.status[p.id].ok}
 			>
 				{forms.status[p.id]?.text ?? ''}
 			</p>

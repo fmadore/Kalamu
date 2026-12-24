@@ -4,6 +4,7 @@
 	// thumbnails, all or a range chosen, then fetched into the data folder. A collection lists
 	// its volumes to choose one. Thumbnails are fetched by Rust as each row comes into view and
 	// shown as `data:` addresses: the window itself never asks a library for anything.
+	import type { Attachment } from 'svelte/attachments';
 	import type { DescriptionField } from '#lib/bindings/DescriptionField.js';
 	import type { FetchProgress } from '#lib/bindings/FetchProgress.js';
 	import type { LibraryCollection } from '#lib/bindings/LibraryCollection.js';
@@ -98,19 +99,21 @@
 	}
 
 	/** Asks Rust for a row's thumbnail once the row is in view. */
-	function thumbnail(node: HTMLElement, url: string | undefined) {
+	function thumbnail(url: string | undefined): Attachment | undefined {
 		if (!url) return;
-		const seen = new IntersectionObserver((entries) => {
-			if (!entries.some((e) => e.isIntersecting) || url in thumbs) return;
-			thumbs[url] = null;
-			api.libraryThumbnail(url).then(
-				(data) => (thumbs[url] = data),
-				() => undefined
-			);
-			seen.disconnect();
-		});
-		seen.observe(node);
-		return { destroy: () => seen.disconnect() };
+		return (node) => {
+			const seen = new IntersectionObserver((entries) => {
+				if (!entries.some((e) => e.isIntersecting) || url in thumbs) return;
+				thumbs[url] = null;
+				api.libraryThumbnail(url).then(
+					(data) => (thumbs[url] = data),
+					() => undefined
+				);
+				seen.disconnect();
+			});
+			seen.observe(node);
+			return () => seen.disconnect();
+		};
 	}
 
 	async function fetchPages() {
@@ -283,8 +286,8 @@
 			<ol class="pages">
 				{#each volume.pages as page, i (page.index)}
 					<li
-						class:chosen={all || (i + 1 >= Math.min(from, to) && i + 1 <= Math.max(from, to))}
-						use:thumbnail={page.thumbnail}
+						class={{ chosen: all || (i + 1 >= Math.min(from, to) && i + 1 <= Math.max(from, to)) }}
+						{@attach thumbnail(page.thumbnail)}
 					>
 						{#if page.thumbnail && thumbs[page.thumbnail]}
 							<img src={thumbs[page.thumbnail]} alt="" />

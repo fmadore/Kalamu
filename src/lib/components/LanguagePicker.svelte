@@ -76,12 +76,11 @@
 </script>
 
 {#snippet row(l: LanguageInfo)}
-	{@const fav = favourites.includes(l.code)}
+	{const fav = $derived(favourites.includes(l.code))}
 	<li>
 		<button class="pick" onclick={() => add(l.code)}>{name(l)}</button>
 		<button
-			class="star"
-			class:on={fav}
+			class={['star', { on: fav }]}
 			aria-pressed={fav}
 			aria-label={fav ? m.newJob.removeFavourite(name(l)) : m.newJob.addFavourite(name(l))}
 			onclick={() => toggleFavourite(l.code)}
@@ -95,8 +94,8 @@
 	{#if selected.length > 0}
 		<div class="chips">
 			{#each selected as code (code)}
-				{@const without = unsupported(code)}
-				<span class="chip" class:warn={without.length > 0}>
+				{const without = $derived(unsupported(code))}
+				<span class={['chip', { warn: without.length > 0 }]}>
 					{label(code)}
 					<button
 						class="x"

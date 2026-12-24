@@ -50,11 +50,10 @@
 	}
 </script>
 
-<li class="row" class:writing={draft !== null}>
+<li class={['row', { writing: draft !== null }]}>
 	<button
 		type="button"
-		class="item"
-		class:resolved={!item.open}
+		class={['item', { resolved: !item.open }]}
 		data-item={itemKey(item)}
 		onclick={() => onopen(item)}
 		aria-label={q.open(item.document, placeOf(item, m))}
@@ -75,13 +74,17 @@
 				{#if item.sample}<span class="chip sample">{q.sample.badge}</span>{/if}
 				{#each item.signals as s, i (i)}
 					<span
-						class="chip"
-						class:danger={s.kind === 'failed'}
-						class:warn={s.kind === 'truncated' || s.kind === 'stale'}
-						class:stale={s.kind === 'stale'}
-						class:marker={s.kind === 'disagrees'}
-						class:not-read={s.kind === 'not_read'}
-						class:unreviewed={s.kind === 'not_reviewed'}
+						class={[
+							'chip',
+							{
+								danger: s.kind === 'failed',
+								warn: s.kind === 'truncated' || s.kind === 'stale',
+								stale: s.kind === 'stale',
+								marker: s.kind === 'disagrees',
+								'not-read': s.kind === 'not_read',
+								unreviewed: s.kind === 'not_reviewed'
+							}
+						]}
 					>
 						{reasonText(s, m, item.piece === null)}
 					</span>
@@ -131,8 +134,7 @@
 			{#if canOpenJob}
 				<button
 					type="button"
-					class="btn sm"
-					class:ghost={!item.processing}
+					class={['btn sm', { ghost: !item.processing }]}
 					aria-label={q.openJobLabel(item.job_name)}
 					onclick={() => onopenjob?.(item)}
 				>

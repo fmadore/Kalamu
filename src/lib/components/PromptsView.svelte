@@ -157,8 +157,8 @@
 		<!-- Back to the screen Prompts was opened from, New job's form as it was left; an unsaved
 		     prompt is asked about first (`back` goes through `leaveThen`). -->
 		{#if canGoBack()}
-			{@const keys = backShortcut()}
-			{@const label = previousView()?.name === 'new' ? m.prompts.backToNewJob : m.nav.back}
+			{const keys = $derived(backShortcut())}
+			{const label = $derived(previousView()?.name === 'new' ? m.prompts.backToNewJob : m.nav.back)}
 			<button class="back" title={keys ? `${label} (${keys})` : undefined} onclick={back}>
 				<Icon name="back" size={14} />{label}
 			</button>
@@ -238,8 +238,7 @@
 						{#each presets.filter((p) => p.task === task && p.id !== DICTIONARY) as p (p.id)}
 							<li>
 								<button
-									class="item"
-									class:active={p.id === selectedId}
+									class={['item', { active: p.id === selectedId }]}
 									onclick={() => leaveThen(() => select(p.id))}
 								>
 									<span>{p.name}</span>
@@ -261,8 +260,7 @@
 					<ul>
 						<li>
 							<button
-								class="item"
-								class:active={p.id === selectedId}
+								class={['item', { active: p.id === selectedId }]}
 								onclick={() => leaveThen(() => select(p.id))}
 							>
 								<span>{p.name}</span>
@@ -345,19 +343,17 @@
 							{/if}
 						</div>
 					{/if}
-					<label class="field" class:grow={!draft.schema}>
+					<label class={['field', { grow: !draft.schema }]}>
 						<span>{m.prompts.instructions}</span>
 						{#if reading}
 							<textarea
-								class="mono"
-								class:tall={!!draft.schema}
+								class={['mono', { tall: !!draft.schema }]}
 								readonly
 								lang={m.locale.tag}
 								value={reading.instructions}></textarea>
 						{:else}
 							<textarea
-								class="mono"
-								class:tall={!!draft.schema}
+								class={['mono', { tall: !!draft.schema }]}
 								lang={translation ? 'en' : undefined}
 								bind:value={draft.instructions}
 								placeholder={isNew ? m.prompts.instructionsPlaceholder : undefined}></textarea>

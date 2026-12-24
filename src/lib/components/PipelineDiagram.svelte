@@ -96,7 +96,7 @@
 	const pieces = $derived(pieceCount(first));
 </script>
 
-<figure class="diagram" class:playing={run > 0}>
+<figure class={['diagram', { playing: run > 0 }]}>
 	<figcaption class="head">
 		<span class="title">{m.pipeline.title}</span>
 		<button class="btn sm ghost replay" onclick={() => replays++}>
@@ -105,10 +105,14 @@
 	</figcaption>
 	{#key run}
 		<ol
-			class="stages"
-			class:analysis={mode === 'analysis' && !records}
-			class:records={mode === 'analysis' && records}
-			class:contents={mode === 'contents'}
+			class={[
+				'stages',
+				{
+					analysis: mode === 'analysis' && !records,
+					records: mode === 'analysis' && records,
+					contents: mode === 'contents'
+				}
+			]}
 			style="--n: {stages.length}"
 		>
 			{#each stages as stage, i (stage.art)}

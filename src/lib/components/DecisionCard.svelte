@@ -98,7 +98,7 @@
 			</span>
 		{/if}
 		{#if now}
-			<span class="now chip" class:danger={now === 'both'}>
+			<span class={['now chip', { danger: now === 'both' }]}>
 				<Icon name="tag" size={12} />
 				{t.decisionNow[now]}{#if decided.by_hand}&nbsp;({t.byHand}){/if}
 			</span>
@@ -107,8 +107,7 @@
 	<div class="actions">
 		{#if ondecide}
 			<button
-				class="btn sm"
-				class:on={now === 'keep'}
+				class={['btn sm', { on: now === 'keep' }]}
 				aria-pressed={now === 'keep'}
 				aria-label={t.keepThis(file.file_name)}
 				disabled={busy}
@@ -117,8 +116,7 @@
 				{t.keep}
 			</button>
 			<button
-				class="btn sm"
-				class:on={now === 'set_aside'}
+				class={['btn sm', { on: now === 'set_aside' }]}
 				aria-pressed={now === 'set_aside'}
 				aria-label={t.setAsideThis(file.file_name)}
 				disabled={busy}

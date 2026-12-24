@@ -180,10 +180,10 @@
 	     place to grab. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class="region-note"
-		class:through={edit.mode !== 'idle'}
-		class:foot={atFoot && movedTo === null}
-		class:moved={movedTo !== null}
+		class={[
+			'region-note',
+			{ through: edit.mode !== 'idle', foot: atFoot && movedTo === null, moved: movedTo !== null }
+		]}
 		style:top={movedTo !== null ? `${movedTo}px` : undefined}
 		bind:this={note}
 		onpointerdown={grab}
@@ -213,7 +213,7 @@
 				<button type="button" class="act" onclick={() => edit.cancel()}>{e.cancel}</button>
 			</div>
 		{:else if region}
-			{@const r = region}
+			{const r = $derived(region)}
 			{#if own}
 				<p class="title">{e.yours}</p>
 				{#key r.id}
@@ -250,7 +250,7 @@
 					</button>
 				{/if}
 				{#if regions.onread}
-					{@const read = regions.onread}
+					{const read = $derived(regions.onread)}
 					<button type="button" class="act" onclick={() => read(r)}>{e.read}</button>
 				{/if}
 			</div>

@@ -202,7 +202,7 @@
 	<header class="masthead" {@attach fitRow}>
 		<div class="crumbs">
 			{#if canGoBack()}
-				{@const keys = backShortcut(true)}
+				{const keys = $derived(backShortcut(true))}
 				<button
 					class="btn ghost icon sm go-back"
 					aria-label={m.nav.back}
@@ -229,7 +229,7 @@
 		<div class="actions">
 			<ReportLink iconOnly />
 			{#if original}
-				{@const file = original}
+				{const file = $derived(original)}
 				<button
 					class="btn ghost sm original"
 					title={m.review.originalHint}

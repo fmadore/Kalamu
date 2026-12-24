@@ -276,19 +276,23 @@
 			<legend class="sr-only">{q.show}</legend>
 			<div class="reason-controls">
 				{#each REASONS as r (r)}
-					{@const n = tally?.[r] ?? 0}
-					{@const active = filter.reasons.includes(r)}
+					{const n = $derived(tally?.[r] ?? 0)}
+					{const active = $derived(filter.reasons.includes(r))}
 					<label
-						class="reason-toggle"
-						class:active
-						class:has-items={n > 0}
-						class:zero={n === 0}
-						class:failed={r === 'failed'}
-						class:truncated={r === 'truncated'}
-						class:stale={r === 'stale'}
-						class:disagrees={r === 'disagrees'}
-						class:not-read={r === 'not_read'}
-						class:not-reviewed={r === 'not_reviewed'}
+						class={[
+							'reason-toggle',
+							{
+								active,
+								'has-items': n > 0,
+								zero: n === 0,
+								failed: r === 'failed',
+								truncated: r === 'truncated',
+								stale: r === 'stale',
+								disagrees: r === 'disagrees',
+								'not-read': r === 'not_read',
+								'not-reviewed': r === 'not_reviewed'
+							}
+						]}
 					>
 						<input type="checkbox" checked={active} onchange={() => toggleReason(r)} />
 						<span class="swatch" aria-hidden="true"></span>

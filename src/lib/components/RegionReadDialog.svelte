@@ -181,7 +181,7 @@
 			<!-- Named by its caption; the picture itself says nothing a screen reader can read. -->
 			<canvas
 				bind:this={picture}
-				class:hidden={!drawn}
+				class={{ hidden: !drawn }}
 				aria-hidden="true"
 				data-testid="region-picture"
 			></canvas>
@@ -224,7 +224,7 @@
 	{:else if request.stage === 'waiting'}
 		<p class="waiting">{r.waiting(choice.modelName)}</p>
 	{:else if request.stage === 'answer' && request.answer}
-		{@const reading = request.answer}
+		{const reading = $derived(request.answer)}
 		{#if request.editing}
 			<label class="field">
 				<span>{r.editLabel}</span>

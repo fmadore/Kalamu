@@ -55,9 +55,9 @@
 </script>
 
 {#if found && (waits || !inReview)}
-	{@const { run } = found.view}
-	{@const compact = inReview && where === 'review'}
-	<div class="step-banner" class:waits class:compact role="status">
+	{const { run } = $derived(found.view)}
+	{const compact = $derived(inReview && where === 'review')}
+	<div class={['step-banner', { waits, compact }]} role="status">
 		<Icon name="workflow" size={16} />
 		{#if compact}
 			<details>
@@ -86,7 +86,7 @@
 		{/if}
 		<span class="buttons">
 			{#if where === 'review'}
-				<button class="btn sm" class:primary={!compact} onclick={proceed} disabled={action.busy}>
+				<button class={['btn sm', { primary: !compact }]} onclick={proceed} disabled={action.busy}>
 					{#if !compact}<Icon name="check" size={14} />{/if}
 					{w.continue}
 					{#if compact}<Icon name="chevron" size={14} />{/if}

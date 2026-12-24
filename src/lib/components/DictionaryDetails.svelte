@@ -96,8 +96,8 @@
 				</button>
 				<span class="muted">{e.job_name} · {e.setup_label}</span>
 				{#each e.forms as form (form)}
-					{@const yours = e.by_hand.includes(form)}
-					<span class="chip" class:yours title={yours ? m.dictionary.byHand : undefined}>
+					{const yours = $derived(e.by_hand.includes(form))}
+					<span class={['chip', { yours }]} title={yours ? m.dictionary.byHand : undefined}>
 						{form}{#if yours}<span class="sr-only">({m.dictionary.byHand})</span>{/if}
 					</span>
 				{/each}

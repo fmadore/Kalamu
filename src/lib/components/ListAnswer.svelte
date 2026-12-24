@@ -51,15 +51,11 @@
 
 {#if readings.length > 0}
 	<p class="items" dir="auto" oncontextmenu={(e) => names.openMenu(e, f)}>
-		{#each readings as r, k (r.value)}{@const yours = byHand(
-				f.key,
-				r.value,
-				models
+		{#each readings as r, k (r.value)}{const yours = $derived(
+				byHand(f.key, r.value, models)
 			)}{#if k > 0}<span class="sep">{m.common.semicolon}</span>{/if}<button
 				type="button"
-				class="item"
-				class:yours
-				class:partial={comparing && r.sigla.length < count}
+				class={['item', { yours, partial: comparing && r.sigla.length < count }]}
 				data-item={r.value}
 				title={yours ? m.review.yoursHint : undefined}
 				aria-label={yours

@@ -304,7 +304,7 @@
 					</h3>
 					<ol class="hits">
 						{#each d.passages as p (`${p.job_id}/${p.setup_id}/${p.hit.index}/${p.hit.nth}/${p.hit.term}`)}
-							{@const place = hitPlace(p.hit, m)}
+							{const place = $derived(hitPlace(p.hit, m))}
 							<li>
 								<button class="hit" aria-label={m.meaning.open(place)} onclick={() => open(p)}>
 									<span class="place num">{place}</span>
@@ -345,7 +345,7 @@
 						{m.meaning.likeThis}
 					</button>
 					{#if alike[d.document_id] && alike[d.document_id] !== 'loading'}
-						{@const near = alike[d.document_id] as Neighbour[]}
+						{const near = $derived(alike[d.document_id] as Neighbour[])}
 						{#if near.length === 0}
 							<p class="muted small">{m.meaning.map.noNeighbours}</p>
 						{:else}

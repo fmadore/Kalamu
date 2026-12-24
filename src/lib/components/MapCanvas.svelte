@@ -206,16 +206,15 @@
 		onpointercancel={up}
 	>
 		{#each drawn as p (p.document_id)}
-			{@const at = placed(p)}
-			{@const group = groupOf.get(p.document_id)}
+			{const at = $derived(placed(p))}
+			{const group = $derived(groupOf.get(p.document_id))}
 			<g
 				role="button"
 				tabindex={p.document_id === tabStop ? 0 : -1}
 				data-id={p.document_id}
 				aria-label={m.meaning.map.point(p.title, groupName(group))}
 				aria-pressed={p.document_id === selected}
-				class="point"
-				class:selected={p.document_id === selected}
+				class={['point', { selected: p.document_id === selected }]}
 				onclick={() => reach(p)}
 				ondblclick={() => onopen(p.document_id)}
 				onkeydown={(e) => key(e, p)}

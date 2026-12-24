@@ -83,7 +83,7 @@
 </script>
 
 {#if view}
-	{@const { run, status, steps } = view}
+	{const { run, status, steps } = $derived(view)}
 	<header class="masthead">
 		<div class="title">
 			<button class="btn ghost sm" onclick={() => returnTo({ name: 'workflows' })}>
@@ -108,9 +108,9 @@
 		{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
 		<ol class="steps">
 			{#each steps as step, i (i)}
-				{@const frozen = run.steps[i]}
-				{@const said = notice(step, i)}
-				{@const approval = frozen.progress.approval}
+				{const frozen = $derived(run.steps[i])}
+				{const said = $derived(notice(step, i))}
+				{const approval = $derived(frozen.progress.approval)}
 				<li class="card step">
 					<div class="head">
 						<span class="what">
@@ -130,7 +130,7 @@
 								)}
 					</p>
 					{#if step.job}
-						{@const job = step.job}
+						{const job = $derived(step.job)}
 						<p class="num facts">
 							{m.status[job.status]} · {job.pieces_finished}/{job.pieces_total}
 							{#if job.cost_usd !== null}· {formatUsd(job.cost_usd)}{/if}
@@ -146,7 +146,7 @@
 					{/if}
 					<div class="actions">
 						{#if step.job}
-							{@const job = step.job}
+							{const job = $derived(step.job)}
 							<button class="btn sm" onclick={() => go({ name: 'jobs', jobId: job.id })}>
 								{w.openJob}
 							</button>

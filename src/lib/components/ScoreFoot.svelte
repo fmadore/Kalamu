@@ -44,7 +44,7 @@
 		{m.review.cer}{m.common.colon}
 		<!-- In the review's order, which puts first the set-up it was opened for. -->
 		{#each setups as setup, i (setup.id)}
-			{@const s = report.scores.find((x) => x.setup_id === setup.id)}
+			{const s = $derived(report.scores.find((x) => x.setup_id === setup.id))}
 			{#if s}
 				<span
 					class="score"
@@ -62,9 +62,8 @@
 			</span>{:else}<span class="hint">· {m.review.noReference}</span>{/if}
 		{#if report.against && task}
 			<!-- A comparison made from finished work: against the earlier corrections, frozen. -->
-			{@const said = describeAgainst(report.against, task, m).replace(
-				'{job}',
-				report.against.job_name ?? ''
+			{const said = $derived(
+				describeAgainst(report.against, task, m).replace('{job}', report.against.job_name ?? '')
 			)}
 			<span class="hint" title={said} aria-hidden="true">· {m.scores.againstShort}</span>
 			<span class="sr-only">{said}</span>

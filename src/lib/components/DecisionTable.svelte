@@ -66,7 +66,7 @@
 							</button>
 						</th>
 						{#each setup.questions as q (q.key)}
-							{@const key = byQuestion(q)}
+							{const key = $derived(byQuestion(q))}
 							<th scope="col" aria-sort={ariaSort(sorting, key)}>
 								<button class="sort" onclick={() => (sorting = nextSorting(sorting, key))}>
 									{heading(q)}{@render arrow(ariaSort(sorting, key))}
@@ -77,10 +77,10 @@
 				</thead>
 				<tbody>
 					{#each rows as row (row.source_id)}
-						{@const id = rowId(row)}
-						{@const unread = unreadPieces(row)}
-						{@const isOpen = open.has(id)}
-						<tr class:open={isOpen}>
+						{const id = $derived(rowId(row))}
+						{const unread = $derived(unreadPieces(row))}
+						{const isOpen = $derived(open.has(id))}
+						<tr class={{ open: isOpen }}>
 							<th scope="row">
 								<button
 									class="file"
@@ -100,10 +100,10 @@
 								{/if}
 							</th>
 							{#each setup.questions as q (q.key)}
-								{@const read = answerOf(row, q.key)}
+								{const read = $derived(answerOf(row, q.key))}
 								<td>
 									{#if read?.said}
-										{@const w = saidWords(read.said, t, tag)}
+										{const w = $derived(saidWords(read.said, t, tag))}
 										<span class="answer">{w.answer}</span>
 										<span class="sure mono">{w.sure}</span>
 										{#if read.piece && severalPieces(row)}

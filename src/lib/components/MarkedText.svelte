@@ -107,21 +107,21 @@
 
 <!-- Inline, with no white space between the parts: the text is set as written. -->
 <!-- prettier-ignore -->
-{#snippet text(part: Line['parts'][number])}{#if part.entry !== null}{@const id = part.entry}<button class="mark" class:empty={part.text === ''} class:marked class:corr={corrected(id)} class:on={selected === id} class:linked={hovered === id} data-entry={id} aria-expanded={controls ? selected === id : undefined} aria-controls={controls && selected === id ? controls : undefined} aria-label={part.text === '' ? emptyLabel : undefined} tabindex={tabStop === id ? 0 : -1} onclick={(e) => onpick(id, e.detail === 0)} onkeydown={(e) => rove(e, id)} onpointerenter={(e) => onpoint(e, id)} onpointerleave={onaway}>{part.text}</button>{:else}{@render plain(part.text)}{/if}{/snippet}
+{#snippet text(part: Line['parts'][number])}{#if part.entry !== null}{const id = $derived(part.entry)}{const corr = $derived(corrected(id))}<button class={['mark', { empty: part.text === '', marked, corr, on: selected === id, linked: hovered === id }]} data-entry={id} aria-expanded={controls ? selected === id : undefined} aria-controls={controls && selected === id ? controls : undefined} aria-label={part.text === '' ? emptyLabel : undefined} tabindex={tabStop === id ? 0 : -1} onclick={(e) => onpick(id, e.detail === 0)} onkeydown={(e) => rove(e, id)} onpointerenter={(e) => onpoint(e, id)} onpointerleave={onaway}>{part.text}</button>{:else}{@render plain(part.text)}{/if}{/snippet}
 
 {#if lines}
 	<div class="text numbered" lang="" bind:this={root}>
 		{#each lines as line, li (li)}
 			<!-- A Markdown heading's marks stay in the text, hidden; the line is set as a heading. -->
-			{@const heading = headingOf(line)}
+			{const heading = $derived(headingOf(line))}
 			<!-- A speaker's label is set apart, so the line takes the direction of the words said. -->
-			{@const who = heading ? null : speakerOf(line, speakers)}
-			<div class="line" class:blank={line.number === 0}>
+			{const who = $derived(heading ? null : speakerOf(line, speakers))}
+			<div class={['line', { blank: line.number === 0 }]}>
 				{#if numberedLine(line.number, entries)}<span class="n num" aria-hidden="true">
 						{line.number}
 					</span>{/if}
 				<!-- prettier-ignore -->
-				<span class="t" class:heading dir={directionOf(heading?.parts ?? who?.parts ?? line.parts)}>{#if heading}<span class="heading-mark">{heading.mark}</span>{/if}{#if who}<span class="who" dir="auto">{who.label}</span>{/if}{#each heading?.parts ?? who?.parts ?? line.parts as part, k (k)}{@render text(part)}{/each}</span>
+				<span class={['t', { heading }]} dir={directionOf(heading?.parts ?? who?.parts ?? line.parts)}>{#if heading}<span class="heading-mark">{heading.mark}</span>{/if}{#if who}<span class="who" dir="auto">{who.label}</span>{/if}{#each heading?.parts ?? who?.parts ?? line.parts as part, k (k)}{@render text(part)}{/each}</span>
 			</div>
 		{/each}
 	</div>

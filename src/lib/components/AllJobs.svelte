@@ -154,7 +154,7 @@
 </script>
 
 {#if menu}
-	{@const at = menu}
+	{const at = $derived(menu)}
 	<JobMenu
 		job={at.job}
 		x={at.x}
@@ -281,12 +281,12 @@
 				</thead>
 				<tbody>
 					{#each drawn as job, i (job.id)}
-						{@const waits = app.waiting[job.id]}
+						{const waits = $derived(app.waiting[job.id])}
 						<!-- The row opens its job on a click; from the keyboard, its name does. -->
 						<tr
 							data-row={i}
 							aria-rowindex={rowIndex(i)}
-							class:chosen={selection.has(job.id)}
+							class={{ chosen: selection.has(job.id) }}
 							onclick={(e) => openRow(e, job)}
 							oncontextmenu={(e) => openMenu(e, job)}
 						>
@@ -330,10 +330,12 @@
 									<span class="bar" aria-hidden="true"><i style:width="{share(job)}%"></i></span>
 								{:else}
 									<span
-										class:chip={job.status !== 'completed' && job.status !== 'cancelled'}
-										class:warn={UNFINISHED.includes(job.status)}
-										class:danger={job.status === 'completed_with_errors'}
-										class:muted={job.status === 'cancelled'}
+										class={{
+											chip: job.status !== 'completed' && job.status !== 'cancelled',
+											warn: UNFINISHED.includes(job.status),
+											danger: job.status === 'completed_with_errors',
+											muted: job.status === 'cancelled'
+										}}
 									>
 										{m.status[job.status]}
 									</span>

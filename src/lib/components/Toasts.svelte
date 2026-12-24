@@ -64,8 +64,7 @@
 			     from under the mouse. -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				class="toast"
-				class:with-action={app.toastAction}
+				class={['toast', { 'with-action': app.toastAction }]}
 				onpointerenter={() => holdToast('pointer', true)}
 				onpointerleave={() => holdToast('pointer', false)}
 				onfocusin={() => holdToast('focus', true)}

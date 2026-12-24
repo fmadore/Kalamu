@@ -352,7 +352,11 @@
 					</thead>
 					<tbody>
 						{#each drawn as row, i (row.key)}
-							<tr data-row={i} aria-rowindex={placeOf(i)} class:chosen={selection.has(row.key)}>
+							<tr
+								data-row={i}
+								aria-rowindex={placeOf(i)}
+								class={{ chosen: selection.has(row.key) }}
+							>
 								<td class="check">
 									<input
 										type="checkbox"

@@ -107,7 +107,7 @@
 				<span class="file mono">{source.file_name}</span>
 				<div class="progress">
 					{#each job.setups as setup, i (setup.id)}
-						{@const c = counted.get(key(source.id, setup.id)) ?? NONE}
+						{const c = $derived(counted.get(key(source.id, setup.id)) ?? NONE)}
 						<div class="setup-progress">
 							{#if job.setups.length > 1}<i class="siglum" title={setup.label}>{siglum(i)}</i>{/if}
 							<ProgressBar
@@ -123,7 +123,7 @@
 						{#each c.errors as e (e.error)}
 							<p class="err">{failureText(e.error, e.reason, m)}</p>
 						{/each}
-						{@const score = documentScore(source.id, setup.id)}
+						{const score = $derived(documentScore(source.id, setup.id))}
 						{#if score}<p class="doc-score">{score}</p>{/if}
 					{/each}
 				</div>

@@ -85,9 +85,7 @@
 {/if}
 
 <div
-	class="work"
-	class:stacked
-	class:comparing
+	class={['work', { stacked, comparing }]}
 	data-view={current}
 	style:--columns={columns}
 	{@attach measure}
