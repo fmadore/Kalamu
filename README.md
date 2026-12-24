@@ -231,7 +231,7 @@ extension Ubuntu installs).
 ## Documentation
 
 - [Website](https://kalamu.frederickmadore.com/): what Kalamu does, a tour and the downloads
-  ([its page](docs/index.html)).
+  ([its source](site/)).
 - [Guide](https://kalamu.frederickmadore.com/guide/): how to use Kalamu, from a first job to
   exporting checked results ([its pages](docs/guide/)); in French as the
   [Guide en français](https://kalamu.frederickmadore.com/guide/fr/).

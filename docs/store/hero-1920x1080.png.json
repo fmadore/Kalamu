@@ -8,7 +8,7 @@
 	"aspect_ratio": "16:9",
 	"image_size": "2K",
 	"output_format": "png",
-	"resized": "2720x1530 → 1920x1080 (Lanczos); docs/assets/home/hero.jpg is the same image at 1600x900",
+	"resized": "2720x1530 → 1920x1080 (Lanczos)",
 	"watermark": "SynthID",
 	"created": "2026-12-09T08:01:01.983Z",
 	"usage": {

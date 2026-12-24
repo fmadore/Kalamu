@@ -360,9 +360,8 @@ OpenAI GPT Image (`gpt-image-2.5-flare`), then edited with Google's Nano Banana 
 (`gemini-nano-banana-3`) to bring its yellow and blue to the brand's highlighter (#ffd84d) and
 ink blue (#2456d6) and to put a notebook where a laptop drew the eye
 ([decision](decisions/2026-12-09-store-hero-nano-banana-3.md)); both prompts and their settings
-are in the `.json` beside it. The website's home page uses the same image at 1600 × 900
-(`assets/home/hero.jpg`). It shows no real document, script or person, and carries no text, so
-the Store's title and buttons can sit over its right side.
+are in the `.json` beside it. It shows no real document, script or person, and carries no text,
+so the Store's title and buttons can sit over its right side.
 
 ## Screenshots
 

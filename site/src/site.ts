@@ -2,13 +2,14 @@
 // the configuration as well as the pages, so it imports nothing of Astro's.
 
 import catalog from '../../crates/catalog/catalog.json' with { type: 'json' };
+import { KALAMU_DOI } from '../../src/lib/citation.ts';
 
 export const SITE_URL = 'https://kalamu.frederickmadore.com';
 export const REPOSITORY = 'https://github.com/fmadore/Kalamu';
 export const ISSUES = `${REPOSITORY}/issues`;
 export const RELEASES = `${REPOSITORY}/releases`;
 export const STORE = 'https://apps.microsoft.com/detail/9MXT5555BZ1H';
-export const DOI = '10.5281/zenodo.24730622';
+export const DOI = KALAMU_DOI!;
 export const SUPPORT = 'https://buymeacoffee.com/fmadore';
 export const AUTHOR = {
 	name: 'Frédérick Madore',

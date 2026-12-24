@@ -83,7 +83,7 @@ export const about: typeof en = french({
 			['L’entretien', 'Inventé pour Kalamu, et lu par deux voix de synthèse. CC0.'],
 			[
 				'Les caractères',
-				'Instrument Sans, Source Serif 4 et IBM Plex Mono, sous licence SIL Open Font.'
+				'Instrument Sans, Source Serif 4 et IBM Plex Mono, sous <a href="/fonts.txt" lang="en">SIL Open Font License</a>.'
 			]
 		] as Row[]
 	},

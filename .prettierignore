@@ -25,8 +25,5 @@ src/lib/settingsLimits.json
 src/lib/matchCases.json
 src/lib/i18n/defaultFields.json
 src/lib/i18n/defaultPrompts.json
-# Jekyll layouts and includes: Liquid tags Prettier would rewrite
-docs/_layouts/
-docs/_includes/
 # Copies of the providers' pages in their own layout, read by scripts/model-watch/notes.py.
 scripts/model-watch/fixtures/

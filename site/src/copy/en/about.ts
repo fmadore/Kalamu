@@ -80,7 +80,7 @@ export const about = {
 			['The interview', 'Invented for Kalamu, and read by two synthetic voices. CC0.'],
 			[
 				'The typefaces',
-				'Instrument Sans, Source Serif 4 and IBM Plex Mono, under the SIL Open Font License.'
+				'Instrument Sans, Source Serif 4 and IBM Plex Mono, under the <a href="/fonts.txt">SIL Open Font License</a>.'
 			]
 		] as Row[]
 	},
