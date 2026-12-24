@@ -18,6 +18,21 @@ export interface Difference {
 /** The size of the crop the boxes are measured on. */
 export const SCAN = { width: 2832, height: 2330 };
 
+/** What letter-places.jpg shows of each difference: this much of the scan, centred on its box as far
+ * as the scan's edges allow, the seven one above the other. */
+export const PLACE = { width: 760, height: 230 };
+
+/** Where a box lies on its own strip of letter-places.jpg: left, top, right, bottom. */
+export function onItsPlace([left, top, right, bottom]: Difference['box']): Difference['box'] {
+	const x = (left + right) / 2 - PLACE.width / 2;
+	const y = (top + bottom) / 2 - PLACE.height / 2;
+	const from = {
+		x: Math.min(Math.max(x, 0), SCAN.width - PLACE.width),
+		y: Math.min(Math.max(y, 0), SCAN.height - PLACE.height)
+	};
+	return [left - from.x, top - from.y, right - from.x, bottom - from.y];
+}
+
 /** The words both readings leave wrong, as the page has them. */
 export const ON_THE_PAGE = 'g. 44 m.';
 
