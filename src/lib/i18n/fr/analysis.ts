@@ -77,7 +77,7 @@ export const screening: Messages['screening'] = {
 			? `Laissé de côté, pas encore lu en texte : ${titles}. Lisez-le d’abord avec Nouveau traitement.`
 			: `Laissés de côté, pas encore lus en texte : ${titles}. Lisez-les d’abord avec Nouveau traitement.`,
 	undecided: (titles: string) =>
-		`Laissés de côté, lus plusieurs fois sans lecture préférée : ${titles}. Choisissez-en une dans le document d’abord.`,
+		`Laissés de côté, lus plusieurs fois sans lecture retenue : ${titles}. Choisissez-en une dans le document d’abord.`,
 	nothing:
 		'Aucun de ces documents n’a encore été lu en texte. Lisez-les d’abord avec Nouveau traitement, puis revenez ici.',
 	model: (name: string, provider: string) => `Modèle : ${name} (${provider})`,
@@ -251,7 +251,7 @@ export const themes: Messages['themes'] = {
 	absentIn: (n: number) => (n <= 1 ? `absent de ${n} entretien` : `absent de ${n} entretiens`),
 	quotationsFor: (theme: string) => `Citations pour « ${theme} »`,
 	closeDrawer: 'Fermer',
-	openReview: 'Ouvrir dans la révision',
+	openReview: 'Ouvrir dans la relecture',
 	exportMatrix: 'Exporter la matrice…',
 	exportQuotations: 'Exporter les citations…',
 	exportQda: 'Exporter le projet (.qdpx)…',
