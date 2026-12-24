@@ -215,11 +215,18 @@ for (const { address, html, tags } of pages.values()) {
 	}
 }
 
-for (const file of files.filter((name) => name.endsWith('.css'))) {
-	for (const [, url] of readFileSync(path.join(DIST, file), 'utf8').matchAll(
-		/url\(["']?(.*?)["']?\)/g
-	)) {
-		if (/^(https?:)?\/\//.test(url!)) report(file, `asks another host for ${url}`);
+// The search has style sheets of its own; a page's styles are in the page.
+const styles = [
+	...files
+		.filter((file) => file.endsWith('.css'))
+		.map((file) => [file, readFileSync(path.join(DIST, file), 'utf8')]),
+	...[...pages.values()].flatMap(({ address, html }) =>
+		[...html.matchAll(/<style\b[^>]*>(.*?)<\/style>/gs)].map(([, css]) => [address, css!])
+	)
+] as [string, string][];
+for (const [where, css] of styles) {
+	for (const [, url] of css.matchAll(/url\(["']?(.*?)["']?\)/g)) {
+		if (/^(https?:)?\/\//.test(url!)) report(where, `asks another host for ${url}`);
 	}
 }
 

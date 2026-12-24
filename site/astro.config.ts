@@ -35,13 +35,17 @@ function variants(
 
 export default defineConfig({
 	site: SITE_URL,
-	// The addresses released versions of Kalamu and the stores link to: `/guide/first-job.html`,
-	// `/privacy.html`. `file.astro` gives `file.html`, `folder/index.astro` gives `folder/`.
-	build: { format: 'preserve' },
 	markdown: {
 		processor: satteri({ mdastPlugins, hastPlugins }),
 		// Coloured by src/styles/prose.css, in the site's own inks.
 		shikiConfig: { theme: 'css-variables' }
+	},
+	build: {
+		// The addresses released versions of Kalamu and the stores link to: `/guide/first-job.html`,
+		// `/privacy.html`. `file.astro` gives `file.html`, `folder/index.astro` gives `folder/`.
+		format: 'preserve',
+		// A page's few kilobytes of style go with it, rather than hold it back for two more requests.
+		inlineStylesheets: 'always'
 	},
 	// AVIF at sharp's usual effort takes nine times as long for the same size.
 	image: {
@@ -71,7 +75,9 @@ export default defineConfig({
 			options: {
 				variants: variants(
 					'@fontsource-variable/source-serif-4/files',
-					(subset, style) => `source-serif-4-${subset}-opsz-${style}`,
+					// The large sizes have a finer cut of their own, which no title in italics needs.
+					(subset, style) =>
+						`source-serif-4-${subset}-${style === 'normal' ? 'opsz' : 'wght'}-${style}`,
 					'200 900',
 					['normal', 'italic']
 				)

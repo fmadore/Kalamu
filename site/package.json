@@ -30,6 +30,7 @@
 		"@types/node": "^24.19.5",
 		"pagefind": "^1.6.0",
 		"satori": "^0.67.1",
+		"schema-dts": "^2.1.0",
 		"typescript": "^6.0.3"
 	},
 	"overrides": {

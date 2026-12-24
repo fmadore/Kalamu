@@ -29,6 +29,9 @@ const percent = (n: number, of: number): string => `${((n / of) * 100).toFixed(2
 const centre = ([left, top, right, bottom]: [number, number, number, number]): string =>
 	`--x:${((left + right) / 2 / SCAN.width).toFixed(4)};--y:${((top + bottom) / 2 / SCAN.height).toFixed(4)}`;
 let index = 0;
+
+/** A phone shows the scan 210vw wide, on a screen finer than the ink: a smaller file does. */
+const sizes = '(min-width: 64rem) 58vw, 160vw';
 ---
 
 <figure class="letter" style={`--ratio:${(SCAN.width / SCAN.height).toFixed(5)}`} data-letter>
@@ -39,7 +42,7 @@ let index = 0;
 					src={letter}
 					formats={['avif', 'webp']}
 					widths={[720, 1080, 1440, 2000, 2832]}
-					sizes="(min-width: 64rem) 58vw, 210vw"
+					{sizes}
 					alt={words.scan}
 					loading="eager"
 					fetchpriority="high"

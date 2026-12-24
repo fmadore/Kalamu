@@ -1,5 +1,6 @@
-// What a page says of itself to search engines, in schema.org's words.
+// What a page says of itself to search engines, in schema.org's words, which the types hold it to.
 
+import type * as schema from 'schema-dts';
 import { guideWords } from './copy/guide.ts';
 import { meta } from './copy/meta.ts';
 import { page } from './paths.ts';
@@ -16,9 +17,9 @@ const person = {
 	url: AUTHOR.url,
 	sameAs: [AUTHOR.orcid],
 	affiliation: { '@type': 'CollegeOrUniversity', name: 'University of Bayreuth' }
-};
+} satisfies schema.Person;
 
-function software(language: SitePage['language']) {
+function software(language: SitePage['language']): schema.SoftwareApplication {
 	return {
 		'@type': 'SoftwareApplication',
 		'@id': at('/#kalamu'),
@@ -30,7 +31,11 @@ function software(language: SitePage['language']) {
 		softwareVersion: VERSION,
 		downloadUrl: at(page('download', language)),
 		releaseNotes: at('/releases.html'),
-		softwareHelp: at(page('guide', language)),
+		softwareHelp: {
+			'@type': 'CreativeWork',
+			name: guideWords[language].title,
+			url: at(page('guide', language))
+		},
 		license: 'https://opensource.org/license/mit',
 		isAccessibleForFree: true,
 		offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
@@ -41,7 +46,7 @@ function software(language: SitePage['language']) {
 }
 
 /** The trail a search result shows above the title. */
-function trail(me: SitePage) {
+function trail(me: SitePage): schema.BreadcrumbList {
 	const steps = [{ name: 'Kalamu', path: page('home', me.language) }];
 	const guide = { name: guideWords[me.language].title, path: page('guide', me.language) };
 	if (me.kind === 'chapter') steps.push(guide);
@@ -65,7 +70,7 @@ export function structured(me: SitePage): string {
 		url: SITE_URL,
 		inLanguage: ['en', 'fr'],
 		publisher: { '@id': person['@id'] }
-	};
+	} satisfies schema.WebSite;
 	const common = {
 		url: at(me.path),
 		name: me.name,
@@ -76,12 +81,13 @@ export function structured(me: SitePage): string {
 		isPartOf: { '@id': website['@id'] },
 		about: { '@id': at('/#kalamu') }
 	};
-	const itself =
+	const itself: schema.TechArticle | schema.WebPage =
 		me.kind === 'chapter'
 			? { '@type': 'TechArticle', headline: me.name, author: { '@id': person['@id'] }, ...common }
 			: { '@type': me.section === 'about' ? 'AboutPage' : 'WebPage', ...common };
-	const parts: object[] = [website, person, itself];
+	const parts: schema.Thing[] = [website, person, itself];
 	if (me.kind === 'home' || me.section === 'download') parts.push(software(me.language));
 	if (me.kind !== 'home') parts.push(trail(me));
-	return JSON.stringify({ '@context': 'https://schema.org', '@graph': parts });
+	const graph: schema.Graph = { '@context': 'https://schema.org', '@graph': parts };
+	return JSON.stringify(graph);
 }
