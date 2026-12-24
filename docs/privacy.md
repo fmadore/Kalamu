@@ -154,7 +154,10 @@ the batch is cancelled or fails, Kalamu deletes only the files belonging to that
 transcription, its audio segments too, named from the batch's own request file); it never
 lists or modifies anything else in your account. If the provider cannot be reached, Kalamu
 retries on subsequent launches a few times, after which the files remain until removed by the
-provider's retention policy or deleted manually. At OpenAI, Kalamu sets each file to expire in
+provider's retention policy or deleted manually. Deleting a job whose batch the provider still
+holds has the batch stopped there. Until that is done and its files are deleted, Kalamu keeps the
+batch's record apart: its number and its files' at the provider, which pages or segments it held,
+and none of their text. At OpenAI, Kalamu sets each file to expire in
 any case: the uploaded requests seven days after they are uploaded, the answers and errors 30
 days after OpenAI writes them (OpenAI keeps batch files 30 days by default); Mistral states no
 expiry.
@@ -963,7 +966,8 @@ given release is the one dated for it in the repository.
   earlier versions could write there; a job deleted with `kalamu-cli` leaves the search index at
   once, and the vectors made of a picture or a recording are removed with its document; keeping a
   project on this computer also stops a job, or a preparation of the search by meaning, that is
-  sending its documents, which earlier versions let finish.
+  sending its documents, which earlier versions let finish; a job deleted while its batch was on
+  its way to the provider has that batch stopped there, its record kept apart until then.
 - **23 December 2026 (OCR models for one script)**: adds three offline OCR models, for handwritten
   German, printed Arabic and printed Urdu, and Tesseract data for older Hebrew print, each
   downloaded when the user asks from a pinned repository on Hugging Face and verified by size and

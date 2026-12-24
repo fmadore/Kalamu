@@ -6,8 +6,8 @@ use rusqlite::{Transaction, params};
 
 use super::{Cached, SqliteStore, corrupt, db, to_json};
 
-/// Batches whose job was deleted while their files at the provider were still to delete: kept
-/// apart from the jobs, which `batches` follows when they are deleted, until the cleanup ends.
+/// Batches whose job was deleted while the provider still held something of them: kept apart from
+/// the jobs, which `batches` follows when they are deleted, until the cleanup ends.
 pub(crate) const LEFTOVERS: &str = r#"
 CREATE TABLE batch_leftovers (
     id TEXT PRIMARY KEY,
