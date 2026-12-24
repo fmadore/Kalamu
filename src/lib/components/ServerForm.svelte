@@ -195,8 +195,7 @@
 			<div class="row">
 				<button
 					type="submit"
-					class="btn"
-					class:primary={form.found === null}
+					class={['btn', { primary: form.found === null }]}
 					disabled={form.connecting || form.locked}
 				>
 					{form.connecting ? s.connecting : s.connect}
@@ -212,7 +211,7 @@
 	{/if}
 
 	{#if form.found}
-		{@const at = form.found}
+		{const at = $derived(form.found)}
 		<div class="part what">
 			<p class="found"><strong>{foundWords(m, at)}</strong></p>
 			{#if unencrypted(at)}
@@ -239,8 +238,8 @@
 				{/if}
 				<ul class="models">
 					{#each form.saved ? form.offered.filter((x) => form.trials[x.id]) : form.offered as x (x.id)}
-						{@const changed = changedModel(form.start, at, x.id)}
-						<li class="model" class:off={x.elsewhere !== null}>
+						{const changed = $derived(changedModel(form.start, at, x.id))}
+						<li class={['model', { off: x.elsewhere !== null }]}>
 							<label class="tick">
 								<input
 									type="checkbox"

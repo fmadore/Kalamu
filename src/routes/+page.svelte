@@ -206,7 +206,7 @@
 	     keyboard navigation is on, and then at buttons but still not at links; Option+Tab
 	     stops at every control. -->
 	<button type="button" class="skip" onclick={skipToWork}>{m.shell.skipToContent}</button>
-	<div class="shell" class:collapsed={folded}>
+	<div class={['shell', { collapsed: folded }]}>
 		<Sidebar bind:collapsed={() => folded, fold} />
 
 		<main bind:this={work}>
@@ -236,8 +236,8 @@
 				{:else if app.view.name === 'allJobs'}
 					<AllJobs />
 				{:else if app.view.name === 'review'}
-					{@const { jobId, sourceId, index, setupId, find, at } = app.view}
-					{@const task = app.jobs.find((j) => j.id === jobId)?.task}
+					{const { jobId, sourceId, index, setupId, find, at } = $derived(app.view)}
+					{const task = $derived(app.jobs.find((j) => j.id === jobId)?.task)}
 					<!-- Another source, or another set-up shown first, is another review, loaded afresh;
 				     another page of it is not. -->
 					{#key `${jobId}/${sourceId}/${setupId ?? ''}`}

@@ -65,10 +65,7 @@
 		{#each items as item (item.index)}
 			<li>
 				<button
-					class="piece"
-					class:paged
-					class:current={item.index === current}
-					class:done={item.done}
+					class={['piece', { paged, current: item.index === current, done: item.done }]}
 					data-index={item.index}
 					aria-current={item.index === current ? 'page' : undefined}
 					aria-label={item.done ? m.review.pieceReviewed(named(item)) : named(item)}

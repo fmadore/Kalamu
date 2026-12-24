@@ -37,7 +37,7 @@
 	]);
 </script>
 
-<figure class="workflow-diagram" class:compact>
+<figure class={['workflow-diagram', { compact }]}>
 	{#if !compact}
 		<figcaption class="head">
 			<span class="title">{d.title}</span>

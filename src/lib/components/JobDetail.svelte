@@ -329,10 +329,14 @@
 				</button>
 			{/if}
 			<span
-				class="chip"
-				class:warn={stopped || summary.status === 'pending'}
-				class:ok={summary.status === 'completed' && !needsCheck && !waitingStep}
-				class:danger={summary.status === 'completed_with_errors'}
+				class={[
+					'chip',
+					{
+						warn: stopped || summary.status === 'pending',
+						ok: summary.status === 'completed' && !needsCheck && !waitingStep,
+						danger: summary.status === 'completed_with_errors'
+					}
+				]}
 			>
 				{m.status[summary.status]}
 			</span>
@@ -444,8 +448,8 @@
 	{:else if stopped && (summary.hold?.kind === 'ceiling' || summary.hold?.kind === 'past_estimate' || summary.hold?.kind === 'month')}
 		<SpendingHold {jobId} hold={summary.hold} onresume={() => act(() => resumed(api.startJob))} />
 	{:else if stopped && summary.hold?.kind === 'not_downloaded'}
-		{@const hold = summary.hold}
-		{@const languages = languageDataOf(hold.model)}
+		{const hold = $derived(summary.hold)}
+		{const languages = $derived(languageDataOf(hold.model))}
 		<p class="banner" role="status">
 			{languages && app.catalog
 				? m.jobs.languageDataNotice(

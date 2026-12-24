@@ -25,7 +25,7 @@
 	<h2 id="written-head">{m.jobs.outputs}<TermLink term="provenance" /></h2>
 	<ul class="written">
 		{#each written as path (path)}
-			{@const name = baseName(path)}
+			{const name = $derived(baseName(path))}
 			<li>
 				<button class="link mono" title={m.jobs.openFile} onclick={() => onopen(path)}>
 					<Icon name="file" size={14} />{name}

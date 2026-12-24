@@ -53,11 +53,10 @@
 
 <ol class="lines" aria-label={m.review.lines} bind:this={list}>
 	{#each segments as s, k (k)}
-		{@const time = clock(offsetMs + Number(s.start_ms))}
+		{const time = $derived(clock(offsetMs + Number(s.start_ms)))}
 		<li>
 			<button
-				class="line"
-				class:now={current(s)}
+				class={['line', { now: current(s) }]}
 				aria-current={current(s) ? 'true' : undefined}
 				onclick={() => onpick(s)}
 			>

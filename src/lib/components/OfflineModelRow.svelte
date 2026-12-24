@@ -68,7 +68,7 @@
 
 <div class="model" data-wanted={asked || undefined}>
 	<div class="about">
-		<div class="name" id={modelAnchor(id)} class:marked tabindex="-1">
+		<div class={['name', { marked }]} id={modelAnchor(id)} tabindex="-1">
 			<strong>{name}</strong>
 			<span class="muted small">{m.settings.size(size)}</span>
 			{#if usability}

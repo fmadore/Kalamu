@@ -161,7 +161,7 @@
 		{/if}
 	</div>
 {:else if edit.mode === 'adjusting' && edit.box}
-	{@const b = turnBox(edit.box, rotation)}
+	{const b = $derived(turnBox(edit.box, rotation))}
 	<!-- An application: its arrow keys move the box, not a screen reader's reading cursor. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 	<div

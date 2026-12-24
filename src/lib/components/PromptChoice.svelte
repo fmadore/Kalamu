@@ -49,7 +49,7 @@
 	{#if cards && presets.length > 0}
 		<div class="cards" role="radiogroup" aria-labelledby={labelledby} aria-label={label}>
 			{#each presets as p (p.id)}
-				<label class="card" class:selected={p.id === value}>
+				<label class={['card', { selected: p.id === value }]}>
 					<input
 						type="radio"
 						{name}
@@ -88,7 +88,7 @@
 		</p>
 	{/if}
 	{#if chosen && linked}
-		{@const id = chosen.id}
+		{const id = $derived(chosen.id)}
 		<p class="open">
 			<button class="link" onclick={() => go({ name: 'prompts', presetId: id })}>
 				{m.newJob.promptStep.open}

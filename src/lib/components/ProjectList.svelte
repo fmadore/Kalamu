@@ -117,7 +117,7 @@
 		</div>
 	{/if}
 	{#if opened}
-		{@const project = opened}
+		{const project = $derived(opened)}
 		<div class="card opened" role="status">
 			<p>{m.projectFile.opened(project.name, project.documents, project.jobs)}</p>
 			{#if !project.with_originals}<p class="muted">{m.projectFile.openedWithout}</p>{/if}

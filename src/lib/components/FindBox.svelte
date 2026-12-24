@@ -123,8 +123,7 @@
 		     button does not focus it, sending focusout with relatedTarget === null) from closing
 		     the list before the button's click fires. -->
 		<div
-			class="list"
-			class:clip={clipX}
+			class={['list', { clip: clipX }]}
 			id={listId}
 			bind:this={list}
 			role="group"

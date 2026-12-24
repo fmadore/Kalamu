@@ -90,13 +90,13 @@
 />
 
 {#if drag.dragging}
-	{@const held = drag.dragging}
+	{const held = $derived(drag.dragging)}
 	<div class="drag-ghost" style:left="{held.x + 12}px" style:top="{held.y + 8}px">
 		<Icon name={held.job.task} size={14} /><span class="ellipsis">{held.job.name}</span>
 	</div>
 {/if}
 
-<nav class="side" class:collapsed aria-label={m.shell.jobs}>
+<nav class={['side', { collapsed }]} aria-label={m.shell.jobs}>
 	<div class="brand">
 		{#if !collapsed}
 			<!-- The app icon's small drawing (src-tauri/icons/small.svg): a handwritten sheet
@@ -131,8 +131,7 @@
 	</div>
 
 	<button
-		class="new"
-		class:current={app.view.name === 'new'}
+		class={['new', { current: app.view.name === 'new' }]}
 		aria-current={app.view.name === 'new' ? 'page' : undefined}
 		aria-label={collapsed ? m.nav.newJob : undefined}
 		title={collapsed ? `${m.nav.newJob} (${shortcut(m.shell.newJobShortcut)})` : undefined}
@@ -148,8 +147,7 @@
 	<div class="nav-group">
 		<div class="tool-row">
 			<button
-				class="tool projects"
-				class:current={app.view.name === 'projects' && !openProject}
+				class={['tool projects', { current: app.view.name === 'projects' && !openProject }]}
 				aria-current={app.view.name === 'projects' && !openProject ? 'page' : undefined}
 				aria-label={collapsed ? m.nav.projects : undefined}
 				title={collapsed ? m.nav.projects : undefined}
@@ -166,7 +164,7 @@
 					aria-controls="project-list"
 					onclick={() => (showProjects = !showProjects)}
 				>
-					<span class="turn" class:open={showProjects}><Icon name="chevron" size={14} /></span>
+					<span class={['turn', { open: showProjects }]}><Icon name="chevron" size={14} /></span>
 				</button>
 			{/if}
 		</div>
@@ -175,8 +173,7 @@
 		{/if}
 	</div>
 	<button
-		class="tool workflows"
-		class:current={app.view.name === 'workflows'}
+		class={['tool workflows', { current: app.view.name === 'workflows' }]}
 		aria-current={app.view.name === 'workflows' ? 'page' : undefined}
 		aria-label={collapsed ? m.nav.workflows : undefined}
 		title={collapsed ? m.nav.workflows : undefined}
@@ -187,8 +184,7 @@
 	<!-- Permanently reachable in the expanded sidebar without scrolling the job list, and in the
 	     folded rail where the list is hidden. -->
 	<button
-		class="tool"
-		class:current={allJobsOpen}
+		class={['tool', { current: allJobsOpen }]}
 		aria-current={allJobsOpen ? 'page' : undefined}
 		aria-label={collapsed ? m.allJobs.title : undefined}
 		title={collapsed ? m.allJobs.title : undefined}
@@ -211,8 +207,7 @@
 		<div class="foot">
 			<button
 				bind:this={firstTool}
-				class="tool"
-				class:current={app.view.name === 'prompts'}
+				class={['tool', { current: app.view.name === 'prompts' }]}
 				aria-current={app.view.name === 'prompts' ? 'page' : undefined}
 				aria-label={collapsed ? m.nav.prompts : undefined}
 				title={collapsed ? m.nav.prompts : undefined}
@@ -221,8 +216,7 @@
 				<Icon name="prompts" size={16} />{#if !collapsed}{m.nav.prompts}{/if}
 			</button>
 			<button
-				class="tool"
-				class:current={app.view.name === 'settings'}
+				class={['tool', { current: app.view.name === 'settings' }]}
 				aria-current={app.view.name === 'settings' ? 'page' : undefined}
 				aria-label={collapsed ? m.nav.settings : undefined}
 				title="{m.nav.settings} ({shortcut(m.shell.settingsShortcut)})"
@@ -232,8 +226,7 @@
 			</button>
 			<button
 				bind:this={lastTool}
-				class="tool"
-				class:current={app.view.name === 'glossary'}
+				class={['tool', { current: app.view.name === 'glossary' }]}
 				aria-current={app.view.name === 'glossary' ? 'page' : undefined}
 				aria-label={collapsed ? m.nav.glossary : undefined}
 				title={collapsed ? m.nav.glossary : undefined}

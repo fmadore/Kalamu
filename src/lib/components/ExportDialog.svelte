@@ -255,7 +255,7 @@
 				</thead>
 				<tbody>
 					{#each draft.columns as column, i (i)}
-						<tr class:faulty={i === faulty}>
+						<tr class={{ faulty: i === faulty }}>
 							<td class="mono">{i + 1}</td>
 							<td>
 								<input

@@ -243,15 +243,19 @@
 						{/if}
 					</button>
 					{#if task.suggested}
-						{@const specs = suggestedSpecs(task.suggested)}
+						{const specs = $derived(suggestedSpecs(task.suggested))}
 						<div class="suggested">
 							<div class="suggested-head">
 								<span class="muted small">{m.offlineIndex.suggested}{m.common.colon}</span>
 								<strong class="small">{task.suggested.name}</strong>
 								<span
-									class="chip"
-									class:ok={task.suggested.state === 'installed'}
-									class:warn={task.suggested.state === 'interrupted'}
+									class={[
+										'chip',
+										{
+											ok: task.suggested.state === 'installed',
+											warn: task.suggested.state === 'interrupted'
+										}
+									]}
 								>
 									{statusLabel(task.suggested)}
 								</span>

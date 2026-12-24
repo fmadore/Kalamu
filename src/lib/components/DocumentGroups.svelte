@@ -33,7 +33,7 @@
 	{:else}
 		<div class="memberships">
 			{#each project.collections as c (c.collection.id)}
-				{@const member = collections.includes(c.collection.id)}
+				{const member = $derived(collections.includes(c.collection.id))}
 				<label class="member">
 					<input
 						type="checkbox"

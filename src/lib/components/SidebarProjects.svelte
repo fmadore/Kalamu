@@ -15,17 +15,17 @@
 </script>
 
 <ul
-	class="projects-list"
-	class:dropping={drag.dragging !== null}
+	class={['projects-list', { dropping: drag.dragging !== null }]}
 	id="project-list"
 	aria-label={m.nav.projects}
 >
 	{#each projects as p (p.project.id)}
 		<li>
 			<button
-				class="project"
-				class:current={openProject === p.project.id}
-				class:drop={drag.dropOn === p.project.id}
+				class={[
+					'project',
+					{ current: openProject === p.project.id, drop: drag.dropOn === p.project.id }
+				]}
 				aria-current={openProject === p.project.id ? 'page' : undefined}
 				data-project={p.project.id}
 				onclick={() => go({ name: 'projects', projectId: p.project.id })}

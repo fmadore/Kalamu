@@ -28,9 +28,9 @@
 <section class="reading-bar" aria-label={m.projects.document.readingRegion}>
 	<div class="reading-summary">
 		{#if reading.kind === 'direct'}
-			{@const target = reading.result}
-			{@const model = modelIdentity(target)}
-			{@const progress = directProgress(target, reading.basis, m)}
+			{const target = $derived(reading.result)}
+			{const model = $derived(modelIdentity(target))}
+			{const progress = $derived(directProgress(target, reading.basis, m))}
 			<div class="reading-identity">
 				{#if reading.basis === 'preferred'}
 					<span class="chip preferred">
@@ -90,7 +90,7 @@
 	{#if reading.kind !== 'none'}
 		<div class="reading-actions">
 			{#if reading.kind === 'direct'}
-				{@const target = reading.result}
+				{const target = $derived(reading.result)}
 				<button
 					type="button"
 					class="btn sm"
@@ -108,7 +108,7 @@
 					</button>
 				{/if}
 			{:else if reading.kind === 'ambiguous'}
-				{@const choices = reading.choices}
+				{const choices = $derived(reading.choices)}
 				<ProjectActionMenu
 					label={m.projects.document.chooseReading}
 					menuLabel={m.projects.document.chooseReadingLabel}

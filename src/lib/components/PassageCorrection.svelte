@@ -139,7 +139,7 @@
 <svelte:window onkeydown={onKey} oncontextmenu={onContextMenu} />
 
 {#if menu}
-	{@const open = menu}
+	{const open = $derived(menu)}
 	<PassageMenu
 		text={base.slice(open.chosen.start, open.chosen.end)}
 		x={open.x}

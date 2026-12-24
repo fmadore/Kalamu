@@ -108,8 +108,7 @@
 	<div class="actions">
 		<button class="btn ghost" onclick={onclose} disabled={busy}>{t.close}</button>
 		<button
-			class="btn"
-			class:primary={!search || search.found.length === 0}
+			class={['btn', { primary: !search || search.found.length === 0 }]}
 			onclick={choose}
 			disabled={busy}
 		>

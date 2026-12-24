@@ -81,7 +81,7 @@
 		{#if separate}
 			<div class="each">
 				{#each takers as i (i)}
-					{@const d = drafts[i]}
+					{const d = $derived(drafts[i])}
 					<div class="setup">
 						<p class="witness">
 							<i class="siglum">{siglum(i)}</i>

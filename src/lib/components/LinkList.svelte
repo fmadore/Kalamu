@@ -85,11 +85,11 @@
 	{#if links.length > 0}
 		<ul class="files">
 			{#each links as link, i (link.path)}
-				{@const name = link.source?.title ?? short(link.source?.path ?? link.path)}
-				<li class:failed={!!link.error}>
+				{const name = $derived(link.source?.title ?? short(link.source?.path ?? link.path))}
+				<li class={{ failed: !!link.error }}>
 					<div class="file">
 						<span class="video">
-							<span class="file-name" class:mono={!link.source?.title}>{name}</span>
+							<span class={['file-name', { mono: !link.source?.title }]}>{name}</span>
 							{#if link.source?.title}
 								<span class="address mono">{short(link.source.path)}</span>
 							{/if}

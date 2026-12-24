@@ -13,8 +13,8 @@
 {#snippet fieldGrid(group: typeof ARCHIVAL_FIELDS)}
 	<div class="fields">
 		{#each group as field (field)}
-			{@const hint = inherited[field]}
-			<label class="field" class:long={LONG.includes(field)}>
+			{const hint = $derived(inherited[field])}
+			<label class={['field', { long: LONG.includes(field) }]}>
 				<span>{m.projects.describe.fields[field]}</span>
 				{#if LONG.includes(field)}
 					<textarea

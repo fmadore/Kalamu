@@ -132,8 +132,8 @@
 		</label>
 	{/if}
 	{#if setup && shown?.corrected_fields}
-		{@const target = setup}
-		{@const view = shown}
+		{const target = $derived(setup)}
+		{const view = $derived(shown)}
 		<button
 			class="btn"
 			onclick={() =>
@@ -244,8 +244,8 @@
 							<tr data-row={r}>
 								<td class="n mono">{r + 1}</td>
 								{#each columns as column (column.key)}
-									{@const value = cellText(row, column.key)}
-									{@const inferred = row.find((a) => a.key === column.key)?.inferred}
+									{const value = $derived(cellText(row, column.key))}
+									{const inferred = $derived(row.find((a) => a.key === column.key)?.inferred)}
 									<td>
 										{#if column.kind.type === 'choice'}
 											<select

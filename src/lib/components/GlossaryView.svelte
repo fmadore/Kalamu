@@ -77,8 +77,8 @@
 		{/if}
 		<dl class="entries">
 			{#each shown as t (t)}
-				{@const entry = m.glossary.terms[t]}
-				<div class="entry" id={anchor(t)} tabindex="-1" class:marked={marked === t}>
+				{const entry = $derived(m.glossary.terms[t])}
+				<div class={['entry', { marked: marked === t }]} id={anchor(t)} tabindex="-1">
 					<dt>{entry.word}</dt>
 					<dd>
 						<p>{entry.text}</p>
@@ -103,17 +103,16 @@
 	</section>
 
 	<section
-		class="card block"
+		class={['card block', { marked: marked === 'formats' }]}
 		aria-labelledby="glossary-formats"
 		id={anchor('formats')}
 		tabindex="-1"
-		class:marked={marked === 'formats'}
 	>
 		<h2 id="glossary-formats">{m.glossary.formatsTitle}</h2>
 		<dl class="entries">
 			{#each FORMATS as f (f)}
 				<div class="entry">
-					<dt class:mono={f === 'provenance'}>
+					<dt class={{ mono: f === 'provenance' }}>
 						{f === 'provenance' ? 'provenance.json' : m.format[f]}
 					</dt>
 					<dd><p>{m.glossary.formats[f]}</p></dd>
@@ -123,11 +122,10 @@
 	</section>
 
 	<section
-		class="card block"
+		class={['card block', { marked: marked === 'keyboard' }]}
 		aria-labelledby="glossary-keys"
 		id={anchor('keyboard')}
 		tabindex="-1"
-		class:marked={marked === 'keyboard'}
 	>
 		<h2 id="glossary-keys">{m.glossary.keysTitle}</h2>
 		<p class="muted keys-lede">{m.glossary.keysLede}</p>

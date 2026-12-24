@@ -67,7 +67,7 @@
 			<dt>{m.scores.title}<TermLink term="errorRates" /></dt>
 			<dd class="scores">
 				{#each totals as total, i (i)}
-					{@const notes = scores ? scoreNotes(scores.total[i], job.task, m) : []}
+					{const notes = $derived(scores ? scoreNotes(scores.total[i], job.task, m) : [])}
 					{#if total || notes.length > 0}
 						<span>
 							{#if job.setups.length > 1}<i class="siglum">{siglum(i)}</i>{/if}<span>

@@ -150,7 +150,7 @@
 	{#if busy}<p class="muted" role="status">{t.checking}</p>{/if}
 
 	{#if report}
-		<section class:stale={busy} aria-label={draft ? t.of(draft) : t.one}>
+		<section class={{ stale: busy }} aria-label={draft ? t.of(draft) : t.one}>
 			{#if draft}
 				<h3>{t.of(draft)}</h3>
 				{#if report.quotations.length === 0}

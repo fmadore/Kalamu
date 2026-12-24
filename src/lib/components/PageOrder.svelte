@@ -198,16 +198,20 @@
 		{#if doc}
 			<ol class="pages" aria-labelledby="order-title">
 				{#each pages as page, i (page.id)}
-					{@const notes = noteTexts(
-						doc.notes.find((n) => n.page_id === page.id),
-						m
+					{const notes = $derived(
+						noteTexts(
+							doc.notes.find((n) => n.page_id === page.id),
+							m
+						)
 					)}
 					<li
 						data-place={i}
-						class:dragging={dragged === i}
-						class:over={over === i && dragged !== null && dragged > i}
-						class:under={over === i && dragged !== null && dragged < i}
-						class:noted={notes.length > 0}
+						class={{
+							dragging: dragged === i,
+							over: over === i && dragged !== null && dragged > i,
+							under: over === i && dragged !== null && dragged < i,
+							noted: notes.length > 0
+						}}
 						onpointerdown={(e) => grab(e, i)}
 						onpointermove={carry}
 						onpointerup={drop}

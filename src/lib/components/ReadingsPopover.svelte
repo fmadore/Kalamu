@@ -165,8 +165,7 @@
 	     under them; its grip does the same from the keyboard. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class="head"
-		class:dragging={drag !== null}
+		class={['head', { dragging: drag !== null }]}
 		onpointerdown={startDrag}
 		onpointermove={onDrag}
 		onpointerup={endDrag}
@@ -188,11 +187,7 @@
 	</div>
 	<ul class="options">
 		<li class="option">
-			<span
-				class="option-text in-text"
-				class:own-direction={!!entry.lemma}
-				class:none={!entry.lemma}
-			>
+			<span class={['option-text in-text', { 'own-direction': !!entry.lemma, none: !entry.lemma }]}>
 				{entry.lemma || m.review.noText}
 			</span>
 			<span class="option-who mono">{inUse}</span>
@@ -201,7 +196,7 @@
 		{#each entry.readings as r (r.siglum)}
 			<li>
 				<button class="option pick" onclick={() => onuse(r.text)}>
-					<span class="option-text" class:own-direction={!!r.text} class:none={!r.text}>
+					<span class={['option-text', { 'own-direction': !!r.text, none: !r.text }]}>
 						{r.text || m.review.noText}
 					</span>
 					<span class="option-who mono">{witnessName(r.siglum)}</span>

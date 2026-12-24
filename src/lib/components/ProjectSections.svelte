@@ -32,8 +32,7 @@
 
 <nav class="sections" aria-label={m.projects.collections}>
 	<button
-		class="section"
-		class:current={pane === 'documents' && !collectionId}
+		class={['section', { current: pane === 'documents' && !collectionId }]}
 		aria-current={pane === 'documents' && !collectionId ? 'page' : undefined}
 		onclick={() => onshow()}
 	>
@@ -44,8 +43,7 @@
 	<h2 class="group-head">{m.projects.collections}</h2>
 	{#each view.collections as c (c.collection.id)}
 		<button
-			class="section"
-			class:current={pane === 'documents' && collectionId === c.collection.id}
+			class={['section', { current: pane === 'documents' && collectionId === c.collection.id }]}
 			aria-current={pane === 'documents' && collectionId === c.collection.id ? 'page' : undefined}
 			onclick={() => onshow(c.collection.id)}
 		>
@@ -71,56 +69,49 @@
 	{/if}
 
 	<button
-		class="section search"
-		class:current={pane === 'search'}
+		class={['section search', { current: pane === 'search' }]}
 		aria-current={pane === 'search' ? 'page' : undefined}
 		onclick={() => onpane('search')}
 	>
 		<Icon name="search" size={14} /><span class="grow">{m.search.title}</span>
 	</button>
 	<button
-		class="section"
-		class:current={pane === 'timeline'}
+		class={['section', { current: pane === 'timeline' }]}
 		aria-current={pane === 'timeline' ? 'page' : undefined}
 		onclick={() => onpane('timeline')}
 	>
 		<Icon name="timeline" size={14} /><span class="grow">{m.timeline.title}</span>
 	</button>
 	<button
-		class="section"
-		class:current={pane === 'map'}
+		class={['section', { current: pane === 'map' }]}
 		aria-current={pane === 'map' ? 'page' : undefined}
 		onclick={() => onpane('map')}
 	>
 		<Icon name="map" size={14} /><span class="grow">{m.meaning.map.title}</span>
 	</button>
 	<button
-		class="section"
-		class:current={pane === 'queue'}
+		class={['section', { current: pane === 'queue' }]}
 		aria-current={pane === 'queue' ? 'page' : undefined}
 		onclick={() => onpane('queue')}
 	>
 		<Icon name="flag" size={14} /><span class="grow">{m.queue.title}</span>
 	</button>
 	<button
-		class="section"
-		class:current={pane === 'dictionary'}
+		class={['section', { current: pane === 'dictionary' }]}
 		aria-current={pane === 'dictionary' ? 'page' : undefined}
 		onclick={() => onpane('dictionary')}
 	>
 		<Icon name="glossary" size={14} /><span class="grow">{m.dictionary.title}</span>
 	</button>
 	<button
-		class="section"
-		class:current={pane === 'themes'}
+		class={['section', { current: pane === 'themes' }]}
 		aria-current={pane === 'themes' ? 'page' : undefined}
 		onclick={() => onpane('themes')}
 	>
 		<Icon name="analysis" size={14} /><span class="grow">{m.themes.tab}</span>
 	</button>
 	<button
-		class="section activity"
-		class:current={pane === 'activity'}
+		class={['section activity', { current: pane === 'activity' }]}
 		aria-current={pane === 'activity' ? 'page' : undefined}
 		onclick={() => onpane('activity')}
 	>

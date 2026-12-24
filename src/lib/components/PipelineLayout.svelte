@@ -30,7 +30,7 @@
 </script>
 
 {#if kind === 'toc'}
-	{@const columns = fieldNames.slice(0, 1)}
+	{const columns = $derived(fieldNames.slice(0, 1))}
 	<table class="table toc">
 		<thead>
 			<tr>
@@ -52,7 +52,7 @@
 {:else if kind === 'fields'}
 	<!-- One document's answers, under its name: one row of the table to come. -->
 	<div class="card">
-		<p class="card-head" class:mono={sources.length > 0}>{rows[0]}</p>
+		<p class={['card-head', { mono: sources.length > 0 }]}>{rows[0]}</p>
 		<dl>
 			{#each fieldNames.slice(0, 3) as name, j (j)}
 				<div class="field">
@@ -71,7 +71,7 @@
 		</dl>
 	</div>
 {:else if kind === 'table'}
-	{@const columns = fieldNames.slice(0, 3)}
+	{const columns = $derived(fieldNames.slice(0, 3))}
 	<table class="table" style="--cols: {columns.length}">
 		<thead>
 			<tr>
@@ -82,7 +82,7 @@
 		<tbody>
 			{#each rows as name, r (r)}
 				<tr class="grow-row" style="--j: {r}">
-					<td class:mono={sources.length > 0}>{name}</td>
+					<td class={{ mono: sources.length > 0 }}>{name}</td>
 					{#each columns as _, j (j)}
 						<td>
 							{#if j === 0}<span class="value"></span>
@@ -103,7 +103,7 @@
 	</table>
 {:else if kind === 'rows'}
 	<!-- Records: a row per entry, under the page it is on, its columns filled in. -->
-	{@const columns = fieldNames.slice(0, 2)}
+	{const columns = $derived(fieldNames.slice(0, 2))}
 	<table class="table rows">
 		<thead>
 			<tr>

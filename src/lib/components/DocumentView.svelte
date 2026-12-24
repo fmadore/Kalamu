@@ -194,7 +194,7 @@
 {#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
 
 {#if detail && project}
-	{@const doc = detail.document}
+	{const doc = $derived(detail.document)}
 	<DocumentReading
 		results={detail.results}
 		missing={detail.missing}

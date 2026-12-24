@@ -201,8 +201,8 @@
 
 		<ol class="list">
 			{#each units as { unit, pages, shared }, i (unit.id)}
-				{@const next = units[i + 1]?.unit}
-				<li class:here={isHere(unit)}>
+				{const next = $derived(units[i + 1]?.unit)}
+				<li class={{ here: isHere(unit) }}>
 					{#if editing?.id === unit.id}
 						{@render editor()}
 					{:else}

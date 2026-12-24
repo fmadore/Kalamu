@@ -131,7 +131,7 @@
 				<dd>{t.files(found.measured.check)}</dd>
 			</dl>
 			{#if found.suggested}
-				{@const s = found.suggested}
+				{const s = $derived(found.suggested)}
 				<div class="suggested">
 					<p>
 						{t.suggested(

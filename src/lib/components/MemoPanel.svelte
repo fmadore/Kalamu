@@ -118,7 +118,7 @@
 	}
 </script>
 
-<section class="card block" class:compact aria-label={m.memos.title}>
+<section class={['card block', { compact }]} aria-label={m.memos.title}>
 	<div class="head">
 		<h2>{m.memos.title}</h2>
 		<div class="tools">

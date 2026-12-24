@@ -273,7 +273,7 @@
 				</thead>
 				<tbody>
 					{#each filteredThemes as row (row.name)}
-						<tr class:selected={selectedTheme?.name === row.name}>
+						<tr class={{ selected: selectedTheme?.name === row.name }}>
 							<th scope="row">
 								<button
 									type="button"
@@ -288,13 +288,15 @@
 								{row.document_count} · {t.quotesColumn(row.quotation_count)}
 							</td>
 							{#each matrix.documents as doc (doc.id)}
-								{@const cell = row.cells[doc.id]}
+								{const cell = $derived(row.cells[doc.id])}
 								<td class="cell">
 									{#if cell}
 										<button
 											type="button"
-											class="cell-btn"
-											class:active={selectedTheme?.name === row.name && selectedDocId === doc.id}
+											class={[
+												'cell-btn',
+												{ active: selectedTheme?.name === row.name && selectedDocId === doc.id }
+											]}
 											onclick={() => openCell(row, doc.id)}
 										>
 											<strong class="num">{cell.count}</strong>
@@ -364,8 +366,8 @@
 
 			<ul class="quote-list">
 				{#each visibleQuotations as qt, qi (`${qt.document_id}-${qt.anchor.start}-${qi}`)}
-					{@const meta = quoteMeta(qt)}
-					{@const qKey = `${qt.job_id}:${qt.source_id}:${qt.anchor.start}`}
+					{const meta = $derived(quoteMeta(qt))}
+					{const qKey = $derived(`${qt.job_id}:${qt.source_id}:${qt.anchor.start}`)}
 					<li class="quote-item">
 						<div class="quote-meta">
 							<strong dir="auto">{qt.document_name}</strong>

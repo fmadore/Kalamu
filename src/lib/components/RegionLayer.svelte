@@ -246,15 +246,19 @@
 		inert={edit.mode === 'adjusting'}
 	>
 		{#each drawn as i (`${items[i].list}:${items[i].index}`)}
-			{@const it = items[i]}
-			{@const b = boxes[i]}
+			{const it = $derived(items[i])}
+			{const b = $derived(boxes[i])}
 			<button
 				data-i={i}
 				type="button"
-				class="region"
-				class:estimated={it.region.origin === 'estimated'}
-				class:own={it.region.origin === 'manual'}
-				class:chosen={i === chosenHere}
+				class={[
+					'region',
+					{
+						estimated: it.region.origin === 'estimated',
+						own: it.region.origin === 'manual',
+						chosen: i === chosenHere
+					}
+				]}
 				style:left={pct(b.x)}
 				style:top={pct(b.y)}
 				style:width={pct(b.width)}
@@ -271,7 +275,7 @@
 			></button>
 		{/each}
 		{#if chosenElsewhere}
-			{@const b = chosenElsewhere}
+			{const b = $derived(chosenElsewhere)}
 			<span
 				class="region chosen still"
 				aria-hidden="true"

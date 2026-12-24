@@ -127,9 +127,7 @@
 			<button
 				type="button"
 				role="menuitem"
-				class="item"
-				class:danger={item.danger}
-				class:no-icon={hasIcons && !item.icon}
+				class={['item', { danger: item.danger, 'no-icon': hasIcons && !item.icon }]}
 				disabled={item.disabled}
 				aria-disabled={item.disabled ? undefined : item.ariaDisabled}
 				aria-describedby={item.describedBy}

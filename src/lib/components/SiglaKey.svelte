@@ -29,7 +29,7 @@
 <section class="key" aria-labelledby="sigla-head">
 	<h2 id="sigla-head">{m.review.models}</h2>
 	{#each setups as s, i (s.id)}
-		{@const v = viewOf(s)}
+		{const v = $derived(viewOf(s))}
 		<div class="witness">
 			<i class="siglum">{siglum(i)}</i>
 			<span class="name mono">{s.label}</span>

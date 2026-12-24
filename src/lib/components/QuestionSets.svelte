@@ -183,8 +183,7 @@
 				{#each sets as s (s.id)}
 					<li>
 						<button
-							class="item"
-							class:active={s.id === selectedId}
+							class={['item', { active: s.id === selectedId }]}
 							aria-current={s.id === selectedId ? 'true' : undefined}
 							onclick={() => leaveThen(() => open(s.id))}
 						>
@@ -198,9 +197,9 @@
 	</section>
 
 	{#if draft}
-		{@const nameProblem = problemAt(shown, 'name')}
-		{@const listProblem = problemAt(shown, 'questions')}
-		{@const setProblem = problemAt(shown, 'set')}
+		{const nameProblem = $derived(problemAt(shown, 'name'))}
+		{const listProblem = $derived(problemAt(shown, 'questions'))}
+		{const setProblem = $derived(problemAt(shown, 'set'))}
 		<section class="editor card" aria-label={draft.name || q.newSet}>
 			<div class="field">
 				<label class="label" for="questions-name">{q.name}</label>

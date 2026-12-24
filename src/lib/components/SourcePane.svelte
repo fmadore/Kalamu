@@ -327,8 +327,7 @@
 {#snippet drawnOver()}{@render overlay?.(zoom, rotation)}{/snippet}
 
 <section
-	class="pane source"
-	class:stage={kind === 'scan'}
+	class={['pane source', { stage: kind === 'scan' }]}
 	aria-label={m.review.source}
 	style:--bar-height={barHeight ? `${barHeight}px` : undefined}
 >
@@ -373,9 +372,7 @@
 		<!-- A tab stop of its own, so the keyboard can move the page as the pointer drags it. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
-			class="desk scan"
-			class:movable={zoom > 1}
-			class:grabbing
+			class={['desk scan', { movable: zoom > 1, grabbing }]}
 			bind:this={desk}
 			role="group"
 			tabindex="0"
@@ -410,7 +407,7 @@
 						{text.slice(span.start, span.end)}
 					</mark>{text.slice(
 						span.end
-					)}{:else}{#each findTerm(text, find) as part, k (k)}{#if part.hit}<mark class:found>
+					)}{:else}{#each findTerm(text, find) as part, k (k)}{#if part.hit}<mark class={{ found }}>
 								{part.text}
 							</mark>{:else}{part.text}{/if}{/each}{/if}
 			{/if}

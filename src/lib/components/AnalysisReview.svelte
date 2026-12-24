@@ -256,7 +256,7 @@
 
 {#snippet actions()}
 	{#if lead && setups[0] && lead.status !== 'failed' && !editing}
-		{@const first = setups[0]}
+		{const first = $derived(setups[0])}
 		<button class="btn" title={m.review.edit} onclick={() => startEditing(first)}>
 			<Icon name="edit" size={14} /><span class="label">{m.review.edit}</span>
 		</button>
@@ -294,7 +294,7 @@
 	     that closed, and never show. -->
 	{#key names.menu}
 		{#if names.menu}
-			{@const at = names.menu}
+			{const at = $derived(names.menu)}
 			<ItemMenu
 				value={at.value}
 				renamable={at.renamable}
@@ -353,9 +353,9 @@
 		{foot}
 	>
 		{#if editing && editedSetup}
-			{@const target = editedSetup}
-			{@const draft = editing.draft}
-			{@const kept = viewOf(target)}
+			{const target = $derived(editedSetup)}
+			{const draft = $derived(editing.draft)}
+			{const kept = $derived(viewOf(target))}
 			<CorrectionEditor
 				label={target.label}
 				siglum={comparing ? siglum(setups.indexOf(target)) : null}
@@ -386,8 +386,8 @@
 			{/if}
 			{#if shown.length === 0}<p class="muted">{m.review.noAnswerFound}</p>{/if}
 			{#each shown as f (f.key)}
-				{@const readings = collate(f.key, witnesses)}
-				<div class="answer" data-field={f.key} class:opened={opening?.field === f.key}>
+				{const readings = $derived(collate(f.key, witnesses))}
+				<div class={['answer', { opened: opening?.field === f.key }]} data-field={f.key}>
 					<h2>{f.label}</h2>
 					{#if f.kind.type === 'cited'}
 						<CitedAnswer
@@ -419,9 +419,10 @@
 					{:else if readings.length > 0 && f.kind.type !== 'cited'}
 						{#each readings as r (r.value)}
 							<p
-								class="own-direction"
-								class:prose={f.kind.type === 'text'}
-								class:choice={f.kind.type === 'choice'}
+								class={[
+									'own-direction',
+									{ prose: f.kind.type === 'text', choice: f.kind.type === 'choice' }
+								]}
 							>
 								{#if comparing}<i class="siglum">{r.sigla.join(' ')}</i>{/if}
 								{f.kind.type === 'choice' ? choiceLabel(f, r.value) : r.value}
@@ -430,7 +431,7 @@
 					{/if}
 					{#if f.reason}
 						{#each witnesses as w (w.siglum)}
-							{@const reason = w.answers.find((a) => a.key === f.key)?.reason}
+							{const reason = $derived(w.answers.find((a) => a.key === f.key)?.reason)}
 							{#if reason}
 								<p class="reason own-direction">
 									{#if comparing}<i class="siglum">{w.siglum}</i>{/if}

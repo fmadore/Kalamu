@@ -66,7 +66,7 @@
 	{/if}
 	<!-- One set-up lays its fields in a row; two or more stand side by side, one column per
 	     witness, so the set-ups read across like the sigla key in the review. -->
-	<div class="setups" class:compare={drafts.length > 1}>
+	<div class={['setups', { compare: drafts.length > 1 }]}>
 		{#each drafts as _, i (i)}
 			<SetupCard
 				bind:draft={drafts[i]}

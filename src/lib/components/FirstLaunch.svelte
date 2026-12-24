@@ -238,7 +238,7 @@
 			</h3>
 
 			{#if current.offlineTask}
-				{@const localIntent = intent as LocalIntent}
+				{const localIntent = $derived(intent as LocalIntent)}
 				{#if suggested}
 					<div class="route-model">
 						<span class="muted small">{m.offlineIndex.suggested}{m.common.colon}</span>

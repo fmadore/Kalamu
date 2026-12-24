@@ -255,15 +255,14 @@
 						{#if group.tier}<TierMark tier={group.tier} />{/if}{headingOf(group)}
 					</div>
 					{#each group.models as model (keyOf(model))}
-						{@const why = unavailable(model)}
-						{@const selected = chosen !== undefined && keyOf(model) === keyOf(chosen)}
-						{@const summary = why ?? summaryOf(model)}
+						{const why = $derived(unavailable(model))}
+						{const selected = $derived(chosen !== undefined && keyOf(model) === keyOf(chosen))}
+						{const summary = $derived(why ?? summaryOf(model))}
 						<!-- The keys are the search field's, above; the pointer leaves it the focus. -->
 						<!-- svelte-ignore a11y_click_events_have_key_events -->
 						<div
 							id={optionId(keyOf(model))}
-							class="option"
-							class:active={active === keyOf(model)}
+							class={['option', { active: active === keyOf(model) }]}
 							role="option"
 							tabindex="-1"
 							aria-selected={selected}

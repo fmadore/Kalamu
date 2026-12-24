@@ -42,8 +42,7 @@
 	<input type="text" dir="auto" bind:value aria-label={field.label} />
 {:else}
 	<textarea
-		class="own-direction"
-		class:short={field.kind.type === 'list'}
+		class={['own-direction', { short: field.kind.type === 'list' }]}
 		bind:value
 		aria-label={field.label}></textarea>
 	{#if field.kind.type === 'list'}<p class="hint">{m.review.onePerLine}</p>{/if}

@@ -189,7 +189,7 @@
 							</select>
 						</label>{/if}
 					{#if field.kind.type === 'list'}
-						{@const kind = field.kind}
+						{const kind = $derived(field.kind)}
 						<label class="field max">
 							<span>{m.fields.max}</span>
 							<input
@@ -237,7 +237,7 @@
 					<p class="muted small">{m.fields.citedNote}</p>
 				{/if}
 				{#if field.kind.type === 'choice' || field.kind.type === 'choices'}
-					{@const kind = field.kind}
+					{const kind = $derived(field.kind)}
 					<label class="field">
 						<span>{m.fields.values}</span>
 						<input

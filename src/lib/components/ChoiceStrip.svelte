@@ -14,7 +14,7 @@
 
 <div class="choices" style="--cols: {options.length}">
 	{#each options as option (option.value)}
-		<label class="choice" class:selected={value === option.value}>
+		<label class={['choice', { selected: value === option.value }]}>
 			<input type="radio" bind:group={value} value={option.value} />
 			<span>
 				<strong>

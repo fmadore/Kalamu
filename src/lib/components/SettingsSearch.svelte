@@ -166,8 +166,7 @@
 				<button
 					type="button"
 					id={optionId(i)}
-					class="option"
-					class:active={i === activeIndex}
+					class={['option', { active: i === activeIndex }]}
 					role="option"
 					tabindex="-1"
 					aria-selected={i === activeIndex}

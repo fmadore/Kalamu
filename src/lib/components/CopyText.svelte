@@ -50,7 +50,7 @@
 	}
 </script>
 
-<span class="copy" class:split={whole}>
+<span class={['copy', { split: whole }]}>
 	<button
 		class="btn icon"
 		aria-label={m.review.copyText}

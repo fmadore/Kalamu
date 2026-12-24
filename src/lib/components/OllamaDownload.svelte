@@ -150,7 +150,7 @@
 			</p>
 			<ul>
 				{#each suggested as { model: s, fits } (s.id)}
-					{@const end = ended[s.id]}
+					{const end = $derived(ended[s.id])}
 					<li class="model">
 						<div class="line">
 							<span class="mono id">{s.id}</span>

@@ -183,7 +183,7 @@
 	{:else if request.stage === 'waiting'}
 		<p class="waiting">{p.waiting(choice.modelName)}</p>
 	{:else if request.stage === 'answer' && request.answer}
-		{@const proposal = request.answer}
+		{const proposal = $derived(request.answer)}
 		{#if request.editing}
 			<label class="field">
 				<span>{p.editLabel}</span>

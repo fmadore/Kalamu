@@ -200,7 +200,7 @@
 			<!-- The text's own spaces and line breaks are shown as they are (pre-wrap): nothing of
 			     the template may stand between its pieces, so Prettier leaves these lines alone. -->
 			<!-- prettier-ignore -->
-			<div class="copy" dir="auto" aria-busy={action.busy}>{#each copy.pieces as piece, i (i)}{#if piece.kind === 'text'}{piece.text}{:else if piece.kind === 'part'}<mark>{piece.written}</mark>{:else}<button class="name" class:kept={piece.kept} aria-pressed={piece.kept} aria-label={piece.kept ? m.pseudonyms.replaceAgain(piece.written, piece.replacement) : m.pseudonyms.leaveAsWritten(piece.written, piece.replacement)} title={piece.kept ? piece.replacement : piece.written} disabled={action.busy} onclick={() => flip(piece)}>{piece.kept ? piece.written : piece.replacement}</button>{/if}{/each}</div>
+			<div class="copy" dir="auto" aria-busy={action.busy}>{#each copy.pieces as piece, i (i)}{#if piece.kind === 'text'}{piece.text}{:else if piece.kind === 'part'}<mark>{piece.written}</mark>{:else}<button class={['name', { kept: piece.kept }]} aria-pressed={piece.kept} aria-label={piece.kept ? m.pseudonyms.replaceAgain(piece.written, piece.replacement) : m.pseudonyms.leaveAsWritten(piece.written, piece.replacement)} title={piece.kept ? piece.replacement : piece.written} disabled={action.busy} onclick={() => flip(piece)}>{piece.kept ? piece.written : piece.replacement}</button>{/if}{/each}</div>
 			<p class="muted small">{m.pseudonyms.voice}</p>
 			<div class="row">
 				<button class="btn primary sm" disabled={action.busy} onclick={exportCopy}>

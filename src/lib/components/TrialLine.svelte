@@ -96,14 +96,14 @@
 		<div>
 			<dt>{s.readsPages}</dt>
 			<dd>
-				<span class="chip" class:ok={does.reads_pages}>{does.reads_pages ? s.yes : s.no}</span>
+				<span class={['chip', { ok: does.reads_pages }]}>{does.reads_pages ? s.yes : s.no}</span>
 				<span class="muted">{does.reads_pages ? s.readsPagesYes : s.readsPagesNo}</span>
 			</dd>
 		</div>
 		<div>
 			<dt>{s.fillsForms}</dt>
 			<dd>
-				<span class="chip" class:ok={does.fills_forms}>{does.fills_forms ? s.yes : s.no}</span>
+				<span class={['chip', { ok: does.fills_forms }]}>{does.fills_forms ? s.yes : s.no}</span>
 				<span class="muted">{does.fills_forms ? s.fillsFormsYes : s.fillsFormsNo}</span>
 			</dd>
 		</div>
@@ -123,7 +123,7 @@
 	{#if state.stage === 'waiting'}
 		<p class="muted small">{s.waiting}</p>
 	{:else if state.stage === 'trying'}
-		{@const trial = state.trial}
+		{const trial = $derived(state.trial)}
 		<div class="trying">
 			<span class="pulse" aria-hidden="true"></span>
 			<p class="small">{s.trying}</p>

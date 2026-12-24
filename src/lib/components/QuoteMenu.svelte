@@ -103,7 +103,7 @@
 <svelte:window onkeydown={onKey} oncontextmenu={onContextMenu} />
 
 {#if menu}
-	{@const at = menu}
+	{const at = $derived(menu)}
 	<ContextMenu
 		bind:this={box}
 		x={at.x}

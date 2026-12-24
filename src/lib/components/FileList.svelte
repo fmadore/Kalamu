@@ -156,7 +156,7 @@
 			<!-- Both messages occupy one slot so the delayed photo check cannot move
 			     the page order list under the pointer during a drag. -->
 			<span class="hint file-status">
-				<span class:inactive={photos?.checking && !inspecting}>{m.newJob.dropHint}</span>
+				<span class={{ inactive: photos?.checking && !inspecting }}>{m.newJob.dropHint}</span>
 				<span class="inactive" aria-hidden="true">{m.warning.photos.checking}</span>
 				<span role="status">
 					{photos?.checking && !inspecting ? m.warning.photos.checking : ''}
@@ -195,14 +195,16 @@
 		<ul class="files" bind:this={list}>
 			{#each files as file, i (file.source?.id ?? file.path)}
 				<!-- Frozen text and an item's pages are named after their document, not the stored copy. -->
-				{@const fileName = file.source?.derived_from ? file.source.file_name : baseName(file.path)}
-				{@const warnings = shownWarnings(file)}
-				{@const prepared = preparedPageNumbers(file.source)}
-				{@const photoWarnings =
-					photos && file.source ? photos.warningsFor(file.source.id, present) : []}
+				{const fileName = $derived(
+					file.source?.derived_from ? file.source.file_name : baseName(file.path)
+				)}
+				{const warnings = $derived(shownWarnings(file))}
+				{const prepared = $derived(preparedPageNumbers(file.source))}
+				{const photoWarnings = $derived(
+					photos && file.source ? photos.warningsFor(file.source.id, present) : []
+				)}
 				<li
-					class:warned={warnings.length > 0 || photoWarnings.length > 0}
-					class:failed={!!file.error}
+					class={{ warned: warnings.length > 0 || photoWarnings.length > 0, failed: !!file.error }}
 					data-source={file.source?.id}
 				>
 					<div class="file">
@@ -219,7 +221,7 @@
 									</span>{/if}
 							</span>
 							{#if file.source && preparable(file.source)}
-								{@const id = file.source.id}
+								{const id = $derived(file.source.id)}
 								<button
 									class="btn sm prepare"
 									title={m.prepare.openHint}
@@ -273,7 +275,7 @@
 						</div>
 					{/each}
 					{#if photos && file.source}
-						{@const here = file.source.id}
+						{const here = $derived(file.source.id)}
 						{#each photoWarnings as w (w.kind + (w.kind === 'same_page' ? w.other : ''))}
 							<PhotoNotice
 								warning={w}
@@ -293,8 +295,8 @@
 		</ul>
 	{/if}
 	{#if preparingFile?.source}
-		{@const source = preparingFile.source}
-		{@const name = source.derived_from ? source.file_name : baseName(preparingFile.path)}
+		{const source = $derived(preparingFile.source)}
+		{const name = $derived(source.derived_from ? source.file_name : baseName(preparingFile.path))}
 		<PagePrepare
 			{source}
 			{name}

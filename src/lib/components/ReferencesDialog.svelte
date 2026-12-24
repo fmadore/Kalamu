@@ -118,8 +118,8 @@
 				<p class="muted">{t.matchesLede}</p>
 				<ul class="matches">
 					{#each read.matches as match (match.document.id)}
-						{@const can = fillable(match)}
-						<li class:still={!can}>
+						{const can = $derived(fillable(match))}
+						<li class={{ still: !can }}>
 							<label class="head">
 								<input
 									type="checkbox"

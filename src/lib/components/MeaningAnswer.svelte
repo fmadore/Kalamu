@@ -266,7 +266,7 @@
 			<h4>{t.passages}</h4>
 			<ol class="passages">
 				{#each answer.passages as p (p.number)}
-					{@const place = hitPlace(p.passage.hit, m)}
+					{const place = $derived(hitPlace(p.passage.hit, m))}
 					<li>
 						<button
 							class="passage"

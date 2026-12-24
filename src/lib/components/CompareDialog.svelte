@@ -304,7 +304,7 @@
 		{/if}
 		{#if estimate && offered}
 			{#each costNotes(job, draft, estimate, app.catalog!, m) as note, i (i)}
-				<p class:cost={i === 0}>{note}</p>
+				<p class={{ cost: i === 0 }}>{note}</p>
 			{/each}
 		{/if}
 	</div>

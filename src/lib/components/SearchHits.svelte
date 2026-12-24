@@ -56,7 +56,7 @@
 			.join(' · ');
 </script>
 
-<div class="summary" class:empty-state={view.matches === 0} aria-live="polite">
+<div class={['summary', { 'empty-state': view.matches === 0 }]} aria-live="polite">
 	<p class="summary-head num">
 		{view.matches === 0 ? m.search.none : m.search.matches(view.matches, view.documents_matched)}
 	</p>
@@ -119,8 +119,8 @@
 				</p>
 				<ol class="hits">
 					{#each r.hits as h (`${h.index}/${h.term}/${h.nth}`)}
-						{@const place = hitPlace(h, m)}
-						{@const origin = hitOrigin(h, m)}
+						{const place = $derived(hitPlace(h, m))}
+						{const origin = $derived(hitOrigin(h, m))}
 						<li>
 							<button
 								type="button"

@@ -120,7 +120,7 @@
 </script>
 
 {#if menu}
-	{@const at = menu}
+	{const at = $derived(menu)}
 	<JobMenu
 		job={at.job}
 		x={at.x}
@@ -132,7 +132,7 @@
 
 {#if jobs.length > 0}
 	{#if collapsed}
-		{@const job = jobs[0]}
+		{const job = $derived(jobs[0])}
 		<button
 			bind:this={buttons[job.id]}
 			class="tool resume-icon"
@@ -159,7 +159,7 @@
 						aria-controls="resume-list"
 						onclick={() => (showOthers = !showOthers)}
 					>
-						{m.shell.resumeOthers(others.length)}<span class="turn" class:open={showOthers}>
+						{m.shell.resumeOthers(others.length)}<span class={['turn', { open: showOthers }]}>
 							<Icon name="chevron" size={14} />
 						</span>
 					</button>
@@ -167,7 +167,7 @@
 			</div>
 			<ul id="resume-list" bind:this={list}>
 				{#each shown as job (job.id)}
-					<li class:menu-open={menu?.job.id === job.id}>
+					<li class={{ 'menu-open': menu?.job.id === job.id }}>
 						{#if rename.editing?.id === job.id}
 							<input
 								class="rename"
@@ -184,9 +184,8 @@
 						{:else}
 							<div class="row">
 								<button
-									class="job"
+									class={['job', { current: openJob === job.id }]}
 									data-job={job.id}
-									class:current={openJob === job.id}
 									aria-current={openJob === job.id ? 'page' : undefined}
 									onclick={() => go({ name: 'jobs', jobId: job.id })}
 									oncontextmenu={(e) => openMenu(e, job)}
@@ -231,8 +230,7 @@
 			     put in are read out at once in both webviews. A live region rather than an alert:
 			     the toast is the window's one alert. -->
 			<p
-				class="failure"
-				class:quiet={!failed}
+				class={['failure', { quiet: !failed }]}
 				id="resume-failure"
 				aria-live="assertive"
 				aria-atomic="true"

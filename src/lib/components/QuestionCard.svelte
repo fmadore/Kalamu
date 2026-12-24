@@ -122,7 +122,7 @@
 	</label>
 
 	{#if question.kind.type === 'yes_no'}
-		{@const yesNo = question.kind}
+		{const yesNo = $derived(question.kind)}
 		<div class="pair">
 			<label class="field">
 				<span>{q.yesMeans}</span>
@@ -151,19 +151,21 @@
 		</div>
 		<small class="muted" id="{id}-yes-no-hint">{q.yesNoHint}</small>
 	{:else}
-		{@const choice = question.kind.type === 'choice'}
-		{@const items = question.kind.type === 'choice' ? question.kind.options : question.kind.levels}
+		{const choice = $derived(question.kind.type === 'choice')}
+		{const items = $derived(
+			question.kind.type === 'choice' ? question.kind.options : question.kind.levels
+		)}
 		<fieldset class="items" aria-describedby="{id}-items-hint">
 			<legend class="label">{choice ? q.options : q.levels}</legend>
 			<small class="muted" id="{id}-items-hint">{choice ? q.optionsHint : q.levelsHint}</small>
 			<ol>
 				{#each items as _, i (i)}
-					{@const at = optionProblem(i)}
-					{@const name = choice ? q.optionName(i + 1) : q.level(i + 1)}
+					{const at = $derived(optionProblem(i))}
+					{const name = $derived(choice ? q.optionName(i + 1) : q.level(i + 1))}
 					<li>
-						<div class="item" class:choice>
+						<div class={['item', { choice }]}>
 							{#if question.kind.type === 'choice'}
-								{@const option = question.kind.options[i]}
+								{const option = $derived(question.kind.options[i])}
 								<input
 									id="{id}-option-{i}"
 									type="text"
@@ -182,7 +184,7 @@
 									oninput={ontyped}
 								/>
 							{:else if question.kind.type === 'scale'}
-								{@const levels = question.kind.levels}
+								{const levels = $derived(question.kind.levels)}
 								<input
 									id="{id}-option-{i}"
 									type="text"
