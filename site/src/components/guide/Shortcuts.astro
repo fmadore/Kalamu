@@ -1,0 +1,89 @@
+---
+// Every shortcut, from the list the app's own Glossary shows (src/lib/glossary.ts).
+import { keyboard } from '../../../../src/lib/glossary.ts';
+import { setLocale } from '../../../../src/lib/i18n/index.ts';
+import { referenceWords } from '../../copy/reference.ts';
+import { appWords } from '../../i18n.ts';
+import Guide from '../../layouts/Guide.astro';
+import type { Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const t = referenceWords[language].shortcuts;
+const words = appWords(language);
+// The app writes a key's name in the language it is set to.
+setLocale(language);
+const pc = keyboard(words, false);
+const mac = keyboard(words, true);
+
+const places = pc.map(({ place, rows }, i) => ({
+	place,
+	title: words.glossary.keyPlaces[place],
+	rows: rows.map(({ keys, does }, j) => {
+		const there = mac[i]!.rows[j]!;
+		// The one description that names a key names both systems' here.
+		const own = does === there.does ? undefined : keys.find((key) => does.includes(key));
+		const theirs = own && there.keys.find((key) => there.does.includes(key));
+		return {
+			does: own && theirs ? does.replace(own, `${own} ${t.onMac(theirs)}`) : does,
+			keys: [keys, there.keys]
+		};
+	})
+}));
+const headings = places.map(({ place, title }) => ({ depth: 2, slug: place, text: title }));
+---
+
+<Guide slug="shortcuts" language={language} headings={headings}>
+	<p>{t.intro}</p>
+	{places.map(({ place, title, rows }) => (
+		<>
+			<h2 id={place}>{title}</h2>
+			<div class="table">
+				<table>
+					<thead>
+						<tr>
+							{t.columns.map((column) => (
+								<th scope="col">{column}</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map(({ does, keys }) => (
+							<tr>
+								<td>{does}</td>
+								{keys.map((some) => (
+									<td>
+										{some.map((key, i) => (
+											<>
+												{i > 0 && ` ${t.or} `}
+												<kbd>{key}</kbd>
+											</>
+										))}
+									</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</>
+	))}
+</Guide>
+
+<style>
+	table {
+		min-width: 34rem;
+		table-layout: fixed;
+	}
+
+	th:nth-child(2) {
+		width: 27%;
+	}
+
+	th:nth-child(3) {
+		width: 22%;
+	}
+</style>

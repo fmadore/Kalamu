@@ -1,0 +1,87 @@
+// What a page says of itself to search engines, in schema.org's words.
+
+import { guideWords } from './copy/guide.ts';
+import { meta } from './copy/meta.ts';
+import { page } from './paths.ts';
+import { cardOf, type SitePage } from './registry.ts';
+import { AUTHOR, DOI, REPOSITORY, SITE_URL, STORE, VERSION } from './site.ts';
+
+const at = (path: string) => new URL(path, SITE_URL).href;
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
+const person = {
+	'@type': 'Person',
+	'@id': at('/about/#author'),
+	name: AUTHOR.name,
+	url: AUTHOR.url,
+	sameAs: [AUTHOR.orcid],
+	affiliation: { '@type': 'CollegeOrUniversity', name: 'University of Bayreuth' }
+};
+
+function software(language: SitePage['language']) {
+	return {
+		'@type': 'SoftwareApplication',
+		'@id': at('/#kalamu'),
+		name: 'Kalamu',
+		description: meta[language].home.description,
+		url: at(page('home', language)),
+		applicationCategory: 'EducationalApplication',
+		operatingSystem: 'Windows 11, macOS 14, Linux (x86-64)',
+		softwareVersion: VERSION,
+		downloadUrl: at(page('download', language)),
+		releaseNotes: at('/releases.html'),
+		softwareHelp: at(page('guide', language)),
+		license: 'https://opensource.org/license/mit',
+		isAccessibleForFree: true,
+		offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+		inLanguage: ['en', 'fr'],
+		author: { '@id': person['@id'] },
+		sameAs: [`https://doi.org/${DOI}`, REPOSITORY, STORE]
+	};
+}
+
+/** The trail a search result shows above the title. */
+function trail(me: SitePage) {
+	const steps = [{ name: 'Kalamu', path: page('home', me.language) }];
+	const guide = { name: guideWords[me.language].title, path: page('guide', me.language) };
+	if (me.kind === 'chapter') steps.push(guide);
+	if (me.path !== guide.path) steps.push({ name: me.name, path: me.path });
+	return {
+		'@type': 'BreadcrumbList',
+		itemListElement: steps.map((step, i) => ({
+			'@type': 'ListItem',
+			position: i + 1,
+			name: step.name,
+			item: at(step.path)
+		}))
+	};
+}
+
+export function structured(me: SitePage): string {
+	const website = {
+		'@type': 'WebSite',
+		'@id': at('/#website'),
+		name: 'Kalamu',
+		url: SITE_URL,
+		inLanguage: ['en', 'fr'],
+		publisher: { '@id': person['@id'] }
+	};
+	const common = {
+		url: at(me.path),
+		name: me.name,
+		description: me.description,
+		inLanguage: me.language,
+		image: at(cardOf(me.path)),
+		dateModified: day(me.changed),
+		isPartOf: { '@id': website['@id'] },
+		about: { '@id': at('/#kalamu') }
+	};
+	const itself =
+		me.kind === 'chapter'
+			? { '@type': 'TechArticle', headline: me.name, author: { '@id': person['@id'] }, ...common }
+			: { '@type': me.section === 'about' ? 'AboutPage' : 'WebPage', ...common };
+	const parts: object[] = [website, person, itself];
+	if (me.kind === 'home' || me.section === 'download') parts.push(software(me.language));
+	if (me.kind !== 'home') parts.push(trail(me));
+	return JSON.stringify({ '@context': 'https://schema.org', '@graph': parts });
+}

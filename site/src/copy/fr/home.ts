@@ -3,10 +3,6 @@ import { french } from '../french.ts';
 import type { home as en } from '../en/home.ts';
 
 export const home: typeof en = french({
-	title: 'Kalamu : lire des archives et transcrire des entretiens',
-	description:
-		'Application gratuite pour Windows, Mac et Linux. Elle lit manuscrits et imprimés, transcrit les enregistrements et place chaque ligne face à sa source pour que vous la vérifiiez.',
-
 	heading:
 		'Lisez des archives, transcrivez des entretiens et vérifiez chaque ligne face à sa source.',
 	lede: 'Kalamu est une application de bureau gratuite pour la recherche. Elle lit les manuscrits et les imprimés, transcrit les enregistrements, puis corrige, traduit et analyse les textes, avec le fournisseur d’IA de votre choix ou entièrement sur votre ordinateur.',

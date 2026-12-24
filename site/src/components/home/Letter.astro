@@ -167,6 +167,7 @@ let index = 0;
 <style>
 	.letter {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		border-block: 1px solid var(--line);
 	}
 
@@ -256,6 +257,17 @@ let index = 0;
 	.which {
 		color: var(--ink);
 		font-weight: 500;
+	}
+
+	/* On a phone, the line above the two readings counts them. */
+	.count {
+		display: none;
+	}
+
+	@media (min-width: 28rem) {
+		.count {
+			display: inline;
+		}
 	}
 
 	.swatch {

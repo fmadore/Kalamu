@@ -1,10 +1,6 @@
 import { chapter, page } from '../../paths.ts';
 
 export const home = {
-	title: 'Kalamu: free app to read archives and transcribe interviews',
-	description:
-		'Free desktop app for Windows, Mac and Linux. It reads handwriting and print, transcribes recordings, and sets every line beside its source for you to check.',
-
 	heading: 'Read archives, transcribe interviews, and check every line against its source.',
 	lede: 'Kalamu is a free desktop app for researchers. It reads handwriting and print, transcribes recordings, then corrects, translates and analyses the text, with the AI provider you choose or entirely on your own computer.',
 	download: 'Download Kalamu',

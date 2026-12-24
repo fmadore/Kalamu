@@ -1,0 +1,256 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Chapters from '../components/guide/Chapters.astro';
+import Sections from '../components/guide/Sections.astro';
+import Words from '../components/guide/Words.astro';
+import { guideWords } from '../copy/guide.ts';
+import { day } from '../data/models.ts';
+import { chapters, oneChapter } from '../guide/chapters.ts';
+import moved from '../guide/moved.json';
+import { chapter, type Language } from '../paths.ts';
+import { ISSUES, REPOSITORY } from '../site.ts';
+import '../styles/prose.css';
+import Base from './Base.astro';
+
+interface Props {
+	slug: string;
+	language: Language;
+	headings: MarkdownHeading[];
+}
+
+const { slug, language, headings } = Astro.props;
+const t = guideWords[language];
+const current = await oneChapter(slug, language);
+const list = await chapters(language);
+const at = list.indexOf(current);
+const before = list[at - 1];
+const after = list[at + 1];
+const source = current.entry
+	? `${REPOSITORY}/blob/main/docs/guide/${language === 'fr' ? 'fr/' : ''}${slug}.md`
+	: undefined;
+
+// The sections that stood on this page before the guide was divided, and the chapter each is in
+// now: scripts/guide.ts follows an old link's anchor, which no server sees.
+const old = Object.entries(moved[language])
+	.filter(([address]) => address.startsWith(`${slug}#`))
+	.map(([address, to]) => [address.slice(slug.length + 1), chapter(to, language)]);
+---
+
+<Base path={current.href}>
+	<div class="guide wide">
+		<nav class="chapters" aria-label={t.chapters}>
+			<div class="scroll">
+				<Chapters language={language} current={slug} />
+			</div>
+		</nav>
+
+		<details class="chapters-small">
+			<summary>
+				{t.allChapters}
+				<span>{current.group}</span>
+			</summary>
+			<nav aria-label={t.chapters}>
+				<Chapters language={language} current={slug} />
+			</nav>
+		</details>
+
+		<article data-pagefind-body>
+			<header>
+				<h1>{current.title}</h1>
+				<p class="lede">{current.lede}</p>
+			</header>
+			<div class="prose">
+				<slot />
+			</div>
+			<footer data-pagefind-ignore>
+				<nav class="pager" aria-label={t.pager}>
+					{before && (
+						<a href={before.href} rel="prev">
+							<span>{t.previous}</span>
+							{before.title}
+						</a>
+					)}
+					{after && (
+						<a class="after" href={after.href} rel="next">
+							<span>{t.next}</span>
+							{after.title}
+						</a>
+					)}
+				</nav>
+				<p>
+					{t.changed(day(current.changed, language))} {t.mistake} <a href={ISSUES}>{t.report}</a>.{' '}
+					{source && <a href={source}>{t.source}</a>}
+				</p>
+			</footer>
+		</article>
+
+		<Sections language={language} headings={headings} />
+	</div>
+
+	{old.length > 0 && <script type="application/json" id="moved" set:html={JSON.stringify(old)} />}
+	<Words language={language} />
+</Base>
+
+<style>
+	.guide {
+		padding-bottom: clamp(3rem, 6vw, 5rem);
+	}
+
+	article {
+		max-width: 44rem;
+	}
+
+	header {
+		padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
+	}
+
+	h1 {
+		font-size: clamp(2rem, 1.4rem + 2.2vw, 2.875rem);
+		line-height: 1.12;
+	}
+
+	.lede {
+		margin-top: 0.875rem;
+	}
+
+	.chapters {
+		display: none;
+	}
+
+	.chapters-small {
+		margin-inline: calc(-1 * var(--gutter));
+		border-bottom: 1px solid var(--line);
+	}
+
+	summary {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.75rem var(--gutter);
+		color: var(--ink);
+		font-weight: 500;
+		cursor: pointer;
+		list-style: none;
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	summary span {
+		color: var(--muted);
+		font-weight: 400;
+	}
+
+	.chapters-small nav {
+		padding: 0.5rem calc(var(--gutter) - 0.625rem) 1.5rem;
+	}
+
+	footer {
+		margin-top: 4rem;
+	}
+
+	footer p {
+		margin-top: 1.5rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.pager {
+		display: grid;
+		border-block: 1px solid var(--line);
+	}
+
+	.pager a {
+		padding-block: 1rem;
+		color: var(--ink);
+		font: 480 1.1875rem/1.35 var(--serif);
+		text-decoration: none;
+	}
+
+	.pager a + a {
+		border-top: 1px solid var(--line);
+	}
+
+	.pager a:hover {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+	}
+
+	.pager span {
+		display: block;
+		color: var(--muted);
+		font: 400 0.9375rem/1.5 var(--sans);
+	}
+
+	@media (min-width: 40rem) {
+		.pager {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.pager .after {
+			grid-column: 2;
+			padding-left: 1.5rem;
+			text-align: right;
+		}
+
+		.pager a + a {
+			border-top: 0;
+			border-left: 1px solid var(--line);
+		}
+
+		.pager a:first-child:not(.after) {
+			padding-right: 1.5rem;
+		}
+	}
+
+	@media (min-width: 62rem) {
+		.guide {
+			display: grid;
+			grid-template-columns: 15rem minmax(0, 1fr);
+			column-gap: clamp(2.5rem, 5vw, 5rem);
+			align-items: start;
+		}
+
+		.chapters {
+			display: block;
+			position: sticky;
+			top: 0;
+			margin-left: -0.625rem;
+		}
+
+		.chapters-small {
+			display: none;
+		}
+
+		.scroll {
+			max-height: 100dvh;
+			padding-block: clamp(1.75rem, 4vw, 3rem) 3rem;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scrollbar-width: thin;
+			scrollbar-color: var(--line-strong) transparent;
+		}
+
+		/* Scrolled, its first line fades out instead of being cut in half. */
+		.scroll:global(.cut) {
+			mask-image: linear-gradient(transparent, #000 3rem);
+		}
+	}
+
+	@media (min-width: 78rem) {
+		.guide {
+			grid-template-columns: 15rem minmax(0, 44rem) 13rem;
+			justify-content: space-between;
+			column-gap: 3rem;
+		}
+	}
+
+	@media print {
+		.chapters,
+		.chapters-small,
+		footer {
+			display: none;
+		}
+	}
+</style>

@@ -1,0 +1,74 @@
+---
+// A document written for GitHub and published here too: docs/privacy.md, releases.md, formats.md.
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { ENGLISH_ONLY } from '../paths.ts';
+import Sections from './guide/Sections.astro';
+import Words from './guide/Words.astro';
+import '../styles/prose.css';
+
+interface Props {
+	name: keyof typeof ENGLISH_ONLY;
+}
+
+const { name } = Astro.props;
+const document = (await getEntry('documents', name))!;
+const { title, lede } = document.data;
+const { Content, headings } = await render(document);
+// The versions alone: what each says, “What is new” and “Fixed”, is the same everywhere.
+const sections = name === 'releases' ? headings.filter((h) => h.depth === 2) : headings;
+---
+
+<Base path={ENGLISH_ONLY[name]}>
+	<div class="document wide">
+		<article data-pagefind-body>
+			<header>
+				<h1>{title}</h1>
+				<p class="lede">{lede}</p>
+			</header>
+			<div class="prose">
+				<Content />
+			</div>
+		</article>
+		<Sections language="en" headings={sections} />
+	</div>
+	<Words language="en" />
+</Base>
+
+<style>
+	.document {
+		padding-bottom: clamp(3rem, 6vw, 5rem);
+	}
+
+	article {
+		max-width: 44rem;
+		margin-inline: auto;
+	}
+
+	header {
+		padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
+	}
+
+	h1 {
+		font-size: clamp(2rem, 1.4rem + 2.2vw, 2.875rem);
+		line-height: 1.12;
+	}
+
+	.lede {
+		margin-top: 0.875rem;
+	}
+
+	@media (min-width: 78rem) {
+		.document {
+			display: grid;
+			grid-template-columns: 13rem minmax(0, 44rem) 13rem;
+			justify-content: space-between;
+			align-items: start;
+			column-gap: 3rem;
+		}
+
+		article {
+			grid-column: 2;
+		}
+	}
+</style>

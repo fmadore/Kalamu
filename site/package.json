@@ -9,7 +9,7 @@
 	},
 	"scripts": {
 		"dev": "astro dev",
-		"build": "astro build",
+		"build": "astro build && pagefind --site dist",
 		"preview": "astro preview",
 		"check": "astro check"
 	},
@@ -24,7 +24,10 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
+		"@fontsource/instrument-sans": "^5.3.1",
+		"@fontsource/source-serif-4": "^5.3.2",
 		"pagefind": "^1.6.0",
+		"satori": "^0.67.1",
 		"typescript": "^6.0.3"
 	},
 	"overrides": {

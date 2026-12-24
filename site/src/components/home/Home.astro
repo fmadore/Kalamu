@@ -17,16 +17,9 @@ interface Props {
 
 const { language } = Astro.props;
 const words = language === 'fr' ? fr : en;
-const other: Language = language === 'fr' ? 'en' : 'fr';
 ---
 
-<Base
-	language={language}
-	title={words.title}
-	description={words.description}
-	section="home"
-	alternate={page('home', other)}
->
+<Base path={page('home', language)}>
 	<section class="wide opening">
 		<h1>{words.heading}</h1>
 		<div class="under">

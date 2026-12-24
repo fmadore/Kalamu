@@ -1,0 +1,83 @@
+---
+// The app's glossary (src/lib/i18n), in the reader's alphabetical order.
+import { filterTerms, FORMATS, SEE_ALSO } from '../../../../src/lib/glossary.ts';
+import { referenceWords } from '../../copy/reference.ts';
+import { appWords } from '../../i18n.ts';
+import Guide from '../../layouts/Guide.astro';
+import { chapter, type Language } from '../../paths.ts';
+
+interface Props {
+	language: Language;
+}
+
+const { language } = Astro.props;
+const t = referenceWords[language].glossary;
+const words = appWords(language);
+const { terms, formats } = words.glossary;
+const anchor = (term: string) => term.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+const list = filterTerms(words, '').map((term) => ({
+	...terms[term],
+	id: anchor(term),
+	also: (SEE_ALSO[term] ?? []).map((other) => ({ id: anchor(other), word: terms[other].word }))
+}));
+const headings = [
+	...list.map(({ id, word }) => ({ depth: 2, slug: id, text: word })),
+	{ depth: 2, slug: 'formats', text: t.formats }
+];
+---
+
+<Guide slug="glossary" language={language} headings={headings}>
+	<p>{t.intro}</p>
+	{list.map(({ id, word, text, also }) => (
+		<>
+			<h2 id={id}>{word}</h2>
+			<p>{text}</p>
+			{also.length > 0 && (
+				<p class="also">
+					{t.seeAlso}{' '}
+					{also.map((other, i) => (
+						<>
+							{i > 0 && ', '}
+							<a href={`#${other.id}`}>{other.word}</a>
+						</>
+					))}
+				</p>
+			)}
+		</>
+	))}
+
+	<h2 id="formats">{t.formats}</h2>
+	<p>
+		{t.formatsIntro} <a href={chapter('export', language)}>{t.formatsLink}</a>.
+	</p>
+	<dl>
+		{FORMATS.map((format) => (
+			<div>
+				<dt>{format === 'provenance' ? 'provenance.json' : words.format[format]}</dt>
+				<dd>{formats[format]}</dd>
+			</div>
+		))}
+	</dl>
+</Guide>
+
+<style>
+	h2:not(#formats) {
+		font-size: 1.3125rem;
+	}
+
+	.also {
+		margin-top: 0.5rem;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	dl > div {
+		padding-block: 0.75rem;
+		border-top: 1px solid var(--line);
+	}
+
+	dt {
+		color: var(--ink);
+		font-weight: 600;
+	}
+</style>
