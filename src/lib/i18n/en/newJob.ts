@@ -631,6 +631,9 @@ export const warning = {
 	unreadable_text_layer: (pages: string) =>
 		`Text layer cannot be read (page ${pages}): wrong encoding, garbled OCR, or letters drawn as shapes. Correcting or translating it would spend on nonsense — use Extract text instead.`,
 	useExtractText: 'Extract text',
+	/** A text file read as older Windows programs save Western European text. */
+	not_utf8:
+		'This text is not saved as UTF-8. Kalamu reads it as Windows-1252, as older Windows programs save Western European languages. For another language, save it as UTF-8 and add it again.',
 	unsupported_image: (detail: string) => detail,
 	large_file: 'This file is large; it will be split before sending.',
 	tool_missing:

@@ -379,6 +379,9 @@ pub(crate) fn preprocessing(source: &SourceFile) -> Vec<String> {
     if source.even_out_volume {
         out.push("even_out_volume".to_string());
     }
+    if let Some(step) = source.read_as.and_then(kalamu_core::TextReading::step) {
+        out.push(step.to_string());
+    }
     out
 }
 

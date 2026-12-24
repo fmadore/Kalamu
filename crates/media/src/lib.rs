@@ -35,7 +35,7 @@ use std::io::{BufReader, Read};
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
-use kalamu_core::{InputKind, InputWarning, SourceFile, SourceId};
+use kalamu_core::{InputKind, InputWarning, SourceFile, SourceId, TextReading};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
@@ -157,7 +157,17 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
         pages: Vec::new(),
         prepared: Vec::new(),
         origin_sha256: None,
+        read_as: text_reading(kind, path),
     })
+}
+
+/// How a text file is read ([`kalamu_core::text_reading`]); `None` for a file of another kind,
+/// or one that cannot be read, which its job reports.
+pub fn text_reading(kind: InputKind, path: &Path) -> Option<TextReading> {
+    if kind != InputKind::Text {
+        return None;
+    }
+    TextSource::open(path).ok()?.reading().ok()
 }
 
 /// When a file was last modified, in milliseconds since 1970, where the system says.

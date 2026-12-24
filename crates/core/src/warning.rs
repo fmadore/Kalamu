@@ -18,6 +18,10 @@ pub enum WarningKind {
     /// drawn as vector shapes): correcting or translating them would waste money on nonsense;
     /// extract text instead (#480).
     UnreadableTextLayer { pages: Vec<u32> },
+    /// A text file not saved as UTF-8, read as older Windows programs save text
+    /// ([`crate::TextReading::Windows1252`]): right for Western European languages, and the
+    /// researcher is told in case it is another.
+    NotUtf8,
     /// An image file the app cannot decode or convert yet.
     UnsupportedImage { detail: String },
     /// A file larger than the provider accepts in one request, before splitting.

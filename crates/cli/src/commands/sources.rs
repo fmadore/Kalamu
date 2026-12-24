@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use kalamu_core::{SourceFile, Task};
+use kalamu_core::{InputWarning, SourceFile, Task};
 use kalamu_engine::Engine;
 use serde_json::json;
 
@@ -194,21 +194,26 @@ pub(crate) fn inspect(
     for (path, inspected) in expanded.paths.iter().zip(engine.inspect(&expanded.paths)) {
         let (source, warnings) =
             inspected.map_err(|e| CliError::Other(format!("{path} cannot be read: {e}")))?;
-        for warning in warnings {
-            // The interface words each warning in the researcher's language; here, its kind.
-            let value = serde_json::to_value(&warning.kind).unwrap_or_default();
-            let kind = value["kind"]
-                .as_str()
-                .unwrap_or("warning")
-                .replace('_', " ");
-            out.say(
-                format!("{}: warning, {kind}", source.file_name),
-                json!({ "event": "warning", "file": source.file_name, "warning": warning }),
-            );
+        for warning in &warnings {
+            say_warning(&source.file_name, warning, out);
         }
         sources.push(source);
     }
     Ok(sources)
+}
+
+/// One warning about a file. The interface words each in the researcher's language; here, its
+/// kind.
+pub(crate) fn say_warning(file: &str, warning: &InputWarning, out: Out) {
+    let value = serde_json::to_value(&warning.kind).unwrap_or_default();
+    let kind = value["kind"]
+        .as_str()
+        .unwrap_or("warning")
+        .replace('_', " ");
+    out.say(
+        format!("{file}: warning, {kind}"),
+        json!({ "event": "warning", "file": file, "warning": warning }),
+    );
 }
 
 /// A file or folder named that gave the task nothing to read, said as New job sets it aside:

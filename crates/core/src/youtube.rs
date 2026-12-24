@@ -80,6 +80,7 @@ impl SourceFile {
             pages: Vec::new(),
             prepared: Vec::new(),
             origin_sha256: None,
+            read_as: None,
         })
     }
 

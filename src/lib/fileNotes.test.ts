@@ -10,6 +10,13 @@ describe('new job form', () => {
 		expect(text).toContain('page 2, 3');
 	});
 
+	it('says how a text not saved as UTF-8 is read, and what to do for another language', () => {
+		const w = { source_id: 'x', kind: 'not_utf8' as const };
+		expect(warningText(w, en)).toContain('reads it as Windows-1252');
+		expect(warningText(w, en)).toContain('save it as UTF-8');
+		expect(warningText(w, fr)).toContain('le lit en Windows-1252');
+	});
+
 	it('names pages and suggests Extract text when a PDF text layer cannot be read', () => {
 		const w = { source_id: 'x', kind: 'unreadable_text_layer' as const, pages: [2, 6] };
 		expect(warningText(w, en)).toContain('page 2, 6');

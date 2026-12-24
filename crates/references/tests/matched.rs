@@ -35,6 +35,7 @@ fn document(title: &str, file_name: &str) -> Document {
             pages: Vec::new(),
             prepared: Vec::new(),
             origin_sha256: None,
+            read_as: None,
         },
         created_at: Timestamp(0),
         tags: Vec::new(),

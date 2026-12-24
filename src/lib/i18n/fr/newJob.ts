@@ -606,6 +606,8 @@ export const warning: Messages['warning'] = {
 	unreadable_text_layer: (pages: string) =>
 		`Couche de texte illisible (page ${pages}) : mauvais encodage, OCR défectueux ou lettres tracées comme des formes. Corriger ou traduire ce texte coûterait pour un résultat inutilisable — utilisez plutôt Extraire le texte.`,
 	useExtractText: 'Extraire le texte',
+	not_utf8:
+		'Ce texte n’est pas enregistré en UTF-8. Kalamu le lit en Windows-1252, comme d’anciens programmes Windows enregistrent les langues d’Europe occidentale. Pour une autre langue, enregistrez-le en UTF-8 et ajoutez-le de nouveau.',
 	unsupported_image: (detail: string) => detail,
 	large_file: 'Ce fichier est volumineux ; il sera découpé avant l’envoi.',
 	tool_missing:

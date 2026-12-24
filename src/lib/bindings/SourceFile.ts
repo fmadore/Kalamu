@@ -4,6 +4,7 @@ import type { InputKind } from "./InputKind";
 import type { PageFile } from "./PageFile";
 import type { PreparedPage } from "./PreparedPage";
 import type { SourceId } from "./SourceId";
+import type { TextReading } from "./TextReading";
 
 /**
  * A file added to a job, identified by the hash of its content.
@@ -46,6 +47,12 @@ even_out_volume: boolean,
  * added before Kalamu counted them.
  */
 dense_pages?: number, 
+/**
+ * How a text file's words are read ([`crate::text_reading`]), found when it was added or
+ * when the job was made of it. `None` for any other source, for a text Kalamu wrote, and
+ * in a job made before Kalamu kept it, which goes on reading its files as it did then.
+ */
+read_as?: TextReading, 
 /**
  * A YouTube video's title, as YouTube gives it, when it could be read.
  */

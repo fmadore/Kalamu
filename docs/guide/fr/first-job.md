@@ -97,6 +97,12 @@ telle qu’elle sera lue : une double page scindée là où ses deux pages se re
 signalée, et un recadrage qui garde trop peu de pixels est signalé comme une résolution faible,
 avec la correction à faire dans **Tourner ou recadrer…**.
 
+Un fichier texte enregistré par un ancien programme Windows n’est souvent pas en UTF-8,
+l’encodage habituel aujourd’hui. Kalamu le lit en Windows-1252, ce qui garde les accents du
+français, de l’allemand et des autres langues d’Europe occidentale, et le dit à côté du fichier.
+Si le texte est dans une autre langue, comme l’arabe ou le russe, enregistrez-le en UTF-8 depuis
+le programme qui l’a écrit et ajoutez-le de nouveau.
+
 Avec des photos, Kalamu les compare aussi entre elles sur votre ordinateur et vous prévient
 quand deux semblent montrer la même page prise deux fois, ou quand l’une semble floue. Il les
 montre côte à côte et propose la plus nette : rien n’est retiré sans votre choix, et le

@@ -86,6 +86,11 @@ A photo you turned or cropped is checked as it will be read: a spread split wher
 meet is no longer a spread, and a crop that keeps too few pixels is warned about as low
 resolution, with the fix to make in **Turn or crop…**.
 
+A text file saved by an older Windows program is often not in UTF-8, today's usual encoding.
+Kalamu reads it as Windows-1252, which keeps the accents of French, German and the other
+languages of Western Europe, and says so beside the file. If the text is in another language,
+such as Arabic or Russian, save it as UTF-8 from the program that wrote it and add it again.
+
 For photographs, Kalamu also compares images locally and flags when two look like duplicate
 shots of the same page, or when one appears blurred. It displays them side by side and suggests
 the sharper image; nothing is excluded unless you choose it, and the file stays untouched on

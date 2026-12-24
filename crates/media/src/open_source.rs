@@ -5,7 +5,7 @@ use std::path::Path;
 
 use kalamu_core::{
     InputKind, InputWarning, PageSample, PieceRef, PreparedInput, SourceFile, SourceId, StopSignal,
-    Task, YOUTUBE_LINK,
+    Task, TextReading, WarningKind, YOUTUBE_LINK,
 };
 
 use crate::audio::{AudioSource, Playback};
@@ -80,7 +80,7 @@ impl OpenSource {
             InputKind::Audio | InputKind::Video => Ok(Self::Audio(AudioSource::open_with_stop(
                 source, ffmpeg, stop,
             )?)),
-            InputKind::Text => Ok(Self::Text(TextSource::open(path)?)),
+            InputKind::Text => Ok(Self::Text(TextSource::of_job(source)?)),
             InputKind::YouTube => Ok(Self::YouTube(source.path.clone())),
         }
     }
@@ -465,15 +465,20 @@ impl OpenSource {
         }
     }
 
-    /// Problems likely to hurt the result, found from page sizes and metadata only.
+    /// Problems likely to hurt the result, found from page sizes, metadata and how a text is
+    /// saved.
     pub fn warnings(&self, source_id: SourceId) -> Vec<InputWarning> {
         let kinds = match self {
             Self::Pdf(pdf) => checks::pdf_warnings(pdf),
             Self::Image(img) => checks::image_warnings(img.shape()),
             Self::Pages(set) => set.warnings(),
+            Self::Text(text) => match text.reading() {
+                Ok(TextReading::Windows1252) => vec![WarningKind::NotUtf8],
+                _ => Vec::new(),
+            },
             // Recordings are checked with FFmpeg by `recording_warnings`; a YouTube video is not
             // seen before the provider reads it.
-            Self::Audio(_) | Self::Video(_) | Self::Text(_) | Self::YouTube(_) => Vec::new(),
+            Self::Audio(_) | Self::Video(_) | Self::YouTube(_) => Vec::new(),
         };
         kinds
             .into_iter()

@@ -268,6 +268,7 @@ impl Engine {
                 pages: Vec::new(),
                 prepared: Vec::new(),
                 origin_sha256: None,
+                read_as: None,
             });
         }
         if out.is_empty() {
@@ -364,6 +365,7 @@ impl Engine {
             pages: Vec::new(),
             prepared: Vec::new(),
             origin_sha256,
+            read_as: None,
         })
     }
 
@@ -406,6 +408,7 @@ impl Engine {
             pages: Vec::new(),
             prepared: Vec::new(),
             origin_sha256,
+            read_as: Some(kalamu_core::TextReading::Utf8),
         })
     }
 
@@ -427,7 +430,7 @@ impl Engine {
         Ok(self.frozen_text(&job, setup_id, source_id)?.text)
     }
 
-    /// A text file's own words, as a job reading it would read them.
+    /// A document's own words, a text file's, as a job made of it now would read them.
     pub fn own_text(&self, source: &SourceFile) -> Result<String, EngineError> {
         if source.kind != InputKind::Text {
             return Err(EngineError::NotText);
@@ -464,6 +467,7 @@ impl Engine {
                 pages: Vec::new(),
                 prepared: Vec::new(),
                 origin_sha256: None,
+                read_as: Some(kalamu_core::TextReading::Utf8),
             });
         }
         Ok(out)

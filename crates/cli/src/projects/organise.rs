@@ -228,11 +228,8 @@ pub fn add(
     for (path, inspected) in absolute.iter().zip(ctx.shell.engine.inspect(&absolute)) {
         let (source, warnings) = inspected
             .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", path.display())))?;
-        for warning in warnings {
-            out.say(
-                format!("{}: warning", source.file_name),
-                json!({ "event": "warning", "file": source.file_name, "warning": warning }),
-            );
+        for warning in &warnings {
+            crate::commands::say_warning(&source.file_name, warning, out);
         }
         sources.push(source);
     }

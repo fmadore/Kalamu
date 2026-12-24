@@ -6,6 +6,7 @@ use kalamu_core::{Field, JobSettings, LanguageChoice, LanguageCode, MergeModel, 
 
 use super::*;
 
+mod older_text;
 mod units;
 
 /// Answers whatever schema it is sent: a page's entries (two articles over three pages), the

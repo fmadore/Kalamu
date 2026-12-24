@@ -1,4 +1,4 @@
-//! Text inputs for summaries: plain text, Markdown, CSV and Word files, read as UTF-8 text.
+//! Text inputs: plain text, Markdown, CSV and Word files, read as text.
 
 use std::path::{Path, PathBuf};
 
@@ -7,15 +7,28 @@ use docx_rs::{
     TableRowChild,
 };
 
-use kalamu_core::{InputKind, PageHalf, PieceRef};
+use kalamu_core::{InputKind, PageHalf, PieceRef, SourceFile, TextReading, text_reading};
 
 use crate::MediaError;
 
 pub struct TextSource {
     path: PathBuf,
+    /// Read as before Kalamu kept how a text is read ([`Self::of_job`]).
+    earlier: bool,
 }
 
 impl TextSource {
+    /// A job's text source, read as the job reads it. One made before Kalamu kept how a text is
+    /// read ([`SourceFile::read_as`]) goes on reading its files as it did then: its quotations,
+    /// and the memos on them, are places in that text.
+    pub fn of_job(source: &SourceFile) -> Result<Self, MediaError> {
+        Ok(Self {
+            earlier: source.read_as.is_none(),
+            ..Self::open(Path::new(&source.path))?
+        })
+    }
+
+    /// The text file at `path`, as Kalamu reads one now.
     pub fn open(path: &Path) -> Result<Self, MediaError> {
         let ext = extension(path);
         // The one table of what is read as text, which the file pickers are given too.
@@ -24,21 +37,40 @@ impl TextSource {
         }
         Ok(Self {
             path: path.to_path_buf(),
+            earlier: false,
         })
     }
 
-    /// The document's text: Word files flattened to paragraphs, a byte-order mark dropped, and
-    /// stray bytes that are not UTF-8 replaced rather than refused.
+    /// The document's text: Word files flattened to paragraphs, any other read in the encoding
+    /// it is saved in ([`text_reading::read`]).
     pub fn text(&self) -> Result<String, MediaError> {
-        let bytes = std::fs::read(&self.path).map_err(|e| MediaError::Read {
-            path: self.path.display().to_string(),
-            message: e.to_string(),
-        })?;
-        if extension(&self.path) == "docx" {
+        let bytes = self.bytes()?;
+        if self.is_word() {
             return docx_text(&bytes);
         }
-        let text = String::from_utf8_lossy(&bytes);
-        Ok(text.trim_start_matches('\u{feff}').to_string())
+        if self.earlier {
+            return Ok(text_reading::as_utf8(&bytes));
+        }
+        Ok(text_reading::read(&bytes).0)
+    }
+
+    /// How the document is read now, without reading a Word file's words.
+    pub fn reading(&self) -> Result<TextReading, MediaError> {
+        if self.is_word() {
+            return Ok(TextReading::Word);
+        }
+        Ok(text_reading::reading(&self.bytes()?))
+    }
+
+    fn is_word(&self) -> bool {
+        extension(&self.path) == "docx"
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, MediaError> {
+        std::fs::read(&self.path).map_err(|e| MediaError::Read {
+            path: self.path.display().to_string(),
+            message: e.to_string(),
+        })
     }
 }
 
@@ -275,6 +307,30 @@ mod tests {
             "Entretien\n"
         );
         assert!(TextSource::open(&dir.path().join("table.xlsx")).is_err());
+    }
+
+    #[test]
+    fn a_text_saved_by_an_older_program_keeps_its_accents() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("entretien.txt");
+        // Notepad on a French Windows, saved as *ANSI*: « Né à Ségou », l’œuvre… 5 €
+        std::fs::write(
+            &path,
+            b"\xab\xa0N\xe9 \xe0 S\xe9gou\xa0\xbb, l\x92\x9cuvre\x85 5 \x80",
+        )
+        .unwrap();
+        assert_eq!(
+            TextSource::open(&path).unwrap().text().unwrap(),
+            "«\u{a0}Né à Ségou\u{a0}», l’œuvre… 5 €"
+        );
+        // The same program's *Unicode*, which is UTF-16 with its mark.
+        let mut wide = vec![0xff, 0xfe];
+        wide.extend("Né à Ségou".encode_utf16().flat_map(u16::to_le_bytes));
+        std::fs::write(&path, wide).unwrap();
+        assert_eq!(
+            TextSource::open(&path).unwrap().text().unwrap(),
+            "Né à Ségou"
+        );
     }
 
     #[test]

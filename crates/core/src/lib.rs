@@ -73,6 +73,7 @@ pub mod structured;
 pub mod task;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
+pub mod text_reading;
 pub mod tied;
 pub mod timed;
 pub mod units;
@@ -186,6 +187,7 @@ pub use store::{
     Correction, CorrectionIndex, JobStore, OutdatedFiles, PrunedResults, StoreError, UnusedResults,
 };
 pub use task::Task;
+pub use text_reading::TextReading;
 pub use tied::{Pick, TEXT_TASKS, TiedResult, TiedResults};
 pub use units::{DocumentUnit, FrozenUnit, PagesError, SeedProblem, SharedPage, UnitError};
 pub use warning::{InputWarning, WarningKind};

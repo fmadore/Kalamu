@@ -243,8 +243,8 @@ pub fn read(bytes: &[u8]) -> Result<Bibliography, ReferenceError> {
     if bytes.len() as u64 > MAX_BYTES {
         return Err(ReferenceError::TooLarge);
     }
-    let text = String::from_utf8_lossy(bytes);
-    let text = text.trim_start_matches('\u{feff}');
+    let (text, _) = kalamu_core::text_reading::read(bytes);
+    let text = text.as_str();
     let start = text.trim_start();
     if start.is_empty() {
         return Err(ReferenceError::Empty);

@@ -586,6 +586,7 @@ mod tests {
                 pages: Vec::new(),
                 prepared: Vec::new(),
                 origin_sha256: None,
+                read_as: None,
             },
             tags: Vec::new(),
             source_description: SourceDescription::default(),

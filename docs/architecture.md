@@ -22,6 +22,7 @@ entry true in the pull request that changes its crate.
   server is spoken to (`Dialect`), and what a server's listing says of it and its models
   (`found`, read by `providers`, mapped by `catalog`).
 - A project's coded export as its exporter is handed it (`qda`).
+- A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
 - A description's date read as written, for comparing and for placing in time (`dated`).

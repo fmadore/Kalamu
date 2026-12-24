@@ -96,6 +96,11 @@ impl Engine {
         for source in &mut new.sources {
             source.settle_pages();
             self.attach_preparations(source)?;
+            // A document added to its project before Kalamu kept how a text is read: found now,
+            // so that an answer made from a text read otherwise is not given for this one.
+            if source.read_as.is_none() && source.derived_from.is_none() {
+                source.read_as = kalamu_media::text_reading(source.kind, source.path.as_ref());
+            }
         }
         let catalog = self.current_catalog();
         self.check_new(&catalog, &new)?;
