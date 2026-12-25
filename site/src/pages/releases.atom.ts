@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { releases } from '../data/releases.ts';
+import { published, releases } from '../data/releases.ts';
 import { AUTHOR, SITE_URL } from '../site.ts';
 
 const escape = (text: string) =>
@@ -24,7 +24,7 @@ export const GET: APIRoute = () => {
 	<id>${page}</id>
 	<link href="${page}"/>
 	<link rel="self" href="${SITE_URL}/releases.atom"/>
-	<updated>${releases[0]!.date.toISOString()}</updated>
+	<updated>${published.toISOString()}</updated>
 	<author><name>${AUTHOR.name}</name></author>
 ${entries.join('')}</feed>
 `,

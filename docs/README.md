@@ -45,6 +45,7 @@
 | [Checking a download](checking-downloads.md) | Verifying SHA-256 checksums and GitHub build attestations (appended to release notes) |
 | Release notes, in full | `release-<version>.md`, one file a version: the body of its GitHub release |
 | [Mac App Store](mac-app-store.md) | The Apple setup, GitHub secrets, App Store Connect answers and the steps for each version |
+| [What to try by hand](hand-test.md) | The short list of what the next version adds, for a Windows PC and a Mac, written again for each version |
 | [A day on a rented Mac](mac-test-day.md) | The checklist for a day on real Apple hardware, which Claude can run there: the disk image, what was written since 1.6.0, the keyboard and VoiceOver, a crash, and the TestFlight build |
 | [A test pass on Windows](windows-test-pass.md) | The checklist for the packaged app before a version is tagged, which Claude can run on the PC: what is left to try by hand and the live runs on the researcher's accounts |
 | [Store listing](store-listing.md) | Paste-ready listing text, certification and review notes and screenshot captions, for both stores |

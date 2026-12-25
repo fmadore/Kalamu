@@ -10,6 +10,69 @@ a safety copy of the job database before changing its layout. Download installer
 Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H). What each
 feature sends and keeps is documented in the [privacy policy](privacy.html).
 
+## 2.3.0
+
+Not published yet, but already described in the [guide](guide/index.md) · [Full notes](release-2.3.0.md)
+
+Reads a project's texts as a whole: every place a word stands, the quotations of your draft checked
+against their sources, and a timeline of your documents. Translations can follow your own glossary,
+results can be exported as TEI, and more languages and scripts can be read on your own computer.
+
+### What is new
+
+- **Words in context:** every place a word stands in a project, with the words around it, and how
+  often it occurs over time and in each document.
+- **Quotations:** one passage, or every quotation of a Word draft, checked against the project's
+  documents and marked **Exact**, **Close**, **Differs** or **Not found**, with its page.
+- **Timeline:** a project's documents by date, with collections or tags compared.
+- **A glossary for translations:** you choose how your terms are translated. Only the terms found on
+  a page are sent with it.
+- **TEI XML** for editions, and **the whole Zotero reference** kept with each document, its citation
+  key in your tables.
+- **Registers:** an entry that runs over two pages is put back on one row, in a second table.
+- **Quick decisions, checked:** decide a few files yourself, and see how often the model is wrong at
+  the thresholds you set.
+- **More languages on your computer:** recordings in Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen;
+  print from Central Asia; German handwriting of the 19th century; printed Arabic and Urdu; older
+  Hebrew print. Each offline model says what it is good for, and its licence.
+- **Scans read as they land:** in a terminal, `kalamu-cli watch` reads each new file of a folder
+  until you stop it. It can turn pages that lie on their side, and split double pages.
+- **Soma-1X Lite on a server of your own** says where its text sits, so its pages can be saved as
+  ALTO XML, PAGE XML and searchable PDF.
+
+### Fixed
+
+- **Tables read by Mistral OCR** are in the text. Every earlier version lost them, and left
+  `[tbl-0.html](tbl-0.html)` where each one stood. A new job with the same settings reads those
+  pages again, which is paid for.
+- **A table on a page** shows as a table in the review, in Word and in TEI. In a text file, a tab
+  separates its cells.
+- **The first launch** opens on *Welcome to Kalamu*, which shows where your material would go and what
+  it would cost.
+- **Letters from another alphabet**, such as a Cyrillic letter in a Yoruba word, are pointed out in
+  the review. They look right, and no search finds them.
+- **A pseudonymised copy** is no longer sent under the document's own title, which could hold the
+  person's name.
+- **Your own files** are never replaced by a job's results, nor by an export unless you ask.
+- **What you pay:** very long requests, photographs and Word files are estimated as they are billed.
+  The spending ceiling holds in the cheaper mode. Finished answers are kept when the connection drops.
+- **Quotations in a synthesis** are always the speaker's own words.
+- **An accent written apart from its letter** no longer hides a word from a search, a count or a
+  comparison.
+- **Arabic and Hebrew** read in the right order in searchable PDF, ALTO XML and Word files.
+- **Scans and photos:** a TIFF that its scanner marked as lying on its side is read upright. On a photo
+  you turned, cropped or split, regions and lines are where they should be.
+- **A server that starts only when it is asked** is waited for, and opening Settings no longer
+  wakes it.
+- **French wording corrected**, thanks to [@vashisht-k](https://github.com/fmadore/Kalamu/pull/595).
+
+### When you update
+
+- **`kalamu-cli export`** needs `--replace` to write again into a folder that already holds its files.
+- **Soma-1X Lite on your server:** choose **Try again** beside it if you added it before.
+- **A line you moved by hand** on a photo you had turned, cropped or split may now stand for other
+  words: check it.
+
 ## 2.2.0
 
 22 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v2.2.0)

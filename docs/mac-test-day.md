@@ -1,5 +1,7 @@
 # A day on a rented Mac
 
+What the next version adds is in a short list of its own, [hand-test.md](hand-test.md), to do first.
+
 A checklist for one day on a cloud Mac. The first such day, before 1.6.0, was Kalamu's first
 run on real Apple hardware, with the Mac App Store build and the App Store screenshots
 ([decision](decisions/2026-11-02-macos.md)). This is the second, held on `v1.13.0-rc1`: what that day did not write
