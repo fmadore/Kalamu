@@ -1,0 +1,60 @@
+//! What the researcher's files say of themselves, read once while Kalamu is open and kept by
+//! their content: how a TIFF's pages lie, and how long a Word file's text is. New job asks again
+//! at every change of a setting and every job made, for each file of a document that may hold
+//! hundreds.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use kalamu_core::{PageFile, SourceFile};
+use kalamu_media::TextSource;
+
+use crate::control::lock;
+
+/// What is known of the files read so far, by the SHA-256 of each.
+#[derive(Default)]
+pub(crate) struct Facts {
+    /// The quarter turns clockwise that put each page of a TIFF upright.
+    turns: Mutex<HashMap<String, Arc<[u8]>>>,
+    /// The bytes of the text of each file that is not its text alone, as it is read: a job made
+    /// before Word files were read in full goes on reading less of them.
+    texts: Mutex<HashMap<(String, String), u64>>,
+}
+
+impl Facts {
+    /// The turns `file` asks for, page by page ([`kalamu_media::turns_by_file`]): none for a file
+    /// that is no TIFF, nor for one that cannot be read now, which is asked again.
+    pub(crate) fn turns(&self, file: &PageFile) -> Arc<[u8]> {
+        if let Some(known) = lock(&self.turns).get(&file.sha256) {
+            return known.clone();
+        }
+        // Read without holding the lock: a file may be on a slow drive.
+        let turns: Arc<[u8]> = kalamu_media::turns_by_file(file).unwrap_or_default().into();
+        if !turns.is_empty() {
+            lock(&self.turns).insert(file.sha256.clone(), turns.clone());
+        }
+        turns
+    }
+
+    /// How many bytes the text of a text source takes, for an estimate: its file's, or for a
+    /// Word file, compressed and holding its pictures too, those of the text read from it. One
+    /// that cannot be read now counts as its file, and is asked again.
+    pub(crate) fn text_bytes(&self, source: &SourceFile) -> u64 {
+        let Ok(text) = TextSource::of_job(source) else {
+            return source.size_bytes;
+        };
+        if let Some(told) = text.bytes_told(source.size_bytes) {
+            return told;
+        }
+        let read_as = (source.sha256.clone(), format!("{:?}", source.read_as));
+        if let Some(known) = lock(&self.texts).get(&read_as) {
+            return *known;
+        }
+        let Ok(read) = text.text() else {
+            return source.size_bytes;
+        };
+        let bytes = read.len() as u64;
+        lock(&self.texts).insert(read_as, bytes);
+        bytes
+    }
+}

@@ -138,6 +138,7 @@ fn full() -> Result<Fixture, StoreError> {
             turns: 1,
             ..Preparation::default()
         },
+        by_file: false,
     })?;
     // A frozen text with where its words sit on the page, and the scan they were read from.
     let from = |sources: &[SourceFile]| {

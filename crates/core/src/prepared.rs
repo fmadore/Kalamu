@@ -5,7 +5,8 @@
 //!
 //! A page is prepared in this order, each step optional:
 //!
-//! 1. the file as photographed: decoded, turned upright by its EXIF orientation;
+//! 1. the file as photographed: decoded, turned upright by its EXIF orientation (a TIFF's page
+//!    as it is stored: see below);
 //! 2. turned by [`Preparation::turns`] quarter turns clockwise;
 //! 3. cropped to [`Preparation::crop`], `[left, top, right, bottom]` of the page once turned;
 //! 4. split in two at [`Preparation::fold`], a share of the kept part's width.
@@ -14,6 +15,14 @@
 //! hashes and is written exactly. What the engines read, and the review shows, is the piece at
 //! the end (a half, or the kept page); [`Preparation::onto_photograph`] takes a box on it back to
 //! fractions of the photograph of step 1, which is what ALTO and PAGE XML measure.
+//!
+//! # A page its file says lies on a side
+//!
+//! A scanner may store a TIFF's page as it lay on the glass, and mark in the file how to turn it.
+//! That turn is the page's preparation until the researcher gives it one of their own
+//! ([`PreparedPage::by_file`]), so a job made before Kalamu looked at the mark goes on reading
+//! the page as it is stored. The researcher is shown the page upright, and what they choose on it
+//! is kept as a preparation of the page as stored ([`Preparation::as_stored`]).
 //!
 //! # Identity
 //!
@@ -55,7 +64,8 @@ pub struct Preparation {
     #[serde(default)]
     pub fold: Option<u16>,
     /// Explicitly kept as a single page even when the file's spreads are split (unticking
-    /// *Two pages side by side* on a spread without turning or cropping).
+    /// *Two pages side by side* on a spread without turning or cropping), or as the file stores
+    /// it although the file says it lies on a side.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub keep_whole: bool,
@@ -70,6 +80,12 @@ pub struct PreparedPage {
     /// Which page of the file it is, from 1: a multi-page TIFF's frame, 1 for a photograph.
     pub frame: u32,
     pub preparation: Preparation,
+    /// The file's own turn and nothing else, not the researcher's doing: a TIFF whose scanner
+    /// marked the page as lying on a side or upside down. Turned upright, the page is read as
+    /// one photographed so, and split in the middle where its file's spreads are.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub by_file: bool,
 }
 
 /// Why a preparation cannot be kept. Never clamped: what the researcher saw is kept or refused.
@@ -125,6 +141,33 @@ impl Preparation {
             self.keep_whole = false;
         }
         Ok(self)
+    }
+
+    /// What was chosen on a page shown upright, `turns` quarter turns clockwise from how its
+    /// file stores it, as a preparation of the page as stored. Nothing chosen stays nothing:
+    /// the page keeps its file's own turn.
+    pub fn as_stored(self, turns: u8) -> Self {
+        if turns.is_multiple_of(4) || self.is_as_photographed() {
+            return self;
+        }
+        self.turned_on(turns)
+    }
+
+    /// [`Preparation::as_stored`] the other way: a preparation of the page as stored, as the
+    /// researcher sees it on the page shown upright.
+    pub fn as_shown(self, turns: u8) -> Self {
+        if turns.is_multiple_of(4) || self.is_as_photographed() {
+            return self;
+        }
+        self.turned_on(4 - turns % 4)
+    }
+
+    /// The preparation with `by` quarter turns more, its crop and its fold being of the page
+    /// once turned. One left with nothing to do is still the researcher's choice, and kept.
+    fn turned_on(mut self, by: u8) -> Self {
+        self.turns = (self.turns % 4 + by % 4) % 4;
+        self.keep_whole |= self.turns == 0 && self.crop.is_none() && self.fold.is_none();
+        self
     }
 
     /// What a piece read after this preparation adds to its cache key: the version of how it is
@@ -209,6 +252,11 @@ impl SourceFile {
     /// own file and frame, so a page moved in a document keeps its own. `None` for a page read
     /// as photographed.
     pub fn preparation(&self, number: u32) -> Option<&Preparation> {
+        self.prepared_page(number).map(|p| &p.preparation)
+    }
+
+    /// [`SourceFile::preparation`], with whether it is the file's own turn.
+    pub fn prepared_page(&self, number: u32) -> Option<&PreparedPage> {
         if self.prepared.is_empty() {
             return None;
         }
@@ -219,19 +267,18 @@ impl SourceFile {
         self.prepared
             .iter()
             .find(|p| p.sha256 == sha256 && p.frame == frame)
-            .map(|p| &p.preparation)
-            .filter(|p| !p.is_as_photographed())
+            .filter(|p| !p.preparation.is_as_photographed())
     }
 
-    /// What reading `piece` after its page's preparation adds to the piece's cache key, if its
-    /// page has one ([`Preparation::fix`]). A whole image read at once is its first page.
-    pub fn preparation_fix(&self, piece: &PieceRef) -> Option<String> {
+    /// What `piece` is read after, which its cache key says ([`Preparation::fix`]): its page's
+    /// preparation, if it has one. A whole image read at once is its first page.
+    pub fn prepared_piece(&self, piece: &PieceRef) -> Option<&PreparedPage> {
         let number = match piece {
             PieceRef::Page { number, .. } => *number,
             PieceRef::Whole if self.kind == crate::InputKind::Image => 1,
             _ => return None,
         };
-        self.preparation(number).map(Preparation::fix)
+        self.prepared_page(number)
     }
 
     /// The pages of the source and the file and frame each is read under, for the

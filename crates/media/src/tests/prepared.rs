@@ -5,11 +5,13 @@ use std::io::Cursor;
 
 use image::{DynamicImage, GenericImageView, ImageFormat, Rgb, RgbImage};
 use kalamu_core::prepared::onto_photograph;
-use kalamu_core::{PageHalf, PageSample, PieceRef, Preparation, PreparedPage};
+use kalamu_core::{
+    PageFile, PageHalf, PageSample, PieceRef, Preparation, PreparedPage, WarningKind,
+};
 
 use super::oriented_png;
 use crate::image_source::fold_at;
-use crate::{ImageSource, MediaError, OpenSource};
+use crate::{ImageSource, MediaError, OpenSource, inspect, sample_tiff, turns_by_file};
 
 const RED: Rgb<u8> = Rgb([255, 0, 0]);
 
@@ -53,6 +55,7 @@ fn one(prep: Preparation) -> Vec<PreparedPage> {
         sha256: "photo".into(),
         frame: 1,
         preparation: prep,
+        by_file: false,
     }]
 }
 
@@ -266,4 +269,126 @@ fn a_crop_too_small_is_warned_as_low_resolution() {
     };
     // 900 by 1200 pixels kept: about 102 dpi for a page.
     assert_eq!(low(&checked(3000, 4000, Some(tight))), Some(102));
+}
+
+/// Whether the black square of a page of [`sample_tiff`] is in its top-left corner: only there.
+fn stands_upright(img: &DynamicImage) -> bool {
+    let grey = img.to_luma8();
+    let (w, h) = grey.dimensions();
+    let dark = |x: u32, y: u32| grey.get_pixel(x, y).0[0] < 64;
+    dark(2, 2) && !dark(w - 3, 2) && !dark(2, h - 3) && !dark(w - 3, h - 3)
+}
+
+/// The turns the pages of `file` ask for, as a job keeps them.
+fn asked_by(file: &PageFile) -> Vec<PreparedPage> {
+    let turns = turns_by_file(file).unwrap_or_else(|e| panic!("{e}"));
+    (1..)
+        .zip(turns)
+        .filter(|(_, turns)| *turns != 0)
+        .map(|(frame, turns)| PreparedPage {
+            sha256: file.sha256.clone(),
+            frame,
+            preparation: Preparation {
+                turns,
+                ..Preparation::default()
+            },
+            by_file: true,
+        })
+        .collect()
+}
+
+/// A scanner stores a page as it lay on the glass and marks how to turn it. Each page of a TIFF
+/// has a mark of its own; one that is no turn, or says nothing, is left as it is stored.
+#[test]
+fn a_tiff_s_pages_are_turned_as_its_scanner_marked_them_when_the_job_says_so()
+-> Result<(), MediaError> {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let path = dir.path().join("scan.tif");
+    // As stored: upright, on its left side, upside down, on its right side, mirrored, unknown.
+    let marks = [1, 6, 3, 8, 2, 99];
+    let pages: Vec<(u32, u32, u16)> = marks.iter().map(|&mark| (90, 120, mark)).collect();
+    std::fs::write(&path, sample_tiff(&pages)).unwrap_or_else(|e| panic!("{e}"));
+    let source = inspect(&path, None)?;
+    let file = PageFile::of(&source).unwrap_or_else(|| panic!("an image"));
+    assert_eq!(turns_by_file(&file)?, [0, 1, 2, 3, 0, 0]);
+
+    // A job made before Kalamu looked at the marks goes on reading the pages as stored.
+    let stored = ImageSource::open(&path)?;
+    assert_eq!(stored.display_size(2), Some((120, 90)));
+    assert!(!stands_upright(&stored.upright(2, None)?));
+
+    let turned = ImageSource::open(&path)?.prepared_by(&asked_by(&file), &source.sha256);
+    for page in 1..=6 {
+        assert_eq!(turned.display_size(page), Some((90, 120)), "page {page}");
+        assert_eq!(
+            turned.read_sizes(page),
+            Some(vec![(90, 120)]),
+            "page {page}"
+        );
+        for img in [turned.upright(page, None)?, turned.photographed(page)?] {
+            assert_eq!(img.dimensions(), (90, 120), "page {page}");
+            assert!(stands_upright(&img), "page {page}");
+        }
+    }
+
+    // A file that is not what was added says nothing of the one that was.
+    std::fs::write(&path, sample_tiff(&pages[..1])).unwrap_or_else(|e| panic!("{e}"));
+    assert!(matches!(
+        turns_by_file(&file),
+        Err(MediaError::PageChanged(_))
+    ));
+    Ok(())
+}
+
+/// An open book scanned on its side: turned upright, it is one wide picture of two pages, warned
+/// about and split in the middle as any other, where a page the researcher prepared is split
+/// only where they said.
+#[test]
+fn a_spread_turned_by_its_file_is_split_as_any_other() -> Result<(), MediaError> {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let path = dir.path().join("book.tif");
+    // The first an open book, the second a single page, both stored on a side.
+    std::fs::write(&path, sample_tiff(&[(300, 200, 6), (200, 300, 6)]))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let mut source = inspect(&path, None)?;
+    let file = PageFile::of(&source).unwrap_or_else(|| panic!("an image"));
+    let split = |source: &kalamu_core::SourceFile| -> Result<_, MediaError> {
+        let open = OpenSource::open(source, None)?;
+        let spreads = open
+            .warnings(source.id)
+            .into_iter()
+            .find_map(|w| match w.kind {
+                WarningKind::DoublePageSpread { pages } => Some(pages),
+                _ => None,
+            });
+        Ok((spreads, open.pieces(true, PageSample::All, 1)))
+    };
+    let half = |number, half| PieceRef::Page {
+        number,
+        half: Some(half),
+    };
+
+    // As stored, the single page is the wide one.
+    let (left, right) = (PageHalf::Left, PageHalf::Right);
+    let (spreads, pieces) = split(&source)?;
+    assert_eq!(spreads, Some(vec![2]));
+    assert_eq!(pieces, [PieceRef::page(1), half(2, left), half(2, right)]);
+
+    source.prepared = asked_by(&file);
+    let (spreads, pieces) = split(&source)?;
+    assert_eq!(spreads, Some(vec![1]));
+    assert_eq!(pieces, [half(1, left), half(1, right), PieceRef::page(2)]);
+    let image = ImageSource::open(&path)?.prepared_by(&source.prepared, &source.sha256);
+    let halves = [
+        image.upright(1, Some(left))?,
+        image.upright(1, Some(right))?,
+    ];
+    assert_eq!(halves[0].dimensions(), (150, 200));
+    assert_eq!(halves[1].dimensions(), (150, 200));
+    assert!(stands_upright(&halves[0]), "the book's own top left");
+
+    // The same turn asked by the researcher: read as one page unless they say where it folds.
+    source.prepared[0].by_file = false;
+    assert_eq!(split(&source)?.1, [PieceRef::page(1), PieceRef::page(2)]);
+    Ok(())
 }

@@ -190,6 +190,24 @@ pub fn sample_docx(text: &str, note: &str) -> Vec<u8> {
     compressed(out).unwrap_or_default()
 }
 
+/// The Word file `docx` with a picture of so many `bytes` in it, for tests here and in other
+/// crates.
+#[cfg(any(test, feature = "test-support"))]
+pub fn with_picture(docx: Vec<u8>, bytes: usize) -> Vec<u8> {
+    illustrated(docx, bytes).unwrap_or_default()
+}
+
+#[cfg(any(test, feature = "test-support"))]
+fn illustrated(docx: Vec<u8>, bytes: usize) -> std::io::Result<Vec<u8>> {
+    let mut to = zip::ZipWriter::new_append(std::io::Cursor::new(docx))?;
+    // A picture is compressed already: stored as it is.
+    let stored =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    to.start_file("word/media/image1.jpeg", stored)?;
+    std::io::Write::write_all(&mut to, &vec![0xaa; bytes])?;
+    Ok(to.finish()?.into_inner())
+}
+
 /// The zip file `stored` with its parts compressed, which `docx-rs` does not do.
 #[cfg(any(test, feature = "test-support"))]
 fn compressed(stored: std::io::Cursor<Vec<u8>>) -> std::io::Result<Vec<u8>> {

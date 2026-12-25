@@ -20,6 +20,7 @@ crop: [number, number, number, number] | null,
 fold: number | null, 
 /**
  * Explicitly kept as a single page even when the file's spreads are split (unticking
- * *Two pages side by side* on a spread without turning or cropping).
+ * *Two pages side by side* on a spread without turning or cropping), or as the file stores
+ * it although the file says it lies on a side.
  */
 keep_whole?: boolean, };

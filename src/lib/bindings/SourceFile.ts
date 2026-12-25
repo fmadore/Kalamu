@@ -71,7 +71,8 @@ pages?: Array<PageFile>,
 /**
  * The preparations of its pages that differ from the photograph (#53): each by its page's
  * file and frame, as the job database kept them when the job was made, which freezes them
- * for the job. Empty for every source but an image or a document of images.
+ * for the job, and the turn of a page its TIFF says lies on a side. Empty for every source
+ * but an image or a document of images.
  */
 prepared?: Array<PreparedPage>, 
 /**

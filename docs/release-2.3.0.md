@@ -54,7 +54,7 @@ Error rates are Kalamu's own, on small samples: try a few of your pages or minut
 
 Everything above is also in `kalamu-cli`. The [guide](https://kalamu.frederickmadore.com/guide/)
 explains each feature in English and French, and the
-[privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 24 December 2026) says what
+[privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 25 December 2026) says what
 each sends and keeps: a glossary's terms go to the translation's provider with the page, and the
 new models are downloaded from Hugging Face.
 
@@ -110,6 +110,13 @@ Earlier versions have them too
   200,000 or 272,000 tokens, which the estimate, the ceiling and *Spending* did not count.
   Photographs in an analysis are now estimated as pictures, and a price typed alone for a model on
   your own server is used.
+- **A Word file is priced by its text**, not by the size of its file, which counts its pictures. In the
+  cheaper mode, a short one in which there was nothing to find failed after it was paid for.
+- **Nothing to pay** is said in words for a model on your computer in *Proposed merges*, a workflow's
+  steps and the rest of a sample, no longer as *about $0.000*.
+- **Opening Settings no longer starts a server you pay for.** *Ollama and other servers* asked every
+  saved server which models it has, which woke one that starts when it is asked. A job with failed
+  pages and the diagnostics file did too. Only servers on your computer or its network are asked now.
 - **A quotation is always the speaker's words.** A synthesis or a brief across interviews could quote
   what an earlier model had written of a passage. In a new job, a Word file is cited by its
   paragraphs: without empty lines between them, the whole file counted as one passage.
@@ -134,6 +141,8 @@ Earlier versions have them too
 - **ALTO gives each page of a TIFF its own size**, not the first page's.
 - **Subtitles in Japanese, Chinese and Thai** are cut into cues a screen can hold. A long line was one
   cue, gone before its end.
+- **A TIFF that its scanner marked as lying on its side** is read upright, as a phone's photo is. It was
+  read sideways. Earlier jobs keep their readings; a new job reads such a page again, which is paid for.
 - **More of your files are read.** Two kinds of TIFF failed on every page (colour JPEG, and colours
   stored one after the other), and a recording made in a browser (WebM), which does not say how long
   it lasts, could not be converted.

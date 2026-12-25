@@ -459,7 +459,7 @@ Modelled on zmo-ai-pipelines' provenance record:
 | `merge` | For a table of contents, the model and prompt that combined the pages: `provider`, `model`, `model_versions`, `request`, `prompt`, and that step's `usage` and `cost_usd`, its share of the totals below |
 | `languages`, `detected_languages` | What the user chose, and what the model reported |
 | `options` | Diarisation, timestamps, speaker count, `page_before` (for registers read with the page before), `glossary` (a translation's, whole; the terms sent with a page are under `request`), and the reasoning level chosen or suggested for the set-up (`reasoning`, absent for a model that does not reason) |
-| `prepared` | Photographs prepared with *Turn or crop…* before reading: each prepared page's `page`, `file_name`, `sha256`, `frame` and `preparation` (turn, crop and spread split). Absent when no page was prepared |
+| `prepared` | Photographs prepared with *Turn or crop…* before reading, and pages of a TIFF turned upright because the file says that they lie on a side (`by_file`: `true`): each page's `page`, `file_name`, `sha256`, `frame` and `preparation` (turn, crop and spread split), from the page as the file stores it. Absent when no page was prepared or turned |
 | `pieces`, `corrected`, `reviewed` | Number of pages or segments, and which were corrected or reviewed |
 | `failed` | Pages or segments that could not be read after their retries, marked in the files. Absent when none was |
 | `truncated` | Pages or segments whose answer stopped before its end, at the model's output limit or for another reason the provider gave, so their end may be missing; for a table of contents, the pages read and the combined entries alike. Absent when none was |

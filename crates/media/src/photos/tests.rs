@@ -601,7 +601,7 @@ fn three_hundred_photographs() {
     // The steps apart: reading every photograph, then laying the neighbours over each other.
     let start = std::time::Instant::now();
     let measured = parallel(&sources, workers(), &stop, |s| {
-        measure::measure_file(Path::new(&s.path)).ok()
+        measure::measure_file(s).ok()
     })
     .unwrap();
     let read = start.elapsed();

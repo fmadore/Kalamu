@@ -21,8 +21,7 @@ use crate::{ImageSource, MediaError, checks, modified_ms};
 /// The files of a document of pages, in its order.
 pub struct PageSet {
     pages: Vec<PageFile>,
-    /// The researcher's preparations of the pages that have one (#53), each by its file's
-    /// content and frame.
+    /// The preparations of the pages that have one (#53), each by its file's content and frame.
     prepared: Vec<PreparedPage>,
     /// The file last opened, kept for the next page, which is most often in the same file (a
     /// multi-page TIFF, or the two halves of a spread).
@@ -193,6 +192,18 @@ impl PageSet {
         }
         out
     }
+}
+
+/// The quarter turns clockwise that put each page of an image file upright, as its scanner
+/// marked it there (a TIFF's Orientation), in order: empty for any other image, turned as it is
+/// decoded. Read from the pages' directories alone, and refused when the file is not what was
+/// added.
+pub fn turns_by_file(file: &PageFile) -> Result<Vec<u8>, MediaError> {
+    let tiff = matches!(extension(Path::new(&file.path)).as_str(), "tif" | "tiff");
+    if !tiff {
+        return Ok(Vec::new());
+    }
+    Ok(read_shape(file)?.turns_by_file())
 }
 
 /// A page's file read whole, refused when it is not what was added: its size or, when the time

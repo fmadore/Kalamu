@@ -62,13 +62,13 @@ export function readingRule(
 
 /** What reading each page with the page before adds to a job (#54), as the engine priced it:
  * the tokens a page sends and writes more, and their price over every set-up, `null` when a
- * model has none; nothing when no set-up reads with the page before. */
+ * model has none or there is nothing to pay; nothing when no set-up reads with the page before. */
 export function pageBeforeCost(rows: EstimateRow[]): { tokens: number; usd: number | null } | null {
-	const added = rows.flatMap((r) => (r.page_before ? [r.page_before] : []));
+	const reading = rows.filter((r) => r.page_before);
+	const added = reading.flatMap((r) => (r.page_before ? [r.page_before] : []));
 	if (added.length === 0) return null;
-	const usd = added.every((a) => a.usd !== null)
-		? added.reduce((sum, a) => sum + (a.usd ?? 0), 0)
-		: null;
+	const priced = added.every((a) => a.usd !== null) && !reading.every((r) => r.nothing_to_pay);
+	const usd = priced ? added.reduce((sum, a) => sum + (a.usd ?? 0), 0) : null;
 	return { tokens: added[0].tokens_per_page, usd };
 }
 

@@ -304,17 +304,44 @@ fn each_server_becomes_a_provider_that_says_where_it_is() {
             another_computer: false,
             key: false,
             dialect: Dialect::Ollama,
+            asked_in_passing: true,
         })
     );
     let uni = merged.provider(&ProviderId::new("own-1234beef"));
     let uni = uni.and_then(|p| p.own.clone());
     let uni = uni.unwrap_or_else(|| panic!("no provider"));
     assert_eq!(uni.host, "llm.uni.example");
-    assert!(!uni.this_computer);
+    assert!(!uni.this_computer && !uni.asked_in_passing);
     assert!(uni.key);
     assert_eq!(uni.dialect, Dialect::OpenAi);
     // The bundled providers say nothing of servers.
     assert!(bundled.providers.iter().all(|p| p.own.is_none()));
+}
+
+/// A server that starts when it is asked, and is paid for while it runs, was started by opening
+/// Settings (#606): one on the internet waits to be asked, and one that never says which model
+/// it holds is not asked for nothing.
+#[test]
+fn only_a_server_that_costs_nothing_and_can_tell_is_asked_in_passing() {
+    let mut server = servers().servers.remove(0);
+    assert!(server.models.iter().any(|m| m.digest.is_some()));
+    assert!(server.asked_in_passing());
+    server.another_computer = true;
+    assert!(server.asked_in_passing(), "an SSH tunnel's end");
+    for (address, asked) in [
+        ("http://192.168.1.20:11434", true),
+        ("http://lab-ollama:11434", true),
+        ("https://ollama-abc.a.run.app", false),
+        ("https://api.runpod.ai/v2/abc/openai/v1", false),
+    ] {
+        server.address = address.into();
+        assert_eq!(server.asked_in_passing(), asked, "{address}");
+    }
+    server.address = "http://localhost:8080/v1".into();
+    for model in &mut server.models {
+        model.digest = None;
+    }
+    assert!(!server.asked_in_passing(), "nothing to learn");
 }
 
 #[test]

@@ -79,9 +79,7 @@ pub fn check_photos(sources: &[SourceFile], stop: &StopSignal) -> Result<PhotoRe
         .filter(|s| s.kind == InputKind::Image && !s.is_page_set() && s.page_count == Some(1))
         .collect();
     let workers = workers();
-    let measured = parallel(&photos, workers, stop, |s| {
-        measure::measure_file(Path::new(&s.path)).ok()
-    })?;
+    let measured = parallel(&photos, workers, stop, |s| measure::measure_file(s).ok())?;
     let (pairs, blurred) = judge(&measured, workers, stop)?;
 
     let mut warnings = Vec::new();
@@ -285,9 +283,21 @@ pub(crate) fn parallel<T: Sync, R: Send>(
     Ok(all.into_iter().map(|(_, r)| r).collect())
 }
 
+/// A photograph decoded as it was taken, upright by its EXIF orientation or as its file's own
+/// turn says ([`ImageSource::photographed`]), with nothing of the researcher's done to it. Only
+/// a file of one page that can be decoded.
+fn photograph(source: &SourceFile) -> Result<DynamicImage, MediaError> {
+    let image =
+        ImageSource::open(Path::new(&source.path))?.prepared_by(&source.prepared, &source.sha256);
+    if !image.is_decodable() || image.page_count() != 1 {
+        return Err(MediaError::UnsupportedKind);
+    }
+    image.photographed(1)
+}
+
 /// A photograph drawn [`VIEW_WIDTH`] wide, and the part of it around `focus` close up.
 fn view(source: &SourceFile, focus: (f32, f32)) -> Result<PhotoView, MediaError> {
-    let img = ImageSource::open(Path::new(&source.path))?.upright(1, None)?;
+    let img = photograph(source)?;
     let page = jpeg(&img.thumbnail(VIEW_WIDTH, VIEW_WIDTH.saturating_mul(2)))?;
     let (w, h) = img.dimensions();
     // A sixth of the page's width, at most as wide as shown, so what is shown is the

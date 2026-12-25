@@ -447,6 +447,21 @@ test('a model changed on the server since its trial is said so, and tried again'
 	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
 });
 
+test('opening the list asks the servers near by what they hold, and wakes none on the internet', async ({
+	page
+}) => {
+	const main = await openView(page, 'settings-servers');
+	await addServer(page, main, 'Lab Ollama', 'http://192.168.1.20:11434');
+	await addServer(page, main, 'Rented Ollama', 'https://ollama.example');
+	const asked = () => page.evaluate(() => window.__kalamuServersAsked ?? []);
+	const before = (await asked()).length;
+	await main.getByRole('tab', { name: 'General' }).click();
+	await main.getByRole('tab', { name: 'Ollama and other servers' }).click();
+	await expect(main.getByRole('heading', { name: 'Rented Ollama' })).toBeVisible();
+	await expect.poll(async () => (await asked()).slice(before)).toEqual(['192.168.1.20:11434']);
+	expect(await asked()).not.toContain('ollama.example');
+});
+
 test('a model on this computer given no price has nothing to pay, one on the network is not priced', async ({
 	page
 }) => {

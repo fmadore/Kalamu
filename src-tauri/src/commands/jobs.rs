@@ -365,9 +365,15 @@ pub async fn inspect_links(
         .collect())
 }
 
+/// What a job would cost, as New job shows it: off the window's thread, as a text may have to be
+/// read to be measured.
 #[tauri::command]
-pub fn estimate_cost(state: State<'_, AppState>, request: EstimateRequest) -> Estimate {
-    state.engine.estimate(&request)
+pub async fn estimate_cost(
+    state: State<'_, AppState>,
+    request: EstimateRequest,
+) -> CmdResult<Estimate> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.estimate(&request))).await
 }
 
 /// Creates a job, `project` naming the project New job was opened from: refused, before

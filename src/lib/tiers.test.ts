@@ -74,7 +74,8 @@ describe('model tiers', () => {
 				this_computer: true,
 				another_computer: false,
 				key: false,
-				dialect: 'ollama' as const
+				dialect: 'ollama' as const,
+				asked_in_passing: false
 			}
 		});
 		const model = (provider: string, id: string): ModelInfo => ({

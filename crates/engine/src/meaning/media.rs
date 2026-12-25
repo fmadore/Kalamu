@@ -424,15 +424,20 @@ impl Meaning {
                 let opened = match opened_cache {
                     Some((idx, src)) if *idx == part.doc_index => src.clone(),
                     _ => {
-                        let source = doc.source.clone();
-                        let ffmpeg = self.engine.config.ffmpeg.clone();
+                        let mut source = doc.source.clone();
+                        let engine = self.engine.clone();
                         let stop_open = stop.clone();
                         let src = tokio::task::spawn_blocking(move || {
-                            OpenSource::open_with_stop(&source, ffmpeg.as_ref(), &stop_open)
+                            // Its pages as a job made now would read them: upright, and prepared.
+                            engine
+                                .attach_preparations(&mut source)
+                                .map_err(|e| ProviderError::Other(e.to_string()))?;
+                            let ffmpeg = engine.config.ffmpeg.as_ref();
+                            OpenSource::open_with_stop(&source, ffmpeg, &stop_open)
+                                .map_err(|e| ProviderError::Other(e.to_string()))
                         })
                         .await
-                        .map_err(|e| ProviderError::Other(e.to_string()))?
-                        .map_err(|e| ProviderError::Other(e.to_string()))?;
+                        .map_err(|e| ProviderError::Other(e.to_string()))??;
                         let arc = Arc::new(src);
                         *opened_cache = Some((part.doc_index, arc.clone()));
                         arc
@@ -553,7 +558,9 @@ impl Meaning {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use kalamu_core::{PageFile, ProjectStore, SourceDescription, SourceFile, SourceId};
+    use kalamu_core::{
+        PageFile, Preparation, ProjectStore, SourceDescription, SourceFile, SourceId,
+    };
 
     #[test]
     fn video_windows_use_audio_length_when_ffmpeg_is_audio_only() {
@@ -604,6 +611,57 @@ mod tests {
         assert_eq!(with_frames[0].end_ms, Some(MEDIA_VIDEO_WINDOW_MS));
     }
 
+    /// A page is prepared as a job made now would read it: upright where its scanner marked it as
+    /// lying on a side, and cropped where the researcher cropped it.
+    #[tokio::test]
+    async fn a_picture_is_prepared_as_a_job_reads_it() {
+        let f = super::super::tests::fixture(1);
+        f.local.take_media();
+        f.choose("offline");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("scan.tif");
+        let pages = kalamu_media::sample_tiff(&[(90, 120, 6), (80, 120, 8)]);
+        std::fs::write(&path, pages).unwrap();
+        let mut source = kalamu_media::inspect(&path, None).unwrap();
+        let lower_half = Preparation {
+            crop: Some([0, 5_000, 10_000, 10_000]),
+            ..Preparation::default()
+        };
+        f.meaning
+            .engine
+            .save_preparation(&source, 2, lower_half)
+            .unwrap();
+        // As a project keeps its document: nothing of it is told there.
+        source.prepared.clear();
+        let scan = Document {
+            id: DocumentId::new(),
+            project_id: f.project,
+            title: "Scan".into(),
+            source,
+            tags: Vec::new(),
+            source_description: SourceDescription::default(),
+            reference: None,
+            created_at: Timestamp(2),
+        };
+        f.store.put_document(&scan).unwrap();
+
+        let ready = f.meaning.check_media(f.project).unwrap();
+        f.meaning.clone().run_media(ready).await.unwrap();
+        let sizes: Vec<(u32, u32)> = f
+            .local
+            .media_items()
+            .iter()
+            .map(|item| match item {
+                MediaEmbedItem::Image { bytes } => {
+                    let page = image::load_from_memory(bytes).unwrap();
+                    (page.width(), page.height())
+                }
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(sizes, [(90, 120), (80, 60)]);
+    }
+
     /// A document photographed page by page has no file of its own: it was taken for one whose
     /// file is missing, and none of its pages was ever prepared (#581).
     #[tokio::test]
@@ -636,7 +694,7 @@ mod tests {
         let ready = f.meaning.check_media(f.project).unwrap();
         let run = f.meaning.clone().run_media(ready).await.unwrap();
         assert_eq!((run.state, run.chunks), (EmbeddingRunState::Done, 3));
-        assert_eq!(f.local.media_items(), 3);
+        assert_eq!(f.local.media_items().len(), 3);
 
         // One page moved away since: the two others are still there, and counted.
         std::fs::remove_file(dir.path().join("page-2.png")).unwrap();

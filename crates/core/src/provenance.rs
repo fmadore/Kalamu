@@ -200,7 +200,7 @@ impl ProvenanceReference {
     }
 }
 
-/// A page read after the researcher's preparation (#53).
+/// A page read after the researcher's preparation (#53), or turned upright as its file says.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ProvenancePrepared {
@@ -213,6 +213,10 @@ pub struct ProvenancePrepared {
     /// Quarter turns clockwise, then the part kept and the fold, in ten-thousandths: see
     /// `kalamu_core::prepared` for the order and the coordinates.
     pub preparation: crate::Preparation,
+    /// The file's own turn, not the researcher's doing ([`crate::PreparedPage::by_file`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub by_file: bool,
 }
 
 /// Items one list answer holds that the researcher wrote, not the model.

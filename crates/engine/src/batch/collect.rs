@@ -187,7 +187,7 @@ impl Engine {
                 .sources
                 .iter()
                 .find(|s| s.id == item.source_id && s.kind == InputKind::Text)
-                .map(|s| s.size_bytes / kalamu_catalog::CHARS_PER_WORD);
+                .map(|s| self.facts.text_bytes(s) / kalamu_catalog::CHARS_PER_WORD);
             let answer = answers
                 .remove(&item.id)
                 .unwrap_or_else(|| {

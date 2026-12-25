@@ -12,6 +12,7 @@ fn page(sha256: &str, frame: u32, turns: u8) -> PreparedPage {
             turns,
             ..Preparation::default()
         },
+        by_file: false,
     }
 }
 

@@ -296,7 +296,8 @@ impl Engine {
     }
 }
 
-/// The pages of a source read after the researcher's preparation (#53), once each, in order.
+/// The pages of a source read after the researcher's preparation (#53), or turned upright as
+/// their file says, once each, in order.
 fn prepared_pages(
     source: &SourceFile,
     states: &[PieceState],
@@ -314,7 +315,7 @@ fn prepared_pages(
     pages
         .into_iter()
         .filter_map(|page| {
-            let preparation = *source.preparation(page)?;
+            let prepared = source.prepared_page(page)?;
             let (sha256, at) = source.cache_identity(&PieceRef::page(page));
             let PieceRef::Page { number: frame, .. } = at else {
                 return None;
@@ -327,7 +328,8 @@ fn prepared_pages(
                 file_name,
                 sha256: sha256.to_string(),
                 frame,
-                preparation,
+                preparation: prepared.preparation,
+                by_file: prepared.by_file,
             })
         })
         .collect()

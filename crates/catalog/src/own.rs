@@ -239,6 +239,9 @@ pub struct OwnInfo {
     /// A key is saved for it.
     pub key: bool,
     pub dialect: Dialect,
+    /// It may be asked what it holds with nobody asking for it ([`OwnServer::asked_in_passing`]).
+    #[serde(default)]
+    pub asked_in_passing: bool,
 }
 
 /// Why the list of servers was not used. The whole file is refused; the shell decides what to
@@ -346,6 +349,15 @@ impl OwnServer {
         kalamu_core::address::server_on_this_computer(&self.address, self.another_computer)
     }
 
+    /// Whether the server may be asked what it holds with nobody asking for it, as its list or a
+    /// job's page opens, to say that a model changed since its trial: where the answer can tell (a
+    /// digest was kept at a trial, as Ollama gives one) and asking wakes no server that is paid
+    /// for while it is awake (`kalamu_core::address::on_this_network`).
+    pub fn asked_in_passing(&self) -> bool {
+        self.models.iter().any(|m| m.digest.is_some())
+            && kalamu_core::address::on_this_network(&self.address)
+    }
+
     /// The server's memory as typed, for a server on another computer only: none otherwise,
     /// whatever the file holds.
     pub fn memory(&self) -> Option<u32> {
@@ -369,6 +381,7 @@ impl OwnServer {
                     && kalamu_core::address::on_this_computer(&self.address),
                 key: self.key,
                 dialect: self.dialect,
+                asked_in_passing: self.asked_in_passing(),
             }),
         }
     }

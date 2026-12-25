@@ -4,7 +4,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: What Kalamu sends, to whom and when, and what it keeps on your computer. It has no account, no server of its own, no telemetry and no advertising.
 ---
 
-**Effective date:** 24 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 25 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -130,14 +130,13 @@ picture bundled with Kalamu that holds a number, and a two-field form about one 
 with Kalamu. These carry none of your material. A speech model on an OpenAI-style server is tried
 with a half-second synthetic WAV clip generated in memory and sent to `/audio/transcriptions`
 after the speech server refuses `/chat/completions`, carrying none of your material. An embedding
-model on an Ollama server is
-tried instead with one short sentence bundled with Kalamu, which it turns into numbers. Before a
-job on such a server starts, is resumed or its failed pages retried, and on the page of a job
-whose pages failed, Kalamu asks it again which models it has; and as the job starts or resumes,
+model on an Ollama server is tried instead with one short sentence bundled with Kalamu, which it
+turns into numbers. Before a job on an Ollama server starts, is resumed or its failed pages
+retried, and on the page of a job whose pages failed when the server is on this computer or its
+network, Kalamu asks it again which models it has; and as a job on any server starts or resumes,
 which exact model it holds under the name the job uses (Ollama is asked its version, its list of
 models and that model's settings; another server, its list of models and, where served,
-`/api/v1/models` or `/props`), to record it with each
-result. These carry none of your material either. A server of your own is never sent batches
+`/api/v1/models` or `/props`), to record it with each result. These carry none of your material either. A server of your own is never sent batches
 (economy mode); it is sent text for the search by meaning only when you choose one of its
 embedding models for a project (see *Search by meaning and the project map* below).
 
@@ -620,8 +619,8 @@ it nowhere. It holds:
   them, and the one chosen in Settings;
 - the settings, with the folders the user chose replaced by whether one is chosen;
 - for each server the user added, only its kind, whether it is on this computer, whether a key
-  is saved, and how many models it has: never its name or address; and, for each that answers
-  when the file is saved, Ollama's version and the models it holds in memory with their sizes,
+  is saved, and how many models it has: never its name or address; and, for each on this computer
+  or its network that answers when the file is saved, Ollama's version and the models it holds in memory with their sizes,
   the part in the graphics memory and the context, matched to the servers by their place in the
   list.
 
@@ -792,17 +791,20 @@ Besides the provider the user chooses, the app connects to:
 
 - **A server of the user's own**, at the address the user gave and nowhere else, when the user
   adds or changes it in Settings (to learn what it is, list its models and try those chosen, as
-  described above), when work is sent to it, and each time Settings › Ollama and other servers
-  opens: Kalamu then asks each saved server again which models it has, with the key saved for it if
-  there is one, to tell whether the model under a name is still the one tried. It asks the same
-  before a job that uses the server starts, is resumed or its failed pages retried, and on the page
-  of such a job whose pages failed; and as the job starts or resumes, which exact model the server
-  holds under the job's model name (Ollama's version, list of models and that model's settings;
-  another server's list of models), recorded with each result and in its `provenance.json`. On
-  Ollama, Kalamu also asks which models the server holds in memory (`/api/ps`: their sizes, the part
-  in the graphics memory, the context, when each will be unloaded) after a model is tried, once in
-  each run of a job after its first page, and when a diagnostics file is saved; what it says is
-  shown, and kept only in the diagnostics file the user saves. A job's requests to a server on this
+  described above), and when work is sent to it. A server that says which version of a model it
+  holds, as Ollama does, is also asked again which models it has, with the key saved for it if
+  there is one, to tell whether the model under a name is still the one tried: before a job that
+  uses the server starts, is resumed or its failed pages retried and, only when its address is one
+  of this computer or of its network, each time Settings › Ollama and other servers opens and on the
+  page of such a job whose pages failed. A server on the internet is not asked then, since it may
+  start only when it is asked, and be paid for while it runs. As a job starts or resumes, Kalamu
+  asks which exact model the server holds under the job's model name (Ollama's version, list of
+  models and that model's settings; another server's list of models), recorded with each result and
+  in its `provenance.json`. On Ollama, Kalamu also asks which models the server holds in memory
+  (`/api/ps`: their sizes, the part in the graphics memory, the context, when each will be unloaded)
+  after a model is tried, once in each run of a job after its first page and, on this computer or its
+  network, when a diagnostics file is prepared and saved; what it says is shown, and kept only in the
+  diagnostics file the user saves. A job's requests to a server on this
   computer ask it to keep the model loaded fifteen minutes after each (`keep_alive`); a server on a
   network, or one the user said leads to another computer, is never asked, and Kalamu never unloads a model. These requests carry none of the user's
   material.
@@ -958,6 +960,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **25 December 2026**: a server of the user's own on the internet is no longer asked anything when
+  Settings › Ollama and other servers opens, on the page of a job whose pages failed, or for a
+  diagnostics file; a server that does not say which version of a model it holds is no longer asked
+  for its models to tell whether one changed.
 - **24 December 2026**: a document's pseudonymised copy is sent under its title with the same
   replacements applied, and the `provenance.json` of its results names neither the original file,
   the document nor the project; a Word file's notes and text boxes are sent with its text; the logs

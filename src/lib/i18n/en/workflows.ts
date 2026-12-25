@@ -78,6 +78,8 @@ export const workflows = {
 		`the text of step ${n} and each page’s image, to ${provider}`,
 	offline: 'stays on this computer',
 	costKnown: (usd: string) => `about ${usd}`,
+	/** After `offline`, which says that the step stays on this computer. */
+	costHere: 'nothing to pay',
 	costLater: (n: number) => `known once step ${n} has read the files`,
 	costUnknown: 'cost unknown',
 	cloudAfterOffline:

@@ -20,7 +20,8 @@ function server(id: string, here: boolean): ProviderInfo {
 			this_computer: here,
 			another_computer: false,
 			key: false,
-			dialect: 'ollama'
+			dialect: 'ollama',
+			asked_in_passing: false
 		}
 	};
 }

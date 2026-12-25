@@ -23,7 +23,7 @@
 		tooLongOf
 	} from '#lib/interviewStart.svelte.js';
 	import { takesLanguage } from '#lib/languages.js';
-	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
+	import { followEstimate, nothingToPay } from '#lib/newJobEstimate.svelte.js';
 	import { NEW_RESEARCH } from '#lib/research.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { type FromProject } from '#lib/state.svelte.js';
@@ -91,10 +91,7 @@
 		}),
 		(estimate) => {
 			a.cost = estimate?.total_usd ?? null;
-			a.nothingToPay =
-				estimate !== null &&
-				estimate.rows.length > 0 &&
-				estimate.rows.every((r) => r.nothing_to_pay);
+			a.nothingToPay = nothingToPay(estimate);
 			a.tooLong = tooLongOf(estimate, a.catalog, m);
 			a.parts = estimate?.rows.find((r) => r.parts)?.parts ?? null;
 		}

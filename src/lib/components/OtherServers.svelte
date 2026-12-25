@@ -3,9 +3,11 @@
 	// holds a key, and its models with what each is offered for and the day it was tried; a model
 	// tried again after it was updated on the server; a server changed or removed; and the form
 	// that adds one. Until a server is added, two sentences say what this is for. As the list
-	// opens, each server is asked quietly what it holds now, and a model whose digest is no longer
-	// its trial's is said to have changed, with Try again to try the model there now. A model Try
-	// again leaves out is said under the list, with what its trial found.
+	// opens, each server that may be asked in passing (one that can tell, on this computer or its
+	// network: never one that would be woken, and paid for) is asked quietly what it holds now,
+	// and a model whose digest is no longer its trial's is said to have changed, with Try again to
+	// try the model there now. A model Try again leaves out is said under the list, with what its
+	// trial found.
 	import { onMount } from 'svelte';
 	import TermLink from './TermLink.svelte';
 	import type { ModelTrial } from '#lib/bindings/ModelTrial.js';
@@ -44,7 +46,8 @@
 	let again = $state<Record<string, TrialState>>({});
 	const againKey = (server: OwnServer, model: OwnModel) => JSON.stringify([server.id, model.id]);
 
-	/** What each server holds now, by server id, as it answered when the list opened. */
+	/** What each server holds now, by server id, as it last answered: when the list opened, or a
+	 *  model was tried again. */
 	let now = $state<Record<string, FoundServerModel[]>>({});
 	/** A model tried again that had changed on the server since its trial before, by `againKey`. */
 	let wasChanged = $state<Record<string, boolean>>({});
@@ -77,10 +80,12 @@
 		}
 	}
 
-	/** Asks each server what it holds now, quietly: a server that does not answer shows nothing
-	 *  new. A model whose digest is not its trial's is then said to have changed. */
+	/** Asks each server that may be asked in passing what it holds now, quietly: one that does
+	 *  not answer shows nothing new. A model whose digest is not its trial's is then said to have
+	 *  changed. */
 	function lookAgain() {
 		for (const server of servers) {
+			if (!ownOf(app.catalog, server.id)?.asked_in_passing) continue;
 			void api
 				.findServer(server.address, null, server.id, server.key, server.another_computer)
 				.then((found) => {
@@ -109,13 +114,14 @@
 	$effect(() => {
 		if (serversChanged.times === seen) return;
 		seen = serversChanged.times;
+		// What they answered before may be older than the trials now saved.
+		now = {};
 		void reread().then(lookAgain);
 	});
 
 	/** A server saved or removed: the list, and the catalogue every picker reads, read again. */
 	async function changed() {
 		await reread();
-		lookAgain();
 		askHere();
 		await Promise.all([
 			refreshKeys().catch(() => undefined),
@@ -124,6 +130,7 @@
 				app.rules = await api.taskRules();
 			})().catch(() => undefined)
 		]);
+		lookAgain();
 	}
 
 	/** Host and port, as the address shows them. */
@@ -244,7 +251,11 @@
 						<ServerForm
 							editing={server}
 							others={namesBut(server.id)}
-							onsaved={() => void changed()}
+							onsaved={() => {
+								// Its models may have been tried again since it last answered here.
+								delete now[server.id];
+								void changed();
+							}}
 							onclose={() => (form = null)}
 						/>
 					</li>

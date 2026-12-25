@@ -316,8 +316,10 @@ What else the run showed, and what was done:
   cached answers, as decided above; a page not read before failed with "returned no text", and
   nothing said why. Settings › Other servers now asks each saved server for its models when it
   opens and says, under a model whose digest is not its trial's, that it changed and should be
-  tried again; the server form tries such a model again rather than keeping its trial. A job
-  still does not compare digests ([#372](https://github.com/fmadore/Kalamu/issues/372); it does
+  tried again; the server form tries such a model again rather than keeping its trial. (Since 25
+  December only a server on this computer or its network is asked as Settings opens, and above a
+  job whose pages failed: [why](2026-12-24-faults-an-audit-found.md#what-goes-out-and-what-stays).)
+  A job still does not compare digests ([#372](https://github.com/fmadore/Kalamu/issues/372); it does
   since 10 December, below).
 - Left for issues: Gemma 3's `<start_of_image>` at the start of its transcriptions; nothing
   stops an answer that repeats itself before the longest answer; a model on this computer with

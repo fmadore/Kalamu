@@ -12,6 +12,8 @@ const app = vi.hoisted(() => ({
 	now: {} as Record<string, FoundServer | 'down'>,
 	/** The searches for a server that would be waited for, for minutes. */
 	waits: [] as unknown[],
+	/** The servers asked what they hold. */
+	reached: [] as string[],
 	asked: [] as string[],
 	answer: true,
 	went: [] as unknown[]
@@ -22,6 +24,7 @@ vi.mock('./tauri.js', () => ({
 		listServers: async () => app.servers,
 		findServer: async (address: string, ...rest: unknown[]) => {
 			if (rest[4]) app.waits.push(rest[4]);
+			app.reached.push(address);
 			const found = app.now[address];
 			if (!found || found === 'down') throw { id: 'server.unreachable' };
 			return found;
@@ -76,6 +79,7 @@ beforeEach(() => {
 	app.servers = [saved('own-1', 'Office Mac', 'http://localhost:11434', 'aa')];
 	app.now = { 'http://localhost:11434': holding('http://localhost:11434', 'aa') };
 	app.waits = [];
+	app.reached = [];
 	app.asked = [];
 	app.answer = true;
 	app.went = [];
@@ -105,6 +109,22 @@ describe('a model changed on its server since its trial', () => {
 		expect(await changedModels([{ provider: 'own-1', model: 'other' }])).toEqual([]);
 		// A job waits for this question: a server that has to start does not hold it back.
 		expect(app.waits).toEqual([]);
+	});
+
+	it('is asked only of a server that can tell, and that may be asked', async () => {
+		// An OpenAI-style server gives no digest at the trial: nothing to compare, nothing asked.
+		app.servers = [
+			saved('own-1', 'Office Mac', 'http://localhost:11434', 'aa'),
+			saved('own-2', 'RunPod', 'https://api.runpod.ai/v2/abc/openai/v1'),
+			saved('own-3', 'Rented Ollama', 'https://ollama.example', 'aa')
+		];
+		const all = app.servers.map((s) => ({ provider: s.id, model: 'gemma3:4b' }));
+		await changedModels(all);
+		expect(app.reached).toEqual(['http://localhost:11434', 'https://ollama.example']);
+		// A job's page opened to read it wakes no server that is paid for while it runs.
+		app.reached = [];
+		await changedModels(all, (server) => server.id !== 'own-3');
+		expect(app.reached).toEqual(['http://localhost:11434']);
 	});
 
 	it('is said before a job starts, which goes on when the researcher agrees', async () => {
