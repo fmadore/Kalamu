@@ -3,10 +3,12 @@
 //! words, all of them), which of their matches in the piece's text it is, and, in a recording,
 //! when its line begins.
 
+use kalamu_core::table_tags::JOINER;
 use kalamu_core::{Passage, PieceRef};
 
 use crate::Hit;
 use crate::fold::{fold, folded, long_enough, spots};
+use crate::words::{self, line};
 
 /// The most words searched for to find a chunk's start.
 const OPENING_WORDS: usize = 6;
@@ -19,7 +21,7 @@ fn opening(chars: &[char], start: usize, end: usize) -> String {
     let mut words = 0;
     let mut out = String::new();
     let mut in_word = false;
-    for &c in &chars[start..end] {
+    for &c in chars[start..end].iter().filter(|c| **c != JOINER) {
         if c == '\n' {
             break;
         }
@@ -48,12 +50,7 @@ fn opening(chars: &[char], start: usize, end: usize) -> String {
 /// A quotation's words, all of them, on one line: what the review's search holds, so it finds
 /// the quotation itself rather than its first words; empty when they fold to too little.
 fn whole(chars: &[char], start: usize, end: usize) -> String {
-    let out = chars[start..end]
-        .iter()
-        .collect::<String>()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
+    let out = line(&chars[start..end]);
     let needle: Vec<char> = folded(&out).chars().collect();
     if long_enough(&needle) {
         out
@@ -78,8 +75,8 @@ fn which(text: &str, term: &str, start: usize) -> (u32, usize) {
 }
 
 /// The chunk's words shown: its first [`SHOWN`] characters, cut at a word, on one line.
-fn shown(text: &str) -> String {
-    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+fn shown(chunk: &[char]) -> String {
+    let flat = line(chunk);
     if flat.chars().count() <= SHOWN {
         return flat;
     }
@@ -96,7 +93,8 @@ fn shown(text: &str) -> String {
 pub(crate) fn hit(passage: &Passage, start: usize, end: usize, quoted: bool) -> Hit {
     let part = passage.parts.first();
     let text = part.map_or("", |p| p.text.as_str());
-    let chars: Vec<char> = text.chars().collect();
+    // A table's tags are not among the words shown and looked for.
+    let chars = words::shown(text);
     let end = end.min(chars.len());
     let start = start.min(end);
     let opening = opening(&chars, start, end);
@@ -133,7 +131,7 @@ pub(crate) fn hit(passage: &Passage, start: usize, end: usize, quoted: bool) -> 
         entry_number: None,
         reason: false,
         before: String::new(),
-        words: shown(&chars[start..end].iter().collect::<String>()),
+        words: shown(&chars[start..end]),
         after: String::new(),
         marks: Vec::new(),
         at_ms,

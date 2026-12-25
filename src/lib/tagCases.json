@@ -1,0 +1,34 @@
+[
+  {
+    "blanked": "               Kayes         12                  ",
+    "text": "<table><tr><td>Kayes</td><td>12</td></tr></table>"
+  },
+  {
+    "blanked": "Écoles :\n                \n                     Ségou     1956     ",
+    "text": "Écoles :\n<TABLE border=1>\n <tr><td colspan=\"2\">Ségou<br/>1956</TD>"
+  },
+  {
+    "blanked": "               XIX<sup>e</sup>, a < b et <12>                      annuel    ",
+    "text": "<table><tr><td>XIX<sup>e</sup>, a < b et <12></td></tr></table> <i>annuel</i>"
+  },
+  {
+    "blanked": "Bamako <b>1958</b><br>",
+    "text": "Bamako <b>1958</b><br>"
+  },
+  {
+    "blanked": "a < b, <td>12</td>, <table 12",
+    "text": "a < b, <td>12</td>, <table 12"
+  },
+  {
+    "blanked": "<tablet>                        é     ",
+    "text": "<tablet><table/><td title=\"été\">é</td>"
+  },
+  {
+    "blanked": "D&amp;S                Gao &͏͏͏͏ l'͏͏͏͏Air      12                   D&amp;S",
+    "text": "D&amp;S <table><tr><td>Gao &amp; l&#39;Air&nbsp;12</td></tr></table> D&amp;S"
+  },
+  {
+    "blanked": "",
+    "text": ""
+  }
+]

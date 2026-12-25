@@ -95,6 +95,15 @@ new models are downloaded from Hugging Face.
   that gives it ([#607](https://github.com/fmadore/Kalamu/issues/607)).
 - **A workflow step read by Tesseract** asks for the documents' **Language**. The list was headed
   *Translate into*.
+- **The tables that Mistral OCR reads are in the text.** Every version so far lost them, and left
+  `[tbl-0.html](tbl-0.html)` where each one stood. Earlier jobs keep what they hold; a new job with the
+  same model and settings reads those pages again, which is paid for
+  ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-25-tables-a-model-writes-in-html.md)).
+- **A page's table shows as a table**, in the review, in Word and in TEI, when the model marks it as one:
+  Mistral OCR, LightOnOCR-3 and Soma-1X Lite do. The marks (`<tr><td>`) stood in the text, and counted as
+  words in a search or a comparison. A text file has a line for each row and a tab between two cells
+  ([#607](https://github.com/fmadore/Kalamu/issues/607)).
+- ***Use this reading*** no longer glues a word it adds to the next one.
 
 ### Faults found by an audit
 

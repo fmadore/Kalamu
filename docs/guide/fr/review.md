@@ -41,6 +41,7 @@ comme relu** le dit. Votre projet compte ces pages, et sa liste de [ce qu’il f
 - **Le texte du modèle est gardé en dessous.** **Revenir au texte du modèle** le montre de nouveau à tout moment.
 - **Les exports utilisent votre texte**, et indiquent qu’il a été corrigé.
 - **Ce qui a été tiré du texte sait qu’il a changé.** Une analyse ou une traduction signale que vous avez corrigé sa source après coup.
+- **Un tableau se corrige entre ses balises.** Le texte le montre comme un tableau. Sous **Corriger**, chaque rangée se trouve entre `<tr>` et `</tr>`, et chaque cellule entre `<td>` et `</td>` : changez les mots, et laissez les balises qui les entourent.
 
 Kalamu demande avant d’abandonner une correction que vous n’avez pas enregistrée, que vous changiez de page, quittiez la relecture ou fermiez la fenêtre.
 

@@ -23,6 +23,8 @@ src/lib/coreLists.json
 src/lib/serverLimits.json
 src/lib/settingsLimits.json
 src/lib/matchCases.json
+src/lib/tagCases.json
+src/lib/tableCases.json
 src/lib/i18n/defaultFields.json
 src/lib/i18n/defaultPrompts.json
 # Copies of the providers' pages in their own layout, read by scripts/model-watch/notes.py.

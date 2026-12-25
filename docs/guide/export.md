@@ -16,7 +16,7 @@ Every file holds the text **as you corrected it**. New job offers the formats th
 | Format | Good for |
 | --- | --- |
 | Plain text, Markdown | Reading, quoting, any other tool |
-| Word | Sharing with colleagues, editing further. Titles and italics marked by the model are set as such |
+| Word | Sharing with colleagues, editing further. Italics, bold and [tables](#a-table-on-a-page) marked by the model are set as such |
 | Spreadsheet for Excel (`.xlsx`) | Reading, sorting and filtering a table in Excel, LibreOffice or Numbers |
 | Table for other tools (`.csv`), JSON | The same table for R, Python, statistics software or a database |
 | Subtitles (`.srt`, `.vtt`) | A transcript with timestamps, or its translation, to lay over a video |
@@ -59,6 +59,18 @@ An analysis gives one row for each document; a register or a directory, one row 
 register, `corrected` marks the rows you changed or added, and `reviewed` every row of a page you
 reviewed. The columns that come with [entries that run over a
 page](analyse.md#entries-that-run-over-a-page) are described there.
+
+### A table on a page
+
+A table on a page you read with **Extract text** stays in the page's text, where it stood. Mistral OCR 4.1,
+LightOnOCR-3 and Soma-1X Lite mark it as a table, and the Word and TEI files then hold a real one.
+
+In the plain text, each row is a line, with a tab between its cells. Paste those lines into a spreadsheet,
+and each value finds its column. **Copy text**, in the review, gives the same lines. The `.xlsx` and `.csv`
+of such a job have one row for each page, with ` | ` between the cells of its tables.
+
+To choose the columns yourself, ask for [one row per
+entry](analyse.md#a-register-or-a-directory-as-a-table) instead.
 
 ## TEI for an edition
 

@@ -30,6 +30,7 @@ Kalamu keeps the computer awake while a job runs. A job in the cheaper mode does
 - **The page is marked as cut off.** The answer reached the longest text the model can write. Send fewer pages at a time.
 - **Lines are missing in the middle.** That is the model's mistake. Read the page with a second model and [compare](review.md#compare-models), or take a stronger one for those pages.
 - **Two pages are in one picture.** Let New job split them, so that each page is read by itself.
+- **`[tbl-0.html](tbl-0.html)` stands where the page has a table.** Up to version 2.2.0, Kalamu lost the tables that Mistral OCR read. Read the document again in a new job, with the same model and settings: only the pages without their tables are paid for again.
 
 ## An offline model is slow, or runs out of memory
 

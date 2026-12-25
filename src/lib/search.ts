@@ -1,6 +1,9 @@
 // Search in the review: words found in a document's text as the researcher reads it, ignoring
-// capitals, accents and Arabic vowel marks, any run of spaces or line breaks matching one space.
-// Matches are given in the text's own offsets, so they can be marked where they stand.
+// capitals, accents and Arabic vowel marks, any run of spaces or line breaks matching one space,
+// and so do the tags of a table a model wrote in HTML. Matches are given in the text's own
+// offsets, so they can be marked where they stand.
+
+import { blanked, shown } from './tableTags.js';
 
 /** Where words were found: `[start, end)` in the text searched. */
 export interface Match {
@@ -31,7 +34,7 @@ function fold(text: string): Folded {
 	const to: number[] = [];
 	let afterSpace = false;
 	let i = 0;
-	for (const ch of text) {
+	for (const ch of blanked(text)) {
 		const next = i + ch.length;
 		const code = ch.charCodeAt(0);
 		const ascii = code < 0x80;
@@ -110,7 +113,8 @@ export function context(
 	m: Match,
 	around = 48
 ): { before: string; words: string; after: string } {
-	const line = (s: string) => s.replace(/\s+/g, ' ');
+	const line = (s: string) => shown(s).replace(/\s+/g, ' ');
+	text = blanked(text);
 	let from = Math.max(0, m.start - around);
 	let to = Math.min(text.length, m.end + around);
 	if (from > 0) from = text.indexOf(' ', from) + 1 || from;

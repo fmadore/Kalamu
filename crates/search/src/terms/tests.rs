@@ -351,3 +351,23 @@ fn a_phrase_is_one_term_marked_whole() {
         ["ucm#0: UCM [UCM]", "ucm#1: ucm [ucm]", "ucm#2: Ucm [Ucm]"]
     );
 }
+
+/// Words of two cells of a table a model wrote in HTML, and an entity in one: marked on the words
+/// shown, where neither its tags nor what the entity is written with stand.
+#[test]
+fn marks_follow_the_words_shown_across_the_cells_of_a_table() {
+    let table = "<table><tr><td>Gao &amp; Ansongo</td><td>l&#39;école&nbsp;12</td></tr></table>";
+    let marked = |query: &str, mode: MatchMode| shown(&[table], query, mode, 3);
+    assert_eq!(
+        marked("ansongo l'école 12", MatchMode::Phrase),
+        ["ansongo l'école 12#0: Ansongo l'école 12 [Ansongo l'école 12]"]
+    );
+    assert_eq!(
+        marked("gao & ansongo", MatchMode::Phrase),
+        ["gao & ansongo#0: Gao & Ansongo [Gao & Ansongo]"]
+    );
+    assert_eq!(
+        marked("gao ecole", MatchMode::Near),
+        ["gao#0: Gao & Ansongo l'école [Gao|école]"]
+    );
+}

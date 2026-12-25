@@ -27,7 +27,7 @@ pub use aligned::{Stretch, Verdict};
 
 use crate::concordance::placed;
 use crate::texts::{TextCoverage, TextScope, Texts};
-use crate::words::{Spelling, key};
+use crate::words::{Spelling, key, shown};
 use crate::{Search, SearchError};
 use aligned::{Aligned, Lettered, align, pieces, verdict};
 use cited::{check_pages, named};
@@ -549,7 +549,7 @@ fn quoted_passage(
     };
     let start = (start + part_len).saturating_sub(own_len);
     let (nth, at_ms) = placed(passage, part, &said, start);
-    let text: Vec<char> = part.text.chars().collect();
+    let text = shown(&part.text);
     let document = &texts.documents[document];
     let at = texts.documents.iter().position(|d| d.id == document.id)?;
     Some(QuotedPassage {

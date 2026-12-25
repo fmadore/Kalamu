@@ -28,6 +28,9 @@ entry true in the pull request that changes its crate.
 - Which way a line of text reads, and where each of its characters is seen (`direction`).
 - An accent a model wrote apart from its letter joined to it, in every answer before it is stored
   (`accents`).
+- The tags of the tables that models write in HTML, which what compares, counts or looks for words passes
+  over (`table_tags`), HTML's entities as the characters they name (`entities`), and a stored answer that
+  lost its tables (`tables_apart`).
 - What a file Kalamu writes may be called (`file_names`), and version numbers compared (`version`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
@@ -245,6 +248,8 @@ entry true in the pull request that changes its crate.
 
 - One module per output format, each implementing the exporter trait.
 - A model's Markdown emphasis read as the review reads it (`emphasis.rs`).
+- A table a model wrote in HTML read into rows and cells (`html_table.rs`), set as one in Word
+  (`docx/table.rs`) and TEI (`tei/table.rs`), and as lines elsewhere.
 - And the one CSV writer for the tables other crates make (`table_csv`).
 - A quick decision's table (`decisions.rs`), written as CSV and as a workbook.
 - A report as a Word document (`report.rs`), and what every Word file is written with, what reads
@@ -314,6 +319,8 @@ entry true in the pull request that changes its crate.
   earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
+- What the cache serves a piece, and which answers it does not: another model's, one cut off short, one
+  that lost its tables (`served.rs`).
 - The names a job's files take, settled when it is recorded or the project file that brings it is
   opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's
   (`output/there.rs`).

@@ -1,15 +1,16 @@
 //! What Kalamu's Word files share: text without the characters XML forbids, and the marks a text
-//! written right to left needs, on its paragraph and on each run. Without them Word starts an
-//! Arabic line on the left and puts its punctuation at the wrong end.
+//! written right to left needs, on its paragraph, on each run and on its tables. Without them
+//! Word starts an Arabic line on the left, puts its punctuation at the wrong end and a table's
+//! first column on the wrong side.
 
 use std::io::Cursor;
 
-use docx_rs::{Docx, Paragraph, Run};
+use docx_rs::{Docx, Paragraph, Run, Table};
 use kalamu_core::ExportError;
 use kalamu_core::direction::stretches;
 
-/// `docx-rs` cannot say that a run goes right to left. Such a run is given this style, which
-/// Kalamu gives to nothing else, and [`pack`] writes Word's own mark in its place.
+/// `docx-rs` cannot say that a run or a table goes right to left. One that does is given this
+/// style, which Kalamu gives to nothing else, and [`pack`] writes Word's own mark in its place.
 const RIGHT_TO_LEFT: &str = "KalamuRightToLeft";
 
 /// `text` without the characters XML forbids, which docx-rs writes as they are: Word refuses the
@@ -72,12 +73,34 @@ pub(crate) fn add(paragraph: Paragraph, runs: Vec<Run>) -> Paragraph {
     runs.into_iter().fold(paragraph, Paragraph::add_run)
 }
 
+/// `table` with its first column on the right.
+pub(crate) fn turned(table: Table) -> Table {
+    table.style(RIGHT_TO_LEFT)
+}
+
+/// Word's own mark for each table given [`RIGHT_TO_LEFT`], which opens the table's properties.
+fn turned_tables(xml: &str) -> String {
+    const OPENED: &str = "<w:tblPr>";
+    let style = format!("<w:tblStyle w:val=\"{RIGHT_TO_LEFT}\" />");
+    let mut out = String::with_capacity(xml.len());
+    let mut rest = xml;
+    while let Some((before, after)) = rest.split_once(&style) {
+        let open = before.rfind(OPENED).map_or(0, |at| at + OPENED.len());
+        out.push_str(&before[..open]);
+        out.push_str("<w:bidiVisual />");
+        out.push_str(&before[open..]);
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
 /// The document as the bytes of a Word file.
 pub(crate) fn pack(docx: Docx) -> Result<Vec<u8>, ExportError> {
     let mut file = docx.build();
     if let Ok(xml) = std::str::from_utf8(&file.document) {
         let style = format!("<w:rStyle w:val=\"{RIGHT_TO_LEFT}\" />");
-        file.document = xml.replace(&style, "<w:rtl />").into_bytes();
+        file.document = turned_tables(&xml.replace(&style, "<w:rtl />")).into_bytes();
     }
     let mut out = Cursor::new(Vec::new());
     file.pack(&mut out).map_err(|e| ExportError::Write {

@@ -3,6 +3,8 @@
 //! reference length, here summed over every scored page rather than averaged page by page.
 //! What a job is scored against, and how, is [`crate::scores`]'s.
 
+use kalamu_core::entities;
+use kalamu_core::table_tags::{JOINER, blanked, tags};
 use serde::{Deserialize, Serialize};
 use similar::{ChangeTag, DiffableStr, TextDiff};
 use ts_rs::TS;
@@ -41,7 +43,38 @@ fn plain_quote(c: char) -> char {
 /// A text as two readings are compared: its quotes as a keyboard types them, and each letter with
 /// its accent as one character, which some models write as two.
 fn plain(text: &str) -> String {
-    text.nfc().map(plain_quote).collect()
+    let shown = text.nfc().filter(|c| *c != JOINER);
+    shown.map(plain_quote).collect()
+}
+
+/// A text's words and the spaces between them, as written and as two readings are compared. The
+/// tags of a table a model wrote in HTML are each a word of their own, so that a cell that
+/// differs is told from the one beside it. A tag is compared by its name, a heading's cell as
+/// any other, and an entity in a cell as the character it names: how a table is written is no
+/// difference in what was read.
+fn cut(text: &str) -> (Vec<&str>, Vec<String>) {
+    fn words(stretch: &str, in_table: bool) -> impl Iterator<Item = (&str, String)> {
+        let words = stretch.tokenize_words().into_iter();
+        words.map(move |word| match in_table && word.contains('&') {
+            true => (word, plain(&entities::decoded(word))),
+            false => (word, plain(word)),
+        })
+    }
+    let mut pieces = Vec::new();
+    let mut from = 0;
+    let mut in_table = false;
+    for tag in tags(text) {
+        pieces.extend(words(&text[from..tag.at.start], in_table));
+        let name = if tag.name == "th" { "td" } else { tag.name };
+        let closing = if tag.closing { "/" } else { "" };
+        pieces.push((&text[tag.at.clone()], format!("<{closing}{name}>")));
+        if name == "table" {
+            in_table = !tag.closing;
+        }
+        from = tag.at.end;
+    }
+    pieces.extend(words(&text[from..], in_table));
+    pieces.into_iter().unzip()
 }
 
 /// Word-level differences, so names, numbers and dates that disagree stand out. Curly and
@@ -49,9 +82,7 @@ fn plain(text: &str) -> String {
 /// side keeps its own characters. A shared stretch is written as the right text writes it, a word
 /// of another length there as the left does, so that its places can be counted in the left text.
 pub fn diff(left: &str, right: &str) -> Vec<DiffSpan> {
-    let (left, right) = (left.tokenize_words(), right.tokenize_words());
-    let plains = |words: &[&str]| words.iter().map(|w| plain(w)).collect::<Vec<_>>();
-    let (plain_left, plain_right) = (plains(&left), plains(&right));
+    let ((left, plain_left), (right, plain_right)) = (cut(left), cut(right));
     let (compared, with): (Vec<&str>, Vec<&str>) = (
         plain_left.iter().map(String::as_str).collect(),
         plain_right.iter().map(String::as_str).collect(),
@@ -114,14 +145,13 @@ pub fn error_rate<T: PartialEq>(hypothesis: &[T], reference: &[T]) -> f64 {
 
 /// Characters with runs of white space made one space: a line break the model kept or joined
 /// is not a reading error, nor a curly quote for a straight one, nor an accent written apart from
-/// its letter.
+/// its letter, nor a table's tags, which are no words of the page.
 fn characters(text: &str) -> Vec<char> {
-    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    plain(&text).chars().collect()
+    words(text).join(" ").chars().collect()
 }
 
 fn words(text: &str) -> Vec<String> {
-    text.split_whitespace().map(plain).collect()
+    blanked(text).split_whitespace().map(plain).collect()
 }
 
 pub(crate) fn cer(hypothesis: &str, reference: &str) -> f64 {
@@ -232,6 +262,43 @@ mod tests {
             .map(|s| s.text.as_str())
             .collect();
         assert_eq!(joined, "le 5 mai 1957");
+    }
+
+    /// Two models read the same table: only the cells that differ are marked, however each
+    /// writes the table, and no tag counts as a word misread.
+    #[test]
+    fn a_table_differs_by_its_cells_not_its_tags() {
+        let left = "Écoles :\n<table><tr><th>Kayes</th><td>12</td><td></td></tr></table>";
+        let right = "Écoles :\n<table border=\"1\">\n<tr><td>Kayes</td><td>14</td><td>9</td></tr>\n</table>";
+        let spans = diff(left, right);
+        let of = |kind: DiffKind| -> Vec<&str> {
+            let texts = spans.iter().filter(|s| s.kind == kind);
+            texts
+                .map(|s| s.text.as_str())
+                .filter(|t| !t.trim().is_empty())
+                .collect()
+        };
+        assert_eq!(
+            (of(DiffKind::Removed), of(DiffKind::Added)),
+            (vec!["12"], vec!["14", "9"])
+        );
+        let of_left = spans.iter().filter(|s| s.kind != DiffKind::Added);
+        let counted: usize = of_left.map(|s| s.text.encode_utf16().count()).sum();
+        assert_eq!(counted, left.encode_utf16().count(), "{spans:?}");
+        let same = right.replace("14", "12").replace(">9<", "><");
+        assert_eq!((cer(left, &same), wer(left, &same)), (0.0, 0.0));
+        assert_eq!(wer(left, "Écoles : Kayes 12"), 0.0);
+        // One writes an entity where the other has the character.
+        let left = "<table><tr><td>Gao &amp; l&#39;Air</td></tr></table> D&amp;S";
+        let right = "<table><tr><td>Gao & l’Air</td></tr></table> D&S";
+        let differ: Vec<DiffSpan> = diff(left, right);
+        let differ: Vec<&str> = differ
+            .iter()
+            .filter(|s| s.kind != DiffKind::Same)
+            .map(|s| s.text.as_str())
+            .collect();
+        assert_eq!(differ, ["D&amp;S", "D&S"]);
+        assert_eq!(wer(left, right), 0.25);
     }
 
     #[test]

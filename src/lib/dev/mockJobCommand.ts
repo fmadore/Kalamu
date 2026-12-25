@@ -5,6 +5,7 @@
 import type { Correction } from '../bindings/Correction.js';
 import type { JobOutputs } from '../bindings/JobOutputs.js';
 import type { PieceView } from '../bindings/PieceView.js';
+import { tags } from '../tableTags.js';
 import SAMPLE_SCAN from './sample-scan.jpg?inline';
 import { progressOf } from './mockLarge.js';
 import { scanAnalysisListed } from './mockDrawn.js';
@@ -75,10 +76,21 @@ function toneWav(): ArrayBuffer {
 	return buffer;
 }
 
+/** A text's words and the spaces between them, each of a table's tags a word of its own. */
+function cut(text: string): string[] {
+	const words = (stretch: string) => stretch.split(/(\s+)/).filter(Boolean);
+	let from = 0;
+	const out = tags(text).flatMap((tag) => {
+		const before = words(text.slice(from, tag.start));
+		from = tag.end;
+		return [...before, text.slice(tag.start, tag.end)];
+	});
+	return [...out, ...words(text.slice(from))];
+}
+
 /** A word diff like the engine's, so the review's apparatus shows real variants. */
 function wordDiff(left: string, right: string): { kind: string; text: string }[] {
-	const a = left.split(/(\s+)/).filter(Boolean);
-	const b = right.split(/(\s+)/).filter(Boolean);
+	const [a, b] = [cut(left), cut(right)];
 	// A text as long as `?long-piece`'s is compared line by line when its lines match up, as the
 	// table of every pair of words would not fit in memory; the engine's diff needs no such help.
 	if (a.length * b.length > 4_000_000) return longDiff(left, right);

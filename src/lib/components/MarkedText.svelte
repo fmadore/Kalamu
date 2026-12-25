@@ -5,6 +5,8 @@
 	// stands for them. A place pointed at is shown linked in both texts. Words searched for are
 	// marked in the reading text, the match gone to more strongly. The places are one tab stop
 	// between them, however many there are: ← and → (Home and End) go from one to the next.
+	// A table a model wrote in HTML is set as a table (`tables.ts`), its tags kept, hidden, in the
+	// cells they stand by: what the page holds is the text, character for character.
 	import {
 		headingOf,
 		directionOf,
@@ -14,8 +16,18 @@
 		type Entry,
 		type Line
 	} from '#lib/apparatus.js';
+	import { lettered } from '#lib/entities.js';
 	import { clearFound, markFound } from '#lib/found.js';
-	import { rovingStop, rovingTarget } from '#lib/keys.js';
+	import { messages } from '#lib/i18n/index.js';
+	import { rovingStop, rovingTarget, scrollableByKeys } from '#lib/keys.js';
+	import {
+		blocksOf,
+		piecesOf,
+		textOf,
+		type Piece,
+		type ShownCell,
+		type ShownTable
+	} from '#lib/tables.js';
 
 	let {
 		lines = null,
@@ -69,6 +81,7 @@
 		onpoint: (e: PointerEvent, entry: number) => void;
 		onaway: () => void;
 	} = $props();
+	const m = messages();
 
 	let root = $state<HTMLElement | null>(null);
 
@@ -90,6 +103,15 @@
 	]);
 	const tabStop = $derived(rovingStop(order, stop));
 
+	/** The reading text's lines, those a table runs over set together. */
+	const blocks = $derived(lines ? blocksOf(lines) : []);
+	/** A compared text cut at its tables; null when it holds none. */
+	const run = $derived(lines ? null : piecesOf(parts));
+
+	/** Whether words beside a table are only the space around it, with nothing to mark there. */
+	const isSpace = (words: Line['parts']) =>
+		textOf(words).trim() === '' && words.every((p) => p.entry === null);
+
 	function rove(e: KeyboardEvent, id: number) {
 		if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 		const to = rovingTarget(order, id, e.key);
@@ -100,31 +122,62 @@
 	}
 </script>
 
+<!-- Characters of the text that are kept and not shown. -->
+{#snippet hidden(text: string)}<span class="kept">{text}</span>{/snippet}
+
+<!-- Words as written; in a table's cell, an entity (`&amp;`) as the character it stands for. -->
+<!-- prettier-ignore -->
+{#snippet said(text: string, inCell: boolean)}{#if inCell}{#each lettered(text) as l, i (i)}{#if l.stands === null}{l.text}{:else}<span class="entity" data-stands={l.stands}>{@render hidden(l.text)}</span>{/if}{/each}{:else}{text}{/if}{/snippet}
+
 <!-- Words between Markdown's emphasis marks set in italics or bold, the marks kept, hidden, as
 	 a heading's are (#388); a place of variation is set as written. -->
 <!-- prettier-ignore -->
-{#snippet plain(text: string)}{#each emphasised(text) as run, r (r)}{#if run.kind === 'mark'}<span class="emphasis-mark">{run.text}</span>{:else if run.kind === 'em'}<em>{run.text}</em>{:else if run.kind === 'strong'}<strong>{run.text}</strong>{:else}{run.text}{/if}{/each}{/snippet}
+{#snippet plain(text: string, inCell: boolean)}{#each emphasised(text) as run, r (r)}{#if run.kind === 'mark'}{@render hidden(run.text)}{:else if run.kind === 'em'}<em>{@render said(run.text, inCell)}</em>{:else if run.kind === 'strong'}<strong>{@render said(run.text, inCell)}</strong>{:else}{@render said(run.text, inCell)}{/if}{/each}{/snippet}
 
-<!-- Inline, with no white space between the parts: the text is set as written. -->
+<!-- A place where the texts differ, over `text`; `unseen`: a table's tags alone, not shown.
+	 Inline, with no white space between the parts: the text is set as written. -->
 <!-- prettier-ignore -->
-{#snippet text(part: Line['parts'][number])}{#if part.entry !== null}{const id = $derived(part.entry)}{const corr = $derived(corrected(id))}<button class={['mark', { empty: part.text === '', marked, corr, on: selected === id, linked: hovered === id }]} data-entry={id} aria-expanded={controls ? selected === id : undefined} aria-controls={controls && selected === id ? controls : undefined} aria-label={part.text === '' ? emptyLabel : undefined} tabindex={tabStop === id ? 0 : -1} onclick={(e) => onpick(id, e.detail === 0)} onkeydown={(e) => rove(e, id)} onpointerenter={(e) => onpoint(e, id)} onpointerleave={onaway}>{part.text}</button>{:else}{@render plain(part.text)}{/if}{/snippet}
+{#snippet mark(id: number, text: string, inCell: boolean, unseen: boolean)}{const corr = $derived(corrected(id))}{const empty = $derived(unseen || text === '')}<button class={['mark', { empty, marked, corr, on: selected === id, linked: hovered === id }]} data-entry={id} aria-expanded={controls ? selected === id : undefined} aria-controls={controls && selected === id ? controls : undefined} aria-label={empty ? emptyLabel : undefined} tabindex={tabStop === id ? 0 : -1} onclick={(e) => onpick(id, e.detail === 0)} onkeydown={(e) => rove(e, id)} onpointerenter={(e) => onpoint(e, id)} onpointerleave={onaway}>{#if unseen}{@render hidden(text)}{:else}{@render said(text, inCell)}{/if}</button>{/snippet}
+
+<!-- prettier-ignore -->
+{#snippet text(part: Line['parts'][number], inCell = false)}{#if part.entry !== null}{@render mark(part.entry, part.text, inCell, false)}{:else}{@render plain(part.text, inCell)}{/if}{/snippet}
+
+<!-- prettier-ignore -->
+{#snippet cellOf(cell: ShownCell)}{#each cell.runs as run, k (k)}{#if run.kind === 'words'}{#if run.newLine}<br />{/if}{@render text(run.part, true)}{:else if run.entry !== null}{@render mark(run.entry, run.text, true, true)}{:else}{@render hidden(run.text)}{/if}{/each}{/snippet}
+
+<!-- A table wider than the pane scrolls on its own. -->
+<!-- prettier-ignore -->
+{#snippet tableOf(table: ShownTable)}<div class="table" dir={table.fromTheRight ? 'rtl' : undefined} {@attach scrollableByKeys(m.review.table, true)}><table>{#if table.caption}<caption dir={table.caption.direction}>{@render cellOf(table.caption)}</caption>{/if}<tbody>{#each table.rows as row, y (y)}<tr>{#each row as cell, x (x)}<svelte:element this={cell.heading ? 'th' : 'td'} colspan={cell.columns > 1 ? cell.columns : undefined} rowspan={cell.rows > 1 ? cell.rows : undefined} dir={cell.direction}>{@render cellOf(cell)}</svelte:element>{/each}</tr>{/each}</tbody></table></div>{/snippet}
+
+<!-- Tables and the words around them, each on lines of its own. -->
+<!-- prettier-ignore -->
+{#snippet set(pieces: Piece[])}{#each pieces as piece, i (i)}{#if piece.table}{@render tableOf(piece.table)}{:else if isSpace(piece.words)}{@render hidden(textOf(piece.words))}{:else}<div class={{ 'own-direction': !lines }} dir={lines ? directionOf(piece.words) : undefined}>{#each piece.words as part, k (k)}{@render text(part)}{/each}</div>{/if}{/each}{/snippet}
 
 {#if lines}
 	<div class="text numbered" lang="" bind:this={root}>
-		{#each lines as line, li (li)}
+		{#each blocks as { lines: [line, ...more], pieces }, b (b)}
 			<!-- A Markdown heading's marks stay in the text, hidden; the line is set as a heading. -->
-			{const heading = $derived(headingOf(line))}
+			{const heading = $derived(pieces ? null : headingOf(line))}
 			<!-- A speaker's label is set apart, so the line takes the direction of the words said. -->
-			{const who = $derived(heading ? null : speakerOf(line, speakers))}
+			{const who = $derived(heading || pieces ? null : speakerOf(line, speakers))}
 			<div class={['line', { blank: line.number === 0 }]}>
-				{#if numberedLine(line.number, entries)}<span class="n num" aria-hidden="true">
+				{#if [line, ...more].some((l) => numberedLine(l.number, entries))}<span
+						class="n num"
+						aria-hidden="true"
+					>
 						{line.number}
 					</span>{/if}
-				<!-- prettier-ignore -->
-				<span class={['t', { heading }]} dir={directionOf(heading?.parts ?? who?.parts ?? line.parts)}>{#if heading}<span class="heading-mark">{heading.mark}</span>{/if}{#if who}<span class="who" dir="auto">{who.label}</span>{/if}{#each heading?.parts ?? who?.parts ?? line.parts as part, k (k)}{@render text(part)}{/each}</span>
+				{#if pieces}
+					<div class="t">{@render set(pieces)}</div>
+				{:else}
+					<!-- prettier-ignore -->
+					<span class={['t', { heading }]} dir={directionOf(heading?.parts ?? who?.parts ?? line.parts)}>{#if heading}<span class="heading-mark">{heading.mark}</span>{/if}{#if who}<span class="who" dir="auto">{who.label}</span>{/if}{#each heading?.parts ?? who?.parts ?? line.parts as part, k (k)}{@render text(part)}{/each}</span>
+				{/if}
 			</div>
 		{/each}
 	</div>
+{:else if run}
+	<div class="text run" lang="" bind:this={root}>{@render set(run)}</div>
 {:else}
 	<!-- prettier-ignore -->
 	<div class="text run own-direction" lang="" bind:this={root}>{#each parts as part, k (k)}{@render text(part)}{/each}</div>
@@ -171,8 +224,41 @@
 		font-weight: 600;
 	}
 	.heading-mark,
-	.emphasis-mark {
+	.kept {
 		display: none;
+	}
+	.entity::before {
+		content: attr(data-stands);
+	}
+	/* A table as it stands on its page: every cell ruled, so an empty one or one that covers
+	   several is seen and can be checked. Its words wrap between them, never within one, so no
+	   number is cut over two lines: a table too wide for that scrolls. */
+	.table {
+		margin: 0.4em 0;
+		overflow-x: auto;
+		white-space: normal;
+		overflow-wrap: normal;
+	}
+	table {
+		border-collapse: collapse;
+		font-size: 0.92em;
+		line-height: 1.45;
+	}
+	caption {
+		padding-bottom: 0.4em;
+		text-align: start;
+	}
+	th,
+	td {
+		min-width: 1.6em;
+		height: 1.9em;
+		padding: 0.2em 0.65em;
+		border: 1px solid var(--line-strong);
+		text-align: start;
+		vertical-align: top;
+	}
+	th {
+		font-weight: 600;
 	}
 	/* Bold from the model's marks, in the text's own weight for bold. */
 	.t strong,

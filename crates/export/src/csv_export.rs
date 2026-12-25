@@ -2,6 +2,7 @@ use kalamu_core::{
     CsvCells, ExportDocument, ExportError, ExportFile, ExportFormat, Exporter, Table, Task,
 };
 
+use crate::html_table::in_lines;
 use crate::timeline::timeline;
 use crate::{table_csv, table_xlsx};
 
@@ -108,7 +109,9 @@ fn table(doc: &ExportDocument) -> Table {
                     .map(|(i, part)| {
                         let mut row = vec![
                             part.piece.label(),
-                            crate::part_text(doc, i),
+                            // A spreadsheet shows no tab, and would run the cells of a table
+                            // a model wrote together.
+                            in_lines(&crate::part_text(doc, i), " | "),
                             part.corrected.to_string(),
                             part.reviewed.to_string(),
                         ];

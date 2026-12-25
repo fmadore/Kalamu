@@ -21,6 +21,7 @@
 	import { copyText, isMenuKey, openFromClick } from '#lib/menu.js';
 	import { focusDraw } from '#lib/regionEdit.svelte.js';
 	import type { List, Regions } from '#lib/regions.svelte.js';
+	import { inLines, onOneLine } from '#lib/tableTags.js';
 
 	let { regions, zoom, rotation }: { regions: Regions; zoom: number; rotation: Rotation } =
 		$props();
@@ -175,7 +176,8 @@
 		if (!r) return [];
 		const e = m.review.regionEdit;
 		const out: Action[] = [];
-		if (r.text) out.push({ label: e.copyText, icon: 'copy', run: () => void copyText(r.text) });
+		if (r.text)
+			out.push({ label: e.copyText, icon: 'copy', run: () => void copyText(inLines(r.text)) });
 		if (regions.adjustable)
 			out.push({ label: e.moveResize, icon: 'grip', run: () => edit.adjustChosen() });
 		if (regions.own) out.push({ label: e.remove, icon: 'close', run: () => void edit.remove(r) });
@@ -231,7 +233,8 @@
 	/** A region's name: its text, and whose box it is when the researcher's. */
 	function nameOf(list: List, r: ShownRegion): string {
 		if (list === 'drawn') return m.review.regionEdit.ownName(r.text);
-		return r.origin === 'manual' ? m.review.regionEdit.adjustedName(r.text) : r.text;
+		const words = onOneLine(r.text);
+		return r.origin === 'manual' ? m.review.regionEdit.adjustedName(words) : words;
 	}
 
 	const pct = (v: number) => `${v * 100}%`;

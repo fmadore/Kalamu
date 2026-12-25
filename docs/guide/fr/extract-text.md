@@ -41,6 +41,8 @@ trouve le texte sur la page, ce dont ont besoin un PDF interrogeable et les
 [fichiers ALTO et PAGE XML](export.md#formats) : Tesseract donne la place de chaque mot ;
 Mistral OCR 4.1, LightOnOCR-3 et Soma-1X Lite celle de chaque bloc.
 [Soma sur un serveur à vous](other-servers.md#soma-sur-un-serveur-a-vous) la donne aussi.
+Tous, sauf Tesseract, marquent aussi les tableaux d’une page : la relecture et votre [fichier
+Word](export.md#un-tableau-sur-une-page) les montrent alors comme des tableaux.
 
 Mistral propose les deux. **Mistral OCR 4.1**, choisi par défaut, est rapide et donne les places.
 **Mistral 5 Nano** et **Mistral 5 Flash** suivent votre prompt et reçoivent chaque page en image

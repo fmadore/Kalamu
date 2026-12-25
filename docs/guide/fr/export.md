@@ -18,7 +18,7 @@ qui conviennent à la tâche.
 | Format | Utile pour |
 | --- | --- |
 | Texte brut, Markdown | Lire, citer, passer dans n’importe quel autre outil |
-| Word | Partager avec des collègues, retravailler le texte. Les titres et les italiques marqués par le modèle y sont mis en forme |
+| Word | Partager avec des collègues, retravailler le texte. L’italique, le gras et les [tableaux](#un-tableau-sur-une-page) marqués par le modèle y sont mis en forme |
 | Tableur pour Excel (`.xlsx`) | Lire, trier et filtrer un tableau dans Excel, LibreOffice ou Numbers |
 | Tableau pour d’autres outils (`.csv`), JSON | Le même tableau pour R, Python, un logiciel de statistiques ou une base de données |
 | Sous-titres (`.srt`, `.vtt`) | Une transcription horodatée, ou sa traduction, à superposer à une vidéo |
@@ -61,6 +61,20 @@ Une analyse donne une ligne par document ; un registre ou un annuaire, une lign
 registre, `corrected` marque les lignes que vous avez modifiées ou ajoutées, et `reviewed` toutes les lignes
 d’une page que vous avez relue. Les colonnes propres aux [entrées sur deux
 pages](analyse.md#entrees-sur-deux-pages) sont décrites à cet endroit.
+
+### Un tableau sur une page
+
+Un tableau qui se trouve sur une page lue avec **Extraire le texte** reste dans le texte de la page, à sa
+place. Mistral OCR 4.1, LightOnOCR-3 et Soma-1X Lite le marquent comme un tableau, et les fichiers Word et
+TEI en contiennent alors un vrai.
+
+Dans le texte brut, chaque rangée est une ligne, avec une tabulation entre les cellules. Collez ces lignes
+dans un tableur, et chaque valeur trouve sa colonne. **Copier le texte**, dans la relecture, donne les mêmes
+lignes. Le `.xlsx` et le `.csv` d’un tel traitement ont une ligne par page, avec ` | ` entre les cellules de
+ses tableaux.
+
+Pour choisir vous-même les colonnes, demandez plutôt [une ligne par
+entrée](analyse.md#un-registre-ou-un-annuaire-en-tableau).
 
 ## Le TEI pour une édition
 

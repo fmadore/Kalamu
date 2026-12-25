@@ -13,7 +13,7 @@
 //!   in `<particDesc>` and its start and end on a `<timeline>`.
 //! - The marks Kalamu's prompts ask for are TEI's own: `[illegible]` and `[inaudible 00:12:04]`
 //!   are `<gap>`, `[Kpémé?]` is `<unclear>`, and Markdown's emphasis is `<hi>`. Any other
-//!   bracket is the text's.
+//!   bracket is the text's. A table a model wrote in HTML is a `<table>`.
 //!
 //! Validated against the TEI Consortium's `tei_all` schema (P5 4.12.0) when written; its tests
 //! compare golden files that were.
@@ -26,11 +26,14 @@ use kalamu_core::{
 };
 
 use crate::emphasis::{Emphasis, emphasised};
+use crate::html_table::{Stretch, stretches};
 use crate::layout::{LaidPage, Layout, esc, esc_content};
 
 mod header;
+mod table;
 
 use header::header;
+use table::table;
 
 pub struct TeiExporter;
 
@@ -219,13 +222,13 @@ fn written(x: &mut String, doc: &ExportDocument, pages: &[Page]) {
     let facsimiles = matches!(doc.layout_source().kind, InputKind::Pdf | InputKind::Image);
     let mut any = false;
     // Where the page's placed lines are up to: a spread's two halves share its page.
-    let mut places: BTreeMap<u32, std::vec::IntoIter<(usize, usize, String)>> = pages
+    let mut places: BTreeMap<u32, Places> = pages
         .iter()
         .filter(|p| p.placed)
         .filter_map(|p| Some((p.number, placed_lines(p.laid.as_ref()?).into_iter())))
         .collect();
     for part in &doc.parts {
-        let mut lines = None;
+        let mut placed = None;
         if let PieceRef::Page { number, .. } = part.piece {
             let label = doc
                 .layout_source()
@@ -237,36 +240,54 @@ fn written(x: &mut String, doc: &ExportDocument, pages: &[Page]) {
                 String::new()
             };
             let _ = writeln!(x, "      <pb n=\"{}\"{facs}/>", esc(&label));
-            lines = places.get_mut(&number).map(|places| (number, places));
+            placed = places.get_mut(&number).map(|places| (number, places));
         }
         if let Some(why) = &part.failed {
             unread(x, why);
             any = true;
             continue;
         }
-        for paragraph in paragraphs(&part.text) {
-            any = true;
-            x.push_str("      <p>");
-            for (i, line) in paragraph.iter().enumerate() {
-                if i > 0 {
-                    x.push('\n');
+        for stretch in stretches(&part.text) {
+            match stretch {
+                Stretch::Table(read) => {
+                    any = true;
+                    table(x, &read);
                 }
-                match lines.as_mut().and_then(|(n, l)| Some((*n, l.next()?))) {
-                    Some((page, (b, l, _))) => {
-                        let _ = write!(x, "<lb facs=\"#{}\"/>", zone_id(page, b, l));
+                Stretch::Words(words) => {
+                    for lines in paragraphs(words) {
+                        any = true;
+                        paragraph(x, &lines, &mut placed);
                     }
-                    None if i > 0 => x.push_str("<lb/>"),
-                    None => {}
                 }
-                x.push_str(&line_content(line));
             }
-            x.push_str("</p>\n");
         }
     }
     // A body holds at least one paragraph.
     if !any {
         x.push_str("      <p/>\n");
     }
+}
+
+/// The lines the engine placed on a page that no line of the text has taken yet.
+type Places = std::vec::IntoIter<(usize, usize, String)>;
+
+/// A paragraph, each line under the last; on a page whose lines are `placed`, each at its own.
+fn paragraph(x: &mut String, lines: &[&str], placed: &mut Option<(u32, &mut Places)>) {
+    x.push_str("      <p>");
+    for (i, line) in lines.iter().enumerate() {
+        if i > 0 {
+            x.push('\n');
+        }
+        match placed.as_mut().and_then(|(n, l)| Some((*n, l.next()?))) {
+            Some((page, (b, l, _))) => {
+                let _ = write!(x, "<lb facs=\"#{}\"/>", zone_id(page, b, l));
+            }
+            None if i > 0 => x.push_str("<lb/>"),
+            None => {}
+        }
+        x.push_str(&line_content(line));
+    }
+    x.push_str("</p>\n");
 }
 
 fn unread(x: &mut String, why: &str) {

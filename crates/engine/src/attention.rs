@@ -16,6 +16,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use kalamu_core::list_items::item_key;
 use kalamu_core::sample::page_identity;
+use kalamu_core::table_tags::blanked;
 use kalamu_core::{
     AnalysisSchema, DocumentId, FieldAnswer, FieldKind, FieldValue, Job, JobId, PieceRef,
     PieceState, PieceStatus, QueueCounts, QueueItem, ReviewQueue, ReviewScope, ReviewTarget, Setup,
@@ -325,11 +326,12 @@ fn disagreement(
     })
 }
 
-/// Words that only one of two texts has, as the comparison review highlights them.
+/// Words that only one of two texts has, as the comparison review highlights them; a table's
+/// tags are none.
 pub(crate) fn differing_words(a: &str, b: &str) -> u32 {
-    diff(a, b)
-        .iter()
-        .filter(|s| s.kind != DiffKind::Same)
+    let spans = diff(&blanked(a), &blanked(b));
+    let only_one = spans.iter().filter(|s| s.kind != DiffKind::Same);
+    only_one
         .map(|s| s.text.split_whitespace().count() as u32)
         .sum()
 }

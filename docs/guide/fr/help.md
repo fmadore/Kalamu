@@ -32,6 +32,7 @@ Kalamu garde l’ordinateur éveillé pendant un traitement. En mode moins cher,
 - **La page est signalée comme tronquée.** La réponse a atteint la longueur maximale que le modèle peut écrire. Envoyez moins de pages à la fois.
 - **Des lignes manquent au milieu.** C’est une erreur du modèle. Faites lire la page par un second modèle et [comparez](review.md#comparer-des-modeles), ou prenez-en un plus puissant pour ces pages.
 - **Deux pages sont sur une seule image.** Laissez Nouveau traitement les scinder, pour que chaque page soit lue séparément.
+- **`[tbl-0.html](tbl-0.html)` se trouve là où la page a un tableau.** Jusqu’à la version 2.2.0, Kalamu perdait les tableaux lus par Mistral OCR. Faites lire de nouveau le document dans un nouveau traitement, avec le même modèle et les mêmes réglages : seules les pages privées de leurs tableaux sont payées une seconde fois.
 
 ## Un modèle hors ligne est lent, ou manque de mémoire
 

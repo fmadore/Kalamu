@@ -15,6 +15,7 @@
 		tallest,
 		visibleBand
 	} from '#lib/readingsPlace.js';
+	import { onOneLine } from '#lib/tableTags.js';
 
 	let {
 		id,
@@ -49,6 +50,9 @@
 		onpin: () => void;
 	} = $props();
 	const m = messages();
+
+	/** The words in the text at this place; none where it holds a table's tags alone. */
+	const lemma = $derived(onOneLine(entry.lemma, entry.inTable));
 
 	let own = $state('');
 	let box = $state<HTMLElement | null>(null);
@@ -187,17 +191,18 @@
 	</div>
 	<ul class="options">
 		<li class="option">
-			<span class={['option-text in-text', { 'own-direction': !!entry.lemma, none: !entry.lemma }]}>
-				{entry.lemma || m.review.noText}
+			<span class={['option-text in-text', { 'own-direction': !!lemma, none: !lemma }]}>
+				{lemma || m.review.noText}
 			</span>
 			<span class="option-who mono">{inUse}</span>
 			<span class="option-end chip">{m.review.inUse}</span>
 		</li>
 		{#each entry.readings as r (r.siglum)}
+			{const words = $derived(onOneLine(r.text, entry.inTable))}
 			<li>
 				<button class="option pick" onclick={() => onuse(r.text)}>
-					<span class={['option-text', { 'own-direction': !!r.text, none: !r.text }]}>
-						{r.text || m.review.noText}
+					<span class={['option-text', { 'own-direction': !!words, none: !words }]}>
+						{words || m.review.noText}
 					</span>
 					<span class="option-who mono">{witnessName(r.siglum)}</span>
 					<span class="option-end use">{m.review.useReading}</span>

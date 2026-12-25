@@ -261,6 +261,23 @@ impl Engine {
         Ok(input)
     }
 
+    /// The key of the region's reading. A first one that lost its tables is asked again, as a
+    /// page's is (`served.rs`).
+    fn region_key(
+        &self,
+        planned: &Planned,
+        input: &PreparedInput,
+    ) -> Result<CacheKey, EngineError> {
+        let (setup, languages) = (&planned.setup, &planned.settings.languages);
+        let key = CacheKey::region(setup, languages, &sha256_hex(&input.bytes));
+        let first = self.store.cached_result(&key)?;
+        Ok(if first.is_some_and(|first| first.lacks_a_table()) {
+            key.with_tables()
+        } else {
+            key
+        })
+    }
+
     /// What reading the region would cost: the picture cut, priced as the share of a page of a
     /// text extraction it covers (its picture, text and thinking; the instructions whole), as a
     /// job's estimate prices a page, and as a whole page for a model priced by the page; nothing
@@ -274,11 +291,7 @@ impl Engine {
         let input = self
             .cut_region(&planned, ask, &StopSignal::default())
             .await?;
-        let key = CacheKey::region(
-            &planned.setup,
-            &planned.settings.languages,
-            &sha256_hex(&input.bytes),
-        );
+        let key = self.region_key(&planned, &input)?;
         let prompt = &planned.setup.prompt;
         self.estimated(&ask.provider, &key, |catalog| {
             let m = catalog.model(&ask.provider, &ask.model)?;
@@ -348,11 +361,7 @@ impl Engine {
             }
             Err(e) => return Err(e),
         };
-        let key = CacheKey::region(
-            &planned.setup,
-            &planned.settings.languages,
-            &sha256_hex(&input.bytes),
-        );
+        let key = self.region_key(&planned, &input)?;
         proposal.cache_key = key.0.clone();
         if self.store.cached_result(&key)?.is_none()
             && self.month_ceiling_blocks(&ask.provider, &planned.setup.model)

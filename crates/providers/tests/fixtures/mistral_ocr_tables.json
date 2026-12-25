@@ -1,0 +1,66 @@
+{
+  "pages": [
+    {
+      "index": 0,
+      "markdown": "# Rapport annuel\n\nLes écoles ouvertes dans la région :\n\n[tbl-0.html](tbl-0.html)\n\nBamako, 12 juin 1958.",
+      "images": [],
+      "tables": [
+        {
+          "id": "tbl-0.html",
+          "content": "<table><tr><th rowspan=\"2\">Cercle</th><th colspan=\"2\">Écoles</th></tr><tr><th>1956</th><th>1957</th></tr><tr><td>Kayes</td><td>12</td><td>14</td></tr></table>",
+          "format": "html",
+          "word_confidence_scores": null
+        }
+      ],
+      "hyperlinks": [],
+      "header": null,
+      "footer": null,
+      "blocks": [
+        {
+          "type": "title",
+          "top_left_x": 170,
+          "top_left_y": 220,
+          "bottom_right_x": 1530,
+          "bottom_right_y": 330,
+          "content": "# Rapport annuel"
+        },
+        {
+          "type": "text",
+          "top_left_x": 170,
+          "top_left_y": 400,
+          "bottom_right_x": 1530,
+          "bottom_right_y": 460,
+          "content": "Les écoles ouvertes dans la région :"
+        },
+        {
+          "type": "table",
+          "top_left_x": 170,
+          "top_left_y": 500,
+          "bottom_right_x": 1530,
+          "bottom_right_y": 1100,
+          "content": "[tbl-0.html](tbl-0.html)",
+          "table_id": "tbl-0.html"
+        },
+        {
+          "type": "text",
+          "top_left_x": 170,
+          "top_left_y": 1300,
+          "bottom_right_x": 1020,
+          "bottom_right_y": 1355,
+          "content": "Bamako, 12 juin 1958."
+        }
+      ],
+      "dimensions": {
+        "dpi": 200,
+        "height": 2200,
+        "width": 1700
+      }
+    }
+  ],
+  "model": "mistral-ocr-4-1",
+  "document_annotation": null,
+  "usage_info": {
+    "pages_processed": 1,
+    "doc_size_bytes": 182044
+  }
+}

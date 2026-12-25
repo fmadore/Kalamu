@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use kalamu_core::table_tags::{JOINER, blanked};
 use kalamu_core::{Passage, PieceRef};
 
 use crate::fold::{context, fold, folded, index_term, is_word, long_enough, spots};
@@ -176,7 +177,8 @@ impl Found {
         let shown = |at: usize| -> u32 {
             let mut n = 0u32;
             let mut space = false;
-            for c in self.text.chars().skip(start).take(at.saturating_sub(start)) {
+            let before = self.text.chars().skip(start).take(at.saturating_sub(start));
+            for c in before.filter(|c| *c != JOINER) {
                 if !(c.is_whitespace() && space) {
                     n += 1;
                 }
@@ -304,7 +306,7 @@ pub(crate) fn hits(
             continue;
         }
         places.sort_by_key(|q| (q.span.0, q.term));
-        let text: Rc<str> = Rc::from(part.text.as_str());
+        let text: Rc<str> = Rc::from(blanked(&part.text));
         let found = |first: &Place, span: (usize, usize), marks: Vec<(usize, usize)>| Found {
             hit: Hit {
                 index: passage.key.index,
@@ -340,7 +342,7 @@ pub(crate) fn hits(
                 out.extend(places.iter().map(|q| found(q, q.span, vec![q.span])));
             }
             MatchMode::Near => {
-                let numbers = word_numbers(&part.text);
+                let numbers = word_numbers(&text);
                 let word = |at: usize| numbers.get(at).copied().unwrap_or_default();
                 let stands: Vec<(usize, u32, u32)> = places
                     .iter()

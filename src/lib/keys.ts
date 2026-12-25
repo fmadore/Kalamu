@@ -124,18 +124,19 @@ const TAB_STOPS = [
 /**
  * Lets the keyboard scroll a pane in every webview: WebKit scrolls only what has the focus, and
  * a pane holding nothing the Tab key reaches never has it. Such a pane, once what it holds is
- * taller than it, becomes a tab stop named `label`; a pane with a button or a field in it is
- * scrolled from there, and adds no stop.
+ * taller than it (or wider, for one that scrolls `across`), becomes a tab stop named `label`; a
+ * pane with a button or a field in it is scrolled from there, and adds no stop.
  */
-export function scrollableByKeys(label: string): Attachment<HTMLElement> {
+export function scrollableByKeys(label: string, across = false): Attachment<HTMLElement> {
 	return (pane) => {
 		let frame = 0;
 		const update = () => {
 			cancelAnimationFrame(frame);
 			frame = requestAnimationFrame(() => {
-				const needed =
-					scrollsItself(pane, getComputedStyle(pane).overflowY) &&
-					pane.querySelector(TAB_STOPS) === null;
+				const scrolls = across
+					? pane.scrollWidth > pane.clientWidth + 1
+					: scrollsItself(pane, getComputedStyle(pane).overflowY);
+				const needed = scrolls && pane.querySelector(TAB_STOPS) === null;
 				if (needed) {
 					pane.tabIndex = 0;
 					pane.setAttribute('role', 'group');

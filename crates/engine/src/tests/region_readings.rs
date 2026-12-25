@@ -478,3 +478,28 @@ async fn a_model_on_this_computer_reads_a_region_without_a_key_or_a_price() {
     assert_eq!(s.local.calls.load(Ordering::SeqCst), 1);
     assert_eq!(s.calls(), 0);
 }
+
+/// A first reading that held only the place of a table is no answer to serve again.
+#[tokio::test]
+async fn a_region_whose_table_was_lost_is_asked_again() {
+    let s = setting().await;
+    let answers = |text: &str| {
+        let mut answer = s.reader.answer.lock().unwrap_or_else(|p| p.into_inner());
+        *answer = text.into();
+    };
+    let table = "<table><tr><td>Kayes</td><td>12</td></tr></table>";
+    answers("[tbl-0.html](tbl-0.html)");
+    let read = async |id: &str| {
+        let reading = s.engine.ask_region_reading(s.ask(id)).await;
+        reading.unwrap_or_else(|e| panic!("{e}"))
+    };
+    read("g1").await;
+    answers(table);
+    let estimate = s.engine.region_reading_estimate(&s.ask("estimate")).await;
+    assert!(!estimate.unwrap_or_else(|e| panic!("{e}")).cached);
+    let again = read("g2").await;
+    assert_eq!((s.calls(), again.answer.as_deref()), (2, Some(table)));
+    let third = read("g3").await;
+    assert!(third.cached);
+    assert_eq!((s.calls(), third.answer.as_deref()), (2, Some(table)));
+}

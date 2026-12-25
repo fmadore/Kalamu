@@ -84,5 +84,27 @@
     ],
     "query": "senegal",
     "text": "Saint-Louis du Sénégal"
+  },
+  {
+    "found": [
+      "Table",
+      "table"
+    ],
+    "query": "table",
+    "text": "Table 2\n<table><tr><td>Kayes</td>\n<td>la table</td></tr></table>"
+  },
+  {
+    "found": [
+      "Kayes</td>\n<td>la"
+    ],
+    "query": "kayes la",
+    "text": "<table><tr><td>Kayes</td>\n<td>la table</td></tr></table>"
+  },
+  {
+    "found": [
+      "Gao &amp; l&#39;Air</td><td>D&amp;S&nbsp;12"
+    ],
+    "query": "gao & l'air d&s 12",
+    "text": "D&amp;S <table><td>Gao &amp; l&#39;Air</td><td>D&amp;S&nbsp;12</td></table>"
   }
 ]

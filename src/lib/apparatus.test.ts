@@ -132,7 +132,38 @@ describe('apparatus', () => {
 			apparatus(text, [{ siglum: 'b', spans: [...withWord, same('Price 5 Cents.')] }]).map(
 				(e) => e.readings
 			)
-		).toEqual([[{ siglum: 'b', text: 'Daily' }]]);
+		).toEqual([[{ siglum: 'b', text: 'Daily', spaces: ['\n', '\n'] }]]);
+	});
+
+	it('counts no difference where a table is only written otherwise', () => {
+		const table = '<table>\n<tr><td>Kayes</td><td>12</td></tr>\n</table>';
+		// Its bars and its rule as a model that answers in Markdown draws them.
+		const drawn = [
+			removed('<table>\n<tr><td>'),
+			added('| '),
+			same('Kayes'),
+			removed('</td><td>'),
+			added(' | '),
+			same('12'),
+			removed('</td></tr>\n</table>'),
+			added(' |\n|---|:--:|')
+		];
+		expect(apparatus(table, [{ siglum: 'b', spans: drawn }])).toEqual([]);
+		const text = drawn.filter((s) => s.kind !== 'removed').map((s) => s.text);
+		const back = drawn.map(({ kind, text }) => (kind === 'same' ? same(text) : { kind, text }));
+		const swapped = back.map((s) =>
+			s.kind === 'removed' ? added(s.text) : s.kind === 'added' ? removed(s.text) : s
+		);
+		expect(apparatus(text.join(''), [{ siglum: 'b', spans: swapped }])).toEqual([]);
+		// A cell the other text lacks is a difference, and so is any mark but those.
+		const without = [same('<table>\n<tr><td>Kayes</td>'), removed('<td>12</td>')];
+		const [entry] = apparatus(table, [
+			{ siglum: 'b', spans: [...without, same('</tr>\n</table>')] }
+		]);
+		expect(entry).toMatchObject({ lemma: '<td>12</td>', readings: [{ text: '' }] });
+		// Outside a table, a tag is what the page says.
+		const prose = [same('a '), removed('<b>'), same(' c')];
+		expect(apparatus('a <b> c', [{ siglum: 'b', spans: prose }])).toHaveLength(1);
 	});
 
 	it('cuts lines at lemmata and numbers every fifth line and every line with a variant', () => {

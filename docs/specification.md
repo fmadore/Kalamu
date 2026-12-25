@@ -764,7 +764,8 @@ paying twice.
   under a name (a server of the researcher's own: Ollama's digest), an answer another model
   gave under that name is not served: the piece is read again and kept beside the first, each
   model then served its own answers. An answer that names no model (read before this was kept,
-  or by a provider that cannot tell) is still served.
+  or by a provider that cannot tell) is still served. An answer that lost the page's tables, as
+  Mistral OCR's did up to 2.2.0, is not served either: the page is read again, once, and kept beside it.
 - **Batches outlive the app.** In the cheaper mode, a batch is recorded before it is sent;
   the app can be closed while the provider works, and collects the answers when it opens
   again, without sending anything twice, nor anything new: the rest of the job waits for the
@@ -966,6 +967,11 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)). The Word file sets the
   same words in italics or bold by the same rule, its marks left out; every other file keeps
   the text as stored ([decision](decisions/2026-12-13-word-sets-emphasis.md)).
+- **A table is a table.** Mistral OCR, LightOnOCR-3 and Soma-1X Lite write a page's tables in HTML. The
+  stored text, the correction editor, Markdown and JSON keep it; the review, Word and TEI set a table;
+  the text file parts its cells with tabs. A comparison, the error rates and the search read its words
+  and never its tags. What is not surely a table stays as written
+  ([decision](decisions/2026-12-25-tables-a-model-writes-in-html.md)).
 - **An accent joined to its letter.** A model may write `ó` as one character, or as an `o` and a
   mark put over it, both on one page. Its answers, texts and analyses alike, are stored with the
   one character wherever Unicode has it. A letter that takes none of its marks is left as written,
@@ -1803,8 +1809,8 @@ is remembered per task. Details are in [formats.md](formats.md).
 | **Translation** | As a correction, and SRT and WebVTT for a transcript translated with its times |
 
 **TEI, made by rule.** The `.tei.xml` of a text is TEI P5 written from what Kalamu holds: pages,
-paragraphs and lines, with a line's place where the engine gave it and the text still reads line
-for line; a transcript with times as utterances on a timeline; `[illegible]`, `[inaudible]`,
+paragraphs, tables and lines, with a line's place where the engine gave it and the text still reads
+line for line; a transcript with times as utterances on a timeline; `[illegible]`, `[inaudible]`,
 `[word?]` and emphasis as TEI's own elements; and a header with the source's description, the
 model, and what was corrected and reviewed. No model is called and no name, date or place is
 tagged. A project's description of an interview stays out of it. It is the first stage of

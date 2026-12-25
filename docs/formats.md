@@ -65,6 +65,13 @@ contents' items) are named as their CSV, with `.xlsx`.
 - **`.docx`**: the same structure as Markdown; line breaks inside paragraphs are kept, since
   diplomatic transcriptions rely on them. A paragraph mostly in Arabic, Hebrew or another script read
   right to left is marked so, and the runs in it.
+- **A page's table**, when the model wrote it in HTML (Mistral OCR, LightOnOCR-3 and Soma-1X Lite do), is
+  a table in Word: headings in bold, cells over several columns or rows as they were given, the caption
+  above. In `.txt` each row is a line, a tab between two cells: a cell over several columns leaves the
+  others empty, one over several rows leaves its place empty below it, and a line break in a cell becomes
+  a space. `.md` and `.json` keep the HTML. What is not surely a table (another inside it, words that
+  stand in no cell, more than 63 columns) is written as it stands in the text
+  ([decision](decisions/2026-12-25-tables-a-model-writes-in-html.md)).
 
 ## Searchable PDF (`.searchable.pdf`)
 
@@ -202,6 +209,9 @@ from the text as corrected: no model is called and nothing is guessed.
   and its start and end on a `<timeline>`.
 - **Marks**: `[illegible]` and `[inaudible …]` are `<gap>`, `[word?]` is `<unclear>`, emphasis is
   `<hi>`. Any other bracket is the text's.
+- **Tables**: one that a model wrote in HTML is a `<table>` with its number of `rows` and `cols`, its
+  caption as `<head>`, and a `<cell>` for each cell, its `cols` and `rows` when it covers several and
+  `role="label"` when it is a heading.
 
 ## Analyses
 
@@ -404,6 +414,7 @@ any. A translation of any other text has no subtitles.
 - **`.csv`**: one row per page (`page, text, corrected, reviewed`, with `page_label` after
   `page` when a page of a document of images has a label) or per segment
   (`start, end, speaker, text`), UTF-8 with a byte-order mark so Excel reads accents correctly.
+  A page's table is written in its cell as in `.txt`, with ` | ` for the tab, which a cell does not show.
 - **`.xlsx`**: the same rows as the CSV, in an Excel workbook (see above).
 
 ## JSON (`kalamu-result`, version 1)

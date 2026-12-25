@@ -41,6 +41,7 @@ counts these pages, and its list of [what to check](projects.md#what-to-check) r
 - **The model's text is kept underneath.** **Back to model output** shows it again at any time.
 - **Exports use your text**, and record that it was corrected.
 - **What was made from the text knows it changed.** An analysis or a translation says when you corrected its source afterwards.
+- **A table is corrected between its marks.** The text shows it as a table. Under **Correct**, each row stands between `<tr>` and `</tr>`, and each cell between `<td>` and `</td>`: change the words, and leave the marks around them.
 
 Kalamu asks before it drops a correction you have not saved, whether you turn the page, leave the review or close the window.
 

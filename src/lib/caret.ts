@@ -1,36 +1,42 @@
 // Where the researcher is in a pane of the review: the caret or selection in the text as read,
 // where a character of a text box stands, and scrolling a pane to bring words into view.
 
-/** Where each line of a text starts, as offsets in it. */
-export function lineStarts(text: string): number[] {
+/** The lines a pane shows `base` in, a table on one however many lines of the text it was written
+ * on, and where the words of each start in `base`; null when the pane shows another text. */
+export function linesShown(
+	pane: ParentNode,
+	base: string
+): { rows: HTMLElement[]; starts: number[]; lengths: number[] } | null {
+	const rows = [...pane.querySelectorAll<HTMLElement>('.text.numbered > .line')];
 	const starts: number[] = [];
+	const lengths = rows.map((row) => row.querySelector('.t')?.textContent.length ?? 0);
 	let at = 0;
-	for (const line of text.split('\n')) {
+	for (const length of lengths) {
 		starts.push(at);
-		at += line.length + 1;
+		at += length + 1;
 	}
-	return starts;
+	return rows.length > 0 && at - 1 === base.length ? { rows, starts, lengths } : null;
 }
 
 /** Where the researcher is in the text as read, as offsets in `base`: the selection or the
  * caret left by a click when it is in view, else the first line in view; with how far below
  * the top of the pane that line stands. `pane` shows `base` one line per `.line`, its words in
- * the line's `.t`. */
+ * the line's `.t`; a table's rows are lines too. */
 export function placeInText(
 	pane: HTMLElement | null,
 	base: string
 ): { start: number; end: number; below: number } | null {
-	if (!pane) return null;
-	const rows = [...pane.querySelectorAll<HTMLElement>('.text.numbered > .line')];
+	const shown = pane && linesShown(pane, base);
+	if (!pane || !shown) return null;
+	const { rows, starts, lengths } = shown;
 	const box = pane.getBoundingClientRect();
-	const starts = lineStarts(base);
-	if (rows.length !== starts.length) return null;
-	const rowOf = (node: Node) =>
-		(node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>('.line') ?? null;
+	const nearest = (node: Node, what: string) =>
+		(node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>(what) ?? null;
+	const rowOf = (node: Node) => nearest(node, 'tr') ?? nearest(node, '.line');
 	const offsetAt = (node: Node, offset: number) => {
-		const row = rowOf(node);
-		const i = row ? rows.indexOf(row) : -1;
-		const words = row?.querySelector('.t');
+		const line = nearest(node, '.line');
+		const i = line ? rows.indexOf(line) : -1;
+		const words = line?.querySelector('.t');
 		if (i < 0 || !words) return null;
 		const before = document.createRange();
 		before.setStart(words, 0);
@@ -39,8 +45,7 @@ export function placeInText(
 		} catch {
 			return starts[i];
 		}
-		const length = (starts[i + 1] ?? base.length + 1) - 1 - starts[i];
-		return starts[i] + Math.min(before.toString().length, length);
+		return starts[i] + Math.min(before.toString().length, lengths[i]);
 	};
 	const inView = (row: HTMLElement | null) => {
 		const r = row?.getBoundingClientRect();
@@ -59,13 +64,14 @@ export function placeInText(
 				below: row.getBoundingClientRect().top - box.top
 			};
 	}
-	const first = rows.findIndex((r) => r.getBoundingClientRect().bottom > box.top + 1);
-	if (first <= 0) return null;
-	return {
-		start: starts[first],
-		end: starts[first],
-		below: rows[first].getBoundingClientRect().top - box.top
-	};
+	const showing = (row: HTMLElement) => row.getBoundingClientRect().bottom > box.top + 1;
+	const first = rows.findIndex(showing);
+	if (first < 0) return null;
+	const row = [...rows[first].querySelectorAll('tr')].find(showing);
+	const start = (row && offsetAt(row, 0)) ?? starts[first];
+	if (start === 0) return null;
+	const below = (row ?? rows[first]).getBoundingClientRect().top - box.top;
+	return { start, end: start, below };
 }
 
 /** How far below the top of a text box its character `at` stands, measured on a copy of the

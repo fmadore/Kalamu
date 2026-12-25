@@ -1,11 +1,13 @@
 //! A text's words, as a concordance counts and compares them: runs of letters and digits, with
 //! the marks written on them. What stands between two words (spaces, punctuation, an
 //! apostrophe, a hyphen) belongs to neither, so `l'Union` is two words, as `porte-parole` is.
-//! A script written without spaces between words gives a word per character.
+//! A script written without spaces between words gives a word per character. The tags of a table
+//! a model wrote in HTML are no words ([`shown`]).
 //!
 //! Arabic vowel marks never tell two words apart; capitals do only when asked to, and accents
 //! unless asked not to.
 
+use kalamu_core::table_tags::{JOINER, blanked};
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
@@ -31,7 +33,18 @@ pub(crate) struct Word {
     pub end: usize,
 }
 
-/// The words of a text, in order.
+/// The characters of a text whose words are read: spaces for a table's tags ([`blanked`]).
+pub(crate) fn shown(text: &str) -> Vec<char> {
+    blanked(text).chars().collect()
+}
+
+/// Some of a text's characters ([`shown`]) as they are read, on one line.
+pub(crate) fn line(text: &[char]) -> String {
+    let read: String = text.iter().filter(|c| **c != JOINER).collect();
+    read.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The words of a text ([`shown`]), in order.
 pub(crate) fn words(text: &[char], old: bool) -> Vec<Word> {
     let mut out: Vec<Word> = Vec::new();
     let mut i = 0;
@@ -73,8 +86,7 @@ fn broken(between: &[char]) -> bool {
 
 /// How many words a text holds.
 pub(crate) fn count(text: &str) -> u32 {
-    let text: Vec<char> = text.chars().collect();
-    words(&text, false).len() as u32
+    words(&shown(text), false).len() as u32
 }
 
 /// Arabic's vowel marks, which most texts leave out.
@@ -108,7 +120,7 @@ pub(crate) fn key(word: &[char], spelling: Spelling, out: &mut Vec<char>) {
     let letters = word
         .iter()
         .copied()
-        .filter(|c| c.is_alphanumeric() || is_combining_mark(*c));
+        .filter(|c| c.is_alphanumeric() || (is_combining_mark(*c) && *c != JOINER));
     // Composed first, so that an accent typed apart is the letter it makes, then a mark that
     // stays apart is a vowel mark or, when accents do not count, any.
     if spelling.any_accent {

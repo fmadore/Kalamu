@@ -265,6 +265,8 @@ jobs:
           src/lib/settingsLimits.json
           src/lib/searchRules.json
           src/lib/matchCases.json
+          src/lib/tagCases.json
+          src/lib/tableCases.json
           src/lib/i18n/defaultFields.json
           src/lib/i18n/defaultPrompts.json
           src/lib/dev/taskRules.json

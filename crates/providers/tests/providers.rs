@@ -5,8 +5,8 @@
 
 use kalamu_core::{
     AnalysisSchema, ApiKey, CutReason, Field, FieldKind, FieldValue, LanguageChoice, LanguageCode,
-    PieceRef, PreparedInput, ProcessRequest, Provider, ProviderError, SetupOptions, StopSignal,
-    Task, Tuning, YOUTUBE_LINK,
+    PieceRef, PreparedInput, ProcessOutput, ProcessRequest, Provider, ProviderError, SetupOptions,
+    StopSignal, Task, Tuning, YOUTUBE_LINK,
 };
 use kalamu_providers::{Anthropic, Gemini, Mistral, OpenAi, client};
 use wiremock::matchers::{body_partial_json, header, method, path};
@@ -1081,6 +1081,52 @@ async fn mistral_ocr_returns_markdown_without_image_links() {
         .unwrap_or_default();
     assert_eq!(out.text, "# L'Essor\n\nBamako, 12 juin 1958.");
     assert_eq!(out.usage.pages, 1);
+}
+
+/// Asked for in HTML, a page's tables come apart from its text, which holds their places.
+#[tokio::test]
+async fn mistral_ocr_gives_each_table_where_it_stands_on_the_page() {
+    let mut answer = fixture("mistral_ocr_tables.json");
+    let table = "<table><tr><th rowspan=\"2\">Cercle</th><th colspan=\"2\">Écoles</th></tr>\
+                 <tr><th>1956</th><th>1957</th></tr>\
+                 <tr><td>Kayes</td><td>12</td><td>14</td></tr></table>";
+    let before = "# Rapport annuel\n\nLes écoles ouvertes dans la région :";
+    let read = async |answer: &serde_json::Value| {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/ocr"))
+            .and(body_partial_json(
+                serde_json::json!({ "table_format": "html" }),
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_json(answer))
+            .mount(&server)
+            .await;
+        let mistral = Mistral::with_base_url(client(), &server.uri());
+        let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+        let model = "mistral-ocr-4-1";
+        let asked = request(Task::TextExtraction, model, &input, &langs, &opts);
+        let read = mistral.process(&ApiKey::new("k"), asked).await;
+        read.unwrap_or_else(|e| panic!("{e}"))
+    };
+    let out = read(&answer).await;
+    let whole = format!("{before}\n\n{table}\n\nBamako, 12 juin 1958.");
+    assert_eq!(out.text, whole);
+    // The table's place on the page holds its words, whichever way its block gives them.
+    let words = "Cercle Écoles 1956 1957 Kayes 12 14";
+    let placed = |out: &ProcessOutput| {
+        let words = out.regions.iter().map(|r| r.text.split_whitespace());
+        words
+            .map(|w| w.collect::<Vec<_>>().join(" "))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(placed(&out)[2], words);
+    answer["pages"][0]["blocks"][2]["table_id"] = serde_json::Value::Null;
+    answer["pages"][0]["blocks"][2]["content"] = table.into();
+    assert_eq!(placed(&read(&answer).await)[2], words);
+
+    // A table whose place is not in the text comes last, and is not lost.
+    answer["pages"][0]["markdown"] = before.into();
+    assert_eq!(read(&answer).await.text, format!("{before}\n\n{table}"));
 }
 
 #[tokio::test]
