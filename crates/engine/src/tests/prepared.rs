@@ -418,7 +418,7 @@ async fn the_input_checks_follow_the_preparation_kept() {
 
 /// A TIFF of `pages` in the folder, inspected as New job does: each page's size once upright and
 /// how its scanner marked it.
-fn scan(p: &super::ordered::Pages, name: &str, pages: &[(u32, u32, u16)]) -> SourceFile {
+pub(super) fn scan(p: &super::ordered::Pages, name: &str, pages: &[(u32, u32, u16)]) -> SourceFile {
     let path = p.dir.path().join(name);
     std::fs::write(&path, kalamu_media::sample_tiff(pages)).unwrap_or_else(|e| panic!("{e}"));
     let inspected = p.engine.inspect(&[path]).remove(0);

@@ -289,7 +289,9 @@ impl Engine {
 }
 
 /// Whether the source has page `page`, or that half of it: a scan or an image, the page within
-/// its count where it is known, a half only where its spreads were split.
+/// its count where it is known, a half only where the page may be read as two. That is what the
+/// researcher chose for the page where they prepared it (a fold of its own, or none), and what
+/// was chosen for the file's spreads otherwise.
 pub(crate) fn on_page(
     source: &SourceFile,
     page: u32,
@@ -297,7 +299,11 @@ pub(crate) fn on_page(
 ) -> Result<(), EngineError> {
     let pages = matches!(source.kind, InputKind::Pdf | InputKind::Image);
     let within = page >= 1 && source.page_count.is_none_or(|n| page <= n);
-    let halves = half.is_none() || source.split_spreads;
+    let halves = half.is_none()
+        || match source.prepared_page(page) {
+            Some(own) if !own.by_file => own.preparation.fold.is_some(),
+            _ => source.split_spreads,
+        };
     if pages && within && halves {
         Ok(())
     } else {
