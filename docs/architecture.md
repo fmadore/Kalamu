@@ -28,6 +28,8 @@ entry true in the pull request that changes its crate.
 - Which way a line of text reads, and where each of its characters is seen (`direction`).
 - An accent a model wrote apart from its letter joined to it, in every answer before it is stored
   (`accents`).
+- The words of a page in letters of an alphabet that its languages do not use, and the alphabet of a letter
+  (`alphabets`).
 - The tags of the tables that models write in HTML, which what compares, counts or looks for words passes
   over (`table_tags`), HTML's entities as the characters they name (`entities`), and a stored answer that
   lost its tables (`tables_apart`).
@@ -354,6 +356,8 @@ entry true in the pull request that changes its crate.
   `decisions/calibrate_rule.rs`).
 - The terms of a translation's glossary each page holds, in its request and its cache key
   (`glossary.rs`).
+- What there is to check on each page, for the command line: what was noticed on its answer, and its words
+  in letters of another alphabet, which the review shows too (`warnings.rs`).
 - The rules it alone applies, values in and values out: a table of contents' units
   (`units/rules.rs`), a page corrected line by line (`placed/lines.rs`), a passage corrected
   from the review (`passage/rules.rs`).
@@ -428,7 +432,8 @@ entry true in the pull request that changes its crate.
   walked as New job walks them, `--dry-run` for the estimate alone and `--text-of` for a
   finished job's frozen text.
 - Jobs listed, followed, resumed, retried, renamed, deleted, those the open app runs paused and
-  cancelled, their text printed and exported (`jobs.rs`, the export written by the engine).
+  cancelled, their text printed and exported (`jobs.rs`, the export written by the engine), and their
+  pages to check named (`warnings.rs`).
 - Projects organised (`projects/`: projects, documents, collections, tags, jobs tied, a project
   file, memos, exports, a project's search, search by meaning and themes, and its texts read as
   a whole, `reading.rs`).

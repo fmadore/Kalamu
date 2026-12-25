@@ -138,6 +138,11 @@ const parts: FeaturePart[] = [
 				guide('review', 'see-where-the-words-came-from')
 			],
 			[
+				'Letters that slipped in',
+				'A Cyrillic letter in a Yoruba word looks right, and no search finds that word. Kalamu names such words above the text.',
+				guide('review', 'what-can-go-wrong-and-how-kalamu-tells-you')
+			],
+			[
 				'One passage read again',
 				'Select a line, or draw a box on the scan, and have a model read only that.',
 				guide('review', 'have-a-model-correct-one-passage')

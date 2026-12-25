@@ -85,6 +85,14 @@ text came without its place under `files`; with neither, the job has none of the
 {"event":"not_written","formats":["alto"],"setups":["Gemini Helium"],"files":[]}
 ```
 
+Once a job has ended, a `warning` line names each page to check. What was noticed is its `warning`:
+`no_speakers`, `empty_transcript`, `bad_timestamps`, or `other_letters` with the words under `letters`, by
+alphabet. `status` lists the same under `warnings`:
+
+```json
+{"event":"warning","file":"dictionary.pdf","piece":"7","setup":"Soma-1X Lite","warning":"other_letters","letters":[{"alphabet":"cyrillic","words":["dáлары"],"more":0}],"message":"letters from another alphabet, to check against the source: Cyrillic in “dáлары”"}
+```
+
 When you use `resume` or `retry` on a workflow step, the CLI reports `job_finished` for that
 job and follows the run until it finishes or needs you. Later steps can send files to the
 providers you agreed to and incur their usual charges. The final `run_ended` line and exit

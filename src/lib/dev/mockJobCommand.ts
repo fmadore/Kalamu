@@ -37,6 +37,7 @@ import {
 	videoPieces
 } from './mockJobs.js';
 import { contentsJob, contentsPieces, correctionJob, correctionPieces } from './mockContents.js';
+import { otherLettersOf } from './mockLetters.js';
 import { editRows, recordsJob, recordsPieces } from './mockRecords.js';
 import { interviewPieces, interviewSummaries } from './mockInterview.js';
 import { openedJobs } from './mockProjectFile.js';
@@ -174,6 +175,7 @@ function keepCorrection(c: Correction): void {
 	piece.corrected_text = c.text;
 	piece.corrected_fields = c.fields ?? null;
 	piece.reviewed = c.reviewed;
+	piece.other_letters = otherLettersOf(c.text ?? piece.ai_text, c.reviewed);
 }
 
 /** Error rates against reviewed pages: the comparison and the interviews have some. */
@@ -403,7 +405,8 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 				index: c.index,
 				corrected_text: c.text,
 				corrected_fields: c.fields ?? null,
-				reviewed: c.reviewed
+				reviewed: c.reviewed,
+				other_letters: keptPiece(c.setup_id, c.source_id, c.index)?.other_letters
 			};
 		}
 		case 'save_corrections':

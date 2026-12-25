@@ -488,7 +488,7 @@ async fn quality_warnings_are_collected_by_the_engine_and_status() {
             _request: ProcessRequest<'_>,
         ) -> Result<ProcessOutput, ProviderError> {
             Ok(ProcessOutput {
-                text: "Transcript without speaker labels.".into(),
+                text: "Transcript without speaker labels. dáлары, ۲".into(),
                 warnings: vec![kalamu_core::ResultWarning::NoSpeakers],
                 ..ProcessOutput::default()
             })
@@ -509,20 +509,41 @@ async fn quality_warnings_are_collected_by_the_engine_and_status() {
         },
     )
     .unwrap();
-    let pdf = d.scans().join("b.pdf");
-    let code = commands::run(&shell, d.run(vec![pdf]), OUT).await.unwrap();
-    assert_eq!(code, Code::Done);
-    let job = d.job(&shell);
-    let warnings = shell.engine.job_warnings(job.id).unwrap();
-    assert_eq!(warnings.len(), 2, "one warning per PDF page");
-    assert!(
-        warnings
-            .iter()
-            .all(|w| w.warning == kalamu_core::ResultWarning::NoSpeakers)
+    let asked = RunAsked {
+        pipeline: String::new(),
+        choices: Choices {
+            task: Some("text_extraction".into()),
+            models: vec![MODEL.into()],
+            languages: vec!["yo".into(), "en".into()],
+            ..Choices::default()
+        },
+        ..d.run(vec![d.scans().join("b.pdf")])
+    };
+    let (_, said) = printed(commands::run(&shell, asked, OUT)).await;
+    // Two for each of the PDF's two pages: what the answer lacks, and the words in letters of
+    // another alphabet (#607).
+    let warned: Vec<_> = said.iter().filter(|e| e["event"] == "warning").collect();
+    let kinds: Vec<_> = warned.iter().map(|e| e["warning"].clone()).collect();
+    assert_eq!(kinds, ["no_speakers", "other_letters"].repeat(2));
+    assert_eq!(warned[1]["file"], "b.pdf");
+    assert_eq!(
+        warned[1]["letters"],
+        serde_json::json!([
+            { "alphabet": "cyrillic", "words": ["dáлары"], "more": 0 },
+            { "alphabet": "arabic", "words": ["۲"], "more": 0 },
+        ])
     );
-    let short = &job.id.to_string()[..8];
-    assert_eq!(jobs::status(&shell, short, OUT).unwrap(), Code::Done);
-    assert_eq!(jobs::status(&shell, short, OUT).unwrap(), Code::Done);
+    assert_eq!(
+        warned[1]["message"],
+        "letters from another alphabet, to check against the source: Cyrillic in “dáлары”; \
+         Arabic in “۲”"
+    );
+    // The same with the job, when it is looked at.
+    let short = &d.job(&shell).id.to_string()[..8];
+    let (_, said) = printed(async { jobs::status(&shell, short, OUT) }).await;
+    let shown = said[0]["warnings"].as_array().unwrap();
+    assert_eq!(shown.len(), 4);
+    assert_eq!(shown[1]["letters"], warned[1]["letters"]);
 }
 
 /// ALTO asked for and written for one of two models, or for none of the files: the command line

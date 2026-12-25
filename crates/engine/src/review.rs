@@ -7,12 +7,13 @@ use kalamu_core::list_items::{add_items, holds_item, rename_item, same_item, spl
 use kalamu_core::speakers::{labels, rename_segments, rename_text, text_as_left};
 use kalamu_core::timed::timed_lines;
 use kalamu_core::{
-    Correction, CutReason, FailureReason, FieldAnswer, FieldKind, JobId, PieceRef, PieceStatus,
-    ResultWarning, RowEdit, SetupId, SourceId, Task, Timestamp,
+    Correction, CutReason, FailureReason, FieldAnswer, FieldKind, JobId, OtherLetters, PieceRef,
+    PieceStatus, ResultWarning, RowEdit, SetupId, SourceId, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::warnings::to_check;
 use crate::{Engine, EngineError};
 
 /// One piece as the review view shows it: the AI output, the correction on top, and status.
@@ -63,6 +64,10 @@ pub struct PieceView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<ResultWarning>>")]
     pub warnings: Vec<ResultWarning>,
+    /// The words of its text, as the researcher left it, in letters of another alphabet (#607).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<OtherLetters>>")]
+    pub other_letters: Vec<OtherLetters>,
     /// For a page of a document of images, the original file it is, where it lies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -72,16 +77,6 @@ pub struct PieceView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub page_label: Option<String>,
-}
-
-/// One quality warning noticed on a finished piece of a job (#466), for `kalamu-cli`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PieceWarning {
-    pub setup_id: SetupId,
-    pub source_id: SourceId,
-    pub index: u32,
-    pub piece: PieceRef,
-    pub warning: ResultWarning,
 }
 
 /// What a correction just saved changes of its piece's [`PieceView`], for the review to put in
@@ -97,6 +92,10 @@ pub struct PieceCorrected {
     /// [`PieceView::corrected_fields`] as they now read.
     pub corrected_fields: Option<Vec<FieldAnswer>>,
     pub reviewed: bool,
+    /// [`PieceView::other_letters`] as they now are.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<OtherLetters>>")]
+    pub other_letters: Vec<OtherLetters>,
 }
 
 /// The start of one piece's text as the researcher left it, for the job page's *Latest result*
@@ -165,6 +164,8 @@ impl Engine {
                 Some(r) if diarized => labels(&r.output.text, &r.output.segments),
                 _ => Vec::new(),
             };
+            let model = result.as_ref().map(|r| r.output.text.as_str());
+            let other_letters = to_check(&job, correction, model);
             let truncated = result.as_ref().is_some_and(|r| r.output.truncated);
             let cut_reason = result
                 .as_ref()
@@ -218,6 +219,7 @@ impl Engine {
                 truncated,
                 cut_reason,
                 warnings,
+                other_letters,
                 original_file: match (&state.piece, source) {
                     (PieceRef::Page { number, .. }, Some(source)) => {
                         source.page_file(*number).map(|(page, _)| page.path.clone())
@@ -241,8 +243,8 @@ impl Engine {
     }
 
     /// Saves a correction as [`Engine::save_correction`] does and says what it changed of the
-    /// piece as [`Engine::source_pieces`] shows it: the same three values, read the same way,
-    /// so the review need not read every piece of the source again after each one.
+    /// piece as [`Engine::source_pieces`] shows it: the same values, read the same way, so the
+    /// review need not read every piece of the source again after each one.
     pub fn save_correction_shown(
         &self,
         correction: Correction,
@@ -250,6 +252,7 @@ impl Engine {
         let kept = self.keep_correction(correction)?;
         let speakers = self.store.speakers(kept.job_id)?;
         let names = speakers.of(kept.setup_id, kept.source_id);
+        let other_letters = self.left_to_check(&kept)?;
         Ok(PieceCorrected {
             setup_id: kept.setup_id,
             source_id: kept.source_id,
@@ -257,29 +260,8 @@ impl Engine {
             corrected_text: kept.text.as_deref().map(|t| rename_text(t, names)),
             corrected_fields: kept.fields,
             reviewed: kept.reviewed,
+            other_letters,
         })
-    }
-
-    /// Quality warnings carried by a job's finished pieces (#466), ordered by source, piece and
-    /// set-up; reads only the job database.
-    pub fn job_warnings(&self, job_id: JobId) -> Result<Vec<PieceWarning>, EngineError> {
-        let mut out = Vec::new();
-        for state in self.store.pieces(job_id)? {
-            let Some(result) = self.store.finished_result(&state)? else {
-                continue;
-            };
-            for &warning in &result.output.warnings {
-                out.push(PieceWarning {
-                    setup_id: state.setup_id,
-                    source_id: state.source_id,
-                    index: state.index,
-                    piece: state.piece.clone(),
-                    warning,
-                });
-            }
-        }
-        out.sort_by_key(|w| (w.source_id, w.index, w.setup_id));
-        Ok(out)
     }
 
     /// The start of one piece's text as the researcher left it ([`PieceAsLeft`]): what the job

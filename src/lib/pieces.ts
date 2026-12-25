@@ -2,6 +2,7 @@
 // each page in the strip.
 
 import type { CutReason } from './bindings/CutReason.js';
+import type { OtherLetters } from './bindings/OtherLetters.js';
 import type { PieceRef } from './bindings/PieceRef.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { ResultWarning } from './bindings/ResultWarning.js';
@@ -148,6 +149,37 @@ export function resultWarningNotes(
 		});
 		return flagged.length > 0 ? [{ text: resultWarningText(warning, m), setups: flagged }] : [];
 	});
+}
+
+/** `Cyrillic in “dáлары”`, each word kept apart from the sentence, whose order an Arabic one would
+ * turn round. */
+function lettersText(found: OtherLetters, m: Messages, list: Intl.ListFormat): string {
+	const words = found.words.map((word) => m.review.quotedWord(`\u2068${word}\u2069`));
+	if (found.more > 0) words.push(m.review.moreWords(found.more));
+	const named = list.format(words);
+	if (found.alphabet === 'other') return named;
+	return m.review.lettersIn(m.review.alphabets[found.alphabet], named);
+}
+
+/** The set-ups, by their place, whose text for this piece holds words in letters of another
+ * alphabet than its languages' (#607), gathered by those words. */
+export function otherLettersNotes(
+	setups: readonly SetupId[],
+	current: readonly PieceView[],
+	m: Messages
+): { text: string; setups: number[] }[] {
+	const list = new Intl.ListFormat(m.locale.tag, { type: 'conjunction' });
+	const notes: { text: string; setups: number[] }[] = [];
+	setups.forEach((id, i) => {
+		const found = current.find((v) => v.setup_id === id)?.other_letters ?? [];
+		if (found.length === 0) return;
+		const named = list.format(found.map((letters) => lettersText(letters, m, list)));
+		const text = m.review.otherLetters(named);
+		const same = notes.find((note) => note.text === text);
+		if (same) same.setups.push(i);
+		else notes.push({ text, setups: [i] });
+	});
+	return notes;
 }
 
 /** The piece of a recording that holds moment `ms` of it, and how far into that piece it is:

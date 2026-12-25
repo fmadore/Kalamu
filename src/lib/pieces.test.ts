@@ -6,6 +6,7 @@ import {
 	cutOffNotes,
 	cutOffText,
 	enginePages,
+	otherLettersNotes,
 	pieceCost,
 	pieceLabel,
 	pieceName,
@@ -118,5 +119,39 @@ describe('quality warnings on an answer', () => {
 		expect(resultWarningText('no_speakers', fr)).toContain('locuteur');
 		expect(resultWarningText('empty_transcript', fr)).toContain('aucun texte');
 		expect(resultWarningText('bad_timestamps', fr)).toContain('repères temporels');
+	});
+
+	it('names the words in letters of another alphabet, by set-up, in both languages', () => {
+		const views = [
+			view('a', {
+				other_letters: [
+					{ alphabet: 'cyrillic', words: ['dáлары'], more: 0 },
+					{ alphabet: 'arabic', words: ['ت', '۲'], more: 0 }
+				]
+			}),
+			view('b', { other_letters: [{ alphabet: 'other', words: ['ⲁⲃ', 'ⲅ'], more: 3 }] }),
+			view('c', { other_letters: [{ alphabet: 'other', words: ['ⲁⲃ', 'ⲅ'], more: 3 }] }),
+			view('d', {})
+		];
+		const said = (m: typeof en) =>
+			otherLettersNotes(['a', 'b', 'c', 'd'], views, m).map(({ text, setups }) => ({
+				// Each word is kept apart from the sentence by two marks that are not seen.
+				text: text.replace(/\u2068(.*?)\u2069/g, '$1'),
+				setups
+			}));
+		expect(said(en)).toEqual([
+			{
+				text: 'Letters from another alphabet: Cyrillic in “dáлары” and Arabic in “ت” and “۲”. Check these words against the source.',
+				setups: [0]
+			},
+			{
+				text: 'Letters from another alphabet: “ⲁⲃ”, “ⲅ”, and 3 more. Check these words against the source.',
+				setups: [1, 2]
+			}
+		]);
+		expect(said(fr).map((note) => note.text)).toEqual([
+			'Lettres d’un autre alphabet\u00a0: cyrillique dans «\u00a0dáлары\u00a0» et arabe dans «\u00a0ت\u00a0» et «\u00a0۲\u00a0». Vérifiez ces mots sur la source.',
+			'Lettres d’un autre alphabet\u00a0: «\u00a0ⲁⲃ\u00a0», «\u00a0ⲅ\u00a0» et 3 autres. Vérifiez ces mots sur la source.'
+		]);
 	});
 });

@@ -74,6 +74,7 @@ mod snapshot;
 mod spending;
 mod starts;
 mod units;
+mod warnings;
 mod windows;
 mod workflow;
 
@@ -128,7 +129,7 @@ pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;
 pub use reference::{MeasuredAgainst, ReviewedSource};
 pub use rest::RestEstimate;
-pub use review::{ListedAdded, PieceAsLeft, PieceCorrected, PieceView, PieceWarning};
+pub use review::{ListedAdded, PieceAsLeft, PieceCorrected, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
 pub use scores::{ComparisonReport, JobScores, PageComparison, SetupScore, SourceScores};
 pub use setup::{ImageDocument, NewJob};
@@ -142,6 +143,7 @@ pub use starts::{
 };
 pub use units::rules::format_pages;
 pub use units::{SeedReport, UnitEdit, UnitView, UnitsView};
+pub use warnings::{PieceWarning, Warned};
 pub use workflow::{JobStep, RunView, StartRun, StepView};
 
 /// Where the engine gets API keys; the app reads them from the system keychain.

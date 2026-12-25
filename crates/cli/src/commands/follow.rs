@@ -235,7 +235,7 @@ pub(crate) async fn follow(
         ),
         json!({ "event": "job_finished", "job": summary }),
     );
-    crate::jobs::print_warnings(engine, job, out)?;
+    crate::warnings::print(engine, job, out)?;
     if let Some(left) = engine.unplaced(job) {
         crate::jobs::say_unplaced(job, &left, out);
     }

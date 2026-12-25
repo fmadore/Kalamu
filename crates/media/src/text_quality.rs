@@ -7,6 +7,8 @@
 //! vowel marks, tatweel and Arabic-Indic numerals), Cyrillic, Greek, Hebrew, Devanagari,
 //! Ethiopic, CJK, and pages of tables and numbers must all pass without warning.
 
+use kalamu_core::alphabets::{Alphabet, alphabet_of};
+
 /// Minimum non-whitespace characters before a page's text layer is judged by character and token
 /// statistics. Shorter snippets (a lone page number, a running header) are left alone here and
 /// caught as missing text or drawn shapes instead.
@@ -269,59 +271,37 @@ fn is_numeric_or_code_token(token: &str) -> bool {
     total <= 6 && letters <= 3
 }
 
-/// Major script families tracked to catch intra-word script corruption (e.g. a broken encoding
-/// mixing Latin and Cyrillic/Greek/Arabic inside a single word). Separate words in different
-/// scripts on a multilingual page are always allowed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Script {
-    Latin,
-    Arabic,
-    Cyrillic,
-    Greek,
-    Hebrew,
-    Devanagari,
-    Ethiopic,
-    Cjk,
-    Other,
-}
-
-fn script_of(c: char) -> Script {
-    match c as u32 {
-        0x0041..=0x024F | 0x1E00..=0x1EFF | 0xFB00..=0xFB06 => Script::Latin,
-        0x0370..=0x03FF | 0x1F00..=0x1FFF => Script::Greek,
-        0x0400..=0x052F => Script::Cyrillic,
-        0x0590..=0x05FF => Script::Hebrew,
-        0x0600..=0x06FF | 0x0750..=0x077F | 0x08A0..=0x08FF | 0xFB50..=0xFDFF | 0xFE70..=0xFEFF => {
-            Script::Arabic
-        }
-        0x0900..=0x097F => Script::Devanagari,
-        0x1200..=0x137F => Script::Ethiopic,
-        0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xAC00..=0xD7AF => Script::Cjk,
-        _ => Script::Other,
+/// The alphabet of a letter, to catch a word broken by a bad encoding, which mixes Latin and
+/// Cyrillic, Greek or Arabic. Separate words in different ones on a multilingual page are always
+/// allowed, and so are Chinese characters beside Japanese or Korean ones in a word, and the letters
+/// that only Romanian has beside other Latin ones.
+fn family(c: char) -> Option<Alphabet> {
+    match alphabet_of(c) {
+        Some(Alphabet::Japanese | Alphabet::Korean) => Some(Alphabet::Chinese),
+        Some(Alphabet::Romanian) => Some(Alphabet::Latin),
+        Some(Alphabet::Other) => None,
+        known => known,
     }
 }
 
 fn is_cjk_char(c: char) -> bool {
-    script_of(c) == Script::Cjk
+    family(c) == Some(Alphabet::Chinese)
 }
 
 /// A word in any script: ≥ 1 letter, only letters, combining marks and word-internal joiners,
 /// without mixing unrelated major scripts inside the same token.
 fn is_clean_word(token: &str) -> bool {
     let mut letters = 0usize;
-    let mut script: Option<Script> = None;
+    let mut alphabet: Option<Alphabet> = None;
 
     for c in token.chars() {
         if c.is_alphabetic() {
             letters += 1;
-            let s = script_of(c);
-            if s != Script::Other {
-                match script {
-                    None => script = Some(s),
-                    Some(prev) if prev != s => return false,
-                    _ => {}
-                }
+            let its_own = family(c);
+            if its_own.is_some() && alphabet.is_some() && its_own != alphabet {
+                return false;
             }
+            alphabet = alphabet.or(its_own);
         } else if is_combining_mark(c)
             || matches!(c, '\'' | '’' | '-' | '‐' | '‑' | '·' | 'ـ' | '.')
         {

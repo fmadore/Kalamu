@@ -115,5 +115,6 @@ From the keyboard, press **Draw a region** twice to place a box in the middle of
 
 - **A page failed.** The provider refused it, or the connection dropped. The page is marked, with the reason, and **Retry failed pages** sends only those again.
 - **An answer was cut off** at the longest text the model can write. The page says so. Send fewer pages at a time, or take a model that writes longer answers.
+- **A word holds letters of another alphabet**, such as a Cyrillic *а* in a Yoruba word, or a Romanian *ș* for its *ṣ*. It looks right, and no search finds it. The page names such words, in a text read, a transcript or a correction, until you correct them or mark the page as reviewed. Choose the **Language** in New job, so that Kalamu knows which letters to expect: with **Detect automatically**, it names only the words that mix alphabets which look alike.
 - **A model wrote something that is not on the page.** Nothing can flag this for you, which is why the review exists. Small offline models do it more often than large online ones.
 - **A model wrote something offensive or dangerous.** **Report a problem**, in the review, tells us about it.

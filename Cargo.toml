@@ -85,6 +85,9 @@ ts-rs = { version = "12.0.1", features = ["uuid-impl", "serde-json-impl", "no-se
 # on the page. Already built for lopdf (MIT or Apache-2.0).
 unicode-bidi = "0.3.18"
 unicode-normalization = "0.1.26"
+# The alphabet each letter is of (UAX #24), to find the ones a page should not have (MIT or
+# Apache-2.0).
+unicode-script = "0.5.9"
 # Grapheme, word and sentence boundaries (UAX #29), where the search by meaning cuts a text into
 # chunks: already built for the tree (MIT or Apache-2.0).
 unicode-segmentation = "1.13.3"

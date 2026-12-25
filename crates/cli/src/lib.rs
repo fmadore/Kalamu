@@ -41,6 +41,7 @@ mod storage;
 #[cfg(test)]
 mod tests;
 mod units;
+mod warnings;
 mod watch;
 mod workflows;
 

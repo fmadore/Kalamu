@@ -128,6 +128,11 @@ const parts: FeaturePart[] = [
 				guide('review', 'voir-doù-viennent-les-mots')
 			],
 			[
+				'Des lettres venues d’ailleurs',
+				'Une lettre cyrillique dans un mot yoruba paraît juste, et aucune recherche ne trouve ce mot. Kalamu nomme ces mots au-dessus du texte.',
+				guide('review', 'ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit')
+			],
+			[
 				'Un seul passage à relire',
 				'Sélectionnez une ligne ou tracez un cadre sur le scan, et faites relire cela seulement.',
 				guide('review', 'faire-corriger-un-passage-par-un-modèle')
