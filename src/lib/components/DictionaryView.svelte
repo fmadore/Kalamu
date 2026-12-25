@@ -525,10 +525,21 @@
 		align-items: center;
 		gap: var(--space-2);
 	}
+	.link {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		cursor: pointer;
+	}
+	.link:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
+	}
 	.label {
 		font-weight: 500;
 		color: var(--text-bright);
-		text-align: left;
+		text-align: start;
 	}
 	.forms {
 		display: flex;

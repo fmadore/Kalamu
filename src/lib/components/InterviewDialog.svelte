@@ -249,7 +249,7 @@
 			<p class="notice" role="status">
 				{m.newJob.noKey(a.providerName)}
 				<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
-					{m.newJob.openSettings}
+					{m.newJob.summary.openKeys}
 				</button>
 			</p>
 		{:else if a.cannot === 'unavailable'}

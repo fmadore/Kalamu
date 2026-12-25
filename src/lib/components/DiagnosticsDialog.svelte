@@ -82,7 +82,7 @@
 					<li>
 						<span>{label(entry)}</span>
 						<span class="muted small">
-							<span class="path">{entry.name}</span>, {t.bytes(entry.bytes)}
+							<span class="mono">{entry.name}</span>, {t.bytes(entry.bytes)}
 						</span>
 					</li>
 				{/each}

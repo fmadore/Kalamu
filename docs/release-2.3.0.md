@@ -158,6 +158,9 @@ Earlier versions have them too
 - **On the screens**: a job's page that cannot be read says why, files added twice are listed once,
   *Documents like this one* says when it fails, the keyboard keeps its place after *Clear*, and pages
   fetched from a library have their own line in *Storage*.
+- **In a project**, the documents table is no longer cut off in a narrow window, and a long tag wraps.
+  A screen reader says why each page is in **To check**, and finds **Search**, **Timeline** and
+  **Map** by their heading. A workflow step that only waits its turn no longer looks like a warning.
 - **Logs and the diagnostics file** can no longer hold a document's title or words from it.
 - **What you delete leaves the search**: a job deleted with `kalamu-cli` at once, and the vectors of
   a picture or a recording with its document.

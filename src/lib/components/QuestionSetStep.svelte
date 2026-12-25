@@ -85,10 +85,10 @@
 		<!-- The only model: named, and the key it needs asked for, as a set-up's card does. -->
 		<p class="muted small">{t.modelOne(model.name)}</p>
 		{#if !hasKey(model.provider)}
-			<p class="warning small">
+			<p class="notice" role="status">
 				{m.newJob.noKey(providerNameOf(catalog, model.provider))}
 				<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
-					{m.newJob.openSettings}
+					{m.newJob.summary.openKeys}
 				</button>
 			</p>
 		{/if}

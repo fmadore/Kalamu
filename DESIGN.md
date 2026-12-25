@@ -320,7 +320,7 @@ In Windows' contrast themes (forced colours) the system repaints every ground an
 ### Named Rules
 **The Black Button Rule.** Graphite ink is the only button fill. Each work area has at most one primary button, and it shows its keyboard shortcut (Ctrl N for New job, Ctrl Enter for Start and Mark reviewed). The sidebar's New job button is the shell's standing action and does not count against a screen.
 
-**The Highlighter Rule.** Yellow means "look here": where the models disagree, or where something you pointed at is found. It is never a warning, a brand fill or decoration. Warnings are amber text on a pale amber wash.
+**The Highlighter Rule.** Yellow means "look here": where the models disagree, or where something you pointed at is found. It is never a warning, a brand fill or decoration. Warnings are amber text on a pale amber wash, for what needs the researcher: a step that only waits its turn is muted text.
 
 **The Hand Rule.** Blue is the researcher's own hand. Corrections are underlined in blue on top of the text; the AI's output underneath is never overwritten or restyled as if it were the researcher's.
 

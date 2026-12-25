@@ -50,13 +50,13 @@ const SCREENS = [
  * What axe reports that is left as it is, each with why. Rules are WCAG 2.2 A and AA.
  * - `label-content-name-mismatch` on a row of the list of what to check: the row is one button
  *   whose name says what it does ("Open Bulletin, May 1957, Page 1, in the review"), holding
- *   the words a voice user would say (the document and the place); its other words (the set-up,
- *   the job, the reasons as chips, the date) are what the row shows about the item.
+ *   the words a voice user would say (the document and the place); its other words (the
+ *   reasons, the note, the set-up, the job, the date) are its description, said after its name.
  */
 const EXCEPTIONS: { rule: string; target: RegExp; why: string }[] = [
 	{
 		rule: 'label-content-name-mismatch',
-		target: /\.row(:nth-child\(\d+\))? > \.item(\.svelte-\w+)?(\[type="button"\])?$/,
+		target: /^button\[aria-describedby="\S+-why /,
 		why: 'the row is named for what it does; its document and place are in the name'
 	}
 ];

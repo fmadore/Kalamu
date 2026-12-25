@@ -136,7 +136,9 @@
 							{#if job.cost_usd !== null}· {formatUsd(job.cost_usd)}{/if}
 						</p>
 					{/if}
-					{#if said}<p class="notice">{said}</p>{/if}
+					{#if said}
+						<p class={step.state === 'waiting' ? 'reads muted' : 'notice'}>{said}</p>
+					{/if}
 					{#if approval}
 						<p class="muted approved">
 							{approval.partial

@@ -287,11 +287,11 @@
 				{/if}
 			</div>
 			{#if provider && !hasKey(provider)}
-				<p class="warning">{p.noKey(providerName)}</p>
+				<p class="notice" role="status">{p.noKey(providerName)}</p>
 			{:else if whyNot(taskChoices, provider, model) === 'unavailable'}
-				<p class="warning">{m.newJob.cannotRunHere}</p>
+				<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
 			{:else if toDownload(taskChoices, provider, model)}
-				<p class="warning">
+				<p class="notice" role="status">
 					{m.newJob.notDownloaded}
 					<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
 						{m.newJob.openSettings}
