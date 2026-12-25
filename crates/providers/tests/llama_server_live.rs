@@ -8,7 +8,7 @@ use kalamu_core::{
 };
 use kalamu_providers::client;
 use kalamu_providers::own::{
-    Dialect, DiscoverError, ModelConfig, ServerConfig, discover, try_model,
+    Dialect, DiscoverError, ModelConfig, Patience, ServerConfig, discover, try_model,
 };
 
 fn required_env(name: &str) -> String {
@@ -29,20 +29,20 @@ async fn live_llama_server_single_model_and_router() {
     // 1. Key enforcement and single-model discovery.
     assert!(
         matches!(
-            discover(&http, &single_url, None).await,
+            discover(&http, &single_url, None, Patience::IN_PASSING).await,
             Err(DiscoverError::KeyNeeded { .. })
         ),
         "expected KeyNeeded without key"
     );
     assert!(
         matches!(
-            discover(&http, &single_url, Some(&wrong_key)).await,
+            discover(&http, &single_url, Some(&wrong_key), Patience::IN_PASSING).await,
             Err(DiscoverError::KeyRefused { .. })
         ),
         "expected KeyRefused with wrong key"
     );
 
-    let found = discover(&http, &single_url, Some(&key))
+    let found = discover(&http, &single_url, Some(&key), Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("single-model discovery failed: {e}"));
     assert_eq!(found.dialect, Dialect::OpenAi);
@@ -135,7 +135,7 @@ async fn live_llama_server_single_model_and_router() {
     );
 
     // 5. Router mode discovery must read args/modalities and leave models unloaded.
-    let router = discover(&http, &router_url, None)
+    let router = discover(&http, &router_url, None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("router discovery failed: {e}"));
     assert_eq!(router.dialect, Dialect::OpenAi);
@@ -159,7 +159,7 @@ async fn live_llama_server_single_model_and_router() {
     assert_eq!(vision_model.vision, Some(true));
 
     // Repeating discovery immediately confirms discovery did not trigger router autoloading.
-    let second = discover(&http, &router_url, None)
+    let second = discover(&http, &router_url, None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("second router discovery failed: {e}"));
     for expected_id in ["gemma4-text", "gemma4-vision"] {

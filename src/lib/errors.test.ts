@@ -74,6 +74,10 @@ describe('error sentences', () => {
 		// Never blamed on the internet connection: what to check is the server's program.
 		expect(nothing).not.toMatch(/internet/i);
 		expect(nothing).toContain('running');
+		// A server that is starting is there (#606).
+		const starting = sentence('server.not_ready', { host: 'api.example' });
+		expect(starting).toContain('The server at api.example is there, but not ready');
+		expect(starting).not.toMatch(/nothing answers/i);
 		expect(sentence('server.key_refused', { host: 'locked.lan' })).toContain('locked.lan');
 		expect(sentence('server.did_nothing', { model: 'llama3.1:8b' })).toContain('llama3.1:8b');
 		expect(sentence('server.at_once', { server: 'Lab', most: '8' })).toContain('from 1 to 8');

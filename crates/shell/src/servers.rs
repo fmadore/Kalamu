@@ -191,14 +191,16 @@ pub fn key_for(
 /// The server at `address` (already checked) and the models it has, with the limits Kalamu
 /// fills, said on another computer when the researcher ticked *This address leads to another
 /// computer* (`another_computer`); the models already added are marked by
-/// [`OwnServers::found`], which the caller asks of the list it holds.
+/// [`OwnServers::found`], which the caller asks of the list it holds. `patience` is how long the
+/// server is waited for: [`own::Patience::ASKED_FOR`] when the researcher asked, who may stop it.
 pub async fn find(
     http: &reqwest::Client,
     address: &str,
     key: Option<&ApiKey>,
     another_computer: bool,
+    patience: own::Patience,
 ) -> Result<FoundServer, ServerRefused> {
-    let found = own::discover(http, address, key).await?;
+    let found = own::discover(http, address, key, patience).await?;
     Ok(FoundServer::from_found(found, own::suggested_limits).leading_to(another_computer))
 }
 

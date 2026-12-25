@@ -21,18 +21,17 @@ Each step has a letter and a number, which the results name. Tick each box, and 
 wrong in [Results](#results) as you go: the screen, what was done, what was expected, what
 happened. A screenshot of anything odd costs nothing.
 
-**What CI now does of it.** Since 25 November the *App driven* workflow builds a test build of
-the app on Windows x64 and ARM64 and drives it against a stand-in provider on every pull request
-that touches the shell or the engine and on every release candidate
+**What CI now does of it.** Since 25 November the *App driven* workflow builds a test build of the
+app on Windows x64 and ARM64 and drives it against a stand-in provider on every pull request that
+touches the shell or the engine and on every release candidate
 ([decision](decisions/2026-11-25-app-driven-in-ci.md)): a job from New job to its files, a
-correction found after a restart, a project saved to a file and opened, a paused job resumed
-after a restart, a batch collected after a restart, and since 22 December a job stopped at its
-ceiling, a project kept on this computer and the diagnostics file. It drives the built
-executable, not the
-installed copy. A step marked **CI** below is done there whole and need not be done by hand;
-one marked **CI, in part** says what CI does and what is still yours. Of the 126 steps, 1 is
-done whole by CI (A9) and 11 in part (A1, A3, B3, F6, F22, G11, G14, H2, H3, H5, H6): **125 are
-left by hand**, 11 of them shorter.
+correction found after a restart, a project saved to a file and opened, a paused job resumed after
+a restart, a batch collected after a restart, since 22 December a job stopped at its ceiling, a
+project kept on this computer and the diagnostics file, and since 25 December a first launch with
+nothing set up. It drives the built executable, not the installed copy. A step marked **CI** below
+is done there whole and need not be done by hand; one marked **CI, in part** says what CI does and
+what is still yours. Of the 126 steps, 1 is done whole by CI (A9) and 12 in part (A1, A3, A7, B3,
+F6, F22, G11, G14, H2, H3, H5, H6): **125 are left by hand**, 12 of them shorter.
 
 ## Before starting
 
@@ -155,7 +154,8 @@ At the end, summarise what failed, what you could not try, and what passed, in t
   Settings with *Welcome to Kalamu*: *Use a model on this computer* leads to the offline models,
   *Add a key from an online provider* to API keys. Once Tesseract's French is downloaded, close
   and reopen: Kalamu no longer opens on Settings, and the sidebar's ready line counts the offline engines
-  without naming Whisper.
+  without naming Whisper. **CI, in part**: with no key and nothing installed, the welcome opens and
+  offers both ways. Still yours: where each leads, and the launch after the download.
 - [ ] **A8. The guide from the app** (#211): *Read the guide* in the welcome, the Glossary and
   Settings › About opens the guide in the browser in the interface language; switch Kalamu to
   French and it opens `/guide/fr`.

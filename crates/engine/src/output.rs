@@ -16,9 +16,11 @@ use crate::{Engine, EngineError};
 mod again;
 mod names;
 mod there;
+mod unplaced;
 
 pub use again::Exported;
 pub(crate) use names::OutputNames;
+pub use unplaced::Unplaced;
 
 impl Engine {
     /// Writes the outputs of each set-up whose pieces of a source are all settled, done or failed
@@ -177,8 +179,8 @@ impl Engine {
 
     /// Whether a set-up's results say where their text sits, as a searchable PDF, ALTO and PAGE
     /// XML need: in a comparison they are chosen for the set-ups whose model does, and skipped
-    /// for the others. A correction derived from a placed extraction keeps its frozen positions
-    /// (#262).
+    /// for the others, which [`Engine::unplaced`] names. A correction derived from a placed
+    /// extraction keeps its frozen positions (#262).
     pub(super) fn has_layout(&self, job: &Job, setup_id: SetupId, source: &SourceFile) -> bool {
         if job.task == Task::TextCorrection {
             return source.derived_from.as_ref().is_some_and(|d| d.placed);

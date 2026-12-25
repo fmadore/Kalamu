@@ -281,6 +281,10 @@ choose. The **Address** is where the server answers: Ollama on this computer ans
 asks for the key. When you change a server saved with a key, an empty **Key** keeps the saved one,
 as long as the address stays the same.
 
+Some servers start only when they are asked, such as one that an online service puts to sleep while
+nobody uses it. Kalamu waits for such a server for up to three minutes, and says so; **Stop** ends
+the wait.
+
 ### 2. What Kalamu found
 
 Kalamu asks the server what it is and which models it has; there is no kind of server to
@@ -684,6 +688,7 @@ before asks again whether your files may go there.
 | Kalamu says | What to check |
 | --- | --- |
 | *Nothing answers at* … | The address, and that Ollama (or the server's program) is running on that computer: `ollama list` in a terminal says so. For another computer, that its owner set `OLLAMA_HOST` and allowed Ollama through the firewall. Both are in [Before you start](#before-you-start). |
+| *The server at* … *is there, but not ready* | It is starting, or has too much to do: try again in a few minutes. |
 | *Something answers at* …*, but it is not a server Kalamu knows* | The address: check it with whoever runs the server. |
 | *The server at* … *asks for a key.* | Tick **This server asks for a key** and paste it. |
 | *The server at* … *refused the key.* | The key, with whoever runs the server. |

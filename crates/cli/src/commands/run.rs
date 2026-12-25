@@ -5,8 +5,8 @@
 
 use std::path::PathBuf;
 
-use kalamu_core::{OutputDestination, SourceFile};
-use kalamu_engine::NewJob;
+use kalamu_core::{ExportFormat, OutputDestination, SourceFile};
+use kalamu_engine::{NewJob, Unplaced};
 use kalamu_iiif::Library;
 use serde_json::json;
 
@@ -328,6 +328,7 @@ pub async fn run_with(
         out,
     )?;
     let estimate_usd = estimate_usd(shell, &new);
+    let formats = new.output.formats.clone();
     let job = shell.engine.create_job_for(new, project)?;
     brought.prompts.clear();
     if asked.ceiling.is_some() {
@@ -350,6 +351,16 @@ pub async fn run_with(
             "estimate_usd": estimate_usd,
         }),
     );
+    // Asked for, and left out of the job as nothing in it says where its text sits: New job
+    // does not offer them then.
+    let dropped = |f: &ExportFormat| f.needs_layout() && !job.output.formats.contains(f);
+    let left = Unplaced {
+        formats: formats.into_iter().filter(dropped).collect(),
+        ..Unplaced::default()
+    };
+    if !left.formats.is_empty() {
+        crate::jobs::say_unplaced(&job, &left, out);
+    }
     // Tied before it starts, as the app's Start ties it.
     if let Some(chosen) = &chosen {
         crate::projects::chosen::tie(shell, chosen, job.id, out);

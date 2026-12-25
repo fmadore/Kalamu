@@ -53,7 +53,14 @@ export function emptyChoices(presetId: string | null = null): TaskChoices {
 
 /** Nothing resolved yet: no set-up, so nothing ready. */
 export function emptyResolved(): ResolvedSetups {
-	return { setups: [], requests: [], offered_formats: [], ready: false, blockers: [] };
+	return {
+		setups: [],
+		requests: [],
+		offered_formats: [],
+		unplaced: [],
+		ready: false,
+		blockers: []
+	};
 }
 
 /** Why a model `choices` offers (a table of contents' combining model too) cannot run now, as

@@ -76,6 +76,7 @@ model_tried
 models_mixed
 neighbour
 next_interview_brief
+not_written
 offline_engine
 offline_hardware
 offline_licence

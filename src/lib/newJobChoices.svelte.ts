@@ -20,7 +20,7 @@ import type { SetupRequest } from './bindings/SetupRequest.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
 import type { TaskChoices } from './bindings/TaskChoices.js';
-import { staysHere } from './catalogText.js';
+import { modelNameOf, staysHere } from './catalogText.js';
 import { messages } from './i18n/index.js';
 import { isKept } from './keptHere.js';
 import { languageBlocker, takesLanguage } from './languages.js';
@@ -147,6 +147,14 @@ export class JobChoices {
 		this.resolved.offered_formats.length > 0 || this.drafts.length > 0
 			? this.resolved.offered_formats
 			: this.rule.formats
+	);
+	/** The models chosen that do not report where their text sits on the page, by name, while
+	 * formats that need it are offered for the others, from Rust. */
+	readonly unplaced = $derived(
+		this.resolved.unplaced.flatMap((i) => {
+			const d = this.resolved.setups[i];
+			return d ? [modelNameOf(this.catalog, d.provider, d.model)] : [];
+		})
 	);
 	/** Records chosen in every set-up: one row per entry, read page by page. */
 	readonly records = $derived(this.task === 'analysis' && allRecords(this.schemas));

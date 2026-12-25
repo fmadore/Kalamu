@@ -12,7 +12,6 @@ import type { ReviewedSource } from './bindings/ReviewedSource.js';
 import type { SelectionComparison } from './bindings/SelectionComparison.js';
 import { modelNameOf } from './catalogText.js';
 import { formatUsd, listNames, type Messages } from './i18n/index.js';
-import { findModel } from './newJobModels.js';
 
 /** Whether a job can be compared with another model: it is not running and has read something.
  * The job's page offers it then (a sample's in its banner), and so does the job's menu. */
@@ -38,11 +37,6 @@ export function defaultScope(reviewed: ReviewedSource[]): Scope {
 	return reviewed.length > 0 ? 'reviewed' : 'all';
 }
 
-/** The prompt the earlier job asked with: its first set-up's that took one. */
-function earlierPreset(job: Job): string | null {
-	return job.setups.find((s) => s.prompt.preset_id)?.prompt.preset_id ?? null;
-}
-
 /** What the engine is asked: what the dialog chose, which it makes into the comparison's request
  * as the command line's `compare with` does (`Engine::compare_request`); the documents fixed by
  * a project's selection, else those of the scope. */
@@ -62,21 +56,6 @@ export function comparisonAsked(
 		documents: fixed ? { kind: 'chosen', sources: fixed } : { kind: scope },
 		name
 	};
-}
-
-/** Whether the choice is an earlier set-up's model with nothing else changed: the engine would
- * refuse it as the same set-up unless its earlier thinking differs, so the dialog says how to
- * ask it otherwise. */
-export function sameAsBefore(job: Job, choice: CompareChoice, catalog: Catalog): boolean {
-	// The same model under an id the catalogue once gave it is the same model.
-	const id = (provider: string, model: string) => findModel(catalog, provider, model)?.id ?? model;
-	const model = id(choice.provider, choice.model);
-	const unchanged =
-		choice.reasoning === null && (!choice.presetId || choice.presetId === earlierPreset(job));
-	return (
-		unchanged &&
-		job.setups.some((s) => s.provider === choice.provider && id(s.provider, s.model) === model)
-	);
 }
 
 /** Pages, or parts of a recording, counted. */

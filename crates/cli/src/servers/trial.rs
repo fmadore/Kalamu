@@ -27,7 +27,8 @@ pub(super) fn triable(model: &FoundServerModel) -> bool {
     model.apart.is_none() && model.elsewhere.is_none()
 }
 
-/// Tries each of `models` in turn, saying what each did; the trials are kept in `trials`.
+/// Tries each of `models` in turn, saying what each did, until Ctrl+C; the trials are kept in
+/// `trials`.
 pub(super) async fn try_each(
     server: &TrialServer,
     models: &[&FoundServerModel],
@@ -35,7 +36,7 @@ pub(super) async fn try_each(
     trials: &mut Trials,
     reach: &Reach<'_>,
     out: Out,
-) {
+) -> Result<(), CliError> {
     let config = shared::trial_config(server, &server.address, key.is_some());
     for model in models {
         out.note(format!(
@@ -43,16 +44,17 @@ pub(super) async fn try_each(
             model.id
         ));
         let asked = trial_model(model);
-        let tried = shared::run_trial(
+        let tried = unless_stopped(shared::run_trial(
             reach.http.clone(),
             config.clone(),
             asked.clone(),
             key.cloned(),
-        )
-        .await;
+        ))
+        .await?;
         let trial = shared::trial_outcome(trials, &server.address, &asked, tried);
         say_trial(&model.id, &trial, out);
     }
+    Ok(())
 }
 
 pub(super) fn say_trial(model: &str, trial: &ModelTrial, out: Out) {
@@ -177,6 +179,7 @@ pub(super) async fn try_again(
         key.as_ref(),
         another_computer,
         reach,
+        out,
     )
     .await?;
     say_found(&found, out);
@@ -226,7 +229,7 @@ pub(super) async fn try_again(
         asks_key,
     };
     let mut trials = Trials::default();
-    try_each(&server, &to_try, key.as_ref(), &mut trials, reach, out).await;
+    try_each(&server, &to_try, key.as_ref(), &mut trials, reach, out).await?;
     let stored = |id: &str| {
         same_place
             .then(|| kept.iter().find(|m| m.id == id).copied())

@@ -1208,7 +1208,8 @@ results together.
 - **Compare a finished job with another model.** A finished job's page and its menu in the job
   lists offer *Compare with another model*, as a sample's page and a project's selection do,
   one dialog for all of them, on every document or only some: by default, those with pages the
-  researcher corrected or marked reviewed. The prompt and the reasoning level are behind *Other settings*, so the same model
+  researcher corrected or marked reviewed. It opens on a model the job has not used, one that can
+  run now if there is one. The prompt and the reasoning level are behind *Other settings*, so the same model
   asked otherwise can be compared. The new set-up is another model, or the same model with another prompt or
   another reasoning level; one that would ask exactly what an earlier set-up asked is refused.
   The earlier set-ups are copied as they ran and come from the cache, a model its provider no
@@ -2076,7 +2077,8 @@ workflows and every dialog, under its name, usable at once without a restart.
   Ollama; one that lists models at `/models`, or else at `/v1/models`, is an OpenAI-style
   server (vLLM, llama.cpp, LM Studio, a university's gateway, OpenRouter). Otherwise the
   failure is said in plain words: nothing answers there, something answers that is not such a
-  server, or the server asks for a key or refuses the one given. The server's models are
+  server, or the server asks for a key or refuses the one given. One that is not ready, as a
+  service that starts only when it is asked, is waited for up to three minutes. The server's models are
   listed with what it says of each: for Ollama, read from `/api/show` a few models at a time,
   its size on disk and in parameters, its quantisation, and whether it reads images. Those
   Ollama runs at ollama.com rather than on the server are shown as not on it and cannot be
@@ -2462,8 +2464,9 @@ Which kinds of file a task reads, which models can do it and which formats it wr
 engine's rules, given to the interface so New job offers only what will run, and checked again
 when a job is created: a source the task does not read, or a model that does not do the task or
 cannot read a YouTube link, is refused with a plain message, and formats the task does not
-write (from a pipeline saved for another task) are left out, as are a searchable PDF and ALTO XML when no
-model of the job reports where text sits on the page. A model of a server of the researcher's
+write (from a pipeline saved for another task) are left out, as are a searchable PDF, ALTO XML and PAGE XML
+when no model of the job reports where text sits on the page; when only some of its models do, New
+job, the job's page and the command line name the others. A model of a server of the researcher's
 own does only what its trial showed, through the same rules. Where line breaks, samples and pages per
 call apply, which models are the app's and each provider's choice, and what a job will cost
 at each pace are the engine's to say too; the interface only shows them.

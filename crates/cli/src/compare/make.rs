@@ -137,6 +137,10 @@ pub(crate) async fn make(
         std::slice::from_ref(&request.provider),
     )?;
     let estimate = shell.engine.compare_estimate(&request)?;
+    if estimate.same_setup {
+        // As the app's dialog keeps Start off, before a price is given or anything agreed to.
+        return Err(kalamu_engine::EngineError::SameSetup(request.model).into());
+    }
     let providers = sent_to(shell, earlier, &request);
     let price = at_pace(earlier.settings.pace, &estimate.estimate);
     say_estimate(shell, earlier, &request, &estimate, &providers, out);

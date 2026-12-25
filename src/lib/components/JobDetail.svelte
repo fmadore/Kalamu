@@ -20,6 +20,7 @@
 	import type { JobAgreement as Agreement } from '#lib/bindings/JobAgreement.js';
 	import type { JobProgress } from '#lib/bindings/JobProgress.js';
 	import type { PieceAsLeft } from '#lib/bindings/PieceAsLeft.js';
+	import type { Unplaced } from '#lib/bindings/Unplaced.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { providerNameOf } from '#lib/catalogText.js';
 	import { offersComparison } from '#lib/compareWith.js';
@@ -68,6 +69,8 @@
 	const action = new Action({ after: () => refreshJobs() });
 	/** The files the job wrote that are still on disk. */
 	let written = $state<string[]>([]);
+	/** The formats chosen that it does not write for some of its models or files. */
+	let unplaced = $state<Unplaced | null>(null);
 	/** The name being typed while the job is renamed. */
 	let draftName = $state<string | null>(null);
 	/** Error rates against the pages reviewed so far, for tasks that produce text. */
@@ -175,7 +178,7 @@
 
 	// The written files, read again whenever the job reports new ones.
 	const outputs = coalesced(async () => {
-		written = (await api.jobOutputs(jobId)) ?? [];
+		({ files: written, unplaced } = await api.jobOutputs(jobId));
 	});
 	$effect(() => {
 		void live?.written.length;
@@ -553,7 +556,7 @@
 		{/if}
 
 		{#if written.length > 0}
-			<JobOutputs {written} onopen={open} />
+			<JobOutputs {job} {written} {unplaced} onopen={open} />
 		{/if}
 		{#if summary.pieces_finished > 0}
 			<QdaExport {job} />

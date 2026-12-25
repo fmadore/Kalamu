@@ -176,6 +176,19 @@ export const jobs = {
 	livePreview: 'Latest result',
 	livePreviewCorrected: 'As corrected in the review',
 	outputs: 'Written',
+	/** Formats that need to know where the text sits on the page, not written for the models that
+	 * do not report it: under the files a job wrote, and under New job's formats. `formats` is
+	 * those of `placedFormat`, joined with "or"; `n` is how many models. */
+	unplaced: (formats: string, models: string, n: number) =>
+		`No ${formats} from ${models}: ${n === 1 ? 'this model does not report where its' : 'these models do not report where their'} text sits on the page.`,
+	/** The same for files corrected, whose text came from a model that does not. */
+	unplacedFiles: (formats: string, n: number) =>
+		n === 1
+			? `No ${formats} for 1 file: its text came without its place on the page.`
+			: `No ${formats} for ${n} files: their text came without its place on the page.`,
+	/** Before a button named after the workflow example that keeps positions. */
+	unplacedHint: 'To have them, let Tesseract place the words and another model correct them.',
+	placedFormat: { searchable_pdf: 'searchable PDF', alto: 'ALTO XML', page_xml: 'PAGE XML' },
 	created: 'Created',
 	task: 'Task',
 	models: 'Models',
@@ -248,6 +261,9 @@ export const jobs = {
 		prompt: 'Prompt',
 		sameModel:
 			'This model has read these documents already. To compare it with itself, change its prompt or thinking under Other settings.',
+		/** The same, for a model that has neither (Tesseract). */
+		sameModelOnly:
+			'This model has read these documents already, and it has no prompt or thinking to change. Choose another model.',
 		scope: 'Documents',
 		scopeReviewed: (n: number) => `Only the documents you corrected or reviewed (${n})`,
 		scopeAll: (n: number) => `Every document (${n})`,

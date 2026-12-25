@@ -87,6 +87,8 @@ kalamu-cli servers remove Labo
 ```
 
 - `servers find <ADDRESS>` demande au serveur ce qu’il est et quels modèles il a, sans rien essayer.
+  Comme `add` et `try`, elle attend jusqu’à trois minutes un serveur qui ne démarre que si on
+  l’interroge.
 - `servers add <ADDRESS> --name <NAME>` trouve le serveur, essaie chaque modèle (ou ceux nommés avec
   `--model`, répété ou séparés par des virgules), et enregistre le serveur avec les modèles qui ont
   gagné une tâche. Comme dans l’application, un modèle n’est proposé que pour ce que son essai a

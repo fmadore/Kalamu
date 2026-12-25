@@ -663,9 +663,11 @@ export function installMock(): void {
 				if (a.id === 'speaker-diarisation') diarisation.installed = false;
 				return null;
 			case 'key_status':
+				// As the app says it (`commands/keys.rs`): an engine on this computer needs no key.
 				return withServers(catalog).providers.map((p) => ({
 					provider: p.id,
-					saved: savedKeys.has(p.id) || keyless(p.id)
+					saved: savedKeys.has(p.id) || keyless(p.id) || p.local === true,
+					local: p.local === true
 				}));
 			case 'set_api_key':
 				savedKeys.add(a.provider as string);

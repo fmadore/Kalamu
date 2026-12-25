@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use kalamu_core::{ExportFormat, JobId, OutputDestination, PieceRef, SourceId, Task};
 
 use super::there::{There, key, sources_of};
-use super::{OutputNames, existing_output, write_atomic, write_format, write_provenance};
+use super::{OutputNames, Unplaced, existing_output, write_atomic, write_format, write_provenance};
 use crate::control::lock;
 use crate::{Engine, EngineError};
 
@@ -21,6 +21,9 @@ pub struct Exported {
     pub files: Vec<PathBuf>,
     /// A file that could not be made from its results, with its source's name.
     pub problems: Vec<String>,
+    /// The set-ups or files the format is not written for, when it needs to know where the text
+    /// sits on the page and they do not report it.
+    pub unplaced: Option<Unplaced>,
 }
 
 impl Engine {
@@ -32,8 +35,9 @@ impl Engine {
     ///
     /// A copy, not the job's output: no `provenance.json` is written beside it, and the job's
     /// marks (files out of date, formats left unwritten) are left as they are. A source and
-    /// set-up with nothing done yet write nothing; a format the task does not have, or that
-    /// needs positions the set-up's model does not give, writes nothing either. A file that
+    /// set-up with nothing done yet write nothing; a format the task does not have writes
+    /// nothing either, nor one that needs positions the set-up's model does not give, which
+    /// [`Exported::unplaced`] says. A file that
     /// cannot be made from its results is reported in [`Exported::problems`], the others written
     /// all the same; a file that cannot be written to the disk fails the call.
     ///
@@ -100,7 +104,12 @@ impl Engine {
                 ..Exported::default()
             });
         }
-        let mut exported = Exported::default();
+        let mut asked = job.clone();
+        asked.sources.retain(|s| only.is_none_or(|id| id == s.id));
+        let mut exported = Exported {
+            unplaced: self.unplaced_in(&asked, &[format]),
+            ..Exported::default()
+        };
         for (source, setup, layout) in copies {
             let document = self.export_document(&job, setup.id, source.id)?;
             let (dir, base) = names.base(&job, &document.source, &setup.label);

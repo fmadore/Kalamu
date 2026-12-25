@@ -413,6 +413,8 @@ export const error = {
 			: 'Leave out what follows ? or # in the address.',
 	'server.nothing_answers': (p: Record<string, string>) =>
 		`Nothing answers at ${p.host}. Check the address, and that the server’s program (Ollama, for instance) is running on that computer. For another computer, check that it was set to accept connections from the network: Ollama accepts only its own computer’s until told otherwise.`,
+	'server.not_ready': (p: Record<string, string>) =>
+		`The server at ${p.host} is there, but not ready: it is starting, or busy. A server that starts only when it is asked can take several minutes. Try again in a few minutes.`,
 	'server.not_a_server': (p: Record<string, string>) =>
 		`Something answers at ${p.host}, but it is not a server Kalamu knows: Ollama, or a server that speaks like OpenAI’s. Check the address with whoever runs it.`,
 	'server.key_needed': (p: Record<string, string>) =>
@@ -458,6 +460,7 @@ export const error = {
 	'server.key_elsewhere':
 		'A server’s key is set with the server, in Settings › Ollama and other servers.',
 	'server.trial_stopped': (p: Record<string, string>) => `The trial of ${p.model} was stopped.`,
+	'server.search_stopped': 'The search for the server was stopped.',
 	'server.in_use': (p: Record<string, string>) =>
 		`“${p.server}” is in use by a running job, or a preparation for the search by meaning. Pause it, or let it finish, then change or remove the server.`,
 	'server.removed':

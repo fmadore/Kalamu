@@ -281,14 +281,47 @@ function firstChoice(
 ): SetupChoice {
 	const offered = offeredFor(catalog, rule, needs);
 	const ok = offered.filter((m) => usable(m.provider, m.id));
-	const fresh = ok.filter((m) => !used.includes(`${m.provider}/${m.id}`));
+	const fresh = ok.filter((m) => !isUsed(catalog, m, used));
 	const isRec = (m: ModelInfo) =>
 		rule.models.some((r) => r.provider === m.provider && r.model === m.id && r.recommended);
-	const isDef = (m: ModelInfo) =>
-		rule.models.some((r) => r.provider === m.provider && r.model === m.id && r.provider_default);
-	const picked =
-		fresh.find(isRec) ?? fresh.find(isDef) ?? fresh[0] ?? ok.find(isRec) ?? ok[0] ?? offered[0];
+	const picked = suggestedOf(rule, fresh) ?? ok.find(isRec) ?? ok[0] ?? offered[0];
 	return choiceOf(catalog, rule, picked?.provider ?? '', picked?.id ?? '', presetId);
+}
+
+/** Of `models`, the one suggested for the task (`suggested`). */
+function suggestedOf(rule: TaskRules, models: ModelInfo[]): ModelInfo | undefined {
+	const is = (m: ModelInfo, what: 'recommended' | 'provider_default') =>
+		rule.models.some((r) => r.provider === m.provider && r.model === m.id && r[what]);
+	return (
+		models.find((m) => is(m, 'recommended')) ??
+		models.find((m) => is(m, 'provider_default')) ??
+		models[0]
+	);
+}
+
+/** Whether a model is among those `used`, under its id now or a former one (`is_used`). */
+function isUsed(catalog: Catalog, model: ModelInfo, used: string[]): boolean {
+	return used.some((u) => {
+		const at = u.indexOf('/');
+		return (
+			u.slice(0, at) === model.provider &&
+			findModel(catalog, model.provider, u.slice(at + 1))?.id === model.id
+		);
+	});
+}
+
+/** The model finished work is compared with when every one that can run now is in the job
+ * (`unused_model`). */
+function unusedModel(
+	catalog: Catalog,
+	rule: TaskRules,
+	needs: string[],
+	whyNot: MockChoiceContext['whyNot'],
+	used: string[]
+): ModelInfo | undefined {
+	const fresh = offeredFor(catalog, rule, needs).filter((m) => !isUsed(catalog, m, used));
+	const withinReach = fresh.filter((m) => whyNot(m.provider, m.id) !== 'unavailable');
+	return suggestedOf(rule, withinReach) ?? suggestedOf(rule, fresh);
 }
 
 /** A glossary as the core reads it, simplified: lines with a term and its translation. */
@@ -359,6 +392,20 @@ function mockOfferedFormats(
 	return rule.formats.filter(
 		(f) => (!LAYOUT_FORMATS.includes(f) || layout) && (!TIMED_FORMATS.includes(f) || times)
 	);
+}
+
+/** The set-ups whose model does not report where its text sits, when others' do
+ * (`Catalog::unplaced`). */
+function unplacedOf(catalog: Catalog, rule: TaskRules, setups: SetupChoice[]): number[] {
+	const placed = (d: SetupChoice) => findModel(catalog, d.provider, d.model)?.layout === true;
+	if (
+		rule.task === 'text_correction' ||
+		!rule.formats.some((f) => LAYOUT_FORMATS.includes(f)) ||
+		!setups.some(placed)
+	) {
+		return [];
+	}
+	return setups.flatMap((d, i) => (d.model && !placed(d) ? [i] : []));
 }
 
 function formatsFor(rule: TaskRules, settings: Settings): ExportFormat[] {
@@ -493,9 +540,18 @@ export function choicesCommand(
 					used_last_offline = true;
 				}
 			}
-			const firstKey = `${chosen.provider}/${chosen.model}`;
+			const first = findModel(catalog, chosen.provider, chosen.model);
 			const first_choice_fresh =
-				Boolean(chosen.model) && usable(chosen.provider, chosen.model) && !used.includes(firstKey);
+				first !== undefined &&
+				usable(chosen.provider, chosen.model) &&
+				!isUsed(catalog, first, used);
+			if (ask.another_model && !first_choice_fresh) {
+				const other = unusedModel(catalog, rule, needs, ctx.whyNot, used);
+				if (other) {
+					chosen = choiceOf(catalog, rule, other.provider, other.id, ask.preset_id ?? null);
+					used_last_offline = false;
+				}
+			}
 			const merge_providers: string[] = [];
 			const merge_offered: Record<string, string[]> = {};
 			const merge_defaults: Record<string, string> = {};
@@ -581,6 +637,7 @@ export function choicesCommand(
 				setups,
 				requests,
 				offered_formats: mockOfferedFormats(catalog, rule, setups, ask.sources ?? undefined),
+				unplaced: unplacedOf(catalog, rule, setups),
 				ready: setups.length > 0 && blockers.length === 0,
 				blockers
 			};

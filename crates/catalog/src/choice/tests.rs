@@ -198,6 +198,31 @@ fn key(choice: &SetupChoice) -> String {
     format!("{}/{}", choice.provider.as_str(), choice.model)
 }
 
+/// The models `found` offers that can run now, as a job names them: under an id the catalogue
+/// once gave them where there is one, as a job made then does.
+fn runnable(catalog: &Catalog, found: &TaskChoices) -> Vec<String> {
+    let once = |provider: &str, id: &str| {
+        catalog
+            .aliases
+            .iter()
+            .find(|a| a.provider.as_str() == provider && a.model == id)
+            .map_or_else(|| id.to_string(), |a| a.id.clone())
+    };
+    let runs = |provider: &str, id: &str| {
+        found
+            .cannot_run
+            .get(provider)
+            .is_none_or(|models| !models.contains_key(id))
+    };
+    found
+        .offered
+        .iter()
+        .flat_map(|(p, ids)| ids.iter().map(move |id| (p.as_str(), id.as_str())))
+        .filter(|(p, id)| runs(p, id))
+        .map(|(p, id)| format!("{p}/{}", once(p, id)))
+        .collect()
+}
+
 /// A set-up as a researcher leaves it: named, with words to spell, English asked, a question.
 fn filled(choice: &SetupChoice) -> SetupChoice {
     SetupChoice {
@@ -267,6 +292,7 @@ fn cases(catalog: &Catalog, computer: &Computer) -> (Vec<Value>, Vec<Value>) {
                     needs: needs.clone(),
                     kept_here,
                     used: Vec::new(),
+                    another_model: false,
                     preset_id: Some("p".into()),
                     last_offline: None,
                 };
@@ -281,6 +307,15 @@ fn cases(catalog: &Catalog, computer: &Computer) -> (Vec<Value>, Vec<Value>) {
                 let second = computer.answer_choices(catalog, &ask);
                 if set == 0 && usual {
                     choices.push(json!({ "ask": ask, "answer": second }));
+                }
+                // *Compare with another model* when every model that can run now is in the job,
+                // one of them under the id it was once made with.
+                if set == 0 {
+                    ask.used = runnable(catalog, &first);
+                    ask.another_model = true;
+                    ask.last_offline = None;
+                    let compared = computer.answer_choices(catalog, &ask);
+                    choices.push(json!({ "ask": ask, "answer": compared }));
                 }
 
                 let mut held = vec![
@@ -535,6 +570,7 @@ fn the_models_offered_say_which_cannot_run() {
             needs: Vec::new(),
             kept_here: false,
             used: Vec::new(),
+            another_model: false,
             preset_id: None,
             last_offline: None,
         },
@@ -692,6 +728,7 @@ fn merge_defaults_prefers_a_downloaded_local_model() {
             sources: Vec::new(),
             needs: Vec::new(),
             used: Vec::new(),
+            another_model: false,
             preset_id: None,
             kept_here: true,
             last_offline: None,
@@ -704,4 +741,150 @@ fn merge_defaults_prefers_a_downloaded_local_model() {
         found.merge_defaults.get("local-llm").map(String::as_str),
         Some("gemma-4-e2b")
     );
+}
+
+/// What *Compare with another model* asks on finished work read with `used`, answered on a
+/// computer where `why_not` says what cannot run.
+fn compared(
+    catalog: &Catalog,
+    task: Task,
+    used: Vec<String>,
+    why_not: &dyn Fn(&ProviderId, &str) -> Option<CannotRun>,
+) -> TaskChoices {
+    let ask = TaskChoicesAsk {
+        task,
+        sources: Vec::new(),
+        needs: Vec::new(),
+        kept_here: false,
+        used,
+        another_model: true,
+        preset_id: None,
+        last_offline: None,
+    };
+    catalog.choices(
+        &ask,
+        Readiness {
+            model: why_not,
+            speakers_missing: &|_| false,
+        },
+    )
+}
+
+#[test]
+fn a_comparison_opens_on_a_model_not_yet_in_the_job() {
+    // A server of one's own and Tesseract, both in the job, no key and no download (#607).
+    let mut catalog = Catalog::bundled();
+    catalog
+        .providers
+        .push(server("own-lab", "192.168.1.20", false));
+    let own = ProviderId::new("own-lab");
+    let soma = catalog
+        .model(&ProviderId::new("local-ocr"), "soma-1x-lite")
+        .cloned()
+        .unwrap_or_else(|| panic!("soma-1x-lite"));
+    catalog.models.push(crate::ModelInfo {
+        provider: own.clone(),
+        ..soma
+    });
+    let here = catalog.clone();
+    let why_not = |provider: &ProviderId, _: &str| match provider.as_str() {
+        "own-lab" | "tesseract" => None,
+        p if here.providers.iter().any(|i| i.id.as_str() == p && i.local) => {
+            Some(CannotRun::NotDownloaded)
+        }
+        _ => Some(CannotRun::KeyMissing),
+    };
+    let both = vec![
+        "own-lab/soma-1x-lite".to_string(),
+        "tesseract/tesseract-5".to_string(),
+    ];
+    let task = Task::TextExtraction;
+    let found = compared(&catalog, task, both.clone(), &why_not);
+    assert!(
+        !both.contains(&key(&found.first_choice)),
+        "{}",
+        key(&found.first_choice)
+    );
+    // It cannot run yet, and says what it waits for.
+    assert!(!found.first_choice_fresh);
+    let waits = &found.cannot_run[found.first_choice.provider.as_str()];
+    assert_eq!(
+        waits.get(&found.first_choice.model),
+        Some(&CannotRun::KeyMissing)
+    );
+    // Only one of the two in the job: the other can run, and is the one opened.
+    let other = compared(&catalog, task, both[..1].to_vec(), &why_not);
+    assert_eq!(key(&other.first_choice), "tesseract/tesseract-5");
+    assert!(other.first_choice_fresh);
+    // New job, where a model asked twice is another prompt to try, opens on one that can run.
+    let again = catalog.task_choices(
+        task,
+        &[],
+        &|m| why_not(&m.provider, &m.id),
+        &both,
+        None,
+        None,
+    );
+    assert!(both.contains(&key(&again.first_choice)));
+}
+
+#[test]
+fn a_comparison_opens_on_a_model_a_download_away_before_one_nothing_here_runs() {
+    let catalog = Catalog::bundled();
+    let task = Task::TextExtraction;
+    let found = compared(&catalog, task, Vec::new(), &|_, model| {
+        Some(if model == "glm-ocr" {
+            CannotRun::NotDownloaded
+        } else {
+            CannotRun::Unavailable
+        })
+    });
+    assert_eq!(key(&found.first_choice), "local-ocr/glm-ocr");
+    // Every other model in the job: the one left, whatever it waits for.
+    let offered: Vec<String> = found
+        .offered
+        .iter()
+        .flat_map(|(p, ids)| ids.iter().map(move |id| format!("{p}/{id}")))
+        .collect();
+    let left = "gemini/gemini-4-carbon";
+    let used = offered.iter().filter(|m| *m != left).cloned().collect();
+    let last = compared(&catalog, task, used, &|_, _| Some(CannotRun::Unavailable));
+    assert_eq!(key(&last.first_choice), left);
+    // All of them in the job: a model is still named, to be asked otherwise.
+    let none = compared(&catalog, task, offered, &|_, _| None);
+    assert!(!none.first_choice.model.is_empty());
+    assert!(!none.first_choice_fresh);
+}
+
+#[test]
+fn a_model_in_the_job_under_an_id_it_once_had_is_known() {
+    // A key for Mistral alone, and every one of its models in the job but by a former id.
+    let catalog = Catalog::bundled();
+    let task = Task::Analysis;
+    let why_not = |provider: &ProviderId, _: &str| {
+        (provider.as_str() != "mistral").then_some(CannotRun::KeyMissing)
+    };
+    let found = compared(&catalog, task, Vec::new(), &why_not);
+    let used = runnable(&catalog, &found);
+    assert!(used.contains(&"mistral/deepseek-v4p1-flash-1017".to_string()));
+    let compared = compared(&catalog, task, used, &why_not);
+    assert_ne!(compared.first_choice.provider.as_str(), "mistral");
+}
+
+/// A model that does not report where its text sits is named beside one that does, as ALTO, PAGE
+/// XML and a searchable PDF are offered then and written for the other alone (#607).
+#[test]
+fn a_set_up_without_positions_is_named_beside_one_that_gives_them() {
+    let task = Task::TextExtraction;
+    let placing = choice(task, "tesseract", "tesseract-5");
+    let plain = choice(task, "gemini", "gemini-4-carbon");
+    let unplaced = |setups: &[&SetupChoice]| {
+        let setups = setups.iter().map(|s| (*s).clone()).collect();
+        resolve(task, setups, Vec::new()).unplaced
+    };
+    assert_eq!(unplaced(&[&placing, &plain]), [1]);
+    assert_eq!(unplaced(&[&plain, &placing, &plain]), [0, 2]);
+    // Every model gives them, or none does and those formats are not offered.
+    assert!(unplaced(&[&placing]).is_empty());
+    assert!(unplaced(&[&plain]).is_empty());
 }

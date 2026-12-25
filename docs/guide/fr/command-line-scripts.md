@@ -70,6 +70,15 @@ comme `run` ; `compare diff` écrit une ligne avec les différences :
 {"event":"diff","job":"9b1c22e4-…","file":"lettre.pdf","setup":"Gemini Helium","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
 ```
 
+Un PDF interrogeable, de l’ALTO ou du PAGE XML demandés ne sont écrits qu’à partir d’un modèle qui dit
+où se trouve son texte sur la page. `not_written` nomme les autres sous `setups` ou, pour une
+correction, les fichiers dont le texte est arrivé sans sa place sous `files` ; sans l’un ni l’autre, le
+traitement n’a aucun de ces formats. `status` donne la même chose dans sa propre ligne :
+
+```json
+{"event":"not_written","formats":["alto"],"setups":["Gemini Helium"],"files":[]}
+```
+
 Si vous utilisez `resume` ou `retry` pour une étape, la commande signale `job_finished` pour
 ce traitement puis suit l’exécution jusqu’à la fin ou jusqu’à ce qu’elle vous attende. Les
 étapes suivantes peuvent envoyer des fichiers aux fournisseurs que vous avez autorisés, à
@@ -98,8 +107,8 @@ commande qui échoue.
 
 | Commande | Événements |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` |
-| `resume`, `retry` | `progress`, `job_finished`, ainsi que `step_started` et `run_ended` pour une exécution de workflow |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` |
+| `resume`, `retry` | `progress`, `job_finished`, `not_written`, ainsi que `step_started` et `run_ended` pour une exécution de workflow |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
 | `decide` | `models_mixed`, `file`, `counts`, `applied` |
 | `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested` |
@@ -107,10 +116,10 @@ commande qui échoue.
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |
 | `text` | `text` |
-| `export`, `qda` | `written` |
-| `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished` |
+| `export`, `qda` | `written`, `not_written` |
+| `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `compare reviewed`, `scores`, `agreement`, `diff`, `diff-files` | `reviewed`, `scores`, `comparison`, `agreement`, `diff` |
-| `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished` |
+| `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `sample review` | `review_sample`, `review_sample_removed` |
 | `interview`, `projects screen`, `projects pseudonyms analyse` | `left_out`, `estimate`, `job_created`, `progress`, `job_finished` |
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
@@ -157,7 +166,7 @@ Le code de sortie dit à un script comment la commande s’est terminée :
 | `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche, le fichier ou le format d’export n’existe pas. |
 | `9` | Une exécution de chaîne vous attend : vérifiez les résultats d’une étape, puis `runs approve`. |
-| `130` | Arrêté par <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut reprendre ; un téléchargement ou la récupération des pages d’une bibliothèque est arrêté, ce qui est arrivé étant gardé. |
+| `130` | Arrêté par <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut reprendre ; un téléchargement ou la récupération des pages d’une bibliothèque est arrêté, ce qui est arrivé étant gardé ; rien n’est enregistré d’un serveur recherché ou essayé. |
 
 ## Exemples {#exemples}
 

@@ -17,7 +17,7 @@ use kalamu_core::{
 };
 use kalamu_providers::client;
 use kalamu_providers::own::{
-    Dialect, ModelConfig, OwnServer, ServerConfig, discover, embedders, try_embedding,
+    Dialect, ModelConfig, OwnServer, Patience, ServerConfig, discover, embedders, try_embedding,
 };
 use serde_json::{Value, json};
 use wiremock::matchers::{body_partial_json, method, path};
@@ -362,7 +362,7 @@ async fn discovery_reads_the_length_of_an_embedding_model_s_vectors() {
         )
         .mount(&mock)
         .await;
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     let gemma = found
@@ -390,9 +390,14 @@ async fn discovery_reads_the_length_of_an_embedding_model_s_vectors() {
         })))
         .mount(&without_details)
         .await;
-    let bare = discover(&client(), &without_details.uri(), None)
-        .await
-        .unwrap_or_else(|e| panic!("{e}"));
+    let bare = discover(
+        &client(),
+        &without_details.uri(),
+        None,
+        Patience::IN_PASSING,
+    )
+    .await
+    .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(bare.models[0].vector_length, None);
 }
 
@@ -432,7 +437,7 @@ async fn embeddinggemma_2_prefers_projected_output_length_over_backbone_width() 
         .mount(&mock)
         .await;
 
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     let eg2 = found
@@ -493,7 +498,7 @@ async fn embeddinggemma_2_prefers_projected_output_length_over_backbone_width() 
         })))
         .mount(&gguf_mock)
         .await;
-    let found_gguf = discover(&client(), &gguf_mock.uri(), None)
+    let found_gguf = discover(&client(), &gguf_mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found_gguf.models[0].vector_length, Some(768));

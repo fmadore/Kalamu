@@ -245,9 +245,19 @@ async fn a_finished_job_is_compared_and_scored_against_its_corrections() {
     let reviewed = shell.engine.reviewed_sources(earlier.id).unwrap();
     assert_eq!(reviewed.len(), 1);
 
-    // The same model asked the same way is the same set-up: refused, nothing made.
-    let refused = cli(&shell, &["compare", "with", &id, "--model", MODEL]).await;
-    assert!(refused.is_err(), "{refused:?}");
+    // The same model asked the same way is the same set-up: refused, nothing made, and no
+    // price given for a comparison that cannot be.
+    let again = ["compare", "with", &id, "--model", MODEL, "--estimate"];
+    for words in [&again[..5], &again[..]] {
+        let refused = cli(&shell, words).await;
+        assert!(
+            matches!(
+                refused,
+                Err(CliError::Engine(kalamu_engine::EngineError::SameSetup(_)))
+            ),
+            "{refused:?}"
+        );
+    }
     assert_eq!(shell.engine.jobs().unwrap().len(), 1);
 
     // A model that does not do the task is refused before anything is made.

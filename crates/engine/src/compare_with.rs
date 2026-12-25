@@ -10,6 +10,7 @@
 //! is paid. The earlier job's corrections are frozen as the comparison's reference
 //! ([`crate::reference`]) when it is made, and its scores read them at once.
 
+use kalamu_catalog::Catalog;
 use kalamu_core::{
     CacheKey, InputKind, Job, JobId, PieceState, PieceStatus, ProviderId, Setup, SetupId,
     SetupOptions, SetupRequest, SourceFile, SourceId, StoreError, Task, Timestamp,
@@ -64,6 +65,9 @@ pub struct CompareEstimate {
     /// The earlier set-ups' models their provider no longer serves, by name: their results
     /// come from the cache alone.
     pub retired: Vec<String>,
+    /// The new set-up is one of the earlier ones, its model asked the same thing:
+    /// [`Engine::compare_job`] refuses it, so a shell says so before it is asked for.
+    pub same_setup: bool,
 }
 
 impl Engine {
@@ -166,6 +170,11 @@ impl Engine {
         let (earlier, sources) = self.compared_sources(request)?;
         let (cached_pieces, read_again_pieces) = self.cached_earlier(&earlier, &sources)?;
         let catalog = self.current_catalog();
+        let asked = Self::new_setup(&earlier, request);
+        // What cannot be made into a set-up is refused when the comparison is made, with why.
+        let same_setup = self
+            .freeze_new(&catalog, &earlier, &asked)
+            .is_ok_and(|added| already_in(&catalog, &earlier, &added));
         let retired = earlier
             .setups
             .iter()
@@ -176,7 +185,7 @@ impl Engine {
         let estimate = self.estimate(&EstimateRequest {
             task: earlier.task,
             sources,
-            setups: vec![Self::new_setup(&earlier, request)],
+            setups: vec![asked],
             sample_pages: earlier.settings.sample_pages,
             sample_spread: earlier.settings.sample_spread,
         });
@@ -185,7 +194,25 @@ impl Engine {
             cached_pieces,
             read_again_pieces,
             retired,
+            same_setup,
         })
+    }
+
+    /// The new set-up as the comparison's job keeps it.
+    fn freeze_new(
+        &self,
+        catalog: &Catalog,
+        earlier: &Job,
+        asked: &SetupRequest,
+    ) -> Result<Setup, EngineError> {
+        self.freeze_setups(
+            catalog,
+            earlier.task,
+            &earlier.settings,
+            std::slice::from_ref(asked),
+        )?
+        .pop()
+        .ok_or(EngineError::EmptyJob)
     }
 
     /// A comparison, not started: the earlier job's documents chosen (all by default), its
@@ -270,19 +297,8 @@ impl Engine {
         let catalog = self.current_catalog();
         self.check_new(&catalog, &new)?;
         self.check_length(&catalog, &new)?;
-        let mut added = self
-            .freeze_setups(
-                &catalog,
-                earlier.task,
-                &earlier.settings,
-                std::slice::from_ref(&asked),
-            )?
-            .pop()
-            .ok_or(EngineError::EmptyJob)?;
-        let same = |s: &Setup| {
-            catalog.canonical_id(&s.provider, &s.model) == added.model && same_setup(s, &added)
-        };
-        if earlier.setups.iter().any(same) {
+        let mut added = self.freeze_new(&catalog, &earlier, &asked)?;
+        if already_in(&catalog, &earlier, &added) {
             return Err(EngineError::SameSetup(added.label.clone()));
         }
         let mut setups: Vec<Setup> = earlier
@@ -414,6 +430,15 @@ impl Engine {
         let _ = self.preset_estimate(job.id, earlier.settings.pace, &new_estimate);
         Ok(job)
     }
+}
+
+/// Whether `added` is one of `earlier`'s set-ups, whichever id the catalogue gave their model
+/// when the job was made.
+fn already_in(catalog: &Catalog, earlier: &Job, added: &Setup) -> bool {
+    earlier
+        .setups
+        .iter()
+        .any(|s| catalog.canonical_id(&s.provider, &s.model) == added.model && same_setup(s, added))
 }
 
 /// Whether two set-ups would ask the same thing of the same model: the same cache keys, so a

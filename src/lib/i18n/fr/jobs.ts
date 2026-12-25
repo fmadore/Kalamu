@@ -184,6 +184,15 @@ export const jobs: Messages['jobs'] = {
 	livePreview: 'Dernier résultat',
 	livePreviewCorrected: 'Tel que corrigé dans la relecture',
 	outputs: 'Écrits',
+	unplaced: (formats: string, models: string, n: number) =>
+		`Pas de fichier ${formats} pour ${models} : ${n === 1 ? 'ce modèle n’indique pas l’emplacement de son' : 'ces modèles n’indiquent pas l’emplacement de leur'} texte sur la page.`,
+	unplacedFiles: (formats: string, n: number) =>
+		n === 1
+			? `Pas de fichier ${formats} pour 1 fichier : son texte est arrivé sans son emplacement sur la page.`
+			: `Pas de fichier ${formats} pour ${n} fichiers : leur texte est arrivé sans son emplacement sur la page.`,
+	unplacedHint:
+		'Pour les obtenir, laissez Tesseract placer les mots et un autre modèle les corriger.',
+	placedFormat: { searchable_pdf: 'PDF interrogeable', alto: 'ALTO XML', page_xml: 'PAGE XML' },
 	created: 'Créé',
 	task: 'Tâche',
 	models: 'Modèles',
@@ -243,6 +252,8 @@ export const jobs: Messages['jobs'] = {
 		prompt: 'Prompt',
 		sameModel:
 			'Ce modèle a déjà lu ces documents. Pour le comparer avec lui-même, changez son prompt ou sa réflexion sous Autres réglages.',
+		sameModelOnly:
+			'Ce modèle a déjà lu ces documents, et il n’a ni prompt ni réflexion à changer. Choisissez un autre modèle.',
 		scope: 'Documents',
 		scopeReviewed: (n: number) => `Seulement les documents corrigés ou relus (${n})`,
 		scopeAll: (n: number) => `Tous les documents (${n})`,

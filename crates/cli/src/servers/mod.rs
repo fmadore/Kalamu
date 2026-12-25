@@ -232,6 +232,17 @@ pub async fn dispatch(
     }
 }
 
+/// What a server is asked, until Ctrl+C stops the wait. Said here because nothing else would stop
+/// it: a command the open app runs is not ended by the terminal's Ctrl+C.
+async fn unless_stopped<T>(asked: impl Future<Output = T>) -> Result<T, CliError> {
+    tokio::select! {
+        answered = asked => Ok(answered),
+        () = crate::session::cancelled() => {
+            Err(CliError::Interrupted("stopped: nothing is saved".into()))
+        }
+    }
+}
+
 /// The servers as they are now ([`Shell::servers`]).
 fn servers(shell: &Shell) -> Result<OwnServers, CliError> {
     shell.servers()

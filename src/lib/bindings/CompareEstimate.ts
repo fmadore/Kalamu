@@ -24,4 +24,9 @@ read_again_pieces: number,
  * The earlier set-ups' models their provider no longer serves, by name: their results
  * come from the cache alone.
  */
-retired: Array<string>, };
+retired: Array<string>, 
+/**
+ * The new set-up is one of the earlier ones, its model asked the same thing:
+ * [`Engine::compare_job`] refuses it, so a shell says so before it is asked for.
+ */
+same_setup: boolean, };

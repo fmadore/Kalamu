@@ -170,7 +170,9 @@ async fn status(
         }),
     );
     // The models it has, for the suggestions it does not have yet.
-    let present: Vec<String> = match kalamu_shell::servers::find(http, here, None, false).await {
+    let listed =
+        kalamu_shell::servers::find(http, here, None, false, own::Patience::IN_PASSING).await;
+    let present: Vec<String> = match listed {
         Ok(found) => found.models.into_iter().map(|m| m.id).collect(),
         Err(e) => {
             tracing::warn!(error = %e, "Ollama's models could not be listed");

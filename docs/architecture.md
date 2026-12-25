@@ -310,6 +310,8 @@ entry true in the pull request that changes its crate.
 - The names a job's files take, settled when it is recorded or the project file that brings it is
   opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's
   (`output/there.rs`).
+- The formats that need the text's place on the page, and the set-ups or files that have none of
+  them because they do not report it (`output/unplaced.rs`).
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder
   through the names and writes of the job's own files (`Engine::export_to`, `output.rs`), for
   the command line's export.

@@ -45,7 +45,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{InputWarning, JobId, ProviderId, SourceFile, SourceId};
-use kalamu_engine::Engine;
+use kalamu_engine::{Engine, Unplaced};
 use kalamu_media::OpenSource;
 use serde::Serialize;
 use ts_rs::TS;
@@ -163,7 +163,22 @@ pub struct AppInfo {
 #[ts(export)]
 pub struct KeyStatus {
     pub provider: ProviderId,
+    /// A key is saved for it, or it asks for none: its models can be asked, as far as keys go.
     pub saved: bool,
+    /// An engine on this computer. It asks for no key, and can run nothing until something is
+    /// installed for it, which `OfflineStatus::can_work` says.
+    pub local: bool,
+}
+
+/// What a job wrote, for its page.
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct JobOutputs {
+    /// Every file it wrote that is still on disk.
+    pub files: Vec<String>,
+    /// The formats chosen that it does not write for some of its set-ups or files, which do not
+    /// report where their text sits on the page.
+    pub unplaced: Option<Unplaced>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

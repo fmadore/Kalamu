@@ -3,6 +3,7 @@
 // corrections kept on the pieces as the store keeps them. Development builds only.
 
 import type { Correction } from '../bindings/Correction.js';
+import type { JobOutputs } from '../bindings/JobOutputs.js';
 import type { PieceView } from '../bindings/PieceView.js';
 import SAMPLE_SCAN from './sample-scan.jpg?inline';
 import { progressOf } from './mockLarge.js';
@@ -287,7 +288,14 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 		}
 		case 'job_outputs': {
 			const stem = source.path.replace(/\.[^.\\]+$/, '');
-			return [`${stem}.txt`, `${stem}.docx`, `${stem}.provenance.json`];
+			// `?unplaced`: the sample comparison also asked for ALTO and PAGE XML, which its second
+			// model cannot give.
+			const without = new URLSearchParams(location.search).has('unplaced') && a.id === job.id;
+			const outputs: JobOutputs = {
+				files: [`${stem}.txt`, `${stem}.docx`, `${stem}.provenance.json`],
+				unplaced: without ? { formats: ['alto', 'page_xml'], setups: [setupB.id], files: [] } : null
+			};
+			return outputs;
 		}
 		case 'open_output':
 			return null;

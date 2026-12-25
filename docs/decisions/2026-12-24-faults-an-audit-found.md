@@ -7,7 +7,9 @@ else is trusted too far were fixed first, then those that cost money
 ([#580](https://github.com/fmadore/Kalamu/issues/580)), then those that spoil a result
 ([#581](https://github.com/fmadore/Kalamu/issues/581)), then the app's smaller ones
 ([#582](https://github.com/fmadore/Kalamu/issues/582)) and the command line's
-([#583](https://github.com/fmadore/Kalamu/issues/583)). Speed, a pass over the screens and upkeep
+([#583](https://github.com/fmadore/Kalamu/issues/583)), with what two users reported meanwhile
+([#606](https://github.com/fmadore/Kalamu/issues/606),
+[#607](https://github.com/fmadore/Kalamu/issues/607)). Speed, a pass over the screens and upkeep
 are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
 [#586](https://github.com/fmadore/Kalamu/issues/586)), and the features the audit proposes in
 [#587](https://github.com/fmadore/Kalamu/issues/587) to
@@ -137,6 +139,26 @@ are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
 - **The logs' place is worked out from the data folder** in one function that both shells call. The
   command line read the logs of the folder the data had left.
 
+### The first launch, and what users reported
+
+- **Kalamu opens on its welcome again.** The list of keys counted the engines on this computer as
+  keys saved, so since 1.10.0 a first launch opened on New job, where nothing could run. An engine
+  here is now told from a key (`KeyStatus.local`). The browser tests had passed all along: their
+  sample data answered as the interface expected, not as the app did. It now answers as the app
+  does, and the driven app opens with nothing set up.
+- **A server that starts only when it is asked is waited for**, up to three minutes
+  ([#606](https://github.com/fmadore/Kalamu/issues/606)). One that answers that it is not ready is
+  asked again, then said to be there but not ready, no longer absent. When Settings opens, each
+  saved server still has ten seconds: nobody asked for it.
+- ***Compare with another model* opens on a model the job has not used**
+  ([#607](https://github.com/fmadore/Kalamu/issues/607)): one that can run now, else one that a key
+  or a download would let run. Whether a choice only asks again what the job has asked is the
+  engine's to say (`CompareEstimate::same_setup`), before a price is shown.
+- **A format left out for want of the text's place is said**
+  ([#607](https://github.com/fmadore/Kalamu/issues/607)), for each model, before the job starts and
+  once it has written its files (`Engine::unplaced`), with the workflow that gives it. Setting a
+  model's text on the places Tesseract found, which the report also asks for, would be a feature.
+
 ### Files from elsewhere
 
 - **A project file is read as a file from elsewhere**, whoever sent it. Its database is held to the
@@ -181,5 +203,5 @@ are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
 - A copy made for a job by 2.2.0 keeps the name it was given: resuming that job sends it as before.
   A new job makes a new copy.
 - The estimate of a Word document added before 2.3.0 does not count its notes.
-- Each fix has a test that failed before it. None has been tried by hand on a real Windows PC or a
-  real Mac, nor with a provider's real service.
+- Each fix has a test. None has been tried by hand on a real Windows PC or a real Mac, nor with a
+  provider's real service.

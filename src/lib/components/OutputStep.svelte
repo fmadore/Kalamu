@@ -15,6 +15,7 @@
 	import { api } from '#lib/tauri.js';
 	import { app } from '#lib/state.svelte.js';
 	import { fromLibrary } from '#lib/library.js';
+	import { unplacedModels } from '#lib/unplaced.js';
 
 	let {
 		sample = $bindable(),
@@ -26,6 +27,7 @@
 		mode,
 		task,
 		offered,
+		unplaced,
 		paged,
 		sources,
 		hasSources
@@ -42,6 +44,9 @@
 		task: Task;
 		/** Export formats offered for the chosen set-ups and sources, from Rust (`resolve_setups`). */
 		offered: ExportFormat[];
+		/** The names of the models that do not report where their text sits on the page, when
+		 * others chosen do: what needs it is written for those only. */
+		unplaced: string[];
 		/** The task writes text out page by page, so a sample applies. */
 		paged: boolean;
 		/** The sources as the job reads them: a translation writes subtitles of a transcript
@@ -65,8 +70,11 @@
 	 * video. */
 	const fetched = $derived(mode !== 'youtube' && sources.some(fromLibrary));
 
+	const selected = $derived(offered.filter((f) => formats.includes(f) && !pdfSkipped(f)));
+	const without = $derived(unplacedModels(selected, unplaced, m));
+
 	export function selectedFormats() {
-		return offered.filter((f) => formats.includes(f) && !pdfSkipped(f));
+		return selected;
 	}
 
 	async function chooseDestination() {
@@ -127,6 +135,9 @@
 			<p class="muted" id="pdf-only-note">
 				{pdfReached === 'none' ? m.newJob.searchablePdfNone : m.newJob.searchablePdfSome}
 			</p>
+		{/if}
+		{#if without}
+			<p class="notice" role="status">{without}</p>
 		{/if}
 	</fieldset>
 	{#if mode === 'youtube' || fetched}

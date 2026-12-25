@@ -8,11 +8,12 @@ use std::sync::Arc;
 use kalamu_core::{
     Job, JobHold, JobId, JobStatus, JobSummary, ResultWarning, Setup, SourceFile, Task,
 };
-use kalamu_engine::Engine;
+use kalamu_engine::{Engine, Unplaced};
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
 use crate::output::{Out, short, usd};
+use crate::pipelines::format_words;
 use crate::shell::Shell;
 
 /// The jobs, newest first, as the app's list shows them.
@@ -45,6 +46,7 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
     let job = shell.engine.job(id)?;
     let ceiling = shell.engine.job_ceiling(id)?;
     let warnings = shell.engine.job_warnings(id)?;
+    let unplaced = shell.engine.unplaced(&job);
     let files: HashMap<_, _> = job
         .sources
         .iter()
@@ -83,6 +85,9 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
                 ),
             );
         }
+        if let Some(left) = &unplaced {
+            payload["not_written"] = unplaced_json(&job, left);
+        }
         out.say("", payload);
         return Ok(Code::Done);
     }
@@ -117,6 +122,9 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
             "  warning   {}",
             format_warning(w, &files, &labels, job.setups.len() > 1)
         ));
+    }
+    if let Some(left) = &unplaced {
+        out.note(format!("  warning   {}", unplaced_words(&job, left)));
     }
     Ok(Code::Done)
 }
@@ -153,6 +161,51 @@ pub(crate) fn print_warnings(engine: &Engine, job: &Job, out: Out) -> Result<(),
         );
     }
     Ok(())
+}
+
+/// Says which of the formats asked for a job does not write, for some of its set-ups or files or
+/// for any, as they do not report where their text sits on the page.
+pub(crate) fn say_unplaced(job: &Job, left: &Unplaced, out: Out) {
+    let mut event = unplaced_json(job, left);
+    event["event"] = json!("not_written");
+    out.say(unplaced_words(job, left), event);
+}
+
+/// Who a job's formats are not written for: the labels of its set-ups, the names of its files.
+fn unplaced_names<'a>(job: &'a Job, left: &Unplaced) -> (Vec<&'a str>, Vec<&'a str>) {
+    let setups = job.setups.iter().filter(|s| left.setups.contains(&s.id));
+    let files = job.sources.iter().filter(|s| left.files.contains(&s.id));
+    (
+        setups.map(|s| s.label.as_str()).collect(),
+        files.map(|s| s.file_name.as_str()).collect(),
+    )
+}
+
+pub(crate) fn unplaced_json(job: &Job, left: &Unplaced) -> serde_json::Value {
+    let (setups, files) = unplaced_names(job, left);
+    json!({ "formats": left.formats, "setups": setups, "files": files })
+}
+
+pub(crate) fn unplaced_words(job: &Job, left: &Unplaced) -> String {
+    let (setups, files) = unplaced_names(job, left);
+    let formats = format_words(&left.formats);
+    match (setups.as_slice(), files.as_slice()) {
+        ([], []) => format!("No {formats}: this job's text comes without its place on the page"),
+        ([], [file]) => {
+            format!("No {formats} for {file}: its text came without its place on the page")
+        }
+        ([], files) => format!(
+            "No {formats} for {}: their text came without its place on the page",
+            files.join(", ")
+        ),
+        ([setup], _) => format!(
+            "No {formats} from {setup}: this model does not report where its text sits on the page"
+        ),
+        (setups, _) => format!(
+            "No {formats} from {}: these models do not report where their text sits on the page",
+            setups.join(", ")
+        ),
+    }
 }
 
 fn format_warning(
@@ -238,6 +291,12 @@ pub fn export(
             format!("wrote {}", path.display()),
             json!({ "event": "written", "file": path }),
         );
+    }
+    // Said beside the files written for the others; with none at all, the error below says why.
+    if let Some(left) = &exported.unplaced
+        && !exported.files.is_empty()
+    {
+        say_unplaced(&job, left, out);
     }
     if !exported.problems.is_empty() {
         return Err(CliError::Other(exported.problems.join("; ")));

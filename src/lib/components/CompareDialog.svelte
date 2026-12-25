@@ -1,10 +1,11 @@
 <script lang="ts">
 	// "Compare with another model" (#215, #361), from a sample's page, a finished job's page or a
 	// project's selection: the model that reads the same documents beside the earlier ones, first
-	// one with a key the job does not use; behind Other settings, its prompt and thinking, so the
-	// same model asked otherwise can be compared too; which documents; and before Start, what it
-	// costs. The earlier set-ups come from the cache, so only the new model is paid for, and the
-	// earlier corrections are frozen as the comparison's reference.
+	// one the job does not use, that can run now if there is one (#607); behind Other settings,
+	// its prompt and thinking, so the same model asked otherwise can be compared too; which
+	// documents; and before Start, what it costs. The earlier set-ups come from the cache, so only
+	// the new model is paid for, and the earlier corrections are frozen as the comparison's
+	// reference.
 	import Dialog from './Dialog.svelte';
 	import Icon from './Icon.svelte';
 	import ModelPicker from './ModelPicker.svelte';
@@ -15,13 +16,12 @@
 	import type { KeptProject } from '#lib/bindings/KeptProject.js';
 	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { ReviewedSource } from '#lib/bindings/ReviewedSource.js';
-	import { costsNothing, modelNameOf } from '#lib/catalogText.js';
+	import { costsNothing, modelNameOf, providerNameOf } from '#lib/catalogText.js';
 	import {
 		comparisonAsked,
 		costNotes,
 		defaultScope,
 		referenceNote,
-		sameAsBefore,
 		type Scope
 	} from '#lib/compareWith.js';
 	import { describeError } from '#lib/errors.js';
@@ -76,6 +76,10 @@
 	let scope = $state<Scope>('all');
 	let presets = $state<Preset[]>([]);
 	let estimate = $state<CompareEstimate | null>(null);
+	/** The model chosen is in the job already, asked the same: the engine says so with its price,
+	 * and would refuse the comparison. Nothing is said while a changed choice waits for its
+	 * answer. */
+	let same = $state(false);
 	let others = $state(false);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
@@ -94,7 +98,6 @@
 	/** Several documents, none fixed by a selection: which of them is asked. */
 	const choosing = $derived(!fixed && job.sources.length > 1);
 	const audio = $derived(job.task === 'audio_transcription');
-	const same = $derived(sameAsBefore(job, draft, catalog));
 	const request = $derived(
 		draft.model
 			? comparisonAsked(job, draft, scope, fixed, m.jobs.sample.compareName(job.name))
@@ -137,6 +140,7 @@
 				needs: [],
 				kept_here: keptHere,
 				used,
+				another_model: true,
 				preset_id: presetId ?? undefined
 			})
 			.then((found) => {
@@ -168,6 +172,7 @@
 	$effect(() => {
 		const asked = request && offered ? $state.snapshot(request) : null;
 		const mine = ++ticket;
+		same = false;
 		if (!asked) {
 			estimate = null;
 			return;
@@ -176,7 +181,9 @@
 			api
 				.compareEstimate(asked)
 				.then((found) => {
-					if (mine === ticket) estimate = found;
+					if (mine !== ticket) return;
+					estimate = found;
+					same = found.same_setup;
 				})
 				.catch(() => {
 					if (mine === ticket) estimate = null;
@@ -267,9 +274,20 @@
 				</div>
 			</details>
 		{/if}
-		{#if same}<p class="notice" role="status">{t.sameModel}</p>{/if}
+		{#if same}
+			<p class="notice" role="status">
+				{takesPrompt || info?.reasoning ? t.sameModel : t.sameModelOnly}
+			</p>
+		{/if}
 	{/if}
-	{#if cannot === 'unavailable'}
+	{#if cannot === 'key_missing'}
+		<p class="notice" role="status">
+			{m.newJob.noKey(providerNameOf(catalog, draft.provider))}
+			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
+				{m.newJob.summary.openKeys}
+			</button>
+		</p>
+	{:else if cannot === 'unavailable'}
 		<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
 	{:else if cannot === 'not_downloaded'}
 		<p class="notice" role="status">
@@ -313,7 +331,7 @@
 		<button class="btn" disabled={busy} onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
-			disabled={busy || !draft.model || !runsNow(taskChoices, draft.provider, draft.model)}
+			disabled={busy || same || !draft.model || !runsNow(taskChoices, draft.provider, draft.model)}
 			onclick={start}
 		>
 			{m.jobs.sample.compareStart}

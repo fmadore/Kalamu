@@ -69,6 +69,15 @@ does; `compare diff` writes one line with the differences:
 {"event":"diff","job":"9b1c22e4-…","file":"letter.pdf","setup":"Gemini Helium","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
 ```
 
+A searchable PDF, ALTO or PAGE XML asked for is written only from a model that says where its text
+sits on the page. `not_written` names the others under `setups`, or, for a correction, the files whose
+text came without its place under `files`; with neither, the job has none of these formats at all.
+`status` gives the same in its own line:
+
+```json
+{"event":"not_written","formats":["alto"],"setups":["Gemini Helium"],"files":[]}
+```
+
 When you use `resume` or `retry` on a workflow step, the CLI reports `job_finished` for that
 job and follows the run until it finishes or needs you. Later steps can send files to the
 providers you agreed to and incur their usual charges. The final `run_ended` line and exit
@@ -96,8 +105,8 @@ a job, `written` from every command that writes a file, and `error` from any com
 
 | Command | Events |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library` |
-| `resume`, `retry` | `progress`, `job_finished`, plus `step_started` and `run_ended` when following a workflow |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library` |
+| `resume`, `retry` | `progress`, `job_finished`, `not_written`, plus `step_started` and `run_ended` when following a workflow |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
 | `decide` | `models_mixed`, `file`, `counts`, `applied` |
 | `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested` |
@@ -105,10 +114,10 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |
 | `text` | `text` |
-| `export`, `qda` | `written` |
-| `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished` |
+| `export`, `qda` | `written`, `not_written` |
+| `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `compare reviewed`, `scores`, `agreement`, `diff`, `diff-files` | `reviewed`, `scores`, `comparison`, `agreement`, `diff` |
-| `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished` |
+| `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `sample review` | `review_sample`, `review_sample_removed` |
 | `interview`, `projects screen`, `projects pseudonyms analyse` | `left_out`, `estimate`, `job_created`, `progress`, `job_finished` |
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
@@ -155,7 +164,7 @@ The exit code tells a script how the command ended:
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it (a lost connection, a disk too full). |
 | `8` | Not found: the pipeline, job, model, prompt, task, file or export format does not exist. |
 | `9` | A workflow run waits for you: check a step's results, then `runs approve`. |
-| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept. |
+| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept; nothing is saved of a server being found or tried. |
 
 ## Examples
 

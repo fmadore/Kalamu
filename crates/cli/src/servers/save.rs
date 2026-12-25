@@ -65,6 +65,7 @@ pub(super) async fn add(
         key.as_ref(),
         args.another_computer,
         reach,
+        out,
     )
     .await?;
     say_found(&found, out);
@@ -77,7 +78,7 @@ pub(super) async fn add(
         asks_key: args.asks_key,
     };
     let mut trials = Trials::default();
-    try_each(&server, &chosen, key.as_ref(), &mut trials, reach, out).await;
+    try_each(&server, &chosen, key.as_ref(), &mut trials, reach, out).await?;
     let models: Vec<ModelDraft> = chosen
         .iter()
         .filter(|m| earned(&trials, &found.address, &m.id, None))

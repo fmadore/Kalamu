@@ -4,6 +4,8 @@
 //   explicit disclosure above Start.
 // - Workflows offers the "Read and correct, keeping positions" example (Tesseract -> vision
 //   correction keeping layout).
+// - New job and a job's page name the models those files are not written for, the page with that
+//   workflow beside it (#607).
 
 import { expect, test } from '@playwright/test';
 import { openView } from './helpers.js';
@@ -45,5 +47,55 @@ test.describe('OCR correction keeping layout (#262)', () => {
 		await expect(
 			page.getByRole('main').getByText('Read and correct, keeping positions', { exact: false })
 		).toBeVisible();
+	});
+
+	test('New job says which model writes no ALTO, once it is asked for', async ({ page }) => {
+		const main = await openView(page, 'new');
+		await main.getByRole('button', { name: 'Add files' }).click();
+		await main.getByText('Compare models', { exact: true }).click();
+		await main.getByRole('button', { name: 'Compare with another model' }).click();
+		await main
+			.getByRole('combobox', { name: 'Provider' })
+			.nth(1)
+			.selectOption({ label: 'Tesseract (on this computer)' });
+		const without = main.getByText(
+			'No ALTO XML from Gemini Helium: this model does not report where its text sits on the page.'
+		);
+		const alto = main
+			.getByRole('group', { name: /^Formats/ })
+			.getByRole('checkbox', { name: /^ALTO XML/ });
+		await expect(alto).toBeVisible();
+		await expect(without).toHaveCount(0);
+		await alto.check();
+		await expect(without).toBeVisible();
+		await alto.uncheck();
+		await expect(without).toHaveCount(0);
+	});
+
+	test('a job says which model wrote no ALTO or PAGE XML, and opens the workflow that keeps them', async ({
+		page
+	}) => {
+		const main = await openView(page, 'jobs', '&unplaced');
+		const written = main.getByRole('region', { name: /^Written/ });
+		await expect(written).toContainText(
+			'No ALTO XML or PAGE XML from Claude Opus 5.5: this model does not report where its text sits on the page. To have them, let Tesseract place the words and another model correct them.'
+		);
+		await written.getByRole('button', { name: 'Read and correct, keeping positions' }).click();
+		// The example opens as a new workflow, Tesseract asked the language it is to read.
+		await expect(main.getByRole('textbox', { name: 'Name of the workflow' })).toHaveValue(
+			'Read and correct, keeping positions'
+		);
+		await expect(main.getByRole('combobox', { name: 'Language', exact: true })).toBeVisible();
+		await expect(main.getByRole('combobox', { name: 'Translate into' })).toHaveCount(0);
+		// Once saved, it is ready to run on the job's file.
+		await main.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(main.getByRole('region', { name: 'Run this workflow' })).toContainText('1 file');
+	});
+
+	test('a job whose models all write every format says nothing of it', async ({ page }) => {
+		const main = await openView(page, 'jobs');
+		const written = main.getByRole('region', { name: /^Written/ });
+		await expect(written.getByRole('listitem').first()).toBeVisible();
+		await expect(written).not.toContainText('does not report where');
 	});
 });

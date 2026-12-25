@@ -25,6 +25,12 @@ Every file holds the text **as you corrected it**. New job offers the formats th
 | TEI XML | A scholarly edition, to go on encoding in Oxygen, FairCopy or TEI Publisher |
 | REFI-QDA project (`.qdpx`) | Interviews and coded passages in [your qualitative analysis software](#for-nvivo-maxqda-or-atlasti) |
 
+When several models read the same files, only those that give places have a searchable PDF, ALTO XML or
+PAGE XML. New job names the others under **Formats**, and the job's page under **Written**. A button
+there opens the workflow
+[**Read and correct, keeping positions**](correct.md#keep-the-words-in-their-place), in which Tesseract
+gives the places and another model corrects the text.
+
 [Output formats](../formats.md) describes each file field by field.
 
 ## Where the files go

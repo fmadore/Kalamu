@@ -35,6 +35,8 @@ export const servers: Messages['servers'] = {
 		'La clé enregistrée valait pour l’ancienne adresse : saisissez-la de nouveau pour celle-ci.',
 	connect: 'Se connecter',
 	connecting: 'Connexion…',
+	stillConnecting:
+		'Toujours pas de réponse. Un serveur qui ne démarre qu’à la demande peut mettre quelques minutes.',
 	foundOllama: (version: string, where: string) => `Ollama ${version}, ${where}.`,
 	foundOpenAi: (where: string) => `Un serveur de type OpenAI, ${where}.`,
 	thisComputer: 'sur cet ordinateur',

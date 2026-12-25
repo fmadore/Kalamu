@@ -54,6 +54,7 @@ import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { ImageDocument } from './bindings/ImageDocument.js';
 import type { InputWarning } from './bindings/InputWarning.js';
 import type { Job } from './bindings/Job.js';
+import type { JobOutputs } from './bindings/JobOutputs.js';
 import type { JobScores } from './bindings/JobScores.js';
 import type { JobAgreement } from './bindings/JobAgreement.js';
 import type { JobProgress } from './bindings/JobProgress.js';
@@ -319,7 +320,7 @@ export const api = {
 	/** The units' pages frozen as PDFs, as sources for a new job. */
 	unitSources: (ids: string[]) => invoke<SourceFile[]>('unit_sources', { ids }),
 	exportUnits: (ids: string[], folder: string) => invoke<string[]>('export_units', { ids, folder }),
-	jobOutputs: (id: string) => invoke<string[]>('job_outputs', { id }),
+	jobOutputs: (id: string) => invoke<JobOutputs>('job_outputs', { id }),
 	openOutput: (id: string, path: string) => invoke<void>('open_output', { id, path }),
 	/** Opens the original file of a page the job read. */
 	openOriginal: (id: string, path: string) => invoke<void>('open_original', { id, path }),

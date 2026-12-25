@@ -103,8 +103,16 @@ pub struct TaskChoicesAsk {
     pub needs: Vec<String>,
     #[serde(default)]
     pub kept_here: bool,
+    /// The models already chosen (`provider/model`), which the first choice avoids.
     #[serde(default)]
     pub used: Vec<String>,
+    /// Asked by *Compare with another model*, on finished work: when every model that can run
+    /// now is among those `used`, the first choice is one that is not, which then says what it
+    /// waits for (a key, a download), rather than one the comparison would refuse (#607). New
+    /// job leaves it out: a model asked twice there is another prompt to try.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub another_model: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub preset_id: Option<String>,
@@ -138,6 +146,11 @@ pub struct ResolvedSetups {
     pub setups: Vec<SetupChoice>,
     pub requests: Vec<SetupRequest>,
     pub offered_formats: Vec<ExportFormat>,
+    /// The set-ups, by their place in `setups`, whose model does not report where its text sits
+    /// on the page while others' do: the formats that need it are offered, and written for the
+    /// others only (#607).
+    #[serde(default)]
+    pub unplaced: Vec<usize>,
     /// At least one set-up, and nothing in `blockers`.
     pub ready: bool,
     /// What keeps the set-ups from starting, in their order.
@@ -163,14 +176,24 @@ impl Catalog {
             .last_offline
             .as_ref()
             .map(|l| (&l.provider, l.model.as_str()));
-        catalog.task_choices(
+        let mut found = catalog.task_choices(
             ask.task,
             &needs,
             &|m| ready.why_not(m),
             &ask.used,
             ask.preset_id.as_deref(),
             last_offline,
-        )
+        );
+        if ask.another_model
+            && !found.first_choice_fresh
+            && let Some(model) =
+                catalog.unused_model(ask.task, &needs, &|m| ready.why_not(m), &ask.used)
+        {
+            let preset = ask.preset_id.as_deref();
+            found.first_choice = catalog.choice_of(ask.task, &model.provider, &model.id, preset);
+            found.used_last_offline = false;
+        }
+        found
     }
 
     /// Brings chosen set-ups within the allowed catalogue and input requirements, turns them
@@ -222,12 +245,14 @@ impl Catalog {
             .map(|choice| catalog.request(ask.task, choice))
             .collect();
         let offered_formats = catalog.offered_formats(ask.task, &setups, ask.sources.as_deref());
+        let unplaced = catalog.unplaced(ask.task, &setups);
         let blockers = catalog.blockers(ask.task, &setups, &requests, &needs, ready);
         ResolvedSetups {
             ready: !setups.is_empty() && blockers.is_empty(),
             setups,
             requests,
             offered_formats,
+            unplaced,
             blockers,
         }
     }

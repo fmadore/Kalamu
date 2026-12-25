@@ -44,7 +44,7 @@ describe('what the command line changed through the app', () => {
 	});
 
 	it('has the keys read again, and the servers listed again by what lists them', async () => {
-		shell.keys = [{ provider: 'gemini', saved: true }];
+		shell.keys = [{ provider: 'gemini', saved: true, local: false }];
 		applyStateChanged('keys');
 		await vi.waitFor(() => expect(app.keys).toEqual(shell.keys));
 		const before = serversChanged.times;

@@ -175,10 +175,11 @@ export class App {
 	}
 
 	/** Starts the app on `dirs.data`, its providers at `standIn`, and connects to its window.
-	 *  Each launch takes a port of its own: WebView2's browser process outlives its app by a few
+	 *  Without a stand-in, no provider has a key, as on a computer where Kalamu is new. Each
+	 *  launch takes a port of its own: WebView2's browser process outlives its app by a few
 	 *  seconds, and a second launch on the same port would reach the old one. `sidebar` is the
 	 *  sidebar's name in the language `dirs.data` asks for. */
-	static async launch(dirs: Folders, standIn: StandIn, sidebar = 'Jobs'): Promise<App> {
+	static async launch(dirs: Folders, standIn?: StandIn, sidebar = 'Jobs'): Promise<App> {
 		const port = nextPort++;
 		writeFileSync(join(dirs.data, DIALOG_ANSWERS), '[]');
 		const started = performance.now();
@@ -186,7 +187,7 @@ export class App {
 			env: {
 				...process.env,
 				KALAMU_TEST_DATA: dirs.data,
-				KALAMU_TEST_PROVIDERS: standIn.url,
+				KALAMU_TEST_PROVIDERS: standIn?.url ?? '',
 				KALAMU_TEST_DEVTOOLS_PORT: String(port),
 				RUST_LOG: 'kalamu=info,kalamu_lib=info,kalamu_engine=info,warn'
 			},

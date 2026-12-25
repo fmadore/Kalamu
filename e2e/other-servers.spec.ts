@@ -1,7 +1,7 @@
 // Settings › Ollama and other servers against the sample data (`?mock`, `src/lib/dev/mockServers.ts`): any
 // address finds an Ollama with a model that reads pictures, one that reads only text and one run
 // at ollama.com; a host with `nowhere` answers nothing, `locked` asks for a key and refuses
-// `wrong`. A server added is a provider like the others in New job, each model offered for
+// `wrong`, `asleep` starts when it is asked and answers a minute later. A server added is a provider like the others in New job, each model offered for
 // what its trial showed.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -112,6 +112,45 @@ test('a server is added in three steps, and New job offers each model for what i
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	await setups.getByRole('combobox', { name: 'Model' }).first().click();
 	await expect(list.getByRole('option', { name: /^llama3\.1:8b/ })).toBeVisible();
+});
+
+test('a server that starts only when it is asked is waited for, until Stop', async ({ page }) => {
+	await page.clock.install();
+	const main = await openView(page, 'settings-servers');
+	const address = main.getByRole('textbox', { name: 'Address' });
+	const slow = main.getByText(
+		'Still no answer. A server that starts only when it is asked can take a few minutes.'
+	);
+	await connect(main, 'RunPod', 'https://asleep.example/openai/v1');
+	await expect(main.getByRole('button', { name: 'Connecting…' })).toBeDisabled();
+	await expect(slow).toHaveCount(0);
+	await page.clock.runFor(10_000);
+	await expect(slow).toBeVisible();
+	// Stopped, nothing is said to be wrong, and what was typed can be changed or sent again.
+	await main.getByRole('button', { name: 'Stop', exact: true }).click();
+	await expect(slow).toHaveCount(0);
+	await expect(main.getByRole('alert')).toHaveCount(0);
+	await expect(address).toBeEnabled();
+	await expect(address).toHaveValue('https://asleep.example/openai/v1');
+
+	await main.getByRole('button', { name: 'Connect', exact: true }).click();
+	await page.clock.runFor(62_000);
+	await expect(main.getByText('Ollama 0.40.18, on the network at asleep.example.')).toBeVisible();
+	await expect(slow).toHaveCount(0);
+
+	// Saved, then asleep again: Try again waits for it too, and its Stop ends the wait.
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await page.clock.runFor(2_000);
+	await main.getByRole('button', { name: 'Done' }).click();
+	await page.clock.runFor(10 * 60_000);
+	await main.getByRole('button', { name: 'Try gemma3:12b again' }).click();
+	await page.clock.runFor(30_000);
+	const trying = main.getByText(/^Trying…/);
+	await expect(trying).toBeVisible();
+	await main.getByRole('button', { name: 'Stop', exact: true }).click();
+	await expect(trying).toHaveCount(0);
+	await expect(main.getByText(/^Stopped/)).toBeVisible();
 });
 
 test('what kept a server from being found is said in plain words', async ({ page }) => {

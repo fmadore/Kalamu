@@ -6,4 +6,15 @@ import type { Task } from "./Task";
 /**
  * What a form asks when picking models for a task (#498), answered by [`Catalog::choices`].
  */
-export type TaskChoicesAsk = { task: Task, sources: Array<SourceFile>, needs: Array<string>, kept_here: boolean, used: Array<string>, preset_id?: string, last_offline?: LastOfflineChoice, };
+export type TaskChoicesAsk = { task: Task, sources: Array<SourceFile>, needs: Array<string>, kept_here: boolean, 
+/**
+ * The models already chosen (`provider/model`), which the first choice avoids.
+ */
+used: Array<string>, 
+/**
+ * Asked by *Compare with another model*, on finished work: when every model that can run
+ * now is among those `used`, the first choice is one that is not, which then says what it
+ * waits for (a key, a download), rather than one the comparison would refuse (#607). New
+ * job leaves it out: a model asked twice there is another prompt to try.
+ */
+another_model?: boolean, preset_id?: string, last_offline?: LastOfflineChoice, };

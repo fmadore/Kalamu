@@ -316,7 +316,8 @@ export const newJob: Messages['newJob'] = {
 		`${models} ne prend pas d’instructions et dispose les lignes à sa façon ; ce choix s’applique aux autres modèles.`,
 	removeSetup: 'Retirer',
 	noKey: (provider: string) => `Ajoutez une clé ${provider} dans Paramètres pour l’utiliser.`,
-	noProvider: 'Ajoutez une clé d’API dans Paramètres pour choisir un modèle.',
+	noProvider:
+		'Rien ne peut encore fonctionner : ajoutez une clé d’API ou téléchargez un modèle hors ligne dans Paramètres.',
 	diarize: 'Identifier les locuteurs',
 	noSpeakers: 'Ce modèle ne sait pas identifier les locuteurs',
 	noTimestamps: 'Ce modèle ne sait pas donner l’horodatage',

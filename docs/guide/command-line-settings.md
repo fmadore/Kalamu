@@ -83,6 +83,7 @@ kalamu-cli servers remove Lab
 ```
 
 - `servers find <ADDRESS>` asks the server what it is and which models it has, and tries nothing.
+  Like `add` and `try`, it waits up to three minutes for a server that starts only when it is asked.
 - `servers add <ADDRESS> --name <NAME>` finds the server, tries each model (or those named with
   `--model`, repeated or separated by commas), and saves the server with the models that earned a
   task. As in the app, a model is offered only for what its trial showed, never for what you

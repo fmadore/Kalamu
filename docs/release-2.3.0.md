@@ -60,6 +60,23 @@ new models are downloaded from Hugging Face.
 
 ## Changed and fixed
 
+### The first launch, and what users reported
+
+- **The first launch opens on *Welcome to Kalamu***, which shows where your material would go and what
+  it would cost. No version since 1.10.0 showed it: Kalamu opened on New job, where nothing could run
+  yet.
+- **A server that starts only when it is asked** is waited for, up to three minutes. *Connect* gave up
+  after ten seconds and said that nothing answers
+  ([#606](https://github.com/fmadore/Kalamu/issues/606)).
+- ***Compare with another model*** opens on a model the job has not used. It could open on the one the
+  job had just used, and refuse it only once you pressed *Start*
+  ([#607](https://github.com/fmadore/Kalamu/issues/607)).
+- **A searchable PDF, ALTO or PAGE XML that a model cannot give** is said to be left out, in New job, on
+  the job's page and by `kalamu-cli`. It was missing without a word. The job's page offers the workflow
+  that gives it ([#607](https://github.com/fmadore/Kalamu/issues/607)).
+- **A workflow step read by Tesseract** asks for the documents' **Language**. The list was headed
+  *Translate into*.
+
 ### Faults found by an audit
 
 Earlier versions have them too

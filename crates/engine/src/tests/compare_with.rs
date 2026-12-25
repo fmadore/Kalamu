@@ -237,7 +237,16 @@ async fn a_comparison_reads_the_documents_chosen_and_another_setting_of_the_same
     let f = fixture();
     let (earlier, letter, register) = f.corrected_job("fake-model").await;
 
-    // The same model asked the same thing would be compared with itself.
+    // The same model asked the same thing would be compared with itself: said with the price,
+    // so that a shell never offers it, and refused.
+    let same = |request: &CompareRequest| {
+        f.engine
+            .compare_estimate(request)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .same_setup
+    };
+    assert!(same(&asked(&earlier, "fake-model", None)));
+    assert!(!same(&asked(&earlier, "pro", None)));
     assert!(matches!(
         f.engine.compare_job(asked(&earlier, "fake-model", None)),
         Err(e @ EngineError::SameSetup(_)) if e.code() == "job.same_setup"
@@ -260,6 +269,7 @@ async fn a_comparison_reads_the_documents_chosen_and_another_setting_of_the_same
         reasoning: Some("high".into()),
         ..SetupOptions::default()
     });
+    assert!(!same(&more));
     let compared = f.engine.compare_job(more).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(compared.sources.len(), 1);
     assert_eq!(compared.sources[0].id, letter.id);
@@ -289,6 +299,7 @@ async fn a_comparison_reads_the_documents_chosen_and_another_setting_of_the_same
     });
     let mut prompt = asked(&earlier, "fake-model", Some(vec![register.id]));
     prompt.preset_id = other.clone();
+    assert!(!same(&prompt));
     let compared = f
         .engine
         .compare_job(prompt)

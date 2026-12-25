@@ -14,7 +14,7 @@
 //! | 7 | The job is paused: a spending ceiling was reached, or Kalamu paused it (a lost connection, a disk too full). |
 //! | 8 | Not found: the pipeline, the job or the format named. |
 //! | 9 | A workflow run waits for you: a step to review, then `kalamu-cli runs approve`. |
-//! | 130 | Stopped with Ctrl+C: the job is paused, and `kalamu-cli resume` goes on with it. |
+//! | 130 | Stopped with Ctrl+C: a job is paused, and `kalamu-cli resume` goes on with it; nothing is saved of a server being found or tried. |
 
 use kalamu_engine::EngineError;
 
@@ -64,6 +64,9 @@ pub enum CliError {
     KeptHere(String),
     #[error("{0}")]
     Usage(String),
+    /// Ctrl+C while a server was waited for.
+    #[error("{0}")]
+    Interrupted(String),
     #[error(transparent)]
     Engine(#[from] EngineError),
     #[error("{0}")]
@@ -78,6 +81,7 @@ impl CliError {
             Self::NotFound(_) => Code::NotFound,
             Self::KeptHere(_) => Code::KeptHere,
             Self::Usage(_) => Code::Usage,
+            Self::Interrupted(_) => Code::Interrupted,
             Self::Engine(e) => engine_code(e),
             Self::Other(_) => Code::Error,
         }

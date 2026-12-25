@@ -74,7 +74,7 @@ to describe better, or to code by hand.
 Months later, a newer model may read your documents better. Find out on the pages you already corrected, without correcting them again.
 
 1. On the page of a finished job, press **Compare with another model**. The menu of a job offers it too, and a project offers it for the documents you select.
-2. Choose the model. To test the same model with another prompt or more thinking, choose it again and open **Other settings**.
+2. Kalamu proposes a model the job has not used; choose another if you prefer. To test the same model with another prompt or more thinking, choose it again and open **Other settings**.
 3. With several documents, keep **Only the documents you corrected or reviewed**, or take **Every document**. Then press **Start**.
 
 Only the new model is sent anything, and only it is paid for. The earlier readings come from what Kalamu kept, even if their model is no longer offered. If some were cleared from the disk, the dialog says how many pages would be read and paid for again.

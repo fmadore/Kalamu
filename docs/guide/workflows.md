@@ -81,8 +81,8 @@ it. For each step:
   earlier step, *as you corrected it*.
 - **Let me check the results before going on** makes the steps that read it wait for you. Tick it
   wherever a mistake would be carried further: a name misread in step 1 is a wrong person in step 2.
-- **Prompt** changes the prompt without leaving the page, and a translation asks which language to
-  **Translate into**.
+- **Prompt** changes the prompt without leaving the page. A translation asks which language to
+  **Translate into**, and a reading by Tesseract the **Language** of the documents.
 
 A step can read the text of an extraction, a transcription, a correction or a translation. The
 answers of an analysis or a table of contents are results, not a text another step can read.

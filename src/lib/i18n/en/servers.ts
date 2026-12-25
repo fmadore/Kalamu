@@ -38,6 +38,9 @@ export const servers = {
 	keyRetype: 'The saved key was given for the address as it was: type it again for this address.',
 	connect: 'Connect',
 	connecting: 'Connecting…',
+	/** Under Connect, once the server has not answered for a while. */
+	stillConnecting:
+		'Still no answer. A server that starts only when it is asked can take a few minutes.',
 	/** What answered, in one line. `where` is `thisComputer` or `network`. */
 	foundOllama: (version: string, where: string) => `Ollama ${version}, ${where}.`,
 	foundOpenAi: (where: string) => `An OpenAI-style server, ${where}.`,

@@ -339,7 +339,7 @@ export const newJob = {
 		`${models} takes no instructions and lays out lines its own way; this choice applies to the other models.`,
 	removeSetup: 'Remove',
 	noKey: (provider: string) => `Add a ${provider} key in Settings to use it.`,
-	noProvider: 'Add an API key in Settings to choose a model.',
+	noProvider: 'Nothing can run yet: add an API key or download an offline model in Settings.',
 	diarize: 'Label speakers',
 	noSpeakers: 'This model cannot label speakers',
 	noTimestamps: 'This model cannot give timestamps',

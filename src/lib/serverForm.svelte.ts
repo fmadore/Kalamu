@@ -33,6 +33,9 @@ import {
 } from './servers.js';
 import { api } from './tauri.js';
 
+/** How long Connect waits before the form says why it takes long, in milliseconds. */
+const SAID_SLOW = 10_000;
+
 export interface ServerFormOptions {
 	/** The server changed; none when one is added. */
 	editing: OwnServer | null;
@@ -63,6 +66,8 @@ export class ServerFormState {
 
 	found = $state<FoundServer | null>(null);
 	connecting = $state(false);
+	/** Still no answer after {@link SAID_SLOW}: the form says why, and offers to stop. */
+	slow = $state(false);
 	connectError = $state<string | null>(null);
 	/** The key asked for and left empty, said at the field (#388); the shell refuses it too. */
 	keyError = $state<string | null>(null);
@@ -121,6 +126,7 @@ export class ServerFormState {
 	 *  keeps the ticks, choices and trials that still hold (`keptOnConnect`). */
 	#lastFound: FoundServer | null = null;
 	#unmounted = false;
+	/** The trial or the search under way, by the name that stops it. */
 	#activeTrial: string | null = null;
 
 	constructor(options: ServerFormOptions) {
@@ -152,6 +158,32 @@ export class ServerFormState {
 		};
 	};
 
+	/** The server at the address typed, waited for while it starts, until {@link stopSearch}. */
+	async #search(): Promise<FoundServer> {
+		const search = crypto.randomUUID();
+		this.#activeTrial = search;
+		const said = setTimeout(() => (this.slow = true), SAID_SLOW);
+		try {
+			return await api.findServer(
+				this.address,
+				this.#typedKey(),
+				this.start?.id ?? null,
+				this.asksKey,
+				this.leadsElsewhere,
+				search
+			);
+		} finally {
+			clearTimeout(said);
+			this.slow = false;
+			if (this.#activeTrial === search) this.#activeTrial = null;
+		}
+	}
+
+	/** Stops waiting for the server: the fields as they were typed can be changed again. */
+	stopSearch = (): void => {
+		if (this.#activeTrial) this.stop(this.#activeTrial);
+	};
+
 	connect = async (): Promise<void> => {
 		const m = messages();
 		this.connectError = null;
@@ -173,13 +205,7 @@ export class ServerFormState {
 			: null;
 		this.found = null;
 		try {
-			const answer = await api.findServer(
-				this.address,
-				this.#typedKey(),
-				this.start?.id ?? null,
-				this.asksKey,
-				this.leadsElsewhere
-			);
+			const answer = await this.#search();
 			const kept = keptOnConnect(before, answer, this.#choiceOf);
 			this.ticked = kept.ticked;
 			this.choices = kept.choices;
@@ -188,7 +214,8 @@ export class ServerFormState {
 			this.#lastFound = answer;
 		} catch (e) {
 			if (isAppError(e) && e.id === 'server.key_empty') this.keyError = describeError(e, m);
-			else this.connectError = describeError(e, m);
+			else if (!isAppError(e) || e.id !== 'server.search_stopped')
+				this.connectError = describeError(e, m);
 		} finally {
 			this.connecting = false;
 		}
@@ -199,7 +226,8 @@ export class ServerFormState {
 		if (this.filled) void this.connect();
 	}
 
-	/** The form is gone: a trial under way is stopped, and nothing more is tried or shown. */
+	/** The form is gone: a trial or a search under way is stopped, and nothing more is tried or
+	 *  shown. */
 	destroy(): void {
 		this.#unmounted = true;
 		if (this.#activeTrial) {
@@ -216,13 +244,7 @@ export class ServerFormState {
 		try {
 			let answer: FoundServer;
 			try {
-				answer = await api.findServer(
-					this.address,
-					this.#typedKey(),
-					this.start?.id ?? null,
-					this.asksKey,
-					this.leadsElsewhere
-				);
+				answer = await this.#search();
 			} catch (e) {
 				this.connectError = describeError(e, messages());
 				return;

@@ -1,6 +1,10 @@
 //! A server asked what it is and what models it has (`servers find`), with the key typed or
 //! saved, as Settings' *Find the models* asks it.
 
+use std::time::Duration;
+
+use kalamu_providers::own::Patience;
+
 use super::*;
 
 /// The key typed for a server, checked as Settings checks one; never said back.
@@ -11,8 +15,12 @@ pub(super) fn read_key(reach: &Reach<'_>, name: &str) -> Result<String, CliError
     Ok(key.to_string())
 }
 
+/// How long a server is waited for before the terminal is told why it takes long.
+const IN_SILENCE: Duration = Duration::from_secs(10);
+
 /// The server at `address`, the models already added marked, with the key it was given, said
-/// on another computer when `another_computer`.
+/// on another computer when `another_computer`. One that starts only when it is asked is waited
+/// for, until Ctrl+C.
 pub(super) async fn found_at(
     servers: &OwnServers,
     editing: Option<&ProviderId>,
@@ -20,10 +28,28 @@ pub(super) async fn found_at(
     key: Option<&ApiKey>,
     another_computer: bool,
     reach: &Reach<'_>,
+    out: Out,
 ) -> Result<FoundServer, CliError> {
-    let found = shared::find(reach.http, address, key, another_computer)
-        .await
-        .map_err(refused)?;
+    let asked = shared::find(
+        reach.http,
+        address,
+        key,
+        another_computer,
+        Patience::ASKED_FOR,
+    );
+    tokio::pin!(asked);
+    let found = unless_stopped(async {
+        if let Ok(found) = tokio::time::timeout(IN_SILENCE, &mut asked).await {
+            return found;
+        }
+        out.note(
+            "No answer yet: a server that starts only when it is asked can take a few minutes. \
+             Ctrl+C stops.",
+        );
+        asked.await
+    })
+    .await?
+    .map_err(refused)?;
     Ok(servers.found(editing, found))
 }
 
@@ -144,6 +170,7 @@ pub(super) async fn find(
         key.as_ref(),
         another_computer,
         reach,
+        out,
     )
     .await?;
     say_found(&found, out);

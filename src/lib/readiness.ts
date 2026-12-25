@@ -17,10 +17,12 @@ export function canWorkOffline(): boolean {
 	return app.offline?.can_work ?? false;
 }
 
-/** Whether Kalamu can work yet: a key saved for a provider, or something installed offline.
- * Until then it opens on Settings, with a welcome there. */
+/** Whether Kalamu can work yet: a key saved for a provider, a server of the researcher's own
+ * that asks for none, or something installed offline. An engine on this computer asks for no key
+ * either, but runs nothing until something is installed for it. Until then Kalamu opens on
+ * Settings, with a welcome there. */
 export function readyToWork(): boolean {
-	return app.keys.some((k) => k.saved) || canWorkOffline();
+	return app.keys.some((k) => k.saved && !k.local) || canWorkOffline();
 }
 
 /** The languages a download of language data reads, by its id (`tesseract-fra`); `null` for an

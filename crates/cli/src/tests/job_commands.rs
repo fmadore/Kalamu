@@ -528,3 +528,60 @@ async fn quality_warnings_are_collected_by_the_engine_and_status() {
         Code::Done
     );
 }
+
+/// ALTO asked for and written for one of two models, or for none of the files: the command line
+/// says for whom it is not, as the job's page does (#607).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_format_left_out_for_want_of_positions_is_said() {
+    use serde_json::json;
+    const OTHER: &str = "gemini-4-carbon";
+    let d = Desk::new();
+    let shell = d.shell();
+    // The first model reports where its text sits on the page, the other does not.
+    let mut catalog = kalamu_catalog::Catalog::clone(&shell.engine.catalog());
+    for model in catalog.models.iter_mut().filter(|m| m.id == MODEL) {
+        model.layout = true;
+    }
+    shell.engine.set_catalog(catalog);
+    let asked = |task: &str, models: &[&str], file: PathBuf| RunAsked {
+        pipeline: String::new(),
+        choices: Choices {
+            task: Some(task.into()),
+            models: models.iter().map(|m| (*m).into()).collect(),
+            formats: vec!["txt".into(), "alto".into()],
+            ..Choices::default()
+        },
+        ..d.run(vec![file])
+    };
+    let not_written = |said: &[serde_json::Value]| -> Vec<serde_json::Value> {
+        let named = |line: &&serde_json::Value| line["event"] == "not_written";
+        said.iter().filter(named).cloned().collect()
+    };
+
+    let compared = asked("text_extraction", &[MODEL, OTHER], d.scans().join("b.pdf"));
+    let (_, said) = printed(commands::run(&shell, compared, OUT)).await;
+    let job = d.job(&shell);
+    let other = &job.setups[1].label;
+    let left = json!({ "formats": ["alto"], "setups": [other], "files": [] });
+    let mut line = left.clone();
+    line["event"] = json!("not_written");
+    assert_eq!(not_written(&said), [line]);
+    let id = job.id.to_string();
+    let (_, said) = printed(async { jobs::status(&shell, &id, OUT) }).await;
+    assert_eq!(said[0]["not_written"], left);
+    let left = shell.engine.unplaced(&job).unwrap();
+    assert_eq!(
+        jobs::unplaced_words(&job, &left),
+        format!("No alto from {other}: this model does not report where its text sits on the page")
+    );
+
+    // A text that came without its place gives a correction none to write at all.
+    let letter = d.f.dir.path().join("letter.txt");
+    std::fs::write(&letter, "Kankan, le 3 mai.").unwrap();
+    let corrected = asked("text_correction", &[OTHER], letter);
+    let (_, said) = printed(commands::run(&shell, corrected, OUT)).await;
+    assert_eq!(
+        not_written(&said),
+        [json!({ "event": "not_written", "formats": ["alto"], "setups": [], "files": [] })]
+    );
+}

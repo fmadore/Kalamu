@@ -423,6 +423,8 @@ pub(crate) struct Exchange {
     pub status: StatusCode,
     /// What the answer's headers say about a failure.
     pub heard: Heard,
+    /// Whether they say that a proxy on the way answered.
+    pub proxied: bool,
     pub body: String,
 }
 
@@ -437,10 +439,12 @@ pub(crate) async fn exchange(request: RequestBuilder) -> Result<Exchange, reqwes
 pub(crate) async fn exchanged(response: Response) -> Result<Exchange, reqwest::Error> {
     let status = response.status();
     let heard = Heard::from(&response);
+    let proxied = proxy_headers(&response);
     let body = response.text().await?;
     Ok(Exchange {
         status,
         heard,
+        proxied,
         body,
     })
 }

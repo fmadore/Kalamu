@@ -206,6 +206,12 @@
 					</button>
 				{/if}
 			</div>
+			{#if form.slow}
+				<div class="slow" role="status">
+					<p class="muted small">{s.stillConnecting}</p>
+					<button type="button" class="btn sm" onclick={form.stopSearch}>{s.stop}</button>
+				</div>
+			{/if}
 			{#if form.connectError}<p class="err small" role="alert">{form.connectError}</p>{/if}
 		</form>
 	{/if}
@@ -381,11 +387,15 @@
 	.small {
 		font-size: var(--type-sm);
 	}
-	.row {
+	.row,
+	.slow {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2) var(--space-3);
 		align-items: center;
+	}
+	.slow p {
+		margin: 0;
 	}
 	.inline {
 		display: inline-flex;

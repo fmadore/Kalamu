@@ -11,7 +11,6 @@ import {
 	defaultScope,
 	offersComparison,
 	referenceNote,
-	sameAsBefore,
 	selectionWhyNot,
 	type CompareChoice
 } from './compareWith.js';
@@ -84,16 +83,6 @@ describe('the documents compared', () => {
 	});
 });
 
-describe('sameAsBefore', () => {
-	it('knows an earlier model by an id it once had, asked the same', () => {
-		const same = choice({ provider: 'gemini', model: 'gemini-old-001' });
-		expect(sameAsBefore(job, same, catalog)).toBe(true);
-		expect(sameAsBefore(job, { ...same, reasoning: 'low' }, catalog)).toBe(false);
-		expect(sameAsBefore(job, { ...same, presetId: 'other' }, catalog)).toBe(false);
-		expect(sameAsBefore(job, choice(), catalog)).toBe(false);
-	});
-});
-
 describe('what the researcher is told', () => {
 	it('says what the comparison is scored against, or that nothing is', () => {
 		expect(referenceNote(reviewed, undefined, false, en)).toBe(
@@ -122,6 +111,7 @@ describe('what the researcher is told', () => {
 		cached_pieces: 12,
 		read_again_pieces: 0,
 		retired: [],
+		same_setup: false,
 		...c
 	});
 

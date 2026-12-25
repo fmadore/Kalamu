@@ -60,7 +60,7 @@ test('opening Speed and batching leaves the pace unchanged until Cheaper is chos
 	await expect(summary).toContainText('$0.21');
 });
 
-test('with no key or installed model the summary explains why the job cannot start', async ({
+test('with no key or installed model, New job says so and what the job still waits for', async ({
 	page
 }) => {
 	await page.goto('/?mock&idle&view=new&keys=none&offline=none');
@@ -68,7 +68,11 @@ test('with no key or installed model the summary explains why the job cannot sta
 	await main.getByRole('button', { name: 'Add files', exact: true }).click();
 	const summary = main.getByRole('complementary');
 	await expect(summary.getByRole('button', { name: /^Start/ })).toBeDisabled();
-	await expect(summary.locator('#start-blocker')).toContainText(
-		/key|not on this computer|choose a model/i
+	await expect(
+		main.getByText('Nothing can run yet: add an API key or download an offline model in Settings.')
+	).toBeVisible();
+	// Tesseract is suggested: it needs no key, only the languages, whose data is then downloaded.
+	await expect(summary.locator('#start-blocker')).toHaveText(
+		'Tesseract 5 does not detect the language: choose the languages of the documents.'
 	);
 });

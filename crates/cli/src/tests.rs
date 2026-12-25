@@ -268,6 +268,24 @@ impl Folder {
     }
 }
 
+/// How `command` ended and the `--json` lines it printed: it runs on a connection of its own, as
+/// the open app runs one for a terminal.
+async fn printed<F: Future>(command: F) -> (F::Output, Vec<serde_json::Value>) {
+    use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, scope};
+    use std::sync::mpsc;
+    let (tx, lines) = mpsc::sync_channel(OUTPUT_QUEUE);
+    // Kept to the end: a terminal that goes away stops its command.
+    let (_terminal, cancel) = tokio::sync::watch::channel(0);
+    let answers = Answers::new(mpsc::channel().1, mpsc::channel().1);
+    let session = Session::new(tx, answers, cancel, PathBuf::new(), false, false);
+    let ended = scope(Arc::new(session), command).await;
+    let said = lines.try_iter().filter_map(|message| match message {
+        ServerMsg::Stdout { line } => Some(serde_json::from_str(&line).expect("a JSON line")),
+        _ => None,
+    });
+    (ended, said.collect())
+}
+
 fn read_all(folder: &Path) -> String {
     std::fs::read_dir(folder)
         .unwrap()

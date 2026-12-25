@@ -10,7 +10,7 @@ use kalamu_engine::{Estimate, EstimateRequest, NewJob};
 use kalamu_providers::youtube::{self, VideoRefused};
 use tauri::State;
 
-use super::{AppState, InspectedFile, off_thread};
+use super::{AppState, InspectedFile, JobOutputs, off_thread};
 use crate::errors::{AppError, CmdResult, id};
 
 /// Files and folders dropped or chosen, expanded to the supported files for a task, sorted so
@@ -83,12 +83,19 @@ pub async fn job_text_outputs(state: State<'_, AppState>, id: JobId) -> CmdResul
     off_thread(move || Ok(engine.text_outputs(id)?)).await
 }
 
-/// Every file a job wrote that is still on disk, for its page's "Written" list. Files left out
-/// of date by corrections are written first, off the window's thread.
+/// Every file a job wrote that is still on disk, for its page's "Written" list, and the formats
+/// it has none of for some of its set-ups or files. Files left out of date by corrections are
+/// written first, off the window's thread.
 #[tauri::command]
-pub async fn job_outputs(state: State<'_, AppState>, id: JobId) -> CmdResult<Vec<String>> {
+pub async fn job_outputs(state: State<'_, AppState>, id: JobId) -> CmdResult<JobOutputs> {
     let engine = state.engine.clone();
-    off_thread(move || Ok(engine.outputs(id)?)).await
+    off_thread(move || {
+        Ok(JobOutputs {
+            files: engine.outputs(id)?,
+            unplaced: engine.unplaced(&engine.job(id)?),
+        })
+    })
+    .await
 }
 
 /// Opens a file the job wrote in the app the system has for it; JSON opens in the plain text

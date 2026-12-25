@@ -11,6 +11,8 @@ use std::time::Duration;
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
+use wiremock::matchers::method;
+use wiremock::{Mock, ResponseTemplate};
 
 use super::*;
 use crate::handshake;
@@ -506,6 +508,57 @@ async fn cancel_signal_pauses_a_running_job_over_ipc() {
     let jobs = engine.jobs().unwrap();
     assert_eq!(jobs.len(), 1);
     assert_eq!(jobs[0].status, JobStatus::Paused);
+}
+
+/// A server that starts only when it is asked is waited for, for minutes: Ctrl+C in the terminal
+/// ends the wait of a command the app runs, which no closed terminal would.
+#[tokio::test(flavor = "multi_thread")]
+async fn cancel_signal_ends_the_wait_for_a_server_over_ipc() {
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let mock = server_here().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_delay(Duration::from_secs(60)))
+        .mount(&mock)
+        .await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let (mut reader, mut write_half) = connect(endpoint.port, &endpoint.token).await;
+    let args = ["servers", "add", &mock.uri(), "--name", "Atelier"].map(String::from);
+    let run = ClientMsg::Run {
+        args: args.to_vec(),
+        cwd: f.dir.path().to_path_buf(),
+        stdin_is_tty: false,
+        stderr_is_tty: false,
+    };
+    write_line(&mut write_half, &run).await;
+    let asked = async || {
+        while mock.received_requests().await.is_none_or(|r| r.is_empty()) {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(20), asked())
+        .await
+        .expect("the server was asked");
+    write_line(&mut write_half, &ClientMsg::Cancel).await;
+
+    let mut said = String::new();
+    let ended = async {
+        let mut line = String::new();
+        loop {
+            line.clear();
+            assert!(reader.read_line(&mut line).await.unwrap() > 0, "{said}");
+            match serde_json::from_str::<ServerMsg>(&line).unwrap() {
+                ServerMsg::Stderr { text } => said.push_str(&text),
+                ServerMsg::Done { exit_code } => return exit_code,
+                _ => {}
+            }
+        }
+    };
+    let code = tokio::time::timeout(Duration::from_secs(20), ended)
+        .await
+        .expect("the wait ends");
+    assert_eq!(code, Code::Interrupted.number());
+    assert!(said.contains("stopped: nothing is saved"), "{said}");
+    assert!(host.servers.lock().unwrap().servers.is_empty());
 }
 
 #[test]

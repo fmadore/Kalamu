@@ -296,6 +296,10 @@ collez la **Clé**. Cliquez sur **Se connecter**. Case cochée et clé laissée 
 envoyé : le champ demande la clé. Quand vous modifiez un serveur enregistré avec une clé, une
 **Clé** laissée vide garde celle qui est enregistrée, tant que l’adresse ne change pas.
 
+Certains serveurs ne démarrent que si on les interroge, comme celui qu’un service en ligne met en
+veille tant que personne ne s’en sert. Kalamu attend un tel serveur jusqu’à trois minutes, et le dit ;
+**Arrêter** met fin à l’attente.
+
 ### 2. Ce que Kalamu a trouvé
 
 Kalamu demande au serveur ce qu’il est et quels modèles il a ; vous n’avez pas à choisir de
@@ -755,6 +759,7 @@ fichiers peuvent y être envoyés.
 | Kalamu dit | Ce qu’il faut vérifier |
 | --- | --- |
 | *Rien ne répond à l’adresse* … | L’adresse, et qu’Ollama (ou le programme du serveur) tourne sur cet ordinateur : `ollama list` dans un terminal le dit. Pour un autre ordinateur, que la personne à qui il appartient a réglé `OLLAMA_HOST` et laissé passer Ollama par le pare-feu. Les deux sont dans [Avant de commencer](#avant-de-commencer). |
+| *Le serveur à l’adresse* … *est là, mais n’est pas prêt* | Il démarre, ou il a trop à faire : réessayez dans quelques minutes. |
 | *Quelque chose répond à l’adresse* …*, mais ce n’est pas un serveur que Kalamu connaît* | L’adresse, auprès de la personne qui gère le serveur. |
 | *Le serveur à l’adresse* … *demande une clé.* | Cochez **Ce serveur demande une clé** et collez-la. |
 | *Le serveur à l’adresse* … *a refusé la clé.* | La clé, auprès de la personne qui gère le serveur. |
