@@ -301,6 +301,57 @@ fn job_sources_name_every_file_and_title() -> Result<(), StoreError> {
     Ok(())
 }
 
+/// A file is known by what it holds, in every job that has it, whatever its name there, and so
+/// is each file of a document of images.
+#[test]
+fn job_contents_give_every_file_of_every_job_by_its_hash() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let first = job();
+    let mut second = job();
+    let letter = &mut second.sources[0];
+    letter.path = r"C:\archive\renamed.pdf".into();
+    letter.size_bytes = 5_000_000_000;
+    letter.modified_ms = Some(1_766_620_800_000);
+    let mut album = letter.clone();
+    album.id = SourceId::new();
+    album.sha256 = "of the whole".into();
+    album.pages = vec![kalamu_core::PageFile {
+        id: "page".into(),
+        path: r"C:\archive\IMG_1.jpg".into(),
+        file_name: "IMG_1.jpg".into(),
+        sha256: "of the page".into(),
+        size_bytes: 12,
+        modified_ms: None,
+        frames: 1,
+        label: None,
+        origin: None,
+    }];
+    second.sources.push(album);
+    store.create_job(&first)?;
+    store.create_job(&second)?;
+
+    let held = store.job_contents()?;
+    assert_eq!(held.len(), 4);
+    let of = |sha: &str| {
+        let mut found: Vec<_> = held.iter().filter(|c| c.sha256 == sha).collect();
+        found.sort_by_key(|c| c.job_id != first.id);
+        found
+    };
+    let letters = of(&first.sources[0].sha256);
+    assert_eq!(letters.len(), 2, "one content in two jobs");
+    assert_eq!(letters[0].job_id, first.id);
+    assert_eq!(letters[0].path, first.sources[0].path);
+    assert_eq!(letters[1].job_id, second.id);
+    assert_eq!(letters[1].path, r"C:\archive\renamed.pdf");
+    assert_eq!(letters[1].size_bytes, 5_000_000_000);
+    assert_eq!(letters[1].modified_ms, Some(1_766_620_800_000));
+    let page = of("of the page");
+    assert_eq!((page.len(), page[0].job_id), (1, second.id));
+    assert_eq!(page[0].size_bytes, 12);
+    assert_eq!(of("of the whole").len(), 1);
+    Ok(())
+}
+
 /// A document of images keeps its pages, their order, hashes and labels in the job's own row,
 /// so it survives a restart; a job stored before such documents existed reads as it was.
 #[test]

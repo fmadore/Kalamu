@@ -322,6 +322,9 @@ entry true in the pull request that changes its crate.
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder
   through the names and writes of the job's own files (`Engine::export_to`, `output.rs`), for
   the command line's export.
+- The files that jobs with a pipeline's models and prompts have read (`given.rs`), and those that
+  Kalamu wrote from a job's files (`output/written.rs`), known by content, for the command line's
+  `--only-new` and `watch`.
 - What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
   lie, and how long a Word file's text is (`facts.rs`).
 - Jobs deleted with their batches still waiting at a provider stopped there first
@@ -438,7 +441,10 @@ entry true in the pull request that changes its crate.
   `projects/` descriptions and references, the dictionary, pseudonyms, a screening, a selection
   compared.
 - `run` in `commands/` (a saved pipeline or none, files, a project's documents, a library's
-  volume).
+  volume), and what of its files the pipeline has not read (`commands/given.rs`).
+- A folder watched (`watch/`): the files that land and have settled (`landed.rs`), whether they could
+  be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), and what
+  ends the watch (`follow.rs`).
 - The catalogue's models listed and the list refreshed (`catalog.rs`), in English lines or JSON
   lines with stable exit codes (`exit.rs`).
 - Keys from `KALAMU_<PROVIDER>_API_KEY` then the keychain (`keys.rs`).

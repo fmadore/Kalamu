@@ -303,7 +303,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Command line',
-				'<code>kalamu-cli</code> does the same work from a terminal, overnight or in a script.',
+				'<code>kalamu-cli</code> does the same work from a terminal, overnight or in a script. It can also watch a folder and read each scan as it lands.',
 				guide('command-line')
 			]
 		]

@@ -120,7 +120,7 @@ pub use ids::{
     SourceId, Timestamp, UnitId,
 };
 pub use job::{
-    Job, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
+    Job, JobContent, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
     OutputDestination, OutputSettings, Pace, UnreadableJob,
 };
 pub use job_reading::{JobReading, ResultCounts};

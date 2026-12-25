@@ -30,6 +30,13 @@ pub struct JobSettings {
     #[serde(default, skip_serializing_if = "is_one")]
     #[ts(optional)]
     pub pages_per_call: Option<crate::PagesPerCall>,
+    /// The saved pipeline a job was made with, by its id: what tells the files it has already
+    /// been given from those new in a folder, whatever was changed in the pipeline since. Set
+    /// when the job is made from it, never read from the pipeline's own settings; absent for a
+    /// job made otherwise, and in jobs made before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pipeline: Option<String>,
 }
 
 fn is_one(pages: &Option<crate::PagesPerCall>) -> bool {
@@ -399,6 +406,19 @@ pub struct UnreadableJob {
     pub name: String,
     /// What could not be read, for the logs.
     pub reason: String,
+}
+
+/// A file a job was given, by what it holds: what says that a file met in a folder is in a job
+/// already, whatever it is called and wherever it lies. A document of image files gives each of
+/// its files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JobContent {
+    pub job_id: JobId,
+    pub path: String,
+    pub size_bytes: u64,
+    /// As it was when hashed: a file still there with this size and date holds what it held.
+    pub modified_ms: Option<i64>,
+    pub sha256: String,
 }
 
 /// The names of a job's sources, for finding it on the Jobs page by a file it read: each

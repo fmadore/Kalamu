@@ -23,7 +23,7 @@ Des lignes typiques sur la sortie standard :
 
 ```json
 {"event":"job_created","job":"3f2a91c0-…","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42}
-{"event":"progress","progress":{"event":"PieceUpdated","job_id":"3f2a91c0-…","status":"done"}}
+{"event":"progress","progress":{"type":"piece_updated","job_id":"3f2a91c0-…","status":"done",…}}
 {"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
 ```
 
@@ -92,6 +92,17 @@ son traitement avec l’exécution et l’étape, et finissent par une ligne `ru
 {"event":"run_ended","run":"7c41e2d9-…","name":"Carton 12","status":"needs_you","cost_usd":0.12,"steps":[{"step":1,"name":"Extract","state":"review","needs_you":true,"job":"5d0b9e13-…","error":null},{"step":2,"name":"Personnes et lieux","state":"waiting","needs_you":false,"job":null,"error":null}]}
 ```
 
+`watch` dit ce qu’il surveille, puis les lignes de chaque `run` qu’il lance, et finit par ce qu’il a
+fait. `run --only-new` nomme chaque fichier laissé de côté :
+
+```json
+{"event":"watching","folder":"…/scans","pipeline":"…","name":"Lettres","task":"text_extraction","models":["Gemini Helium"],"sends_to":["Google Gemini"],"results":null,"ceiling_usd":10.0,"already_there":3,"existing":false}
+{"event":"already_in_job","file":"lettre.pdf","path":"…/scans/lettre.pdf","job":"3f2a91c0-…","status":"completed"}
+{"event":"own_result","file":"lettre.txt","path":"…/scans/lettre.txt","written_from":"lettre.pdf"}
+{"event":"not_read","file":"abime.pdf","path":"…/scans/abime.pdf","message":"…"}
+{"event":"watch_ended","jobs":2,"files":5,"unfinished":0,"not_read":1,"waiting":0,"cost_usd":0.03}
+```
+
 Chaque changement des étapes d’une chaîne écrit `workflow_saved`, avec la chaîne et, pour chaque
 étape, ce qu’elle peut lire (`inputs`) et si une étape suivante la lit (`read`) :
 
@@ -107,8 +118,9 @@ commande qui échoue.
 
 | Commande | Événements |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` |
-| `resume`, `retry` | `progress`, `job_finished`, `not_written`, ainsi que `step_started` et `run_ended` pour une exécution de workflow |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread`, avec `--only-new`, `already_in_job`, `own_result`, `not_read`, `nothing_new`, et avec `--wait-for-connection`, `waiting_for_connection` |
+| `watch` | `watching`, `folder_gone`, `folder_back`, `waiting_for_kalamu`, `watch_ended`, et ceux de `run --only-new --wait-for-connection` |
+| `resume`, `retry` | `progress`, `job_finished`, `not_written`, avec `--wait-for-connection`, `waiting_for_connection`, ainsi que `step_started` et `run_ended` pour l’exécution d’une chaîne |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
 | `decide` | `models_mixed`, `file`, `counts`, `applied` |
 | `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested` |
@@ -162,11 +174,11 @@ Le code de sortie dit à un script comment la commande s’est terminée :
 | `3` | Le dossier des données est occupé (par Kalamu ou une autre commande `kalamu-cli`), attend un déplacement, ou est introuvable. |
 | `4` | L’envoi demande votre consentement : relancez avec `--allow-send` (ou `--yes`). |
 | `5` | Refusé : un projet marqué **Garder sur cet ordinateur**. |
-| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé. |
-| `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). |
+| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou de nouveaux fichiers n’ont pas pu être lus (`run --only-new`). |
+| `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). Un `watch` finit ainsi à son plafond, ou quand un traitement est en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche, le fichier ou le format d’export n’existe pas. |
 | `9` | Une exécution de chaîne vous attend : vérifiez les résultats d’une étape, puis `runs approve`. |
-| `130` | Arrêté par <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut reprendre ; un téléchargement ou la récupération des pages d’une bibliothèque est arrêté, ce qui est arrivé étant gardé ; rien n’est enregistré d’un serveur recherché ou essayé. |
+| `130` | Arrêté par <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut reprendre ; un téléchargement ou la récupération des pages d’une bibliothèque est arrêté, ce qui est arrivé étant gardé ; rien n’est enregistré d’un serveur recherché ou essayé. Un `watch` finit toujours ainsi, ou de lui-même avec le code de ce qui l’a arrêté. |
 
 ## Exemples {#exemples}
 
@@ -204,6 +216,19 @@ for carton in cartons/*/; do
 done
 ```
 
+### Un dossier surveillé dès l’ouverture de la session {#surveille-des-louverture}
+
+Pour que les numérisations soient lues dès que l’ordinateur est allumé, confiez
+[`watch`](command-line-jobs.md#watch) à ce qui lance des programmes à l’ouverture de votre session : le
+Planificateur de tâches sous Windows, un LaunchAgent sous macOS, un service utilisateur de systemd sous
+Linux. Écrivez chaque chemin en entier, celui de `kalamu-cli` compris, ajoutez `--existing` pour ce qui
+est arrivé quand aucune surveillance ne tournait, et `--allow-send`, car personne n’est là pour
+répondre :
+
+```bash
+/chemin/complet/kalamu-cli watch /chemin/complet/scans -p Lettres --existing --allow-send --ceiling 10
+```
+
 ### Lire les lignes JSON {#lire-les-lignes-json}
 
 Les traitements arrêtés avant la fin, d’après `jobs --json`, en PowerShell :
@@ -231,17 +256,8 @@ Ceci reste dans l’application de bureau :
 
 - Ce qui est par nature un écran : la relecture et son lecteur, les zones tracées sur une page, la
   correction d’un texte, la carte des documents d’un projet.
-- La préparation d’une photo (la tourner, la recadrer, la pliure), et plusieurs images à vous lues
-  comme un seul document avec les libellés de leurs pages (le volume d’une bibliothèque se lit comme
-  un seul).
-- Le libellé propre d’un modèle et les autres options de **Nouveau traitement** : les noms à
-  orthographier, la traduction, la page précédente.
-- Une étape de chaîne faite d’un prompt seul (faites-en d’abord une configuration avec
-  `pipelines new`).
-- Lancer une configuration ou une chaîne directement depuis un fichier exporté (importez-la, puis
-  lancez-la).
-- Les pièces d’une table des matières lues dans un nouveau traitement (**Extraire le texte** et
-  **Analyser** sous **Pièces**).
+- La préparation d’une photo (la tourner, la recadrer, la pliure) : `run` la lit telle que vous l’avez
+  préparée dans l’application.
 - Les limites et les prix d’un modèle de serveur, réglés sous **Plus de choix**.
 - Déplacer le dossier des données, et ouvrir une copie de sécurité à la place de la base des
   traitements.

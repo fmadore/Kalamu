@@ -1,8 +1,10 @@
 //! A job followed until it ends, its progress said; Ctrl+C pauses it.
 
 use std::collections::HashMap;
+use std::time::Duration;
 
-use kalamu_core::{Job, JobId, JobStatus, PieceStatus, ProgressEvent};
+use kalamu_core::{Job, JobHold, JobId, JobStatus, PieceStatus, ProgressEvent, ProviderId};
+use kalamu_engine::Engine;
 use serde_json::json;
 use tokio::sync::broadcast::error::RecvError;
 
@@ -18,6 +20,36 @@ pub(crate) enum Begin {
     Start,
     /// Its failed pieces put back, then started.
     Retry,
+}
+
+/// What a job Kalamu paused because its provider cannot be reached is to the terminal that
+/// follows it. The engine starts it again by itself once a connection passes, as in the app,
+/// for as long as it runs.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Unreachable {
+    /// A pause like any other: the command ends, and `resume` goes on.
+    Ends,
+    /// Waited for (`--wait-for-connection`).
+    IsWaitedFor,
+}
+
+impl From<bool> for Unreachable {
+    /// From the flag.
+    fn from(wait: bool) -> Self {
+        if wait { Self::IsWaitedFor } else { Self::Ends }
+    }
+}
+
+/// How often a job waited for is looked at: a hold the researcher lifted in the app, pausing
+/// the job for good, is told to nobody.
+const LOOK: Duration = Duration::from_secs(5);
+
+/// The provider `job` waits for, while Kalamu holds it for a connection that does not pass.
+fn waits_for(engine: &Engine, job: JobId) -> Result<Option<ProviderId>, CliError> {
+    Ok(match summary(engine, job)?.hold {
+        Some(JobHold::Unreachable { provider }) => Some(provider),
+        _ => None,
+    })
 }
 
 /// What a batch waited for says: its size, and when the job's other pieces wait for it, that
@@ -41,6 +73,7 @@ pub(crate) async fn follow(
     shell: &Shell,
     job: &Job,
     begin: Begin,
+    unreachable: Unreachable,
     out: Out,
 ) -> Result<Code, CliError> {
     let engine = &shell.engine;
@@ -60,10 +93,24 @@ pub(crate) async fn follow(
     let mut interrupted = false;
     let mut cancel = crate::session::cancel_handle();
     let (mut total, mut finished) = (0u32, 0u32);
+    // Paused until its provider answers again.
+    let mut waiting = false;
     let status = loop {
         let event = tokio::select! {
             event = events.recv() => event,
+            () = tokio::time::sleep(LOOK), if waiting => {
+                if !engine.is_running(job.id) && waits_for(engine, job.id)?.is_none() {
+                    break engine.job(job.id)?.status;
+                }
+                continue;
+            }
             _ = cancel.next() => {
+                // Nothing runs while it waits: it only stays paused.
+                if waiting && !engine.is_running(job.id) {
+                    interrupted = true;
+                    engine.pause(job.id);
+                    break engine.job(job.id)?.status;
+                }
                 // The engine's own rule (#388): a first pause lets the pieces in flight finish
                 // and keeps them, a second stops work on this computer at once.
                 out.note(if interrupted {
@@ -99,6 +146,7 @@ pub(crate) async fn follow(
                 pieces_finished,
                 ..
             } => {
+                waiting = false;
                 (total, finished) = (pieces_total, pieces_finished);
                 out.note(format!(
                     "Started: {finished} of {total} pieces already done"
@@ -150,7 +198,27 @@ pub(crate) async fn follow(
             ProgressEvent::BatchWaiting {
                 pieces, rest_waits, ..
             } => out.note(batch_words(pieces, rest_waits)),
-            ProgressEvent::JobFinished { status, .. } => break status,
+            ProgressEvent::JobFinished { status, .. } => {
+                if status != JobStatus::Paused || interrupted || unreachable == Unreachable::Ends {
+                    break status;
+                }
+                let Some(provider) = waits_for(engine, job.id)? else {
+                    break status;
+                };
+                waiting = true;
+                out.say(
+                    format!(
+                        "{} cannot be reached: the job goes on once it can. Ctrl+C leaves it \
+                         paused.",
+                        super::provider_names(engine, std::slice::from_ref(&provider))
+                    ),
+                    json!({
+                        "event": "waiting_for_connection",
+                        "job": job.id,
+                        "provider": provider,
+                    }),
+                );
+            }
             _ => {}
         }
     };

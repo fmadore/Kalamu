@@ -5,12 +5,15 @@
 
 use std::path::PathBuf;
 
-use kalamu_core::{ExportFormat, OutputDestination, SourceFile};
+use kalamu_core::{ExportFormat, OutputDestination, ProviderId, SourceFile};
 use kalamu_engine::{NewJob, Unplaced};
 use kalamu_iiif::Library;
 use serde_json::json;
 
-use super::{Begin, agree, estimate_only, estimate_usd, follow, frozen, frozen_units, inspect};
+use super::{
+    Begin, Unreachable, agree, beside_agreed, estimate_only, estimate_usd, follow, frozen,
+    frozen_units, inspect, inspect_new,
+};
 use crate::exit::{CliError, Code};
 use crate::output::{Out, short, usd};
 use crate::shell::Shell;
@@ -93,6 +96,21 @@ pub struct RunArgs {
     /// With --sample: pages spread through each document rather than the first ones.
     #[arg(long, requires = "sample")]
     spread: bool,
+    /// Leave out the files this pipeline has been given already, whatever they are called now,
+    /// and those Kalamu wrote from them: run again on a folder, only what is new in it is read.
+    #[arg(
+        long,
+        requires = "pipeline",
+        conflicts_with_all = ["text_of", "units", "address", "as_one_document", "sample"]
+    )]
+    only_new: bool,
+    /// When the provider cannot be reached, wait and go on once it can, as the app does, rather
+    /// than end with the job paused.
+    #[arg(long)]
+    wait_for_connection: bool,
+    /// Providers agreed to already, for the run `watch` starts: any other is asked about.
+    #[arg(long, hide = true, value_name = "PROVIDER")]
+    agreed: Vec<String>,
 }
 
 impl RunArgs {
@@ -139,6 +157,9 @@ impl RunArgs {
             allow_send: self.allow_send,
             dry_run: self.dry_run,
             sample: crate::sample::pages(self.sample, self.spread)?,
+            only_new: self.only_new,
+            wait_for_connection: self.wait_for_connection,
+            agreed: self.agreed.iter().map(ProviderId::new).collect(),
         })
     }
 }
@@ -179,6 +200,12 @@ pub struct RunAsked {
     pub dry_run: bool,
     /// A sample of so many pages of each document, spread through it when `true`.
     pub sample: Option<(u32, bool)>,
+    /// Only the files the saved pipeline has not been given yet.
+    pub only_new: bool,
+    /// A lost connection waited out rather than ended on.
+    pub wait_for_connection: bool,
+    /// Providers agreed to for the watch this run is of.
+    pub agreed: Vec<ProviderId>,
 }
 
 /// The finished job whose corrected text a new job reads (`run --text-of`).
@@ -265,12 +292,22 @@ pub async fn run_with(
         Some(_) => Some(crate::projects::chosen::chosen(shell, &asked.project, out)?),
         None => None,
     };
+    // New files that cannot be read, with `--only-new`.
+    let mut not_read = 0;
+    let mut read = |files: &[PathBuf]| match &saved {
+        Some(pipeline) if asked.only_new => {
+            let (sources, others) = inspect_new(&shell.engine, pipeline, files, out)?;
+            not_read = others;
+            Ok(sources)
+        }
+        _ => inspect(&shell.engine, files, task, out),
+    };
     let sources = if let Some(of) = &asked.text_of {
         frozen(shell, of, out)?
     } else if let Some(of) = &asked.units_of {
         frozen_units(shell, of, out)?
     } else if let Some(chosen) = &chosen {
-        inspect(&shell.engine, &chosen.files, task, out)?
+        read(&chosen.files)?
     } else if asked.library.address.is_some() {
         let name = asked.name.as_deref();
         match crate::library::sources(shell, library, &asked.library, name, out).await? {
@@ -278,7 +315,7 @@ pub async fn run_with(
             None => return Ok(Code::Interrupted),
         }
     } else {
-        let inspected = inspect(&shell.engine, &asked.files, task, out)?;
+        let inspected = read(&asked.files)?;
         if asked.as_one_document {
             shell.engine.group_image_sources(
                 inspected,
@@ -290,6 +327,13 @@ pub async fn run_with(
             inspected
         }
     };
+    if asked.only_new && sources.is_empty() {
+        if not_read > 0 {
+            return Ok(Code::Unfinished);
+        }
+        out.say("Nothing new to read.", json!({ "event": "nothing_new" }));
+        return Ok(Code::Done);
+    }
     let project = chosen.as_ref().map(|c| c.project);
     let pipeline = match saved {
         Some(pipeline) => pipeline,
@@ -310,6 +354,9 @@ pub async fn run_with(
     new.output.options = shell.settings.export_options.clone();
     if let Some(name) = asked.name.filter(|n| !n.trim().is_empty()) {
         new.name = name;
+    } else if asked.only_new {
+        // The pipeline's would be that of every job of the folder.
+        new.name = name_of_new(&new.sources);
     }
     if let Some(folder) = &asked.out {
         new.output.destination = OutputDestination::Folder(crate::kept_path(folder)?);
@@ -321,12 +368,8 @@ pub async fn run_with(
     if asked.dry_run {
         return estimate_only(shell, &new, (&what, pipeline_id), out);
     }
-    agree(
-        shell,
-        NewJob::providers_of(&new.setups),
-        asked.allow_send,
-        out,
-    )?;
+    let providers = beside_agreed(shell, NewJob::providers_of(&new.setups), &asked.agreed);
+    agree(shell, providers, asked.allow_send, out)?;
     let estimate_usd = estimate_usd(shell, &new);
     let formats = new.output.formats.clone();
     let job = shell.engine.create_job_for(new, project)?;
@@ -365,10 +408,23 @@ pub async fn run_with(
     if let Some(chosen) = &chosen {
         crate::projects::chosen::tie(shell, chosen, job.id, out);
     }
-    let code = follow(shell, &job, Begin::Start, out).await?;
+    let unreachable = Unreachable::from(asked.wait_for_connection);
+    let code = follow(shell, &job, Begin::Start, unreachable, out).await?;
     // A quick decision's answers, file by file, once it has ended.
     super::say_decisions(shell, job.id, out)?;
-    Ok(code)
+    Ok(match code {
+        Code::Done if not_read > 0 => Code::Unfinished,
+        code => code,
+    })
+}
+
+/// The name of a job of what was new in a folder: its file's, or its first and last.
+fn name_of_new(sources: &[SourceFile]) -> String {
+    match sources {
+        [] => String::new(),
+        [file] => file.file_name.clone(),
+        [first, .., last] => format!("{} … {}", first.file_name, last.file_name),
+    }
 }
 
 /// The prompts a pipeline's file added to *Prompts*: taken back when no job was made with them

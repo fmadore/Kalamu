@@ -2,7 +2,7 @@
 //! call.
 
 use kalamu_core::{
-    CacheKey, FailureReason, Job, JobHead, JobId, JobSources, JobStatus, JobSummary,
+    CacheKey, FailureReason, Job, JobContent, JobHead, JobId, JobSources, JobStatus, JobSummary,
     OutputSettings, PieceRef, PieceState, PieceStatus, ProviderId, PrunedResults, SetupId,
     SourceId, StoreError, StoredResult, Timestamp, UnusedResults,
 };
@@ -307,6 +307,46 @@ pub(crate) fn job_sources(store: &SqliteStore) -> Result<Vec<JobSources>, StoreE
         if let Some(job) = out.last_mut() {
             job.names.extend(file_name.into_iter().chain(title));
         }
+    }
+    Ok(out)
+}
+
+pub(crate) fn job_contents(store: &SqliteStore) -> Result<Vec<JobContent>, StoreError> {
+    let conn = store.read();
+    let mut stmt = conn
+        .prepare(
+            "WITH held(id, file) AS (
+                 SELECT j.id, s.value FROM jobs j, json_each(j.data, '$.sources') s
+                 UNION ALL
+                 SELECT j.id, p.value FROM jobs j, json_each(j.data, '$.sources') s,
+                     json_each(s.value, '$.pages') p
+             )
+             SELECT id, json_extract(file, '$.path'), json_extract(file, '$.size_bytes'),
+                 json_extract(file, '$.modified_ms'), json_extract(file, '$.sha256')
+             FROM held WHERE json_extract(file, '$.sha256') IS NOT NULL",
+        )
+        .map_err(db)?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, Option<String>>(1)?,
+                row.get::<_, Option<i64>>(2)?,
+                row.get::<_, Option<i64>>(3)?,
+                row.get::<_, String>(4)?,
+            ))
+        })
+        .map_err(db)?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (id, path, size, modified_ms, sha256) = row.map_err(db)?;
+        out.push(JobContent {
+            job_id: id.parse().map_err(corrupt)?,
+            path: path.unwrap_or_default(),
+            size_bytes: size.and_then(|n| n.try_into().ok()).unwrap_or_default(),
+            modified_ms,
+            sha256,
+        });
     }
     Ok(out)
 }

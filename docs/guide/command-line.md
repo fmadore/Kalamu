@@ -257,9 +257,10 @@ Kalamu keeps its data inside its sandbox container rather than in
 ## The other pages
 
 - [Running and following jobs](command-line-jobs.md): `run` on files, folders, YouTube links, a
-  project's documents, a library's volume or a finished job's text; following, resuming, retrying,
-  stopping, renaming and deleting jobs; their text and exports; comparisons and samples; an interview
-  analysed; a quick decision and its answers; a table of contents' items; a file for QDA software.
+  project's documents, a library's volume or a finished job's text; reading each new file of a folder
+  as it lands; following, resuming, retrying, stopping, renaming and deleting jobs; their text and
+  exports; comparisons and samples; an interview analysed; a quick decision and its answers; a table
+  of contents' items; a file for QDA software.
 - [Models, pipelines and workflows](command-line-pipelines.md): `models`, `pipelines`, `prompts`,
   `workflows` and their `runs`.
 - [Projects from the command line](command-line-projects.md): projects and their documents, a

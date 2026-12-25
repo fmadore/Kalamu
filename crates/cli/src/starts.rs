@@ -13,7 +13,7 @@ use kalamu_engine::{InterviewAsk, NewJob, ScreeningAsk};
 use serde_json::json;
 
 use crate::choose;
-use crate::commands::{self, Begin, TextOf};
+use crate::commands::{self, Begin, TextOf, Unreachable};
 use crate::exit::{CliError, Code};
 use crate::output::{Out, short, usd};
 use crate::shell::Shell;
@@ -331,7 +331,7 @@ async fn start(
             "estimate_usd": estimate_usd,
         }),
     );
-    commands::follow(shell, &job, Begin::Start, out).await
+    commands::follow(shell, &job, Begin::Start, Unreachable::Ends, out).await
 }
 
 /// A project by its name or id, as `projects` finds it.

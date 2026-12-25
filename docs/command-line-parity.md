@@ -26,6 +26,7 @@ project's documents and a library's volume, export profiles, QDA files and items
 | What | App command(s) | Command line |
 | --- | --- | --- |
 | Run a saved pipeline on files, follow it to the end | `create_job`, `start_job`, `job_progress` | **Done**: `run --pipeline` |
+| Read what is new in a folder | none: the app never starts a job on its own ([decision](decisions/2026-12-25-a-folder-watched-from-the-command-line.md)) | **Done**: `watch`, `run --only-new` |
 | Read the files first: warnings (spreads, resolution, levels), the estimate | `inspect_files`, `source_warnings`, `estimate_cost` | **Done**: `run` prints both before sending |
 | List jobs; one job's state | `list_jobs`, `job_summary`, `get_job`, `job_sources` | **Done**: `jobs`, `status` |
 | Resume a paused or interrupted job; raise its ceiling | `start_job`, `set_job_ceiling` | **Done**: `resume`, `resume --ceiling` |

@@ -343,6 +343,7 @@ fn jobs(store: &SqliteStore) -> Result<(), StoreError> {
     }
     store.list_jobs()?;
     store.job_sources()?;
+    store.job_contents()?;
     for head in store.job_heads()? {
         let id = head.id;
         store.pieces(id)?;

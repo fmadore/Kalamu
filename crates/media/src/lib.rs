@@ -179,7 +179,7 @@ pub fn text_reading(kind: InputKind, path: &Path) -> Option<TextReading> {
 }
 
 /// When a file was last modified, in milliseconds since 1970, where the system says.
-pub(crate) fn modified_ms(metadata: &std::fs::Metadata) -> Option<i64> {
+pub fn modified_ms(metadata: &std::fs::Metadata) -> Option<i64> {
     let since = metadata.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
     i64::try_from(since.as_millis()).ok()
 }

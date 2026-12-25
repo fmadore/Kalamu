@@ -1,8 +1,8 @@
 ---
 title: Running and following jobs
 nav: Jobs
-lede: Run a pipeline on files, folders, a project's documents or a library's volume, follow and resume the job, and take its text and results where you need them, from a terminal.
-description: "Run OCR, transcription and analysis jobs from a terminal with kalamu-cli: run, jobs, status, resume, retry, text, export, compare, sample, interview and qda."
+lede: Run a pipeline on files, folders, a project's documents or a library's volume, have each new scan in a folder read as it lands, follow and resume the job, and take its text and results where you need them, from a terminal.
+description: "Run OCR, transcription and analysis jobs from a terminal with kalamu-cli: run, watch, jobs, status, resume, retry, text, export, compare, sample and interview."
 ---
 
 [Français](fr/command-line-jobs.md)
@@ -32,6 +32,9 @@ kalamu-cli run -p Letters --name "Box 12" --out results --ceiling 2.50 scans
   in **Settings › Spending** otherwise.
 - `--allow-send` (`--yes`, `-y`): agree, for this run only, to send the files to providers you have
   not agreed to in the app.
+- `--only-new`: read only what the pipeline has not read yet ([below](#only-what-is-new)).
+- `--wait-for-connection`: when the provider cannot be reached, wait and go on once it can, as the
+  app does, rather than end with the job paused (exit `7`). `resume` and `retry` take it too.
 
 A pipeline saved with several models (a comparison, made in **New job** with **Compare with
 another model** and saved, or made with `pipelines new --model … --model …`) runs every one of them
@@ -68,6 +71,28 @@ kalamu-cli run -p Letters --out results (Get-Item scans\*.pdf).FullName
 # bash or zsh on macOS and Linux
 kalamu-cli run -p Letters --out results scans/*.pdf
 ```
+
+### Only what is new (`--only-new`) {#only-what-is-new}
+
+For a folder you keep adding to: `--only-new` leaves out the files the pipeline has read already.
+Give the same command again each week, and only that week's scans are read and paid for.
+
+```bash
+kalamu-cli run -p Letters --only-new scans
+```
+
+- A file is known by what it holds. Renamed or moved, it is not read again; changed, it is.
+- A job started in the app with the same models and prompts counts too. A sample does not, nor does
+  a job you deleted.
+- What Kalamu wrote from those files is left out as well.
+- A file whose job stopped part-way is left to that job, which the command names with the way to go
+  on with it.
+- A new file that cannot be read is named, and the others are read (exit `6`). When nothing is new,
+  no job is made (exit `0`).
+- The job is named after its files, or by `--name`.
+
+`--only-new` needs a saved pipeline (`--pipeline`). With `--project`, it reads the project's
+documents that the pipeline has not read yet.
 
 ### YouTube links
 
@@ -298,6 +323,48 @@ or `--out` names a folder.
 ```bash
 kalamu-cli run -p Summary --text-of 3f2a91c0
 ```
+
+## Watching a folder (`watch`) {#watch}
+
+`watch` reads each new file that lands in a folder, as soon as it is whole, until you press
+<kbd>Ctrl</kbd>+<kbd>C</kbd>. It is for a scanner whose program saves every scan into the same
+folder, or for recordings you copy there as you go. The app itself never starts a job alone.
+
+```bash
+kalamu-cli watch scans --pipeline Letters
+kalamu-cli watch scans -p Letters --out results --ceiling 10 --existing
+```
+
+It first says who the files are sent to and what it may spend, and asks once for your consent where
+it is needed. Then it waits. The files that land together are read in one job, which it follows as
+`run` does and which is in **Jobs** like any other.
+
+- `--existing`: also read the files that are in the folder already and that the pipeline has not
+  read yet, for what landed while no watch was running. Without it, they are left as they are.
+- `--ceiling <USD>`: the most that all its readings together may spend: the watch ends there
+  (exit `7`). Without it, **Stop a job at (USD)** in **Settings › Spending** is that limit.
+- `--settle <SECONDS>`: how long a file must stay as it is before it is read, 5 seconds by default.
+  Give more than the time between two pages to a scanner that adds each page to the same file.
+- `--out <FOLDER>`: write the results into this folder, rather than where the pipeline says. They may
+  also lie beside the scans: what Kalamu wrote is never read in its turn.
+- `--allow-send`: agree, for as long as the watch runs, to the providers the pipeline sends to when
+  it starts. Were the pipeline changed to another one, the watch would end rather than send there.
+
+**What does not end it.** A page that fails, a file that cannot be read, or one of a project kept on
+this computer is said, and the watch goes on with the next. A lost connection, or a disk taken out,
+is waited for until it is back.
+
+**What ends it.** <kbd>Ctrl</kbd>+<kbd>C</kbd> pauses the job being read and ends the watch
+(exit `130`); `resume` goes on with that job. The watch also ends when a job is paused for you to
+decide, or when nothing more could be read: the pipeline deleted, a key missing, a consent
+withdrawn.
+
+You can open and close Kalamu while it waits: with Kalamu open, the app runs each job. The computer
+may sleep between two files, and what landed meanwhile is read when it wakes. On Windows, end the
+watch before you update Kalamu, whose program it keeps in use.
+
+A pipeline whose pace is `economy` is refused, since its answers can take a day: read the whole
+folder now and then with [`run --only-new`](#only-what-is-new) instead.
 
 ## Following jobs (`jobs`, `status`, `resume`, `retry`)
 

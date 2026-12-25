@@ -12,7 +12,12 @@ use kalamu_core::{ExportFormat, Job, Setup, SourceFile};
 use super::OutputNames;
 
 /// The end of the name of the file every job writes with its results, the last of them.
-const PROVENANCE: &str = "provenance.json";
+pub(super) const PROVENANCE: &str = "provenance.json";
+
+/// How the names of the tables written beside a table end, before its own extension: an
+/// analysis's quotations, and its entries joined over the page breaks.
+pub(super) const QUOTATIONS: &str = "quotations";
+pub(super) const JOINED: &str = "joined";
 
 /// How much later than its `provenance.json` a file may say it was last changed and still be as
 /// the job wrote it: some disks keep the time to two seconds, and a copy may round one file's up.
@@ -26,8 +31,8 @@ pub(super) fn ends(format: ExportFormat, setup: &Setup) -> Vec<String> {
     let own = format.extension();
     let mut ends = vec![own.to_string()];
     for (beside, written) in [
-        ("quotations", crate::cited::cites(setup)),
-        ("joined", setup.options.page_before),
+        (QUOTATIONS, crate::cited::cites(setup)),
+        (JOINED, setup.options.page_before),
     ] {
         if format.is_table() && written {
             ends.push(format!("{beside}.{own}"));

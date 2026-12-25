@@ -238,6 +238,7 @@ pub fn propose(ctx: &Ctx, d: &Opened, args: ProposeArgs, out: Out) -> Result<Cod
             job: job.id.to_string(),
             ceiling: args.ceiling,
             allow_send: true,
+            ..ResumeAsked::default()
         },
         out,
     ))

@@ -6,11 +6,11 @@ use std::sync::Arc;
 
 use crate::{
     AnswerTiming, BatchRecord, CacheKey, Charge, Correction, DocumentUnit, DrawnRegion,
-    FrozenReference, Job, JobHold, JobId, JobLimits, JobProgress, JobSources, JobStatus, JobStore,
-    JobSummary, OutdatedFiles, OutputSettings, PassageProposal, PieceState, PreparedPage,
-    ProviderId, PrunedResults, ReadingEffect, RegionReading, RunId, SetupId, Snapshot, SourceId,
-    SpeakerNames, SpendingLine, StepProgress, StoreError, StoredResult, Task, UnitId,
-    UnreadableJob, WorkflowRun,
+    FrozenReference, Job, JobContent, JobHold, JobId, JobLimits, JobProgress, JobSources,
+    JobStatus, JobStore, JobSummary, OutdatedFiles, OutputSettings, PassageProposal, PieceState,
+    PreparedPage, ProviderId, PrunedResults, ReadingEffect, RegionReading, RunId, SetupId,
+    Snapshot, SourceId, SpeakerNames, SpendingLine, StepProgress, StoreError, StoredResult, Task,
+    UnitId, UnreadableJob, WorkflowRun,
 };
 
 /// Told each call's method before it is made; an error is the call's answer, and the store
@@ -57,6 +57,7 @@ passed_on! {
     fn list_jobs() -> Vec<JobSummary>;
     fn unreadable_jobs() -> Vec<UnreadableJob>;
     fn job_sources() -> Vec<JobSources>;
+    fn job_contents() -> Vec<JobContent>;
     fn set_job_status(id: JobId, status: JobStatus) -> ();
     fn rename_job(id: JobId, name: &str) -> ();
     fn set_job_output(id: JobId, output: &OutputSettings) -> ();

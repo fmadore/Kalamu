@@ -28,6 +28,7 @@ mod estimate;
 mod facts;
 mod failure;
 mod gate;
+mod given;
 mod glossary;
 mod group;
 mod held;
@@ -109,6 +110,7 @@ pub use decisions::{
 };
 pub use error::EngineError;
 pub use estimate::{Estimate, EstimateRequest, EstimateRow, PageBeforeCost};
+pub use given::Given;
 pub use kalamu_core::SetupRequest;
 pub use kalamu_core::{AgreementMeasure, FieldAgreement, JobAgreement, PairAgreement};
 pub use kalamu_core::{FileProgress, JobProgress};
@@ -118,7 +120,7 @@ pub use meaning::{
     AnswerAsk, AnswerEstimate, AnswerPassage, AnswerQuote, AnswerSentence, Meaning, MeaningError,
     MeaningProgress, MeaningStatus, MediaCounts, ProjectAnswer, Ready,
 };
-pub use output::{Exported, Unplaced};
+pub use output::{Exported, Unplaced, WrittenFrom, written_from};
 pub use prepared::{PageChange, PageToPrepare, PreparationsSaved, PreparedView};
 pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;
