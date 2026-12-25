@@ -48,6 +48,7 @@ import { installClose, windowCommand } from './mockWindow.js';
 import { diagnosticsCommand } from './mockDiagnostics.js';
 import { questionsCommand } from './mockQuestions.js';
 import { decisionCommand, decisionCost } from './mockDecisions.js';
+import { jobPrice, pagesRead } from './mockEstimate.js';
 import decisionModelsJson from './decisionModels.json';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
 import { spendingCommand } from './mockSpending.js';
@@ -680,19 +681,22 @@ export function installMock(): void {
 				window.__kalamuEstimates = [...(window.__kalamuEstimates ?? []), request];
 				const isLocal = (provider: string) =>
 					catalog.providers.some((p) => p.id === provider && p.local);
+				/** Mistral stands for a model with no published price. */
+				const priced = (provider: string, id: string) => {
+					const model = catalog.models.find((m) => m.provider === provider && m.id === id);
+					const usd = model && provider !== 'mistral' ? jobPrice(model, request) : null;
+					return { usd, economy_usd: usd === null ? null : usd / 2 };
+				};
 				const rows = request.setups.map((s) => ({
 					provider: s.provider,
 					model: s.model,
-					pages: 120,
+					pages: pagesRead(request),
 					merge: false,
 					estimate: isLocal(s.provider)
 						? { usd: 0, economy_usd: null }
 						: serverPrice(s.provider, s.model) !== undefined
 							? { usd: serverPrice(s.provider, s.model) ?? null, economy_usd: null }
-							: {
-									usd: s.provider === 'mistral' ? null : 0.42,
-									economy_usd: s.provider === 'mistral' ? null : 0.21
-								},
+							: priced(s.provider, s.model),
 					// Nothing to pay on this computer, as the engine says it (#412).
 					nothing_to_pay:
 						isLocal(s.provider) ||

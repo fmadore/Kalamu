@@ -27,7 +27,7 @@ test.describe('at 640 × 560', () => {
 		await withFiles(page);
 		const footer = page.getByRole('complementary', { name: 'Estimated cost' });
 		expect(await share(page)).toBeLessThan(0.2);
-		await expect(footer.locator('.total')).toHaveText('$0.42');
+		await expect(footer.locator('.total')).toHaveText('$0.051');
 		await expect(footer.locator('.total')).toBeInViewport();
 		await expect(footer.getByRole('textbox', { name: /^Stop at/ })).toBeInViewport();
 		await expect(footer.getByRole('button', { name: /^Start/ })).toBeInViewport();

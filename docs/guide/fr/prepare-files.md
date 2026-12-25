@@ -111,7 +111,7 @@ sous une forme commune, IIIF. Vous pouvez en récupérer un sans télécharger s
    donne le nombre).
 5. Appuyez sur **Ajouter les 12 pages téléchargées**, et choisissez un dossier pour les résultats.
 
-![*Alice's Adventures in Wonderland* de l’Internet Archive lu depuis son manifeste : les droits, la description proposée et les 306 pages à choisir](../images/fr/library.png)
+![Un registre de 1904 lu depuis son manifeste : les droits, la description proposée et les six pages à choisir](../images/fr/library.png)
 *Les droits, la description que donne la bibliothèque et les pages à choisir, avant tout téléchargement.*
 
 Les pages forment un seul document, qui porte le nom du volume. Elles sont téléchargées quelques-unes à la

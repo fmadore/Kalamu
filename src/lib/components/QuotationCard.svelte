@@ -43,7 +43,7 @@
 				class="btn sm"
 				data-return-target={`quotation:${q.number}`}
 				onclick={() => onopen(found, `quotation:${q.number}`)}
-				aria-label={`${t.open}: ${found.title}, ${placeOf(found, m)}`}
+				aria-label={`${t.open}${m.common.colon} ${found.title}, ${placeOf(found, m)}`}
 			>
 				{t.open}
 			</button>
@@ -94,7 +94,7 @@
 	{#if found?.quoted_there}<p class="muted note">{t.quotedThere}</p>{/if}
 	{#if q.others.length > 0}
 		<p class="muted note">
-			{t.alsoIn}:
+			{t.alsoIn}{m.common.colon}
 			{#each q.others as o, i (o.document_id)}
 				<button
 					type="button"

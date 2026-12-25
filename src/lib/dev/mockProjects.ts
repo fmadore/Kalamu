@@ -1,6 +1,7 @@
 // Sample projects for the browser preview (`?mock&view=projects`, `view=project`,
 // `view=document`): one project of mission archives whose documents were read by the sample
-// jobs. Development builds only.
+// jobs. `docs=12`: eight newspapers more, read too, in a collection of their own.
+// `?originals-found`: no original is missing. Development builds only.
 
 import type { Collection } from '../bindings/Collection.js';
 import type { Described } from '../bindings/Described.js';
@@ -18,12 +19,14 @@ import type { SourceFile } from '../bindings/SourceFile.js';
 import { FIELDS, kept, type Draft } from '../described.js';
 import { decideTags, decisionOfTags } from './mockDecided.js';
 import { dictionaryCommand } from './mockDictionary.js';
+import { BULLETIN_TITLE, INTERVIEW_TITLE, say } from './mockNames.js';
 import { screeningChoices, screeningCommand } from './mockScreening.js';
 
 export const PROJECT_ID = '00000000-0000-0000-0000-0000000000p1';
 export const DOCUMENT_ID = '00000000-0000-0000-0000-0000000000d1';
 const LETTERS = '00000000-0000-0000-0000-0000000000c1';
 const BULLETINS = '00000000-0000-0000-0000-0000000000c2';
+const NEWSPAPERS = '00000000-0000-0000-0000-0000000000c3';
 
 const day = 86_400_000;
 const now = Date.now();
@@ -34,9 +37,11 @@ const keptAtStart =
 let projects: Project[] = [
 	{
 		id: PROJECT_ID,
-		name: 'Missions in French West Africa',
-		description:
+		name: say('Missions in French West Africa', 'Missions en Afrique-Occidentale française'),
+		description: say(
 			'Bulletins, letters and interviews on Catholic and Muslim associations, 1945–1960.',
+			'Bulletins, lettres et entretiens sur les associations catholiques et musulmanes, 1945-1960.'
+		),
 		archived: false,
 		source_defaults: { repository: 'Archives nationales du Sénégal', fonds: 'Fonds AOF' },
 		created_at: now - 30 * day,
@@ -54,7 +59,12 @@ let projects: Project[] = [
 	}
 ];
 let collections: Collection[] = [
-	{ id: LETTERS, project_id: PROJECT_ID, name: 'Letters', created_at: now - 20 * day },
+	{
+		id: LETTERS,
+		project_id: PROJECT_ID,
+		name: say('Letters', 'Lettres'),
+		created_at: now - 20 * day
+	},
 	{ id: BULLETINS, project_id: PROJECT_ID, name: 'Bulletins', created_at: now - 20 * day }
 ];
 let documents: Document[] = [];
@@ -117,15 +127,15 @@ export function seedProjects(sample: MockJobs): void {
 		source_description: {}
 	});
 	documents = [
-		doc(DOCUMENT_ID, 'Bulletin, May 1957', sample.job.sources[0], 12),
-		doc(
-			'00000000-0000-0000-0000-0000000000d2',
-			'Interview with the imam',
-			sample.audioJob.sources[0],
-			9
-		),
+		doc(DOCUMENT_ID, BULLETIN_TITLE, sample.job.sources[0], 12),
+		doc('00000000-0000-0000-0000-0000000000d2', INTERVIEW_TITLE, sample.audioJob.sources[0], 9),
 		...sample.extras.map((s, i) =>
-			doc(`00000000-0000-0000-0000-0000000000e${i}`, s.file_name.replace(/\.[^.]+$/, ''), s, 5 - i)
+			doc(
+				`00000000-0000-0000-0000-0000000000e${i}`,
+				s.file_name.replace(/\.[^.]+$/, ''),
+				s,
+				Math.max(1, 5 - i)
+			)
 		)
 	];
 	members = [
@@ -139,6 +149,26 @@ export function seedProjects(sample: MockJobs): void {
 		[DOCUMENT_ID, sample.analysisJob.id, sample.analysisJob.sources[0].id],
 		[documents[1].id, sample.audioJob.id, sample.audioJob.sources[0].id]
 	];
+	const newspapers = documents.slice(4);
+	if (newspapers.length > 0) {
+		collections = [
+			...collections,
+			{
+				id: NEWSPAPERS,
+				project_id: PROJECT_ID,
+				name: say('Newspapers', 'Journaux'),
+				created_at: now - 3 * day
+			}
+		];
+		members.push(...newspapers.map((d): [string, string] => [NEWSPAPERS, d.id]));
+		links.push(
+			...newspapers.map((d): [string, string, string] => [
+				d.id,
+				sample.job.id,
+				sample.job.sources[0].id
+			])
+		);
+	}
 	documents[0].tags = ['Dakar', 'Pilgrimage'];
 	documents[1].tags = ['Interviews'];
 	documents[2].tags = ['Dakar'];
@@ -209,9 +239,12 @@ function results(documentId: string): DocumentResult[] {
 /** The paths of missing originals found again and used (#213): no longer missing. */
 export const relinkedPaths = new Set<string>();
 
-function missingOriginal(document: Document): boolean {
+/** The sample letter of 1912 has lost its file, until it is found again. */
+export function missingOriginal(document: Document): boolean {
 	return (
-		document.source.file_name.startsWith('lettre-1912') && !relinkedPaths.has(document.source.path)
+		document.source.file_name.startsWith('lettre-1912') &&
+		!relinkedPaths.has(document.source.path) &&
+		!new URLSearchParams(location.search).has('originals-found')
 	);
 }
 

@@ -56,7 +56,7 @@ export function answerText(answer: ProjectAnswer, m: Messages, model: string): s
 			.filter((q) => q.passage === p.number)
 			.map((q) => `“${q.quote}”`);
 		lines.push(
-			`[${p.number}] ${p.title}, ${hitPlace(p.passage.hit, m)}: ${[...new Set(quotes)].join(' … ')}`
+			`[${p.number}] ${p.title}, ${hitPlace(p.passage.hit, m)}${m.common.colon} ${[...new Set(quotes)].join(' … ')}`
 		);
 	}
 	lines.push('', t.copyNote);

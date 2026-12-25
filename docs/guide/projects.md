@@ -18,7 +18,7 @@ to share it.
 
 ## Documents and collections
 
-![A new project with no documents yet: Add files, Add a folder and Add an existing job](images/en/empty-project.png)
+![A new project with no documents yet: the button Add files, the menu Add, and what each is for](images/en/empty-project.png)
 *A new project starts by asking for its documents; the other sections fill themselves.*
 
 ### Put documents in

@@ -10,6 +10,7 @@ import type { Proposal } from '../bindings/Proposal.js';
 import type { ProposalMember } from '../bindings/ProposalMember.js';
 import type { ProposalsView } from '../bindings/ProposalsView.js';
 import { folded } from '../search.js';
+import { BULLETIN_TITLE, say } from './mockNames.js';
 
 interface MockEntry {
 	id: string;
@@ -74,14 +75,20 @@ const answered: [string, string[], string, string, string][] = [
 		'people',
 		['Moussa Traoré', 'Traore Moussa'],
 		'Moussa Traoré',
-		'One name in two orders, the accent dropped in one; both letters are from Bamako.',
+		say(
+			'One name in two orders, the accent dropped in one; both letters are from Bamako.',
+			'Un même nom dans deux ordres, sans l’accent dans l’un ; les deux lettres viennent de Bamako.'
+		),
 		'certain'
 	],
 	[
 		'people',
 		['El Hadj Oumar Tall', 'Oumar Tall'],
 		'El Hadj Oumar Tall',
-		'The same name with and without the title, in documents of the same years.',
+		say(
+			'The same name with and without the title, in documents of the same years.',
+			'Le même nom avec et sans le titre, dans des documents des mêmes années.'
+		),
 		'likely'
 	],
 	[
@@ -278,7 +285,7 @@ export function dictionaryCommand(cmd: string, a: Record<string, unknown>): unkn
 		case 'dictionary_evidence':
 			return (a.forms as string[]).map((form, i): Evidence => ({
 				document_id: '00000000-0000-0000-0000-0000000000d1',
-				document: 'Bulletin, May 1957',
+				document: BULLETIN_TITLE,
 				job_id: '00000000-0000-0000-0000-0000000000j3',
 				job_name: 'Bulletin, people and places',
 				source_id: '00000000-0000-0000-0000-0000000000s1',

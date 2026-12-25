@@ -381,6 +381,7 @@ parameters open a given state:
 | `theme=light` or `dark` | Forces the theme |
 | `open=<word>` | Opens the readings of the highlighted words with that text in the review |
 | `compare` | Opens the review with another set-up's text in the compare pane |
+| `names=fr` | The sample project, its documents and its jobs have French names, for the French guide's pictures |
 
 If the preview shows a stale model catalogue after `crates/catalog/catalog.json` changes,
 restart the dev server.
@@ -448,10 +449,13 @@ each page's title, description and other language, both languages alike, nothing
 host. From the root, `npm run test:site` opens the built pages in Chromium: axe in both themes, a
 phone 320 pixels wide, and each part a visitor can use.
 
-The app's screens on the site's own pages are taken from the preview with sample data, in both
-languages and both themes. `npm run screenshots:site`, from the root, takes them again
-(`site/src/assets/app/`), or those of one scene with `-- --scene new-job`; the guide's own
-pictures are the store's and those of `docs/guide/images/`.
+Some pictures of the app are taken from the preview with sample data, in both languages:
+`npm run screenshots:site`, from the root, takes them all again. They are the ones on the site's
+own pages, in both themes (`site/src/assets/app/`), eight of the guide's (`docs/guide/images/`)
+and the Windows store's *New job*, which the guide shows too. `-- --scene guide` takes one kind,
+`-- --scene guide/map` one picture. Taken again, a picture is the same but for a few faint pixels
+unless the interface changed; a change that shows in them is followed by this command, in the same
+pull request. The guide's other pictures are the stores' and those captured by hand in the app.
 
 `.github/workflows/site.yml` publishes `main`. It needs **Settings → Pages → Source: GitHub
 Actions** in the repository, where the domain is set too.

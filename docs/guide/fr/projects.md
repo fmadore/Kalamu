@@ -18,7 +18,7 @@ partager.
 
 ## Documents et collections
 
-![Un nouveau projet encore sans documents : Ajouter des fichiers, Ajouter un dossier et Ajouter un traitement existant](../images/fr/empty-project.png)
+![Un nouveau projet encore sans documents : le bouton Ajouter des fichiers, le menu Ajouter, et à quoi sert chacun](../images/fr/empty-project.png)
 *Un nouveau projet commence par demander ses documents : les autres sections se remplissent seules.*
 
 ### Y mettre des documents

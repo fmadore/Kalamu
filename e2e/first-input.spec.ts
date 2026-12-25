@@ -32,7 +32,7 @@ test('the destination follows the selected model even with other offline models 
 	const summary = main.getByRole('complementary');
 	await expect(summary).toContainText('2 files');
 	await expect(summary).toContainText('Google Gemini');
-	await expect(summary).toContainText('$0.42');
+	await expect(summary).toContainText('$0.051');
 	const models = main.getByRole('region', { name: /^Which model should do the work/ });
 	await models.getByRole('button', { name: 'Provider', exact: true }).click();
 	await models
@@ -50,14 +50,14 @@ test('opening Speed and batching leaves the pace unchanged until Cheaper is chos
 	await main.getByRole('button', { name: 'Add files', exact: true }).click();
 	const summary = main.getByRole('complementary');
 	const cheaper = main.getByRole('radio', { name: /^Cheaper/ });
-	await expect(summary).toContainText('$0.42');
+	await expect(summary).toContainText('$0.051');
 	await expect(cheaper).toBeHidden();
 	await main.getByText('Speed and batching', { exact: true }).click();
 	await expect(cheaper).not.toBeChecked();
-	await expect(summary).toContainText('$0.42');
+	await expect(summary).toContainText('$0.051');
 	await cheaper.check();
 	await expect(summary).toContainText('Cheaper (batch)');
-	await expect(summary).toContainText('$0.21');
+	await expect(summary).toContainText('$0.026');
 });
 
 test('with no key or installed model, New job says so and what the job still waits for', async ({
