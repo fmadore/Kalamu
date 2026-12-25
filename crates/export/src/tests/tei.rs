@@ -70,7 +70,7 @@ fn an_interview_matches_its_golden_file() {
 }
 
 /// Two lines the engine placed word by word, on an image of its own size.
-fn placed(dir: &tempfile::TempDir) -> ExportDocument {
+pub(super) fn placed(dir: &tempfile::TempDir) -> ExportDocument {
     let path = dir.path().join("scan é.png");
     image::GrayImage::new(1000, 2000)
         .save(&path)

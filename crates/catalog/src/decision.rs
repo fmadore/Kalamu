@@ -143,6 +143,7 @@ impl From<DecisionEntry> for DecisionModel {
             two_letter_codes: false,
             language_codes: Vec::new(),
             layout: false,
+            page_blocks: false,
             vocabulary: false,
             translates: false,
             costly: false,

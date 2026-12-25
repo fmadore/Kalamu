@@ -77,7 +77,7 @@ async fn a_whole_answer_is_its_content_without_the_thinking() {
     let stop = StopSignal::default();
     let stream = fixture("ollama_stream_page.ndjson");
     // Cut every 7 bytes: lines and characters arrive in pieces.
-    let Ended::Done { content, last } =
+    let Ended::Done { content, last, .. } =
         read_all(&mut Script::chunks(&stream, 7, &stop), &stop).await
     else {
         panic!("not done");
@@ -93,7 +93,7 @@ async fn a_whole_answer_is_its_content_without_the_thinking() {
 async fn an_answer_cut_at_its_length_is_marked_cut_off() {
     let stop = StopSignal::default();
     let stream = fixture("ollama_stream_length.ndjson");
-    let Ended::Done { content, last } =
+    let Ended::Done { content, last, .. } =
         read_all(&mut Script::chunks(&stream, 64, &stop), &stop).await
     else {
         panic!("not done");

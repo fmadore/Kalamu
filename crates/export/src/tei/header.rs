@@ -29,7 +29,7 @@ pub(super) fn header(x: &mut String, doc: &ExportDocument, speakers: &[String], 
 </respStmt>\n      </titleStmt>\n      <publicationStmt>\n        <p>Unpublished file \
 written by {} {}.</p>\n      </publicationStmt>\n      <sourceDesc>\n",
         esc_content(title),
-        esc_content(&format!("{} {}", p.provider.as_str(), p.model)),
+        esc_content(&format!("{} {}", p.read_by(), p.model)),
         esc_content(&p.generator.name),
         esc_content(&p.generator.version),
     );

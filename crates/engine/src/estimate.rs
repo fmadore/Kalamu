@@ -383,6 +383,16 @@ impl Engine {
                 (Task::QuickDecision, Some(questions)) => {
                     serde_json::to_string(questions).map_or(PROMPT_CHARS, |q| q.len())
                 }
+                // A model read in blocks is sent the prompt it was trained with, a long one.
+                _ if crate::setup::reads_in_blocks(
+                    &catalog,
+                    request.task,
+                    &setup.provider,
+                    &setup.model,
+                ) =>
+                {
+                    kalamu_core::page_blocks::SYSTEM_PROMPT.len()
+                }
                 _ => preset
                     .as_ref()
                     .map_or(PROMPT_CHARS, |p| p.instructions.len()),

@@ -180,7 +180,8 @@ impl Engine {
     /// Whether a set-up's results say where their text sits, as a searchable PDF, ALTO and PAGE
     /// XML need: in a comparison they are chosen for the set-ups whose model does, and skipped
     /// for the others, which [`Engine::unplaced`] names. A correction derived from a placed
-    /// extraction keeps its frozen positions (#262).
+    /// extraction keeps its frozen positions (#262). Pages read in blocks have their places
+    /// whatever a later trial of their model showed, and pages it read before have none.
     pub(super) fn has_layout(&self, job: &Job, setup_id: SetupId, source: &SourceFile) -> bool {
         if job.task == Task::TextCorrection {
             return source.derived_from.as_ref().is_some_and(|d| d.placed);
@@ -189,8 +190,12 @@ impl Engine {
         job.setups
             .iter()
             .find(|s| s.id == setup_id)
-            .and_then(|s| catalog.model(&s.provider, &s.model))
-            .is_none_or(|m| m.layout)
+            .is_none_or(|s| {
+                s.options.page_blocks
+                    || catalog
+                        .model(&s.provider, &s.model)
+                        .is_none_or(|m| m.layout && !m.page_blocks)
+            })
     }
 
     /// The plain-text results a finished job wrote, for summarising them in a new job.

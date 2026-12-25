@@ -16,6 +16,7 @@ use super::*;
 mod cited;
 mod decisions;
 mod labels;
+mod own_server;
 mod page_xml;
 mod qdpx;
 mod records;

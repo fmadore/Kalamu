@@ -900,7 +900,7 @@ together, so that a researcher knows what is sent and what comes back:
 
 - **Extract text**: a PDF or images split one piece per page (double pages in two first), each
   page read by the model, joined into one text per file with its page numbers. When a chosen
-  model reports where text sits on the page (Tesseract, Mistral OCR, LightOnOCR-3), its pages are drawn with their
+  model reports where text sits on the page (Tesseract, Mistral OCR, LightOnOCR-3, Soma-1X Lite), its pages are drawn with their
   blocks boxed and a second result follows, joined by a plus rather than an arrow: ALTO XML with
   each word in its place, and the original PDF with an invisible text layer, for PDF files
   only. With models that return text only (the language models), a note under the reading says
@@ -1795,11 +1795,11 @@ is remembered per task. Details are in [formats.md](formats.md).
 
 | Task | Formats |
 | --- | --- |
-| **Text extraction** | `.txt`, `.md`, `.docx`, `.json`, `.xlsx`, `.csv`; a searchable PDF (invisible text layer over the original, from PDF sources) and ALTO XML (each block, line and word with its place) only from models that report where text sits on the page: Tesseract, word by word, and Mistral OCR and LightOnOCR-3, by block (in ALTO their lines and words are then estimated); a corrected page keeps its words' places; PAGE XML (one file per page, the same places) from the same models; TEI XML |
+| **Text extraction** | `.txt`, `.md`, `.docx`, `.json`, `.xlsx`, `.csv`; a searchable PDF (invisible text layer over the original, from PDF sources) and ALTO XML (each block, line and word with its place) only from models that report where text sits on the page: Tesseract, word by word, and Mistral OCR, LightOnOCR-3 and Soma-1X Lite (on a server of the researcher's own too), by block (in ALTO their lines and words are then estimated); a corrected page keeps its words' places; PAGE XML (one file per page, the same places) from the same models; TEI XML |
 | **Transcription** | `.txt`, `.md`, `.docx`, `.json` (segments with speakers and timestamps), `.srt`, `.vtt`, `.xlsx`, `.csv`, TEI XML |
 | **Analysis** | `.txt`, `.md`, `.docx`, `.json` (answers by field, with reasons), `.xlsx` and `.csv` (one row per document, one column per field; for records one row per entry); later a column added to an existing `.xlsx` |
 | **Detailed table of contents** | `.md` and `.docx` (a heading per entry), `.xlsx` and `.csv` (one row per entry, a column per field), `.txt`, `.json`; its items' pages as one PDF each, with a list of them as `.xlsx`, `.csv` and `.json` |
-| **Correction** | As text extraction; ALTO XML, PAGE XML and searchable PDF are offered when correcting a placed extraction (frozen with text positions from Tesseract, LightOnOCR-3 or Mistral OCR), laying the corrected text back onto the frozen boxes ([#262](https://github.com/fmadore/Kalamu/issues/262)) |
+| **Correction** | As text extraction; ALTO XML, PAGE XML and searchable PDF are offered when correcting a placed extraction (frozen with text positions from Tesseract, LightOnOCR-3, Soma-1X Lite or Mistral OCR), laying the corrected text back onto the frozen boxes ([#262](https://github.com/fmadore/Kalamu/issues/262)) |
 | **Translation** | As a correction, and SRT and WebVTT for a transcript translated with its times |
 
 **TEI, made by rule.** The `.tei.xml` of a text is TEI P5 written from what Kalamu holds: pages,
@@ -2095,7 +2095,7 @@ workflows and every dialog, under its name, usable at once without a restart.
   search by meaning alone: its trial is one short text, which must come back as a vector of the
   length the server says, finite and not all zeros
   ([decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-servers-embedding-models-for-the-search-by-meaning-10-december-2026)).
-- **Each model chosen is tried before it is offered**, with three small requests that carry
+- **Each model chosen is tried before it is offered**, with a few small requests that carry
   Kalamu's own material only: a one-line question, which any answer passes; a small picture
   bundled with Kalamu that holds a number, which the answer must contain; and a form of two
   fields about one sentence, which must come back filled with the right values. A model is
@@ -2105,10 +2105,17 @@ workflows and every dialog, under its name, usable at once without a restart.
   is not added. Where Ollama says a model reads no pictures, the picture is not sent and the
   answer is no; where it says the model reads them, a model that answers nothing to the
   question is still shown the picture, and if it reads it is offered for reading pages only.
-  The researcher cannot tick an ability: trying again, after a model was updated
-  on the server, repeats the trial. The model's catalogue entry is written from its trial, so
-  New job, workflows and every dialog obey it through the rules every model obeys, and a saved
-  pipeline or workflow that asks it for anything else is refused before anything is sent.
+- **A model that says where its text sits is known by its trial too.** One that looked at the
+  picture and did not fill the form exactly as asked is shown a small bundled page, with the prompt
+  Soma-1X Lite was trained with. When it gives the page's blocks in their places, it is asked for
+  every page that way, takes no prompt of the researcher's, and its text extractions can be written
+  as ALTO, PAGE XML and a searchable PDF, as the Soma Kalamu downloads. Its name is never read. A job
+  keeps the way it was read when its model is tried again
+  ([decision](decisions/2026-12-25-soma-on-a-server-of-ones-own.md)).
+- **What a model does is never declared.** The researcher cannot tick an ability: trying again,
+  after a model was updated on the server, repeats the trial. The model's catalogue entry is written
+  from its trial, so New job, workflows and every dialog obey it through the rules every model obeys,
+  and a saved pipeline or workflow that asks it for anything else is refused before anything is sent.
 - **Never a reading in part.** Ollama is spoken at its own address (`/api/chat`), never its
   OpenAI-style one, which cannot refuse a cut: every request names the context the model is run
   with (`num_ctx`) and its longest answer, with `truncate: false` and `shift: false`, so a page

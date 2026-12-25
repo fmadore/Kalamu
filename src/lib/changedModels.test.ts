@@ -173,4 +173,18 @@ describe('a trial’s reasons', () => {
 		]);
 		expect(trialReasons(en, {})).toEqual([]);
 	});
+
+	it('say what a model made for reading pages did not do', () => {
+		expect(
+			trialReasons(en, {
+				reasons: [
+					{ code: 'text_failed', words: 'no text' },
+					{ code: 'page_failed', words: 'the connection was lost' }
+				]
+			})
+		).toEqual([
+			'It did not answer the text question (no text), but it reads pages.',
+			'It could not read the trial’s page block by block, to say where its text sits: the connection was lost'
+		]);
+	});
 });

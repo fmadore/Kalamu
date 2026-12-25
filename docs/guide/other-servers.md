@@ -360,22 +360,25 @@ saves it: see [Your own servers](command-line-settings.md#your-own-servers-serve
 
 ## The trial, and what it decides
 
-Before a model is offered anywhere, Kalamu tries it with three small requests of its own: a
+Before a model is offered anywhere, Kalamu tries it with a few small requests of its own: a
 one-line question; a small picture, bundled with Kalamu, that holds a number; and a short form
-of two fields to fill about one sentence. **None of your files is sent.**
+of two fields to fill about one sentence. A model that looks at the picture but does not fill the
+form just as asked may be made for pages alone, so Kalamu also shows it a small page, bundled too.
+**None of your files is sent.**
 
-Each model then shows two lines, each **Yes** or **No**:
+Each model then shows two lines, each **Yes** or **No**, and one more between them when it earns it:
 
 | Line | Yes means |
 | --- | --- |
 | **Reads pages** | it read the number in the picture: offered for text extraction. |
+| **Says where its text sits** | it read the small page block by block, each in its place: its pages can also be saved as ALTO XML, PAGE XML and a searchable PDF ([Soma on a server of your own](#soma-on-a-server-of-your-own)). |
 | **Fills an analysis's form** | it filled the form correctly: offered for analyses, corrections and translations. |
 
 With both, it is offered for tables of contents too. A model that did neither is not added.
 
 Some models are made only to read pages, and answer nothing to an ordinary question. When the
-server says such a model reads images, Kalamu shows it the picture even though it said nothing
-to the question: if it reads the number, it is offered for text extraction only, and the form,
+server says such a model reads images, Kalamu shows it the picture and the page even though it said
+nothing to the question: if it reads either, it is offered for text extraction only, and the form,
 being text, is not tried.
 
 The trial asks with a small context, 4,096 tokens, whatever **Reads up to** is, so that a
@@ -409,8 +412,8 @@ just as confident doing it.
   that changed (see [A model changed on the server](#a-model-changed-on-the-server) below).
 - A model **Try again** finds doing neither is taken off the list, and Kalamu says so under the
   server: *gemma3:12b was taken off this server’s list after trying it again. What the trial
-  found:*, then the trial's two lines and why.
-- Under the two lines, the trial says why a model was not found to do something, in sentences
+  found:*, then the trial's lines and why.
+- Under the lines, the trial says why a model was not found to do something, in sentences
   such as *Its server says this model reads no pictures.* or *It did not fill the form right; it
   answered:* followed by its answer.
 - **A speech model on an OpenAI-style server** is tried with a half-second generated audio clip
@@ -448,6 +451,24 @@ Ollama has no transcription endpoint, so for local transcription without a serve
 Cohere Transcribe 2 or GigaAM under [Offline models](offline.md). A decision model that passed its trial
 is offered under **Quick decision**, beside Google's
 ([Quick decision](quick-decision.md#on-a-server-of-your-own)).
+
+### Soma on a server of your own
+
+[Soma-1X Lite](offline.md), trained for ten languages of Africa, gives the place of each block of text
+on the page. Kalamu runs it on your computer by itself; where yours is too slow for it, run it on a
+rented machine or your university's, and add that server like any other. The trial knows Soma by what
+it does, not by its name: **Says where its text sits** shows **Yes**. A model trained from Soma to
+answer the same way is treated the same.
+
+- Kalamu asks it for each page in the words Soma was trained with. In New job it *takes no prompt*,
+  and it is offered for text extraction only.
+- **ALTO XML**, **PAGE XML** and **Searchable PDF** can be ticked, as for the Soma that Kalamu
+  downloads. The blocks are placed; the lines and words inside them are estimated.
+- For full pages of small print, such as a dictionary's, set **Reads up to** to 12,288 tokens or
+  more, **Longest answer** to 6,144 and **Largest side of a picture** to 1,792: what Kalamu uses for
+  the Soma it downloads.
+- A server added before version 2.3.0 has to try its model again: choose **Try again** beside it.
+  Jobs already finished keep their text without its place. A new job reads the pages again.
 
 ### For the search by meaning
 

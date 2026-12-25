@@ -123,6 +123,7 @@ fn own_model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
     OwnModel {
         id: id.into(),
         reads_pages,
+        places_text: false,
         fills_forms,
         transcribes_audio: false,
         context: 16_384,

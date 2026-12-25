@@ -28,7 +28,8 @@ use kalamu_core::{
 use kalamu_providers::client;
 use kalamu_providers::own::{
     AddressError, Dialect, DiscoverError, ModelConfig, OwnServer, Patience, ServerConfig,
-    TRIAL_CONTEXT, checked_address, discover, host_of, on_this_computer, providers, try_model,
+    TRIAL_CONTEXT, TrialResult, checked_address, discover, host_of, on_this_computer, providers,
+    try_model,
 };
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -1853,8 +1854,25 @@ fn says(content: &str) -> ResponseTemplate {
     lines(format!("{line}\n{last}\n"))
 }
 
+/// The trial's page, asked for in blocks with the prompt such a model was trained with.
+fn sends_page(request: &Request) -> bool {
+    String::from_utf8_lossy(&request.body).contains(kalamu_core::page_blocks::INSTRUCTION)
+}
+
+/// What Soma-1X Lite and the model it was trained from answered to the trial's page.
+const PAGE_PLACED: &str = include_str!("../src/own/trial-page-soma.txt");
+const PAGE_MADE_UP: &str = include_str!("../src/own/trial-page-parent.txt");
+
 async fn trial_server(picture: &str, form: &str) -> MockServer {
     let mock = server_here().await;
+    // Asked before the picture's own answer, which it would otherwise be given.
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .and(sends_page)
+        .respond_with(says("I see a letter."))
+        .with_priority(2)
+        .mount(&mock)
+        .await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(sends_picture)
@@ -1893,6 +1911,7 @@ async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
     assert!(result.reads_pages && result.fills_forms, "{result:?}");
     assert_eq!(result.note, None);
     assert!(result.reasons.is_empty());
+    assert_eq!(result.places_text, None, "not shown the page");
     // The three requests of the trial; then `/api/ps`, which sends no body (#375).
     let sent: Vec<Value> = bodies(&mock)
         .await
@@ -1989,6 +2008,191 @@ async fn a_model_that_does_not_answer_stops_the_trial_with_the_server_s_words() 
     assert!(why.words.contains("more system memory"), "{why:?}");
     assert_eq!(why.code, "provider.invalid_request");
     assert!(!result.reads_pages && !result.fills_forms);
+}
+
+async fn try_ollama(mock: &MockServer, vision: Option<bool>) -> TrialResult {
+    try_model(
+        &client(),
+        &config(&mock.uri(), Dialect::Ollama),
+        MODEL,
+        vision,
+        None,
+        None,
+        None,
+    )
+    .await
+}
+
+/// The page's answer of a model made for reading pages alone, over the trial server's own.
+async fn page_answered(mock: &MockServer, answer: &str) {
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .and(sends_page)
+        .respond_with(says(answer))
+        .with_priority(1)
+        .mount(mock)
+        .await;
+}
+
+/// Soma-1X Lite on a server of the researcher's own (#84): it fills no form, or fills one with a
+/// sentence where a year was asked, and says where each block of the page stands.
+#[tokio::test]
+async fn a_model_made_for_reading_pages_in_blocks_is_known_by_where_it_places_them() {
+    for form in [
+        r#"{"city":"Bamako","year":"Some year in the 1950s"}"#,
+        r#"{"city":"Bamako","year":"They were in Bamako in 1957. It reached Dakar a week later."}"#,
+    ] {
+        let mock = trial_server("KALAMU\n4729", form).await;
+        page_answered(&mock, PAGE_PLACED).await;
+        let result = try_ollama(&mock, None).await;
+        assert_eq!(result.answers, Ok(()));
+        assert_eq!(result.places_text, Some(true), "{result:?}");
+        assert!(result.reads_pages && !result.fills_forms, "{result:?}");
+        let codes: Vec<&str> = result.reasons.iter().map(|r| r.code.as_str()).collect();
+        assert_eq!(codes, ["form_wrong"]);
+        // The page as every page of the model will be asked for: its own prompt, at the
+        // temperature its authors read at, within the trial's context.
+        let sent = bodies(&mock).await;
+        let page: Vec<&Value> = sent
+            .iter()
+            .filter(|b| b.to_string().contains("Parse the page"))
+            .collect();
+        assert_eq!(page.len(), 1);
+        assert_eq!(
+            page[0]["messages"][0]["content"],
+            json!(kalamu_core::page_blocks::SYSTEM_PROMPT)
+        );
+        assert_eq!(page[0]["options"]["temperature"], json!(0.0));
+        assert_eq!(page[0]["options"]["num_ctx"], json!(TRIAL_CONTEXT));
+    }
+}
+
+/// A general model that writes words around the right ones still fills forms, whatever it makes
+/// of the page; one that places the blocks it copied from the prompt anywhere places nothing.
+#[tokio::test]
+async fn a_model_that_makes_the_places_up_keeps_what_it_did() {
+    let loosely = r#"{"city":"Bamako","year":"Well, the year was 1957."}"#;
+    let mock = trial_server("4729", loosely).await;
+    page_answered(&mock, PAGE_MADE_UP).await;
+    let result = try_ollama(&mock, Some(true)).await;
+    assert!(result.reads_pages && result.fills_forms, "{result:?}");
+    assert_eq!(result.places_text, Some(false));
+    assert!(result.reasons.is_empty(), "{result:?}");
+
+    let mock = trial_server("4729", r#"{"city":"Dakar","year":""}"#).await;
+    let result = try_ollama(&mock, Some(true)).await;
+    assert!(result.reads_pages && !result.fills_forms, "{result:?}");
+    assert_eq!(result.places_text, Some(false));
+}
+
+/// A page it places counts as read, whatever it made of the picture's number.
+#[tokio::test]
+async fn a_page_read_in_its_blocks_makes_up_for_the_picture() {
+    let mock = trial_server("KALAMU", r#"{"city":"Dakar","year":""}"#).await;
+    page_answered(&mock, PAGE_PLACED).await;
+    let result = try_ollama(&mock, Some(true)).await;
+    assert!(result.reads_pages, "{result:?}");
+    assert_eq!(result.places_text, Some(true));
+    let codes: Vec<&str> = result.reasons.iter().map(|r| r.code.as_str()).collect();
+    assert_eq!(codes, ["form_wrong"]);
+}
+
+/// A server that refuses pictures is not sent a page too.
+#[tokio::test]
+async fn a_page_is_not_sent_where_the_picture_was_refused() {
+    let mock = trial_server("4729", r#"{"city":"Dakar","year":""}"#).await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .and(sends_picture)
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "error": "this model does not support image input"
+        })))
+        .with_priority(1)
+        .mount(&mock)
+        .await;
+    let result = try_ollama(&mock, None).await;
+    assert!(!result.reads_pages && !result.fills_forms, "{result:?}");
+    assert_eq!(result.places_text, None);
+    let pictures = bodies(&mock)
+        .await
+        .iter()
+        .filter(|b| b.to_string().contains("\"images\""))
+        .count();
+    assert_eq!(pictures, 1, "the bundled picture alone");
+}
+
+/// llama.cpp's server and vLLM start such a model thinking unless told otherwise, and give all it
+/// writes as its thinking, the answer empty (measured on Soma-1X Lite, 25 December 2026). The
+/// server says nothing of pictures; the empty answer is why the model is shown one.
+#[tokio::test]
+async fn a_model_whose_every_word_is_taken_for_thinking_is_still_known() {
+    let mock = MockServer::start().await;
+    let thought = |words: &str| {
+        ok(json!({
+            "model": MODEL,
+            "choices": [{ "index": 0, "finish_reason": "stop", "message": {
+                "role": "assistant", "content": "", "reasoning_content": words } }],
+            "usage": { "prompt_tokens": 1_712, "completion_tokens": 179 },
+        }))
+    };
+    Mock::given(method("POST"))
+        .and(path("/v1/chat/completions"))
+        .and(sends_page)
+        .respond_with(thought(PAGE_PLACED))
+        .with_priority(1)
+        .mount(&mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/v1/chat/completions"))
+        .respond_with(thought("Kalamu"))
+        .mount(&mock)
+        .await;
+    let address = format!("{}/v1", mock.uri());
+    let result = try_model(
+        &client(),
+        &config(&address, Dialect::OpenAi),
+        MODEL,
+        None,
+        None,
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(result.answers, Ok(()), "{result:?}");
+    assert!(result.reads_pages && !result.fills_forms, "{result:?}");
+    assert_eq!(result.places_text, Some(true));
+    let codes: Vec<&str> = result.reasons.iter().map(|r| r.code.as_str()).collect();
+    assert_eq!(codes, ["text_failed"]);
+
+    // Its pages are then read from there too, each block where it stands.
+    let options = SetupOptions {
+        page_blocks: true,
+        temperature: Some(kalamu_core::page_blocks::TEMPERATURE),
+        ..SetupOptions::default()
+    };
+    let (input, stop) = (page(), StopSignal::default());
+    let read = server(&address, Dialect::OpenAi)
+        .process(
+            &no_key(),
+            ProcessRequest {
+                prompt: kalamu_core::page_blocks::SYSTEM_PROMPT,
+                user_prompt: kalamu_core::page_blocks::INSTRUCTION,
+                options: &options,
+                ..request(Task::TextExtraction, &input, &stop)
+            },
+        )
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        read.text
+            .starts_with("KALAMU 4729\n\nThe letter was written")
+    );
+    assert!(!read.text.contains("<block"), "{}", read.text);
+    assert_eq!(read.regions.len(), 4);
+    assert_eq!(read.regions[0].text, "KALAMU 4729");
+    assert!((read.regions[0].x - 0.303).abs() < 1e-6);
+    let sent = bodies(&mock).await;
+    assert_eq!(sent.last().map(|b| &b["temperature"]), Some(&json!(0.0)));
 }
 
 /// The shell runs a discovery and a trial each on a task of its own, which a trial's

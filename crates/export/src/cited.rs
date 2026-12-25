@@ -110,7 +110,10 @@ fn entry(own: &[Field], answers: &[FieldAnswer], evidence: &[Evidence]) -> Strin
 pub(crate) fn markdown(doc: &ExportDocument, fields: &[Field]) -> String {
     let mut out = format!(
         "# {}\n\n*{} · {} · prompt: {}*\n",
-        doc.source.file_name, doc.setup.provider, doc.setup.model, doc.setup.prompt.preset_name
+        doc.source.file_name,
+        doc.provenance.read_by(),
+        doc.setup.model,
+        doc.setup.prompt.preset_name
     );
     for part in &doc.parts {
         if let Some(reason) = &part.failed {

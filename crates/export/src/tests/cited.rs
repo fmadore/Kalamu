@@ -148,7 +148,7 @@ fn answers(schema: &AnalysisSchema) -> (Vec<FieldAnswer>, Vec<FieldAnswer>) {
     (model, corrected)
 }
 
-fn cited_interview() -> ExportDocument {
+pub(super) fn cited_interview() -> ExportDocument {
     let schema = schema();
     let (model, corrected) = answers(&schema);
     let mut source = source("entretien-awa.txt", InputKind::Text);

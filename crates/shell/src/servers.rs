@@ -232,8 +232,9 @@ pub enum Tried {
 }
 
 /// Tries `model` on the server `config` says, as Settings' *Try and add* does: an answer at
-/// all, the bundled picture read, the form filled, and for a model its server says decides, a
-/// quick decision of known answers; an embedding model, one vector (#373). Tried at the trial's
+/// all, the bundled picture read, the form filled, else the bundled page read in blocks, and for
+/// a model its server says decides, a quick decision of known answers; an embedding model, one
+/// vector (#373). Tried at the trial's
 /// own context, whatever *Reads up to* will be. May take minutes while the server loads the
 /// model: each shell decides how it is stopped.
 pub async fn run_trial(
@@ -329,6 +330,7 @@ pub fn trial_outcome(
         Err(failed) => (Some(failed.code), Some(failed.words)),
     };
     let reads_pages = answered && result.reads_pages;
+    let places_text = result.places_text.filter(|_| answered);
     let fills_forms = answered && result.fills_forms;
     let transcribes_audio = answered && result.transcribes_audio;
     if answered || decides {
@@ -337,6 +339,7 @@ pub fn trial_outcome(
             &model.id,
             OwnTrial {
                 reads_pages,
+                places_text: places_text == Some(true),
                 fills_forms,
                 transcribes_audio,
                 embeds: None,
@@ -352,6 +355,7 @@ pub fn trial_outcome(
     ModelTrial {
         load: result.load,
         reads_pages,
+        places_text,
         fills_forms,
         transcribes_audio,
         embeds: None,
@@ -380,6 +384,7 @@ fn embedding_outcome(
                 &model.id,
                 OwnTrial {
                     reads_pages: false,
+                    places_text: false,
                     fills_forms: false,
                     transcribes_audio: false,
                     embeds: Some(length),
@@ -399,6 +404,7 @@ fn embedding_outcome(
     ModelTrial {
         load: None,
         reads_pages: false,
+        places_text: None,
         fills_forms: false,
         transcribes_audio: false,
         embeds,

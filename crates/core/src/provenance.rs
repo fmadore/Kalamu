@@ -161,6 +161,19 @@ pub struct Provenance {
     pub reference: Vec<ProvenanceReference>,
 }
 
+impl Provenance {
+    /// What read it, as a file written for a person or a library names it before the model: the
+    /// provider, or, for a server of the researcher's own, the name they gave it, since its id
+    /// says nothing outside this Kalamu. A server removed since keeps the name it had when it
+    /// read the pages.
+    pub fn read_by(&self) -> &str {
+        self.server
+            .as_ref()
+            .or_else(|| self.read_on.iter().find_map(|on| on.server.as_ref()))
+            .map_or(self.provider.as_str(), |server| server.name.as_str())
+    }
+}
+
 /// The reference a comparison's scores are measured against (#361), as it was frozen.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]

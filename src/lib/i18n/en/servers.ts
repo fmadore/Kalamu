@@ -120,6 +120,9 @@ export const servers = {
 	no: 'No',
 	readsPagesYes: 'offered for text extraction',
 	readsPagesNo: 'not offered for text extraction',
+	/** Between the two, for a model shown to say where each block of a page sits (#84). */
+	placesText: 'Says where its text sits',
+	placesTextYes: 'its pages can also be saved as ALTO XML, PAGE XML and a searchable PDF',
 	fillsFormsYes: 'offered for analyses, corrections and translations',
 	fillsFormsNo: 'not offered for analyses, corrections and translations',
 	both: 'With both, it is offered for tables of contents too.',
@@ -195,7 +198,9 @@ export const servers = {
 		form_wrong: (words: string) => `It did not fill the form right; it answered: “${words}”`,
 		form_failed: (words: string) => `It could not fill the form: ${words}`,
 		text_failed: (words: string) =>
-			`It did not answer the text question (${words}), but read the picture.`,
+			`It did not answer the text question (${words}), but it reads pages.`,
+		page_failed: (words: string) =>
+			`It could not read the trial’s page block by block, to say where its text sits: ${words}`,
 		decision_failed: (words: string) => `It did not answer the quick decision: ${words}`,
 		decision_wrong: (words: string) =>
 			`It did not answer the quick decision’s questions as expected; it answered: “${words}”`,

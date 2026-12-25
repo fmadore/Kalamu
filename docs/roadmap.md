@@ -19,9 +19,10 @@ the whole Zotero reference kept, a register's entries joined over the page, a gl
 translation, TEI by rule ([decision](decisions/2026-12-23-finishing-shipped-features.md)); words
 in context, a draft's quotations checked and a project's timeline
 ([decision](decisions/2026-12-23-reading-a-corpus.md)); the languages of Central Asia, in print
-and in recordings ([decision](decisions/2026-12-23-central-asian-languages.md)); and the gravest
-of the faults an audit found before its tag
-([decision](decisions/2026-12-24-faults-an-audit-found.md)).
+and in recordings ([decision](decisions/2026-12-23-central-asian-languages.md)); Soma on a server of
+one's own, its text placed on the page
+([decision](decisions/2026-12-25-soma-on-a-server-of-ones-own.md)); and the gravest of the faults an
+audit found before its tag ([decision](decisions/2026-12-24-faults-an-audit-found.md)).
 
 What was tried by hand on real machines is in the test passes for
 [Windows](windows-test-pass.md#results) and the [Mac](mac-test-day.md#results), and what was run

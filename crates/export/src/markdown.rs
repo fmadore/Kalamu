@@ -19,7 +19,10 @@ impl Exporter for MarkdownExporter {
         }
         let mut out = format!(
             "# {}\n\n*{} · {} · prompt: {}*\n",
-            doc.source.file_name, doc.setup.provider, doc.setup.model, doc.setup.prompt.preset_name
+            doc.source.file_name,
+            doc.provenance.read_by(),
+            doc.setup.model,
+            doc.setup.prompt.preset_name
         );
         if doc.task == Task::Contents {
             out.push_str(&crate::contents::markdown(doc));

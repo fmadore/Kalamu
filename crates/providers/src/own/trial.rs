@@ -1,9 +1,11 @@
-//! A model tried before it is offered, with three small requests through the same bodies and
+//! A model tried before it is offered, with a few small requests through the same bodies and
 //! readings as real work: an answer at all; a picture bundled with Kalamu that holds a number,
-//! which the answer must contain; a form of two fields, which must come back filled. A model is
-//! then offered only for what it did. A model its server says reads pictures is shown the
-//! picture even when it answered nothing to the text question (a model made for reading pages
-//! may answer nothing else), and is then offered for reading pages only.
+//! which the answer must contain; a form of two fields, which must come back filled. One that
+//! reads pictures and fills no form may have been made for reading pages alone, and is shown a
+//! bundled page to read in blocks, each where it stands ([`super::page_trial`]). A model is then
+//! offered only for what it did. A model its server says reads pictures is shown the picture
+//! and the page even when it answered nothing to the text question (a model made for reading
+//! pages may answer nothing else), and is then offered for reading pages only.
 
 use kalamu_core::{
     AnalysisSchema, ApiKey, Field, FieldKind, LanguageChoice, ModelLoad, PieceRef, PreparedInput,
@@ -12,6 +14,7 @@ use kalamu_core::{
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
+use super::page_trial::blocks_placed;
 use super::{Dialect, ModelConfig, OwnServer, ServerConfig, TRIAL_CONTEXT};
 use crate::http::shortened;
 
@@ -21,7 +24,7 @@ const PICTURE: &[u8] = include_bytes!("trial.png");
 const NUMBER: &str = "4729";
 /// The longest answer each request of the trial asks for: room for a model that writes a few
 /// words before the answer, not for an essay.
-const ANSWER_TOKENS: u32 = 1_024;
+pub(super) const ANSWER_TOKENS: u32 = 1_024;
 /// The same for a model not told `think: false`, which may think and counts its reasoning
 /// against the longest answer: on the run by hand of 10 December 2026, `qwen3:4b` (which cannot
 /// stop thinking, so is sent no `think` and thinks by default) reasoned past 1,024 tokens over
@@ -36,8 +39,12 @@ const THINKING_ANSWER_TOKENS: u32 = 3_072;
 pub struct TrialResult {
     /// Whether it answered at all; why not, when it did not.
     pub answers: Result<(), TrialFailure>,
-    /// It read the number in the picture: offered for reading pages.
+    /// It read the number in the picture, or the page in its blocks: offered for reading pages.
     pub reads_pages: bool,
+    /// It read the page in blocks, each where it stands: asked so for every page, which can then
+    /// be written with its text's places. `None` when it was not shown the page.
+    #[serde(default)]
+    pub places_text: Option<bool>,
     /// It filled the form: offered for analyses, contents, corrections and translations.
     pub fills_forms: bool,
     /// It answered `/audio/transcriptions` with a `text` field: offered for audio transcription.
@@ -56,8 +63,8 @@ pub struct TrialResult {
 /// Why a model was not found to do what its trial asked, or did it only in part: `no_pictures`
 /// (its server says it reads none), `picture_misread` and `picture_failed` (the picture's
 /// number not read, or no answer), `form_wrong` and `form_failed` (the form not filled right,
-/// or no answer), `text_failed` (no answer to the text question, the picture read all the
-/// same).
+/// or no answer), `page_failed` (no answer to the page to read in blocks), `text_failed` (no
+/// answer to the text question, the picture or the page read all the same).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TrialReason {
     pub code: String,
@@ -84,8 +91,8 @@ pub struct TrialFailure {
 
 /// Tries `model` on `server`, every request with a context of [`TRIAL_CONTEXT`] whatever
 /// *Reads up to* will be. `vision` is what the server said of the model: where it says the
-/// model reads no pictures, the picture is not sent and the answer is no; where it says it
-/// does, a failed text question does not end the trial. `think` is sent with each request, as
+/// model reads no pictures, none is sent and the answer is no; where it says it does, a failed
+/// text question does not end the trial. `think` is sent with each request, as
 /// the model's requests will carry it ([`crate::own::FoundModel::think`]). Each request may take
 /// minutes, a model being loaded first; the caller shows progress.
 pub async fn try_model(
@@ -129,115 +136,202 @@ async fn tried(
     vision: Option<bool>,
     audio: Option<bool>,
 ) -> TrialResult {
-    if let Err(e) = trial.answers().await {
-        let failure = TrialFailure {
-            code: e.code().to_string(),
-            words: shortened(&e.to_string()),
+    let mut shown = Shown::default();
+    let Err(e) = trial.answers().await else {
+        let looked = if vision == Some(false) {
+            shown.missed(
+                "no_pictures",
+                &format!("{name} says this model reads no pictures."),
+                None,
+            );
+            false
+        } else {
+            shown.picture(trial).await
         };
-        // A model that says it reads pictures may answer nothing but a picture: it is shown one,
-        // and offered for reading pages only if it reads it. The form, a text, is not tried.
-        // Skip the second request when the failure is systemic (auth, unreachable, timeout, OOM,
-        // or the model is gone): sending a picture cannot succeed then either.
-        if vision == Some(true)
-            && worth_trying_picture(&e)
-            && let Ok(out) = trial.reads_picture().await
-            && out.text.contains(NUMBER)
-        {
-            return TrialResult {
-                answers: Ok(()),
-                reads_pages: true,
-                fills_forms: false,
-                transcribes_audio: false,
-                note: Some(format!(
-                    "It did not answer the text question ({}), but read the picture.",
-                    failure.words
-                )),
-                reasons: vec![TrialReason::new("text_failed", Some(failure.words))],
-                load: None,
-            };
+        let form = shown.form(trial).await;
+        // A model that fills forms takes the researcher's prompts, for its pages too. One that
+        // does not may have been made for pages alone.
+        if looked && form != Form::Right {
+            shown.page(trial, form).await;
         }
-        // Dedicated speech servers (`speaches`, `whisper.cpp` server, `vLLM` with Whisper) often
-        // list models on `/v1/models` with no metadata and reject `/v1/chat/completions` (404,
-        // 400, 405, 422). Probe `/audio/transcriptions` before giving up.
-        if trial.server.config.dialect == Dialect::OpenAi
-            && audio != Some(false)
-            && worth_trying_audio(&e)
-            && trial.transcribes_audio().await.is_ok()
-        {
-            return TrialResult {
-                answers: Ok(()),
-                reads_pages: false,
-                fills_forms: false,
-                transcribes_audio: true,
-                note: None,
-                reasons: Vec::new(),
-                load: None,
-            };
+        return shown.result(Ok(()));
+    };
+    let failure = TrialFailure {
+        code: e.code().to_string(),
+        words: shortened(&e.to_string()),
+    };
+    // A model that says it reads pictures may answer nothing but a picture: it is shown one,
+    // and offered for reading pages only if it reads it. The form, a text, is not tried.
+    // Skip the second request when the failure is systemic (auth, unreachable, timeout, OOM,
+    // or the model is gone): sending a picture cannot succeed then either.
+    if may_read_pages(vision, &e) {
+        if shown.picture(trial).await {
+            shown.page(trial, Form::Wrong).await;
         }
+        if shown.reads_pages {
+            shown.notes = vec![format!(
+                "It did not answer the text question ({}), but read a picture.",
+                failure.words
+            )];
+            shown
+                .reasons
+                .insert(0, TrialReason::new("text_failed", Some(failure.words)));
+            return shown.result(Ok(()));
+        }
+    }
+    // Dedicated speech servers (`speaches`, `whisper.cpp` server, `vLLM` with Whisper) often
+    // list models on `/v1/models` with no metadata and reject `/v1/chat/completions` (404,
+    // 400, 405, 422). Probe `/audio/transcriptions` before giving up.
+    if trial.server.config.dialect == Dialect::OpenAi
+        && audio != Some(false)
+        && worth_trying_audio(&e)
+        && trial.transcribes_audio().await.is_ok()
+    {
         return TrialResult {
-            answers: Err(failure),
-            reads_pages: false,
-            fills_forms: false,
-            transcribes_audio: false,
-            note: None,
-            reasons: Vec::new(),
-            load: None,
+            transcribes_audio: true,
+            ..Shown::default().result(Ok(()))
         };
     }
-    let mut notes = Vec::new();
-    let mut reasons = Vec::new();
-    let reads_pages = if vision == Some(false) {
-        notes.push(format!("{name} says this model reads no pictures."));
-        reasons.push(TrialReason::new("no_pictures", None));
-        false
-    } else {
+    Shown::default().result(Err(failure))
+}
+
+/// What the requests have shown so far, and what went wrong in each: for the log in a sentence,
+/// for the screen by a code.
+#[derive(Default)]
+struct Shown {
+    reads_pages: bool,
+    places_text: Option<bool>,
+    fills_forms: bool,
+    notes: Vec<String>,
+    reasons: Vec<TrialReason>,
+}
+
+impl Shown {
+    fn missed(&mut self, code: &str, note: &str, words: Option<String>) {
+        self.notes.push(match &words {
+            Some(words) => format!("{note} {words}"),
+            None => note.to_string(),
+        });
+        self.reasons.push(TrialReason::new(code, words));
+    }
+
+    /// The picture. Gives whether the model looked at one, read right or not, so is worth
+    /// showing a page: an answer with no text is still one, as a server that takes every word of
+    /// such a model for its thinking gives.
+    async fn picture(&mut self, trial: &Trial<'_>) -> bool {
         match trial.reads_picture().await {
-            Ok(out) if out.text.contains(NUMBER) => true,
+            Ok(out) if out.text.contains(NUMBER) => {
+                self.reads_pages = true;
+                true
+            }
             Ok(out) => {
-                let words = shortened(out.text.trim());
-                notes.push(format!(
-                    "It did not read the number in the picture; it answered: {words}"
-                ));
-                reasons.push(TrialReason::new("picture_misread", Some(words)));
-                false
+                self.missed(
+                    "picture_misread",
+                    "It did not read the number in the picture; it answered:",
+                    Some(shortened(out.text.trim())),
+                );
+                true
             }
             Err(e) => {
-                let words = shortened(&e.to_string());
-                notes.push(format!("It could not read the picture: {words}"));
-                reasons.push(TrialReason::new("picture_failed", Some(words)));
-                false
+                self.missed(
+                    "picture_failed",
+                    "It could not read the picture:",
+                    Some(shortened(&e.to_string())),
+                );
+                matches!(e, ProviderError::Unusable { .. })
             }
         }
-    };
-    let fills_forms = match trial.fills_form().await {
-        Ok(out) if form_filled(&out) => true,
-        Ok(out) => {
-            let words = shortened(out.text.trim());
-            notes.push(format!(
-                "It did not fill the form right; it answered: {words}"
-            ));
-            reasons.push(TrialReason::new("form_wrong", Some(words)));
-            false
+    }
+
+    async fn form(&mut self, trial: &Trial<'_>) -> Form {
+        match trial.fills_form().await {
+            Ok(out) => {
+                let form = form_filled(&out);
+                self.fills_forms = form != Form::Wrong;
+                if form == Form::Wrong {
+                    self.form_wrong(shortened(out.text.trim()));
+                }
+                form
+            }
+            Err(e) => {
+                self.missed(
+                    "form_failed",
+                    "It could not fill the form:",
+                    Some(shortened(&e.to_string())),
+                );
+                Form::Wrong
+            }
         }
-        Err(e) => {
-            let words = shortened(&e.to_string());
-            notes.push(format!("It could not fill the form: {words}"));
-            reasons.push(TrialReason::new("form_failed", Some(words)));
-            false
+    }
+
+    fn form_wrong(&mut self, words: String) {
+        self.missed(
+            "form_wrong",
+            "It did not fill the form right; it answered:",
+            Some(words),
+        );
+    }
+
+    /// The page, to be read in blocks. A model that placed them read the page, whatever it made
+    /// of the picture, and is asked for every page this way; a form it filled with words around
+    /// the right ones was then filled by luck.
+    async fn page(&mut self, trial: &Trial<'_>, form: Form) {
+        let placed = match trial.reads_blocks().await {
+            Ok(out) => {
+                let placed = blocks_placed(&out.regions);
+                if !placed {
+                    self.notes
+                        .push("It did not say where the text of a page stands.".into());
+                }
+                placed
+            }
+            Err(e) => {
+                self.missed(
+                    "page_failed",
+                    "It could not read the page in blocks:",
+                    Some(shortened(&e.to_string())),
+                );
+                false
+            }
+        };
+        self.places_text = Some(placed);
+        if placed {
+            self.reads_pages = true;
+            self.reasons.retain(|r| !r.code.starts_with("picture_"));
+            self.fills_forms = false;
+            if let Form::Loosely(words) = form {
+                self.form_wrong(words);
+            }
         }
-    };
-    TrialResult {
-        answers: Ok(()),
-        reads_pages,
-        fills_forms,
-        transcribes_audio: false,
-        note: (!notes.is_empty()).then(|| notes.join(" ")),
-        reasons,
-        load: None,
+    }
+
+    fn result(self, answers: Result<(), TrialFailure>) -> TrialResult {
+        TrialResult {
+            answers,
+            reads_pages: self.reads_pages,
+            places_text: self.places_text,
+            fills_forms: self.fills_forms,
+            transcribes_audio: false,
+            note: (!self.notes.is_empty()).then(|| self.notes.join(" ")),
+            reasons: self.reasons,
+            load: None,
+        }
     }
 }
 
-struct Trial<'a> {
+/// One request of a trial.
+pub(super) struct Asked<'a> {
+    pub task: Task,
+    pub prompt: &'a str,
+    pub user_prompt: &'a str,
+    pub input: PreparedInput,
+    pub analysis: Option<&'a AnalysisSchema>,
+    pub options: SetupOptions,
+    /// The longest answer asked for.
+    pub tokens: u32,
+}
+
+pub(super) struct Trial<'a> {
     server: OwnServer,
     model: &'a str,
     key: ApiKey,
@@ -245,30 +339,23 @@ struct Trial<'a> {
 }
 
 impl Trial<'_> {
-    async fn ask(
-        &self,
-        task: Task,
-        prompt: &str,
-        user_prompt: &str,
-        input: PreparedInput,
-        analysis: Option<&AnalysisSchema>,
-    ) -> Result<ProcessOutput, ProviderError> {
+    pub(super) async fn ask(&self, asked: Asked<'_>) -> Result<ProcessOutput, ProviderError> {
         let tuning = Tuning {
-            max_output_tokens: Some(answer_tokens(self.think)),
+            max_output_tokens: Some(asked.tokens),
             think: self.think,
             ..Tuning::default()
         };
         let request = ProcessRequest {
             questions: None,
-            task,
+            task: asked.task,
             model: self.model,
-            prompt,
-            user_prompt,
-            input: &input,
+            prompt: asked.prompt,
+            user_prompt: asked.user_prompt,
+            input: &asked.input,
             languages: &LanguageChoice::Auto,
-            options: &SetupOptions::default(),
+            options: &asked.options,
             tuning: &tuning,
-            analysis,
+            analysis: asked.analysis,
             stop: &StopSignal::default(),
         };
         self.server.process(&self.key, request).await
@@ -276,49 +363,66 @@ impl Trial<'_> {
 
     /// A one-line question; any answer will do.
     async fn answers(&self) -> Result<ProcessOutput, ProviderError> {
-        self.ask(
-            Task::TextExtraction,
-            "Answer in one short sentence.",
-            "What is the name in this document?",
-            text("trial.txt", "Kalamu"),
-            None,
-        )
+        self.ask(Asked {
+            task: Task::TextExtraction,
+            prompt: "Answer in one short sentence.",
+            user_prompt: "What is the name in this document?",
+            input: text("trial.txt", "Kalamu"),
+            analysis: None,
+            options: SetupOptions::default(),
+            tokens: answer_tokens(self.think),
+        })
         .await
     }
 
     async fn reads_picture(&self) -> Result<ProcessOutput, ProviderError> {
-        self.ask(
-            Task::TextExtraction,
-            "You transcribe the text of images exactly, and write nothing else.",
-            "Transcribe the text in this image.",
-            PreparedInput {
+        self.ask(Asked {
+            task: Task::TextExtraction,
+            prompt: "You transcribe the text of images exactly, and write nothing else.",
+            user_prompt: "Transcribe the text in this image.",
+            input: PreparedInput {
                 piece: PieceRef::page(1),
                 mime: "image/png".into(),
                 bytes: PICTURE.to_vec().into(),
                 file_name: "trial.png".into(),
             },
-            None,
-        )
+            analysis: None,
+            options: SetupOptions::default(),
+            tokens: answer_tokens(self.think),
+        })
         .await
     }
 
     async fn fills_form(&self) -> Result<ProcessOutput, ProviderError> {
         let fields = form();
-        self.ask(
-            Task::Analysis,
-            "Read the document and fill in the fields from it.",
-            "Fill in the fields.",
-            text(
+        self.ask(Asked {
+            task: Task::Analysis,
+            prompt: "Read the document and fill in the fields from it.",
+            user_prompt: "Fill in the fields.",
+            input: text(
                 "letter.txt",
                 "The letter was written in Bamako in 1957. It reached Dakar a week later.",
             ),
-            Some(&fields),
-        )
+            analysis: Some(&fields),
+            options: SetupOptions::default(),
+            tokens: answer_tokens(self.think),
+        })
         .await
     }
 
     async fn transcribes_audio(&self) -> Result<(), ProviderError> {
         self.server.try_audio(&self.key, self.model).await
+    }
+}
+
+/// Whether a model that failed the text question may still read pages: its server says it reads
+/// pictures, or says nothing of it and the model did answer, with no text to show for it. A model
+/// made for reading pages may answer nothing else, and a server that takes every word of one
+/// for its thinking gives an answer that is empty.
+fn may_read_pages(vision: Option<bool>, error: &ProviderError) -> bool {
+    match vision {
+        Some(sees) => sees && worth_trying_picture(error),
+        None => matches!(error, ProviderError::Unusable { .. }),
     }
 }
 
@@ -385,8 +489,24 @@ fn form() -> AnalysisSchema {
     }
 }
 
-/// Both fields came back, with the right values.
-fn form_filled(output: &ProcessOutput) -> bool {
+/// How the form came back.
+#[derive(Debug, PartialEq, Eq)]
+enum Form {
+    /// Both values, and nothing else.
+    Right,
+    /// Both values among other words, given here. Most models that write so fill forms well
+    /// enough; one made for reading pages alone does too, by luck: in twenty tries on 25
+    /// December 2026, Soma-1X Lite gave the right city with "They were in Bamako in 1957. It
+    /// reached Dakar a week later." or the like for the year, and once the two values alone.
+    Loosely(String),
+    Wrong,
+}
+
+/// The longest city that is a name rather than a sentence: "Bamako, Mali" is right.
+const CITY_CHARS: usize = 24;
+
+/// Whether both fields came back, with the right values, and how.
+fn form_filled(output: &ProcessOutput) -> Form {
     let value = |key: &str| {
         output
             .fields
@@ -395,5 +515,55 @@ fn form_filled(output: &ProcessOutput) -> bool {
             .map(|a| a.value.joined().to_lowercase())
             .unwrap_or_default()
     };
-    value("city").contains("bamako") && value("year").contains("1957")
+    let (city, year) = (value("city"), value("year"));
+    if !(city.contains("bamako") && year.contains("1957")) {
+        return Form::Wrong;
+    }
+    let alone = |v: &str| v.trim().trim_end_matches('.').to_string();
+    let (city, year) = (alone(&city), alone(&year));
+    if city.starts_with("bamako") && city.chars().count() <= CITY_CHARS && year == "1957" {
+        Form::Right
+    } else {
+        Form::Loosely(shortened(output.text.trim()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use kalamu_core::{FieldAnswer, FieldValue};
+
+    use super::*;
+
+    #[test]
+    fn a_form_is_right_loosely_filled_or_wrong() {
+        let filled = |city: &str, year: &str| {
+            let field =
+                |key: &str, value: &str| FieldAnswer::new(key, FieldValue::Text(value.into()));
+            form_filled(&ProcessOutput {
+                text: format!("City: {city}\nYear: {year}"),
+                fields: vec![field("city", city), field("year", year)],
+                ..ProcessOutput::default()
+            })
+        };
+        for (city, year) in [
+            ("Bamako", "1957"),
+            ("bamako.", " 1957. "),
+            ("Bamako, Mali", "1957"),
+        ] {
+            assert_eq!(filled(city, year), Form::Right, "{city} {year}");
+        }
+        for (city, year) in [
+            ("Bamako", ": 1957, "),
+            (
+                "Bamako",
+                "They were in Bamako in 1957. It reached Dakar a week later.",
+            ),
+            ("The letter was written in Bamako in 1957.", "1957"),
+        ] {
+            assert!(matches!(filled(city, year), Form::Loosely(words) if words.contains(city)));
+        }
+        for (city, year) in [("Dakar", "1957"), ("Bamako", "1950s"), ("", "")] {
+            assert_eq!(filled(city, year), Form::Wrong, "{city} {year}");
+        }
+    }
 }

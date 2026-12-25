@@ -59,11 +59,7 @@ http://www.loc.gov/alto/v4/alto-4-4.xsd\">\n",
             "    <sourceImageInformation>\n      <fileName>{}</fileName>\n    </sourceImageInformation>",
             esc(&layout_source.file_name)
         );
-        let mut settings = format!(
-            "{} {}",
-            doc.provenance.provider.as_str(),
-            doc.provenance.model
-        );
+        let mut settings = format!("{} {}", doc.provenance.read_by(), doc.provenance.model);
         if doc.task == Task::TextCorrection && doc.provenance.source.derived_from.is_some() {
             settings.push_str("; corrected text laid onto frozen extraction positions");
         }

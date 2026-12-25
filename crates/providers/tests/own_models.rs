@@ -209,15 +209,37 @@ async fn a_model_that_reads_only_pages_passes_its_trial_on_the_picture() {
         result
             .note
             .as_deref()
-            .is_some_and(|n| n.contains("read the picture"))
+            .is_some_and(|n| n.contains("read a picture"))
     );
-    assert_eq!(bodies(&mock).await.len(), 2, "the question and the picture");
+    assert_eq!(result.places_text, Some(false), "it read no page in blocks");
+    assert_eq!(
+        bodies(&mock).await.len(),
+        3,
+        "the question, the picture and the page"
+    );
 
-    // A server that does not say the model reads pictures: the trial ends at the question.
+    // A server that does not say whether the model reads pictures: an answer without a word is
+    // an answer, and the picture is shown all the same.
     let quiet = try_model(&client(), &server, MODEL, None, None, None, None).await;
-    assert!(quiet.answers.is_err());
-    assert!(!quiet.reads_pages);
-    assert_eq!(bodies(&mock).await.len(), 3);
+    assert_eq!(quiet.answers, Ok(()));
+    assert!(quiet.reads_pages && !quiet.fills_forms, "{quiet:?}");
+    assert_eq!(bodies(&mock).await.len(), 6);
+}
+
+/// A question refused, and nothing said of pictures: the trial ends there.
+#[tokio::test]
+async fn a_question_refused_ends_the_trial_of_a_model_that_is_not_said_to_read_pictures() {
+    let mock = server_here().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(ResponseTemplate::new(400))
+        .mount(&mock)
+        .await;
+    let server = config(&mock.uri());
+    let result = try_model(&client(), &server, MODEL, None, None, None, None).await;
+    assert!(result.answers.is_err());
+    assert!(!result.reads_pages && result.places_text.is_none());
+    assert_eq!(bodies(&mock).await.len(), 1);
 }
 
 #[tokio::test]

@@ -385,16 +385,20 @@ essai et l’enregistre : voyez [Vos serveurs](command-line-settings.md#serveur
 
 ## L’essai, et ce qu’il décide
 
-Avant qu’un modèle soit proposé où que ce soit, Kalamu l’essaie avec trois petites requêtes de
+Avant qu’un modèle soit proposé où que ce soit, Kalamu l’essaie avec quelques petites requêtes de
 test : une question d’une ligne ; une petite image, fournie avec Kalamu, qui contient un nombre ;
-et un court formulaire de deux champs à remplir à propos d’une phrase. **Aucun de vos fichiers
+et un court formulaire de deux champs à remplir à propos d’une phrase. Un modèle qui regarde
+l’image mais ne remplit pas le formulaire exactement comme demandé est peut-être fait pour les pages
+seulement : Kalamu lui montre donc aussi une petite page, fournie également. **Aucun de vos fichiers
 n’est envoyé.**
 
-Chaque modèle affiche ensuite deux lignes, chacune **Oui** ou **Non** :
+Chaque modèle affiche ensuite deux lignes, chacune **Oui** ou **Non**, et une de plus entre elles
+quand il la mérite :
 
 | Ligne | Oui veut dire |
 | --- | --- |
 | **Lit les pages** | il a lu le nombre de l’image : proposé pour l’extraction de texte. |
+| **Indique l’emplacement du texte** | il a lu la petite page bloc par bloc, chacun à sa place : ses pages peuvent aussi être enregistrées en ALTO XML, en PAGE XML et en PDF interrogeable ([Soma sur un serveur à vous](#soma-sur-un-serveur-a-vous)). |
 | **Remplit le formulaire d’une analyse** | il a rempli le formulaire correctement : proposé pour les analyses, les corrections et les traductions. |
 
 Avec les deux, il est aussi proposé pour les tables des matières. Un modèle qui n’a fait ni
@@ -402,8 +406,8 @@ l’un ni l’autre n’est pas ajouté.
 
 Certains modèles sont faits pour lire des pages, et rien d’autre : ils ne répondent rien à une
 question ordinaire. Quand le serveur dit qu’un tel modèle lit les images, Kalamu lui montre
-l’image même s’il n’a rien répondu à la question : s’il lit le nombre, il est proposé pour
-l’extraction de texte seulement, et le formulaire, qui est du texte, n’est pas essayé.
+l’image et la page même s’il n’a rien répondu à la question : s’il lit l’une ou l’autre, il est
+proposé pour l’extraction de texte seulement, et le formulaire, qui est du texte, n’est pas essayé.
 
 L’essai se fait avec un petit contexte, 4 096 jetons, quel que soit **Lit jusqu’à**, pour
 qu’un modèle que votre machine peut faire tourner ne soit pas refusé faute de la mémoire que
@@ -442,9 +446,9 @@ inventée ou vide, avec la même assurance.
   [Un modèle modifié sur le serveur](#un-modele-modifie-sur-le-serveur) plus bas).
 - Un modèle dont **Essayer de nouveau** constate qu’il ne fait ni l’un ni l’autre est retiré de
   la liste, et Kalamu l’indique sous le serveur : *gemma3:12b a été retiré de la liste de ce
-  serveur après ce nouvel essai. Ce que l’essai a montré :*, puis les deux lignes de l’essai et
+  serveur après ce nouvel essai. Ce que l’essai a montré :*, puis les lignes de l’essai et
   pourquoi.
-- Sous les deux lignes, l’essai dit pourquoi un modèle n’a pas été jugé capable de quelque
+- Sous les lignes, l’essai dit pourquoi un modèle n’a pas été jugé capable de quelque
   chose, par des phrases comme *Son serveur indique que ce modèle ne lit pas d’images.* ou *Il
   n’a pas rempli le formulaire correctement ; il a répondu :* suivi de sa réponse.
 - **Un modèle de parole sur un serveur de type OpenAI** est essayé avec un extrait audio généré
@@ -485,6 +489,26 @@ point de terminaison de transcription, et pour transcrire en local sans serveur 
 Whisper, Cohere Transcribe 2 et GigaAM dans [Modèles hors ligne](offline.md). Un modèle de décision qui a
 réussi son essai est proposé sous **Décision rapide**, à côté de celui de Google
 ([Décision rapide](quick-decision.md#sur-un-serveur-a-vous)).
+
+### Soma sur un serveur à vous {#soma-sur-un-serveur-a-vous}
+
+[Soma-1X Lite](offline.md), entraîné pour dix langues d’Afrique, donne la place de chaque bloc de
+texte sur la page. Kalamu le fait tourner de lui-même sur votre ordinateur ; si le vôtre est trop lent
+pour lui, faites-le tourner sur une machine louée ou celle de votre université, et ajoutez ce serveur
+comme n’importe quel autre. L’essai reconnaît Soma à ce qu’il fait, et non à son nom : **Indique
+l’emplacement du texte** affiche **Oui**. Un modèle entraîné à partir de Soma pour répondre de la même
+façon est traité de même.
+
+- Kalamu lui demande chaque page dans les termes avec lesquels Soma a été entraîné. Dans Nouveau
+  traitement, il *ne prend pas de prompt*, et n’est proposé que pour l’extraction de texte.
+- **ALTO XML**, **PAGE XML** et **PDF interrogeable** peuvent être cochés, comme pour le Soma que
+  Kalamu télécharge. Les blocs sont placés ; les lignes et les mots qu’ils contiennent sont estimés.
+- Pour des pages entières en petits caractères, comme celles d’un dictionnaire, réglez **Lit jusqu’à**
+  sur 12 288 jetons ou plus, **Réponse la plus longue** sur 6 144 et **Plus grand côté d’une image**
+  sur 1 792 : ce que Kalamu utilise pour le Soma qu’il télécharge.
+- Un serveur ajouté avant la version 2.3.0 doit essayer son modèle de nouveau : choisissez **Essayer
+  de nouveau** à côté de lui. Les traitements déjà terminés gardent leur texte sans sa place. Un
+  nouveau traitement relit les pages.
 
 ### Pour la recherche par le sens {#pour-la-recherche-par-le-sens}
 

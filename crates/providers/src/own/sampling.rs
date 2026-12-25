@@ -5,7 +5,9 @@
 //! for the model applies, which the answer's record says, the value itself being part of the
 //! model's identity where the server states it ([`kalamu_core::ModelIdentity::temperature`]).
 //! No low temperature is forced for reading pages: nothing has yet measured what it does to the
-//! reading, or to answers that repeat themselves. A seed is never sent: a fixed seed gives the
+//! reading, or to answers that repeat themselves. A model asked for its pages in blocks is the
+//! exception: its set-up gives the temperature its authors read at
+//! ([`kalamu_core::page_blocks::TEMPERATURE`]). A seed is never sent: a fixed seed gives the
 //! same answer again on one machine, not on another, so it would promise more than it keeps.
 
 use kalamu_core::{RequestSetting, SetupOptions};

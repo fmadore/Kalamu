@@ -134,8 +134,9 @@ Rules that keep this modular:
   alone uses stays in that feature's crate, and moves down to `core` the day a second crate
   needs it, never by one crate depending on another beside it.
 - **A server of the researcher's own earns each task in a trial.** Its models' catalogue entries
-  are written from what three small requests showed (an answer, a bundled picture read, a form
-  of two fields filled), never from what the interface or the researcher declares
+  are written from what a few small requests showed (an answer, a bundled picture read, a form
+  of two fields filled, a bundled page's blocks placed), never from its name nor from what the
+  interface or the researcher declares
   ([decision](docs/decisions/2026-11-26-a-server-of-the-researchers-own.md)). Whether work
   leaves the computer is asked through `Provider::reach()`, never `needs_key()`, which says only
   that a key must be there. A server is on this computer when its address is and the researcher

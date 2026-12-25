@@ -109,6 +109,7 @@ fn model(id: &str) -> OwnModel {
     OwnModel {
         id: id.into(),
         reads_pages: true,
+        places_text: false,
         fills_forms: true,
         transcribes_audio: false,
         context: 16_384,

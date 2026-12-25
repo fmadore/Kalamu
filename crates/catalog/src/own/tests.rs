@@ -5,6 +5,7 @@ fn model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
     OwnModel {
         id: id.into(),
         reads_pages,
+        places_text: false,
         fills_forms,
         transcribes_audio: false,
         context: 32_768,
@@ -460,6 +461,47 @@ fn a_servers_model_claims_nothing_the_module_does_not_do() {
     assert_eq!(m.most_chars(), Some((32_768 - 8_192) * 4));
     assert!(m.too_long(&"x".repeat(200_000)).is_some());
     assert!(m.too_long("a short text").is_none());
+}
+
+/// Soma-1X Lite on a server of the researcher's own (#84): it takes no prompt of theirs, and its
+/// pages can be written with their places. A model that fills forms keeps their prompts, even
+/// one whose entry says it places its text.
+#[test]
+fn a_model_that_placed_the_trials_page_is_read_in_blocks_and_takes_no_prompt() {
+    let placing = |id: &str, fills_forms: bool| OwnModel {
+        places_text: true,
+        ..model(id, true, fills_forms)
+    };
+    let list = OwnServers {
+        servers: vec![server(
+            "own-0000abcd",
+            "Rented",
+            "http://gpu.example:8000/v1",
+            vec![
+                placing("soma-1x-lite", false),
+                placing("reads-and-fills", true),
+                OwnModel {
+                    places_text: true,
+                    ..model("reads-nothing", false, true)
+                },
+            ],
+        )],
+    };
+    let merged = Catalog::bundled().with_servers(&list);
+    let soma = find(&merged, "own-0000abcd", "soma-1x-lite");
+    assert!(soma.page_blocks && soma.layout);
+    assert!(!soma.accepts_prompt && !soma.takes_language && soma.detects_language);
+    assert_eq!(soma.tasks, [Task::TextExtraction]);
+    assert!(soma.tuning(Task::TextExtraction, None).no_prompt);
+    for id in ["reads-and-fills", "reads-nothing"] {
+        let other = find(&merged, "own-0000abcd", id);
+        assert!(!other.page_blocks && !other.layout, "{id}");
+        assert!(other.accepts_prompt && other.takes_language, "{id}");
+    }
+    // A model that reads pages without their places is asked as before.
+    let plain = Catalog::bundled().with_servers(&servers());
+    let plain = find(&plain, "own-0000abcd", "pages-only");
+    assert!(!plain.page_blocks && !plain.layout && plain.accepts_prompt);
 }
 
 #[test]

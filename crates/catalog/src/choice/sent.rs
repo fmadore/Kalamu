@@ -73,6 +73,8 @@ impl Catalog {
                     .resolution
                     .clone()
                     .filter(|_| task == Task::QuickDecision),
+                // Settled by the engine from the model's entry, never chosen.
+                page_blocks: false,
             },
             merge: (task == Task::Contents && !choice.merge_model.is_empty()).then(|| MergeModel {
                 provider: choice.merge_provider.clone(),

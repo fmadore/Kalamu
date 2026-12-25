@@ -8,13 +8,13 @@ use std::sync::Mutex;
 
 use serde_json::json;
 use wiremock::matchers::{method, path};
-use wiremock::{Mock, MockServer, ResponseTemplate};
+use wiremock::{Mock, MockServer, Respond, ResponseTemplate};
 
 use super::*;
 use crate::keys::{KeyPlaces, Keychain};
 use crate::servers::{self, AddArgs, Reach, ServersAction, TryArgs};
 
-const READER: &str = "glm-ocr:latest";
+pub(super) const READER: &str = "glm-ocr:latest";
 
 #[derive(Default)]
 struct InMemory {
@@ -45,7 +45,7 @@ impl Keychain for InMemory {
 }
 
 /// A streamed answer of one line, as Ollama sends one.
-fn says(content: &str) -> ResponseTemplate {
+pub(super) fn says(content: &str) -> ResponseTemplate {
     let line = json!({
         "model": READER,
         "message": { "role": "assistant", "content": content },
@@ -64,6 +64,16 @@ fn says(content: &str) -> ResponseTemplate {
 /// asked is answered with what the trial's picture holds, so it reads pages and fills no form.
 /// `answers` false: it answers nothing at all.
 pub(super) async fn ollama(answers: bool) -> MockServer {
+    ollama_answering(if answers {
+        says("4729\nKALAMU")
+    } else {
+        ResponseTemplate::new(400).set_body_json(json!({ "error": "model failed to load" }))
+    })
+    .await
+}
+
+/// The same model, every question answered by `chat`.
+pub(super) async fn ollama_answering(chat: impl Respond + 'static) -> MockServer {
     let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
@@ -88,11 +98,6 @@ pub(super) async fn ollama(answers: bool) -> MockServer {
         })))
         .mount(&mock)
         .await;
-    let chat = if answers {
-        says("4729\nKALAMU")
-    } else {
-        ResponseTemplate::new(400).set_body_json(json!({ "error": "model failed to load" }))
-    };
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(chat)
@@ -106,7 +111,7 @@ fn no_env(_: &str) -> Option<String> {
 }
 
 /// `servers` with `keychain` (none: `--no-keychain`), the key typed being `typed`.
-async fn run(
+pub(super) async fn run(
     shell: &mut Shell,
     action: Option<ServersAction>,
     keychain: Option<&dyn Keychain>,
@@ -129,7 +134,7 @@ async fn run(
     servers::dispatch(shell, action, &reach, OUT).await
 }
 
-fn add(address: &str, asks_key: bool) -> Option<ServersAction> {
+pub(super) fn add(address: &str, asks_key: bool) -> Option<ServersAction> {
     Some(ServersAction::Add(AddArgs::new(
         address,
         "Office Mac",
@@ -147,7 +152,7 @@ async fn chats(mock: &MockServer) -> usize {
         .count()
 }
 
-fn saved(f: &Folder) -> kalamu_catalog::OwnServers {
+pub(super) fn saved(f: &Folder) -> kalamu_catalog::OwnServers {
     kalamu_shell::servers::read(&f.data().join("servers.json")).unwrap()
 }
 
@@ -173,8 +178,10 @@ async fn a_server_is_saved_with_what_its_model_s_trial_showed() {
         panic!("{:?}", server.models);
     };
     assert_eq!(model.id, READER);
-    // Read the picture's number, filled no form: offered for reading pages only.
+    // Read the picture's number, filled no form: offered for reading pages only. Shown a page
+    // then, it did not say where its text sits.
     assert!(model.reads_pages && !model.fills_forms, "{model:?}");
+    assert!(!model.places_text, "{model:?}");
     assert!(model.tried_at.is_some());
     // Listed, and found again without anything tried: only the server's listing is asked.
     assert_eq!(run(&mut shell, None, None, "").await.unwrap(), Code::Done);

@@ -95,7 +95,10 @@ kalamu-cli servers remove Lab
   a decision model* is given a quick decision's trial too, and once it passes, the server's line
   says *answers quick decisions on texts* (or *on texts, pictures and pages*); a server added
   before that trial existed earns it with `servers try`
-  ([Quick decision](quick-decision.md#on-a-server-of-your-own)).
+  ([Quick decision](quick-decision.md#on-a-server-of-your-own)). A model that places the text of the
+  trial's page *reads pages and says where their text sits*: its jobs can be given `--format alto`,
+  `page-xml` and `searchable-pdf`
+  ([Soma on a server of your own](other-servers.md#soma-on-a-server-of-your-own)).
 - `--another-computer` (to `add` or `try`) says that an address on this computer leads to
   another computer, such as an SSH tunnel's end, as the box **This address leads to another
   computer (for example an SSH tunnel)** does in the app
@@ -107,8 +110,8 @@ kalamu-cli servers remove Lab
 - `servers remove <SERVER>` removes the server and its key; its jobs and results stay. It asks
   first, or takes `--yes`.
 
-**What a trial sends.** Each model is sent Kalamu's own short texts and bundled picture, nothing of
-yours. A model that earns nothing is not saved, and a server with no such model is not saved at all.
+**What a trial sends.** Each model is sent Kalamu's own short texts, bundled picture and bundled
+page, nothing of yours. A model that earns nothing is not saved, and a server with no such model is not saved at all.
 A trial lasts only while the command runs, so finding, trying and saving are one command;
 <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it, and nothing is saved.
 

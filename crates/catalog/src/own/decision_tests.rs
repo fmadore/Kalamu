@@ -8,6 +8,7 @@ fn decider(id: &str, pictures: bool) -> OwnModel {
     OwnModel {
         id: id.into(),
         reads_pages: false,
+        places_text: false,
         fills_forms: false,
         transcribes_audio: false,
         context: 8_192,

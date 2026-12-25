@@ -390,6 +390,13 @@ pub struct ModelInfo {
     /// Reports where text sits on the page, which a searchable PDF and ALTO need.
     #[serde(default)]
     pub layout: bool,
+    /// Asked for its pages in blocks, each with its place, with the prompt it was trained with
+    /// ([`kalamu_core::page_blocks`]): written for a model of a server of the researcher's own
+    /// whose trial showed it, which then reports `layout` and takes no prompt of theirs. Read
+    /// by the engine as a set-up is frozen; older builds ignore the field.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub page_blocks: bool,
     /// Takes a list of names and words to spell as written (Whisper's initial prompt, Voxtral's
     /// `context_bias`).
     #[serde(default)]

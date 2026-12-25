@@ -1,5 +1,7 @@
 //! The offline OCR models: their files, pinned, how each one is asked and how its answer is read.
 
+use kalamu_core::page_blocks;
+
 use crate::device::Backend;
 use crate::hardware::MemoryRequirement;
 use crate::llama::PageSize;
@@ -30,8 +32,6 @@ const NUQTA: &str = "https://huggingface.co/SalahALHaismawi/Nuqta-Arabic-OCR-0.8
 /// Qwen3-VL 2B fine-tuned on Urdu in Nastaliq (Apache 2.0), in its author's own conversion.
 const URDU: &str = "https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF/resolve/09159ffbbd0d5b0efb63d832651136ea8d6ee3fd";
 
-/// Soma-1X Lite's trained system prompt, verbatim from `AminiTech/Soma-1X-lite-GGUF`.
-const SOMA_SYSTEM_PROMPT: &str = include_str!("soma_system_prompt.txt");
 /// Minimal Qwen3.5 non-thinking Jinja template for `llama-mtmd-cli`. Soma's embedded GGUF template
 /// both enables `<think>` by default and raises `No user query found in messages.` when
 /// `llama-mtmd-cli` formats `-sys` ahead of `-p`; this template passes `-sys` cleanly and
@@ -323,8 +323,8 @@ pub(super) const RECIPES: [Recipe; 7] = [
     // MAX_TOKENS (6,144) of <block> markup.
     Recipe {
         model: "soma-1x-lite",
-        prompt: "Parse the page into layout blocks with their text.",
-        system_prompt: Some(SOMA_SYSTEM_PROMPT),
+        prompt: page_blocks::INSTRUCTION,
+        system_prompt: Some(page_blocks::SYSTEM_PROMPT),
         chat_template: Some(SOMA_CHAT_TEMPLATE),
         reading: Reading::Blocks,
         size: PageSize::Longest(1792),

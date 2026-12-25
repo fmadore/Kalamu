@@ -1,4 +1,4 @@
-//! A server's models tried (`servers try`, and each model `servers add` is given): the three
+//! A server's models tried (`servers try`, and each model `servers add` is given): the
 //! small requests of the app's trial, their outcome said, and what a model earned kept.
 
 use super::find::{found_at, read_key, say_found};
@@ -58,19 +58,21 @@ pub(super) async fn try_each(
 }
 
 pub(super) fn say_trial(model: &str, trial: &ModelTrial, out: Out) {
+    // What the server or the model said, which may run over several lines.
+    let on_one_line = |words: &str| words.split_whitespace().collect::<Vec<_>>().join(" ");
     let human = match (&trial.failure, &trial.words) {
         (Some(code), words) => format!(
             "  {model}: did not answer ({code}{})",
             words
                 .as_deref()
-                .map_or_else(String::new, |w| format!(": {w}"))
+                .map_or_else(String::new, |w| format!(": {}", on_one_line(w)))
         ),
         (None, _) => {
             let reasons: Vec<String> = trial
                 .reasons
                 .iter()
                 .map(|r| match &r.words {
-                    Some(w) => format!("{}: {w}", r.code),
+                    Some(w) => format!("{}: {}", r.code, on_one_line(w)),
                     None => r.code.clone(),
                 })
                 .collect();
@@ -78,6 +80,7 @@ pub(super) fn say_trial(model: &str, trial: &ModelTrial, out: Out) {
                 "  {model}: {}{}",
                 abilities(Does {
                     reads: trial.reads_pages,
+                    places: trial.places_text == Some(true),
                     fills: trial.fills_forms,
                     hears: trial.transcribes_audio,
                     embeds: trial.embeds,
