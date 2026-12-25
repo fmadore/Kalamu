@@ -4,6 +4,7 @@
 	// its menu (the ⋯ button or a right click) renames it, compares it with another model, adds it
 	// to a project or deletes it, and rows chosen together can be added to a project or deleted at
 	// once.
+	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
 	import Missing from './Missing.svelte';
 	import JobMenu from './JobMenu.svelte';
@@ -23,7 +24,7 @@
 	} from '#lib/jobList.js';
 	import { focusName, jobMenuAt, RowRename } from '#lib/jobActions.svelte.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
-	import { Selection } from '#lib/selection.svelte.js';
+	import { focusRow, Selection } from '#lib/selection.svelte.js';
 	import { forget, go } from '#lib/nav.svelte.js';
 	import { forgetJobs } from '#lib/progress.svelte.js';
 	import { app, refreshJobs, refreshProjects } from '#lib/state.svelte.js';
@@ -112,15 +113,12 @@
 		go({ name: 'jobs', jobId: job.id });
 	}
 
+	/** The place of the first job ticked, among the rows drawn. */
+	const firstChosen = () => drawn.findIndex((j) => selection.has(j.id));
+
 	/** Moves focus out of the disappearing selection bar before clearing it. */
 	function clearSelection() {
-		if (toolbar?.contains(document.activeElement)) {
-			(
-				table?.querySelector<HTMLInputElement>('tbody tr.chosen td.check input[type="checkbox"]') ??
-				table?.querySelector<HTMLInputElement>('tbody td.check input[type="checkbox"]') ??
-				search
-			)?.focus();
-		}
+		if (toolbar?.contains(document.activeElement)) focusRow(table, firstChosen(), search);
 		selection.clear();
 	}
 
@@ -141,6 +139,7 @@
 		const ids = chosen.map((j) => j.id);
 		if (ids.length === 0 || anyRunning) return;
 		if (!(await ask(m.allJobs.deleteConfirm(ids.length)))) return;
+		const place = firstChosen();
 		await action.run(async () => {
 			await api.deleteJobs(ids);
 			forgetJobs(ids);
@@ -148,6 +147,9 @@
 		});
 		selection.clear();
 		await refreshJobs();
+		await tick();
+		// The bar went, and the jobs with it: the keyboard goes on from where they stood.
+		if (document.activeElement === document.body) focusRow(table, place, search);
 	}
 
 	const share = (j: JobSummary) => (100 * j.pieces_finished) / Math.max(j.pieces_total, 1);

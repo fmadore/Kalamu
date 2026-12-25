@@ -4,8 +4,10 @@
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use kalamu_core::JobId;
+use kalamu_core::{JobId, ProjectId};
+use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
+use ts_rs::TS;
 
 use super::AppState;
 use crate::activity::ShellLabels;
@@ -56,9 +58,28 @@ pub fn show_main_window(app: &AppHandle) {
     crate::activity::show(app);
 }
 
-/// Whether any job is running, so closing or quitting asks first.
-pub fn jobs_running(state: &AppState) -> bool {
-    !state.engine.running_jobs().is_empty()
+/// What runs now and would stop with the app, so closing or quitting asks first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct AtWork {
+    /// Whether a job runs.
+    pub jobs: bool,
+    /// The projects being prepared for the search by meaning.
+    pub preparing: Vec<ProjectId>,
+}
+
+impl AtWork {
+    pub fn any(&self) -> bool {
+        self.jobs || !self.preparing.is_empty()
+    }
+}
+
+/// What runs now: jobs, and preparations for the search by meaning.
+pub fn at_work(state: &AppState) -> AtWork {
+    AtWork {
+        jobs: !state.engine.running_jobs().is_empty(),
+        preparing: state.meaning.preparing(),
+    }
 }
 
 /// Whether the interface holds changes not saved, as it last said, so closing or quitting asks
@@ -85,10 +106,11 @@ pub fn pause_running(state: &AppState, at_once: bool) -> Vec<JobId> {
 /// minutes, so past this something is stuck and waiting longer would not help.
 const QUIT_WAIT: Duration = Duration::from_secs(11 * 60);
 
-/// Pauses running jobs at once, waits for the pieces already sent to come back and be stored
-/// (they are paid for, and dropping them would send and pay for them again), and exits; work on
-/// this computer, or on a server of the researcher's own, is stopped rather than waited for. Asked again while
-/// it waits, it exits at once.
+/// Pauses running jobs at once, and the preparations for the search by meaning, waits for the
+/// pieces and the texts already sent to come back and be stored (they are paid for, and dropping
+/// them would send and pay for them again), and exits; a job's work on this computer, or on a
+/// server of the researcher's own, is stopped rather than waited for. Asked again while it waits,
+/// it exits at once.
 pub async fn pause_and_quit(app: AppHandle) {
     {
         let state = app.state::<AppState>();
@@ -97,8 +119,14 @@ pub async fn pause_and_quit(app: AppHandle) {
             return;
         }
         let running = pause_running(&state, true);
+        for project in state.meaning.preparing() {
+            state.meaning.pause(project);
+        }
         let deadline = Instant::now() + QUIT_WAIT;
-        while running.iter().any(|id| state.engine.is_running(*id)) && Instant::now() < deadline {
+        while (running.iter().any(|id| state.engine.is_running(*id))
+            || !state.meaning.preparing().is_empty())
+            && Instant::now() < deadline
+        {
             tokio::time::sleep(Duration::from_millis(200)).await;
         }
     }

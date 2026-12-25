@@ -7,6 +7,7 @@
 
 import type { AnswerField } from './bindings/AnswerField.js';
 import type { AppInfo } from './bindings/AppInfo.js';
+import type { AtWork } from './bindings/AtWork.js';
 import type { Catalog } from './bindings/Catalog.js';
 import type { FetchProgress } from './bindings/FetchProgress.js';
 import type { LibraryFetched } from './bindings/LibraryFetched.js';
@@ -53,6 +54,7 @@ import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { ImageDocument } from './bindings/ImageDocument.js';
 import type { InputWarning } from './bindings/InputWarning.js';
 import type { Job } from './bindings/Job.js';
+import type { JobOutputs } from './bindings/JobOutputs.js';
 import type { JobScores } from './bindings/JobScores.js';
 import type { JobAgreement } from './bindings/JobAgreement.js';
 import type { JobProgress } from './bindings/JobProgress.js';
@@ -318,7 +320,7 @@ export const api = {
 	/** The units' pages frozen as PDFs, as sources for a new job. */
 	unitSources: (ids: string[]) => invoke<SourceFile[]>('unit_sources', { ids }),
 	exportUnits: (ids: string[], folder: string) => invoke<string[]>('export_units', { ids, folder }),
-	jobOutputs: (id: string) => invoke<string[]>('job_outputs', { id }),
+	jobOutputs: (id: string) => invoke<JobOutputs>('job_outputs', { id }),
 	openOutput: (id: string, path: string) => invoke<void>('open_output', { id, path }),
 	/** Opens the original file of a page the job read. */
 	openOriginal: (id: string, path: string) => invoke<void>('open_original', { id, path }),
@@ -450,7 +452,7 @@ export const on = {
 	progressResync: (handler: () => void) => listen<null>('progress-resync', handler),
 	/** The window closed or the app quit while jobs run or changes are not saved: whether jobs
 	 * run, to ask about them once the changes are settled. */
-	closeRequested: (handler: (jobs: boolean) => void) => listen<boolean>('close-requested', handler),
+	closeRequested: (handler: (work: AtWork) => void) => listen<AtWork>('close-requested', handler),
 	/** Settings… in the application menu (macOS). */
 	openSettings: (handler: () => void) => listen<null>('open-settings', handler),
 	searchProgress: (handler: (event: SearchProgress) => void) => listen('search-progress', handler),

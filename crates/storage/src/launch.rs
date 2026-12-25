@@ -151,7 +151,7 @@ fn switch(from: &Path, request: &Request, databases: &dyn Databases) -> Result<(
     let copied = by_path(request);
     let never = AtomicBool::new(false);
     let mut seen: HashSet<PathBuf> = HashSet::new();
-    for (rel, meta) in to_copy(from, &request.left_behind) {
+    for (rel, meta) in to_copy(from, &request.left_behind)? {
         let target = to.join(&rel);
         let same = copied.get(&rel).is_some_and(|c| {
             c.len == meta.len() && c.modified.is_some() && c.modified == modified(&meta)

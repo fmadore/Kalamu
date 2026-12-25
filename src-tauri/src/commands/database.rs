@@ -277,14 +277,14 @@ fn copies_view(database: &Database) -> DatabaseCopies {
 
 /// Opens the copy `name` in place of the job database: Kalamu restarts, and the database is
 /// set aside in the copies folder before the copy takes its place, so nothing is deleted.
-/// Refused while a job runs. The interface asks the researcher first.
+/// Refused while a job or a preparation runs. The interface asks the researcher first.
 #[tauri::command]
 pub async fn open_database_copy(
     app: AppHandle,
     state: State<'_, AppState>,
     name: String,
 ) -> CmdResult<()> {
-    if super::window::jobs_running(&state) {
+    if super::window::at_work(&state).any() {
         return Err(AppError::new(
             id::JOBS_RUNNING,
             "open a copy of the job database",

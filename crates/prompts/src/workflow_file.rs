@@ -102,7 +102,8 @@ fn read(i: usize) -> StepInput {
 
 impl WorkflowLibrary {
     /// Adds the workflow in a shared file, with its presets, under a name not yet taken. A
-    /// preset identical to one already here is used as it is; any other becomes a user preset.
+    /// preset identical to one already here is used as it is; any other becomes a user preset. A
+    /// workflow refused adds none of them.
     pub fn import(
         &mut self,
         json: &str,
@@ -116,12 +117,13 @@ impl WorkflowLibrary {
         let mut workflow = shareable(file.workflow);
         workflow.check()?;
         let presets = file.steps.into_iter().flat_map(|s| s.presets).collect();
-        let ids = import_presets(presets, &workflow.name, prompts)?;
+        let received = import_presets(presets, &workflow.name, prompts)?;
         for step in &mut workflow.steps {
-            remap_presets(&mut step.pipeline, &ids);
+            remap_presets(&mut step.pipeline, &received.ids);
         }
         workflow.id = String::new();
         self.save(workflow)
+            .inspect_err(|_| prompts.take_back(received.added.iter().map(String::as_str)))
     }
 }
 

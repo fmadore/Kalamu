@@ -2,8 +2,9 @@
 // (src/lib/dev/mockSample.ts): from a finished job of three letters (`?letters`), two of them
 // corrected or reviewed, the dialog offers those two first, says what it costs and that the
 // earlier model's pages cost nothing, and makes, starts and opens the comparison, whose scores
-// say what they are measured against; the same model asked the same is refused with the
-// engine's words; a job's menu, in the sidebar and on the Jobs page, opens the same dialog; and a
+// say what they are measured against; the same model asked the same keeps Start off, and says how
+// to ask it otherwise; a dialog opens on a model the job has not used, even one that cannot run
+// yet; a job's menu, in the sidebar and on the Jobs page, opens the same dialog; and a
 // project's selection offers it when one job read the documents, and says why not otherwise.
 
 import { expect, test, type Page } from '@playwright/test';
@@ -83,27 +84,29 @@ test('from a finished job, the corrected documents are compared and the scores s
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(LETTERS);
 });
 
-test('the same model asked the same is refused, and asked otherwise is compared', async ({
-	page
-}) => {
+/** The provider chosen in the dialog, models listed by provider, then its model. */
+async function chooseModel(page: Page, provider: string, model: RegExp): Promise<void> {
+	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
+	const listed = dialog.getByRole('combobox', { name: 'Provider' });
+	if (!(await listed.isVisible())) {
+		await dialog.getByRole('button', { name: 'Provider', exact: true }).click();
+	}
+	await listed.selectOption({ label: provider });
+	await dialog.getByRole('combobox', { name: 'Model' }).click();
+	await page.getByRole('option', { name: model }).click();
+}
+
+test('the same model asked the same is not compared, and asked otherwise is', async ({ page }) => {
 	await openLetters(page);
 	await page.getByRole('button', { name: 'Compare with another model' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
-	// The model the letters were read with, chosen again.
-	const provider = dialog.getByRole('combobox', { name: 'Provider' });
-	if (!(await provider.isVisible())) {
-		await dialog.getByRole('button', { name: 'Provider', exact: true }).click();
-	}
-	await provider.selectOption({ label: 'Google Gemini' });
-	await dialog.getByRole('combobox', { name: 'Model' }).click();
-	await page.getByRole('option', { name: /^Gemini Helium/ }).click();
+	// The model the letters were read with, chosen again: said, and Start waits.
+	await chooseModel(page, 'Google Gemini', /^Gemini Helium/);
 	await expect(dialog).toContainText(
 		'This model has read these documents already. To compare it with itself, change its prompt or thinking under Other settings.'
 	);
-	await dialog.getByRole('button', { name: 'Start' }).click();
-	await expect(dialog.getByRole('alert')).toContainText(
-		'This model is already in the job with the same prompt and settings, so it would be compared with itself. Choose another model, or change its prompt or settings.'
-	);
+	const start = dialog.getByRole('button', { name: 'Start' });
+	await expect(start).toBeDisabled();
 
 	// More thinking: another set-up of the same model.
 	const thinking = dialog.getByRole('combobox', { name: 'Thinking' });
@@ -113,12 +116,38 @@ test('the same model asked the same is refused, and asked otherwise is compared'
 	expect(other).toBeDefined();
 	await thinking.selectOption({ label: other! });
 	await expect(dialog.getByText(/^This model has read these documents already/)).toHaveCount(0);
-	await dialog.getByRole('button', { name: 'Start' }).click();
+	await start.click();
 	await expect(dialog).toHaveCount(0);
 	const made = (await asked(page)).filter((a) => a.cmd === 'compare_job').at(-1);
 	const chosen = made?.args.asked as { model: string; reasoning: string | null };
 	expect(chosen.model).toBe('gemini-helium');
 	expect(chosen.reasoning).toBeTruthy();
+});
+
+test('with every model that runs here in the job, the dialog opens on one it has not used', async ({
+	page
+}) => {
+	// The letters read by Tesseract, no key saved and nothing else downloaded (#607).
+	await openLetters(page, '=tesseract&keys=none&offline=none');
+	await page.getByRole('button', { name: 'Compare with another model' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
+	const start = dialog.getByRole('button', { name: 'Start' });
+	await expect(dialog).toContainText('Add a Google Gemini key in Settings to use it.');
+	await expect(dialog.getByText(/^This model has read these documents already/)).toHaveCount(0);
+	await expect(start).toBeDisabled();
+
+	// Tesseract chosen all the same has no prompt or thinking to change: nothing to compare.
+	await chooseModel(page, 'Tesseract (on this computer)', /^Tesseract 5/);
+	await expect(dialog).toContainText(
+		'This model has read these documents already, and it has no prompt or thinking to change. Choose another model.'
+	);
+	await expect(start).toBeDisabled();
+	await expect(dialog.getByText('Other settings')).toHaveCount(0);
+
+	// An offline model says that it is still to download, and leads there.
+	await chooseModel(page, 'OCR models (on this computer)', /^LightOnOCR-3 1B/);
+	await expect(dialog).toContainText('This offline model has not been downloaded yet.');
+	await expect(start).toBeDisabled();
 });
 
 test('pages no longer kept and a model no longer served are said before Start', async ({

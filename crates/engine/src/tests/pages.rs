@@ -234,6 +234,58 @@ async fn pages_go_one_by_one_where_grouping_does_not_apply() {
     assert_eq!(f.fake.calls(), 3);
 }
 
+/// A PDF of two pages that weigh `weight` bytes each, which nothing makes smaller.
+fn heavy_pdf(weight: usize) -> Vec<u8> {
+    let page = |contents: usize| {
+        format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents {contents} 0 R >>")
+    };
+    let stream = format!(
+        "<< /Length {weight} >>\nstream\n%{}\nendstream",
+        "x".repeat(weight - 1)
+    );
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>".to_string(),
+        page(5),
+        page(6),
+        stream.clone(),
+        stream,
+    ];
+    let mut out = "%PDF-1.5\n".to_string();
+    let mut table = "0000000000 65535 f \n".to_string();
+    for (i, object) in objects.iter().enumerate() {
+        table.push_str(&format!("{:010} 00000 n \n", out.len()));
+        out.push_str(&format!("{} 0 obj\n{object}\nendobj\n", i + 1));
+    }
+    let (at, count) = (out.len(), objects.len() + 1);
+    out.push_str(&format!(
+        "xref\n0 {count}\n{table}trailer\n<< /Size {count} /Root 1 0 R >>\nstartxref\n{at}\n%%EOF"
+    ));
+    out.into_bytes()
+}
+
+/// A request's limit is read one way wherever it is asked, in decimal megabytes: pages that
+/// together weigh more than 1,000,000 bytes go one by one, though less than 1,048,576 (#582).
+#[tokio::test]
+async fn pages_too_heavy_for_one_request_go_one_by_one() {
+    for (weight, together) in [(350_000, true), (377_000, false)] {
+        let f = fixture();
+        f.listed(65_536);
+        let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
+        for model in catalog.models.iter_mut().filter(|m| m.id == "fake-model") {
+            model.limits.max_request_mb = Some(1);
+        }
+        f.engine.set_catalog(catalog);
+        let path = f.dir.path().join("plans.pdf");
+        std::fs::write(&path, heavy_pdf(weight)).unwrap_or_else(|e| panic!("{e}"));
+        let plans = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+        let job = f.grouped_job(plans, PagesPerCall::Whole);
+        assert_eq!(f.run(job.id).await, JobStatus::Completed);
+        assert_eq!(f.groups().len(), usize::from(together), "{weight}");
+        assert_eq!(f.fake.calls(), if together { 1 } else { 2 }, "{weight}");
+    }
+}
+
 /// How many pages go together follows the preset's density hint, never its id or name: with
 /// 65,536 tokens of answer, 26 ordinary pages fit, or 9 dense ones.
 #[tokio::test]

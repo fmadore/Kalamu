@@ -45,6 +45,7 @@
 	import { ReviewSearch } from '#lib/reviewSearch.svelte.js';
 	import { FIELDS } from '#lib/keys.js';
 	import { describeScore } from '#lib/scores.js';
+	import { SpeakerNames } from '#lib/speakerNames.svelte.js';
 	import { guardDraft, leaveThen } from '#lib/nav.svelte.js';
 	import { shortcutsHeld, type ReviewFind } from '#lib/state.svelte.js';
 	import { withReading } from '#lib/withReading.js';
@@ -82,6 +83,8 @@
 	});
 	/** The text being corrected, and the text it was opened on, to tell whether it changed. */
 	let editing = $state<{ setupId: string; text: string; from: string } | null>(null);
+	/** The names typed for a recording's speakers. */
+	const typedNames = new SpeakerNames();
 	let showDiff = $state(true);
 	let textPane = $state<HTMLElement | null>(null);
 	let comparePane = $state<HTMLElement | null>(null);
@@ -284,14 +287,15 @@
 		if (first && lead && lead.ai_text !== null) void review.mark(first, index, !lead.reviewed);
 	}
 
-	/** Turns to another piece, asking first when a correction holds changes. */
+	/** Turns to another piece, asking first when a correction holds changes; the names typed for
+	 * the speakers are the recording's, and stay. */
 	function goTo(i: number) {
 		leaveThen(() => {
 			index = i;
 			editing = null;
 			readings.reset();
 			refocus = null;
-		});
+		}, 'turn');
 	}
 
 	function step(delta: number) {
@@ -339,10 +343,18 @@
 
 	onMount(() => {
 		void review.load();
-		return guardDraft({
-			dirty: () => editing !== null && editing.text !== editing.from,
-			discard: () => (editing = null)
-		});
+		const releases = [
+			guardDraft({
+				dirty: () => editing !== null && editing.text !== editing.from,
+				discard: () => (editing = null)
+			}),
+			guardDraft({
+				dirty: () => typedNames.unsaved(views),
+				discard: () => typedNames.discard(),
+				lostBy: 'screen'
+			})
+		];
+		return () => releases.forEach((release) => release());
 	});
 </script>
 
@@ -646,6 +658,7 @@
 			{sourceId}
 			{setups}
 			views={current}
+			typed={typedNames}
 			manyPieces={indices.length > 1}
 			onsaved={() => review.refresh()}
 		/>

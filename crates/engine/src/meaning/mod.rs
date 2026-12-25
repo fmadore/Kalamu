@@ -347,6 +347,11 @@ impl Meaning {
         })
     }
 
+    /// The projects whose preparation runs now, of their text or of their files.
+    pub fn preparing(&self) -> Vec<ProjectId> {
+        lock(&self.running).keys().copied().collect()
+    }
+
     /// Pauses the project's preparation after the batch in flight; what was embedded is kept.
     pub fn pause(&self, project: ProjectId) {
         self.stop(project, kalamu_core::EmbeddingRunState::Paused);

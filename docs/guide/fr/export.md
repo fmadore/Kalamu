@@ -27,6 +27,12 @@ qui conviennent à la tâche.
 | TEI XML | Une édition savante, pour continuer l’encodage dans Oxygen, FairCopy ou TEI Publisher |
 | Projet REFI-QDA (`.qdpx`) | Des entretiens et des passages codés dans [votre logiciel d’analyse qualitative](#pour-nvivo-maxqda-ou-atlasti) |
 
+Quand plusieurs modèles lisent les mêmes fichiers, seuls ceux qui donnent les places ont un PDF
+interrogeable, de l’ALTO XML ou du PAGE XML. Nouveau traitement nomme les autres sous **Formats**, et la
+page du traitement sous **Écrits**. Un bouton y ouvre la chaîne de traitement
+[**Lire et corriger, en gardant les positions**](correct.md#garder-les-mots-à-leur-place), où Tesseract
+donne les places et un autre modèle corrige le texte.
+
 [Formats de sortie](../../formats.md) (en anglais) décrit chaque fichier, champ par champ.
 
 ## Où vont les fichiers

@@ -398,7 +398,7 @@ export const error: Messages['error'] = {
 		'Kalamu n’ouvre que les types de fichiers qu’il sait lire. Celui-ci est d’un autre type : il n’a pas été ouvert.',
 	'app.internal': 'Une erreur s’est produite dans l’application.',
 	'app.jobs_running':
-		'Pas pendant qu’un traitement est en cours : mettez-le en pause ou attendez qu’il se termine.',
+		'Pas pendant qu’un traitement est en cours ou qu’un projet est préparé pour la recherche par le sens : mettez-le en pause ou attendez qu’il se termine.',
 	'app.notDesktop': 'Cette fonction n’est disponible que dans l’application de bureau.',
 	'project.file_not_kalamu': 'Ce fichier n’est pas un fichier de projet Kalamu.',
 	'project.file_damaged':
@@ -434,6 +434,8 @@ export const error: Messages['error'] = {
 			: 'Retirez de l’adresse ce qui suit ? ou #.',
 	'server.nothing_answers': (p: Record<string, string>) =>
 		`Rien ne répond à l’adresse ${p.host}. Vérifiez l’adresse, et que le programme du serveur (Ollama, par exemple) tourne sur cet ordinateur. S’il s’agit d’un autre ordinateur, vérifiez qu’il a été réglé pour accepter les connexions venues du réseau : Ollama n’accepte que celles de son propre ordinateur tant qu’on ne lui dit pas le contraire.`,
+	'server.not_ready': (p: Record<string, string>) =>
+		`Le serveur à l’adresse ${p.host} est là, mais n’est pas prêt : il démarre, ou il est occupé. Un serveur qui ne démarre qu’à la demande peut mettre plusieurs minutes. Réessayez dans quelques minutes.`,
 	'server.not_a_server': (p: Record<string, string>) =>
 		`Quelque chose répond à l’adresse ${p.host}, mais ce n’est pas un serveur que Kalamu connaît : Ollama, ou un serveur de type OpenAI. Vérifiez l’adresse auprès de la personne qui le gère.`,
 	'server.key_needed': (p: Record<string, string>) =>
@@ -481,6 +483,7 @@ export const error: Messages['error'] = {
 	'server.key_elsewhere':
 		'La clé d’un serveur se règle avec le serveur, dans Paramètres › Ollama et autres serveurs.',
 	'server.trial_stopped': (p: Record<string, string>) => `L’essai de ${p.model} a été arrêté.`,
+	'server.search_stopped': 'La recherche du serveur a été arrêtée.',
 	'server.in_use': (p: Record<string, string>) =>
 		`« ${p.server} » est utilisé par un traitement en cours, ou par une préparation de la recherche par le sens. Mettez-le en pause, ou laissez-le se terminer, puis modifiez ou retirez le serveur.`,
 	'server.removed':

@@ -3,4 +3,4 @@
 /**
  * A part of the data folder, as Settings names it, each with what clearing it costs.
  */
-export type StoragePart = "models" | "originals" | "job_database" | "frozen" | "search_index" | "vectors" | "safety_copies" | "logs" | "working" | "other";
+export type StoragePart = "models" | "originals" | "job_database" | "frozen" | "libraries" | "search_index" | "vectors" | "safety_copies" | "logs" | "working" | "other";

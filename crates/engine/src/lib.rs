@@ -117,7 +117,7 @@ pub use meaning::{
     AnswerAsk, AnswerEstimate, AnswerPassage, AnswerQuote, AnswerSentence, Meaning, MeaningError,
     MeaningProgress, MeaningStatus, MediaCounts, ProjectAnswer, Ready,
 };
-pub use output::Exported;
+pub use output::{Exported, Unplaced};
 pub use prepared::{PageChange, PageToPrepare, PreparationsSaved, PreparedView};
 pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;

@@ -5,8 +5,8 @@
 
 use std::path::PathBuf;
 
-use kalamu_core::{OutputDestination, SourceFile};
-use kalamu_engine::NewJob;
+use kalamu_core::{ExportFormat, OutputDestination, SourceFile};
+use kalamu_engine::{NewJob, Unplaced};
 use kalamu_iiif::Library;
 use serde_json::json;
 
@@ -217,6 +217,10 @@ pub async fn run_with(
     library: &Library,
     out: Out,
 ) -> Result<Code, CliError> {
+    let mut brought = Brought {
+        shell,
+        prompts: Vec::new(),
+    };
     let saved = if let Some(file) = &asked.pipeline_file {
         let json = crate::pipelines::read_file(file)?;
         let parsed = kalamu_prompts::PipelineFile::parse(&json).map_err(|e| {
@@ -225,10 +229,11 @@ pub async fn run_with(
                 file.display()
             ))
         })?;
-        let pipeline = shell
+        let (pipeline, added) = shell
             .engine
             .with_prompts(|prompts| parsed.into_pipeline(prompts))
             .map_err(|e| CliError::Other(format!("{} cannot be prepared: {e}", file.display())))?;
+        brought.prompts = added;
         Some(pipeline)
     } else {
         match asked.pipeline.trim() {
@@ -307,8 +312,7 @@ pub async fn run_with(
         new.name = name;
     }
     if let Some(folder) = &asked.out {
-        let folder = crate::session::resolve(folder);
-        new.output.destination = OutputDestination::Folder(folder.display().to_string());
+        new.output.destination = OutputDestination::Folder(crate::kept_path(folder)?);
     }
     crate::sample::apply(shell, &mut new, asked.sample)?;
     // A project kept on this computer first: its refusal says more than the consent's.
@@ -324,7 +328,9 @@ pub async fn run_with(
         out,
     )?;
     let estimate_usd = estimate_usd(shell, &new);
+    let formats = new.output.formats.clone();
     let job = shell.engine.create_job_for(new, project)?;
+    brought.prompts.clear();
     if asked.ceiling.is_some() {
         shell.engine.set_job_ceiling(job.id, asked.ceiling)?;
     }
@@ -345,6 +351,16 @@ pub async fn run_with(
             "estimate_usd": estimate_usd,
         }),
     );
+    // Asked for, and left out of the job as nothing in it says where its text sits: New job
+    // does not offer them then.
+    let dropped = |f: &ExportFormat| f.needs_layout() && !job.output.formats.contains(f);
+    let left = Unplaced {
+        formats: formats.into_iter().filter(dropped).collect(),
+        ..Unplaced::default()
+    };
+    if !left.formats.is_empty() {
+        crate::jobs::say_unplaced(&job, &left, out);
+    }
     // Tied before it starts, as the app's Start ties it.
     if let Some(chosen) = &chosen {
         crate::projects::chosen::tie(shell, chosen, job.id, out);
@@ -353,6 +369,23 @@ pub async fn run_with(
     // A quick decision's answers, file by file, once it has ended.
     super::say_decisions(shell, job.id, out)?;
     Ok(code)
+}
+
+/// The prompts a pipeline's file added to *Prompts*: taken back when no job was made with them
+/// (a dry run, a refusal, a stop).
+struct Brought<'a> {
+    shell: &'a Shell,
+    prompts: Vec<String>,
+}
+
+impl Drop for Brought<'_> {
+    fn drop(&mut self) {
+        if !self.prompts.is_empty() {
+            self.shell
+                .engine
+                .with_prompts(|p| p.take_back(self.prompts.iter().map(String::as_str)));
+        }
+    }
 }
 
 /// What a job runs with, in words: a saved pipeline's name, or its models.

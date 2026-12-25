@@ -61,6 +61,8 @@
 				return r.too_little_room(size(refusal.needed), size(refusal.free));
 			case 'unreachable':
 				return r.unreachable(refusal.detail);
+			case 'unreadable':
+				return r.unreadable(refusal.path, refusal.detail);
 			case 'not_absolute':
 			case 'same':
 			case 'inside_current':

@@ -362,6 +362,16 @@ test('a failure stays until it is dismissed, in the region read out at once', as
 	await expect(rename).toBeFocused();
 });
 
+test('servers that could not be read are said at launch, beside anything else that is', async ({
+	page
+}) => {
+	await openView(page, 'jobs&set-aside&servers-aside');
+	const alert = page.getByRole('alert');
+	await expect(alert).toContainText('settings.json.bad');
+	await expect(alert).toContainText('none is in use');
+	await expect(alert).toContainText('servers.json.bad');
+});
+
 test('Ctrl F (⌘F on a Mac) goes to the filter of Jobs, a project’s dictionary and the Glossary', async ({
 	page
 }) => {

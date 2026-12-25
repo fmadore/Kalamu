@@ -354,6 +354,29 @@ kalamu-cli retry 3f2a91c0
 Un traitement mis en pause par <kbd>Ctrl</kbd>+<kbd>C</kbd> (code `130`), à son plafond ou au-delà
 de son estimation (code `7`) se reprend avec `resume`, ou avec **Reprendre** dans l’application.
 
+## Arrêter un traitement que fait l’application (`pause`, `cancel`) {#arreter-un-traitement}
+
+Tant que Kalamu est ouvert, c’est lui qui fait tous les traitements, ceux que lance un terminal
+compris. Ces commandes font ce que font **Mettre en pause** et **Annuler** dans la page du
+traitement, depuis n’importe quel terminal ou un script.
+
+```bash
+kalamu-cli pause 3f2a91c0
+kalamu-cli cancel 3f2a91c0
+```
+
+- `pause <JOB>` : les pages en cours se terminent d’abord, et sont gardées. Redonnée pendant
+  qu’elles se terminent, la commande fait ce que fait **Arrêter maintenant** : elle interrompt
+  aussitôt le travail sur cet ordinateur ou sur l’un de vos serveurs.
+- `cancel <JOB>` : les pages déjà envoyées se terminent d’abord, et sont payées.
+
+Les deux rendent la main aussitôt, avant que le traitement soit arrêté : `status` dit quand il
+l’est. Ce qui a été lu est gardé, et `resume` reprend le reste. Un traitement qui ne tourne pas est
+refusé (code `2`).
+
+Quand Kalamu est fermé, un traitement ne tourne que tant que la commande `kalamu-cli` qui l’a lancé
+le suit : <kbd>Ctrl</kbd>+<kbd>C</kbd>, dans son propre terminal, est la façon de l’arrêter.
+
 ## Renommer et supprimer des traitements {#renommer-et-supprimer}
 
 - `rename <JOB> <NAME>` fait ce que fait **Renommer** dans la page du traitement. Les fichiers que
@@ -405,12 +428,14 @@ kalamu-cli export 3f2a91c0 alto --to resultats --source lettre.pdf
 - `--to <FOLDER>` : le dossier où écrire ; le dossier courant par défaut.
 - `--source <FILE>` : un seul fichier du traitement, par son nom tel que `status` le liste, sous le
   nom qu’il a quand tout le traitement est écrit.
+- `--replace` : remplacer les fichiers déjà présents dans le dossier sous les mêmes noms. Sans elle,
+  `export` les nomme et n’écrit rien (code `2`).
 
 Les fichiers prennent les noms que l’application donne aux fichiers du traitement : le nom de la
 source, le libellé du modèle quand le traitement en compare plusieurs, et la terminaison de la
 tâche, comme `lettre.corrected.txt`, `lettre.analysis.csv` ou `lettre.translated.fr.docx`. Deux
 sources dont les noms se rencontrent dans le dossier y sont numérotées, `scan` puis `scan (2)`, et
-un fichier n’est jamais écrit par-dessus sa source. `export` n’écrit que le format demandé : pas de
+un fichier que le traitement a lu n’est jamais remplacé. `export` n’écrit que le format demandé : pas de
 `provenance.json` à côté, et les fichiers du traitement lui-même restent tels quels.
 
 ## Comparer des modèles (`compare`) {#comparer}

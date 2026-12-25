@@ -3,8 +3,19 @@
 
 use kalamu_core::{ProviderId, Task};
 
-use super::{SetupChoice, reads_input};
+use super::{CannotRun, SetupChoice, reads_input};
 use crate::{Catalog, ModelInfo};
+
+/// Of `models`, the one suggested for the task: the recommended one, then a provider's default,
+/// then the first.
+fn suggested<'a>(task: Task, models: &[&'a ModelInfo]) -> Option<&'a ModelInfo> {
+    models
+        .iter()
+        .find(|m| m.is_recommended_for(task))
+        .or_else(|| models.iter().find(|m| m.is_provider_default_for(task)))
+        .or_else(|| models.first())
+        .copied()
+}
 
 impl Catalog {
     /// Whether a model is offered for new work in a task: it does the task, and is neither
@@ -37,17 +48,49 @@ impl Catalog {
         let fresh: Vec<&ModelInfo> = usable
             .iter()
             .copied()
-            .filter(|m| !used.contains(&format!("{}/{}", m.provider.as_str(), m.id)))
+            .filter(|m| !self.is_used(m, used))
             .collect();
-        fresh
+        suggested(task, &fresh).or_else(|| {
+            usable
+                .iter()
+                .find(|m| m.is_recommended_for(task))
+                .or_else(|| usable.first())
+                .or_else(|| offered.first())
+                .copied()
+        })
+    }
+
+    /// Whether `model` is among those `used` (`provider/model`), under the id the catalogue
+    /// writes now or one it once gave it: a job keeps the id it was made with.
+    pub(super) fn is_used(&self, model: &ModelInfo, used: &[String]) -> bool {
+        used.iter()
+            .filter_map(|u| u.split_once('/'))
+            .any(|(p, id)| {
+                p == model.provider.as_str() && self.canonical_id(&model.provider, id) == model.id
+            })
+    }
+
+    /// The model finished work is compared with when every one that can run now is among those it
+    /// `used` ([`super::TaskChoicesAsk::another_model`]): one a key or a download would let run,
+    /// before one nothing here runs. None when every model offered was used.
+    pub(super) fn unused_model(
+        &self,
+        task: Task,
+        needs: &[String],
+        why_not: &dyn Fn(&ModelInfo) -> Option<CannotRun>,
+        used: &[String],
+    ) -> Option<&ModelInfo> {
+        let fresh: Vec<&ModelInfo> = self
+            .offered_for(task, needs)
+            .into_iter()
+            .filter(|m| !self.is_used(m, used))
+            .collect();
+        let within_reach: Vec<&ModelInfo> = fresh
             .iter()
-            .find(|m| m.is_recommended_for(task))
-            .or_else(|| fresh.iter().find(|m| m.is_provider_default_for(task)))
-            .or_else(|| fresh.first())
-            .or_else(|| usable.iter().find(|m| m.is_recommended_for(task)))
-            .or_else(|| usable.first())
-            .or_else(|| offered.first())
             .copied()
+            .filter(|m| why_not(m) != Some(CannotRun::Unavailable))
+            .collect();
+        suggested(task, &within_reach).or_else(|| suggested(task, &fresh))
     }
 
     /// The model chosen when the researcher switches to `provider`: its default for the task,

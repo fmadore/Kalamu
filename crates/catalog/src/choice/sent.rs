@@ -105,4 +105,21 @@ impl Catalog {
             .filter(|f| (!f.needs_layout() || layout) && (!f.needs_times() || times))
             .collect()
     }
+
+    /// The set-ups, by their place, that a searchable PDF, ALTO and PAGE XML are not written for
+    /// while they are for others: their model does not report where its text sits. None when no
+    /// model does, as those formats are then not offered, nor for a correction, whose text's
+    /// place comes with each file.
+    pub(super) fn unplaced(&self, task: Task, choices: &[SetupChoice]) -> Vec<usize> {
+        let placed = |c: &SetupChoice| self.model(&c.provider, &c.model).is_some_and(|m| m.layout);
+        if task == Task::TextCorrection
+            || !task.formats().iter().any(|f| f.needs_layout())
+            || !choices.iter().any(placed)
+        {
+            return Vec::new();
+        }
+        let without =
+            |(i, c): (usize, &SetupChoice)| (!c.model.is_empty() && !placed(c)).then_some(i);
+        choices.iter().enumerate().filter_map(without).collect()
+    }
 }

@@ -15,7 +15,7 @@ use kalamu_core::{
 };
 use kalamu_providers::client;
 use kalamu_providers::own::{
-    Dialect, ModelConfig, OwnServer, ServerConfig, discover, try_decision,
+    Dialect, ModelConfig, OwnServer, Patience, ServerConfig, discover, try_decision,
 };
 use serde_json::{Value, json};
 use wiremock::matchers::{method, path};
@@ -358,7 +358,7 @@ async fn a_listing_names_its_decision_models() {
         })))
         .mount(&mock)
         .await;
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.dialect, Dialect::OpenAi);
@@ -391,7 +391,7 @@ async fn a_listing_names_its_decision_models() {
         )
         .mount(&mock)
         .await;
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(found.models[0].decides);
@@ -431,7 +431,7 @@ async fn nemotron_3_5_decision_on_ollama_is_discovered_and_passes_the_trial() {
         .mount(&mock)
         .await;
 
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.dialect, Dialect::Ollama);

@@ -57,6 +57,20 @@ async function done(page: Page, job: string, timeout = 60_000): Promise<void> {
 	await expect(main.getByText('Done', { exact: true })).toBeVisible({ timeout });
 }
 
+test('with no key and nothing downloaded, the app opens on its welcome', async () => {
+	app = await App.launch(folders([]));
+	const main = app.page.getByRole('main');
+	await expect(main.getByRole('region', { name: 'Welcome to Kalamu' })).toBeVisible();
+
+	// New job says why nothing can start, and leads back to the welcome.
+	await app.page.getByRole('button', { name: /^New job/ }).click();
+	const why = main.getByText('Nothing can run yet: add an API key or download an offline model');
+	await expect(why).toBeVisible();
+	await why.getByRole('button', { name: 'Settings' }).click();
+	await expect(main.getByRole('region', { name: 'Welcome to Kalamu' })).toBeVisible();
+	await quit();
+});
+
 test('a job from New job to its exported files', async () => {
 	const dirs = folders(['daily-nebraskan-1911-issue.pdf']);
 	const page = await launch(dirs);

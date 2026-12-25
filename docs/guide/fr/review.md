@@ -74,7 +74,7 @@ divergent souvent est un champ à mieux décrire, ou à coder à la main.
 Quelques mois plus tard, un modèle plus récent lira peut-être mieux vos documents. Vérifiez-le sur les pages que vous avez déjà corrigées, sans les corriger de nouveau.
 
 1. Sur la page d’un traitement terminé, cliquez sur **Comparer avec un autre modèle**. Le menu d’un traitement le propose aussi, et un projet le propose pour les documents que vous sélectionnez.
-2. Choisissez le modèle. Pour essayer le même modèle avec un autre prompt ou plus de réflexion, choisissez-le de nouveau et ouvrez **Autres réglages**.
+2. Kalamu propose un modèle que le traitement n’a pas utilisé ; choisissez-en un autre si vous préférez. Pour essayer le même modèle avec un autre prompt ou plus de réflexion, choisissez-le de nouveau et ouvrez **Autres réglages**.
 3. S’il y a plusieurs documents, gardez **Seulement les documents corrigés ou relus**, ou prenez **Tous les documents**. Cliquez ensuite sur **Lancer**.
 
 Seul le nouveau modèle reçoit quelque chose, et seul lui est payé. Les lectures précédentes viennent de ce que Kalamu a gardé, même si leur modèle n’est plus proposé. Si certaines ont été effacées du disque, la fenêtre dit combien de pages seraient lues et payées de nouveau.

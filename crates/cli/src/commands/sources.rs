@@ -1,7 +1,7 @@
 //! What a job reads: files, folders and YouTube links read as New job reads them, or a finished
 //! job's text frozen.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use kalamu_core::{InputWarning, SourceFile, Task};
 use kalamu_engine::Engine;
@@ -15,7 +15,7 @@ use crate::shell::Shell;
 
 /// A YouTube link named among the files (`https://…`), read as New job reads a pasted link: the
 /// video is not fetched, and its title is not asked of YouTube (#476).
-fn youtube_link(file: &std::path::Path) -> Option<&str> {
+fn youtube_link(file: &Path) -> Option<&str> {
     file.to_str()
         .map(str::trim)
         .filter(|s| s.starts_with("https://") || s.starts_with("http://"))
@@ -169,16 +169,22 @@ pub(crate) fn inspect(
     // working directory, `BesideSources`, and the desktop app always find the files.
     let mut named = Vec::new();
     for path in files {
-        let path = crate::session::resolve(path);
-        if !path.exists() {
-            return Err(CliError::NotFound(format!(
-                "{} cannot be found",
-                path.display()
-            )));
+        let path = crate::kept_path(path)?;
+        if !Path::new(&path).exists() {
+            return Err(CliError::NotFound(format!("{path} cannot be found")));
         }
-        named.push(path.display().to_string());
+        named.push(path);
     }
     let expanded = kalamu_media::expand(named, task);
+    // Met in a folder, a name that is not UTF-8 comes with its bytes replaced, and no file has
+    // the name it is given.
+    if let Some(path) = expanded
+        .paths
+        .iter()
+        .find(|p| p.contains(char::REPLACEMENT_CHARACTER) && !Path::new(p).exists())
+    {
+        return Err(CliError::Usage(crate::name_not_utf8(path)));
+    }
     for refused in &expanded.refused {
         set_aside(refused, task, out);
     }

@@ -58,7 +58,7 @@ La page du traitement les montre dans un tableau : une ligne par fichier, une c
 
 Ce nombre est l’avis du modèle lui-même, pas une certitude. Une page en échec, ou que Google a refusée, le dit au lieu de donner une réponse.
 
-**Exporter les réponses** écrit le tableau en CSV, en Excel ou en JSON.
+**Exporter les réponses** écrit le tableau en CSV, en Excel ou en JSON. Kalamu demande avant de remplacer un fichier déjà présent dans le dossier que vous choisissez.
 
 ## Trier et décider {#trier-et-decider}
 

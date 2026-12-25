@@ -7,6 +7,7 @@
 	import { onMount, tick } from 'svelte';
 	import Icon from './Icon.svelte';
 	import QuestionCard from './QuestionCard.svelte';
+	import type { EditedQuestions } from '#lib/bindings/EditedQuestions.js';
 	import type { QuestionEdit } from '#lib/bindings/QuestionEdit.js';
 	import type { QuestionProblem } from '#lib/bindings/QuestionProblem.js';
 	import type { SavedQuestions } from '#lib/bindings/SavedQuestions.js';
@@ -30,6 +31,8 @@
 	let openedAs = $state('null');
 	/** The keys saving would give, as Rust last said. */
 	let keys = $state<string[]>([]);
+	/** What each question held in the kinds of answer it had before, as Rust last said. */
+	let held = $state.raw<EditedQuestions['held']>([]);
 	/** What keeps the draft from being saved, as Rust last said. */
 	let problem = $state<QuestionProblem | null>(null);
 	/** Whether Save was tried: problems are shown from then on, not while a set is being written. */
@@ -60,6 +63,7 @@
 		tried = false;
 		problem = null;
 		keys = [];
+		held = [];
 		if (set) void send(null);
 	}
 
@@ -71,9 +75,13 @@
 	function send(edit: QuestionEdit | null, focus?: string) {
 		pending = pending.then(async () => {
 			if (!draft) return;
+			const from = draft;
 			try {
-				const edited = await api.editQuestionSet($state.snapshot(draft), edit);
-				if (edit && draft) draft = edited.saved;
+				const edited = await api.editQuestionSet($state.snapshot(from), edit, held);
+				// Another set was opened meanwhile: this answer is not about it.
+				if (draft !== from) return;
+				if (edit) draft = edited.saved;
+				held = edited.held;
 				keys = edited.keys;
 				problem = edited.problem ?? null;
 				action.error = null;

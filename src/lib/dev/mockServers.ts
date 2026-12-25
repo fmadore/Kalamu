@@ -210,6 +210,27 @@ function found(
 	};
 }
 
+/** The hosts with `asleep` that a search has started, and until when they answer at once: such a
+ *  server stops again when it has been asked nothing for a while. */
+const awake = new Map<string, number>();
+
+/** A server that starts only when it is asked (a host with `asleep`, #606): its first answer
+ *  comes after 62 seconds to the researcher who waits for it, and never in passing. */
+function start(search: string | null, host: string, answer: () => FoundServer) {
+	if (!search) return refuse('server.not_ready', { host });
+	return new Promise<FoundServer>((resolve, reject) => {
+		const timer = setTimeout(() => {
+			running.delete(search);
+			awake.set(host, Date.now() + 5 * 60_000);
+			resolve(answer());
+		}, 62_000);
+		running.set(search, () => {
+			clearTimeout(timer);
+			reject({ id: 'server.search_stopped' });
+		});
+	});
+}
+
 function tryModel(trial: string, server: TrialServer, model: TrialModel): Promise<ModelTrial> {
 	const address = checked(server.address);
 	const slow = new URLSearchParams(location.search).has('trial-slow');
@@ -400,7 +421,11 @@ export function serverCommand(cmd: string, a: Record<string, unknown>): unknown 
 				: null;
 			// Asked for and left empty: refused before anything is sent (#388).
 			if (a.asksKey && !key?.trim()) refuse('server.key_empty');
-			return found(address, key, id, a.anotherComputer === true);
+			const answer = () => found(address, key, id, a.anotherComputer === true);
+			const host = new URL(address).host;
+			if (host.includes('asleep') && Date.now() > (awake.get(host) ?? 0))
+				return start((a.search as string | null) ?? null, host, answer);
+			return answer();
 		}
 		case 'try_server_model':
 			return tryModel(String(a.trial), a.server as TrialServer, a.model as TrialModel);

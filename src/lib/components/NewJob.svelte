@@ -418,6 +418,7 @@
 			mode={choices.mode}
 			{task}
 			offered={choices.offeredFormats}
+			unplaced={choices.unplaced}
 			paged={choices.paged}
 			{sources}
 			hasSources={sources.length > 0}

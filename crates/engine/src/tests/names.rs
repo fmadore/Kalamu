@@ -563,7 +563,7 @@ async fn a_job_exported_into_a_chosen_folder_is_named_there_as_its_own_files_are
     let chosen = f.dir.path().join("chosen");
     let exported = f
         .engine
-        .export_to(job.id, ExportFormat::Markdown, &chosen, None)
+        .export_to(job.id, ExportFormat::Markdown, &chosen, None, false)
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(exported.problems.is_empty(), "{:?}", exported.problems);
     let expected: Vec<String> = CLASHING
@@ -635,4 +635,55 @@ async fn a_job_exported_into_a_chosen_folder_is_named_there_as_its_own_files_are
         std::fs::read_to_string(&source).unwrap_or_default(),
         "the researcher's own text"
     );
+}
+
+#[tokio::test]
+async fn a_copy_takes_the_place_of_a_file_already_there_only_when_told_to() {
+    // #583: `export --to`, and the app's export of a decision's answers, wrote over whatever
+    // had the name in the folder chosen.
+    let f = fixture();
+    let sources = vec![
+        f.pdf("letter.pdf", 1),
+        f.pdf("letter.searchable.pdf", 2),
+        f.pdf("diary.pdf", 1),
+    ];
+    let job = f.new_job(sources.clone(), &["fake-model"]);
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let chosen = f.dir.path().join("chosen");
+    std::fs::create_dir_all(&chosen).unwrap_or_else(|e| panic!("{e}"));
+    let mine = chosen.join("letter.txt");
+    std::fs::write(&mine, "my own transcription").unwrap_or_else(|e| panic!("{e}"));
+    let export =
+        |format, folder: &Path, replace| f.engine.export_to(job.id, format, folder, None, replace);
+
+    // Asked first, with nothing written: neither over it nor beside it.
+    let asked = export(ExportFormat::Txt, &chosen, false).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(asked.there, std::slice::from_ref(&mine));
+    assert!(asked.files.is_empty());
+    assert_eq!(listed(&chosen), ["letter.txt"]);
+    let kept = std::fs::read_to_string(&mine).unwrap_or_default();
+    assert_eq!(kept, "my own transcription");
+
+    // Told to, it is replaced, and the others written with it.
+    let written = export(ExportFormat::Txt, &chosen, true).unwrap_or_else(|e| panic!("{e}"));
+    assert!(written.there.is_empty());
+    assert_eq!(
+        listed(&chosen),
+        ["diary.txt", "letter.searchable.txt", "letter.txt"]
+    );
+    let text = std::fs::read_to_string(&mine).unwrap_or_default();
+    assert!(text.contains("fake-model page 1"), "{text}");
+
+    // Another file the job read keeps its place whatever is said.
+    let folder = f.dir.path();
+    let before = std::fs::read(&sources[1].path).unwrap_or_default();
+    for replace in [false, true] {
+        let refused = export(ExportFormat::SearchablePdf, folder, replace);
+        assert!(
+            matches!(&refused, Err(EngineError::Output(why)) if why.contains("letter.searchable.pdf")),
+            "{refused:?}"
+        );
+    }
+    assert_eq!(std::fs::read(&sources[1].path).unwrap_or_default(), before);
+    assert!(!folder.join("diary.searchable.pdf").exists());
 }

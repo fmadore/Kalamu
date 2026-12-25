@@ -80,7 +80,7 @@ fn target(shell: &Shell, asked: Option<&str>, here: &str) -> Result<Target, CliE
             server: None,
         });
     };
-    let servers = shell.servers();
+    let servers = shell.servers()?;
     let server = crate::servers::saved(&servers, asked)?.clone();
     if server.dialect != kalamu_core::Dialect::Ollama {
         return Err(CliError::Usage(format!(
@@ -140,7 +140,7 @@ async fn status(
     out: Out,
 ) -> Result<Code, CliError> {
     let here = target.address.as_str();
-    let servers = shell.servers();
+    let servers = shell.servers()?;
     let Some(version) = own::ollama_version_at(http, here).await else {
         out.say(
             format!("Ollama does not answer at {here}"),
@@ -170,7 +170,9 @@ async fn status(
         }),
     );
     // The models it has, for the suggestions it does not have yet.
-    let present: Vec<String> = match kalamu_shell::servers::find(http, here, None, false).await {
+    let listed =
+        kalamu_shell::servers::find(http, here, None, false, own::Patience::IN_PASSING).await;
+    let present: Vec<String> = match listed {
         Ok(found) => found.models.into_iter().map(|m| m.id).collect(),
         Err(e) => {
             tracing::warn!(error = %e, "Ollama's models could not be listed");

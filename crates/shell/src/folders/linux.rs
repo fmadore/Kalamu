@@ -1,7 +1,7 @@
 //! Linux: the data folder in `$XDG_DATA_HOME`; the bundled programs in Kalamu's own
 //! `lib/Kalamu/bin`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::Usual;
 
@@ -44,8 +44,8 @@ pub fn running_program() -> Option<PathBuf> {
 }
 
 /// Kalamu's logs, `$XDG_STATE_HOME/kalamu` (by default `~/.local/state/kalamu`), where the app
-/// has Tauri keep them (`platform::data_folder`).
-pub fn logs() -> Option<PathBuf> {
+/// has Tauri keep them (`platform::data_folder`), wherever the data folder is.
+pub fn logs(_data: &Path) -> Option<PathBuf> {
     xdg("XDG_STATE_HOME", ".local/state").map(|state| state.join(FOLDER))
 }
 

@@ -735,11 +735,11 @@ elsewhere on a network). Removing the server removes its key. It is never writte
 
 When you run `kalamu-cli` beside the desktop app, it shares the same local data folder: when
 the desktop app is closed it locks the folder and runs standalone; when the desktop app is open,
-it hands its command to the running app's engine over a loopback-only channel (`127.0.0.1`,
-authenticated by a per-launch random token stored in `kalamu-ipc.json` with user-only permissions
-and deleted on exit, never leaving the computer). It honours the same provider
-consent, *Keep on this computer* locks and spending ceilings, and sends the same requests for the
-jobs you run. For cloud providers, `kalamu-cli` checks the `KALAMU_<PROVIDER>_API_KEY`
+it hands its command, with what is piped to it (a key you save, a note), to the running app's
+engine over a loopback-only channel (`127.0.0.1`, authenticated by a per-launch random token stored
+in `kalamu-ipc.json` with user-only permissions and deleted on exit, never leaving the computer).
+It honours the same provider consent, *Keep on this computer* locks and spending ceilings, and
+sends the same requests for the jobs you run. For cloud providers, `kalamu-cli` checks the `KALAMU_<PROVIDER>_API_KEY`
 environment variable first and falls back to the system keychain (while the desktop app is open,
 the running app's own keychain is used); it never writes environment keys
 to disk or logs.
@@ -886,10 +886,9 @@ job, the app asks whether to keep the job running; if so, it stays in the notifi
 user quits. On macOS, closing the window
 leaves the app open in the Dock, as Mac apps do, until the user quits it. Jobs waiting for a provider's batch resume when the app is next opened.
 
-While a job runs, Kalamu asks the system to keep the computer from going to sleep (a power
-request on Windows, a power assertion on macOS, a systemd inhibitor lock on Linux, each naming
-Kalamu); the screen may still turn
-off. It asks nothing while a job only waits for a provider's batch, and lets the computer sleep
+While a job runs, Kalamu, or `kalamu-cli` when it runs alone, asks the system to keep the computer
+from going to sleep (a power request on Windows, a power assertion on macOS, a systemd inhibitor
+lock on Linux, each naming Kalamu); the screen may still turn off. It asks nothing while a job only waits for a provider's batch, and lets the computer sleep
 again once no job runs.
 
 ## Support link
@@ -967,7 +966,10 @@ given release is the one dated for it in the repository.
   once, and the vectors made of a picture or a recording are removed with its document; keeping a
   project on this computer also stops a job, or a preparation of the search by meaning, that is
   sending its documents, which earlier versions let finish; a job deleted while its batch was on
-  its way to the provider has that batch stopped there, its record kept apart until then.
+  its way to the provider has that batch stopped there, its record kept apart until then;
+  `kalamu-cli` running alone also asks the system to keep the computer awake during a job, and
+  what is piped to it while the app is open, a server's key included, is handed to the app over the
+  same local channel as the command.
 - **23 December 2026 (OCR models for one script)**: adds three offline OCR models, for handwritten
   German, printed Arabic and printed Urdu, and Tesseract data for older Hebrew print, each
   downloaded when the user asks from a pinned repository on Hugging Face and verified by size and

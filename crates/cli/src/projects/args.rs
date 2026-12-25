@@ -28,6 +28,12 @@ impl ProjectsArgs {
             )
         )
     }
+
+    /// Whether the command may change the list of projects: which there are, their names, and
+    /// which are archived or kept on this computer.
+    pub fn changes_list(&self) -> bool {
+        matches!(self.action, Some(Action::New { .. })) || self.changes_kept()
+    }
 }
 
 #[derive(Subcommand)]

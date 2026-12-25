@@ -7,7 +7,7 @@
 //! is ticked or unticked ([`Saved::consent_lapses`]). The app's Settings and `kalamu-cli servers`
 //! both go through here; each keeps only how it waits and words a refusal.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kalamu_catalog::{
@@ -18,31 +18,44 @@ use kalamu_core::address::AddressError;
 use kalamu_core::{ApiKey, Provider, ProviderId, Timestamp};
 use kalamu_providers::own::{self, ModelConfig, ServerConfig};
 
-/// The servers `servers.json` holds, or none. A file that cannot be read or fails its checks
-/// does not block the launch and is never overwritten: it is moved aside, as the settings are
-/// (`servers.json.bad`), and the app starts with no servers.
-pub fn load(path: &Path) -> OwnServers {
-    let failure = match std::fs::read_to_string(path) {
-        Ok(text) => match OwnServers::from_json(&text) {
-            Ok(servers) => return servers,
-            Err(e) => e.to_string(),
-        },
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return OwnServers::default(),
-        Err(e) => e.to_string(),
+/// The servers `servers.json` holds, none when there is no such file; or why it cannot be read
+/// or fails its checks. The file stays where it is: for the command line, which stops rather
+/// than set aside what the app will say.
+pub fn read(path: &Path) -> Result<OwnServers, String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => OwnServers::from_json(&text).map_err(|e| e.to_string()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(OwnServers::default()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// The servers the app starts with. A file that cannot be read or fails its checks does not
+/// block the launch and is never overwritten: it is moved aside, as the settings are
+/// (`servers.json.bad`), the app starts with no servers, and where the file went is returned
+/// for the interface to say once.
+pub fn load(path: &Path) -> (OwnServers, Option<PathBuf>) {
+    let failure = match read(path) {
+        Ok(servers) => return (servers, None),
+        Err(failure) => failure,
     };
     let aside = super::settings::set_aside_name(path, |p| p.symlink_metadata().is_ok());
     match std::fs::rename(path, &aside) {
-        Ok(()) => tracing::warn!(
-            error = %failure,
-            "your servers could not be read: none is in use, the file is kept as {}",
-            aside.display()
-        ),
-        Err(e) => tracing::warn!(
-            error = %failure,
-            "your servers could not be read, nor moved aside ({e}): none is in use"
-        ),
+        Ok(()) => {
+            tracing::warn!(
+                error = %failure,
+                "your servers could not be read: none is in use, the file is kept as {}",
+                aside.display()
+            );
+            (OwnServers::default(), Some(aside))
+        }
+        Err(e) => {
+            tracing::warn!(
+                error = %failure,
+                "your servers could not be read, nor moved aside ({e}): none is in use"
+            );
+            (OwnServers::default(), None)
+        }
     }
-    OwnServers::default()
 }
 
 /// The researcher's stored entries as the providers take them.
@@ -178,14 +191,16 @@ pub fn key_for(
 /// The server at `address` (already checked) and the models it has, with the limits Kalamu
 /// fills, said on another computer when the researcher ticked *This address leads to another
 /// computer* (`another_computer`); the models already added are marked by
-/// [`OwnServers::found`], which the caller asks of the list it holds.
+/// [`OwnServers::found`], which the caller asks of the list it holds. `patience` is how long the
+/// server is waited for: [`own::Patience::ASKED_FOR`] when the researcher asked, who may stop it.
 pub async fn find(
     http: &reqwest::Client,
     address: &str,
     key: Option<&ApiKey>,
     another_computer: bool,
+    patience: own::Patience,
 ) -> Result<FoundServer, ServerRefused> {
-    let found = own::discover(http, address, key).await?;
+    let found = own::discover(http, address, key, patience).await?;
     Ok(FoundServer::from_found(found, own::suggested_limits).leading_to(another_computer))
 }
 

@@ -17,7 +17,8 @@ vi.mock('./tauri.js', async () => {
 	const { choicesCommand, readinessOf } = await import('./dev/mockChoices.js');
 	const keys = catalog.providers.map((p) => ({
 		provider: p.id,
-		saved: p.id !== 'openai'
+		saved: p.id !== 'openai',
+		local: false
 	}));
 	const offline: OfflineStatus = {
 		engines: (

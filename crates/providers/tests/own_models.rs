@@ -11,7 +11,7 @@ use kalamu_core::{
     RequestSetting, SetupOptions, StopSignal, Task, Tuning,
 };
 use kalamu_providers::client;
-use kalamu_providers::own::{Dialect, ModelConfig, OwnServer, ServerConfig, try_model};
+use kalamu_providers::own::{Dialect, ModelConfig, OwnServer, Patience, ServerConfig, try_model};
 use serde_json::{Value, json};
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, Request, ResponseTemplate};
@@ -375,7 +375,7 @@ async fn ollama_discovers_mistral_5_nano_with_named_thinking_levels() {
         .mount(&mock)
         .await;
 
-    let found = kalamu_providers::own::discover(&client(), &mock.uri(), None)
+    let found = kalamu_providers::own::discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.dialect, Dialect::Ollama);

@@ -1,7 +1,7 @@
 //! macOS: the data folder in `~/Library/Application Support`; the bundled programs beside the
 //! executable.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::Usual;
 
@@ -36,8 +36,8 @@ pub fn running_program() -> Option<PathBuf> {
 }
 
 /// Kalamu's logs, `~/Library/Logs/Kalamu`, where the app has Tauri keep them
-/// (`platform::data_folder`); `None` when `$HOME` is not set.
-pub fn logs() -> Option<PathBuf> {
+/// (`platform::data_folder`), wherever the data folder is; `None` when `$HOME` is not set.
+pub fn logs(_data: &Path) -> Option<PathBuf> {
     std::env::var_os("HOME")
         .map(PathBuf::from)
         .map(|home| home.join("Library/Logs").join(FOLDER))

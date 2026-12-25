@@ -91,3 +91,35 @@ pub fn with_data(
         }
     }
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use tauri::utils::config::AppDirectoryOverrides;
+
+    use super::*;
+
+    /// `kalamu-cli diagnostics` reads the logs where the app writes them once Settings › Storage
+    /// moved the data folder: moved with it on Windows, in a place of their own elsewhere.
+    #[test]
+    fn the_command_line_finds_the_logs_of_a_moved_data_folder() {
+        use kalamu_shell::folders::{logs, usual};
+        let usual = usual().unwrap().data;
+        let log = logs(&usual).unwrap();
+        // As each system's `data_folder` gives them, without what it moves: one root when the
+        // logs are in the data folder.
+        let folders = if log.starts_with(&usual) {
+            AppDirectoriesOverride::Root(usual)
+        } else {
+            AppDirectoriesOverride::Directories(AppDirectoryOverrides {
+                config: None,
+                data: None,
+                local_data: None,
+                cache: None,
+                log: Some(log),
+            })
+        };
+        let moved = std::env::temp_dir().join("Kalamu Data, moved");
+        assert_eq!(log_folder(&with_data(folders, &moved)), logs(&moved));
+    }
+}

@@ -201,4 +201,21 @@ test('the answers are exported again in a format of the task', async ({ page }) 
 	await expect(page.getByText('1 file written.')).toBeVisible();
 	const exported = await page.evaluate(() => window.__kalamuJobExported);
 	expect(exported?.format).toBe('xlsx');
+	expect(exported?.replace).toBe(false);
+
+	// Again into the same folder: asked before the file there is replaced, and left when not.
+	const asked: string[] = [];
+	page.once('dialog', (d) => {
+		asked.push(d.message());
+		void d.dismiss();
+	});
+	await page.getByRole('button', { name: 'Export…' }).click();
+	await expect.poll(() => asked).toHaveLength(1);
+	expect(asked[0]).toBe('“Sorting the 1932 box.xlsx” is already in this folder. Replace it?');
+	await expect(page.getByText('1 file written.')).toHaveCount(0);
+	page.once('dialog', (d) => void d.accept());
+	await page.getByRole('button', { name: 'Export…' }).click();
+	await expect(page.getByText('1 file written.')).toBeVisible();
+	const again = await page.evaluate(() => window.__kalamuJobExported);
+	expect(again?.replace).toBe(true);
 });

@@ -35,7 +35,7 @@ From a terminal, `kalamu-cli copies` does the same: see [Safety copies](command-
 
 ## What Kalamu keeps, and how much room it takes
 
-**Settings › Storage** shows the data folder, and what each part of it takes: offline models, jobs and answers, the search's index, safety copies, logs. Under each part, a line says what clearing it would cost you. An offline model can be downloaded again for nothing. The figures of a search by meaning
+**Settings › Storage** shows the data folder, and what each part of it takes: offline models, jobs and answers, the search's index, pages fetched from a library, safety copies, logs. Under each part, a line says what clearing it would cost you. An offline model can be downloaded again for nothing. The figures of a search by meaning
 made online can only be made again by paying again.
 
 **Clear the copies for listening** frees the recordings that Kalamu converted for the review's player. It makes them again when you play them.
@@ -50,7 +50,7 @@ If your system's disk is small, or you want your data on an encrypted one, press
 2. Press **Restart now**, or wait until you next open Kalamu. It brings in what changed since, checks the job database once more, and only then uses the new folder.
 3. Delete the old folder when you are sure. Until then it stays as it was, with a short `MOVED.txt` inside.
 
-If anything fails on the way, Kalamu keeps using the old folder and says so.
+If anything fails on the way, Kalamu keeps using the old folder and says so. If it cannot read a file or a folder, it names it and moves nothing.
 
 - **Not in a synced folder.** Kalamu refuses one that OneDrive, Dropbox, Google Drive or iCloud Drive keeps in sync, as far as it can tell: a service that copies the database while Kalamu writes to it can damage it. Use a [second copy](#a-copy-in-a-second-place) instead.
 - **On an external disk**, plug it in before you open Kalamu. If it is missing, Kalamu asks whether to **Use the folder on this computer** for now, or to **Quit**.

@@ -1,19 +1,22 @@
 <script lang="ts">
 	// The next fieldwork interview's brief, from what the project's interviews cover: a research
 	// question, the guide and leads typed, the model (shared with the theme synthesis), what it
-	// would cost, and the brief. Shown while `open`; what was typed stays when it is closed, and
-	// the brief until `reset`, which the themes pane calls when another project is shown.
+	// would cost, and the brief. Shown while `open`; what was typed and the brief are the
+	// project's (`interviewBrief.svelte.ts`) and stay when the panel, or the project, is left.
+	import { onDestroy } from 'svelte';
 	import ModelPicker from './ModelPicker.svelte';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { CrossInterviewEstimate } from '#lib/bindings/CrossInterviewEstimate.js';
-	import type { NextInterviewBrief } from '#lib/bindings/NextInterviewBrief.js';
 	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import type { ThemeMatrix } from '#lib/bindings/ThemeMatrix.js';
 	import type { Action } from '#lib/action.svelte.js';
 	import { askConsent } from '#lib/dialogs.js';
+	import { describeError } from '#lib/errors.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
+	import { briefOf } from '#lib/interviewBrief.svelte.js';
 	import { defaultForProvider, offeredModels, runsNow } from '#lib/taskChoices.svelte.js';
 	import { citedApi } from '#lib/tauriCited.js';
+	import { toast } from '#lib/toast.svelte.js';
 
 	let {
 		open,
@@ -43,28 +46,21 @@
 	const t = m.themes;
 	const numberFormat = new Intl.NumberFormat(m.locale.tag);
 
-	let researchQuestion = $state('');
-	let guideLines = $state('');
-	let leadLines = $state('');
+	// The pane makes the panel anew for another project.
+	// svelte-ignore state_referenced_locally
+	const brief = briefOf(projectId);
+	const result = $derived(brief.result);
 	let estimate = $state<CrossInterviewEstimate | null>(null);
-	let result = $state<NextInterviewBrief | null>(null);
 	let estimating = $state(false);
-	let running = $state(false);
-	/** Raised by `reset`: a brief asked before it belongs to another project. */
-	let round = 0;
-
-	/** Forgets the brief, one still to come too, and its estimate; what was typed stays. */
-	export function reset() {
-		round += 1;
-		result = null;
-		running = false;
-		estimate = null;
-	}
+	/** Whether the panel left the screen, with its pane that says what went wrong. */
+	let gone = false;
+	onDestroy(() => (gone = true));
 
 	/** What the shell builds the brief's request from: what was typed, beside the project's
 	 * matrix and the interface's language, read there. */
 	function asked() {
-		return [projectId, researchQuestion, guideLines, leadLines, provider, model] as const;
+		const { researchQuestion, guide, leads } = brief;
+		return [projectId, researchQuestion, guide, leads, provider, model] as const;
 	}
 
 	let ticket = 0;
@@ -101,16 +97,15 @@
 
 	async function run() {
 		if (!provider || !model || !catalog || !runsNow(taskChoices, provider, model)) return;
-		const mine = round;
-		running = true;
+		const request = asked();
+		const to = provider;
 		try {
-			if (!(await askConsent([provider], catalog))) return;
-			const found = await citedApi.nextInterviewBrief(...asked());
-			if (mine === round) result = found;
+			await brief.make(async () =>
+				(await askConsent([to], catalog)) ? citedApi.nextInterviewBrief(...request) : null
+			);
 		} catch (e) {
-			if (mine === round) action.fail(e);
-		} finally {
-			if (mine === round) running = false;
+			if (gone) toast(describeError(e, m), { kind: 'error' });
+			else action.fail(e);
 		}
 	}
 </script>
@@ -124,15 +119,15 @@
 			<div class="form-grid">
 				<label class="field">
 					<span>{t.researchQuestion}</span>
-					<input type="text" dir="auto" bind:value={researchQuestion} />
+					<input type="text" dir="auto" bind:value={brief.researchQuestion} />
 				</label>
 				<label class="field">
 					<span>{t.guideLabel}</span>
-					<textarea class="own-direction" rows="3" bind:value={guideLines}></textarea>
+					<textarea class="own-direction" rows="3" bind:value={brief.guide}></textarea>
 				</label>
 				<label class="field">
 					<span>{t.briefLeads}</span>
-					<textarea class="own-direction" rows="3" bind:value={leadLines}></textarea>
+					<textarea class="own-direction" rows="3" bind:value={brief.leads}></textarea>
 				</label>
 				<ModelPicker
 					choices={taskChoices}
@@ -158,14 +153,14 @@
 			<div class="actions">
 				<button
 					class="btn sm primary"
-					disabled={running ||
+					disabled={brief.running ||
 						estimating ||
 						!provider ||
 						!model ||
 						!runsNow(taskChoices, provider, model)}
 					onclick={run}
 				>
-					{running ? t.preparingBrief : t.sendBrief}
+					{brief.running ? t.preparingBrief : t.sendBrief}
 				</button>
 			</div>
 		{/if}

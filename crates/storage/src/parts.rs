@@ -23,6 +23,8 @@ pub enum Part {
     JobDatabase,
     /// Frozen texts and items' pages that later jobs read.
     Frozen,
+    /// The pages of volumes fetched from libraries, which their jobs read.
+    Libraries,
     /// The word search's index, made again from the job database for nothing.
     SearchIndex,
     /// The search by meaning's vectors, made again only by paying for the embedding again.
@@ -87,6 +89,7 @@ pub fn part_of(rel: &Path) -> Part {
         folder if folder.ends_with("-models") => Part::Models,
         "originals" => Part::Originals,
         "snapshots" => Part::Frozen,
+        "libraries" => Part::Libraries,
         "backups" => Part::SafetyCopies,
         "logs" => Part::Logs,
         "listening" | "offline-scratch" | "project-file-scratch" => Part::Working,
@@ -99,17 +102,17 @@ pub fn part_of(rel: &Path) -> Part {
 /// off the window's thread all the same, as a large folder takes a moment.
 pub fn measure(data: &Path, logs: Option<&Path>) -> Measured {
     let mut sums: BTreeMap<Part, (u64, u64)> = BTreeMap::new();
-    let mut unreadable = walk(data, &|_| false, &mut |rel, meta| {
+    let mut unread = walk(data, &|_| false, &mut |rel, meta| {
         let sum = sums.entry(part_of(rel)).or_default();
         sum.0 += meta.len();
         sum.1 += 1;
     });
     if let Some(logs) = logs.filter(|l| !l.starts_with(data)) {
-        unreadable += walk(logs, &|_| false, &mut |_, meta| {
+        unread.extend(walk(logs, &|_| false, &mut |_, meta| {
             let sum = sums.entry(Part::Logs).or_default();
             sum.0 += meta.len();
             sum.1 += 1;
-        });
+        }));
     }
     let mut parts: Vec<PartSize> = sums
         .into_iter()
@@ -120,7 +123,7 @@ pub fn measure(data: &Path, logs: Option<&Path>) -> Measured {
         bytes: parts.iter().map(|p| p.bytes).sum(),
         files: parts.iter().map(|p| p.files).sum(),
         parts,
-        unreadable,
+        unreadable: unread.len() as u64,
     }
 }
 

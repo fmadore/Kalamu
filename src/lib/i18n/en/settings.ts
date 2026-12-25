@@ -627,6 +627,7 @@ export const storage = {
 		originals: 'Original files from project files',
 		job_database: 'Jobs, answers and corrections',
 		frozen: 'Frozen texts and items’ pages',
+		libraries: 'Pages fetched from a library',
 		search_index: 'Word search index',
 		vectors: 'Search by meaning',
 		safety_copies: 'Safety copies',
@@ -644,6 +645,7 @@ export const storage = {
 			'Your work: never cleared here. Clear unused results, below, shrinks it; deleting a job removes its corrections.',
 		frozen:
 			'Kept: the jobs that read them would no longer find their text. Removed when Kalamu is uninstalled.',
+		libraries: 'Kept: the jobs that read them would no longer find their pages.',
 		search_index:
 			'Made again from your results, on this computer and for nothing: Prepare the text again, in a project’s search.',
 		vectors:
@@ -685,7 +687,9 @@ export const storage = {
 			`${folder} already holds files: choose an empty folder, or another place.`,
 		too_little_room: (needed: string, free: string) =>
 			`That disk has ${free} free; the copy needs ${needed}, a gigabyte to spare included.`,
-		unreachable: (detail: string) => `That folder cannot be reached (${detail}).`
+		unreachable: (detail: string) => `That folder cannot be reached (${detail}).`,
+		unreadable: (path: string, detail: string) =>
+			`${path} cannot be read (${detail}), so a move would leave it behind. Nothing was moved: make it readable, or delete it if you no longer need it, then try again.`
 	},
 	copying: (done: string, total: string, files: string, totalFiles: string) =>
 		`Copying and checking: ${done} of ${total}, ${files} of ${totalFiles} files…`,

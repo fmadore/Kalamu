@@ -29,6 +29,7 @@
 	import { changed, type Draft } from '#lib/described.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDate, messages } from '#lib/i18n/index.js';
+	import { forgetBrief } from '#lib/interviewBrief.svelte.js';
 	import { forget, go, guardDraft, leaveThen, returnTo, settle } from '#lib/nav.svelte.js';
 	import { app, refreshProjects, takeFiles, type ProjectPane } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -174,6 +175,7 @@
 		if (!(await ask(m.projects.deleteConfirm(project.name, view?.copied_originals ?? 0)))) return;
 		try {
 			await api.deleteProject(projectId);
+			forgetBrief(projectId);
 			forget((v) => 'projectId' in v && v.projectId === projectId, { name: 'projects' });
 		} catch (e) {
 			action.fail(e);

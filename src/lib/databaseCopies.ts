@@ -10,7 +10,7 @@ import { ask } from './dialogs.js';
 import { describeError } from './errors.js';
 import { formatDate, listNames, messages } from './i18n/index.js';
 import { leaveThen } from './nav.svelte.js';
-import { toast } from './toast.svelte.js';
+import { sayAtLaunch, toast } from './toast.svelte.js';
 import { api, on, type Unlisten } from './tauri.js';
 
 /** The newest copy that can stand in for the database: a daily copy or one made before an
@@ -25,7 +25,7 @@ export function newestCopy(view: DatabaseCopies): DatabaseCopy | null {
  *  window's closing guard (#271), so a draft not saved is asked about first, in the words
  *  leaving a screen or closing the window uses. */
 export function openCopy(copy: DatabaseCopy, question?: (date: string) => string): void {
-	leaveThen(() => void confirmAndOpen(copy, question));
+	leaveThen(() => void confirmAndOpen(copy, question), 'window');
 }
 
 async function confirmAndOpen(copy: DatabaseCopy, question?: (date: string) => string) {
@@ -50,8 +50,8 @@ function tellLaunch(view: DatabaseCopies) {
 		const copy = view.copies.find((c) => c.name === view.restored);
 		toast(m.database.restored(copy ? formatDate(copy.made) : view.restored));
 	}
-	if (view.restore_failed) toast(m.database.restoreFailed, { kind: 'error' });
-	if (view.started_empty) toast(m.database.startedEmpty, { kind: 'error' });
+	if (view.restore_failed) sayAtLaunch(m.database.restoreFailed);
+	if (view.started_empty) sayAtLaunch(m.database.startedEmpty);
 }
 
 /** Damage the check found: the newest copy offered, once. */
@@ -59,7 +59,7 @@ function offerCopy(view: DatabaseCopies) {
 	const m = messages();
 	const copy = newestCopy(view);
 	if (!copy) {
-		toast(m.database.damagedNoCopy, { kind: 'error' });
+		sayAtLaunch(m.database.damagedNoCopy);
 		return;
 	}
 	openCopy(copy, m.database.damagedAsk);
@@ -69,9 +69,7 @@ function offerCopy(view: DatabaseCopies) {
 export function tellUnreadable(jobs: UnreadableJob[]) {
 	if (jobs.length === 0) return;
 	const m = messages();
-	toast(m.database.unreadable(listNames(jobs.map((j) => j.name)), jobs.length), {
-		kind: 'error'
-	});
+	sayAtLaunch(m.database.unreadable(listNames(jobs.map((j) => j.name)), jobs.length));
 }
 
 /** At start-up: says what opening the database did, and offers the newest copy if the check

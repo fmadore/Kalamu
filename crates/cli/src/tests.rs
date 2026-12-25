@@ -64,6 +64,14 @@ const MODEL: &str = "gemini-helium";
 /// A script reads JSON lines, and a test is never asked at a terminal.
 const OUT: Out = Out { json: true };
 
+/// Where a job's copies go when they may replace nothing.
+fn into(folder: &Path) -> jobs::ExportTo {
+    jobs::ExportTo {
+        folder: folder.to_path_buf(),
+        replace: false,
+    }
+}
+
 /// A stand-in for a server on this computer, for one test alone. `MockServer::start()` lends the
 /// same servers from one test to the next, and all of this program's requests to this computer go
 /// through one client: a test could be handed a connection that ends with the test before it,
@@ -260,6 +268,24 @@ impl Folder {
     }
 }
 
+/// How `command` ended and the `--json` lines it printed: it runs on a connection of its own, as
+/// the open app runs one for a terminal.
+async fn printed<F: Future>(command: F) -> (F::Output, Vec<serde_json::Value>) {
+    use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, scope};
+    use std::sync::mpsc;
+    let (tx, lines) = mpsc::sync_channel(OUTPUT_QUEUE);
+    // Kept to the end: a terminal that goes away stops its command.
+    let (_terminal, cancel) = tokio::sync::watch::channel(0);
+    let answers = Answers::new(mpsc::channel().1, mpsc::channel().1);
+    let session = Session::new(tx, answers, cancel, PathBuf::new(), false, false);
+    let ended = scope(Arc::new(session), command).await;
+    let said = lines.try_iter().filter_map(|message| match message {
+        ServerMsg::Stdout { line } => Some(serde_json::from_str(&line).expect("a JSON line")),
+        _ => None,
+    });
+    (ended, said.collect())
+}
+
 fn read_all(folder: &Path) -> String {
     std::fs::read_dir(folder)
         .unwrap()
@@ -307,7 +333,7 @@ async fn a_job_runs_headlessly_and_says_it_came_from_the_command_line() {
     // The job is in the app's database, and exported again from it without a call.
     let exported = f.dir.path().join("exported");
     let id = jobs[0].id.to_string();
-    jobs::export(&shell, &id[..8], "markdown", &exported, None, OUT).unwrap();
+    jobs::export(&shell, &id[..8], "markdown", &into(&exported), None, OUT).unwrap();
     assert!(read_all(&exported).contains("read a page"));
     assert_eq!(f.calls(), 3);
     // Named as the job's own files are, written whole, and a copy without `provenance.json`.
@@ -318,7 +344,7 @@ async fn a_job_runs_headlessly_and_says_it_came_from_the_command_line() {
         .collect();
     assert_eq!(names, ["letter.md"]);
     // A format the task does not have is refused before anything is written.
-    let refused = jobs::export(&shell, &id[..8], "srt", &exported, None, OUT);
+    let refused = jobs::export(&shell, &id[..8], "srt", &into(&exported), None, OUT);
     assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
 }
 

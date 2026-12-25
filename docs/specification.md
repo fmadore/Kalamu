@@ -803,8 +803,9 @@ paying twice.
   paused. A job waiting for a batch is not paused: a poll that cannot connect is asked again
   and never counts towards giving the batch up. A connection gone silent mid-call is found by
   TCP keep-alive within about a minute, while a slow model may think for minutes. While a job
-  runs at once, the computer is kept from sleeping (a power request on Windows, an assertion
-  on a Mac); a job waiting for a batch keeps nothing awake.
+  runs at once, the app and `kalamu-cli` keep the computer from sleeping (a power request on
+  Windows, an assertion on a Mac, a systemd inhibitor on Linux); a job waiting for a batch keeps
+  nothing awake.
 - **A model not downloaded holds the job, and Start before it.** New job and the other forms
   start an offline engine on a model that is downloaded, say "not downloaded" after the name of
   one that is not, keep Start off with a way to Settings › Offline models while one is chosen,
@@ -1207,7 +1208,8 @@ results together.
 - **Compare a finished job with another model.** A finished job's page and its menu in the job
   lists offer *Compare with another model*, as a sample's page and a project's selection do,
   one dialog for all of them, on every document or only some: by default, those with pages the
-  researcher corrected or marked reviewed. The prompt and the reasoning level are behind *Other settings*, so the same model
+  researcher corrected or marked reviewed. It opens on a model the job has not used, one that can
+  run now if there is one. The prompt and the reasoning level are behind *Other settings*, so the same model
   asked otherwise can be compared. The new set-up is another model, or the same model with another prompt or
   another reasoning level; one that would ask exactly what an earlier set-up asked is refused.
   The earlier set-ups are copied as they ran and come from the cache, a model its provider no
@@ -2075,7 +2077,8 @@ workflows and every dialog, under its name, usable at once without a restart.
   Ollama; one that lists models at `/models`, or else at `/v1/models`, is an OpenAI-style
   server (vLLM, llama.cpp, LM Studio, a university's gateway, OpenRouter). Otherwise the
   failure is said in plain words: nothing answers there, something answers that is not such a
-  server, or the server asks for a key or refuses the one given. The server's models are
+  server, or the server asks for a key or refuses the one given. One that is not ready, as a
+  service that starts only when it is asked, is waited for up to three minutes. The server's models are
   listed with what it says of each: for Ollama, read from `/api/show` a few models at a time,
   its size on disk and in parameters, its quantisation, and whether it reads images. Those
   Ollama runs at ollama.com rather than on the server are shown as not on it and cannot be
@@ -2288,9 +2291,10 @@ same engine, never a second way of doing the work:
   `--name` and `--out` for this run; folders walked as New job walks them, what the task cannot
   read set aside and named; `--dry-run` for the warnings and the estimate with nothing made or
   sent; `--text-of <job>` to read a finished job's corrected text, frozen as *Use this text*
-  freezes it), `resume <job>`, `retry <job>` (its failed pieces), `jobs`, `status <job>`,
+  freezes it), `resume <job>`, `retry <job>` (its failed pieces), `pause <job>` and
+  `cancel <job>` (one that the open app runs), `jobs`, `status <job>`,
   `rename`, `delete` (asked at a terminal, `--yes` in a script), `text <job>` (the corrected text
-  on the standard output), `export <job> <format>` (`--source` for one file), `models` (with the
+  on the standard output), `export <job> <format>` (`--source` for one file, `--replace` over files already there), `models` (with the
   reasoning levels each takes; `--refresh` checks for an updated model list), `pipelines`, and
   `pipelines show|new|delete|export|import`, `prompts`, `prompts show|new|edit|duplicate|delete|export|import`; `workflows` and `workflows show|save|duplicate|delete|export|import` (a workflow saved from its JSON); `runs start|show|approve|resume|cancel|delete`, a run followed until it finishes or a step waits; `servers` and `servers find|add|try|remove` (each model earning its tasks in a trial, as in the app), `ollama` and `ollama pull`, `offline` and `offline download|remove`; `projects` (projects, documents,
   collections, tags, jobs tied to documents, preferred results, a project saved as one file and
@@ -2332,7 +2336,9 @@ same engine, never a second way of doing the work:
   results into the chosen folder, named as the job's own files are (the task's ending, a
   comparison's labels, sources whose names meet there numbered), with the job's rule for formats
   that need positions and the job's atomic writes. A copy, not the job's output: no
-  `provenance.json`, and the job's marks of files out of date or unwritten are left alone.
+  `provenance.json`, and the job's marks of files out of date or unwritten are left alone. Files
+  already there under those names are replaced only when the researcher says so, asked in the app;
+  one the job read never is.
 - **Stable exit codes:** 0 finished, 1 an error, 2 a command not understood, 3 the data folder in
   use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
   failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file
@@ -2458,8 +2464,9 @@ Which kinds of file a task reads, which models can do it and which formats it wr
 engine's rules, given to the interface so New job offers only what will run, and checked again
 when a job is created: a source the task does not read, or a model that does not do the task or
 cannot read a YouTube link, is refused with a plain message, and formats the task does not
-write (from a pipeline saved for another task) are left out, as are a searchable PDF and ALTO XML when no
-model of the job reports where text sits on the page. A model of a server of the researcher's
+write (from a pipeline saved for another task) are left out, as are a searchable PDF, ALTO XML and PAGE XML
+when no model of the job reports where text sits on the page; when only some of its models do, New
+job, the job's page and the command line name the others. A model of a server of the researcher's
 own does only what its trial showed, through the same rules. Where line breaks, samples and pages per
 call apply, which models are the app's and each provider's choice, and what a job will cost
 at each pace are the engine's to say too; the interface only shows them.

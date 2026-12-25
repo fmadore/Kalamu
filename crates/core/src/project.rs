@@ -338,6 +338,10 @@ pub trait ProjectStore: Send + Sync {
     fn delete_collection(&self, id: CollectionId) -> Result<(), StoreError>;
 
     fn put_document(&self, document: &Document) -> Result<(), StoreError>;
+    /// Writes documents given a decision with the memos that record it, all or none: without
+    /// its record, a decision a sort gave would be taken for the researcher's own, and theirs
+    /// for a sort's.
+    fn put_decided(&self, documents: &[Document], records: &[Memo]) -> Result<(), StoreError>;
     fn documents(&self, project: ProjectId) -> Result<Vec<Document>, StoreError>;
     fn document(&self, id: DocumentId) -> Result<Document, StoreError>;
     /// Removes the document, its memberships, links and preferences; the jobs that read it and

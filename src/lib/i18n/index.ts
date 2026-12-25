@@ -167,9 +167,13 @@ export function readerOrder(
 	return collator;
 }
 
-/** Names joined as the interface language joins them: "Whisper Base and Mistral OCR". */
-export function listNames(names: string[]): string {
-	return new Intl.ListFormat(CATALOGS[current].locale.tag, { type: 'conjunction' }).format(names);
+/** Names joined as the interface language joins them: "Whisper Base and Mistral OCR", or
+ * "ALTO XML or PAGE XML" when it is one or the other. */
+export function listNames(
+	names: string[],
+	type: 'conjunction' | 'disjunction' = 'conjunction'
+): string {
+	return new Intl.ListFormat(CATALOGS[current].locale.tag, { type }).format(names);
 }
 
 /** A language's name in the interface language, from its ISO code (`mos` → "Mossi"): the

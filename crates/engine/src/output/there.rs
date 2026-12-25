@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use kalamu_core::file_names::folded;
-use kalamu_core::{ExportFormat, Job, Setup};
+use kalamu_core::{ExportFormat, Job, Setup, SourceFile};
 
 use super::OutputNames;
 
@@ -72,25 +72,64 @@ impl There {
     /// job is always one; the source read never is, as its results take another name beside it
     /// ([`super::write_format`]).
     pub fn keeps(&mut self, job: &Job, names: &OutputNames) -> bool {
-        let sources: HashSet<String> = job.sources.iter().map(|s| folded(&s.path)).collect();
+        let sources = sources_of(job);
         job.sources.iter().any(|source| {
             job.setups.iter().any(|setup| {
-                let (dir, base) = names.base(job, source, &setup.label);
-                let folder = self.folders.entry(dir).or_insert_with_key(|dir| read(dir));
-                let base = format!("{}.", folded(&base));
-                let provenance = folder.get(&format!("{base}{PROVENANCE}"));
-                folder
-                    .range(base.clone()..)
-                    .take_while(|(name, _)| name.starts_with(&base))
-                    .filter(|(name, _)| writes(job, setup, &name[base.len()..]))
-                    .map(|(_, file)| (folded(&file.path.to_string_lossy()), file))
-                    .filter(|(path, _)| *path != folded(&source.path))
-                    .any(|(path, file)| {
-                        sources.contains(&path) || !provenance.is_some_and(|p| wrote(file, p))
-                    })
+                let (files, provenance) = self.under(job, names, source, setup);
+                files.iter().any(|file| {
+                    sources.contains(&key(&file.path))
+                        || !provenance.is_some_and(|p| wrote(file, p))
+                })
             })
         })
     }
+
+    /// The files standing under a name the job would write for `source` under `setup`, by their
+    /// paths: what a copy of its results would replace ([`Engine::export_to`]).
+    ///
+    /// [`Engine::export_to`]: crate::Engine::export_to
+    pub fn standing(
+        &mut self,
+        job: &Job,
+        names: &OutputNames,
+        source: &SourceFile,
+        setup: &Setup,
+    ) -> Vec<PathBuf> {
+        let (files, _) = self.under(job, names, source, setup);
+        files.iter().map(|file| file.path.clone()).collect()
+    }
+
+    /// The files standing under a name the job would write for `source` under `setup`, but the
+    /// source itself, and the `provenance.json` beside them.
+    fn under(
+        &mut self,
+        job: &Job,
+        names: &OutputNames,
+        source: &SourceFile,
+        setup: &Setup,
+    ) -> (Vec<&Standing>, Option<&Standing>) {
+        let (dir, base) = names.base(job, source, &setup.label);
+        let folder = self.folders.entry(dir).or_insert_with_key(|dir| read(dir));
+        let base = format!("{}.", folded(&base));
+        let files = folder
+            .range(base.clone()..)
+            .take_while(|(name, _)| name.starts_with(&base))
+            .filter(|(name, _)| writes(job, setup, &name[base.len()..]))
+            .map(|(_, file)| file)
+            .filter(|file| key(&file.path) != folded(&source.path))
+            .collect();
+        (files, folder.get(&format!("{base}{PROVENANCE}")))
+    }
+}
+
+/// The files the job reads, each as [`key`] gives it.
+pub(super) fn sources_of(job: &Job) -> HashSet<String> {
+    job.sources.iter().map(|s| folded(&s.path)).collect()
+}
+
+/// A path as two are set against each other: the same but for case.
+pub(super) fn key(path: &Path) -> String {
+    folded(&path.to_string_lossy())
 }
 
 /// Whether a job wrote this file and nobody changed it since: the `provenance.json` it writes

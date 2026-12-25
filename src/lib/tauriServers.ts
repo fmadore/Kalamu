@@ -18,18 +18,22 @@ export const serversApi = {
 	listServers: () => invoke<OwnServer[]>('list_servers'),
 	/** Asks the server at `address` what it is and what models it has, with the key typed, or
 	 *  the one saved for the server `id` when it is being changed; said on another computer when
-	 *  `anotherComputer` (*This address leads to another computer*). */
+	 *  `anotherComputer` (*This address leads to another computer*). `search` names a search the
+	 *  researcher asked for: a server that starts only when it is asked is waited for, for a few
+	 *  minutes, and `cancelServerTrial` stops it. Without one, no server is waited for. */
 	findServer: (
 		address: string,
 		key: string | null,
 		id: string | null,
 		asksKey: boolean,
-		anotherComputer: boolean
-	) => invoke<FoundServer>('find_server', { address, key, id, asksKey, anotherComputer }),
+		anotherComputer: boolean,
+		search: string | null = null
+	) => invoke<FoundServer>('find_server', { address, key, id, asksKey, anotherComputer, search }),
 	/** Tries a model on a server as the draft stands, saved or not; may take minutes while the
 	 *  server loads it. `trial` names it for `cancelServerTrial`. */
 	tryServerModel: (trial: string, server: TrialServer, model: TrialModel, key: string | null) =>
 		invoke<ModelTrial>('try_server_model', { trial, server, model, key }),
+	/** Stops a trial, or a search named `trial`. */
 	cancelServerTrial: (trial: string) => invoke<void>('cancel_server_trial', { trial }),
 	/** Saves a server, each model doing what its trial showed; the catalogue changes with it
 	 *  (`catalogChanged`). A key typed is kept in the system's keychain. */

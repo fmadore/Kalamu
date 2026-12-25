@@ -8,10 +8,11 @@
 	import DecisionTable from './DecisionTable.svelte';
 	import type { DecisionTable as Table } from '#lib/bindings/DecisionTable.js';
 	import type { ExportFormat } from '#lib/bindings/ExportFormat.js';
-	import { pickFolder } from '#lib/dialogs.js';
+	import { ask, pickFolder } from '#lib/dialogs.js';
 	import { coalesced } from '#lib/coalesced.js';
-	import { messages } from '#lib/i18n/index.js';
+	import { listNames, messages } from '#lib/i18n/index.js';
 	import { rulesFor } from '#lib/newJob.js';
+	import { baseName } from '#lib/paths.js';
 	import { app } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { Action } from '#lib/action.svelte.js';
@@ -57,13 +58,28 @@
 		reading?.ask();
 	});
 
+	/** Whether the files already in the folder under the copies' names may be replaced, as a save
+	 * dialog asks of one; a few of them named. */
+	async function mayReplace(there: string[]): Promise<boolean> {
+		const named = there.slice(0, 3).map((path) => m.common.quoted(baseName(path) || path));
+		return ask(t.replaceConfirm(listNames(named), there.length, named.length), {
+			ok: t.replace,
+			cancel: m.common.cancel
+		});
+	}
+
 	async function exportTo() {
 		if (!chosen) return;
 		const folder = await pickFolder();
 		if (!folder) return;
 		written = null;
 		await action.run(async () => {
-			written = (await api.exportJobTo(jobId, chosen, folder)).length;
+			let copies = await api.exportJobTo(jobId, chosen, folder, false);
+			if (copies.there.length > 0) {
+				if (!(await mayReplace(copies.there))) return;
+				copies = await api.exportJobTo(jobId, chosen, folder, true);
+			}
+			written = copies.files.length;
 		});
 	}
 </script>

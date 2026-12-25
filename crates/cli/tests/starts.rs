@@ -49,3 +49,23 @@ fn a_command_not_understood_ends_with_2() {
     let out = kalamu_cli(&["no-such-command"]);
     assert_eq!(out.status.code(), Some(2));
 }
+
+/// A file's name reaches the program as the system keeps it, which on Linux need not be UTF-8:
+/// one that is not is refused in words, where it once ended the program with a panic.
+#[cfg(unix)]
+#[test]
+fn a_name_that_is_not_utf8_is_refused_in_words() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let folder = tempfile::tempdir().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_kalamu-cli"))
+        .arg("--data-dir")
+        .arg(folder.path())
+        .args(["run", "--task", "summary", "--dry-run"])
+        .arg(OsStr::from_bytes(b"caf\xe9.txt"))
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "{said}");
+    assert!(said.contains("not written in UTF-8"), "{said}");
+}

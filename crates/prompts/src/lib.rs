@@ -28,7 +28,8 @@ pub use dictionary::DICTIONARY_MERGES;
 pub use pipelines::{Pipeline, PipelineLibrary};
 pub use profiles::{ProfileFile, ProfileLibrary};
 pub use question_edit::{
-    EditedQuestions, KindName, ProblemReason, QuestionEdit, QuestionEditError, QuestionProblem,
+    EditedQuestions, Held, KindName, ProblemReason, QuestionEdit, QuestionEditError,
+    QuestionProblem,
 };
 pub use questions::{
     QuestionLibrary, SavedQuestions, questions_in, read_file as read_questions_file,
@@ -282,63 +283,8 @@ impl PromptLibrary {
 
     /// Saves a preset. A new preset (empty id) gets a fresh id; saving a default stores an edited
     /// copy under the default's id.
-    pub fn save(&mut self, mut preset: Preset) -> Result<Preset, PromptError> {
-        if preset.name.trim().is_empty() || preset.instructions.trim().is_empty() {
-            return Err(PromptError::Incomplete);
-        }
-        // Settled by the id it comes with, before a new id is given; only pages read for their
-        // text are ever sent together, so only those can be dense.
-        preset.settle_density();
-        if !preset.task.groups_pages() {
-            preset.dense = Some(false);
-        }
-        // The dictionary reads its prompt's answer by these fields: only the words can change.
-        if preset.id == DICTIONARY_MERGES {
-            preset.task = Task::Analysis;
-            preset.schema = Some(kalamu_core::dictionary::proposal::schema());
-        }
-        // An analysis is its fields, a table of contents its entries' fields and the
-        // instructions that combine its pages; other presets have neither.
-        match preset.task {
-            Task::Analysis => {
-                let schema = preset.schema.as_mut().ok_or(SchemaError::Empty)?;
-                schema.assign_keys();
-                schema.validate_analysis()?;
-                preset.merge_instructions = None;
-            }
-            Task::Contents => {
-                let schema = preset.schema.as_mut().ok_or(SchemaError::Empty)?;
-                schema.assign_keys();
-                kalamu_core::contents::validate(schema)?;
-                if preset
-                    .merge_instructions
-                    .as_deref()
-                    .is_none_or(|m| m.trim().is_empty())
-                {
-                    return Err(PromptError::Incomplete);
-                }
-            }
-            // A quick decision is asked its question set; a prompt saved for it has neither.
-            Task::TextExtraction
-            | Task::AudioTranscription
-            | Task::TextCorrection
-            | Task::Translation
-            | Task::QuickDecision => {
-                preset.schema = None;
-                preset.merge_instructions = None;
-            }
-        }
-        // Only an analysis carries the researcher's question, trimmed, and none when empty.
-        preset.question = preset
-            .question
-            .take()
-            .map(|q| q.trim().to_string())
-            .filter(|q| !q.is_empty() && preset.task == Task::Analysis);
-        preset.themes = preset
-            .themes
-            .take()
-            .map(|t| t.trim().to_string())
-            .filter(|t| !t.is_empty() && preset.task == Task::Analysis);
+    pub fn save(&mut self, preset: Preset) -> Result<Preset, PromptError> {
+        let mut preset = checked(preset)?;
         if preset.id.is_empty() {
             preset.id = new_user_id();
         }
@@ -406,16 +352,119 @@ impl PromptLibrary {
         }
         let file: PresetFile =
             serde_json::from_str(json).map_err(|e| PromptError::InvalidImport(e.to_string()))?;
-        file.presets
-            .into_iter()
-            .map(|mut preset| {
-                // A file shared before the hint existed: a default's copy keeps its density.
-                preset.settle_density();
-                preset.id = String::new();
-                self.save(preset)
-            })
-            .collect()
+        self.add_all(file.presets)
     }
+
+    /// Adds `presets` as new user presets, all or none: each is checked before the first is
+    /// written, and those written are taken back when the disk refuses a later one.
+    pub(crate) fn add_all(&mut self, presets: Vec<Preset>) -> Result<Vec<Preset>, PromptError> {
+        let new = presets
+            .into_iter()
+            .map(as_new)
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut added: Vec<Preset> = Vec::new();
+        for preset in new {
+            match self.save(preset) {
+                Ok(saved) => added.push(saved),
+                Err(e) => {
+                    self.take_back(added.iter().map(|p| p.id.as_str()));
+                    return Err(e);
+                }
+            }
+        }
+        Ok(added)
+    }
+
+    /// Removes presets just added for something that was refused after all.
+    pub fn take_back<'a>(&mut self, ids: impl IntoIterator<Item = &'a str>) {
+        for id in ids {
+            // What refused the rest may refuse this too: that first refusal is the one to say.
+            let _ = self.delete(id);
+        }
+    }
+
+    /// The id of a preset of the user's own with the words and the fields of `preset`, one of
+    /// the same name first; none when there is none. A default is never the answer: a later
+    /// version of Kalamu may change its words.
+    pub(crate) fn own_like(&self, preset: &Preset) -> Option<String> {
+        let mut alike: Vec<&Preset> = self
+            .saved
+            .values()
+            .filter(|p| is_user_id(&p.id) && p.asks_as(preset) && p.is_dense() == preset.is_dense())
+            .collect();
+        alike.sort_by_key(|p| p.name != preset.name);
+        alike.first().map(|p| p.id.clone())
+    }
+}
+
+/// `preset`, checked, as a new user preset would be saved: without the id it came with, by which
+/// its density is settled first (a file shared before the hint existed).
+pub(crate) fn as_new(mut preset: Preset) -> Result<Preset, PromptError> {
+    preset.settle_density();
+    preset.id = String::new();
+    checked(preset)
+}
+
+/// `preset` as it is saved: refused when it is incomplete, and without what its task does not
+/// use. Its id is not touched, and checking it again changes nothing.
+fn checked(mut preset: Preset) -> Result<Preset, PromptError> {
+    if preset.name.trim().is_empty() || preset.instructions.trim().is_empty() {
+        return Err(PromptError::Incomplete);
+    }
+    // Settled by the id it comes with, before a new id is given; only pages read for their
+    // text are ever sent together, so only those can be dense.
+    preset.settle_density();
+    if !preset.task.groups_pages() {
+        preset.dense = Some(false);
+    }
+    // The dictionary reads its prompt's answer by these fields: only the words can change.
+    if preset.id == DICTIONARY_MERGES {
+        preset.task = Task::Analysis;
+        preset.schema = Some(kalamu_core::dictionary::proposal::schema());
+    }
+    // An analysis is its fields, a table of contents its entries' fields and the
+    // instructions that combine its pages; other presets have neither.
+    match preset.task {
+        Task::Analysis => {
+            let schema = preset.schema.as_mut().ok_or(SchemaError::Empty)?;
+            schema.assign_keys();
+            schema.validate_analysis()?;
+            preset.merge_instructions = None;
+        }
+        Task::Contents => {
+            let schema = preset.schema.as_mut().ok_or(SchemaError::Empty)?;
+            schema.assign_keys();
+            kalamu_core::contents::validate(schema)?;
+            if preset
+                .merge_instructions
+                .as_deref()
+                .is_none_or(|m| m.trim().is_empty())
+            {
+                return Err(PromptError::Incomplete);
+            }
+        }
+        // A quick decision is asked its question set; a prompt saved for it has neither.
+        Task::TextExtraction
+        | Task::AudioTranscription
+        | Task::TextCorrection
+        | Task::Translation
+        | Task::QuickDecision => {
+            preset.schema = None;
+            preset.merge_instructions = None;
+        }
+    }
+    // Only an analysis carries the researcher's question, trimmed, and none when empty.
+    preset.question = preset
+        .question
+        .take()
+        .map(|q| q.trim().to_string())
+        .filter(|q| !q.is_empty() && preset.task == Task::Analysis);
+    preset.themes = preset
+        .themes
+        .take()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty() && preset.task == Task::Analysis);
+    Ok(preset)
 }
 
 impl Preset {
@@ -424,6 +473,19 @@ impl Preset {
     /// not dense; the density is a hint about the material, never matched on the name.
     pub fn is_dense(&self) -> bool {
         self.dense.unwrap_or_else(|| shipped_density(&self.id))
+    }
+
+    /// Whether it asks the same as `other`: the same words and fields, the question and the
+    /// themes guide included, all sent with the request. Its name is not sent, nor is the
+    /// density, a hint about the material.
+    pub(crate) fn asks_as(&self, other: &Self) -> bool {
+        self.task == other.task
+            && self.instructions == other.instructions
+            && self.user_prompt == other.user_prompt
+            && self.schema == other.schema
+            && self.merge_instructions == other.merge_instructions
+            && self.question == other.question
+            && self.themes == other.themes
     }
 
     /// Writes down the density it is read with, so that a new id keeps it.

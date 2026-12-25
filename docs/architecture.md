@@ -310,6 +310,8 @@ entry true in the pull request that changes its crate.
 - The names a job's files take, settled when it is recorded or the project file that brings it is
   opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's
   (`output/there.rs`).
+- The formats that need the text's place on the page, and the set-ups or files that have none of
+  them because they do not report it (`output/unplaced.rs`).
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder
   through the names and writes of the job's own files (`Engine::export_to`, `output.rs`), for
   the command line's export.
@@ -371,7 +373,8 @@ entry true in the pull request that changes its crate.
   recovers).
 - The order a server's change is published in, consent withdrawn first (`servers.rs`,
   `ToSave::publish`, `ToRemove::publish`).
-- What differs between systems is in `folders/`, one file per system.
+- The computer kept awake while the engine works at once, whichever shell runs it (`awake/`).
+- What differs between systems is in `folders/` and `awake/`, one file per system.
 
 ## `app`
 
@@ -403,8 +406,8 @@ entry true in the pull request that changes its crate.
   on public YouTube links (`https://`, read as New job reads them, with `--out`), with folders
   walked as New job walks them, `--dry-run` for the estimate alone and `--text-of` for a
   finished job's frozen text.
-- Jobs listed, followed, resumed, retried, renamed, deleted, their text printed and exported
-  (`jobs.rs`, the export written by the engine).
+- Jobs listed, followed, resumed, retried, renamed, deleted, those the open app runs paused and
+  cancelled, their text printed and exported (`jobs.rs`, the export written by the engine).
 - Projects organised (`projects/`: projects, documents, collections, tags, jobs tied, a project
   file, memos, exports, a project's search, search by meaning and themes, and its texts read as
   a whole, `reading.rs`).

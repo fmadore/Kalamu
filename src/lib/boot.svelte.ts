@@ -2,12 +2,14 @@
 // while the window lives, and the screen it opens on. The window (`+page.svelte`) draws what is
 // kept here: the failure of the first reading, with its way to try again.
 
+import type { AtWork } from './bindings/AtWork.js';
 import type { StateChanged } from './bindings/StateChanged.js';
 import { tellUnreadable, watchDatabase } from './databaseCopies.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
-import { go, leaveThen } from './nav.svelte.js';
-import { applyProgress, resync } from './progress.svelte.js';
+import { forgetBrief } from './interviewBrief.svelte.js';
+import { forget, go, leaveThen } from './nav.svelte.js';
+import { applyProgress, forgetJobs, resync } from './progress.svelte.js';
 import { readyToWork } from './readiness.js';
 import {
 	app,
@@ -25,26 +27,54 @@ import {
 	type View
 } from './state.svelte.js';
 import { api, on, onDragging } from './tauri.js';
-import { sayFailure, toast } from './toast.svelte.js';
+import { sayAtLaunch, sayFailure, toast } from './toast.svelte.js';
 import { installFaultNet } from './unexpected.js';
 
 /** A command `kalamu-cli` handed to the app changed `what`: the window's copy is read again. */
 export function applyStateChanged(what: StateChanged): void {
 	if (what === 'settings') void refreshSettings().catch(sayFailure);
 	else if (what === 'keys') void refreshKeys().catch(sayFailure);
+	else if (what === 'jobs') void readJobsAgain().catch(sayFailure);
+	else if (what === 'projects') void readProjectsAgain();
 	else serversChanged.times++;
 }
 
-/** The window closed or the app quit while changes are not saved or jobs run: the changes are
- * asked about first, as leaving a screen does; once left, the jobs, or the app quits. */
-function onCloseRequested(jobs: boolean) {
+const jobIds = () => app.jobs.map((job) => job.id);
+const projectIds = () => app.projects.map(({ project }) => project.id);
+
+/** The list of jobs read again; what was followed of the jobs gone, and their screens, go too,
+ * as when the window deletes one. */
+async function readJobsAgain(): Promise<void> {
+	const before = jobIds();
+	await refreshJobs();
+	const now = jobIds();
+	const ids = before.filter((id) => !now.includes(id));
+	forgetJobs(ids);
+	forget((view) => 'jobId' in view && !!view.jobId && ids.includes(view.jobId), { name: 'jobs' });
+}
+
+/** The list of projects read again, and the screens of the projects gone left likewise. */
+async function readProjectsAgain(): Promise<void> {
+	const before = projectIds();
+	await refreshProjects();
+	const now = projectIds();
+	const ids = before.filter((id) => !now.includes(id));
+	ids.forEach(forgetBrief);
+	forget((view) => 'projectId' in view && !!view.projectId && ids.includes(view.projectId), {
+		name: 'projects'
+	});
+}
+
+/** The window closed or the app quit while changes are not saved or something runs: the changes
+ * are asked about first, as leaving a screen does; once left, what runs, or the app quits. */
+function onCloseRequested(work: AtWork) {
 	leaveThen(() => {
-		if (jobs) app.closeRequested = true;
+		if (work.jobs || work.preparing.length > 0) app.closeRequested = work;
 		else
 			void api
 				.quitApp()
 				.catch((e: unknown) => toast(describeError(e, messages()), { kind: 'error' }));
-	});
+	}, 'window');
 }
 
 export class Boot {
@@ -130,9 +160,13 @@ export class Boot {
 				refreshRelease()
 			]);
 			this.error = null;
-			// Settings that could not be read were moved aside: said once, until dismissed.
+			// Settings or servers that could not be read were moved aside: said once, until
+			// dismissed.
 			if (info.settings_set_aside) {
-				toast(messages().settings.setAside(info.settings_set_aside), { kind: 'error' });
+				sayAtLaunch(messages().settings.setAside(info.settings_set_aside));
+			}
+			if (info.servers_set_aside) {
+				sayAtLaunch(messages().servers.setAside(info.servers_set_aside));
 			}
 			// Jobs the database holds that this version cannot read, named once (#275).
 			tellUnreadable(info.unreadable_jobs);

@@ -20,6 +20,7 @@
 	import type { JobAgreement as Agreement } from '#lib/bindings/JobAgreement.js';
 	import type { JobProgress } from '#lib/bindings/JobProgress.js';
 	import type { PieceAsLeft } from '#lib/bindings/PieceAsLeft.js';
+	import type { Unplaced } from '#lib/bindings/Unplaced.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { providerNameOf } from '#lib/catalogText.js';
 	import { offersComparison } from '#lib/compareWith.js';
@@ -68,6 +69,8 @@
 	const action = new Action({ after: () => refreshJobs() });
 	/** The files the job wrote that are still on disk. */
 	let written = $state<string[]>([]);
+	/** The formats chosen that it does not write for some of its models or files. */
+	let unplaced = $state<Unplaced | null>(null);
 	/** The name being typed while the job is renamed. */
 	let draftName = $state<string | null>(null);
 	/** Error rates against the pages reviewed so far, for tasks that produce text. */
@@ -102,13 +105,15 @@
 	const dueBy = $derived(Math.max(0, ...Object.values(live?.batches ?? {}).map((b) => b.dueBy)));
 
 	async function load() {
+		action.error = null;
 		try {
 			job = await api.getJob(jobId);
 		} catch (e) {
 			action.fail(e);
+			return;
 		}
-		if (job) textSetup = job.setups[0]?.id ?? '';
-		if (job?.sources.some((s) => s.derived_from)) {
+		textSetup = job.setups[0]?.id ?? '';
+		if (job.sources.some((s) => s.derived_from)) {
 			sourcesFrom = await api.derivedState(jobId).catch(() => []);
 		}
 	}
@@ -173,7 +178,7 @@
 
 	// The written files, read again whenever the job reports new ones.
 	const outputs = coalesced(async () => {
-		written = (await api.jobOutputs(jobId)) ?? [];
+		({ files: written, unplaced } = await api.jobOutputs(jobId));
 	});
 	$effect(() => {
 		void live?.written.length;
@@ -198,9 +203,14 @@
 		const typed = draftName ?? '';
 		draftName = null;
 		await action.run(async () => {
-			if ((await renameJob(jobId, typed)) && job) job.name = typed.trim();
+			await renameJob(jobId, typed);
 		}, null);
 	}
+
+	// The list holds the job's name as it is now, renamed here, in the sidebar or from a terminal.
+	$effect(() => {
+		if (job && summary) job.name = summary.name;
+	});
 
 	function renameKeys(e: KeyboardEvent) {
 		if (e.key === 'Enter') void rename();
@@ -546,7 +556,7 @@
 		{/if}
 
 		{#if written.length > 0}
-			<JobOutputs {written} onopen={open} />
+			<JobOutputs {job} {written} {unplaced} onopen={open} />
 		{/if}
 		{#if summary.pieces_finished > 0}
 			<QdaExport {job} />
@@ -556,6 +566,15 @@
 	{#if comparing}
 		<CompareDialog {job} onclose={() => (comparing = false)} />
 	{/if}
+{:else if action.error}
+	<!-- The job could not be read: why, and a way to try again, rather than a blank page. -->
+	<header class="masthead">
+		<div><h1>{summary?.name ?? m.jobs.title}</h1></div>
+	</header>
+	<div class="body">
+		<p class="chip danger" role="alert">{action.error}</p>
+		<div><button class="btn" onclick={() => void load()}>{m.unexpected.retry}</button></div>
+	</div>
 {/if}
 
 <style>

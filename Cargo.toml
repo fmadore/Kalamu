@@ -55,6 +55,8 @@ fs4 = "1.1.0"
 hex = "0.4.3"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "tiff", "webp", "bmp"] }
 lopdf = { version = "0.48.0", default-features = false }
+# macOS's own classes, for what the shells ask of the system (Zlib OR Apache-2.0 OR MIT).
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std"] }
 tiff = "0.11.3"
 # Pure-Rust ONNX inference and FFT for offline speaker diarisation (MIT OR Apache-2.0): no C++
 # runtime, no native libraries to bundle, identical on Windows x64/ARM64, macOS and Linux.
@@ -89,6 +91,8 @@ unicode-segmentation = "1.13.3"
 # Reads the address of a server of the researcher's own, in core, so the catalogue and the
 # providers check it alike: already built for reqwest (MIT or Apache-2.0).
 url = "2.5.9"
+# Windows' own API, for the same: the version the tree already builds (MIT or Apache-2.0).
+windows-sys = "0.61.2"
 # The diagnostics file's zip (crates/diagnostics): the version and features rust_xlsxwriter
 # already builds, so nothing new is compiled (MIT).
 quick-xml = "0.43.0"

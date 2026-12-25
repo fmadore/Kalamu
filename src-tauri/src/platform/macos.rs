@@ -4,7 +4,6 @@
 //! build, the App Sandbox's grants are kept as security-scoped bookmarks.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
 
 use kalamu_media::Playback;
 use objc2::runtime::Bool;
@@ -19,7 +18,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use super::Moved;
 use crate::commands::AppState;
-use crate::commands::window::{draft_open, jobs_running, show_main_window};
+use crate::commands::window::{at_work, draft_open, show_main_window};
 use crate::grants::Access;
 use crate::start_failure::Webview;
 
@@ -180,15 +179,15 @@ pub use super::unix::keep_children;
 pub use super::unix::restrict_to_current_user;
 
 /// Quit from the application menu (Cmd+Q): at once when idle; otherwise the window comes back
-/// and the interface asks first, whether to leave changes not saved, then whether to pause the
-/// jobs or keep them running from the menu bar. The red button only hides the window, which
-/// loses no changes, so it asks only about the jobs (`lib.rs`).
+/// and the interface asks first, whether to leave changes not saved, then whether to pause what
+/// runs or keep it running from the menu bar. The red button only hides the window, which
+/// loses no changes, so it asks only about what runs (`lib.rs`).
 fn request_quit(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let jobs = jobs_running(&state);
-    if jobs || draft_open(&state) {
+    let work = at_work(&state);
+    if work.any() || draft_open(&state) {
         show_main_window(app);
-        let _ = app.emit(crate::CLOSE_REQUESTED_EVENT, jobs);
+        let _ = app.emit(crate::CLOSE_REQUESTED_EVENT, work);
     } else {
         app.exit(0);
     }
@@ -271,72 +270,4 @@ fn open_bookmark(data: &[u8]) -> Option<(PathBuf, bool)> {
     }
     let path = PathBuf::from(url.path()?.to_string());
     Some((path, stale.as_bool()))
-}
-
-/// Keeps the computer from going to sleep while `on` (a job runs at once), and lets it sleep
-/// again when off, through a power assertion that names Kalamu (`pmset -g assertions` lists
-/// it). The screen may still turn off. An assertion macOS refuses is logged and changes nothing
-/// else.
-pub fn keep_awake(on: bool) {
-    static ASSERTION: Mutex<Option<u32>> = Mutex::new(None);
-    let mut held = ASSERTION.lock().unwrap_or_else(PoisonError::into_inner);
-    match (on, *held) {
-        (true, None) => {
-            *held = prevent_idle_sleep();
-            if held.is_none() {
-                tracing::warn!("the computer may sleep while a job runs");
-            }
-        }
-        (false, Some(id)) => {
-            release_assertion(id);
-            *held = None;
-        }
-        _ => {}
-    }
-}
-
-/// `kIOPMAssertionLevelOn`.
-const ASSERTION_LEVEL_ON: u32 = 255;
-
-// The crate denies unsafe code; declaring these two IOKit functions is the exception, as
-// calling them is below: Rust 2024 marks every `extern` block unsafe.
-#[allow(unsafe_code)]
-#[link(name = "IOKit", kind = "framework")]
-unsafe extern "C" {
-    fn IOPMAssertionCreateWithName(
-        assertion_type: *const std::ffi::c_void,
-        level: u32,
-        name: *const std::ffi::c_void,
-        id: *mut u32,
-    ) -> i32;
-    fn IOPMAssertionRelease(id: u32) -> i32;
-}
-
-/// A new assertion against idle sleep, by its id; `None` if macOS refused it.
-// The crate denies unsafe code; these two IOKit calls are the exception, since every call to the
-// system's C API is unsafe.
-#[allow(unsafe_code)]
-fn prevent_idle_sleep() -> Option<u32> {
-    // `kIOPMAssertionTypePreventUserIdleSystemSleep`, a CFString constant: an NSString is the
-    // same object (toll-free bridged).
-    let kind = NSString::from_str("PreventUserIdleSystemSleep");
-    let name = NSString::from_str("Kalamu is running a job");
-    let mut id = 0u32;
-    // SAFETY: both strings live for the whole call, which retains what it keeps, and `id` is
-    // a valid place for the answer.
-    let result = unsafe {
-        IOPMAssertionCreateWithName(
-            objc2::rc::Retained::as_ptr(&kind).cast(),
-            ASSERTION_LEVEL_ON,
-            objc2::rc::Retained::as_ptr(&name).cast(),
-            &mut id,
-        )
-    };
-    (result == 0).then_some(id)
-}
-
-#[allow(unsafe_code)]
-fn release_assertion(id: u32) {
-    // SAFETY: `id` names an assertion this process made and has not released.
-    unsafe { IOPMAssertionRelease(id) };
 }

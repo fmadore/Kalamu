@@ -87,8 +87,8 @@ configurations**, avec les modèles que vous y avez enregistrés. Pour chaque é
 - **Me laisser vérifier les résultats avant de continuer** fait attendre les étapes qui la lisent.
   Cochez-la partout où une erreur se transmettrait : un nom mal lu à l’étape 1 donne une personne
   inexacte à l’étape 2.
-- **Prompt** change de prompt sans quitter la page, et une traduction demande dans quelle langue
-  **Traduire en**.
+- **Prompt** change de prompt sans quitter la page. Une traduction demande dans quelle langue
+  **Traduire en**, et une lecture par Tesseract la **Langue** des documents.
 
 Une étape peut lire le texte d’une extraction, d’une transcription, d’une correction ou d’une
 traduction. Les réponses d’une analyse ou d’une table des matières sont des résultats, pas un texte

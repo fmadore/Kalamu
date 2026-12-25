@@ -291,6 +291,7 @@ pub mod id {
     pub const SERVER_KEY_ELSEWHERE: &str = "server.key_elsewhere";
     /// A trial stopped by the researcher before it ended; names `model`.
     pub const TRIAL_STOPPED: &str = "server.trial_stopped";
+    pub const SEARCH_STOPPED: &str = "server.search_stopped";
     /// A server changed (another address or way of speaking, a model in use unticked) or
     /// removed while a job or workflow run that sends to it runs; names `server`.
     pub const SERVER_IN_USE: &str = "server.in_use";

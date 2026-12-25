@@ -40,8 +40,8 @@ const REQUEST_ROOM: usize = 16 * 1024;
 
 /// What a request carrying a file of `file` bytes and instructions of `prompts` bytes weighs:
 /// the file travels as base64, a third larger, so a 96 MB PDF fills a 128 MB request.
-fn request_bytes(file: usize, prompts: usize) -> usize {
-    file.div_ceil(3) * 4 + prompts + REQUEST_ROOM
+fn request_bytes(file: usize, prompts: usize) -> u64 {
+    (file.div_ceil(3) * 4 + prompts + REQUEST_ROOM) as u64
 }
 
 /// Pages of one set-up gathered for a call, in order.
@@ -249,11 +249,7 @@ impl Engine {
                 .await
                 .map_err(|e| EngineError::Output(e.to_string()))?
         };
-        let limit = self
-            .current_catalog()
-            .model(&setup.provider, &setup.model)
-            .and_then(|m| m.limits.max_request_mb)
-            .map(|mb| mb as usize * 1024 * 1024);
+        let limit = self.most_request_bytes(&setup.provider, &setup.model);
         let prompts = step.prompt.text.len() + step.prompt.user_prompt.len();
         let input = match prepared {
             Ok(input)
@@ -464,10 +460,10 @@ mod tests {
 
     #[test]
     fn a_request_weighs_its_file_as_base64() {
-        let mb = 1024 * 1024;
-        assert_eq!(request_bytes(3, 0), 4 + REQUEST_ROOM);
+        let mb = 1_000_000;
+        assert_eq!(request_bytes(3, 0), 4 + REQUEST_ROOM as u64);
         // 100 MB of pages are more than a 128 MB request takes; 90 MB fit.
-        assert!(request_bytes(100 * mb, 2_000) > 128 * mb);
-        assert!(request_bytes(90 * mb, 2_000) <= 128 * mb);
+        assert!(request_bytes(100 * mb, 2_000) > 128 * mb as u64);
+        assert!(request_bytes(90 * mb, 2_000) <= 128 * mb as u64);
     }
 }

@@ -155,12 +155,14 @@
 		again[at] = { stage: 'trying', trial };
 		wasChanged[at] = false;
 		try {
+			// Under the trial's name: Stop ends the search too, long when the server has to start.
 			const found = await api.findServer(
 				server.address,
 				null,
 				server.id,
 				server.key,
-				server.another_computer
+				server.another_computer,
+				trial
 			);
 			now[server.id] = found.models;
 			const there = found.models.find((x) => x.id === model.id);
@@ -193,7 +195,7 @@
 			await changed();
 		} catch (e) {
 			again[at] =
-				isAppError(e) && e.id === 'server.trial_stopped'
+				isAppError(e) && (e.id === 'server.trial_stopped' || e.id === 'server.search_stopped')
 					? { stage: 'stopped' }
 					: { stage: 'failed', error: describeError(e, m) };
 		}

@@ -86,18 +86,15 @@ rfd = { version = "0.18.0", default-features = false, features = ["gtk3"] }
 libc = "0.2.191"
 
 [target.'cfg(windows)'.dependencies]
-# The Job Object that ends FFmpeg, llama.cpp and the Whisper helper with the app, and the power
-# request that keeps the computer awake while a job runs
+# The Job Object that ends FFmpeg, llama.cpp and the Whisper helper with the app
 # (`src/platform/windows.rs`); the user's `PATH` read and written, and the change announced, for
-# Settings' *Command line* (`src/platform/command_line/windows.rs`). The version the tree already
-# builds, so nothing new is compiled.
-windows-sys = { version = "0.61.2", features = [
+# Settings' *Command line* (`src/platform/command_line/windows.rs`).
+windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",
     "Win32_Storage_FileSystem",
     "Win32_System_JobObjects",
-    "Win32_System_Power",
     "Win32_System_Registry",
     "Win32_System_Threading",
     "Win32_UI_WindowsAndMessaging",
@@ -108,8 +105,7 @@ windows-sys = { version = "0.61.2", features = [
 libc = "0.2.191"
 # Security-scoped bookmarks for the Mac App Store's sandboxed build (`src/platform/macos.rs`).
 objc2 = "0.6.5"
-objc2-foundation = { version = "0.3.2", default-features = false, features = [
-    "std",
+objc2-foundation = { workspace = true, features = [
     "NSArray",
     "NSData",
     "NSError",

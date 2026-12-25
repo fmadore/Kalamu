@@ -315,6 +315,19 @@ async fn a_corrected_tesseract_page_keeps_word_boxes_in_alto_page_xml_and_search
                 .contains(&ExportFormat::SearchablePdf),
         "placed TextCorrection must retain layout formats"
     );
+    // Beside a text that came without its place on the page, the job names that file (#607).
+    assert_eq!(engine.unplaced(&correction), None);
+    let mut mixed = correction.clone();
+    let mut plain = mixed.sources[0].clone();
+    plain.id = SourceId::new();
+    if let Some(from) = plain.derived_from.as_mut() {
+        from.placed = false;
+    }
+    mixed.sources.push(plain);
+    let left = engine.unplaced(&mixed).unwrap();
+    assert_eq!(left.files, [mixed.sources[1].id]);
+    assert!(left.setups.is_empty());
+    assert_eq!(left.formats, correction.output.formats[1..]);
     assert_eq!(run_job(&engine, correction.id).await, JobStatus::Completed);
 
     let calls = seen_corr.lock().unwrap().clone();
@@ -375,7 +388,7 @@ async fn a_corrected_tesseract_page_keeps_word_boxes_in_alto_page_xml_and_search
     // the same rule, though its model gives no positions of its own, under the same name.
     let chosen = dir.path().join("chosen");
     let exported = engine
-        .export_to(correction.id, ExportFormat::Alto, &chosen, None)
+        .export_to(correction.id, ExportFormat::Alto, &chosen, None, false)
         .unwrap();
     assert!(exported.problems.is_empty(), "{:?}", exported.problems);
     assert_eq!(exported.files, [chosen.join("letter.corrected.alto.xml")]);

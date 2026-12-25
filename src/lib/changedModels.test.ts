@@ -10,6 +10,8 @@ import { trialReasons } from './servers.js';
 const app = vi.hoisted(() => ({
 	servers: [] as OwnServer[],
 	now: {} as Record<string, FoundServer | 'down'>,
+	/** The searches for a server that would be waited for, for minutes. */
+	waits: [] as unknown[],
 	asked: [] as string[],
 	answer: true,
 	went: [] as unknown[]
@@ -18,7 +20,8 @@ vi.mock('./tauri.js', () => ({
 	isTauri: () => false,
 	api: {
 		listServers: async () => app.servers,
-		findServer: async (address: string) => {
+		findServer: async (address: string, ...rest: unknown[]) => {
+			if (rest[4]) app.waits.push(rest[4]);
 			const found = app.now[address];
 			if (!found || found === 'down') throw { id: 'server.unreachable' };
 			return found;
@@ -72,6 +75,7 @@ function holding(address: string, digest: string | null): FoundServer {
 beforeEach(() => {
 	app.servers = [saved('own-1', 'Office Mac', 'http://localhost:11434', 'aa')];
 	app.now = { 'http://localhost:11434': holding('http://localhost:11434', 'aa') };
+	app.waits = [];
 	app.asked = [];
 	app.answer = true;
 	app.went = [];
@@ -99,6 +103,8 @@ describe('a model changed on its server since its trial', () => {
 		// A model the job does not use is not asked about.
 		app.now['http://localhost:11434'] = holding('http://localhost:11434', 'bb');
 		expect(await changedModels([{ provider: 'own-1', model: 'other' }])).toEqual([]);
+		// A job waits for this question: a server that has to start does not hold it back.
+		expect(app.waits).toEqual([]);
 	});
 
 	it('is said before a job starts, which goes on when the researcher agrees', async () => {

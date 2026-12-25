@@ -136,6 +136,44 @@ fn what_attaching_makes_is_written_whole_or_not_at_all() -> Result<(), StoreErro
     Ok(())
 }
 
+/// A sort stopped before its record leaves no tag behind: a tag without its record would be
+/// taken for a decision given by hand (#582).
+#[test]
+fn decisions_are_written_with_their_record_or_not_at_all() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let job = job();
+    store.create_job(&job)?;
+    let p = project("Mission archives");
+    store.put_project(&p)?;
+    let before = document(&p, &job);
+    store.put_document(&before)?;
+    let mut decided = before.clone();
+    decided.tag("Kept");
+    let record = |project_id| Memo {
+        id: MemoId::new(),
+        project_id,
+        target: MemoTarget::Job { job_id: job.id },
+        title: "Quick decision".into(),
+        body: "Documents decided:".into(),
+        created_at: Timestamp(5),
+        updated_at: Timestamp(5),
+    };
+
+    // The record is refused: its project does not exist.
+    let refused = store.put_decided(
+        std::slice::from_ref(&decided),
+        &[record(kalamu_core::ProjectId::new())],
+    );
+    assert!(refused.is_err());
+    assert_eq!(store.documents(p.id)?, vec![before]);
+
+    let kept = record(p.id);
+    store.put_decided(std::slice::from_ref(&decided), std::slice::from_ref(&kept))?;
+    assert_eq!(store.documents(p.id)?, vec![decided]);
+    assert_eq!(store.memos(p.id)?, [kept]);
+    Ok(())
+}
+
 #[test]
 fn deleting_organisation_never_deletes_jobs_and_deleting_a_job_unlinks_it() -> Result<(), StoreError>
 {

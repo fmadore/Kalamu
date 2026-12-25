@@ -18,6 +18,7 @@
 //! from a few connections at once. What the app does around the command, beyond its engine, it
 //! lends through [`Host`].
 
+use std::ffi::OsString;
 use std::io::{BufRead, IsTerminal, Read, Write};
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
@@ -37,7 +38,7 @@ use tokio::task::AbortHandle;
 use crate::exit::{CliError, Code};
 use crate::handshake;
 pub use crate::host::{Host, Keychain, OfflineEngines, ServersKept};
-use crate::session::{ClientMsg, OUTPUT_QUEUE, PROTOCOL_VERSION, ServerMsg, Session};
+use crate::session::{Answers, ClientMsg, OUTPUT_QUEUE, PROTOCOL_VERSION, ServerMsg, Session};
 
 /// Name of the per-launch IPC descriptor written inside the data folder.
 pub const ENDPOINT_FILE: &str = "kalamu-ipc.json";
@@ -91,6 +92,10 @@ pub struct Changed {
     /// Which projects are kept on this computer, or their names: Settings says which one holds
     /// a copy back from the second place, and a copy goes there once none does.
     pub kept: bool,
+    /// Jobs renamed or deleted, which no progress event says.
+    pub jobs: bool,
+    /// The list of projects: one made, renamed, archived, kept on this computer or deleted.
+    pub projects: bool,
 }
 
 impl Changed {
@@ -102,6 +107,8 @@ impl Changed {
             || self.profiles
             || self.questions
             || self.kept
+            || self.jobs
+            || self.projects
     }
 }
 
@@ -332,7 +339,6 @@ async fn handle_connection(
         cwd,
         stdin_is_tty,
         stderr_is_tty,
-        stdin_data,
     }) = serde_json::from_str::<ClientMsg>(&first)
     else {
         return;
@@ -350,7 +356,8 @@ async fn handle_connection(
             }
         }
     });
-    let (prompt_tx, prompt_rx) = mpsc::channel::<Option<String>>();
+    let (typed_tx, typed) = mpsc::channel::<Option<String>>();
+    let (input_tx, input) = mpsc::channel::<String>();
     let (cancel_tx, cancel_rx) = watch::channel(0u32);
 
     let writer_task = tokio::spawn(async move {
@@ -370,24 +377,27 @@ async fn handle_connection(
                     let _ = cancel_tx.send(cancels);
                 }
                 Ok(ClientMsg::PromptReply { line }) => {
-                    let _ = prompt_tx.send(line);
+                    let _ = typed_tx.send(line);
+                }
+                Ok(ClientMsg::Input { text }) => {
+                    let _ = input_tx.send(text);
                 }
                 _ => {}
             }
         }
-        // Client disconnected: unblock any prompt and nudge long-running loops to stop.
-        drop(prompt_tx);
+        // Client disconnected: unblock what waits for its answer and nudge long-running loops
+        // to stop.
+        drop((typed_tx, input_tx));
         let _ = cancel_tx.send(cancels.saturating_add(1));
     });
 
     let session = Arc::new(Session::new(
         server_tx.clone(),
-        prompt_rx,
+        Answers::new(typed, input),
         cancel_rx,
         cwd,
         stdin_is_tty,
         stderr_is_tty,
-        stdin_data,
     ));
     let exit_code = on_command_thread(async move {
         crate::session::scope(session, crate::run_connected(&app, args)).await
@@ -434,18 +444,12 @@ where
 /// `data` (e.g. an older Kalamu version), letting the caller fall back to `CliError::InUse`.
 pub async fn connect_and_run(
     data: &Path,
-    args: Vec<String>,
+    args: Vec<OsString>,
     no_keychain: bool,
 ) -> Result<Option<ExitCode>, CliError> {
-    // Read before connecting: what feeds the pipe may take its time (a password manager asking to
-    // be unlocked), and the app closes a connection that does not prove itself at once.
-    let stdin_is_tty = std::io::stdin().is_terminal();
-    let stdin_data = if !stdin_is_tty && command_reads_stdin(&args) {
-        Some(piped(std::io::stdin().lock())?)
-    } else {
-        None
-    };
-
+    let args = as_text(args)?;
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    crate::kept_path(&cwd)?;
     let mut connected: Option<(TcpStream, Endpoint)> = None;
     for attempt in 0..CONNECT_TRIES {
         if attempt > 0 {
@@ -486,21 +490,26 @@ pub async fn connect_and_run(
         let _ = writeln!(std::io::stderr().lock(), "kalamu-cli: {line}");
     }
 
-    let stderr_is_tty = std::io::stderr().is_terminal();
-    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-
-    let code = run_client_over_stream(
-        stream,
-        endpoint.token,
-        args,
+    let terminal = Terminal {
         cwd,
-        stdin_is_tty,
-        stderr_is_tty,
-        stdin_data,
-        true,
-    )
-    .await?;
+        stdin_is_tty: std::io::stdin().is_terminal(),
+        stderr_is_tty: std::io::stderr().is_terminal(),
+        input: Box::new(std::io::stdin()),
+        listen_ctrl_c: true,
+    };
+    let code = run_client_over_stream(stream, endpoint.token, args, terminal).await?;
     Ok(Some(ExitCode::from(code)))
+}
+
+/// The arguments as they are handed over: text. A file's name that is not is refused, and said
+/// ([`crate::name_not_utf8`]).
+fn as_text(args: Vec<OsString>) -> Result<Vec<String>, CliError> {
+    args.into_iter()
+        .map(|arg| {
+            arg.into_string()
+                .map_err(|arg| CliError::Usage(crate::name_not_utf8(&arg.display().to_string())))
+        })
+        .collect()
 }
 
 /// ` 1.2.3`, or nothing for an app that did not say its version.
@@ -539,13 +548,14 @@ pub(crate) fn notes_before_handing_over(
     notes
 }
 
-/// The room left on the line that hands a command over for its arguments and its folder.
-const ARGUMENTS_ROOM: usize = 1024 * 1024;
+/// The most that is handed over of what was piped to a command: a megabyte less than a line
+/// holds, for what stands around the text on it.
+pub(crate) const MOST_PIPED: usize = MAX_LINE_BYTES - 1024 * 1024;
 
 /// What was piped to the command, whole. More than the app takes on one line is refused, never
 /// cut: a text missing its end would be read as if it were all there.
 pub(crate) fn piped(input: impl std::io::Read) -> Result<String, CliError> {
-    let most = MAX_LINE_BYTES - ARGUMENTS_ROOM;
+    let most = MOST_PIPED;
     let mut text = String::new();
     input
         .take(most as u64 + 1)
@@ -563,25 +573,32 @@ pub(crate) fn piped(input: impl std::io::Read) -> Result<String, CliError> {
     Ok(text)
 }
 
-/// Whether `args` expects piped standard input (`-` file argument or `keys save`).
-fn command_reads_stdin(args: &[String]) -> bool {
-    args.iter().any(|a| a == "-")
-        || (args.iter().any(|a| a == "keys") && args.iter().any(|a| a == "save"))
+/// The terminal a command is handed over from.
+pub(crate) struct Terminal {
+    pub cwd: PathBuf,
+    pub stdin_is_tty: bool,
+    pub stderr_is_tty: bool,
+    /// The standard input, read when the command asks for it and never before: what feeds a
+    /// pipe may take its time (a password manager asking to be unlocked).
+    pub input: Box<dyn Read + Send>,
+    /// Off in the tests, which send their own cancels.
+    pub listen_ctrl_c: bool,
 }
 
-/// Client protocol loop; `listen_ctrl_c` is disabled in unit tests so tests can inject cancels
-/// directly.
-#[allow(clippy::too_many_arguments)]
+/// Client protocol loop.
 pub(crate) async fn run_client_over_stream(
     stream: TcpStream,
     token: String,
     args: Vec<String>,
-    cwd: PathBuf,
-    stdin_is_tty: bool,
-    stderr_is_tty: bool,
-    stdin_data: Option<String>,
-    listen_ctrl_c: bool,
+    terminal: Terminal,
 ) -> Result<u8, CliError> {
+    let Terminal {
+        cwd,
+        stdin_is_tty,
+        stderr_is_tty,
+        mut input,
+        listen_ctrl_c,
+    } = terminal;
     let _ = stream.set_nodelay(true);
     let (read_half, mut write_half) = stream.into_split();
     let mut reader = BufReader::new(read_half);
@@ -636,7 +653,6 @@ pub(crate) async fn run_client_over_stream(
             cwd,
             stdin_is_tty,
             stderr_is_tty,
-            stdin_data,
         })
         .map_err(|_| CliError::Other("the running Kalamu app closed the local channel".into()))?;
 
@@ -687,6 +703,18 @@ pub(crate) async fn run_client_over_stream(
                 .ok()
                 .flatten();
                 let _ = client_tx.send(ClientMsg::PromptReply { line: reply });
+            }
+            ServerMsg::ReadInput => {
+                // One that cannot be handed over ends the command here: the app, whose client
+                // is gone, stops waiting for it.
+                let (from, read) = tokio::task::spawn_blocking(move || {
+                    let read = piped(&mut input);
+                    (input, read)
+                })
+                .await
+                .map_err(|e| CliError::Other(format!("the standard input was not read: {e}")))?;
+                input = from;
+                let _ = client_tx.send(ClientMsg::Input { text: read? });
             }
             ServerMsg::Done { exit_code: code } => {
                 exit_code = Some(code);

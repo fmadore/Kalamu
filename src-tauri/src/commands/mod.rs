@@ -45,7 +45,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{InputWarning, JobId, ProviderId, SourceFile, SourceId};
-use kalamu_engine::Engine;
+use kalamu_engine::{Engine, Unplaced};
 use kalamu_media::OpenSource;
 use serde::Serialize;
 use ts_rs::TS;
@@ -152,6 +152,8 @@ pub struct AppInfo {
     /// Where the settings file that could not be read at this launch was moved, as File
     /// Explorer or Finder shows it; the defaults are in use. The interface says so once.
     pub settings_set_aside: Option<String>,
+    /// The same for the list of the researcher's servers: none is in use.
+    pub servers_set_aside: Option<String>,
     /// Jobs whose record this version cannot read, left out of the list: the interface names
     /// them once.
     pub unreadable_jobs: Vec<kalamu_core::UnreadableJob>,
@@ -161,7 +163,22 @@ pub struct AppInfo {
 #[ts(export)]
 pub struct KeyStatus {
     pub provider: ProviderId,
+    /// A key is saved for it, or it asks for none: its models can be asked, as far as keys go.
     pub saved: bool,
+    /// An engine on this computer. It asks for no key, and can run nothing until something is
+    /// installed for it, which `OfflineStatus::can_work` says.
+    pub local: bool,
+}
+
+/// What a job wrote, for its page.
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct JobOutputs {
+    /// Every file it wrote that is still on disk.
+    pub files: Vec<String>,
+    /// The formats chosen that it does not write for some of its set-ups or files, which do not
+    /// report where their text sits on the page.
+    pub unplaced: Option<Unplaced>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -222,6 +239,13 @@ pub(crate) static SETTINGS_SET_ASIDE: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 pub fn remember_settings_reset(set_aside: Option<PathBuf>) {
     *crate::lock(&SETTINGS_SET_ASIDE) = set_aside;
+}
+
+/// Where an unreadable list of the researcher's servers was moved at this launch, if one was.
+pub(crate) static SERVERS_SET_ASIDE: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+pub fn remember_servers_reset(set_aside: Option<PathBuf>) {
+    *crate::lock(&SERVERS_SET_ASIDE) = set_aside;
 }
 
 /// The providers among `providers` that send files off this computer and that the researcher

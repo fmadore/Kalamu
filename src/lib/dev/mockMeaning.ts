@@ -71,6 +71,9 @@ const consented = new Map<string, number>();
 const prepared = new Map<string, number>();
 let runs: EmbeddingRun[] = [];
 let running: { run: EmbeddingRun; total: number } | null = null;
+
+/** The projects being prepared now, as the window's closing asks about them. */
+export const projectsPreparing = (): string[] => (running ? [PROJECT_ID] : []);
 let seeded = false;
 
 /** One passage that can be found: a piece of the bulletin's preferred reading or of the

@@ -79,6 +79,10 @@ pub enum StateChanged {
     Settings,
     Keys,
     Servers,
+    /// Jobs renamed or deleted.
+    Jobs,
+    /// The list of projects: one made, renamed, archived, kept on this computer or deleted.
+    Projects,
 }
 
 /// Sent when the catalogue was refreshed at start-up, after the interface first read it: the
@@ -157,16 +161,16 @@ pub fn run() {
         .setup(move |app| setup::setup(app, moved))
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                // While jobs run, or while changes not saved would be lost with the window (not
-                // when it only hides, on macOS), the interface asks first: about the changes,
-                // then about the jobs, which the event says run. Otherwise the window closes,
+                // While jobs or preparations run, or while changes not saved would be lost with
+                // the window (not when it only hides, on macOS), the interface asks first: about
+                // the changes, then about what the event says runs. Otherwise the window closes,
                 // or on macOS hides with the app left in the Dock.
                 let state = window.state::<AppState>();
-                let jobs = commands::window::jobs_running(&state);
+                let work = commands::window::at_work(&state);
                 let draft = !platform::CLOSE_HIDES_WINDOW && commands::window::draft_open(&state);
-                if jobs || draft {
+                if work.any() || draft {
                     api.prevent_close();
-                    let _ = window.emit(CLOSE_REQUESTED_EVENT, jobs);
+                    let _ = window.emit(CLOSE_REQUESTED_EVENT, work);
                 } else if platform::CLOSE_HIDES_WINDOW {
                     api.prevent_close();
                     let _ = window.hide();

@@ -593,6 +593,7 @@ export const storage: Messages['storage'] = {
 		originals: 'Fichiers originaux des fichiers de projet',
 		job_database: 'Traitements, réponses et corrections',
 		frozen: 'Textes figés et pages des éléments',
+		libraries: 'Pages téléchargées d’une bibliothèque',
 		search_index: 'Index de la recherche par mots',
 		vectors: 'Recherche par le sens',
 		safety_copies: 'Copies de sécurité',
@@ -609,6 +610,7 @@ export const storage: Messages['storage'] = {
 			'Votre travail : jamais vidé ici. Supprimer les résultats inutilisés, plus bas, le réduit ; supprimer un traitement efface ses corrections.',
 		frozen:
 			'Gardés : les traitements qui les lisent ne trouveraient plus leur texte. Supprimés à la désinstallation de Kalamu.',
+		libraries: 'Gardées : les traitements qui les lisent ne trouveraient plus leurs pages.',
 		search_index:
 			'Refait à partir de vos résultats, sur cet ordinateur et sans frais : Préparer à nouveau le texte, dans la recherche d’un projet.',
 		vectors:
@@ -650,7 +652,9 @@ export const storage: Messages['storage'] = {
 			`${folder} contient déjà des fichiers : choisissez un dossier vide, ou un autre endroit.`,
 		too_little_room: (needed: string, free: string) =>
 			`Ce disque a ${free} libres ; la copie demande ${needed}, un gigaoctet de marge compris.`,
-		unreachable: (detail: string) => `Ce dossier est inaccessible (${detail}).`
+		unreachable: (detail: string) => `Ce dossier est inaccessible (${detail}).`,
+		unreadable: (path: string, detail: string) =>
+			`${path} ne peut pas être lu (${detail}) : un déplacement le laisserait derrière. Rien n’a été déplacé : rendez-le lisible, ou supprimez-le si vous n’en avez plus besoin, puis réessayez.`
 	},
 	copying: (done: string, total: string, files: string, totalFiles: string) =>
 		`Copie et vérification : ${done} sur ${total}, ${files} fichiers sur ${totalFiles}…`,

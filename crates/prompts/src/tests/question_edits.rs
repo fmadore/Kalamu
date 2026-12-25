@@ -146,6 +146,123 @@ fn another_kind_keeps_what_the_two_share() {
     assert_eq!(again.set.questions[0].kind, choice(&["", ""]));
 }
 
+/// Twelve options, each with a description, and the question that asks among them.
+fn twelve() -> (QuestionKind, SavedQuestions) {
+    let options = (1..=12)
+        .map(|n| ChoiceOption {
+            id: format!("option {n}"),
+            description: format!("What option {n} is"),
+        })
+        .collect();
+    let kind = QuestionKind::Choice { options };
+    let saved = set(vec![Question {
+        key: "many".into(),
+        instructions: "Which one?".into(),
+        kind: kind.clone(),
+    }]);
+    (kind, saved)
+}
+
+/// The set after question `question` is given each of `kinds` in turn, `held` carried along as
+/// the editor carries it.
+fn turned(
+    mut saved: SavedQuestions,
+    question: u32,
+    kinds: &[KindName],
+    held: &mut Held,
+) -> SavedQuestions {
+    for kind in kinds {
+        let edit = QuestionEdit::Kind {
+            question,
+            kind: *kind,
+        };
+        saved = saved.edit_holding(edit, held).unwrap();
+    }
+    saved
+}
+
+#[test]
+fn a_kind_chosen_again_gives_back_what_it_held() {
+    use KindName::{Choice, Scale, YesNo};
+    let (kind, saved) = twelve();
+    for way in [
+        &[Scale, Choice][..],
+        &[YesNo, Choice],
+        &[YesNo, Scale, Choice],
+        &[Scale, YesNo, Choice],
+        &[Scale, YesNo, Scale, Choice],
+    ] {
+        let back = turned(saved.clone(), 0, way, &mut Held::new());
+        assert_eq!(back.set.questions[0].kind, kind, "{way:?}");
+    }
+
+    // What yes and no mean is given back too.
+    let asked = QuestionKind::YesNo {
+        yes: Some("Most of it".into()),
+        no: None,
+    };
+    let yes_no = set(vec![Question {
+        kind: asked.clone(),
+        ..yes_no("hand", "Handwritten?")
+    }]);
+    let back = turned(yes_no, 0, &[Choice, Scale, YesNo], &mut Held::new());
+    assert_eq!(back.set.questions[0].kind, asked);
+
+    // Without the memory, as one edit is made alone, only what the kinds share stays.
+    let alone = saved
+        .edit(QuestionEdit::Kind {
+            question: 0,
+            kind: Scale,
+        })
+        .unwrap();
+    assert_eq!(alone.checked().held, Held::new());
+}
+
+#[test]
+fn what_was_changed_in_the_other_kind_stays_changed_when_the_first_comes_back() {
+    let (_, saved) = twelve();
+    let mut held = Held::new();
+    let mut saved = turned(saved, 0, &[KindName::Scale], &mut held);
+    let QuestionKind::Scale { levels } = &mut saved.set.questions[0].kind else {
+        panic!("a scale");
+    };
+    // One reworded where it stands, one removed, one added.
+    levels[1] = "the second".into();
+    levels.remove(4);
+    levels.push("a new one".into());
+    // Another question before it, and the two exchanged: the memory follows its question.
+    for edit in [
+        QuestionEdit::Add {
+            question: yes_no("hand", "Handwritten?"),
+        },
+        QuestionEdit::Move { from: 1, to: 0 },
+    ] {
+        saved = saved.edit_holding(edit, &mut held).unwrap();
+    }
+    let back = turned(saved, 1, &[KindName::Choice], &mut held);
+    let QuestionKind::Choice { options } = &back.set.questions[1].kind else {
+        panic!("a choice");
+    };
+    let told: Vec<(&str, &str)> = options
+        .iter()
+        .map(|o| (o.id.as_str(), o.description.as_str()))
+        .collect();
+    assert_eq!(told[0], ("option 1", "What option 1 is"));
+    assert_eq!(told[1], ("the second", "What option 2 is"));
+    assert_eq!(told[4], ("option 6", "What option 6 is"));
+    assert_eq!(told[9], ("a new one", ""));
+    // Those a scale had no room for come after, as they were.
+    assert_eq!(told[10], ("option 11", "What option 11 is"));
+    assert_eq!(told[11], ("option 12", "What option 12 is"));
+    assert_eq!(told.len(), 12);
+    assert!(!told.iter().any(|(id, _)| *id == "option 5"));
+
+    let gone = back
+        .edit_holding(QuestionEdit::Remove { question: 1 }, &mut held)
+        .unwrap();
+    assert_eq!((gone.set.questions.len(), held.len()), (1, 1));
+}
+
 #[test]
 fn a_choice_of_many_options_keeps_ten_as_a_scale() {
     let ids: Vec<String> = (1..=12).map(|n| format!("option {n}")).collect();

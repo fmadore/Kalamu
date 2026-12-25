@@ -95,12 +95,10 @@ impl Catalog {
             Some(moved) => (moved, true),
             None => (base_choice, false),
         };
-        let first_key = format!("{}/{}", first_choice.provider.as_str(), first_choice.model);
         let first_choice_fresh = !first_choice.model.is_empty()
             && self
                 .model(&first_choice.provider, &first_choice.model)
-                .is_some_and(usable)
-            && !used.contains(&first_key);
+                .is_some_and(|m| usable(m) && !self.is_used(m, used));
 
         let mut merge_providers = Vec::new();
         let mut merge_offered = BTreeMap::new();

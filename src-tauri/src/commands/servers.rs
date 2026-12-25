@@ -18,6 +18,7 @@ use kalamu_core::ApiKey;
 use kalamu_core::ProviderId;
 use kalamu_core::address::checked_address;
 use kalamu_engine::KeySource;
+use kalamu_providers::own::Patience;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use super::AppState;
@@ -142,7 +143,10 @@ pub fn list_servers(state: State<'_, AppState>) -> Vec<OwnServer> {
 /// key when `asks_key` (*This server asks for a key*) is off. Each model comes with the limits
 /// Kalamu fills, and those already added with the researcher's; one that writes no answer (an
 /// embedding or speech model) with what it is, to be shown apart. With `another_computer`
-/// (*This address leads to another computer*), it is said not to be on this computer.
+/// (*This address leads to another computer*), it is said not to be on this computer. `search`
+/// names a search the researcher asked for: a server that starts only when it is asked is waited
+/// for, for a few minutes, and [`cancel_server_trial`] stops it. With none, as Settings opens or
+/// before a job starts, no server is waited for more than a moment.
 #[tauri::command]
 pub async fn find_server(
     state: State<'_, AppState>,
@@ -151,11 +155,38 @@ pub async fn find_server(
     id: Option<ProviderId>,
     asks_key: bool,
     another_computer: bool,
+    search: Option<String>,
 ) -> CmdResult<FoundServer> {
     let address = checked_address(&address)?;
     let key = key_for(&state, asks_key, key, id.as_ref(), &address).await?;
-    let found = shared::find(&state.http, &address, key.as_ref(), another_computer).await?;
-    Ok(lock(&state.servers).found(id.as_ref(), found))
+    let http = state.http.clone();
+    let asked = move |patience| async move {
+        shared::find(&http, &address, key.as_ref(), another_computer, patience).await
+    };
+    let found = match search {
+        Some(search) => stoppable(&state, search, asked(Patience::ASKED_FOR))
+            .await?
+            .ok_or_else(|| AppError::with(id::SEARCH_STOPPED, []))?,
+        None => asked(Patience::IN_PASSING).await,
+    };
+    Ok(lock(&state.servers).found(id.as_ref(), found?))
+}
+
+/// What `work` gives, run under `name`, by which [`cancel_server_trial`] stops it: none then.
+async fn stoppable<T: Send + 'static>(
+    state: &AppState,
+    name: String,
+    work: impl Future<Output = T> + Send + 'static,
+) -> CmdResult<Option<T>> {
+    let running = tokio::spawn(work);
+    lock(&state.trials_running).insert(name.clone(), running.abort_handle());
+    let outcome = running.await;
+    lock(&state.trials_running).remove(&name);
+    match outcome {
+        Ok(done) => Ok(Some(done)),
+        Err(e) if e.is_cancelled() => Ok(None),
+        Err(e) => Err(AppError::new(id::INTERNAL, e)),
+    }
 }
 
 /// Tries `model` on `server` as the draft stands, saved or not (*Try and add*, *Try again*):
@@ -173,25 +204,10 @@ pub async fn try_server_model(
     let address = checked_address(&server.address)?;
     let key = key_for(&state, server.asks_key, key, server.id.as_ref(), &address).await?;
     let config = shared::trial_config(&server, &address, key.is_some());
-    let running = tokio::spawn(shared::run_trial(
-        state.http.clone(),
-        config,
-        model.clone(),
-        key,
-    ));
-    lock(&state.trials_running).insert(trial.clone(), running.abort_handle());
-    let outcome = running.await;
-    lock(&state.trials_running).remove(&trial);
-    let tried = match outcome {
-        Ok(tried) => tried,
-        Err(e) if e.is_cancelled() => {
-            return Err(AppError::with(
-                id::TRIAL_STOPPED,
-                [("model", model.id.clone())],
-            ));
-        }
-        Err(e) => return Err(AppError::new(id::INTERNAL, e)),
-    };
+    let running = shared::run_trial(state.http.clone(), config, model.clone(), key);
+    let tried = stoppable(&state, trial, running)
+        .await?
+        .ok_or_else(|| AppError::with(id::TRIAL_STOPPED, [("model", model.id.clone())]))?;
     Ok(shared::trial_outcome(
         &mut lock(&state.trials),
         &address,
@@ -200,7 +216,8 @@ pub async fn try_server_model(
     ))
 }
 
-/// Stops the trial `trial`; the trial's command then fails as stopped.
+/// Stops the trial `trial`, or the search for a server that has this name; its command then
+/// fails as stopped.
 #[tauri::command]
 pub fn cancel_server_trial(state: State<'_, AppState>, trial: String) {
     if let Some(running) = lock(&state.trials_running).remove(&trial) {
@@ -361,15 +378,17 @@ mod tests {
     fn a_missing_file_is_no_servers_and_a_bad_one_is_kept_aside() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("servers.json");
-        assert_eq!(load(&path), OwnServers::default());
+        assert_eq!(load(&path), (OwnServers::default(), None));
         crate::settings::write_json(&path, &servers()).unwrap();
-        assert_eq!(load(&path), servers());
+        assert_eq!(load(&path), (servers(), None));
 
         std::fs::write(&path, r#"{"servers": [{"id": "gemini"}]}"#).unwrap();
-        assert_eq!(load(&path), OwnServers::default());
+        // Where it went is returned, for the interface to say.
+        let aside = dir.path().join("servers.json.bad");
+        assert_eq!(load(&path), (OwnServers::default(), Some(aside.clone())));
         assert!(!path.exists());
         assert_eq!(
-            std::fs::read_to_string(dir.path().join("servers.json.bad")).unwrap(),
+            std::fs::read_to_string(aside).unwrap(),
             r#"{"servers": [{"id": "gemini"}]}"#
         );
     }

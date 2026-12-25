@@ -24,7 +24,7 @@ import { enlarge, largeRows } from './mockLarge.js';
 import { profileCommand } from './mockProfiles.js';
 import { readingCommand } from './mockReading.js';
 import { searchCommand } from './mockSearch.js';
-import { meaningCommand } from './mockMeaning.js';
+import { meaningCommand, projectsPreparing } from './mockMeaning.js';
 import { collectionsOf } from './mockProjects.js';
 import { queueCommand } from './mockQueue.js';
 import { analysisJob, audioJob, job, recording, source, summaries, video } from './mockJobs.js';
@@ -327,6 +327,10 @@ export function installMock(): void {
 					// `?set-aside`: the settings file could not be read at this launch.
 					settings_set_aside: new URLSearchParams(location.search).has('set-aside')
 						? 'C:\\Users\\you\\AppData\\Local\\Kalamu Data\\settings.json.bad'
+						: null,
+					// `?servers-aside`: neither could the list of servers.
+					servers_set_aside: new URLSearchParams(location.search).has('servers-aside')
+						? 'C:\\Users\\you\\AppData\\Local\\Kalamu Data\\servers.json.bad'
 						: null,
 					unreadable_jobs: unreadableJobs()
 				};
@@ -659,9 +663,11 @@ export function installMock(): void {
 				if (a.id === 'speaker-diarisation') diarisation.installed = false;
 				return null;
 			case 'key_status':
+				// As the app says it (`commands/keys.rs`): an engine on this computer needs no key.
 				return withServers(catalog).providers.map((p) => ({
 					provider: p.id,
-					saved: savedKeys.has(p.id) || keyless(p.id)
+					saved: savedKeys.has(p.id) || keyless(p.id) || p.local === true,
+					local: p.local === true
 				}));
 			case 'set_api_key':
 				savedKeys.add(a.provider as string);
@@ -920,7 +926,7 @@ export function installMock(): void {
 		},
 		{ shouldMockEvents: true }
 	);
-	installClose();
+	installClose(projectsPreparing);
 	// `piece_audio` names a blob URL here, not a file, so it is its own address.
 	(
 		window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (path: string) => string } }

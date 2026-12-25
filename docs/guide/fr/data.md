@@ -35,7 +35,7 @@ Depuis un terminal, `kalamu-cli copies` fait la même chose : voyez [Les copies
 
 ## Ce que Kalamu garde, et la place que cela prend
 
-**Paramètres › Stockage** montre le dossier de données, et la place que prend chaque partie : modèles hors ligne, traitements et réponses, index de la recherche, copies de sécurité, journaux. Sous chacune, une ligne dit ce qu’il vous en coûterait de la vider. Un modèle hors ligne se télécharge de nouveau pour
+**Paramètres › Stockage** montre le dossier de données, et la place que prend chaque partie : modèles hors ligne, traitements et réponses, index de la recherche, pages téléchargées d’une bibliothèque, copies de sécurité, journaux. Sous chacune, une ligne dit ce qu’il vous en coûterait de la vider. Un modèle hors ligne se télécharge de nouveau pour
 rien. Les nombres d’une recherche par le sens préparée en ligne ne se refont qu’en payant de nouveau.
 
 **Vider les copies pour l’écoute** libère les enregistrements que Kalamu a convertis pour le lecteur de la relecture. Il les refait quand vous les écoutez.
@@ -50,7 +50,7 @@ Si le disque de votre système est petit, ou si vous voulez vos données sur un 
 2. Cliquez sur **Redémarrer maintenant**, ou attendez d’ouvrir Kalamu la prochaine fois. Il reprend ce qui a changé depuis, vérifie encore une fois la base de données, et seulement alors utilise le nouveau dossier.
 3. Supprimez l’ancien dossier quand vous n’en avez plus besoin. D’ici là il reste tel quel, avec un court `MOVED.txt` à l’intérieur.
 
-Si quoi que ce soit échoue en route, Kalamu continue avec l’ancien dossier et le dit.
+Si quoi que ce soit échoue en route, Kalamu continue avec l’ancien dossier et le dit. S’il ne peut pas lire un fichier ou un dossier, il le nomme et ne déplace rien.
 
 - **Pas dans un dossier synchronisé.** Kalamu refuse un dossier que OneDrive, Dropbox, Google Drive ou iCloud Drive synchronise, pour autant qu’il puisse le savoir : un service qui copie la base pendant que Kalamu y écrit peut l’abîmer. Prenez plutôt une [seconde copie](#une-copie-à-un-second-endroit).
 - **Sur un disque externe**, branchez-le avant d’ouvrir Kalamu. S’il manque, Kalamu demande s’il faut **Utiliser le dossier de cet ordinateur** pour cette fois, ou **Quitter**.

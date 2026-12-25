@@ -149,9 +149,12 @@
 		page = Math.min(Math.max(page + delta, 0), pages - 1);
 	}
 
+	/** Opens every answer to be corrected; an entry typed in its card is asked about first. */
 	function startEditing(setup: Setup) {
-		const draft = toDraft(fields, answersOf(viewOf(setup)));
-		editing = { setupId: setup.id, draft, from: JSON.stringify(draft) };
+		cited.alone(() => {
+			const draft = toDraft(fields, answersOf(viewOf(setup)));
+			editing = { setupId: setup.id, draft, from: JSON.stringify(draft) };
+		});
 	}
 
 	async function save(setup: Setup, answers: FieldAnswer[] | null, reviewed: boolean) {
@@ -242,8 +245,12 @@
 	onMount(() => {
 		void review.load().then(() => cited.load());
 		const release = guardDraft({
-			dirty: () => editing !== null && JSON.stringify(editing.draft) !== editing.from,
-			discard: () => (editing = null)
+			dirty: () =>
+				cited.unsaved || (editing !== null && JSON.stringify(editing.draft) !== editing.from),
+			discard: () => {
+				editing = null;
+				cited.discard();
+			}
 		});
 		// Opened from a project's search: its words, searched here too.
 		if (opening) {
@@ -316,7 +323,7 @@
 			answers={answersOf(lead)}
 			offered={!!lead && lead.status !== 'failed' && !editing && !comparing && !cited.busy}
 			onadd={addQuotation}
-			onaddnew={addNewEntry}
+			onaddnew={(field, start, end) => cited.alone(() => void addNewEntry(field, start, end))}
 		/>
 	{/if}
 

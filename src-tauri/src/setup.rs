@@ -50,7 +50,7 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
     app.manage(database);
     crate::forward::progress(app, &state.engine, &store);
     crate::forward::meaning(app, &state.meaning);
-    keep_awake(&state.engine);
+    tauri::async_runtime::spawn(kalamu_shell::awake::follow(&state.engine));
     // The tray, the taskbar and the notifications follow the engine here, not in the webview.
     app.manage(activity::Activity::default());
     activity::watch(app.handle(), state.engine.subscribe());
@@ -264,7 +264,8 @@ fn assemble(
     let questions = kalamu_shell::questions::open(&data).map_err(library)?;
     // The researcher's servers, merged into the model list the engine starts with, and each a
     // provider beside the fixed ones.
-    let servers = commands::servers::load(&paths.servers);
+    let (servers, set_aside) = commands::servers::load(&paths.servers);
+    commands::remember_servers_reset(set_aside);
     let catalog: Catalog = commands::servers::catalogue(
         &commands::settings::cached_catalog(&paths.catalog_cache),
         &servers,
@@ -388,29 +389,6 @@ fn assemble(
         draft_open: std::sync::atomic::AtomicBool::new(false),
     };
     Ok((state, store, waiting, database))
-}
-
-/// Keeps the computer from sleeping while the engine runs work at once (a job's calls or an
-/// offline model, the search by meaning's preparation), and lets it sleep again when none runs;
-/// a job waiting for a batch keeps nothing awake. The screen may still turn off.
-fn keep_awake(engine: &Arc<Engine>) {
-    let mut awake = engine.awake();
-    tauri::async_runtime::spawn(async move {
-        let mut kept = false;
-        loop {
-            let wanted = *awake.borrow_and_update() > 0;
-            if wanted != kept {
-                platform::keep_awake(wanted);
-                kept = wanted;
-            }
-            if awake.changed().await.is_err() {
-                break;
-            }
-        }
-        if kept {
-            platform::keep_awake(false);
-        }
-    });
 }
 
 /// Work left from the last close: workflow steps whose input became ready, files left out of

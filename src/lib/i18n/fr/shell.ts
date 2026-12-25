@@ -199,6 +199,16 @@ export const close: Messages['close'] = {
 	title: 'Des traitements sont en cours',
 	body: (tray: string) =>
 		`Ils peuvent continuer en arrière-plan, avec Kalamu dans ${tray}. Ou quittez maintenant : les traitements sont mis en pause, les pages terminées sont conservées, et vous les reprendrez la prochaine fois depuis Traitements.`,
+	preparing: {
+		title: 'La préparation d’un projet pour la recherche par le sens est en cours',
+		body: (tray: string) =>
+			`Elle peut continuer en arrière-plan, avec Kalamu dans ${tray}. Ou quittez maintenant : elle est mise en pause, ce qui est préparé est conservé, et vous la reprendrez la prochaine fois depuis la recherche du projet, sous Sens.`
+	},
+	both: {
+		title: 'Des traitements et une préparation sont en cours',
+		body: (tray: string) =>
+			`Ils peuvent continuer en arrière-plan, avec Kalamu dans ${tray}. Ou quittez maintenant : ils sont mis en pause, ce qui est terminé est conservé, et la prochaine fois vous reprendrez les traitements depuis Traitements et la préparation depuis la recherche du projet, sous Sens.`
+	},
 	background: 'Continuer en arrière-plan',
 	quit: 'Mettre en pause et quitter',
 	stay: 'Annuler',

@@ -27,7 +27,7 @@ La barre latérale classe vos traitements selon ce qu’ils attendent de vous. *
 
 Deux cents pages peuvent prendre un moment, et vous n’avez pas à rester devant.
 
-- **Fermez la fenêtre.** Si un traitement est en cours, Kalamu pose la question. **Continuer en arrière-plan** le laisse travailler derrière une icône : dans la zone de notification sous Windows, dans la barre des menus sur un Mac, et sous Linux dans la zone de notification, si
+- **Fermez la fenêtre.** Si un traitement est en cours, ou qu’un projet est préparé pour la recherche par le sens, Kalamu pose la question. **Continuer en arrière-plan** le laisse travailler derrière une icône : dans la zone de notification sous Windows, dans la barre des menus sur un Mac, et sous Linux dans la zone de notification, si
   votre bureau en affiche une. L’icône dit où en est le travail, rouvre la fenêtre ou met tout en pause.
 - **Ou arrêtez-vous là.** **Mettre en pause et quitter** garde chaque page terminée, et attend un instant celles déjà envoyées, parce qu’elles sont payées.
 - **Attendez la notification.** Elle vous prévient quand un traitement est terminé, quand des pages ont échoué, ou quand une chaîne de traitement a un texte à vous faire vérifier. Le bouton de la barre des tâches, ou l’icône du Dock, montre l’avancement.

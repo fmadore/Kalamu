@@ -168,6 +168,9 @@ pub(crate) async fn follow(
         json!({ "event": "job_finished", "job": summary }),
     );
     crate::jobs::print_warnings(engine, job, out)?;
+    if let Some(left) = engine.unplaced(job) {
+        crate::jobs::say_unplaced(job, &left, out);
+    }
     // Keep the job's progress and job_finished contract, then follow any dependent steps.
     if let Some(step) = step
         && !step.view.run.cancelled

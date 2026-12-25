@@ -231,13 +231,17 @@
 		void change({ kind: 'prompt', step: i, preset_id: id });
 	}
 
+	/** Whether the language asked is the one to write in, as a translation's. */
+	function asksOutputLanguage(i: number): boolean {
+		return rulesFor(app.rules, workflow.steps[i].pipeline.task).needs_language;
+	}
+
 	/** Whether a step needs an explicit language chosen: a translation, or a model that cannot
-	 * detect languages on its own (Tesseract). */
+	 * detect the documents' own (Tesseract). */
 	function stepNeedsLanguage(i: number): boolean {
-		const step = workflow.steps[i];
 		return (
-			rulesFor(app.rules, step.pipeline.task).needs_language ||
-			step.pipeline.setups.some(
+			asksOutputLanguage(i) ||
+			workflow.steps[i].pipeline.setups.some(
 				(s) => findModel(catalog, s.provider, s.model)?.detects_language === false
 			)
 		);
@@ -474,7 +478,7 @@
 					{#if stepNeedsLanguage(i)}
 						{const language = $derived(languageOf(i))}
 						<label class="field">
-							<span>{w.language}</span>
+							<span>{asksOutputLanguage(i) ? w.language : m.newJob.languageTitle}</span>
 							<select value={language} onchange={(e) => setLanguage(i, e.currentTarget.value)}>
 								{#if !language}
 									<option value="" disabled>{w.languageNone}</option>

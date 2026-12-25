@@ -11,6 +11,12 @@ import type { SetupRequest } from "./SetupRequest";
  */
 export type ResolvedSetups = { setups: Array<SetupChoice>, requests: Array<SetupRequest>, offered_formats: Array<ExportFormat>, 
 /**
+ * The set-ups, by their place in `setups`, whose model does not report where its text sits
+ * on the page while others' do: the formats that need it are offered, and written for the
+ * others only (#607).
+ */
+unplaced: Array<number>, 
+/**
  * At least one set-up, and nothing in `blockers`.
  */
 ready: boolean, 

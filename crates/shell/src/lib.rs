@@ -1,5 +1,6 @@
 //! What a shell does that needs no window: at launch, where the data folder is, the researcher's
 //! settings and servers, the keychain's entries, the providers and the engine built from them;
+//! while the engine works, the computer kept awake (`awake`);
 //! then what both do alike: around a project's calls (`projects`), a table export written, with
 //! the list of files exports wrote, and a pipeline's or a workflow's record (`exports`), the
 //! room on a disk asked (`disk`), a key checked and saved (`keychain`), the model list checked
@@ -23,8 +24,10 @@
 //! so that the two shells cannot drift and hold one set of types
 //! ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
 //!
-//! Nothing here uses Tauri. What differs between systems is in `folders/`, one file per system.
+//! Nothing here uses Tauri. What differs between systems is in `folders/` and `awake/`, one file
+//! per system in each.
 
+pub mod awake;
 pub mod catalog;
 mod collate;
 pub mod consent;

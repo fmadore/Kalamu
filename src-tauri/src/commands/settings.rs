@@ -5,7 +5,7 @@ use kalamu_core::{ProviderId, PrunedResults, UnusedResults};
 use kalamu_engine::{EngineError, TaskRules};
 use tauri::State;
 
-use super::{AppInfo, AppState, INTERRUPTED, SETTINGS_SET_ASIDE};
+use super::{AppInfo, AppState, INTERRUPTED, SERVERS_SET_ASIDE, SETTINGS_SET_ASIDE};
 use crate::errors::{AppError, CmdResult, id};
 use crate::platform;
 use crate::settings::Settings;
@@ -18,6 +18,10 @@ pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
     // The jobs this version cannot read are looked for in the database: off the window's
     // thread.
     super::off_thread(move || {
+        let shown = |file: &Option<std::path::PathBuf>| {
+            let file = file.as_deref()?;
+            Some(platform::shown_path(file).display().to_string())
+        };
         Ok(AppInfo {
             version: env!("CARGO_PKG_VERSION").into(),
             data_dir: platform::shown_path(&data).display().to_string(),
@@ -27,9 +31,8 @@ pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
             // synthesis's language is.
             system_languages: kalamu_shell::settings::system_languages(),
             app_store: platform::access().sandboxed,
-            settings_set_aside: crate::lock(&SETTINGS_SET_ASIDE)
-                .clone()
-                .map(|p| platform::shown_path(&p).display().to_string()),
+            settings_set_aside: shown(&crate::lock(&SETTINGS_SET_ASIDE)),
+            servers_set_aside: shown(&crate::lock(&SERVERS_SET_ASIDE)),
             unreadable_jobs: match engine.unreadable_jobs() {
                 Ok(jobs) => jobs,
                 Err(e) => {
@@ -69,7 +72,7 @@ pub async fn unused_results(state: State<'_, AppState>) -> CmdResult<UnusedResul
 /// is compacted, which on a large one takes a while.
 #[tauri::command]
 pub async fn clear_unused_results(state: State<'_, AppState>) -> CmdResult<PrunedResults> {
-    if super::window::jobs_running(&state) {
+    if super::window::at_work(&state).any() {
         return Err(AppError::new(id::JOBS_RUNNING, "clear unused results"));
     }
     let engine = state.engine.clone();

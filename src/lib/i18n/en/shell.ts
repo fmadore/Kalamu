@@ -229,6 +229,18 @@ export const close = {
 	title: 'Jobs are still running',
 	body: (tray: string) =>
 		`They can keep running in the background, with Kalamu in ${tray}. Or quit now: the jobs pause, finished pages are kept, and you resume them next time from Jobs.`,
+	/** Only a project's preparation for the search by meaning runs. */
+	preparing: {
+		title: 'A project is still being prepared for the search by meaning',
+		body: (tray: string) =>
+			`The preparation can keep running in the background, with Kalamu in ${tray}. Or quit now: it pauses, what is prepared is kept, and you continue it next time from the project’s Search, under Meaning.`
+	},
+	/** Jobs and a preparation run. */
+	both: {
+		title: 'Jobs and a preparation are still running',
+		body: (tray: string) =>
+			`They can keep running in the background, with Kalamu in ${tray}. Or quit now: they pause, what is finished is kept, and next time you resume the jobs from Jobs and continue the preparation from the project’s Search, under Meaning.`
+	},
 	background: 'Keep running in the background',
 	quit: 'Pause and quit',
 	stay: 'Cancel',

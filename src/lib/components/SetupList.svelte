@@ -13,6 +13,7 @@
 	import type { Draft } from '#lib/newJobModels.js';
 	import { rulesFor } from '#lib/newJob.js';
 	import { go } from '#lib/nav.svelte.js';
+	import { readyToWork } from '#lib/readiness.js';
 	import { app } from '#lib/state.svelte.js';
 	import { keepModelsBy, recallModelsBy } from '#lib/tiers.js';
 
@@ -56,10 +57,10 @@
 			<ModelsByToggle bind:by={modelsBy} /><TermLink term="tier" />
 		</span>
 	</div>
-	{#if !app.keys.some((k) => k.saved)}
+	{#if !readyToWork()}
 		<p class="warning">
 			{m.newJob.noProvider}
-			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
+			<button class="btn sm" onclick={() => go({ name: 'settings' })}>
 				{m.nav.settings}
 			</button>
 		</p>

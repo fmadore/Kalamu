@@ -5,8 +5,12 @@
 Those where words are lost, a name goes out, money is spent past a ceiling, or a file from someone
 else is trusted too far were fixed first, then those that cost money
 ([#580](https://github.com/fmadore/Kalamu/issues/580)), then those that spoil a result
-([#581](https://github.com/fmadore/Kalamu/issues/581)); the others are in issues
-([#582](https://github.com/fmadore/Kalamu/issues/582) to
+([#581](https://github.com/fmadore/Kalamu/issues/581)), then the app's smaller ones
+([#582](https://github.com/fmadore/Kalamu/issues/582)) and the command line's
+([#583](https://github.com/fmadore/Kalamu/issues/583)), with what two users reported meanwhile
+([#606](https://github.com/fmadore/Kalamu/issues/606),
+[#607](https://github.com/fmadore/Kalamu/issues/607)). Speed, a pass over the screens and upkeep
+are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
 [#586](https://github.com/fmadore/Kalamu/issues/586)), and the features the audit proposes in
 [#587](https://github.com/fmadore/Kalamu/issues/587) to
 [#591](https://github.com/fmadore/Kalamu/issues/591).
@@ -22,6 +26,19 @@ else is trusted too far were fixed first, then those that cost money
   used took the id of the one that had it, so a second *My questions* replaced the first. A new
   question set, export profile or workflow is now numbered, and a pipeline, found by its name, asks
   before saving over one (`--replace` on the command line).
+- **What is typed is kept, or asked about before it is lost.** Leaving a screen dropped the changes to
+  an analysis and the speakers' names, which now ask as a correction does. What the next interview's
+  brief is made from stays with its project until Kalamu closes, which asks: it is not a draft of
+  anything saved.
+- **An import adds everything or nothing**, each prompt checked before the first is written. A prompt
+  already here is used whatever file it came from, so a pipeline run again from its file adds none.
+  A default is matched by its id alone, never by its words, which a later version may change.
+- **A decision and its record are one write.** A sort's tags are told from the researcher's by the
+  record, so a tag without one read as theirs, and a later sort left it.
+- **The data folder is not moved while any of it cannot be read**, rather than moved without it.
+- **A list of servers that cannot be read stops `kalamu-cli`**, which leaves the file where it is. The
+  app sets it aside at launch and says so; a command in a script would have gone on as if there were
+  no server.
 - **How a text file's bytes are read is found when it is added**, and kept with the job's source:
   UTF-16 by its mark, Windows-1252 when its accents are not UTF-8's. A job made before reads its
   files as it did, since its quotations are places in that text.
@@ -104,6 +121,44 @@ else is trusted too far were fixed first, then those that cost money
   leave with its document or its project; those earlier versions left go when the index is next
   opened (`Search::forget_deleted_documents`).
 
+### The command line
+
+- **`kalamu-cli` keeps the computer awake by itself**, by the app's own code, which moved to
+  `kalamu-shell` (`awake/`). On Linux the inhibitor is a process that Ctrl+C in the terminal would
+  end too, before the pages in progress are in: it now has a process group of its own.
+- **A job the open app runs is paused and cancelled from a terminal**, as its page does it. With the
+  app closed there is still nothing for a second command to reach: a job runs in the `kalamu-cli`
+  that follows it, which holds the data folder.
+- **A copy of a job's results never takes a file's place unasked.** The app asks. The command line
+  refuses, names the files and wants `--replace`, so a script that exports again into the same
+  folder has to add it: silence was what lost the file. One that the job read is never replaced.
+- **A file name that is not UTF-8 is refused by name.** The job database keeps names as text, and one
+  kept altered would point to no file.
+- **What a handed command changes is told to the window**, the lists of jobs and projects as the
+  settings were.
+- **The logs' place is worked out from the data folder** in one function that both shells call. The
+  command line read the logs of the folder the data had left.
+
+### The first launch, and what users reported
+
+- **Kalamu opens on its welcome again.** The list of keys counted the engines on this computer as
+  keys saved, so since 1.10.0 a first launch opened on New job, where nothing could run. An engine
+  here is now told from a key (`KeyStatus.local`). The browser tests had passed all along: their
+  sample data answered as the interface expected, not as the app did. It now answers as the app
+  does, and the driven app opens with nothing set up.
+- **A server that starts only when it is asked is waited for**, up to three minutes
+  ([#606](https://github.com/fmadore/Kalamu/issues/606)). One that answers that it is not ready is
+  asked again, then said to be there but not ready, no longer absent. When Settings opens, each
+  saved server still has ten seconds: nobody asked for it.
+- ***Compare with another model* opens on a model the job has not used**
+  ([#607](https://github.com/fmadore/Kalamu/issues/607)): one that can run now, else one that a key
+  or a download would let run. Whether a choice only asks again what the job has asked is the
+  engine's to say (`CompareEstimate::same_setup`), before a price is shown.
+- **A format left out for want of the text's place is said**
+  ([#607](https://github.com/fmadore/Kalamu/issues/607)), for each model, before the job starts and
+  once it has written its files (`Engine::unplaced`), with the workflow that gives it. Setting a
+  model's text on the places Tesseract found, which the report also asks for, would be a feature.
+
 ### Files from elsewhere
 
 - **A project file is read as a file from elsewhere**, whoever sent it. Its database is held to the
@@ -148,5 +203,5 @@ else is trusted too far were fixed first, then those that cost money
 - A copy made for a job by 2.2.0 keeps the name it was given: resuming that job sends it as before.
   A new job makes a new copy.
 - The estimate of a Word document added before 2.3.0 does not count its notes.
-- Each fix has a test that failed before it. None has been tried by hand on a real Windows PC or a
-  real Mac, nor with a provider's real service.
+- Each fix has a test. None has been tried by hand on a real Windows PC or a real Mac, nor with a
+  provider's real service.

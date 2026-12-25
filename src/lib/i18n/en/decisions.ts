@@ -63,6 +63,15 @@ export const decisions = {
 	exportFormat: 'Format',
 	exportButton: 'Export…',
 	exported: (n: number) => (n === 1 ? '1 file written.' : `${n} files written.`),
+	/** Before files already in the folder are replaced: `named` of the `count` are in `names`,
+	 *  listed and quoted. */
+	replaceConfirm: (names: string, count: number, named: number) =>
+		count === 1
+			? `${names} is already in this folder. Replace it?`
+			: count === named
+				? `${names} are already in this folder. Replace them?`
+				: `${count} files are already in this folder under the same names, ${names} among them. Replace them?`,
+	replace: 'Replace',
 
 	/** The two ways to look at the answers; the table first. */
 	lookTitle: 'Show the answers',

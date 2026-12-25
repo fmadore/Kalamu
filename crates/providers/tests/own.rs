@@ -27,8 +27,8 @@ use kalamu_core::{
 };
 use kalamu_providers::client;
 use kalamu_providers::own::{
-    AddressError, Dialect, DiscoverError, ModelConfig, OwnServer, ServerConfig, TRIAL_CONTEXT,
-    checked_address, discover, host_of, on_this_computer, providers, try_model,
+    AddressError, Dialect, DiscoverError, ModelConfig, OwnServer, Patience, ServerConfig,
+    TRIAL_CONTEXT, checked_address, discover, host_of, on_this_computer, providers, try_model,
 };
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -1209,9 +1209,14 @@ async fn ollama_is_found_with_what_each_model_can_do() {
         models.push(cloud_tag());
     }
     let mock = ollama_server(tags).await;
-    let found = discover(&client(), &format!("{}/", mock.uri()), None)
-        .await
-        .unwrap_or_else(|e| panic!("{e}"));
+    let found = discover(
+        &client(),
+        &format!("{}/", mock.uri()),
+        None,
+        Patience::IN_PASSING,
+    )
+    .await
+    .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.dialect, Dialect::Ollama);
     assert_eq!(found.address, mock.uri());
     assert_eq!(found.version.as_deref(), Some("0.40.21"));
@@ -1310,7 +1315,7 @@ async fn an_embedding_model_is_known_on_what_its_details_say() {
         }
     }
     let mock = ollama_server(tags).await;
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     let said: Vec<(&str, Option<bool>)> = found
@@ -1342,7 +1347,7 @@ async fn an_openai_style_server_is_found_at_its_address_or_under_v1() {
         .respond_with(ok(fixture("vllm_models.json")))
         .mount(&mock)
         .await;
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.dialect, Dialect::OpenAi);
@@ -1358,7 +1363,7 @@ async fn an_openai_style_server_is_found_at_its_address_or_under_v1() {
         .respond_with(ok(fixture("other_models.json")))
         .mount(&mock)
         .await;
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.address, format!("{}/v1", mock.uri()));
@@ -1381,7 +1386,7 @@ async fn llama_server_single_model_discovery_and_props() {
         .respond_with(ok(fixture("llamacpp_props.json")))
         .mount(&mock)
         .await;
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.dialect, Dialect::OpenAi);
@@ -1412,7 +1417,7 @@ async fn llama_server_router_mode_does_not_autoload_unloaded_models() {
         })))
         .mount(&mock)
         .await;
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.models.len(), 3);
@@ -1456,7 +1461,7 @@ async fn lm_studio_discovery_enriches_from_api_v1_models() {
         .respond_with(ok(fixture("lmstudio_api_models.json")))
         .mount(&mock)
         .await;
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.address, format!("{}/v1", mock.uri()));
@@ -1518,7 +1523,7 @@ async fn unsloth_studio_prefers_v1_over_bare_models_and_reads_props() {
         .mount(&mock)
         .await;
 
-    let found = discover(&client(), &mock.uri(), None)
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.address, format!("{}/v1", mock.uri()));
@@ -1569,10 +1574,10 @@ async fn overflow_errors_from_llamacpp_lmstudio_and_unsloth_are_recognised() {
 async fn each_failure_to_find_a_server_is_told_apart() {
     let closed = closed_address();
     assert!(matches!(
-        discover(&client(), &closed, None).await,
+        discover(&client(), &closed, None, Patience::IN_PASSING).await,
         Err(DiscoverError::NothingAnswers { host }) if closed.ends_with(&host)
     ));
-    let words = discover(&client(), &closed, None)
+    let words = discover(&client(), &closed, None, Patience::IN_PASSING)
         .await
         .err()
         .map(|e| e.to_string())
@@ -1581,7 +1586,7 @@ async fn each_failure_to_find_a_server_is_told_apart() {
 
     let nothing = server_here().await;
     assert!(matches!(
-        discover(&client(), &nothing.uri(), None).await,
+        discover(&client(), &nothing.uri(), None, Patience::IN_PASSING).await,
         Err(DiscoverError::NotAServer { .. })
     ));
 
@@ -1591,14 +1596,26 @@ async fn each_failure_to_find_a_server_is_told_apart() {
         .mount(&locked)
         .await;
     assert!(matches!(
-        discover(&client(), &locked.uri(), None).await,
+        discover(&client(), &locked.uri(), None, Patience::IN_PASSING).await,
         Err(DiscoverError::KeyNeeded { .. })
     ));
     assert!(matches!(
-        discover(&client(), &locked.uri(), Some(&ApiKey::new("wrong"))).await,
+        discover(
+            &client(),
+            &locked.uri(),
+            Some(&ApiKey::new("wrong")),
+            Patience::IN_PASSING
+        )
+        .await,
         Err(DiscoverError::KeyRefused { .. })
     ));
-    let refused = discover(&client(), "http://me:pw@localhost:11434", None).await;
+    let refused = discover(
+        &client(),
+        "http://me:pw@localhost:11434",
+        None,
+        Patience::IN_PASSING,
+    )
+    .await;
     assert!(matches!(
         refused,
         Err(DiscoverError::Address(AddressError::Credentials))
@@ -1609,6 +1626,13 @@ async fn each_failure_to_find_a_server_is_told_apart() {
         (
             DiscoverError::NothingAnswers { host: "h:1".into() },
             "server.nothing_answers",
+        ),
+        (
+            DiscoverError::NotReady {
+                host: "h:1".into(),
+                after: None,
+            },
+            "server.not_ready",
         ),
         (
             DiscoverError::NotAServer { host: "h:1".into() },
@@ -1637,6 +1661,162 @@ async fn each_failure_to_find_a_server_is_told_apart() {
     let refused = refused.err().unwrap_or_else(|| panic!("refused"));
     assert_eq!(refused.code(), "server.address_credentials");
     assert_eq!(refused.host(), None);
+}
+
+/// A server with one model that takes `asleep` to answer the first question put to it, as one
+/// started by that question does, then answers at once.
+async fn asleep(asleep: Duration) -> MockServer {
+    let mock = server_here().await;
+    let version = ResponseTemplate::new(200).set_body_json(json!({ "version": "0.40.25" }));
+    Mock::given(path("/api/version"))
+        .respond_with(version.clone().set_delay(asleep))
+        .up_to_n_times(1)
+        .mount(&mock)
+        .await;
+    Mock::given(path("/api/version"))
+        .respond_with(version)
+        .mount(&mock)
+        .await;
+    Mock::given(path("/api/tags"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({ "models": [{ "name": MODEL }] })),
+        )
+        .mount(&mock)
+        .await;
+    mock
+}
+
+const BRIEF: Duration = Duration::from_millis(300);
+
+#[tokio::test]
+async fn a_server_started_by_being_asked_is_waited_for_when_it_is_asked_for() {
+    let slow = Duration::from_millis(1500);
+    let patient = Patience {
+        answer: BRIEF,
+        ready: Duration::from_secs(20),
+    };
+    let found = discover(&client(), &asleep(slow).await.uri(), None, patient)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.dialect, Dialect::Ollama);
+    assert_eq!(found.models.len(), 1);
+
+    // In passing it is not waited for, and it is never said that nothing answers.
+    let mock = asleep(slow).await;
+    let in_passing = Patience {
+        answer: BRIEF,
+        ready: Duration::ZERO,
+    };
+    let err = discover(&client(), &mock.uri(), None, in_passing)
+        .await
+        .err();
+    assert!(
+        matches!(&err, Some(DiscoverError::NotReady { host, after: None }) if mock.uri().ends_with(host)),
+        "{err:?}"
+    );
+    let words = err.map(|e| e.to_string()).unwrap_or_default();
+    assert!(words.contains("not ready"), "{words}");
+    assert!(!words.contains("Nothing answers"), "{words}");
+}
+
+#[tokio::test]
+async fn a_server_that_says_it_is_not_ready_is_asked_again() {
+    // llama.cpp's server answers every route so while it reads its model.
+    let loading =
+        json!({"error": {"code": 503, "message": "Loading model", "type": "unavailable_error"}});
+    let mock = server_here().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(503).set_body_json(loading))
+        .up_to_n_times(3)
+        .mount(&mock)
+        .await;
+    Mock::given(path("/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "object": "list",
+            "data": [{ "id": "soma-8b", "object": "model" }],
+        })))
+        .mount(&mock)
+        .await;
+    let patient = Patience {
+        answer: Duration::from_secs(5),
+        ready: Duration::from_secs(20),
+    };
+    let found = discover(&client(), &mock.uri(), None, patient)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.dialect, Dialect::OpenAi);
+    assert_eq!(found.models[0].id, "soma-8b");
+}
+
+#[tokio::test]
+async fn a_server_that_stays_not_ready_is_told_apart_from_the_wrong_kind() {
+    let answering = async |status: u16, headers: &[(&str, &str)]| {
+        let mock = server_here().await;
+        let mut said = ResponseTemplate::new(status).set_body_string("<h1>Later</h1>");
+        for (name, value) in headers {
+            said = said.insert_header(*name, *value);
+        }
+        Mock::given(method("GET"))
+            .respond_with(said)
+            .mount(&mock)
+            .await;
+        let asked_for = Patience {
+            answer: Duration::from_secs(5),
+            ready: Duration::from_secs(1),
+        };
+        let err = discover(&client(), &mock.uri(), None, asked_for)
+            .await
+            .err();
+        // Kept until its requests are counted: a server dropped answers no more.
+        let asked = mock.received_requests().await.map_or(0, |r| r.len());
+        (err, asked)
+    };
+    // It says when to come back: later than it is waited for, it is not asked again.
+    let (busy, asked) = answering(429, &[("Retry-After", "90")]).await;
+    assert!(
+        matches!(&busy, Some(DiscoverError::NotReady { after: Some(after), .. }) if after.as_secs() == 90),
+        "{busy:?}"
+    );
+    assert_eq!(asked, 3, "each route once");
+    for status in [502, 503, 504, 522, 524] {
+        let (starting, _) = answering(status, &[]).await;
+        assert!(
+            matches!(&starting, Some(DiscoverError::NotReady { after: None, .. })),
+            "{status}: {starting:?}"
+        );
+    }
+    // A page that failed is no promise that a model is there, and a proxy that could not reach
+    // the server has not reached it.
+    let (failed, _) = answering(500, &[]).await;
+    assert!(
+        matches!(&failed, Some(DiscoverError::NotAServer { .. })),
+        "{failed:?}"
+    );
+    let (proxied, _) = answering(503, &[("X-Squid-Error", "ERR_CONNECT_FAIL 111")]).await;
+    assert!(
+        matches!(&proxied, Some(DiscoverError::NothingAnswers { .. })),
+        "{proxied:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_route_that_is_not_ready_does_not_hide_the_ones_that_answer() {
+    let mock = server_here().await;
+    Mock::given(path("/api/version"))
+        .respond_with(ResponseTemplate::new(503))
+        .mount(&mock)
+        .await;
+    Mock::given(path("/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "object": "list",
+            "data": [{ "id": "soma-8b", "object": "model" }],
+        })))
+        .mount(&mock)
+        .await;
+    let found = discover(&client(), &mock.uri(), None, Patience::IN_PASSING)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.dialect, Dialect::OpenAi);
 }
 
 /// An address where nothing listens: a port the system gave, then closed.
@@ -1828,7 +2008,12 @@ fn a_discovery_and_a_trial_can_run_on_a_task_of_their_own() {
         None,
         Some(&key),
     ));
-    sendable(&discover(&client, "http://localhost:11434", Some(&key)));
+    sendable(&discover(
+        &client,
+        "http://localhost:11434",
+        Some(&key),
+        Patience::IN_PASSING,
+    ));
 }
 
 #[tokio::test]

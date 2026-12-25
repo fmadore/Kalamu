@@ -4,7 +4,8 @@
 // and another model; the jobs made from it are listed and opened. What was asked of the engine
 // is kept on `window.__kalamuSample` for the tests. And *Compare with another model* from any
 // finished job (#361), with or without these: `?letters` lists a finished job of three letters,
-// two of them corrected or reviewed; `?read-again` has two of the earlier pages no longer kept
+// two of them corrected or reviewed, read by Gemini, or by Tesseract with `?letters=tesseract`;
+// `?read-again` has two of the earlier pages no longer kept
 // and `?retired` the earlier model no longer served. A comparison made is listed and opened, its
 // scores measured against the earlier corrections. Development builds only.
 
@@ -76,6 +77,21 @@ const lettersJob: Job = {
 	]
 };
 
+/** `?letters=tesseract`: the same letters read by Tesseract, which has no prompt or thinking. */
+const lettersHere: Job = {
+	...lettersJob,
+	setups: [
+		{
+			...lettersJob.setups[0],
+			label: 'tesseract-5',
+			provider: 'tesseract',
+			model: 'tesseract-5'
+		}
+	]
+};
+const lettersRead = (): Job =>
+	new URLSearchParams(location.search).get('letters') === 'tesseract' ? lettersHere : lettersJob;
+
 /** The documents of a finished job with a reference, as the engine counts them. */
 function reviewedOf(j: Job | undefined): ReviewedSource[] {
 	if (!j) return [];
@@ -130,6 +146,16 @@ function requestOf(choice: CompareAsked, from: Job | undefined): CompareRequest 
 		...(sources ? { sources } : {}),
 		name: choice.name
 	};
+}
+
+/** Whether the comparison asked would hold a model already in the job, asked the same, as the
+ * engine says with the price and refuses it (`CompareEstimate.same_setup`). */
+function alreadyIn(from: Job | undefined, request: CompareRequest): boolean {
+	return (
+		!request.preset_id &&
+		!request.options &&
+		(from?.setups ?? []).some((s) => s.provider === request.provider && s.model === request.model)
+	);
 }
 
 /** Each comparison made here, by its id: what its scores are measured against. */
@@ -204,7 +230,7 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 		id === SAMPLE_ID
 			? sampleJob
 			: id === LETTERS_ID
-				? lettersJob
+				? lettersRead()
 				: (mine(id) ?? (jobCommand('get_job', { id }) as Job | undefined));
 	switch (cmd) {
 		case 'inspect_files': {
@@ -247,13 +273,13 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 			return [
 				...madeSummaries,
 				...(sample ? [summaryOf(sampleJob, 3, 'completed')] : []),
-				...(letters ? [{ ...summaryOf(lettersJob, 12, 'completed'), cost_usd: 0.05 }] : []),
+				...(letters ? [{ ...summaryOf(lettersRead(), 12, 'completed'), cost_usd: 0.05 }] : []),
 				...listed
 			];
 		}
 		case 'get_job':
 			if (sample && a.id === SAMPLE_ID) return sampleJob;
-			if (letters && a.id === LETTERS_ID) return lettersJob;
+			if (letters && a.id === LETTERS_ID) return lettersRead();
 			return mine(a.id);
 		case 'job_scores': {
 			const made = mine(a.jobId);
@@ -342,7 +368,8 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 				},
 				cached_pieces: pages * (from?.setups.length ?? 1) - again,
 				read_again_pieces: again,
-				retired: params.has('retired') ? ['Gemini Helium'] : []
+				retired: params.has('retired') ? ['Gemini Helium'] : [],
+				same_setup: alreadyIn(from, request)
 			};
 		}
 		case 'reviewed_sources':
@@ -355,13 +382,7 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 			if (!from) throw { id: 'job.not_found' };
 			const request = requestOf(choice, from);
 			// The same model asked the same: compared with itself, as the engine refuses it.
-			const unchanged = !request.preset_id && !request.options;
-			if (
-				unchanged &&
-				from.setups.some((s) => s.provider === request.provider && s.model === request.model)
-			) {
-				throw { id: 'job.same_setup', detail: request.model };
-			}
+			if (alreadyIn(from, request)) throw { id: 'job.same_setup', detail: request.model };
 			const added = {
 				...setupA,
 				id: `00000000-0000-0000-0000-00000000c${made.length}b0`,

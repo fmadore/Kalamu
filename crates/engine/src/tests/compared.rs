@@ -121,3 +121,93 @@ async fn a_job_is_scored_against_every_page_reviewed_or_corrected() {
         "the review scores it the same"
     );
 }
+
+/// ALTO, PAGE XML and a searchable PDF are chosen for the set-ups whose model reports where its
+/// text sits, and written for those alone: the job says which of its set-ups has none, and so
+/// does an export of one of them (#607).
+#[tokio::test]
+async fn formats_that_need_positions_are_said_to_be_left_out_for_the_models_without() {
+    let f = fixture();
+    let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
+    let mut placing = catalog
+        .models
+        .iter()
+        .find(|m| m.id == "gemini-3.8-flash")
+        .cloned()
+        .unwrap_or_else(|| panic!("gemini-3.8-flash in the catalogue"));
+    placing.provider = ProviderId::new("fake");
+    let mut plain = placing.clone();
+    (placing.id, placing.layout) = ("placing".into(), true);
+    (plain.id, plain.layout) = ("plain".into(), false);
+    catalog.models.extend([placing, plain]);
+    f.engine.set_catalog(catalog);
+    let make = |source: &SourceFile, models: &[&str], formats: &[ExportFormat]| {
+        let setup = |model: &&str| SetupRequest {
+            question_set: None,
+            provider: ProviderId::new("fake"),
+            model: (*model).into(),
+            preset_id: None,
+            label: None,
+            options: Default::default(),
+            merge: None,
+        };
+        f.engine
+            .create_job(NewJob {
+                name: "Positions".into(),
+                task: Task::TextExtraction,
+                sources: vec![source.clone()],
+                setups: models.iter().map(setup).collect(),
+                settings: Default::default(),
+                output: OutputSettings {
+                    formats: formats.to_vec(),
+                    ..Default::default()
+                },
+            })
+            .unwrap_or_else(|e| panic!("create job: {e}"))
+    };
+    let all = [
+        ExportFormat::Txt,
+        ExportFormat::SearchablePdf,
+        ExportFormat::Alto,
+    ];
+    let pdf = f.pdf("lettre.pdf", 1);
+    let both = make(&pdf, &["placing", "plain"], &all);
+    let left = f.engine.unplaced(&both).unwrap_or_else(|| panic!("said"));
+    assert_eq!(left.setups, [both.setups[1].id]);
+    assert_eq!(
+        left.formats,
+        [ExportFormat::SearchablePdf, ExportFormat::Alto]
+    );
+    assert!(left.files.is_empty());
+
+    // An image has no searchable PDF whatever reads it: only the other format is for want of
+    // positions.
+    let mut image = pdf.clone();
+    (image.kind, image.path) = (InputKind::Image, "/scans/page.jpg".into());
+    let mut of_image = both.clone();
+    of_image.sources = vec![image];
+    let left = f.engine.unplaced(&of_image).map(|l| l.formats);
+    assert_eq!(left, Some(vec![ExportFormat::Alto]));
+
+    // Every model reports it, or no format needs it: nothing is left out.
+    let placed = make(&pdf, &["placing"], &all);
+    assert_eq!(f.engine.unplaced(&placed), None);
+    let text = make(&pdf, &["placing", "plain"], &all[..1]);
+    assert_eq!(f.engine.unplaced(&text), None);
+
+    // An export says it of the format asked for.
+    f.run(both.id).await;
+    let folder = f.dir.path().join("chosen");
+    let exported = |format: ExportFormat| {
+        f.engine
+            .export_to(both.id, format, &folder, None, true)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .unplaced
+            .map(|l| (l.formats, l.setups))
+    };
+    assert_eq!(
+        exported(ExportFormat::Alto),
+        Some((vec![ExportFormat::Alto], vec![both.setups[1].id]))
+    );
+    assert_eq!(exported(ExportFormat::Txt), None);
+}

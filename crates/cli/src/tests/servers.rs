@@ -63,7 +63,7 @@ fn says(content: &str) -> ResponseTemplate {
 /// Ollama on this computer with one model that says it reads pictures; every question it is
 /// asked is answered with what the trial's picture holds, so it reads pages and fills no form.
 /// `answers` false: it answers nothing at all.
-async fn ollama(answers: bool) -> MockServer {
+pub(super) async fn ollama(answers: bool) -> MockServer {
     let mock = server_here().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
@@ -148,7 +148,7 @@ async fn chats(mock: &MockServer) -> usize {
 }
 
 fn saved(f: &Folder) -> kalamu_catalog::OwnServers {
-    kalamu_shell::servers::load(&f.data().join("servers.json"))
+    kalamu_shell::servers::read(&f.data().join("servers.json")).unwrap()
 }
 
 #[tokio::test(flavor = "multi_thread")]

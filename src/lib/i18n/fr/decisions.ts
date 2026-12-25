@@ -57,6 +57,13 @@ export const decisions: Messages['decisions'] = {
 	exportFormat: 'Format',
 	exportButton: 'Exporter…',
 	exported: (n: number) => (n === 1 ? '1 fichier écrit.' : `${n} fichiers écrits.`),
+	replaceConfirm: (names: string, count: number, named: number) =>
+		count === 1
+			? `${names} est déjà dans ce dossier. Le remplacer ?`
+			: count === named
+				? `${names} sont déjà dans ce dossier. Les remplacer ?`
+				: `${count} fichiers du même nom sont déjà dans ce dossier, dont ${names}. Les remplacer ?`,
+	replace: 'Remplacer',
 
 	lookTitle: 'Afficher les réponses',
 	looks: {

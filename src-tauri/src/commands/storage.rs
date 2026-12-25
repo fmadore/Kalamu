@@ -189,7 +189,7 @@ pub async fn move_data_folder(
     if platform::access().sandboxed {
         return Err(AppError::with(id::MOVE_STORE_BUILD, []));
     }
-    if super::window::jobs_running(&state) {
+    if super::window::at_work(&state).any() {
         return Err(AppError::new(id::JOBS_RUNNING, "move the data folder"));
     }
     let data = state.paths.data.clone();
@@ -268,7 +268,7 @@ pub async fn cancel_data_move(state: State<'_, AppState>) -> CmdResult<()> {
 pub async fn restart_to_move(app: AppHandle) -> CmdResult<()> {
     // The running jobs are asked of the job database: off the window's thread.
     super::with_state(app.clone(), |state| {
-        if super::window::jobs_running(state) {
+        if super::window::at_work(state).any() {
             return Err(AppError::new(id::JOBS_RUNNING, "move the data folder"));
         }
         Ok(())

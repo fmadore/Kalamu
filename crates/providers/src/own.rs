@@ -70,7 +70,7 @@ use limits::Limits;
 
 pub use address::{AddressError, checked_address, host_of, on_this_computer};
 pub use decide_trial::{DecisionTrial, try_decision};
-pub use discover::{DiscoverError, Found, FoundModel, discover};
+pub use discover::{DiscoverError, Found, FoundModel, Patience, discover};
 pub use embed::{TEXTS_PER_CALL, embedders};
 pub use embed_trial::{EmbeddingTrial, try_embedding};
 pub use here::{OLLAMA_HERE, ollama_here, ollama_version_at};
