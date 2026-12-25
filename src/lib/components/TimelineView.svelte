@@ -115,7 +115,7 @@
 							id: d.document_id,
 							from: start(d.date.from.year),
 							to: start(d.date.to.year),
-							label: `${d.title}: ${d.written}`
+							label: `${d.title}${m.common.colon} ${d.written}`
 						}
 					]
 				: []

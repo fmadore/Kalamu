@@ -1,8 +1,8 @@
 # How to cite Kalamu. GitHub reads this file for the repository's "Cite this repository"
 # button, and Zenodo for each release's record (docs/development.md#citing-kalamu).
 # `version` and `date-released` move with every release, with package.json,
-# src-tauri/tauri.conf.json and Cargo.toml: scripts/check-version-files.sh fails when they
-# disagree.
+# src-tauri/tauri.conf.json, Cargo.toml and README.md: scripts/check-version-files.sh fails when
+# they disagree.
 cff-version: 1.2.0
 message: 'If you use Kalamu in your research, please cite the version you used as below.'
 type: software

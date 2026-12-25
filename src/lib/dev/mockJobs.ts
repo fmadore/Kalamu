@@ -8,6 +8,7 @@ import type { JobAgreement } from '../bindings/JobAgreement.js';
 import type { JobSummary } from '../bindings/JobSummary.js';
 import type { ListedAdded } from '../bindings/ListedAdded.js';
 import type { PieceView } from '../bindings/PieceView.js';
+import { BULLETIN_TITLE, WORKFLOW_NAME, say } from './mockNames.js';
 
 /** What the sample settings export with, which the sample jobs carry. */
 export const EXPORT_OPTIONS = { piece_markers: true, speaker_labels: true, timestamps: true };
@@ -63,7 +64,7 @@ export const setupB = {
 
 export const job: Job = {
 	id: '00000000-0000-0000-0000-0000000000j1',
-	name: 'Bulletin, May 1957',
+	name: BULLETIN_TITLE,
 	task: 'text_extraction',
 	created_at: Date.now() - 3_600_000,
 	sources: [source],
@@ -98,7 +99,7 @@ export const summaries: JobSummary[] = [
 		pieces_truncated: 1,
 		cost_usd: 0.0162,
 		models: ['gemini-3.8-flash'],
-		workflow: 'Bulletins: text, then people and places',
+		workflow: WORKFLOW_NAME,
 		ceiling_usd: null
 	},
 	{
@@ -502,7 +503,7 @@ const analysisSetups = [setupA, setupB].map((s, i) => ({
 export const analysisJob: Job = {
 	...job,
 	id: '00000000-0000-0000-0000-0000000000j3',
-	name: 'Bulletin, people and places',
+	name: say('Bulletin, people and places', 'Bulletin, personnes et lieux'),
 	task: 'analysis',
 	sources: [article],
 	setups: analysisSetups

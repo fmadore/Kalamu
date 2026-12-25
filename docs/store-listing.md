@@ -599,12 +599,16 @@ as 1.4.1's did. Read each image again at full size before uploading it.
 
 The guide's own images, from the same session, are in [guide/images/](guide/images/), `en/` and
 `fr/`; the guide also shows the ten above. After 2.1.0 and the interface tidy-up of #560
-(22 December 2026), Windows EN/FR scenes `08-new-job.png` and `10-offline.png` plus the guide's
-`sample-first.png` and `spending.png` were retaken at 1280 × 720 at 150 % (1920 × 1080), light
-theme, sidebar folded, for Gemini Helium, the revised first-job and Settings › Offline models
-layouts (RAM/GPU guidance, By task summary) and the Spending view; six new EN/FR guide image pairs
+(22 December 2026), Windows EN/FR scene `10-offline.png` plus the guide's `spending.png` were
+retaken at 1280 × 720 at 150 % (1920 × 1080), light theme, sidebar folded, for Settings › Offline
+models (RAM/GPU guidance, By task summary) and the Spending view; five new EN/FR guide image pairs
 (`prepare-photo.png`, `quick-decision-questions.png`, `quick-decision-table.png`,
-`quick-decision-sort.png`, `other-servers.png`, `themes.png`) were captured in the same session.
+`quick-decision-sort.png`, `other-servers.png`) were captured in the same session.
+
+Windows scene `08-new-job.png` and eight of the guide's images come from the preview with sample
+data, taken by a command ([development.md](development.md#the-website)): their names and files are
+invented, their prices Kalamu's own. Scene 8 stands there until the command above takes it from
+the demo data, with its two set-ups.
 
 Leave out an image rather than show a feature that does not run as shown: certification checks
 that the screenshots match the app.

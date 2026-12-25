@@ -505,7 +505,8 @@ function neighbours(collectionsOf: (id: string) => string[], id: string): Neighb
 		.map((p) => ({
 			document_id: p.document_id,
 			title: p.title,
-			similarity: Math.max(-1, 1 - Math.hypot(p.x - me.x, p.y - me.y))
+			// Documents of one archive are all somewhat alike.
+			similarity: 1 - 0.4 * Math.hypot(p.x - me.x, p.y - me.y)
 		}))
 		.sort((a, b) => b.similarity - a.similarity)
 		.slice(0, 10);

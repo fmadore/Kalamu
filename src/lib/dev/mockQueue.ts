@@ -18,6 +18,7 @@ import type { ResultKey } from '../bindings/ResultKey.js';
 import type { SampleSpec } from '../bindings/SampleSpec.js';
 import { markedReviewedHere } from './mockJobCommand.js';
 import { analysisJob, audioJob, job } from './mockJobs.js';
+import { BULLETIN_TITLE, INTERVIEW_TITLE } from './mockNames.js';
 import { DOCUMENT_ID, documentsIn } from './mockProjects.js';
 
 const INTERVIEW = '00000000-0000-0000-0000-0000000000d2';
@@ -26,7 +27,7 @@ const now = Date.now();
 function item(over: Partial<QueueItem> & Pick<QueueItem, 'signals'>): QueueItem {
 	return {
 		document_id: DOCUMENT_ID,
-		document: 'Bulletin, May 1957',
+		document: BULLETIN_TITLE,
 		job_id: job.id,
 		job_name: job.name,
 		task: job.task,
@@ -73,7 +74,7 @@ function unflagged(): QueueItem[] {
 	return [0, 2].map((index) =>
 		item({
 			document_id: INTERVIEW,
-			document: 'Interview with the imam',
+			document: INTERVIEW_TITLE,
 			job_id: audioJob.id,
 			job_name: audioJob.name,
 			task: audioJob.task,
@@ -98,7 +99,7 @@ function items(excluded: ResultKey[]): QueueItem[] {
 	const out: QueueItem[] = [
 		item({
 			document_id: INTERVIEW,
-			document: 'Interview with the imam',
+			document: INTERVIEW_TITLE,
 			job_id: audioJob.id,
 			job_name: audioJob.name,
 			task: audioJob.task,

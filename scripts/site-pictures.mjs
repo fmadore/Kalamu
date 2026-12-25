@@ -1,46 +1,77 @@
-// The pictures of the app on the website (site/src/assets/app/), in English and French, in both
-// themes, from the interface with sample data (docs/development.md, *Preview in a browser*):
+// The pictures of the app taken from its interface with sample data (docs/development.md,
+// *Preview in a browser*), in English and French:
 //
-//   npm run screenshots:site                      every picture
-//   npm run screenshots:site -- --scene new-job   those of one scene
+//   npm run screenshots:site                            every picture
+//   npm run screenshots:site -- --scene guide/map       those of one scene
+//   npm run screenshots:site -- --scene guide           those of every scene of the guide
 //
-// They replace the ones committed: look at them before committing. The site's packages must be
-// installed too (`npm ci` in site/). Nothing is sent and no model is asked.
+// The website's own pages show theirs in both themes. The guide's (docs/guide/images/) and the
+// store's New job are the whole window, light, as a Windows screen at 150% shows it. They replace
+// the ones committed: look at them before committing. The site's packages must be installed too
+// (`npm ci` in site/). Nothing is sent and no model is asked.
 
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
-import catalog from '../crates/catalog/catalog.json' with { type: 'json' };
 
 const repo = resolve(import.meta.dirname, '..');
 const sharp = createRequire(join(repo, 'site', 'package.json'))('sharp');
 
-/** Each scene: the window's size, how it is reached, and the part of it that is shown. */
+/** Where each kind of picture is kept, how large its window is drawn, and in which themes. */
+const KINDS = {
+	site: {
+		scale: 2,
+		themes: ['light', 'dark'],
+		file: (name, language, theme) => `site/src/assets/app/${name}-${language}-${theme}.webp`
+	},
+	guide: {
+		scale: 1.5,
+		themes: ['light'],
+		window: [1280, 720],
+		file: (name, language) => `docs/guide/images/${language}/${name}.png`
+	},
+	store: {
+		scale: 1.5,
+		themes: ['light'],
+		window: [1280, 720],
+		file: (name, language) => `docs/store/screenshots/windows/${language}/${name}.png`
+	}
+};
+
+/** The day the pictures show, always the same, so that a picture taken again differs, but for a
+ *  few faint pixels, only where the interface does. */
+const TAKEN = new Date('2026-12-22T10:30:00Z');
+
+const button = (within, name) => within.getByRole('button', { name, exact: true }).first();
+
+/** The estimate comes once the files are read. */
+const priced = (page) =>
+	page
+		.getByRole('main')
+		.getByText(/\d[.,]\d{2,3}/)
+		.filter({ visible: true })
+		.first()
+		.waitFor();
+
+/** Each scene: how it is reached (the preview's address, then what is clicked) and, for the
+ *  website's, the window's size and the part of it that is shown. `m` is the catalog of the
+ *  interface's words, so that a label renamed there is found here too. */
 const SCENES = {
-	review: { view: 'review', size: [1360, 820] },
-	themes: {
-		view: 'project',
-		size: [1240, 700],
-		async arrange(page, language) {
-			const themes = language === 'fr' ? 'Thèmes' : 'Themes';
-			await page.getByRole('button', { name: themes }).first().click();
-		},
+	'site/review': { at: 'view=review', window: [1360, 820] },
+	'site/themes': {
+		at: 'view=project',
+		window: [1240, 700],
+		arrange: (page, m) => button(page, m.themes.tab).click(),
 		clip: async () => ({ x: 512, y: 68, width: 728, height: 495 })
 	},
-	'new-job': {
-		view: 'new',
-		size: [1296, 660],
-		async arrange(page, language) {
-			const add = language === 'fr' ? 'Ajouter des fichiers' : 'Add files';
-			await page.getByRole('button', { name: add, exact: true }).first().click();
-			// The estimate comes once the files are read.
-			await page
-				.getByText(/\b0[.,]05/)
-				.filter({ visible: true })
-				.first()
-				.waitFor();
+	'site/new-job': {
+		at: 'view=new',
+		window: [1296, 660],
+		async arrange(page, m) {
+			await button(page, m.newJob.addFiles).click();
+			await priced(page);
 			// The form starts at the files: the choice of a pipeline above them is for later jobs.
 			await page
 				.locator('main section')
@@ -52,65 +83,158 @@ const SCENES = {
 			const { x } = await page.locator('main').first().boundingBox();
 			return { x, y: 0, width: 1296 - x, height: 660 };
 		}
+	},
+	'store/08-new-job': {
+		at: 'view=new',
+		async arrange(page, m) {
+			await button(page.getByRole('main'), m.newJob.addFiles).click();
+			await priced(page);
+		}
+	},
+	'guide/sample-first': {
+		at: 'view=new&long',
+		async arrange(page, m) {
+			await button(page.getByRole('main'), m.newJob.addFiles).click();
+			await priced(page);
+		}
+	},
+	'guide/empty-project': {
+		at: 'view=projects',
+		async arrange(page, m, language) {
+			const main = page.getByRole('main');
+			await button(main, m.projects.newProject).click();
+			const [name, description] = {
+				en: ['Letters from Kayes', 'Letters sent from Kayes to families in Bamako, 1912–1934.'],
+				fr: ['Lettres de Kayes', 'Lettres envoyées de Kayes à des familles de Bamako, 1912-1934.']
+			}[language];
+			await main.getByRole('textbox', { name: m.projects.name }).fill(name);
+			await main.getByRole('textbox', { name: m.projects.description }).fill(description);
+			await button(main, m.projects.create).click();
+		}
+	},
+	'guide/library': {
+		at: 'view=project&originals-found',
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await button(main, m.projects.addMenu).click();
+			await page.getByRole('menuitem', { name: m.library.open }).click();
+			const dialog = page.getByRole('dialog');
+			await dialog
+				.getByRole('textbox', { name: m.library.addressLabel })
+				.fill('https://iiif.example.org/register-1904/manifest.json');
+			await button(dialog, m.library.read).click();
+			await dialog.locator('img').first().waitFor();
+		}
+	},
+	'guide/project-file': {
+		at: 'view=project&originals-found',
+		async arrange(page, m) {
+			await button(page.getByRole('main'), m.projects.projectMenu).click();
+			await page.getByRole('menuitem', { name: m.projectFile.save }).click();
+		}
+	},
+	'guide/screening-dialog': {
+		at: 'view=project&docs=12&originals-found',
+		async arrange(page, m, language) {
+			const main = page.getByRole('main');
+			await main.getByRole('checkbox', { name: m.projects.selectAll }).check();
+			await button(main.getByRole('toolbar'), m.projects.moreActions).click();
+			await page.getByRole('menuitem', { name: m.screening.action }).click();
+			await page.getByRole('textbox', { name: m.screening.question }).fill(
+				{
+					en: 'How did Catholic and Muslim associations deal with the colonial administration?',
+					fr: 'Quels rapports les associations catholiques et musulmanes avaient-elles avec l’administration coloniale ?'
+				}[language]
+			);
+		}
+	},
+	'guide/dictionary': {
+		at: 'view=project',
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await button(main, m.dictionary.title).click();
+			await button(main, m.dictionary.proposals.ask).click();
+			await button(page, m.dictionary.proposals.start).click();
+			await button(main, m.dictionary.proposals.forget).waitFor();
+		}
+	},
+	'guide/map': {
+		at: 'view=map&docs=12&meaning=ready',
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await main.getByRole('combobox', { name: m.meaning.map.groupBy }).selectOption('collection');
+			await main
+				.getByRole('region', { name: m.meaning.map.documents })
+				.getByRole('button')
+				.first()
+				.click();
+		}
+	},
+	'guide/themes': {
+		at: 'view=project',
+		arrange: (page, m) => button(page.getByRole('main'), m.themes.tab).click()
 	}
 };
 
 const { values } = parseArgs({ options: { scene: { type: 'string' } } });
-if (values.scene && !(values.scene in SCENES)) {
-	console.error(`No scene “${values.scene}”: ${Object.keys(SCENES).join(', ')}.`);
+const wanted = values.scene ?? '';
+const scenes = Object.keys(SCENES).filter(
+	(name) => !wanted || name === wanted || name.startsWith(`${wanted}/`)
+);
+if (scenes.length === 0) {
+	console.error(`No scene “${wanted}”: ${Object.keys(SCENES).join(', ')}.`);
 	process.exit(1);
 }
-const scenes = values.scene ? [values.scene] : Object.keys(SCENES);
 
 const server = await createServer({ root: repo, logLevel: 'warn', server: { port: 5199 } });
 await server.listen();
 const address = server.resolvedUrls.local[0];
-
-// The sample data's estimate is made up: four pages are priced as Kalamu prices them.
-const { hundredPages } = await server.ssrLoadModule(join(repo, 'site/src/data/estimates.ts'));
-const model = catalog.models.find(({ id }) => id === 'gemini-helium');
-const fourPages = (hundredPages(model) * 4) / 100;
-async function priced(route) {
-	const response = await route.fetch();
-	const body = await response.text();
-	const made = /null : 0?\.42\b/;
-	if (!made.test(body)) throw new Error('The sample estimate is no longer in src/lib/dev/mock.ts');
-	await route.fulfill({ response, body: body.replace(made, `null : ${fourPages}`) });
-}
+const words = async (language) =>
+	(await server.ssrLoadModule(join(repo, `src/lib/i18n/${language}/index.ts`)))[language];
+const catalogs = { en: await words('en'), fr: await words('fr') };
 
 const browser = await chromium.launch();
 
-async function take(name, language, theme) {
-	const { view, size, arrange, clip } = SCENES[name];
+async function take(scene, language, theme) {
+	const [kind, name] = scene.split('/');
+	const { scale, file, ...rest } = KINDS[kind];
+	const { at, window: size = rest.window, arrange, clip } = SCENES[scene];
 	const context = await browser.newContext({
 		viewport: { width: size[0], height: size[1] },
-		deviceScaleFactor: 2,
+		deviceScaleFactor: scale,
 		locale: language === 'fr' ? 'fr-FR' : 'en-US',
+		timezoneId: 'UTC',
 		colorScheme: theme,
 		reducedMotion: 'reduce'
 	});
+	// The guide's window has its sidebar folded, for the work to have the width.
+	if (rest.window)
+		await context.addInitScript(() => localStorage.setItem('kalamu.sidebar.collapsed', '1'));
 	const page = await context.newPage();
-	await page.route('**/src/lib/dev/mock.ts*', priced);
-	await page.goto(`${address}?mock&idle&view=${view}&lang=${language}`, {
+	await page.clock.setFixedTime(TAKEN);
+	await page.goto(`${address}?mock&idle&${at}&lang=${language}&names=${language}`, {
 		waitUntil: 'networkidle'
 	});
-	await arrange?.(page, language);
+	await arrange?.(page, catalogs[language], language);
 	// Off every control, and past the last fade.
 	await page.mouse.move(2, 2);
 	await page.waitForTimeout(700);
-	const picture = await page.screenshot({ clip: await clip?.(page) });
-	const file = join('site', 'src', 'assets', 'app', `${name}-${language}-${theme}.webp`);
-	await sharp(picture).webp({ quality: 88, smartSubsample: true }).toFile(join(repo, file));
-	console.log(file);
+	const picture = sharp(await page.screenshot({ clip: await clip?.(page) }));
+	const path = file(name, language, theme);
+	await (
+		path.endsWith('.webp')
+			? picture.webp({ quality: 88, smartSubsample: true })
+			: picture.png({ compressionLevel: 9 })
+	).toFile(join(repo, path));
+	console.log(path);
 	await context.close();
 }
 
 try {
-	for (const name of scenes) {
+	for (const scene of scenes) {
+		const { themes } = KINDS[scene.split('/')[0]];
 		await Promise.all(
-			['en', 'fr'].flatMap((language) =>
-				['light', 'dark'].map((theme) => take(name, language, theme))
-			)
+			['en', 'fr'].flatMap((language) => themes.map((theme) => take(scene, language, theme)))
 		);
 	}
 } finally {

@@ -106,7 +106,7 @@ a common form, IIIF. You can fetch one without downloading its pages one by one.
    gives the number).
 5. Press **Add the 12 pages fetched**, and choose a folder for the results.
 
-![The Internet Archive's *Alice's Adventures in Wonderland* read from its manifest: the rights, the description offered, and the 306 pages to choose from](images/en/library.png)
+![A register of 1904 read from its manifest: the rights, the description offered, and the six pages to choose from](images/en/library.png)
 *The rights, the description the library gives, and the pages to choose from, before anything is fetched.*
 
 The pages become one document, named after the volume. They are fetched a few at a time, at about 3,000

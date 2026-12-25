@@ -5,6 +5,7 @@ import type { FieldAnswer } from '../bindings/FieldAnswer.js';
 import type { Job } from '../bindings/Job.js';
 import type { PieceView } from '../bindings/PieceView.js';
 import type { Preset } from '../bindings/Preset.js';
+import { say } from './mockNames.js';
 
 const text = (key: string, label: string): Field => ({
 	key,
@@ -116,7 +117,7 @@ const prompt = (preset: string) => ({
 
 export const contentsJob: Job = {
 	id: '00000000-0000-0000-0000-0000000000j5',
-	name: 'An-Nasr, issue 12',
+	name: say('An-Nasr, issue 12', 'An-Nasr, numéro 12'),
 	task: 'contents',
 	created_at: Date.now() - 1_800_000,
 	sources: [issue],

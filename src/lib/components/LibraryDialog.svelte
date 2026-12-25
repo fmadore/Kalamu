@@ -223,12 +223,15 @@
 			<h3 id="library-rights">{t.rightsTitle}</h3>
 			{#if volume.rights.statement}
 				<p>
-					<strong>{volume.rights.statement.label || t.attribution}</strong>:
+					<strong>{volume.rights.statement.label || t.attribution}</strong>{m.common.colon}
 					{volume.rights.statement.value}
 				</p>
 			{/if}
 			{#if volume.rights.licence}
-				<p><strong>{t.licence}</strong>: <span class="path">{volume.rights.licence}</span></p>
+				<p>
+					<strong>{t.licence}</strong>{m.common.colon}
+					<span class="path">{volume.rights.licence}</span>
+				</p>
 			{/if}
 			{#if !volume.rights.statement && !volume.rights.licence}<p>{t.rightsNone}</p>{/if}
 			<p class="muted small">{t.responsible}</p>
@@ -326,7 +329,7 @@
 					<ul>
 						{#each result.failed as failed (failed.index)}
 							<li>
-								{t.failedPage(failed.label)}:
+								{t.failedPage(failed.label)}{m.common.colon}
 								{describeError({ id: failed.error, detail: failed.detail }, m)}
 							</li>
 						{/each}

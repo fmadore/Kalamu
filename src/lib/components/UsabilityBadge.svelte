@@ -27,7 +27,7 @@
 <span
 	class="fit {usability.level}"
 	title={reason}
-	aria-label="{label}: {reason}"
+	aria-label="{label}{m.common.colon} {reason}"
 	data-usability={usability.level}
 >
 	<span class="dot" aria-hidden="true"></span>

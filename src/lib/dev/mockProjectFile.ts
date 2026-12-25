@@ -15,7 +15,7 @@ import type { ProjectFileCheck } from '../bindings/ProjectFileCheck.js';
 import type { ProjectFileOpened } from '../bindings/ProjectFileOpened.js';
 import type { ProjectFilePlan } from '../bindings/ProjectFilePlan.js';
 import type { ProjectFileSaved } from '../bindings/ProjectFileSaved.js';
-import { copiedOriginals, projectCommand } from './mockProjects.js';
+import { copiedOriginals, documentsIn, missingOriginal, projectCommand } from './mockProjects.js';
 
 declare global {
 	interface Window {
@@ -79,7 +79,7 @@ export function projectFileCommand(cmd: string, a: Record<string, unknown>): unk
 				results_bytes: 12_400_000,
 				originals: 4,
 				originals_bytes: 3_400_000_000,
-				originals_missing: 1,
+				originals_missing: documentsIn({}).filter(missingOriginal).length,
 				file_name: 'Letters from Kayes.kalamu'
 			} satisfies ProjectFilePlan;
 		case 'save_project_file':

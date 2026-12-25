@@ -12,6 +12,7 @@ import type { StepEdit } from '../bindings/StepEdit.js';
 import type { StepInput } from '../bindings/StepInput.js';
 import type { Workflow } from '../bindings/Workflow.js';
 import { freeName } from './freeName.js';
+import { WORKFLOW_NAME, say } from './mockNames.js';
 
 export const WORKFLOW_ID = 'workflow-00000000-0000-0000-0000-0000000000w1';
 export const RUN_ID = '00000000-0000-0000-0000-0000000000r1';
@@ -46,7 +47,7 @@ export function seedWorkflows(
 	workflows = [
 		{
 			id: WORKFLOW_ID,
-			name: 'Bulletins: text, then people and places',
+			name: WORKFLOW_NAME,
 			version: 3,
 			steps: [
 				{ pipeline: extract, input: { kind: 'sources' }, review: true },
@@ -61,7 +62,7 @@ export function seedWorkflows(
 		{
 			run: {
 				id: RUN_ID,
-				name: 'Bulletin, June 1957',
+				name: say('Bulletin, June 1957', 'Bulletin, juin 1957'),
 				workflow_id: WORKFLOW_ID,
 				workflow_name: workflows[0].name,
 				version: 3,

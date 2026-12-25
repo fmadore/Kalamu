@@ -14,6 +14,7 @@ import shippedFields from '../i18n/defaultFields.json';
 import shippedNames from '../i18n/defaultNames.json';
 import type { Field } from '../bindings/Field.js';
 import type { Task } from '../bindings/Task.js';
+import { say } from './mockNames.js';
 
 /** The prompts made for a YouTube video (#476), as the prompts crate ships them. */
 const videoPresets: Preset[] = (
@@ -256,7 +257,7 @@ const presets: Preset[] = [
 let pipelines: Pipeline[] = [
 	{
 		id: 'pipeline-0',
-		name: 'Printed bulletins',
+		name: say('Printed bulletins', 'Bulletins imprimés'),
 		task: 'text_extraction',
 		setups: [
 			{
@@ -279,7 +280,7 @@ let pipelines: Pipeline[] = [
 	},
 	{
 		id: 'pipeline-1',
-		name: 'Press, people and places',
+		name: say('Press, people and places', 'Presse, personnes et lieux'),
 		task: 'analysis',
 		setups: [
 			{

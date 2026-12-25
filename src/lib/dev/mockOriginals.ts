@@ -8,7 +8,7 @@ import { emit } from '@tauri-apps/api/event';
 import type { FoundOriginal } from '../bindings/FoundOriginal.js';
 import type { MissingOriginal } from '../bindings/MissingOriginal.js';
 import type { OriginalsSearch } from '../bindings/OriginalsSearch.js';
-import { documentsIn, relinkedPaths } from './mockProjects.js';
+import { documentsIn, missingOriginal, relinkedPaths } from './mockProjects.js';
 
 declare global {
 	interface Window {
@@ -21,9 +21,7 @@ let stopSearch: (() => void) | null = null;
 /** The sample project's originals missing: its letters of 1912 not found again yet. */
 function missing(): MissingOriginal[] {
 	return documentsIn({})
-		.filter(
-			(d) => d.source.file_name.startsWith('lettre-1912') && !relinkedPaths.has(d.source.path)
-		)
+		.filter(missingOriginal)
 		.map((d) => ({
 			path: d.source.path,
 			file_name: d.source.file_name,

@@ -11,19 +11,22 @@ import type { SetupRequest } from '../bindings/SetupRequest.js';
 import type { TextTooLong } from '../bindings/TextTooLong.js';
 import type { Job } from '../bindings/Job.js';
 import type { NewJob } from '../bindings/NewJob.js';
+import { BULLETIN_TITLE, INTERVIEW_TITLE } from './mockNames.js';
 
 export const SCREENING_JOB = '00000000-0000-0000-0000-0000000000s1';
 const SCREENING_SETUP = '00000000-0000-0000-0000-0000000000s2';
 /** The fingerprint of the prompt the sample question was asked with, and would be asked again
  * with: unchanged since (`screening-prompt-changed` says otherwise). */
 const SCREENING_PROMPT = '3f6c0a9e1b2d4c5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6';
+/** An ordinary page's text; a recording of the sample data holds about eight of them. */
+const CHARS_PER_PAGE = 2_500;
 export const SCREENING_QUESTION =
 	'How Catholic and Muslim associations dealt with the colonial administration';
 
 /** What the sample screening answered, by the document's title. */
 const ANSWERS: Record<string, string> = {
-	'Bulletin, May 1957': 'Relevant',
-	'Interview with the imam': 'Unsure',
+	[BULLETIN_TITLE]: 'Relevant',
+	[INTERVIEW_TITLE]: 'Unsure',
 	'lettre-gouverneur-1956': 'Partly relevant',
 	'lettre-1912-pere-eric': 'Not relevant'
 };
@@ -57,14 +60,14 @@ function passage(quote: string, page: number, turn: number): CitedEvidence {
 
 /** What the sample screening said beside its answers: a reason, and the passages it quoted. */
 const SAID: Record<string, { reason: string; passages?: CitedEvidence[] }> = {
-	'Bulletin, May 1957': {
+	[BULLETIN_TITLE]: {
 		reason: 'The bulletin reports the association asking the administration for a meeting room.',
 		passages: [
 			passage('L’association a demandé une salle de réunion au commandant de cercle.', 2, 7),
 			passage('Le commandant a répondu qu’il en référerait au gouverneur.', 3, 12)
 		]
 	},
-	'Interview with the imam': {
+	[INTERVIEW_TITLE]: {
 		reason: 'The imam speaks of the authorities without saying which ones.'
 	},
 	'lettre-1912-pere-eric': {
@@ -85,10 +88,10 @@ export function screeningChoices(documents: Document[]): ChoiceAnswers[] {
 	const search = new URLSearchParams(location.search);
 	if (search.has('no-screening')) return [];
 	// With `screening-new`, the bulletin stands for a document added since the question was asked.
-	const added = (title: string) => search.has('screening-new') && title === 'Bulletin, May 1957';
+	const added = (title: string) => search.has('screening-new') && title === BULLETIN_TITLE;
 	// With `screening-read-again`, the interview stands for a document read again since.
 	const readAgain = (title: string) =>
-		search.has('screening-read-again') && title === 'Interview with the imam';
+		search.has('screening-read-again') && title === INTERVIEW_TITLE;
 	const answers = documents
 		.filter((d) => ANSWERS[d.title] && !added(d.title))
 		.map((d) => ({
@@ -148,6 +151,7 @@ export function screeningCommand(
 					path: `C:\\Users\\me\\AppData\\Local\\Kalamu Data\\snapshots\\${i}.txt`,
 					file_name: `${d.source.file_name.replace(/\.[^.]+$/, '')}.txt`,
 					kind: 'text',
+					size_bytes: (d.source.page_count ?? 8) * CHARS_PER_PAGE,
 					page_count: null,
 					duration_ms: null,
 					derived_from: {

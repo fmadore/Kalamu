@@ -12,32 +12,49 @@ import type { LibraryRead } from '../bindings/LibraryRead.js';
 import type { PageFile } from '../bindings/PageFile.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import type { Volume } from '../bindings/Volume.js';
+import { say } from './mockNames.js';
 import SAMPLE_SCAN from './sample-scan.jpg?inline';
 
 const FOLDER = 'C:\\Users\\you\\AppData\\Local\\Kalamu Data\\libraries\\3f2a9c0d41b7e865';
-const LABELS = ['Front cover', 'f. 1r', 'f. 1v', 'f. 2r', 'f. 2v', 'Back cover'];
+const LABELS = [
+	say('Front cover', 'Plat supérieur'),
+	'f. 1r',
+	'f. 1v',
+	'f. 2r',
+	'f. 2v',
+	say('Back cover', 'Plat inférieur')
+];
+const LIBRARY = say('Example College Library', 'Bibliothèque de l’Exemple');
+const HOLDER = say('Holding Institution', 'Établissement de conservation');
+const SHELFMARK = say('Shelfmark', 'Cote');
+const CALL_NUMBER = say('MS. Example. c. 1', 'Ms. Exemple 1');
+const DATE = say('Date Statement', 'Date');
+const TERMS = say(
+	'Photo: © Example College Library. Licensed under CC BY-NC 4.0.',
+	'Photo : © Bibliothèque de l’Exemple. Licence CC BY-NC 4.0.'
+);
 
 function volume(address: string): Volume {
 	return {
 		address,
 		version: 3,
-		label: 'Register of a district office, 1904',
+		label: say('Register of a district office, 1904', 'Registre d’un bureau de cercle, 1904'),
 		rights: {
 			licence: 'http://creativecommons.org/licenses/by-nc/4.0/',
 			statement: {
-				label: 'Terms of Use',
-				value: 'Photo: © Example College Library. Licensed under CC BY-NC 4.0.'
+				label: say('Terms of Use', 'Conditions d’utilisation'),
+				value: TERMS
 			}
 		},
 		metadata: [
-			{ label: 'Shelfmark', value: 'MS. Example. c. 1' },
-			{ label: 'Holding Institution', value: 'Example College Library' },
-			{ label: 'Date Statement', value: '1904' }
+			{ label: SHELFMARK, value: CALL_NUMBER },
+			{ label: HOLDER, value: LIBRARY },
+			{ label: DATE, value: '1904' }
 		],
 		offered: [
-			{ field: 'repository', value: 'Example College Library', from: 'Holding Institution' },
-			{ field: 'shelfmark', value: 'MS. Example. c. 1', from: 'Shelfmark' },
-			{ field: 'date', value: '1904', from: 'Date Statement' },
+			{ field: 'repository', value: LIBRARY, from: HOLDER },
+			{ field: 'shelfmark', value: CALL_NUMBER, from: SHELFMARK },
+			{ field: 'date', value: '1904', from: DATE },
 			{
 				field: 'url',
 				value: address,
@@ -45,8 +62,7 @@ function volume(address: string): Volume {
 			},
 			{
 				field: 'rights',
-				value:
-					'Photo: © Example College Library. Licensed under CC BY-NC 4.0. http://creativecommons.org/licenses/by-nc/4.0/',
+				value: `${TERMS} http://creativecommons.org/licenses/by-nc/4.0/`,
 				from: 'rights'
 			}
 		],
