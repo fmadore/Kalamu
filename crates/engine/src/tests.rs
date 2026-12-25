@@ -36,6 +36,7 @@ mod drawn_export;
 mod drawn_regions;
 mod economy_priced;
 mod estimates;
+mod folded_regions;
 mod full;
 mod glossary;
 mod identity;

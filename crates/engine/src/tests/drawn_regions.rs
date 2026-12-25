@@ -106,7 +106,7 @@ pub(super) fn ok<T>(r: Result<T, EngineError>) -> T {
     r.unwrap_or_else(|e| panic!("{e}"))
 }
 
-fn code<T: std::fmt::Debug>(r: Result<T, EngineError>) -> &'static str {
+pub(super) fn code<T: std::fmt::Debug>(r: Result<T, EngineError>) -> &'static str {
     match r {
         Ok(v) => panic!("refused, yet {v:?}"),
         Err(e) => e.code(),

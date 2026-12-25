@@ -143,6 +143,8 @@ Earlier versions have them too
   cue, gone before its end.
 - **A TIFF that its scanner marked as lying on its side** is read upright, as a phone's photo is. It was
   read sideways. Earlier jobs keep their readings; a new job reads such a page again, which is paid for.
+- **You can draw a region on a photo split where its two pages meet** (*Two pages side by side*, under
+  *Turn or crop…*), and have it read again. Kalamu said that the page was not in the file.
 - **More of your files are read.** Two kinds of TIFF failed on every page (colour JPEG, and colours
   stored one after the other), and a recording made in a browser (WebM), which does not say how long
   it lasts, could not be converted.

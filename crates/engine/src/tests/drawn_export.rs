@@ -39,7 +39,7 @@ fn adjusting(
     }
 }
 
-fn written(format: ExportFormat, doc: &ExportDocument) -> String {
+pub(super) fn written(format: ExportFormat, doc: &ExportDocument) -> String {
     let files = kalamu_export::exporter(format)
         .unwrap_or_else(|| panic!("no {format:?} exporter"))
         .export_files(doc)

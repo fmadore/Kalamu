@@ -15,6 +15,8 @@ pub(super) struct Eye {
     pub(super) calls: AtomicUsize,
     /// Pages stopped part-way the first time they are sent, as a pause would.
     stop_once: Mutex<Vec<u32>>,
+    /// The picture it was last sent, for a test that looks at it.
+    pub(super) last: Mutex<Vec<u8>>,
 }
 
 #[async_trait]
@@ -45,6 +47,7 @@ impl Provider for Eye {
                 return Err(ProviderError::Interrupted);
             }
         }
+        *self.last.lock().unwrap_or_else(|p| p.into_inner()) = input.bytes.to_vec();
         Ok(ProcessOutput {
             text: format!("read {}", &sha256_hex(&input.bytes)[..8]),
             ..ProcessOutput::default()
@@ -68,6 +71,7 @@ pub(super) fn pages() -> Pages {
     let eye = Arc::new(Eye {
         calls: AtomicUsize::new(0),
         stop_once: Mutex::new(Vec::new()),
+        last: Mutex::new(Vec::new()),
     });
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
     let engine = test_engine(
