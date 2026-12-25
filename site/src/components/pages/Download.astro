@@ -19,7 +19,7 @@ interface Props {
 const { language } = Astro.props;
 const words = language === 'fr' ? fr : en;
 const { reading, samples, check } = words;
-const day = published(VERSION).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', {
+const day = published.toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', {
 	dateStyle: 'long',
 	timeZone: 'UTC'
 });

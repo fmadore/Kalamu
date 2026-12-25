@@ -14,15 +14,7 @@ On 23 December 2026:
 | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.16.0, since 16 December; 2.2.0 submitted on 23 December |
 | Mac App Store | No version yet; 2.2.0 submitted on 23 December |
 
-**Built for the next release, 2.3.0:** thresholds of a quick decision checked on a sample,
-the whole Zotero reference kept, a register's entries joined over the page, a glossary for
-translation, TEI by rule ([decision](decisions/2026-12-23-finishing-shipped-features.md)); words
-in context, a draft's quotations checked and a project's timeline
-([decision](decisions/2026-12-23-reading-a-corpus.md)); the languages of Central Asia, in print
-and in recordings ([decision](decisions/2026-12-23-central-asian-languages.md)); Soma on a server of
-one's own, its text placed on the page
-([decision](decisions/2026-12-25-soma-on-a-server-of-ones-own.md)); and the gravest of the faults an
-audit found before its tag ([decision](decisions/2026-12-24-faults-an-audit-found.md)).
+**Built, not published yet:** 2.3.0, whose [notes](release-2.3.0.md) are written.
 
 What was tried by hand on real machines is in the test passes for
 [Windows](windows-test-pass.md#results) and the [Mac](mac-test-day.md#results), and what was run
@@ -34,6 +26,8 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate
 
+- **2.3.0**: a green live check, a release candidate, [what to try by hand](hand-test.md), then
+  [the release](development.md#releases).
 - **2.2.0 in the stores**: submitted to both on 23 December; follow Microsoft's certification and
   Apple's review.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the

@@ -1,5 +1,7 @@
 # A test pass on Windows
 
+What the next version adds is in a short list of its own, [hand-test.md](hand-test.md), to do first.
+
 A checklist for trying the packaged app on a Windows PC before a version is tagged: what the
 roadmap's *Next* gathers as "to try by hand", what was written since the last pass, and the live
 runs that touch the researcher's own accounts. CI builds and tests everything here, but none of

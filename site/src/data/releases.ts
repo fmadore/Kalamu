@@ -1,7 +1,8 @@
-// The versions listed in docs/releases.md: number, day and first paragraph.
+// The versions listed in docs/releases.md: number, day and first paragraph. One still being tested
+// says “Not published yet” in place of its day: its page shows it, and nothing else names it.
 
 import text from '../../../docs/releases.md?raw';
-import { RELEASES } from '../site.ts';
+import { RELEASES, VERSION } from '../site.ts';
 
 export interface Release {
 	version: string;
@@ -11,7 +12,8 @@ export interface Release {
 	notes: string;
 }
 
-const ONE = /^## (\d+\.\d+\.\d+)\n\n(\d{1,2} \w+ \d{4}) ·[^\n]*\n\n(.+?)\n\n/gms;
+const ONE =
+	/^## (\d+\.\d+\.\d+)\n\n(?:(\d{1,2} \w+ \d{4}) ·|Not published yet)[^\n]*\n\n(.+?)\n\n/gms;
 
 const plain = (markdown: string) =>
 	markdown
@@ -20,23 +22,31 @@ const plain = (markdown: string) =>
 		.replace(/\s+/g, ' ')
 		.trim();
 
-export const releases: Release[] = [...text.matchAll(ONE)].map(([, version, day, summary]) => ({
-	version: version!,
-	date: new Date(`${day} 12:00 UTC`),
-	summary: plain(summary!),
-	notes: `${RELEASES}/tag/v${version}`
-}));
+const listed = [...text.matchAll(ONE)];
 
-/** When a version was published. */
-export function published(version: string): Date {
-	const found = releases.find((release) => release.version === version);
-	if (!found) throw new Error(`docs/releases.md says nothing of ${version}`);
-	return found.date;
-}
+/** Those published, newest first. */
+export const releases: Release[] = listed
+	.filter(([, , day]) => day)
+	.map(([, version, day, summary]) => ({
+		version: version!,
+		date: new Date(`${day} 12:00 UTC`),
+		summary: plain(summary!),
+		notes: `${RELEASES}/tag/v${version}`
+	}));
 
 const headings = text.match(/^## \d+\.\d+\.\d+$/gm)?.length ?? 0;
-if (releases.length === 0 || releases.length !== headings) {
+if (listed.length !== headings) {
 	throw new Error(
-		`docs/releases.md: ${headings} versions, of which ${releases.length} could be read`
+		`docs/releases.md: ${headings} versions, of which ${listed.length} could be read`
 	);
 }
+// A version gets its day when it can be downloaded: with `latest_version`, not before nor after.
+const newest = releases[0];
+if (newest?.version !== VERSION) {
+	throw new Error(
+		`docs/releases.md: the newest version with a day is ${newest?.version}, the one to download is ${VERSION}`
+	);
+}
+
+/** When the version to download was published. */
+export const published = newest.date;

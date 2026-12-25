@@ -18,7 +18,7 @@ interface Props {
 const { language } = Astro.props;
 const { heading, lede, toCite, author, cite, method, licence, help, sources, site } =
 	language === 'fr' ? fr : en;
-const year = published(VERSION).getUTCFullYear();
+const year = published.getUTCFullYear();
 const bibtex = `@software{madore_kalamu,
   author  = {Madore, Frédérick},
   title   = {Kalamu},

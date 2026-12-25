@@ -590,17 +590,18 @@ macOS (Apple Silicon):
 git tag v1.0.0-rc1 && git push origin v1.0.0-rc1
 ```
 
-3. Run the test pass on the candidate's draft: [windows-test-pass.md](windows-test-pass.md) and
-   [mac-test-day.md](mac-test-day.md). A fix it calls for is merged and tried on a new
-   candidate (`rc2`, and so on).
+3. Try the candidate's draft by hand: [hand-test.md](hand-test.md) is the short list of what the
+   version adds, written again for each; [windows-test-pass.md](windows-test-pass.md) and
+   [mac-test-day.md](mac-test-day.md) are the full passes. A fix it calls for is merged and tried
+   on a new candidate (`rc2`, and so on).
 4. Write the release notes in `docs/release-<x.y.z>.md`: they become the release's body,
    followed by [checking-downloads.md](checking-downloads.md) with the version filled in. Add
-   the new version to [docs/releases.md](releases.md), in the same shape as the others, which
-   the website reads. They
-   may be merged after the candidate: what changes only documentation does not need a new one.
-   If the day has moved, set `date-released` in `CITATION.cff` to the day the release goes out
-   in the same way: the gate counts that file as documentation, and `prepare` refuses a final
-   tag whose date is after the day it runs or more than 14 days before it.
+   the new version to [docs/releases.md](releases.md), which the website reads, in the same shape
+   as the others but with *Not published yet* in place of its day: the page shows it so, and the
+   feed leaves it out. They may be merged after the candidate: what changes only documentation
+   does not need a new one. If the day has moved, set `date-released` in `CITATION.cff` to the day
+   the release goes out in the same way: the gate counts that file as documentation, and `prepare`
+   refuses a final tag whose date is after the day it runs or more than 14 days before it.
 5. Tag the candidate's commit, or a later commit of `main` that changes only documentation,
    and push the tag:
 
@@ -614,11 +615,13 @@ git tag v1.0.0 && git push origin v1.0.0
    is in the test pass's checklists ([Windows](windows-test-pass.md#the-sign-off),
    [Mac](mac-test-day.md#the-sign-off)). **Reject** leaves the draft unpublished.
 7. Once the release is published, set `latest_version` at the top of
-   `crates/catalog/catalog.json` to its version and `updated` to the day, raise `revision` by
-   one, and merge. Copies installed from the releases page (not the Store apps) read it at
-   their next refresh and say that the new version is out, with a link to its page here
-   ([decision](decisions/2026-11-10-shell.md)). The website's download buttons follow it too. Only a plain version (`1.6.0`) is read; the
-   app never names one before its release is public, since the link is made from the number.
+   `crates/catalog/catalog.json` to its version and `updated` to the day, and raise `revision` by
+   one. In the same pull request, give the version its day and its link in `docs/releases.md`: the
+   website is not built while the two disagree. Copies installed from the releases page (not the
+   Store apps) read the version at their next refresh and say that it is out, with a link to its
+   page here ([decision](decisions/2026-11-10-shell.md)), and the website's download buttons follow
+   it. Only a plain version (`1.6.0`) is read; the app never names one before its release is
+   public, since the link is made from the number.
    The run's *Homebrew cask* job has already pointed the Homebrew cask at the new disk image
    ([winget and Homebrew](#kalamu-through-winget-and-homebrew)); check that the tap's *Tests*
    run passed.
