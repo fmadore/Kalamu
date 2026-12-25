@@ -169,7 +169,7 @@ The exit code tells a script how the command ended:
 | `0` | Done: the job finished, or the list or export succeeded. |
 | `1` | An error: the database, an input file, a job stopped by an error (such as a missing API key), an export that could not be written, or a damaged project file (`projects open --check`). |
 | `2` | The command or its arguments were not understood, or what it asks cannot be done: a format that produces no files for that job, a choice a model does not take, files already there without `--replace`, nothing to delete without `--yes`. |
-| `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. |
+| `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. A `watch` waits until it can be used. |
 | `4` | Sending needs your consent: run again with `--allow-send` (or `--yes`). |
 | `5` | Refused: a project marked **Keep on this computer**. |
 | `6` | The job ended unfinished: some pieces failed, or it was cancelled; or some new files could not be read (`run --only-new`). |

@@ -1,7 +1,8 @@
 //! What a watch makes sure of before it waits for files, in a `kalamu-cli` of its own as each of
 //! its readings is (`watch --check`): the pipeline is there and can read now, and the researcher
-//! agrees to where it sends. Asked again when a reading could not start, which tells a file
-//! that cannot be read from a pipeline that no longer can.
+//! agrees to where it sends, or has still to be asked, which the watch does at its terminal.
+//! Asked again when a reading could not start, which tells a file that cannot be read from a
+//! pipeline that no longer can.
 
 use kalamu_catalog::CannotRun;
 use kalamu_core::{OutputDestination, Pace, ProviderError, ProviderId, Reach, Task};
@@ -9,9 +10,8 @@ use kalamu_engine::{EngineError, NewJob};
 use serde::{Deserialize, Serialize};
 
 use super::WatchArgs;
-use crate::commands::{beside_agreed, confirmed, provider_names};
+use crate::commands::{beside_agreed, provider_names};
 use crate::exit::{CliError, Code};
-use crate::output::Out;
 use crate::session;
 use crate::shell::Shell;
 
@@ -30,13 +30,22 @@ pub(crate) struct Plan {
     pub sends_to: Vec<String>,
     /// Those the researcher agreed to for this watch only.
     pub agreed: Vec<ProviderId>,
+    /// Those they have still to agree to.
+    pub asks: Option<Asks>,
     /// The most all its readings may spend.
     pub ceiling_usd: Option<f64>,
     /// Whether its models cost nothing, being on this computer.
     pub free: bool,
 }
 
-pub(crate) fn check(shell: &Shell, asked: &WatchArgs, out: Out) -> Result<Code, CliError> {
+/// Whom the researcher has to agree to before a watch waits for files to send them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub(crate) struct Asks {
+    pub providers: Vec<ProviderId>,
+    pub names: String,
+}
+
+pub(crate) fn check(shell: &Shell, asked: &WatchArgs) -> Result<Code, CliError> {
     let engine = &shell.engine;
     let pipeline = crate::pipelines::find(shell, &asked.pipeline)?;
     let setups = NewJob::from_pipeline(&pipeline, Vec::new()).setups;
@@ -81,8 +90,19 @@ pub(crate) fn check(shell: &Shell, asked: &WatchArgs, out: Out) -> Result<Code, 
         (None, OutputDestination::Folder(folder)) => Some(folder.clone()),
         (None, OutputDestination::BesideSources) => None,
     };
+    let mut agreed: Vec<ProviderId> = asked.agreed.iter().map(ProviderId::new).collect();
+    let others = beside_agreed(shell, providers, &agreed);
+    let mut to_ask = kalamu_shell::consent::to_ask(engine, others)?;
+    if asked.allow_send {
+        agreed.append(&mut to_ask);
+    }
+    let asks = (!to_ask.is_empty()).then(|| Asks {
+        names: provider_names(engine, &to_ask),
+        providers: to_ask,
+    });
     let plan = Plan {
-        agreed: agreed(shell, providers, asked, out)?,
+        agreed,
+        asks,
         pipeline: pipeline.id,
         name: pipeline.name,
         task: pipeline.task,
@@ -97,35 +117,12 @@ pub(crate) fn check(shell: &Shell, asked: &WatchArgs, out: Out) -> Result<Code, 
     };
     let line = serde_json::to_string(&plan).map_err(|e| CliError::Other(e.to_string()))?;
     session::write_stdout_line(&line);
-    Ok(Code::Done)
-}
-
-/// The providers the researcher agrees to for as long as the watch runs, beside those agreed to
-/// in the app: said before (`--agreed`), or now, once for every file to come.
-fn agreed(
-    shell: &Shell,
-    providers: Vec<ProviderId>,
-    asked: &WatchArgs,
-    out: Out,
-) -> Result<Vec<ProviderId>, CliError> {
-    let mut agreed: Vec<ProviderId> = asked.agreed.iter().map(ProviderId::new).collect();
-    let others = beside_agreed(shell, providers, &agreed);
-    let ask = kalamu_shell::consent::to_ask(&shell.engine, others)?;
-    if !ask.is_empty() && !asked.allow_send {
-        let names = provider_names(&shell.engine, &ask);
-        if !confirmed(
-            out,
-            &format!(
-                "Each new file in this folder will be sent to {names}. Agree for as long as this \
-                 watch runs? [y/N] "
-            ),
-        ) {
-            return Err(CliError::SendRefused(format!(
-                "this watch sends each new file to {names}, which you have not agreed to in \
-                 Kalamu: run again with --allow-send to agree for as long as it runs"
-            )));
-        }
+    match plan.asks {
+        None => Ok(Code::Done),
+        Some(asks) => Err(CliError::SendRefused(format!(
+            "this watch sends each new file to {}, which you have not agreed to in Kalamu: run \
+             again with --allow-send to agree for as long as it runs",
+            asks.names
+        ))),
     }
-    agreed.extend(ask);
-    Ok(agreed)
 }

@@ -5,14 +5,18 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::time::Instant;
 
+use kalamu_core::ProviderId;
 use serde_json::json;
 
+use super::check::Asks;
 use super::follow::{MOST, groups};
 use super::*;
 
 /// What one reading was asked, by the names of its files.
 #[derive(Debug, Clone, PartialEq)]
 enum Asked {
+    /// The check before anything is waited for, and whether sending was agreed to.
+    First(bool),
     New(Vec<String>, Option<f64>),
     Rest(String),
     Check,
@@ -51,7 +55,64 @@ fn failed(code: Code, why: &str) -> Turn {
     }
 }
 
+impl StandIn {
+    fn new(
+        answers: Vec<Turn>,
+        ends_after: usize,
+        meanwhile: impl Fn(usize) + 'static,
+    ) -> (Self, Terminal) {
+        let (press, stop) = watch::channel(0);
+        let stand_in = Self {
+            answers: RefCell::new(answers.into()),
+            asked: RefCell::default(),
+            ends_after,
+            press,
+            meanwhile: Box::new(meanwhile),
+        };
+        (stand_in, Terminal::hasty(OUT, stop))
+    }
+
+    fn answer(&self, asked: Asked, files: usize) -> Turn {
+        self.asked.borrow_mut().push(asked);
+        let times = self.asked.borrow().len();
+        (self.meanwhile)(times);
+        if times >= self.ends_after {
+            self.press.send_modify(|pressed| *pressed += 1);
+        }
+        let next = self.answers.borrow_mut().pop_front();
+        next.unwrap_or_else(|| done("later", files as u64))
+    }
+}
+
+/// Reads letters with one model of a provider the researcher agreed to in Kalamu.
+fn letters() -> Plan {
+    Plan {
+        pipeline: "pipeline-1".into(),
+        name: "Letters".into(),
+        task: kalamu_core::Task::TextExtraction,
+        models: vec!["Gemini Helium".into()],
+        results: None,
+        sends_to: vec!["Google Gemini".into()],
+        agreed: Vec::new(),
+        asks: None,
+        ceiling_usd: None,
+        free: false,
+    }
+}
+
 impl Reads for StandIn {
+    /// The plan of [`letters`], when the check is answered as done, or as not agreed to yet.
+    async fn check(&self, allow_send: bool) -> io::Result<(Option<Plan>, Turn)> {
+        let turn = self.answer(Asked::First(allow_send), 0);
+        let asks = (turn.code == Some(Code::Consent)).then(|| Asks {
+            providers: vec![ProviderId::new("gemini")],
+            names: "Google Gemini".into(),
+        });
+        let plan = matches!(turn.code, Some(Code::Done | Code::Consent))
+            .then(|| Plan { asks, ..letters() });
+        Ok((plan, turn))
+    }
+
     async fn ask(&self, _: &Plan, ask: Ask<'_>) -> io::Result<Turn> {
         let name = |path: &String| {
             let name = Path::new(path).file_name().unwrap();
@@ -65,14 +126,7 @@ impl Reads for StandIn {
             Ask::Rest { job } => (Asked::Rest(job.into()), 0),
             Ask::Check => (Asked::Check, 0),
         };
-        self.asked.borrow_mut().push(asked);
-        let times = self.asked.borrow().len();
-        (self.meanwhile)(times);
-        if times >= self.ends_after {
-            self.press.send_modify(|pressed| *pressed += 1);
-        }
-        let next = self.answers.borrow_mut().pop_front();
-        Ok(next.unwrap_or_else(|| done("later", files as u64)))
+        Ok(self.answer(asked, files))
     }
 }
 
@@ -104,34 +158,18 @@ impl Scans {
     /// A watch that ends once it has asked for `ends_after` readings, and what is in the folder
     /// when it starts is read.
     fn watch(&self, ends_after: usize, meanwhile: impl Fn(usize) + 'static) -> Watch<StandIn> {
-        let (press, stop) = watch::channel(0);
-        let task = kalamu_core::Task::TextExtraction;
+        let (reads, terminal) = StandIn::new(self.answers.clone(), ends_after, meanwhile);
+        let plan = Plan {
+            ceiling_usd: self.ceiling_usd,
+            ..letters()
+        };
         let mut watch = Watch {
-            folder: Folder::new(self.dir.path(), None, task, Duration::ZERO),
-            reads: StandIn {
-                answers: RefCell::new(self.answers.clone().into()),
-                asked: RefCell::default(),
-                ends_after,
-                press,
-                meanwhile: Box::new(meanwhile),
-            },
-            plan: Plan {
-                pipeline: "pipeline-1".into(),
-                name: "Letters".into(),
-                task,
-                models: vec!["Gemini Helium".into()],
-                results: None,
-                sends_to: vec!["Google Gemini".into()],
-                agreed: Vec::new(),
-                ceiling_usd: self.ceiling_usd,
-                free: false,
-            },
-            out: OUT,
-            stop,
+            folder: Folder::new(self.dir.path(), None, plan.task, Duration::ZERO),
+            reads,
+            plan,
+            terminal,
             look: Duration::from_millis(2),
-            again: Duration::from_millis(2),
             gone: false,
-            held: false,
             done: Done::default(),
         };
         let folder = self.dir.path().display().to_string();
@@ -158,6 +196,98 @@ async fn followed(mut watch: Watch<StandIn>) -> (Result<Code, String>, Vec<Asked
     let end = end.expect("the watch did not end");
     let asked = watch.reads.asked.into_inner();
     (end.map_err(|e| e.to_string()), asked, watch.done)
+}
+
+/// A watch that has not started, its checks answered as `answers`: what it is to go by, and how
+/// many times it checked. Ctrl+C at the check numbered `ends_after`.
+async fn planned_by(
+    answers: Vec<Turn>,
+    ends_after: usize,
+    allow_send: bool,
+) -> (Result<Option<Plan>, CliError>, usize) {
+    let (reads, mut terminal) = StandIn::new(answers, ends_after, |_| ());
+    let plan = planned(&reads, &mut terminal, allow_send).await;
+    let asked = reads.asked.into_inner();
+    assert!(asked.iter().all(|asked| *asked == Asked::First(allow_send)));
+    (plan, asked.len())
+}
+
+/// Two watches, or a watch and another command, may be started together when a session opens:
+/// the one that finds the data folder in use is not lost for that.
+#[tokio::test]
+async fn a_watch_waits_to_start_while_another_command_uses_the_data_folder() {
+    let held = failed(Code::InUse, "another kalamu-cli is using it");
+    let answers = vec![held.clone(), held.clone(), held.clone(), done("", 0)];
+    let (plan, times) = planned_by(answers, 9, true).await;
+    assert_eq!(plan.unwrap(), Some(letters()));
+    assert_eq!(times, 4);
+
+    let (plan, times) = planned_by(vec![held.clone(), held], 2, true).await;
+    assert_eq!((plan.unwrap(), times), (None, 2), "Ctrl+C ends the wait");
+}
+
+/// What waiting would not change is said at once, with the code a script goes by.
+#[tokio::test]
+async fn a_watch_that_cannot_read_does_not_start() {
+    let (refused, times) = planned_by(
+        vec![failed(Code::NotFound, "no saved pipeline “L”")],
+        9,
+        true,
+    )
+    .await;
+    let refused = refused.unwrap_err();
+    assert_eq!(refused.code(), Code::NotFound);
+    assert_eq!(refused.to_string(), "no saved pipeline “L”");
+    assert_eq!(times, 1);
+
+    // With nobody at the terminal to agree.
+    let (refused, times) = planned_by(vec![failed(Code::Consent, "not agreed to")], 9, false).await;
+    assert_eq!(refused.unwrap_err().code(), Code::Consent);
+    assert_eq!(times, 1);
+}
+
+/// Ctrl+C reaches the reading and the watch at once: a reading that does not answer it yet is
+/// stopped by it, and may be seen to end before the key is heard. Its job is not gone on with.
+#[tokio::test]
+async fn a_reading_that_ctrl_c_stops_is_not_gone_on_with() {
+    let stopped = |job: Option<&str>| Turn {
+        code: None,
+        job: job.map(str::to_string),
+        ..Turn::default()
+    };
+    for job in [Some("3f2a"), None] {
+        let scans = Scans::new(vec![stopped(job)]);
+        scans.land(&["a.pdf"]);
+        let mut watch = scans.watch(9, |_| ());
+        watch.terminal.heard = Duration::from_secs(30);
+        let press = watch.reads.press.clone();
+        let late = async move {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            press.send_modify(|times| *times += 1);
+        };
+        let (end, ()) = tokio::join!(watch.follow(), late);
+        assert_eq!(end.unwrap(), Code::Interrupted);
+        assert_eq!(watch.reads.asked.borrow().as_slice(), [new(&["a.pdf"])]);
+        assert_eq!(watch.done.not_read, 0);
+    }
+}
+
+/// Stopped by something else than Ctrl+C (the system, short of memory), a reading that had made
+/// no job yet says nothing of why: its file is told as one that could not be read.
+#[tokio::test]
+async fn a_reading_the_system_stops_does_not_end_the_watch() {
+    let scans = Scans::new(vec![Turn::default(), failed(Code::Done, "")]);
+    scans.land(&["a.pdf"]);
+    let folder = scans.dir.path().to_path_buf();
+    let watch = scans.watch(3, move |times| {
+        if times == 2 {
+            land(&folder, &["b.pdf"]);
+        }
+    });
+    let (end, asked, did) = followed(watch).await;
+    assert_eq!(end, Ok(Code::Interrupted));
+    assert_eq!(asked, [new(&["a.pdf"]), Asked::Check, new(&["b.pdf"])]);
+    assert_eq!((did.jobs, did.not_read), (1, 1));
 }
 
 #[tokio::test]

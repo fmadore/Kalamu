@@ -443,8 +443,9 @@ entry true in the pull request that changes its crate.
 - `run` in `commands/` (a saved pipeline or none, files, a project's documents, a library's
   volume), and what of its files the pipeline has not read (`commands/given.rs`).
 - A folder watched (`watch/`): the files that land and have settled (`landed.rs`), whether they could
-  be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), and what
-  ends the watch (`follow.rs`).
+  be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), what is
+  said, asked and waited for at the watch's terminal (`terminal.rs`), and what ends the watch
+  (`follow.rs`).
 - The catalogue's models listed and the list refreshed (`catalog.rs`), in English lines or JSON
   lines with stable exit codes (`exit.rs`).
 - Keys from `KALAMU_<PROVIDER>_API_KEY` then the keychain (`keys.rs`).

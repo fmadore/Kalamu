@@ -448,7 +448,7 @@ async fn dispatch_with_shell(
     match command {
         Command::Run(args) => commands::run(shell, (*args).asked()?, out).await,
         // The watch itself never comes here (`dispatch_local_or_ipc`): only what it asks first.
-        Command::Watch(asked) => watch::check(shell, &asked, out),
+        Command::Watch(asked) => watch::check(shell, &asked),
         Command::Resume(args) => commands::resume(shell, args.asked()?, out).await,
         Command::Retry(args) => commands::retry(shell, args.asked()?, out).await,
         Command::Pause { job } => jobs::pause(shell, &job, out),

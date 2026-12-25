@@ -26,6 +26,8 @@ file cannot be read or the connection drops.
   files is known the same way, so results may lie beside the scans.
 - **Each reading is a program of its own** (`kalamu-cli run --only-new`), started by the watch. The data
   folder is then free between two readings: Kalamu can be opened and closed, and other commands typed.
+  While another command uses it, the watch waits, at its start too: several watches may be started
+  together when a session opens.
 - **The folder is looked at every two seconds**, without asking the system to tell of changes: that is
   not reliable on network folders and external disks, where scanners save.
 - **One ceiling for the whole watch** (`--ceiling`), else the one that Settings gives a job. A ceiling a

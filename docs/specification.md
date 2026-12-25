@@ -2363,8 +2363,8 @@ same engine, never a second way of doing the work:
   read. Consent is asked once, for the providers named then; `--ceiling` is for the whole watch, else
   Settings' for a job. A page failed, a file refused, a lost connection or a disk away does not end it;
   a job paused for the researcher's decision does, and whatever would refuse every file. The data
-  folder is free between two readings, so the app can be opened and closed meanwhile. A pipeline at
-  the economy pace is refused.
+  folder is free between two readings, so the app can be opened and closed meanwhile, and is waited
+  for while another command uses it. A pipeline at the economy pace is refused.
 - **A lost connection** pauses the job and ends the command (7), or is waited for with
   `--wait-for-connection` (`run`, `resume`, `retry`), as the app does.
 - **Stable exit codes:** 0 finished, 1 an error, 2 a command not understood, 3 the data folder in

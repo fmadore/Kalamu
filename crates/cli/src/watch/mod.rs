@@ -4,14 +4,16 @@
 //!
 //! The watch waits in the terminal's own program, which holds neither the data folder nor an
 //! engine, and starts a `kalamu-cli run --only-new` for the files that landed ([`program`]):
-//! one reading at a time, so that what they spend is counted before the next. Asked first what
-//! its pipeline is and where it sends ([`check`]), it then looks at the folder ([`landed`]) and
-//! goes by how each reading ends ([`follow`]).
+//! one reading at a time, so that what they spend is counted before the next. It first makes
+//! sure of its pipeline and of where that sends ([`check`]), then looks at the folder
+//! ([`landed`]) and goes by how each reading ends ([`follow`]). What it says and asks, and its
+//! waits for a data folder in use, are its terminal's ([`terminal`]).
 
 mod check;
 mod follow;
 mod landed;
 mod program;
+mod terminal;
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests;
@@ -29,6 +31,7 @@ pub(crate) use check::check;
 use follow::{Done, Watch};
 use landed::Folder;
 use program::Program;
+use terminal::Terminal;
 
 use crate::exit::{CliError, Code};
 use crate::output::Out;
@@ -130,14 +133,15 @@ pub(crate) struct Turn {
 
 /// Who reads for the watch: a `kalamu-cli` of its own ([`Program`]), or a test's stand-in.
 pub(crate) trait Reads {
+    /// What the pipeline is and may do, before anything is waited for, and how asking that
+    /// ended.
+    fn check(&self, allow_send: bool) -> impl Future<Output = io::Result<(Option<Plan>, Turn)>>;
+
     fn ask(&self, plan: &Plan, ask: Ask<'_>) -> impl Future<Output = io::Result<Turn>>;
 }
 
 /// How often the folder is looked at; less often when it takes long, as on a network drive.
 const LOOK: Duration = Duration::from_secs(2);
-
-/// How long before a reading is tried again that the data folder did not let start.
-const AGAIN: Duration = Duration::from_secs(10);
 
 /// Watches the folder until Ctrl+C, a ceiling, or something no later file would change.
 /// `shared` are the options every command takes, as this one was given them.
@@ -159,21 +163,11 @@ pub(crate) async fn watch(
     }
     crate::checked_ceiling(asked.ceiling)?;
     let to = asked.out.as_deref().map(crate::kept_path).transpose()?;
-    let stop = interrupts();
-    let failed = |e: io::Error| CliError::Other(format!("kalamu-cli cannot start itself: {e}"));
-    let program =
-        Program::new(shared, asked.as_check(&folder, to.as_deref()), to, out).map_err(failed)?;
-    let (plan, checked) = program
-        .first_check(asked.allow_send)
-        .await
-        .map_err(failed)?;
-    let Some(plan) = plan else {
-        // Refused, and said why.
-        return Ok(match checked.code {
-            Some(code) => code,
-            None if *stop.borrow() > 0 => Code::Interrupted,
-            None => Code::Error,
-        });
+    let mut terminal = Terminal::new(out, interrupts());
+    let words = asked.as_check(&folder, to.as_deref());
+    let program = Program::new(shared, words, to, out).map_err(cannot_start)?;
+    let Some(plan) = planned(&program, &mut terminal, asked.allow_send).await? else {
+        return Ok(Code::Interrupted);
     };
     let results = plan.results.clone().map(PathBuf::from);
     let settle = Duration::from_secs(asked.settle);
@@ -181,16 +175,62 @@ pub(crate) async fn watch(
         folder: Folder::new(root, results.as_deref(), plan.task, settle),
         reads: program,
         plan,
-        out,
-        stop,
+        terminal,
         look: LOOK,
-        again: AGAIN,
         gone: false,
-        held: false,
         done: Done::default(),
     };
     watch.start(&folder, asked.existing)?;
     watch.follow().await
+}
+
+/// What the watch goes by, once its pipeline can read and the researcher agrees to where it
+/// sends; none at Ctrl+C. A data folder in use is waited for here too: two watches, or a watch
+/// and Kalamu, may be started together when a session opens.
+async fn planned<R: Reads>(
+    reads: &R,
+    terminal: &mut Terminal,
+    allow_send: bool,
+) -> Result<Option<Plan>, CliError> {
+    loop {
+        let (plan, turn) = reads.check(allow_send).await.map_err(cannot_start)?;
+        if terminal.stopped_during(&turn).await {
+            return Ok(None);
+        }
+        let code = turn.code.unwrap_or(Code::Error);
+        if code == Code::InUse {
+            if terminal.waits("The watch waits to start", &turn).await {
+                return Ok(None);
+            }
+            continue;
+        }
+        terminal.served();
+        if let Some(mut plan) = plan {
+            let Some(asks) = plan.asks.take() else {
+                return Ok(Some(plan));
+            };
+            let question = format!(
+                "Each new file in this folder will be sent to {}. Agree for as long as this \
+                 watch runs? [y/N] ",
+                asks.names
+            );
+            if terminal.agrees(question).await {
+                plan.agreed.extend(asks.providers);
+                return Ok(Some(plan));
+            }
+            if terminal.stopped() {
+                return Ok(None);
+            }
+        }
+        return Err(CliError::Reading {
+            code,
+            message: turn.why(),
+        });
+    }
+}
+
+fn cannot_start(e: io::Error) -> CliError {
+    CliError::Other(format!("kalamu-cli cannot start itself: {e}"))
 }
 
 /// Counts each Ctrl+C from now on, one pressed while the folder is looked at included.

@@ -7,7 +7,9 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
+use kalamu_storage::lock::{Held, hold_for_command_line};
 use serde_json::Value;
 
 mod stand_in;
@@ -117,6 +119,15 @@ fn land(scans: &Path, name: &str, pages: usize) {
     std::fs::write(scans.join(name), pdf).unwrap();
 }
 
+/// The data folder as another `kalamu-cli` holds it: once the last reading of a watch that was
+/// ended has let go of it, which on Windows it outlives.
+fn taken(folder: &Path) -> Held {
+    let held = std::cell::OnceCell::new();
+    let take = || hold_for_command_line(&folder.join("data"), 1, Duration::ZERO);
+    assert!(soon(|| take().is_ok_and(|taken| held.set(taken).is_ok())));
+    held.into_inner().unwrap()
+}
+
 /// The stand-in answers on the runtime's own threads while the test waits for the program.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn each_file_that_lands_is_read_once() {
@@ -148,10 +159,14 @@ async fn each_file_that_lands_is_read_once() {
         "{said}"
     );
 
-    // What landed while no watch ran is read by the next, which leaves the other to its job.
+    // What landed while no watch ran is read by the next, which leaves the other to its job. It
+    // waits for another command to let go of the data folder.
+    let other = taken(folder);
     let mut asked = asked.to_vec();
     asked.extend(["--json", "--existing"]);
     let watch = Watch::of(folder, &asked);
+    assert!(watch.says("waiting_for_kalamu"), "{:#?}", watch.lines());
+    drop(other);
     assert!(
         soon(|| scans.join("old.txt").exists()),
         "{:#?}",
@@ -159,6 +174,8 @@ async fn each_file_that_lands_is_read_once() {
     );
     assert!(watch.says("\"job_finished\""), "{:#?}", watch.lines());
     let said = watch.end();
+    assert!(!said.join("\n").contains("run the command again"));
+    assert_eq!(told(&said, "waiting_for_kalamu"), 1, "{said:#?}");
     assert_eq!(told(&said, "watching"), 1);
     assert_eq!(told(&said, "already_in_job"), 1, "{said:#?}");
     assert_eq!(told(&said, "job_created"), 1, "{said:#?}");
@@ -184,7 +201,7 @@ async fn ctrl_c_pauses_the_job_that_is_read() {
     // The trial of the model, then a page every second.
     let server = ollama(move |_: &wiremock::Request| {
         times.fetch_add(1, Ordering::SeqCst);
-        says().set_delay(std::time::Duration::from_secs(1))
+        says().set_delay(Duration::from_secs(1))
     })
     .await;
     let scans = scans_read_at(&server.uri(), folder);

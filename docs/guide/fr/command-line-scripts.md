@@ -171,7 +171,7 @@ Le code de sortie dit à un script comment la commande s’est terminée :
 | `0` | Terminé : le traitement est fini, ou la liste ou l’export a réussi. |
 | `1` | Une erreur : la base de données, un fichier d’entrée, un traitement arrêté par une erreur (une clé d’API manquante, par exemple), un export qui n’a pas pu être écrit, ou un fichier de projet abîmé (`projects open --check`). |
 | `2` | La commande ou ses arguments n’ont pas été compris, ou ce qu’elle demande ne peut pas se faire : un format qui ne produit aucun fichier pour ce traitement, un choix qu’un modèle n’accepte pas, des fichiers déjà là sans `--replace`, rien à supprimer sans `--yes`. |
-| `3` | Le dossier des données est occupé (par Kalamu ou une autre commande `kalamu-cli`), attend un déplacement, ou est introuvable. |
+| `3` | Le dossier des données est occupé (par Kalamu ou une autre commande `kalamu-cli`), attend un déplacement, ou est introuvable. Un `watch` attend de pouvoir l’utiliser. |
 | `4` | L’envoi demande votre consentement : relancez avec `--allow-send` (ou `--yes`). |
 | `5` | Refusé : un projet marqué **Garder sur cet ordinateur**. |
 | `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou de nouveaux fichiers n’ont pas pu être lus (`run --only-new`). |

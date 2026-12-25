@@ -387,7 +387,7 @@ les autres.
 
 **Ce qui ne l’arrête pas.** Une page en échec, un fichier illisible ou un fichier d’un projet gardé sur
 cet ordinateur est signalé, et la surveillance passe au suivant. Une connexion perdue ou un disque
-retiré est attendu jusqu’à son retour.
+retiré est attendu jusqu’à son retour, et un autre `kalamu-cli` jusqu’à ce qu’il ait fini.
 
 **Ce qui l’arrête.** <kbd>Ctrl</kbd>+<kbd>C</kbd> met en pause le traitement en cours et arrête la
 surveillance (code `130`) ; `resume` continue ce traitement. La surveillance s’arrête aussi quand un

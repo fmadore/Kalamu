@@ -7,14 +7,14 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use tokio::sync::watch;
 
 use super::check::Plan;
 use super::landed::Folder;
+use super::terminal::Terminal;
 use super::{Ask, Reads, Turn};
 use crate::commands::{own_result, say_not_read};
 use crate::exit::{CliError, Code};
-use crate::output::{Out, short, usd};
+use crate::output::{short, usd};
 
 /// The most characters of paths in one reading: Windows takes 32,767 in a command.
 pub(super) const MOST: usize = 24_000;
@@ -47,14 +47,10 @@ pub(super) struct Watch<R> {
     pub folder: Folder,
     pub reads: R,
     pub plan: Plan,
-    pub out: Out,
-    pub stop: watch::Receiver<u32>,
+    pub terminal: Terminal,
     pub look: Duration,
-    pub again: Duration,
     /// The folder could not be read when it was last looked at.
     pub gone: bool,
-    /// A reading waits for the data folder.
-    pub held: bool,
     pub done: Done,
 }
 
@@ -101,7 +97,7 @@ impl<R: Reads> Watch<R> {
             });
         }
         words.push("Ctrl+C ends the watch.".to_string());
-        self.out.say(
+        self.terminal.out.say(
             words.join("\n"),
             json!({
                 "event": "watching",
@@ -124,7 +120,7 @@ impl<R: Reads> Watch<R> {
     /// Reads what lands until something ends the watch, then says what it did.
     pub async fn follow(&mut self) -> Result<Code, CliError> {
         let end = loop {
-            if self.stopped() {
+            if self.terminal.stopped() {
                 break End::Interrupted(None);
             }
             let started = Instant::now();
@@ -132,7 +128,7 @@ impl<R: Reads> Watch<R> {
             if ready.is_empty() {
                 // A folder slow to list is not listed all the time.
                 let pause = self.look.max(started.elapsed() * 10);
-                if self.interrupted(pause).await {
+                if self.terminal.interrupted(pause).await {
                     break End::Interrupted(None);
                 }
                 continue;
@@ -150,7 +146,7 @@ impl<R: Reads> Watch<R> {
             Ok(landed) => landed,
             Err(e) => {
                 if !std::mem::replace(&mut self.gone, true) {
-                    self.out.say(
+                    self.terminal.out.say(
                         format!("The folder cannot be read now ({e}): waiting for it."),
                         json!({ "event": "folder_gone", "message": e.to_string() }),
                     );
@@ -159,8 +155,8 @@ impl<R: Reads> Watch<R> {
             }
         };
         if std::mem::take(&mut self.gone) {
-            self.out
-                .say("The folder is back.", json!({ "event": "folder_back" }));
+            let back = json!({ "event": "folder_back" });
+            self.terminal.out.say("The folder is back.", back);
         }
         self.unnamed(&landed.unnamed);
         let (mut ready, mut own) = (Vec::new(), Vec::new());
@@ -168,8 +164,10 @@ impl<R: Reads> Watch<R> {
             // Results beside their source land here too, and would be read in their turn.
             match kalamu_engine::written_from(Path::new(&path)).filter(|from| from.beside) {
                 Some(from) => {
-                    if self.out.json {
-                        self.out.say("", own_result(&path, &from.file_name));
+                    if self.terminal.out.json {
+                        self.terminal
+                            .out
+                            .say("", own_result(&path, &from.file_name));
                     }
                     own.push(path);
                 }
@@ -182,7 +180,11 @@ impl<R: Reads> Watch<R> {
 
     fn unnamed(&mut self, paths: &[String]) {
         for path in paths {
-            say_not_read(path, "its name is not UTF-8: rename it first", self.out);
+            say_not_read(
+                path,
+                "its name is not UTF-8: rename it first",
+                self.terminal.out,
+            );
             self.done.not_read += 1;
         }
     }
@@ -192,7 +194,7 @@ impl<R: Reads> Watch<R> {
         let mut groups = groups(files);
         groups.reverse();
         while let Some(files) = groups.pop() {
-            if self.stopped() {
+            if self.terminal.stopped() {
                 return Err(End::Interrupted(None));
             }
             let left = self.plan.ceiling_usd.map(|most| most - self.done.cost_usd);
@@ -204,10 +206,12 @@ impl<R: Reads> Watch<R> {
                 ceiling_usd: left,
             };
             let mut turn = self.ask(new).await?;
+            let mut stopped = self.terminal.stopped_during(&turn).await;
             // Cut short once its job was made, as when the open app that ran it is closed: gone
             // on with, once.
             if let Some(job) = turn.job.clone()
                 && !turn.has_ended()
+                && !stopped
             {
                 let rest = self.ask(Ask::Rest { job: &job }).await?;
                 turn = Turn {
@@ -216,6 +220,7 @@ impl<R: Reads> Watch<R> {
                     not_read: turn.not_read,
                     ..rest
                 };
+                stopped = self.terminal.stopped_during(&turn).await;
             }
             self.count(&turn);
             if turn.job.is_some() {
@@ -223,10 +228,10 @@ impl<R: Reads> Watch<R> {
             } else {
                 self.folder.take(&turn.not_read);
             }
-            if self.stopped() || turn.code == Some(Code::Interrupted) {
+            if stopped {
                 // Its last piece may have ended the job as the key was pressed.
-                let paused = matches!(turn.code, Some(Code::Interrupted | Code::Paused));
-                return Err(End::Interrupted(turn.job.filter(|_| paused)));
+                let ended = matches!(turn.code, Some(Code::Done | Code::Unfinished));
+                return Err(End::Interrupted(turn.job.filter(|_| !ended)));
             }
             match turn.code {
                 // No job when nothing in them is new.
@@ -265,10 +270,13 @@ impl<R: Reads> Watch<R> {
                 _ => {
                     // The file, or the pipeline?
                     let check = self.ask(Ask::Check).await?;
+                    if self.terminal.stopped_during(&check).await {
+                        return Err(End::Interrupted(None));
+                    }
                     if check.code != Some(Code::Done) {
                         return Err(check.failure(check.code.unwrap_or(Code::Error)));
                     }
-                    say_not_read(&files[0], &turn.why(), self.out);
+                    say_not_read(&files[0], &turn.why(), self.terminal.out);
                     self.folder.take(&files);
                     self.done.not_read += 1;
                 }
@@ -292,17 +300,10 @@ impl<R: Reads> Watch<R> {
                 _ => false,
             } && turn.job.is_none();
             if !held {
-                self.held = false;
+                self.terminal.served();
                 return Ok(turn);
             }
-            if !std::mem::replace(&mut self.held, true) {
-                let why = turn.why();
-                self.out.say(
-                    format!("What landed waits: {why}"),
-                    json!({ "event": "waiting_for_kalamu", "message": why }),
-                );
-            }
-            if self.interrupted(self.again).await {
+            if self.terminal.waits("What landed waits", &turn).await {
                 return Err(End::Interrupted(None));
             }
         }
@@ -314,28 +315,6 @@ impl<R: Reads> Watch<R> {
         self.done.unfinished += u32::from(turn.unfinished);
         self.done.not_read += turn.not_read.len();
         self.done.cost_usd += turn.cost_usd;
-    }
-
-    fn stopped(&self) -> bool {
-        *self.stop.borrow() > 0
-    }
-
-    /// Waits `pause`, or until Ctrl+C: true then.
-    async fn interrupted(&mut self, pause: Duration) -> bool {
-        if self.stopped() {
-            return true;
-        }
-        tokio::select! {
-            () = tokio::time::sleep(pause) => false,
-            pressed = self.stop.changed() => match pressed {
-                Ok(()) => true,
-                // No Ctrl+C can be heard here: the watch ends when the system stops it.
-                Err(_) => {
-                    tokio::time::sleep(pause).await;
-                    false
-                }
-            },
-        }
     }
 
     /// Says what the watch did and why it ends, and how to go on.
@@ -387,7 +366,7 @@ impl<R: Reads> Watch<R> {
             }
             _ => {}
         }
-        self.out.say(
+        self.terminal.out.say(
             words.join("\n"),
             json!({
                 "event": "watch_ended",
@@ -413,7 +392,7 @@ impl Turn {
         !matches!(self.code, None | Some(Code::Error | Code::InUse))
     }
 
-    fn why(&self) -> String {
+    pub(super) fn why(&self) -> String {
         self.error
             .clone()
             .unwrap_or_else(|| "it stopped without saying why".to_string())

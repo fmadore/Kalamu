@@ -274,7 +274,7 @@ dépenses, la cadence des fournisseurs et la mémoire des modèles hors ligne re
   fermez d’abord Kalamu.
 - **Tant qu’un `kalamu-cli` autonome tourne**, ouvrir Kalamu (ou un second `kalamu-cli` autonome)
   le signale et vous invite à laisser la commande se terminer (code `3` pour un second
-  `kalamu-cli`).
+  `kalamu-cli`, sauf [`watch`](command-line-jobs.md#watch), qui attend de lui-même).
 - Si un déplacement du dossier des données attend le prochain lancement de Kalamu, ou si le disque
   d’un dossier déplacé n’est pas branché, `kalamu-cli` s’arrête avec le code `3` plutôt que de
   déplacer des dossiers lui-même.

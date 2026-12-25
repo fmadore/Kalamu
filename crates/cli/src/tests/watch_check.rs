@@ -28,6 +28,7 @@ async fn a_watch_learns_of_its_pipeline_before_it_waits() {
     let (ended, plan) = checked(&mut shell, &["-p", "LETTERS", "--allow-send"]).await;
     assert_eq!(ended.unwrap(), Code::Done);
     let plan = plan.unwrap();
+    assert_eq!(plan["asks"], Value::Null);
     let letters = pipelines::find(&shell, "Letters").unwrap();
     assert_eq!(plan["pipeline"], letters.id);
     assert_eq!(plan["name"], "Letters");
@@ -51,14 +52,19 @@ async fn a_watch_learns_of_its_pipeline_before_it_waits() {
     assert_eq!(f.calls(), 0);
 }
 
-/// Nobody at the terminal to be asked, and nothing agreed to: refused before any file lands.
+/// Whom the watch has to ask about at its terminal, before any file lands, and why it ends when
+/// nobody is there to agree.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_watch_asks_once_for_every_file_to_come() {
     let f = Folder::new();
     let mut shell = f.shell();
     let (refused, plan) = checked(&mut shell, &["-p", "Letters"]).await;
+    let plan = plan.unwrap();
+    assert_eq!(plan["asks"]["names"], "Google Gemini");
+    assert_eq!(plan["asks"]["providers"], serde_json::json!(["gemini"]));
+    assert_eq!(plan["agreed"], serde_json::json!([]));
     let refused = refused.unwrap_err();
-    assert_eq!((refused.code(), plan), (Code::Consent, None));
+    assert_eq!(refused.code(), Code::Consent);
     let said = refused.to_string();
     assert!(said.contains("each new file"), "{said}");
     assert!(said.contains("--allow-send"), "{said}");

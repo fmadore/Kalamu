@@ -242,7 +242,8 @@ model memory stay unified:
   piped to a command (`-`) is refused over 15 MB while the app is open: save it to a file and name
   the file, or close Kalamu first.
 - **While a standalone `kalamu-cli` is running**, opening Kalamu (or a second standalone
-  `kalamu-cli`) says so and waits for it to finish (exit code `3` for another `kalamu-cli`).
+  `kalamu-cli`) says so and waits for it to finish (exit code `3` for another `kalamu-cli`, except
+  a [`watch`](command-line-jobs.md#watch), which waits too).
 - If a move of the data folder waits for Kalamu's next launch, or a moved folder's disk is not
   connected, `kalamu-cli` stops with code `3` rather than moving folders itself.
 - If `settings.json` is there but cannot be read, `kalamu-cli` stops and leaves it as it is, rather

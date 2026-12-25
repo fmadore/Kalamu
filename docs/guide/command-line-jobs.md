@@ -352,7 +352,7 @@ it is needed. Then it waits. The files that land together are read in one job, w
 
 **What does not end it.** A page that fails, a file that cannot be read, or one of a project kept on
 this computer is said, and the watch goes on with the next. A lost connection, or a disk taken out,
-is waited for until it is back.
+is waited for until it is back, and another `kalamu-cli` until it has finished.
 
 **What ends it.** <kbd>Ctrl</kbd>+<kbd>C</kbd> pauses the job being read and ends the watch
 (exit `130`); `resume` goes on with that job. The watch also ends when a job is paused for you to

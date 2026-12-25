@@ -1,7 +1,8 @@
 //! The `kalamu-cli` a watch starts for each reading, and what it learns from its lines. A
 //! program of its own takes the data folder, or hands its command to the open app, for as long
 //! as it reads and no longer: Kalamu can be opened and closed while the watch waits. It shares
-//! the watch's terminal, so Ctrl+C pauses the job it follows as it pauses `run`'s.
+//! the watch's terminal, so Ctrl+C pauses the job it follows as it pauses `run`'s, but asks
+//! nothing there: what it writes is the watch's to say.
 
 use std::collections::HashSet;
 use std::ffi::OsString;
@@ -61,38 +62,20 @@ impl Program {
         })
     }
 
-    fn command(&self, args: impl IntoIterator<Item = OsString>) -> Command {
-        let mut command = Command::new(&self.exe);
-        command.args(&self.shared).args(args);
-        command
-    }
-
-    /// The check made before anything is waited for, at the watch's own terminal: it asks for
-    /// consent there, and says there why it refuses. What it found, and how it ended.
-    pub async fn first_check(&self, allow_send: bool) -> io::Result<(Option<Plan>, Turn)> {
-        let mut args = self.watch.clone();
-        if self.out.json {
-            args.insert(0, "--json".into());
-        }
-        if allow_send {
-            args.push("--allow-send".into());
-        }
-        let mut command = self.command(args);
-        command.stdout(Stdio::piped());
-        let mut plan = None;
-        let turn = self
-            .follow(command, |line| match serde_json::from_str(line) {
-                Ok(found) => plan = Some(found),
-                // Only the error a script reads, with `--json`.
-                Err(_) => session::write_stdout_line(line),
-            })
-            .await?;
-        Ok((plan, turn))
-    }
-
-    /// Runs `command` to its end, each line of its output handed to `said`.
-    async fn follow(&self, mut command: Command, mut said: impl FnMut(&str)) -> io::Result<Turn> {
-        let mut child = command.spawn()?;
+    /// Runs a `kalamu-cli` asked `args` to its end, each line of its output handed to `said`.
+    async fn follow(
+        &self,
+        args: impl IntoIterator<Item = OsString>,
+        mut said: impl FnMut(&str),
+    ) -> io::Result<Turn> {
+        let mut child = Command::new(&self.exe)
+            .args(&self.shared)
+            .arg("--json")
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()?;
         let (tell, mut lines) = mpsc::channel(256);
         if let Some(stdout) = child.stdout.take() {
             tokio::spawn(read(stdout, tell.clone(), Line::Out));
@@ -168,8 +151,24 @@ async fn read(from: impl AsyncRead + Unpin, tell: mpsc::Sender<Line>, as_line: f
 }
 
 impl Reads for Program {
+    async fn check(&self, allow_send: bool) -> io::Result<(Option<Plan>, Turn)> {
+        let allow = allow_send.then(|| "--allow-send".into());
+        let mut plan = None;
+        let turn = self
+            .follow(self.watch.iter().cloned().chain(allow), |line| {
+                if let Ok(found) = serde_json::from_str(line) {
+                    plan = Some(found);
+                }
+            })
+            .await?;
+        Ok((plan, turn))
+    }
+
     async fn ask(&self, plan: &Plan, ask: Ask<'_>) -> io::Result<Turn> {
-        let mut args: Vec<OsString> = vec!["--json".into()];
+        let mut args: Vec<OsString> = Vec::new();
+        if !self.out.json {
+            args.push("--said".into());
+        }
         let agreed = plan
             .agreed
             .iter()
@@ -196,17 +195,9 @@ impl Reads for Program {
                 args.extend(agreed);
             }
         }
-        if !self.out.json {
-            args.insert(0, "--said".into());
-        }
-        let mut command = self.command(args);
-        command
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
         // The check only answers: what it found is known.
         let says = !matches!(ask, Ask::Check);
-        self.follow(command, |line| {
+        self.follow(args, |line| {
             if says && let Some(line) = shown(line, self.out) {
                 session::write_stdout_line(&line);
             }
