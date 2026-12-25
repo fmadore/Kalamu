@@ -233,11 +233,18 @@ pub struct TrialModel {
     pub decides: bool,
 }
 
-/// What a model did in its trial, for Settings: *Reads pages* and *Fills an analysis's form*.
+/// What a model did in its trial, for Settings: *Reads pages*, *Says where its text sits* and
+/// *Fills an analysis's form*.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ModelTrial {
     pub reads_pages: bool,
+    /// The trial's page came back in blocks, each where it stands: its pages are read so, and
+    /// can be written as ALTO, PAGE XML and a searchable PDF. None when it was not shown the
+    /// page, as a model that fills a form is not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub places_text: Option<bool>,
     pub fills_forms: bool,
     /// Answered `/audio/transcriptions`: offered for audio transcription (#283 / #466).
     #[serde(default)]
@@ -285,6 +292,8 @@ pub struct TrialReason {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OwnTrial {
     pub reads_pages: bool,
+    /// [`ModelTrial::places_text`].
+    pub places_text: bool,
     pub fills_forms: bool,
     /// [`ModelTrial::transcribes_audio`].
     pub transcribes_audio: bool,
@@ -482,6 +491,7 @@ impl OwnModel {
         Self {
             id: id.trim().to_string(),
             reads_pages,
+            places_text: false,
             fills_forms,
             transcribes_audio: false,
             context,
@@ -502,6 +512,7 @@ impl OwnModel {
     fn trial(&self) -> Option<OwnTrial> {
         Some(OwnTrial {
             reads_pages: self.reads_pages,
+            places_text: self.places_text,
             fills_forms: self.fills_forms,
             transcribes_audio: self.transcribes_audio,
             embeds: self.embeds,
@@ -593,6 +604,7 @@ impl OwnServers {
             }
             // A model ticked twice is left to the list's checks, which name it.
             models.push(OwnModel {
+                places_text: trial.places_text,
                 transcribes_audio: trial.transcribes_audio,
                 input_per_mtok: model.input_per_mtok,
                 output_per_mtok: model.output_per_mtok,

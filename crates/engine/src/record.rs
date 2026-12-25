@@ -35,13 +35,15 @@ impl Engine {
                 setup.question_set.as_deref(),
             )?;
             let takes_prompt = prompt.preset_id.is_some();
+            // A model read in blocks is sent the prompt it was trained with, which no preset holds.
+            let sent = takes_prompt || !prompt.text.is_empty();
             let mut record = self.record(
                 &catalog,
                 pipeline.task,
                 &setup.provider,
                 &setup.model,
                 &setup.options,
-                takes_prompt.then(|| ProvenancePrompt::from_snapshot(&prompt)),
+                sent.then(|| ProvenancePrompt::from_snapshot(&prompt)),
             )?;
             // A table of contents' second step, frozen as the job would freeze it.
             if pipeline.task == Task::Contents {

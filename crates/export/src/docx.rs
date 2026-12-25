@@ -28,7 +28,9 @@ impl Exporter for DocxExporter {
             .add_paragraph(said(
                 &format!(
                     "{} · {} · prompt: {}",
-                    doc.setup.provider, doc.setup.model, doc.setup.prompt.preset_name
+                    doc.provenance.read_by(),
+                    doc.setup.model,
+                    doc.setup.prompt.preset_name
                 ),
                 |run| run.italic().size(18).color("666666"),
             ));

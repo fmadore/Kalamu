@@ -17,8 +17,9 @@
 <script lang="ts">
 	// One model's trial as it goes: waiting its turn, trying (with a Stop, since a model can take
 	// minutes to load), then its two results, *Reads pages* and *Fills an analysis's form*, each
-	// yes or no with what follows from it, and for a decision model *Answers quick decisions*; or
-	// why there was no answer, with the server's own words.
+	// yes or no with what follows from it, with *Says where its text sits* between them for a model
+	// that does, and for a decision model *Answers quick decisions*; or why there was no answer,
+	// with the server's own words.
 	import ModelLoadLine from './ModelLoadLine.svelte';
 	import { describeError } from '#lib/errors.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
@@ -54,6 +55,7 @@
 
 {#snippet results(does: {
 	reads_pages: boolean;
+	places_text?: boolean | null;
 	fills_forms: boolean;
 	transcribes_audio?: boolean;
 	embeds?: number | null;
@@ -91,7 +93,12 @@
 	{/if}
 {/snippet}
 
-{#snippet work(does: { reads_pages: boolean; fills_forms: boolean; decides?: boolean })}
+{#snippet work(does: {
+	reads_pages: boolean;
+	places_text?: boolean | null;
+	fills_forms: boolean;
+	decides?: boolean;
+})}
 	<dl class="results">
 		<div>
 			<dt>{s.readsPages}</dt>
@@ -100,6 +107,16 @@
 				<span class="muted">{does.reads_pages ? s.readsPagesYes : s.readsPagesNo}</span>
 			</dd>
 		</div>
+		{#if does.places_text}
+			<!-- Only where it does: most models place no text, and lack nothing they were asked for. -->
+			<div>
+				<dt>{s.placesText}</dt>
+				<dd>
+					<span class="chip ok">{s.yes}</span>
+					<span class="muted">{s.placesTextYes}</span>
+				</dd>
+			</div>
+		{/if}
 		<div>
 			<dt>{s.fillsForms}</dt>
 			<dd>

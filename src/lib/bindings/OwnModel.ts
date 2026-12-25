@@ -13,6 +13,13 @@ id: string,
  */
 reads_pages: boolean, 
 /**
+ * Its trial's page came back in blocks, each where it stands ([`kalamu_core::page_blocks`]):
+ * asked so for every page, and offered the formats that need places (ALTO, PAGE XML, a
+ * searchable PDF). Only a model that filled no form is shown that page. False for an entry
+ * tried before the page was part of the trial, until it is tried again.
+ */
+places_text?: boolean, 
+/**
  * Its trial's form came back filled: offered for analyses, contents, corrections and
  * translations.
  */

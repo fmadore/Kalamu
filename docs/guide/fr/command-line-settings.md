@@ -102,7 +102,10 @@ kalamu-cli servers remove Labo
   l’essai d’une décision rapide ; s’il le réussit, la ligne du serveur indique *answers quick
   decisions on texts* (ou *on texts, pictures and pages*). Un serveur ajouté avant que cet essai
   existe le passe avec `servers try`
-  ([Décision rapide](quick-decision.md#sur-un-serveur-a-vous)).
+  ([Décision rapide](quick-decision.md#sur-un-serveur-a-vous)). Un modèle qui place le texte de la
+  page de l’essai *reads pages and says where their text sits* (il lit les pages et dit où se trouve
+  leur texte) : ses traitements acceptent `--format alto`, `page-xml` et `searchable-pdf`
+  ([Soma sur un serveur à vous](other-servers.md#soma-sur-un-serveur-a-vous)).
 - `--another-computer` (à `add` ou `try`) dit qu’une adresse de cet ordinateur mène à un
   autre ordinateur, comme le bout d’un tunnel SSH, ce que fait dans l’application la case **Cette
   adresse mène à un autre ordinateur (par exemple un tunnel SSH)**
@@ -114,8 +117,8 @@ kalamu-cli servers remove Labo
 - `servers remove <SERVER>` retire le serveur et sa clé ; ses traitements et ses résultats restent.
   La commande demande d’abord, ou prend `--yes`.
 
-**Ce qu’envoie un essai.** Chaque modèle reçoit les petits textes et l’image fournis avec Kalamu,
-rien de ce qui est à vous. Un modèle qui ne gagne aucune tâche n’est pas enregistré, et un serveur
+**Ce qu’envoie un essai.** Chaque modèle reçoit les petits textes, l’image et la page fournis avec
+Kalamu, rien de ce qui est à vous. Un modèle qui ne gagne aucune tâche n’est pas enregistré, et un serveur
 sans un tel modèle ne l’est pas du tout. Un essai ne dure que le temps de la commande : trouver,
 essayer et enregistrer sont donc une seule commande ; <kbd>Ctrl</kbd>+<kbd>C</kbd> l’arrête, et rien
 n’est enregistré.

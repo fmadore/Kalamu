@@ -111,6 +111,14 @@ pub struct SetupOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub glossary: Option<String>,
+    /// Pages read in blocks, each with its place ([`crate::page_blocks`]), by a model of a
+    /// server of the researcher's own whose trial showed it: the prompt frozen with the set-up
+    /// is then the one it was trained with. Settled when the job is created, so a model tried
+    /// again since never has its answers read the other way. Left out when off, so cache keys
+    /// made before it existed stay valid.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub page_blocks: bool,
 }
 
 /// The default correction preset that keeps every line in its place for ALTO / PAGE XML / searchable PDF.

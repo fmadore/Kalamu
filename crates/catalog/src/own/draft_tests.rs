@@ -7,6 +7,7 @@ const DAY: &str = "2026-11-26";
 fn trial(reads_pages: bool, fills_forms: bool) -> OwnTrial {
     OwnTrial {
         reads_pages,
+        places_text: false,
         fills_forms,
         transcribes_audio: false,
         embeds: None,

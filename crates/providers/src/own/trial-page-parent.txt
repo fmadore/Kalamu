@@ -1,0 +1,4 @@
+<block label="heading" box="100 100 800 150">KALAMU 4729</block>
+<block label="text" box="100 200 800 300">The letter was written in Bamako on 3 May 1957. It reached Dakar a week later and was read aloud there.</block>
+<block label="text" box="500 350 800 450">The reply left Dakar on 14 June. Nobody kept a copy of it, and the file of the case ends with this page.</block>
+<block label="page_footer" box="300 900 600 920">Page 12</block>

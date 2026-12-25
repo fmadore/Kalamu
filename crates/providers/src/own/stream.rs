@@ -22,7 +22,7 @@ use reqwest::Response;
 use serde_json::Value;
 use tokio::time::Instant;
 
-use super::{OwnServer, STOP_CHECK, ollama};
+use super::{OwnServer, STOP_CHECK, blocks, ollama};
 use crate::frames::{Frames, LINE};
 use crate::http::{STREAMED_IDLE, STREAMED_LIMIT, exchanged};
 use crate::repetition::{Loop, looping};
@@ -79,7 +79,18 @@ impl OwnServer {
         // stops computing.
         drop(body);
         match ended {
-            Ended::Done { content, last } => ollama::parse(&content, &last, name),
+            Ended::Done {
+                content,
+                thinking,
+                last,
+            } => {
+                let reading = request
+                    .options
+                    .page_blocks
+                    .then(|| blocks::reading([content.as_str(), thinking.as_str()]))
+                    .flatten();
+                ollama::parse(reading.unwrap_or(&content), &last, name)
+            }
             Ended::Stopped => Err(ProviderError::Interrupted),
             Ended::Silent => Err(self.silent()),
             Ended::Error(message) => Err(self.failed_mid_answer(&message, model)),
@@ -132,8 +143,13 @@ impl Chunks for Body<'_> {
 /// How a streamed answer ended.
 #[derive(Debug)]
 pub(super) enum Ended {
-    /// With its last line (`"done": true`), and the content gathered from every line.
-    Done { content: String, last: Value },
+    /// With its last line (`"done": true`), and the content gathered from every line; the
+    /// thinking too, for a page asked for in blocks alone ([`blocks::reading`]).
+    Done {
+        content: String,
+        thinking: String,
+        last: Value,
+    },
     /// The job was paused or cancelled.
     Stopped,
     /// Nothing arrived for the time allowed.
@@ -302,6 +318,7 @@ impl Answer {
         if value.get("done").and_then(Value::as_bool) == Some(true) {
             return Ok(Some(Ended::Done {
                 content: std::mem::take(&mut self.content),
+                thinking: std::mem::take(&mut self.thinking),
                 last: value,
             }));
         }

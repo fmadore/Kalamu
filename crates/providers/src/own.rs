@@ -29,6 +29,7 @@
 //! See `docs/decisions/2026-11-26-a-server-of-the-researchers-own.md`.
 
 mod address;
+mod blocks;
 mod chat;
 mod decide;
 mod decide_trial;
@@ -43,6 +44,7 @@ mod limits;
 mod loaded;
 mod markers;
 mod ollama;
+mod page_trial;
 mod pull;
 mod sampling;
 mod stream;
@@ -323,11 +325,17 @@ impl OwnServer {
                         Some(request.model),
                     )
                     .await?;
-                chat::parse(&response, name, sent.text_chars)?
+                chat::parse(
+                    &response,
+                    name,
+                    sent.text_chars,
+                    request.options.page_blocks,
+                )?
             }
         };
         match fields {
             Some(fields) => analysis::finish(output, fields),
+            None if request.options.page_blocks => Ok(blocks::placed(output)),
             None => Ok(output),
         }
     }

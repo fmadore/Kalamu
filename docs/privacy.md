@@ -125,8 +125,9 @@ yours beyond your key, if you gave one: Ollama is also asked about each model it
 OpenAI-style servers are also asked their optional metadata endpoints, `/api/v1/models` on
 LM Studio and `/props` on `llama-server`, to learn model context windows, vision support and
 loaded-model identity), and then tries each model
-you choose with three small requests: a one-line question about the word "Kalamu", a small
-picture bundled with Kalamu that holds a number, and a two-field form about one sentence bundled
+you choose with a few small requests: a one-line question about the word "Kalamu", a small
+picture bundled with Kalamu that holds a number, a two-field form about one sentence bundled
+with Kalamu and, for a model that may be made for reading pages alone, a small invented page bundled
 with Kalamu. These carry none of your material. A speech model on an OpenAI-style server is tried
 with a half-second synthetic WAV clip generated in memory and sent to `/audio/transcriptions`
 after the speech server refuses `/chat/completions`, carrying none of your material. An embedding
@@ -760,8 +761,8 @@ the embedding model you chose, and `projects … themes synthesise`, `next-inter
 model you name: only with your consent, given in the app or for that one run with
 `--allow-send` and never recorded from the command line, and never from a project marked *Keep
 on this computer*. `servers find`, `add` and `try` contact the server whose address you give,
-with its key if it has one, and send it Kalamu's own short trial texts and bundled picture,
-never your documents. `offline download` downloads a model from the same pinned sources as the
+with its key if it has one, and send it Kalamu's own short trial texts, bundled picture and
+bundled page, never your documents. `offline download` downloads a model from the same pinned sources as the
 app (Hugging Face, GitHub), checked by size and SHA-256. `ollama pull` asks Ollama on this
 computer, or with `--server` a saved Ollama server at an address of this computer, to download a
 model from ollama.com, sending only the model's name. `copies
@@ -963,7 +964,8 @@ given release is the one dated for it in the repository.
 - **25 December 2026**: a server of the user's own on the internet is no longer asked anything when
   Settings › Ollama and other servers opens, on the page of a job whose pages failed, or for a
   diagnostics file; a server that does not say which version of a model it holds is no longer asked
-  for its models to tell whether one changed.
+  for its models to tell whether one changed; the trial of a model on such a server may send it a
+  small invented page bundled with Kalamu, beside the picture and the texts it sent already.
 - **24 December 2026**: a document's pseudonymised copy is sent under its title with the same
   replacements applied, and the `provenance.json` of its results names neither the original file,
   the document nor the project; a Word file's notes and text boxes are sent with its text; the logs

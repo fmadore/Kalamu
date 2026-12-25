@@ -63,6 +63,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
 			{
 				id: 'embeddinggemma:latest',
 				reads_pages: false,
+				places_text: false,
 				fills_forms: false,
 				transcribes_audio: false,
 				context: 2_048,
@@ -79,6 +80,7 @@ const trials = new Map<
 	string,
 	{
 		reads_pages: boolean;
+		places_text: boolean;
 		fills_forms: boolean;
 		transcribes_audio: boolean;
 		tried_at: string;
@@ -182,6 +184,9 @@ function found(
 			vector_length: 768
 		})
 	];
+	// A host with `soma`: a model made to read pages in blocks, which says where each one sits
+	// and fills no form (#84).
+	if (host.includes('soma')) models.push(model('soma-1x-lite:Q8_0', { vision: true }));
 	// What Kalamu asked Ollama on this computer to download (#374, `mockOllama.ts`). Every Gemma
 	// and Qwen 4 reads pictures, as Ollama lists them; `qwen3:4b` does not.
 	if (thisComputer(host))
@@ -261,6 +266,7 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				// A decision model answers the quick decision's trial, and pictures where it reads them.
 				const decides = model.decides === true && !neither;
 				const decidesOnly = decides && !model.embeds;
+				const places_text = model.id.startsWith('soma') && !neither;
 				const result = {
 					reads_pages:
 						!decidesOnly &&
@@ -268,7 +274,9 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 						!transcribes_audio &&
 						!neither &&
 						model.vision !== false,
-					fills_forms: !decidesOnly && !model.embeds && !transcribes_audio && !neither,
+					places_text,
+					fills_forms:
+						!decidesOnly && !model.embeds && !transcribes_audio && !neither && !places_text,
 					transcribes_audio,
 					decides,
 					decides_pictures: decides && model.vision === true,
@@ -283,6 +291,8 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				});
 				resolve({
 					reads_pages: result.reads_pages,
+					// Asked only of a model that filled no form as it was asked to.
+					...(places_text ? { places_text } : {}),
 					fills_forms: result.fills_forms,
 					transcribes_audio: result.transcribes_audio,
 					embeds: embeds ?? null,
@@ -300,7 +310,9 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 									{ code: 'no_pictures', words: null },
 									{ code: 'form_wrong', words: 'Bamako, 1957' }
 								]
-							: []
+							: places_text
+								? [{ code: 'form_wrong', words: '...1957...' }]
+								: []
 				});
 			},
 			slow ? 8000 : 1200
@@ -367,6 +379,7 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 		return {
 			id: m.id,
 			reads_pages: trial.reads_pages,
+			places_text: trial.places_text,
 			fills_forms: trial.fills_forms,
 			transcribes_audio: trial.transcribes_audio,
 			context: m.context,
@@ -500,6 +513,8 @@ export function withServers(catalog: Catalog): Catalog {
 			.filter((m) => m.reads_pages || m.fills_forms || m.transcribes_audio)
 			.map((m) => {
 				const audioOnly = m.transcribes_audio && !m.reads_pages && !m.fills_forms;
+				// Asked for its pages in blocks with its own prompt, which places their text.
+				const inBlocks = m.reads_pages && m.places_text === true && !m.fills_forms;
 				const model: ModelInfo = {
 					...template,
 					provider: s.id,
@@ -519,7 +534,10 @@ export function withServers(catalog: Catalog): Catalog {
 							? ['audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/flac', 'audio/webm']
 							: [])
 					],
-					accepts_prompt: !audioOnly,
+					accepts_prompt: !audioOnly && !inBlocks,
+					takes_language: !inBlocks,
+					layout: inBlocks,
+					page_blocks: inBlocks,
 					timestamps: m.transcribes_audio,
 					vocabulary: m.transcribes_audio,
 					two_letter_codes: m.transcribes_audio,

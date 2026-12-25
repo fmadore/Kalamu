@@ -16,6 +16,8 @@ use crate::{Engine, EngineError};
 /// What a quick decision's record gives as its prompt's name when its questions came from no
 /// saved set.
 pub(crate) const UNNAMED_QUESTIONS: &str = "None (a quick decision sends its questions)";
+/// What a record gives as the prompt's name for a model read in blocks ([`reads_in_blocks`]).
+pub(crate) const BLOCKS_PROMPT: &str = "Pages in blocks (the model's own prompt)";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -279,6 +281,16 @@ impl Engine {
                     (model.vocabulary && !terms.is_empty()).then(|| terms.join("\n"));
                 options.translate &= model.translates;
             }
+            // Pages in blocks, for a model of the researcher's own server whose trial showed it:
+            // read at the temperature it is read at offline, and settled now, as the prompt
+            // is. One tried again since and no longer read so is sent no temperature left over.
+            let in_blocks = reads_in_blocks(catalog, task, &request.provider, &request.model);
+            if in_blocks {
+                options.temperature = Some(kalamu_core::page_blocks::TEMPERATURE);
+            } else if options.page_blocks {
+                options.temperature = None;
+            }
+            options.page_blocks = in_blocks;
             // An analysis that cites the text reads one too long for its model in parts, then
             // brings them together on the same model: settled now from the catalogue's limit,
             // used only for a text that does not fit.
@@ -424,6 +436,14 @@ impl Engine {
                 "None (this model takes no prompt)".into()
             };
         }
+        // …but one that writes its pages in blocks is asked for them in the words it was trained
+        // with, recorded as sent.
+        if reads_in_blocks(catalog, task, provider, model) {
+            prompt.template = kalamu_core::page_blocks::SYSTEM_PROMPT.to_string();
+            prompt.text = prompt.template.clone();
+            prompt.user_prompt = kalamu_core::page_blocks::INSTRUCTION.to_string();
+            prompt.preset_name = BLOCKS_PROMPT.into();
+        }
         Ok((prompt, preset))
     }
 
@@ -481,6 +501,21 @@ impl Engine {
             prompt,
         })
     }
+}
+
+/// Whether a model is asked for its pages in blocks, each with its place, with the prompt it was
+/// trained with ([`kalamu_core::page_blocks`]): a model of the researcher's own server whose
+/// trial showed it, as its entry says.
+pub(crate) fn reads_in_blocks(
+    catalog: &Catalog,
+    task: Task,
+    provider: &ProviderId,
+    model: &str,
+) -> bool {
+    task == Task::TextExtraction
+        && catalog
+            .model(provider, model)
+            .is_some_and(|m| m.page_blocks)
 }
 
 /// A quick decision's questions as a set-up freezes them: each question given a key from its

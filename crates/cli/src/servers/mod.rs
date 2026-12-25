@@ -278,6 +278,8 @@ fn list(shell: &Shell, out: Out) -> Result<Code, CliError> {
 /// What a model was found to do, in words: its trial's results.
 struct Does {
     reads: bool,
+    /// …and says where their text sits.
+    places: bool,
     fills: bool,
     hears: bool,
     embeds: Option<u32>,
@@ -288,13 +290,19 @@ struct Does {
 fn abilities(does_: Does) -> String {
     let Does {
         reads,
+        places,
         fills,
         hears,
         embeds,
         decides,
     } = does_;
     let mut does = Vec::new();
-    if reads {
+    if reads && places {
+        does.push(
+            "reads pages and says where their text sits (ALTO, PAGE XML, searchable PDF)"
+                .to_string(),
+        );
+    } else if reads {
         does.push("reads pages".to_string());
     }
     if fills {
@@ -369,6 +377,7 @@ fn say_server(server: &OwnServer, event: &str, out: Out) {
             model.id,
             abilities(Does {
                 reads: model.reads_pages,
+                places: model.places_text,
                 fills: model.fills_forms,
                 hears: model.transcribes_audio,
                 embeds: model.embeds,

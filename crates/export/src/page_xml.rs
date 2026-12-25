@@ -115,11 +115,7 @@ fn page(doc: &ExportDocument, laid: &LaidPage) -> String {
         .unwrap_or(doc.provenance.created_at);
     let changed = changed.unwrap_or(created).max(created);
 
-    let mut comments = format!(
-        "{} {}",
-        doc.provenance.provider.as_str(),
-        doc.provenance.model
-    );
+    let mut comments = format!("{} {}", doc.provenance.read_by(), doc.provenance.model);
     if doc.task == Task::TextCorrection && doc.provenance.source.derived_from.is_some() {
         comments.push_str("; corrected text laid onto frozen extraction positions");
     }

@@ -41,6 +41,7 @@ mod full;
 mod glossary;
 mod identity;
 mod images;
+mod in_blocks;
 mod jobs;
 mod kept;
 mod labels;

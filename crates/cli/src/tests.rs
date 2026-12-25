@@ -50,6 +50,7 @@ mod projects;
 mod questions;
 mod records;
 mod server_decisions;
+mod server_pages;
 mod servers;
 mod settings;
 mod spending;

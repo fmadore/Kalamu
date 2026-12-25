@@ -41,6 +41,7 @@ pub mod memo;
 pub mod model_load;
 pub mod ordered;
 pub mod originals;
+pub mod page_blocks;
 pub mod page_sample;
 pub mod pages;
 pub mod passage_correction;

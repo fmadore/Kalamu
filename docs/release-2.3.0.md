@@ -52,6 +52,13 @@ Error rates are Kalamu's own, on small samples: try a few of your pages or minut
   OCR 2B** (modern print) and **Hebrew (older print)** for Tesseract.
 - **Good for:** and **Licence:** on every offline model, in Settings and `kalamu-cli models`.
 
+### On a server of your own
+
+- **Soma-1X Lite on your own server** writes ALTO XML, PAGE XML and a searchable PDF, as the one Kalamu
+  downloads: its trial now finds that it **says where its text sits**. Choose **Try again** beside a
+  model you added earlier ([#84](https://github.com/fmadore/Kalamu/issues/84),
+  [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-25-soma-on-a-server-of-ones-own.md)).
+
 Everything above is also in `kalamu-cli`. The [guide](https://kalamu.frederickmadore.com/guide/)
 explains each feature in English and French, and the
 [privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 25 December 2026) says what
@@ -199,6 +206,8 @@ Earlier versions have them too
   ([#574](https://github.com/fmadore/Kalamu/pull/574)).
 - **A model on your own server** is offered pictures only for the tasks that showed it can read
   them ([#569](https://github.com/fmadore/Kalamu/pull/569)).
+- **The files a model on your own server wrote** name that server as you named it. Markdown, Word and
+  TEI files gave Kalamu's own code for it (`own-…`).
 - **A model too large for the computer** is asked about before its download whatever its engine, and
   Settings › Storage counts the decision models as models
   ([#576](https://github.com/fmadore/Kalamu/pull/576)).

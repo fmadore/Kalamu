@@ -93,4 +93,12 @@ resolution?: string,
  * cache key carries in place of the whole glossary. Left out when empty and for every other
  * task.
  */
-glossary?: string, };
+glossary?: string, 
+/**
+ * Pages read in blocks, each with its place ([`crate::page_blocks`]), by a model of a
+ * server of the researcher's own whose trial showed it: the prompt frozen with the set-up
+ * is then the one it was trained with. Settled when the job is created, so a model tried
+ * again since never has its answers read the other way. Left out when off, so cache keys
+ * made before it existed stay valid.
+ */
+page_blocks?: boolean, };

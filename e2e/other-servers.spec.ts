@@ -1,8 +1,9 @@
 // Settings › Ollama and other servers against the sample data (`?mock`, `src/lib/dev/mockServers.ts`): any
 // address finds an Ollama with a model that reads pictures, one that reads only text and one run
 // at ollama.com; a host with `nowhere` answers nothing, `locked` asks for a key and refuses
-// `wrong`, `asleep` starts when it is asked and answers a minute later. A server added is a provider like the others in New job, each model offered for
-// what its trial showed.
+// `wrong`, `asleep` starts when it is asked and answers a minute later, `soma` has a model that says
+// where its text sits. A server added is a provider like the others in New job, each model offered
+// for what its trial showed.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openView } from './helpers.js';
@@ -639,6 +640,48 @@ test('what is ticked and chosen stays when the box says the address leads to ano
 	await main.getByRole('button', { name: 'Connect' }).click();
 	await expect(main.getByRole('checkbox', { name: /gemma3:12b/ })).toBeChecked();
 	await expect(main.getByRole('checkbox', { name: /llama3\.1:8b/ })).toBeChecked();
+});
+
+/** A model made to read pages, which says where the text of each block sits (#84): its trial says
+ *  so in a line of its own, and New job offers it the files that need places, with no prompt to
+ *  choose. */
+test('a model that says where its text sits writes ALTO, PAGE XML and a searchable PDF', async ({
+	page
+}) => {
+	const main = await openView(page, 'settings-servers');
+	await connect(main, 'Rented', 'http://soma.lan:8000/v1');
+	await main.getByRole('checkbox', { name: /soma-1x-lite/ }).check();
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	const tried = (model: string) => main.getByRole('listitem').filter({ hasText: model });
+	const places = 'its pages can also be saved as ALTO XML, PAGE XML and a searchable PDF';
+	await expect(tried('soma-1x-lite').getByText('Says where its text sits')).toBeVisible();
+	await expect(tried('soma-1x-lite').getByText(places)).toBeVisible();
+	// The others are said nothing more than before.
+	await expect(tried('gemma3:12b').getByText('Reads pages')).toBeVisible();
+	await expect(tried('gemma3:12b').getByText('Says where its text sits')).toHaveCount(0);
+	await main.getByRole('button', { name: 'Done' }).click();
+
+	await page
+		.getByRole('navigation')
+		.getByRole('button', { name: /^New job/ })
+		.click();
+	await main.getByRole('button', { name: 'Add files' }).click();
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
+	await setups.getByRole('button', { name: 'Tier', exact: true }).click();
+	await setups.getByRole('combobox', { name: 'Model' }).first().click();
+	const alto = main
+		.getByRole('group', { name: /^Formats/ })
+		.getByRole('checkbox', { name: /^ALTO XML/ });
+	const list = page.getByRole('listbox', { name: 'Model' });
+	await list.getByRole('option', { name: /^gemma3:12b/ }).click();
+	await expect(alto).toHaveCount(0);
+	await setups.getByRole('combobox', { name: 'Model' }).first().click();
+	await list.getByRole('option', { name: /^soma-1x-lite/ }).click();
+	await expect(alto).toBeVisible();
+	await expect(
+		main.getByRole('region', { name: /^Which prompt should the model follow\?/ })
+	).toContainText('soma-1x-lite:Q8_0 takes no prompt');
 });
 
 test('every model that may be ticked is selected at once, and unselected again', async ({

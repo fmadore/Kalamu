@@ -4,8 +4,8 @@
 //! models ([decision](../../../docs/decisions/2026-11-26-a-server-of-the-researchers-own.md)).
 //!
 //! A model is offered only for what it did in its trial: its entry is written from
-//! [`OwnModel::reads_pages`] and [`OwnModel::fills_forms`], so New job, workflows and every
-//! dialog obey it through the rules the bundled models already obey (`does`, `inputs`). The
+//! [`OwnModel::reads_pages`], [`OwnModel::places_text`] and [`OwnModel::fills_forms`], so New
+//! job, workflows and every dialog obey it through the rules the bundled models already obey (`does`, `inputs`). The
 //! researcher's entries are checked by [`OwnServers::problems`], never by the checks a
 //! downloaded list goes through, and a downloaded list may never name a server of one's own.
 
@@ -146,6 +146,13 @@ pub struct OwnModel {
     /// Its trial's picture was read: offered for reading pages.
     #[serde(default)]
     pub reads_pages: bool,
+    /// Its trial's page came back in blocks, each where it stands ([`kalamu_core::page_blocks`]):
+    /// asked so for every page, and offered the formats that need places (ALTO, PAGE XML, a
+    /// searchable PDF). Only a model that filled no form is shown that page. False for an entry
+    /// tried before the page was part of the trial, until it is tried again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub places_text: bool,
     /// Its trial's form came back filled: offered for analyses, contents, corrections and
     /// translations.
     #[serde(default)]
@@ -421,7 +428,8 @@ impl OwnModel {
     }
 
     /// The model as a catalogue's model of `server`, offered for what it did in its trial:
-    /// reading pages (a picture, one a call), filling an analysis's form (text), transcribing
+    /// reading pages (a picture, one a call; in blocks, each with its place, where it placed
+    /// the trial's), filling an analysis's form (text), transcribing
     /// recordings (`/audio/transcriptions`), or answering quick decisions (System One: texts,
     /// and pictures and PDF pages where it read the trial's picture, at most
     /// [`DECISION_QUESTIONS`] questions a request, no resolution to choose). `None` for a model
@@ -491,6 +499,9 @@ impl OwnModel {
             return None;
         }
         let answers = !audio_only && !decides_only;
+        // Read with the prompt it was trained with, never one of the researcher's: a model that
+        // fills forms takes their prompts, and is asked for its pages as every other is.
+        let page_blocks = self.reads_pages && self.places_text && !self.fills_forms;
         let thinks = if !answers {
             None
         } else {
@@ -513,10 +524,10 @@ impl OwnModel {
             tier: Tier::Balanced,
             recommended_for: Vec::new(),
             provider_default_for: Vec::new(),
-            accepts_prompt: answers,
+            accepts_prompt: answers && !page_blocks,
             speakers: false,
             timestamps: self.transcribes_audio,
-            takes_language: true,
+            takes_language: !page_blocks,
             detects_language: true,
             language_hints: if self.transcribes_audio {
                 LanguageHints::One
@@ -525,7 +536,8 @@ impl OwnModel {
             },
             two_letter_codes: self.transcribes_audio,
             language_codes: Vec::new(),
-            layout: false,
+            layout: page_blocks,
+            page_blocks,
             vocabulary: self.transcribes_audio,
             translates: false,
             costly: false,

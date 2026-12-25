@@ -39,7 +39,7 @@ have abbreviations kept or written out.
 Models made only to read pages take no prompt. Several of them also say where the text stands on
 the page, which a searchable PDF and the [ALTO and PAGE XML files](export.md#formats) need:
 Tesseract gives the place of each word; Mistral OCR 4.1, LightOnOCR-3 and Soma-1X Lite the place of
-each block.
+each block. So does [Soma on a server of your own](other-servers.md#soma-on-a-server-of-your-own).
 
 Mistral offers both kinds. **Mistral OCR 4.1**, chosen by default, is fast and gives the places.
 **Mistral 5 Nano** and **Mistral 5 Flash** follow your prompt and are sent each page as an image

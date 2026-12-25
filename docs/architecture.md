@@ -38,6 +38,9 @@ entry true in the pull request that changes its crate.
 - What is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate).
 - No I/O.
 - An Ollama download's stages (`pull`).
+- Pages read in blocks (`page_blocks`): the prompt Soma-1X Lite was trained with and its answer
+  read, for the Soma that `offline` runs and a model of the researcher's own server that answers the
+  same way.
 - A quick decision's questions and answers (`decision`): a question set checked and held to a
   model's limits, keys made from a question's text, answers stored as probabilities only, the
   answer chosen and Kalamu's own confidence derived from them, an answer checked against its
@@ -136,7 +139,8 @@ entry true in the pull request that changes its crate.
 - One module per cloud provider, each implementing the provider trait.
 - And `own`, a server of the researcher's own (Ollama, or any OpenAI-style server), one provider
   per server added: found, each model tried, a reading in part refused, streaming repetition
-  guard (`repetition.rs`), echoed image markers stripped (`own/markers.rs`), OpenAI-style
+  guard (`repetition.rs`), echoed image markers stripped (`own/markers.rs`), pages read in blocks
+  (`own/blocks.rs`) by a model whose trial placed a bundled page's (`own/page_trial.rs`), OpenAI-style
   `/audio/transcriptions` (`own/transcribe.rs`, the language's name turned into its code in
   `own/heard.rs`), and its embedding models an `Embedder` of their own (`own/embed.rs`, tried in
   `own/embed_trial.rs`).

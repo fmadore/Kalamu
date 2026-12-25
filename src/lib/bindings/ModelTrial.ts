@@ -3,9 +3,16 @@ import type { ModelLoad } from "./ModelLoad";
 import type { TrialReason } from "./TrialReason";
 
 /**
- * What a model did in its trial, for Settings: *Reads pages* and *Fills an analysis's form*.
+ * What a model did in its trial, for Settings: *Reads pages*, *Says where its text sits* and
+ * *Fills an analysis's form*.
  */
-export type ModelTrial = { reads_pages: boolean, fills_forms: boolean, 
+export type ModelTrial = { reads_pages: boolean, 
+/**
+ * The trial's page came back in blocks, each where it stands: its pages are read so, and
+ * can be written as ALTO, PAGE XML and a searchable PDF. None when it was not shown the
+ * page, as a model that fills a form is not.
+ */
+places_text?: boolean, fills_forms: boolean, 
 /**
  * Answered `/audio/transcriptions`: offered for audio transcription (#283 / #466).
  */

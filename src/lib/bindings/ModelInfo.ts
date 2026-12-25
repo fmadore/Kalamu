@@ -94,6 +94,13 @@ language_codes?: Array<string>,
  */
 layout: boolean, 
 /**
+ * Asked for its pages in blocks, each with its place, with the prompt it was trained with
+ * ([`kalamu_core::page_blocks`]): written for a model of a server of the researcher's own
+ * whose trial showed it, which then reports `layout` and takes no prompt of theirs. Read
+ * by the engine as a set-up is frozen; older builds ignore the field.
+ */
+page_blocks?: boolean, 
+/**
  * Takes a list of names and words to spell as written (Whisper's initial prompt, Voxtral's
  * `context_bias`).
  */

@@ -106,6 +106,9 @@ export const servers: Messages['servers'] = {
 	no: 'Non',
 	readsPagesYes: 'proposé pour l’extraction de texte',
 	readsPagesNo: 'non proposé pour l’extraction de texte',
+	placesText: 'Indique l’emplacement du texte',
+	placesTextYes:
+		'ses pages peuvent aussi être enregistrées en ALTO XML, en PAGE XML et en PDF interrogeable',
 	fillsFormsYes: 'proposé pour les analyses, les corrections et les traductions',
 	fillsFormsNo: 'non proposé pour les analyses, les corrections et les traductions',
 	both: 'Avec les deux, il est aussi proposé pour les tables des matières.',
@@ -173,7 +176,9 @@ export const servers: Messages['servers'] = {
 			`Il n’a pas rempli le formulaire correctement ; il a répondu : « ${words} »`,
 		form_failed: (words: string) => `Il n’a pas pu remplir le formulaire : ${words}`,
 		text_failed: (words: string) =>
-			`Il n’a pas répondu à la question de texte (${words}), mais il a lu l’image.`,
+			`Il n’a pas répondu à la question de texte (${words}), mais il lit les pages.`,
+		page_failed: (words: string) =>
+			`Il n’a pas pu lire la page de l’essai bloc par bloc, pour indiquer où se trouve son texte : ${words}`,
 		decision_failed: (words: string) => `Il n’a pas répondu à la décision rapide : ${words}`,
 		decision_wrong: (words: string) =>
 			`Il n’a pas répondu aux questions de la décision rapide comme attendu ; il a répondu : « ${words} »`,
