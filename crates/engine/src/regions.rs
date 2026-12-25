@@ -2,7 +2,8 @@
 //! a provider. The coordinates and how a region finds its place in the text are core's
 //! ([`kalamu_core::regions`]). A block placed whole (Mistral OCR) needs the page's proportions
 //! for its estimated lines, which the stored fractions do not keep: they are read from the
-//! source file, only for such a result, and kept for the source's other pages.
+//! source file, as the job prepared the page (#53), only for such a result, and kept for the
+//! source's other pages.
 //!
 //! The researcher's own regions, drawn or adjusted, are laid over the engine's ([`drawn`]), in
 //! the review and in the exports ([`export`]).
@@ -12,8 +13,8 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use kalamu_core::{
-    Correction, InputKind, JobId, PageHalf, PageRegions, PieceRef, PieceState, SetupId, SourceFile,
-    SourceId,
+    Correction, InputKind, JobId, PageHalf, PageRegions, PieceRef, PieceState, PreparedPage,
+    SetupId, SourceFile, SourceId,
 };
 use kalamu_media::{ImageSource, PdfSource};
 
@@ -33,12 +34,26 @@ pub(crate) struct Review {
     pub(crate) region_cut: Mutex<Option<(String, kalamu_core::PreparedInput)>>,
 }
 
-/// The displayed sizes of one source's pages, by page number, as last read: the review moves
+/// The sizes one source's pages were read at, by page number, as last measured: the review moves
 /// through one source's pages at a time, so its file is opened once for them.
 #[derive(Default)]
 pub(crate) struct PageSizes {
-    source: Option<SourceId>,
-    sizes: HashMap<u32, (f32, f32)>,
+    /// The source, and what its pages were read after: another job may have prepared them
+    /// otherwise.
+    source: Option<(SourceId, Vec<PreparedPage>)>,
+    sizes: HashMap<u32, ReadSizes>,
+}
+
+/// The width and height a page was read at, in any unit: the page's, or those of its two halves,
+/// left then right, where it was split at a fold of its own.
+type ReadSizes = Vec<(f32, f32)>;
+
+impl PageSizes {
+    fn are_of(&self, source: &SourceFile) -> bool {
+        self.source
+            .as_ref()
+            .is_some_and(|(id, prepared)| *id == source.id && *prepared == source.prepared)
+    }
 }
 
 impl Engine {
@@ -108,81 +123,83 @@ impl Engine {
         })
     }
 
-    /// The height over the width of `piece` as the review shows it: a PDF page with its own
-    /// rotation, an image turned upright by its EXIF orientation or as its file's own turn says,
-    /// a split spread's half alone. None when the file
-    /// cannot be read (moved or deleted: the review cannot show the scan either) or the piece
-    /// is not a page.
+    /// The height over the width of `piece` as it was read, which is how the review shows it: a
+    /// PDF page with its own rotation; an image turned upright by its EXIF orientation or as its
+    /// file's own turn says, or turned, cropped and split as the researcher set (#53); a split
+    /// spread's half alone. None when the file cannot be read (moved or deleted: the review cannot
+    /// show the scan either) or the piece is not a page.
     pub(crate) fn page_aspect(&self, source: &SourceFile, piece: &PieceRef) -> Option<f32> {
         let PieceRef::Page { number, half } = *piece else {
             return None;
         };
-        let (width, height) = self.page_size(source, number)?;
-        let width = match half {
-            Some(PageHalf::Left | PageHalf::Right) => width / 2.0,
-            None => width,
+        let sizes = self.read_sizes(source, number)?;
+        let (width, height) = match (half, sizes.as_slice()) {
+            (None, [page]) => *page,
+            // Split at a fold of its own, which need not be in its middle.
+            (Some(PageHalf::Left), [left, _]) => *left,
+            (Some(PageHalf::Right), [_, right]) => *right,
+            // Split in the middle, as its file's spreads are.
+            (Some(_), [(width, height)]) => (width / 2.0, *height),
+            _ => return None,
         };
         (width > 0.0 && height > 0.0).then_some(height / width)
     }
 
-    /// Page `number`'s displayed width and height, in any unit, read from the source file the
-    /// first time one of its pages is asked for. A failed read is not kept, so a file put back
-    /// is read again.
-    fn page_size(&self, source: &SourceFile, number: u32) -> Option<(f32, f32)> {
+    /// The sizes page `number` was read at, measured in the source file the first time one of its
+    /// pages is asked for. A failed read is not kept, so a file put back is read again.
+    fn read_sizes(&self, source: &SourceFile, number: u32) -> Option<ReadSizes> {
         {
             let cache = lock(&self.review.page_sizes);
-            if cache.source == Some(source.id)
-                && let Some(size) = cache.sizes.get(&number)
+            if cache.are_of(source)
+                && let Some(sizes) = cache.sizes.get(&number)
             {
-                return Some(*size);
+                return Some(sizes.clone());
             }
         }
         // Read without holding the lock: a large PDF takes a moment to parse.
         let read = read_page_sizes(source, number);
         let mut cache = lock(&self.review.page_sizes);
-        if cache.source != Some(source.id) {
+        if !cache.are_of(source) {
             *cache = PageSizes {
-                source: Some(source.id),
+                source: Some((source.id, source.prepared.clone())),
                 sizes: HashMap::new(),
             };
         }
         cache.sizes.extend(read);
-        cache.sizes.get(&number).copied()
+        cache.sizes.get(&number).cloned()
     }
 }
 
-/// The displayed sizes of a source's pages: every page of a PDF or an image file, read at once;
-/// of a document of image files, page `number`'s file alone.
-fn read_page_sizes(source: &SourceFile, number: u32) -> Vec<(u32, (f32, f32))> {
+/// The sizes a source's pages were read at: every page of a PDF or an image file, measured at
+/// once; of a document of image files, page `number`'s file alone.
+fn read_page_sizes(source: &SourceFile, number: u32) -> Vec<(u32, ReadSizes)> {
+    let open = |path: &str, sha256: &str| {
+        let image = ImageSource::open(Path::new(path)).ok()?;
+        Some(image.prepared_by(&source.prepared, sha256))
+    };
+    let read = |image: &ImageSource, frame: u32| -> Option<ReadSizes> {
+        let sizes = image.read_sizes(frame)?;
+        Some(sizes.iter().map(|&(w, h)| (w as f32, h as f32)).collect())
+    };
     if source.is_page_set() {
-        let Some((page, frame)) = source.page_file(number) else {
-            return Vec::new();
-        };
-        return ImageSource::open(Path::new(&page.path))
-            .ok()
-            .map(|image| image.prepared_by(&source.prepared, &page.sha256))
-            .and_then(|image| image.display_size(frame))
-            .map(|(w, h)| vec![(number, (w as f32, h as f32))])
+        return source
+            .page_file(number)
+            .and_then(|(page, frame)| read(&open(&page.path, &page.sha256)?, frame))
+            .map(|sizes| vec![(number, sizes)])
             .unwrap_or_default();
     }
-    let path = Path::new(&source.path);
     match source.kind {
-        InputKind::Pdf => PdfSource::open(path)
+        InputKind::Pdf => PdfSource::open(Path::new(&source.path))
             .map(|pdf| {
                 (1..=pdf.page_count())
-                    .filter_map(|n| pdf.display_size(n).map(|size| (n, size)))
+                    .filter_map(|n| pdf.display_size(n).map(|size| (n, vec![size])))
                     .collect()
             })
             .unwrap_or_default(),
-        InputKind::Image => ImageSource::open(path)
-            .map(|image| image.prepared_by(&source.prepared, &source.sha256))
+        InputKind::Image => open(&source.path, &source.sha256)
             .map(|image| {
                 (1..=image.page_count())
-                    .filter_map(|n| {
-                        image
-                            .display_size(n)
-                            .map(|(w, h)| (n, (w as f32, h as f32)))
-                    })
+                    .filter_map(|n| read(&image, n).map(|sizes| (n, sizes)))
                     .collect()
             })
             .unwrap_or_default(),

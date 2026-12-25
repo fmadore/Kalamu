@@ -4,8 +4,8 @@
 use std::io::Cursor;
 
 use image::{DynamicImage, ImageFormat, RgbImage};
-use kalamu_core::PieceRef;
 use kalamu_core::fingerprint::sha256_hex;
+use kalamu_core::{PieceRef, TextRegion};
 
 use super::*;
 
@@ -17,6 +17,8 @@ pub(super) struct Eye {
     stop_once: Mutex<Vec<u32>>,
     /// The picture it was last sent, for a test that looks at it.
     pub(super) last: Mutex<Vec<u8>>,
+    /// The block it places on every page it reads, whole, instead of its own answer.
+    pub(super) block: Mutex<Option<TextRegion>>,
 }
 
 #[async_trait]
@@ -48,6 +50,14 @@ impl Provider for Eye {
             }
         }
         *self.last.lock().unwrap_or_else(|p| p.into_inner()) = input.bytes.to_vec();
+        let block = self.block.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        if let Some(block) = block {
+            return Ok(ProcessOutput {
+                text: block.text.clone(),
+                regions: vec![block],
+                ..ProcessOutput::default()
+            });
+        }
         Ok(ProcessOutput {
             text: format!("read {}", &sha256_hex(&input.bytes)[..8]),
             ..ProcessOutput::default()
@@ -72,6 +82,7 @@ pub(super) fn pages() -> Pages {
         calls: AtomicUsize::new(0),
         stop_once: Mutex::new(Vec::new()),
         last: Mutex::new(Vec::new()),
+        block: Mutex::new(None),
     });
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
     let engine = test_engine(

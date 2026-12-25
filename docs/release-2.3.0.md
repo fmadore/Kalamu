@@ -160,6 +160,10 @@ Earlier versions have them too
   read sideways. Earlier jobs keep their readings; a new job reads such a page again, which is paid for.
 - **You can draw a region on a photo split where its two pages meet** (*Two pages side by side*, under
   *Turn or crop…*), and have it read again. Kalamu said that the page was not in the file.
+- **Lines on a photo you turned, cropped or split** match its text better in the review, where the
+  model placed only blocks and Kalamu works out the lines. In ALTO and PAGE XML, those of a turned
+  photo ran across its text. If you moved such a line yourself, check it: it may now stand for other
+  words.
 - **More of your files are read.** Two kinds of TIFF failed on every page (colour JPEG, and colours
   stored one after the other), and a recording made in a browser (WebM), which does not say how long
   it lasts, could not be converted.

@@ -40,6 +40,7 @@ mod folded_regions;
 mod full;
 mod given;
 mod glossary;
+mod guessed_lines;
 mod identity;
 mod images;
 mod in_blocks;

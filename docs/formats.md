@@ -108,7 +108,8 @@ as many lines as its block holds on the page (taking characters about half as wi
 tall, and lines 1.2 times their height apart), a line the model broke itself is kept, the lines
 share the block's height and their words each line's width by their length, from the right edge
 where the text reads right to left, as the review draws
-them; the file says these positions are estimated. A corrected page (whether edited in the review
+them; the file says these positions are estimated. On a photograph turned before it was read,
+these lines run as its text does. A corrected page (whether edited in the review
 or produced by a **Correct existing text** job over a placed extraction) keeps its
 words' places, as iwac-ai-pipelines' ALTO correction does: line by line first when line counts
 match, then word by word, a word kept or changed staying in its box, words added sharing the
