@@ -115,5 +115,6 @@ Au clavier, appuyez deux fois sur **Tracer une zone** pour placer un cadre au mi
 
 - **Une page a échoué.** Le fournisseur l’a refusée, ou la connexion a été coupée. La page est signalée, avec la raison, et **Relancer les pages en échec** ne renvoie que celles-là.
 - **Une réponse a été tronquée** à la longueur maximale que le modèle peut écrire. La page le dit. Envoyez moins de pages à la fois, ou prenez un modèle qui écrit des réponses plus longues.
+- **Un mot contient des lettres d’un autre alphabet**, comme un *а* cyrillique dans un mot yoruba, ou un *ș* roumain à la place du *ṣ*. Il paraît juste, et aucune recherche ne le trouve. La page nomme ces mots, dans un texte lu, une transcription ou une correction, jusqu’à ce que vous les corrigiez ou marquiez la page comme relue. Choisissez la **Langue** dans Nouveau traitement, pour que Kalamu sache quelles lettres attendre : avec **Détecter automatiquement**, il ne nomme que les mots qui mêlent des alphabets qui se ressemblent.
 - **Un modèle a écrit quelque chose qui n’est pas sur la page.** Rien ne peut le repérer à votre place, et c’est pour cela que la relecture existe. Les petits modèles hors ligne le font plus souvent que les grands modèles en ligne.
 - **Un modèle a écrit quelque chose de choquant ou de dangereux.** **Signaler un problème**, dans la relecture, nous en avertit.

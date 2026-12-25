@@ -445,7 +445,10 @@ kalamu-cli retry 3f2a91c0
   leur coût et leur nom.
 - `status <JOB>` donne d’un traitement son identifiant complet, sa tâche, son état, ses pages ou parties,
   son coût et son plafond, ses modèles et ses fichiers. Les noms de fichiers et les libellés de
-  modèles qu’il liste sont ceux que prennent `text`, `export` et `compare`.
+  modèles qu’il liste sont ceux que prennent `text`, `export` et `compare`. Il nomme aussi les pages à
+  vérifier : une transcription sans ses locuteurs ou aux temps étranges, et des mots en
+  [lettres d’un autre alphabet](review.md#ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit).
+  `run`, `watch`, `resume` et `retry` les nomment à la fin du traitement.
 - `resume <JOB>` fait ce que fait **Reprendre** : un traitement en pause, interrompu ou inachevé
   repart là où il s’est arrêté. Ce qui a été lu vient de ce que Kalamu a gardé, et n’est jamais
   envoyé ni payé deux fois. `--ceiling <USD>` donne au traitement un nouveau plafond, et

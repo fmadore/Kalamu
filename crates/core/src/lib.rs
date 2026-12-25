@@ -8,6 +8,7 @@ pub mod address;
 pub mod agreement;
 pub mod ahead;
 pub mod aligned;
+pub mod alphabets;
 pub mod analysis;
 pub mod attention;
 pub mod batch;
@@ -91,6 +92,7 @@ pub mod youtube;
 pub use agreement::{
     AgreementMeasure, AgreementTally, FieldAgreement, JobAgreement, PairAgreement,
 };
+pub use alphabets::{Alphabet, OtherLetters};
 pub use analysis::{AnalysisSchema, Field, FieldAnswer, FieldKind, FieldValue, SchemaError};
 pub use attention::{
     KeptAside, KeptNote, QueueCounts, QueueItem, ReasonCounts, ReviewQueue, ReviewScope,

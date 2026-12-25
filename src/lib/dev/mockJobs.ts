@@ -8,6 +8,7 @@ import type { JobAgreement } from '../bindings/JobAgreement.js';
 import type { JobSummary } from '../bindings/JobSummary.js';
 import type { ListedAdded } from '../bindings/ListedAdded.js';
 import type { PieceView } from '../bindings/PieceView.js';
+import { LETTERS_OTHERWISE, LETTERS_PAGE, otherLettersOf, withLetters } from './mockLetters.js';
 import { BULLETIN_TITLE, WORKFLOW_NAME, say } from './mockNames.js';
 import { TABLE_OTHERWISE, TABLE_PAGE, withTable } from './mockTable.js';
 
@@ -222,12 +223,14 @@ export const texts = [
 		? TABLE_PAGE
 		: "Réception au Gouvernement général\nDakar, le 3 mai 1957\n\nLe Gouverneur général a reçu ce matin les délégués de la Mission catholique et de l'Union culturelle musulmane. L'entretien, qui s'est prolongé plus d'une heure, a porté sur l'enseignement dans les écoles de brousse et sur l'organisation du prochain pèlerinage.\nLes délégués ont remis au Gouverneur un mémoire signé par les notables de plusieurs cercles, demandant l'ouverture de classes du soir pour les adultes.\n\nUne réunion à Bamako\n\nLa réunion tenue à la mosquée de Bamako a rassemblé plus de deux cents fidèles autour de l'imam. Après la prière, l'assemblée a désigné une commission chargée de recueillir les cotisations pour la réfection du minaret.\nLe commandant de cercle assistait à la séance. Il a rappelé que les associations doivent déposer leurs statuts auprès de l'administration avant la fin du mois." +
 			(arabic ? `\n\n${ARABIC_PARAGRAPH}` : ''),
-	"La réunion tenue à la mosquée de Bamako a rassemblé plus de deux cents fidèles autour de l'imam.",
+	withLetters
+		? LETTERS_PAGE
+		: "La réunion tenue à la mosquée de Bamako a rassemblé plus de deux cents fidèles autour de l'imam.",
 	'[BLANK PAGE]'
 ];
 /** The second model's reading: three places read otherwise, and two words it left out. */
 const variant = (t: string) =>
-	(t === TABLE_PAGE ? TABLE_OTHERWISE : t)
+	(t === TABLE_PAGE ? TABLE_OTHERWISE : t === LETTERS_PAGE ? LETTERS_OTHERWISE : t)
 		.replace('3 mai', '5 mai')
 		.replace(' ce matin', '')
 		.replace('deux cents', 'trois cents')
@@ -267,6 +270,7 @@ export const pieces: PieceView[] = [setupA, setupB].flatMap((setup, s) =>
 		speaker_names: {},
 		source_text: null,
 		truncated: s === 0 && index === 2,
+		other_letters: otherLettersOf(s === 0 ? text : variant(text), index === 0 && s === 0),
 		...(cutFailed && s === 1 && index === 2 ? notCut : {})
 	}))
 );

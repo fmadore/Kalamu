@@ -31,6 +31,24 @@ fn transcription_language_hints_match_the_providers() -> Result<(), CatalogError
     Ok(())
 }
 
+/// A page read in any language of the catalogue has its letters of another alphabet named: a
+/// language added here is added there (`kalamu_core::alphabets::written_in`).
+#[test]
+fn the_alphabets_of_every_language_are_known() -> Result<(), CatalogError> {
+    let catalog = Catalog::from_json(BUNDLED)?;
+    let of_a_model = |model: &ModelInfo| match &model.languages {
+        LanguageSupport::List(codes) => codes.clone(),
+        LanguageSupport::Any(_) => Vec::new(),
+    };
+    let listed = catalog.languages.iter().map(|l| l.code.clone());
+    let unknown: Vec<_> = listed
+        .chain(catalog.models.iter().flat_map(of_a_model))
+        .filter(|code| kalamu_core::alphabets::written_in(code).is_none())
+        .collect();
+    assert_eq!(unknown, []);
+    Ok(())
+}
+
 /// Translations are for the interface's other languages, and say something.
 #[test]
 fn translations_are_for_interface_languages() -> Result<(), CatalogError> {

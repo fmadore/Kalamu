@@ -104,6 +104,10 @@ new models are downloaded from Hugging Face.
   words in a search or a comparison. A text file has a line for each row and a tab between two cells
   ([#607](https://github.com/fmadore/Kalamu/issues/607)).
 - ***Use this reading*** no longer glues a word it adds to the next one.
+- **Letters from another alphabet are pointed out**, such as a Cyrillic letter in a Yoruba word, which looks
+  right and which no search finds. The review names the words, and so does `kalamu-cli`. Choose the job's
+  **Language**: with *Detect automatically*, only words that mix alphabets are named
+  ([#607](https://github.com/fmadore/Kalamu/issues/607)).
 
 ### Faults found by an audit
 

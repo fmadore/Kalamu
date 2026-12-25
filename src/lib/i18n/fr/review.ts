@@ -101,6 +101,26 @@ export const review: Messages['review'] = {
 		'Le modèle n’a renvoyé aucun texte parlé pour ce passage. Vérifiez l’enregistrement ou essayez un autre modèle.',
 	warningBadTimestamps:
 		'Certains repères temporels du modèle reviennent en arrière ou dépassent la fin de ce passage. Vérifiez le minutage à l’écoute.',
+	otherLetters: (found: string) =>
+		`Lettres d’un autre alphabet : ${found}. Vérifiez ces mots sur la source.`,
+	lettersIn: (alphabet: string, words: string) => `${alphabet} dans ${words}`,
+	quotedWord: (word: string) => `« ${word} »`,
+	moreWords: (n: number) => (n === 1 ? '1 autre' : `${n} autres`),
+	alphabets: {
+		latin: 'latin',
+		romanian: 'roumain',
+		greek: 'grec',
+		cyrillic: 'cyrillique',
+		arabic: 'arabe',
+		hebrew: 'hébreu',
+		ethiopic: 'éthiopien',
+		devanagari: 'devanagari',
+		armenian: 'arménien',
+		georgian: 'géorgien',
+		chinese: 'chinois',
+		japanese: 'japonais',
+		korean: 'coréen'
+	},
 	noPreview: 'Pas d’aperçu pour ce type de fichier.',
 	notDone: 'Pas encore lu.',
 	saved: 'Enregistré ; les fichiers de résultats suivent dans quelques secondes.',

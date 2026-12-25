@@ -115,7 +115,12 @@ describe('a correction saved', () => {
 				corrected_fields: null,
 				reviewed: false
 			}) as unknown as PieceView;
-		const views = [view('a', 0), view('b', 0), view('a', 1)];
+		const letters = [{ alphabet: 'cyrillic' as const, words: ['dáлары'], more: 0 }];
+		const views = [
+			view('a', 0),
+			view('b', 0),
+			{ ...view('a', 1), warnings: ['no_speakers' as const], other_letters: letters }
+		];
 		const next = corrected(views, {
 			setup_id: 'a',
 			source_id: 'source',
@@ -126,7 +131,13 @@ describe('a correction saved', () => {
 		});
 		expect(next[0]).toBe(views[0]);
 		expect(next[1]).toBe(views[1]);
-		expect(next[2]).toEqual({ ...views[2], corrected_text: 'mine', reviewed: true });
+		// The words named are those of the text as it now reads; a warning on the answer stays.
+		expect(next[2]).toEqual({
+			...views[2],
+			corrected_text: 'mine',
+			reviewed: true,
+			other_letters: undefined
+		});
 	});
 });
 

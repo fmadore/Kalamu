@@ -20,6 +20,7 @@ thiserror.workspace = true
 ts-rs.workspace = true
 unicode-bidi.workspace = true
 unicode-normalization.workspace = true
+unicode-script.workspace = true
 url.workspace = true
 uuid.workspace = true
 

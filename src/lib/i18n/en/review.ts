@@ -93,6 +93,28 @@ export const review = {
 		'The model returned no speech text for this part. Check the recording, or try another model.',
 	warningBadTimestamps:
 		'Some timestamps from the model run backwards or past the end of this part. Check the timings against the recording.',
+	/** Words in letters of an alphabet that the job's languages do not use, by alphabet: `found`
+	 * joins what `lettersIn` says of each. */
+	otherLetters: (found: string) =>
+		`Letters from another alphabet: ${found}. Check these words against the source.`,
+	lettersIn: (alphabet: string, words: string) => `${alphabet} in ${words}`,
+	quotedWord: (word: string) => `“${word}”`,
+	moreWords: (n: number) => `${n} more`,
+	alphabets: {
+		latin: 'Latin',
+		romanian: 'Romanian',
+		greek: 'Greek',
+		cyrillic: 'Cyrillic',
+		arabic: 'Arabic',
+		hebrew: 'Hebrew',
+		ethiopic: 'Ethiopic',
+		devanagari: 'Devanagari',
+		armenian: 'Armenian',
+		georgian: 'Georgian',
+		chinese: 'Chinese',
+		japanese: 'Japanese',
+		korean: 'Korean'
+	},
 	noPreview: 'No preview for this file type.',
 	notDone: 'Not read yet.',
 	saved: 'Saved; the result files follow in a few seconds.',

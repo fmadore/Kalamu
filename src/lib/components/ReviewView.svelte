@@ -38,7 +38,14 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { shifted } from '#lib/platform.js';
 	import type { Chosen } from '#lib/passage.js';
-	import { cutOffNotes, pieceAt, pieceName, pieceNumber, resultWarningNotes } from '#lib/pieces.js';
+	import {
+		cutOffNotes,
+		otherLettersNotes,
+		pieceAt,
+		pieceName,
+		pieceNumber,
+		resultWarningNotes
+	} from '#lib/pieces.js';
 	import { Readings, wordsIn } from '#lib/readings.svelte.js';
 	import { followRegions, Regions } from '#lib/regions.svelte.js';
 	import { layout, Review } from '#lib/review.svelte.js';
@@ -96,20 +103,17 @@
 	const setups = $derived(review.setups);
 	const indices = $derived([...new Set(views.map((v) => v.index))].sort((a, b) => a - b));
 	const current = $derived(views.filter((v) => v.index === index));
-	/** The set-ups whose answer for this page stopped before its end or carried a quality
-	 * warning (#466), by reason. */
-	const cutOff = $derived([
-		...cutOffNotes(
-			setups.map((s) => s.id),
-			current,
-			m
-		),
-		...resultWarningNotes(
-			setups.map((s) => s.id),
-			current,
-			m
+	/** What the set-ups' text for this page is warned of, by reason: an answer that stopped before
+	 * its end, a quality warning (#466), words in letters of another alphabet (#607). */
+	const cutOff = $derived(
+		[cutOffNotes, resultWarningNotes, otherLettersNotes].flatMap((notes) =>
+			notes(
+				setups.map((s) => s.id),
+				current,
+				m
+			)
 		)
-	]);
+	);
 	/** A single model's error rate on this document, once pages are reviewed. */
 	const ownScore = $derived(
 		job && report && setups.length === 1 && report.scores[0]

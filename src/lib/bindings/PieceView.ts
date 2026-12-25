@@ -2,6 +2,7 @@
 import type { CutReason } from "./CutReason";
 import type { FailureReason } from "./FailureReason";
 import type { FieldAnswer } from "./FieldAnswer";
+import type { OtherLetters } from "./OtherLetters";
 import type { PieceRef } from "./PieceRef";
 import type { PieceStatus } from "./PieceStatus";
 import type { ResultWarning } from "./ResultWarning";
@@ -69,6 +70,10 @@ cut_reason?: CutReason,
  * timestamps; #466). Empty for most pieces.
  */
 warnings?: Array<ResultWarning>, 
+/**
+ * The words of its text, as the researcher left it, in letters of another alphabet (#607).
+ */
+other_letters?: Array<OtherLetters>, 
 /**
  * For a page of a document of images, the original file it is, where it lies.
  */

@@ -978,6 +978,13 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   a choice is the researcher's own words and a quotation the document's. A comparison, the error
   rates, *To check* and the check of a quotation take the two ways as one
   ([decision](decisions/2026-12-24-faults-an-audit-found.md)).
+- **Letters from another alphabet named.** A model may write a Cyrillic `а` in a Yoruba word, the Romanian
+  `ș` for its `ṣ`, or a lone Arabic digit. For a text read, a transcript or a correction, the page names
+  the words that hold letters of an alphabet that none of the job's languages uses, until they are
+  corrected or the page is reviewed; `kalamu-cli` names them when a job ends. With the language detected,
+  only words that mix alphabets that look alike are named. A quotation, a word list in two languages and
+  the signs of a transliteration are not
+  ([decision](decisions/2026-12-25-letters-from-another-alphabet.md)).
 - **Text regions over the scan** ([#84](https://github.com/fmadore/Kalamu/issues/84), first
   step). For a text extraction, *Show text regions* draws where the engine placed the text:
   blocks, then lines from 175% and words from 350%. Tesseract's are its own; within a block

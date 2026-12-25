@@ -1,0 +1,105 @@
+//! The warnings about a job's finished pieces, in English lines and in JSON: printed once a run
+//! ends, and shown with the job by `status`.
+
+use kalamu_core::{Alphabet, Job, OtherLetters, ResultWarning};
+use kalamu_engine::{Engine, PieceWarning, Warned};
+use serde_json::{Value, json};
+
+use crate::exit::CliError;
+use crate::output::Out;
+
+/// One warning, as a line (`livre.pdf 3: …`) and as its JSON fields.
+pub(crate) struct Said {
+    pub line: String,
+    pub fields: Value,
+}
+
+/// Prints the warnings about a job's finished pieces, once the run ends.
+pub(crate) fn print(engine: &Engine, job: &Job, out: Out) -> Result<(), CliError> {
+    for warning in of_job(engine, job)? {
+        let mut event = warning.fields;
+        event["event"] = json!("warning");
+        out.say(format!("Warning: {}", warning.line), event);
+    }
+    Ok(())
+}
+
+/// The warnings about a job's finished pieces, worded.
+pub(crate) fn of_job(engine: &Engine, job: &Job) -> Result<Vec<Said>, CliError> {
+    let warnings = engine.job_warnings(job.id)?;
+    Ok(warnings.iter().map(|warning| said(job, warning)).collect())
+}
+
+fn said(job: &Job, warning: &PieceWarning) -> Said {
+    let source = job.sources.iter().find(|s| s.id == warning.source_id);
+    let file = source.map_or("?", |s| s.file_name.as_str());
+    let setup = job.setups.iter().find(|s| s.id == warning.setup_id);
+    let setup = setup.map_or("?", |s| s.label.as_str());
+    let piece = warning.piece.label();
+    let message = words(&warning.warning);
+
+    let mut line = file.to_string();
+    if !piece.is_empty() {
+        line.push_str(&format!(" {piece}"));
+    }
+    if job.setups.len() > 1 {
+        line.push_str(&format!(" ({setup})"));
+    }
+    line.push_str(&format!(": {message}"));
+
+    let mut fields = json!({ "file": file, "piece": piece, "setup": setup, "message": message });
+    match &warning.warning {
+        Warned::Answer(noticed) => fields["warning"] = json!(noticed),
+        Warned::OtherLetters(letters) => {
+            fields["warning"] = json!("other_letters");
+            fields["letters"] = json!(letters);
+        }
+    }
+    Said { line, fields }
+}
+
+/// What a warning says, in plain English.
+fn words(warning: &Warned) -> String {
+    match warning {
+        Warned::Answer(ResultWarning::NoSpeakers) => {
+            "speakers were requested, but the model returned no speaker labels".into()
+        }
+        Warned::Answer(ResultWarning::EmptyTranscript) => {
+            "the model returned no text for this piece".into()
+        }
+        Warned::Answer(ResultWarning::BadTimestamps) => {
+            "some timestamps fall outside the piece or jump backwards".into()
+        }
+        Warned::OtherLetters(letters) => {
+            let letters: Vec<_> = letters.iter().map(in_words).collect();
+            let letters = letters.join("; ");
+            format!("letters from another alphabet, to check against the source: {letters}")
+        }
+    }
+}
+
+/// `Cyrillic in “dáлары”`, `Arabic in “ت”, “۲” and 3 more`.
+fn in_words(letters: &OtherLetters) -> String {
+    let name = match letters.alphabet {
+        Alphabet::Latin => "Latin in ",
+        Alphabet::Romanian => "Romanian in ",
+        Alphabet::Greek => "Greek in ",
+        Alphabet::Cyrillic => "Cyrillic in ",
+        Alphabet::Arabic => "Arabic in ",
+        Alphabet::Hebrew => "Hebrew in ",
+        Alphabet::Ethiopic => "Ethiopic in ",
+        Alphabet::Devanagari => "Devanagari in ",
+        Alphabet::Armenian => "Armenian in ",
+        Alphabet::Georgian => "Georgian in ",
+        Alphabet::Chinese => "Chinese in ",
+        Alphabet::Japanese => "Japanese in ",
+        Alphabet::Korean => "Korean in ",
+        Alphabet::Other => "",
+    };
+    let words: Vec<_> = letters.words.iter().map(|w| format!("“{w}”")).collect();
+    let more = match letters.more {
+        0 => String::new(),
+        more => format!(" and {more} more"),
+    };
+    format!("{name}{}{more}", words.join(", "))
+}

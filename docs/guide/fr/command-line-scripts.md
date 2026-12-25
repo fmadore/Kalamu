@@ -86,6 +86,14 @@ traitement n’a aucun de ces formats. `status` donne la même chose dans sa pro
 {"event":"not_written","formats":["alto"],"setups":["Gemini Helium"],"files":[]}
 ```
 
+Une fois un traitement terminé, une ligne `warning` nomme chaque page à vérifier. Ce qui a été remarqué
+est son `warning` : `no_speakers`, `empty_transcript`, `bad_timestamps`, ou `other_letters` avec les mots
+sous `letters`, par alphabet. `status` donne la même liste sous `warnings` :
+
+```json
+{"event":"warning","file":"dictionnaire.pdf","piece":"7","setup":"Soma-1X Lite","warning":"other_letters","letters":[{"alphabet":"cyrillic","words":["dáлары"],"more":0}],"message":"letters from another alphabet, to check against the source: Cyrillic in “dáлары”"}
+```
+
 Si vous utilisez `resume` ou `retry` pour une étape, la commande signale `job_finished` pour
 ce traitement puis suit l’exécution jusqu’à la fin ou jusqu’à ce qu’elle vous attende. Les
 étapes suivantes peuvent envoyer des fichiers aux fournisseurs que vous avez autorisés, à

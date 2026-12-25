@@ -159,6 +159,7 @@ async fn a_saved_correction_says_what_the_review_shows_of_it() {
                 corrected_text: view.corrected_text.clone(),
                 corrected_fields: view.corrected_fields.clone(),
                 reviewed: view.reviewed,
+                other_letters: view.other_letters.clone(),
             }
         );
     }
