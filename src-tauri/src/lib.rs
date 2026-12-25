@@ -599,7 +599,6 @@ mod tests {
         ("get_catalog", "the catalogue held in memory"),
         ("task_rules", "the catalogue held in memory"),
         ("newer_release", "the catalogue held in memory"),
-        ("estimate_cost", "prices from the catalogue held in memory"),
         (
             "providers_to_consent",
             "the settings and the providers held in memory",

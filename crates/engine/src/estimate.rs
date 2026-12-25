@@ -162,22 +162,32 @@ fn sampled(request: &EstimateRequest) -> Vec<u32> {
 }
 
 /// What `sources` give `task` to read, each capped at `sample_pages` when the job tries a few
-/// pages first.
-fn read_of(task: Task, sources: &[SourceFile], sample_pages: Option<u32>) -> Read {
+/// pages first, and a text as long as `text_bytes` says ([`crate::facts::Facts::text_bytes`]).
+fn read_of(
+    task: Task,
+    sources: &[SourceFile],
+    sample_pages: Option<u32>,
+    text_bytes: impl Fn(&SourceFile) -> u64,
+) -> Read {
     let mut read = Read::default();
     for s in sources {
         let n = match s.kind {
             InputKind::Text => s
                 .page_count
-                .unwrap_or_else(|| (s.size_bytes / TEXT_PAGE_CHARS).max(1) as u32),
-            // Spreads split: every page counted twice unless its preparation keeps it whole
-            // (no fold). Otherwise each page whose preparation has a fold of its own (#53) is two.
+                .unwrap_or_else(|| (text_bytes(s) / TEXT_PAGE_CHARS).max(1) as u32),
+            // Spreads split: every page counted twice unless the researcher's preparation of it
+            // keeps it whole (no fold). Otherwise each page whose preparation has a fold of its
+            // own (#53) is two.
             _ if s.split_spreads => {
                 let pages = s.page_count.unwrap_or(1);
                 let unsplit = s
                     .prepared
                     .iter()
-                    .filter(|p| !p.preparation.is_as_photographed() && p.preparation.fold.is_none())
+                    .filter(|p| {
+                        !p.by_file
+                            && !p.preparation.is_as_photographed()
+                            && p.preparation.fold.is_none()
+                    })
                     .count() as u32;
                 (pages * 2).saturating_sub(unsplit.min(pages))
             }
@@ -198,7 +208,7 @@ fn read_of(task: Task, sources: &[SourceFile], sample_pages: Option<u32>) -> Rea
             match s.kind {
                 InputKind::Text => {
                     read.documents += 1;
-                    read.text_chars += s.size_bytes;
+                    read.text_chars += text_bytes(s);
                 }
                 InputKind::Audio => {
                     read.documents += 1;
@@ -223,7 +233,7 @@ fn read_of(task: Task, sources: &[SourceFile], sample_pages: Option<u32>) -> Rea
             read.documents += 1;
             if task == Task::Analysis && s.kind == InputKind::Text {
                 let cap = sample_pages.map_or(u64::MAX, |cap| u64::from(cap) * TEXT_PAGE_CHARS);
-                read.text_chars += s.size_bytes.min(cap);
+                read.text_chars += text_bytes(s).min(cap);
             } else {
                 read.picture_pages += n;
                 read.dense_pages += s.dense_of(n);
@@ -323,6 +333,11 @@ impl Engine {
             usd: None,
             economy_usd: None,
         };
+        let read_of = |sources: &[SourceFile]| {
+            read_of(request.task, sources, request.sample_pages, |s| {
+                self.facts.text_bytes(s)
+            })
+        };
         let mut rows = Vec::new();
         for setup in &request.setups {
             // An analysis's texts its model cannot read (a cited one's even in parts) are left
@@ -360,7 +375,7 @@ impl Engine {
                 .map(|(_, s)| s.clone())
                 .collect();
             let too_long: Vec<TextTooLong> = unreadable.into_iter().map(|(_, l)| l).collect();
-            let read = read_of(request.task, &sources, request.sample_pages);
+            let read = read_of(&sources);
             let all_pages = read.pages;
             let pages = all_pages.saturating_sub(cached);
             // A quick decision sends its questions with each piece, and no prompt.
@@ -381,9 +396,7 @@ impl Engine {
                     .filter(|s| crate::placed::source_has_pages(s))
                     .cloned()
                     .collect();
-                read_of(request.task, &page_sources, request.sample_pages)
-                    .pages
-                    .saturating_sub(cached)
+                read_of(&page_sources).pages.saturating_sub(cached)
             } else {
                 0
             };
@@ -480,10 +493,7 @@ impl Engine {
                     } else if !sent_at_once.is_empty() {
                         // Some sources batched, the others sent at once: the discount taken
                         // back on those, priced alone.
-                        let alone = price(
-                            read_of(request.task, &sent_at_once, request.sample_pages),
-                            0,
-                        );
+                        let alone = price(read_of(&sent_at_once), 0);
                         estimate.economy_usd = estimate
                             .economy_usd
                             .zip(alone.usd)
@@ -506,7 +516,7 @@ impl Engine {
                     let whole = if split.whole.is_empty() {
                         Some(0.0)
                     } else {
-                        let whole = read_of(request.task, &split.whole, request.sample_pages);
+                        let whole = read_of(&split.whole);
                         catalog.estimate(model, request.task, &work(whole, 0)).usd
                     };
                     let parts = catalog.estimate_parts(
@@ -633,7 +643,8 @@ mod prepared_tests {
         let mut photos = kalamu_core::SourceFile::image_document("Box", Vec::new());
         photos.page_count = Some(3);
         let pages = |s: &kalamu_core::SourceFile| {
-            read_of(Task::TextExtraction, std::slice::from_ref(s), None).pages
+            let one = std::slice::from_ref(s);
+            read_of(Task::TextExtraction, one, None, |s| s.size_bytes).pages
         };
         assert_eq!(pages(&photos), 3);
         photos.prepared = vec![PreparedPage {
@@ -643,6 +654,7 @@ mod prepared_tests {
                 fold: Some(4_500),
                 ..Preparation::default()
             },
+            by_file: false,
         }];
         assert_eq!(pages(&photos), 4);
         photos.split_spreads = true;
@@ -655,6 +667,7 @@ mod prepared_tests {
                 keep_whole: true,
                 ..Preparation::default()
             },
+            by_file: false,
         });
         assert_eq!(pages(&photos), 5);
     }

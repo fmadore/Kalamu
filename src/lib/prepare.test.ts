@@ -123,6 +123,20 @@ describe('a source’s preparations', () => {
 		expect(preparedPageNumbers(null).size).toBe(0);
 	});
 
+	it('are the researcher’s: a page its file turns upright is as photographed', () => {
+		const turned = { turns: 1, crop: null, fold: null };
+		const scan = source({
+			sha256: 's',
+			pages: [],
+			prepared: [
+				{ sha256: 's', frame: 2, preparation: turned },
+				{ sha256: 's', frame: 3, preparation: turned, by_file: true }
+			]
+		});
+		expect(preparedPages(scan)).toBe(1);
+		expect([...preparedPageNumbers(scan)]).toEqual([2]);
+	});
+
 	it('belong to images only', () => {
 		expect(preparable(source({}))).toBe(true);
 		expect(preparable(source({ kind: 'pdf' }))).toBe(false);

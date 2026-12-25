@@ -82,6 +82,7 @@ export const workflows: Messages['workflows'] = {
 		`le texte de l’étape ${n} et l’image de chaque page, à ${provider}`,
 	offline: 'reste sur cet ordinateur',
 	costKnown: (usd: string) => `environ ${usd}`,
+	costHere: 'rien à payer',
 	costLater: (n: number) => `connu une fois les fichiers lus par l’étape ${n}`,
 	costUnknown: 'coût inconnu',
 	cloudAfterOffline:

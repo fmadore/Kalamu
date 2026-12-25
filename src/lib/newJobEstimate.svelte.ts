@@ -40,6 +40,14 @@ export function tooLongOf(
 }
 
 /**
+ * Whether there is nothing to pay for the whole of what was estimated, as the engine says it of
+ * each row: every model stays on this computer and costs nothing. It is then said in words, never
+ * as a price of $0.000 (#412).
+ */
+export const nothingToPay = (estimate: Estimate | null): boolean =>
+	estimate !== null && estimate.rows.length > 0 && estimate.rows.every((r) => r.nothing_to_pay);
+
+/**
  * What the economy choice says of the models that get no discount in it, one sentence per
  * reason the engine gives (`at_once`): a model without a batch service, an analysis that quotes
  * the text, a transcript translated line by line, records read with the page before. A step after the others (`merge`) never goes

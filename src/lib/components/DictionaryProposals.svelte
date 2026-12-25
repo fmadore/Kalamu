@@ -14,6 +14,7 @@
 	import { formatDate, formatUsd, messages } from '#lib/i18n/index.js';
 	import { isKept } from '#lib/keptHere.js';
 	import { go } from '#lib/nav.svelte.js';
+	import { nothingToPay } from '#lib/newJobEstimate.svelte.js';
 	import { hasKey } from '#lib/readiness.js';
 	import { app, refreshJobs } from '#lib/state.svelte.js';
 	import {
@@ -56,7 +57,7 @@
 	let provider = $state('');
 	let model = $state('');
 	let economy = $state(false);
-	let cost = $state<{ usd: number | null; economy: number | null } | null>(null);
+	let cost = $state<{ usd: number | null; economy: number | null; free: boolean } | null>(null);
 	let starting = $state(false);
 	let showDismissed = $state(false);
 	/** Per proposal: the members left out of the merge, and the label as edited. */
@@ -166,10 +167,10 @@
 		let gone = false;
 		void api
 			.estimateCost({ task: 'analysis', sources, setups: [setup()], sample_pages: null })
-			.then(({ rows }) => {
+			.then((estimate) => {
 				if (gone) return;
-				const r = rows[0]?.estimate;
-				cost = r ? { usd: r.usd, economy: r.economy_usd } : null;
+				const r = estimate.rows[0]?.estimate;
+				cost = r ? { usd: r.usd, economy: r.economy_usd, free: nothingToPay(estimate) } : null;
 				if (r?.economy_usd === null) economy = false;
 			})
 			.catch(() => {
@@ -304,7 +305,9 @@
 					: p.sends(providerName)}
 			</p>
 			<p class="num">
-				{#if cost === null || cost.usd === null}
+				{#if cost?.free}
+					{p.costHere}
+				{:else if cost === null || cost.usd === null}
 					{p.costUnknown}
 				{:else}
 					{p.cost(formatUsd(economy && cost.economy !== null ? cost.economy : cost.usd))}

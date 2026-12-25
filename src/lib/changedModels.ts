@@ -2,7 +2,8 @@
 // a newer version, or another model copied under its name. Before a job starts, resumes or
 // retries its failed pages, and above a job whose pages failed, each server its set-ups use is
 // asked quietly what it holds now, and a model whose digest is no longer its trial's is said
-// to have changed, with the offer to try it again. The job is never refused for it.
+// to have changed, with the offer to try it again. The job is never refused for it. A server that
+// gave no digest at the trial cannot tell, and is not asked.
 
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { Setup } from './bindings/Setup.js';
@@ -24,18 +25,22 @@ export interface ChangedModel {
 
 /** The models of `used` (the step that combines included) on servers of the researcher's own
  *  whose digest on the server is no longer their trial's. A server that does not answer, or
- *  gives no digest, says nothing: the job's first page will say it if it matters. */
-export async function changedModels(used: UsedModel[]): Promise<ChangedModel[]> {
+ *  gives no digest, says nothing: the job's first page will say it if it matters. Only the
+ *  servers `may` allows are asked: any before a job, which wakes its server anyway. */
+export async function changedModels(
+	used: UsedModel[],
+	may: (server: OwnServer) => boolean = () => true
+): Promise<ChangedModel[]> {
 	let servers: OwnServer[];
 	try {
-		servers = await api.listServers();
+		servers = (await api.listServers()).filter(may);
 	} catch {
 		return [];
 	}
 	const found = await Promise.all(
 		servers.map(async (server) => {
-			const models = server.models.filter((o) =>
-				used.some((u) => u.provider === server.id && u.model === o.id)
+			const models = server.models.filter(
+				(o) => o.digest && used.some((u) => u.provider === server.id && u.model === o.id)
 			);
 			if (models.length === 0) return [];
 			try {

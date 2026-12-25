@@ -83,6 +83,14 @@ impl TextSource {
         }
     }
 
+    /// How many bytes the text takes, where its file's size tells it: the file is its text. Not
+    /// a Word file, compressed and holding its pictures too, nor one in UTF-16, two bytes a
+    /// letter: those have to be read to know.
+    pub fn bytes_told(&self, size_bytes: u64) -> Option<u64> {
+        let apart = self.is_word() || matches!(self.how, How::Kept(TextReading::Utf16));
+        (!apart).then_some(size_bytes)
+    }
+
     pub(crate) fn is_word(&self) -> bool {
         extension(&self.path) == "docx"
     }

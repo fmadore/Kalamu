@@ -445,14 +445,16 @@ impl Engine {
     }
 }
 
-/// The preprocessing fixes for one piece: when the page has a preparation (#53), `split_spreads`
-/// is left out (a prepared page is split where its own preparation says or not at all) and its
-/// preparation fix is added.
+/// The preprocessing fixes for one piece: when the page has a preparation (#53), its fix is
+/// added, and `split_spreads` is left out (a prepared page is split where its own preparation
+/// says or not at all), but for a page only turned upright by its file, split as any other.
 pub(crate) fn piece_fixes(base: &[String], source: &SourceFile, piece: &PieceRef) -> Vec<String> {
     let mut fixes = base.to_vec();
-    if let Some(fix) = source.preparation_fix(piece) {
-        fixes.retain(|f| f != "split_spreads");
-        fixes.push(fix);
+    if let Some(page) = source.prepared_piece(piece) {
+        if !page.by_file {
+            fixes.retain(|f| f != "split_spreads");
+        }
+        fixes.push(page.preparation.fix());
     }
     fixes
 }

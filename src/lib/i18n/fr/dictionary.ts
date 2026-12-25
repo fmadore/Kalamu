@@ -96,6 +96,7 @@ export const dictionary: Messages['dictionary'] = {
 		noKey: (provider: string) => `Ajoutez d’abord une clé pour ${provider} dans Paramètres.`,
 		economy: 'Mode économique : moitié prix, réponse dans la journée',
 		cost: (usd: string) => `Environ ${usd}.`,
+		costHere: 'Rien à payer, sur cet ordinateur.',
 		costUnknown: 'Le coût n’a pas pu être estimé.',
 		start: 'Envoyer',
 		jobName: (field: string) => `Dictionnaire : regroupements dans ${field}`,

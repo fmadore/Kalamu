@@ -66,7 +66,8 @@ function server(id: string, name: string, host: string, here: boolean): Provider
 			this_computer: here,
 			another_computer: false,
 			key: false,
-			dialect: 'ollama'
+			dialect: 'ollama',
+			asked_in_passing: false
 		}
 	};
 }

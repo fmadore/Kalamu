@@ -68,6 +68,10 @@ hand around it, an open book whose two pages do not meet in the middle. Every im
 **Keep** saves your changes. The arrow keys move the box, and <kbd>Shift</kbd> with the arrow keys
 changes its size.
 
+Some files say which way up their page goes: a photo from a phone held sideways, or a TIFF that the
+scanner marked as lying on its side. Kalamu turns those upright by itself. If the file is wrong, turn the
+page yourself, and your choice is kept.
+
 Kalamu remembers the preparation with the photo, not with the job, so a photo added again later is read
 the same way. If you change the preparation of a page, only that page is read and paid for again. ALTO
 and PAGE XML files place the text on the photo as you took it, and `provenance.json` lists what was

@@ -397,14 +397,16 @@ just as confident doing it.
 - Updated a model on the server? **Try again**, beside it in **Your servers**, repeats its trial.
   Kalamu also notices by itself when the model under a name is no longer the one it tried
   (after `ollama pull` brought a newer version, or another model was copied under that name):
-  each time **Your servers** opens, it asks each server what it holds, and says under such a
-  model *Changed on the server since it was tried on* (the day)*: the model under this name is
-  not the one tried. Choose “Try again” before using it.* Its result then begins *The model
-  under this name had changed on the server since its last trial: this trial is of the model
-  there now.* A server that does not answer at that moment shows nothing new. With Ollama this
-  works for every model; a server that does not say which version of a model it holds is never
-  said to have changed. A model changed on the server is also said before a job uses it (see
-  [A model changed on the server](#a-model-changed-on-the-server) below).
+  each time **Your servers** opens, it asks the servers on this computer or its network what they
+  hold, and says under such a model *Changed on the server since it was tried on* (the day)*: the
+  model under this name is not the one tried. Choose “Try again” before using it.* Its result then
+  begins *The model under this name had changed on the server since its last trial: this trial is of
+  the model there now.* A server that does not answer at that moment shows nothing new. With Ollama
+  this works for every model; a server that does not say which version of a model it holds is never
+  said to have changed, and is not asked.
+- **A server on the internet is not asked this**, since it may start only when it is asked something,
+  and cost money while it runs. **Try again** checks its models, and a job says so before it uses one
+  that changed (see [A model changed on the server](#a-model-changed-on-the-server) below).
 - A model **Try again** finds doing neither is taken off the list, and Kalamu says so under the
   server: *gemma3:12b was taken off this server’s list after trying it again. What the trial
   found:*, then the trial's two lines and why.
@@ -587,7 +589,7 @@ At the start of each job, and each time it is resumed or its failed pages retrie
 the server which model it holds under the name (on Ollama, its version and its list of models,
 and the model's settings), to record it with each page (see
 [The exact model, page by page](#the-exact-model-page-by-page)). Before the job starts, the
-interface asks the server what it holds, as **Your servers** does when it opens. On Ollama,
+interface asks an Ollama server what it holds, to say whether a model changed. On Ollama,
 Kalamu also asks which models it holds in memory after a trial and once in each job (see
 [How fast, and why](#how-fast-and-why)). None of your files is in these requests.
 
@@ -652,9 +654,10 @@ another model is copied under the name. Kalamu treats it as another model.
   answers are kept beside the first, which the earlier jobs keep, and a job on the earlier model
   again is served its own answers. A page read before 10 December 2026 records no model, and is
   still taken from the cache.
-- **Above a job whose pages failed**, when the model changed since its trial, the job's page says
-  that this may be why (*… changed on the server since its trial: the model under this name is
-  not the one tried, which may be why pages failed.*), with **Open Ollama and other servers**.
+- **Above a job whose pages failed**, when the model changed since its trial on a server on this
+  computer or its network, the job's page says that this may be why (*… changed on the server since
+  its trial: the model under this name is not the one tried, which may be why pages failed.*), with
+  **Open Ollama and other servers**.
   Kalamu does not diagnose the server's own failures: the server's log says what happened there.
 
 ## The exact model, page by page

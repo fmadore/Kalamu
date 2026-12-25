@@ -126,5 +126,9 @@ describe('records', () => {
 				row({ tokens_per_page: 360, usd: null })
 			])
 		).toEqual({ tokens: 360, usd: null });
+		// On this computer, the tokens are said without a price of $0.000.
+		const here = { ...row({ tokens_per_page: 360, usd: 0 }), nothing_to_pay: true };
+		expect(pageBeforeCost([here])).toEqual({ tokens: 360, usd: null });
+		expect(pageBeforeCost([here, row({ tokens_per_page: 360, usd: 0.02 })])?.usd).toBe(0.02);
 	});
 });

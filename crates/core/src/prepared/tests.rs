@@ -219,23 +219,25 @@ fn a_page_keeps_its_own_preparation_wherever_it_moves_in_a_document() {
             sha256: "bb".into(),
             frame: 1,
             preparation: turned,
+            by_file: false,
         },
         // Saved as photographed: the same as none.
         PreparedPage {
             sha256: "aa".into(),
             frame: 1,
             preparation: Preparation::default(),
+            by_file: false,
         },
     ];
     assert_eq!(doc.preparation(1), None);
     assert_eq!(doc.preparation(2), Some(&turned));
-    assert_eq!(doc.preparation_fix(&PieceRef::page(1)), None);
+    assert_eq!(doc.prepared_piece(&PieceRef::page(1)), None);
     assert_eq!(
-        doc.preparation_fix(&PieceRef::Page {
+        doc.prepared_piece(&PieceRef::Page {
             number: 2,
             half: Some(PageHalf::Left)
         }),
-        Some(turned.fix())
+        Some(&doc.prepared[0])
     );
     doc.pages.reverse();
     doc.settle_pages();
@@ -273,14 +275,81 @@ fn an_image_read_whole_is_its_first_page_and_other_sources_have_none() {
             sha256: "pp".into(),
             frame: 1,
             preparation: turned,
+            by_file: false,
         }],
         origin_sha256: None,
         origin_path: None,
         read_as: None,
     };
-    assert_eq!(photo.preparation_fix(&PieceRef::Whole), Some(turned.fix()));
+    assert_eq!(
+        photo.prepared_piece(&PieceRef::Whole),
+        Some(&photo.prepared[0])
+    );
     assert_eq!(photo.page_identities(), vec![(1, "pp".to_string(), 1)]);
     photo.kind = InputKind::Pdf;
-    assert_eq!(photo.preparation_fix(&PieceRef::Whole), None);
+    assert_eq!(photo.prepared_piece(&PieceRef::Whole), None);
     assert!(photo.page_identities().is_empty());
+}
+
+#[test]
+fn what_is_chosen_on_a_page_shown_upright_is_kept_of_the_page_as_stored() {
+    // Nothing chosen on a page its file turns: nothing kept, and the file's turn stands.
+    let nothing = Preparation::default();
+    assert_eq!(nothing.as_stored(1), nothing);
+    // Cropped as shown upright: the page is turned a quarter, then cropped the same.
+    let cropped = Preparation {
+        crop: Some([1_000, 500, 9_000, 9_500]),
+        fold: Some(4_800),
+        ..nothing
+    };
+    assert_eq!(
+        cropped.as_stored(1),
+        Preparation {
+            turns: 1,
+            ..cropped
+        }
+    );
+    // Turned back to how the file stores it, its scanner's mark being wrong: a choice, kept.
+    let back = Preparation {
+        turns: 3,
+        ..nothing
+    };
+    let kept = back.as_stored(1);
+    assert_eq!(kept.turns, 0);
+    assert!(!kept.is_as_photographed());
+    // A page turned by hand before its file's mark was looked at is shown as it is read: upright.
+    let by_hand = Preparation {
+        turns: 1,
+        ..nothing
+    };
+    assert_eq!(by_hand.as_shown(1).turns, 0);
+    assert_eq!(by_hand.as_shown(1).as_stored(1).fix(), by_hand.fix());
+}
+
+#[test]
+fn a_preparation_goes_from_the_page_as_shown_to_the_page_as_stored_and_back() {
+    for file in 0..4 {
+        for turns in 0..4 {
+            for crop in [None, Some([1_200, 800, 9_100, 9_600])] {
+                for fold in [None, Some(3_700)] {
+                    let chosen = Preparation {
+                        turns,
+                        crop,
+                        fold,
+                        keep_whole: false,
+                    };
+                    let stored = chosen.as_stored(file);
+                    let shown = stored.as_shown(file);
+                    assert_eq!(
+                        (shown.turns, shown.crop, shown.fold),
+                        (turns, crop, fold),
+                        "{chosen:?} on a page turned {file} times"
+                    );
+                    assert_eq!(stored.checked(), Ok(stored));
+                    // What it does nothing to stays the file's; anything else is a choice.
+                    assert_eq!(stored.is_as_photographed(), chosen.is_as_photographed());
+                }
+            }
+        }
+    }
 }

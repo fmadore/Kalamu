@@ -8,8 +8,8 @@ use std::sync::Mutex;
 use async_trait::async_trait;
 
 use crate::{
-    ApiKey, EmbedLimits, EmbedRequest, EmbedRole, Embedded, Embedder, MediaEmbedRequest,
-    ProviderError, ProviderId, Reach,
+    ApiKey, EmbedLimits, EmbedRequest, EmbedRole, Embedded, Embedder, MediaEmbedItem,
+    MediaEmbedRequest, ProviderError, ProviderId, Reach,
 };
 
 /// A call made, as the fake saw it.
@@ -39,8 +39,8 @@ pub struct FakeEmbedder {
     version: Mutex<Option<String>>,
     /// Whether it takes pictures and recordings beside texts.
     media: Mutex<bool>,
-    /// How many it was given.
-    media_items: Mutex<usize>,
+    /// Those it was given.
+    media_items: Mutex<Vec<MediaEmbedItem>>,
 }
 
 impl FakeEmbedder {
@@ -66,7 +66,7 @@ impl FakeEmbedder {
             reach: Mutex::new(None),
             version: Mutex::new(None),
             media: Mutex::new(false),
-            media_items: Mutex::new(0),
+            media_items: Mutex::default(),
         }
     }
 
@@ -75,9 +75,9 @@ impl FakeEmbedder {
         *lock(&self.media) = true;
     }
 
-    /// How many pictures and recordings it was given.
-    pub fn media_items(&self) -> usize {
-        *lock(&self.media_items)
+    /// The pictures and recordings it was given, in order.
+    pub fn media_items(&self) -> Vec<MediaEmbedItem> {
+        lock(&self.media_items).clone()
     }
 
     /// Sends its texts to `reach`, whatever its key says: a server of one's own, on this
@@ -271,7 +271,7 @@ impl Embedder for FakeEmbedder {
         request: MediaEmbedRequest<'_>,
     ) -> Result<Embedded, ProviderError> {
         let dimensions = request.dimensions.unwrap_or(64) as usize;
-        *lock(&self.media_items) += request.items.len();
+        lock(&self.media_items).extend_from_slice(request.items);
         Ok(Embedded {
             vectors: vec![fake_vector("a picture", dimensions); request.items.len()],
             input_tokens: 0,

@@ -44,9 +44,11 @@ pub use expand::{Expanded, Refused, expand, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
 pub use fitted::within_side;
 pub use image_source::ImageSource;
+#[cfg(any(test, feature = "test-support"))]
+pub use image_source::{sample_tiff, scanned_tiff};
 pub use look_for::{Bounds, look_for};
 pub use open_source::{OpenSource, Photographed};
-pub use page_set::PageSet;
+pub use page_set::{PageSet, turns_by_file};
 pub use pdf::PdfSource;
 #[cfg(any(test, feature = "test-support"))]
 pub use pdf::sample_pdf;
@@ -59,7 +61,7 @@ pub use text_source::TextSource;
 pub use video::{VideoSource, video_mime};
 pub use word::read_draft;
 #[cfg(any(test, feature = "test-support"))]
-pub use word::sample_docx;
+pub use word::{sample_docx, with_picture};
 
 #[derive(Debug, Error)]
 pub enum MediaError {

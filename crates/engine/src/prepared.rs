@@ -1,8 +1,13 @@
 //! Photographs' preparations (#53): found for the pages of an image or a document of images,
 //! saved for the next job, frozen into a job when it is made, and the photograph as it was
-//! taken, for the researcher to prepare it from. Nothing here is sent anywhere.
+//! taken, for the researcher to prepare it from. A page its TIFF says lies on a side is turned
+//! upright by itself, until the researcher prepares it. Nothing here is sent anywhere.
 
-use kalamu_core::{InputKind, InputWarning, Preparation, PreparedPage, SourceFile};
+use std::collections::HashSet;
+
+use kalamu_core::{
+    InputKind, InputWarning, PageFile, Preparation, PreparedPage, SourceFile, StoreError,
+};
 use kalamu_media::OpenSource;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -14,7 +19,7 @@ use crate::{Engine, EngineError};
 const SHOWN_SIDE: u32 = 2_000;
 
 /// A page to prepare and its picture: the photograph turned upright by its own orientation,
-/// made smaller, as a JPEG.
+/// made smaller, as a JPEG. What was done to the page is told as done on the page so shown.
 #[derive(Debug, Clone)]
 pub struct PreparedView {
     pub page: PageToPrepare,
@@ -62,21 +67,74 @@ pub struct PreparationsSaved {
 }
 
 impl Engine {
-    /// The preparations kept for the pages of `source`, in its `prepared`; for anything but an
-    /// image or a document of images, none. Inspecting, making a document and making a job
+    /// The preparations kept for the pages of `source`, in its `prepared`, and for a page
+    /// without one that its file says lies on a side, the turn that puts it upright; for anything
+    /// but an image or a document of images, none. Inspecting, making a document and making a job
     /// call it; a job's are then its own.
     pub fn attach_preparations(&self, source: &mut SourceFile) -> Result<(), EngineError> {
         source.prepared = Vec::new();
         if source.kind != InputKind::Image || source.derived_from.is_some() {
             return Ok(());
         }
+        let mut prepared = self.kept_preparations(source)?;
+        let kept: HashSet<(String, u32)> = prepared
+            .iter()
+            .map(|p| (p.sha256.clone(), p.frame))
+            .collect();
+        prepared.extend(
+            self.turns_by_file(source)
+                .into_iter()
+                .filter(|p| !kept.contains(&(p.sha256.clone(), p.frame))),
+        );
+        source.prepared = prepared;
+        Ok(())
+    }
+
+    /// The researcher's own preparations of the pages of `source`, as the database keeps them.
+    fn kept_preparations(&self, source: &SourceFile) -> Result<Vec<PreparedPage>, StoreError> {
         let pages: Vec<(String, u32)> = source
             .page_identities()
             .into_iter()
             .map(|(_, sha256, frame)| (sha256, frame))
             .collect();
-        source.prepared = self.store.page_preparations(&pages)?;
-        Ok(())
+        self.store.page_preparations(&pages)
+    }
+
+    /// The pages of `source` their files say lie on a side or upside down, each with the turn
+    /// that puts it upright ([`PreparedPage::by_file`]), whatever the researcher did to them. A
+    /// file that cannot be read now says nothing.
+    fn turns_by_file(&self, source: &SourceFile) -> Vec<PreparedPage> {
+        let alone = PageFile::of(source);
+        let mut seen = HashSet::new();
+        alone
+            .iter()
+            .chain(&source.pages)
+            .filter(|file| seen.insert(file.sha256.as_str()))
+            .flat_map(|file| {
+                let turns = self.facts.turns(file);
+                (1..)
+                    .zip(turns.to_vec())
+                    .filter(|(_, turns)| *turns != 0)
+                    .map(|(frame, turns)| PreparedPage {
+                        sha256: file.sha256.clone(),
+                        frame,
+                        preparation: Preparation {
+                            turns,
+                            ..Preparation::default()
+                        },
+                        by_file: true,
+                    })
+            })
+            .collect()
+    }
+
+    /// `source` as photographed: each page as its file says it lies, with nothing of the
+    /// researcher's done to it.
+    pub(crate) fn as_photographed(&self, source: &SourceFile) -> SourceFile {
+        SourceFile {
+            prepared: self.turns_by_file(source),
+            ..source.clone()
+        }
     }
 
     /// The input checks of a source already inspected, made again with its pages' preparations
@@ -107,7 +165,8 @@ impl Engine {
         if page == 0 || page > pages {
             return Err(kalamu_media::MediaError::NoSuchPage(page.to_string()).into());
         }
-        let opened = OpenSource::open(&source, None)?;
+        let photographed = self.as_photographed(&source);
+        let opened = OpenSource::open(&photographed, None)?;
         let shown = opened.photographed(page, SHOWN_SIDE)?;
         let file_name = source
             .page_file(page)
@@ -118,7 +177,7 @@ impl Engine {
                 pages,
                 width: shown.width,
                 height: shown.height,
-                preparation: source.preparation(page).copied(),
+                preparation: seen_on(&photographed, &source, page),
                 split_as_photographed: opened.splits_as_photographed(page, source.split_spreads),
                 file_name,
             },
@@ -155,6 +214,7 @@ impl Engine {
             return Err(EngineError::UnsupportedSource(source.file_name.clone()));
         }
         let identities = source.page_identities();
+        let photographed = self.as_photographed(source);
         let mut checked = Vec::with_capacity(changes.len());
         for change in changes {
             let preparation = change.preparation.checked()?;
@@ -168,7 +228,8 @@ impl Engine {
                 PreparedPage {
                     sha256,
                     frame,
-                    preparation,
+                    preparation: preparation.as_stored(turns(&photographed, change.page)),
+                    by_file: false,
                 },
             ));
         }
@@ -178,7 +239,7 @@ impl Engine {
             .iter()
             .map(|(page, _)| PageChange {
                 page: *page,
-                preparation: current.preparation(*page).copied().unwrap_or_default(),
+                preparation: seen_on(&photographed, &current, *page).unwrap_or_default(),
             })
             .collect();
         for (_, page) in &checked {
@@ -190,4 +251,16 @@ impl Engine {
             before,
         })
     }
+}
+
+/// The quarter turns page `page` of a source as photographed was given by its file.
+fn turns(photographed: &SourceFile, page: u32) -> u8 {
+    photographed.preparation(page).map_or(0, |p| p.turns)
+}
+
+/// What the researcher did to page `page` of `source`, as done on the page as it is
+/// `photographed`; `None` when they did nothing to it.
+fn seen_on(photographed: &SourceFile, source: &SourceFile, page: u32) -> Option<Preparation> {
+    let kept = source.prepared_page(page).filter(|p| !p.by_file)?;
+    Some(kept.preparation.as_shown(turns(photographed, page)))
 }

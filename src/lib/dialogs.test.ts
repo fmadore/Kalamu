@@ -42,7 +42,8 @@ const catalog = {
 				host: '10.0.0.5',
 				this_computer: false,
 				key: false,
-				dialect: 'ollama'
+				dialect: 'ollama',
+				asked_in_passing: false
 			}
 		}
 	],

@@ -449,9 +449,9 @@ impl OpenSource {
     }
 
     /// Page `number` of an image or a document of images as photographed, turned upright by
-    /// its EXIF orientation and with no preparation, made at most `longest` pixels on its
-    /// longest side: what the researcher prepares it from (#53). Its width and height are the
-    /// photograph's own, before it was made smaller.
+    /// its EXIF orientation or as its file's own turn says and with no preparation of the
+    /// researcher's, made at most `longest` pixels on its longest side: what they prepare it
+    /// from (#53). Its width and height are the photograph's own, before it was made smaller.
     pub fn photographed(&self, number: u32, longest: u32) -> Result<Photographed, MediaError> {
         let img = match self {
             Self::Image(img) => {

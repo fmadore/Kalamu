@@ -17,6 +17,7 @@ fn prepared(sha256: &str, frame: u32, turns: u8, fold: Option<u16>) -> PreparedP
             fold,
             ..Preparation::default()
         },
+        by_file: false,
     }
 }
 

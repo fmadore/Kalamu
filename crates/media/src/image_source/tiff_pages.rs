@@ -31,15 +31,40 @@ pub(super) fn tiff_decoder<R: Read + Seek>(
         .with_limits(limits))
 }
 
-/// The size of each page of a TIFF, read from the pages' directories alone.
-pub(super) fn tiff_sizes<R: Read + Seek>(reader: R) -> Result<Vec<(u32, u32)>, MediaError> {
+/// The pages of a TIFF as their directories say, in order.
+#[derive(Default)]
+pub(super) struct TiffPages {
+    /// The width and height of each as it is stored.
+    pub(super) sizes: Vec<(u32, u32)>,
+    /// How each lies ([`turns`]).
+    pub(super) turns: Vec<u8>,
+}
+
+/// The pages of a TIFF, read from their directories alone.
+pub(super) fn tiff_pages<R: Read + Seek>(reader: R) -> Result<TiffPages, MediaError> {
     let mut decoder = tiff_decoder(reader)?;
-    let mut sizes = vec![decoder.dimensions().map_err(tiff_err)?];
-    while decoder.more_images() {
+    let mut pages = TiffPages::default();
+    loop {
+        pages.sizes.push(decoder.dimensions().map_err(tiff_err)?);
+        pages.turns.push(turns(&mut decoder));
+        if !decoder.more_images() {
+            return Ok(pages);
+        }
         decoder.next_image().map_err(tiff_err)?;
-        sizes.push(decoder.dimensions().map_err(tiff_err)?);
     }
-    Ok(sizes)
+}
+
+/// The quarter turns clockwise that put the decoder's page upright, as its scanner marked it
+/// (Orientation). None for a page it marked as a mirror's image, which no turn puts right, and
+/// for a mark that says nothing.
+fn turns<R: Read + Seek>(decoder: &mut tiff::decoder::Decoder<R>) -> u8 {
+    let orientation = decoder.find_tag_unsigned::<u16>(tiff::tags::Tag::Orientation);
+    match orientation {
+        Ok(Some(6)) => 1,
+        Ok(Some(3)) => 2,
+        Ok(Some(8)) => 3,
+        _ => 0,
+    }
 }
 
 /// One page of a TIFF; `image` reads only the first, so pages are decoded with `tiff` directly.
@@ -318,4 +343,50 @@ fn called_grey(bytes: &[u8], order: tiff::tags::ByteOrder, ifd: u64) -> Option<V
         }
     }
     None
+}
+
+/// A TIFF whose pages were scanned lying as its scanner says, for tests here and in other
+/// crates: each a white page of the width and height given once it is upright, with a black
+/// square in its top-left corner, and stored as the Orientation given says it lies.
+#[cfg(any(test, feature = "test-support"))]
+pub fn sample_tiff(pages: &[(u32, u32, u16)]) -> Vec<u8> {
+    let drawn: Vec<(image::GrayImage, u16)> = pages
+        .iter()
+        .map(|&(width, height, orientation)| {
+            let side = width.min(height) / 4;
+            let page = image::GrayImage::from_fn(width, height, |x, y| {
+                image::Luma([if x.max(y) < side { 0 } else { 255 }])
+            });
+            (page, orientation)
+        })
+        .collect();
+    written(&drawn).unwrap_or_default()
+}
+
+/// A TIFF of one page seen as `upright`, stored as `orientation` says it lies, for tests here and
+/// in other crates.
+#[cfg(any(test, feature = "test-support"))]
+pub fn scanned_tiff(upright: image::GrayImage, orientation: u16) -> Vec<u8> {
+    written(&[(upright, orientation)]).unwrap_or_default()
+}
+
+#[cfg(any(test, feature = "test-support"))]
+fn written(pages: &[(image::GrayImage, u16)]) -> tiff::TiffResult<Vec<u8>> {
+    use image::imageops::{rotate90, rotate180, rotate270};
+    use tiff::encoder::{TiffEncoder, colortype::Gray8};
+    let mut out = Cursor::new(Vec::new());
+    let mut file = TiffEncoder::new(&mut out)?;
+    for (upright, orientation) in pages {
+        let stored = match orientation {
+            3 => rotate180(upright),
+            6 => rotate270(upright),
+            8 => rotate90(upright),
+            _ => upright.clone(),
+        };
+        let mut page = file.new_image::<Gray8>(stored.width(), stored.height())?;
+        page.encoder()
+            .write_tag(tiff::tags::Tag::Orientation, *orientation)?;
+        page.write_data(stored.as_raw())?;
+    }
+    Ok(out.into_inner())
 }

@@ -12,4 +12,10 @@ sha256: string,
 /**
  * Which page of the file it is, from 1: a multi-page TIFF's frame, 1 for a photograph.
  */
-frame: number, preparation: Preparation, };
+frame: number, preparation: Preparation, 
+/**
+ * The file's own turn and nothing else, not the researcher's doing: a TIFF whose scanner
+ * marked the page as lying on a side or upside down. Turned upright, the page is read as
+ * one photographed so, and split in the middle where its file's spreads are.
+ */
+by_file?: boolean, };

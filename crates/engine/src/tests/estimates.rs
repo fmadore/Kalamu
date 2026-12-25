@@ -286,3 +286,67 @@ fn photographs_in_an_analysis_are_priced_as_pictures() {
         assert!((more - 0.038).abs() < 1e-9, "{preset}: ${more:.4}");
     }
 }
+
+/// A Word file is compressed and holds its pictures: its size says nothing of its text. It was
+/// the size that was priced, so that a letter with a photograph in it cost a book, and a long
+/// text without one a fraction of itself; a text saved in UTF-16 was priced twice.
+#[test]
+fn a_word_file_is_priced_by_its_text_whatever_the_size_of_its_file() {
+    let f = fixture();
+    let text = "Le Hajj de 1957, raconté par un pèlerin de Ségou.\n".repeat(2_000);
+    let price = |name: &str, bytes: &[u8], task: Task| {
+        let path = f.dir.path().join(name);
+        std::fs::write(&path, bytes).unwrap_or_else(|e| panic!("{e}"));
+        let source = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+        let ask = || {
+            f.engine
+                .estimate(&EstimateRequest {
+                    task,
+                    sources: vec![source.clone()],
+                    setups: vec![SetupRequest {
+                        question_set: None,
+                        provider: ProviderId::new("gemini"),
+                        model: "gemini-4-hydrogen".into(),
+                        preset_id: None,
+                        label: None,
+                        options: Default::default(),
+                        merge: None,
+                    }],
+                    sample_pages: None,
+                    sample_spread: false,
+                })
+                .total_usd
+                .unwrap_or_else(|| panic!("{name} has no price"))
+        };
+        let price = ask();
+        // Read once: the next setting changed in New job does not wait for the file.
+        std::fs::remove_file(&path).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(ask(), price, "{name}, its file gone");
+        price
+    };
+    let word = kalamu_media::sample_docx(&text, "Triaud, p. 23.");
+    let with_picture = kalamu_media::with_picture(word.clone(), 5_000_000);
+    let utf_16: Vec<u8> = [0xff, 0xfe]
+        .into_iter()
+        .chain(text.encode_utf16().flat_map(u16::to_le_bytes))
+        .collect();
+    let (text_size, word_size) = (text.len(), word.len());
+    assert!(
+        word_size * 2 < text_size && text_size * 20 < with_picture.len(),
+        "{text_size}, {word_size}"
+    );
+    for task in [Task::Analysis, Task::TextCorrection, Task::Translation] {
+        let plain = price("text.txt", text.as_bytes(), task);
+        for (name, bytes) in [
+            ("word.docx", &word),
+            ("with-a-picture.docx", &with_picture),
+            ("utf-16.txt", &utf_16),
+        ] {
+            let price = price(name, bytes, task);
+            assert!(
+                (price / plain - 1.0).abs() < 0.02,
+                "{task:?}, {name}: ${price:.4} against ${plain:.4}"
+            );
+        }
+    }
+}

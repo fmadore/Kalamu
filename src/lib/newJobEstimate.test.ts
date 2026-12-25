@@ -5,7 +5,7 @@ import type { Estimate } from './bindings/Estimate.js';
 import type { EstimateRow } from './bindings/EstimateRow.js';
 import type { TextTooLong } from './bindings/TextTooLong.js';
 import { en, fr } from './i18n/index.js';
-import { notBatchedOf, tooLongOf } from './newJobEstimate.svelte.js';
+import { nothingToPay, notBatchedOf, tooLongOf } from './newJobEstimate.svelte.js';
 
 const catalog = JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8')) as Catalog;
 
@@ -30,6 +30,21 @@ const long = (file: string): TextTooLong => ({
 	file,
 	words: 48_000,
 	most_words: 11_000
+});
+
+describe('nothing to pay', () => {
+	const here = { ...row('local-llm', 'gemma-4-e2b'), nothing_to_pay: true };
+
+	it('is said only when every model of the job stays on this computer and costs nothing', () => {
+		expect(nothingToPay(estimate(here))).toBe(true);
+		expect(nothingToPay(estimate(here, here))).toBe(true);
+		expect(nothingToPay(estimate(here, row('gemini', 'gemini-4-hydrogen')))).toBe(false);
+	});
+
+	it('is not said before there is an estimate, or of one with no model', () => {
+		expect(nothingToPay(null)).toBe(false);
+		expect(nothingToPay(estimate())).toBe(false);
+	});
 });
 
 // B15: Gemma 4 E2B and a 47,621-word text, analysed with Summary and keywords.
@@ -66,7 +81,8 @@ describe('a text too long for a model chosen in New job', () => {
 						this_computer: true,
 						another_computer: false,
 						key: false,
-						dialect: 'ollama'
+						dialect: 'ollama',
+						asked_in_passing: false
 					}
 				}
 			],

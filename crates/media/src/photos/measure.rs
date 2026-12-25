@@ -1,10 +1,10 @@
 //! What one photograph gives the checks: its sharpness, where its writing is densest, and the
 //! small grey copies the comparisons read. Each photograph is decoded once, reduced, and let go.
 
-use std::path::Path;
+use kalamu_core::SourceFile;
 
 use super::grey::{Grey, fit};
-use crate::{ImageSource, MediaError};
+use crate::MediaError;
 
 /// The long side a photograph is reduced to before its sharpness is measured: about what a
 /// model is given of a page (Claude scales larger images down to 1,568 pixels), so blur too
@@ -63,17 +63,12 @@ impl Measured {
     }
 }
 
-/// Decodes the photograph at `path` upright (its EXIF orientation applied), reduces it to
+/// Decodes the photograph upright ([`super::photograph`]), reduces it to
 /// [`WORK_SIDE`] straight from its grey bytes, lets the decoded image go, and measures it.
 /// (Decoding a JPEG straight to grey with `zune-jpeg`, the decoder `image` uses, was tried and
 /// saved nothing measurable.)
-pub(crate) fn measure_file(path: &Path) -> Result<Measured, MediaError> {
-    let source = ImageSource::open(path)?;
-    if !source.is_decodable() || source.page_count() != 1 {
-        return Err(MediaError::UnsupportedKind);
-    }
-    let luma = source.upright(1, None)?.into_luma8();
-    drop(source);
+pub(crate) fn measure_file(source: &SourceFile) -> Result<Measured, MediaError> {
+    let luma = super::photograph(source)?.into_luma8();
     let (w, h) = (luma.width() as usize, luma.height() as usize);
     let (ww, wh) = fit(w, h, WORK_SIDE);
     let work = super::grey::reduce(luma.as_raw(), w, h, ww, wh);

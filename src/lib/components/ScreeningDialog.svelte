@@ -12,7 +12,7 @@
 	import ModelPicker from './ModelPicker.svelte';
 	import { formatUsd, listNames, messages } from '#lib/i18n/index.js';
 	import { takesLanguage } from '#lib/languages.js';
-	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
+	import { followEstimate, nothingToPay } from '#lib/newJobEstimate.svelte.js';
 	import { tooLongOf } from '#lib/screening.js';
 	import { Screening, type Again } from '#lib/screeningStart.svelte.js';
 	import { go } from '#lib/nav.svelte.js';
@@ -70,10 +70,7 @@
 		}),
 		(estimate) => {
 			s.cost = estimate?.total_usd ?? null;
-			s.nothingToPay =
-				estimate !== null &&
-				estimate.rows.length > 0 &&
-				estimate.rows.every((r) => r.nothing_to_pay);
+			s.nothingToPay = nothingToPay(estimate);
 			s.tooLong = tooLongOf(estimate, s.catalog, m);
 		}
 	);

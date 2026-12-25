@@ -19,8 +19,9 @@ entry true in the pull request that changes its crate.
   copy), and a translation's glossary read and the terms a page holds found by the same matching
   (`glossary`), a photograph's preparation and its place in a page's cache key (`prepared`), the
   one rule for a server's address and whether a server is on this computer, its address and the
-  researcher's *leads to another computer* box (`address`, `server_on_this_computer`) and how a
-  server is spoken to (`Dialect`), and what a server's listing says of it and its models
+  researcher's *leads to another computer* box (`address`, `server_on_this_computer`), whether an
+  address goes no further than this computer's network (`on_this_network`) and how a server is
+  spoken to (`Dialect`), and what a server's listing says of it and its models
   (`found`, read by `providers`, mapped by `catalog`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
@@ -317,6 +318,8 @@ entry true in the pull request that changes its crate.
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder
   through the names and writes of the job's own files (`Engine::export_to`, `output.rs`), for
   the command line's export.
+- What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
+  lie, and how long a Word file's text is (`facts.rs`).
 - Jobs deleted with their batches still waiting at a provider stopped there first
   (`Engine::delete_jobs_and_batches`), and a text source's own text read again
   (`Engine::source_text`, `plain_text.rs`), for both shells.

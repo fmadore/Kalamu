@@ -23,4 +23,8 @@ another_computer: boolean,
 /**
  * A key is saved for it.
  */
-key: boolean, dialect: Dialect, };
+key: boolean, dialect: Dialect, 
+/**
+ * It may be asked what it holds with nobody asking for it ([`OwnServer::asked_in_passing`]).
+ */
+asked_in_passing: boolean, };

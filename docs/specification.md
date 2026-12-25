@@ -587,7 +587,8 @@ permissive, the non-free `LFM Open License v1.0` download notice applies only to
 - **Current models.** The latest models for each task, updated as better ones appear (see
   [Keeping models current](#keeping-models-current)). Very expensive models carry a note that
   they are most likely more than the task needs.
-- **Estimated cost before starting**, from file length and the provider's published prices; a
+- **Estimated cost before starting**, from file length (for a Word file, that of its text) and the
+  provider's published prices; a
   server of the researcher's own has a price only where the researcher gave its model one;
   otherwise its jobs read as nothing to pay when it is on this computer, as Kalamu's own
   engines do, and as not priced when it is on the network, which may charge.
@@ -985,7 +986,8 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   sent: the regions are read from the stored result. A region's box is given in fractions (0
   to 1) of the width and height of the piece as the review shows it, from its top-left
   corner: the piece as the engines read it, so a PDF page with its own rotation applied, one
-  half of a split spread as that half alone, an image turned upright by its EXIF orientation.
+  half of a split spread as that half alone, an image turned upright by its EXIF orientation or a
+  TIFF's mark of how its page lies.
   The fractions do not depend on the resolution a PDF page was drawn at, which only ALTO's
   pixels need, nor on the zoom; the reader's quarter turns are laid over them. Exports put a
   spread's halves back on the whole page
@@ -2201,7 +2203,9 @@ workflows and every dialog, under its name, usable at once without a restart.
   model's answers. Before a job starts, resumes or retries its failed pages, a model whose
   digest is no longer its trial's is said, with the offer to try it again first in Settings ›
   *Ollama and other servers* or to start anyway; the job is never refused for it. Above a job whose
-  pages failed, the same is said when it may be why. A trial says on screen why a model was not
+  pages failed, the same is said when it may be why. There, in Settings and for the diagnostics
+  file, only a server on this computer or its network is asked: one on the internet may start, and
+  be paid for, because it was asked. A trial says on screen why a model was not
   found to read pages or fill forms, and *Try again* that leaves a model out says so under the
   server's list.
 - **How a model runs, and how long a page takes.** After a model's trial, and once in each run
@@ -2544,7 +2548,8 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
   page states its resolution, which Tesseract's result records and ALTO measures by; previews are
   drawn in the interface with pdf.js.
 - **Image preparation**: multi-page TIFFs split, HEIC, WebP and BMP converted, oversized scans
-  resized, orientation fixed from EXIF data.
+  resized, orientation fixed from EXIF data or from a TIFF's mark of how its page lies, unless the
+  researcher turned the page.
 - **Audio and video with FFmpeg**: the audio track extracted from video, files converted to a
   format the provider accepts, and long recordings split at silences with a short overlap.
 - **Reading inputs** for analyses: Word, PDF, Markdown, CSV and plain text, and a photographed

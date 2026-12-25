@@ -147,6 +147,58 @@ pub fn server_on_this_computer(address: &str, elsewhere: bool) -> bool {
     !elsewhere && on_this_computer(address)
 }
 
+/// Whether an address leads no further than this computer or the network it is on: an address
+/// kept for such networks (`192.168.1.20`, `fd00::1`, or `100.64.0.7` as Tailscale gives one), a
+/// name without a dot (`lab-ollama`), or one that ends as the names of such networks do
+/// (`gpu.local`). Asking such a server something costs nothing. One on the internet may sleep
+/// until it is asked, and be paid for while it is awake (#606), so that every doubt is resolved
+/// towards the internet.
+pub fn on_this_network(address: &str) -> bool {
+    if on_this_computer(address) {
+        return true;
+    }
+    if address
+        .trim()
+        .chars()
+        .any(|c| c.is_whitespace() || c.is_control())
+    {
+        return false;
+    }
+    let host = host_of(address);
+    let name = host.strip_suffix('.').unwrap_or(&host);
+    if let Ok(v4) = name.parse::<Ipv4Addr>() {
+        return private_v4(v4);
+    }
+    if let Ok(v6) = name.parse::<Ipv6Addr>() {
+        return v6.is_unique_local()
+            || v6.is_unicast_link_local()
+            || v6.to_ipv4_mapped().is_some_and(private_v4);
+    }
+    // A number where an address was meant (`192.168.1.300`) is no name of a network's.
+    let named = name
+        .rsplit('.')
+        .next()
+        .is_some_and(|last| last.chars().any(|c| c.is_ascii_alphabetic()));
+    named && (!name.contains('.') || PRIVATE_ENDINGS.iter().any(|end| name.ends_with(end)))
+}
+
+/// What the names given on a private network end with, and no name on the internet does.
+const PRIVATE_ENDINGS: [&str; 6] = [
+    ".local",
+    ".lan",
+    ".home",
+    ".home.arpa",
+    ".internal",
+    ".intranet",
+];
+
+/// An address of a private network, a link of its own, or the range shared behind a provider's
+/// own network (`100.64.0.0/10`), which Tailscale gives out.
+fn private_v4(ip: Ipv4Addr) -> bool {
+    let [a, b, ..] = ip.octets();
+    ip.is_private() || ip.is_link_local() || (a == 100 && (64..128).contains(&b))
+}
+
 /// Whether two addresses lead to the same server: both taken by [`checked_address`], with the
 /// same scheme, port (the scheme's own where none is written) and path, and the same host, or
 /// hosts that are both this computer ([`on_this_computer`]), so that `http://127.0.0.1:11434`
@@ -406,6 +458,53 @@ mod tests {
             "http://",
         ] {
             assert!(!on_this_computer(network), "{network:?}");
+        }
+    }
+
+    #[test]
+    fn a_private_network_s_addresses_and_names_are_told_from_the_internet_s() {
+        for near in [
+            "http://localhost:11434",
+            "http://127.0.0.1:11434",
+            "http://192.168.1.20:11434",
+            "http://10.0.0.7",
+            "http://172.16.0.1:8080/v1",
+            "http://172.31.255.254",
+            "http://169.254.7.7",
+            "http://100.64.0.7:11434",
+            "http://100.127.255.254",
+            "http://[fd12:3456::1]:11434",
+            "http://[fe80::1]",
+            "http://[::ffff:192.168.1.20]:11434",
+            "http://lab-ollama:11434",
+            "http://LAB-OLLAMA",
+            "https://gpu.local/v1",
+            "https://GPU.Lan.:8443",
+            "http://nas.home.arpa",
+        ] {
+            assert!(on_this_network(near), "{near}");
+        }
+        for far in [
+            "https://api.runpod.ai/v2/abc/openai/v1",
+            "https://ollama.uni.example",
+            "http://172.15.0.1",
+            "http://172.32.0.1",
+            "http://100.63.0.1",
+            "http://100.128.0.1",
+            "http://8.8.8.8",
+            "http://192.168.1.300",
+            "http://192.168.1",
+            "http://3232235796",
+            "http://[2001:db8::1]",
+            "http://[::ffff:8.8.8.8]",
+            "http://local.example",
+            "http://notlocal.example/gpu.local",
+            "http://user@gpu.local@llm.example",
+            "http://lab ollama",
+            "http://",
+            "",
+        ] {
+            assert!(!on_this_network(far), "{far}");
         }
     }
 

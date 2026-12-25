@@ -2,25 +2,30 @@
 	// Above a job whose pages failed (#372): when a model it reads with, on a server of the
 	// researcher's own, is no longer the one tried (its digest changed since its trial), that
 	// may be why, and the trial is offered. Ollama's own failures are not diagnosed here.
+	import { ownOf } from '#lib/catalogText.js';
 	import { changedModels, namesOf, usedBy, type ChangedModel } from '#lib/changedModels.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { go } from '#lib/nav.svelte.js';
+	import { app } from '#lib/state.svelte.js';
 
 	let { setups, failed }: { setups: Setup[]; failed: number } = $props();
 
 	const s = messages().servers;
 	let changed = $state<ChangedModel[]>([]);
 
-	// Asked again when more pages fail, quietly: a server that does not answer says nothing.
+	// Asked again when more pages fail, quietly: a server that does not answer says nothing, and
+	// one that reading an old job would wake, and be paid for, is not asked.
 	$effect(() => {
 		const used = usedBy(setups);
+		const { catalog } = app;
 		if (failed === 0) {
 			changed = [];
 			return;
 		}
 		let current = true;
-		void changedModels(used).then((found) => {
+		const may = (server: { id: string }) => ownOf(catalog, server.id)?.asked_in_passing === true;
+		void changedModels(used, may).then((found) => {
 			if (current) changed = found;
 		});
 		return () => {

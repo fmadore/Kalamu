@@ -109,7 +109,8 @@ impl Engine {
     }
 
     /// The height over the width of `piece` as the review shows it: a PDF page with its own
-    /// rotation, an image turned upright, a split spread's half alone. None when the file
+    /// rotation, an image turned upright by its EXIF orientation or as its file's own turn says,
+    /// a split spread's half alone. None when the file
     /// cannot be read (moved or deleted: the review cannot show the scan either) or the piece
     /// is not a page.
     pub(crate) fn page_aspect(&self, source: &SourceFile, piece: &PieceRef) -> Option<f32> {
@@ -159,6 +160,7 @@ fn read_page_sizes(source: &SourceFile, number: u32) -> Vec<(u32, (f32, f32))> {
         };
         return ImageSource::open(Path::new(&page.path))
             .ok()
+            .map(|image| image.prepared_by(&source.prepared, &page.sha256))
             .and_then(|image| image.display_size(frame))
             .map(|(w, h)| vec![(number, (w as f32, h as f32))])
             .unwrap_or_default();
@@ -173,6 +175,7 @@ fn read_page_sizes(source: &SourceFile, number: u32) -> Vec<(u32, (f32, f32))> {
             })
             .unwrap_or_default(),
         InputKind::Image => ImageSource::open(path)
+            .map(|image| image.prepared_by(&source.prepared, &source.sha256))
             .map(|image| {
                 (1..=image.page_count())
                     .filter_map(|n| {

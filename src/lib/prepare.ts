@@ -134,27 +134,28 @@ export function firstCrop(): Box {
 	return { x: 0.05, y: 0.05, width: 0.9, height: 0.9 };
 }
 
-/** How many pages of a source are prepared, as the engine attached them. */
-export function preparedPages(source: SourceFile | null | undefined): number {
+/** A source's pages the researcher prepared, as the engine attached them: not those only turned
+ * upright because their file says they lie on a side, which are shown as photographed. */
+function byHand(source: SourceFile | null | undefined): PreparedPage[] {
 	return (source?.prepared ?? []).filter(
 		(p) =>
-			p.preparation.turns % 4 !== 0 ||
-			p.preparation.crop ||
-			p.preparation.fold !== null ||
-			!!p.preparation.keep_whole
-	).length;
+			!p.by_file &&
+			(p.preparation.turns % 4 !== 0 ||
+				p.preparation.crop ||
+				p.preparation.fold !== null ||
+				!!p.preparation.keep_whole)
+	);
 }
 
-/** The numbers of a source's pages that have a preparation of their own, found as the engine
- * finds them (`SourceFile::preparation`): by each page's file and frame. */
+/** How many pages of a source the researcher prepared. */
+export function preparedPages(source: SourceFile | null | undefined): number {
+	return byHand(source).length;
+}
+
+/** The numbers of a source's pages the researcher prepared, found as the engine finds them
+ * (`SourceFile::prepared_page`): by each page's file and frame. */
 export function preparedPageNumbers(source: SourceFile | null | undefined): Set<number> {
-	const kept = (source?.prepared ?? []).filter(
-		(p) =>
-			p.preparation.turns % 4 !== 0 ||
-			p.preparation.crop ||
-			p.preparation.fold !== null ||
-			!!p.preparation.keep_whole
-	);
+	const kept = byHand(source);
 	const numbers = new Set<number>();
 	if (!source || kept.length === 0) return numbers;
 	const pages = source.pages ?? [];

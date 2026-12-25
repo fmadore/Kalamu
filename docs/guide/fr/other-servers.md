@@ -427,15 +427,18 @@ inventée ou vide, avec la même assurance.
   **Vos serveurs**, refait son essai. Kalamu remarque aussi de lui-même quand le modèle qui
   porte un nom n’est plus celui qu’il a essayé (après un `ollama pull` qui a apporté une
   version plus récente, ou un autre modèle copié sous ce nom) : chaque fois que **Vos
-  serveurs** s’ouvre, il demande à chaque serveur ce qu’il contient, et indique sous un tel
+  serveurs** s’ouvre, il demande aux serveurs de cet ordinateur ou de son réseau ce qu’ils
+  contiennent, et indique sous un tel
   modèle *Modifié sur le serveur depuis son essai du* (le jour) *: le modèle sous ce nom n’est
   plus celui qui a été essayé. Choisissez « Essayer de nouveau » avant de l’utiliser.* Son
   résultat commence alors par *Le modèle sous ce nom avait changé sur le serveur depuis son
   dernier essai : cet essai porte sur le modèle qui s’y trouve maintenant.* Un serveur qui ne
   répond pas à ce moment-là n’affiche rien de nouveau. Avec Ollama, cela vaut pour chaque
   modèle ; un serveur qui ne dit pas quelle version d’un modèle il contient n’est jamais dit
-  modifié.
-  Un modèle modifié sur le serveur est aussi signalé avant qu’une tâche s’en serve (voir
+  modifié, et Kalamu ne lui demande rien.
+- **Un serveur sur internet n’est pas interrogé d’office**, car il peut ne démarrer que lorsqu’on
+  lui demande quelque chose, et coûter de l’argent tant qu’il tourne. **Essayer de nouveau** vérifie
+  ses modèles, et une tâche le signale avant de se servir d’un modèle modifié (voir
   [Un modèle modifié sur le serveur](#un-modele-modifie-sur-le-serveur) plus bas).
 - Un modèle dont **Essayer de nouveau** constate qu’il ne fait ni l’un ni l’autre est retiré de
   la liste, et Kalamu l’indique sous le serveur : *gemma3:12b a été retiré de la liste de ce
@@ -640,8 +643,8 @@ Au début de chaque tâche, et chaque fois qu’elle reprend ou que ses pages en
 réessayées, Kalamu demande au serveur quel modèle il contient sous ce nom (avec Ollama, sa
 version, sa liste de modèles et les réglages du modèle), pour l’inscrire avec chaque page (voir
 [Le modèle exact, page par page](#le-modele-exact-page-par-page)). Avant que la tâche ne
-démarre, l’interface demande au serveur ce qu’il contient, comme **Vos serveurs** le fait à
-l’ouverture. Avec Ollama, Kalamu demande aussi quels modèles il garde en mémoire après un essai
+démarre, l’interface demande à un serveur Ollama ce qu’il contient, pour savoir si un modèle a
+changé. Avec Ollama, Kalamu demande aussi quels modèles il garde en mémoire après un essai
 et une fois dans chaque traitement (voir
 [À quelle vitesse, et pourquoi](#a-quelle-vitesse-et-pourquoi)). Aucun de vos fichiers ne figure
 dans ces demandes.
@@ -718,10 +721,11 @@ modèle.
   et une tâche qui revient à l’ancien modèle reçoit ses propres réponses. Une page lue avant le
   10 décembre 2026 n’indique aucun modèle, et reste reprise du cache.
 - **Au-dessus d’une tâche dont des pages ont échoué**, quand le modèle a changé depuis son
-  essai, la page de la tâche dit que c’en est peut-être la raison (*… a changé sur le serveur
-  depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé, ce qui explique
-  peut-être l’échec de pages.*), avec **Ouvrir Ollama et autres serveurs**. Kalamu ne diagnostique
-  pas les pannes du serveur lui-même : son journal dit ce qui s’y est passé.
+  essai sur un serveur de cet ordinateur ou de son réseau, la page de la tâche dit que c’en est
+  peut-être la raison (*… a changé sur le serveur depuis son essai : le modèle sous ce nom n’est
+  plus celui qui a été essayé, ce qui explique peut-être l’échec de pages.*), avec **Ouvrir Ollama
+  et autres serveurs**. Kalamu ne diagnostique pas les pannes du serveur lui-même : son journal dit
+  ce qui s’y est passé.
 
 ## Le modèle exact, page par page {#le-modele-exact-page-par-page}
 

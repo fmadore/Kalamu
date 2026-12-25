@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, Cursor, Read, Seek};
 use std::path::Path;
 
@@ -10,7 +10,9 @@ use crate::{MediaError, Unprepared};
 
 mod tiff_pages;
 
-use tiff_pages::{tiff_page, tiff_sizes};
+#[cfg(any(test, feature = "test-support"))]
+pub use tiff_pages::{sample_tiff, scanned_tiff};
+use tiff_pages::{tiff_page, tiff_pages};
 
 /// Longest side sent to a provider; larger scans are scaled down (Claude refuses above 8000 px).
 const MAX_SIDE: u32 = 7_680;
@@ -25,14 +27,21 @@ pub(crate) struct Shape {
     mime: String,
     /// Width and height of each page, as stored (before EXIF orientation).
     sizes: Vec<(u32, u32)>,
+    /// The quarter turns clockwise that put each page of a TIFF upright, as its scanner marked
+    /// it. Only said here ([`crate::turns_by_file`]): a page is turned by its preparation, which
+    /// its job keeps. Empty for any other image.
+    lying: Vec<u8>,
     /// Whether EXIF orientation turns the image a quarter turn.
     quarter_turn: bool,
     /// Whether EXIF orientation changes the image at all (a turn, half a turn, a mirror):
     /// such a file is sent upright, decoded and turned, since not every reader honours it
     /// (Tesseract does not).
     oriented: bool,
-    /// The researcher's preparation of each page that has one (#53), by page of the file.
+    /// The preparation of each page that has one (#53), by page of the file.
     prepared: HashMap<u32, Preparation>,
+    /// Those of them that are the file's own turn, not the researcher's
+    /// ([`PreparedPage::by_file`]).
+    by_file: HashSet<u32>,
 }
 
 impl Shape {
@@ -50,8 +59,11 @@ impl Shape {
             _ => "application/octet-stream",
         }
         .to_string();
+        let mut lying = Vec::new();
         let (sizes, quarter_turn, oriented) = if mime == "image/tiff" {
-            (tiff_sizes(reader)?, false, false)
+            let pages = tiff_pages(reader)?;
+            lying = pages.turns;
+            (pages.sizes, false, false)
         } else if mime.starts_with("image/hei") {
             // No decoder for HEIC here; providers that accept it get the file as it is.
             (vec![(0, 0)], false, false)
@@ -68,21 +80,30 @@ impl Shape {
         Ok(Self {
             mime,
             sizes,
+            lying,
             quarter_turn,
             oriented,
             prepared: HashMap::new(),
+            by_file: HashSet::new(),
         })
     }
 
     /// The shape with the preparations among `prepared` that belong to this file, found by its
     /// content (`sha256`).
     pub(crate) fn prepared_by(mut self, prepared: &[PreparedPage], sha256: &str) -> Self {
-        self.prepared = prepared
-            .iter()
-            .filter(|p| p.sha256 == sha256 && !p.preparation.is_as_photographed())
-            .map(|p| (p.frame, p.preparation))
-            .collect();
+        let mine = || {
+            prepared
+                .iter()
+                .filter(|p| p.sha256 == sha256 && !p.preparation.is_as_photographed())
+        };
+        self.prepared = mine().map(|p| (p.frame, p.preparation)).collect();
+        self.by_file = mine().filter(|p| p.by_file).map(|p| p.frame).collect();
         self
+    }
+
+    /// See [`crate::turns_by_file`].
+    pub(crate) fn turns_by_file(self) -> Vec<u8> {
+        self.lying
     }
 
     /// See [`ImageSource::preparation`].
@@ -90,11 +111,18 @@ impl Shape {
         self.prepared.get(&number)
     }
 
+    /// The quarter turns of a page whose preparation is its file's own turn; none for any other.
+    fn turns_as_photographed(&self, number: u32) -> u8 {
+        self.preparation(number)
+            .filter(|_| self.by_file.contains(&number))
+            .map_or(0, |prep| prep.turns % 4)
+    }
+
     /// See [`ImageSource::splits`].
     pub(crate) fn splits(&self, number: u32, split_spreads: bool) -> bool {
         match self.preparation(number) {
-            Some(prep) => prep.fold.is_some(),
-            None => split_spreads && self.is_spread(number),
+            Some(prep) if !self.by_file.contains(&number) => prep.fold.is_some(),
+            _ => split_spreads && self.is_spread(number),
         }
     }
 
@@ -104,6 +132,17 @@ impl Shape {
 
     /// See [`ImageSource::display_size`].
     pub(crate) fn display_size(&self, number: u32) -> Option<(u32, u32)> {
+        let (w, h) = self.unturned_size(number)?;
+        Some(if self.turns_as_photographed(number) % 2 == 1 {
+            (h, w)
+        } else {
+            (w, h)
+        })
+    }
+
+    /// [`Self::display_size`] before the page is turned as its file says: what a preparation is
+    /// made on.
+    fn unturned_size(&self, number: u32) -> Option<(u32, u32)> {
         let &(w, h) = self.sizes.get(number.checked_sub(1)? as usize)?;
         if w == 0 {
             return None;
@@ -119,15 +158,11 @@ impl Shape {
 
     /// See [`ImageSource::read_sizes`].
     pub(crate) fn read_sizes(&self, number: u32) -> Option<Vec<(u32, u32)>> {
-        let size = self.display_size(number)?;
+        let size = self.unturned_size(number)?;
         let Some(prep) = self.preparation(number) else {
             return Some(vec![size]);
         };
-        let (w, h) = if prep.turns % 2 == 1 {
-            (size.1, size.0)
-        } else {
-            size
-        };
+        let (w, h) = prep.turned_size(size);
         let (w, h) = if prep.crop.is_some() {
             let [_, _, w, h] = crate::region::pixel_box((w, h), prep.kept());
             (w, h)
@@ -249,8 +284,8 @@ impl ImageSource {
         self.shape.preparation(number)
     }
 
-    /// Whether page `number` is read as two pages: as its preparation says, or, without one,
-    /// when the file's spreads are split and it is one.
+    /// Whether page `number` is read as two pages: as its preparation says, or, without one of
+    /// the researcher's, when the file's spreads are split and it is one.
     pub fn splits(&self, number: u32, split_spreads: bool) -> bool {
         self.shape.splits(number, split_spreads)
     }
@@ -259,7 +294,8 @@ impl ImageSource {
         self.shape.page_count()
     }
 
-    /// Width and height as displayed, in pixels; `None` when the format cannot be read here.
+    /// Width and height as photographed, in pixels, turned upright by the image's EXIF
+    /// orientation or as its file's own turn says; `None` when the format cannot be read here.
     pub fn display_size(&self, number: u32) -> Option<(u32, u32)> {
         self.shape.display_size(number)
     }
@@ -341,7 +377,7 @@ impl ImageSource {
         number: u32,
         half: Option<PageHalf>,
     ) -> Result<DynamicImage, MediaError> {
-        let img = self.photographed(number)?;
+        let img = self.unprepared(number)?;
         let prep = self.preparation(number);
         let img = match prep {
             Some(prep) => prepared(img, prep),
@@ -362,9 +398,17 @@ impl ImageSource {
         })
     }
 
-    /// Page `number` as photographed: decoded and turned upright by its EXIF orientation, with
-    /// no preparation; what the researcher prepares it from.
+    /// Page `number` as photographed: decoded and turned upright by its EXIF orientation, or as
+    /// its file's own turn says, with no preparation of the researcher's; what they prepare it
+    /// from.
     pub fn photographed(&self, number: u32) -> Result<DynamicImage, MediaError> {
+        let img = self.unprepared(number)?;
+        Ok(turned(img, self.shape.turns_as_photographed(number)))
+    }
+
+    /// Page `number` decoded and turned upright by its EXIF orientation, with no preparation:
+    /// what its preparation is applied to.
+    fn unprepared(&self, number: u32) -> Result<DynamicImage, MediaError> {
         if !self.is_decodable() {
             return Err(MediaError::NeedsConversion(Unprepared::ImageFormat(
                 self.shape.mime.trim_start_matches("image/").to_uppercase(),
@@ -412,17 +456,22 @@ fn upright(bytes: &[u8]) -> Result<DynamicImage, MediaError> {
 /// A page as photographed, turned and cropped as `prep` says (#53): turned first, then the
 /// part kept cut from the page so turned, at its own pixels. The fold is the caller's.
 pub(crate) fn prepared(img: DynamicImage, prep: &Preparation) -> DynamicImage {
-    let img = match prep.turns % 4 {
-        1 => img.rotate90(),
-        2 => img.rotate180(),
-        3 => img.rotate270(),
-        _ => img,
-    };
+    let img = turned(img, prep.turns);
     if prep.crop.is_none() {
         return img;
     }
     let [x, y, w, h] = crate::region::pixel_box(img.dimensions(), prep.kept());
     img.crop_imm(x, y, w, h)
+}
+
+/// The image turned by `turns` quarter turns clockwise.
+fn turned(img: DynamicImage, turns: u8) -> DynamicImage {
+    match turns % 4 {
+        1 => img.rotate90(),
+        2 => img.rotate180(),
+        3 => img.rotate270(),
+        _ => img,
+    }
 }
 
 /// The column a page `width` pixels wide is split at, for a fold `fold` of its width, keeping

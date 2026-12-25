@@ -72,6 +72,10 @@ image de Nouveau traitement a un bouton **Tourner ou recadrer…** sur sa ligne.
 **Garder** enregistre vos changements. Les flèches déplacent le cadre, et <kbd>Maj</kbd> avec les flèches
 en change la taille.
 
+Certains fichiers indiquent le sens de leur page : une photo prise avec un téléphone tenu de côté, ou un
+TIFF que le scanner a marqué comme couché sur le côté. Kalamu les redresse de lui-même. Si le fichier se
+trompe, tournez la page vous-même, et votre choix est gardé.
+
 Kalamu garde la préparation avec la photo, pas avec le traitement : une photo ajoutée de nouveau plus tard
 est lue de la même façon. Si vous changez la préparation d’une page, seule cette page est relue et
 facturée de nouveau. Les fichiers ALTO et PAGE XML placent le texte sur la photo telle que vous l’avez

@@ -8,6 +8,7 @@
 	import type { RestEstimate } from '#lib/bindings/RestEstimate.js';
 	import { modelNameOf } from '#lib/catalogText.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
+	import { nothingToPay } from '#lib/newJobEstimate.svelte.js';
 	import { SampleNext } from '#lib/sampleNext.svelte.js';
 	import { app } from '#lib/state.svelte.js';
 
@@ -63,11 +64,14 @@
 					</button>
 					{#if rest}
 						{const usd = $derived(priceOf(rest))}
+						{const free = $derived(nothingToPay(rest.estimate))}
 						<span class="price">
-							{t.left(leftOf(rest))}, {usd !== null
-								? t.about(formatUsd(usd))
-								: m.newJob.estimateUnknown}.
-							{#if rest.cached_pages > 0}{t.free(rest.cached_pages)}{/if}
+							{t.left(leftOf(rest))}, {free
+								? m.newJob.estimateHere
+								: usd !== null
+									? t.about(formatUsd(usd))
+									: m.newJob.estimateUnknown}.
+							{#if rest.cached_pages > 0 && !free}{t.free(rest.cached_pages)}{/if}
 						</span>
 					{/if}
 				</li>

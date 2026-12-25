@@ -12,6 +12,7 @@ import type { ReviewedSource } from './bindings/ReviewedSource.js';
 import type { SelectionComparison } from './bindings/SelectionComparison.js';
 import { modelNameOf } from './catalogText.js';
 import { formatUsd, listNames, type Messages } from './i18n/index.js';
+import { nothingToPay } from './newJobEstimate.svelte.js';
 
 /** Whether a job can be compared with another model: it is not running and has read something.
  * The job's page offers it then (a sample's in its banner), and so does the job's menu. */
@@ -102,8 +103,7 @@ export function costNotes(
 			: estimate.estimate.total_usd;
 	const earlier = [...new Set(job.setups.map((s) => modelNameOf(catalog, s.provider, s.model)))];
 	// Nothing to pay on this computer, as the engine decides it and New job says it (#412).
-	const here =
-		estimate.estimate.rows.length > 0 && estimate.estimate.rows.every((r) => r.nothing_to_pay);
+	const here = nothingToPay(estimate.estimate);
 	const notes = [
 		here ? t.costHere(model) : usd !== null ? t.cost(formatUsd(usd), model) : t.costUnknown(model),
 		t.free(listNames(earlier))

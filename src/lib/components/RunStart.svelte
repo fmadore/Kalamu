@@ -14,6 +14,7 @@
 	import { isKept } from '#lib/keptHere.js';
 	import { formatUsd, messages, shownName } from '#lib/i18n/index.js';
 	import { go } from '#lib/nav.svelte.js';
+	import { nothingToPay } from '#lib/newJobEstimate.svelte.js';
 	import { app, refreshJobs, type FromProject } from '#lib/state.svelte.js';
 	import { mayStart, pickDocuments } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
@@ -35,7 +36,8 @@
 	const w = m.workflows;
 	let files = $state<InspectedFile[]>([]);
 	let name = $state('');
-	let costs = $state<(number | null | undefined)[]>([]);
+	/** Per step that reads the files: its price, or that there is nothing to pay. */
+	let costs = $state<(number | 'free' | null | undefined)[]>([]);
 	/** Starting the run, busy while it starts; adding files says its failure here too, without
 	 * holding Start back. */
 	const action = new Action();
@@ -122,6 +124,7 @@
 						setups: p.setups.map((s) => ({ ...s })),
 						sample_pages: p.settings.sample_pages
 					});
+					if (nothingToPay(estimate)) return 'free';
 					return p.settings.pace === 'economy' ? estimate.total_economy_usd : estimate.total_usd;
 				} catch {
 					return null;
@@ -137,6 +140,7 @@
 		const input = workflow.steps[i].input;
 		if (input.kind === 'step') return w.costLater(input.step + 1);
 		const c = costs[i];
+		if (c === 'free') return w.costHere;
 		return c === null || c === undefined ? w.costUnknown : w.costKnown(formatUsd(c));
 	}
 

@@ -36,6 +36,13 @@ import type { TrialServer } from '../bindings/TrialServer.js';
 import { loadOf } from './mockLoads.js';
 import { modelsInUse, serverJobCommand, withdraw } from './mockServerJobs.js';
 
+declare global {
+	interface Window {
+		/** The hosts asked what they hold with nobody having asked for it, for the browser tests. */
+		__kalamuServersAsked?: string[];
+	}
+}
+
 /** Refuses with the shell's error `id` and the values its sentence names. */
 const refuse = (id: string, params?: Record<string, string>): never => {
 	throw params ? { id, params } : { id };
@@ -105,6 +112,9 @@ function checked(address: string): string {
 const hostOf = (address: string) => new URL(address).hostname.replace(/^\[|\]$/g, '');
 const thisComputer = (host: string) =>
 	host === 'localhost' || host.startsWith('127.') || host === '::1';
+/** As `kalamu_core::address::on_this_network`, for the addresses the samples use. */
+const thisNetwork = (host: string) =>
+	thisComputer(host) || /^(10|192\.168)\./.test(host) || /^[^.]+$|\.(lan|local)$/.test(host);
 
 function found(
 	address: string,
@@ -423,6 +433,7 @@ export function serverCommand(cmd: string, a: Record<string, unknown>): unknown 
 			if (a.asksKey && !key?.trim()) refuse('server.key_empty');
 			const answer = () => found(address, key, id, a.anotherComputer === true);
 			const host = new URL(address).host;
+			if (!a.search) window.__kalamuServersAsked = [...(window.__kalamuServersAsked ?? []), host];
 			if (host.includes('asleep') && Date.now() > (awake.get(host) ?? 0))
 				return start((a.search as string | null) ?? null, host, answer);
 			return answer();
@@ -479,7 +490,8 @@ export function withServers(catalog: Catalog): Catalog {
 				this_computer: thisComputer(host) && !s.another_computer,
 				another_computer: thisComputer(host) && s.another_computer,
 				key: s.key,
-				dialect: s.dialect
+				dialect: s.dialect,
+				asked_in_passing: s.models.some((m) => m.digest) && thisNetwork(host)
 			}
 		};
 	});

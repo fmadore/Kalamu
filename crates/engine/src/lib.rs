@@ -25,6 +25,7 @@ mod disk;
 mod document;
 mod error;
 mod estimate;
+mod facts;
 mod failure;
 mod gate;
 mod glossary;
@@ -233,6 +234,8 @@ pub struct Engine {
     pub(crate) me: Weak<Engine>,
     /// What the review keeps between two of its requests ([`regions::Review`]).
     pub(crate) review: regions::Review,
+    /// What the researcher's files say of themselves, once read ([`facts::Facts`]).
+    pub(crate) facts: facts::Facts,
     /// The single calls waited on for the researcher, by kind and id, to stop waiting for
     /// ([`asked::WaitingCalls`]).
     pub(crate) waiting: asked::WaitingCalls,
@@ -269,6 +272,7 @@ impl Engine {
             later: Arc::default(),
             me: me.clone(),
             review: regions::Review::default(),
+            facts: facts::Facts::default(),
             waiting: asked::WaitingCalls::default(),
             gates: Mutex::default(),
             spending: spending::Spending::default(),
@@ -453,7 +457,9 @@ impl Engine {
         sources: &[SourceFile],
         stop: &kalamu_core::StopSignal,
     ) -> Result<kalamu_media::PhotoReport, EngineError> {
-        Ok(kalamu_media::check_photos(sources, stop)?)
+        let photographed: Vec<SourceFile> =
+            sources.iter().map(|s| self.as_photographed(s)).collect();
+        Ok(kalamu_media::check_photos(&photographed, stop)?)
     }
 
     /// Image files already inspected, made one document of pages named `name`: in the natural

@@ -2,7 +2,7 @@
 import type { Preparation } from "./Preparation";
 
 /**
- * A page read after the researcher's preparation (#53).
+ * A page read after the researcher's preparation (#53), or turned upright as its file says.
  */
 export type ProvenancePrepared = { 
 /**
@@ -17,4 +17,8 @@ file_name: string, sha256: string, frame: number,
  * Quarter turns clockwise, then the part kept and the fold, in ten-thousandths: see
  * `kalamu_core::prepared` for the order and the coordinates.
  */
-preparation: Preparation, };
+preparation: Preparation, 
+/**
+ * The file's own turn, not the researcher's doing ([`crate::PreparedPage::by_file`]).
+ */
+by_file?: boolean, };

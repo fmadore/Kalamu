@@ -95,6 +95,7 @@ export const dictionary = {
 		noKey: (provider: string) => `Add a key for ${provider} in Settings first.`,
 		economy: 'Cheaper mode: half price, answered within a day',
 		cost: (usd: string) => `About ${usd}.`,
+		costHere: 'Nothing to pay, on this computer.',
 		costUnknown: 'The cost could not be estimated.',
 		start: 'Send',
 		jobName: (field: string) => `Dictionary: merges in ${field}`,

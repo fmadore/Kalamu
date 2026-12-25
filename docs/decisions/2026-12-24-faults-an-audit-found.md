@@ -69,6 +69,15 @@ are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
   end of the file, whose own word on its length can fall a little short.
 - **A Word file is held to its model's limit by what it says its text unpacks to**, and read only when
   that may be too long: it is compressed, so its size says nothing.
+- **A Word file is estimated by its text**, read once while Kalamu is open, since its size also counts
+  its pictures. The same measure tells an answer that rightly found nothing in a short text from one
+  that failed: by its size, a short Word file passed for a long one, and failed in economy mode after
+  it was paid for.
+- **A TIFF's page is turned upright when its scanner marked how it lies**, as a photograph is by its
+  EXIF data. The turn is the page's preparation until the researcher gives it one
+  (`PreparedPage::by_file`), so a job made before goes on reading the page as it is stored, with its
+  text placed there. A new job reads such a page again. A mark that also mirrors the page is ignored,
+  as all of them were.
 
 ### Quotations, references and records
 
@@ -115,6 +124,12 @@ are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
   ([#581](https://github.com/fmadore/Kalamu/issues/581)).
 - **Keeping a project on this computer stops what is sending its files**: recorded with
   [the lock](2026-11-28-a-project-kept-on-this-computer.md).
+- **A server on the internet is asked nothing until work needs it.** Settings › *Ollama and other
+  servers*, a job's page with failed pages and the diagnostics file each asked the saved servers what
+  they hold, and one that starts when it is asked, as a rented graphics card can, was started and paid
+  for by a screen being opened. Now only a server on this computer or its network is asked
+  (`kalamu_core::address::on_this_network`, which takes any doubt for the internet), and only where the
+  answer can tell that a model changed. Before a job Kalamu still asks, since the job needs the server.
 - **A log line is never handed a document's words or title.** A test reads every log line in the
   code. The diagnostics file cuts them out of the lines earlier versions wrote.
 - **What is deleted leaves the search with it.** A job deleted with `kalamu-cli` leaves the index at
@@ -182,6 +197,9 @@ are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
 
 ### Spending
 
+- **Nothing to pay is said in words wherever work is priced** (`nothingToPay`): proposed merges, a
+  workflow's steps, the rest of a sample and the page before said *about $0.000* for a model on this
+  computer.
 - **A job in economy mode keeps to its ceiling**: recorded with
   [the rest of spending](2026-11-28-spending.md).
 - **A batch is sent again only where none can exist**: after a refusal for the rate, a connection

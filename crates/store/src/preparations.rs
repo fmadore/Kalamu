@@ -42,6 +42,7 @@ pub(crate) fn of_pages(
             sha256: sha256.clone(),
             frame: *frame,
             preparation,
+            by_file: false,
         };
         if !out.contains(&page) {
             out.push(page);
