@@ -25,8 +25,9 @@ use crate::{Search, SearchError};
 /// Raised whenever what a passage holds, or how it is folded, changes: every passage is then
 /// made again at the next search. 3: every mark that is not a letter, a digit or a space set
 /// between spaces, for words of two letters. 4: the names a researcher listed by hand marked
-/// in their answer, so that a match in one is said to be theirs. 5: its words counted.
-const VERSION: u32 = 5;
+/// in their answer, so that a match in one is said to be theirs. 5: its words counted. 6: the
+/// tags of a table no words.
+const VERSION: u32 = 6;
 
 /// How many passages are indexed together, between which a newer search can stop this one and
 /// the review can use the store.

@@ -259,6 +259,7 @@ export const review: Messages['review'] = {
 	editEntries: 'Corriger les entrées',
 	search: 'Rechercher',
 	searchShortcut: 'F',
+	table: 'Tableau',
 	copyText: 'Copier le texte',
 	copyTextHint: 'Copier le texte : le texte affiché, en texte brut, avec vos corrections',
 	copyMenu: 'Autres façons de copier le texte',

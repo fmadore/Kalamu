@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>rapport.pdf</title>
+        <respStmt>
+          <resp>Read by</resp>
+          <name type="model">gemini gemini-3.8-flash</name>
+        </respStmt>
+      </titleStmt>
+      <publicationStmt>
+        <p>Unpublished file written by Kalamu 0.1.0.</p>
+      </publicationStmt>
+      <sourceDesc>
+        <bibl type="file"><title>rapport.pdf</title></bibl>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <editorialDecl>
+        <p>Encoded by rule from the text above; no element was added by a model. Paragraphs are the text's blank lines and line beginnings its line breaks. A paragraph that runs over a page is two. [illegible] and [inaudible] are gap, [word?] is unclear, and emphasis marks are hi. A table is the one the model wrote in HTML.</p>
+      </editorialDecl>
+      <appInfo>
+        <application ident="Kalamu" version="0.1.0">
+          <label>Kalamu</label>
+        </application>
+      </appInfo>
+    </encodingDesc>
+    <revisionDesc>
+      <change>Reviewed by the researcher.</change>
+      <change>Pages corrected by the researcher: 2.</change>
+      <change when="1970-01-01T00:00:00Z">File written from the text above.</change>
+    </revisionDesc>
+  </teiHeader>
+  <facsimile>
+    <surface xml:id="page_1" n="1">
+      <graphic url="rapport.pdf#page=1"/>
+    </surface>
+    <surface xml:id="page_2" n="2">
+      <graphic url="rapport.pdf#page=2"/>
+    </surface>
+  </facsimile>
+  <text>
+    <body>
+      <pb n="1" facs="#page_1"/>
+      <p><hi rend="bold">Rapport</hi> annuel :</p>
+      <table rows="4" cols="4">
+        <head>Écoles ouvertes</head>
+        <row>
+          <cell role="label" rows="2">Cercle</cell>
+          <cell role="label" cols="2">Écoles &amp; médersas</cell>
+          <cell role="label" rows="2">Observations</cell>
+        </row>
+        <row>
+          <cell role="label">1956</cell>
+          <cell role="label">1957</cell>
+        </row>
+        <row>
+          <cell>Kayes</cell>
+          <cell>12</cell>
+          <cell>14</cell>
+          <cell>dont deux
+<lb/>à <hi rend="italic">Yélimané</hi></cell>
+        </row>
+        <row>
+          <cell>Ségou</cell>
+          <cell>9</cell>
+          <cell><gap reason="illegible"/></cell>
+        </row>
+      </table>
+      <p>Bamako, 12 juin 1958.</p>
+      <pb n="2" facs="#page_2"/>
+      <table rows="1" cols="2">
+        <row>
+          <cell>Mil</cell>
+          <cell>45</cell>
+        </row>
+      </table>
+      <table rows="1" cols="2">
+        <row>
+          <cell>Riz</cell>
+          <cell>60</cell>
+        </row>
+      </table>
+    </body>
+  </text>
+</TEI>

@@ -251,6 +251,8 @@ export const review = {
 	editEntries: 'Correct the entries',
 	search: 'Search',
 	searchShortcut: 'F',
+	/** The name of a table too wide for its pane, for a screen reader: a stop to scroll it. */
+	table: 'Table',
 	copyText: 'Copy text',
 	copyTextHint: 'Copy text: the text shown, as plain text, with your corrections',
 	copyMenu: 'More ways to copy the text',

@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::words::{Spelling, Word, key, words};
+use crate::words::{Spelling, Word, key, line, shown, words};
 
 /// How faithful a quotation is, the best first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
@@ -40,7 +40,7 @@ pub(crate) struct Lettered {
 
 impl Lettered {
     pub fn new(text: &str) -> Self {
-        let text: Vec<char> = text.chars().collect();
+        let text = shown(text);
         let words = words(&text, true);
         let keys = words
             .iter()
@@ -58,12 +58,7 @@ impl Lettered {
         if from >= to {
             return String::new();
         }
-        self.text[self.words[from].start..self.words[to - 1].end]
-            .iter()
-            .collect::<String>()
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
+        line(&self.text[self.words[from].start..self.words[to - 1].end])
     }
 }
 

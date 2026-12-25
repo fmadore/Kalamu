@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apparatus } from './apparatus.js';
+import type { DiffSpan } from './bindings/DiffSpan.js';
 import { withReading } from './withReading.js';
 
 /** The entry for the words of `base` from `start`, `lemma` long, as the apparatus keys it. */
@@ -95,5 +96,58 @@ describe('a reading taken into the text', () => {
 
 	it('appends past the end of the text, as slicing does', () => {
 		expect(withReading('abc', { start: 5, end: 7, lemma: '' }, 'z')).toBe('abcz');
+	});
+
+	it('keeps the words added apart from those around them', () => {
+		const taken = (base: string, spans: DiffSpan[]) => {
+			const [entry] = apparatus(base, [{ siglum: 'b', spans }]);
+			return withReading(base, entry, entry.readings[0].text);
+		};
+		const same = (text: string): DiffSpan => ({ kind: 'same', text });
+		const added = (text: string): DiffSpan => ({ kind: 'added', text });
+		expect(taken('one three', [same('one '), added('two '), same('three')])).toBe('one two three');
+		expect(taken('one three', [same('one'), added(' two'), same(' three')])).toBe('one two three');
+		expect(taken('one', [same('one'), added(' two')])).toBe('one two');
+		// A line one model left out comes with its line break.
+		expect(taken('a\nc', [same('a\n'), added('b\n'), same('c')])).toBe('a\nb\nc');
+		expect(taken('a\n\nc', [same('a'), added('\n\nb'), same('\n\nc')])).toBe('a\n\nb\n\nc');
+		// The researcher's own words, typed where the text has none.
+		expect(withReading('one three', { start: 4, end: 4, lemma: '' }, 'two')).toBe('one two three');
+	});
+});
+
+describe('a reading taken into a table written in HTML', () => {
+	const row = '<table><tr><td>12</td><td>14</td><td>16</td></tr></table>';
+
+	it('replaces a cell’s words and adds a cell or a row as another way of writing it does', () => {
+		expect(withReading(row, at(row, '14'), '15')).toBe(row.replace('14', '15'));
+		const more = '<tr><td>Kayes</td></tr>';
+		const end = row.indexOf('</table>');
+		expect(withReading(row, { start: end, end, lemma: '' }, more)).toBe(
+			row.replace('</table>', `${more}</table>`)
+		);
+		const cell = at(row, '<td>14</td>');
+		expect(withReading(row, cell, '')).toBe(row.replace('<td>14</td>', ''));
+	});
+
+	it('keeps its cells when the reading does not say how the table is made', () => {
+		// The witness has no cell of its own there: its figure still goes where 14 stands.
+		expect(withReading(row, at(row, '</td><td>14'), '15')).toBe(row.replace('14', '15'));
+		const two = at(row, '14</td><td>16');
+		expect(withReading(row, two, '15 | 17')).toBe(row.replace('14', '15').replace('16', '17'));
+		expect(withReading(row, two, '| 15 | 17 | 18 |')).toBe(
+			row.replace('14', '15').replace('16', '17 18')
+		);
+		expect(withReading(row, two, '15')).toBe(row.replace('14', '15').replace('16', ''));
+	});
+
+	it('puts words into the empty cells where the table had none, and joins no two figures', () => {
+		const empty = '<table><tr><td>12</td><td></td><td>16</td></tr></table>';
+		const cells = at(empty, '</td><td></td><td>');
+		expect(withReading(empty, cells, '| 14 |')).toBe(row);
+		expect(withReading(row, at(row, '</td><td>14</td><td>'), '')).toBe(
+			'<table><tr><td>12 16</td></tr></table>'
+		);
+		expect(withReading(row, at(row, '</td><td>'), '13')).toBe(row.replace('12', '12 13'));
 	});
 });

@@ -1,0 +1,482 @@
+[
+  {
+    "tables": [
+      {
+        "caption": "Écoles ouvertes",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": true,
+              "rows": 2,
+              "words": "Cercle"
+            },
+            {
+              "columns": 2,
+              "heading": true,
+              "rows": 1,
+              "words": "Écoles"
+            }
+          ],
+          [
+            {
+              "columns": 1,
+              "heading": true,
+              "rows": 1,
+              "words": "1956"
+            },
+            {
+              "columns": 1,
+              "heading": true,
+              "rows": 1,
+              "words": "1957"
+            }
+          ],
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "Kayes"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "12"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "14"
+            }
+          ]
+        ],
+        "width": 3
+      }
+    ],
+    "text": "<table><caption>Écoles ouvertes</caption><tr><th rowspan=\"2\">Cercle</th><th colspan=\"2\">Écoles</th></tr><tr><th>1956</th><th>1957</th></tr><tr><td>Kayes</td><td>12</td><td>14</td></tr></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "Kayes"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "12\n500"
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "Rapport :\n\n<table>\n<tr>\n<td> Kayes </td>\n<td>12\n500</td>\n</tr>\n</table>\n\nBamako"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "A"
+            }
+          ]
+        ],
+        "width": 1
+      },
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "B"
+            }
+          ]
+        ],
+        "width": 1
+      }
+    ],
+    "text": "<table><tr><td>A</td></tr></table><table><tr><td>B</td></tr></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": true,
+              "rows": 1,
+              "words": "Cercle"
+            },
+            {
+              "columns": 1,
+              "heading": true,
+              "rows": 1,
+              "words": "1956"
+            }
+          ],
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "Kayes"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "12"
+            }
+          ],
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "Ségou"
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "<TABLE border=1><thead><tr><th>Cercle<th>1956<tbody><tr><td>Kayes<td>12\n<tr><td>Ségou</TABLE>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": true,
+              "rows": 1,
+              "words": "Cercle"
+            }
+          ],
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "Kayes"
+            }
+          ]
+        ],
+        "width": 1
+      }
+    ],
+    "text": "<table><thead><tr><td>Cercle</td></tr></thead><td>Kayes</td></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "Dupont\n& fils"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "Kayes\nSégou\nMopti"
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "<table><tr><td> Dupont \n &amp;  <b>fils</b> </td><td>Kayes<br/>Ségou<p>Mopti</p></td></tr></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": ""
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "12 500 F"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "a <br> é&unknown; b"
+            }
+          ]
+        ],
+        "width": 3
+      }
+    ],
+    "text": "<table><tr><td>&nbsp;</td><td>12 500 F</td><td>a &lt;br&gt; &#233;&unknown; b</td></tr></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "XIX<sup>e</sup> **siècle**"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": ""
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "<table><tr><td>XIX<sup>e</sup> **siècle**</td><td></td></tr></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "Kayes"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "12"
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "<table><tr><td>Kayes</td><td>12</td></tr><tr><td>Ségou</td><td>1"
+  },
+  {
+    "tables": [],
+    "text": "<table><tr><td>Kayes</td><td>1"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 2,
+              "words": "A"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "1"
+            }
+          ],
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "2"
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "<table><tr><td rowspan=0>A</td><td>1</td></tr><tr><td>2</td></tr></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "A"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "1"
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "<table><tr><td rowspan='9' colspan=\"0\">A</td><td>1</td></tr></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "A"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "1"
+            }
+          ],
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "B"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "2"
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "<table><tr><td rowspan=2>A</td><td rowspan=2>1</td></tr><tr></tr><tr><td>B</td><td>2</td></tr></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "A"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 2,
+              "words": "1"
+            }
+          ],
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "B"
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "<table><tr><td>A</td><td rowspan=2>1</td></tr><tr><td colspan=2>B</td></tr></table>"
+  },
+  {
+    "tables": [],
+    "text": "<table><tr><td><table><tr><td>12</td></tr></table></td></tr></table>"
+  },
+  {
+    "tables": [
+      {
+        "caption": "",
+        "rows": [
+          [
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "Kayes"
+            },
+            {
+              "columns": 1,
+              "heading": false,
+              "rows": 1,
+              "words": "12"
+            }
+          ]
+        ],
+        "width": 2
+      }
+    ],
+    "text": "<table>Cercle</table>\n<table><tr><td>Kayes</td><td>12</td></tr></table>"
+  },
+  {
+    "tables": [],
+    "text": "<table><tr><td>Kayes</td></tr>Ségou</table>"
+  },
+  {
+    "tables": [],
+    "text": "<table></table>"
+  },
+  {
+    "tables": [],
+    "text": "a < b, <td>12</td>, <table 12"
+  },
+  {
+    "tables": [],
+    "text": "| Cercle | 1956 |\n|---|---|\n| Kayes | 12 |"
+  },
+  {
+    "tables": [],
+    "text": "<table><tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr></table>"
+  }
+]

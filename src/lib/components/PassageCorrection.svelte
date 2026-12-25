@@ -12,6 +12,7 @@
 	import { selectionBox, selectionInText, type Chosen } from '#lib/passage.js';
 	import type { Review } from '#lib/review.svelte.js';
 	import { shortcutsHeld } from '#lib/state.svelte.js';
+	import { inLines, inTableAt } from '#lib/tableTags.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -140,8 +141,9 @@
 
 {#if menu}
 	{const open = $derived(menu)}
+	{const { start, end } = $derived(open.chosen)}
 	<PassageMenu
-		text={base.slice(open.chosen.start, open.chosen.end)}
+		text={inLines(base.slice(start, end), inTableAt(base, start))}
 		x={open.x}
 		y={open.y}
 		oncorrect={() => correct(open.chosen)}

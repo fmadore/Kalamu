@@ -22,6 +22,7 @@ pub mod direction;
 pub mod disk;
 pub mod draft;
 pub mod embedding;
+pub mod entities;
 pub mod event;
 pub mod export;
 pub mod file_names;
@@ -73,6 +74,8 @@ pub mod spending;
 pub mod stop;
 pub mod store;
 pub mod structured;
+pub mod table_tags;
+pub mod tables_apart;
 pub mod task;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;

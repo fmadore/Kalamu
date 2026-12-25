@@ -355,7 +355,11 @@ const parts: FeaturePart[] = [
 		heading: 'Emporter vos résultats',
 		lede: 'Chaque fichier contient le texte tel que vous l’avez corrigé.',
 		features: [
-			['Pour lire', 'Word, Markdown, texte brut.', guide('export', 'formats')],
+			[
+				'Pour lire',
+				'Word, où le tableau d’une page reste un tableau. Markdown, texte brut.',
+				guide('export', 'formats')
+			],
 			['Pour compter et trier', 'Excel, CSV, JSON.', guide('export', 'les-tableaux')],
 			[
 				'Pour sous-titrer',

@@ -1,15 +1,18 @@
-use docx_rs::{BreakType, Docx, Run};
+use docx_rs::{BreakType, Docx, Paragraph, Run};
 use kalamu_core::direction::right_to_left;
 use kalamu_core::{ExportDocument, ExportError, ExportFormat, Exporter, Task};
 
 use crate::emphasis::{Emphasis, emphasised};
+use crate::html_table::{Stretch, stretches};
 use crate::word::{add, pack, paragraph, runs, said};
+
+mod table;
 
 /// A Word document: title, a line naming the model, then each page under a small heading.
 /// Line breaks inside paragraphs are kept, since diplomatic transcriptions rely on them. Words a
 /// model wrote between Markdown's emphasis marks are set in italics or bold, their marks left
-/// out, as the review shows them. A paragraph written right to left is marked so
-/// ([`crate::word`]).
+/// out, as the review shows them; a table a model wrote in HTML is a table. A paragraph written
+/// right to left is marked so ([`crate::word`]).
 pub struct DocxExporter;
 
 impl Exporter for DocxExporter {
@@ -68,31 +71,48 @@ impl Exporter for DocxExporter {
             if let Some(marker) = crate::marker(doc, i) {
                 docx = docx.add_paragraph(said(&marker, heading));
             }
-            for block in crate::part_text(doc, i).split("\n\n") {
-                let turned = right_to_left(block);
-                let mut paragraph = paragraph(turned);
-                for (n, line) in block.lines().enumerate() {
-                    if n > 0 {
-                        paragraph =
-                            paragraph.add_run(Run::new().add_break(BreakType::TextWrapping));
+            let text = crate::part_text(doc, i);
+            let stretches = stretches(&text);
+            for stretch in &stretches {
+                let words = match stretch {
+                    Stretch::Table(read) => {
+                        docx = table::add(docx, read);
+                        continue;
                     }
-                    let pieces: Vec<(&str, Emphasis)> = emphasised(line)
-                        .into_iter()
-                        .filter(|s| s.kind != Emphasis::Mark)
-                        .map(|s| (s.text, s.kind))
-                        .collect();
-                    paragraph = add(
-                        paragraph,
-                        runs(&pieces, turned, |run, kind| match kind {
-                            Emphasis::Italic => run.italic(),
-                            Emphasis::Bold => run.bold(),
-                            Emphasis::Plain | Emphasis::Mark => run,
-                        }),
-                    );
+                    // The line breaks beside a table only set it apart.
+                    Stretch::Words(words) if stretches.len() > 1 => words.trim(),
+                    Stretch::Words(words) => words,
+                };
+                if words.is_empty() && stretches.len() > 1 {
+                    continue;
                 }
-                docx = docx.add_paragraph(paragraph);
+                for block in words.split("\n\n") {
+                    docx = docx.add_paragraph(set(block, right_to_left(block), |run| run));
+                }
             }
         }
         pack(docx)
     }
+}
+
+/// `block` as a paragraph, its lines and its emphasis kept, each run set by `how` first.
+fn set(block: &str, turned: bool, how: impl Fn(Run) -> Run) -> Paragraph {
+    let mut paragraph = paragraph(turned);
+    for (n, line) in block.lines().enumerate() {
+        if n > 0 {
+            paragraph = paragraph.add_run(Run::new().add_break(BreakType::TextWrapping));
+        }
+        let pieces: Vec<(&str, Emphasis)> = emphasised(line)
+            .into_iter()
+            .filter(|s| s.kind != Emphasis::Mark)
+            .map(|s| (s.text, s.kind))
+            .collect();
+        let emphasis = |run: Run, kind| match kind {
+            Emphasis::Italic => how(run).italic(),
+            Emphasis::Bold => how(run).bold(),
+            Emphasis::Plain | Emphasis::Mark => how(run),
+        };
+        paragraph = add(paragraph, runs(&pieces, turned, emphasis));
+    }
+    paragraph
 }

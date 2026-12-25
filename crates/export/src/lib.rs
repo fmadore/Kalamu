@@ -13,6 +13,7 @@ mod decisions;
 mod docx;
 mod emphasis;
 mod geometry;
+mod html_table;
 mod json;
 mod layout;
 mod markdown;

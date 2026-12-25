@@ -54,6 +54,7 @@ mod latest;
 mod limit;
 mod listening;
 mod long_pieces;
+mod lost_tables;
 mod made;
 mod memory;
 mod missing_model;

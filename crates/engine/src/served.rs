@@ -1,6 +1,6 @@
 //! What the cache serves a piece: the answer stored for its set-up, unless that answer is
-//! another model's or was cut off short. Two rules, one walk over the keys a piece's answers
-//! may be kept under, all made from the set-up's key (its root):
+//! another model's, was cut off short or lost its tables. Three rules, one walk over the keys a
+//! piece's answers may be kept under, all made from the set-up's key (its root):
 //!
 //! - **Another model under the same name** (#372, [`kalamu_core::identity`]): an answer whose
 //!   record names a digest other than the one the model's provider gave at the job's start is
@@ -10,6 +10,9 @@
 //! - **An answer cut off short** (#413, [`kalamu_core::cut_off`]): an answer cut off at a smaller
 //!   longest answer than its model would be asked for now is not served; the piece is read again
 //!   and kept under the key followed by `+` and that longest answer ([`CacheKey::longer`]).
+//! - **An answer that lost its tables** ([`kalamu_core::tables_apart`]): an answer that holds
+//!   only the place of a table, as Kalamu kept them up to version 2.2.0, is not served; the piece is
+//!   read again and kept under a key of its own ([`CacheKey::with_tables`]).
 //!
 //! The first answer for a piece always stays under the root, so the jobs that hold it keep it as
 //! it was; each answer read again is kept beside it. The same for every provider: the digest is
@@ -70,6 +73,11 @@ impl Engine {
             };
             if !first.made_by(digest) {
                 continue;
+            }
+            if first.lacks_a_table() && !retired {
+                let again = root.with_tables();
+                let whole = self.store.cached_result(&again)?;
+                return Ok((again, whole));
             }
             if !first.cut_at_limit() || retired {
                 return Ok((base.clone(), Some(first)));

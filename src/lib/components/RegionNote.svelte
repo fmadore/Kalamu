@@ -16,6 +16,7 @@
 	import { noteCovers } from '#lib/regionBox.js';
 	import { focusDraw } from '#lib/regionEdit.svelte.js';
 	import type { Regions } from '#lib/regions.svelte.js';
+	import { onOneLine } from '#lib/tableTags.js';
 
 	let { regions }: { regions: Regions } = $props();
 	const m = messages();
@@ -230,7 +231,7 @@
 				{/key}
 			{:else}
 				<div class="said" role="status">
-					<p class="words own-direction">{r.text}</p>
+					<p class="words own-direction">{onOneLine(r.text)}</p>
 					<p class="status">{status}</p>
 					{#if r.origin === 'estimated'}<p class="status">{m.review.regionEstimated}</p>{/if}
 					{#if adjusted}<p class="status">{e.adjusted}</p>{/if}

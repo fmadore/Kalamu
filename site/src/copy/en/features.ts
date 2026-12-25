@@ -362,7 +362,11 @@ const parts: FeaturePart[] = [
 		heading: 'Take your results elsewhere',
 		lede: 'Every file holds the text as you corrected it.',
 		features: [
-			['To read', 'Word, Markdown, plain text.', guide('export', 'formats')],
+			[
+				'To read',
+				'Word, where a page’s table stays a table. Markdown, plain text.',
+				guide('export', 'formats')
+			],
 			['To count and sort', 'Excel, CSV, JSON.', guide('export', 'tables')],
 			[
 				'To subtitle',

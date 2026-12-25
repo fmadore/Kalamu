@@ -1,7 +1,8 @@
 //! Matching as the review's search matches (`src/lib/search.ts`): capitals, accents and Arabic
-//! vowel marks set aside, any run of spaces or line breaks matching one space. The text shown
-//! is never changed: each folded character is tied back to the stretch of the text it came
-//! from, so a match is given in the text's own offsets, counted in characters as anchors are.
+//! vowel marks set aside, any run of spaces or line breaks matching one space, and so do the
+//! tags of a table a model wrote in HTML. The text shown is never changed: each folded character
+//! is tied back to the stretch of the text it came from, so a match is given in the text's own
+//! offsets, counted in characters as anchors are.
 //!
 //! A term of three characters or more is found anywhere, inside words too. One of two is
 //! found only as a word on its own, with no letter or digit just before or after it, and only
@@ -11,8 +12,11 @@
 //! or a space set between spaces, and a space at either end ([`index_text`]): a word of two
 //! letters then always stands between two spaces there, and is looked for as ` ab `.
 
+use kalamu_core::table_tags::blanked;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
+
+use crate::words::{line, shown};
 
 /// The fewest characters a term may fold to: two, a word on its own; three or more are found
 /// anywhere.
@@ -48,7 +52,7 @@ pub(crate) fn fold(text: &str) -> Folded {
         from: Vec::with_capacity(text.len()),
         to: Vec::with_capacity(text.len()),
     };
-    for (i, ch) in text.chars().enumerate() {
+    for (i, ch) in blanked(text).chars().enumerate() {
         let next = i + 1;
         if ch.is_whitespace() {
             // A run of white space is one space.
@@ -215,15 +219,8 @@ pub(crate) fn find(text: &str, needle: &[char]) -> Vec<(usize, usize)> {
 /// before, the words found and the words after.
 pub(crate) fn context(text: &str, (start, end): (usize, usize)) -> (String, String, String) {
     const AROUND: usize = 48;
-    let chars: Vec<char> = text.chars().collect();
-    let slice = |a: usize, b: usize| -> String {
-        chars[a..b]
-            .iter()
-            .collect::<String>()
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
-    };
+    let chars = shown(text);
+    let slice = |a: usize, b: usize| line(&chars[a..b]);
     let mut from = start.saturating_sub(AROUND);
     if from > 0
         && let Some(space) = (from..start).find(|&i| chars[i].is_whitespace())
@@ -295,6 +292,18 @@ mod tests {
             ("Côte d’Ivoire, Côte d'Ivoire", "cote d"),
             ("e\u{301}cole et école", "ecole"),
             ("Saint-Louis du Sénégal", "senegal"),
+            (
+                "Table 2\n<table><tr><td>Kayes</td>\n<td>la table</td></tr></table>",
+                "table",
+            ),
+            (
+                "<table><tr><td>Kayes</td>\n<td>la table</td></tr></table>",
+                "kayes la",
+            ),
+            (
+                "D&amp;S <table><td>Gao &amp; l&#39;Air</td><td>D&amp;S&nbsp;12</td></table>",
+                "gao & l'air d&s 12",
+            ),
         ];
         let cases: Vec<serde_json::Value> = cases
             .iter()

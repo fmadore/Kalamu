@@ -1,6 +1,10 @@
 use kalamu_core::{ExportDocument, ExportError, ExportFormat, Exporter, Task};
 
-/// Plain text, with `--- Page N ---` lines between pages as in zmo-ai-pipelines.
+use crate::html_table::in_lines;
+
+/// Plain text, with `--- Page N ---` lines between pages as in zmo-ai-pipelines. A table a model
+/// wrote in HTML is a line for each row, a tab between its cells, which a spreadsheet pastes into
+/// its columns.
 pub struct TextExporter;
 
 impl Exporter for TextExporter {
@@ -26,7 +30,7 @@ impl Exporter for TextExporter {
             } else if !out.is_empty() {
                 out.push_str("\n\n");
             }
-            out.push_str(&crate::part_text(doc, i));
+            out.push_str(&in_lines(&crate::part_text(doc, i), "\t"));
         }
         out.push('\n');
         Ok(out.into_bytes())

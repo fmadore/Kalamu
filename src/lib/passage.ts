@@ -3,7 +3,7 @@
 // engine's (`core::passage_correction`), read from `coreLists.json` so the two cannot drift.
 
 import lists from './coreLists.json';
-import { lineStarts } from './caret.js';
+import { linesShown } from './caret.js';
 
 /** The fewest letters or figures a passage holds, the most characters, and the characters of
  * context sent on each side. */
@@ -89,9 +89,9 @@ export function charCount(text: string): number {
 
 /**
  * The selection in the text shown, as offsets in `base`: null when nothing is selected there.
- * `pane` shows `base` one line per `.line`, its words in the line's `.t` (`MarkedText`). A
- * selection that starts or ends outside the text (in the header, the notes, the next pane) is
- * cut to the text and said to be.
+ * `pane` shows `base` one line per `.line`, a table on one, its words in the line's `.t`
+ * (`MarkedText`). A selection that starts or ends outside the text (in the header, the notes, the
+ * next pane) is cut to the text and said to be.
  */
 export function selectionInText(pane: HTMLElement | null, base: string): Chosen | null {
 	if (!pane) return null;
@@ -99,9 +99,9 @@ export function selectionInText(pane: HTMLElement | null, base: string): Chosen 
 	const chosen = getSelection();
 	if (!root || !chosen || chosen.rangeCount === 0 || chosen.isCollapsed) return null;
 	const range = chosen.getRangeAt(0);
-	const rows = [...root.querySelectorAll<HTMLElement>(':scope > .line')];
-	const starts = lineStarts(base);
-	if (rows.length !== starts.length) return null;
+	const shown = linesShown(pane, base);
+	if (!shown) return null;
+	const { rows, starts, lengths } = shown;
 	const whole = document.createRange();
 	whole.selectNodeContents(root);
 	// Entirely before or after the text: nothing of it is chosen.
@@ -116,11 +116,10 @@ export function selectionInText(pane: HTMLElement | null, base: string): Chosen 
 		const i = row ? rows.indexOf(row) : -1;
 		if (i < 0 || !row) return atEnd ? base.length : 0;
 		const words = row.querySelector('.t');
-		const length = (starts[i + 1] ?? base.length + 1) - 1 - starts[i];
 		if (!words || !words.contains(node)) {
 			// On a line's number, or between lines: the line's start, or its end.
 			const before = words ? words.compareDocumentPosition(node) : 0;
-			return before & Node.DOCUMENT_POSITION_FOLLOWING ? starts[i] + length : starts[i];
+			return before & Node.DOCUMENT_POSITION_FOLLOWING ? starts[i] + lengths[i] : starts[i];
 		}
 		const upTo = document.createRange();
 		upTo.setStart(words, 0);
@@ -129,7 +128,7 @@ export function selectionInText(pane: HTMLElement | null, base: string): Chosen 
 		} catch {
 			return starts[i];
 		}
-		return starts[i] + Math.min(upTo.toString().length, length);
+		return starts[i] + Math.min(upTo.toString().length, lengths[i]);
 	};
 	const start = offsetAt(range.startContainer, range.startOffset, false);
 	const end = offsetAt(range.endContainer, range.endOffset, true);

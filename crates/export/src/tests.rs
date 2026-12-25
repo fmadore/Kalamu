@@ -24,6 +24,7 @@ mod researcher;
 mod right_to_left;
 mod screening;
 mod searchable_pdf;
+mod tables;
 mod tei;
 mod visual_notes;
 

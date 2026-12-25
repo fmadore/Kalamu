@@ -319,6 +319,46 @@ fn a_recordings_line_gives_its_time() {
     assert_eq!(found.lines_table().rows[1][2], "1:05");
 }
 
+/// A table a model wrote in HTML: its tags are not found, not counted and not shown, and the
+/// words of two cells stand beside each other.
+#[test]
+fn the_tags_of_a_table_are_no_words() {
+    let f = Fixture::new();
+    let a = f.document("Registre", InputKind::Pdf);
+    let page = "Table 2\n<table><tr><td>Kayes</td><td>12 écoles</td></tr>\n\
+                <tr><td colspan=\"2\">Kayes et Ségou</td></tr></table>";
+    f.extraction(&a, &[page, page]);
+    let found = f.lines(&asked("kayes"));
+    assert_eq!(
+        said(&found)[..2],
+        [
+            "Registre | 1 | Table 2 [Kayes] 12 écoles Kayes",
+            "Registre | 1 | Kayes 12 écoles [Kayes] et Ségou",
+        ]
+    );
+    assert_eq!((found.lines[1].nth, found.words), (1, 16));
+    assert!(found.company.iter().all(|c| c.word != "td"));
+    assert_eq!(f.lines(&asked("table")).total, 2);
+    assert_eq!(f.lines(&asked("td")).total, 0);
+    let page = "<table><tr><td>Gao &amp; Ansongo</td><td>caf&#233;s</td></tr></table>";
+    let b = f.document("Relevé", InputKind::Pdf);
+    f.extraction(&b, &[page]);
+    let found = f.lines(&asked("cafés"));
+    assert_eq!(said(&found), ["Relevé | 1 | Gao & Ansongo [cafés] "]);
+    assert_eq!(f.lines(&asked("amp")).total, 0);
+    assert_eq!(
+        listed(&f.find(&request("table"))),
+        ["Registre | 1 | 0 | Table", "Registre | 2 | 0 | Table"]
+    );
+    assert!(listed(&f.find(&request("td"))).is_empty());
+    let view = f.find(&request("12 ecoles kayes"));
+    let hit = &view.documents[0].results[0].hits[0];
+    assert_eq!(
+        (hit.before.as_str(), hit.words.as_str(), hit.after.as_str()),
+        ("Table 2 Kayes ", "12 écoles Kayes", " et Ségou")
+    );
+}
+
 #[test]
 fn the_words_that_keep_it_company_are_those_more_frequent_near_it() {
     let f = Fixture::new();

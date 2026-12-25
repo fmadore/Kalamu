@@ -9,6 +9,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { copyText, isMenuKey, openFromClick } from '#lib/menu.js';
 	import { shortcutsHeld } from '#lib/state.svelte.js';
+	import { inLines } from '#lib/tableTags.js';
 
 	let {
 		pane,
@@ -61,7 +62,7 @@
 		out.push({
 			label: m.review.copyCompared,
 			icon: 'copy',
-			run: () => void copyText(witness.text)
+			run: () => void copyText(inLines(witness.text))
 		});
 		return out;
 	}

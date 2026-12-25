@@ -32,6 +32,8 @@ use crate::analysis;
 use crate::http::{STREAMED_LIMIT, data_url, ids, receive_streamed, send_json};
 
 const BASE_URL: &str = "https://api.mistral.ai/v1";
+/// Tables are asked for in HTML, which keeps merged cells. They then come apart from the page's
+/// text ([`with_tables`]).
 const OCR_TABLE_FORMAT: &str = "html";
 
 pub struct Mistral {
@@ -91,8 +93,8 @@ impl Mistral {
             .ok_or_else(|| ProviderError::Other("no pages in the OCR response".into()))?;
         let text = pages
             .iter()
-            .filter_map(|p| p.get("markdown").and_then(Value::as_str))
-            .map(strip_image_links)
+            .filter_map(with_tables)
+            .map(|text| strip_image_links(&text))
             .collect::<Vec<_>>()
             .join("\n\n");
         let regions = pages.first().map(page_regions).unwrap_or_default();
@@ -138,6 +140,32 @@ impl Mistral {
     }
 }
 
+/// The page's Markdown with each of its tables where it stands. The answer gives them apart, in
+/// `tables`, and `[tbl-0.html](tbl-0.html)` holds the place of each; one without a place there
+/// comes last, so that none is lost.
+fn with_tables(page: &Value) -> Option<String> {
+    let mut text = page.get("markdown").and_then(Value::as_str)?.to_string();
+    for (id, table) in tables(page) {
+        let place = format!("[{id}]({id})");
+        if text.contains(&place) {
+            text = text.replace(&place, table);
+        } else {
+            text.push_str("\n\n");
+            text.push_str(table);
+        }
+    }
+    Some(text)
+}
+
+/// The tables a page's answer gives apart from its text, by id.
+fn tables(page: &Value) -> impl Iterator<Item = (&str, &str)> {
+    let given = page.get("tables").and_then(Value::as_array);
+    given.into_iter().flatten().filter_map(|table| {
+        let said = |key: &str| table.get(key).and_then(Value::as_str);
+        Some((said("id")?, said("content")?.trim()))
+    })
+}
+
 /// The page's text blocks with their boxes, as fractions of the page. Pictures and signatures
 /// carry no text to search.
 fn page_regions(page: &Value) -> Vec<TextRegion> {
@@ -167,7 +195,11 @@ fn page_regions(page: &Value) -> Vec<TextRegion> {
                 n("bottom_right_x")?,
                 n("bottom_right_y")?,
             );
-            let text = kalamu_core::plain_words(b.get("content").and_then(Value::as_str)?);
+            // A table's block may name it only by its id.
+            let id = b.get("table_id").and_then(Value::as_str);
+            let table = id.and_then(|id| tables(page).find(|(of, _)| *of == id));
+            let content = b.get("content").and_then(Value::as_str);
+            let text = kalamu_core::plain_words(table.map(|(_, table)| table).or(content)?);
             (!text.is_empty() && x1 > x0 && y1 > y0).then(|| {
                 TextRegion::block(
                     (x0 / width) as f32,

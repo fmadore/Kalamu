@@ -22,7 +22,7 @@ mod table;
 use crate::fold::{fold, folded, index_term, long_enough, spots};
 use crate::terms::{clusters, written};
 use crate::texts::{TextCoverage, TextScope, Texts};
-use crate::words::{Pattern, Spelling, Word, key, words};
+use crate::words::{Pattern, Spelling, Word, key, line, shown, words};
 use crate::{MatchMode, Search, SearchError};
 use company::Company;
 pub(crate) use table::place;
@@ -273,7 +273,7 @@ struct Read {
 
 impl Read {
     fn new(text: &str, spelling: Spelling) -> Self {
-        let text: Vec<char> = text.chars().collect();
+        let text = shown(text);
         let words = words(&text, spelling.old);
         let mut keys = Vec::with_capacity(text.len());
         let mut ends = Vec::with_capacity(words.len());
@@ -345,12 +345,7 @@ impl Read {
 
     /// The text from one word to another, on one line.
     fn between(&self, from: usize, to: usize) -> String {
-        self.text[from..to]
-            .iter()
-            .collect::<String>()
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
+        line(&self.text[from..to])
     }
 }
 

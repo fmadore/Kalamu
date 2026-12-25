@@ -7,6 +7,7 @@ use kalamu_core::provenance::ProvenanceDocument;
 use kalamu_core::{DescriptionField, ExportDocument, InputKind, PieceRef, Task};
 
 use super::languages;
+use crate::html_table::{Stretch, stretches};
 use crate::layout::{esc, esc_content};
 
 pub(super) fn header(x: &mut String, doc: &ExportDocument, speakers: &[String], speech: bool) {
@@ -140,11 +141,20 @@ fn encoding(x: &mut String, doc: &ExportDocument, speech: bool) {
         "Paragraphs are the text's blank lines and line beginnings its line breaks. A paragraph \
          that runs over a page is two."
     };
+    let holds_a_table = |text: &str| {
+        let mut stretches = stretches(text).into_iter();
+        stretches.any(|stretch| matches!(stretch, Stretch::Table(_)))
+    };
+    let tables = if !speech && doc.parts.iter().any(|part| holds_a_table(&part.text)) {
+        " A table is the one the model wrote in HTML."
+    } else {
+        ""
+    };
     let _ = write!(
         x,
         "    <encodingDesc>\n      <editorialDecl>\n        <p>Encoded by rule from the text \
 above; no element was added by a model. {rule} [illegible] and [inaudible] are gap, [word?] is \
-unclear, and emphasis marks are hi.</p>\n      </editorialDecl>\n      <appInfo>\n        \
+unclear, and emphasis marks are hi.{tables}</p>\n      </editorialDecl>\n      <appInfo>\n        \
 <application ident=\"{}\" version=\"{}\">\n          <label>{}</label>\n        \
 </application>\n      </appInfo>\n    </encodingDesc>\n",
         ident(&p.generator.name),

@@ -3,6 +3,7 @@
 // by line, as a critical edition sets its variants below the text.
 
 import type { DiffSpan } from './bindings/DiffSpan.js';
+import { inTableAt, tags, tagsIn, wordsIn } from './tableTags.js';
 
 /** a, b, c…: the letter that names a job's set-up as a witness, wherever set-ups are listed. */
 export function siglum(index: number): string {
@@ -13,6 +14,9 @@ export function siglum(index: number): string {
 export interface Reading {
 	siglum: string;
 	text: string;
+	/** The white space the witness has before and after its words, when it has any: what stands
+	 * between them and the text's when they are taken into it. */
+	spaces?: [string, string];
 }
 
 /** One place of variation in the reading text: `[start, end)` in it, and what others read. */
@@ -24,6 +28,8 @@ export interface Entry {
 	/** The reading text's words at this place; empty when a witness adds words here. */
 	lemma: string;
 	readings: Reading[];
+	/** Set where it starts in a table the text writes in HTML, whose tags are no words. */
+	inTable?: true;
 }
 
 /** One line of the reading text, cut where entries begin and end. Blank lines, which separate
@@ -37,6 +43,7 @@ interface Variant {
 	start: number;
 	end: number;
 	text: string;
+	spaces?: [string, string];
 }
 
 /** The places where a witness differs from the base, from a word diff of the two. */
@@ -74,7 +81,10 @@ export function variants(spans: DiffSpan[]): Variant[] {
 
 /** Space at either end of a lemma belongs to the text around it. */
 function trimVariant(v: Variant): Variant {
-	return { ...v, text: v.text.trim() };
+	const text = v.text.trim();
+	if (text === v.text) return v;
+	const before = v.text.length - v.text.trimStart().length;
+	return { ...v, text, spaces: [v.text.slice(0, before), v.text.slice(before + text.length)] };
 }
 
 /** Each raw line's number as an edition counts it: blank lines are skipped (0). */
@@ -96,6 +106,23 @@ function withoutSpace(base: string, start: number, end: number): [number, number
 	return [start, end];
 }
 
+/** The words of a stretch that runs over a table, however the table is written: HTML's tags are
+ * none, nor the bars and the rule (`|---|---|`) of one drawn in Markdown. */
+function wordsOf(stretch: string): string {
+	const words = wordsIn(stretch).replace(/\|/g, ' ');
+	return words
+		.replace(/(?<=^|\s):?-{2,}:?(?=\s|$)/g, ' ')
+		.trim()
+		.split(/\s+/)
+		.join(' ');
+}
+
+/** Whether two readings differ only in how a table is written, not in what is read in it. */
+function sameInTable(lemma: string, text: string): boolean {
+	const written = tagsIn(lemma).length + tagsIn(text).length > 0;
+	return written && wordsOf(lemma) === wordsOf(text);
+}
+
 /** Entries for the base text against each witness, merged where they vary at the same place. */
 export function apparatus(
 	base: string,
@@ -105,12 +132,15 @@ export function apparatus(
 	for (let i = 0; i < base.length; i++) if (base[i] === '\n') starts.push(i + 1);
 	const numbers = lineNumbers(base);
 	const byPlace = new Map<string, Entry>();
+	const inBase = tags(base).length > 0;
 	for (const witness of witnesses) {
+		const inTable = inBase || witness.spans.some((span) => tags(span.text).length > 0);
 		for (const v of variants(witness.spans)) {
 			const [start, end] = withoutSpace(base, v.start, v.end);
 			// Space against other space (a line break for a blank line, two spaces for one) is
 			// no difference a reader sees: nothing on either side once the space is set aside.
 			if (start === end && v.text === '') continue;
+			if (inTable && sameInTable(base.slice(start, end), v.text)) continue;
 			const key = `${start}:${end}`;
 			const entry = byPlace.get(key) ?? {
 				id: 0,
@@ -118,9 +148,12 @@ export function apparatus(
 				start,
 				end,
 				lemma: base.slice(start, end),
-				readings: []
+				readings: [],
+				...(inBase && inTableAt(base, start) ? { inTable: true } : {})
 			};
-			entry.readings.push({ siglum: witness.siglum, text: v.text });
+			const reading: Reading = { siglum: witness.siglum, text: v.text };
+			if (v.spaces) reading.spaces = v.spaces;
+			entry.readings.push(reading);
 			byPlace.set(key, entry);
 		}
 	}
@@ -245,7 +278,7 @@ export function speakerOf(
 }
 
 /** Letters of the scripts written from right to left. */
-const RIGHT_TO_LEFT =
+export const RIGHT_TO_LEFT =
 	/[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}\p{Script=Mandaic}\p{Script=Samaritan}\p{Script=Hanifi_Rohingya}]/u;
 
 /** The direction a line reads in, from its first letter, as `dir="auto"` finds it; undefined
