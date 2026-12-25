@@ -8,11 +8,12 @@
 //! it, measured from its top-left corner. That piece is what `piece_preview` sends, which is the
 //! piece as the engines read it: a PDF page with its own `/Rotate` applied, as drawn by pdf.js or
 //! hayro; one half of a split spread as that half alone (a PDF page cut to it, an image cropped
-//! to it); an image turned upright by its EXIF orientation. These are the fractions the engines
-//! stored, unchanged: they do not depend on the resolution a PDF page was drawn at for Tesseract
-//! (`page_resolution`), which only ALTO's pixels need, nor on the review's zoom. The reader's
-//! quarter turns are laid over them as the scan is drawn turned. Exports put a spread's halves
-//! back on the whole page ([`TextRegion::onto_photograph`]) and measure pixels at the recorded
+//! to it); an image turned upright by its EXIF orientation, or turned, cropped and split as the
+//! researcher prepared it (#53). These are the fractions the engines stored, unchanged: they do
+//! not depend on the resolution a PDF page was drawn at for Tesseract (`page_resolution`), which
+//! only ALTO's pixels need, nor on the review's zoom. The reader's quarter turns are laid over
+//! them as the scan is drawn turned. Exports put a spread's halves and a prepared page back on
+//! the whole page ([`TextRegion::onto_photograph`]) and measure pixels at the recorded
 //! resolution; the review needs neither.
 //!
 //! # Granularity
@@ -339,8 +340,9 @@ const LEADING: f32 = 1.2;
 impl TextRegion {
     /// A block placed whole, as estimated lines and words: what ALTO writes, marked estimated,
     /// and what the review draws, marked approximate. `page_aspect` is the height over the
-    /// width of the page the region's fractions measure (a split spread's half alone, as the
-    /// review shows it; the whole page, as ALTO writes it): it gives the block its shape.
+    /// width of the page the region's fractions measure, lying as it was read (a split spread's
+    /// half alone, as the review shows it; the whole page, as ALTO writes it): it gives the block
+    /// its shape.
     ///
     /// The block is taken as filled with text of one size, whose characters advance half their
     /// height (`ADVANCE`) and whose lines stand 1.2 heights apart (`LEADING`). `n`

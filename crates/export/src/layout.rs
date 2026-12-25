@@ -15,7 +15,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use kalamu_core::{ExportDocument, ExportError, InputKind, PieceRef, TextLine, TextRegion};
+use kalamu_core::{
+    ExportDocument, ExportError, InputKind, PieceRef, Preparation, TextLine, TextRegion,
+};
 
 use crate::geometry::{BlockMarks, Drawn, PageGeometry, by_page};
 use crate::searchable_pdf::pdf_page_sizes_at;
@@ -34,6 +36,9 @@ pub(crate) struct LaidPage {
     /// Width and height in pixels, whole numbers.
     pub width: f32,
     pub height: f32,
+    /// The quarter turns clockwise it was given before it was read (#53), its text running along
+    /// the page once turned.
+    pub turns: u8,
     /// The model's regions on the whole page, in reading order, with the researcher's boxes;
     /// none for a page read without text.
     pub regions: Vec<TextRegion>,
@@ -126,6 +131,7 @@ impl Layout {
                     label: layout_source.page_label(&PieceRef::Page { number, half: None }),
                     width: width.round(),
                     height: height.round(),
+                    turns: layout_source.preparation(number).map_or(0, |p| p.turns % 4),
                     regions,
                     marks,
                     drawn,
@@ -185,9 +191,27 @@ impl LaidPage {
     }
 
     /// The lines a block placed whole holds on this page: one of the model's, or a region of the
-    /// researcher's own.
+    /// researcher's own. On a page turned before it was read they are estimated along the page as
+    /// it was read, then put back where they lie on this one.
     pub(crate) fn estimate(&self, region: &TextRegion) -> Vec<TextLine> {
-        region.estimated_lines(self.height / self.width)
+        let aspect = self.height / self.width;
+        if self.turns == 0 {
+            return region.estimated_lines(aspect);
+        }
+        let turned_back = |region: &TextRegion, turns: u8| {
+            let by = Preparation {
+                turns,
+                ..Preparation::default()
+            };
+            region.onto_photograph(None, Some(&by))
+        };
+        // Turned back by what is left of a whole turn, the region lies as it was read.
+        let mut read = turned_back(region, 4 - self.turns);
+        read.lines = read.estimated_lines(match self.turns {
+            2 => aspect,
+            _ => aspect.recip(),
+        });
+        turned_back(&read, self.turns).lines
     }
 
     /// The marks of block `b`, none where the researcher had no hand in it.
@@ -311,6 +335,41 @@ fn escape(text: &str, content: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A photograph turned before it was read: a block's first line lies where its reading began.
+    #[test]
+    fn lines_run_along_the_page_as_it_was_read() {
+        let block = TextRegion::block(0.25, 0.25, 0.5, 0.5, "Dakar\nKita");
+        for (turns, first) in [
+            (0, [0.25, 0.25, 0.5, 0.25]),
+            (1, [0.25, 0.25, 0.25, 0.5]),
+            (2, [0.25, 0.5, 0.5, 0.25]),
+            (3, [0.5, 0.25, 0.25, 0.5]),
+        ] {
+            let page = LaidPage {
+                number: 1,
+                label: None,
+                width: 1_200.0,
+                height: 800.0,
+                turns,
+                regions: vec![block.clone()],
+                marks: vec![BlockMarks::default()],
+                drawn: Vec::new(),
+                changed: None,
+                dpi: None,
+            };
+            let (lines, estimated) = page.lines(0);
+            assert!(estimated);
+            let words: Vec<String> = lines.iter().map(TextLine::text).collect();
+            assert_eq!(words, ["Dakar", "Kita"]);
+            let l = &lines[0];
+            assert_eq!(
+                [l.x, l.y, l.width, l.height],
+                first,
+                "{turns} quarter turns"
+            );
+        }
+    }
 
     #[test]
     fn text_is_escaped_for_xml() {

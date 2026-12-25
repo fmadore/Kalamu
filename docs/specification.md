@@ -987,7 +987,7 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   to 1) of the width and height of the piece as the review shows it, from its top-left
   corner: the piece as the engines read it, so a PDF page with its own rotation applied, one
   half of a split spread as that half alone, an image turned upright by its EXIF orientation or a
-  TIFF's mark of how its page lies.
+  TIFF's mark of how its page lies, or turned, cropped and split as *Turn or crop…* says.
   The fractions do not depend on the resolution a PDF page was drawn at, which only ALTO's
   pixels need, nor on the zoom; the reader's quarter turns are laid over them. Exports put a
   spread's halves back on the whole page
