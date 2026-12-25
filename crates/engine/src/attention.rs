@@ -14,6 +14,7 @@
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+use kalamu_core::list_items::item_key;
 use kalamu_core::sample::page_identity;
 use kalamu_core::{
     AnalysisSchema, DocumentId, FieldAnswer, FieldKind, FieldValue, Job, JobId, PieceRef,
@@ -333,15 +334,14 @@ pub(crate) fn differing_words(a: &str, b: &str) -> u32 {
         .sum()
 }
 
-/// A field's values as a set, capitals and surrounding spaces set aside, as the analysis
-/// review's sigla match them; a table of contents' entries by their titles. `None` for prose,
-/// which two models never word alike.
+/// A field's values as a set, each as [`item_key`] compares it, as the analysis review's sigla
+/// match them; a table of contents' entries by their titles. `None` for prose, which two models
+/// never word alike.
 fn values(kind: Option<&FieldKind>, value: &FieldValue) -> Option<BTreeSet<String>> {
-    let norm = |s: &str| s.trim().to_lowercase();
     let set = |items: &[String]| {
         items
             .iter()
-            .map(|s| norm(s))
+            .map(|s| item_key(s))
             .filter(|s| !s.is_empty())
             .collect()
     };
@@ -352,7 +352,7 @@ fn values(kind: Option<&FieldKind>, value: &FieldValue) -> Option<BTreeSet<Strin
         (_, FieldValue::Entries(entries)) => Some(
             entries
                 .iter()
-                .filter_map(|e| e.first().map(|a| norm(&a.value.joined())))
+                .filter_map(|e| e.first().map(|a| item_key(&a.value.joined())))
                 .collect(),
         ),
         // Entries that cite the text by their first field (a theme's name), as a group's.
@@ -360,7 +360,7 @@ fn values(kind: Option<&FieldKind>, value: &FieldValue) -> Option<BTreeSet<Strin
             cited
                 .entries
                 .iter()
-                .filter_map(|e| e.answers.first().map(|a| norm(&a.value.joined())))
+                .filter_map(|e| e.answers.first().map(|a| item_key(&a.value.joined())))
                 .collect(),
         ),
     }

@@ -17,7 +17,11 @@ export interface Reading {
 	sigla: string[];
 }
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** As the engine compares values: capitals, the space around them and an accent written apart from
+ * its letter set aside. */
+const compared = (value: string) => value.trim().normalize('NFC').toLowerCase();
+
+export const sameValue = (a: string, b: string) => compared(a) === compared(b);
 
 function valuesOf(value: FieldValue | undefined): string[] {
 	if (value === undefined) return [];
@@ -42,7 +46,7 @@ export function collate(key: string, witnesses: Witness[]): Reading[] {
 	for (const w of witnesses) {
 		const answer = w.answers.find((a) => a.key === key);
 		for (const value of valuesOf(answer?.value)) {
-			const known = out.find((r) => same(r.value, value));
+			const known = out.find((r) => sameValue(r.value, value));
 			if (known) {
 				if (!known.sigla.includes(w.siglum)) known.sigla.push(w.siglum);
 			} else {
@@ -59,7 +63,7 @@ export function collate(key: string, witnesses: Witness[]): Reading[] {
  */
 export function byHand(key: string, value: string, models: FieldAnswer[][]): boolean {
 	return !models.some((answers) =>
-		valuesOf(answers.find((a) => a.key === key)?.value).some((v) => same(v, value))
+		valuesOf(answers.find((a) => a.key === key)?.value).some((v) => sameValue(v, value))
 	);
 }
 

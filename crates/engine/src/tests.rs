@@ -14,6 +14,7 @@ use kalamu_store::SqliteStore;
 use super::*;
 use kalamu_core::{JobStatus, PieceStatus, ProviderError, StoreError};
 
+mod accents;
 mod agreement;
 mod analysis;
 mod answers;

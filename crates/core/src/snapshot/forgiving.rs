@@ -11,12 +11,17 @@
 //! - **An ellipsis character** for three dots, either way.
 //! - **A note's call** (`[^1]`, as Kalamu writes one of a Word file and models one of a page),
 //!   which a quotation may leave out.
+//! - **How an accented letter is written**: as one character, or as a letter and the marks put
+//!   over it, which look the same.
 //! - **What a model puts around a quotation**: an ellipsis or quotation marks before or after
 //!   it, and a final punctuation mark the text does not have there.
 //!
 //! Nothing else: letters keep their case and their accents, no word may be missing, added or
 //! changed, and words left out in the middle (`[…]`) are not found. What is kept is always the
 //! text's own characters between the two ends found, never the model's copy.
+
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
 
 use super::{Anchor, SnapshotPart};
 
@@ -58,13 +63,13 @@ fn note_call(text: &str) -> Option<u32> {
 
 /// The text folded: white space runs made one space (none beside a quotation mark, nor at
 /// either end), every quotation mark and apostrophe one of each, an ellipsis three dots, a
-/// note's call left out.
+/// letter's marks joined to it, a note's call left out.
 fn fold(text: &str) -> Folded {
     let mut chars = Vec::new();
     let mut spans = Vec::new();
     // A run of white space not yet written: where it started and ended.
     let mut gap: Option<(u32, u32)> = None;
-    // Where the note's call being passed over ends.
+    // Where the note's call, or the marks of a letter, being passed over end.
     let mut past = 0;
     for (i, (at, c)) in text.char_indices().enumerate() {
         let i = i as u32;
@@ -91,9 +96,19 @@ fn fold(text: &str) -> Folded {
                 chars.push('.');
                 spans.push((i, i + 1));
             }
-        } else {
+            continue;
+        }
+        let after = text[at + c.len_utf8()..].chars();
+        let marks: Vec<char> = after.take_while(|m| is_combining_mark(*m)).collect();
+        past = i + 1 + marks.len() as u32;
+        if marks.is_empty() {
             chars.push(folded);
-            spans.push((i, i + 1));
+            spans.push((i, past));
+            continue;
+        }
+        for one in std::iter::once(folded).chain(marks).nfc() {
+            chars.push(one);
+            spans.push((i, past));
         }
     }
     Folded { chars, spans }

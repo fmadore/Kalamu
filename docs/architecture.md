@@ -25,6 +25,8 @@ entry true in the pull request that changes its crate.
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
 - Which way a line of text reads, and where each of its characters is seen (`direction`).
+- An accent a model wrote apart from its letter joined to it, in every answer before it is stored
+  (`accents`).
 - What a file Kalamu writes may be called (`file_names`), and version numbers compared (`version`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).

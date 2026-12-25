@@ -74,8 +74,8 @@ ligne, avec la traduction voulue après un signe égal, et une barre entre ses g
 medersa | médersa = madrasa
 ```
 
-Les majuscules, les accents et les retours à la ligne ne comptent pas. Dans un projet, **Ajouter les
-traductions de ce projet (…)** remplit la liste à partir de
+Les majuscules, les accents et les retours à la ligne ne comptent pas, ni l’appel de note qui touche
+un terme. Dans un projet, **Ajouter les traductions de ce projet (…)** remplit la liste à partir de
 [son dictionnaire](dictionary.md#traductions-pour-un-glossaire).
 
 - **Vérifiez qu’il a été suivi.** Le modèle est invité à employer votre traduction, et peut accorder

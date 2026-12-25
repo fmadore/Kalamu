@@ -460,7 +460,8 @@ Nothing is sent by any of these.
 - `compare diff <JOB> --setup <SETUP> --with <SETUP>`: where two models of a job read one file
   differently, their texts as you corrected them compared word by word, as the review sets them side
   by side. `--file` names the file when the job read several. What only the first reads is marked
-  `[-…-]`, what only the second `{+…+}`; curly and straight quotes count as the same.
+  `[-…-]`, what only the second `{+…+}`; curly and straight quotes count as the same, as do the two
+  ways a computer writes an accented letter.
 - `compare diff-files <LEFT> <RIGHT>` does the same for two text files of your own.
 
 ## Samples (`sample`)

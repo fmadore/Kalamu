@@ -124,6 +124,36 @@ fn answers_are_tidied_and_checked() {
 }
 
 #[test]
+fn accents_written_apart_are_joined_and_a_choice_stays_as_the_researcher_wrote_it() {
+    let mut schema = schema();
+    let FieldKind::Choice { values } = &mut schema.fields[2].kind else {
+        panic!("the tone is a choice");
+    };
+    // One option typed each way.
+    values.extend(["Mitige\u{301}".into(), "Indécis".into()]);
+    let read = |tone: &str| {
+        let answer = json!({
+            "resume": "Une re\u{301}union",
+            "lieux_cites": ["Se\u{301}gou", "Ségou", "Kpalime\u{301}"],
+            "tone": tone,
+            "tone_reason": "Partage\u{301}",
+            "themes": [],
+        });
+        schema.read_answer(&answer).unwrap()
+    };
+    let answers = read("mitigé");
+    assert_eq!(answers[0].value, FieldValue::Text("Une réunion".into()));
+    assert_eq!(
+        answers[1].value,
+        FieldValue::List(vec!["Ségou".into(), "Kpalimé".into()])
+    );
+    assert_eq!(answers[2].value, FieldValue::Text("Mitige\u{301}".into()));
+    assert_eq!(answers[2].reason.as_deref(), Some("Partagé"));
+    let other = read("Inde\u{301}cis");
+    assert_eq!(other[2].value, FieldValue::Text("Indécis".into()));
+}
+
+#[test]
 fn broken_answers_are_errors_not_empty_results() {
     let schema = schema();
     let base = json!({ "resume": "x", "lieux_cites": [], "tone": "Positive", "themes": [] });

@@ -46,7 +46,7 @@ fn every_spelling_of_an_entry_is_replaced_whole_words_only() {
     assert_eq!(out.found.len(), 2);
     assert_eq!(
         out.found[0].written,
-        ["MOUSSA OUÉDRAOGO", "M. Ouédraogo", "Moussa\n  Ouedraogo"]
+        ["MOUSSA OUÉDRAOGO", "M. Ouédraogo", "Moussa Ouedraogo"]
     );
     assert_eq!(out.found[1].replaced, 2);
 }
@@ -226,8 +226,12 @@ fn a_name_a_page_cuts_or_touches_is_replaced() {
         assert_eq!(out.text(), copy, "{text:?}");
     }
     let filali = entry("people", "Filali", &[]);
-    let out = applied("ﬁlali et Ｆｉｌａｌｉ", &[(filali, "Person 2")], &[]);
-    assert_eq!(out.text(), "Person 2 et Person 2");
+    let out = applied(
+        "ﬁlali, Ｆｉｌａｌｉ, Filali™ et №Filali",
+        &[(filali, "Person 2")],
+        &[],
+    );
+    assert_eq!(out.text(), "Person 2, Person 2, Person 2™ et №Person 2");
     // Written stretched, and as a PDF writes its letters.
     let muhammad = entry("people", "محمد", &[]);
     let out = applied("محـــمد و ﻣﺤﻤﺪ", &[(muhammad, "شخص 1")], &[]);
@@ -239,24 +243,27 @@ fn a_name_a_page_cuts_or_touches_is_replaced() {
 }
 
 #[test]
-fn a_glossarys_terms_are_found_as_before() {
-    // What is found is part of a page's cache key: a page already translated stays paid for.
-    let rules = [Rule {
-        entry: EntryId::new(),
-        namespace: String::new(),
-        spellings: vec!["Bobo-Dioulasso".into(), "zakat".into()],
-        replacement: "x".into(),
-    }];
-    for text in [
-        "Bobo-\nDioulasso",
-        "za-\nkat",
-        "zakat12",
-        "za\u{AD}kat",
-        "zakat²",
-    ] {
-        assert!(terms_found(text, &rules).is_empty(), "{text:?}");
-    }
-    assert_eq!(terms_found("Zakât à Bobo-Dioulasso", &rules)[0].replaced, 2);
+fn the_spellings_found_are_listed_whole_and_each_once() {
+    let text = "Moussa Oué-\ndraogo, Mous\u{AD}sa Ouédraogo et Moussa\nOuedraogo, à Bobo-\n\
+                Dioulasso et à Bobo–Dioulasso.";
+    let out = applied(text, &two_names(), &[]);
+    assert_eq!(out.names(), 5);
+    assert_eq!(
+        out.found[0].written,
+        ["Moussa Ouédraogo", "Moussa Ouedraogo"]
+    );
+    assert_eq!(out.found[1].written, ["Bobo-Dioulasso", "Bobo–Dioulasso"]);
+}
+
+#[test]
+fn a_name_written_with_a_raised_figure_is_found_as_it_is_written() {
+    let coded = entry("people", "A²", &["Témoin³"]);
+    let text = "A², A³ et A2 ; Témoin³, Témoin et Témoin²";
+    let out = applied(text, &[(coded, "Person 5")], &[]);
+    assert_eq!(
+        out.text(),
+        "Person 5, A³ et A2 ; Person 5, Témoin et Témoin²"
+    );
 }
 
 /// What remains of the names in a text's copy: each word, how often, and the names it is part

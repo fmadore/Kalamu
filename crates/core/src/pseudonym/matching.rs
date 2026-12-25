@@ -8,18 +8,6 @@ use unicode_normalization::char::is_combining_mark;
 
 use crate::timed::unspaced;
 
-/// How a text is searched.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Look {
-    /// For a glossary's terms: whole words, with capitals, accents, curly apostrophes and runs
-    /// of spaces set aside. What it finds is part of a page's cache key, so that finding more
-    /// would have pages already translated paid for again: it stays as it is.
-    Terms,
-    /// For the names a copy must not hold: also those a hyphen cuts at a line's end, that hold
-    /// characters nobody sees, that are written with ligatures, or that a number touches.
-    Names,
-}
-
 /// One character of a text as matching compares it, with the bytes of the text it stands for.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Folded {
@@ -50,13 +38,19 @@ pub(super) fn joined(c: char) -> bool {
     is_combining_mark(c) || unseen(c)
 }
 
-/// A raised or lowered figure or letter: a note's call beside a name, never part of it.
-fn note_call(c: char) -> bool {
+/// A raised or lowered figure or letter: a note's call where it touches a name, and never a letter
+/// of it, unless the spelling looked for is written with it (`m²`, `CO₂`).
+fn raised(c: char) -> bool {
     matches!(c,
         '\u{00AA}' | '\u{00B2}' | '\u{00B3}' | '\u{00B9}' | '\u{00BA}'
         | '\u{1D2C}'..='\u{1D6A}'
         | '\u{2070}'..='\u{209C}'
     )
+}
+
+/// A sign made of letters or figures (`™`, `№`), which ends the word it touches.
+fn sign(c: char) -> bool {
+    !c.is_alphanumeric() && std::iter::once(c).nfkd().any(char::is_alphanumeric)
 }
 
 /// A hyphen as typed, or as a typesetter or a text reader writes one.
@@ -66,31 +60,26 @@ fn hyphen(c: char) -> bool {
 
 /// A character as matching compares it: lower case, its accents set aside, a curly apostrophe
 /// straight. A combining mark gives nothing.
-fn fold_char(c: char, look: Look, out: &mut impl FnMut(char)) {
-    let c = match c {
-        '\u{2019}' | '\u{2018}' | '\u{02BC}' | '\u{2032}' => '\'',
-        '`' | '\u{00B4}' if look == Look::Names => '\'',
-        _ => c,
-    };
+fn fold_char(c: char, out: &mut impl FnMut(char)) {
     let mut lower = |d: char| {
         if !is_combining_mark(d) {
             d.to_lowercase().for_each(&mut *out);
         }
     };
-    match (look, c) {
-        (Look::Terms, _) => std::iter::once(c).nfd().for_each(lower),
-        (Look::Names, 'œ' | 'Œ') => "oe".chars().for_each(lower),
-        (Look::Names, 'æ' | 'Æ') => "ae".chars().for_each(lower),
+    match c {
+        '\u{2019}' | '\u{2018}' | '\u{02BC}' | '\u{2032}' | '`' | '\u{00B4}' => lower('\''),
+        'œ' | 'Œ' => "oe".chars().for_each(lower),
+        'æ' | 'Æ' => "ae".chars().for_each(lower),
+        _ if sign(c) => lower(c),
         // Ligatures, wide letters and the shapes a PDF writes Arabic letters in become the
         // letters they stand for.
-        (Look::Names, _) => std::iter::once(c).nfkd().for_each(&mut lower),
+        _ => std::iter::once(c).nfkd().for_each(lower),
     }
 }
 
 /// A text folded character by character, each run of spaces and line breaks one space, every
 /// folded character keeping the bytes it came from.
-pub(super) fn folded(text: &str, look: Look) -> Vec<Folded> {
-    let names = look == Look::Names;
+pub(super) fn folded(text: &str) -> Vec<Folded> {
     let mut out: Vec<Folded> = Vec::with_capacity(text.len());
     let mut chars = text.char_indices().peekable();
     while let Some((start, c)) = chars.next() {
@@ -105,7 +94,7 @@ pub(super) fn folded(text: &str, look: Look) -> Vec<Folded> {
             let in_word = out.len() > 1 && word_char(out[out.len() - 2].c);
             match out.last_mut() {
                 Some(last) if last.c == ' ' => last.end = end,
-                Some(last) if names && last.c == '-' && (last.cut || in_word) => {
+                Some(last) if last.c == '-' && (last.cut || in_word) => {
                     last.end = end;
                     last.cut = true;
                 }
@@ -113,22 +102,20 @@ pub(super) fn folded(text: &str, look: Look) -> Vec<Folded> {
             }
             continue;
         }
-        if names {
-            let line_ends = chars.peek().is_none_or(|(_, next)| next.is_whitespace());
-            // A soft hyphen shows only where the line ends on it; `¬` is how some text readers
-            // write that hyphen.
-            if hyphen(c) || (line_ends && matches!(c, '\u{00AD}' | '\u{00AC}')) {
-                out.push(whole('-'));
-                continue;
-            }
-            if note_call(c) {
-                out.push(whole('^'));
-                continue;
-            }
+        let line_ends = chars.peek().is_none_or(|(_, next)| next.is_whitespace());
+        // A soft hyphen shows only where the line ends on it; `¬` is how some text readers write
+        // that hyphen.
+        if hyphen(c) || (line_ends && matches!(c, '\u{00AD}' | '\u{00AC}')) {
+            out.push(whole('-'));
+            continue;
+        }
+        if raised(c) {
+            out.push(whole(c));
+            continue;
         }
         let before = out.len();
-        if !(names && unseen(c)) {
-            fold_char(c, look, &mut |f| out.push(whole(f)));
+        if !unseen(c) {
+            fold_char(c, &mut |f| out.push(whole(f)));
         }
         if out.len() == before
             && let Some(last) = out.last_mut()
@@ -140,14 +127,38 @@ pub(super) fn folded(text: &str, look: Look) -> Vec<Folded> {
     out
 }
 
+/// A stretch of a text without the hyphens and line breaks that cut it, nor what shows nothing.
+pub(super) fn whole(text: &str, f: &[Folded]) -> String {
+    let mut out = String::new();
+    let mut last = None;
+    // A ligature is several folded characters standing for the same bytes.
+    for c in f.iter().filter(|c| !c.cut) {
+        if last.replace(c.start) != Some(c.start) {
+            let written = text[c.start..c.end].chars().filter(|c| !unseen(*c));
+            out.extend(written.map(|c| if c.is_whitespace() { ' ' } else { c }));
+        }
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A spelling found, to be shown: as the text writes it, or as it was looked for where a line's
+/// end cuts it, since only the spelling says whether the hyphen is its own.
+pub(super) fn shown(text: &str, f: &[Folded], spelling: &str) -> String {
+    if f.iter().any(|c| c.cut) {
+        spelling.to_string()
+    } else {
+        whole(text, f)
+    }
+}
+
 /// A spelling as matching compares it: folded, its spaces trimmed and made one.
-pub(super) fn key(spelling: &str, look: Look) -> String {
-    let chars: String = folded(spelling, look).iter().map(|f| f.c).collect();
+pub(super) fn key(spelling: &str) -> String {
+    let chars: String = folded(spelling).iter().map(|f| f.c).collect();
     chars.trim().to_string()
 }
 
 pub(super) fn word_char(c: char) -> bool {
-    c.is_alphanumeric()
+    c.is_alphanumeric() && !raised(c)
 }
 
 /// Whether two characters side by side are of one word, so that a name does not start or end
@@ -159,19 +170,18 @@ fn same_word(a: char, b: char) -> bool {
 }
 
 /// Whether a name may start at `i`. A number may touch it (a line's or a note's).
-pub(super) fn starts(f: &[Folded], i: usize, look: Look) -> bool {
+pub(super) fn starts(f: &[Folded], i: usize) -> bool {
     i == 0 || {
         let (before, first) = (f[i - 1].c, f[i].c);
-        !same_word(before, first)
-            || (look == Look::Names && before.is_numeric() && first.is_alphabetic())
+        !same_word(before, first) || (before.is_numeric() && first.is_alphabetic())
     }
 }
 
 /// Whether a name may end before `end`. A number may touch it (a note's).
-pub(super) fn ends(f: &[Folded], end: usize, look: Look) -> bool {
+pub(super) fn ends(f: &[Folded], end: usize) -> bool {
     end == f.len() || {
         let (last, next) = (f[end - 1].c, f[end].c);
-        !same_word(last, next) || (look == Look::Names && last.is_alphabetic() && next.is_numeric())
+        !same_word(last, next) || (last.is_alphabetic() && next.is_numeric())
     }
 }
 
@@ -219,12 +229,13 @@ pub(super) struct Sought {
 }
 
 impl Sought {
-    pub fn of<'a>(spellings: impl IntoIterator<Item = (usize, &'a str)>, look: Look) -> Self {
+    pub fn of<'a>(spellings: impl IntoIterator<Item = (usize, &'a str)>) -> Self {
         let mut by_first: HashMap<char, Vec<(Vec<char>, usize)>> = HashMap::new();
         for (number, spelling) in spellings {
-            let chars: Vec<char> = key(spelling, look).chars().collect();
+            let chars: Vec<char> = key(spelling).chars().collect();
             // One letter alone would be found in a word of the language wherever it stands.
-            if chars.iter().filter(|c| word_char(**c)).count() < 2 {
+            let said = chars.iter().filter(|c| word_char(**c) || raised(**c));
+            if said.count() < 2 {
                 continue;
             }
             if let Some(first) = chars.first() {

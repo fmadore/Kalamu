@@ -10,6 +10,9 @@ use serde_json::Value;
 use thiserror::Error;
 use ts_rs::TS;
 
+use crate::accents::joined;
+use crate::list_items::same_item;
+
 pub mod cited;
 pub use crate::records::context::{Inferred, PageContext};
 pub use cited::{CitedEntry, CitedValue, Claim, Evidence};
@@ -355,7 +358,7 @@ fn read_fields(fields: &[Field], answer: &Value) -> Result<Vec<FieldAnswer>, Str
             .get(&field.key)
             .ok_or_else(|| format!("the answer has no \"{}\"", field.label))?;
         let value = match &field.kind {
-            FieldKind::Text => FieldValue::Text(text(raw, field)?.trim().to_string()),
+            FieldKind::Text => FieldValue::Text(joined(text(raw, field)?.trim())),
             FieldKind::Choice { values } => {
                 FieldValue::Text(choose(text(raw, field)?, values, field)?)
             }
@@ -390,7 +393,7 @@ fn read_fields(fields: &[Field], answer: &Value) -> Result<Vec<FieldAnswer>, Str
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|r| !r.is_empty())
-            .map(str::to_string);
+            .map(joined);
         out.push(FieldAnswer {
             key: field.key.clone(),
             value,
@@ -440,18 +443,17 @@ fn strings(raw: &Value, field: &Field) -> Result<Vec<String>, String> {
         .iter()
         .map(|v| {
             v.as_str()
-                .map(|s| s.trim().to_string())
+                .map(|s| joined(s.trim()))
                 .ok_or_else(|| format!("\"{}\" holds something other than text", field.label))
         })
         .collect()
 }
 
-/// The schema's spelling of a value, matched ignoring case and surrounding space.
+/// The schema's spelling of a value.
 fn choose(value: &str, values: &[String], field: &Field) -> Result<String, String> {
-    let wanted = value.trim().to_lowercase();
     values
         .iter()
-        .find(|v| v.trim().to_lowercase() == wanted)
+        .find(|v| same_item(v, value))
         .map(|v| v.trim().to_string())
         .ok_or_else(|| {
             format!(
@@ -465,7 +467,7 @@ fn choose(value: &str, values: &[String], field: &Field) -> Result<String, Strin
 fn distinct(items: Vec<String>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for item in items {
-        if !item.is_empty() && !out.iter().any(|o| o.to_lowercase() == item.to_lowercase()) {
+        if !item.is_empty() && !out.iter().any(|o| same_item(o, &item)) {
             out.push(item);
         }
     }

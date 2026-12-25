@@ -1,8 +1,8 @@
 //! The names an analysis lists in a field, one item at a time: whether an answer holds one, the
 //! answers with one renamed, taken out or added by the researcher, and which items are the
 //! researcher's rather than the model's. Items are matched as the analysis review collates
-//! them, ignoring case and the spaces around them. [`folded`] sets aside accents and punctuation
-//! too, for the comparisons that only ask whether two forms are probably the same name.
+//! them ([`item_key`]). [`folded`] sets aside accents and punctuation too, for the comparisons
+//! that only ask whether two forms are probably the same name.
 
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
@@ -23,8 +23,15 @@ pub fn folded(form: &str) -> String {
     plain.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn same(a: &str, b: &str) -> bool {
-    a.trim().to_lowercase() == b.trim().to_lowercase()
+/// An item as two are compared: capitals and the spaces around it set aside, and an accent written
+/// apart from its letter joined to it.
+pub fn item_key(item: &str) -> String {
+    item.trim().nfc().collect::<String>().to_lowercase()
+}
+
+/// Whether two items are the same.
+pub fn same_item(a: &str, b: &str) -> bool {
+    item_key(a) == item_key(b)
 }
 
 /// Whether the answer to field `key` holds `item`: one of a list's items, or a whole text.
@@ -33,8 +40,8 @@ pub fn holds_item(answers: &[FieldAnswer], key: &str, item: &str) -> bool {
         .iter()
         .find(|a| a.key == key)
         .is_some_and(|a| match &a.value {
-            FieldValue::List(items) => items.iter().any(|v| same(v, item)),
-            FieldValue::Text(text) => !text.trim().is_empty() && same(text, item),
+            FieldValue::List(items) => items.iter().any(|v| same_item(v, item)),
+            FieldValue::Text(text) => !text.trim().is_empty() && same_item(text, item),
             FieldValue::Entries(_) | FieldValue::Cited(_) => false,
         })
 }
@@ -55,8 +62,8 @@ pub fn rename_item(
             FieldValue::List(items) if a.key == key => {
                 let mut out: Vec<String> = Vec::with_capacity(items.len());
                 for item in items {
-                    let value = if same(item, from) { next } else { item };
-                    if !value.is_empty() && !out.iter().any(|o| same(o, value)) {
+                    let value = if same_item(item, from) { next } else { item };
+                    if !value.is_empty() && !out.iter().any(|o| same_item(o, value)) {
                         out.push(value.to_string());
                     }
                 }
@@ -81,7 +88,7 @@ fn tidy(item: &str) -> String {
 pub fn split_items(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for item in text.split([';', '\n', '\r']).map(tidy) {
-        if !item.is_empty() && !out.iter().any(|o| same(o, &item)) {
+        if !item.is_empty() && !out.iter().any(|o| same_item(o, &item)) {
             out.push(item);
         }
     }
@@ -100,7 +107,7 @@ pub fn add_items(
     let mut added: Vec<String> = Vec::new();
     let mut grow = |list: &mut Vec<String>| {
         for item in items.iter().map(|i| tidy(i)) {
-            if !item.is_empty() && !list.iter().any(|v| same(v, &item)) {
+            if !item.is_empty() && !list.iter().any(|v| same_item(v, &item)) {
                 list.push(item.clone());
                 added.push(item);
             }
@@ -189,9 +196,12 @@ mod tests {
             added[0].reason.as_deref(),
             Some("Named in the second paragraph.")
         );
-        // Accents are not set aside: another spelling is another item.
+        // Accents are not set aside: another spelling is another item, but the same one written
+        // with its accent apart is not.
         let (_, which) = add_items(&answers(), "people", &["Samory Toure".into()]);
         assert_eq!(which, vec!["Samory Toure"]);
+        let (_, which) = add_items(&answers(), "people", &["Samory Toure\u{301}".into()]);
+        assert!(which.is_empty(), "{which:?}");
     }
 
     #[test]

@@ -501,7 +501,8 @@ Aucune de ces commandes n’envoie quoi que ce soit.
   fichier différemment, leurs textes tels que vous les avez corrigés comparés mot à mot, comme la
   relecture les met côte à côte. `--file` désigne le fichier quand le traitement en a lu plusieurs.
   Ce que seul le premier lit est marqué `[-…-]`, ce que seul le second lit `{+…+}` ; guillemets
-  courbes et droits comptent pour les mêmes.
+  courbes et droits comptent pour les mêmes, comme les deux façons dont un ordinateur écrit une lettre
+  accentuée.
 - `compare diff-files <LEFT> <RIGHT>` fait de même pour deux fichiers texte à vous.
 
 ## Après un essai (`sample`) {#essais-sample}

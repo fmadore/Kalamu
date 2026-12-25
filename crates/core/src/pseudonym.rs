@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{Entry, EntryId};
-use matching::{Look, Sought, ends, folded, starts};
+use matching::{Sought, ends, folded, shown, starts};
 
 mod matching;
 mod remains;
@@ -99,7 +99,8 @@ pub struct Found {
     pub entry: EntryId,
     pub namespace: String,
     pub replacement: String,
-    /// The spellings found, as the text writes them, each once, in the order first found.
+    /// The spellings found, each once, in the order first found: as the text writes them, or as
+    /// they were looked for where a line's end cuts one.
     pub written: Vec<String>,
     pub replaced: u32,
     pub kept: u32,
@@ -182,7 +183,7 @@ pub fn fingerprint(rules: &[Rule], kept: &BTreeSet<u32>) -> String {
 
 /// A spelling as two are compared: folded, its spaces trimmed and made one.
 pub fn spelling_key(spelling: &str) -> String {
-    matching::key(spelling, Look::Terms)
+    matching::key(spelling)
 }
 
 /// Whether two spellings are the same once folded: a replacement that is one of its entry's
@@ -194,41 +195,21 @@ pub fn same_spelling(a: &str, b: &str) -> bool {
 /// Applies the rules to a text. `kept` are the occurrences (numbered from 0 in the text's order)
 /// the researcher left as written.
 pub fn apply(text: &str, rules: &[Rule], kept: &BTreeSet<u32>) -> Applied {
-    applied(text, rules, kept, Look::Names)
-}
-
-/// The rules whose spellings a text holds, as a glossary looks for its terms.
-pub(crate) fn terms_found(text: &str, rules: &[Rule]) -> Vec<Found> {
-    applied(text, rules, &BTreeSet::new(), Look::Terms).found
-}
-
-/// Adds text as written to the pieces, to the last one when it is text too.
-fn push_text(pieces: &mut Vec<Piece>, more: &str) {
-    if more.is_empty() {
-        return;
-    }
-    if let Some(Piece::Text { text }) = pieces.last_mut() {
-        text.push_str(more);
-    } else {
-        pieces.push(Piece::Text { text: more.into() });
-    }
-}
-
-fn applied(text: &str, rules: &[Rule], kept: &BTreeSet<u32>, look: Look) -> Applied {
-    let spellings = rules
+    let spellings: Vec<(usize, &str)> = rules
         .iter()
         .enumerate()
-        .flat_map(|(rule, r)| r.spellings.iter().map(move |s| (rule, s.as_str())));
-    let sought = Sought::of(spellings, look);
-    let f = folded(text, look);
+        .flat_map(|(rule, r)| r.spellings.iter().map(move |s| (rule, s.as_str())))
+        .collect();
+    let sought = Sought::of(spellings.iter().map(|(_, s)| *s).enumerate());
+    let f = folded(text);
     let mut pieces: Vec<Piece> = Vec::new();
     let mut found: Vec<Option<Found>> = vec![None; rules.len()];
     let mut written_to = 0usize;
     let mut occurrence = 0u32;
     let mut i = 0usize;
     while i < f.len() {
-        let matched = starts(&f, i, look)
-            .then(|| sought.at(&f, i).find(|m| ends(&f, m.end, look)))
+        let matched = starts(&f, i)
+            .then(|| sought.at(&f, i).find(|m| ends(&f, m.end)))
             .flatten();
         let Some(m) = matched else {
             i += 1;
@@ -236,10 +217,11 @@ fn applied(text: &str, rules: &[Rule], kept: &BTreeSet<u32>, look: Look) -> Appl
         };
         let (start_byte, end_byte) = (f[i].start, f[m.end - 1].end);
         push_text(&mut pieces, &text[written_to..start_byte]);
-        let rule = &rules[m.number];
+        let (number, spelling) = spellings[m.number];
+        let rule = &rules[number];
         let written = text[start_byte..end_byte].to_string();
         let left = kept.contains(&occurrence);
-        let entry = found[m.number].get_or_insert_with(|| Found {
+        let entry = found[number].get_or_insert_with(|| Found {
             entry: rule.entry,
             namespace: rule.namespace.clone(),
             replacement: rule.replacement.clone(),
@@ -247,8 +229,9 @@ fn applied(text: &str, rules: &[Rule], kept: &BTreeSet<u32>, look: Look) -> Appl
             replaced: 0,
             kept: 0,
         });
-        if !entry.written.contains(&written) {
-            entry.written.push(written.clone());
+        let shown = shown(text, &f[i..m.end], spelling);
+        if !entry.written.contains(&shown) {
+            entry.written.push(shown);
         }
         if left {
             entry.kept += 1;
@@ -276,5 +259,17 @@ fn applied(text: &str, rules: &[Rule], kept: &BTreeSet<u32>, look: Look) -> Appl
     Applied {
         pieces,
         found: found.into_iter().flatten().collect(),
+    }
+}
+
+/// Adds text as written to the pieces, to the last one when it is text too.
+fn push_text(pieces: &mut Vec<Piece>, more: &str) {
+    if more.is_empty() {
+        return;
+    }
+    if let Some(Piece::Text { text }) = pieces.last_mut() {
+        text.push_str(more);
+    } else {
+        pieces.push(Piece::Text { text: more.into() });
     }
 }
