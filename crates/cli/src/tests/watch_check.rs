@@ -140,3 +140,32 @@ async fn a_watch_is_refused_a_pipeline_that_cannot_read_as_files_land() {
     assert_eq!(refused.code(), Code::Error);
     assert!(refused.to_string().contains("key"), "{refused}");
 }
+
+/// Double pages split for a job that reads its files whole: refused when the watch starts.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_watch_is_refused_what_its_job_has_no_use_for() {
+    let f = Folder::new();
+    f.agree_in_settings();
+    let mut shell = f.shell();
+    let words = ["-p", "Letters", "--turn", "90", "--split-double-pages"];
+    let (ended, plan) = checked(&mut shell, &words).await;
+    assert_eq!(ended.unwrap(), Code::Done);
+    assert!(plan.is_some());
+
+    let mut analysis = pipelines::find(&shell, "Letters").unwrap();
+    analysis.name = "People and places".into();
+    analysis.id = String::new();
+    analysis.task = Task::Analysis;
+    analysis.setups[0].preset_id = Some("analysis.entities".into());
+    analysis.formats = vec![ExportFormat::Json];
+    PipelineLibrary::open(&f.data().join("pipelines"))
+        .unwrap()
+        .save(analysis)
+        .unwrap();
+    let mut shell = f.shell();
+    let words = ["-p", "People and places", "--split-double-pages"];
+    let (refused, plan) = checked(&mut shell, &words).await;
+    let refused = refused.unwrap_err();
+    assert_eq!((refused.code(), plan), (Code::Usage, None));
+    assert!(refused.to_string().contains("page by page"), "{refused}");
+}

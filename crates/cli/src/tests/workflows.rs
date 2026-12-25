@@ -481,3 +481,37 @@ async fn a_step_approved_once_its_project_is_kept_here_is_refused() {
     assert_eq!(states(&view), [StepState::Review, StepState::Waiting]);
     assert!(view.run.steps[0].progress.approval.is_none());
 }
+
+/// The files a run is started on are prepared as `run` prepares its own (#607), for the step
+/// that reads them, and asked for when no step does, refused.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_double_pages_of_a_run_s_files_are_split() {
+    use clap::Parser;
+    let b = Bench::new();
+    b.settings("");
+    let shell = b.shell();
+    b.save(true, false);
+    let spread = b.f.dir.path().join("spread.pdf");
+    let pdf = kalamu_media::sample_pdf(&[(1_190.0, 842.0), (595.0, 842.0)], false);
+    std::fs::write(&spread, pdf).unwrap();
+    let (spread, results) = (
+        spread.display().to_string(),
+        b.f.results().display().to_string(),
+    );
+    let start = |more: &[&str]| {
+        let run = ["kalamu-cli", "runs", "start", "Letters, read and listed"];
+        let typed = [&run[..], &[&spread, "--out", &results], more].concat();
+        let crate::Command::Runs(asked) = crate::Cli::try_parse_from(typed).unwrap().command else {
+            panic!("not a command on runs");
+        };
+        runs::dispatch(&shell, asked, OUT)
+    };
+    let refused = start(&["--turn", "90"]).await.unwrap_err();
+    assert!(refused.to_string().contains("a PDF's"), "{refused}");
+    assert!(shell.engine.run_views().unwrap().is_empty());
+    assert_eq!(start(&["--split-double-pages"]).await.unwrap(), Code::Done);
+    let view = the_run(&shell);
+    let read = view.steps[0].job.as_ref().unwrap().id;
+    assert!(shell.engine.job(read).unwrap().sources[0].split_spreads);
+    assert_eq!(b.calls(), 4, "three pages read, then what they say listed");
+}

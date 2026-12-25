@@ -313,7 +313,9 @@ async fn the_dry_run_counts_pages_at_the_resolution_and_sends_nothing() {
         pipeline.setups[0].options.resolution.as_deref(),
         Some("high")
     );
-    let sources = commands::inspect(&shell.engine, &d.files(), Task::QuickDecision, OUT).unwrap();
+    let task = Task::QuickDecision;
+    let mut pages = asked.pages.of(&shell.engine, task);
+    let sources = commands::inspect(&shell.engine, &d.files(), task, &mut pages, OUT).unwrap();
     let new = kalamu_engine::NewJob::from_pipeline(&pipeline, sources);
     let estimate = commands::estimate(&shell, &new);
     let row = &estimate.rows[0];

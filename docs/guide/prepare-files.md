@@ -78,7 +78,8 @@ and PAGE XML files place the text on the photo as you took it, and `provenance.j
 done to each page.
 
 The pages of a PDF cannot be prepared yet, only images. For an open book scanned as a PDF, tick **Split
-double pages** beside the file.
+double pages** beside the file. From a terminal, `kalamu-cli` turns or splits
+[every image of a folder](command-line-jobs.md#sideways-and-double-pages) at once.
 
 ## Naming the pages of a document of photos
 

@@ -392,3 +392,41 @@ fn a_spread_turned_by_its_file_is_split_as_any_other() -> Result<(), MediaError>
     assert_eq!(split(&source)?.1, [PieceRef::page(1), PieceRef::page(2)]);
     Ok(())
 }
+
+/// Whether a page would be a double one is asked of it as it would be turned and cropped, not as
+/// it is (#607).
+#[test]
+fn a_page_is_asked_whether_it_would_be_a_double_one() -> Result<(), MediaError> {
+    let prep = |turns, crop| Preparation {
+        turns,
+        crop,
+        ..Preparation::default()
+    };
+    let sideways = png_of(marked(200, 300, (0, 0), 1));
+    let photo = ImageSource::from_bytes(sideways, "png")?;
+    let photo = OpenSource::Image(photo.prepared_by(&one(prep(2, None)), "photo"));
+    let half = Some([0, 0, 5_000, 10_000]);
+    for (asked, double) in [
+        (prep(0, None), false),
+        (prep(1, None), true),
+        (prep(1, half), false),
+        (prep(0, Some([0, 0, 10_000, 5_000])), true),
+    ] {
+        assert_eq!(photo.is_spread_once(1, &asked), Some(double), "{asked:?}");
+    }
+    assert_eq!(
+        photo.is_spread_once(2, &prep(1, None)),
+        None,
+        "no such page"
+    );
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let path = dir.path().join("spread.pdf");
+    let _ = std::fs::write(&path, crate::sample_pdf(&[(1_190.0, 842.0)], false));
+    let pdf = OpenSource::open(&inspect(&path, None)?, None)?;
+    assert_eq!(
+        pdf.is_spread_once(1, &prep(0, None)),
+        None,
+        "nothing turns it"
+    );
+    Ok(())
+}

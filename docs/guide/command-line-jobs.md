@@ -49,9 +49,7 @@ metadata files. A file or folder that gives the task nothing to read is set asid
 job goes on with the rest; when nothing is left, nothing is made (exit `2`). A path that does not
 exist (exit `8`) or a file that cannot be read stops `run` before any job is made.
 
-A photograph you turned or cropped in **New job**'s **Turn or crop…** is read as you prepared it:
-`run` applies the preparation Kalamu kept for it. Preparing a photograph is done in the app. To
-read a folder or list of images as one naturally ordered multi-page document (as **Read as one
+To read a folder or list of images as one naturally ordered multi-page document (as **Read as one
 document** in **New job**), pass `--as-one-document` (with optional `--document-name <NAME>` and
 `--first-label <LABEL>`, e.g. `f. 1r`, counted on across the remaining pages). To run a new job
 over the analytic items of a table of contents job (as **Items › Extract the text / Analyse**),
@@ -71,6 +69,30 @@ kalamu-cli run -p Letters --out results (Get-Item scans\*.pdf).FullName
 # bash or zsh on macOS and Linux
 kalamu-cli run -p Letters --out results scans/*.pdf
 ```
+
+### Sideways images and double pages (`--turn`, `--split-double-pages`) {#sideways-and-double-pages}
+
+Models misread a page that lies on its side. When a whole folder was scanned that way, turn its images
+as the job reads them, and split the open books among them:
+
+```bash
+kalamu-cli run -p Letters --turn 90 --split-double-pages scans
+```
+
+- `--turn <DEGREES>`: turn every image clockwise, by `90`, `180` or `270` degrees from how its file
+  shows. Kalamu remembers it with each image, as **Turn or crop…** does in **New job**: later jobs read
+  it turned too, and giving the option again changes nothing. `--turn 0` puts the images back.
+- `--split-double-pages`: read each double page as two, as **Split double pages** does. A double page is
+  an image or a PDF page clearly wider than it is high, once turned. Single pages are read whole.
+- `--fold <PERCENT>`: where the two pages of an image meet, in percent of its width from the left, when
+  that is not the middle: `--fold 48`.
+
+A photograph you turned or cropped in the app is read as you prepared it, with or without these options:
+they keep the part you chose, and a double page you read whole. With `--dry-run`, or when no job is made,
+nothing is remembered.
+
+The pages of a PDF can be split, in the middle, but not turned yet: `run --turn` stops and names the PDF.
+To crop, or to turn only some pages of a document, use **Turn or crop…** in the app.
 
 ### Only what is new (`--only-new`) {#only-what-is-new}
 
@@ -345,6 +367,8 @@ it is needed. Then it waits. The files that land together are read in one job, w
   (exit `7`). Without it, **Stop a job at (USD)** in **Settings › Spending** is that limit.
 - `--settle <SECONDS>`: how long a file must stay as it is before it is read, 5 seconds by default.
   Give more than the time between two pages to a scanner that adds each page to the same file.
+- `--turn`, `--split-double-pages`, `--fold`: prepare each scan as
+  [`run` does](#sideways-and-double-pages), for a scanner that saves its pages on their side.
 - `--out <FOLDER>`: write the results into this folder, rather than where the pipeline says. They may
   also lie beside the scans: what Kalamu wrote is never read in its turn.
 - `--allow-send`: agree, for as long as the watch runs, to the providers the pipeline sends to when

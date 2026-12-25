@@ -353,3 +353,58 @@ fn a_preparation_goes_from_the_page_as_shown_to_the_page_as_stored_and_back() {
         }
     }
 }
+
+/// Turned from any way it stood to any other, a page keeps the same part of the photograph; its
+/// fold stays on the same line of it upside down, and goes when the page lies on its side.
+#[test]
+fn a_page_turned_keeps_the_same_part_of_the_photograph() {
+    let whole = [0.0, 0.0, 1.0, 1.0];
+    for from in 0..4 {
+        let cropped = Preparation {
+            turns: from,
+            crop: Some([500, 1_000, 9_000, 7_500]),
+            fold: Some(4_700),
+            keep_whole: false,
+        };
+        for to in 0..4 {
+            let turned = cropped.turned_to(to);
+            assert_eq!(turned.turns, to);
+            assert_eq!(turned.checked(), Ok(turned), "{from} to {to}");
+            assert!(
+                close(
+                    turned.onto_photograph(None, whole),
+                    cropped.onto_photograph(None, whole)
+                ),
+                "{from} to {to}: {turned:?}"
+            );
+            match (to + 4 - from) % 4 {
+                0 => assert_eq!(turned, cropped),
+                2 => assert!(
+                    close(
+                        turned.onto_photograph(Some(PageHalf::Left), whole),
+                        cropped.onto_photograph(Some(PageHalf::Right), whole)
+                    ),
+                    "{from} to {to}: {turned:?}"
+                ),
+                _ => assert_eq!(turned.fold, None),
+            }
+            assert_eq!(turned.turned_to(to), turned);
+        }
+    }
+}
+
+/// A double page kept whole is one upside down too, and none on its side.
+#[test]
+fn a_double_page_kept_whole_stays_whole_upside_down() {
+    let whole = Preparation {
+        keep_whole: true,
+        ..Preparation::default()
+    };
+    assert_eq!(whole.turned_to(0), whole);
+    assert!(whole.turned_to(2).keep_whole);
+    assert!(whole.turned_to(2).turned_to(0).keep_whole);
+    for side in [1, 3] {
+        assert!(!whole.turned_to(side).keep_whole);
+        assert!(whole.turned_to(side).turned_to(0).is_as_photographed());
+    }
+}

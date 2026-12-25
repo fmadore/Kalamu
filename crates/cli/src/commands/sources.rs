@@ -9,7 +9,8 @@ use kalamu_prompts::Pipeline;
 use serde_json::json;
 
 use super::given::{file_name, only_new};
-use super::{TextOf, UnitsOf};
+use super::run::RunAsked;
+use super::{Prepared, TextOf, UnitsOf};
 use crate::exit::CliError;
 use crate::jobs::{find_job, find_setup, find_source};
 use crate::output::{Out, short};
@@ -61,10 +62,11 @@ pub(crate) fn frozen(shell: &Shell, of: &TextOf, out: Out) -> Result<Vec<SourceF
 }
 
 /// A table of contents' analytic units frozen as PDFs ([`Engine::unit_sources`]), as *Items ›
-/// Extract the text / Analyse* freezes them (#345).
+/// Extract the text / Analyse* freezes them (#345), their double pages split if asked.
 pub(crate) fn frozen_units(
     shell: &Shell,
     of: &UnitsOf,
+    pages: &mut Prepared<'_>,
     out: Out,
 ) -> Result<Vec<SourceFile>, CliError> {
     let id = find_job(&shell.engine, &of.job)?;
@@ -123,8 +125,9 @@ pub(crate) fn frozen_units(
         }
         chosen
     };
-    let sources = shell.engine.unit_sources(&ids)?;
-    for source in &sources {
+    let mut sources = shell.engine.unit_sources(&ids)?;
+    for source in &mut sources {
+        pages.pages(source, Vec::new())?;
         out.say(
             format!("{}: item of job {}, frozen", source.file_name, short(id)),
             json!({
@@ -143,11 +146,13 @@ pub(crate) fn frozen_units(
 /// ([`kalamu_media::expand`]), and YouTube links as its *Read a YouTube video* does, the videos
 /// first; one that cannot be found or read stops the command before any job is made. What a
 /// folder or a file gave the pipeline's task nothing to read is set aside and said, as New job
-/// sets it aside; each file's warnings (a page too small, a recording too quiet) are said.
+/// sets it aside; each file's `pages` are prepared as asked, and its warnings (a page too small,
+/// a recording too quiet) said.
 pub(crate) fn inspect(
     engine: &Engine,
     files: &[PathBuf],
     task: Task,
+    pages: &mut Prepared<'_>,
     out: Out,
 ) -> Result<Vec<SourceFile>, CliError> {
     let found = found(files, task, out)?;
@@ -158,10 +163,28 @@ pub(crate) fn inspect(
         )));
     }
     let mut sources = Vec::new();
-    for (path, read) in read(engine, &found, out) {
+    for (path, read) in read(engine, &found, pages, out) {
         sources.push(read.map_err(|e| CliError::Other(format!("{path} cannot be read: {e}")))?);
     }
     Ok(sources)
+}
+
+/// The images among `sources` made one document, named and its leaves labelled as `asked`, its
+/// pages prepared as theirs were.
+pub(super) fn one_document(
+    engine: &Engine,
+    sources: Vec<SourceFile>,
+    task: Task,
+    asked: &RunAsked,
+    pages: &Prepared<'_>,
+) -> Result<Vec<SourceFile>, CliError> {
+    let name = asked.document_name.as_deref();
+    let first_label = asked.first_label.as_deref();
+    let mut grouped = engine.group_image_sources(sources, task, name, first_label)?;
+    for source in &mut grouped {
+        pages.grouped(source)?;
+    }
+    Ok(grouped)
 }
 
 /// Those of the files `pipeline` has not been given yet ([`only_new`]), as [`inspect`] reads
@@ -172,12 +195,13 @@ pub(crate) fn inspect_new(
     engine: &Engine,
     pipeline: &Pipeline,
     files: &[PathBuf],
+    pages: &mut Prepared<'_>,
     out: Out,
 ) -> Result<(Vec<SourceFile>, usize), CliError> {
     let found = found(files, pipeline.task, out)?;
     let new = only_new(engine, pipeline, found, out)?;
     let (mut sources, mut not_read) = (Vec::new(), 0);
-    for (path, read) in read(engine, &new, out) {
+    for (path, read) in read(engine, &new, pages, out) {
         match read {
             Ok(source) => sources.push(source),
             Err(e) => {
@@ -235,11 +259,12 @@ fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliErro
     Ok(found)
 }
 
-/// Each file or link [`found`] gave, links first, with what New job reads of it; what is worth
-/// a warning said.
+/// Each file or link [`found`] gave, links first, with what New job reads of it, its `pages`
+/// prepared as asked; what is worth a warning said.
 fn read<'a>(
     engine: &Engine,
     found: &'a [String],
+    pages: &mut Prepared<'_>,
     out: Out,
 ) -> Vec<(&'a str, Result<SourceFile, EngineError>)> {
     let (links, paths): (Vec<&String>, Vec<&String>) = found
@@ -247,12 +272,11 @@ fn read<'a>(
         .partition(|f| youtube_link(Path::new(f)).is_some());
     let videos = engine.inspect_links(&links);
     let files = engine.inspect(&paths).into_iter().map(|inspected| {
-        inspected.map(|(source, warnings)| {
-            for warning in &warnings {
-                say_warning(&source.file_name, warning, out);
-            }
-            source
-        })
+        let (mut source, warnings) = inspected?;
+        for warning in &pages.pages(&mut source, warnings)? {
+            say_warning(&source.file_name, warning, out);
+        }
+        Ok(source)
     });
     links
         .iter()

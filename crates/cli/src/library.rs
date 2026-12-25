@@ -13,6 +13,7 @@ use kalamu_core::{SourceFile, StopSignal};
 use kalamu_iiif::{IiifError, Library, LibraryRead, Volume};
 use serde_json::json;
 
+use crate::commands::Prepared;
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
@@ -199,12 +200,14 @@ pub fn pages(list: Option<&str>, volume: &Volume) -> Result<Vec<u32>, CliError> 
 
 /// What `run --library` reads: the volume's pages, fetched into the data folder as the app
 /// fetches them and made one document named `name` (the volume's title when none). `None` when
-/// Ctrl+C stopped the fetch: what came is kept, and running again goes on from it.
-pub async fn sources(
+/// Ctrl+C stopped the fetch: what came is kept, and running again goes on from it. Its pages are
+/// prepared as asked.
+pub(crate) async fn sources(
     shell: &Shell,
     library: &Library,
     from: &FromLibrary,
     name: Option<&str>,
+    prepared: &mut Prepared<'_>,
     out: Out,
 ) -> Result<Option<Vec<SourceFile>>, CliError> {
     let address = from.address.as_deref().unwrap_or_default();
@@ -306,12 +309,12 @@ pub async fn sources(
             );
         }
     }
-    let Some(document) = made.document else {
+    let Some(mut document) = made.document else {
         return Err(CliError::Other(
             "no page of the volume could be fetched and read".into(),
         ));
     };
-    for warning in &document.warnings {
+    for warning in &prepared.pages(&mut document.source, document.warnings)? {
         crate::commands::say_warning(&document.source.file_name, warning, out);
     }
     Ok(Some(vec![document.source]))

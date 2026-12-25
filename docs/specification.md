@@ -857,7 +857,7 @@ with short tips where they are relevant, and checks each file before a job start
 | --- | --- | --- |
 | **Two pages on one PDF page or image** (a spread) | Models read straight across both pages, and page numbers no longer match | Split each spread into two pages |
 | **Low resolution** (below about 200 dpi) | Small letters, diacritics and handwriting become guesswork | Rescan; or continue anyway |
-| **Rotated or skewed pages** | Lines are read in the wrong order or skipped | *Turn or crop…* on the image's row: quarter turns, the edges cut, the place where two pages meet moved, kept for the photograph ([decision](decisions/2026-12-02-image-preparation-kept.md)); straightening is still to come |
+| **Rotated or skewed pages** | Lines are read in the wrong order or skipped | *Turn or crop…* on the image's row: quarter turns, the edges cut, the place where two pages meet moved, kept for the photograph ([decision](decisions/2026-12-02-image-preparation-kept.md)); for a whole folder from a terminal, `run --turn`; straightening is still to come |
 | **Blurry, dark or low-contrast photos** | Characters are misread | Retake the photo |
 | **The same page photographed twice** (a retake in a reading room) | The page is paid for and reviewed twice, and the blurred take may be the one read | Keep the sharper one, or keep both |
 | **A blurred photograph**, beside the others of the batch or on its own | Characters are misread | Leave it out and retake it, or keep it |
@@ -2306,8 +2306,10 @@ same engine, never a second way of doing the work:
   `--name` and `--out` for this run; folders walked as New job walks them, what the task cannot
   read set aside and named; `--dry-run` for the warnings and the estimate with nothing made or
   sent; `--text-of <job>` to read a finished job's corrected text, frozen as *Use this text*
-  freezes it; `--only-new` for what the pipeline has not read yet), `watch <folder>` (each new file
-  read as it lands), `resume <job>`, `retry <job>` (its failed pieces), `pause <job>` and
+  freezes it; `--only-new` for what the pipeline has not read yet; `--turn`, `--split-double-pages`
+  and `--fold` for every page, [as *Turn or crop…* and *Split double
+  pages*](decisions/2026-12-25-every-page-turned-from-the-command-line.md)), `watch <folder>` (each new
+  file read as it lands), `resume <job>`, `retry <job>` (its failed pieces), `pause <job>` and
   `cancel <job>` (one that the open app runs), `jobs`, `status <job>`,
   `rename`, `delete` (asked at a terminal, `--yes` in a script), `text <job>` (the corrected text
   on the standard output), `export <job> <format>` (`--source` for one file, `--replace` over files already there), `models` (with the

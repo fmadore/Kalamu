@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use kalamu_core::{PageFile, PageHalf, PreparedPage, WarningKind};
+use kalamu_core::{PageFile, PageHalf, Preparation, PreparedPage, WarningKind};
 use sha2::{Digest, Sha256};
 
 use crate::image_source::Shape;
@@ -102,6 +102,12 @@ impl PageSet {
     pub fn is_spread(&self, number: u32) -> bool {
         self.page(number)
             .is_some_and(|(shape, frame)| shape.is_spread(frame))
+    }
+
+    /// See [`ImageSource::is_spread_once`].
+    pub fn is_spread_once(&self, number: u32, prep: &Preparation) -> Option<bool> {
+        let (shape, frame) = self.page(number)?;
+        shape.is_spread_once(frame, prep)
     }
 
     /// Whether page `number` is read as two pages ([`ImageSource::splits`]).

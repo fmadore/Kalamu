@@ -1,14 +1,17 @@
 //! Photographs' preparations (#53): found for the pages of an image or a document of images,
 //! saved for the next job, frozen into a job when it is made, and the photograph as it was
 //! taken, for the researcher to prepare it from. A page its TIFF says lies on a side is turned
-//! upright by itself, until the researcher prepares it. Nothing here is sent anywhere.
+//! upright by itself, until the researcher prepares it. The command line prepares every page of
+//! a job at once ([`Engine::prepare_every_page`]). Nothing here is sent anywhere.
 
 use std::collections::HashSet;
 
+use kalamu_core::prepared::WHOLE;
 use kalamu_core::{
-    InputKind, InputWarning, PageFile, Preparation, PreparedPage, SourceFile, StoreError,
+    InputKind, InputWarning, PageFile, Preparation, PreparationError, PreparedPage, SourceFile,
+    StoreError,
 };
-use kalamu_media::OpenSource;
+use kalamu_media::{MediaError, OpenSource, Unprepared};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -63,6 +66,29 @@ pub struct PageChange {
 #[ts(export)]
 pub struct PreparationsSaved {
     pub prepared: Vec<PreparedPage>,
+    pub before: Vec<PageChange>,
+}
+
+/// What is asked of every page of a source at once (#607): *Turn or crop…* and *Split double
+/// pages* done to them all.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct EveryPage {
+    /// The quarter turns clockwise each image's page is to stand at, from how it is shown.
+    /// `None` leaves each as it stands.
+    pub turns: Option<u8>,
+    /// Each double page read as two.
+    pub split: bool,
+    /// With `split`, where the two pages of an image meet, in ten-thousandths of its width from
+    /// its left edge: the fold a page already has when `None`, or else the middle.
+    pub fold: Option<u16>,
+}
+
+/// What [`Engine::prepare_every_page`] did to a source.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct EveryPageDone {
+    /// The pages now read as two, by number.
+    pub split: Vec<u32>,
+    /// What each page whose preparation it changed had before: saved again, they put it back.
     pub before: Vec<PageChange>,
 }
 
@@ -251,6 +277,95 @@ impl Engine {
             before,
         })
     }
+
+    /// Turns every page of an image or a document of images, and reads the double pages of
+    /// `source` as two, as `asked`. What the researcher did to a page stays: its crop turned with
+    /// it, its fold unless another is asked, a double page kept whole. An image's preparations
+    /// are kept as [`Engine::save_preparations`] keeps them; a double page nothing was done to
+    /// is split in the middle for this job alone, by its file's `split_spreads`, as a PDF's are.
+    /// Refused for what cannot be turned: a PDF, a photograph in a format not read here.
+    pub fn prepare_every_page(
+        &self,
+        source: &mut SourceFile,
+        asked: &EveryPage,
+    ) -> Result<EveryPageDone, EngineError> {
+        let pages = 1..=source.page_count.unwrap_or(1).max(1);
+        if source.kind != InputKind::Image || source.derived_from.is_some() {
+            return split_only(source, asked, pages);
+        }
+        let photographed = self.as_photographed(source);
+        self.attach_preparations(source)?;
+        let opened = OpenSource::open(source, None)?;
+        let (mut changes, mut split, mut in_the_middle) = (Vec::new(), Vec::new(), false);
+        for page in pages {
+            let now = seen_on(&photographed, source, page).unwrap_or_default();
+            let mut wanted = asked.turns.map_or(now, |turns| now.turned_to(turns));
+            // Whether it is a double page once it stands so, and as its file says it lies when
+            // nothing is done to it.
+            let by_file = photographed.preparation(page).copied().unwrap_or_default();
+            let double = opened.is_spread_once(
+                page,
+                &if wanted.is_as_photographed() {
+                    by_file
+                } else {
+                    wanted.as_stored(by_file.turns)
+                },
+            );
+            if asked.turns.is_some() && double.is_none() {
+                return Err(MediaError::NeedsConversion(Unprepared::PhotographFormat).into());
+            }
+            let mut by_its_file = false;
+            if asked.split && double == Some(true) && !wanted.keep_whole {
+                by_its_file = wanted.is_as_photographed() && asked.fold.is_none();
+                if !by_its_file {
+                    wanted.fold = asked.fold.or(wanted.fold).or(Some(WHOLE / 2));
+                }
+            }
+            if by_its_file || wanted.fold.is_some() {
+                split.push(page);
+            }
+            in_the_middle |= by_its_file;
+            if wanted != now {
+                changes.push(PageChange {
+                    page,
+                    preparation: wanted,
+                });
+            }
+        }
+        if asked.split {
+            source.split_spreads = in_the_middle;
+        }
+        let mut before = Vec::new();
+        if !changes.is_empty() {
+            let saved = self.save_preparations(source, &changes)?;
+            (source.prepared, before) = (saved.prepared, saved.before);
+        }
+        Ok(EveryPageDone { split, before })
+    }
+}
+
+/// [`Engine::prepare_every_page`] for what is no image: a PDF's double pages split in the
+/// middle, the only thing done to its pages; nothing for a text or a recording.
+fn split_only(
+    source: &mut SourceFile,
+    asked: &EveryPage,
+    pages: impl Iterator<Item = u32>,
+) -> Result<EveryPageDone, EngineError> {
+    let mut done = EveryPageDone::default();
+    if source.kind != InputKind::Pdf {
+        return Ok(done);
+    }
+    if asked.turns.is_some() || asked.fold.is_some() {
+        return Err(PreparationError::NotAnImage.into());
+    }
+    if asked.split {
+        let opened = OpenSource::open(source, None)?;
+        done.split = pages
+            .filter(|&page| opened.splits_as_photographed(page, true))
+            .collect();
+        source.split_spreads = !done.split.is_empty();
+    }
+    Ok(done)
 }
 
 /// The quarter turns page `page` of a source as photographed was given by its file.

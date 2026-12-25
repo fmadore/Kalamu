@@ -384,7 +384,8 @@ kalamu-cli runs approve 7c41e2d9 1             # Continue: the next steps read i
 
 - `runs start <WORKFLOW> <FILE>...`: the files or folders, read as `run` reads them, for the first
   step that reads the files. `--name` names the run and each step's job (`Box 12 · Extract`);
-  `--out <FOLDER>` writes every step's results there.
+  `--out <FOLDER>` writes every step's results there. `--turn` and `--split-double-pages`
+  [prepare the images](command-line-jobs.md#sideways-and-double-pages) as for `run`.
 - `runs start <WORKFLOW> --project <PROJECT>`: a project's documents instead of files, chosen with
   `--document`, `--collection` and `--tag` as for
   [`run --project`](command-line-jobs.md#a-projects-documents---project), as **Run a workflow**

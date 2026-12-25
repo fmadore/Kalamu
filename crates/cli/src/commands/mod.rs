@@ -10,6 +10,7 @@ mod estimate;
 mod follow;
 mod given;
 mod models;
+mod pages;
 mod run;
 mod sources;
 
@@ -23,6 +24,8 @@ pub(crate) use estimate::{estimate, estimate_only, estimate_usd};
 pub(crate) use follow::{Begin, Unreachable, batch_words, follow};
 pub(crate) use given::own_result;
 pub use models::models;
+pub use pages::Pages;
+pub(crate) use pages::Prepared;
 pub use run::{RunArgs, TextOf, UnitsOf, run};
 #[cfg(test)]
 pub use run::{RunAsked, run_with};

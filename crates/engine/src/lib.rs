@@ -121,7 +121,9 @@ pub use meaning::{
     MeaningProgress, MeaningStatus, MediaCounts, ProjectAnswer, Ready,
 };
 pub use output::{Exported, Unplaced, WrittenFrom, written_from};
-pub use prepared::{PageChange, PageToPrepare, PreparationsSaved, PreparedView};
+pub use prepared::{
+    EveryPage, EveryPageDone, PageChange, PageToPrepare, PreparationsSaved, PreparedView,
+};
 pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;
 pub use reference::{MeasuredAgainst, ReviewedSource};

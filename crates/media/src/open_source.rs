@@ -4,8 +4,8 @@
 use std::path::Path;
 
 use kalamu_core::{
-    InputKind, InputWarning, PageSample, PieceRef, PreparedInput, SourceFile, SourceId, StopSignal,
-    Task, TextReading, WarningKind, YOUTUBE_LINK,
+    InputKind, InputWarning, PageSample, PieceRef, Preparation, PreparedInput, SourceFile,
+    SourceId, StopSignal, Task, TextReading, WarningKind, YOUTUBE_LINK,
 };
 
 use crate::audio::{AudioSource, Playback};
@@ -488,6 +488,17 @@ impl OpenSource {
                 Self::Pages(set) => set.is_spread(number),
                 Self::Audio(_) | Self::Video(_) | Self::Text(_) | Self::YouTube(_) => false,
             }
+    }
+
+    /// Whether page `number` of an image or a document of images would be a double page once
+    /// turned and cropped as `prep` says, whatever its own preparation; `None` when its format
+    /// cannot be read here, and for a page of anything else, which nothing turns.
+    pub fn is_spread_once(&self, number: u32, prep: &Preparation) -> Option<bool> {
+        match self {
+            Self::Image(img) => img.is_spread_once(number, prep),
+            Self::Pages(set) => set.is_spread_once(number, prep),
+            _ => None,
+        }
     }
 
     /// The kind of source it was opened from; a video's sound track counts as a recording.

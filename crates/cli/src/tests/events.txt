@@ -93,6 +93,7 @@ ollama_suggestion
 original_found
 original_missing
 own_result
+pages_prepared
 pipeline
 pipeline_deleted
 pipeline_exported

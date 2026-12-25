@@ -327,6 +327,8 @@ entry true in the pull request that changes its crate.
   `--only-new` and `watch`.
 - What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
   lie, and how long a Word file's text is (`facts.rs`).
+- Photographs' preparations kept, given back to a source, and made for its every page at once
+  (`prepared.rs`).
 - Jobs deleted with their batches still waiting at a provider stopped there first
   (`Engine::delete_jobs_and_batches`), and a text source's own text read again
   (`Engine::source_text`, `plain_text.rs`), for both shells.
@@ -441,7 +443,8 @@ entry true in the pull request that changes its crate.
   `projects/` descriptions and references, the dictionary, pseudonyms, a screening, a selection
   compared.
 - `run` in `commands/` (a saved pipeline or none, files, a project's documents, a library's
-  volume), and what of its files the pipeline has not read (`commands/given.rs`).
+  volume), what is done to every page before it is read (`commands/pages.rs`), and what of its files
+  the pipeline has not read (`commands/given.rs`).
 - A folder watched (`watch/`): the files that land and have settled (`landed.rs`), whether they could
   be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), what is
   said, asked and waited for at the watch's terminal (`terminal.rs`), and what ends the watch
