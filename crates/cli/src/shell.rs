@@ -28,6 +28,10 @@ use kalamu_shell::settings::Settings;
 const LOCK_TRIES: u32 = 8;
 const LOCK_WAIT: Duration = Duration::from_millis(250);
 
+/// How a refusal ends when the folder may be free later. A watch, which tries again by itself,
+/// leaves it out.
+pub const RUN_AGAIN: &str = ", then run the command again";
+
 /// What provenance says wrote the files: not the app's window.
 pub const INTERFACE: &str = "command line";
 
@@ -452,11 +456,9 @@ pub fn data_folder(asked: Option<&Path>) -> Result<PathBuf, CliError> {
         ))
     })?;
     if kalamu_storage::waiting(&current).is_some() {
-        return Err(CliError::InUse(
-            "a move of the data folder waits for Kalamu's next launch: open Kalamu once, then \
-             run the command again"
-                .into(),
-        ));
+        return Err(CliError::InUse(format!(
+            "a move of the data folder waits for Kalamu's next launch: open Kalamu once{RUN_AGAIN}"
+        )));
     }
     Ok(current)
 }
@@ -477,12 +479,11 @@ fn in_use(refused: InUse) -> CliError {
     match refused {
         InUse::App(folder) => CliError::InUse(format!(
             "Kalamu is using the data folder {}: close the app (or let the other kalamu-cli \
-             finish), then run the command again",
+             finish){RUN_AGAIN}",
             folder.display()
         )),
         InUse::CommandLine(folder) => CliError::InUse(format!(
-            "another kalamu-cli is using the data folder {}: let it finish, then run the command \
-             again",
+            "another kalamu-cli is using the data folder {}: let it finish{RUN_AGAIN}",
             folder.display()
         )),
         InUse::Unlockable(folder, e) => CliError::InUse(format!(

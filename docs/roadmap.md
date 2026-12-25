@@ -116,7 +116,7 @@ what its row lists gets an issue of its own when the work is taken up.
 
 Proposed by the audit, not decided: reading with the researcher's corrected pages as examples
 ([#587](https://github.com/fmadore/Kalamu/issues/587)), which model reads a project best
-([#588](https://github.com/fmadore/Kalamu/issues/588)), what is new in a folder
+([#588](https://github.com/fmadore/Kalamu/issues/588)), what is new in a project's folders
 ([#589](https://github.com/fmadore/Kalamu/issues/589)), more kinds of file
 ([#590](https://github.com/fmadore/Kalamu/issues/590)) and prices that carry a date
 ([#591](https://github.com/fmadore/Kalamu/issues/591)).

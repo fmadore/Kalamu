@@ -17,10 +17,12 @@ mod again;
 mod names;
 mod there;
 mod unplaced;
+mod written;
 
 pub use again::Exported;
 pub(crate) use names::OutputNames;
 pub use unplaced::Unplaced;
+pub use written::{WrittenFrom, written_from};
 
 impl Engine {
     /// Writes the outputs of each set-up whose pieces of a source are all settled, done or failed

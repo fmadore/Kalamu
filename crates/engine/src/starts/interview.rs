@@ -156,6 +156,7 @@ fn analysis_settings(
         line_breaks: None,
         pace: Pace::Fast,
         pages_per_call: None,
+        pipeline: None,
     }
 }
 

@@ -42,7 +42,10 @@ impl NewJob {
             task: pipeline.task,
             sources,
             setups: pipeline.setups.clone(),
-            settings: pipeline.settings.clone(),
+            settings: JobSettings {
+                pipeline: (!pipeline.id.is_empty()).then(|| pipeline.id.clone()),
+                ..pipeline.settings.clone()
+            },
             output: OutputSettings {
                 formats: pipeline.formats.clone(),
                 destination: pipeline.destination.clone(),

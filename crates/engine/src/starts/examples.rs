@@ -204,6 +204,7 @@ pub fn preset_pipeline(
                 .then_some(LineBreaks::RunningText),
             pace: Pace::Fast,
             pages_per_call: None,
+            pipeline: None,
         },
         formats: usual.formats_for(ask.task),
         destination: OutputDestination::BesideSources,

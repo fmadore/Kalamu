@@ -52,6 +52,14 @@ Error rates are Kalamu's own, on small samples: try a few of your pages or minut
   OCR 2B** (modern print) and **Hebrew (older print)** for Tesseract.
 - **Good for:** and **Licence:** on every offline model, in Settings and `kalamu-cli models`.
 
+### Scans read as they land
+
+- **`kalamu-cli watch`** reads each new file of a folder with a pipeline, as your scanner saves it, until
+  you press Ctrl+C. **`run --only-new`** does it once, for what the pipeline has not read yet. The app
+  itself still never starts a job on its own
+  ([#589](https://github.com/fmadore/Kalamu/issues/589),
+  [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-25-a-folder-watched-from-the-command-line.md)).
+
 ### On a server of your own
 
 - **Soma-1X Lite on your own server** writes ALTO XML, PAGE XML and a searchable PDF, as the one Kalamu
@@ -191,7 +199,7 @@ Earlier versions have them too
   into the same folder now needs `--replace`.
 - **`kalamu-cli` keeps the computer awake** during a job, as the app does. New: **`pause`** and
   **`cancel`** stop a job that the open app runs, and a job renamed or deleted in a terminal changes
-  in the window at once.
+  in the window at once. **`--wait-for-connection`** goes on by itself once the provider answers again.
 - **Also in `kalamu-cli`**: a file whose name is not UTF-8 is named instead of ending it, a pipeline
   run again from its file adds its prompt once, a server's key can be piped in while Kalamu is open,
   and its diagnostics file on Windows holds the right logs after the data folder has moved.

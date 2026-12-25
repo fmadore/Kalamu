@@ -1,8 +1,8 @@
 ---
 title: Lancer et suivre des traitements
 nav: Traitements
-lede: Lancer une configuration sur des fichiers, des dossiers, les documents d’un projet ou le volume d’une bibliothèque, suivre et reprendre le traitement, puis emporter son texte et ses résultats là où vous en avez besoin, depuis un terminal.
-description: "Lancer OCR, transcriptions et analyses depuis un terminal avec kalamu-cli : run, jobs, status, resume, retry, text, export, compare, sample, interview et qda."
+lede: Lancer une configuration sur des fichiers, des dossiers, les documents d’un projet ou le volume d’une bibliothèque, faire lire chaque nouveau fichier d’un dossier dès qu’il arrive, suivre et reprendre le traitement, puis emporter son texte et ses résultats là où vous en avez besoin, depuis un terminal.
+description: "Lancer OCR, transcriptions et analyses depuis un terminal avec kalamu-cli : run, watch, jobs, status, resume, retry, text, export, compare, sample et interview."
 ---
 
 [English](../command-line-jobs.md)
@@ -35,6 +35,10 @@ kalamu-cli run -p Lettres --name "Carton 12" --out resultats --ceiling 2.50 scan
   sinon **Arrêter un traitement à ($US)** dans **Paramètres › Dépenses**.
 - `--allow-send` (`--yes`, `-y`) : accepter, pour cette exécution seulement, d’envoyer les fichiers
   aux fournisseurs que vous n’avez pas acceptés dans l’application.
+- `--only-new` : ne lire que ce que la configuration n’a pas encore lu ([plus bas](#seulement-le-nouveau)).
+- `--wait-for-connection` : si le fournisseur est injoignable, attendre et continuer dès qu’il répond,
+  comme le fait l’application, au lieu de finir sur un traitement en pause (code `7`). `resume` et
+  `retry` l’acceptent aussi.
 
 Une configuration enregistrée avec plusieurs modèles (une comparaison, faite dans **Nouveau
 traitement** avec **Comparer avec un autre modèle** puis enregistrée, ou créée avec
@@ -74,6 +78,29 @@ kalamu-cli run -p Lettres --out resultats (Get-Item scans\*.pdf).FullName
 # bash ou zsh sous macOS et Linux
 kalamu-cli run -p Lettres --out resultats scans/*.pdf
 ```
+
+### Seulement ce qui est nouveau (`--only-new`) {#seulement-le-nouveau}
+
+Pour un dossier auquel vous ajoutez des fichiers au fil du temps : `--only-new` laisse de côté ceux que
+la configuration a déjà lus. Donnez la même commande chaque semaine, et seules les numérisations de la
+semaine sont lues et payées.
+
+```bash
+kalamu-cli run -p Lettres --only-new scans
+```
+
+- Un fichier est reconnu à son contenu. Renommé ou déplacé, il n’est pas relu ; modifié, il l’est.
+- Un traitement lancé dans l’application avec les mêmes modèles et les mêmes prompts compte aussi. Un
+  échantillon ne compte pas, ni un traitement que vous avez supprimé.
+- Ce que Kalamu a écrit à partir de ces fichiers est laissé de côté également.
+- Un fichier dont le traitement s’est arrêté en route est laissé à ce traitement, que la commande
+  nomme avec le moyen de le continuer.
+- Un nouveau fichier illisible est nommé, et les autres sont lus (code `6`). Si rien n’est nouveau,
+  aucun traitement n’est créé (code `0`).
+- Le traitement porte le nom de ses fichiers, ou celui que donne `--name`.
+
+`--only-new` demande une configuration enregistrée (`--pipeline`). Avec `--project`, il lit les
+documents du projet que la configuration n’a pas encore lus.
 
 ### Des liens YouTube {#liens-youtube}
 
@@ -325,6 +352,55 @@ configuration ou `--out` désigne un dossier.
 ```bash
 kalamu-cli run -p Resume --text-of 3f2a91c0
 ```
+
+## Surveiller un dossier (`watch`) {#watch}
+
+`watch` lit chaque nouveau fichier qui arrive dans un dossier, dès qu’il est complet, jusqu’à ce que
+vous appuyiez sur <kbd>Ctrl</kbd>+<kbd>C</kbd>. C’est pour un scanner dont le programme enregistre
+toutes ses numérisations dans le même dossier, ou pour des enregistrements que vous y copiez au fur et
+à mesure. L’application elle-même ne lance jamais un traitement seule.
+
+```bash
+kalamu-cli watch scans --pipeline Lettres
+kalamu-cli watch scans -p Lettres --out resultats --ceiling 10 --existing
+```
+
+La surveillance dit d’abord à qui les fichiers sont envoyés et ce qu’elle peut dépenser, et demande
+une seule fois votre consentement s’il le faut. Puis elle attend. Les fichiers arrivés ensemble sont
+lus dans un même traitement, qu’elle suit comme le fait `run` et qui figure dans **Traitements** comme
+les autres.
+
+- `--existing` : lire aussi les fichiers déjà dans le dossier que la configuration n’a pas encore lus,
+  pour ce qui est arrivé quand aucune surveillance ne tournait. Sans cette option, ils restent tels
+  quels.
+- `--ceiling <USD>` : la dépense maximale de toutes ses lectures réunies : la surveillance s’arrête là
+  (code `7`). Sans cette option, la limite est **Arrêter un traitement à ($US)** dans **Paramètres ›
+  Dépenses**.
+- `--settle <SECONDS>` : combien de temps un fichier doit rester tel quel avant d’être lu, 5 secondes
+  par défaut. Pour un scanner qui ajoute chaque page au même fichier, donnez plus que le temps entre
+  deux pages.
+- `--out <FOLDER>` : écrire les résultats dans ce dossier, plutôt que là où le prévoit la configuration.
+  Ils peuvent aussi rester à côté des numérisations : ce que Kalamu a écrit n’est jamais lu à son tour.
+- `--allow-send` : accepter, tant que dure la surveillance, les fournisseurs auxquels la configuration
+  envoie au départ. Si la configuration changeait ensuite de fournisseur, la surveillance s’arrêterait
+  sans rien y envoyer.
+
+**Ce qui ne l’arrête pas.** Une page en échec, un fichier illisible ou un fichier d’un projet gardé sur
+cet ordinateur est signalé, et la surveillance passe au suivant. Une connexion perdue ou un disque
+retiré est attendu jusqu’à son retour, et un autre `kalamu-cli` jusqu’à ce qu’il ait fini.
+
+**Ce qui l’arrête.** <kbd>Ctrl</kbd>+<kbd>C</kbd> met en pause le traitement en cours et arrête la
+surveillance (code `130`) ; `resume` continue ce traitement. La surveillance s’arrête aussi quand un
+traitement en pause attend votre décision, ou quand plus rien ne pourrait être lu : la configuration
+supprimée, une clé manquante, un consentement retiré.
+
+Vous pouvez ouvrir et fermer Kalamu pendant qu’elle attend : si Kalamu est ouvert, c’est l’application
+qui fait chaque traitement. L’ordinateur peut se mettre en veille entre deux fichiers, et ce qui est
+arrivé entre-temps est lu au réveil. Sous Windows, arrêtez la surveillance avant de mettre Kalamu à
+jour, car elle tient son programme occupé.
+
+Une configuration dont le rythme est `economy` est refusée, car ses réponses peuvent prendre un jour :
+lisez plutôt tout le dossier de temps en temps avec [`run --only-new`](#seulement-le-nouveau).
 
 ## Suivre les traitements (`jobs`, `status`, `resume`, `retry`) {#suivre-les-traitements}
 

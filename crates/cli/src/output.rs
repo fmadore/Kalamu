@@ -9,9 +9,13 @@ use serde_json::{Value, json};
 use crate::session;
 
 /// Where lines go, and in which form.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default)]
 pub struct Out {
     pub json: bool,
+    /// With `json`: the line a person would read, in each JSON line (`said`), and the notes for
+    /// a person as they are. What `watch` asks of the readings it starts, which it follows by
+    /// the one and shows by the other.
+    pub said: bool,
 }
 
 impl Out {
@@ -19,16 +23,20 @@ impl Out {
     pub fn say(&self, human: impl Display, machine: Value) {
         #[cfg(test)]
         listed(&machine);
-        if self.json {
+        if !self.json {
+            print(human);
+        } else if self.said {
+            let mut machine = machine;
+            machine["said"] = json!(human.to_string());
             print(machine);
         } else {
-            print(human);
+            print(machine);
         }
     }
 
     /// A note for a person only (a header, a hint), never in `--json`.
     pub fn note(&self, human: impl Display) {
-        if !self.json {
+        if !self.json || self.said {
             print(human);
         }
     }

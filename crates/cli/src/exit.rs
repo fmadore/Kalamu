@@ -10,11 +10,11 @@
 //! | 3 | The data folder cannot be used now: Kalamu or another `kalamu-cli` is using it, its move waits for the app, or it cannot be found. |
 //! | 4 | Sending needs the researcher's consent: run again with `--allow-send` (or `--yes`). |
 //! | 5 | Refused: a project kept on this computer, whose files may not leave it. |
-//! | 6 | The job ended unfinished: some pieces failed, or it was cancelled. |
-//! | 7 | The job is paused: a spending ceiling was reached, or Kalamu paused it (a lost connection, a disk too full). |
+//! | 6 | The job ended unfinished: some pieces failed, or it was cancelled; or, with `--only-new`, a new file could not be read. |
+//! | 7 | The job is paused: a spending ceiling was reached, or Kalamu paused it (a lost connection, a disk too full). A watch ends so too, once what it may spend is spent. |
 //! | 8 | Not found: the pipeline, the job or the format named. |
 //! | 9 | A workflow run waits for you: a step to review, then `kalamu-cli runs approve`. |
-//! | 130 | Stopped with Ctrl+C: a job is paused, and `kalamu-cli resume` goes on with it; nothing is saved of a server being found or tried. |
+//! | 130 | Stopped with Ctrl+C: a job is paused, and `kalamu-cli resume` goes on with it; nothing is saved of a server being found or tried; a watch has ended. |
 
 use kalamu_engine::EngineError;
 
@@ -38,6 +38,26 @@ pub enum Code {
 impl Code {
     pub fn number(self) -> u8 {
         self as u8
+    }
+
+    /// The code a `kalamu-cli` ended with; none for another number, the system's own when it
+    /// stopped the program.
+    pub fn from_number(number: i32) -> Option<Self> {
+        [
+            Self::Done,
+            Self::Error,
+            Self::Usage,
+            Self::InUse,
+            Self::Consent,
+            Self::KeptHere,
+            Self::Unfinished,
+            Self::Paused,
+            Self::NotFound,
+            Self::Waiting,
+            Self::Interrupted,
+        ]
+        .into_iter()
+        .find(|code| i32::from(code.number()) == number)
     }
 }
 
@@ -67,6 +87,10 @@ pub enum CliError {
     /// Ctrl+C while a server was waited for.
     #[error("{0}")]
     Interrupted(String),
+    /// Why a reading a watch started failed, as the reading said it, when no later file would
+    /// change it.
+    #[error("{message}")]
+    Reading { code: Code, message: String },
     #[error(transparent)]
     Engine(#[from] EngineError),
     #[error("{0}")]
@@ -82,6 +106,7 @@ impl CliError {
             Self::KeptHere(_) => Code::KeptHere,
             Self::Usage(_) => Code::Usage,
             Self::Interrupted(_) => Code::Interrupted,
+            Self::Reading { code, .. } => *code,
             Self::Engine(e) => engine_code(e),
             Self::Other(_) => Code::Error,
         }

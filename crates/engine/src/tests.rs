@@ -38,6 +38,7 @@ mod economy_priced;
 mod estimates;
 mod folded_regions;
 mod full;
+mod given;
 mod glossary;
 mod identity;
 mod images;

@@ -1,6 +1,7 @@
 about
 absent_guide_theme
 agreement
+already_in_job
 answer
 answer_estimate
 answer_field
@@ -34,6 +35,8 @@ evidence
 field
 file
 filled
+folder_back
+folder_gone
 forgotten
 found_model
 frozen
@@ -76,7 +79,9 @@ model_tried
 models_mixed
 neighbour
 next_interview_brief
+not_read
 not_written
+nothing_new
 offline_engine
 offline_hardware
 offline_licence
@@ -87,6 +92,7 @@ ollama_memory
 ollama_suggestion
 original_found
 original_missing
+own_result
 pipeline
 pipeline_deleted
 pipeline_exported
@@ -196,7 +202,11 @@ untagged
 untied
 unused_cleared
 unused_results
+waiting_for_connection
+waiting_for_kalamu
 warning
+watch_ended
+watching
 workflow
 workflow_deleted
 workflow_exported

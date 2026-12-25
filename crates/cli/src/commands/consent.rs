@@ -50,8 +50,20 @@ pub(crate) fn agree(
     Ok(())
 }
 
+/// Of `providers`, those a watch was not agreed to when it started; what it was (`agreed`)
+/// holds for this run of it too.
+pub(crate) fn beside_agreed(
+    shell: &Shell,
+    mut providers: Vec<ProviderId>,
+    agreed: &[ProviderId],
+) -> Vec<ProviderId> {
+    shell.agree_for_now(agreed);
+    providers.retain(|provider| !agreed.contains(provider));
+    providers
+}
+
 /// The providers' names as the catalogue gives them, a server of one's own by its name.
-pub(super) fn provider_names(engine: &Engine, ids: &[ProviderId]) -> String {
+pub(crate) fn provider_names(engine: &Engine, ids: &[ProviderId]) -> String {
     let catalog = engine.catalog();
     ids.iter()
         .map(|id| {

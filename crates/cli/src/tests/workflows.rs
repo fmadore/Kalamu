@@ -333,7 +333,7 @@ async fn resuming_one_job_follows_the_step_that_reads_it() {
             .id
             .to_string(),
         ceiling: Some(1.0),
-        allow_send: false,
+        ..crate::commands::ResumeAsked::default()
     };
     assert_eq!(
         crate::commands::resume(&shell, asked, OUT).await.unwrap(),

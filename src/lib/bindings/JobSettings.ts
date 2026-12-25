@@ -29,4 +29,11 @@ pace: Pace,
 /**
  * How many pages of a PDF a text extraction sends in one call; one unless chosen.
  */
-pages_per_call?: PagesPerCall, };
+pages_per_call?: PagesPerCall, 
+/**
+ * The saved pipeline a job was made with, by its id: what tells the files it has already
+ * been given from those new in a folder, whatever was changed in the pipeline since. Set
+ * when the job is made from it, never read from the pipeline's own settings; absent for a
+ * job made otherwise, and in jobs made before it was kept.
+ */
+pipeline?: string, };

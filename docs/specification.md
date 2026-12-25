@@ -2306,7 +2306,8 @@ same engine, never a second way of doing the work:
   `--name` and `--out` for this run; folders walked as New job walks them, what the task cannot
   read set aside and named; `--dry-run` for the warnings and the estimate with nothing made or
   sent; `--text-of <job>` to read a finished job's corrected text, frozen as *Use this text*
-  freezes it), `resume <job>`, `retry <job>` (its failed pieces), `pause <job>` and
+  freezes it; `--only-new` for what the pipeline has not read yet), `watch <folder>` (each new file
+  read as it lands), `resume <job>`, `retry <job>` (its failed pieces), `pause <job>` and
   `cancel <job>` (one that the open app runs), `jobs`, `status <job>`,
   `rename`, `delete` (asked at a terminal, `--yes` in a script), `text <job>` (the corrected text
   on the standard output), `export <job> <format>` (`--source` for one file, `--replace` over files already there), `models` (with the
@@ -2354,10 +2355,23 @@ same engine, never a second way of doing the work:
   `provenance.json`, and the job's marks of files out of date or unwritten are left alone. Files
   already there under those names are replaced only when the researcher says so, asked in the app;
   one the job read never is.
+- **A folder watched** ([decision](decisions/2026-12-25-a-folder-watched-from-the-command-line.md)):
+  `watch <folder> --pipeline <name>` reads each file that lands, once it has stayed as it is for five
+  seconds (`--settle`), until Ctrl+C. The app itself never starts a job on its own. Files that land
+  together are one job, and those already there are left alone without `--existing`. A file the
+  pipeline has read is known by its content, whichever shell read it, and what Kalamu wrote is never
+  read. Consent is asked once, for the providers named then; `--ceiling` is for the whole watch, else
+  Settings' for a job. A page failed, a file refused, a lost connection or a disk away does not end it;
+  a job paused for the researcher's decision does, and whatever would refuse every file. The data
+  folder is free between two readings, so the app can be opened and closed meanwhile, and is waited
+  for while another command uses it. A pipeline at the economy pace is refused.
+- **A lost connection** pauses the job and ends the command (7), or is waited for with
+  `--wait-for-connection` (`run`, `resume`, `retry`), as the app does.
 - **Stable exit codes:** 0 finished, 1 an error, 2 a command not understood, 3 the data folder in
   use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
-  failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file
-  not found, 9 a workflow run waiting for the researcher to approve a step, 130 interrupted.
+  failed or cancelled, or with new files that could not be read, 7 paused (a ceiling, the estimate, a
+  provider), 8 a job, pipeline or file not found, 9 a workflow run waiting for the researcher to
+  approve a step, 130 interrupted.
 - **Not in this version:** the review itself (correcting beside the source, regions drawn on a
   page, the player); a photograph prepared; a workflow step made from a prompt alone (pending
   `#498`'s shared model-choice rules); running a workflow straight from an exported file without

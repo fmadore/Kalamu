@@ -296,7 +296,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Ligne de commande',
-				'<code>kalamu-cli</code> fait le même travail depuis un terminal, la nuit ou dans un script.',
+				'<code>kalamu-cli</code> fait le même travail depuis un terminal, la nuit ou dans un script. Il peut aussi surveiller un dossier et lire chaque numérisation dès son arrivée.',
 				guide('command-line')
 			]
 		]

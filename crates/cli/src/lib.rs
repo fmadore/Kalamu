@@ -41,6 +41,7 @@ mod storage;
 #[cfg(test)]
 mod tests;
 mod units;
+mod watch;
 mod workflows;
 
 use std::ffi::OsString;
@@ -72,8 +73,21 @@ struct Cli {
     /// Read keys from the environment only, never from the system keychain.
     #[arg(long, global = true)]
     no_keychain: bool,
+    /// With --json: the words for a person in each line too, and the notes between (what
+    /// `watch` asks of the readings it starts).
+    #[arg(long, global = true, hide = true, requires = "json")]
+    said: bool,
     #[command(subcommand)]
     command: Command,
+}
+
+impl Cli {
+    fn out(&self) -> Out {
+        Out {
+            json: self.json,
+            said: self.said,
+        }
+    }
 }
 
 #[derive(Subcommand)]
@@ -82,6 +96,9 @@ enum Command {
     /// a library's volume, and follow the job until it ends; or, with --dry-run, only say what
     /// it would cost.
     Run(Box<commands::RunArgs>),
+    /// Watch a folder, and read each new file that lands in it with a saved pipeline, until
+    /// Ctrl+C: for scans or recordings read as they are made.
+    Watch(watch::WatchArgs),
     /// Go on with a paused or interrupted job where it stopped.
     Resume(commands::ResumeArgs),
     /// Put a job's failed pieces back and follow it until it ends.
@@ -313,7 +330,7 @@ async fn run() -> ExitCode {
             return ExitCode::from(code.number());
         }
     };
-    let out = Out { json: cli.json };
+    let out = cli.out();
     match dispatch_local_or_ipc(cli, raw_args, out).await {
         Ok(code) => code,
         Err(e) => {
@@ -330,12 +347,27 @@ async fn dispatch_local_or_ipc(
     out: Out,
 ) -> Result<ExitCode, CliError> {
     let keychain = !cli.no_keychain;
+    let command = match cli.command {
+        // Neither the data folder nor the open app is asked for while it waits.
+        Command::Watch(asked) if asked.waits() => {
+            let mut shared: Vec<OsString> = Vec::new();
+            if let Some(folder) = cli.data_dir {
+                shared.extend(["--data-dir".into(), folder.into()]);
+            }
+            if cli.no_keychain {
+                shared.push("--no-keychain".into());
+            }
+            let code = watch::watch(asked, shared, out).await?;
+            return Ok(ExitCode::from(code.number()));
+        }
+        command => command,
+    };
     match Shell::open_or_delegate(&Choices {
         data_dir: cli.data_dir,
         keychain,
     })? {
         OpenedShell::Local(mut shell) => {
-            let code = dispatch_with_shell(&mut shell, cli.command, keychain, out).await?;
+            let code = dispatch_with_shell(&mut shell, command, keychain, out).await?;
             Ok(ExitCode::from(code.number()))
         }
         OpenedShell::AppRunning(folder) => {
@@ -369,7 +401,7 @@ pub(crate) async fn run_connected(app: &ipc::LiveApp, args: Vec<String>) -> u8 {
             return Code::Done.number();
         }
     };
-    let out = Out { json: cli.json };
+    let out = cli.out();
     let changed = side_effects(&cli.command);
     let mut shell = match Shell::from_live(app) {
         Ok(shell) => shell,
@@ -415,6 +447,8 @@ async fn dispatch_with_shell(
 ) -> Result<Code, CliError> {
     match command {
         Command::Run(args) => commands::run(shell, (*args).asked()?, out).await,
+        // The watch itself never comes here (`dispatch_local_or_ipc`): only what it asks first.
+        Command::Watch(asked) => watch::check(shell, &asked),
         Command::Resume(args) => commands::resume(shell, args.asked()?, out).await,
         Command::Retry(args) => commands::retry(shell, args.asked()?, out).await,
         Command::Pause { job } => jobs::pause(shell, &job, out),

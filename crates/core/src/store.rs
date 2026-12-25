@@ -3,8 +3,9 @@ use thiserror::Error;
 use ts_rs::TS;
 
 use crate::{
-    BatchRecord, CacheKey, Charge, Job, JobId, JobProgress, JobSources, JobStatus, JobSummary,
-    OutputSettings, PieceState, SetupId, SourceId, SpeakerNames, StoredResult, Timestamp,
+    BatchRecord, CacheKey, Charge, Job, JobContent, JobId, JobProgress, JobSources, JobStatus,
+    JobSummary, OutputSettings, PieceState, SetupId, SourceId, SpeakerNames, StoredResult,
+    Timestamp,
 };
 
 /// A user's edit of one piece, stored on top of the AI output, which is never overwritten.
@@ -168,6 +169,8 @@ pub trait JobStore: Send + Sync {
     }
     /// The names of every job's sources, newest job first; a job without sources is left out.
     fn job_sources(&self) -> Result<Vec<JobSources>, StoreError>;
+    /// Every file every job was given, by what it holds ([`JobContent`]), in no order.
+    fn job_contents(&self) -> Result<Vec<JobContent>, StoreError>;
     fn set_job_status(&self, id: JobId, status: JobStatus) -> Result<(), StoreError>;
     /// Gives a job a new name; nothing else about it changes.
     fn rename_job(&self, id: JobId, name: &str) -> Result<(), StoreError>;

@@ -274,7 +274,7 @@ dépenses, la cadence des fournisseurs et la mémoire des modèles hors ligne re
   fermez d’abord Kalamu.
 - **Tant qu’un `kalamu-cli` autonome tourne**, ouvrir Kalamu (ou un second `kalamu-cli` autonome)
   le signale et vous invite à laisser la commande se terminer (code `3` pour un second
-  `kalamu-cli`).
+  `kalamu-cli`, sauf [`watch`](command-line-jobs.md#watch), qui attend de lui-même).
 - Si un déplacement du dossier des données attend le prochain lancement de Kalamu, ou si le disque
   d’un dossier déplacé n’est pas branché, `kalamu-cli` s’arrête avec le code `3` plutôt que de
   déplacer des dossiers lui-même.
@@ -292,10 +292,11 @@ traitements avec lui.
 
 - [Lancer et suivre des traitements](command-line-jobs.md) : `run` sur des fichiers, des dossiers,
   des liens YouTube, les documents d’un projet, le volume d’une bibliothèque ou le texte d’un
-  traitement terminé ; suivre, reprendre, relancer, arrêter, renommer et supprimer des traitements ; leur
-  texte et leurs exports ; comparaisons et essais ; l’analyse d’un entretien ; une décision rapide
-  et ses réponses ; les pièces d’une table des matières ; un fichier pour les logiciels
-  d’analyse qualitative.
+  traitement terminé ; lire chaque nouveau fichier d’un dossier dès qu’il arrive ; suivre,
+  reprendre, relancer, arrêter, renommer et supprimer des traitements ; leur texte et leurs
+  exports ; comparaisons et essais ; l’analyse d’un entretien ; une décision rapide et ses
+  réponses ; les pièces d’une table des matières ; un fichier pour les logiciels d’analyse
+  qualitative.
 - [Modèles, configurations et chaînes de traitement](command-line-pipelines.md) : `models`,
   `pipelines`, `prompts`, `workflows` et leurs exécutions, `runs`.
 - [Les projets en ligne de commande](command-line-projects.md) : les projets et leurs documents, un

@@ -4,9 +4,11 @@
 use std::path::{Path, PathBuf};
 
 use kalamu_core::{InputWarning, SourceFile, Task};
-use kalamu_engine::Engine;
+use kalamu_engine::{Engine, EngineError};
+use kalamu_prompts::Pipeline;
 use serde_json::json;
 
+use super::given::{file_name, only_new};
 use super::{TextOf, UnitsOf};
 use crate::exit::CliError;
 use crate::jobs::{find_job, find_setup, find_source};
@@ -148,23 +150,64 @@ pub(crate) fn inspect(
     task: Task,
     out: Out,
 ) -> Result<Vec<SourceFile>, CliError> {
+    let found = found(files, task, out)?;
+    if found.is_empty() {
+        return Err(CliError::Usage(format!(
+            "nothing named holds a file a {} job reads",
+            task.as_str()
+        )));
+    }
+    let mut sources = Vec::new();
+    for (path, read) in read(engine, &found, out) {
+        sources.push(read.map_err(|e| CliError::Other(format!("{path} cannot be read: {e}")))?);
+    }
+    Ok(sources)
+}
+
+/// Those of the files `pipeline` has not been given yet ([`only_new`]), as [`inspect`] reads
+/// them: none when there is nothing new, a folder where nothing landed yet included. One that
+/// cannot be read is said and left out, and counted: it must not keep the others of a folder
+/// from being read, today and every time the folder is.
+pub(crate) fn inspect_new(
+    engine: &Engine,
+    pipeline: &Pipeline,
+    files: &[PathBuf],
+    out: Out,
+) -> Result<(Vec<SourceFile>, usize), CliError> {
+    let found = found(files, pipeline.task, out)?;
+    let new = only_new(engine, pipeline, found, out)?;
+    let (mut sources, mut not_read) = (Vec::new(), 0);
+    for (path, read) in read(engine, &new, out) {
+        match read {
+            Ok(source) => sources.push(source),
+            Err(e) => {
+                not_read += 1;
+                say_not_read(path, &e.to_string(), out);
+            }
+        }
+    }
+    Ok((sources, not_read))
+}
+
+/// A new file that no job was given, and why.
+pub(crate) fn say_not_read(path: &str, why: &str, out: Out) {
+    let file = file_name(path);
+    out.say(
+        format!("{file}: not read, {why}"),
+        json!({ "event": "not_read", "file": file, "path": path, "message": why }),
+    );
+}
+
+/// What was named, as the paths of the files a `task` job reads and the videos' links, these
+/// first; what gave it nothing is set aside and said.
+fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliError> {
     if files.is_empty() {
         return Err(CliError::Usage("name at least one file to read".into()));
     }
     let (links, files): (Vec<&PathBuf>, Vec<&PathBuf>) =
         files.iter().partition(|f| youtube_link(f).is_some());
-    let mut sources = Vec::new();
-    for link in links.iter().filter_map(|l| youtube_link(l)) {
-        let video = engine
-            .inspect_links(&[link])
-            .pop()
-            .ok_or_else(|| CliError::Other(format!("{link} cannot be read")))?
-            .map_err(|e| CliError::Other(format!("{link} cannot be read: {e}")))?;
-        sources.push(video);
-    }
-    if files.is_empty() {
-        return Ok(sources);
-    }
+    let links = links.iter().filter_map(|l| youtube_link(l));
+    let mut found: Vec<String> = links.map(str::to_string).collect();
     // Resolve relative paths to absolute before storing in SQLite so `resume` from another
     // working directory, `BesideSources`, and the desktop app always find the files.
     let mut named = Vec::new();
@@ -188,24 +231,35 @@ pub(crate) fn inspect(
     for refused in &expanded.refused {
         set_aside(refused, task, out);
     }
-    if expanded.paths.is_empty() {
-        if !sources.is_empty() {
-            return Ok(sources);
-        }
-        return Err(CliError::Usage(format!(
-            "nothing named holds a file a {} job reads",
-            task.as_str()
-        )));
-    }
-    for (path, inspected) in expanded.paths.iter().zip(engine.inspect(&expanded.paths)) {
-        let (source, warnings) =
-            inspected.map_err(|e| CliError::Other(format!("{path} cannot be read: {e}")))?;
-        for warning in &warnings {
-            say_warning(&source.file_name, warning, out);
-        }
-        sources.push(source);
-    }
-    Ok(sources)
+    found.extend(expanded.paths);
+    Ok(found)
+}
+
+/// Each file or link [`found`] gave, links first, with what New job reads of it; what is worth
+/// a warning said.
+fn read<'a>(
+    engine: &Engine,
+    found: &'a [String],
+    out: Out,
+) -> Vec<(&'a str, Result<SourceFile, EngineError>)> {
+    let (links, paths): (Vec<&String>, Vec<&String>) = found
+        .iter()
+        .partition(|f| youtube_link(Path::new(f)).is_some());
+    let videos = engine.inspect_links(&links);
+    let files = engine.inspect(&paths).into_iter().map(|inspected| {
+        inspected.map(|(source, warnings)| {
+            for warning in &warnings {
+                say_warning(&source.file_name, warning, out);
+            }
+            source
+        })
+    });
+    links
+        .iter()
+        .chain(&paths)
+        .map(|named| named.as_str())
+        .zip(videos.into_iter().chain(files))
+        .collect()
 }
 
 /// One warning about a file. The interface words each in the researcher's language; here, its

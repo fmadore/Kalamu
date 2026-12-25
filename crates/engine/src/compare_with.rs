@@ -434,7 +434,7 @@ impl Engine {
 
 /// Whether `added` is one of `earlier`'s set-ups, whichever id the catalogue gave their model
 /// when the job was made.
-fn already_in(catalog: &Catalog, earlier: &Job, added: &Setup) -> bool {
+pub(crate) fn already_in(catalog: &Catalog, earlier: &Job, added: &Setup) -> bool {
     earlier
         .setups
         .iter()

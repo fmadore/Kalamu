@@ -62,8 +62,8 @@ serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 # Ctrl+C pauses the job before the program ends (`signal`); the app-CLI channel runs over
-# loopback TCP (`net`, `io-util`).
-tokio = { workspace = true, features = ["signal", "net", "io-util"] }
+# loopback TCP (`net`, `io-util`); a watch starts a program for each reading (`process`).
+tokio = { workspace = true, features = ["signal", "net", "io-util", "process"] }
 # Random 256-bit session tokens for the local app-CLI channel (`ipc.rs`).
 uuid.workspace = true
 # A table export written whole through a temporary file beside it, as the app writes it

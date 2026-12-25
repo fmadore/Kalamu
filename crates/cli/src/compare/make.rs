@@ -11,7 +11,7 @@ use serde_json::json;
 
 use super::{Choice, Go, at_pace, nothing_to_pay};
 use crate::choose;
-use crate::commands::{Begin, agree, follow};
+use crate::commands::{Begin, Unreachable, agree, follow};
 use crate::exit::{CliError, Code};
 use crate::jobs::{find_job, find_source};
 use crate::output::{Out, short, usd};
@@ -275,5 +275,5 @@ pub(crate) async fn started(
             "estimate_usd": estimate_usd,
         }),
     );
-    follow(shell, made, Begin::Start, out).await
+    follow(shell, made, Begin::Start, Unreachable::Ends, out).await
 }

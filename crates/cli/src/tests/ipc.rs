@@ -339,6 +339,54 @@ async fn send_command_with(
     (stdout, stderr, code)
 }
 
+/// A watch's reading while Kalamu is open: the app runs it, and the watch goes by its lines, each
+/// with the words for a person; a file it cannot read is told by its path.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_watch_reads_through_the_open_app() {
+    let (f, _server, engine, _) = start_live(Duration::ZERO).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let scans = f.dir.path().join("scans");
+    std::fs::create_dir_all(&scans).unwrap();
+    let pdf = kalamu_media::sample_pdf(&[(595.0, 842.0)], false);
+    std::fs::write(scans.join("a.pdf"), pdf).unwrap();
+    std::fs::write(scans.join("b.pdf"), "%PDF-1.7 cut short").unwrap();
+    let paths = ["a.pdf", "b.pdf"].map(|name| scans.join(name).display().to_string());
+    let mut asked = vec![
+        "--said",
+        "--json",
+        "run",
+        "--only-new",
+        "--wait-for-connection",
+    ];
+    asked.extend([
+        "--pipeline",
+        "letters",
+        "--ceiling",
+        "1",
+        "--agreed",
+        "gemini",
+    ]);
+    asked.extend(paths.iter().map(String::as_str));
+    let (stdout, stderr, code) =
+        send_command(endpoint.port, &endpoint.token, &asked, f.dir.path()).await;
+    assert_eq!(code, Some(Code::Unfinished.number()), "stderr: {stderr}");
+    let events: Vec<serde_json::Value> = stdout
+        .iter()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect();
+    let of = |name: &str| events.iter().find(|line| line["event"] == name).unwrap();
+    assert_eq!(of("not_read")["path"], paths[1]);
+    assert_eq!(of("job_created")["name"], "a.pdf");
+    assert!(
+        of("job_finished")["said"]
+            .as_str()
+            .unwrap()
+            .contains("completed")
+    );
+    assert!(stdout.iter().any(|line| line.starts_with("[1/1] a.pdf")));
+    assert_eq!(engine.jobs().unwrap().len(), 1);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn delegates_run_export_and_reload_hooks_with_client_cwd() {
     let (f, server, engine, changes) = start_live(Duration::ZERO).await;

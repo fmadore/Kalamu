@@ -23,7 +23,7 @@ Typical lines on the standard output:
 
 ```json
 {"event":"job_created","job":"3f2a91c0-…","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42}
-{"event":"progress","progress":{"event":"PieceUpdated","job_id":"3f2a91c0-…","status":"done"}}
+{"event":"progress","progress":{"type":"piece_updated","job_id":"3f2a91c0-…","status":"done",…}}
 {"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
 ```
 
@@ -91,6 +91,17 @@ run and the step, and end with one `run_ended` line:
 {"event":"run_ended","run":"7c41e2d9-…","name":"Box 12","status":"needs_you","cost_usd":0.12,"steps":[{"step":1,"name":"Extract","state":"review","needs_you":true,"job":"5d0b9e13-…","error":null},{"step":2,"name":"People and places","state":"waiting","needs_you":false,"job":null,"error":null}]}
 ```
 
+`watch` says what it watches, then the lines of each `run` it makes, and ends with what it did.
+`run --only-new` names each file it leaves out:
+
+```json
+{"event":"watching","folder":"…/scans","pipeline":"…","name":"Letters","task":"text_extraction","models":["Gemini Helium"],"sends_to":["Google Gemini"],"results":null,"ceiling_usd":10.0,"already_there":3,"existing":false}
+{"event":"already_in_job","file":"letter.pdf","path":"…/scans/letter.pdf","job":"3f2a91c0-…","status":"completed"}
+{"event":"own_result","file":"letter.txt","path":"…/scans/letter.txt","written_from":"letter.pdf"}
+{"event":"not_read","file":"broken.pdf","path":"…/scans/broken.pdf","message":"…"}
+{"event":"watch_ended","jobs":2,"files":5,"unfinished":0,"not_read":1,"waiting":0,"cost_usd":0.03}
+```
+
 Each change to a workflow's steps writes `workflow_saved`, with the workflow and, for each step,
 what it may read (`inputs`) and whether a later step reads it (`read`):
 
@@ -105,8 +116,9 @@ a job, `written` from every command that writes a file, and `error` from any com
 
 | Command | Events |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library` |
-| `resume`, `retry` | `progress`, `job_finished`, `not_written`, plus `step_started` and `run_ended` when following a workflow |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library`, `already_in_job`, `own_result`, `not_read`, `nothing_new` with `--only-new`, and `waiting_for_connection` with `--wait-for-connection` |
+| `watch` | `watching`, `folder_gone`, `folder_back`, `waiting_for_kalamu`, `watch_ended`, and those of `run --only-new --wait-for-connection` |
+| `resume`, `retry` | `progress`, `job_finished`, `not_written`, plus `waiting_for_connection` with `--wait-for-connection`, and `step_started` and `run_ended` when following a workflow |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
 | `decide` | `models_mixed`, `file`, `counts`, `applied` |
 | `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested` |
@@ -157,14 +169,14 @@ The exit code tells a script how the command ended:
 | `0` | Done: the job finished, or the list or export succeeded. |
 | `1` | An error: the database, an input file, a job stopped by an error (such as a missing API key), an export that could not be written, or a damaged project file (`projects open --check`). |
 | `2` | The command or its arguments were not understood, or what it asks cannot be done: a format that produces no files for that job, a choice a model does not take, files already there without `--replace`, nothing to delete without `--yes`. |
-| `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. |
+| `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. A `watch` waits until it can be used. |
 | `4` | Sending needs your consent: run again with `--allow-send` (or `--yes`). |
 | `5` | Refused: a project marked **Keep on this computer**. |
-| `6` | The job ended unfinished: some pieces failed, or it was cancelled. |
-| `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it (a lost connection, a disk too full). |
+| `6` | The job ended unfinished: some pieces failed, or it was cancelled; or some new files could not be read (`run --only-new`). |
+| `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it (a lost connection, a disk too full). A `watch` ends so at its ceiling, or when a job is paused. |
 | `8` | Not found: the pipeline, job, model, prompt, task, file or export format does not exist. |
 | `9` | A workflow run waits for you: check a step's results, then `runs approve`. |
-| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept; nothing is saved of a server being found or tried. |
+| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept; nothing is saved of a server being found or tried. A `watch` always ends so, or by itself with the code of what ended it. |
 
 ## Examples
 
@@ -201,6 +213,17 @@ for box in boxes/*/; do
 done
 ```
 
+### A folder watched from the start of your session
+
+To have scans read whenever the computer is on, give [`watch`](command-line-jobs.md#watch) to what
+starts programs with your session: Task Scheduler on Windows, a LaunchAgent on macOS, a user service
+of systemd on Linux. Write every path in full, that of `kalamu-cli` included, add `--existing` for
+what landed while no watch was running, and `--allow-send`, as nobody is there to be asked:
+
+```bash
+/full/path/to/kalamu-cli watch /full/path/to/scans -p Letters --existing --allow-send --ceiling 10
+```
+
 ### Reading the JSON lines
 
 The jobs that stopped before the end, from `jobs --json`, in PowerShell:
@@ -228,14 +251,7 @@ These stay in the desktop app:
 
 - What is by nature a screen: the review and its player, regions drawn on a page, correcting a
   text, the map of a project's documents.
-- Preparing a photograph (turning, cropping, a fold), and several images of your own read as one
-  document with their pages' labels (a library's volume is read as one).
-- A set-up's own label and its other **New job** options: names to spell, translation, the page
-  before.
-- A workflow step made from a prompt alone (make it a pipeline with `pipelines new` first).
-- Running a pipeline or a workflow straight from an exported file (import it, then run it).
-- A table of contents' items read in a new job (**Extract the text** and **Analyse** under
-  **Items**).
+- Preparing a photograph (turning, cropping, a fold): `run` reads it as you prepared it in the app.
 - A server model's limits and prices, set under **More choices**.
 - Moving the data folder, and opening a safety copy in place of the job database.
 

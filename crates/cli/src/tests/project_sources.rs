@@ -66,6 +66,42 @@ fn entretiens(d: &Desk, shell: &Shell) -> ProjectId {
     project
 }
 
+/// `--only-new` leaves out the project's documents that the pipeline has read (the letter, and
+/// `a.pdf`, which holds the very same pages), and ties the job of the others.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_documents_a_pipeline_has_not_read_are_read() {
+    let d = Desk::new();
+    let shell = d.shell();
+    let project = entretiens(&d, &shell);
+    let results = path(&d.f.results());
+    let run = async |more: &[&str]| {
+        let mut words = vec![
+            "run",
+            "-p",
+            "letters",
+            "--project",
+            "entretiens",
+            "--only-new",
+        ];
+        words.extend(["--out", &results]);
+        words.extend(more);
+        cli(&shell, &words).await.unwrap()
+    };
+    assert_eq!(run(&["--tag", "letters"]).await, Code::Done);
+    let letter = shell.engine.jobs().unwrap()[0].id;
+    assert_eq!(run(&[]).await, Code::Done);
+    let jobs = shell.engine.jobs().unwrap();
+    let others = jobs.iter().find(|job| job.id != letter).unwrap().id;
+    let sources = shell.engine.job(others).unwrap().sources;
+    let read: Vec<&str> = sources.iter().map(|s| s.file_name.as_str()).collect();
+    assert_eq!(read, ["b.pdf"]);
+    // All of them read: nothing more is made.
+    assert_eq!(run(&[]).await, Code::Done);
+    let view = projects(&shell).view(project).unwrap();
+    assert_eq!((view.jobs.len(), view.documents.len()), (2, 5));
+    assert_eq!(shell.engine.jobs().unwrap().len(), 2);
+}
+
 fn path(p: &Path) -> String {
     p.display().to_string()
 }

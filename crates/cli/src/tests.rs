@@ -39,6 +39,7 @@ mod ipc;
 mod job_commands;
 mod keys;
 mod library;
+mod new_files;
 mod new_job;
 mod offline;
 mod ollama;
@@ -56,6 +57,7 @@ mod settings;
 mod spending;
 mod starts;
 mod storage;
+mod watch_check;
 mod workflow_steps;
 mod workflows;
 mod youtube;
@@ -63,7 +65,10 @@ mod youtube;
 /// The model the stand-in answers as: a priced one, so that a ceiling can be reached.
 const MODEL: &str = "gemini-helium";
 /// A script reads JSON lines, and a test is never asked at a terminal.
-const OUT: Out = Out { json: true };
+const OUT: Out = Out {
+    json: true,
+    said: false,
+};
 
 /// Where a job's copies go when they may replace nothing.
 fn into(folder: &Path) -> jobs::ExportTo {
@@ -86,8 +91,19 @@ async fn server_here() -> wiremock::MockServer {
 struct StandIn {
     calls: AtomicU32,
     heavy: AtomicBool,
+    /// Whether no connection to it can be made.
+    gone: AtomicBool,
     /// Whether it says it has a batch service, for a pipeline in economy mode.
     batching: AtomicBool,
+}
+
+impl StandIn {
+    fn reached(&self) -> Result<(), ProviderError> {
+        if self.gone.load(Ordering::SeqCst) {
+            return Err(ProviderError::Unreachable("no route to the network".into()));
+        }
+        Ok(())
+    }
 }
 
 #[async_trait::async_trait]
@@ -105,6 +121,7 @@ impl Provider for StandIn {
         _key: &ApiKey,
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
+        self.reached()?;
         self.calls.fetch_add(1, Ordering::SeqCst);
         let heavy = if self.heavy.load(Ordering::SeqCst) {
             200
@@ -131,6 +148,7 @@ impl Provider for StandIn {
     }
 
     async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
+        self.reached()?;
         Ok(vec![MODEL.into()])
     }
 
@@ -212,6 +230,7 @@ impl Folder {
             stand_in: Arc::new(StandIn {
                 calls: AtomicU32::new(0),
                 heavy: AtomicBool::new(false),
+                gone: AtomicBool::new(false),
                 batching: AtomicBool::new(false),
             }),
         }
@@ -564,7 +583,7 @@ fn resume(id: &str, ceiling: Option<f64>) -> ResumeAsked {
     ResumeAsked {
         job: id[..8].into(),
         ceiling,
-        allow_send: false,
+        ..ResumeAsked::default()
     }
 }
 

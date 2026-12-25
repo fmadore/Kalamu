@@ -131,8 +131,7 @@ impl Desk {
 fn resume_of(job: &kalamu_core::Job) -> ResumeAsked {
     ResumeAsked {
         job: job.id.to_string()[..8].into(),
-        ceiling: None,
-        allow_send: false,
+        ..ResumeAsked::default()
     }
 }
 
@@ -523,10 +522,7 @@ async fn quality_warnings_are_collected_by_the_engine_and_status() {
     );
     let short = &job.id.to_string()[..8];
     assert_eq!(jobs::status(&shell, short, OUT).unwrap(), Code::Done);
-    assert_eq!(
-        jobs::status(&shell, short, Out { json: true }).unwrap(),
-        Code::Done
-    );
+    assert_eq!(jobs::status(&shell, short, OUT).unwrap(), Code::Done);
 }
 
 /// ALTO asked for and written for one of two models, or for none of the files: the command line

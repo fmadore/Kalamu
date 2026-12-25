@@ -8,8 +8,8 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
 use kalamu_core::{
-    BatchRecord, CacheKey, Charge, Correction, Job, JobId, JobProgress, JobSources, JobStatus,
-    JobStore, JobSummary, OutdatedFiles, OutputSettings, PieceState, SetupId, SourceId,
+    BatchRecord, CacheKey, Charge, Correction, Job, JobContent, JobId, JobProgress, JobSources,
+    JobStatus, JobStore, JobSummary, OutdatedFiles, OutputSettings, PieceState, SetupId, SourceId,
     SpeakerNames, StoreError, StoredResult,
 };
 use rusqlite::Connection;
@@ -328,6 +328,10 @@ impl JobStore for SqliteStore {
 
     fn job_sources(&self) -> Result<Vec<JobSources>, StoreError> {
         jobs::job_sources(self)
+    }
+
+    fn job_contents(&self) -> Result<Vec<JobContent>, StoreError> {
+        jobs::job_contents(self)
     }
 
     fn set_job_status(&self, id: JobId, status: JobStatus) -> Result<(), StoreError> {
