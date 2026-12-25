@@ -53,6 +53,13 @@ fetch's progress and the pages kept:
 {"event":"library_fetched","folder":"…/libraries/5be1c0d2a9e3f417","pages":20,"failed":0,"stopped":false}
 ```
 
+With `--turn` or `--split-double-pages`, `pages_prepared` says for each file by how many degrees its pages
+are turned (`null` without `--turn`), and which of them are read as two:
+
+```json
+{"event":"pages_prepared","file":"IMG_0012.jpg","path":"…/scans/IMG_0012.jpg","turn":90,"split":[1]}
+```
+
 `run --dry-run` ends with one `estimate` line, and `text` writes one `text` line per file:
 
 ```json
@@ -116,7 +123,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 
 | Command | Events |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library`, `already_in_job`, `own_result`, `not_read`, `nothing_new` with `--only-new`, and `waiting_for_connection` with `--wait-for-connection` |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library`, `pages_prepared` with `--turn` or `--split-double-pages`, `already_in_job`, `own_result`, `not_read`, `nothing_new` with `--only-new`, and `waiting_for_connection` with `--wait-for-connection` |
 | `watch` | `watching`, `folder_gone`, `folder_back`, `waiting_for_kalamu`, `watch_ended`, and those of `run --only-new --wait-for-connection` |
 | `resume`, `retry` | `progress`, `job_finished`, `not_written`, plus `waiting_for_connection` with `--wait-for-connection`, and `step_started` and `run_ended` when following a workflow |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
@@ -137,7 +144,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
 | `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
-| `runs` | `run`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
+| `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
 | `projects` (organising) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `written` |

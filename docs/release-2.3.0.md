@@ -59,6 +59,10 @@ Error rates are Kalamu's own, on small samples: try a few of your pages or minut
   itself still never starts a job on its own
   ([#589](https://github.com/fmadore/Kalamu/issues/589),
   [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-25-a-folder-watched-from-the-command-line.md)).
+- **`--turn` and `--split-double-pages`**, for `run`, `runs start` and `watch`, turn the images of a folder
+  scanned on its side, and read its double pages as two
+  ([#607](https://github.com/fmadore/Kalamu/issues/607),
+  [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-25-every-page-turned-from-the-command-line.md)).
 
 ### On a server of your own
 

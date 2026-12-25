@@ -82,7 +82,9 @@ facturée de nouveau. Les fichiers ALTO et PAGE XML placent le texte sur la phot
 prise, et `provenance.json` indique ce qui a été fait à chaque page.
 
 Les pages d’un PDF ne peuvent pas encore être préparées, seulement les images. Pour un livre ouvert
-numérisé en PDF, cochez **Scinder les doubles pages** à côté du fichier.
+numérisé en PDF, cochez **Scinder les doubles pages** à côté du fichier. Depuis un terminal, `kalamu-cli`
+tourne ou scinde [toutes les images d’un dossier](command-line-jobs.md#images-couchees-et-doubles-pages)
+en une fois.
 
 ## Nommer les pages d’un document de photos
 

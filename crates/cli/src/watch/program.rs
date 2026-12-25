@@ -31,8 +31,8 @@ pub(crate) struct Program {
     /// `watch`'s own words, for its check.
     watch: Vec<OsString>,
     out: Out,
-    /// Where results go, when the watch was told.
-    to: Option<String>,
+    /// The words every reading is given beside its files.
+    each: Vec<OsString>,
     /// The notes said on the standard error, each once: a reading says again what the one
     /// before did.
     told: Mutex<HashSet<String>>,
@@ -49,7 +49,7 @@ impl Program {
     pub fn new(
         shared: Vec<OsString>,
         watch: Vec<OsString>,
-        to: Option<String>,
+        each: Vec<OsString>,
         out: Out,
     ) -> io::Result<Self> {
         Ok(Self {
@@ -57,7 +57,7 @@ impl Program {
             shared,
             watch,
             out,
-            to,
+            each,
             told: Mutex::default(),
         })
     }
@@ -177,9 +177,7 @@ impl Reads for Program {
             Ask::New { files, ceiling_usd } => {
                 args.extend(["run", "--only-new", "--wait-for-connection"].map(OsString::from));
                 args.extend(["--pipeline".into(), plan.pipeline.clone().into()]);
-                if let Some(to) = &self.to {
-                    args.extend(["--out".into(), to.into()]);
-                }
+                args.extend(self.each.iter().cloned());
                 if let Some(ceiling) = ceiling_usd {
                     args.extend(["--ceiling".into(), ceiling.to_string().into()]);
                 }

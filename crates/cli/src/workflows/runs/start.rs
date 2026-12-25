@@ -9,6 +9,7 @@ use kalamu_engine::{NewJob, StartRun};
 use serde_json::json;
 
 use super::follow;
+use crate::commands::Pages;
 use crate::exit::{CliError, Code};
 use crate::output::{Out, short};
 use crate::projects::chosen::FromProject;
@@ -28,6 +29,8 @@ pub struct StartArgs {
     files: Vec<PathBuf>,
     #[command(flatten)]
     project: FromProject,
+    #[command(flatten)]
+    pages: Pages,
     /// The run's name, which names each step's job; the workflow's by default.
     #[arg(long)]
     name: Option<String>,
@@ -47,6 +50,8 @@ pub struct StartAsked {
     pub files: Vec<PathBuf>,
     /// A project's documents to read instead of files, the run's jobs tied to the project.
     pub project: FromProject,
+    /// Every page turned, or its double pages split, before it is read.
+    pub pages: Pages,
     pub name: Option<String>,
     pub out: Option<PathBuf>,
     pub allow_send: bool,
@@ -58,6 +63,7 @@ impl From<StartArgs> for StartAsked {
             workflow: a.workflow,
             files: a.files,
             project: a.project,
+            pages: a.pages,
             name: a.name,
             out: a.out,
             allow_send: a.allow_send,
@@ -97,7 +103,16 @@ pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, C
         None => None,
     };
     let files = chosen.as_ref().map_or(&asked.files, |c| &c.files);
-    let sources = crate::commands::inspect(&shell.engine, files, task, out)?;
+    let mut pages = asked.pages.of(&shell.engine, task);
+    let sources = crate::commands::inspect(&shell.engine, files, task, &mut pages, out)?;
+    let reading: Vec<NewJob> = workflow
+        .steps
+        .iter()
+        .filter(|s| s.input == StepInput::Sources)
+        .map(|s| NewJob::from_pipeline(&s.pipeline, Vec::new()))
+        .collect();
+    asked.pages.check(&shell.engine, &reading)?;
+    pages.say(out);
     let start = StartRun {
         name: asked.name.unwrap_or_default(),
         sources,
@@ -116,6 +131,7 @@ pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, C
     // Subscribed before the start, so that no step's event is missed.
     let events = shell.engine.subscribe();
     let run = shell.engine.start_run(start)?;
+    pages.keep();
     out.say(
         format!(
             "Run {} “{}” of “{}”: {} file(s), {} step(s)",

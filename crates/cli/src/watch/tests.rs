@@ -594,3 +594,38 @@ fn a_reading_names_as_many_files_as_a_command_takes() {
     // One path is never too long to be tried.
     assert_eq!(groups(vec!["a".repeat(MOST * 2), "b".into()]).len(), 2);
 }
+
+/// How pages are prepared goes with every reading, and with the check, in words each takes.
+#[test]
+fn what_is_asked_of_the_pages_goes_with_every_reading() {
+    use clap::Parser;
+    use std::ffi::OsStr;
+    let typed = ["--turn", "270", "--split-double-pages", "--fold", "47.25"];
+    let parsed = |words: &[&OsStr]| {
+        let named = [OsStr::new("kalamu-cli")].into_iter();
+        crate::Cli::try_parse_from(named.chain(words.iter().copied()))
+            .unwrap_or_else(|e| panic!("{e}"))
+            .command
+    };
+    let watch = [&["watch", "scans", "-p", "Letters"][..], &typed[..]].concat();
+    let watch: Vec<&OsStr> = watch.into_iter().map(OsStr::new).collect();
+    let crate::Command::Watch(args) = parsed(&watch) else {
+        panic!("not a watch");
+    };
+    let each = args.each(Some("results".into()));
+    assert_eq!(each, [&typed[..], &["--out", "results"]].concat());
+
+    let run = ["run", "a.png", "-p", "Letters"].map(OsStr::new);
+    let run: Vec<_> = run
+        .into_iter()
+        .chain(each.iter().map(|w| w.as_os_str()))
+        .collect();
+    assert!(matches!(parsed(&run), crate::Command::Run(_)));
+    let check = args.as_check("/scans", &each);
+    let words: Vec<&OsStr> = check.iter().map(|w| w.as_os_str()).collect();
+    let crate::Command::Watch(check) = parsed(&words) else {
+        panic!("not a watch");
+    };
+    assert!(!check.waits());
+    assert_eq!(check.each(Some("results".into())), each);
+}

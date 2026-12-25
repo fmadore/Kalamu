@@ -10,6 +10,7 @@ use kalamu_engine::{NewJob, Unplaced};
 use kalamu_iiif::Library;
 use serde_json::json;
 
+use super::sources::one_document;
 use super::{
     Begin, Unreachable, agree, beside_agreed, estimate_only, estimate_usd, follow, frozen,
     frozen_units, inspect, inspect_new,
@@ -42,11 +43,19 @@ pub struct RunArgs {
     files: Vec<PathBuf>,
     /// Read a finished job's text instead of files: its corrected text, frozen as the app's
     /// *Use this text* freezes it, so later corrections do not change what this job reads.
-    #[arg(long, value_name = "JOB", conflicts_with_all = ["units", "project", "address"])]
+    #[arg(
+        long,
+        value_name = "JOB",
+        conflicts_with_all = ["units", "project", "address", "turn", "split_double_pages"]
+    )]
     text_of: Option<String>,
     /// Read a table of contents job's analytic items (PDF units) instead of files, frozen as
     /// *Items › Extract the text / Analyse* freezes them (#345).
-    #[arg(long, value_name = "JOB", conflicts_with_all = ["text_of", "project", "address"])]
+    #[arg(
+        long,
+        value_name = "JOB",
+        conflicts_with_all = ["text_of", "project", "address", "turn", "fold"]
+    )]
     units: Option<String>,
     /// With --units: only these items, by 1-based number, title or id prefix (repeatable).
     #[arg(long = "unit", value_name = "ITEM", requires = "units")]
@@ -72,6 +81,8 @@ pub struct RunArgs {
     /// the remaining pages.
     #[arg(long, value_name = "LABEL", requires = "as_one_document")]
     first_label: Option<String>,
+    #[command(flatten)]
+    pages: super::Pages,
     /// The job's name; the pipeline's by default.
     #[arg(long)]
     name: Option<String>,
@@ -151,6 +162,7 @@ impl RunArgs {
             as_one_document: self.as_one_document,
             document_name: self.document_name,
             first_label: self.first_label,
+            pages: self.pages,
             name: self.name,
             out: self.out,
             ceiling: crate::checked_ceiling(self.ceiling)?,
@@ -189,6 +201,8 @@ pub struct RunAsked {
     pub as_one_document: bool,
     pub document_name: Option<String>,
     pub first_label: Option<String>,
+    /// Every page turned, or its double pages split, before it is read.
+    pub pages: super::Pages,
     /// The job's name; the pipeline's when absent.
     pub name: Option<String>,
     /// Results into this folder rather than where the pipeline says.
@@ -292,37 +306,35 @@ pub async fn run_with(
         Some(_) => Some(crate::projects::chosen::chosen(shell, &asked.project, out)?),
         None => None,
     };
+    let mut pages = asked.pages.of(&shell.engine, task);
     // New files that cannot be read, with `--only-new`.
     let mut not_read = 0;
     let mut read = |files: &[PathBuf]| match &saved {
         Some(pipeline) if asked.only_new => {
-            let (sources, others) = inspect_new(&shell.engine, pipeline, files, out)?;
+            let (sources, others) = inspect_new(&shell.engine, pipeline, files, &mut pages, out)?;
             not_read = others;
             Ok(sources)
         }
-        _ => inspect(&shell.engine, files, task, out),
+        _ => inspect(&shell.engine, files, task, &mut pages, out),
     };
     let sources = if let Some(of) = &asked.text_of {
         frozen(shell, of, out)?
     } else if let Some(of) = &asked.units_of {
-        frozen_units(shell, of, out)?
+        frozen_units(shell, of, &mut pages, out)?
     } else if let Some(chosen) = &chosen {
         read(&chosen.files)?
     } else if asked.library.address.is_some() {
         let name = asked.name.as_deref();
-        match crate::library::sources(shell, library, &asked.library, name, out).await? {
+        let fetched =
+            crate::library::sources(shell, library, &asked.library, name, &mut pages, out);
+        match fetched.await? {
             Some(sources) => sources,
             None => return Ok(Code::Interrupted),
         }
     } else {
         let inspected = read(&asked.files)?;
         if asked.as_one_document {
-            shell.engine.group_image_sources(
-                inspected,
-                task,
-                asked.document_name.as_deref(),
-                asked.first_label.as_deref(),
-            )?
+            one_document(&shell.engine, inspected, task, &asked, &pages)?
         } else {
             inspected
         }
@@ -362,6 +374,8 @@ pub async fn run_with(
         new.output.destination = OutputDestination::Folder(crate::kept_path(folder)?);
     }
     crate::sample::apply(shell, &mut new, asked.sample)?;
+    asked.pages.check(&shell.engine, [&new])?;
+    pages.say(out);
     // A project kept on this computer first: its refusal says more than the consent's.
     shell.engine.check_kept_new(&new, project)?;
     let pipeline_id = (!pipeline.id.is_empty()).then_some(pipeline.id.as_str());
@@ -374,6 +388,7 @@ pub async fn run_with(
     let formats = new.output.formats.clone();
     let job = shell.engine.create_job_for(new, project)?;
     brought.prompts.clear();
+    pages.keep();
     if asked.ceiling.is_some() {
         shell.engine.set_job_ceiling(job.id, asked.ceiling)?;
     }

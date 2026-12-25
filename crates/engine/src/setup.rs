@@ -172,7 +172,7 @@ impl Engine {
     /// Whether a new analysis reads page by page, its presets' fields one repeating group each
     /// ([`crate::plan::reads_by_page`] for a job made); refused when some set-ups would and
     /// others would not, as their results would not line up.
-    pub(crate) fn reads_by_page(&self, new: &NewJob) -> Result<bool, EngineError> {
+    pub fn reads_by_page(&self, new: &NewJob) -> Result<bool, EngineError> {
         if new.task != Task::Analysis {
             return Ok(false);
         }

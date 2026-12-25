@@ -416,7 +416,9 @@ kalamu-cli runs approve 7c41e2d9 1             # Continuer : les étapes suivant
 
 - `runs start <WORKFLOW> <FILE>...` : les fichiers ou dossiers, lus comme `run` les lit, pour la
   première étape qui lit les fichiers. `--name` nomme l’exécution et le traitement de chaque étape
-  (`Carton 12 · Extract`) ; `--out <FOLDER>` y écrit les résultats de toutes les étapes.
+  (`Carton 12 · Extract`) ; `--out <FOLDER>` y écrit les résultats de toutes les étapes. `--turn` et
+  `--split-double-pages` [préparent les images](command-line-jobs.md#images-couchees-et-doubles-pages)
+  comme pour `run`.
 - `runs start <WORKFLOW> --project <PROJECT>` : les documents d’un projet au lieu de fichiers,
   choisis avec `--document`, `--collection` et `--tag` comme pour
   [`run --project`](command-line-jobs.md#documents-dun-projet), comme **Exécuter une chaîne** la

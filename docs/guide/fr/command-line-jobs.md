@@ -55,14 +55,12 @@ ne donne rien à lire à la tâche est mis de côté et nommé, et le traitement
 s’il ne reste rien, rien n’est créé (code `2`). Un chemin qui n’existe pas (code `8`) ou un fichier
 illisible arrête `run` avant qu’aucun traitement ne soit créé.
 
-Une photo que vous avez tournée ou recadrée dans **Tourner ou recadrer…** de **Nouveau traitement**
-est lue telle que vous l’avez préparée : `run` applique la préparation que Kalamu a gardée. Préparer
-une photo se fait dans l’application. Pour lire un ensemble d’images comme un seul document
-multipages trié dans l’ordre naturel (comme **Lire comme un seul document** dans **Nouveau
-traitement**), ajoutez `--as-one-document` (avec `--document-name <NAME>` et `--first-label <LABEL>`
-facultatifs, ex. `f. 1r`, incrémenté sur les pages suivantes). Pour lancer un nouveau traitement sur
-les pièces analytiques d’une table des matières (comme **Pièces › Extraire le texte / Analyser**),
-passez `--units <JOB>` (avec `--unit <ITEM>` répétable, `--setup` et `--source` facultatifs).
+Pour lire un ensemble d’images comme un seul document multipages trié dans l’ordre naturel (comme **Lire
+comme un seul document** dans **Nouveau traitement**), ajoutez `--as-one-document` (avec
+`--document-name <NAME>` et `--first-label <LABEL>` facultatifs, ex. `f. 1r`, incrémenté sur les pages
+suivantes). Pour lancer un nouveau traitement sur les pièces analytiques d’une table des matières (comme
+**Pièces › Extraire le texte / Analyser**), passez `--units <JOB>` (avec `--unit <ITEM>` répétable,
+`--setup` et `--source` facultatifs).
 
 Sous macOS et Linux, bash et zsh développent les jokers comme `scans/*.pdf` avant que `kalamu-cli`
 ne les voie. Sous Windows, PowerShell passe un joker à un programme tel qu’il est écrit : donnez le
@@ -78,6 +76,33 @@ kalamu-cli run -p Lettres --out resultats (Get-Item scans\*.pdf).FullName
 # bash ou zsh sous macOS et Linux
 kalamu-cli run -p Lettres --out resultats scans/*.pdf
 ```
+
+### Images couchées et doubles pages (`--turn`, `--split-double-pages`) {#images-couchees-et-doubles-pages}
+
+Les modèles lisent mal une page couchée sur le côté. Si tout un dossier a été numérisé ainsi, faites
+tourner ses images au moment où le traitement les lit, et scinder les livres ouverts :
+
+```bash
+kalamu-cli run -p Lettres --turn 90 --split-double-pages scans
+```
+
+- `--turn <DEGREES>` : tourner chaque image dans le sens des aiguilles d’une montre, de `90`, `180` ou
+  `270` degrés par rapport à ce que montre son fichier. Kalamu s’en souvient avec chaque image, comme le
+  fait **Tourner ou recadrer…** dans **Nouveau traitement** : les traitements suivants la lisent tournée
+  aussi, et redonner l’option ne change rien. `--turn 0` remet les images comme elles étaient.
+- `--split-double-pages` : lire chaque double page comme deux pages, comme le fait **Scinder les doubles
+  pages**. Une double page est une image ou une page de PDF nettement plus large que haute, une fois
+  tournée. Les pages simples sont lues entières.
+- `--fold <PERCENT>` : où les deux pages d’une image se rejoignent, en pourcentage de sa largeur depuis la
+  gauche, si ce n’est pas au milieu : `--fold 48`.
+
+Une photo que vous avez tournée ou recadrée dans l’application est lue telle que vous l’avez préparée, avec
+ou sans ces options : elles gardent la partie que vous avez choisie, et une double page que vous lisez
+entière. Avec `--dry-run`, ou si aucun traitement n’est créé, rien n’est retenu.
+
+Les pages d’un PDF peuvent être scindées, au milieu, mais pas encore tournées : `run --turn` s’arrête et
+nomme le PDF. Pour recadrer, ou pour ne tourner que certaines pages d’un document, passez par **Tourner ou
+recadrer…** dans l’application.
 
 ### Seulement ce qui est nouveau (`--only-new`) {#seulement-le-nouveau}
 
@@ -379,6 +404,8 @@ les autres.
 - `--settle <SECONDS>` : combien de temps un fichier doit rester tel quel avant d’être lu, 5 secondes
   par défaut. Pour un scanner qui ajoute chaque page au même fichier, donnez plus que le temps entre
   deux pages.
+- `--turn`, `--split-double-pages`, `--fold` : préparer chaque numérisation comme
+  [le fait `run`](#images-couchees-et-doubles-pages), pour un scanner qui enregistre ses pages couchées.
 - `--out <FOLDER>` : écrire les résultats dans ce dossier, plutôt que là où le prévoit la configuration.
   Ils peuvent aussi rester à côté des numérisations : ce que Kalamu a écrit n’est jamais lu à son tour.
 - `--allow-send` : accepter, tant que dure la surveillance, les fournisseurs auxquels la configuration

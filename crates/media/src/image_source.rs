@@ -156,19 +156,19 @@ impl Shape {
             .is_some_and(|(w, h)| crate::checks::looks_like_a_spread(w, h))
     }
 
+    /// See [`ImageSource::is_spread_once`].
+    pub(crate) fn is_spread_once(&self, number: u32, prep: &Preparation) -> Option<bool> {
+        let (w, h) = kept_size(self.unturned_size(number)?, prep);
+        Some(crate::checks::looks_like_a_spread(w, h))
+    }
+
     /// See [`ImageSource::read_sizes`].
     pub(crate) fn read_sizes(&self, number: u32) -> Option<Vec<(u32, u32)>> {
         let size = self.unturned_size(number)?;
         let Some(prep) = self.preparation(number) else {
             return Some(vec![size]);
         };
-        let (w, h) = prep.turned_size(size);
-        let (w, h) = if prep.crop.is_some() {
-            let [_, _, w, h] = crate::region::pixel_box((w, h), prep.kept());
-            (w, h)
-        } else {
-            (w, h)
-        };
+        let (w, h) = kept_size(size, prep);
         Some(match prep.fold_fraction() {
             Some(fold) => {
                 let mid = fold_at(w, fold);
@@ -181,6 +181,17 @@ impl Shape {
     pub(crate) fn is_decodable(&self) -> bool {
         !self.mime.starts_with("image/hei")
     }
+}
+
+/// Width and height of what `prep` keeps of a page of `size`, turned and cropped, before it is
+/// split.
+fn kept_size(size: (u32, u32), prep: &Preparation) -> (u32, u32) {
+    let turned = prep.turned_size(size);
+    if prep.crop.is_none() {
+        return turned;
+    }
+    let [_, _, w, h] = crate::region::pixel_box(turned, prep.kept());
+    (w, h)
 }
 
 /// How much of a JPEG is read for its header at first: its size and its EXIF orientation come
@@ -304,6 +315,12 @@ impl ImageSource {
     /// preparation is split by, when its file's spreads are.
     pub fn is_spread(&self, number: u32) -> bool {
         self.shape.is_spread(number)
+    }
+
+    /// Whether page `number` would be wider than a page once turned and cropped as `prep` says,
+    /// whatever its own preparation; `None` when the format cannot be read here.
+    pub fn is_spread_once(&self, number: u32, prep: &Preparation) -> Option<bool> {
+        self.shape.is_spread_once(number, prep)
     }
 
     /// The width and height of each piece page `number` is read as (#53): one, or two halves

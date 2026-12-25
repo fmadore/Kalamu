@@ -33,6 +33,7 @@ use landed::Folder;
 use program::Program;
 use terminal::Terminal;
 
+use crate::commands::Pages;
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 
@@ -44,6 +45,8 @@ pub struct WatchArgs {
     /// The saved pipeline each new file is read with, by name (any case) or id.
     #[arg(long, short)]
     pipeline: String,
+    #[command(flatten)]
+    pages: Pages,
     /// Write the results into this folder, rather than where the pipeline says.
     #[arg(long, value_name = "FOLDER")]
     out: Option<PathBuf>,
@@ -78,17 +81,26 @@ impl WatchArgs {
         !self.check
     }
 
-    /// The words that ask its check of a `kalamu-cli`, with the paths as they were found.
-    fn as_check(&self, folder: &str, to: Option<&str>) -> Vec<OsString> {
+    /// The words every reading is given beside its files, as `run` takes them: how their pages
+    /// are prepared, and that its results go `to` a folder.
+    fn each(&self, to: Option<String>) -> Vec<OsString> {
+        let mut words = self.pages.words();
+        if let Some(to) = to {
+            words.extend(["--out".into(), to.into()]);
+        }
+        words
+    }
+
+    /// The words that ask its check of a `kalamu-cli`: `folder` as it was found, and what `each`
+    /// reading is given.
+    fn as_check(&self, folder: &str, each: &[OsString]) -> Vec<OsString> {
         let mut words: Vec<OsString> = vec![
             "watch".into(),
             "--check".into(),
             "--pipeline".into(),
             self.pipeline.clone().into(),
         ];
-        if let Some(to) = to {
-            words.extend(["--out".into(), to.into()]);
-        }
+        words.extend_from_slice(each);
         if let Some(ceiling) = self.ceiling {
             words.extend(["--ceiling".into(), ceiling.to_string().into()]);
         }
@@ -164,8 +176,9 @@ pub(crate) async fn watch(
     crate::checked_ceiling(asked.ceiling)?;
     let to = asked.out.as_deref().map(crate::kept_path).transpose()?;
     let mut terminal = Terminal::new(out, interrupts());
-    let words = asked.as_check(&folder, to.as_deref());
-    let program = Program::new(shared, words, to, out).map_err(cannot_start)?;
+    let each = asked.each(to);
+    let words = asked.as_check(&folder, &each);
+    let program = Program::new(shared, words, each, out).map_err(cannot_start)?;
     let Some(plan) = planned(&program, &mut terminal, asked.allow_send).await? else {
         return Ok(Code::Interrupted);
     };

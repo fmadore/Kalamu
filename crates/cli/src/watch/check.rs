@@ -48,7 +48,9 @@ pub(crate) struct Asks {
 pub(crate) fn check(shell: &Shell, asked: &WatchArgs) -> Result<Code, CliError> {
     let engine = &shell.engine;
     let pipeline = crate::pipelines::find(shell, &asked.pipeline)?;
-    let setups = NewJob::from_pipeline(&pipeline, Vec::new()).setups;
+    let job = NewJob::from_pipeline(&pipeline, Vec::new());
+    asked.pages.check(engine, [&job])?;
+    let setups = job.setups;
     let catalog = engine.catalog();
     let (mut models, mut away) = (Vec::new(), Vec::new());
     for setup in &setups {

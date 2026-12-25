@@ -43,6 +43,7 @@ mod new_files;
 mod new_job;
 mod offline;
 mod ollama;
+mod pages;
 mod parity;
 mod project_reading;
 mod project_search;

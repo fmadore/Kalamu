@@ -97,6 +97,10 @@ pub enum PreparationError {
     Crop,
     #[error("The fold must stand between 5% and 95% of the page's width")]
     Fold,
+    #[error(
+        "Only the pages of an image can be turned, or split elsewhere than in the middle, not a PDF's"
+    )]
+    NotAnImage,
 }
 
 impl PreparationError {
@@ -160,6 +164,30 @@ impl Preparation {
             return self;
         }
         self.turned_on(4 - turns % 4)
+    }
+
+    /// The preparation with the page brought to stand `turns` quarter turns clockwise from how it
+    /// is shown, as *Turn right* brings it there: its crop keeps the same part of the photograph.
+    /// Its fold, or a double page kept whole, holds upside down too; a page turned on its side
+    /// has its two pages one above the other, and neither.
+    pub fn turned_to(mut self, turns: u8) -> Self {
+        let turns = turns % 4;
+        let by = (turns + 4 - self.turns % 4) % 4;
+        let across = |at: u16| WHOLE.saturating_sub(at);
+        self.turns = turns;
+        self.crop = self.crop.map(|[left, top, right, bottom]| match by {
+            // A quarter clockwise takes the page's (x, y) to (1 - y, x).
+            1 => [across(bottom), left, across(top), right],
+            2 => [across(right), across(bottom), across(left), across(top)],
+            3 => [top, across(right), bottom, across(left)],
+            _ => [left, top, right, bottom],
+        });
+        match by {
+            0 => {}
+            2 => self.fold = self.fold.map(across),
+            _ => (self.fold, self.keep_whole) = (None, false),
+        }
+        self
     }
 
     /// The preparation with `by` quarter turns more, its crop and its fold being of the page
