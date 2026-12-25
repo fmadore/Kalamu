@@ -251,9 +251,9 @@ Rules that keep this modular:
   ancestor with only documentation changed since, and the `release` environment's approval,
   which the maintainer gives after the test pass and an agent never does
   ([development.md](docs/development.md#releases)). Candidate tags are kept: the gate reads them.
-- The version moves in four files together: `package.json`, `src-tauri/tauri.conf.json`,
-  `Cargo.toml` and `CITATION.cff`, whose `date-released` is the day the release goes out;
-  `scripts/check-version-files.sh` checks them in CI and at the tag.
+- The version moves in five files together: `package.json`, `src-tauri/tauri.conf.json`,
+  `Cargo.toml`, `README.md` (*How to cite*, twice) and `CITATION.cff`, whose `date-released` is
+  the day the release goes out; `scripts/check-version-files.sh` checks them in CI and at the tag.
 - `rust-version` in `Cargo.toml` equals the channel in `rust-toolchain.toml`; CI checks it, so
   a toolchain update moves both.
 

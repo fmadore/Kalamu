@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests scripts/check-version-files.sh against copies of the four version files, changed one way
+# Tests scripts/check-version-files.sh against copies of the five version files, changed one way
 # per case, in a temporary folder removed afterwards. Run by CI's `scripts` job, and locally (Git
 # Bash on Windows too):
 #
@@ -14,7 +14,8 @@ trap 'rm -rf "$work"' EXIT
 failures=0
 cases=0
 
-# A folder holding the four files as a release writes them.
+# A folder holding the five files as a release writes them. The README's two versions are the
+# package's, unless a seventh argument, and an eighth, give others.
 files() {
   root="$work/$1"
   mkdir -p "$root/src-tauri"
@@ -22,6 +23,7 @@ files() {
   printf '{\n  "productName": "Kalamu",\n  "version": "%s"\n}\n' "$3" > "$root/src-tauri/tauri.conf.json"
   printf '[workspace]\nmembers = []\n\n[workspace.package]\nversion = "%s"\nedition = "2024"\n\n[workspace.dependencies]\nserde = { version = "1" }\n' "$4" > "$root/Cargo.toml"
   printf 'cff-version: 1.2.0\ntitle: Kalamu\nversion: %s\ndate-released: %s\n' "$5" "$6" > "$root/CITATION.cff"
+  printf '# Kalamu\n\n> Madore, F. (2026). *Kalamu* (Version %s) [Computer software].\n\n```bibtex\n@software{madore_kalamu,\n  version = {%s},\n}\n```\n' "${7:-$2}" "${8:-${7:-$2}}" > "$root/README.md"
 }
 
 # expect <exit code> <case name> <today> [--release] [text the output must contain]
@@ -47,7 +49,7 @@ expect() {
 }
 
 files agree 1.12.0 1.12.0 1.12.0 '"1.12.0"' '"2026-12-10"'
-expect 0 "four files of one version agree" 2026-12-10 '' "agree: 1.12.0, released 2026-12-10"
+expect 0 "five files of one version agree" 2026-12-10 '' "agree: 1.12.0, released 2026-12-10"
 expect 0 "a release on its day passes" 2026-12-10 --release
 expect 0 "a release two weeks after its date passes" 2026-12-24 --release
 
@@ -62,6 +64,12 @@ expect 1 "Cargo.toml left behind fails" 2026-12-10 '' "Cargo.toml 1.11.0"
 
 files tauri-behind 1.12.0 1.11.0 1.12.0 '"1.12.0"' '"2026-12-10"'
 expect 1 "tauri.conf.json left behind fails" 2026-12-10 '' "src-tauri/tauri.conf.json 1.11.0"
+
+files readme-behind 1.12.0 1.12.0 1.12.0 '"1.12.0"' '"2026-12-10"' 1.11.0
+expect 1 "the README's citation left behind fails" 2026-12-10 '' "README.md 1.11.0"
+
+files bibtex-behind 1.12.0 1.12.0 1.12.0 '"1.12.0"' '"2026-12-10"' 1.12.0 1.11.0
+expect 1 "one of its two versions left behind fails" 2026-12-10 '' "README.md 1.11.0"
 
 files no-date 1.12.0 1.12.0 1.12.0 '"1.12.0"' '"December 2026"'
 expect 1 "a date-released that is no date fails" 2026-12-10 '' "not a date"

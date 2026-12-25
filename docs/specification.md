@@ -517,8 +517,6 @@ text-only offline quick decisions on 16 GB+ computers (~7.5 GB working memory, u
 permissive, the non-free `LFM Open License v1.0` download notice applies only to `d1-2b` and
 `d1-omni-2b`.
 
-Still to come: thresholds calibrated on a labelled sample.
-
 ## Choosing and starting a job
 
 - **One file or a whole folder.** Choose files from the PC or drop a folder; the app processes

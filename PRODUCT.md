@@ -6,10 +6,10 @@
 
 web
 
-(A Tauri 2 desktop app for Windows, x64 and ARM64, and macOS on Apple Silicon; the interface is
-a SvelteKit web front end in the system's webview (WebView2 on Windows, WebKit on macOS),
-distributed through the Microsoft Store, and on GitHub as unsigned Windows installers and a
-signed, notarised macOS disk image.)
+(A Tauri 2 desktop app for Windows, x64 and ARM64, macOS on Apple Silicon, and Linux on x86-64;
+the interface is a SvelteKit web front end in the system's webview (WebView2 on Windows, WebKit on
+macOS and Linux), distributed through the Microsoft Store, and on GitHub as unsigned Windows
+installers, a signed, notarised macOS disk image, and a Debian package and an AppImage for Linux.)
 
 ## Users
 
@@ -56,9 +56,10 @@ paying twice.
 
 ## Capabilities and Constraints
 
-- Six tasks: extract text (printed and handwritten), transcribe audio or video (and public YouTube
-  links), analyse texts (including interview analysis, document screening and register/directory
-  tables), build detailed tables of contents, correct existing text and translate a text.
+- Seven tasks: extract text (printed and handwritten), transcribe audio or video (and public
+  YouTube links), analyse texts (including interview analysis, document screening and
+  register/directory tables), build detailed tables of contents, correct existing text, translate
+  a text and answer closed questions about each file (*Quick decision*).
   Comparison mode runs several models over the same sources. A job's settings can be saved as a
   pipeline or chained into multi-step workflows.
 - Must stay friendly to researchers who are not technical: plain words, ready-made starting

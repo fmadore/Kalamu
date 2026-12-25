@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # The files that carry Kalamu's version must agree: package.json, src-tauri/tauri.conf.json (the
-# installer's name and version), the workspace Cargo.toml (every crate's) and CITATION.cff (the
-# version a researcher cites, with its `date-released`). They move together at every release
+# installer's name and version), the workspace Cargo.toml (every crate's), CITATION.cff (the
+# version a researcher cites, with its `date-released`) and README.md, whose *How to cite* gives
+# the same reference twice, in words and in BibTeX. They move together at every release
 # (docs/development.md#releases). Run by CI's `scripts` job on every change, and by release.yml
 # before it builds a tag; locally, from anywhere in the repository:
 #
-#   bash scripts/check-version-files.sh            the four versions agree, the date is a date
+#   bash scripts/check-version-files.sh            the five versions agree, the date is a date
 #   bash scripts/check-version-files.sh --release  and the date is no later than today, and no
 #                                                  more than 14 days before it
 #
@@ -64,7 +65,7 @@ json_version() {
   sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -n 1
 }
 
-for file in package.json src-tauri/tauri.conf.json Cargo.toml CITATION.cff; do
+for file in package.json src-tauri/tauri.conf.json Cargo.toml CITATION.cff README.md; do
   [ -f "$root/$file" ] || fail "$file" "$file is missing."
 done
 
@@ -74,9 +75,15 @@ tauri=$(json_version "$root/src-tauri/tauri.conf.json")
 cargo=$(awk -F'"' '/^\[/ { in_package = /^\[workspace\.package\]/ } in_package && /^version[[:space:]]*=/ { print $2; exit }' "$root/Cargo.toml")
 citation=$(cff_value version)
 released=$(cff_value date-released)
+# The versions the README's citation gives: `(Version 1.2.3)` in words, `version = {1.2.3}` in
+# BibTeX. One left behind is the one shown.
+readme=$(sed -n -e 's/.*(Version \([^)]*\)).*/\1/p' -e 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*{\([^}]*\)}.*/\1/p' "$root/README.md" | sort -u)
+if [ "$(wc -l <<< "$readme")" -gt 1 ]; then
+  readme=$(grep -vxF -- "$package" <<< "$readme" | head -n 1)
+fi
 
-if [ -z "$package" ] || [ "$package" != "$tauri" ] || [ "$package" != "$cargo" ] || [ "$package" != "$citation" ]; then
-  fail package.json "The version files disagree: package.json says ${package:-nothing}, src-tauri/tauri.conf.json ${tauri:-nothing}, Cargo.toml ${cargo:-no [workspace.package] version} and CITATION.cff ${citation:-no version}. Move all four together, with CITATION.cff's date-released."
+if [ -z "$package" ] || [ "$package" != "$tauri" ] || [ "$package" != "$cargo" ] || [ "$package" != "$citation" ] || [ "$package" != "$readme" ]; then
+  fail package.json "The version files disagree: package.json says ${package:-nothing}, src-tauri/tauri.conf.json ${tauri:-nothing}, Cargo.toml ${cargo:-no [workspace.package] version}, CITATION.cff ${citation:-no version} and README.md ${readme:-no citation}. Move all five together, with CITATION.cff's date-released."
 fi
 
 if ! [[ "$released" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || [ "$(day "$released")" != "$released" ]; then
