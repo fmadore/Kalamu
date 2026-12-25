@@ -279,23 +279,23 @@ async fn connect(
 }
 
 /// Sends one `ClientMsg::Run` over loopback TCP and collects stdout lines, stderr text and the
-/// final exit code.
+/// final exit code; nothing was piped to it.
 async fn send_command(
     port: u16,
     token: &str,
     args: &[&str],
     cwd: &Path,
 ) -> (Vec<String>, String, Option<u8>) {
-    send_command_with(port, token, args, cwd, None).await
+    send_command_with(port, token, args, cwd, "").await
 }
 
-/// [`send_command`], with what was piped to the command line.
+/// [`send_command`], with what was piped to the command line, sent when the command asks.
 async fn send_command_with(
     port: u16,
     token: &str,
     args: &[&str],
     cwd: &Path,
-    stdin_data: Option<String>,
+    piped: &str,
 ) -> (Vec<String>, String, Option<u8>) {
     let (mut reader, mut write_half) = connect(port, token).await;
     let msg = ClientMsg::Run {
@@ -303,7 +303,6 @@ async fn send_command_with(
         cwd: cwd.to_path_buf(),
         stdin_is_tty: false,
         stderr_is_tty: false,
-        stdin_data,
     };
     // A client the app turned away finds the connection closed: nothing more to write.
     let mut bytes = serde_json::to_vec(&msg).unwrap();
@@ -324,6 +323,10 @@ async fn send_command_with(
         match serde_json::from_str::<ServerMsg>(&line).unwrap() {
             ServerMsg::Stdout { line } => stdout.push(line),
             ServerMsg::Stderr { text } => stderr.push_str(&text),
+            ServerMsg::ReadInput => {
+                let text = piped.to_string();
+                write_line(&mut write_half, &ClientMsg::Input { text }).await;
+            }
             ServerMsg::Prompt { .. } | ServerMsg::Welcome { .. } => {}
             ServerMsg::Done { exit_code } => {
                 code = Some(exit_code);
@@ -472,7 +475,6 @@ async fn cancel_signal_pauses_a_running_job_over_ipc() {
         cwd: work,
         stdin_is_tty: false,
         stderr_is_tty: false,
-        stdin_data: None,
     };
     write_line(&mut write_half, &run).await;
 
@@ -576,30 +578,109 @@ async fn a_handed_export_is_recorded_in_the_apps_own_list() {
     assert!(host.exports.wrote(&f.dir.path().join("spent.csv")));
 }
 
-/// A project kept on this computer by a handed command, or no longer, is told to the app, whose
-/// Settings says which one holds a copy back from the second place; a command that only reads
+/// A project made, renamed, kept on this computer or deleted by a handed command is told to the
+/// app, whose window lists the projects, and whose Settings says which one kept here holds a
+/// copy back from the second place; so are jobs renamed or deleted. A command that only reads
 /// tells it nothing.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_project_kept_here_by_a_handed_command_is_told_to_the_app() {
-    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+async fn what_a_handed_command_changed_of_the_lists_is_told_to_the_app() {
+    let (f, _server, engine, host) = start_live_with_host(Duration::ZERO).await;
     let endpoint = ipc::read_endpoint(&f.data()).unwrap();
-    for (args, told) in [
-        (vec!["projects", "new", "Interviews"], false),
-        (vec!["projects", "show", "interviews"], false),
-        (vec!["projects", "keep", "interviews"], true),
-        (vec!["projects", "lift-lock", "interviews"], true),
-        (vec!["projects", "delete", "interviews"], true),
-    ] {
+    std::fs::write(
+        f.dir.path().join("letter.pdf"),
+        kalamu_media::sample_pdf(&[(595.0, 842.0)], false),
+    )
+    .unwrap();
+    let handed = async |args: &[&str]| {
         host.changes.lock().unwrap().clear();
-        let (_, err, code) =
-            send_command(endpoint.port, &endpoint.token, &args, f.dir.path()).await;
+        let (_, err, code) = send_command(endpoint.port, &endpoint.token, args, f.dir.path()).await;
         assert_eq!(code, Some(0), "{args:?}: {err}");
-        let kept = Changed {
-            kept: true,
-            ..Changed::default()
+        host.changes.lock().unwrap().clone()
+    };
+    let listed = Changed {
+        projects: true,
+        ..Changed::default()
+    };
+    let kept = Changed {
+        kept: true,
+        ..listed
+    };
+    for (args, told) in [
+        (vec!["projects", "new", "Interviews"], vec![listed]),
+        (vec!["projects", "show", "interviews"], vec![]),
+        (vec!["projects", "keep", "interviews"], vec![kept]),
+        (vec!["projects", "lift-lock", "interviews"], vec![kept]),
+        (vec!["projects", "delete", "interviews"], vec![kept]),
+    ] {
+        assert_eq!(handed(&args).await, told, "{args:?}");
+    }
+
+    // A run says itself, by its progress, that there is one job more.
+    let run = ["run", "--pipeline", "letters", "letter.pdf", "--out", "out"];
+    assert_eq!(handed(&run).await, vec![]);
+    let id = engine.jobs().unwrap()[0].id.to_string();
+    let jobs = Changed {
+        jobs: true,
+        ..Changed::default()
+    };
+    assert_eq!(handed(&["jobs"]).await, vec![]);
+    assert_eq!(handed(&["rename", &id, "Letters, 1912"]).await, vec![jobs]);
+    assert_eq!(handed(&["delete", &id, "--yes"]).await, vec![jobs]);
+}
+
+/// `pause` and `cancel` reach the job the open app runs, as its page's buttons do; a job that
+/// does not run is said to be what it is.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_job_the_app_runs_is_paused_and_cancelled_from_a_terminal() {
+    let (f, _server, engine, _host) = start_live_with_host(Duration::from_millis(100)).await;
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let work = f.dir.path().to_path_buf();
+    let send =
+        async |args: &[&str]| send_command(endpoint.port, &endpoint.token, args, &work).await;
+    for (name, pages, stop, event, status, ends) in [
+        (
+            "a.pdf",
+            60,
+            "pause",
+            "job_pausing",
+            JobStatus::Paused,
+            Code::Paused,
+        ),
+        (
+            "b.pdf",
+            61,
+            "cancel",
+            "job_cancelling",
+            JobStatus::Cancelled,
+            Code::Unfinished,
+        ),
+    ] {
+        let pdf = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        std::fs::write(work.join(name), pdf).unwrap();
+        let read = ["run", "--pipeline", "letters", name, "--out", "out"];
+        let run = send(&read);
+        let stopped = async {
+            let id = loop {
+                let running = engine.running_jobs();
+                match running.first() {
+                    Some(id) => break *id,
+                    None => tokio::time::sleep(Duration::from_millis(5)).await,
+                }
+            };
+            let asked = id.to_string();
+            let (said, err, code) = send(&["--json", stop, &asked]).await;
+            assert_eq!(code, Some(0), "{stop}: {err}");
+            assert!(said[0].contains(event), "{stop}: {said:?}");
+            id
         };
-        let expected = if told { vec![kept] } else { Vec::new() };
-        assert_eq!(*host.changes.lock().unwrap(), expected, "{args:?}");
+        let ((_, _, code), id) = tokio::join!(run, stopped);
+        assert_eq!(code, Some(ends.number()), "{stop}");
+        assert_eq!(engine.job(id).unwrap().status, status);
+
+        // Asked again once it no longer runs, it is told so rather than that it was done.
+        let (said, err, code) = send(&[stop, &id.to_string()]).await;
+        assert_eq!(code, Some(Code::Usage.number()), "{said:?} {err}");
+        assert!(err.contains("does not run now"), "{err}");
     }
 }
 
@@ -722,7 +803,7 @@ async fn a_handed_key_is_saved_and_removed_through_the_apps_keychain() {
         &endpoint.token,
         &["keys", "save", "gemini"],
         f.dir.path(),
-        Some("AIza-a-key-typed-in-the-terminal\n".into()),
+        "AIza-a-key-typed-in-the-terminal\n",
     )
     .await;
     assert_eq!(code, Some(0), "{err} {out:?}");
@@ -829,11 +910,7 @@ async fn nothing_is_handed_to_what_does_not_prove_it_is_the_app() {
         stream,
         "the launch's token".into(),
         vec!["keys".into(), "save".into(), "gemini".into()],
-        PathBuf::from("/a/private/folder"),
-        false,
-        false,
-        Some("AIza-a-key".into()),
-        false,
+        terminal(Path::new("/a/private/folder"), "AIza-a-key"),
     )
     .await
     .unwrap_err();
@@ -857,11 +934,7 @@ async fn the_command_lines_own_client_proves_itself_and_runs() {
         stream,
         endpoint.token,
         vec!["jobs".into()],
-        f.dir.path().to_path_buf(),
-        false,
-        false,
-        None,
-        false,
+        terminal(f.dir.path(), ""),
     )
     .await
     .unwrap();
@@ -1014,12 +1087,68 @@ async fn servers_changed_in_the_window_meanwhile_are_kept() {
     assert!(host.servers.lock().unwrap().servers.is_empty());
 }
 
+/// The terminal a command is handed over from by the client the command line runs: a script's
+/// in `cwd`, with `piped` on its standard input.
+fn terminal(cwd: &Path, piped: &str) -> ipc::Terminal {
+    ipc::Terminal {
+        cwd: cwd.to_path_buf(),
+        stdin_is_tty: false,
+        stderr_is_tty: false,
+        input: Box::new(std::io::Cursor::new(piped.to_string())),
+        listen_ctrl_c: false,
+    }
+}
+
+/// A key piped to `servers` while Kalamu is open reaches the command that reads it, asked for
+/// when it is read: with `--asks-key`, and when a server's new address asks for its key again,
+/// which nothing in the arguments says.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_s_key_is_piped_to_the_open_app() {
+    let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
+    let mock = super::servers::ollama(true).await;
+    let elsewhere = super::servers::ollama(true).await;
+    let handed = async |args: &[&str], key: &str| {
+        let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+        let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
+            .await
+            .unwrap();
+        ipc::run_client_over_stream(
+            stream,
+            endpoint.token,
+            args.iter().map(|a| (*a).to_string()).collect(),
+            terminal(f.dir.path(), key),
+        )
+        .await
+    };
+    let add = ["servers", "add", &mock.uri(), "--name", "Atelier"].map(String::from);
+    let mut add: Vec<&str> = add.iter().map(String::as_str).collect();
+    add.push("--asks-key");
+    assert_eq!(handed(&add, "first-key\n").await.unwrap(), 0);
+    let id = host.servers.lock().unwrap().servers[0].id.clone();
+    let kept = || host.keychain.read(&id).unwrap();
+    assert_eq!(kept().as_deref(), Some("first-key"));
+
+    let moved = ["servers", "try", "Atelier", "--address", &elsewhere.uri()].map(String::from);
+    let moved: Vec<&str> = moved.iter().map(String::as_str).collect();
+    assert_eq!(handed(&moved, "second-key\n").await.unwrap(), 0);
+    assert_eq!(kept().as_deref(), Some("second-key"));
+
+    // More than is handed over is refused, never cut, and the command ends with it.
+    let long = "k".repeat(ipc::MOST_PIPED + 1);
+    let refused = handed(&add, &long).await;
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("15 MB")),
+        "{refused:?}"
+    );
+    assert_eq!(host.servers.lock().unwrap().servers.len(), 1);
+}
+
 /// What is piped is taken whole or refused: cut, a text would be read as if it were all there.
 #[test]
 fn what_is_piped_is_whole_or_refused() {
     let words = "ligne\n".repeat(1000);
     assert_eq!(ipc::piped(words.as_bytes()).unwrap(), words);
-    let most = 15 * 1024 * 1024;
+    let most = ipc::MOST_PIPED;
     assert!(ipc::piped("a".repeat(most - 2).as_bytes()).is_ok());
     let refused = ipc::piped("a".repeat(most + 1).as_bytes());
     assert!(matches!(refused, Err(crate::CliError::Usage(ref m)) if m.contains("15 MB")));

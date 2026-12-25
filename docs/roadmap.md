@@ -38,12 +38,11 @@ In priority order: keeping shipped workflows reliable comes before new features.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
-- **The audit's other faults** ([decision](decisions/2026-12-24-faults-an-audit-found.md)), before
-  2.3.0: the app's smaller ones ([#582](https://github.com/fmadore/Kalamu/issues/582)) and the
-  command line's ([#583](https://github.com/fmadore/Kalamu/issues/583)). One that spoils a result
-  waits for a decision ([#581](https://github.com/fmadore/Kalamu/issues/581)): a glossary misses a
-  term cut by a hyphen or touched by a note's number, and finding it would have the pages concerned
-  translated, and paid for, again.
+- **One fault the audit found waits for a decision**
+  ([#581](https://github.com/fmadore/Kalamu/issues/581),
+  [decision](decisions/2026-12-24-faults-an-audit-found.md)): a glossary misses a term cut by a
+  hyphen or touched by a note's number, and finding it would have the pages concerned translated,
+  and paid for, again.
 - **The December architecture checkpoint's last items**
   ([#551](https://github.com/fmadore/Kalamu/issues/551)): the screens and start-up timed on a real
   Windows PC and a real Mac ([`npm run time:app`](development.md#the-app-timed)), and two unused

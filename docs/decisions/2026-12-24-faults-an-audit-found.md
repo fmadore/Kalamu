@@ -5,8 +5,10 @@
 Those where words are lost, a name goes out, money is spent past a ceiling, or a file from someone
 else is trusted too far were fixed first, then those that cost money
 ([#580](https://github.com/fmadore/Kalamu/issues/580)), then those that spoil a result
-([#581](https://github.com/fmadore/Kalamu/issues/581)); the others are in issues
-([#582](https://github.com/fmadore/Kalamu/issues/582) to
+([#581](https://github.com/fmadore/Kalamu/issues/581)), then the app's smaller ones
+([#582](https://github.com/fmadore/Kalamu/issues/582)) and the command line's
+([#583](https://github.com/fmadore/Kalamu/issues/583)). Speed, a pass over the screens and upkeep
+are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
 [#586](https://github.com/fmadore/Kalamu/issues/586)), and the features the audit proposes in
 [#587](https://github.com/fmadore/Kalamu/issues/587) to
 [#591](https://github.com/fmadore/Kalamu/issues/591).
@@ -116,6 +118,24 @@ else is trusted too far were fixed first, then those that cost money
   once, as in the app. The vectors made of a picture or a recording itself, which no job holds,
   leave with its document or its project; those earlier versions left go when the index is next
   opened (`Search::forget_deleted_documents`).
+
+### The command line
+
+- **`kalamu-cli` keeps the computer awake by itself**, by the app's own code, which moved to
+  `kalamu-shell` (`awake/`). On Linux the inhibitor is a process that Ctrl+C in the terminal would
+  end too, before the pages in progress are in: it now has a process group of its own.
+- **A job the open app runs is paused and cancelled from a terminal**, as its page does it. With the
+  app closed there is still nothing for a second command to reach: a job runs in the `kalamu-cli`
+  that follows it, which holds the data folder.
+- **A copy of a job's results never takes a file's place unasked.** The app asks. The command line
+  refuses, names the files and wants `--replace`, so a script that exports again into the same
+  folder has to add it: silence was what lost the file. One that the job read is never replaced.
+- **A file name that is not UTF-8 is refused by name.** The job database keeps names as text, and one
+  kept altered would point to no file.
+- **What a handed command changes is told to the window**, the lists of jobs and projects as the
+  settings were.
+- **The logs' place is worked out from the data folder** in one function that both shells call. The
+  command line read the logs of the folder the data had left.
 
 ### Files from elsewhere
 

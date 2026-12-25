@@ -35,7 +35,7 @@ pub fn app_logs(shell: &Shell) -> PathBuf {
     shell
         .logs
         .clone()
-        .or_else(kalamu_shell::folders::logs)
+        .or_else(|| kalamu_shell::folders::logs(&shell.data))
         .unwrap_or_else(|| shell.data.join("logs"))
 }
 

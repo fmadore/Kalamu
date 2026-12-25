@@ -172,11 +172,11 @@ pub fn find_originals(
     out: Out,
 ) -> Result<Code, CliError> {
     let project = find::project(ctx, asked)?;
-    let folder = absolute(folder);
+    let folder = crate::kept_path(folder)?;
     let searched = shared::find_originals(
         &ctx.projects,
         project.id,
-        &folder.to_string_lossy(),
+        &folder,
         &StopSignal::default(),
         &mut |_| {},
     )

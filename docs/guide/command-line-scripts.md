@@ -98,6 +98,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 | --- | --- |
 | `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library` |
 | `resume`, `retry` | `progress`, `job_finished`, plus `step_started` and `run_ended` when following a workflow |
+| `pause`, `cancel` | `job_pausing`, `job_cancelling` |
 | `decide` | `models_mixed`, `file`, `counts`, `applied` |
 | `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested` |
 | `library` | `library_volume`, `library_collection`, `warning` |
@@ -146,7 +147,7 @@ The exit code tells a script how the command ended:
 | --- | --- |
 | `0` | Done: the job finished, or the list or export succeeded. |
 | `1` | An error: the database, an input file, a job stopped by an error (such as a missing API key), an export that could not be written, or a damaged project file (`projects open --check`). |
-| `2` | The command or its arguments were not understood, or what it asks cannot be done: a format that produces no files for that job, a choice a model does not take, nothing to delete without `--yes`. |
+| `2` | The command or its arguments were not understood, or what it asks cannot be done: a format that produces no files for that job, a choice a model does not take, files already there without `--replace`, nothing to delete without `--yes`. |
 | `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. |
 | `4` | Sending needs your consent: run again with `--allow-send` (or `--yes`). |
 | `5` | Refused: a project marked **Keep on this computer**. |
@@ -209,6 +210,8 @@ job=$(kalamu-cli --json run -p Letters --allow-send --out results scans \
       | jq -r 'select(.event == "job_created") | .job')
 kalamu-cli export "$job" page-xml --to results
 ```
+
+To write over the files of an earlier export in the same folder, add `--replace`.
 
 ## Not in this version
 

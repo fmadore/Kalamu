@@ -312,8 +312,7 @@ pub async fn run_with(
         new.name = name;
     }
     if let Some(folder) = &asked.out {
-        let folder = crate::session::resolve(folder);
-        new.output.destination = OutputDestination::Folder(folder.display().to_string());
+        new.output.destination = OutputDestination::Folder(crate::kept_path(folder)?);
     }
     crate::sample::apply(shell, &mut new, asked.sample)?;
     // A project kept on this computer first: its refusal says more than the consent's.

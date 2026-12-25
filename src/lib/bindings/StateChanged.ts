@@ -4,4 +4,4 @@
  * What a command handed by `kalamu-cli` changed of the app's state, for the window to read
  * again ([`STATE_CHANGED_EVENT`]).
  */
-export type StateChanged = "settings" | "keys" | "servers";
+export type StateChanged = "settings" | "keys" | "servers" | "jobs" | "projects";

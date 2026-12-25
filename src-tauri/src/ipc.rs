@@ -251,4 +251,10 @@ fn reload(app: &AppHandle, changed: Changed) {
     if changed.kept {
         crate::database::kept_changed(app);
     }
+    if changed.jobs {
+        tell(app, StateChanged::Jobs);
+    }
+    if changed.projects {
+        tell(app, StateChanged::Projects);
+    }
 }

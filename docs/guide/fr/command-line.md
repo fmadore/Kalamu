@@ -17,7 +17,7 @@ jusqu’à sa fin, puis liste, reprend et exporte les traitements. Elle range au
 cherche, gère les prompts, les chaînes de traitement, les serveurs et les Paramètres : presque tout
 ce que fait l’application, avec le même code.
 
-> **La nuit, gardez l’ordinateur éveillé.** L’application le fait pendant un traitement ; `kalamu-cli` seule ne le fait pas. Laissez Kalamu ouvert, et il [exécute la commande lui-même](#un-seul-kalamu-a-la-fois), ou désactivez la mise en veille dans les réglages de votre système.
+> **La nuit, l’ordinateur reste éveillé.** `kalamu-cli` l’empêche de se mettre en veille pendant un traitement, comme l’application. Un portable se met en général tout de même en veille quand vous le fermez.
 
 Elle s’adresse aux chercheurs à l’aise dans un terminal. Rien ici n’est nécessaire pour se servir
 de Kalamu : l’application de bureau fait tout cela aussi, et ce chapitre dit où.
@@ -179,9 +179,10 @@ de lecture se terminent et sont gardées, et la commande s’arrête avec le cod
 second appui arrête aussitôt le travail sur cet ordinateur ou sur un serveur à vous ; une page
 interrompue là est relue depuis le début à la reprise. Un téléchargement, la récupération des pages
 d’une bibliothèque ou la préparation d’une recherche par le sens s’arrêtent de la même façon, en
-gardant ce qui est arrivé. Il n’y a pas de commande `cancel` : un traitement ne tourne que tant que
-la commande `kalamu-cli` qui l’a lancé le suit, et <kbd>Ctrl</kbd>+<kbd>C</kbd> est la façon de
-l’arrêter, [`delete`](command-line-jobs.md#renommer-et-supprimer) celle de s’en défaire.
+gardant ce qui est arrivé. Un traitement que fait l’application ouverte se met en pause ou s’annule
+depuis n’importe quel terminal, avec
+[`pause` et `cancel`](command-line-jobs.md#arreter-un-traitement), et
+[`delete`](command-line-jobs.md#renommer-et-supprimer) est la façon de se défaire d’un traitement.
 
 **Ce qu’elle consigne.** Chaque fichier écrit par `kalamu-cli` indique qu’il provient de la ligne
 de commande : `provenance.json` et les exports JSON portent `"interface": "command line"`.
@@ -291,7 +292,7 @@ traitements avec lui.
 
 - [Lancer et suivre des traitements](command-line-jobs.md) : `run` sur des fichiers, des dossiers,
   des liens YouTube, les documents d’un projet, le volume d’une bibliothèque ou le texte d’un
-  traitement terminé ; suivre, reprendre, relancer, renommer et supprimer des traitements ; leur
+  traitement terminé ; suivre, reprendre, relancer, arrêter, renommer et supprimer des traitements ; leur
   texte et leurs exports ; comparaisons et essais ; l’analyse d’un entretien ; une décision rapide
   et ses réponses ; les pièces d’une table des matières ; un fichier pour les logiciels
   d’analyse qualitative.

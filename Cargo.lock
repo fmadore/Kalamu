@@ -3194,6 +3194,7 @@ dependencies = [
  "kalamu-storage",
  "kalamu-store",
  "keyring",
+ "objc2-foundation",
  "reqwest",
  "serde",
  "serde_json",
@@ -3202,6 +3203,7 @@ dependencies = [
  "tracing",
  "ts-rs",
  "unicode-normalization",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

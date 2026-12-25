@@ -803,8 +803,9 @@ paying twice.
   paused. A job waiting for a batch is not paused: a poll that cannot connect is asked again
   and never counts towards giving the batch up. A connection gone silent mid-call is found by
   TCP keep-alive within about a minute, while a slow model may think for minutes. While a job
-  runs at once, the computer is kept from sleeping (a power request on Windows, an assertion
-  on a Mac); a job waiting for a batch keeps nothing awake.
+  runs at once, the app and `kalamu-cli` keep the computer from sleeping (a power request on
+  Windows, an assertion on a Mac, a systemd inhibitor on Linux); a job waiting for a batch keeps
+  nothing awake.
 - **A model not downloaded holds the job, and Start before it.** New job and the other forms
   start an offline engine on a model that is downloaded, say "not downloaded" after the name of
   one that is not, keep Start off with a way to Settings › Offline models while one is chosen,
@@ -2288,9 +2289,10 @@ same engine, never a second way of doing the work:
   `--name` and `--out` for this run; folders walked as New job walks them, what the task cannot
   read set aside and named; `--dry-run` for the warnings and the estimate with nothing made or
   sent; `--text-of <job>` to read a finished job's corrected text, frozen as *Use this text*
-  freezes it), `resume <job>`, `retry <job>` (its failed pieces), `jobs`, `status <job>`,
+  freezes it), `resume <job>`, `retry <job>` (its failed pieces), `pause <job>` and
+  `cancel <job>` (one that the open app runs), `jobs`, `status <job>`,
   `rename`, `delete` (asked at a terminal, `--yes` in a script), `text <job>` (the corrected text
-  on the standard output), `export <job> <format>` (`--source` for one file), `models` (with the
+  on the standard output), `export <job> <format>` (`--source` for one file, `--replace` over files already there), `models` (with the
   reasoning levels each takes; `--refresh` checks for an updated model list), `pipelines`, and
   `pipelines show|new|delete|export|import`, `prompts`, `prompts show|new|edit|duplicate|delete|export|import`; `workflows` and `workflows show|save|duplicate|delete|export|import` (a workflow saved from its JSON); `runs start|show|approve|resume|cancel|delete`, a run followed until it finishes or a step waits; `servers` and `servers find|add|try|remove` (each model earning its tasks in a trial, as in the app), `ollama` and `ollama pull`, `offline` and `offline download|remove`; `projects` (projects, documents,
   collections, tags, jobs tied to documents, preferred results, a project saved as one file and
@@ -2332,7 +2334,9 @@ same engine, never a second way of doing the work:
   results into the chosen folder, named as the job's own files are (the task's ending, a
   comparison's labels, sources whose names meet there numbered), with the job's rule for formats
   that need positions and the job's atomic writes. A copy, not the job's output: no
-  `provenance.json`, and the job's marks of files out of date or unwritten are left alone.
+  `provenance.json`, and the job's marks of files out of date or unwritten are left alone. Files
+  already there under those names are replaced only when the researcher says so, asked in the app;
+  one the job read never is.
 - **Stable exit codes:** 0 finished, 1 an error, 2 a command not understood, 3 the data folder in
   use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
   failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file

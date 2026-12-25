@@ -325,6 +325,26 @@ kalamu-cli retry 3f2a91c0
 A job paused by <kbd>Ctrl</kbd>+<kbd>C</kbd> (exit `130`), at its ceiling or past its estimate
 (exit `7`) is resumed with `resume`, or with **Resume** in the app.
 
+## Stopping a job the app runs (`pause`, `cancel`)
+
+While Kalamu is open, it runs every job, those started from a terminal too. These do what **Pause**
+and **Cancel** do on the job's page, from any terminal or a script.
+
+```bash
+kalamu-cli pause 3f2a91c0
+kalamu-cli cancel 3f2a91c0
+```
+
+- `pause <JOB>`: the pages in progress finish first, and are kept. Given again while they finish,
+  it is **Stop now**, which ends the work on this computer or on one of your servers at once.
+- `cancel <JOB>`: the pages already sent finish first, and are paid for.
+
+Both return at once, before the job has stopped: `status` says when it has. What was read is kept,
+and `resume` goes on with the rest. A job that is not running is refused (exit `2`).
+
+With Kalamu closed, a job runs only while the `kalamu-cli` that started it follows it:
+<kbd>Ctrl</kbd>+<kbd>C</kbd> in its own terminal is the way to stop it.
+
 ## Renaming and deleting jobs
 
 - `rename <JOB> <NAME>` is **Rename** on the job's page. The files the job wrote keep their names.
@@ -372,11 +392,13 @@ kalamu-cli export 3f2a91c0 alto --to results --source letter.pdf
 - `--to <FOLDER>`: the folder to write into; the current folder by default.
 - `--source <FILE>`: one file of the job alone, by its name as `status` lists it, under the name it
   has when the whole job is written.
+- `--replace`: replace the files already in the folder under the same names. Without it, `export`
+  names them and writes nothing (exit `2`).
 
 The files take the names the app gives the job's own files: the source's name, the model's label
 when the job compares several, and the task's ending, such as `letter.corrected.txt`,
 `letter.analysis.csv` or `letter.translated.fr.docx`. Two sources whose names meet in the folder
-are numbered there, `scan` then `scan (2)`, and a file is never written over its source. `export`
+are numbered there, `scan` then `scan (2)`, and a file the job read is never replaced. `export`
 writes only the format you name: no `provenance.json` beside it, and the job's own files are left as
 they are.
 

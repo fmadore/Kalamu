@@ -596,7 +596,8 @@ that update.
   reached…*, no piece is marked failed. Turn Wi-Fi on: it resumes by itself within a minute,
   and ends with every page read once.
 - [ ] **H10. The computer kept awake** (#284): while a job runs, in PowerShell as administrator
-  (yours) `powercfg /requests` lists Kalamu under SYSTEM; once it ends, it does not. Close the
+  (yours) `powercfg /requests` lists Kalamu under SYSTEM; once it ends, it does not. The same with
+  Kalamu closed and the job run by `kalamu-cli`, which is listed instead. Close the
   lid during a long Tesseract job and open it after a minute: write down whether the job went
   on or picked up where it was.
 - [ ] **H11. Storage** (#288): **Settings › Storage** names the data folder, its

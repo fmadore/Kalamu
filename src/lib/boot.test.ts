@@ -1,12 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { JobSummary } from './bindings/JobSummary.js';
+import type { ProjectSummary } from './bindings/ProjectSummary.js';
 import type { Settings } from './bindings/Settings.js';
 
 // The app's answers after a command `kalamu-cli` handed to it changed them.
-const shell = vi.hoisted(() => ({ settings: {} as unknown, keys: [] as unknown[], labels: 0 }));
+const shell = vi.hoisted(() => ({
+	settings: {} as unknown,
+	keys: [] as unknown[],
+	jobs: [] as unknown[],
+	projects: [] as unknown[],
+	labels: 0
+}));
 vi.mock('./tauri.js', () => ({
 	api: {
 		getSettings: async () => shell.settings,
 		keyStatus: async () => shell.keys,
+		listJobs: async () => shell.jobs,
+		listProjects: async () => shell.projects,
 		setShellLabels: async () => {
 			shell.labels++;
 		}
@@ -40,5 +50,35 @@ describe('what the command line changed through the app', () => {
 		const before = serversChanged.times;
 		applyStateChanged('servers');
 		expect(serversChanged.times).toBe(before + 1);
+	});
+
+	it('shows a job under its new name, and leaves the screens of those deleted', async () => {
+		const job = (id: string, name: string) => ({ id, name }) as unknown as JobSummary;
+		app.jobs = [job('letters', 'Letters'), job('diary', 'Diary')];
+		app.view = { name: 'jobs', jobId: 'letters' };
+		shell.jobs = [job('letters', 'Letters, 1912'), job('diary', 'Diary')];
+		applyStateChanged('jobs');
+		await vi.waitFor(() => expect(app.jobs[0].name).toBe('Letters, 1912'));
+		expect(app.view).toEqual({ name: 'jobs', jobId: 'letters' });
+
+		shell.jobs = [job('diary', 'Diary')];
+		applyStateChanged('jobs');
+		await vi.waitFor(() => expect(app.view).toEqual({ name: 'jobs' }));
+		expect(app.jobs.map((j) => j.id)).toEqual(['diary']);
+	});
+
+	it('lists the projects again, and leaves the screens of those deleted', async () => {
+		const project = (id: string, kept: boolean) =>
+			({ project: { id, kept_here: kept } }) as unknown as ProjectSummary;
+		app.projects = [project('letters', false), project('interviews', false)];
+		app.view = { name: 'projects', projectId: 'interviews' };
+		shell.projects = [project('letters', true), project('interviews', false)];
+		applyStateChanged('projects');
+		await vi.waitFor(() => expect(app.projects).toEqual(shell.projects));
+		expect(app.view).toEqual({ name: 'projects', projectId: 'interviews' });
+
+		shell.projects = [project('letters', true)];
+		applyStateChanged('projects');
+		await vi.waitFor(() => expect(app.view).toEqual({ name: 'projects' }));
 	});
 });

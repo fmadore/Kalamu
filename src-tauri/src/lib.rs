@@ -79,6 +79,10 @@ pub enum StateChanged {
     Settings,
     Keys,
     Servers,
+    /// Jobs renamed or deleted.
+    Jobs,
+    /// The list of projects: one made, renamed, archived, kept on this computer or deleted.
+    Projects,
 }
 
 /// Sent when the catalogue was refreshed at start-up, after the interface first read it: the

@@ -165,6 +165,26 @@ async fn a_folder_is_walked_as_new_job_walks_it_and_what_it_cannot_read_is_set_a
     assert_eq!(d.calls(), 5);
 }
 
+/// On macOS every file's name is UTF-8.
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_name_that_is_not_utf8_is_refused_by_itself_and_in_a_folder() {
+    use std::os::unix::ffi::OsStrExt;
+    let d = Desk::new();
+    let shell = d.shell();
+    let named = d.scans().join(std::ffi::OsStr::from_bytes(b"caf\xe9.pdf"));
+    std::fs::copy(d.f.letter(), &named).unwrap();
+    for asked in [named, d.scans()] {
+        let refused = commands::run(&shell, d.run(vec![asked]), OUT).await;
+        assert!(
+            matches!(&refused, Err(CliError::Usage(why)) if why.contains("not written in UTF-8")),
+            "{refused:?}"
+        );
+    }
+    assert!(shell.engine.jobs().unwrap().is_empty());
+    assert_eq!(d.calls(), 0);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_dry_run_makes_nothing_and_sends_nothing_but_is_refused_a_kept_project() {
     let d = Desk::new();
@@ -287,13 +307,35 @@ async fn a_job_is_renamed_its_text_read_one_file_exported_and_deleted_when_asked
 
     // One file of the job exported alone.
     let exported = d.f.dir.path().join("exported");
-    jobs::export(&shell, id, "txt", &exported, Some("a.pdf"), OUT).unwrap();
+    let one = |replace: bool| {
+        let to = jobs::ExportTo {
+            folder: exported.clone(),
+            replace,
+        };
+        jobs::export(&shell, id, "txt", &to, Some("a.pdf"), OUT)
+    };
+    one(false).unwrap();
     let names: Vec<String> = std::fs::read_dir(&exported)
         .unwrap()
         .flatten()
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
     assert_eq!(names, ["a.txt"]);
+    // Again, over what stands there under its name: only when told to.
+    let copy = exported.join("a.txt");
+    std::fs::write(&copy, "with my notes").unwrap();
+    let refused = one(false);
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("a.txt") && why.contains("--replace")),
+        "{refused:?}"
+    );
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), "with my notes");
+    one(true).unwrap();
+    assert!(
+        std::fs::read_to_string(&copy)
+            .unwrap()
+            .contains("read a page")
+    );
 
     // Not deleted without --yes when no one can be asked; deleted with it.
     let delete = |yes: bool| jobs::DeleteArgs {

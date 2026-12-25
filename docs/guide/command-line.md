@@ -16,7 +16,7 @@ files you give it, follows the job until it ends, and lists, resumes and exports
 organises projects, searches them, manages prompts, workflows, servers and Settings: almost
 everything the app does, by the same code.
 
-> **Overnight, keep the computer awake.** The app does so while a job runs; `kalamu-cli` on its own does not. Leave Kalamu open, and it [runs the command itself](#one-kalamu-at-a-time), or turn sleep off in your system's settings.
+> **Overnight, the computer stays awake.** `kalamu-cli` keeps it from falling asleep while a job runs, as the app does. A laptop usually still sleeps when you close its lid.
 
 It is for researchers at ease in a terminal. Nothing here is needed to use Kalamu: the desktop app
 does all of it too, and this chapter says where.
@@ -160,9 +160,9 @@ not agreed to, `--yes` means `--allow-send` instead
 are kept, and the command ends with exit code `130`. A second press stops work on this computer or
 on a server of your own at once; a page cut short there is read again from its start when you
 resume. A download, a library's fetch or a search by meaning's preparation stops the same way,
-keeping what came down. There is no `cancel`: a job runs only while the `kalamu-cli` that started
-it follows it, so <kbd>Ctrl</kbd>+<kbd>C</kbd> is the way to stop it, and
-[`delete`](command-line-jobs.md#renaming-and-deleting-jobs) the way to be rid of it.
+keeping what came down. A job that the open app runs is paused or cancelled from any terminal, with
+[`pause` and `cancel`](command-line-jobs.md#stopping-a-job-the-app-runs-pause-cancel), and
+[`delete`](command-line-jobs.md#renaming-and-deleting-jobs) is the way to be rid of a job.
 
 **What it records.** Every file `kalamu-cli` writes records that it came from the command line:
 `provenance.json` and JSON exports carry `"interface": "command line"`.
@@ -258,7 +258,7 @@ Kalamu keeps its data inside its sandbox container rather than in
 
 - [Running and following jobs](command-line-jobs.md): `run` on files, folders, YouTube links, a
   project's documents, a library's volume or a finished job's text; following, resuming, retrying,
-  renaming and deleting jobs; their text and exports; comparisons and samples; an interview
+  stopping, renaming and deleting jobs; their text and exports; comparisons and samples; an interview
   analysed; a quick decision and its answers; a table of contents' items; a file for QDA software.
 - [Models, pipelines and workflows](command-line-pipelines.md): `models`, `pipelines`, `prompts`,
   `workflows` and their `runs`.

@@ -144,6 +144,15 @@ Earlier versions have them too
 - **Logs and the diagnostics file** can no longer hold a document's title or words from it.
 - **What you delete leaves the search**: a job deleted with `kalamu-cli` at once, and the vectors of
   a picture or a recording with its document.
+- **A copy of your results never replaces a file unasked.** *Export the answers* asks first.
+  `kalamu-cli export` names the files already there and writes nothing: a script that exports again
+  into the same folder now needs `--replace`.
+- **`kalamu-cli` keeps the computer awake** during a job, as the app does. New: **`pause`** and
+  **`cancel`** stop a job that the open app runs, and a job renamed or deleted in a terminal changes
+  in the window at once.
+- **Also in `kalamu-cli`**: a file whose name is not UTF-8 is named instead of ending it, a pipeline
+  run again from its file adds its prompt once, a server's key can be piped in while Kalamu is open,
+  and its diagnostics file on Windows holds the right logs after the data folder has moved.
 - **Project files are checked more closely** before they are opened: update before you open one
   that someone else sent you. A project opened on another computer writes its results in its own
   folder when the one it wrote in is not there.

@@ -1,8 +1,8 @@
-//! The jobs already made: listed, looked at, renamed, deleted, their text read and their
-//! results exported again, each through the engine alone.
+//! The jobs already made: listed, looked at, paused, cancelled, renamed, deleted, their text
+//! read and their results exported again, each through the engine alone.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kalamu_core::{
@@ -185,15 +185,22 @@ pub(crate) fn warning_words(warning: ResultWarning) -> &'static str {
     }
 }
 
-/// A finished job's results written again in one format, into `to`, from what is stored: the
+/// Where `export` writes, and whether over files of the same names already there.
+pub struct ExportTo {
+    pub folder: PathBuf,
+    pub replace: bool,
+}
+
+/// A finished job's results written again in one format, into a folder, from what is stored: the
 /// researcher's corrections applied, nothing sent. The engine names and writes the files, as
 /// the app's own writes do ([`Engine::export_to`]); `source`, one of the job's files by name or
-/// id, writes that one alone.
+/// id, writes that one alone. Files already there under those names are replaced only when
+/// asked, as the app asks first.
 pub fn export(
     shell: &Shell,
     job: &str,
     format: &str,
-    to: &Path,
+    to: &ExportTo,
     source: Option<&str>,
     out: Out,
 ) -> Result<Code, CliError> {
@@ -211,10 +218,21 @@ pub fn export(
     }
     let only = source.map(|s| find_source(&job, s)).transpose()?;
     // Absolute, as `run --out` makes it, so that a file is never written over its source.
-    let to = crate::session::resolve(to);
-    let exported = shell
-        .engine
-        .export_to(id, format, &to, only.map(|s| s.id))?;
+    let folder = crate::kept_path(&to.folder)?;
+    let exported = shell.engine.export_to(
+        id,
+        format,
+        Path::new(&folder),
+        only.map(|s| s.id),
+        to.replace,
+    )?;
+    if !exported.there.is_empty() {
+        return Err(CliError::Usage(format!(
+            "already in {folder}: {}. Add --replace to replace them, or choose another folder \
+             with --to",
+            some_names(&exported.there)
+        )));
+    }
     for path in &exported.files {
         out.say(
             format!("wrote {}", path.display()),
@@ -239,6 +257,24 @@ pub fn export(
         out.note("Nothing to write: the job has no results yet.");
     }
     Ok(Code::Done)
+}
+
+/// The names of a few of `files`, and how many more there are.
+fn some_names(files: &[PathBuf]) -> String {
+    const NAMED: usize = 5;
+    let names: Vec<_> = files
+        .iter()
+        .take(NAMED)
+        .filter_map(|path| path.file_name())
+        .map(|name| name.to_string_lossy())
+        .collect();
+    let more = files.len().saturating_sub(NAMED);
+    let rest = if more > 0 {
+        format!(" and {more} more")
+    } else {
+        String::new()
+    };
+    format!("{}{rest}", names.join(", "))
 }
 
 /// What `text` takes.
@@ -283,6 +319,52 @@ pub fn rename(shell: &Shell, job: &str, name: &str, out: Out) -> Result<Code, Cl
         json!({ "event": "renamed", "job": id, "name": name }),
     );
     Ok(Code::Done)
+}
+
+/// A running job paused as the app's *Pause* pauses it ([`Engine::pause`]): asked again while
+/// its pages in progress finish, it stops them at once. Not waited for, as the button is not.
+pub fn pause(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
+    let id = running(shell, job)?;
+    shell.engine.pause(id);
+    out.say(
+        format!(
+            "Pausing job {}: the pages in progress finish first, and are kept. Asked again, \
+             `pause` stops them at once.",
+            short(id)
+        ),
+        json!({ "event": "job_pausing", "job": id }),
+    );
+    Ok(Code::Done)
+}
+
+/// A running job cancelled as the app's *Cancel* cancels it ([`Engine::cancel`]): what was read
+/// is kept, and `resume` goes on with the rest.
+pub fn cancel(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
+    let id = running(shell, job)?;
+    shell.engine.cancel(id);
+    out.say(
+        format!(
+            "Cancelling job {}: the pages already sent finish first, and are paid for.",
+            short(id)
+        ),
+        json!({ "event": "job_cancelling", "job": id }),
+    );
+    Ok(Code::Done)
+}
+
+/// The job named, refused unless it runs now. Only the open app's can: `kalamu-cli` runs its
+/// own no longer than it follows them, holding the data folder.
+fn running(shell: &Shell, job: &str) -> Result<JobId, CliError> {
+    let id = find_job(&shell.engine, job)?;
+    if shell.engine.is_running(id) {
+        return Ok(id);
+    }
+    let found = summary(&shell.engine, id)?;
+    Err(CliError::Usage(format!(
+        "job {} does not run now: it is {}",
+        short(id),
+        status_words(found.status, found.hold.as_ref())
+    )))
 }
 
 /// Jobs deleted as the app's Jobs page deletes them, all or none: their batches still waiting

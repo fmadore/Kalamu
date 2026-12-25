@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use kalamu_core::{ExportFormat, JobId, OutputDestination, PieceRef, SourceId, Task};
 
+use super::there::{There, key, sources_of};
 use super::{OutputNames, existing_output, write_atomic, write_format, write_provenance};
 use crate::control::lock;
 use crate::{Engine, EngineError};
@@ -13,6 +14,9 @@ use crate::{Engine, EngineError};
 /// What [`Engine::export_to`] wrote, and why any file could not be made.
 #[derive(Debug, Default)]
 pub struct Exported {
+    /// The files already in the folder under the names the copies would take: when there are
+    /// any, nothing was written, for the researcher to say first whether to replace them.
+    pub there: Vec<PathBuf>,
     /// Every file written, in the job's order of sources and set-ups.
     pub files: Vec<PathBuf>,
     /// A file that could not be made from its results, with its source's name.
@@ -35,20 +39,26 @@ impl Engine {
     ///
     /// `only` writes one source's files alone, as the app's export of one source does, named as
     /// they are when the whole job is written.
+    ///
+    /// The researcher chose the folder, not the names in it: unless `replace` says to, nothing
+    /// is written when a file has one already ([`Exported::there`]). Another file the job read
+    /// is never replaced, whatever `replace` says.
     pub fn export_to(
         &self,
         job_id: JobId,
         format: ExportFormat,
         folder: &Path,
         only: Option<SourceId>,
+        replace: bool,
     ) -> Result<Exported, EngineError> {
         let mut job = self.store.job(job_id)?;
         if only.is_some_and(|id| !job.sources.iter().any(|s| s.id == id)) {
             return Err(EngineError::Store(kalamu_core::StoreError::NotFound));
         }
         job.output.destination = OutputDestination::Folder(folder.display().to_string());
+        job.output.formats = vec![format];
         let names = OutputNames::of(&job);
-        let mut exported = Exported::default();
+        let mut copies = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for source in &job.sources {
             // A source listed twice is written once.
@@ -66,18 +76,39 @@ impl Engine {
                 } else {
                     pieces.iter().any(|p| p.status.is_finished())
                 };
-                if !ready {
-                    continue;
+                if ready {
+                    copies.push((source, setup, self.has_layout(&job, setup.id, source)));
                 }
-                let document = self.export_document(&job, setup.id, source.id)?;
-                let (dir, base) = names.base(&job, &document.source, &setup.label);
-                let layout = self.has_layout(&job, setup.id, &document.source);
-                match write_format(format, job.task, layout, &document, &dir, &base)? {
-                    Ok(files) => exported.files.extend(files),
-                    Err(problem) => exported
-                        .problems
-                        .push(format!("{}: {problem}", source.file_name)),
-                }
+            }
+        }
+        let mut files = There::default();
+        let there: Vec<PathBuf> = copies
+            .iter()
+            .filter(|(.., layout)| *layout || !format.needs_layout())
+            .flat_map(|(source, setup, _)| files.standing(&job, &names, source, setup))
+            .collect();
+        let sources = sources_of(&job);
+        if let Some(read) = there.iter().find(|path| sources.contains(&key(path))) {
+            return Err(EngineError::Output(format!(
+                "{} is a file this job read, which is never replaced: choose another folder",
+                read.display()
+            )));
+        }
+        if !replace && !there.is_empty() {
+            return Ok(Exported {
+                there,
+                ..Exported::default()
+            });
+        }
+        let mut exported = Exported::default();
+        for (source, setup, layout) in copies {
+            let document = self.export_document(&job, setup.id, source.id)?;
+            let (dir, base) = names.base(&job, &document.source, &setup.label);
+            match write_format(format, job.task, layout, &document, &dir, &base)? {
+                Ok(files) => exported.files.extend(files),
+                Err(problem) => exported
+                    .problems
+                    .push(format!("{}: {problem}", source.file_name)),
             }
         }
         Ok(exported)

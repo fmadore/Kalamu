@@ -118,11 +118,14 @@ impl Shell {
                 keys,
             },
         )?;
-        shell.logs = choices
-            .data_dir
-            .is_none()
-            .then(kalamu_shell::folders::logs)
-            .flatten();
+        if choices.data_dir.is_none() {
+            shell.logs = kalamu_shell::folders::logs(&shell.data);
+        }
+        // The app keeps the computer awake for what it runs; alone, the command line does. Only
+        // within a runtime, without which nothing runs.
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(kalamu_shell::awake::follow(&shell.engine));
+        }
         Ok(OpenedShell::Local(Box::new(shell)))
     }
 

@@ -43,7 +43,8 @@ mod tests;
 mod units;
 mod workflows;
 
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -85,6 +86,17 @@ enum Command {
     Resume(commands::ResumeArgs),
     /// Put a job's failed pieces back and follow it until it ends.
     Retry(commands::ResumeArgs),
+    /// Pause a job the open app runs: the pages in progress finish first, and are kept. Asked
+    /// again while they do, stop them at once. A job followed in a terminal pauses with Ctrl+C.
+    Pause {
+        /// The job, by its id or its first characters as `jobs` lists them.
+        job: String,
+    },
+    /// Cancel a job the open app runs: the pages already sent finish first, and are paid for.
+    Cancel {
+        /// The job, by its id or its first characters as `jobs` lists them.
+        job: String,
+    },
     /// Give a job another name; the files it wrote keep theirs.
     Rename {
         /// The job, by its id or its first characters as `jobs` lists them.
@@ -123,6 +135,9 @@ enum Command {
         /// Only this file of the job, by its name as `status` lists it.
         #[arg(long, value_name = "FILE")]
         source: Option<String>,
+        /// Replace files of the same names already in the folder.
+        #[arg(long)]
+        replace: bool,
     },
     /// List the models Kalamu offers, your servers' among them, with their reasoning levels.
     Models {
@@ -283,7 +298,8 @@ async fn run() -> ExitCode {
         .with_env_filter(filter)
         .with_writer(std::io::stderr)
         .try_init();
-    let raw_args: Vec<String> = std::env::args().skip(1).collect();
+    // As the system gives them: a file's name need not be UTF-8 (`name_not_utf8`).
+    let raw_args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(e) => {
@@ -310,7 +326,7 @@ async fn run() -> ExitCode {
 
 async fn dispatch_local_or_ipc(
     cli: Cli,
-    raw_args: Vec<String>,
+    raw_args: Vec<OsString>,
     out: Out,
 ) -> Result<ExitCode, CliError> {
     let keychain = !cli.no_keychain;
@@ -386,6 +402,8 @@ fn side_effects(command: &Command) -> ipc::Changed {
         profiles: matches!(command, Command::Profiles { action: Some(_) }),
         questions: matches!(command, Command::Questions { action: Some(_) }),
         kept: matches!(command, Command::Projects(asked) if asked.changes_kept()),
+        jobs: matches!(command, Command::Rename { .. } | Command::Delete(_)),
+        projects: matches!(command, Command::Projects(asked) if asked.changes_list()),
     }
 }
 
@@ -399,6 +417,8 @@ async fn dispatch_with_shell(
         Command::Run(args) => commands::run(shell, (*args).asked()?, out).await,
         Command::Resume(args) => commands::resume(shell, args.asked()?, out).await,
         Command::Retry(args) => commands::retry(shell, args.asked()?, out).await,
+        Command::Pause { job } => jobs::pause(shell, &job, out),
+        Command::Cancel { job } => jobs::cancel(shell, &job, out),
         Command::Rename { job, name } => jobs::rename(shell, &job, &name, out),
         Command::Delete(args) => jobs::delete(shell, args, out).await,
         Command::Text(args) => jobs::text(shell, args, out),
@@ -411,7 +431,18 @@ async fn dispatch_with_shell(
             format,
             to,
             source,
-        } => jobs::export(shell, &job, &format, &to, source.as_deref(), out),
+            replace,
+        } => jobs::export(
+            shell,
+            &job,
+            &format,
+            &jobs::ExportTo {
+                folder: to,
+                replace,
+            },
+            source.as_deref(),
+            out,
+        ),
         Command::Models { task, refresh } => {
             if refresh {
                 catalog::refresh(shell, kalamu_catalog::UPDATE_URL, out).await?;
@@ -450,6 +481,25 @@ async fn dispatch_with_shell(
         Command::Units(asked) => units::dispatch(shell, asked, out),
         Command::Library(asked) => library::read(shell, &library::client(), asked, out).await,
     }
+}
+
+/// A path given at the terminal as Kalamu keeps one: absolute, and text ([`name_not_utf8`]).
+pub(crate) fn kept_path(path: &Path) -> Result<String, CliError> {
+    let path = session::resolve(path);
+    match path.to_str() {
+        Some(text) => Ok(text.to_string()),
+        None => Err(CliError::Usage(name_not_utf8(&path.display().to_string()))),
+    }
+}
+
+/// Why a file or a folder whose name is not UTF-8 cannot be used: Linux keeps names as bytes,
+/// and one written by an old system, or taken out of an old archive, may hold others, while
+/// Kalamu keeps every path as text. `name` is the name as well as it can be shown.
+pub(crate) fn name_not_utf8(name: &str) -> String {
+    format!(
+        "“{name}”: this name is not written in UTF-8, the encoding Kalamu keeps names in: rename \
+         it first"
+    )
 }
 
 /// A ceiling above nothing, as Start takes it.

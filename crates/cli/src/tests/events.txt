@@ -39,8 +39,10 @@ found_model
 frozen
 glossary
 job
+job_cancelling
 job_created
 job_finished
+job_pausing
 job_step
 key
 key_removed

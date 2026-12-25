@@ -417,7 +417,8 @@ TestFlight build too.
   pauses at its ceiling; quit with ⌘Q, open again: still paused with its notice;
   **Export as a spreadsheet…** in Settings › Spending writes the workbook, which Numbers opens.
 - [ ] **G4. A lost connection and the Mac kept awake** (#284): during a Gemini job,
-  `pmset -g assertions` in Terminal lists Kalamu preventing sleep, and nothing once it ends.
+  `pmset -g assertions` in Terminal lists Kalamu preventing sleep, and nothing once it ends; the
+  same with Kalamu closed and the job run by `kalamu-cli`.
   Wi-Fi off mid-job: the job pauses as *could not be reached*, and resumes by itself once
   Wi-Fi is back.
 - [ ] **G5. A library's address in the sandbox** (#286), in the TestFlight build: **Add from a

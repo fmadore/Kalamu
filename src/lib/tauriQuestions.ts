@@ -10,6 +10,7 @@ import type { DecisionTable } from './bindings/DecisionTable.js';
 import type { DecisionView } from './bindings/DecisionView.js';
 import type { EditedQuestions } from './bindings/EditedQuestions.js';
 import type { ExportFormat } from './bindings/ExportFormat.js';
+import type { JobCopies } from './bindings/JobCopies.js';
 import type { QuestionEdit } from './bindings/QuestionEdit.js';
 import type { SavedQuestions } from './bindings/SavedQuestions.js';
 import type { SortApplied } from './bindings/SortApplied.js';
@@ -61,7 +62,8 @@ export const questionsApi = {
 		choices: ApplyChoices,
 		language: string
 	) => invoke<SortApplied[]>('apply_decisions', { jobId, setupId, asked, choices, language }),
-	/** The job's results written again in one format into a folder; the files written. */
-	exportJobTo: (jobId: string, format: ExportFormat, folder: string) =>
-		invoke<string[]>('export_job_to', { jobId, format, folder })
+	/** The job's results written again in one format into a folder: the files written; or, none
+	 * written without `replace`, those already there under the same names. */
+	exportJobTo: (jobId: string, format: ExportFormat, folder: string, replace: boolean) =>
+		invoke<JobCopies>('export_job_to', { jobId, format, folder, replace })
 };

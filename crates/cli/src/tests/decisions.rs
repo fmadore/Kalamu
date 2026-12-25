@@ -12,7 +12,7 @@ use kalamu_core::{
     ProviderId, Task, Usage,
 };
 
-use super::{Folder, OUT, read_all};
+use super::{Folder, OUT, into, read_all};
 use crate::commands::{self, RunAsked};
 use crate::exit::{CliError, Code};
 use crate::jobs;
@@ -270,7 +270,7 @@ async fn two_pictures_and_a_pdf_are_asked_their_questions_and_each_file_answered
     let exported = d.f.dir.path().join("exported");
     let id = job.id.to_string();
     for format in ["csv", "xlsx", "json"] {
-        jobs::export(&shell, &id[..8], format, &exported, None, OUT).unwrap();
+        jobs::export(&shell, &id[..8], format, &into(&exported), None, OUT).unwrap();
     }
     let table = std::fs::read_to_string(exported.join("letter.decision.csv")).unwrap();
     // After the byte-order mark Excel reads UTF-8 by.

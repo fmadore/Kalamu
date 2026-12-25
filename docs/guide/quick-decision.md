@@ -58,7 +58,7 @@ The job's page shows them as a table: a row for each file, a column for each que
 
 The figure is the model's own estimate, not a certainty. A page that failed, or that Google refused, says so instead of giving an answer.
 
-**Export the answers** writes the table as CSV, Excel or JSON.
+**Export the answers** writes the table as CSV, Excel or JSON. Kalamu asks before it replaces a file already in the folder you choose.
 
 ## Sorting and deciding
 

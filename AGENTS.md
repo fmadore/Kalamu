@@ -169,7 +169,7 @@ Rules that keep this modular:
   too, with a test in `tests/consent.rs`. The search by meaning keeps its own consent, per
   project, in `Meaning`.
 - **What differs between operating systems lives in one place per layer.** In the shell,
-  `src-tauri/src/platform/` (and, for what the command line shares, `crates/shell/src/folders/`: the data folder's place, the logs, the system's version, the folders a cloud service syncs or the system redirects; for
+  `src-tauri/src/platform/` (and, for what the command line shares, `crates/shell/src/folders/`: the data folder's place, the logs, the system's version, the folders a cloud service syncs or the system redirects, and `crates/shell/src/awake/`: the computer kept awake; for
   Settings' *Command line*, `platform/command_line/`), one file per system with the same items; in the interface,
   `src/lib/platform.ts`; in Tauri's configuration, `tauri.<system>.conf.json`. The crates below
   `app` never match on the system: they receive what they need as values (the player's formats

@@ -200,9 +200,14 @@
 		const typed = draftName ?? '';
 		draftName = null;
 		await action.run(async () => {
-			if ((await renameJob(jobId, typed)) && job) job.name = typed.trim();
+			await renameJob(jobId, typed);
 		}, null);
 	}
+
+	// The list holds the job's name as it is now, renamed here, in the sidebar or from a terminal.
+	$effect(() => {
+		if (job && summary) job.name = summary.name;
+	});
 
 	function renameKeys(e: KeyboardEvent) {
 		if (e.key === 'Enter') void rename();

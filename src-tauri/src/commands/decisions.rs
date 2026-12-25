@@ -131,27 +131,42 @@ pub async fn decision_table(state: State<'_, AppState>, job_id: JobId) -> CmdRes
     super::off_thread(move || Ok(engine.decision_table(job_id)?)).await
 }
 
+/// What [`export_job_to`] did, the files by their paths.
+#[derive(Debug, serde::Serialize, ts_rs::TS)]
+#[ts(export)]
+pub struct JobCopies {
+    /// Those written.
+    pub files: Vec<String>,
+    /// Those already in the folder under the names the copies would take: when there are any,
+    /// nothing was written, for the researcher to be asked first.
+    pub there: Vec<String>,
+}
+
 /// The job's results written again in `format` into `folder`, from what is stored: nothing is
-/// sent. The files written, by their paths.
+/// sent. Files already there under the same names are replaced only when `replace` says so.
 #[tauri::command]
 pub async fn export_job_to(
     state: State<'_, AppState>,
     job_id: JobId,
     format: ExportFormat,
     folder: String,
-) -> CmdResult<Vec<String>> {
+    replace: bool,
+) -> CmdResult<JobCopies> {
     let engine = state.engine.clone();
     super::off_thread(move || {
-        let exported = engine.export_to(job_id, format, std::path::Path::new(&folder), None)?;
+        let folder = std::path::Path::new(&folder);
+        let exported = engine.export_to(job_id, format, folder, None, replace)?;
         // A file that could not be made from its results: the others are written.
         if let Some(problem) = exported.problems.first() {
             return Err(AppError::new(id::FILE, problem));
         }
-        Ok(exported
-            .files
-            .iter()
-            .map(|p| p.display().to_string())
-            .collect())
+        let paths = |files: Vec<std::path::PathBuf>| -> Vec<String> {
+            files.iter().map(|p| p.display().to_string()).collect()
+        };
+        Ok(JobCopies {
+            files: paths(exported.files),
+            there: paths(exported.there),
+        })
     })
     .await
 }

@@ -245,9 +245,12 @@ export function decisionTable(): DecisionTable {
 declare global {
 	interface Window {
 		/** What the preview's job page last exported: the job, the format and the folder. */
-		__kalamuJobExported?: { jobId: string; format: string; folder: string };
+		__kalamuJobExported?: { jobId: string; format: string; folder: string; replace: boolean };
 	}
 }
+
+/** The files the preview's job page exported. */
+const copied = new Set<string>();
 
 export function decisionCommand(cmd: string, a: Record<string, unknown>): unknown {
 	switch (cmd) {
@@ -256,13 +259,18 @@ export function decisionCommand(cmd: string, a: Record<string, unknown>): unknow
 		case 'decision_table':
 			return a.jobId === decisionJob.id ? decisionTable() : { job_id: a.jobId, setups: [] };
 		case 'export_job_to': {
+			const ending = a.format === 'xlsx' ? 'xlsx' : a.format === 'json' ? 'json' : 'csv';
+			const file = `${String(a.folder)}\\Sorting the 1932 box.${ending}`;
+			// Exported there before: asked about first.
+			if (copied.has(file) && !a.replace) return { files: [], there: [file] };
+			copied.add(file);
 			window.__kalamuJobExported = {
 				jobId: String(a.jobId),
 				format: String(a.format),
-				folder: String(a.folder)
+				folder: String(a.folder),
+				replace: a.replace === true
 			};
-			const stem = `${String(a.folder)}\\Sorting the 1932 box`;
-			return [`${stem}.${a.format === 'xlsx' ? 'xlsx' : a.format === 'json' ? 'json' : 'csv'}`];
+			return { files: [file], there: [] };
 		}
 		default:
 			return decisionSortCommand(cmd, a, decisionTable);

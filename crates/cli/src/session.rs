@@ -15,7 +15,8 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 
 /// Current IPC wire protocol version. 2: both ends prove they hold the launch's token before
-/// anything is handed over ([`crate::handshake`]); the token itself never crosses the channel.
+/// anything is handed over ([`crate::handshake`]); the token itself never crosses the channel;
+/// what is piped to the command is asked for when it reads it.
 pub const PROTOCOL_VERSION: u32 = 2;
 
 /// How many lines of output may wait for a slow terminal before the command that writes them is
@@ -36,6 +37,11 @@ pub enum ServerMsg {
     Stderr { text: String },
     /// Interactive prompt on the client's terminal; client replies with [`ClientMsg::PromptReply`].
     Prompt { text: String, secret: bool },
+    /// The command reads its standard input now (a file named `-`, a key piped to it): the
+    /// client reads its own whole and answers with [`ClientMsg::Input`]. Asked for rather than
+    /// guessed from the arguments, which do not always say it (a server edited may need its key
+    /// typed again).
+    ReadInput,
     /// The command finished with this process exit code.
     Done { exit_code: u8 },
 }
@@ -58,12 +64,11 @@ pub enum ClientMsg {
         cwd: PathBuf,
         stdin_is_tty: bool,
         stderr_is_tty: bool,
-        /// Piped stdin when `!stdin_is_tty` and the command reads `-` or stdin (bounded).
-        #[serde(default)]
-        stdin_data: Option<String>,
     },
     /// Answer to [`ServerMsg::Prompt`].
     PromptReply { line: Option<String> },
+    /// Answer to [`ServerMsg::ReadInput`]: the client's standard input, whole.
+    Input { text: String },
     /// The user pressed `Ctrl+C` in the terminal (first: graceful pause; second: stop now).
     Cancel,
 }
@@ -71,32 +76,55 @@ pub enum ClientMsg {
 /// Active IPC session bound via [`SESSION`] while the running app executes a CLI command.
 pub struct Session {
     tx: mpsc::SyncSender<ServerMsg>,
-    prompt_rx: Mutex<mpsc::Receiver<Option<String>>>,
+    answers: Answers,
     cancel: watch::Receiver<u32>,
     cwd: PathBuf,
     stdin_is_tty: bool,
     stderr_is_tty: bool,
-    stdin_data: Mutex<Option<String>>,
+}
+
+/// What the client answers when the command asks it: a line typed at its terminal, its standard
+/// input. Each ends when the client is gone, so nothing waits for a terminal that closed.
+pub struct Answers {
+    typed: Mutex<mpsc::Receiver<Option<String>>>,
+    input: Mutex<mpsc::Receiver<String>>,
+}
+
+impl Answers {
+    pub fn new(typed: mpsc::Receiver<Option<String>>, input: mpsc::Receiver<String>) -> Self {
+        Self {
+            typed: Mutex::new(typed),
+            input: Mutex::new(input),
+        }
+    }
+}
+
+/// Waits for the client's next answer on `from`; `None` once it is gone.
+fn answer<T>(from: &Mutex<mpsc::Receiver<T>>) -> Option<T> {
+    patiently(|| {
+        from.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .recv()
+            .ok()
+    })
 }
 
 impl Session {
     pub fn new(
         tx: mpsc::SyncSender<ServerMsg>,
-        prompt_rx: mpsc::Receiver<Option<String>>,
+        answers: Answers,
         cancel: watch::Receiver<u32>,
         cwd: PathBuf,
         stdin_is_tty: bool,
         stderr_is_tty: bool,
-        stdin_data: Option<String>,
     ) -> Self {
         Self {
             tx,
-            prompt_rx: Mutex::new(prompt_rx),
+            answers,
             cancel,
             cwd,
             stdin_is_tty,
             stderr_is_tty,
-            stdin_data: Mutex::new(stdin_data),
         }
     }
 }
@@ -221,14 +249,7 @@ pub fn prompt_line(question: &str, secret: bool) -> Option<String> {
         }) {
             return None;
         }
-        let recv = || {
-            let guard = session
-                .prompt_rx
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            guard.recv().ok().flatten()
-        };
-        patiently(recv)
+        answer(&session.answers.typed).flatten()
     } else if secret {
         rpassword::prompt_password(question).ok()
     } else {
@@ -242,15 +263,15 @@ pub fn prompt_line(question: &str, secret: bool) -> Option<String> {
     }
 }
 
-/// Reads all piped standard input as UTF-8, either from the IPC request buffer or from the
-/// process's own stdin.
+/// Reads the standard input whole as UTF-8: the process's own, or, over the IPC channel, the
+/// client's, which is asked for it now ([`ServerMsg::ReadInput`]).
 pub fn read_stdin_to_string() -> std::io::Result<String> {
     if let Ok(session) = SESSION.try_with(Arc::clone) {
-        let mut guard = session
-            .stdin_data
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        return Ok(guard.take().unwrap_or_default());
+        let gone = || std::io::Error::other("the terminal that ran this command is gone");
+        if !session.send(ServerMsg::ReadInput) {
+            return Err(gone());
+        }
+        return answer(&session.answers.input).ok_or_else(gone);
     }
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text)?;
@@ -298,9 +319,9 @@ mod tests {
 
     fn session(queue: usize) -> (Session, mpsc::Receiver<ServerMsg>) {
         let (tx, rx) = mpsc::sync_channel(queue);
-        let (_, prompts) = mpsc::channel();
         let (_, cancel) = watch::channel(0);
-        let session = Session::new(tx, prompts, cancel, PathBuf::new(), false, false, None);
+        let answers = Answers::new(mpsc::channel().1, mpsc::channel().1);
+        let session = Session::new(tx, answers, cancel, PathBuf::new(), false, false);
         (session, rx)
     }
 

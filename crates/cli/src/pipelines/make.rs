@@ -79,8 +79,7 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
     let mut pipeline = made(shell, &asked.choices, &[])?;
     pipeline.name = name;
     if let Some(folder) = &asked.out {
-        let folder = crate::session::resolve(folder);
-        pipeline.destination = OutputDestination::Folder(folder.display().to_string());
+        pipeline.destination = OutputDestination::Folder(crate::kept_path(folder)?);
     }
     let saved = shell
         .pipelines

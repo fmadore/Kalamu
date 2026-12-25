@@ -33,10 +33,10 @@ pub fn running_program() -> Option<PathBuf> {
     std::env::current_exe().ok()
 }
 
-/// Kalamu's logs: `logs` in the usual data folder, which the app hands Tauri as its root
-/// (`platform::data_folder`), even when Settings › Storage moved the data elsewhere.
-pub fn logs() -> Option<PathBuf> {
-    usual().map(|usual| usual.data.join("logs"))
+/// Kalamu's logs: `logs` in the data folder in use, `data`, which the app hands Tauri as its one
+/// root: they move with it when Settings › Storage moves it (`platform::with_data`).
+pub fn logs(data: &Path) -> Option<PathBuf> {
+    Some(data.join("logs"))
 }
 
 /// The system's name and version for the diagnostics file (`Windows 11 (10.0.26100.2314)`),
