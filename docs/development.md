@@ -575,10 +575,10 @@ Releases are built by `.github/workflows/release.yml`, natively on Windows x64 a
 macOS (Apple Silicon):
 
 1. Move the version in `package.json` (with `npm version <x.y.z> --no-git-tag-version`), the
-   workspace `Cargo.toml`, `src-tauri/tauri.conf.json` and `CITATION.cff` together, and let
-   Cargo update `Cargo.lock`. In `CITATION.cff`, set `date-released` to the day planned for the
-   release. `bash scripts/check-version-files.sh` fails while the four disagree, as CI's
-   `scripts` job does. Merge.
+   workspace `Cargo.toml`, `src-tauri/tauri.conf.json`, `README.md` (*How to cite*, twice) and
+   `CITATION.cff` together, and let Cargo update `Cargo.lock`. In `CITATION.cff`, set
+   `date-released` to the day planned for the release. `bash scripts/check-version-files.sh`
+   fails while the five disagree, as CI's `scripts` job does. Merge.
 2. Push a release candidate, `v<x.y.z>-rc1`, on that commit of `main`. It builds the draft
    described below and stays unpublished: no release gate, no approval.
 

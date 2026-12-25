@@ -114,9 +114,9 @@ what its row lists gets an issue of its own when the work is taken up.
 | Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) (closed) |
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
 | Quick decision thresholds | Tried on real boxes, the agreement of two people deciding the same sample | [#494](https://github.com/fmadore/Kalamu/issues/494) |
-| Quotations of a draft | Tried on real chapters, `.odt` drafts, quotations translated by the author | [#478](https://github.com/fmadore/Kalamu/issues/478) |
-| Concordance | Other tables of spellings of the time, corpus keyness with `#38` | [#479](https://github.com/fmadore/Kalamu/issues/479) |
-| Timeline | Dates of records' rows (`#54`) and Hijri dates converted | [#482](https://github.com/fmadore/Kalamu/issues/482) |
+| Quotations of a draft | Tried on real chapters, `.odt` drafts, quotations translated by the author | [#478](https://github.com/fmadore/Kalamu/issues/478) (closed) |
+| Concordance | Other tables of spellings of the time, corpus keyness with `#38` | [#479](https://github.com/fmadore/Kalamu/issues/479) (closed) |
+| Timeline | Dates of records' rows (`#54`) and Hijri dates converted | [#482](https://github.com/fmadore/Kalamu/issues/482) (closed) |
 
 Proposed by the audit, not decided: reading with the researcher's corrected pages as examples
 ([#587](https://github.com/fmadore/Kalamu/issues/587)), which model reads a project best

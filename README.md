@@ -262,14 +262,14 @@ If you use Kalamu in your research, cite the version you used (Settings › Abou
 **Cite this repository** button, on the right of the repository's page, gives the same reference
 in APA and BibTeX from [CITATION.cff](CITATION.cff):
 
-> Madore, F. (2026). *Kalamu* (Version 1.14.0) [Computer software].
+> Madore, F. (2026). *Kalamu* (Version 2.3.0) [Computer software].
 > https://doi.org/10.5281/zenodo.24730622
 
 ```bibtex
 @software{madore_kalamu,
   author  = {Madore, Frédérick},
   title   = {Kalamu},
-  version = {1.14.0},
+  version = {2.3.0},
   year    = {2026},
   doi     = {10.5281/zenodo.24730622},
   url     = {https://github.com/fmadore/Kalamu}

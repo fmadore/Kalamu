@@ -464,6 +464,10 @@
 	.matrix td {
 		vertical-align: top;
 	}
+	/* The theme whose quotations are open below. */
+	.matrix tr.selected > * {
+		background: var(--wash);
+	}
 	.case-col {
 		min-width: 10rem;
 	}

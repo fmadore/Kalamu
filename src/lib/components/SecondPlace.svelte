@@ -90,7 +90,7 @@
 	{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 	<p class="muted small">{m.secondPlace.on}</p>
 	<div class="row">
-		<span class="path small">{place.folder}</span>
+		<span class="path mono small">{place.folder}</span>
 		<button
 			class="btn sm ghost"
 			onclick={() => void api.showFolder('second_place').catch(sayFailure)}

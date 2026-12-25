@@ -29,6 +29,14 @@
 	let draft = $state<string | null>(null);
 	let busy = $state(false);
 	const kept = $derived(isKept(item));
+	const id = $props.id();
+	/** What a screen reader says after the row's name: why it is there, the note it was kept aside
+	 *  with, the set-up and job it comes from, and whether that result is the one preferred. */
+	const said = $derived(
+		[`${id}-why`, kept && `${id}-note`, `${id}-from`, item.preferred && `${id}-preferred`]
+			.filter(Boolean)
+			.join(' ')
+	);
 	const canOpenJob = $derived(
 		onopenjob !== undefined &&
 			(item.processing || item.signals.some((s) => s.kind === 'stale' && !s.gone))
@@ -57,20 +65,23 @@
 		data-item={itemKey(item)}
 		onclick={() => onopen(item)}
 		aria-label={q.open(item.document, placeOf(item, m))}
+		aria-describedby={said}
 	>
 		<span class="body">
 			<span class="line">
 				<strong dir="auto">{item.document}</strong>
 				<span>{placeOf(item, m)}</span>
-				<span class="meta muted">
+				<span class="meta muted" id="{id}-from">
 					<span class="mono" dir="auto">{item.setup_label}</span> ·
 					<span dir="auto">{item.job_name}</span>
 				</span>
 				{#if item.preferred}
-					<span class="chip preferred"><Icon name="star" size={11} />{q.preferredBadge}</span>
+					<span class="chip preferred" id="{id}-preferred">
+						<Icon name="star" size={11} />{q.preferredBadge}
+					</span>
 				{/if}
 			</span>
-			<span class="line">
+			<span class="line" id="{id}-why">
 				{#if item.sample}<span class="chip sample">{q.sample.badge}</span>{/if}
 				{#each item.signals as s, i (i)}
 					<span
@@ -105,7 +116,7 @@
 				{/if}
 			</span>
 			{#if kept && item.kept}
-				<span class="line note">
+				<span class="line note" id="{id}-note">
 					<span class="chip">{q.keep.badge}</span>
 					{#if item.kept.note}<span class="own-direction">{item.kept.note}</span>{/if}
 				</span>

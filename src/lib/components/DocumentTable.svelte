@@ -20,7 +20,6 @@
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
 	import type { TagDecision } from '#lib/bindings/TagDecision.js';
 	import type { TagView } from '#lib/bindings/TagView.js';
-	import { MediaQuery } from 'svelte/reactivity';
 	import { Action } from '#lib/action.svelte.js';
 	import { ask } from '#lib/dialogs.js';
 	import {
@@ -123,10 +122,12 @@
 	const chosen = $derived(selection.of(shown, (r) => r.document.id));
 	const allChosen = $derived(shown.length > 0 && chosen.length === shown.length);
 	const names = $derived(new Map(collections.map((c) => [c.collection.id, c.collection.name])));
-	/** A narrow window hides the Kind and Added columns (the style's `max-width: 760px`): the
-	 *  answer's cell then spans the three shown after the check box's, not five, which would add two
-	 *  empty columns to the table. */
-	const narrow = new MediaQuery('max-width: 760px');
+	/** The width the table has, which is that of the filters above it, not the window's: beside the
+	 *  sidebar and the project's list, a window of 1000 px leaves it 440. Under 704 px it hides the
+	 *  Kind and Added columns (the `narrow` style), and the answer's cell spans the three shown
+	 *  after the check box's, not five, which would add two empty columns to the table. */
+	let width = $state(0);
+	const narrow = $derived(width > 0 && width < 704);
 	/** Where each document's row stands among the table's rows (`aria-rowindex`), the row of its
 	 *  answer counted after it, and how many rows the table holds, whether drawn yet or not. */
 	const places = $derived.by(() => {
@@ -273,7 +274,7 @@
 {#if rows.length === 0}
 	<p class="muted">{m.projects.noDocuments}</p>
 {:else}
-	<div class="table-filters">
+	<div class="table-filters" bind:clientWidth={width}>
 		<label class="table-search">
 			<Icon name="search" size={14} />
 			<input
@@ -354,7 +355,7 @@
 	{#if shown.length === 0}
 		<p class="muted">{m.projects.noMatch}</p>
 	{:else}
-		<table class="data-table" bind:this={table} aria-rowcount={places.count}>
+		<table class={['data-table', { narrow }]} bind:this={table} aria-rowcount={places.count}>
 			<thead>
 				<tr aria-rowindex={1}>
 					<th class="check">
@@ -499,7 +500,7 @@
 							aria-rowindex={places.at[i] + 1}
 						>
 							<td class="check"></td>
-							<td colspan={narrow.current ? 3 : 5}>
+							<td colspan={narrow ? 3 : 5}>
 								<DocumentAnswer
 									title={doc.title}
 									answer={said}
@@ -568,6 +569,15 @@
 		align-items: center;
 		gap: var(--space-1);
 	}
+	/* A long name wraps in its chip, so that one tag cannot push the table out of its place. */
+	.chip {
+		white-space: normal;
+		text-align: start;
+	}
+	.chips .chip {
+		width: max-content;
+		max-width: 10rem;
+	}
 	.chip.tag {
 		border: 0;
 		cursor: pointer;
@@ -635,6 +645,11 @@
 	.results {
 		white-space: nowrap;
 	}
+	/* From three kinds of result on, they wrap, two or so to a line. */
+	.results:has(.result:nth-child(3)) {
+		min-width: 8.5rem;
+		white-space: normal;
+	}
 	.result {
 		position: relative;
 		display: inline-flex;
@@ -686,20 +701,21 @@
 	tr.answer-row td {
 		padding-top: 0;
 	}
-	@media (max-width: 760px) {
-		th:nth-child(3),
-		td:nth-child(3),
-		th:nth-child(6),
-		td:nth-child(6) {
-			display: none;
-		}
-		/* The table fits the window: results wrap, each count kept with its mark, and long
-		   names break. */
-		.results {
-			white-space: normal;
-		}
-		td {
-			overflow-wrap: anywhere;
-		}
+	.narrow th:nth-child(3),
+	.narrow td:nth-child(3),
+	.narrow th:nth-child(6),
+	.narrow td:nth-child(6) {
+		display: none;
+	}
+	/* The table fits its place: results wrap, each count kept with its mark, and long names and
+	   tags break. */
+	.narrow .results {
+		white-space: normal;
+	}
+	.narrow td {
+		overflow-wrap: anywhere;
+	}
+	.narrow .chip {
+		width: auto;
 	}
 </style>

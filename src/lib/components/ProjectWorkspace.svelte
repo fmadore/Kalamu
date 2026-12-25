@@ -381,6 +381,7 @@
 			{#if pane === 'activity'}
 				<ProjectActivity jobs={view.jobs} />
 			{:else if pane === 'search'}
+				<h2 class="sr-only">{m.search.title}</h2>
 				<ProjectSearch
 					{projectId}
 					collections={view.collections}
@@ -389,6 +390,7 @@
 					unread={view.documents.every((d) => d.tasks.length === 0)}
 				/>
 			{:else if pane === 'timeline'}
+				<h2 class="sr-only">{m.timeline.title}</h2>
 				<TimelineView
 					{projectId}
 					projectName={view.project.name}
@@ -396,6 +398,7 @@
 					tags={view.tags}
 				/>
 			{:else if pane === 'map'}
+				<h2 class="sr-only">{m.meaning.map.title}</h2>
 				<ProjectMap
 					{projectId}
 					collections={view.collections}

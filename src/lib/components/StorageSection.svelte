@@ -137,7 +137,7 @@
 	<p class="muted small">{m.storage.hint}</p>
 	{#if report}
 		<div class="row">
-			<span class="path small">{report.folder}</span>
+			<span class="path mono small">{report.folder}</span>
 			<button class="btn sm ghost" onclick={() => void api.showFolder('data').catch(sayFailure)}>
 				{forSystem(m.storage.show)}
 			</button>

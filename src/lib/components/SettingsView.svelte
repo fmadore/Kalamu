@@ -2,8 +2,8 @@
 	// Settings in seven tabs: provider keys, offline engines, Ollama and the researcher's other
 	// servers, how jobs run and look, the data folder and what it keeps, spending, and about.
 	// The tab is part of the view, so a link from elsewhere ("Download in Settings") opens the
-	// section it is about. Above the tabs, at the first launch only, a welcome offers the two ways
-	// to start: a model on this computer, or a provider's key.
+	// section it is about. At the first launch only, a welcome stands in for the tabs and offers the
+	// two ways to start: a model on this computer, or a provider's key.
 	import { tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Action } from '#lib/action.svelte.js';
