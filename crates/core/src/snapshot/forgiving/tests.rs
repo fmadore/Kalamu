@@ -57,6 +57,27 @@ fn french_guillemets_with_their_inner_spaces_match_straight_or_curly_quotes() {
 }
 
 #[test]
+fn an_accent_is_found_in_one_character_or_two_and_kept_with_its_letter() {
+    // The text's own characters are kept, whichever way each side writes them.
+    let one = "Ó sọ pé ẹ̀kọ́ ṣe pàtàkì.";
+    let apart: String = one.nfd().collect();
+    let mixed = "O\u{301} sọ pe\u{301} e\u{300}\u{323}ko\u{323}\u{301} ṣe pàtàkì.";
+    for (text, quote) in [(one, &*apart), (&apart, one), (mixed, one), (one, mixed)] {
+        assert_eq!(found(text, quote), [text], "{text:?} {quote:?}");
+    }
+    // Arabic's marks in either order.
+    let text = "قال مُحَم\u{651}\u{64E}د ذلك";
+    assert_eq!(found(text, "مُحَم\u{64E}\u{651}د"), ["مُحَم\u{651}\u{64E}د"]);
+    // A quotation that ends on a letter keeps the marks the text puts over it.
+    assert_eq!(found("ẹ̀kọ\u{301}", "ẹ̀kọ"), ["ẹ̀kọ\u{301}"]);
+    // An accent left out, or another one, makes another word.
+    for quote in ["Segou", "Sègou", "Se\u{300}gou"] {
+        assert!(find("Se\u{301}gou", quote).is_empty(), "{quote:?}");
+        assert!(find("Ségou", quote).is_empty(), "{quote:?}");
+    }
+}
+
+#[test]
 fn an_ellipsis_character_matches_three_dots_either_way() {
     assert_eq!(
         found("On attendait… puis rien.", "attendait... puis"),

@@ -120,6 +120,10 @@ Earlier versions have them too
   entries on one line, and unpublished works in RIS. Merging two documents keeps the reference.
 - **The record of a pipeline or a workflow** names a quick decision's questions, a translation's
   glossary and the names to spell, and copies each prompt to the letter.
+- **An accent written apart from its letter is joined to it.** Some models write *ó* as two characters
+  here and there, which a search, a word count or a table took for another spelling. A comparison and
+  the error rates no longer count it as a difference, and a quotation written that way is no longer
+  left out.
 - **A caption beside a picture** is kept in Mistral OCR's text. What your own server transcribes is
   recorded with its language's code and the format its answer came in.
 - **Arabic and Hebrew read the right way in the files Kalamu writes.** Chrome and Edge found an Arabic

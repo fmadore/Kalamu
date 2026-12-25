@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use kalamu_core::list_items::{add_items, holds_item, rename_item, split_items};
+use kalamu_core::list_items::{add_items, holds_item, rename_item, same_item, split_items};
 use kalamu_core::speakers::{labels, rename_segments, rename_text, text_as_left};
 use kalamu_core::timed::timed_lines;
 use kalamu_core::{
@@ -415,7 +415,7 @@ impl Engine {
             Vec::<String>::new(),
         );
         let note = |list: &mut Vec<String>, item: &str| {
-            if !list.iter().any(|i| i.to_lowercase() == item.to_lowercase()) {
+            if !list.iter().any(|i| same_item(i, item)) {
                 list.push(item.to_string());
             }
         };
@@ -434,9 +434,7 @@ impl Engine {
                 FieldKind::Choices { values } => wanted
                     .iter()
                     .filter_map(|item| {
-                        let choice = values
-                            .iter()
-                            .find(|v| v.trim().to_lowercase() == item.to_lowercase());
+                        let choice = values.iter().find(|v| same_item(v, item));
                         if choice.is_none() {
                             note(&mut refused, item);
                         }
@@ -491,7 +489,7 @@ impl Engine {
         // Each said in the order asked for, whichever set-up took it first.
         let (added, already) = offered
             .into_iter()
-            .partition(|o| added.iter().any(|a| a.to_lowercase() == o.to_lowercase()));
+            .partition(|o| added.iter().any(|a| same_item(a, o)));
         Ok(ListedAdded {
             before,
             added,

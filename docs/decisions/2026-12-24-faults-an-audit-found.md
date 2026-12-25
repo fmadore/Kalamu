@@ -109,8 +109,9 @@ are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
 - **A copy finds more, and says what it leaves.** Names cut by a hyphen at a line's end, touched by
   a note's number or written with characters nobody sees are replaced. A surname or a first name
   alone is still never replaced by rule, as someone else may bear it: it is underlined and listed,
-  with a button to replace it everywhere. A translation's glossary goes on finding its terms as
-  before, since they are part of a page's cache key
+  with a button to replace it everywhere. A translation's glossary finds its terms by the same
+  rules. They are part of a page's cache key, so finding more has a page translated, and paid for,
+  again: it was done before 2.3.0, the first release with a glossary
   ([#581](https://github.com/fmadore/Kalamu/issues/581)).
 - **Keeping a project on this computer stops what is sending its files**: recorded with
   [the lock](2026-11-28-a-project-kept-on-this-computer.md).
@@ -158,6 +159,14 @@ are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
   ([#607](https://github.com/fmadore/Kalamu/issues/607)), for each model, before the job starts and
   once it has written its files (`Engine::unplaced`), with the workflow that gives it. Setting a
   model's text on the places Tesseract found, which the report also asks for, would be a feature.
+- **An accent a model writes apart from its letter is joined to it** before its answer is stored
+  ([#607](https://github.com/fmadore/Kalamu/issues/607)): a search, a count of words or a table took
+  *ró* written both ways for two spellings. Only a letter that can take one of its marks is
+  rewritten. Unicode's composed form would also put Hebrew's points and Arabic's vowels in another
+  order, and write some characters as others. Answers kept already stay as they are, since
+  corrections and frozen copies rest on them, and nothing is paid for again. A document's own text
+  is never rewritten, so a comparison, the error rates, a choice and a quotation now take the two
+  ways as one: a quotation written the other way was left out as found nowhere.
 
 ### Files from elsewhere
 

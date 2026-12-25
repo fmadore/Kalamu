@@ -71,8 +71,9 @@ with the translation you want after an equals sign, and a bar between its spelli
 medersa | médersa = madrasa
 ```
 
-Capitals, accents and line breaks do not matter. In a project, **Add this project’s translations
-into …** fills the list from [its dictionary](dictionary.md#translations-for-a-glossary).
+Capitals, accents and line breaks do not matter, nor does a note’s number that touches a term. In a
+project, **Add this project’s translations into …** fills the list from
+[its dictionary](dictionary.md#translations-for-a-glossary).
 
 - **Check that it was followed.** The model is asked to use your translation, and may inflect a term
   to fit its sentence. The review is where you see whether it did.

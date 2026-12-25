@@ -5,7 +5,8 @@
 //!
 //! A glossary is written one term a line, `spelling | other spelling = translation`. Spellings
 //! are found by the code that finds the names of a pseudonymised copy ([`crate::pseudonym`]):
-//! whole words, with capitals, accents and line breaks set aside.
+//! whole words, with capitals, accents and line breaks set aside, also where a hyphen cuts one at
+//! a line's end or a note's number touches it.
 
 use std::collections::BTreeSet;
 
@@ -101,12 +102,10 @@ impl Glossary {
 
     /// The terms `text` holds; none when it holds none.
     pub fn found(&self, text: &str) -> Option<Found> {
-        let lines: Vec<String> = pseudonym::terms_found(text, &self.rules)
+        let lines: Vec<String> = pseudonym::apply(text, &self.rules, &BTreeSet::new())
+            .found
             .iter()
-            .map(|f| {
-                let written: Vec<String> = f.written.iter().map(|w| tidy(w)).collect();
-                format!("{} = {}", written.join(" | "), f.replacement)
-            })
+            .map(|f| format!("{} = {}", f.written.join(" | "), f.replacement))
             .collect();
         (!lines.is_empty()).then_some(Found { lines })
     }
@@ -115,7 +114,8 @@ impl Glossary {
 /// The terms found in one page's text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
-    /// Each as the page writes it, with its translation, in the glossary's order.
+    /// Each as the page writes it, or as the glossary does where a line's end cuts it, with its
+    /// translation, in the glossary's order.
     lines: Vec<String>,
 }
 
@@ -177,5 +177,43 @@ mod tests {
             other.found("La Médersa et l'imam").unwrap().fix(),
             found.fix()
         );
+    }
+
+    #[test]
+    fn a_term_a_page_cuts_or_marks_is_found_and_sent_whole() {
+        let g = Glossary::read(
+            "Médersa = madrasa\nsérigne | Bobo-Dioulasso = x\nm² = square metre\n\
+             km² = square kilometre\nkm³ = cubic kilometre\nCO₂ = carbon dioxide",
+        )
+        .unwrap();
+        for (text, lines) in [
+            // A hyphen where the line ends, the term's own or not.
+            ("la mé-\nder\u{AD}sa", vec!["Médersa = madrasa"]),
+            (
+                "la médersa, la mé¬\ndersa",
+                vec!["médersa | Médersa = madrasa"],
+            ),
+            ("à Bobo-\nDioulasso", vec!["Bobo-Dioulasso = x"]),
+            // A note's number, raised or not, and characters nobody sees.
+            (
+                "la médersa² et le sérigne14",
+                vec!["médersa = madrasa", "sérigne = x"],
+            ),
+            ("la méder\u{AD}sa", vec!["médersa = madrasa"]),
+            // A term written with a raised figure is found as it is written, and only so.
+            (
+                "3 m² ou 2 km²",
+                vec!["m² = square metre", "km² = square kilometre"],
+            ),
+            (
+                "2 km³ de CO₂",
+                vec!["km³ = cubic kilometre", "CO₂ = carbon dioxide"],
+            ),
+        ] {
+            assert_eq!(g.found(text).unwrap().lines, lines, "{text:?}");
+        }
+        for text in ["3 m et 2 km", "m³", "CO²", "les médersas", "une mé-\ntéo"] {
+            assert_eq!(g.found(text), None, "{text:?}");
+        }
     }
 }

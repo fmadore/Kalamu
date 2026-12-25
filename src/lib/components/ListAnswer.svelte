@@ -5,7 +5,7 @@
 	// is found in the document while pointed at or focused; the names are one tab stop. A name no
 	// model listed is the researcher's, underlined in their blue and said to be.
 	import AddItems from './AddItems.svelte';
-	import { byHand, type Reading } from '#lib/analysis.js';
+	import { byHand, sameValue, type Reading } from '#lib/analysis.js';
 	import type { Field } from '#lib/bindings/Field.js';
 	import type { FieldAnswer } from '#lib/bindings/FieldAnswer.js';
 	import { choiceLabel, messages } from '#lib/i18n/index.js';
@@ -44,7 +44,7 @@
 	/** For a field of choices, those its answers do not list yet; null for free names. */
 	function choicesLeft(listed: string[]): string[] | null {
 		if (f.kind.type !== 'choices') return null;
-		const has = (c: string) => listed.some((v) => v.trim().toLowerCase() === c.toLowerCase());
+		const has = (c: string) => listed.some((v) => sameValue(v, c));
 		return f.kind.values.filter((c) => !has(c));
 	}
 </script>

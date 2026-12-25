@@ -4,8 +4,9 @@
 //! What a job is scored against, and how, is [`crate::scores`]'s.
 
 use serde::{Deserialize, Serialize};
-use similar::{ChangeTag, TextDiff};
+use similar::{ChangeTag, DiffableStr, TextDiff};
 use ts_rs::TS;
+use unicode_normalization::UnicodeNormalization;
 
 /// A stretch of text in the side-by-side view, marked as shared or different.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -28,7 +29,7 @@ pub struct DiffSpan {
 
 /// A quotation mark or apostrophe as a keyboard types it: curly and straight quotes are the same
 /// reading, set by a model or a typist as habit takes them, so they are neither a difference
-/// nor an error. One character for one, so offsets stay the same.
+/// nor an error.
 fn plain_quote(c: char) -> char {
     match c {
         '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}' | '\u{2032}' | '\u{02BC}' => '\'',
@@ -37,41 +38,44 @@ fn plain_quote(c: char) -> char {
     }
 }
 
-fn plain_quotes(text: &str) -> String {
-    text.chars().map(plain_quote).collect()
+/// A text as two readings are compared: its quotes as a keyboard types them, and each letter with
+/// its accent as one character, which some models write as two.
+fn plain(text: &str) -> String {
+    text.nfc().map(plain_quote).collect()
 }
 
 /// Word-level differences, so names, numbers and dates that disagree stand out. Curly and
-/// straight quotes compare as the same. Each side keeps its own characters: a shared stretch is
-/// written as the right text writes it, which is as long as the left's.
+/// straight quotes compare as the same, and so do two ways of writing one accented letter. Each
+/// side keeps its own characters. A shared stretch is written as the right text writes it, a word
+/// of another length there as the left does, so that its places can be counted in the left text.
 pub fn diff(left: &str, right: &str) -> Vec<DiffSpan> {
-    let (plain_left, plain_right) = (plain_quotes(left), plain_quotes(right));
-    let diff = TextDiff::from_words(&plain_left, &plain_right);
-    let (left, right): (Vec<char>, Vec<char>) = (left.chars().collect(), right.chars().collect());
-    let (mut at_left, mut at_right) = (0, 0);
+    let (left, right) = (left.tokenize_words(), right.tokenize_words());
+    let plains = |words: &[&str]| words.iter().map(|w| plain(w)).collect::<Vec<_>>();
+    let (plain_left, plain_right) = (plains(&left), plains(&right));
+    let (compared, with): (Vec<&str>, Vec<&str>) = (
+        plain_left.iter().map(String::as_str).collect(),
+        plain_right.iter().map(String::as_str).collect(),
+    );
+    // As the interface counts a text's length.
+    let length = |word: &str| word.encode_utf16().count();
+    let diff = TextDiff::from_slices(&compared, &with);
     let mut spans: Vec<DiffSpan> = Vec::new();
     for change in diff.iter_all_changes() {
-        let length = change.value().chars().count();
-        let (kind, text) = match change.tag() {
-            ChangeTag::Equal => {
-                at_left += length;
-                at_right += length;
-                (DiffKind::Same, &right[at_right - length..at_right])
+        let mine = change.old_index().and_then(|at| left.get(at)).copied();
+        let theirs = change.new_index().and_then(|at| right.get(at)).copied();
+        let (kind, text) = match (change.tag(), mine, theirs) {
+            (ChangeTag::Equal, Some(mine), Some(theirs)) if length(mine) != length(theirs) => {
+                (DiffKind::Same, mine)
             }
-            ChangeTag::Delete => {
-                at_left += length;
-                (DiffKind::Removed, &left[at_left - length..at_left])
-            }
-            ChangeTag::Insert => {
-                at_right += length;
-                (DiffKind::Added, &right[at_right - length..at_right])
-            }
+            (ChangeTag::Equal, _, theirs) => (DiffKind::Same, theirs.unwrap_or_default()),
+            (ChangeTag::Delete, mine, _) => (DiffKind::Removed, mine.unwrap_or_default()),
+            (ChangeTag::Insert, _, theirs) => (DiffKind::Added, theirs.unwrap_or_default()),
         };
         match spans.last_mut() {
-            Some(last) if last.kind == kind => last.text.extend(text),
+            Some(last) if last.kind == kind => last.text.push_str(text),
             _ => spans.push(DiffSpan {
                 kind,
-                text: text.iter().collect(),
+                text: text.to_string(),
             }),
         }
     }
@@ -109,18 +113,15 @@ pub fn error_rate<T: PartialEq>(hypothesis: &[T], reference: &[T]) -> f64 {
 }
 
 /// Characters with runs of white space made one space: a line break the model kept or joined
-/// is not a reading error, nor a curly quote for a straight one.
+/// is not a reading error, nor a curly quote for a straight one, nor an accent written apart from
+/// its letter.
 fn characters(text: &str) -> Vec<char> {
-    text.split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .chars()
-        .map(plain_quote)
-        .collect()
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    plain(&text).chars().collect()
 }
 
 fn words(text: &str) -> Vec<String> {
-    text.split_whitespace().map(plain_quotes).collect()
+    text.split_whitespace().map(plain).collect()
 }
 
 pub(crate) fn cer(hypothesis: &str, reference: &str) -> f64 {
@@ -254,5 +255,22 @@ mod tests {
             .map(|s| s.text.as_str())
             .collect();
         assert_eq!(removed, ["Sall"]);
+    }
+
+    #[test]
+    fn an_accent_in_one_character_or_two_is_the_same_reading() {
+        let two = "Il a dit ro\u{301} : e\u{323}\u{300}ko\u{323}, non";
+        let one = "Il a dit ró : ẹ\u{300}kọ, oui";
+        assert_eq!(cer("ro\u{301} \u{F2}\u{323}", "ró ọ\u{300}"), 0.0);
+        assert_eq!(wer("ro\u{301} \u{F2}\u{323}", "ró ọ\u{300}"), 0.0);
+        for (left, right) in [(two, one), (one, two)] {
+            let spans = diff(left, right);
+            let of = |kind: DiffKind| spans.iter().filter(|s| s.kind == kind).count();
+            assert_eq!((of(DiffKind::Removed), of(DiffKind::Added)), (1, 1));
+            // The review counts the places of a difference in the left text.
+            let of_left = spans.iter().filter(|s| s.kind != DiffKind::Added);
+            let counted: usize = of_left.map(|s| s.text.encode_utf16().count()).sum();
+            assert_eq!(counted, left.encode_utf16().count(), "{spans:?}");
+        }
     }
 }

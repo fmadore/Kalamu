@@ -7,6 +7,7 @@ import type { EntryId } from "./EntryId";
  */
 export type Found = { entry: EntryId, namespace: string, replacement: string, 
 /**
- * The spellings found, as the text writes them, each once, in the order first found.
+ * The spellings found, each once, in the order first found: as the text writes them, or as
+ * they were looked for where a line's end cuts one.
  */
 written: Array<string>, replaced: number, kept: number, };

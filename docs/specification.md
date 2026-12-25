@@ -204,8 +204,8 @@ analysis prompt may use beside its others: each entry has its own small fields a
 quotations. The transcript is sent with its turns numbered; the model names the turn and gives
 the words; Kalamu looks for those words in that turn, then in the nearest, and keeps a
 quotation only when it finds it word for word, forgiving nothing but spacing, the kind of
-apostrophe or quotation mark, an ellipsis, a note's call (`[^1]`) and what a model wraps a
-quotation in. What is kept
+apostrophe or quotation mark, how an accented letter is written, an ellipsis, a note's call
+(`[^1]`) and what a model wraps a quotation in. What is kept
 is the transcript's own text with its place in it; the speaker and the time are the turn's,
 copied by Kalamu and never taken from the model. A quotation found nowhere is left out and
 counted, an entry left with none is dropped and counted, and the result says how many; an
@@ -367,11 +367,11 @@ read by a later workflow step.
 A translation can be given a glossary, one term a line with its spellings and the translation
 to use, typed in New job or filled from the project's dictionary, whose entries carry a
 translation per language. Each page is sent only the terms its text holds, found as pseudonyms
-are (whole words, capitals, accents and line breaks set aside), and its cache key and its record
-carry those alone: a term changed has only the pages that hold it translated again, and a page
-that holds none is sent, keyed and recorded as if there were no glossary. One glossary serves
-every set-up compared in New job. The estimate does not count the few words it adds to a page,
-and whether the model followed it is the researcher's to check
+are (whole words; capitals, accents, line breaks, a hyphen at a line's end and a note's number set
+aside), and its cache key and its record carry those alone: a term changed has only the pages that
+hold it translated again, and a page that holds none is sent, keyed and recorded as if there were
+no glossary. One glossary serves every set-up compared in New job. The estimate does not count the
+few words it adds to a page, and whether the model followed it is the researcher's to check
 ([decision](decisions/2026-12-23-finishing-shipped-features.md)).
 
 A transcript translated in Kalamu keeps its times. When a transcript whose every part has its
@@ -965,6 +965,12 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)). The Word file sets the
   same words in italics or bold by the same rule, its marks left out; every other file keeps
   the text as stored ([decision](decisions/2026-12-13-word-sets-emphasis.md)).
+- **An accent joined to its letter.** A model may write `ó` as one character, or as an `o` and a
+  mark put over it, both on one page. Its answers, texts and analyses alike, are stored with the
+  one character wherever Unicode has it. A letter that takes none of its marks is left as written,
+  a choice is the researcher's own words and a quotation the document's. A comparison, the error
+  rates, *To check* and the check of a quotation take the two ways as one
+  ([decision](decisions/2026-12-24-faults-an-audit-found.md)).
 - **Text regions over the scan** ([#84](https://github.com/fmadore/Kalamu/issues/84), first
   step). For a text extraction, *Show text regions* draws where the engine placed the text:
   blocks, then lines from 175% and words from 350%. Tesseract's are its own; within a block
@@ -1112,8 +1118,8 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   reviewed without changing it, is a reference: extracted text, transcriptions and corrections
   are scored against it in character and word error rates, summed over every character and
   word rather than averaged by page, runs of white space counted as one space, and a curly
-  quote or apostrophe the same as a straight one (neither an error nor a highlighted
-  difference). The job's
+  quote or apostrophe the same as a straight one, as an accent written apart from its letter is
+  the same as one joined to it (neither an error nor a highlighted difference). The job's
   page gives them for the job and for each document, the review's foot for the document open,
   in plain words ("1.4% of characters and 5.2% of words wrong (about 1 character in 71), on 12
   reviewed pages"). They are said to count only the errors the researcher caught: the

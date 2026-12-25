@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::matching::{
-    Folded, Look, Match, Sought, ends, folded, joined, key, starts, unseen, word_char, word_end,
+    Folded, Match, Sought, ends, folded, joined, key, shown, starts, whole, word_char, word_end,
 };
 use super::{Applied, Piece, Rule, apply, push_text};
 use crate::EntryId;
@@ -86,7 +86,7 @@ fn parts(rules: &[Rule]) -> Vec<Part> {
     let mut out: Vec<Part> = Vec::new();
     let mut by_words: HashMap<String, usize> = HashMap::new();
     let mut add = |words: &str, number: usize, spelling: &String| {
-        let at = *by_words.entry(key(words, Look::Names)).or_insert_with(|| {
+        let at = *by_words.entry(key(words)).or_insert_with(|| {
             out.push(Part {
                 words: words.to_string(),
                 of: Vec::new(),
@@ -117,7 +117,7 @@ fn parts(rules: &[Rule]) -> Vec<Part> {
 
 fn sought(parts: &[Part]) -> Sought {
     let words = parts.iter().map(|p| p.words.as_str());
-    Sought::of(words.enumerate(), Look::Names)
+    Sought::of(words.enumerate())
 }
 
 /// Whether the character `at` stands for is written small.
@@ -126,20 +126,6 @@ fn small(text: &str, at: Folded) -> bool {
         .chars()
         .next()
         .is_some_and(char::is_lowercase)
-}
-
-/// A stretch of a text without the hyphens and line breaks that cut it, nor what shows nothing.
-fn whole(text: &str, f: &[Folded]) -> String {
-    let mut out = String::new();
-    let mut last = None;
-    // A ligature is several folded characters standing for the same bytes.
-    for c in f.iter().filter(|c| !c.cut) {
-        if last.replace(c.start) != Some(c.start) {
-            let written = text[c.start..c.end].chars().filter(|c| !unseen(*c));
-            out.extend(written.map(|c| if c.is_whitespace() { ' ' } else { c }));
-        }
-    }
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// How a text writes the words looked for.
@@ -156,7 +142,7 @@ impl Writing {
         let (mut large, mut little) = (0usize, 0usize);
         let mut ordinary = HashSet::new();
         for text in texts(pieces) {
-            let f = folded(text, Look::Names);
+            let f = folded(text);
             let mut i = 0;
             while i < f.len() {
                 if !word_char(f[i].c) {
@@ -189,7 +175,7 @@ impl Writing {
         if small && (self.capitals || length <= SHORT) {
             return false;
         }
-        length > SHORT || !self.ordinary.contains(&key(words, Look::Names))
+        length > SHORT || !self.ordinary.contains(&key(words))
     }
 }
 
@@ -203,12 +189,12 @@ fn texts(pieces: &[Piece]) -> impl Iterator<Item = &str> {
 /// The part the text holds at `i`: whole, or the beginning of a longer word when the part is
 /// long enough to say something (`Ouédraogos`, `MoussaOuédraogo`). Its match, and its end.
 fn part_at(sought: &Sought, f: &[Folded], i: usize) -> Option<(Match, usize)> {
-    if !starts(f, i, Look::Names) {
+    if !starts(f, i) {
         return None;
     }
     let mut joined = None;
     for m in sought.at(f, i) {
-        if ends(f, m.end, Look::Names) {
+        if ends(f, m.end) {
             return Some((m, m.end));
         }
         if joined.is_none() && m.length > SHORT {
@@ -232,7 +218,7 @@ pub fn remains(copy: &mut Applied, rules: &[Rule]) -> Vec<Remain> {
             pieces.push(piece);
             continue;
         };
-        let f = folded(&text, Look::Names);
+        let f = folded(&text);
         let (mut i, mut written_to) = (0, 0);
         while i < f.len() {
             let found = part_at(&sought, &f, i).filter(|(m, _)| {
@@ -243,12 +229,12 @@ pub fn remains(copy: &mut Applied, rules: &[Rule]) -> Vec<Remain> {
                 continue;
             };
             let (from, to) = (f[i].start, f[end - 1].end);
-            let shown = if end == m.end && f[i..end].iter().any(|c| c.cut) {
-                parts[m.number].words.clone()
+            let shown = if end == m.end {
+                shown(&text, &f[i..end], &parts[m.number].words)
             } else {
                 whole(&text, &f[i..end])
             };
-            let at = *by_word.entry(key(&shown, Look::Names)).or_insert_with(|| {
+            let at = *by_word.entry(key(&shown)).or_insert_with(|| {
                 listed.push(Remain {
                     written: shown,
                     times: 0,
@@ -286,7 +272,7 @@ fn left_in_title(copy: &Applied, rules: &[Rule]) -> BTreeSet<usize> {
     let sought = sought(&parts);
     let mut out = BTreeSet::new();
     for text in texts(&copy.pieces) {
-        let f = folded(text, Look::Names);
+        let f = folded(text);
         for i in 0..f.len() {
             let found = part_at(&sought, &f, i)
                 .map(|(m, _)| m)

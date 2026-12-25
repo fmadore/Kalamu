@@ -3,6 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use kalamu_core::accents::joined;
 use kalamu_core::{
     CacheKey, Charge, FailureReason, Job, JobId, PieceState, PieceStatus, PreparedInput,
     ProcessOutput, ProgressEvent, Provider, ProviderError, ProviderId, RequestSetting, SourceFile,
@@ -91,14 +92,34 @@ pub(crate) fn clean(mut output: ProcessOutput) -> ProcessOutput {
 }
 
 /// A provider's answer as the task stores it: a correction's or a translation's one field
-/// becomes the page's text.
+/// becomes the page's text, and a text's accents are joined to their letters ([`joined`]), as an
+/// analysis's answers were when they were read.
 pub(crate) fn finish(task: Task, output: ProcessOutput) -> ProcessOutput {
     let mut output = clean(output);
     if task.rewrites_text() {
         output.text = kalamu_core::correction::text(&output.fields);
         output.fields = Vec::new();
     }
+    if task.yields_text() {
+        join_accents(&mut output);
+    }
     output
+}
+
+/// The accents of a text, of its speakers' names and of the words placed on its page, joined to
+/// their letters.
+fn join_accents(output: &mut ProcessOutput) {
+    output.text = joined(&output.text);
+    for segment in &mut output.segments {
+        segment.text = joined(&segment.text);
+        segment.speaker = segment.speaker.as_deref().map(joined);
+    }
+    for region in &mut output.regions {
+        region.text = joined(&region.text);
+        for word in region.lines.iter_mut().flat_map(|l| &mut l.words) {
+            word.text = joined(&word.text);
+        }
+    }
 }
 
 /// The provider's formats for the task, narrowed to those the model reads: a text-only model

@@ -25,6 +25,14 @@ describe('analysis collation', () => {
 		]);
 	});
 
+	it('takes an accent written in one character or in two for the same value', () => {
+		const apart = { siglum: 'c', answers: [{ key: 'places', value: ['Se\u0301gou'] }] };
+		expect(collate('places', [a, apart])).toEqual([
+			{ value: 'Bamako', sigla: ['a'] },
+			{ value: 'Ségou', sigla: ['a', 'c'] }
+		]);
+	});
+
 	it('groups whole answers to a choice and skips empty ones', () => {
 		expect(collate('tone', [a, b])).toEqual([
 			{ value: 'Neutral', sigla: ['a'] },
