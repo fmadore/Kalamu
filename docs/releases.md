@@ -64,6 +64,18 @@ results can be exported as TEI, and more languages and scripts can be read on yo
 - **A long interview's lists** keep the names you correct in them.
 - **REFI-QDA files** place each quotation on its own words, and a project's holds all its documents.
 - **A library's pages** stay as you fetched them when the library changes its volume.
+- **A document made of two files that one job had read** opens again, and a search opens the right one of
+  the two.
+- **Offline transcripts** keep the same reply given by several people, one line for each, and a page that
+  an offline model did not finish fails and says so.
+- **Comparisons of recordings** score the same minutes, however each model cut them.
+- **Two readings** chosen one right after the other in the review both stay.
+- **An answer from the search by meaning** stays with its own passages when you ask the same question in
+  another collection.
+- **A safety copy** whose opening was cut short, by a power cut for instance, is put in place at the next
+  launch.
+- **Projects of thousands of documents** are quicker to fill and to export, and searching them by meaning,
+  images included, needs far less memory.
 - **An accent written apart from its letter** no longer hides a word from a search, a count or a
   comparison.
 - **Arabic and Hebrew** read in the right order in searchable PDF, ALTO XML and Word files.
@@ -82,6 +94,11 @@ results can be exported as TEI, and more languages and scripts can be read on yo
 - **Names you corrected in the lists of a long interview**, read in parts, have to be corrected again.
 - **A REFI-QDA file** you exported from texts saved on Windows: export it again, and check the quotations
   you had already imported.
+- **An offline transcript** already made keeps a reply given by several people as one line. To have it done
+  again, delete its job, choose **Clear unused results** in **Settings › Storage**, and transcribe the
+  recording again.
+- **A comparison of long recordings:** open it again before you quote its scores.
+- **Scripts with `kalamu-cli units`:** write `id:` before an identifier made only of figures.
 
 ## 2.2.0
 

@@ -83,7 +83,9 @@ through the guard that keeps a window from closing over an unsaved correction, p
 workflow (#271): the interface asks about a draft not saved first, in the same words, before
 asking about the copy. Setting aside is tried
 again for a few seconds while the ending process still holds the file. The request is
-forgotten whatever happens, so a copy that cannot be opened is not tried at every launch.
+forgotten whatever happens, so a copy that cannot be opened is not tried at every launch. *Since
+26 December 2026* a restore stopped halfway is finished at the next launch, its request kept until
+then, and each stages under names of its own ([decision](2026-12-26-eleven-more-faults-and-large-projects.md)).
 
 **Fixtures.** `crates/store/fixtures` holds a database written by 1.0.0 and by each minor
 release since: every one changed the schema (1.1, 1.2, 1.3, 1.6, 1.7, 1.8, 1.9) or a record the

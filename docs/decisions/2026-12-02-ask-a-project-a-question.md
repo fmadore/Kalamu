@@ -61,7 +61,8 @@ anything new.
 - The engine keeps the last search by meaning of each project in memory, with the passages it
   would send, and answers only a question equal to that search's (`meaning.search_first`
   otherwise). The interface never sends a passage's text: what is sent is what the search
-  chose, read from the text as the review shows it.
+  chose, read from the text as the review shows it. *Since 26 December 2026* a search is known by
+  an identifier, not by its question, and a project's last eight are kept ([decision](2026-12-26-eleven-more-faults-and-large-projects.md)).
 
 ### Which passages are sent
 
