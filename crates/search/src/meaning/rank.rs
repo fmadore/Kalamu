@@ -11,10 +11,11 @@ use kalamu_core::{
 
 use super::anchor;
 use super::cache::{Cache, dot};
+use super::media::ClosestMedia;
 use super::scope::{Pick, Piece, Scope, States, Status, size};
 use super::{
     FoundPassage, MAX_DOCUMENTS, MAX_NEIGHBOURS, MAX_PASSAGES, MeaningCoverage, MeaningDocument,
-    MeaningFound, MeaningMediaHit, MeaningPassage, MeaningRequest, MeaningView, Neighbour,
+    MeaningFound, MeaningPassage, MeaningRequest, MeaningView, Neighbour,
 };
 use crate::{ReviewFilter, Search, SearchError};
 
@@ -41,7 +42,7 @@ pub fn document_vector<'a>(chunks: impl IntoIterator<Item = (&'a [f32], f32)>) -
 }
 
 /// Higher first; equal ones in the order given.
-fn by_score(a: f32, b: f32) -> Ordering {
+pub(super) fn by_score(a: f32, b: f32) -> Ordering {
     b.partial_cmp(&a).unwrap_or(Ordering::Equal)
 }
 
@@ -164,6 +165,12 @@ impl Search {
         let mut states = self.states(space, size(max_chars), &scope, stop)?;
         let usable = usable(&states, request.review);
         let results = results_by_key(&scope);
+        // Before the text's vectors are taken: another search waits for those.
+        let mut media = if request.include_media {
+            self.closest_media(space, &scope, query, stop)?
+        } else {
+            ClosestMedia::default()
+        };
         let jobs = self.project_jobs(project)?;
         let guard = self.cached(space, &jobs)?;
         let Some(cache) = guard.as_ref() else {
@@ -187,55 +194,9 @@ impl Search {
                     .push((score, i, r));
             }
         }
-        // When multimodal search is requested (#475), score current media vectors of the
-        // filtered documents in the same embedding space, keeping each modality clearly tagged.
-        let mut media_by_document: HashMap<DocumentId, Vec<MeaningMediaHit>> = HashMap::new();
-        let mut media_compared = 0u32;
-        if request.include_media {
-            let doc_ids: Vec<DocumentId> = scope.documents.iter().map(|d| d.id).collect();
-            let doc_sha: HashMap<DocumentId, &str> = scope
-                .documents
-                .iter()
-                .map(|d| (d.id, d.source.sha256.as_str()))
-                .collect();
-            let media_rows = self
-                .vectors
-                .as_ref()
-                .ok_or(SearchError::NoVectors)?
-                .media_vectors(space, &doc_ids)?;
-            for mv in media_rows {
-                if doc_sha.get(&mv.document_id) != Some(&mv.sha256.as_str()) {
-                    continue;
-                }
-                if mv.vector.len() != query.len() {
-                    continue;
-                }
-                media_compared += 1;
-                let similarity = dot(query, &mv.vector);
-                media_by_document
-                    .entry(mv.document_id)
-                    .or_default()
-                    .push(MeaningMediaHit {
-                        kind: mv.kind,
-                        part: mv.part,
-                        page: mv.page,
-                        start_ms: mv.start_ms,
-                        end_ms: mv.end_ms,
-                        similarity,
-                    });
-            }
-            for hits in media_by_document.values_mut() {
-                hits.sort_by(|a, b| {
-                    by_score(a.similarity, b.similarity)
-                        .then(a.kind.cmp(&b.kind))
-                        .then(a.part.cmp(&b.part))
-                });
-                hits.truncate(MAX_PASSAGES);
-            }
-        }
 
         let mut compared: HashSet<DocumentId> = by_document.keys().copied().collect();
-        compared.extend(media_by_document.keys().copied());
+        compared.extend(media.by_document.keys().copied());
 
         for chunks in by_document.values_mut() {
             chunks.sort_by(|a, b| by_score(a.0, b.0).then(a.1.cmp(&b.1)));
@@ -247,7 +208,8 @@ impl Search {
                 let text_best = by_document
                     .get(&doc_id)
                     .and_then(|c| c.first().map(|x| x.0));
-                let media_best = media_by_document
+                let media_best = media
+                    .by_document
                     .get(&doc_id)
                     .and_then(|m| m.first().map(|x| x.similarity));
                 let best = match (text_best, media_best) {
@@ -325,17 +287,16 @@ impl Search {
                 ));
                 passages.push(listed);
             }
-            let media = media_by_document.remove(&document_id).unwrap_or_default();
             documents.push(MeaningDocument {
                 document_id,
                 title: scope.title(document_id).to_string(),
                 similarity,
                 passages,
-                media,
+                media: media.by_document.remove(&document_id).unwrap_or_default(),
             });
         }
         let mut coverage = coverage(&scope, &states, &compared);
-        coverage.media_compared = media_compared;
+        coverage.media_compared = media.compared;
         found.sort_by(|a, b| by_score(a.passage.similarity, b.passage.similarity));
         Ok(MeaningFound {
             view: MeaningView {

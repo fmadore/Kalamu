@@ -22,6 +22,7 @@ mod failing;
 mod index;
 mod kinds;
 mod meaning;
+mod meaning_media;
 mod meaning_scale;
 mod merged;
 mod quotations;

@@ -204,7 +204,7 @@ async fn a_documents_own_vectors_leave_with_it() {
         .unwrap();
     let held = || {
         let all = kalamu_shell::search::vectors(&s.f.data()).unwrap();
-        all.media_vectors(&space, &ids).unwrap().len()
+        all.media_stamps(&space, &ids).unwrap().len()
     };
     assert_eq!(held(), 4);
 

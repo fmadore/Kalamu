@@ -25,6 +25,7 @@ mod anchor;
 mod cache;
 pub mod chunks;
 mod map;
+mod media;
 mod plan;
 mod rank;
 mod scope;

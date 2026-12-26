@@ -135,7 +135,8 @@ pub use language::{LanguageChoice, LanguageCode};
 pub use library::PageOrigin;
 pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
-    MediaKind, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex, VectorPlace,
+    MediaKind, MediaPlace, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex,
+    VectorPlace,
 };
 pub use members::Memberships;
 pub use memo::{Memo, MemoTarget};

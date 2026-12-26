@@ -9,6 +9,8 @@
 //! the text again costs. Vectors of two models, or of two lengths of one model, are never
 //! compared: each lives in its own [`EmbeddingSpace`].
 
+use std::ops::ControlFlow;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -180,6 +182,20 @@ pub struct MediaVector {
     pub vector: Vec<f32>,
 }
 
+/// Which part of which file a media vector is of, without its numbers: what the index lends
+/// beside them, one part at a time ([`VectorIndex::each_media`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MediaPlace<'a> {
+    pub document_id: DocumentId,
+    /// The file's digest when embedded, as in [`MediaVector`].
+    pub sha256: &'a str,
+    pub kind: MediaKind,
+    pub part: u32,
+    pub page: Option<u32>,
+    pub start_ms: Option<u64>,
+    pub end_ms: Option<u64>,
+}
+
 /// What the index holds of one media part, without its vector.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MediaStamp {
@@ -278,13 +294,18 @@ pub trait VectorIndex: Send + Sync {
     fn put_media(&self, _space: &EmbeddingSpace, _items: &[MediaVector]) -> Result<(), StoreError> {
         Ok(())
     }
-    /// Every media vector of `documents` in `space` (#475).
-    fn media_vectors(
+    /// Every media vector of `documents` in `space` (#475), stale ones included, handed to
+    /// `visit` one at a time and in no order to count on: what it is of, and its numbers, both
+    /// lent for the call. A collection's pages are so compared without ever being held together
+    /// (#639). `visit` ends the reading with [`ControlFlow::Break`]; the index is busy while it
+    /// runs, so it must not ask the index anything.
+    fn each_media(
         &self,
         _space: &EmbeddingSpace,
         _documents: &[DocumentId],
-    ) -> Result<Vec<MediaVector>, StoreError> {
-        Ok(Vec::new())
+        _visit: &mut dyn FnMut(MediaPlace<'_>, &[f32]) -> ControlFlow<()>,
+    ) -> Result<(), StoreError> {
+        Ok(())
     }
     /// The documents that have media vectors, so that those of deleted ones can be removed.
     fn media_documents(&self) -> Result<Vec<DocumentId>, StoreError> {
