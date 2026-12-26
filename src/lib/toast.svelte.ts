@@ -11,6 +11,10 @@ import { openUrl } from './tauri.js';
 export interface ToastAction {
 	label: string;
 	run: () => void;
+	/** What it puts back whole, as it stood before (a document's corrections, a region), by the
+	 * names it goes by: withdrawn once that changes again, or it would erase the later change
+	 * (`withdrawUndo`). */
+	whole?: string[];
 }
 
 /** How long a toast shows: a confirmation four seconds, one that offers to undo twelve, long
@@ -54,6 +58,20 @@ export function toast(
 	app.toast = message;
 	app.toastAction = options.action ?? null;
 	if (options.action) undoable = { action: options.action, until: Date.now() + TOAST_ACTION_MS };
+	timeToast();
+}
+
+/** Withdraws the Undo last offered when it would put back whole what is changing now (by any of
+ * its names, `changing`): the change would be lost with it. The message stays its time, and an
+ * Undo of anything else is kept. */
+export function withdrawUndo(changing: string[]): void {
+	const touches = (action: ToastAction | null | undefined) =>
+		action?.whole?.some((name) => changing.includes(name)) ?? false;
+	if (touches(undoable?.action)) undoable = null;
+	if (!touches(app.toastAction)) return;
+	app.toastAction = null;
+	// Nothing else in the toast takes the focus, and a button gone does not say it left.
+	toastHeld.focus = false;
 	timeToast();
 }
 

@@ -12,9 +12,11 @@ import {
 	imageSources,
 	libraryLabels,
 	jobSources,
+	labelsOf,
 	movePage,
 	noteTexts,
 	offersOneDocument,
+	relabelled,
 	sameImages
 } from './pageOrder.js';
 
@@ -129,5 +131,21 @@ describe('images read as one document', () => {
 		expect(clearedLabels(pages)).toEqual([null, null, null, null]);
 		const fetched = [page('a', undefined, 'NP'), page('b', 'typed', 'f. 1r'), page('c')];
 		expect(libraryLabels(fetched)).toEqual(['NP', 'f. 1r', null]);
+
+		// Taken back, each to its own page though it moved, a label typed since kept.
+		const before = labelsOf(
+			pages,
+			pages.map((p) => p.label ?? null)
+		);
+		const given = labelsOf(pages, countedLabels(pages, 1, ['f. 13r', 'f. 13v']));
+		const now = movePage(relabelled(pages, given), 3, 0);
+		expect(now.map((p) => p.label)).toEqual(['f. 13v', 'cover', 'f. 12v', 'f. 13r']);
+		const typed = now.map((p) => (p.id === 'c' ? { ...p, label: 'f. 13r bis' } : p));
+		expect(relabelled(typed, before, given).map((p) => p.label)).toEqual([
+			undefined,
+			'cover',
+			'f. 12v',
+			'f. 13r bis'
+		]);
 	});
 });

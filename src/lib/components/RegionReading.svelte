@@ -11,8 +11,10 @@
 	import type { ShownRegion } from '#lib/bindings/ShownRegion.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { regionNames } from '#lib/regionEdit.svelte.js';
 	import { targetFor } from '#lib/regionReading.js';
 	import type { Regions } from '#lib/regions.svelte.js';
+	import type { Review } from '#lib/review.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -24,9 +26,9 @@
 		regions: Regions;
 		/** The page as the review shows it, for the picture of the part to read. */
 		preview?: PageShown | null;
-		/** The text review's page: the text shown beside the scan, and what reads it again once a
-		 * reading has replaced words in it. */
-		page?: { text: string; refresh: () => Promise<unknown> } | null;
+		/** The text review's page: the text shown beside the scan, and its review, which reads it
+		 * again once a reading has replaced words in it. */
+		page?: { text: string; review: Review } | null;
 	} = $props();
 	const m = messages();
 
@@ -53,26 +55,32 @@
 		return targetFor(asked, regions.page, piece);
 	});
 
-	/** Reads again what a reading changed: the page's text when its words were replaced, and the
-	 * regions, whose places in the text follow it. */
-	async function reload(effect: ReadingEffect) {
-		if (effect.kind === 'correction') await page?.refresh();
-		await regions.reload();
-	}
+	/** Reads the page's text again, some of its words replaced. */
+	const reread = async (review: Review | undefined) => {
+		await review?.change(() => review.refresh());
+	};
 
+	/** Says that a reading was used, with its Undo, and reads again what it changed: the page's
+	 * text when its words were replaced, and the regions, whose places in the text follow it. */
 	async function accepted(id: string, before: ReadingEffect) {
 		asked = null;
-		await reload(before);
 		const r = m.regionReading;
-		toast(before.kind === 'region' ? r.acceptedRegion : r.acceptedText, {
-			action: { label: m.common.undo, run: () => void undo(id, before) }
-		});
+		const back = () => void undo(id, before);
+		if (before.kind === 'correction') {
+			await reread(page?.review);
+			page?.review.undoable(r.acceptedText, back);
+		} else {
+			const whole = regionNames(before.value);
+			toast(r.acceptedRegion, { action: { label: m.common.undo, run: back, whole } });
+		}
+		await regions.reload();
 	}
 
 	async function undo(id: string, before: ReadingEffect) {
 		try {
 			await api.undoRegionReading(id, before);
-			await reload(before);
+			if (before.kind === 'correction') await reread(page?.review);
+			await regions.reload();
 			toast(m.regionReading.undone);
 		} catch (e) {
 			toast(describeError(e, m), { kind: 'error' });

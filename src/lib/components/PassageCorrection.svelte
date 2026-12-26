@@ -121,10 +121,8 @@
 	async function accepted(id: string, before: Correction) {
 		asked = null;
 		await review.change(() => review.refresh());
+		review.undoable(m.passage.accepted, () => void undo(id, before));
 		await backToText();
-		toast(m.passage.accepted, {
-			action: { label: m.common.undo, run: () => void undo(id, before) }
-		});
 	}
 
 	async function undo(id: string, before: Correction) {

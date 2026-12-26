@@ -13,7 +13,7 @@ import type { Setup } from './bindings/Setup.js';
 import { describeError } from './errors.js';
 import { localisePrompt, messages } from './i18n/index.js';
 import { PageReader, readPage, unreadPage, type PageShown } from './pageShown.js';
-import { toast } from './toast.svelte.js';
+import { toast, withdrawUndo } from './toast.svelte.js';
 import { keep, recall } from './stored.js';
 import { api } from './tauri.js';
 
@@ -111,6 +111,8 @@ export class Review {
 	readonly paged = $derived(this.source?.kind === 'pdf' || this.source?.kind === 'image');
 	readonly #scored: boolean;
 	#page = -1;
+	/** This document's corrections, as an Undo that puts them back whole names them. */
+	readonly #corrections: string[];
 	/** The changes asked for and not yet made: whether all of them were. */
 	#changes: Promise<boolean> | null = null;
 
@@ -123,11 +125,14 @@ export class Review {
 	) {
 		this.jobId = jobId;
 		this.sourceId = sourceId;
+		this.#corrections = [`corrections ${jobId} ${sourceId}`];
 		this.#scored = scored;
 		this.#lead = lead;
 	}
 
 	async load() {
+		// An Undo this document's review offered before it was closed would not show here.
+		withdrawUndo(this.#corrections);
 		try {
 			this.job = await api.getJob(this.jobId);
 			await this.refresh();
@@ -186,9 +191,11 @@ export class Review {
 	}
 
 	/** Makes a change once those asked for before it are made: each on what the one before left,
-	 * and what must not act on answers about to change waits for them all (`mark`). What `work`
-	 * gives, or null when it failed, the error shown. */
+	 * and what must not act on answers about to change waits for them all (`mark`). The Undo of
+	 * the change before is withdrawn: it would take this one back too. What `work` gives, or null
+	 * when it failed, the error shown. */
 	async change<T>(work: () => Promise<T>): Promise<T | null> {
+		withdrawUndo(this.#corrections);
 		this.error = null;
 		const before = this.#changes;
 		let settle: (made: boolean) => void = () => undefined;
@@ -205,6 +212,14 @@ export class Review {
 			settle(made);
 			if (this.#changes === own) this.#changes = null;
 		}
+	}
+
+	/** Says what the change just made did, with an Undo that puts the corrections it touched back
+	 * whole, as they stood before it: until another change to the document (`change`), and not at
+	 * all when one was asked for meanwhile. */
+	undoable(said: string, undo: () => void): void {
+		const action = { label: messages().common.undo, run: undo, whole: this.#corrections };
+		toast(said, this.#changes ? {} : { action });
 	}
 
 	/** Stores a correction, or only whether a piece is reviewed, and shows the piece as it now

@@ -17,12 +17,10 @@ import type { DerivedState } from './bindings/DerivedState.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { Setup } from './bindings/Setup.js';
 import { draftChanges, utf16Span } from './cited.js';
-import { messages } from './i18n/index.js';
 import { wholeView } from './parts.js';
 import type { Review } from './review.svelte.js';
 import { go, leaveThen } from './nav.svelte.js';
 import { app, type View } from './state.svelte.js';
-import { toast } from './toast.svelte.js';
 import { api } from './tauri.js';
 import { citedApi } from './tauriCited.js';
 
@@ -198,12 +196,7 @@ export class CitedAnswers {
 		this.busy = false;
 		if (!made) return false;
 		this.span = null;
-		toast(said, {
-			action: {
-				label: messages().common.undo,
-				run: () => this.alone(() => void this.#putBack(before, key, back))
-			}
-		});
+		review.undoable(said, () => this.alone(() => void this.#putBack(before, key, back)));
 		await this.focus(setup.id, key, after, within);
 		return true;
 	}

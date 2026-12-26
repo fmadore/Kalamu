@@ -94,9 +94,10 @@ export class ListedNames {
 		if (changed === null) return;
 		// A name removed can be put back from the toast, as it was in each set-up's answers.
 		if (to === null && changed.length > 0) {
-			toast(m.review.itemRemoved(from), {
-				action: { label: m.common.undo, run: () => void this.#putBack(key, from, changed) }
-			});
+			this.#side.review.undoable(
+				m.review.itemRemoved(from),
+				() => void this.#putBack(key, from, changed)
+			);
 		} else if (changed.length > 0) {
 			toast(m.review.saved);
 		}
@@ -132,9 +133,10 @@ export class ListedNames {
 		const result = await this.#side.review.addListed(0, key, text);
 		if (result && result.added.length > 0) {
 			const before = result.before;
-			toast(m.review.itemsAdded(result.added), {
-				action: { label: m.common.undo, run: () => void this.#takeBack(key, before) }
-			});
+			this.#side.review.undoable(
+				m.review.itemsAdded(result.added),
+				() => void this.#takeBack(key, before)
+			);
 		}
 		return result;
 	}

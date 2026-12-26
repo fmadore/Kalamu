@@ -32,7 +32,7 @@
 	import { backShortcut, primary, shortcut } from '#lib/platform.js';
 	import type { Rotation } from '#lib/pdf.js';
 	import type { Regions } from '#lib/regions.svelte.js';
-	import { columns, layout } from '#lib/review.svelte.js';
+	import { columns, layout, type Review } from '#lib/review.svelte.js';
 	import { back, canGoBack, returnTo } from '#lib/nav.svelte.js';
 	import { shortcutsHeld } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -121,9 +121,9 @@
 		switchable?: { onswitch: () => void } | null;
 		/** The regions over a scan, offered with their switch in the source pane's bar. */
 		regions?: Regions;
-		/** In the text review, the text beside the scan and what reads it again: a region read
-		 * again can then replace its words there. */
-		regionPage?: { text: string; refresh: () => Promise<unknown> } | null;
+		/** In the text review, the text beside the scan and its review: a region read again can
+		 * then replace its words there. */
+		regionPage?: { text: string; review: Review } | null;
 		/** Whose text or answers lead, over them. */
 		witness: { label: string; siglum?: string | null; note?: string | null; corrected: boolean };
 		/** What the text pane holds, for screen readers. */
