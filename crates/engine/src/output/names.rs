@@ -8,10 +8,11 @@ use std::path::{Path, PathBuf};
 
 use kalamu_core::file_names::{FolderNames, folded, is_one};
 use kalamu_core::{
-    Job, JobId, JobStore, OutputDestination, SourceFile, SourceId, StoreError, Task,
+    Job, JobId, JobStore, OutputDestination, Setup, SourceFile, SourceId, StoreError, Task,
 };
 
-use super::there::There;
+use super::result_path;
+use super::there::{PROVENANCE, There, ends, formats};
 use crate::{Engine, EngineError};
 
 impl Engine {
@@ -57,8 +58,8 @@ impl Engine {
     }
 }
 
-/// A folder and a name in it that a job's files start from, as two are set against each other:
-/// they meet when both are the same but for case.
+/// A folder and the name of a file in it, as two are set against each other: they meet when both
+/// are the same but for case.
 type Name = (String, String);
 
 /// What is in the way of a job's names: those every other job kept writes, or will write, and
@@ -144,13 +145,39 @@ impl<'a> Taken<'a> {
     }
 }
 
-/// Every name a job writes its files from, worked out as its own writes work them out.
+/// Every file a job writes, named as its own writes name them ([`files`]).
 fn names_of(job: &Job, names: &OutputNames) -> HashSet<Name> {
-    job.sources
-        .iter()
-        .flat_map(|source| job.setups.iter().map(|s| names.base(job, source, &s.label)))
-        .map(|(dir, base)| (folder_key(&dir), base.to_lowercase()))
-        .collect()
+    let mut out = HashSet::new();
+    for source in &job.sources {
+        for setup in &job.setups {
+            let (dir, base) = names.base(job, source, &setup.label);
+            let folder = folder_key(&dir);
+            out.extend(files(job, setup, source, &dir, &base).map(|file| (folder.clone(), file)));
+        }
+    }
+    out
+}
+
+/// The files a job writes for a source under a set-up from this name, each by its whole name
+/// folded: one for each of its formats, those a table writes beside it, and the record written
+/// with them. Two names files start from can differ where the files' own do not: the record of
+/// `scan` and the `.json` of `scan.provenance` are both `scan.provenance.json`.
+///
+/// A format written page by page is left out: its pages' names (`scan.p0001.page.xml`) are
+/// another's only when both start from one name, and then their records' are too.
+fn files<'a>(
+    job: &'a Job,
+    setup: &'a Setup,
+    source: &'a SourceFile,
+    dir: &'a Path,
+    base: &'a str,
+) -> impl Iterator<Item = String> + 'a {
+    formats(job)
+        .filter(|format| !format.per_page())
+        .flat_map(|format| ends(format, setup))
+        .map(move |end| result_path(dir, base, &end, &source.path))
+        .chain([dir.join(format!("{base}.{PROVENANCE}"))])
+        .filter_map(|path| Some(folded(&path.file_name()?.to_string_lossy())))
 }
 
 /// The names a job's sources start its files' names from, folded so that two names equal but
@@ -199,9 +226,10 @@ fn stems_of(name: &str) -> [String; 2] {
 /// `scan.pdf` from different folders sent to one) would write over each other's files: the later
 /// ones in the job are numbered, `scan (2)`, as Windows names copies. The numbered name is kept
 /// too, so a later source whose own name is `scan (2)` is numbered again, `scan (2) (2)` (#238).
-/// Windows ignores case, so the comparison does too ([`FolderNames`]). The names follow the
-/// job's order of sources alone, so a job resumed or exported again names its files as the run
-/// that first wrote them.
+/// So is a later source one of whose files, by its whole name, is one of an earlier source's
+/// ([`files`]). Windows ignores case, so the comparison does too ([`FolderNames`]). The names
+/// follow the job's order of sources alone, so a job resumed or exported again names its files
+/// as the run that first wrote them.
 pub(crate) struct OutputNames {
     stems: HashMap<SourceId, (PathBuf, String)>,
 }
@@ -238,52 +266,86 @@ impl OutputNames {
             Some((dir, stem)) => (dir.clone(), stem.clone()),
             // A source the job does not list: given a name after every source of the job.
             None => {
-                let (dir, stem) = place(job, source);
                 let (_, mut folders) = given(job, None);
-                let stem = folders.entry(folder_key(&dir)).or_default().give(&stem, "");
+                let (dir, stem) = place(job, source);
+                let folder = folders.entry(folder_key(&dir)).or_default();
+                let stem = folder.give(job, source, &dir, &stem);
                 (dir, stem)
             }
         };
-        let mut base = match job.output.numbered {
-            Some(n) => format!("{stem}.{setup_label} ({n})"),
-            None if job.is_comparison() || job.output.labelled => {
-                format!("{stem}.{setup_label}")
-            }
-            None => stem,
-        };
-        match job.task {
-            Task::Analysis => base.push_str(".analysis"),
-            Task::Contents => base.push_str(".contents"),
-            Task::TextCorrection => base.push_str(".corrected"),
-            Task::Translation => {
-                base.push_str(".translated");
-                // A code is letters and hyphens (`fr`, `zh-hans`); anything else is left out of
-                // a file name.
-                let code: String = job
-                    .settings
-                    .languages
-                    .codes()
-                    .first()
-                    .map(|c| c.as_str())
-                    .unwrap_or_default()
-                    .chars()
-                    .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
-                    .collect();
-                if !code.is_empty() {
-                    base.push('.');
-                    base.push_str(&code);
-                }
-            }
-            // A quick decision's table and answers never replace another task's files.
-            Task::QuickDecision => base.push_str(".decision"),
-            Task::TextExtraction | Task::AudioTranscription => {}
-        }
-        // A video's title and a set-up's label come from the job's record: a name in this folder,
-        // never a way out of it.
-        if !is_one(&base) {
-            base = base.replace(['/', '\\', ':'], "-");
-        }
+        let base = base(job, &stem, setup_label);
         (dir, base)
+    }
+}
+
+/// The name a source's files start from under a set-up, from the one the source took in the job
+/// ([`OutputNames::base`]).
+fn base(job: &Job, stem: &str, setup_label: &str) -> String {
+    let mut base = match job.output.numbered {
+        Some(n) => format!("{stem}.{setup_label} ({n})"),
+        None if job.is_comparison() || job.output.labelled => format!("{stem}.{setup_label}"),
+        None => stem.to_string(),
+    };
+    match job.task {
+        Task::Analysis => base.push_str(".analysis"),
+        Task::Contents => base.push_str(".contents"),
+        Task::TextCorrection => base.push_str(".corrected"),
+        Task::Translation => {
+            base.push_str(".translated");
+            // A code is letters and hyphens (`fr`, `zh-hans`); anything else is left out of a
+            // file name.
+            let code: String = job
+                .settings
+                .languages
+                .codes()
+                .first()
+                .map(|c| c.as_str())
+                .unwrap_or_default()
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+                .collect();
+            if !code.is_empty() {
+                base.push('.');
+                base.push_str(&code);
+            }
+        }
+        // A quick decision's table and answers never replace another task's files.
+        Task::QuickDecision => base.push_str(".decision"),
+        Task::TextExtraction | Task::AudioTranscription => {}
+    }
+    // A video's title and a set-up's label come from the job's record: a name in this folder,
+    // never a way out of it.
+    if !is_one(&base) {
+        base = base.replace(['/', '\\', ':'], "-");
+    }
+    base
+}
+
+/// The names given so far in one folder: those the sources' files start from, and the files' own.
+#[derive(Default)]
+struct Folder {
+    stems: FolderNames,
+    files: HashSet<String>,
+}
+
+impl Folder {
+    /// Gives a source of the job the first of `stem`, `stem (2)`… that no earlier one took and
+    /// under which none of its files is an earlier one's, and keeps it with its files.
+    fn give(&mut self, job: &Job, source: &SourceFile, dir: &Path, stem: &str) -> String {
+        let mut own: HashSet<String> = HashSet::new();
+        let given = self.stems.give_where(stem, "", |stem| {
+            own = job
+                .setups
+                .iter()
+                .flat_map(|setup| {
+                    let base = base(job, stem, &setup.label);
+                    files(job, setup, source, dir, &base).collect::<Vec<_>>()
+                })
+                .collect();
+            own.is_disjoint(&self.files)
+        });
+        self.files.extend(own);
+        given
     }
 }
 
@@ -295,13 +357,14 @@ fn given(
     last: Option<SourceId>,
 ) -> (
     HashMap<SourceId, (PathBuf, String)>,
-    HashMap<String, FolderNames>,
+    HashMap<String, Folder>,
 ) {
-    let mut folders: HashMap<String, FolderNames> = HashMap::new();
+    let mut folders: HashMap<String, Folder> = HashMap::new();
     let mut stems = HashMap::with_capacity(job.sources.len());
     for source in &job.sources {
         let (dir, stem) = place(job, source);
-        let stem = folders.entry(folder_key(&dir)).or_default().give(&stem, "");
+        let folder = folders.entry(folder_key(&dir)).or_default();
+        let stem = folder.give(job, source, &dir, &stem);
         stems.entry(source.id).or_insert((dir, stem));
         if last == Some(source.id) {
             break;

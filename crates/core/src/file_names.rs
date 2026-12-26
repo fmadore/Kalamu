@@ -76,9 +76,20 @@ impl FolderNames {
     /// is taken the first of `stem (2)`, `stem (3)`… that is free, and keeps it. Returns the name
     /// given, extension included.
     pub fn give(&mut self, stem: &str, extension: &str) -> String {
+        self.give_where(stem, extension, |_| true)
+    }
+
+    /// [`FolderNames::give`], passing over the names `fits` refuses: one under which something
+    /// else would meet what the folder holds.
+    pub fn give_where(
+        &mut self,
+        stem: &str,
+        extension: &str,
+        mut fits: impl FnMut(&str) -> bool,
+    ) -> String {
         let mut name = format!("{stem}{extension}");
         let mut n = 2u64;
-        while !self.taken.insert(name.to_lowercase()) {
+        while !fits(&name) || !self.taken.insert(name.to_lowercase()) {
             name = format!("{stem} ({n}){extension}");
             n += 1;
         }
@@ -157,6 +168,14 @@ mod tests {
             .map(|s| names.give(s, ""))
             .collect();
         assert_eq!(given, ["Scan", "scan (2)", "lettre", "SCAN (3)"]);
+    }
+
+    #[test]
+    fn a_name_that_does_not_fit_is_passed_over_and_stays_free() {
+        let mut names = FolderNames::new();
+        assert_eq!(names.give_where("scan", "", |n| n != "scan"), "scan (2)");
+        assert_eq!(names.give("scan", ""), "scan");
+        assert_eq!(names.give("scan", ""), "scan (3)");
     }
 
     #[test]

@@ -4,10 +4,14 @@
 
 use std::path::{Path, PathBuf};
 
+use kalamu_core::file_names::folded;
 use kalamu_core::{ExportFormat, JobId, OutputDestination, PieceRef, SourceId, Task};
 
-use super::there::{There, key, sources_of};
-use super::{OutputNames, Unplaced, existing_output, write_atomic, write_format, write_provenance};
+use super::there::{PROVENANCE, There, key, sources_of};
+use super::written::Record;
+use super::{
+    OutputNames, Unplaced, existing_output, listed, write_atomic, write_format, write_provenance,
+};
 use crate::control::lock;
 use crate::{Engine, EngineError};
 
@@ -60,8 +64,13 @@ impl Engine {
             return Err(EngineError::Store(kalamu_core::StoreError::NotFound));
         }
         job.output.destination = OutputDestination::Folder(folder.display().to_string());
-        job.output.formats = vec![format];
+        // Named among the job's own formats too, so a source's copies take one name whichever
+        // is asked for.
+        if !job.output.formats.contains(&format) {
+            job.output.formats.push(format);
+        }
         let names = OutputNames::of(&job);
+        job.output.formats = vec![format];
         let mut copies = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for source in &job.sources {
@@ -114,7 +123,7 @@ impl Engine {
             let document = self.export_document(&job, setup.id, source.id)?;
             let (dir, base) = names.base(&job, &document.source, &setup.label);
             match write_format(format, job.task, layout, &document, &dir, &base)? {
-                Ok(files) => exported.files.extend(files),
+                Ok(files) => exported.files.extend(files.into_iter().map(|w| w.path)),
                 Err(problem) => exported
                     .problems
                     .push(format!("{}: {problem}", source.file_name)),
@@ -146,9 +155,12 @@ impl Engine {
         let mut written = Vec::new();
         for setup in &job.setups {
             let (dir, base) = names.base(&job, source, &setup.label);
-            if existing_output(&dir, &base, "provenance.json", &source.path).is_none() {
+            let Some(record) = existing_output(&dir, &base, PROVENANCE, &source.path) else {
                 continue;
-            }
+            };
+            // The files it lists are still those the job wrote. A record written before 2.3.0
+            // lists none, and what it was written with is not known any more.
+            let mut files = Record::read(&record).map(|r| r.files).unwrap_or_default();
             let document = self.export_document(&job, setup.id, source_id)?;
             // Only a `.json` the job wrote: a file of the same name it did not choose is not
             // its own.
@@ -165,9 +177,16 @@ impl Engine {
                     .export(&document)
                     .map_err(|e| EngineError::Output(e.to_string()))?;
                 write_atomic(&path, &bytes)?;
+                let json = listed(&path, &bytes);
+                if let Some(before) = files
+                    .iter_mut()
+                    .find(|f| folded(&f.file_name) == folded(&json.file_name))
+                {
+                    *before = json;
+                }
                 written.push(path.display().to_string());
             }
-            written.push(write_provenance(&dir, &base, &document)?);
+            written.push(write_provenance(&dir, &base, &document, files)?);
         }
         Ok(written)
     }

@@ -148,6 +148,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         refused: None,
         workflow: None,
         reference: Vec::new(),
+        files: Vec::new(),
     };
     ExportDocument {
         task,

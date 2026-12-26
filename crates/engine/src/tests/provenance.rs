@@ -52,6 +52,11 @@ async fn provenance_names_the_project_document_as_it_stands_when_written() {
     assert_eq!(document["title"], "Bulletin");
     assert_eq!(document["description"]["shelfmark"]["value"], "19G 1");
     assert_eq!(document["description"]["shelfmark"]["from"], "document");
+    let files = |record: serde_json::Value| -> Vec<kalamu_core::provenance::ProvenanceFile> {
+        serde_json::from_value(record["files"].clone()).unwrap_or_default()
+    };
+    let before = files(read());
+    assert_eq!(before.len(), 2, "the text and the .json");
 
     // The description changed since: its provenance and the `.json` that holds it are
     // written again, saying what it says now; the text is left as it is, and the provider is
@@ -81,6 +86,13 @@ async fn provenance_names_the_project_document_as_it_stands_when_written() {
         std::fs::read_to_string(&txt).unwrap_or_default(),
         "kept as the researcher left it"
     );
+    // The record still lists the text as the job wrote it, and the `.json` as it now is.
+    let after = files(read());
+    assert_eq!(after[0], before[0]);
+    let json = std::fs::read(f.dir.path().join("bulletin.json")).unwrap_or_default();
+    let now = kalamu_core::provenance::ProvenanceFile::of("bulletin.json", &json);
+    assert_ne!(before[1], now);
+    assert_eq!(after[1], now);
 
     // A source with nothing written yet is left alone.
     let unread = f.new_job(vec![f.pdf("vide.pdf", 1)], &["fake-model"]);

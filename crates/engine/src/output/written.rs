@@ -1,6 +1,8 @@
-//! Whether a file met in a folder is one Kalamu wrote, and from what: a folder read again and
-//! again (`kalamu-cli watch`, `run --only-new`) must not hand a pipeline its own results, each
-//! of which would give another, and cost (#589).
+//! What the `provenance.json` beside a file says of it: whether Kalamu wrote it, and from what,
+//! since a folder read again and again (`kalamu-cli watch`, `run --only-new`) must not hand a
+//! pipeline its own results, each of which would give another, and cost (#589); and whether it
+//! is still as it was written, since a new job may only take the place of what a job wrote
+//! ([`super::there`]).
 
 use std::path::Path;
 
@@ -8,6 +10,7 @@ use serde::Deserialize;
 
 use kalamu_core::ExportFormat;
 use kalamu_core::file_names::folded;
+use kalamu_core::provenance::ProvenanceFile;
 
 use super::there::{JOINED, PROVENANCE, QUOTATIONS};
 
@@ -30,7 +33,8 @@ pub fn written_from(path: &Path) -> Option<WrittenFrom> {
     let source = name
         .match_indices('.')
         .filter(|(dot, _)| is_end(&name[dot + 1..]))
-        .find_map(|(dot, _)| recorded(&dir.join(format!("{}.{PROVENANCE}", &name[..dot]))))?;
+        .find_map(|(dot, _)| Record::read(&dir.join(format!("{}.{PROVENANCE}", &name[..dot]))))?
+        .source;
     if folded(&source.file_name) == folded(name) {
         return None;
     }
@@ -62,8 +66,39 @@ fn is_end(end: &str) -> bool {
     })
 }
 
-/// What a `provenance.json` says of the source it records: only what is asked here, so that one
-/// written by another version of Kalamu is read all the same.
+/// What a `provenance.json` says of the source it records and of the files written with it: only
+/// what is asked here, so that one written by another version of Kalamu is read all the same.
+#[derive(Deserialize)]
+pub(super) struct Record {
+    source: Source,
+    /// None in a record written before 2.3.0.
+    #[serde(default)]
+    pub files: Vec<ProvenanceFile>,
+    /// What a `.json` result says it is, which holds a record and is none.
+    #[serde(default)]
+    schema: Option<String>,
+}
+
+impl Record {
+    /// The record at `path`; `None` for a file that is none.
+    pub fn read(path: &Path) -> Option<Self> {
+        let record: Self = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+        record.schema.is_none().then_some(record)
+    }
+
+    /// Whether the file is one written with this record, unchanged since.
+    pub fn wrote(&self, file: &Path) -> bool {
+        let Some(name) = file.file_name().and_then(|name| name.to_str()) else {
+            return false;
+        };
+        let size = std::fs::metadata(file).map(|m| m.len()).ok();
+        self.files
+            .iter()
+            .filter(|f| Some(f.size_bytes) == size && folded(&f.file_name) == folded(name))
+            .any(|f| kalamu_media::hash_file(file).is_ok_and(|sha256| sha256 == f.sha256))
+    }
+}
+
 #[derive(Deserialize)]
 struct Source {
     file_name: String,
@@ -97,15 +132,6 @@ impl Source {
             .chain(original)
             .chain(self.pages.iter().map(|page| page.file_name.as_str()))
     }
-}
-
-fn recorded(path: &Path) -> Option<Source> {
-    #[derive(Deserialize)]
-    struct Record {
-        source: Source,
-    }
-    let record: Record = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
-    Some(record.source)
 }
 
 #[cfg(test)]
@@ -206,5 +232,36 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("scan.provenance.json"), "{ \"source\"").unwrap();
         assert_eq!(written_from(&dir.path().join("scan.txt")), None);
+    }
+
+    /// The `.json` result of a scan called `scan.provenance` stands where the record of `scan`
+    /// would, and holds one of its own.
+    #[test]
+    fn a_result_is_no_record() {
+        let dir = tempfile::tempdir().unwrap();
+        let result = json!({ "schema": "kalamu-result", "schema_version": 1, "source": scan() });
+        std::fs::write(dir.path().join("scan.provenance.json"), result.to_string()).unwrap();
+        assert_eq!(written_from(&dir.path().join("scan.txt")), None);
+    }
+
+    #[test]
+    fn a_record_knows_its_files_as_they_were_written() {
+        let dir = folder(&["scan.txt", "scan.docx"], "scan", scan());
+        let record = dir.path().join("scan.provenance.json");
+        let wrote = |name: &str| Record::read(&record).unwrap().wrote(&dir.path().join(name));
+        // Written before a record listed its files.
+        assert!(!wrote("scan.txt"));
+        let listed =
+            json!({ "source": scan(), "files": [ProvenanceFile::of("Scan.TXT", b"text")] });
+        std::fs::write(&record, listed.to_string()).unwrap();
+        assert!(wrote("scan.txt"));
+        assert!(
+            !wrote("scan.docx"),
+            "in no list, though as old as the record"
+        );
+        assert!(!wrote("scan.md"), "not there");
+        // Of the same length.
+        std::fs::write(dir.path().join("scan.txt"), "mine").unwrap();
+        assert!(!wrote("scan.txt"));
     }
 }

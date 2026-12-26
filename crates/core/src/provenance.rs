@@ -159,6 +159,13 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<ProvenanceReference>>")]
     pub reference: Vec<ProvenanceReference>,
+    /// The files written with this record, as they were written: what tells a job's file from
+    /// one of the researcher's under a name the job gives, and from one they changed since.
+    /// Absent from the record a `.json` result holds, itself one of those files, and from the
+    /// records written before 2.3.0.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<ProvenanceFile>>")]
+    pub files: Vec<ProvenanceFile>,
 }
 
 impl Provenance {
@@ -171,6 +178,26 @@ impl Provenance {
             .as_ref()
             .or_else(|| self.read_on.iter().find_map(|on| on.server.as_ref()))
             .map_or(self.provider.as_str(), |server| server.name.as_str())
+    }
+}
+
+/// A file a job wrote, as it was written.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvenanceFile {
+    pub file_name: String,
+    pub sha256: String,
+    #[ts(type = "number")]
+    pub size_bytes: u64,
+}
+
+impl ProvenanceFile {
+    pub fn of(file_name: &str, bytes: &[u8]) -> Self {
+        Self {
+            file_name: file_name.into(),
+            sha256: crate::fingerprint::sha256_hex(bytes),
+            size_bytes: bytes.len() as u64,
+        }
     }
 }
 
