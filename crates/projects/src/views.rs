@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use kalamu_core::{
     Collection, CollectionId, Document, DocumentId, DocumentLink, JobId, JobReading, JobStatus,
-    Project, ProjectError, ProjectId, ProviderId, SetupId, SourceId, Task, Timestamp,
+    Memberships, Project, ProjectError, ProjectId, ProviderId, SetupId, SourceId, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -267,15 +267,6 @@ impl Loaded {
     }
 }
 
-/// The collections each document is in.
-fn memberships(members: &[(CollectionId, DocumentId)], document: DocumentId) -> Vec<CollectionId> {
-    members
-        .iter()
-        .filter(|(_, d)| *d == document)
-        .map(|(c, _)| *c)
-        .collect()
-}
-
 impl Projects {
     pub fn view(&self, id: ProjectId) -> Result<ProjectView, ProjectError> {
         let project = self.store.project(id).map_err(missing)?;
@@ -292,13 +283,9 @@ impl Projects {
         for link in &links {
             links_of.entry(link.document_id).or_default().push(link);
         }
-        let mut collections_of: HashMap<DocumentId, Vec<CollectionId>> = HashMap::new();
+        let collections_of = Memberships::new(&members);
         let mut held: HashMap<CollectionId, u32> = HashMap::new();
-        for (collection, document) in &members {
-            collections_of
-                .entry(*document)
-                .or_default()
-                .push(*collection);
+        for (collection, _) in &members {
             *held.entry(*collection).or_default() += 1;
         }
         let mut alike: HashMap<&str, u32> = HashMap::new();
@@ -342,10 +329,7 @@ impl Projects {
                 }
                 tasks.sort_by_key(|t| Task::ALL.iter().position(|x| *x == t.task));
                 DocumentRow {
-                    collections: collections_of
-                        .get(&document.id)
-                        .cloned()
-                        .unwrap_or_default(),
+                    collections: collections_of.of(document.id).to_vec(),
                     tasks,
                     missing: is_missing(&document.source),
                     // The others with its content: all of them but itself.
@@ -422,7 +406,9 @@ impl Projects {
             .source_defaults;
         Ok(DocumentDetail {
             described: described(&document, &defaults),
-            collections: memberships(&self.store.members(project)?, id),
+            collections: Memberships::new(&self.store.members(project)?)
+                .of(id)
+                .to_vec(),
             missing: is_missing(&document.source),
             same_content: others
                 .iter()

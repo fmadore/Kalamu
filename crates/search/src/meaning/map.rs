@@ -12,7 +12,7 @@
 
 use std::collections::HashMap;
 
-use kalamu_core::{CollectionId, DocumentId, EmbeddingSpace, ProjectId};
+use kalamu_core::{DocumentId, EmbeddingSpace, Memberships, ProjectId};
 
 use super::cache::dot;
 use super::scope::Status;
@@ -196,10 +196,7 @@ impl Search {
         if placed.len() < MIN_MAP {
             return Ok(view);
         }
-        let mut members: HashMap<DocumentId, Vec<CollectionId>> = HashMap::new();
-        for (c, d) in self.projects.members(project)? {
-            members.entry(d).or_default().push(c);
-        }
+        let members = Memberships::new(&self.projects.members(project)?);
         let vectors: Vec<Vec<f32>> = docs.vectors.iter().map(|(_, v, _)| v.clone()).collect();
         let (points, shown) = project_2d(&vectors);
         view.shown = shown;
@@ -210,7 +207,7 @@ impl Search {
                 title: document.map(|d| d.title.clone()).unwrap_or_default(),
                 x,
                 y,
-                collections: members.get(document_id).cloned().unwrap_or_default(),
+                collections: members.of(*document_id).to_vec(),
                 tags: document.map(|d| d.tags.clone()).unwrap_or_default(),
                 chunks: *chunks,
             });

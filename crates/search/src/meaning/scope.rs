@@ -119,14 +119,7 @@ impl Search {
         pick: Pick,
     ) -> Result<Scope, SearchError> {
         self.check_project(project)?;
-        let members = self.projects.members(project)?;
-        let documents: Vec<Document> = self
-            .projects
-            .documents(project)?
-            .into_iter()
-            .filter(|d| collection.is_none_or(|c| members.contains(&(c, d.id))))
-            .filter(|d| tag.is_none_or(|t| d.has_tag(t)))
-            .collect();
+        let documents = self.documents_in(project, collection, tag)?;
         let ids: HashSet<DocumentId> = documents.iter().map(|d| d.id).collect();
         let tied = TiedResults::read(
             &self.projects.links(project)?,

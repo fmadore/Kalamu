@@ -39,6 +39,8 @@ entry true in the pull request that changes its crate.
 - A description's date read as written, for comparing and for placing in time (`dated`).
 - Which of a document's results is its text, and what a document is read in when its text is wanted
   (`tied`).
+- Which collections each document of a project is in, grouped once for what asks it of every
+  document (`members`).
 - A document's reference kept whole from a library (`reference`).
 - A researcher's draft as it is read (`draft`) and a report handed to its exporter (`report`).
 - What is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate).

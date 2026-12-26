@@ -7,8 +7,8 @@ use kalamu_core::analysis::latest_labels;
 use kalamu_core::list_items::by_hand as by_hand_items;
 use kalamu_core::{
     CollectionId, DictionaryError, DocumentId, Entry, EntryId, Field, FieldAnswer, FieldKind,
-    FieldValue, JobId, JobReading, KeptApart, ProjectId, SetupId, SourceId, Task, TiedResults,
-    Timestamp, dictionary::form_of,
+    FieldValue, JobId, JobReading, KeptApart, Memberships, ProjectId, SetupId, SourceId, Task,
+    TiedResults, Timestamp, dictionary::form_of,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -131,13 +131,11 @@ impl Dictionary {
         scope: Option<CollectionId>,
     ) -> Result<Gathered, DictionaryError> {
         self.check_project(project)?;
-        let members = self.projects.members(project)?;
-        let documents: Vec<_> = self
-            .projects
-            .documents(project)?
-            .into_iter()
-            .filter(|d| scope.is_none_or(|c| members.contains(&(c, d.id))))
-            .collect();
+        let mut documents = self.projects.documents(project)?;
+        if let Some(collection) = scope {
+            let members = Memberships::new(&self.projects.members(project)?);
+            documents.retain(|d| members.holds(collection, d.id));
+        }
         let titles: HashMap<DocumentId, String> =
             documents.iter().map(|d| (d.id, d.title.clone())).collect();
         let tied = TiedResults::read(

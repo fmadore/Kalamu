@@ -64,6 +64,23 @@ fn exact_inferred_ranged_and_missing_dates_are_kept_apart() {
     assert_eq!(table.rows.len(), 5);
 }
 
+/// A document in two collections counts in each; an empty collection draws nothing.
+#[test]
+fn a_collection_s_line_holds_its_documents() {
+    let f = fixture();
+    let (p, docs) = dated(&f, &["1957", "1957", "1960"]);
+    let [letters, sermons, empty] = ["Letters", "Sermons", "Photographs"]
+        .map(|name| f.projects.create_collection(p, name).unwrap().id);
+    for (collection, held) in [(letters, &docs[..2]), (sermons, &docs[1..])] {
+        f.projects.add_to_collection(p, collection, held).unwrap();
+    }
+    let groups = [letters, sermons, empty].map(|id| TimelineGroup::Collection { id });
+    let t = f.projects.timeline(p, &groups, TimeStep::Year).unwrap();
+    assert_eq!(bars(&t, 0), [(1957, 2, 0)]);
+    assert_eq!(bars(&t, 1), [(1957, 1, 0), (1960, 1, 0)]);
+    assert_eq!((t.series[2].documents, bars(&t, 2).len()), (0, 0));
+}
+
 #[test]
 fn groups_give_the_counts_a_query_gives() {
     let f = fixture();

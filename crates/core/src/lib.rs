@@ -39,6 +39,7 @@ pub mod language;
 pub mod library;
 pub mod list_items;
 pub mod meaning;
+pub mod members;
 pub mod memo;
 pub mod model_load;
 pub mod ordered;
@@ -136,6 +137,7 @@ pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
     MediaKind, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex, VectorPlace,
 };
+pub use members::Memberships;
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
 pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};

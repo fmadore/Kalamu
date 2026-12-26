@@ -108,18 +108,7 @@ impl Search {
         progress: &dyn Fn(u32, u32),
     ) -> Result<Texts, SearchError> {
         self.check_project(project)?;
-        let members = self.projects.members(project)?;
-        let mut documents: Vec<Document> = self
-            .projects
-            .documents(project)?
-            .into_iter()
-            .filter(|d| {
-                scope
-                    .collection
-                    .is_none_or(|c| members.contains(&(c, d.id)))
-            })
-            .filter(|d| scope.tag.as_deref().is_none_or(|t| d.has_tag(t)))
-            .collect();
+        let mut documents = self.documents_in(project, scope.collection, scope.tag.as_deref())?;
         documents.sort_by(|a, b| by_title(&a.title, &b.title).then(a.id.cmp(&b.id)));
         let ids: HashSet<DocumentId> = documents.iter().map(|d| d.id).collect();
         let tied = TiedResults::read(

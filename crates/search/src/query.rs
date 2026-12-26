@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use kalamu_core::contents;
 use kalamu_core::{
-    Document, DocumentId, Field, FieldKind, Job, JobId, ProjectId, SetupId, SourceId, Task,
-    TiedResult, TiedResults,
+    DocumentId, Field, FieldKind, Job, JobId, ProjectId, SetupId, SourceId, Task, TiedResult,
+    TiedResults,
 };
 
 use crate::fold::folded;
@@ -83,18 +83,7 @@ impl Search {
         if query.terms.is_empty() {
             return Err(SearchError::TooShort);
         }
-        let members = self.projects.members(project)?;
-        let documents: Vec<Document> = self
-            .projects
-            .documents(project)?
-            .into_iter()
-            .filter(|d| {
-                request
-                    .collection
-                    .is_none_or(|c| members.contains(&(c, d.id)))
-            })
-            .filter(|d| request.tag.as_deref().is_none_or(|t| d.has_tag(t)))
-            .collect();
+        let documents = self.documents_in(project, request.collection, request.tag.as_deref())?;
         let titles: HashMap<DocumentId, &str> =
             documents.iter().map(|d| (d.id, d.title.as_str())).collect();
         let mut coverage = Coverage {

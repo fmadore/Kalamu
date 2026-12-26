@@ -5,9 +5,9 @@
 
 use kalamu_core::provenance::{ProvenanceDescribed, ProvenanceDocument};
 use kalamu_core::{
-    CollectionId, CsvCells, DescribedBy, DescriptionField, Document, DocumentId, JobId, Project,
-    ProjectError, ProjectId, SourceDescription, SourceDocuments, SourceId, StoreError, Table,
-    Timestamp, cleaned, same_tag, tag_name,
+    CollectionId, CsvCells, DescribedBy, DescriptionField, Document, DocumentId, JobId,
+    Memberships, Project, ProjectError, ProjectId, SourceDescription, SourceDocuments, SourceId,
+    StoreError, Table, Timestamp, cleaned, same_tag, tag_name,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -251,16 +251,17 @@ impl Projects {
             self.collection(project, c)?;
         }
         let collections = self.store.collections(project)?;
-        let members = self.store.members(project)?;
+        let members = Memberships::new(&self.store.members(project)?);
         let documents = self
             .store
             .documents(project)?
             .into_iter()
-            .filter(|d| collection.is_none_or(|c| members.contains(&(c, d.id))))
+            .filter(|d| collection.is_none_or(|c| members.holds(c, d.id)))
             .map(|d| {
+                let held_in = members.of(d.id);
                 let names = collections
                     .iter()
-                    .filter(|c| members.contains(&(c.id, d.id)))
+                    .filter(|c| held_in.contains(&c.id))
                     .map(|c| c.name.clone())
                     .collect();
                 (d, names)

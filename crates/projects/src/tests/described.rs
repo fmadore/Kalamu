@@ -154,6 +154,52 @@ fn descriptions_are_written_out_with_where_each_part_came_from() {
     assert!(first["description"].get("fonds").is_none());
 }
 
+/// Whatever order a document joined its collections in, they are named as the project lists
+/// them, and a collection's export holds its documents alone, in the project's order.
+#[test]
+fn a_document_in_several_collections_names_each_as_the_project_lists_them() {
+    let f = fixture();
+    let p = f.projects.create("Archives", "").unwrap();
+    let files = ["a.pdf", "b.pdf", "c.pdf"].map(|name| f.file(name, name));
+    let docs = f
+        .projects
+        .add_documents(p.id, files.to_vec(), None)
+        .unwrap();
+    let [sermons, letters, empty] = ["Sermons", "letters", "Photographs"]
+        .map(|name| f.projects.create_collection(p.id, name).unwrap().id);
+    for (collection, held) in [(sermons, [docs[2], docs[0]]), (letters, [docs[1], docs[0]])] {
+        f.projects
+            .add_to_collection(p.id, collection, &held)
+            .unwrap();
+    }
+
+    let exported = |collection| -> Vec<(String, Vec<String>)> {
+        let json = f.projects.export_descriptions_json(p.id, collection);
+        let json: serde_json::Value = serde_json::from_str(&json.unwrap()).unwrap();
+        let documents = json["documents"].as_array().unwrap().iter();
+        documents
+            .map(|d| {
+                let title = d["title"].as_str().unwrap().to_string();
+                (
+                    title,
+                    serde_json::from_value(d["collections"].clone()).unwrap(),
+                )
+            })
+            .collect()
+    };
+    let document = |title: &str, collections: &[&str]| {
+        let named = collections.iter().map(|c| c.to_string()).collect();
+        (title.to_string(), named)
+    };
+    let a = document("a", &["letters", "Sermons"]);
+    let b = document("b", &["letters"]);
+    let c = document("c", &["Sermons"]);
+    assert_eq!(exported(None), [a.clone(), b.clone(), c.clone()]);
+    assert_eq!(exported(Some(letters)), [a.clone(), b]);
+    assert_eq!(exported(Some(sermons)), [a, c]);
+    assert!(exported(Some(empty)).is_empty());
+}
+
 /// The descriptions' CSV is for a spreadsheet: a value that would be read as a formula is shown
 /// as text, a number stays a number, and the JSON keeps the value exactly.
 #[test]
