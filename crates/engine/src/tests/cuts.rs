@@ -173,6 +173,37 @@ fn a_transcript_cut_otherwise_is_not_scored_on_other_minutes() {
 }
 
 #[test]
+fn a_part_reviewed_in_another_cut_is_left_out_only_when_some_of_its_minutes_are() {
+    let f = fixture();
+    let (job, source) = transcribed(&f, 24, &[ONE, TWO]);
+    // The researcher went through both transcripts: each is scored on its own parts, and has no
+    // minute left that it could not be scored on.
+    review(&f, &job, source, 0, 0, None);
+    review(&f, &job, source, 1, 0, None);
+    let report = compared(&f, &job, source);
+    assert_eq!(rates(&report.scores[0]), (Some(0.0), Some(0.0), 1));
+    assert_eq!(report.scores[0].unscored_pages, None);
+    review(&f, &job, source, 1, 1, None);
+    let report = compared(&f, &job, source);
+    for (score, parts) in report.scores.iter().zip([1, 2]) {
+        assert_eq!(rates(score), (Some(0.0), Some(0.0), parts));
+        assert_eq!((score.unscored_pages, score.whole_documents), (None, None));
+    }
+
+    // Two cuts that cross: from 24 to 36 minutes, the first has nothing reviewed.
+    let early: &[Read<'_>] = &[(0, 24, Some("alpha beta")), (24, 36, Some("gamma"))];
+    let late: &[Read<'_>] = &[(0, 12, Some("alpha")), (12, 36, Some("beta gamma"))];
+    let f = fixture();
+    let (job, source) = transcribed(&f, 36, &[early, late]);
+    review(&f, &job, source, 0, 0, None);
+    review(&f, &job, source, 1, 1, None);
+    let report = compared(&f, &job, source);
+    for score in &report.scores {
+        assert_eq!((score.scored_pages, score.unscored_pages), (1, Some(1)));
+    }
+}
+
+#[test]
 fn two_transcripts_cut_otherwise_agree_when_they_say_the_same() {
     let f = fixture();
     let (job, source) = transcribed(&f, 24, &[ONE, TWO]);

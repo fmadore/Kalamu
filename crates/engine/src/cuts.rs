@@ -72,6 +72,29 @@ pub(crate) fn share(a: &PieceRef, b: &PieceRef) -> bool {
     }
 }
 
+/// Whether `others`, parts of the same document, hold between them all that `piece` does, but for
+/// what a cut without a pause repeats.
+pub(crate) fn held_by(piece: &PieceRef, others: &[&PieceRef]) -> bool {
+    let minutes = |piece: &PieceRef| match piece {
+        PieceRef::Segment {
+            start_ms, end_ms, ..
+        } => Some((*start_ms, *end_ms)),
+        _ => None,
+    };
+    let Some((start, end)) = minutes(piece) else {
+        return others.iter().any(|other| part_of(other) == part_of(piece));
+    };
+    let mut held: Vec<(u64, u64)> = others.iter().filter_map(|other| minutes(other)).collect();
+    held.sort_unstable();
+    held.push((end, end));
+    let (mut reached, mut missing) = (start, 0);
+    for (from, to) in held {
+        missing += from.min(end).saturating_sub(reached);
+        reached = reached.max(to);
+    }
+    missing <= OVERLAP_MS && missing < end.saturating_sub(start)
+}
+
 /// How much of a document a piece holds, beside others of the same document: the length of a
 /// recording's part, and one for a page or a passage.
 pub(crate) fn extent(piece: &PieceRef) -> u64 {
@@ -168,6 +191,33 @@ mod tests {
         assert!(share(&half(PageHalf::Left), &PieceRef::page(4)));
         assert!(!share(&half(PageHalf::Left), &half(PageHalf::Right)));
         assert!(!share(&PieceRef::page(4), &PieceRef::page(5)));
+    }
+
+    #[test]
+    fn a_part_is_held_by_others_when_none_of_its_minutes_is_missing() {
+        let held = |piece: &PieceRef, others: &[PieceRef]| {
+            held_by(piece, &others.iter().collect::<Vec<_>>())
+        };
+        let all = minutes(0, 0, 36);
+        assert!(held(&minutes(0, 0, 12), std::slice::from_ref(&all)));
+        assert!(held(&all, &[minutes(2, 24, 36), minutes(0, 0, 24)]));
+        assert!(!held(&all, &[minutes(0, 0, 12), minutes(2, 24, 36)]));
+        assert!(!held(&minutes(1, 12, 36), &[minutes(0, 0, 24)]));
+        assert!(!held(&minutes(1, 12, 24), &[minutes(0, 0, 12)]));
+        assert!(!held(&all, &[]));
+        // The seconds that a cut repeats are said in the part before it too.
+        let seconds = |start_ms, end_ms| PieceRef::Segment {
+            index: 0,
+            start_ms,
+            end_ms,
+        };
+        let after = seconds(18 * MINUTE - OVERLAP_MS, 36 * MINUTE);
+        assert!(held(&after, &[minutes(1, 18, 36)]));
+        // A part as short as that is still one.
+        let last = seconds(36 * MINUTE, 36 * MINUTE + OVERLAP_MS);
+        assert!(!held(&last, std::slice::from_ref(&all)));
+        assert!(held(&PieceRef::page(1), &[PieceRef::page(1)]));
+        assert!(!held(&PieceRef::page(1), &[PieceRef::page(2)]));
     }
 
     #[test]

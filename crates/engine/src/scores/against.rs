@@ -9,7 +9,7 @@ use kalamu_core::{PieceRef, SetupId};
 
 use super::Scored;
 use crate::compare::Tally;
-use crate::cuts::{joined, part_of, same_recording, share};
+use crate::cuts::{held_by, joined, part_of, same_recording, share};
 use crate::reference::Frozen;
 
 /// Each part of a document the researcher reviewed, in reading order: the piece whose text is
@@ -120,15 +120,23 @@ impl<'a> Against<'a> {
             tally.whole_documents += 1;
             return tally;
         }
+        let (mut scored, mut left) = (Vec::new(), Vec::new());
         for (part, reference) in &self.parts {
             match read.get(part).map(|p| &p.ai_text) {
-                Some(Some(text)) => tally.add(text, reference.text),
+                Some(Some(text)) => {
+                    tally.add(text, reference.text);
+                    scored.push(reference.piece);
+                }
                 // The job's own page, failed or not read yet: its row on the job's page says so.
                 Some(None) if !reference.frozen => {}
                 None if !reference.frozen && own.is_empty() => {}
-                Some(None) | None => tally.unscored += 1,
+                Some(None) | None => left.push(reference.piece),
             }
         }
+        // A part reviewed in another cut too, all its minutes scored in this set-up's own, leaves
+        // nothing out.
+        left.retain(|piece| !held_by(piece, &scored));
+        tally.unscored += left.len() as u32;
         tally
     }
 
