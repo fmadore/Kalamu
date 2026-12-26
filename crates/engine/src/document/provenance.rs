@@ -227,6 +227,8 @@ impl Engine {
             refused: self.refused(job, setup_id, source_id)?,
             workflow: self.workflow_provenance(job.id)?,
             reference: self.reference_provenance(job.id, source_id)?,
+            // Listed as they are written.
+            files: Vec::new(),
         };
         Ok(provenance)
     }

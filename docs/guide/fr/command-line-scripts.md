@@ -87,8 +87,8 @@ traitement n’a aucun de ces formats. `status` donne la même chose dans sa pro
 ```
 
 Une fois un traitement terminé, une ligne `warning` nomme chaque page à vérifier. Ce qui a été remarqué
-est son `warning` : `no_speakers`, `empty_transcript`, `bad_timestamps`, ou `other_letters` avec les mots
-sous `letters`, par alphabet. `status` donne la même liste sous `warnings` :
+est son `warning` : `no_speakers`, `empty_transcript`, `bad_timestamps`, `untranslated` pour une traduction
+qui rend son texte mot pour mot, ou `other_letters` avec les mots sous `letters`, par alphabet. `status` donne la même liste sous `warnings` :
 
 ```json
 {"event":"warning","file":"dictionnaire.pdf","piece":"7","setup":"Soma-1X Lite","warning":"other_letters","letters":[{"alphabet":"cyrillic","words":["dáлары"],"more":0}],"message":"letters from another alphabet, to check against the source: Cyrillic in “dáлары”"}
@@ -143,7 +143,8 @@ commande qui échoue.
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |
 | `text` | `text` |
-| `export`, `qda` | `written`, `not_written` |
+| `export` | `written`, `not_written` |
+| `qda` | `left_out`, `written` |
 | `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `compare reviewed`, `scores`, `agreement`, `diff`, `diff-files` | `reviewed`, `scores`, `comparison`, `agreement`, `diff` |
 | `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished`, `not_written` |
@@ -157,7 +158,7 @@ commande qui échoue.
 | `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
 | `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
-| `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `written` |
+| `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
 | `projects meaning` | `meaning_status`, `meaning_model_chosen`, `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`, `answer`, `neighbour`, `meaning_space_removed` |
 | `projects themes` | `theme`, `absent_guide_theme`, `theme_matrix`, `estimate`, `theme_synthesis`, `next_interview_brief`, `written` |

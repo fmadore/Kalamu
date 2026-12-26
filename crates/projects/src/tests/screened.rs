@@ -198,6 +198,17 @@ fn each_document_is_read_in_its_one_text_never_one_chosen_for_the_researcher() {
     assert_eq!(texts[3].text, TextOf::Nothing);
     assert_eq!(texts[3].title, "unread");
 
+    // The project's REFI-QDA export is given every one of them, analysed or not, with the same
+    // choice.
+    let exchanged = f.projects.qda_input(p.id, Default::default()).unwrap();
+    let given: Vec<_> = exchanged
+        .documents
+        .iter()
+        .map(|d| (&d.text, d.analysis))
+        .collect();
+    let chosen: Vec<_> = texts.iter().map(|t| (&t.text, None)).collect();
+    assert_eq!(given, chosen);
+
     // Once the researcher prefers one reading, it is the one read.
     f.projects
         .set_preferred(

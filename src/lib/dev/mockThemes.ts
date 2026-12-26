@@ -7,6 +7,7 @@ import type { CrossPassage } from '../bindings/CrossPassage.js';
 import type { Memo } from '../bindings/Memo.js';
 import type { MemoTarget } from '../bindings/MemoTarget.js';
 import type { NextInterviewBrief } from '../bindings/NextInterviewBrief.js';
+import type { QdaExported } from '../bindings/QdaExported.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import type { ThemeMatrix } from '../bindings/ThemeMatrix.js';
 import type { ThemeSynthesisResult } from '../bindings/ThemeSynthesisResult.js';
@@ -200,8 +201,17 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 				String(a.path ?? 'quotations.xlsx'),
 				String(a.path ?? 'quotations.csv').replace(/\.xlsx$/i, '.csv')
 			];
-		case 'export_project_qda':
-			return null;
+		// Two of the project's other documents that such a file cannot hold.
+		case 'export_project_qda': {
+			const exported: QdaExported = {
+				written: true,
+				left_out: [
+					{ name: 'Carnet de terrain, 1998', why: 'undecided' },
+					{ name: 'Registre du marché', why: 'no_text' }
+				]
+			};
+			return exported;
+		}
 		case 'estimate_theme_synthesis': {
 			const passages = samplePassages(String(a.project ?? ''), String(a.theme ?? ''));
 			const provider = String(a.provider ?? '');

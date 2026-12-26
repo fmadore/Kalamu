@@ -13,9 +13,11 @@
 		type Grouping,
 		clearedLabels,
 		countedLabels,
+		labelsOf,
 		libraryLabels,
 		movePage,
-		noteTexts
+		noteTexts,
+		relabelled
 	} from '#lib/pageOrder.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
@@ -53,20 +55,19 @@
 	const labelled = $derived(pages.some((p) => p.label?.trim()));
 
 	/** Puts labels on the pages, in their order now, and offers to put back those they had,
-	 * each to its own page wherever it has moved since. */
+	 * each to its own page wherever it has moved since; a label typed since stays. */
 	function relabel(next: (string | null)[], said: string) {
 		if (!doc) return;
-		const byPage = (labels: (string | null)[]) => new Map(pages.map((p, i) => [p.id, labels[i]]));
-		const before = byPage(pages.map((p) => p.label ?? null));
-		const apply = (labels: Map<string, string | null | undefined>) => {
-			if (!doc) return;
-			doc.source.pages = (doc.source.pages ?? []).map((p) => ({
-				...p,
-				label: labels.get(p.id) ?? undefined
-			}));
+		const given = labelsOf(pages, next);
+		const before = labelsOf(
+			pages,
+			pages.map((p) => p.label ?? null)
+		);
+		doc.source.pages = relabelled(pages, given);
+		const undo = () => {
+			if (doc) doc.source.pages = relabelled(doc.source.pages ?? [], before, given);
 		};
-		apply(byPage(next));
-		toast(said, { action: { label: m.common.undo, run: () => apply(before) } });
+		toast(said, { action: { label: m.common.undo, run: undo } });
 	}
 
 	/** Labels the pages after page `at` by counting on from its label, as the engine counts. */

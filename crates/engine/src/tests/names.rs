@@ -216,6 +216,108 @@ fn output_names_are_fixed() {
     }
 }
 
+/// Two sources whose names differ, and one of whose files would be another's by its whole name:
+/// the later one is numbered, whichever that is, and only when the job writes such files.
+#[test]
+fn a_source_is_numbered_when_one_of_its_files_would_be_another_s() {
+    use ExportFormat::{Csv, Docx, Json, Txt};
+    let f = fixture();
+    let template = f.pdf("template.pdf", 1);
+    let named = |sources: [&str; 2], formats: &[ExportFormat], page_before: bool| {
+        let sources = sources.map(|name| at(&f, &template, "in", name)).to_vec();
+        let mut job = job_of(
+            &f,
+            Task::TextExtraction,
+            &["fake-model"],
+            sources,
+            Some("out"),
+        );
+        job.output.formats = formats.to_vec();
+        job.setups[0].options.page_before = page_before;
+        names(&f, &job)
+    };
+    // The record of `scan` and the `.json` of `scan.provenance`.
+    let (scan, other) = ("scan.pdf", "Scan.Provenance.pdf");
+    assert_eq!(
+        named([scan, other], &[Txt, Json], false),
+        ["out/scan", "out/Scan.Provenance (2)"]
+    );
+    assert_eq!(
+        named([other, scan], &[Txt, Json], false),
+        ["out/Scan.Provenance", "out/scan (2)"]
+    );
+    assert_eq!(
+        named([scan, other], &[Txt, Docx], false),
+        ["out/scan", "out/Scan.Provenance"],
+        "no file of one is the other's"
+    );
+    // A register's entries joined over its pages, beside its table.
+    let joined = "scan.joined.pdf";
+    assert_eq!(
+        named([joined, scan], &[Csv], true),
+        ["out/scan.joined", "out/scan (2)"]
+    );
+    assert_eq!(
+        named([joined, scan], &[Csv], false),
+        ["out/scan.joined", "out/scan"]
+    );
+}
+
+/// Every file of a job is its own source's, whatever the sources are called: the records and the
+/// `.json` results of `scan.pdf` and `scan.provenance.pdf` say which they are of, and each record
+/// lists the files written with it as they are on the disk.
+#[tokio::test]
+async fn each_file_of_a_job_is_its_own_source_s() {
+    for order in [
+        ["scan.pdf", "scan.provenance.pdf"],
+        ["scan.provenance.pdf", "scan.pdf"],
+    ] {
+        let f = fixture();
+        let out = f.dir.path().join("out");
+        let sources = [f.pdf(order[0], 1), f.pdf(order[1], 2)];
+        let job = job_into(&f, &sources, &out);
+        assert_eq!(f.run(job.id).await, JobStatus::Completed);
+        let mut written = f.engine.outputs(job.id).unwrap_or_default();
+        assert_eq!(written.len(), 6, "{order:?}: {written:?}");
+        written.sort();
+        written.dedup();
+        assert_eq!(written.len(), 6, "{order:?}: {written:?}");
+        assert_eq!(listed(&out).len(), 6, "{order:?}");
+        let read = |path: &Path| -> serde_json::Value {
+            serde_json::from_slice(&std::fs::read(path).unwrap_or_default()).unwrap_or_default()
+        };
+        let names = crate::output::OutputNames::of(&job);
+        for source in &job.sources {
+            let (dir, base) = names.base(&job, source, "");
+            let result = read(&dir.join(format!("{base}.json")));
+            assert_eq!(result["schema"], "kalamu-result", "{order:?} {base}");
+            assert_eq!(result["source"]["sha256"], source.sha256.as_str());
+            assert!(result["provenance"].get("files").is_none());
+            let record = read(&dir.join(format!("{base}.provenance.json")));
+            assert_eq!(record["source"]["sha256"], source.sha256.as_str());
+            for (file, name) in [(0, "txt"), (1, "json")] {
+                let file = &record["files"][file];
+                let name = format!("{base}.{name}");
+                let bytes = std::fs::read(dir.join(&name)).unwrap_or_default();
+                assert_eq!(file["file_name"], name.as_str());
+                assert_eq!(file["size_bytes"], bytes.len());
+                assert_eq!(
+                    file["sha256"],
+                    kalamu_core::fingerprint::sha256_hex(&bytes).as_str()
+                );
+            }
+        }
+        // A copy in one format takes the names the job's own files have.
+        let copies = f.dir.path().join("copies");
+        let exported = f
+            .engine
+            .export_to(job.id, ExportFormat::Txt, &copies, None, false)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(exported.files.len(), 2);
+        assert!(listed(&copies).iter().all(|name| out.join(name).is_file()));
+    }
+}
+
 /// The files in a folder, by name.
 fn listed(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(folder)
@@ -630,6 +732,7 @@ async fn a_job_exported_into_a_chosen_folder_is_named_there_as_its_own_files_are
     )
     .unwrap_or_else(|e| panic!("{e}"))
     .unwrap_or_else(|e| panic!("{e}"));
+    let written: Vec<PathBuf> = written.into_iter().map(|w| w.path).collect();
     assert_eq!(written, [chosen.join("letter.kalamu.txt")]);
     assert_eq!(
         std::fs::read_to_string(&source).unwrap_or_default(),

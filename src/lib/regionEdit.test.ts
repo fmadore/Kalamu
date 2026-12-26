@@ -24,7 +24,8 @@ vi.mock('./tauri.js', async () => {
 });
 vi.mock('./toast.svelte.js', () => ({
 	toast: (text: string, o: { action?: { run: () => void } } = {}) =>
-		shown.toasts.push({ text, undo: o.action?.run })
+		shown.toasts.push({ text, undo: o.action?.run }),
+	withdrawUndo: () => undefined
 }));
 
 const { Regions, placeOf } = await import('./regions.svelte.js');

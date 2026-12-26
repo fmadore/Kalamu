@@ -86,8 +86,8 @@ text came without its place under `files`; with neither, the job has none of the
 ```
 
 Once a job has ended, a `warning` line names each page to check. What was noticed is its `warning`:
-`no_speakers`, `empty_transcript`, `bad_timestamps`, or `other_letters` with the words under `letters`, by
-alphabet. `status` lists the same under `warnings`:
+`no_speakers`, `empty_transcript`, `bad_timestamps`, `untranslated` for a translation that gives its text
+back word for word, or `other_letters` with the words under `letters`, by alphabet. `status` lists the same under `warnings`:
 
 ```json
 {"event":"warning","file":"dictionary.pdf","piece":"7","setup":"Soma-1X Lite","warning":"other_letters","letters":[{"alphabet":"cyrillic","words":["dáлары"],"more":0}],"message":"letters from another alphabet, to check against the source: Cyrillic in “dáлары”"}
@@ -141,7 +141,8 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |
 | `text` | `text` |
-| `export`, `qda` | `written`, `not_written` |
+| `export` | `written`, `not_written` |
+| `qda` | `left_out`, `written` |
 | `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `compare reviewed`, `scores`, `agreement`, `diff`, `diff-files` | `reviewed`, `scores`, `comparison`, `agreement`, `diff` |
 | `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished`, `not_written` |
@@ -155,7 +156,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
 | `projects` (organising) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
-| `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `written` |
+| `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
 | `projects meaning` | `meaning_status`, `meaning_model_chosen`, `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`, `answer`, `neighbour`, `meaning_space_removed` |
 | `projects themes` | `theme`, `absent_guide_theme`, `theme_matrix`, `estimate`, `theme_synthesis`, `next_interview_brief`, `written` |

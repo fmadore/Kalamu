@@ -35,6 +35,8 @@ struct Batchy {
     blocked: std::sync::atomic::AtomicU32,
     /// Every page is refused as blocked, likewise.
     blocks_all: AtomicBool,
+    /// Corrections and translations come back with nothing in their one field.
+    says_nothing: AtomicBool,
     /// What every poll fails with, if anything.
     poll_error: Mutex<Option<ProviderError>>,
     polls: AtomicUsize,
@@ -116,6 +118,27 @@ fn next_failure(which: &Mutex<Vec<ProviderError>>) -> Option<ProviderError> {
 }
 
 impl Batchy {
+    /// An answer to `task` saying `text`: a correction's or a translation's in its one field, as
+    /// a provider's is.
+    fn saying(&self, task: Task, text: String) -> ProcessOutput {
+        let mut fields = Vec::new();
+        if task.rewrites_text() {
+            let nothing = self.says_nothing.load(Ordering::SeqCst);
+            fields.push(FieldAnswer {
+                key: kalamu_core::correction::TEXT.into(),
+                value: FieldValue::Text(if nothing { String::new() } else { text.clone() }),
+                reason: None,
+                inferred: None,
+                context: None,
+            });
+        }
+        ProcessOutput {
+            text,
+            fields,
+            ..ProcessOutput::default()
+        }
+    }
+
     /// What a request fails with while the network is down.
     fn connected(&self) -> Result<(), ProviderError> {
         if self.offline.load(Ordering::SeqCst) {
@@ -184,10 +207,7 @@ impl Provider for Batchy {
         if let Some(act) = first {
             act();
         }
-        Ok(ProcessOutput {
-            text: "one by one".into(),
-            ..ProcessOutput::default()
-        })
+        Ok(self.saying(request.task, "one by one".into()))
     }
 
     async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
@@ -314,7 +334,7 @@ impl kalamu_core::Batching for Batchy {
         &self,
         _key: &ApiKey,
         batch_id: &str,
-        _context: BatchContext<'_>,
+        context: BatchContext<'_>,
         ids: &[String],
     ) -> Result<BatchProgress, ProviderError> {
         self.polls.fetch_add(1, Ordering::SeqCst);
@@ -366,9 +386,8 @@ impl kalamu_core::Batching for Batchy {
                     (
                         id,
                         Ok(ProcessOutput {
-                            text: format!("batched page {number}"),
                             usage,
-                            ..ProcessOutput::default()
+                            ..self.saying(context.task, format!("batched page {number}"))
                         }),
                     )
                 })

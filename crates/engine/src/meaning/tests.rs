@@ -581,28 +581,15 @@ async fn consent_for_now_lets_one_run_send_and_is_never_recorded() {
         Err(MeaningError::NoModel)
     ));
 
-    f.meaning.consent_for_now(f.project).unwrap();
+    let agreed = f.meaning.consent_for_now(f.project).unwrap();
     let run = f.prepare().await.unwrap();
     assert_eq!(run.state, EmbeddingRunState::Done);
     assert!(f.meaning.search(f.project, ask("mosque")).await.is_ok());
-    assert!(!f.cloud.calls().is_empty());
+    let sent = f.cloud.calls().len();
+    assert!(sent > 0);
     // Recorded nowhere: the project's choice still says no consent was given.
     let choice = f.meaning.status(f.project).unwrap().choice.unwrap();
     assert!(choice.consented_at.is_none());
-
-    // The next run (another `Meaning` over the same database) is asked again.
-    let next = Meaning::new(
-        f.meaning.engine.clone(),
-        f.meaning.search.clone(),
-        f.meaning.vectors.clone(),
-        f.store.clone(),
-        vec![f.cloud.clone()],
-        vec![model("cloud", false)],
-    );
-    assert!(matches!(
-        next.check(f.project),
-        Err(MeaningError::NoConsent(_))
-    ));
 
     let projects = kalamu_projects::Projects::new(f.store.clone(), f.store.clone());
     f.meaning
@@ -614,6 +601,57 @@ async fn consent_for_now_lets_one_run_send_and_is_never_recorded() {
         f.meaning.check(f.project).err().unwrap().code(),
         "project.kept_here"
     );
+    projects.set_kept_here(f.project, false).unwrap();
+
+    // The next run, over the same search by meaning (the open app's outlives the command that
+    // was given it), is asked again: for its text, and for a question.
+    drop(agreed);
+    assert!(matches!(
+        f.meaning.check(f.project),
+        Err(MeaningError::NoConsent(_))
+    ));
+    assert!(matches!(
+        f.meaning.search(f.project, ask("mosque")).await,
+        Err(MeaningError::NoConsent(_))
+    ));
+    assert_eq!(f.cloud.calls().len(), sent, "nothing more was sent");
+}
+
+/// Two commands at once in the open app: the one that ends first takes only its own consent.
+#[tokio::test]
+async fn consent_for_now_given_twice_lasts_until_neither_is_held() {
+    let f = fixture(1);
+    f.choose("cloud");
+    let first = f.meaning.consent_for_now(f.project).unwrap();
+    let second = f.meaning.consent_for_now(f.project).unwrap();
+    f.prepare().await.unwrap();
+    drop(first);
+    assert!(f.meaning.search(f.project, ask("mosque")).await.is_ok());
+    drop(second);
+    assert!(matches!(
+        f.meaning.search(f.project, ask("mosque")).await,
+        Err(MeaningError::NoConsent(_))
+    ));
+}
+
+/// Agreed to for the model the project had: another chosen meanwhile is asked about.
+#[tokio::test]
+async fn consent_for_now_is_to_the_model_it_was_given_for() {
+    let f = fixture(1);
+    f.choose("cloud");
+    let _agreed = f.meaning.consent_for_now(f.project).unwrap();
+    let other = EmbeddingModel {
+        id: "other".into(),
+        ..model("cloud", false)
+    };
+    f.meaning.set_models(vec![model("cloud", false), other]);
+    f.meaning
+        .choose(f.project, &ProviderId::new("cloud"), "other")
+        .unwrap();
+    assert!(matches!(
+        f.meaning.check(f.project),
+        Err(MeaningError::NoConsent(_))
+    ));
 }
 
 /// A vector index whose disk gives out: it writes `left` batches of chunks, then no more.

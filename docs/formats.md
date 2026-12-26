@@ -9,10 +9,12 @@ formats chosen for the job. Each source also gets a `provenance.json`. In compar
 names carry the set-up's label: `letter.gemini-4-hydrogen.txt`. Two sources that would share a
 name in one folder (`scan.pdf` and `scan.tif`, or two `scan.pdf` sent to one folder) keep apart:
 the later ones in the job are numbered, `scan (2).txt`, regardless of case. A numbered name is
-kept too: a later `scan (2).pdf` in the same folder becomes `scan (2) (2).txt`. A name another job
-still kept writes, or that a file of the researcher's own has, is left to it: the job's files take
-the set-up's label, then a number (`letter.gemini-4-hydrogen (2).txt`). A file with a job's
-`provenance.json` beside it, and not changed since, is the job's; any other is the researcher's.
+kept too: a later `scan (2).pdf` in the same folder becomes `scan (2) (2).txt`. So is the name of
+every file beside a result: `scan.provenance.pdf` after `scan.pdf` is numbered, as its `.json` would
+take the place of the first's record. A name another job still kept writes, or that a file of the
+researcher's own has, is left to it: the job's files take the set-up's label, then a number
+(`letter.gemini-4-hydrogen (2).txt`). A file that the `provenance.json` beside it lists (`files`),
+and that has not changed since, is the job's; any other is the researcher's.
 
 Images read as the pages of one document ([#52](https://github.com/fmadore/Kalamu/issues/52))
 give one result, as a PDF does: one `.txt`, `.md`, `.docx`, `.json`, `.xlsx` and `.csv`, its pages
@@ -280,7 +282,11 @@ quotations found word for word are written; the researcher's removals are applie
 From the job page of an analysis that quotes its text, *Export as a REFI-QDA project…* writes
 one file for qualitative analysis software, as the REFI-QDA standard defines it (project schema
 1.0, `urn:QDA-XML:project:1.0`): a zip holding `project.qde` and `sources/<GUID>.txt`, each
-document's text as the analysis read it, in UTF-8 with `\n` line breaks.
+document's text as the analysis read it, in UTF-8 with `\n` line breaks. A document with no answer,
+or whose file has changed since or can no longer be read, is not in it: Kalamu names it. **Export
+project (.qdpx)…**, in a project's **Themes**, adds what is said of the documents (`Variables`,
+`Cases`), the memos (`Notes`) and the collections and tags (`Sets`); a document that no analysis
+answered is there with its text alone.
 
 - `Project`: `name` (the job's), `origin` (`Kalamu <version>`), `creationDateTime`.
 - `CodeBook`: one code named `Kalamu: <prompt's name>`, holding a code per field that quotes
@@ -291,7 +297,7 @@ document's text as the analysis read it, in UTF-8 with `\n` line breaks.
   file's name without the extension; `plainTextPath="internal://<GUID>.txt"`; a `Description`
   naming the file, the model and the prompt, and whether the researcher checked it), holding a
   `PlainTextSelection` per quotation of the corrected answers: `startPosition` and
-  `endPosition` in Unicode code points from 0, the end not counted; `name`, the quotation's
+  `endPosition` in Unicode code points of that file from 0, the end not counted; `name`, the quotation's
   first sixty characters or so; a `Description`, *Proposed by <model> in Kalamu; checked by the
   researcher* (or *not checked*) or *Added by the researcher in Kalamu*; one `Coding` naming
   its code.
@@ -517,6 +523,12 @@ and `source_id` it was taken from (the job may have been deleted since), when it
 (`frozen_at`), the `sha256` of its text, how many `pieces` it holds and how many of them were
 `corrected` (the others were marked reviewed as they stood), and the pieces `missing` from it,
 numbered from 1. The text itself is not recorded.
+
+Added on 26 December 2026: `files`, the files written with this record, each with its
+`file_name`, the `sha256` of what it holds and its `size_bytes`, as they were written. It is how
+Kalamu tells its own file from one of the researcher's under the same name
+([decision](decisions/2026-12-26-eight-faults-a-second-audit-found.md)). The record that a `.json`
+result holds has none, being in one of those files.
 
 ## The search index (`search.sqlite`)
 

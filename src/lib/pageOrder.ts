@@ -116,3 +116,20 @@ export function libraryLabels(pages: PageFile[]): (string | null)[] {
 export function clearedLabels(pages: PageFile[]): (string | null)[] {
 	return pages.map(() => null);
 }
+
+/** Labels, by the id of the page each is for. */
+export type Labels = Map<string, string | null>;
+
+/** `labels`, one for each of the pages in their order, by the pages' ids. */
+export function labelsOf(pages: PageFile[], labels: (string | null)[]): Labels {
+	return new Map(pages.map((p, i) => [p.id, labels[i] ?? null]));
+}
+
+/** The pages with `labels` put on them, wherever each page now stands: a label that is no longer
+ * the one `given` was typed since, and is kept. */
+export function relabelled(pages: PageFile[], labels: Labels, given?: Labels): PageFile[] {
+	return pages.map((p) => {
+		const typed = given && (p.label ?? null) !== (given.get(p.id) ?? null);
+		return typed || !labels.has(p.id) ? p : { ...p, label: labels.get(p.id) ?? undefined };
+	});
+}

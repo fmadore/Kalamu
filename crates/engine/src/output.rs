@@ -5,9 +5,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use kalamu_core::file_names::folded;
+use kalamu_core::provenance::ProvenanceFile;
 use kalamu_core::{
-    ExportError, ExportFormat, Job, JobId, PieceRef, PieceState, PieceStatus, ProgressEvent, Setup,
-    SetupId, SourceFile, SourceId, Task,
+    ExportError, ExportFormat, Job, JobId, PieceRef, PieceState, PieceStatus, ProgressEvent,
+    Provenance, Setup, SetupId, SourceFile, SourceId, Task,
 };
 
 use crate::control::lock;
@@ -21,6 +23,7 @@ mod written;
 
 pub use again::Exported;
 pub(crate) use names::OutputNames;
+use there::PROVENANCE;
 pub use unplaced::Unplaced;
 pub use written::{WrittenFrom, written_from};
 
@@ -171,12 +174,18 @@ impl Engine {
         let mut problems = Vec::new();
         for format in &job.output.formats {
             match write_format(*format, job.task, layout, &document, &dir, &base)? {
-                Ok(files) => written.extend(files.iter().map(|p| p.display().to_string())),
+                Ok(files) => written.extend(files),
                 Err(problem) => problems.push(problem),
             }
         }
-        written.push(write_provenance(&dir, &base, &document)?);
-        Ok((written, problems))
+        // Last, once every file it lists is on the disk.
+        let mut paths: Vec<String> = written
+            .iter()
+            .map(|w| w.path.display().to_string())
+            .collect();
+        let listed = written.into_iter().map(|w| w.listed).collect();
+        paths.push(write_provenance(&dir, &base, &document, listed)?);
+        Ok((paths, problems))
     }
 
     /// Whether a set-up's results say where their text sits, as a searchable PDF, ALTO and PAGE
@@ -227,13 +236,7 @@ impl Engine {
     pub fn outputs(&self, job_id: JobId) -> Result<Vec<String>, EngineError> {
         self.write_outdated_before_reading(job_id);
         let job = self.store.job(job_id)?;
-        let formats: Vec<ExportFormat> = job
-            .output
-            .formats
-            .iter()
-            .copied()
-            .filter(|f| kalamu_export::exporter(*f).is_some_and(|e| e.supports(job.task)))
-            .collect();
+        let formats: Vec<ExportFormat> = there::formats(&job).collect();
         let names = OutputNames::of(&job);
         let mut out = Vec::new();
         for source in &job.sources {
@@ -250,7 +253,7 @@ impl Engine {
                     };
                     out.extend(there.iter().map(|p| p.display().to_string()));
                 }
-                if let Some(path) = existing_output(&dir, &base, "provenance.json", &source.path) {
+                if let Some(path) = existing_output(&dir, &base, PROVENANCE, &source.path) {
                     out.push(path.display().to_string());
                 }
             }
@@ -269,6 +272,23 @@ impl Engine {
     }
 }
 
+/// A file written: where, and as the record beside it lists it.
+#[derive(Debug)]
+pub(crate) struct Written {
+    pub path: PathBuf,
+    pub listed: ProvenanceFile,
+}
+
+/// Where a result whose name ends so goes: `{base}.{end}`, or `{base}.kalamu.{end}` when that is
+/// the source itself, never written over (a .txt or .csv input exported to the same name).
+fn result_path(dir: &Path, base: &str, end: &str, source: &str) -> PathBuf {
+    let path = dir.join(format!("{base}.{end}"));
+    if there::key(&path) == folded(source) {
+        return dir.join(format!("{base}.kalamu.{end}"));
+    }
+    path
+}
+
 /// Writes one format of one source's results under one set-up into `dir`, each file named
 /// `{base}.{suffix}` (one for most formats, one per page for PAGE XML), and returns the files
 /// written. A format the task does not have, or that needs positions the results lack
@@ -282,7 +302,7 @@ pub(crate) fn write_format(
     document: &kalamu_core::ExportDocument,
     dir: &Path,
     base: &str,
-) -> Result<Result<Vec<PathBuf>, String>, EngineError> {
+) -> Result<Result<Vec<Written>, String>, EngineError> {
     if format.needs_layout() && !layout {
         return Ok(Ok(Vec::new()));
     }
@@ -302,26 +322,34 @@ pub(crate) fn write_format(
     };
     let mut written = Vec::with_capacity(files.len());
     for file in files {
-        let mut path = dir.join(format!("{base}.{}", file.suffix));
-        // Never overwrite the source itself (a .txt or .csv input exported to the same name).
-        if path == Path::new(&document.source.path) {
-            path = dir.join(format!("{base}.kalamu.{}", file.suffix));
-        }
+        let path = result_path(dir, base, &file.suffix, &document.source.path);
         write_atomic(&path, &file.bytes)?;
-        written.push(path);
+        let listed = listed(&path, &file.bytes);
+        written.push(Written { path, listed });
     }
     Ok(Ok(written))
 }
 
-/// Writes `{base}.provenance.json`; returns its path.
+/// A file as the record beside it lists it.
+pub(super) fn listed(path: &Path, bytes: &[u8]) -> ProvenanceFile {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    ProvenanceFile::of(&name, bytes)
+}
+
+/// Writes `{base}.provenance.json`, the record of these files; returns its path.
 pub(super) fn write_provenance(
     dir: &Path,
     base: &str,
     document: &kalamu_core::ExportDocument,
+    files: Vec<ProvenanceFile>,
 ) -> Result<String, EngineError> {
-    let provenance = serde_json::to_vec_pretty(&document.provenance)
-        .map_err(|e| EngineError::Output(e.to_string()))?;
-    let path = dir.join(format!("{base}.provenance.json"));
+    let record = Provenance {
+        files,
+        ..document.provenance.clone()
+    };
+    let provenance =
+        serde_json::to_vec_pretty(&record).map_err(|e| EngineError::Output(e.to_string()))?;
+    let path = dir.join(format!("{base}.{PROVENANCE}"));
     write_atomic(&path, &provenance)?;
     Ok(path.display().to_string())
 }
@@ -337,7 +365,7 @@ pub(super) fn existing_output(dir: &Path, base: &str, ext: &str, source: &str) -
     ]
     .into_iter()
     .map(|name| dir.join(name))
-    .find(|p| p.is_file() && p != Path::new(source))
+    .find(|p| p.is_file() && there::key(p) != folded(source))
 }
 
 /// The files a per-page format wrote for one source under one set-up, in the order of their

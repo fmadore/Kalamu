@@ -18,7 +18,9 @@ process, or consent the app records, which the command line by
   holds beside it the projects agreed to for as long as it lives (`consent_for_now`), which the
   command line calls only after the engine refused and `--allow-send` was given. Nothing is
   written; the next command is refused again; the kept-on-this-computer refusal comes first and
-  ignores it. The app never calls it.
+  ignores it. The app never calls it. (Amended on
+  [26 December](2026-12-26-eight-faults-a-second-audit-found.md): held by the command it was given to,
+  and let go when that ends.)
 - **A run is followed until it settles.** A step's job runs only while a `kalamu-cli` holds the
   data folder, so `runs start`, `approve` and `resume` stay until the run finishes or waits.
   A run that waits for a step to be approved ends with a new exit code, **9**: 0 would say it

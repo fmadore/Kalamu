@@ -92,13 +92,19 @@ qualitative analysis software, as a REFI-QDA project (`.qdpx`), the open format 
 
 - **From one job**: on its page, under **For NVivo, MAXQDA or ATLAS.ti**, choose **Export as a REFI-QDA
   project…**. The file holds each document's text and its coded quotations.
-- **From a whole project**: under **Themes**, choose **Export project (.qdpx)…**. It adds the codes your
-  dictionary brought together, the descriptions of your sources as variables, one case for each document,
-  your memos as notes, and your collections and tags as sets.
+- **From a whole project**: under **Themes**, choose **Export project (.qdpx)…**. Every document is in the
+  file, one you have not analysed with its text alone. It adds the codes your dictionary brought together,
+  the descriptions of your sources as variables, one case for each document, your memos as notes, and your
+  collections and tags as sets.
 
 Your corrections count. A theme or a quotation you removed is not there, and one you added is marked as
 yours. Every other passage says that a model proposed it, and whether you checked that document's analysis,
 so nothing a model wrote passes for your own coding. Nothing is sent and nothing is paid.
+
+A document that cannot be in the file is named once it is saved, with the reason: this analysis gave it no
+answer, it is not read into text yet, it was read more than once and you have not chosen a reading, or its
+file has changed, moved or gone since it was read. In a text changed since, your quotations would fall on
+other words.
 
 Open the file with your program's REFI-QDA import, which makes a new project from it. This export is new and
 has not yet been tried in each program. If one shows a passage in the wrong place or refuses the file, please

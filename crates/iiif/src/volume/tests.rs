@@ -334,3 +334,108 @@ fn each_manifest_has_a_folder_of_its_own() {
     );
     assert_eq!(a.file_name().unwrap().len(), 16);
 }
+
+/// The library puts a cover before the pages already fetched, and a page there before is given
+/// another image under the same canvas: every page an earlier job reads keeps its file, those
+/// only moved are not asked again, and none is asked again the next time.
+#[tokio::test]
+async fn a_page_fetched_keeps_its_file_when_the_library_changes_the_volume() {
+    let server = MockServer::start().await;
+    let base = server.uri();
+    // Each image is asked once in all, whatever the manifest does with it.
+    for n in 1..=5u8 {
+        Mock::given(path(format!("/iiif/p{n}/full/3000,/0/default.jpg")))
+            .respond_with(ResponseTemplate::new(200).set_body_raw(jpeg(n), "image/jpeg"))
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+    let library = Library::for_tests();
+    let dir = tempfile::tempdir().unwrap();
+    let before = volume(&base, 3);
+    let folder = folder_for(dir.path(), &before.address);
+    let fetched = async |volume: &Volume| {
+        let plan = FetchPlan::of(volume, &[], None);
+        let report = fetch(&library, &plan, &folder, &StopSignal::default(), |_| {}).await;
+        let report = report.unwrap();
+        assert!(report.failed.is_empty());
+        report
+            .pages
+            .into_iter()
+            .map(|page| {
+                let bytes = std::fs::read(&page.path).unwrap();
+                let file = Path::new(&page.path).file_name().unwrap();
+                (page.canvas, file.to_string_lossy().into_owned(), bytes[4])
+            })
+            .collect::<Vec<_>>()
+    };
+    let canvas = |n: u32| format!("{base}/canvas/{n}");
+    let first = fetched(&before).await;
+    assert_eq!(first[0], (canvas(1), "p0001.jpg".into(), 1));
+
+    // Canvas 5 is the new cover; canvas 3 now has the image 4.
+    let mut after = volume(&base, 5);
+    after.pages.remove(3);
+    after.pages[2].image.as_mut().unwrap().service = Some(service(&base, 4));
+    after.pages.rotate_right(1);
+    for (page, index) in after.pages.iter_mut().zip(1..) {
+        page.index = index;
+    }
+    let second = fetched(&after).await;
+    let named = |n: u8, place: u32| {
+        let sha256 = sha256_of(&jpeg(n));
+        format!("p{place:04}-{}.jpg", &sha256[..12])
+    };
+    assert_eq!(
+        second,
+        [
+            (canvas(5), named(5, 1), 5),
+            (canvas(1), "p0001.jpg".into(), 1),
+            (canvas(2), "p0002.jpg".into(), 2),
+            (canvas(3), "p0004.jpg".into(), 4),
+        ]
+    );
+    assert_eq!(fetched(&after).await, second);
+    // What the first job was made on, still there as it was.
+    for (_, file, image) in &first {
+        assert_eq!(std::fs::read(folder.join(file)).unwrap(), jpeg(*image));
+    }
+}
+
+/// A canvas named twice by a manifest is two pages, each with its file, however often it is
+/// fetched.
+#[tokio::test]
+async fn a_canvas_named_twice_keeps_two_files() {
+    let server = MockServer::start().await;
+    let base = server.uri();
+    Mock::given(path("/iiif/p1/full/3000,/0/default.jpg"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(jpeg(1), "image/jpeg"))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let library = Library::for_tests();
+    let dir = tempfile::tempdir().unwrap();
+    let mut twice = volume(&base, 1);
+    let mut again = twice.pages[0].clone();
+    again.index = 2;
+    twice.pages.push(again);
+    let folder = folder_for(dir.path(), &twice.address);
+    let plan = FetchPlan::of(&twice, &[], None);
+    for _ in 0..2 {
+        let report = fetch(&library, &plan, &folder, &StopSignal::default(), |_| {}).await;
+        let pages = report.unwrap().pages;
+        assert_eq!(pages.len(), 2);
+        assert!(pages[0].path.ends_with("p0001.jpg"));
+        assert!(pages[1].path.ends_with("p0002.jpg"));
+    }
+}
+
+#[test]
+fn one_image_is_known_at_any_size() {
+    let of = |size: &str| format!("https://iiif.example.org/iiif/p1/full/{size}/0/default.jpg");
+    assert!(same_image(&of("3000,"), &of("max")));
+    assert!(!same_image(&of("max"), &of("max").replace("p1", "p2")));
+    // Files a manifest names, with no service: each address its own.
+    let (a, b) = ("https://example.org/a/1.jpg", "https://example.org/a/2.jpg");
+    assert!(!same_image(a, b));
+}

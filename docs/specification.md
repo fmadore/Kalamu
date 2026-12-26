@@ -95,10 +95,11 @@ researcher remains responsible for their use. All the pages or a range are fetch
 time, each at about 3,000 pixels on its long side within what the library's image service
 allows, waiting when the server asks and saying plainly when it refuses; more than 300 pages
 are fetched only once confirmed. The images are kept in the data folder (`libraries/`), each
-with its fingerprint, so a fetch stopped or cut by a restart goes on with the pages missing, and
-they make one document of pages in the manifest's order, each page's label as the library gives
-it kept with where it came from and offered in New job, the page named by it once the
-researcher takes it (a library often labels many pages alike, `NP`), read, cached and resumed
+with its fingerprint, so a fetch stopped or cut by a restart goes on with the pages missing. One
+fetched is never replaced, since jobs rest on it: when the library changes the volume, a page it
+moved keeps its file and a new one takes a name of its own. The images make one document of
+pages in the manifest's order, each page's label as the library gives it kept with where it came
+from and offered in New job, the page named by it once the researcher takes it (a library often labels many pages alike, `NP`), read, cached and resumed
 as photographs are. Its results go to a chosen folder.
 `provenance.json` records the manifest's address and, for each page, its canvas and the image
 address fetched. In a project, the manifest's description (repository, shelfmark, creator,
@@ -272,14 +273,20 @@ and one typed for a job replaces the prompt's
 *Export as a REFI-QDA project…*, under *For NVivo, MAXQDA or ATLAS.ti*: a `.qdpx` file, the
 open exchange those programs import, with each document's text as the analysis read it and
 each quotation of the corrected answers as a passage coded under one code named for the
-analysis, then the field, then the entry. Positions are the anchors', in code points. Each
-passage says whether the model proposed it and the researcher checked it, or the researcher
-added it; each document's description names the model and the prompt. Made from what is
-stored; nothing is sent ([decision](decisions/2026-12-01-refi-qda-export.md),
+analysis, then the field, then the entry. Positions are the anchors', in code points, moved
+with the line breaks where the file writes them otherwise, and a quotation is written only where
+the text holds its words. Each passage says whether the model proposed it and the researcher
+checked it, or the researcher added it; each document's description names the model and the
+prompt. Made from what is stored; nothing is sent
+([decision](decisions/2026-12-01-refi-qda-export.md),
 [#285](https://github.com/fmadore/Kalamu/issues/285)). Across an entire project, **Themes** builds
 a reconciled Case × Theme matrix using dictionary labels (keeping absent guide themes apart),
-exposes whole-project REFI-QDA export (`Variables`, `Cases`, `Notes` from analytic memos, and
-collection/tag `Sets`), supports five specialist interview presets alongside optional counter-reading
+exposes whole-project REFI-QDA export (every document, one that no analysis read with its text
+alone; `Variables`, `Cases`, `Notes` from analytic memos, and collection/tag `Sets`). Either
+export names the documents it leaves out, and why: no answer from the analysis, nothing read into
+text yet, read more than once with no reading preferred, or a file changed since or that can no
+longer be read ([decision](decisions/2026-12-26-eight-faults-a-second-audit-found.md)).
+Interviews also have five specialist presets alongside optional counter-reading
 passes, speaker roles, multi-turn quotations (`CitedEdit::AddEntry`), fieldwork metadata, pseudonymised
 copy analysis/indirect-identifier checks (respecting *Keep on this computer*), and verified
 cross-interview syntheses and next-interview briefs through `Engine`
@@ -340,7 +347,10 @@ the correction can still export ALTO XML, PAGE XML and a searchable PDF ([#262](
 layout** preset sends numbered lines and keeps every line in its place, and ticking **Send each
 page’s image alongside its text** (`with_page`) attaches each page's image so a vision model can
 check misread words against the scan. The review highlights every change against the original. A
-scan with no text layer needs *Extract text* instead.
+scan with no text layer needs *Extract text* instead. A page with a text that comes back with
+nothing, corrected or translated, fails and is not asked again at once; a translation that gives its
+text back word for word is kept and pointed out, as the page may be in that language already
+([decision](decisions/2026-12-26-a-translation-that-comes-back-empty.md)).
 
 **A text is translated as a task of its own** ([#167](https://github.com/fmadore/Kalamu/issues/167),
 [decision](decisions/2026-11-11-translation.md)). *Translate a text* reads what a correction reads
@@ -1248,8 +1258,9 @@ results together.
   [#361](https://github.com/fmadore/Kalamu/issues/361)).
 - **Every version is kept**, with the set-up in the file name. So is a later job of one
   set-up whose plain names are taken for one of its sources, by another job still kept or by a
-  file of the researcher's: its files take its set-up's label, as a comparison's do, while the
-  first job, or the researcher's file, keeps its name. This is settled once, when the job is
+  file of the researcher's (one no job's record lists, or changed since it was written): its files
+  take its set-up's label, as a comparison's do, while the first job, or the researcher's file,
+  keeps its name. This is settled once, when the job is
   recorded or the project file that brings it is opened, and kept with it
   (`OutputSettings::labelled`), so a resume or a new export never renames. When the labelled
   names are taken too (a comparison of the same models as an earlier one, or a third job of one
@@ -2035,16 +2046,19 @@ workbook by default. The same table gives the same workbook, byte for byte
 
 - **Analyses, tables of contents, corrections and translations with curated offline language
   models** (Google's Gemma 4 E4B, E2B, 12B, 26B A4B and 31B and Alibaba's Qwen 4 35B A3B under
-  Apache 2.0, plus Mistral's Mistral 5 Nano 95B-A7B preview under the non-free Mistral 5 Ecosystem
-  Open-Weight License), for material that must not leave the computer. Gemma 4 E4B (about 6.1 GB) and
+  Apache 2.0, McGill NLP's AfriqueQwen 8B under CC BY 4.0, plus Mistral's Mistral 5 Nano 95B-A7B
+  preview under the non-free Mistral 5 Ecosystem Open-Weight License), for material that must not
+  leave the computer. Gemma 4 E4B (about 6.1 GB) and
   Gemma 4 E2B (about 4.3 GB) are the 8 GB laptop defaults shown directly in Settings; a RAM-tiered
-  *Choose a larger language model* picker offers the larger tiers — 16 GB+ (Gemma 4 12B, 7.2 GB),
+  *Choose a larger language model* picker offers the larger tiers — 16 GB+ (Gemma 4 12B, 7.2 GB, and
+  for texts in African languages AfriqueQwen 8B, 5.0 GB, which reads no page images:
+  [decision](decisions/2026-12-26-afriqueqwen-8b-offline.md)),
   32 GB+ (Gemma 4 26B A4B MoE, 15.6 GB; Gemma 4 31B dense, 18.9 GB), 64 GB+ (Qwen 4 35B A3B
   MoE, 38.2 GB), and 96 GB+ (Mistral 5 Nano 95B-A7B MoE, MXFP4 + `mmproj-Q8_0`, 55.2 GB, with its
   licence named and linked before download in Settings and `kalamu-cli offline`).
-  Each model and its vision projector are downloaded once from a pinned revision on Hugging Face
-  and verified by size and SHA-256 before use (hashed when installed, and again only when the
-  file's length or write time has changed since). Settings and `kalamu-cli offline` read this
+  Each model, with its vision projector when it reads page images, is downloaded once from a pinned
+  revision on Hugging Face and verified by size and SHA-256 before use (hashed when installed, and
+  again only when the file's length or write time has changed since). Settings and `kalamu-cli offline` read this
   computer's physical RAM and detected graphics-processor memory locally and label each offline
   model with a green (*Good fit*), yellow (*Slow or tight*), or red (*Likely too large*) usability
   indicator, asking confirmation before downloading a red-tier model. Every offline model opens on

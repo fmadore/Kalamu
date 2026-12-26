@@ -4,7 +4,8 @@ use crate::device::Backend;
 use crate::hardware::MemoryRequirement;
 use crate::models::{ModelFile, ModelSet};
 
-/// Pinned Hugging Face repositories (Apache 2.0, ungated).
+/// Pinned Hugging Face repositories, none of them gated (Apache 2.0, but for those that say
+/// otherwise).
 const E4B: &str = "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c";
 const E2B: &str = "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93";
 const G12B: &str = "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537";
@@ -17,6 +18,10 @@ const QWEN4_35B: &str = "https://huggingface.co/bartowski/Qwen4-35B-A3B-GGUF/res
 /// $1 billion annual revenue commercial clause). Requires llama.cpp with NemoChonk support
 /// (`ggml-org/llama.cpp#35028`, `#35052`, `#35206`; bundled from `b13598`).
 const MISTRAL_5_NANO: &str = "https://huggingface.co/ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF/resolve/f3fb9c7ea5b4f026692ac12c81666e7692a6ed2b";
+/// The GGUF conversion of McGill NLP's AfriqueQwen 8B (`McGill-NLP/AfriqueQwen-8B`, CC BY 4.0):
+/// Qwen 3 8B's base model trained further on twenty African languages. McGill NLP publishes no
+/// GGUF of its own.
+const AFRIQUE_QWEN_8B: &str = "https://huggingface.co/mradermacher/AfriqueQwen-8B-GGUF/resolve/3355a3d3572dcba20c18d1edba49f51e4042c7b9";
 
 /// The non-free licence carried by Mistral 5 Nano (`NemoChonk-Nano-95B-A7B-Preview`), as the
 /// download names it.
@@ -25,7 +30,8 @@ pub const LICENCE_NAME: &str = "Mistral 5 Ecosystem Open-Weight License";
 pub const LICENCE_URL: &str = "https://huggingface.co/ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF/blob/f3fb9c7ea5b4f026692ac12c81666e7692a6ed2b/LICENSE.md";
 
 /// Whether `id` is an offline language model published under the non-free Mistral 5 Ecosystem
-/// Open-Weight License (currently `mistral-5-nano`; Gemma 4 and Qwen 4 are under Apache 2.0).
+/// Open-Weight License (currently `mistral-5-nano`; Gemma 4 and Qwen 4 are under Apache 2.0,
+/// AfriqueQwen 8B under CC BY 4.0).
 pub fn has_non_free_licence(id: &str) -> bool {
     id == "mistral-5-nano"
 }
@@ -107,9 +113,9 @@ static MISTRAL_5_NANO_ENCODER: ModelFile = ModelFile {
     memory: None,
 };
 
-/// The curated offline language models, each paired with its multimodal projector.
-/// `id` matches the model id in `crates/catalog/catalog.json`.
-pub static LLM_MODELS: [ModelFile; 7] = [
+/// The curated offline language models, each paired with its multimodal projector but for one that
+/// reads texts only. `id` matches the model id in `crates/catalog/catalog.json`.
+pub static LLM_MODELS: [ModelFile; 8] = [
     ModelFile {
         id: "gemma-4-e4b",
         file: "gemma-4-E4B_q4_0-it.gguf",
@@ -139,6 +145,16 @@ pub static LLM_MODELS: [ModelFile; 7] = [
         languages: &[],
         pair: Some(&G12B_ENCODER),
         memory: Some(MemoryRequirement::new(9.5, 16, true)),
+    },
+    ModelFile {
+        id: "afrique-qwen-8b",
+        file: "AfriqueQwen-8B.Q4_K_M.gguf",
+        bytes: 5_027_784_608,
+        sha256: "cde2428c9a9b8167022597f0875df76e5a7501c1a406e2793ec0fe757d6b18fb",
+        source: AFRIQUE_QWEN_8B,
+        languages: &[],
+        pair: None,
+        memory: Some(MemoryRequirement::new(10.0, 16, true)),
     },
     ModelFile {
         id: "gemma-4-26b",
@@ -199,10 +215,18 @@ pub(super) struct Recipe {
     pub quantisation: &'static str,
     pub parameters: &'static str,
     pub context_tokens: u32,
-    pub image_max_tokens: u32,
-    pub image_max_side: u32,
+    /// How a page image is given to it; none for a model that reads texts only.
+    pub pages: Option<Pages>,
     /// Graphics backends this model may run on via `llama-server` (`--fit on`).
     pub graphics: &'static [Backend],
+}
+
+/// How a page image is given to a model with an image encoder.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Pages {
+    pub max_tokens: u32,
+    /// The page's longest side, in pixels.
+    pub max_side: u32,
 }
 
 /// The context window: 32K tokens holds ~20 pages of text plus instructions and JSON output
@@ -210,17 +234,18 @@ pub(super) struct Recipe {
 const CONTEXT: u32 = 32_768;
 /// Default page image budget and longest side (Gemma 4's highest text-reading budget; verified
 /// on Qwen 4 35B-A3B as well on `samples/bulletin-page.jpg`).
-const IMAGE_TOKENS: u32 = 1120;
-const IMAGE_MAX_SIDE: u32 = 1536;
+const PAGES: Option<Pages> = Some(Pages {
+    max_tokens: 1120,
+    max_side: 1536,
+});
 
-pub(super) const RECIPES: [Recipe; 7] = [
+pub(super) const RECIPES: [Recipe; 8] = [
     Recipe {
         model: "gemma-4-e4b",
         quantisation: "Q4_0 (QAT)",
         parameters: "E4B",
         context_tokens: CONTEXT,
-        image_max_tokens: IMAGE_TOKENS,
-        image_max_side: IMAGE_MAX_SIDE,
+        pages: PAGES,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -228,8 +253,7 @@ pub(super) const RECIPES: [Recipe; 7] = [
         quantisation: "Q4_0 (QAT)",
         parameters: "E2B",
         context_tokens: CONTEXT,
-        image_max_tokens: IMAGE_TOKENS,
-        image_max_side: IMAGE_MAX_SIDE,
+        pages: PAGES,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -237,8 +261,15 @@ pub(super) const RECIPES: [Recipe; 7] = [
         quantisation: "Q4_0 (QAT)",
         parameters: "12B",
         context_tokens: CONTEXT,
-        image_max_tokens: IMAGE_TOKENS,
-        image_max_side: IMAGE_MAX_SIDE,
+        pages: PAGES,
+        graphics: &[Backend::Vulkan],
+    },
+    Recipe {
+        model: "afrique-qwen-8b",
+        quantisation: "Q4_K_M",
+        parameters: "8B",
+        context_tokens: CONTEXT,
+        pages: None,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -246,8 +277,7 @@ pub(super) const RECIPES: [Recipe; 7] = [
         quantisation: "Q4_0 (QAT)",
         parameters: "26B-A4B",
         context_tokens: CONTEXT,
-        image_max_tokens: IMAGE_TOKENS,
-        image_max_side: IMAGE_MAX_SIDE,
+        pages: PAGES,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -255,8 +285,7 @@ pub(super) const RECIPES: [Recipe; 7] = [
         quantisation: "Q4_0 (QAT)",
         parameters: "31B",
         context_tokens: CONTEXT,
-        image_max_tokens: IMAGE_TOKENS,
-        image_max_side: IMAGE_MAX_SIDE,
+        pages: PAGES,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -264,8 +293,7 @@ pub(super) const RECIPES: [Recipe; 7] = [
         quantisation: "Q4_K_M",
         parameters: "35B-A3B",
         context_tokens: CONTEXT,
-        image_max_tokens: IMAGE_TOKENS,
-        image_max_side: IMAGE_MAX_SIDE,
+        pages: PAGES,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -273,8 +301,7 @@ pub(super) const RECIPES: [Recipe; 7] = [
         quantisation: "MXFP4",
         parameters: "95B-A7B",
         context_tokens: CONTEXT,
-        image_max_tokens: IMAGE_TOKENS,
-        image_max_side: IMAGE_MAX_SIDE,
+        pages: PAGES,
         graphics: &[Backend::Vulkan],
     },
 ];

@@ -23,6 +23,7 @@ Avec un modèle hors ligne, rien n’est envoyé et rien n’est payé. Il ne fa
 | Les pages en chinois, en japonais ou en coréen, et les formules | **GLM-OCR** | Un modèle en ligne |
 | Les manuscrits allemands, l’arabe ou l’ourdou imprimés, les imprimés hébreux anciens | Un modèle fait pour [cette seule écriture](#des-modeles-pour-une-seule-ecriture) | Un modèle en ligne |
 | Les analyses, tables des matières, corrections et traductions | **Gemma 4 E4B**, sur un portable ordinaire | Un Gemma 4 plus grand, Qwen 4 ou Mistral 5 Nano, si vous avez la mémoire |
+| Les traductions depuis des langues africaines | **Gemma 4 E4B** | **AfriqueQwen 8B**, surtout depuis [le yoruba et le zoulou](#les-textes-en-langues-africaines) |
 | Trier par des questions fermées | **d1-2B** ([Décisions rapides](#decisions-rapides-sur-cet-ordinateur)) | **Nemotron 3.5 Decision 8B**, pour les textes |
 | La [recherche par le sens](search.md#la-recherche-par-le-sens-et-la-carte) | **EmbeddingGemma 2** | – |
 
@@ -74,6 +75,17 @@ page : ils ne donnent donc ni PDF interrogeable, ni ALTO, ni PAGE XML.
 | `⌈…⌉` et `⌊…⌋` | en exposant, en indice |
 | `⌈+⌉` | le signe d’insertion du scripteur lui-même |
 | `▨` | un endroit que le modèle n’a pas pu lire |
+
+## Les textes en langues africaines
+
+**AfriqueQwen 8B** est le modèle de McGill NLP pour vingt langues africaines : l’afrikaans, l’amharique, le haoussa, l’igbo, le kinyarwanda, le malgache, le nyanja, l’oromo, le shona, le somali, le sotho du Sud, le swahili, le tigrigna, le tswana, le xhosa, le yoruba, le zoulou, et l’arabe du Maroc, de Tunisie et d’Égypte. C’est un téléchargement de 5,0 Go, pour un ordinateur de 16 Go de mémoire, sous **Choisir un modèle de langue plus grand**.
+
+Kalamu l’a essayé sur dix-huit courts récits en huit de ces langues, remis en anglais. Il en a traduit treize, la plupart mieux que Gemma 4 E4B ou 12B, surtout depuis le yoruba et le zoulou. Cinq, en haoussa, en igbo et en kinyarwanda, sont revenus vides ou non traduits. Une page vide échoue, et [une page non traduite le dit](review.md#ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit).
+
+- **Nommez la langue de vos textes.** Quatre de ces cinq ont alors été traduits. Dans **Prompts**, cliquez sur **Dupliquer** pour *Traduction pour la recherche*, et remplacez la **Requête envoyée avec chaque page** de la copie par celle-ci, avec vos langues, en anglais comme le reste du prompt : *The text above is in Hausa. Translate it from Hausa into French, completely, without summarising or leaving out any part, following the instructions given.* Choisissez la copie dans Nouveau traitement.
+- **Il ne lit que des textes.** [Extrayez d’abord le texte](extract-text.md) de vos scans, avec **Soma-1X Lite** par exemple.
+- **Il n’a pas appris à suivre des consignes**, contrairement aux autres. Pour un résumé ou une liste de noms, préférez un Gemma 4.
+- **Comparez-le à un Gemma 4** sur deux ou trois de vos textes ([Comparer des modèles](review.md#comparer-des-modeles)) avant de choisir. Depuis l’amharique, les Gemma 4 faisaient mieux.
 
 ## Télécharger un modèle
 

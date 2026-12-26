@@ -533,6 +533,12 @@
       },
       {
         "provider": "local-llm",
+        "model": "afrique-qwen-8b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
         "model": "gemma-4-26b",
         "recommended": false,
         "provider_default": false
@@ -835,6 +841,12 @@
       },
       {
         "provider": "local-llm",
+        "model": "afrique-qwen-8b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
         "model": "gemma-4-26b",
         "recommended": false,
         "provider_default": false
@@ -1131,6 +1143,12 @@
       {
         "provider": "local-llm",
         "model": "gemma-4-12b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "afrique-qwen-8b",
         "recommended": false,
         "provider_default": false
       },
@@ -1701,6 +1719,12 @@
       {
         "provider": "local-llm",
         "model": "gemma-4-12b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
+        "model": "afrique-qwen-8b",
         "recommended": false,
         "provider_default": false
       },

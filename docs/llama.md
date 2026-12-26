@@ -5,8 +5,9 @@ Kalamu runs its offline OCR models in llama.cpp's multimodal program,
 Its offline language models read texts and page images in llama.cpp's server, `llama-server`,
 kept warm between requests
 ([decision](decisions/2026-12-19-offline-language-models-server-and-tiers.md)), as the OCR models
-now do wherever a build has a server. llama.cpp's text and embedding programs
-(`llama-completion`, `llama-embedding`) ran some of these models once and are not shipped any
+now do wherever a build has a server. That server is told to keep no earlier prompt in memory
+(`--cache-ram 0`, [decision](decisions/2026-12-26-afriqueqwen-8b-offline.md)). llama.cpp's text and
+embedding programs (`llama-completion`, `llama-embedding`) ran some of these models once and are not shipped any
 more: the pinned archives still hold them, and `scripts/fetch-llama.mjs` leaves them there. Both engines share the programs and take turns
 (`crates/offline/src/host.rs`). The offline search by meaning
 runs Google's EmbeddingGemma 2 (its text model, Q8_0) in the processor build's `llama-server` too,
@@ -57,9 +58,9 @@ was, and the device is used again. A run that hangs there gives the device up at
 ([decision](decisions/2026-11-10-offline-robustness.md)).
 
 The OpenCL build is asked the same way and keeps the Adreno only. Each model lists the graphics
-builds it was measured correct with (`graphics` in `crates/offline/src/vision/models.rs` and
-`llm/models.rs`): LightOnOCR-3 the Vulkan build, GLM-OCR the Vulkan and OpenCL builds, the Gemma models
-the Vulkan build. The OCR models put every layer on the device (`-ngl 99`); the Gemma models,
+builds it runs with (`graphics` in `crates/offline/src/vision/models.rs` and `llm/models.rs`; its
+decision says whether it was measured there): GLM-OCR the Vulkan and OpenCL builds, the others the
+Vulkan build. The OCR models put every layer on the device (`-ngl 99`); the language models,
 several times larger, as many as its memory holds beside their fixed context, the rest on the
 processor (`-ngl auto --fit on`), so a card with little memory of its own still speeds them up.
 On a Mac both run on Metal. A device given up after a failure sends both engines back to the

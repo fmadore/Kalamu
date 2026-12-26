@@ -6,8 +6,12 @@
 //! fingerprint. A page whose file is there with that fingerprint is not asked again, so a
 //! fetch stopped, or cut by a restart, goes on with the pages still missing. A page is written
 //! under a temporary name and renamed once whole, so a page cut half-way is never taken.
+//!
+//! A page fetched is never replaced by another nor deleted, since the jobs made on it read its
+//! file there: when the library changes the volume, a page it moved keeps its file, and a new
+//! one whose name is taken has its fingerprint added to it (`p0001-9f86d081884c.jpg`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -33,6 +37,28 @@ pub struct PlannedPage {
     pub canvas: String,
     pub label: String,
     pub asked: Asked,
+}
+
+impl PlannedPage {
+    /// Whether a page kept is this one: of the same canvas, and of the image it has now, since
+    /// many libraries name a volume's canvases by their places and give a page's to another.
+    fn is(&self, kept: &Kept) -> bool {
+        let same = |asked: &str| asked == kept.image || same_image(asked, &kept.image);
+        kept.canvas == self.canvas
+            && (same(&self.asked.url) || self.asked.fallback.as_deref().is_some_and(same))
+    }
+}
+
+/// Whether two addresses ask an image service for one image, at sizes that can differ: a
+/// server's limits change, and are not always read.
+fn same_image(a: &str, b: &str) -> bool {
+    // `{service}/full/{size}/0/{quality}.jpg`, as Kalamu asks for a page.
+    let service = |address: &str| {
+        let mut parts = address.rsplitn(5, '/');
+        let whole = parts.nth(3) == Some("full");
+        parts.next().filter(|_| whole).map(str::to_string)
+    };
+    service(a).is_some() && service(a) == service(b)
 }
 
 /// How far a fetch has come.
@@ -95,6 +121,40 @@ struct Kept {
 }
 
 const RECORD: &str = "volume.json";
+
+impl Record {
+    /// Puts each page of `plan` already fetched at the place the manifest gives it now: a cover
+    /// added at the front moves every other page, and none of them is asked again. A file is one
+    /// page's only, though a manifest can name one canvas twice.
+    fn follow(&mut self, plan: &FetchPlan) {
+        let at_its_place = |page: &&PlannedPage| {
+            let kept = self.pages.get(&page.index);
+            kept.is_some_and(|kept| page.is(kept))
+        };
+        let (still, others): (Vec<_>, Vec<_>) = plan.pages.iter().partition(at_its_place);
+        let mut taken: HashSet<&str> = still
+            .iter()
+            .filter_map(|page| Some(self.pages.get(&page.index)?.file.as_str()))
+            .collect();
+        let mut by_canvas: HashMap<&str, Vec<&Kept>> = HashMap::new();
+        for kept in self.pages.values() {
+            by_canvas.entry(&kept.canvas).or_default().push(kept);
+        }
+        let mut moved = Vec::new();
+        for page in others {
+            let of_canvas = by_canvas.get(page.canvas.as_str()).into_iter().flatten();
+            if let Some(kept) = of_canvas
+                .filter(|kept| page.is(kept) && !taken.contains(kept.file.as_str()))
+                .copied()
+                .next()
+            {
+                taken.insert(&kept.file);
+                moved.push((page.index, kept.clone()));
+            }
+        }
+        self.pages.extend(moved);
+    }
+}
 
 /// The folder under `root` a manifest's pages are kept in: named by its address's fingerprint,
 /// so two volumes never share one and the same volume always finds its own.
@@ -222,6 +282,24 @@ fn kept_whole(folder: &Path, kept: &Kept) -> bool {
     std::fs::read(folder.join(&kept.file)).is_ok_and(|b| sha256_of(&b) == kept.sha256)
 }
 
+/// The name an image fetched for the page at `index` is kept under: the file it had when that
+/// one was lost or damaged since (`before`, what the record says of the page); else its place,
+/// unless another image is there.
+fn name_for(folder: &Path, index: u32, ext: &str, sha256: &str, before: Option<&Kept>) -> String {
+    if let Some(before) = before.filter(|kept| kept.sha256 == sha256) {
+        return before.file.clone();
+    }
+    let place = format!("p{index:04}.{ext}");
+    let free = match std::fs::read(folder.join(&place)) {
+        Ok(there) => sha256_of(&there) == sha256,
+        Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+    };
+    if free {
+        return place;
+    }
+    format!("p{index:04}-{}.{ext}", &sha256[..12])
+}
+
 /// Fetches the plan's pages into `folder`, a few at a time, keeping those already there,
 /// telling `progress` after each page. Stops asking new pages once `stop` is raised.
 pub async fn fetch(
@@ -232,7 +310,9 @@ pub async fn fetch(
     progress: impl Fn(FetchProgress) + Send + Sync + 'static,
 ) -> Result<FetchReport, IiifError> {
     std::fs::create_dir_all(folder).map_err(|e| IiifError::Write(e.to_string()))?;
-    let record = Arc::new(Mutex::new(read_record(folder, &plan.manifest)));
+    let mut record = read_record(folder, &plan.manifest);
+    record.follow(plan);
+    let record = Arc::new(Mutex::new(record));
     // Pages kept since the record was last written.
     let unsaved = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let total = plan.pages.len() as u32;
@@ -306,19 +386,20 @@ async fn one_page(
     unsaved: &std::sync::atomic::AtomicUsize,
     stop: &StopSignal,
 ) -> Result<FetchedPage, IiifError> {
-    let already = record
+    let before = record
         .lock()
         .unwrap_or_else(|p| p.into_inner())
         .pages
         .get(&page.index)
+        .filter(|kept| page.is(kept))
         .cloned();
-    if let Some(kept) = already.filter(|k| k.canvas == page.canvas && kept_whole(folder, k)) {
+    if let Some(kept) = before.as_ref().filter(|kept| kept_whole(folder, kept)) {
         return Ok(FetchedPage {
             index: page.index,
             canvas: page.canvas.clone(),
             label: page.label.clone(),
             path: folder.join(&kept.file).display().to_string(),
-            image: kept.image,
+            image: kept.image.clone(),
             fetched_at: kept.fetched_at,
         });
     }
@@ -341,7 +422,8 @@ async fn one_page(
         Err(e) => return Err(e),
     };
     let (bytes, ext) = fetched;
-    let file = format!("p{:04}.{ext}", page.index);
+    let sha256 = sha256_of(&bytes);
+    let file = name_for(folder, page.index, ext, &sha256, before.as_ref());
     let temporary = folder.join(format!("{file}.part"));
     std::fs::write(&temporary, &bytes).map_err(|e| IiifError::Write(e.to_string()))?;
     std::fs::rename(&temporary, folder.join(&file)).map_err(|e| IiifError::Write(e.to_string()))?;
@@ -349,17 +431,11 @@ async fn one_page(
         canvas: page.canvas.clone(),
         image: address.clone(),
         file: file.clone(),
-        sha256: sha256_of(&bytes),
+        sha256,
         fetched_at: Timestamp::now(),
     };
     {
         let mut record = record.lock().unwrap_or_else(|p| p.into_inner());
-        // Another kind of file kept for this page before (a PNG, now a JPEG) goes.
-        if let Some(old) = record.pages.get(&page.index)
-            && old.file != file
-        {
-            let _ = std::fs::remove_file(folder.join(&old.file));
-        }
         record.pages.insert(page.index, kept.clone());
         let since = unsaved.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
         if since >= RECORD_EVERY {

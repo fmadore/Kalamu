@@ -166,8 +166,10 @@ kalamu-cli projects export review entretiens relecture.json
 (.qdpx)…** dans l’onglet **Thèmes** : un seul fichier REFI-QDA (`.qdpx` s’ajoute quand le nom a une
 autre extension), avec le texte de chaque document, ses citations codées sous les libellés du
 dictionnaire, sa description en variables, vos mémos, et ses collections et étiquettes en ensembles.
-Il est écrit d’un coup, en remplaçant un fichier de ce nom, et refusé avant toute écriture quand le
-disque manque de place. Une seule analyse s’écrit avec [`qda`](command-line-jobs.md#qda).
+Un document qu’aucune analyse n’a lu y va avec son texte seul, et celui qui ne peut pas y être est
+nommé avec la raison (`left_out`). Le fichier est écrit d’un coup, en remplaçant un fichier de ce
+nom, et refusé avant toute écriture quand le disque manque de place. Une seule analyse s’écrit avec
+[`qda`](command-line-jobs.md#qda).
 
 ```bash
 kalamu-cli projects export qda entretiens entretiens.qdpx

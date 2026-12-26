@@ -6,10 +6,10 @@
 //!
 //! Consent to send a project's text is recorded by the app, per project; the command line never
 //! records it ([decision](../../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
-//! `--allow-send` (or a yes at a terminal) agrees for this run only, through the engine's
-//! `Meaning::consent_for_now`, which the engine's own checks read beside the recorded consent:
-//! nothing here sends without one of them, and a project kept on this computer is refused
-//! whatever was agreed.
+//! `--allow-send` (or a yes at a terminal) agrees for this run only, through
+//! [`Shell::agree_to_meaning_for_now`], which the engine's own checks read beside the recorded
+//! consent until the command ends: nothing here sends without one of them, and a project kept on
+//! this computer is refused whatever was agreed.
 
 use std::sync::Arc;
 
@@ -140,9 +140,10 @@ fn refused(e: MeaningError) -> CliError {
 
 /// `attempt` once; refused for want of consent, tried again once the researcher agreed for
 /// this run (`--allow-send` given at first, or a yes at a terminal). Consent given this way is
-/// held by the engine for as long as the command runs, and never recorded.
+/// held by the shell until the command ends, and never recorded.
 fn consented<T>(
-    meaning: &Meaning,
+    shell: &Shell,
+    meaning: &Arc<Meaning>,
     project: ProjectId,
     allow_send: bool,
     out: Out,
@@ -158,7 +159,9 @@ fn consented<T>(
             if !agreed {
                 return Err(refused(MeaningError::NoConsent(provider)));
             }
-            meaning.consent_for_now(project).map_err(refused)?;
+            shell
+                .agree_to_meaning_for_now(meaning, project)
+                .map_err(refused)?;
             attempt().map_err(refused)
         }
         other => other.map_err(refused),
@@ -179,7 +182,7 @@ pub fn dispatch(
         None => status(&meaning, project, out),
         Some(MeaningAction::Choose { model }) => choose(&meaning, project, &model, out),
         Some(MeaningAction::Prepare { media, allow_send }) => {
-            prepare(&meaning, project, media, allow_send, out)
+            prepare(ctx.shell, &meaning, project, media, allow_send, out)
         }
         Some(MeaningAction::Ask {
             question,
@@ -363,6 +366,7 @@ fn choose(meaning: &Meaning, project: ProjectId, asked: &str, out: Out) -> Resul
 }
 
 fn prepare(
+    shell: &Shell,
     meaning: &Arc<Meaning>,
     project: ProjectId,
     media: bool,
@@ -373,7 +377,9 @@ fn prepare(
         let ready = meaning.check_media(project).map_err(refused)?;
         wait(follow(meaning, project, ready, true, out))
     } else {
-        let ready = consented(meaning, project, allow_send, out, || meaning.check(project))?;
+        let ready = consented(shell, meaning, project, allow_send, out, || {
+            meaning.check(project)
+        })?;
         wait(follow(meaning, project, ready, false, out))
     }
 }
@@ -460,7 +466,7 @@ fn ask(
     out: Out,
 ) -> Result<Code, CliError> {
     let query = request.query.clone();
-    let found = consented(meaning, project, allow_send, out, || {
+    let found = consented(shell, meaning, project, allow_send, out, || {
         wait(meaning.search(project, request.clone()))
     })?;
     for document in &found.documents {

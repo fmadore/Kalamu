@@ -163,7 +163,9 @@ iiif.io (read on 28 November 2026).
   canvas, the address asked, its fingerprint. A page whose file is there with that fingerprint
   is not asked again, so a fetch stopped, cut by a restart or failed part-way goes on with the
   pages still missing when it is started again. A page is written under a temporary name and
-  renamed once whole. **Stop** asks no new page; the pages being fetched finish.
+  renamed once whole. **Stop** asks no new page; the pages being fetched finish. (Amended on
+  [26 December 2026](2026-12-26-eight-faults-a-second-audit-found.md): a page is known by its canvas
+  and its image, and one fetched is never replaced when the library changes its manifest.)
 - **The files kept**: an image Kalamu reads, recognised by its first bytes (JPEG, PNG, WebP,
   TIFF); anything else (an HTML page instead of an image, a JPEG 2000) fails its page.
 

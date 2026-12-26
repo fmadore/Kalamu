@@ -8,7 +8,8 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::{
-    DocumentId, DocumentLink, Job, JobId, PreferredResult, SetupId, SourceId, StoreError, Task,
+    DocumentId, DocumentLink, Job, JobId, PreferredResult, SetupId, SourceFile, SourceId,
+    StoreError, Task,
 };
 
 /// One result of a document: a set-up of a job over the document's source.
@@ -39,6 +40,25 @@ pub const TEXT_TASKS: [Task; 3] = [
     Task::TextExtraction,
     Task::AudioTranscription,
 ];
+
+/// What a project's document is read in, when its text is wanted: chosen by `projects`, read by
+/// the engine and the shells.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TextOf {
+    /// A result's corrected text, to be frozen before it is sent.
+    Result {
+        job_id: JobId,
+        setup_id: SetupId,
+        source_id: SourceId,
+    },
+    /// The document is a text file that no task has read: its own words, sent as they are.
+    Own(Box<SourceFile>),
+    /// Several results of the first task that has any, none preferred: the researcher chooses
+    /// one in the document first.
+    Undecided,
+    /// Nothing has been read into text from it yet.
+    Nothing,
+}
 
 /// The one result a document is read in for a task, or why there is none.
 #[derive(Debug, Clone, Copy, PartialEq)]

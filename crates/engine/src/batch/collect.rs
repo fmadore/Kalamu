@@ -182,7 +182,8 @@ impl Engine {
                 continue;
             }
             // An analysis that left every field empty for a long text is refused as a single
-            // call's is, its text measured by its source, as the input is long gone.
+            // call's is, its text measured by its source, as the input is long gone. So is a
+            // correction or a translation that holds nothing, its text read again.
             let words = job
                 .sources
                 .iter()
@@ -196,6 +197,13 @@ impl Engine {
                     ))
                 })
                 .and_then(|output| {
+                    if job.task.rewrites_text() {
+                        let sent = || {
+                            let source = job.sources.iter().find(|s| s.id == item.source_id);
+                            self.text_before(job, source).of(&state.piece)
+                        };
+                        return kalamu_core::correction::refuse_empty(output, sent);
+                    }
                     crate::check::refuse_empty_of(
                         job.task,
                         setup.prompt.schema.as_ref(),

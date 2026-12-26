@@ -1,7 +1,7 @@
 # Contributing to Kalamu
 
-Thank you for helping. Kalamu is a desktop app for researchers, built for Windows and macOS
-alike. Three files say how it is made, and all apply to every change, whoever writes it:
+Thank you for helping. Kalamu is a desktop app for researchers, built for Windows, macOS and
+Linux alike. Three files say how it is made, and all apply to every change, whoever writes it:
 
 - [docs/architecture.md](docs/architecture.md): which module of each crate holds what.
 - [AGENTS.md](AGENTS.md): each crate's job, the rules that keep the code modular, testing, and pull

@@ -3,7 +3,8 @@
 // resized, is kept with Done (Enter) and put back as it was with Cancel (Escape). An engine's
 // region keeps its own box: the researcher's is saved beside it (`adjusts`), and putting the
 // engine's back removes theirs. Removing and putting back can be undone from the message that
-// follows. Every mode ends by itself after one action, and the focus always lands somewhere.
+// follows, until the region changes again. Every mode ends by itself after one action, and the
+// focus always lands somewhere.
 
 import type { DrawnRegion } from './bindings/DrawnRegion.js';
 import type { RegionDraft } from './bindings/RegionDraft.js';
@@ -14,7 +15,7 @@ import type { Rotation } from './pdf.js';
 import { dragBox, keyStep, middleOf, sameBox, stepFor, type Grip } from './regionBox.js';
 import { turnBox, unturnBox, type Box } from './regions.js';
 import type { Regions } from './regions.svelte.js';
-import { toast } from './toast.svelte.js';
+import { toast, withdrawUndo, type ToastAction } from './toast.svelte.js';
 import { api } from './tauri.js';
 
 /** What the box being adjusted belongs to: a new region, one of the researcher's own, or an
@@ -39,6 +40,13 @@ interface Saving {
 }
 
 const boxOf = (r: Box): Box => ({ x: r.x, y: r.y, width: r.width, height: r.height });
+
+/** A region of the researcher's as an Undo that puts it back whole names it, and a later change
+ * to it: by its id, and by the engine's region it adjusts, which has one box at a time. */
+export function regionNames(r: Pick<Saving, 'id' | 'adjusts'>): string[] {
+	const names = r.id ? [`region ${r.id}`] : [];
+	return r.adjusts ? [...names, `region ${r.adjusts.result} ${r.adjusts.region}`] : names;
+}
 
 export class RegionEdit {
 	readonly #regions: Regions;
@@ -179,7 +187,7 @@ export class RegionEdit {
 			await this.#regions.reload();
 			focusDraw();
 			toast(m.review.regionEdit.removed, {
-				action: { label: m.common.undo, run: () => void this.#restore(removed, removed.id) }
+				action: this.#undoOf(removed, removed.id)
 			});
 		} catch (e) {
 			toast(describeError(e, m), { kind: 'error' });
@@ -199,11 +207,20 @@ export class RegionEdit {
 			regions.chooseId(region.id);
 			regions.focusing = true;
 			toast(m.review.regionEdit.putBackDone, {
-				action: { label: m.common.undo, run: () => void this.#restore(removed, region.id) }
+				action: this.#undoOf(removed, region.id)
 			});
 		} catch (e) {
 			toast(describeError(e, m), { kind: 'error' });
 		}
+	}
+
+	/** What takes back the removal of `region`, while no other box took its place. */
+	#undoOf(region: DrawnRegion, chosen: string): ToastAction {
+		return {
+			label: messages().common.undo,
+			run: () => void this.#restore(region, chosen),
+			whole: regionNames(region)
+		};
 	}
 
 	/** Brings back a region removed, chosen and given the focus. */
@@ -225,6 +242,7 @@ export class RegionEdit {
 		const place = regions.place;
 		const m = messages();
 		if (!place) return null;
+		withdrawUndo(regionNames(draft));
 		try {
 			const kept = await api.saveRegion(draftOf(regions, place, draft));
 			await regions.reload();

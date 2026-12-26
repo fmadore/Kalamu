@@ -60,7 +60,7 @@ vi.mock('./tauri.js', () => {
 		}
 	};
 });
-vi.mock('./toast.svelte.js', () => ({ toast: () => undefined }));
+vi.mock('./toast.svelte.js', () => ({ toast: () => undefined, withdrawUndo: () => undefined }));
 
 const { columns, corrected, leading, minShare, moveCut, Review } =
 	await import('./review.svelte.js');

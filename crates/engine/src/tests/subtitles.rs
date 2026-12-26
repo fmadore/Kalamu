@@ -4,6 +4,8 @@
 //! translate; resumed without sending a passage again; refused, never shifted, when an answer or
 //! a correction does not keep the lines.
 
+use std::sync::atomic::AtomicBool;
+
 use kalamu_core::{
     Correction, JobSettings, LanguageChoice, LanguageCode, PieceRef, Segment, aligned,
 };
@@ -18,6 +20,8 @@ pub(super) struct Translator {
     sent: Mutex<Vec<(String, String)>>,
     /// Answers still to give with the last line left out.
     broken: AtomicUsize,
+    /// Every text comes back as it was sent.
+    pub(super) gives_back: AtomicBool,
 }
 
 impl Translator {
@@ -26,6 +30,7 @@ impl Translator {
             calls: AtomicUsize::new(0),
             sent: Mutex::new(Vec::new()),
             broken: AtomicUsize::new(0),
+            gives_back: AtomicBool::new(false),
         })
     }
 
@@ -72,6 +77,12 @@ impl Provider for Translator {
         let schema = request
             .analysis
             .unwrap_or_else(|| panic!("a translation answers in fields"));
+        let put = |said: &str| {
+            FieldValue::Text(match self.gives_back.load(Ordering::SeqCst) {
+                true => said.into(),
+                false => format!("EN: {said}"),
+            })
+        };
         let fields = if schema.fields[0].key == aligned::LINES {
             let mut entries: Vec<Vec<FieldAnswer>> = read
                 .lines()
@@ -79,7 +90,7 @@ impl Provider for Translator {
                     let (number, said) = line.strip_prefix('[')?.split_once("] ")?;
                     Some(vec![
                         answer(aligned::ID, FieldValue::Text(number.into())),
-                        answer(aligned::TEXT, FieldValue::Text(format!("EN: {said}"))),
+                        answer(aligned::TEXT, put(said)),
                     ])
                 })
                 .collect();
@@ -92,10 +103,7 @@ impl Provider for Translator {
             }
             vec![answer(aligned::LINES, FieldValue::Entries(entries))]
         } else {
-            vec![answer(
-                "text",
-                FieldValue::Text(format!("EN: {}", read.trim())),
-            )]
+            vec![answer("text", put(read.trim()))]
         };
         Ok(ProcessOutput {
             text: schema.render(&fields),

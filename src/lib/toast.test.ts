@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('./tauri.js', () => ({ api: {}, openUrl: async () => undefined }));
 
 const { app } = await import('./state.svelte.js');
-const { holdToast, toast, undoFromToast, TOAST_ACTION_MS, TOAST_MS } =
+const { holdToast, toast, undoFromToast, withdrawUndo, TOAST_ACTION_MS, TOAST_MS } =
 	await import('./toast.svelte.js');
 
 describe('toasts', () => {
@@ -59,6 +59,48 @@ describe('toasts', () => {
 			vi.advanceTimersByTime(TOAST_ACTION_MS + 1);
 			expect(undoFromToast()).toBe(false);
 			expect(late).not.toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('withdraws an Undo that puts back whole what is changing again, shown or not', () => {
+		vi.useFakeTimers();
+		try {
+			const run = vi.fn();
+			const action = { label: 'Undo', run, whole: ['region 1', 'region a/2'] };
+			toast('Region removed.', { action });
+			// Another region changes, and other messages come: the Undo stands.
+			withdrawUndo(['region 3']);
+			toast('Job finished');
+			expect(undoFromToast()).toBe(true);
+			expect(run).toHaveBeenCalledOnce();
+
+			// The same region changes, by any of its names, while its message shows: the message
+			// stays its time without its button, though the focus was on that button.
+			toast('Region removed.', { action });
+			holdToast('focus', true);
+			withdrawUndo(['region 9', 'region a/2']);
+			expect(app.toast).toBe('Region removed.');
+			expect(app.toastAction).toBeNull();
+			expect(undoFromToast()).toBe(false);
+			vi.advanceTimersByTime(TOAST_MS);
+			expect(app.toast).toBeNull();
+
+			// Or once another message took its place.
+			toast('Region removed.', { action });
+			toast('Job finished');
+			withdrawUndo(['region 1']);
+			expect(app.toast).toBe('Job finished');
+			expect(undoFromToast()).toBe(false);
+			expect(run).toHaveBeenCalledOnce();
+
+			// An Undo that puts back only its own item is never withdrawn.
+			const own = vi.fn();
+			toast('IMG_0415.jpg left out of this job', { action: { label: 'Undo', run: own } });
+			withdrawUndo(['region 1']);
+			expect(undoFromToast()).toBe(true);
+			expect(own).toHaveBeenCalledOnce();
 		} finally {
 			vi.useRealTimers();
 		}

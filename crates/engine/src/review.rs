@@ -13,7 +13,7 @@ use kalamu_core::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::warnings::to_check;
+use crate::warnings::{noticed, to_check};
 use crate::{Engine, EngineError};
 
 /// One piece as the review view shows it: the AI output, the correction on top, and status.
@@ -60,7 +60,7 @@ pub struct PieceView {
     #[serde(default, skip_serializing_if = "CutReason::is_limit")]
     pub cut_reason: CutReason,
     /// Quality warnings noticed on the model's answer (missing speakers, empty transcript, bad
-    /// timestamps; #466). Empty for most pieces.
+    /// timestamps; #466; a translation that gives its text back). Empty for most pieces.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<ResultWarning>>")]
     pub warnings: Vec<ResultWarning>,
@@ -133,20 +133,8 @@ impl Engine {
         let job = self.store.job(job_id)?;
         let corrections = kalamu_core::CorrectionIndex::new(self.store.corrections(job_id)?);
         let speakers = self.store.speakers(job_id)?;
-        // A correction's or a translation's source is read once, for the text each piece had
-        // before.
         let source = job.sources.iter().find(|s| s.id == source_id);
-        let opened = match source {
-            Some(source) if job.task.rewrites_text() => {
-                kalamu_media::OpenSource::open(source, self.config.ffmpeg.as_ref()).ok()
-            }
-            _ => None,
-        };
-        // A translation of a transcript's timed lines shows each passage's lines, with their
-        // times and speakers, rather than the frozen text cut otherwise.
-        let lines = source.and_then(|s| self.timed_lines(&job, s).ok().flatten());
-        // A correction of a frozen extraction shows each page's frozen text beside its correction.
-        let placed = source.and_then(|s| self.placed_pages(&job, s).ok().flatten());
+        let before = self.text_before(&job, source);
         let mut out = Vec::new();
         for state in self.store.pieces(job_id)? {
             if state.source_id != source_id {
@@ -171,9 +159,10 @@ impl Engine {
                 .as_ref()
                 .map(|r| r.output.cut_reason)
                 .unwrap_or_default();
+            let source_text = before.of(&state.piece);
             let warnings = result
                 .as_ref()
-                .map(|r| r.output.warnings.clone())
+                .map(|r| noticed(&job, r, source_text.as_deref()))
                 .unwrap_or_default();
             out.push(PieceView {
                 setup_id: state.setup_id,
@@ -211,11 +200,7 @@ impl Engine {
                 speakers,
                 speaker_names,
                 speaker_roles,
-                source_text: match (&lines, &placed) {
-                    (Some(lines), _) => lines.source_text(&state.piece),
-                    (None, Some(placed)) => placed.source_text(&state.piece),
-                    (None, None) => opened.as_ref().and_then(|o| o.text_of(&state.piece).ok()),
-                },
+                source_text,
                 truncated,
                 cut_reason,
                 warnings,
@@ -343,18 +328,8 @@ impl Engine {
             if !holds_item(&answers, key, from) {
                 continue;
             }
-            let was = Correction::of(&corrections, piece)
-                .cloned()
-                .unwrap_or(Correction {
-                    job_id,
-                    setup_id: setup.id,
-                    source_id,
-                    index,
-                    text: None,
-                    fields: None,
-                    reviewed: false,
-                    updated_at: now,
-                });
+            // On the piece whose answers these are: of a text read in parts, the step after them.
+            let was = Correction::as_it_stands(&corrections, piece, now);
             after.push(Correction {
                 fields: Some(rename_item(&answers, key, from, to)),
                 updated_at: now,
@@ -445,18 +420,7 @@ impl Engine {
             for item in &here {
                 note(&mut added, item);
             }
-            let was = Correction::of(&corrections, piece)
-                .cloned()
-                .unwrap_or(Correction {
-                    job_id,
-                    setup_id: setup.id,
-                    source_id,
-                    index,
-                    text: None,
-                    fields: None,
-                    reviewed: false,
-                    updated_at: now,
-                });
+            let was = Correction::as_it_stands(&corrections, piece, now);
             after.push(Correction {
                 fields: Some(next),
                 updated_at: now,

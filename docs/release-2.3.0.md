@@ -1,8 +1,9 @@
 Kalamu 2.3.0 reads a project's texts as a whole (**a word in context**, **your quotations checked**,
 **a timeline**), gives translations **a glossary**, exports **TEI**, keeps **the whole Zotero
 reference**, and works offline in more languages and scripts: **recordings and print from Central
-Asia**, **handwritten German**, **printed Arabic and Urdu**, and **older Hebrew print**. For what
-2.2.0 changed, see the [2.2.0 release](https://github.com/fmadore/Kalamu/releases/tag/v2.2.0).
+Asia**, **handwritten German**, **printed Arabic and Urdu**, **older Hebrew print**, and **texts in
+African languages**. For what 2.2.0 changed, see the
+[2.2.0 release](https://github.com/fmadore/Kalamu/releases/tag/v2.2.0).
 
 ## What is new since 2.2.0
 
@@ -50,6 +51,13 @@ Error rates are Kalamu's own, on small samples: try a few of your pages or minut
   [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-23-specialist-ocr-models.md)):
   **Historic German Handwriting 1B** (Kurrent), **Nuqta OCR 0.8B** (printed Arabic), **Urdu Nastaliq
   OCR 2B** (modern print) and **Hebrew (older print)** for Tesseract.
+- **Texts in African languages**
+  ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-26-afriqueqwen-8b-offline.md)):
+  **AfriqueQwen 8B** (5.0 GB, for a computer with 16 GB of memory), by McGill NLP, translates, corrects
+  and analyses texts in twenty of them. Of eighteen short texts it translated thirteen, most of them
+  better than Gemma 4 E4B or 12B, above all from Yoruba and Zulu. Five came back empty or untranslated,
+  four of which it translated once the prompt named their language: the
+  [guide](https://kalamu.frederickmadore.com/guide/offline/#texts-in-african-languages) says how.
 - **Good for:** and **Licence:** on every offline model, in Settings and `kalamu-cli models`.
 
 ### Scans read as they land
@@ -73,7 +81,7 @@ Error rates are Kalamu's own, on small samples: try a few of your pages or minut
 
 Everything above is also in `kalamu-cli`. The [guide](https://kalamu.frederickmadore.com/guide/)
 explains each feature in English and French, and the
-[privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 25 December 2026) says what
+[privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 26 December 2026) says what
 each sends and keeps: a glossary's terms go to the translation's provider with the page, and the
 new models are downloaded from Hugging Face.
 
@@ -228,6 +236,30 @@ Earlier versions have them too
   that someone else sent you. A project opened on another computer writes its results in its own
   folder when the one it wrote in is not there.
 
+### Faults found by a second audit
+
+Version 2.2.0 has them too
+([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-26-eight-faults-a-second-audit-found.md)).
+
+- **Undo no longer takes back a later correction.** In the review, it put all of a document's corrections
+  back as they were, so a name or a mark you had corrected since was lost with it. It now goes as soon as
+  you correct something else there.
+- **What you correct in the lists of a long interview is kept in its answer.** For one read in parts, a
+  name you renamed, added or removed stayed as the model wrote it, in the review and in the files. Such
+  corrections have to be made again.
+- **A REFI-QDA project marks the words you quoted.** In a text saved on Windows, each quotation was placed
+  too far, by one character for every line before it. A document whose file has changed since it was read
+  is left out, as its quotations would fall on other words.
+- **A project's REFI-QDA file holds every document.** Those you had not analysed could be missing without a
+  word. They are there with their text, and the documents that cannot be in the file are named, with the
+  reason.
+- **A page fetched from a library stays the page you worked on.** When the library changed its volume, a
+  page could be replaced by another, under the results and the corrections made on it.
+- **Two files whose results would share a name**, such as `scan.pdf` and `scan.provenance.pdf`, no longer
+  write over each other's.
+- **`--allow-send` agrees for one command**, in the search by meaning as everywhere else. It went on
+  agreeing while the app stayed open.
+
 ### Also
 
 - **The Microsoft Store package** declares `kalamu-cli` as an alias of the app, not as a hidden
@@ -240,6 +272,10 @@ Earlier versions have them too
 - **A model too large for the computer** is asked about before its download whatever its engine, and
   Settings › Storage counts the decision models as models
   ([#576](https://github.com/fmadore/Kalamu/pull/576)).
+- **A page translated or corrected into nothing** fails and says so. It was kept as done, with an
+  empty file. **A translation that comes back as it was**, word for word, is pointed out in the review
+  and by `kalamu-cli`
+  ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-26-a-translation-that-comes-back-empty.md)).
 - **`kalamu-cli run --pipeline`** refuses `--question-set` typed beside it, which it ignored in
   silence, and **`--vocabulary`** takes *Émile* and *émile* as one term, as New job does.
 - **French wording corrected**, thanks to @vashisht-k
@@ -282,6 +318,9 @@ still hold, with these:
   manuscripts it skips lines and invents others. The Urdu model was not measured on old books.
 - **GigaAM** was measured on sentences read aloud, not on interviews or dialects, and refuses a
   language it does not know.
+- **AfriqueQwen 8B** reads no page images, and was not taught to follow instructions as the other
+  language models were. It can give a text back empty, and the page fails, or untranslated, and the
+  page says so. It was tried on a processor, not on a graphics card.
 - **A glossary** is a request to the model, which may not follow it on every page: check it in the
   review. The estimate does not count the few words it adds.
 - **Quotations** are looked for in the texts read, so one you translated yourself, or from a page
@@ -292,4 +331,5 @@ still hold, with these:
 Unchanged since
 [2.2.0](https://github.com/fmadore/Kalamu/blob/main/docs/release-2.2.0.md#included-software). Downloaded
 on demand and not in the installers: GigaAM Multilingual v2 (MIT), Historic German Handwriting 1B
-(CC BY-SA 4.0), Nuqta OCR 0.8B, Urdu Nastaliq OCR 2B and HeOCR R8b (Apache 2.0).
+(CC BY-SA 4.0), Nuqta OCR 0.8B, Urdu Nastaliq OCR 2B and HeOCR R8b (Apache 2.0), and AfriqueQwen 8B
+(CC BY 4.0).

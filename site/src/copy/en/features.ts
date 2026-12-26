@@ -81,7 +81,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Languages of Africa',
-				'Soma-1X Lite, trained for ten of them, Hausa, Yoruba, Wolof and Swahili included, on your computer.',
+				'Pages read by Soma-1X Lite, trained for ten of them, Hausa, Yoruba, Wolof and Swahili included, and texts translated by AfriqueQwen 8B, trained for twenty: both on your computer.',
 				guide('extract-text', 'choose-a-model-for-your-pages')
 			],
 			[

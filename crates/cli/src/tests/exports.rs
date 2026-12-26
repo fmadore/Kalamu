@@ -1,8 +1,8 @@
 //! `kalamu-cli profiles`, `qda`, `projects export qda` and `units` on a data folder of their
 //! own: an export profile made, shown, saved back from its JSON, checked, copied, shared without
 //! its fixed texts, imported and deleted, then used by a descriptions export; an analysis that
-//! quotes a letter written for QDA software, alone and with its project, and a job that quotes
-//! nothing refused; a table of contents' items made from its entries, changed one by one and
+//! quotes a letter written for QDA software, alone and with its project, the documents it cannot
+//! hold said, and a job that quotes nothing refused; a table of contents' items made from its entries, changed one by one and
 //! exported as PDFs with their list. Nothing is sent: the stand-in is never called.
 
 use clap::Parser;
@@ -367,6 +367,90 @@ fn an_analysis_that_quotes_is_written_for_qda_software_and_one_that_does_not_is_
     );
     assert!(!f.dir.path().join("none.qdpx").exists());
     assert_eq!(f.calls(), 0);
+}
+
+/// The documents `said` names as left out, with why.
+fn left_out(said: &[serde_json::Value]) -> Vec<(&str, &str)> {
+    said.iter()
+        .filter(|line| line["event"] == "left_out")
+        .map(|line| {
+            let word = |key: &str| line[key].as_str().unwrap_or_default();
+            (word("document"), word("why"))
+        })
+        .collect()
+}
+
+/// A project's export holds the text files nothing has read beside the letter analysed, and
+/// says what it leaves out: a scan read twice with neither reading preferred, and one not read.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_projects_qda_export_holds_its_texts_and_says_which_documents_it_cannot() {
+    let f = Folder::new();
+    let shell = f.shell();
+    let (project, document, source) = letters(&f, &shell);
+    quoting(&shell, &source, Some(document));
+    std::fs::write(
+        f.dir.path().join("answer.txt"),
+        "Fatou Sow answered in March.",
+    )
+    .unwrap();
+    for file in ["answer.txt", "letter.pdf"] {
+        ok(&shell, &["projects", "add", "letters", &path(&f, file)]);
+    }
+    let store = shell.store.clone();
+    let projects = kalamu_projects::Projects::new(store.clone(), store);
+    let export = |name: &str| {
+        let out = path(&f, name);
+        let shell = &shell;
+        async move {
+            let exported = async { cli(shell, &["projects", "export", "qda", "letters", &out]) };
+            let (code, said) = printed(exported).await;
+            assert_eq!(code.unwrap(), Code::Done);
+            said
+        }
+    };
+    let scan = projects.view(project).unwrap().documents[2]
+        .document
+        .clone();
+    assert_eq!(scan.title, "letter");
+
+    let said = export("before.qdpx").await;
+    assert_eq!(left_out(&said), [("letter", "no_text")]);
+    let written = said.last().unwrap();
+    assert_eq!(written["documents"], 2, "the letter and the answer");
+    assert_eq!(written["passages"], 1);
+
+    let page = PieceRef::Page {
+        number: 1,
+        half: None,
+    };
+    for _ in 0..2 {
+        let read = [(page.clone(), Vec::new())];
+        let task = Task::TextExtraction;
+        finished(&shell, task, &scan.source, None, &read, Some(scan.id));
+    }
+    let said = export("after.qdpx").await;
+    assert_eq!(left_out(&said), [("letter", "undecided")]);
+    assert_eq!(f.calls(), 0);
+}
+
+/// The letter was edited after its analysis: its quotation's place holds other words, so the
+/// file could hold nothing, and none is written.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_letter_changed_since_its_analysis_is_not_written_for_qda_software() {
+    let f = Folder::new();
+    let shell = f.shell();
+    let (_, document, source) = letters(&f, &shell);
+    let job = quoting(&shell, &source, Some(document)).id.to_string();
+    std::fs::write(&source.path, format!("Kankan, 3 May 1957\n{LETTER}")).unwrap();
+    let file = path(&f, "changed.qdpx");
+    let exported = async { cli(&shell, &["qda", &job[..8], &file]) };
+    let (code, said) = printed(exported).await;
+    assert_eq!(code.unwrap_err().code(), Code::Error);
+    let [(_, why)] = left_out(&said)[..] else {
+        panic!("{said:?}")
+    };
+    assert_eq!(why, "changed");
+    assert!(!std::path::Path::new(&file).exists());
 }
 
 fn text(key: &str, value: &str) -> FieldAnswer {

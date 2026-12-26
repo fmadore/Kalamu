@@ -4,7 +4,9 @@
 	// text and each quotation as a coded passage. One button per set-up that quotes. Nothing is
 	// sent: the file is made from what Kalamu holds.
 	import Icon from './Icon.svelte';
+	import QdaLeftOut from './QdaLeftOut.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
+	import type { QdaExported } from '#lib/bindings/QdaExported.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { askForFolders, pickQdaSave } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -16,15 +18,17 @@
 	const m = messages();
 	const setups = $derived(quotingSetups(job));
 	const action = new Action({ report: (message) => toast(message, { kind: 'error' }) });
+	let exported = $state<QdaExported | null>(null);
 
 	async function exportFor(setupId: string, label: string) {
 		const path = await pickQdaSave(setups.length > 1 ? `${job.name} (${label})` : job.name);
 		if (!path) return;
+		exported = null;
 		await action.run(async () => {
 			// In the Mac App Store's build, the folder is asked for.
 			if (!(await askForFolders([path]))) return;
-			await api.exportQda(job.id, setupId, path);
-			toast(m.qda.exported);
+			exported = await api.exportQda(job.id, setupId, path);
+			if (exported.written) toast(m.qda.exported);
 		}, null);
 	}
 </script>
@@ -46,6 +50,7 @@
 				</button>
 			{/each}
 		</div>
+		<QdaLeftOut {exported} />
 	</section>
 {/if}
 

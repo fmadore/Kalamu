@@ -58,7 +58,7 @@ const LIMITS: EmbedLimits = EmbedLimits {
 pub(super) struct Set {
     pub(super) f: Folder,
     reader: Arc<Reader>,
-    cloud: Arc<FakeEmbedder>,
+    pub(super) cloud: Arc<FakeEmbedder>,
     local: Arc<FakeEmbedder>,
 }
 

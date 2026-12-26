@@ -346,6 +346,10 @@ pub enum ResultWarning {
     EmptyTranscript,
     /// One or more segment timestamps run backwards or extend past the piece's duration.
     BadTimestamps,
+    /// A translation that is, word for word, the text it was made from: not translated, or in the
+    /// language asked for already. Never stored: worked out from that text when it is asked for
+    /// ([`crate::correction::given_back`]).
+    Untranslated,
 }
 
 /// The result of processing one piece.

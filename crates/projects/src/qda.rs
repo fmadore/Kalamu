@@ -1,6 +1,6 @@
 //! A whole project read for its REFI-QDA export ([`ProjectQdaInput`]): each document with its
-//! description, collections and tags, the analysis its Case × Theme column chose, or else the
-//! result its text is read from, and the project's memos. The engine writes the exchange from
+//! description, collections and tags, the analysis its Case × Theme column chose, what its text
+//! is read in for want of one, and the project's memos. The engine writes the exchange from
 //! it; nothing here reads a result's content or calls a model.
 
 use std::collections::{BTreeMap, HashMap};
@@ -28,7 +28,7 @@ impl Projects {
             .map(|c| (c.collection.id, c.collection.name.clone()))
             .collect();
         let ids: Vec<DocumentId> = view.documents.iter().map(|d| d.document.id).collect();
-        let texts: HashMap<_, _> = self
+        let mut texts: HashMap<_, _> = self
             .document_texts(project, &ids)?
             .into_iter()
             .map(|t| (t.document, t.text))
@@ -47,17 +47,9 @@ impl Projects {
             .into_iter()
             .map(|row| {
                 let doc = row.document;
-                let fallback_text_source = match texts.get(&doc.id) {
-                    Some(TextOf::Result {
-                        job_id,
-                        setup_id,
-                        source_id,
-                    }) => Some((*job_id, *setup_id, *source_id)),
-                    _ => None,
-                };
                 ProjectQdaDoc {
                     analysis: analyses.get(&doc.id).copied(),
-                    fallback_text_source,
+                    text: texts.remove(&doc.id).unwrap_or(TextOf::Nothing),
                     collections: row
                         .collections
                         .iter()

@@ -554,7 +554,7 @@
 	{player}
 	switchable={readText ? { onswitch: () => (originalChosen = !originalChosen) } : null}
 	regions={offerRegions ? regions : undefined}
-	regionPage={{ text: base, refresh: () => review.change(() => review.refresh()) }}
+	regionPage={{ text: base, review }}
 	witness={{
 		label: setups[0]?.label ?? '',
 		siglum: setups.length > 1 ? siglum(0) : null,

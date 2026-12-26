@@ -1,7 +1,42 @@
 //! The names of a job's files when two would meet: sources of the same name, and a second
 //! job on a file.
 
+use std::time::SystemTime;
+
 use super::*;
+
+/// A job of one set-up that writes these formats.
+fn job_in(f: &Fixture, sources: Vec<SourceFile>, formats: &[ExportFormat]) -> Job {
+    f.engine
+        .create_job(NewJob {
+            name: "Test".into(),
+            task: Task::TextExtraction,
+            sources,
+            setups: vec![SetupRequest {
+                question_set: None,
+                provider: ProviderId::new("fake"),
+                model: "fake-model".into(),
+                preset_id: None,
+                label: None,
+                options: Default::default(),
+                merge: None,
+            }],
+            settings: Default::default(),
+            output: OutputSettings {
+                formats: formats.to_vec(),
+                ..Default::default()
+            },
+        })
+        .unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// Every job deleted from the list, its files left where they are.
+fn forget_jobs(f: &Fixture) {
+    let jobs = f.store.job_heads().unwrap_or_else(|e| panic!("{e}"));
+    f.store
+        .delete_jobs(&jobs.iter().map(|j| j.id).collect::<Vec<_>>())
+        .unwrap_or_else(|e| panic!("{e}"));
+}
 
 #[tokio::test]
 async fn sources_of_the_same_name_keep_their_files_apart() {
@@ -180,84 +215,141 @@ async fn a_file_of_the_researcher_s_keeps_its_name() {
 }
 
 /// What a job wrote is replaced by the next one on the same file once it is deleted, unless the
-/// researcher changed it since: then it is theirs.
+/// researcher changed it since: then it is theirs, whatever date it bears.
 #[tokio::test]
 async fn a_result_changed_by_hand_is_the_researcher_s() {
     let f = fixture();
     let source = f.pdf("letters.pdf", 1);
     let again = || {
-        let job = f.new_job(vec![source.clone()], &["fake-model"]);
-        let labelled = job.output.labelled;
-        (job, labelled)
+        forget_jobs(&f);
+        f.new_job(vec![source.clone()], &["fake-model"])
+            .output
+            .labelled
     };
-    let gone = |id| f.store.delete_job(id).unwrap_or_else(|e| panic!("{e}"));
-    let (first, _) = again();
+    let first = f.new_job(vec![source.clone()], &["fake-model"]);
     assert_eq!(f.run(first.id).await, JobStatus::Completed);
-    gone(first.id);
-    let (second, labelled) = again();
-    assert!(!labelled, "as the first one left them");
-    gone(second.id);
+    assert!(!again(), "as the first one left them");
 
     let text = f.dir.path().join("letters.txt");
-    let changed = |later: u64| {
+    let dated = |from_the_record: fn(SystemTime, Duration) -> SystemTime| {
         let written = std::fs::metadata(f.dir.path().join("letters.provenance.json"))
             .and_then(|m| m.modified())
             .unwrap_or_else(|e| panic!("{e}"));
+        let date = from_the_record(written, Duration::from_secs(3600));
         std::fs::File::options()
             .write(true)
             .open(&text)
-            .and_then(|file| file.set_modified(written + Duration::from_secs(later)))
+            .and_then(|file| file.set_modified(date))
             .unwrap_or_else(|e| panic!("{e}"));
     };
-    // A disk that keeps the time to two seconds says one file is later than the other.
-    changed(2);
-    let (third, labelled) = again();
-    assert!(!labelled);
-    gone(third.id);
-    changed(60);
-    assert!(again().1, "corrected in a word processor since");
+    // Copied to another disk, which gave it a later date: the same file.
+    dated(|written, hour| written + hour);
+    assert!(!again());
+    // Their corrected copy brought back from another folder, which kept its earlier date.
+    std::fs::write(&text, "corrected in a word processor").unwrap_or_else(|e| panic!("{e}"));
+    dated(|written, hour| written - hour);
+    assert!(again());
+}
+
+/// The researcher's own transcription, older than the record a job left beside the scan: that
+/// job, deleted while its files stayed, wrote other formats and never this file.
+#[tokio::test]
+async fn a_file_older_than_a_deleted_job_s_record_is_the_researcher_s() {
+    let f = fixture();
+    let source = f.pdf("letters.pdf", 1);
+    let own = f.dir.path().join("letters.txt");
+    std::fs::write(&own, "my own transcription").unwrap_or_else(|e| panic!("{e}"));
+    let json = job_in(&f, vec![source.clone()], &[ExportFormat::Json]);
+    assert!(!json.output.labelled, "it writes no text");
+    assert_eq!(f.run(json.id).await, JobStatus::Completed);
+
+    forget_jobs(&f);
+    let text = job_in(&f, vec![source.clone()], &[ExportFormat::Txt]);
+    assert!(text.output.labelled);
+    assert_eq!(f.run(text.id).await, JobStatus::Completed);
+    assert_eq!(
+        std::fs::read_to_string(&own).unwrap_or_default(),
+        "my own transcription"
+    );
+
+    // What the first job did write is still its own.
+    let again = || {
+        forget_jobs(&f);
+        job_in(&f, vec![source.clone()], &[ExportFormat::Json])
+            .output
+            .labelled
+    };
+    assert!(!again());
+    // Without its list, as a record written before 2.3.0: nothing says whose the file is.
+    let record = f.dir.path().join("letters.provenance.json");
+    let mut written: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&record).unwrap_or_default()).unwrap_or_default();
+    let listed = written.as_object_mut().and_then(|w| w.remove("files"));
+    assert_eq!(listed.unwrap_or_default()[0]["file_name"], "letters.json");
+    std::fs::write(&record, written.to_string()).unwrap_or_else(|e| panic!("{e}"));
+    assert!(again());
 }
 
 /// A job's results never go over another of its own sources, though a job wrote that file.
-#[test]
-fn a_source_of_the_job_keeps_its_name() {
+#[tokio::test]
+async fn a_source_of_the_job_keeps_its_name() {
     let f = fixture();
     let scan = f.pdf("scan.pdf", 1);
-    let searchable = f.pdf("scan.searchable.pdf", 1);
-    std::fs::write(f.dir.path().join("scan.provenance.json"), "{}")
-        .unwrap_or_else(|e| panic!("{e}"));
-    let mut job = f.new_job(vec![scan.clone()], &["fake-model"]);
-    let mut settled = |sources: Vec<SourceFile>, format: ExportFormat| {
+    let mut job = job_in(&f, vec![scan.clone()], &[ExportFormat::Txt]);
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    forget_jobs(&f);
+    let text = |name: &str| SourceFile {
+        id: SourceId::new(),
+        path: f.dir.path().join(name).display().to_string(),
+        file_name: name.into(),
+        ..scan.clone()
+    };
+    let mut settled = |sources: Vec<SourceFile>| {
         job.id = JobId::new();
         job.sources = sources;
-        job.output.formats = vec![format];
         f.engine
             .settle_labels(&mut job, None)
             .unwrap_or_else(|e| panic!("{e}"));
         job.output.labelled
     };
-    f.store
-        .delete_jobs(
-            &f.store
-                .job_heads()
-                .unwrap_or_default()
-                .iter()
-                .map(|j| j.id)
-                .collect::<Vec<_>>(),
-        )
-        .unwrap_or_else(|e| panic!("{e}"));
     // Written by an earlier job beside the scan: a new job on the scan alone replaces it.
-    assert!(!settled(vec![scan.clone()], ExportFormat::SearchablePdf));
-    assert!(settled(
-        vec![scan.clone(), searchable],
-        ExportFormat::SearchablePdf
-    ));
+    assert!(!settled(vec![scan.clone()]));
+    assert!(settled(vec![scan.clone(), text("scan.txt")]));
     // The source a result would be named as is no other file: its result goes beside it.
-    let mut text = scan;
-    text.path = f.dir.path().join("notes.txt").display().to_string();
-    text.file_name = "notes.txt".into();
-    std::fs::write(&text.path, "notes").unwrap_or_else(|e| panic!("{e}"));
-    assert!(!settled(vec![text], ExportFormat::Txt));
+    std::fs::write(f.dir.path().join("Notes.TXT"), "notes").unwrap_or_else(|e| panic!("{e}"));
+    assert!(!settled(vec![text("Notes.TXT")]));
+}
+
+/// A name is taken by a file's whole name, not only by the one it starts from: the `.json` of
+/// `scan.provenance.pdf` and the record of `scan.pdf` are both `scan.provenance.json`.
+#[tokio::test]
+async fn two_jobs_whose_files_meet_by_their_whole_names_keep_them_apart() {
+    let both = [ExportFormat::Txt, ExportFormat::Json];
+    for names in [
+        ["scan.pdf", "scan.provenance.pdf"],
+        ["scan.provenance.pdf", "scan.pdf"],
+    ] {
+        let f = fixture();
+        let [first, second] = names.map(|name| f.pdf(name, 1));
+        let first = job_in(&f, vec![first], &both);
+        assert!(!first.output.labelled);
+        let meets = || job_in(&f, vec![second.clone()], &both).output.labelled;
+        assert!(meets(), "{names:?}: the other job kept");
+        // That job deleted, its files stay: another document's result is no record of a job on
+        // this one, nor another document's record a result.
+        assert_eq!(f.run(first.id).await, JobStatus::Completed);
+        forget_jobs(&f);
+        assert!(meets(), "{names:?}: the other job's files there");
+    }
+    // Where no file is another's, the plain names stay.
+    let f = fixture();
+    job_in(&f, vec![f.pdf("scan.pdf", 1)], &[ExportFormat::Txt]);
+    let apart = job_in(
+        &f,
+        vec![f.pdf("scan.provenance.pdf", 1)],
+        &[ExportFormat::Txt],
+    );
+    assert!(!apart.output.labelled);
 }
 
 /// The jobs a project file brings are settled against what is here, not among themselves: a

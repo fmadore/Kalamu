@@ -7,7 +7,7 @@
 //! had.
 
 use kalamu_core::analysis::cited::windows;
-use kalamu_core::{PieceRef, PieceStatus};
+use kalamu_core::{Correction, PieceRef, PieceStatus};
 
 use super::*;
 
@@ -357,4 +357,193 @@ async fn a_transcript_that_fits_is_read_whole_under_the_key_it_always_had() {
     assert_eq!(pieces[0].cache_key.as_deref(), Some(key.as_str()));
     // A record of a short interview names no step after its parts.
     assert!(f.provenance(&job)["merge"].is_null());
+}
+
+/// The places of the answer that stands for the whole text, as the review shows it.
+fn places(f: &Interviews, job: &Job) -> Vec<String> {
+    listed(whole(f, job))
+}
+
+/// The places an answer lists, as the review shows them.
+fn listed(view: crate::PieceView) -> Vec<String> {
+    let fields = view.corrected_fields.unwrap_or(view.ai_fields);
+    match fields
+        .into_iter()
+        .find(|a| a.key == "places")
+        .map(|a| a.value)
+    {
+        Some(FieldValue::List(names)) => names,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// The *Names and lists* table asks for a file's first piece: of an interview read in parts, the
+/// answer changed is the one shown, which the step after the parts wrote, not the first part's.
+#[tokio::test]
+async fn a_name_corrected_in_a_list_changes_the_answer_that_stands_for_the_whole() {
+    let f = interviews_reading(TOKENS);
+    let source = f.text_file("long.txt", &long_text());
+    let mut script = vec![part_answer(); planned(&f, &source).len()];
+    let mut together = together_answer();
+    together["places"] = serde_json::json!(["Dakar", "Rufisque"]);
+    script.push(together);
+    f.model.script(&script);
+    let job = f
+        .analysis(vec![source.clone()], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(places(&f, &job), ["Dakar", "Rufisque"]);
+
+    let before = f
+        .engine
+        .rename_listed(
+            job.id,
+            source.id,
+            0,
+            "places",
+            "Dakar",
+            Some("Dakar (Sénégal)"),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(before.len(), 1);
+    assert_eq!(places(&f, &job), ["Dakar (Sénégal)", "Rufisque"]);
+    let added = f
+        .engine
+        .add_listed(job.id, source.id, 0, "places", &["Saint-Louis".into()])
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(added.added, ["Saint-Louis"]);
+    assert_eq!(
+        places(&f, &job),
+        ["Dakar (Sénégal)", "Rufisque", "Saint-Louis"],
+        "each correction made on the one before"
+    );
+    // The files a researcher opens hold the list as corrected.
+    let txt = f
+        .engine
+        .outputs(job.id)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|p| p.ends_with(".txt"))
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .unwrap_or_default();
+    for name in ["Dakar (Sénégal)", "Rufisque", "Saint-Louis"] {
+        assert!(txt.contains(name), "{name} in {txt}");
+    }
+    // The parts' answers, which are not shown, are left as they were.
+    let views = f
+        .engine
+        .source_pieces(job.id, source.id)
+        .unwrap_or_default();
+    assert!(
+        views
+            .iter()
+            .filter(|v| v.piece != PieceRef::Whole)
+            .all(|v| v.corrected_fields.is_none())
+    );
+    // Undone as the review undoes it: what each answered gave back, the last first.
+    f.engine
+        .save_corrections(added.before)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(places(&f, &job), ["Dakar (Sénégal)", "Rufisque"]);
+    f.engine
+        .save_corrections(before)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(places(&f, &job), ["Dakar", "Rufisque"]);
+}
+
+/// Two models compared on one interview, which the second reads whole: a list is corrected in the
+/// answer each shows, its own piece, and every change is undone as the review undoes it.
+#[tokio::test]
+async fn a_comparison_corrects_each_model_s_answer_read_in_parts_or_whole() {
+    let f = interviews_reading(TOKENS);
+    let source = f.text_file("long.txt", &long_text());
+    let mut script = vec![part_answer(); planned(&f, &source).len()];
+    let mut together = together_answer();
+    together["places"] = serde_json::json!(["Dakar", "Rufisque"]);
+    script.push(together);
+    f.model.script(&script);
+    let alone = f
+        .analysis(vec![source.clone()], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(alone.id).await, JobStatus::Completed);
+
+    // The first model's answers come from the cache: the one call left is the second's.
+    let mut in_one = part_answer();
+    in_one["places"] = serde_json::json!(["Dakar", "Ziguinchor"]);
+    f.model.script(&[in_one]);
+    let model = |id: &str| setup("interviewer", id, Some("analysis.interview"), None);
+    let job = f
+        .engine
+        .create_job(NewJob {
+            name: "Comparaison".into(),
+            task: Task::Analysis,
+            sources: vec![source.clone()],
+            setups: vec![model("interviewer-1"), model("reads-it-whole")],
+            settings: Default::default(),
+            output: OutputSettings {
+                formats: vec![ExportFormat::Txt],
+                destination: f.folder(),
+                ..Default::default()
+            },
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    let calls = f.model.calls();
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(f.model.calls(), calls + 1);
+
+    let shown = || -> [Vec<String>; 2] {
+        [0, 1].map(|model| {
+            f.engine
+                .source_pieces(job.id, source.id)
+                .unwrap_or_default()
+                .into_iter()
+                .find(|v| v.setup_id == job.setups[model].id && v.piece == PieceRef::Whole)
+                .map(listed)
+                .unwrap_or_else(|| panic!("no answer for the whole text"))
+        })
+    };
+    let rename = |from: &str, to: Option<&str>| {
+        f.engine
+            .rename_listed(job.id, source.id, 0, "places", from, to)
+            .unwrap_or_else(|e| panic!("{e}"))
+    };
+    let models = |rows: &[Correction]| rows.iter().map(|c| c.setup_id).collect::<Vec<_>>();
+    let [parts, one] = [job.setups[0].id, job.setups[1].id];
+    let mut steps = vec![(shown(), Vec::new())];
+
+    let renamed = rename("Dakar", Some("Dakar (Sénégal)"));
+    assert_eq!(models(&renamed), [parts, one]);
+    steps.push((shown(), renamed));
+    let removed = rename("Rufisque", None);
+    assert_eq!(models(&removed), [parts], "only one of them listed it");
+    steps.push((shown(), removed));
+    let added = f
+        .engine
+        .add_listed(job.id, source.id, 0, "places", &["Saint-Louis".into()])
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(models(&added.before), [parts, one]);
+    steps.push((shown(), added.before));
+    let seen: Vec<_> = steps
+        .iter()
+        .map(|(places, _)| places.each_ref().map(|p| p.join(", ")))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            ["Dakar, Rufisque", "Dakar, Ziguinchor"],
+            ["Dakar (Sénégal), Rufisque", "Dakar (Sénégal), Ziguinchor"],
+            ["Dakar (Sénégal)", "Dakar (Sénégal), Ziguinchor"],
+            [
+                "Dakar (Sénégal), Saint-Louis",
+                "Dakar (Sénégal), Ziguinchor, Saint-Louis"
+            ],
+        ]
+    );
+
+    while let Some((places, before)) = steps.pop() {
+        assert_eq!(shown(), places);
+        f.engine
+            .save_corrections(before)
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
 }

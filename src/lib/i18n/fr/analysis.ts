@@ -324,5 +324,27 @@ export const qda: Messages['qda'] = {
 	export: 'Exporter comme projet REFI-QDA…',
 	exportOf: (label: string) => `Exporter ${label} comme projet REFI-QDA…`,
 	exported:
-		'Projet REFI-QDA enregistré. Dans votre logiciel, ses codes sont rangés sous un code au nom de l’analyse : vérifiez-les avant de vous y fier.'
+		'Projet REFI-QDA enregistré. Dans votre logiciel, ses codes sont rangés sous un code au nom de l’analyse : vérifiez-les avant de vous y fier.',
+	savedWithout: (n: number) =>
+		n === 1 ? 'Enregistré sans 1 document :' : `Enregistré sans ${n} documents :`,
+	nothingSaved: 'Rien n’a été enregistré, car aucun document ne peut figurer dans le fichier :',
+	leftOut: {
+		no_answer: (names: string, _n: number) => `Sans réponse dans cette analyse : ${names}.`,
+		no_text: (names: string, n: number) =>
+			n === 1
+				? `Pas encore lu en texte : ${names}. Lisez-le d’abord avec Nouveau traitement.`
+				: `Pas encore lus en texte : ${names}. Lisez-les d’abord avec Nouveau traitement.`,
+		undecided: (names: string, n: number) =>
+			n === 1
+				? `Lu plusieurs fois sans lecture retenue : ${names}. Choisissez-en une dans le document d’abord.`
+				: `Lus plusieurs fois sans lecture retenue : ${names}. Choisissez-en une dans chaque document d’abord.`,
+		changed: (names: string, n: number) =>
+			n === 1
+				? `Fichier modifié depuis sa lecture : ${names}. Lancez un nouveau traitement pour le lire tel qu’il est maintenant.`
+				: `Fichiers modifiés depuis leur lecture : ${names}. Lancez un nouveau traitement pour les lire tels qu’ils sont maintenant.`,
+		unreadable: (names: string, n: number) =>
+			n === 1
+				? `Fichier illisible, peut-être déplacé ou supprimé : ${names}.`
+				: `Fichiers illisibles, peut-être déplacés ou supprimés : ${names}.`
+	}
 };

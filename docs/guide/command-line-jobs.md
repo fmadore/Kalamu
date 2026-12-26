@@ -405,8 +405,9 @@ kalamu-cli retry 3f2a91c0
   where it did), its finished and total pieces, its cost and its name.
 - `status <JOB>` shows one job's full id, task, state, piece counts, cost and ceiling, models and
   source files. The file names and model labels it lists are those `text`, `export` and `compare`
-  take. It also names the pages to check: a transcript without its speakers or with odd times, and
-  words in [letters of another alphabet](review.md#what-can-go-wrong-and-how-kalamu-tells-you). `run`,
+  take. It also names the pages to check: a transcript without its speakers or with odd times, a
+  translation that came back as it was, and words in
+  [letters of another alphabet](review.md#what-can-go-wrong-and-how-kalamu-tells-you). `run`,
   `watch`, `resume` and `retry` name them when the job ends.
 - `resume <JOB>` is **Resume**: a paused, interrupted or unfinished job goes on where it stopped.
   What was read comes from what Kalamu kept, and is never sent or paid for twice. `--ceiling <USD>`
@@ -651,7 +652,9 @@ kalamu-cli units 5d0b9e13 export items --unit 3 --unit 4
 ([Exporting and citing](export.md#for-nvivo-maxqda-or-atlasti)). It writes one `.qdpx` file (the
 extension is added when the name has another), with each document's text and each quotation as a
 passage coded under the analysis, its field and its theme, saying that the model proposed it and
-whether you checked it. Nothing is sent.
+whether you checked it. A document with no answer, or whose file has changed or gone since it was
+read, is left out and named with the reason (`left_out`); when none is left, nothing is written
+(exit `1`). Nothing is sent.
 
 ```bash
 kalamu-cli qda 7b1e0d44 interviews-themes.qdpx

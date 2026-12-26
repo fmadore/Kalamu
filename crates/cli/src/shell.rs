@@ -66,8 +66,10 @@ pub struct Shell {
     /// [`Shell::change_settings`]; `None` inside the open app, whose engine asks the app's own.
     consents: Option<Arc<Mutex<Settings>>>,
     /// Consent given for this run alone (`--allow-send`, a yes at a terminal), held until the
-    /// command ends and never written ([`Shell::agree_for_now`]).
+    /// command ends and never written: to send files ([`Shell::agree_for_now`]), and a project's
+    /// text for its search by meaning ([`Shell::agree_to_meaning_for_now`]).
     agreed_for_now: Mutex<Vec<kalamu_engine::AgreedForNow>>,
+    agreed_to_meaning: Mutex<Vec<kalamu_engine::MeaningAgreedForNow>>,
     /// Kept for as long as the command runs; `None` in tests or when running inside the open app.
     _held: Option<Held>,
 }
@@ -229,6 +231,7 @@ impl Shell {
             data,
             consents: Some(consents),
             agreed_for_now: Mutex::default(),
+            agreed_to_meaning: Mutex::default(),
             _held: held,
         })
     }
@@ -254,6 +257,7 @@ impl Shell {
             host: Some(live.host.clone()),
             consents: None,
             agreed_for_now: Mutex::default(),
+            agreed_to_meaning: Mutex::default(),
             _held: None,
         })
     }
@@ -307,6 +311,22 @@ impl Shell {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(agreed);
+    }
+
+    /// Agrees to send `project`'s text, and then its questions, to the provider of its search
+    /// by meaning's model for this run alone, as [`Shell::agree_for_now`] agrees to send files:
+    /// `meaning` may be the open app's own, which outlives the command.
+    pub fn agree_to_meaning_for_now(
+        &self,
+        meaning: &Arc<kalamu_engine::Meaning>,
+        project: kalamu_core::ProjectId,
+    ) -> Result<(), kalamu_engine::MeaningError> {
+        let agreed = meaning.consent_for_now(project)?;
+        self.agreed_to_meaning
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(agreed);
+        Ok(())
     }
 
     /// The researcher's servers: as the open app holds them, or as `servers.json` does.

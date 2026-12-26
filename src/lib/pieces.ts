@@ -131,6 +131,8 @@ export function resultWarningText(warning: ResultWarning, m: Messages): string {
 			return m.review.warningEmptyTranscript;
 		case 'bad_timestamps':
 			return m.review.warningBadTimestamps;
+		case 'untranslated':
+			return m.review.warningUntranslated;
 	}
 }
 
@@ -141,7 +143,12 @@ export function resultWarningNotes(
 	current: readonly PieceView[],
 	m: Messages
 ): { text: string; setups: number[] }[] {
-	const kinds: ResultWarning[] = ['no_speakers', 'empty_transcript', 'bad_timestamps'];
+	const kinds: ResultWarning[] = [
+		'no_speakers',
+		'empty_transcript',
+		'bad_timestamps',
+		'untranslated'
+	];
 	return kinds.flatMap((warning) => {
 		const flagged = setups.flatMap((id, i) => {
 			const view = current.find((v) => v.setup_id === id);

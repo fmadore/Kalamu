@@ -23,6 +23,7 @@ fn a_new_model_file_is_a_decision_about_the_model_id() {
             ("gemma-4-e2b-encoder", "021059cc"),
             ("gemma-4-12b", "93567e57"),
             ("gemma-4-12b-encoder", "cb018338"),
+            ("afrique-qwen-8b", "cde2428c"),
             ("gemma-4-26b", "3eca3b8f"),
             ("gemma-4-26b-encoder", "a359953a"),
             ("gemma-4-31b", "179cfb99"),
@@ -35,11 +36,22 @@ fn a_new_model_file_is_a_decision_about_the_model_id() {
     );
 }
 
+/// Every model has a recipe, and an encoder when it reads page images and only then; the catalogue
+/// offers it for pages by the same rule.
 #[test]
-fn every_model_has_a_recipe_and_an_encoder() {
+fn every_model_has_a_recipe_and_one_that_reads_pages_an_encoder() {
+    let catalog = kalamu_catalog::Catalog::bundled();
     for model in &LLM_MODELS {
-        assert!(recipe(model.id).is_some(), "{} has no recipe", model.id);
-        assert!(model.pair.is_some(), "{} has no encoder", model.id);
+        let recipe = recipe(model.id).unwrap_or_else(|| panic!("{} has no recipe", model.id));
+        let pages = recipe.pages.is_some();
+        assert_eq!(model.pair.is_some(), pages, "{}'s encoder", model.id);
+        let listed = catalog.model(&ProviderId::new(LLM_ID), model.id).unwrap();
+        assert_eq!(
+            listed.inputs.iter().any(|i| i.starts_with("image/")),
+            pages,
+            "{}'s inputs",
+            model.id
+        );
     }
     assert_eq!(RECIPES.len(), LLM_MODELS.len());
 }
@@ -155,8 +167,9 @@ fn a_text_is_sent_whole_after_its_name_and_a_long_one_is_refused() {
         bytes: "Le conseil s'est réuni.".as_bytes().to_vec().into(),
         file_name: "lettre.txt".into(),
     };
+    let recipe = recipe("gemma-4-e4b").unwrap();
     let Reading::Text { system, user } =
-        Reading::of(&request(&input, &fields, &options, &tuning, &stop)).unwrap()
+        Reading::of(&request(&input, &fields, &options, &tuning, &stop), recipe).unwrap()
     else {
         panic!("a text reads as a text");
     };
@@ -170,11 +183,33 @@ fn a_text_is_sent_whole_after_its_name_and_a_long_one_is_refused() {
         ..input
     };
     let Err(ProviderError::InvalidRequest(message)) =
-        Reading::of(&request(&long, &fields, &options, &tuning, &stop))
+        Reading::of(&request(&long, &fields, &options, &tuning, &stop), recipe)
     else {
         panic!("a long text is refused");
     };
     assert!(message.contains("too long"), "{message}");
+}
+
+/// A page is refused before anything is loaded, by a model that has no encoder to read it with.
+#[test]
+fn a_model_for_texts_is_not_given_a_page() {
+    let fields = summary();
+    let (options, tuning, stop) = Default::default();
+    let page = PreparedInput {
+        piece: PieceRef::Whole,
+        mime: "image/jpeg".into(),
+        bytes: b"jpeg".to_vec().into(),
+        file_name: "page.jpg".into(),
+    };
+    let of = |model: &str| {
+        let recipe = recipe(model).unwrap();
+        Reading::of(&request(&page, &fields, &options, &tuning, &stop), recipe)
+    };
+    assert!(matches!(of("gemma-4-e4b"), Ok(Reading::Page { .. })));
+    let Err(ProviderError::Unsupported(message)) = of("afrique-qwen-8b") else {
+        panic!("a page is refused");
+    };
+    assert_eq!(message, "afrique-qwen-8b reads texts, not page images");
 }
 
 #[test]

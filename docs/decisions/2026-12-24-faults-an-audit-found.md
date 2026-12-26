@@ -49,6 +49,8 @@ are in issues ([#584](https://github.com/fmadore/Kalamu/issues/584) to
   `provenance.json` is beside it and it was not changed since. Settled when the job is recorded, or
   when a project file brings it: a file made between then and the first write is not seen, and
   another computer's results in a shared folder, which no job kept here wrote, are still replaced.
+  (Amended on [26 December](2026-12-26-eight-faults-a-second-audit-found.md): a file is a job's when that
+  record lists it as it now is, whatever its date.)
 - **A file changed while its job runs is not sent.** A text, a recording or a PDF sent whole is read
   again for each piece, up to a day later in economy mode, and its answer was kept as that of the
   file that was added. It is now refused with the reason a new run already gave.

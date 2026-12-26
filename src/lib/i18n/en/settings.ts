@@ -63,13 +63,13 @@ const engines: Record<EngineName, EngineText> = {
 	},
 	language: {
 		title: 'Analyses with language models',
-		hint: 'Curated language models (Gemma 4 and Qwen 4 under Apache 2.0, plus Mistral 5 Nano under the Mistral 5 Ecosystem Open-Weight License), for analyses, tables of contents, corrections and translations. The model stays loaded in memory while a job runs, then unloads when idle. Even the larger tiers are weaker than top cloud models, so check a sample of what they write. They read texts of up to about 11,000 words and photographed pages; to analyse a PDF, extract its text first.',
+		hint: 'Curated language models (Gemma 4 and Qwen 4 under Apache 2.0, AfriqueQwen 8B under CC BY 4.0, plus Mistral 5 Nano under the Mistral 5 Ecosystem Open-Weight License), for analyses, tables of contents, corrections and translations. The model stays loaded in memory while a job runs, then unloads when idle. Even the larger tiers are weaker than top cloud models, so check a sample of what they write. They read texts of up to about 11,000 words and photographed pages (AfriqueQwen 8B reads texts only); to analyse a PDF, extract its text first.',
 		noEngine:
 			'This copy of Kalamu was built without the engine that runs offline language models: the installers and the Store’s version carry it.',
 		cpu: (missing: string) =>
 			`This processor lacks ${missing}, which offline language models need. Use a cloud model instead.`,
 		keywords:
-			'llm language model analysis table of contents correction gemma qwen mistral nemochonk local ai'
+			'llm language model analysis table of contents correction translation african languages gemma qwen afriqueqwen mistral nemochonk local ai'
 	},
 	decision: {
 		title: 'Quick decisions',
@@ -303,7 +303,7 @@ export const settings = {
 	ocrNotTimed: 'Not yet timed on this computer: the first pages read will tell.',
 	/** Beside Mistral 5 Nano in the language models section: its licence is not a free one. */
 	llmLicence: (name: string) =>
-		`Not under a free licence (Mistral 5 Nano): Mistral publishes it under the ${name}. Anyone may use it for research, teaching or other work, except that a commercial licence from Mistral is required for a Model-as-a-Service business or an organisation (with its affiliates) whose aggregate revenue exceeds 1 billion US dollars over any 12 months. Kalamu does not distribute the model: it is downloaded from Hugging Face (ggml-org), under this licence. Gemma 4 and Qwen 4 are under Apache 2.0.`,
+		`Not under a free licence (Mistral 5 Nano): Mistral publishes it under the ${name}. Anyone may use it for research, teaching or other work, except that a commercial licence from Mistral is required for a Model-as-a-Service business or an organisation (with its affiliates) whose aggregate revenue exceeds 1 billion US dollars over any 12 months. Kalamu does not distribute the model: it is downloaded from Hugging Face (ggml-org), under this licence. Gemma 4 and Qwen 4 are under Apache 2.0, and AfriqueQwen 8B under CC BY 4.0.`,
 	addLanguageModel: 'More language models (for computers with more memory)',
 	findLanguageModel: 'Choose a larger language model',
 	noLanguageModelFound: 'No matching language model.',

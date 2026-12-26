@@ -4,6 +4,7 @@ import type { LanguageChoice } from "./LanguageChoice";
 import type { LanguageCode } from "./LanguageCode";
 import type { ProvenanceCited } from "./ProvenanceCited";
 import type { ProvenanceDocument } from "./ProvenanceDocument";
+import type { ProvenanceFile } from "./ProvenanceFile";
 import type { ProvenanceListed } from "./ProvenanceListed";
 import type { ProvenanceMerge } from "./ProvenanceMerge";
 import type { ProvenancePassage } from "./ProvenancePassage";
@@ -179,4 +180,11 @@ workflow?: ProvenanceWorkflow,
  * comparison was made, one entry for each of its set-ups the pages came from. Absent for
  * any other job.
  */
-reference?: Array<ProvenanceReference>, };
+reference?: Array<ProvenanceReference>, 
+/**
+ * The files written with this record, as they were written: what tells a job's file from
+ * one of the researcher's under a name the job gives, and from one they changed since.
+ * Absent from the record a `.json` result holds, itself one of those files, and from the
+ * records written before 2.3.0.
+ */
+files?: Array<ProvenanceFile>, };

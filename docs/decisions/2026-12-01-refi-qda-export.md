@@ -40,7 +40,10 @@ character at the end of each passage, is among what the trial by hand must check
   by the source's title or its file's name. Each quotation of the **corrected** answers is a
   selection: removed themes and quotations are not there, and a quotation the researcher added
   is there and says so. Positions are the anchors' own, which count `char`s across the whole
-  text (`core::snapshot`): exactly the standard's unit, with no conversion.
+  text (`core::snapshot`): exactly the standard's unit, with no conversion. (Amended on
+  [26 December](2026-12-26-eight-faults-a-second-audit-found.md): they are moved with the line breaks,
+  which the file writes as `\n`, and a document whose text no longer holds the quoted words is
+  left out and named.)
 - **What a model proposed never passes for the researcher's coding.** Every code sits under one
   code named for the analysis, `Kalamu: <prompt's name>`, then the field (`Themes`), then the
   entry's first field (the theme's name); an entry that is quotations alone is coded with the

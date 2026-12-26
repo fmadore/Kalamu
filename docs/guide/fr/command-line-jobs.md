@@ -446,7 +446,8 @@ kalamu-cli retry 3f2a91c0
 - `status <JOB>` donne d’un traitement son identifiant complet, sa tâche, son état, ses pages ou parties,
   son coût et son plafond, ses modèles et ses fichiers. Les noms de fichiers et les libellés de
   modèles qu’il liste sont ceux que prennent `text`, `export` et `compare`. Il nomme aussi les pages à
-  vérifier : une transcription sans ses locuteurs ou aux temps étranges, et des mots en
+  vérifier : une transcription sans ses locuteurs ou aux temps étranges, une traduction revenue telle
+  quelle, et des mots en
   [lettres d’un autre alphabet](review.md#ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit).
   `run`, `watch`, `resume` et `retry` les nomment à la fin du traitement.
 - `resume <JOB>` fait ce que fait **Reprendre** : un traitement en pause, interrompu ou inachevé
@@ -710,7 +711,9 @@ ATLAS.ti, comme **Exporter comme projet REFI-QDA…** sous **Pour NVivo, MAXQDA 
 page du traitement ([Exporter et citer](export.md#pour-nvivo-maxqda-ou-atlasti)). Il écrit un seul
 fichier `.qdpx` (l’extension s’ajoute quand le nom en a une autre), avec le texte de chaque document
 et chaque citation sous forme de passage codé sous l’analyse, son champ et son thème, en disant que
-le modèle l’a proposée et si vous l’avez vérifiée. Rien n’est envoyé.
+le modèle l’a proposée et si vous l’avez vérifiée. Un document sans réponse, ou dont le fichier a été
+modifié, déplacé ou supprimé depuis sa lecture, est laissé de côté et nommé avec la raison
+(`left_out`) ; quand il n’en reste aucun, rien n’est écrit (code `1`). Rien n’est envoyé.
 
 ```bash
 kalamu-cli qda 7b1e0d44 entretiens-themes.qdpx

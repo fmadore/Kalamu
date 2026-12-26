@@ -6,9 +6,11 @@
 
 use std::path::Path;
 
-use kalamu_core::qda::QdaProject;
+use kalamu_core::qda::{QdaLeftOut, QdaProject};
 use kalamu_core::{Job, JobId, ProjectId, Setup, SetupId, Task};
 use kalamu_engine::{Engine, EngineError};
+use serde::Serialize;
+use ts_rs::TS;
 
 use super::projects::NotRead;
 
@@ -37,7 +39,8 @@ pub fn job(engine: &Engine, job: JobId, setup: SetupId) -> Result<QdaProject, En
 }
 
 /// The whole project `project` as a REFI-QDA project: its documents with the analysis each one's
-/// Case × Theme column chose, or else its text, their themes under the dictionary's labels.
+/// Case × Theme column chose, or else in their text, a result's or a text file's own; their
+/// themes under the dictionary's labels.
 pub fn project(
     projects: &kalamu_projects::Projects,
     dictionary: &kalamu_dictionary::Dictionary,
@@ -47,6 +50,17 @@ pub fn project(
     let labels = dictionary.labels_by_namespace(project, LABELLED)?;
     let input = projects.qda_input(project, labels)?;
     Ok(engine.project_qda(input, &origin())?)
+}
+
+/// What came of writing a REFI-QDA project, for the shell to say.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct QdaExported {
+    /// False when none of the documents could be in the file: it is then not written, rather
+    /// than written empty.
+    pub written: bool,
+    /// The documents the file does not hold, and why.
+    pub left_out: Vec<QdaLeftOut>,
 }
 
 /// Why a REFI-QDA file was not written.
@@ -62,9 +76,17 @@ pub enum QdaNotWritten {
 
 /// Writes `project` at `path` as a `.qdpx` file, whole, refused before anything is written when
 /// the disk has too little room.
-pub fn write(path: &Path, project: &QdaProject) -> Result<(), QdaNotWritten> {
+pub fn write(path: &Path, project: &QdaProject) -> Result<QdaExported, QdaNotWritten> {
+    let exported = QdaExported {
+        written: !project.documents.is_empty(),
+        left_out: project.left_out.clone(),
+    };
+    if !exported.written {
+        return Ok(exported);
+    }
     let bytes = kalamu_export::qdpx(project).map_err(|e| QdaNotWritten::Made(e.to_string()))?;
     super::disk::room_at(path, kalamu_core::disk::room_to_write(bytes.len() as u64))
         .map_err(QdaNotWritten::Room)?;
-    super::exports::write_whole(path, &bytes).map_err(QdaNotWritten::File)
+    super::exports::write_whole(path, &bytes).map_err(QdaNotWritten::File)?;
+    Ok(exported)
 }
