@@ -17,6 +17,7 @@ kalamu-core = { workspace = true, features = ["test-support"] }
 csv.workspace = true
 kalamu-export.workspace = true
 kalamu-store.workspace = true
+rusqlite.workspace = true
 tempfile.workspace = true
 
 [lints]

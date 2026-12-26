@@ -1,5 +1,6 @@
 //! Documents in a project: added without copies, grouped, tagged, renamed, merged and removed.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use kalamu_core::{
@@ -25,10 +26,29 @@ pub(crate) fn default_title(source: &SourceFile) -> String {
         .unwrap_or_else(|| source.file_name.clone())
 }
 
+/// What a file is known by: its place and its content.
+fn place_and_content(source: &SourceFile) -> (&str, &str) {
+    (&source.path, &source.sha256)
+}
+
 /// The same file at the same place: the one case taken for the same document without asking.
 /// Equal bytes elsewhere may be another copy of another item, and are only pointed out.
 pub(crate) fn same_file(a: &SourceFile, b: &SourceFile) -> bool {
-    a.sha256 == b.sha256 && a.path == b.path
+    place_and_content(a) == place_and_content(b)
+}
+
+/// A new document of `project` made of a file, not written yet.
+pub(crate) fn made_of(source: &SourceFile, project: ProjectId, now: Timestamp) -> Document {
+    Document {
+        id: DocumentId::new(),
+        project_id: project,
+        title: default_title(source),
+        source: source.clone(),
+        created_at: now,
+        tags: Vec::new(),
+        source_description: Default::default(),
+        reference: None,
+    }
 }
 
 /// A file no longer where it was added (a YouTube video has no file); for a document of
@@ -41,8 +61,8 @@ pub(crate) fn is_missing(source: &SourceFile) -> bool {
 impl Projects {
     /// Adds files to a project, each as a document, and to `collection` if given. A file the
     /// project already holds, at the same place with the same content, is not added twice: its
-    /// document is returned (and put in the collection). Returns the documents in the order
-    /// of `sources`.
+    /// document is returned (and put in the collection). All are written at once or none is.
+    /// Returns the documents in the order of `sources`.
     pub fn add_documents(
         &self,
         project: ProjectId,
@@ -53,33 +73,30 @@ impl Projects {
         if let Some(c) = collection {
             self.collection(project, c)?;
         }
-        let mut documents = self.store.documents(project)?;
-        let mut out = Vec::new();
-        for source in sources {
-            let id = match documents.iter().find(|d| same_file(&d.source, &source)) {
-                Some(existing) => existing.id,
-                None => {
-                    let document = Document {
-                        id: DocumentId::new(),
-                        project_id: project,
-                        title: default_title(&source),
-                        source,
-                        created_at: Timestamp::now(),
-                        tags: Vec::new(),
-                        source_description: Default::default(),
-                        reference: None,
-                    };
-                    self.store.put_document(&document)?;
-                    let id = document.id;
-                    documents.push(document);
-                    id
-                }
-            };
-            if let Some(c) = collection {
-                self.store.add_member(c, id)?;
-            }
+        let held = self.store.documents(project)?;
+        // The first document of each file, those this call makes included.
+        let mut known: HashMap<(&str, &str), DocumentId> = HashMap::new();
+        for document in &held {
+            known
+                .entry(place_and_content(&document.source))
+                .or_insert(document.id);
+        }
+        let now = Timestamp::now();
+        let mut made = Vec::new();
+        let mut out = Vec::with_capacity(sources.len());
+        for source in &sources {
+            let id = *known.entry(place_and_content(source)).or_insert_with(|| {
+                let document = made_of(source, project, now);
+                let id = document.id;
+                made.push(document);
+                id
+            });
             out.push(id);
         }
+        let members: Vec<_> = collection
+            .map(|c| out.iter().map(|id| (c, *id)).collect())
+            .unwrap_or_default();
+        self.store.attach_documents(&made, &members, &[])?;
         self.touch(project)?;
         Ok(out)
     }

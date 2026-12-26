@@ -14,6 +14,7 @@ use kalamu_store::SqliteStore;
 
 use super::*;
 
+mod added;
 mod asked_again;
 mod counted;
 mod decided;

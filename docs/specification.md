@@ -1320,7 +1320,8 @@ analysed, compared. A **project** keeps it together
 
 - **Documents, not files.** A document is a research item: its original, referenced where it
   lies on the PC (never copied, moved or changed), its title, and every result read from it.
-  The same file at the same place is added once; two files with the same content are pointed
+  The same file at the same place is added once, and a folder's files all together or not at
+  all; two files with the same content are pointed
   out but stay two documents until the researcher merges them, since a copy and a second item
   can share their bytes; merged, the one kept takes the other's results, collections, tags and
   memos, and its description for the parts it leaves empty. Two files one set-up read in one job
