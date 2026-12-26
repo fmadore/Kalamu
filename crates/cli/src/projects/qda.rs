@@ -3,11 +3,12 @@
 //! software* and the Themes tab's *Export project (.qdpx)…* write it (`crates/shell/src/qda.rs`): one
 //! analysis of a job that quotes the text, each quotation a coded passage; or a whole project,
 //! its themes under the dictionary's labels, its descriptions as variables, its memos and its
-//! collections and tags. From what is stored; nothing is sent.
+//! collections and tags. From what is stored; nothing is sent. A document the file cannot hold
+//! is said, with why.
 
 use std::path::{Path, PathBuf};
 
-use kalamu_core::qda::QdaProject;
+use kalamu_core::qda::{QdaLeftOut, QdaLeftOutWhy, QdaProject};
 use serde_json::json;
 
 use super::files::{absolute, not_read, room};
@@ -44,15 +45,44 @@ fn qdpx(file: &Path) -> PathBuf {
     }
 }
 
-/// `project` written at `file`, and said.
+/// Why a document is not in the file, after its name.
+fn why(left: &QdaLeftOut) -> &'static str {
+    match left.why {
+        QdaLeftOutWhy::NoAnswer => "has no answer in this analysis: left out",
+        QdaLeftOutWhy::NoText => "has no text yet: left out",
+        QdaLeftOutWhy::Undecided => {
+            "was read more than once with no reading preferred: left out (prefer one in Kalamu's \
+             review)"
+        }
+        QdaLeftOutWhy::Changed => {
+            "has changed since it was read: left out (start a new job with it to read it as it is \
+             now)"
+        }
+        QdaLeftOutWhy::Unreadable => "can no longer be read, moved or deleted perhaps: left out",
+    }
+}
+
+/// `project` written at `file`, and said, after the documents it does not hold. With none it
+/// could hold, nothing is written, which is an error.
 fn written(project: &QdaProject, file: &Path, out: Out) -> Result<Code, CliError> {
-    shared::write(file, project).map_err(|e| match e {
+    let exported = shared::write(file, project).map_err(|e| match e {
         QdaNotWritten::Made(m) => CliError::Other(format!("the .qdpx file cannot be made: {m}")),
         QdaNotWritten::Room(r) => room(r),
         QdaNotWritten::File(e) => {
             CliError::Other(format!("{} cannot be written: {e}", file.display()))
         }
     })?;
+    for left in &exported.left_out {
+        out.say(
+            format!("“{}” {}", left.name, why(left)),
+            json!({ "event": "left_out", "document": left.name, "why": left.why }),
+        );
+    }
+    if !exported.written {
+        return Err(CliError::Other(
+            "nothing was written: there is no document the file could hold".into(),
+        ));
+    }
     let passages: usize = project.documents.iter().map(|d| d.passages.len()).sum();
     out.say(
         format!(

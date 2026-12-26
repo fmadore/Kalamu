@@ -8,6 +8,7 @@ import type { CrossInterviewEstimate } from './bindings/CrossInterviewEstimate.j
 import type { Memo } from './bindings/Memo.js';
 import type { MemoTarget } from './bindings/MemoTarget.js';
 import type { NextInterviewBrief } from './bindings/NextInterviewBrief.js';
+import type { QdaExported } from './bindings/QdaExported.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { ThemeMatrix } from './bindings/ThemeMatrix.js';
 import type { ThemeSynthesisResult } from './bindings/ThemeSynthesisResult.js';
@@ -38,7 +39,7 @@ export const citedApi = {
 		invoke<string[]>('export_theme_quotations_csv', { project, theme, path }),
 	/** Exports the whole project as a REFI-QDA package (`.qdpx`). */
 	exportProjectQda: (project: string, path: string) =>
-		invoke<void>('export_project_qda', { project, path }),
+		invoke<QdaExported>('export_project_qda', { project, path }),
 	/** Estimates cost and size of synthesising a theme across interviews; the request is built
 	 * from the project's matrix in Rust, in the interface's language. */
 	estimateThemeSynthesis: (

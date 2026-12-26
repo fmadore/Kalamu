@@ -197,7 +197,7 @@ pub use store::{
 };
 pub use task::Task;
 pub use text_reading::TextReading;
-pub use tied::{Pick, TEXT_TASKS, TiedResult, TiedResults};
+pub use tied::{Pick, TEXT_TASKS, TextOf, TiedResult, TiedResults};
 pub use units::{DocumentUnit, FrozenUnit, PagesError, SeedProblem, SharedPage, UnitError};
 pub use version::Version;
 pub use warning::{InputWarning, WarningKind};

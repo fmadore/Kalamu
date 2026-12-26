@@ -46,14 +46,14 @@ pub use decided::{
 };
 pub use described::{Described, TagRenamed, described};
 pub use filled::{Fill, Filled, Planned, PlannedPart, TitleChange};
-pub use kalamu_core::DescribedBy;
+pub use kalamu_core::{DescribedBy, TextOf};
 pub use manifest::{ManifestRow, ReviewManifest, SetAsideRow};
 pub use memos::memos_markdown;
 pub use queue::{QueueItemKey, QueuePlan, QueueSelection, ResultChoice, ResultKey};
 pub use resulted::AnswerField;
 pub use sorted::{FilePlaced, SortApplied, SortRecord};
 pub use tabled::{Analysed, AnalysedDocument};
-pub use texts::{DocumentText, SelectionComparison, TextOf};
+pub use texts::{DocumentText, SelectionComparison};
 pub use themes::{
     ThemeCell, ThemeMatrix, ThemeMatrixDocument, ThemeOrigin, ThemeQuotation, ThemeRow,
     theme_matrix_table, theme_quotations_table,

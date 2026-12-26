@@ -398,14 +398,15 @@ pub async fn save_speaker_names(
 /// ATLAS.ti (#285), written at `path`: each document's text as the analysis read it, and each
 /// quotation of the corrected answers as a passage coded under the analysis, the field and the
 /// entry, saying who proposed it and whether it was checked. From what is stored; nothing is
-/// sent. Refused before anything is written when the disk has too little room.
+/// sent. Refused before anything is written when the disk has too little room. Returns the
+/// documents the file could not hold, and why.
 #[tauri::command]
 pub async fn export_qda(
     state: State<'_, AppState>,
     job_id: JobId,
     setup_id: SetupId,
     path: String,
-) -> CmdResult<()> {
+) -> CmdResult<kalamu_shell::qda::QdaExported> {
     let engine = state.engine.clone();
     off_thread(move || {
         let project = kalamu_shell::qda::job(&engine, job_id, setup_id)?;

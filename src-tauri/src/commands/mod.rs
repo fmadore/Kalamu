@@ -346,8 +346,12 @@ fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
 }
 
 /// Writes a REFI-QDA project at `path` ([`kalamu_shell::qda::write`], shared with the command
-/// line): whole, refused before anything is written when the disk has too little room.
-fn write_qdpx(path: &Path, project: &kalamu_core::qda::QdaProject) -> Result<(), AppError> {
+/// line): whole, refused before anything is written when the disk has too little room. Returns
+/// the documents it could not hold, for the interface to name.
+fn write_qdpx(
+    path: &Path,
+    project: &kalamu_core::qda::QdaProject,
+) -> Result<kalamu_shell::qda::QdaExported, AppError> {
     use kalamu_shell::qda::QdaNotWritten;
     kalamu_shell::qda::write(path, project).map_err(|e| match e {
         QdaNotWritten::Made(message) => AppError::new(crate::errors::id::FILE, message),

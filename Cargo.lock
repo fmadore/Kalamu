@@ -3008,6 +3008,7 @@ dependencies = [
  "tracing-subscriber",
  "ts-rs",
  "unicode-normalization",
+ "zip 9.10.1",
 ]
 
 [[package]]

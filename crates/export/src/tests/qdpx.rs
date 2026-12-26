@@ -25,6 +25,7 @@ fn project() -> QdaProject {
             code_about: Some("Who the land goes to, and why.".into()),
             start,
             end,
+            quote: words.into(),
             about: if checked {
                 "Proposed by Gemini 3.8 Flash; checked by the researcher.".into()
             } else {
@@ -54,10 +55,16 @@ fn project() -> QdaProject {
                         &["Kalamu: Interview analysis", "Passages worth quoting"],
                         false,
                     ),
-                    // Past the end of the text: left out, not written wrong.
+                    // Past the end of the text, and where it holds other words: left out, not
+                    // written wrong.
                     QdaPassage {
                         start: 10,
                         end: 10_000,
+                        ..passage(yoruba, "Ọmọ", &theme, false)
+                    },
+                    QdaPassage {
+                        start: 0,
+                        end: 3,
                         ..passage(yoruba, "Ọmọ", &theme, false)
                     },
                 ],
@@ -78,6 +85,7 @@ fn project() -> QdaProject {
         cases: Vec::new(),
         notes: Vec::new(),
         sets: Vec::new(),
+        left_out: Vec::new(),
     }
 }
 
@@ -135,6 +143,58 @@ fn a_project_matches_its_golden_file_and_counts_in_code_points() {
         entries(&crate::qdpx(&project).unwrap_or_else(|e| panic!("{e}"))),
         files
     );
+}
+
+/// A text saved on Windows: its `\r\n` line breaks are written `\n`, and each selection is where
+/// its words have gone. A `\r` alone is no line break of Windows's, and stays.
+#[test]
+fn the_selections_move_with_a_text_s_line_breaks() {
+    let text = "Mme Diallo :\r\n\r\nla terre\r\nrevient aux fils.\r\nM. Cissé :\r<non>.\r\n";
+    let words = ["Mme Diallo", "la terre\r\nrevient aux fils.", "<non>."];
+    let mut project = project();
+    project.documents.truncate(1);
+    project.documents[0].text = text.into();
+    project.documents[0].passages = words
+        .iter()
+        .map(|quote| {
+            let start = text[..text.find(quote).unwrap_or_else(|| panic!("{quote}"))]
+                .chars()
+                .count();
+            QdaPassage {
+                code: vec!["Themes".into(), "Land".into()],
+                code_about: None,
+                start,
+                end: start + quote.chars().count(),
+                quote: (*quote).into(),
+                about: String::new(),
+            }
+        })
+        .collect();
+    let files = entries(&crate::qdpx(&project).unwrap_or_else(|e| panic!("{e}")));
+    let (qde, written) = (&files[0].1, &files[1].1);
+    assert_eq!(
+        written,
+        "Mme Diallo :\n\nla terre\nrevient aux fils.\nM. Cissé :\r<non>.\n"
+    );
+    let chars: Vec<char> = written.chars().collect();
+    let at = |tag: &str, name: &str| -> usize {
+        let from = tag.find(name).unwrap_or_else(|| panic!("{name}")) + name.len() + 2;
+        let number: String = tag[from..]
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        number.parse().unwrap_or_else(|_| panic!("{name}"))
+    };
+    let covered: Vec<String> = qde
+        .split("<PlainTextSelection ")
+        .skip(1)
+        .map(|tag| {
+            chars[at(tag, "startPosition")..at(tag, "endPosition")]
+                .iter()
+                .collect()
+        })
+        .collect();
+    assert_eq!(covered, words.map(|w| w.replace("\r\n", "\n")));
 }
 
 #[test]

@@ -22,13 +22,12 @@ use kalamu_core::analysis::cited::Evidence;
 use kalamu_core::{
     DocumentId, DocumentLink, Field, FieldAnswer, FieldKind, FieldValue, InputKind, Job, JobId,
     JobReading, LanguageChoice, ProjectError, ProjectId, ProviderId, ResultCounts, Setup, SetupId,
-    SourceFile, SourceId, Task, Timestamp,
+    SourceFile, SourceId, Task, TextOf, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::Projects;
-use crate::texts::TextOf;
 
 /// One choice field of the analyses that asked a question alike (one job's set-up, or several
 /// that asked the same question with the same prompt and model), and the answer given each

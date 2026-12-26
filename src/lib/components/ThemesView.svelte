@@ -7,7 +7,9 @@
 	import Icon from './Icon.svelte';
 	import MemoPanel from './MemoPanel.svelte';
 	import NextInterviewBriefPanel from './NextInterviewBriefPanel.svelte';
+	import QdaLeftOut from './QdaLeftOut.svelte';
 	import ThemeSynthesisPanel from './ThemeSynthesisPanel.svelte';
+	import type { QdaExported } from '#lib/bindings/QdaExported.js';
 	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import type { ThemeMatrix } from '#lib/bindings/ThemeMatrix.js';
 	import type { ThemeOrigin } from '#lib/bindings/ThemeOrigin.js';
@@ -45,6 +47,7 @@
 	let selectedTheme = $state<ThemeRow | null>(null);
 	let selectedDocId = $state<string | null>(null);
 	let openQuotationMemo = $state<string | null>(null);
+	let qdaExported = $state<QdaExported | null>(null);
 
 	// Model picker for cross-interview synthesis & next-interview brief.
 	const catalog = $derived(app.catalog);
@@ -100,6 +103,7 @@
 		selectedDocId = null;
 		synthOpen = false;
 		briefOpen = false;
+		qdaExported = null;
 		// Not followed: the panel appearing is no other project.
 		untrack(() => synthPanel?.reset());
 		void action.run(load, null);
@@ -183,10 +187,11 @@
 	async function exportQda() {
 		const path = await pickQdaSave(t.qdaFileName(projectName));
 		if (!path) return;
+		qdaExported = null;
 		await action.run(async () => {
 			if (!(await askForFolders([path]))) return;
-			await citedApi.exportProjectQda(projectId, path);
-			toast(t.exportedQda);
+			qdaExported = await citedApi.exportProjectQda(projectId, path);
+			if (qdaExported.written) toast(t.exportedQda);
 		}, null);
 	}
 </script>
@@ -224,6 +229,7 @@
 	</div>
 
 	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
+	<QdaLeftOut exported={qdaExported} />
 
 	{#key projectId}
 		<NextInterviewBriefPanel

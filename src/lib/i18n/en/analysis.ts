@@ -340,5 +340,26 @@ export const qda = {
 	export: 'Export as a REFI-QDA project…',
 	exportOf: (label: string) => `Export ${label} as a REFI-QDA project…`,
 	exported:
-		'REFI-QDA project saved. In your program, its codes sit under one code named after the analysis: check them before relying on them.'
+		'REFI-QDA project saved. In your program, its codes sit under one code named after the analysis: check them before relying on them.',
+	/** The documents the file could not hold, one sentence for each reason. */
+	savedWithout: (n: number) =>
+		n === 1 ? 'Saved without 1 document:' : `Saved without ${n} documents:`,
+	nothingSaved: 'Nothing was saved, as there is no document the file could hold:',
+	leftOut: {
+		no_answer: (names: string, _n: number) => `No answer from this analysis: ${names}.`,
+		no_text: (names: string, n: number) =>
+			n === 1
+				? `Not read into text yet: ${names}. Read it first with New job.`
+				: `Not read into text yet: ${names}. Read them first with New job.`,
+		undecided: (names: string, _n: number) =>
+			`Read more than once with no reading preferred: ${names}. Choose one in the document first.`,
+		changed: (names: string, n: number) =>
+			n === 1
+				? `Its file has changed since it was read: ${names}. Start a new job with it to read it as it is now.`
+				: `Their files have changed since they were read: ${names}. Start a new job with them to read them as they are now.`,
+		unreadable: (names: string, n: number) =>
+			n === 1
+				? `Its file can no longer be read, moved or deleted perhaps: ${names}.`
+				: `Their files can no longer be read, moved or deleted perhaps: ${names}.`
+	}
 };

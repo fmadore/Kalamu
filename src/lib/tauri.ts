@@ -13,6 +13,7 @@ import type { FetchProgress } from './bindings/FetchProgress.js';
 import type { LibraryFetched } from './bindings/LibraryFetched.js';
 import type { LibraryRead } from './bindings/LibraryRead.js';
 import type { PullProgress } from './bindings/PullProgress.js';
+import type { QdaExported } from './bindings/QdaExported.js';
 import type { ComparisonReport } from './bindings/ComparisonReport.js';
 import type { Correction } from './bindings/Correction.js';
 import type { DownloadProgress } from './bindings/DownloadProgress.js';
@@ -417,7 +418,7 @@ export const api = {
 	/** An analysis that quotes the text as a REFI-QDA project (`.qdpx`) at `path`, for NVivo,
 	 *  MAXQDA and ATLAS.ti. */
 	exportQda: (jobId: string, setupId: string, path: string) =>
-		invoke<void>('export_qda', { jobId, setupId, path }),
+		invoke<QdaExported>('export_qda', { jobId, setupId, path }),
 	listExportProfiles: () => invoke<ExportProfile[]>('list_export_profiles'),
 	saveExportProfile: (profile: ExportProfile) =>
 		invoke<ExportProfile>('save_export_profile', { profile }),

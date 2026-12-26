@@ -93,12 +93,13 @@ pub async fn export_theme_quotations_csv(
 
 /// Exports the whole project as REFI-QDA (`.qdpx`): transcripts/texts, reconciled codes,
 /// archival & fieldwork variables, document cases, analytic memos and collection/tag sets.
+/// Returns the documents the file could not hold, and why.
 #[tauri::command]
 pub async fn export_project_qda(
     state: State<'_, AppState>,
     project: ProjectId,
     path: String,
-) -> CmdResult<()> {
+) -> CmdResult<kalamu_shell::qda::QdaExported> {
     let projects = state.projects.clone();
     let dictionary = state.dictionary.clone();
     let engine = state.engine.clone();

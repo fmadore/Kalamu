@@ -5,8 +5,9 @@
 //!
 //! The codes form a tree built from the passages' paths, in the order they first appear; each
 //! passage is a `PlainTextSelection` of its document, counted in code points, coded with its
-//! code and described with who proposed it. A passage that does not lie inside its text is left
-//! out rather than written wrong. Identifiers are made from what they name
+//! code and described with who proposed it. A text's `\r\n` line breaks are written `\n`, and
+//! each passage is moved with them ([`Written`]). A passage whose words its text does not hold
+//! there is left out rather than written wrong. Identifiers are made from what they name
 //! ([`kalamu_core::qda::guid`]), so the same project exported twice gives the same file.
 
 use std::io::{Cursor, Write};
@@ -112,9 +113,10 @@ fn qde(project: &QdaProject) -> (String, Vec<(String, String)>) {
     let mut texts = Vec::new();
     let mut source_guids = Vec::with_capacity(project.documents.len());
     for (index, document) in project.documents.iter().enumerate() {
-        let (xml, name, source_guid) = source(document, index, &made, &mut codes);
+        let written = Written::of(&document.text);
+        let (xml, name, source_guid) = source(document, &written, index, &made, &mut codes);
         sources.push_str(&xml);
-        texts.push((name, document.text.replace("\r\n", "\n")));
+        texts.push((name, written.text));
         source_guids.push(source_guid);
     }
 
@@ -233,9 +235,41 @@ fn qde(project: &QdaProject) -> (String, Vec<(String, String)>) {
     (out, texts)
 }
 
+/// A document's text as `sources/` holds it, its `\r\n` line breaks as `\n`, and where each of
+/// its code points has gone.
+struct Written {
+    text: String,
+    /// The code points left out, by their place in the text as it was read, in order.
+    left_out: Vec<usize>,
+}
+
+impl Written {
+    fn of(text: &str) -> Self {
+        let mut written = Self {
+            text: String::with_capacity(text.len()),
+            left_out: Vec::new(),
+        };
+        let mut chars = text.chars().enumerate().peekable();
+        while let Some((at, c)) = chars.next() {
+            if c == '\r' && chars.peek().is_some_and(|(_, next)| *next == '\n') {
+                written.left_out.push(at);
+            } else {
+                written.text.push(c);
+            }
+        }
+        written
+    }
+
+    /// Where a place in the text as it was read is in the text written.
+    fn at(&self, place: usize) -> usize {
+        place - self.left_out.partition_point(|&gone| gone < place)
+    }
+}
+
 /// A document as a `TextSource` with its selections, the name of its text file, and its GUID.
 fn source(
     document: &QdaDocument,
+    written: &Written,
     index: usize,
     made: &str,
     codes: &mut Code,
@@ -246,8 +280,7 @@ fn source(
         sha256_hex(document.text.as_bytes())
     ));
     let file = format!("{id}.txt");
-    let text = document.text.replace("\r\n", "\n");
-    let chars: Vec<char> = text.chars().collect();
+    let chars: Vec<char> = document.text.chars().collect();
     let mut out = format!(
         "    <TextSource guid=\"{id}\" name=\"{}\" plainTextPath=\"internal://{file}\" creationDateTime=\"{made}\">\n",
         esc_attr(&document.name)
@@ -261,22 +294,17 @@ fn source(
     for passage in document
         .passages
         .iter()
-        .filter(|p| !p.code.is_empty() && p.fits(chars.len()))
+        .filter(|p| !p.code.is_empty() && p.covers(&chars))
     {
         let code = codes.at(&passage.code, passage.code_about.as_ref());
-        let key = format!(
-            "{id}/{}/{}/{}",
-            passage.start,
-            passage.end,
-            passage.code.join("/")
-        );
-        let quoted: String = chars[passage.start..passage.end].iter().collect();
+        let (start, end) = (written.at(passage.start), written.at(passage.end));
+        let key = format!("{id}/{start}/{end}/{}", passage.code.join("/"));
         out.push_str(&format!(
             "      <PlainTextSelection guid=\"{}\" name=\"{}\" startPosition=\"{}\" endPosition=\"{}\" creationDateTime=\"{made}\">\n",
             guid(&format!("selection/{key}")),
-            esc_attr(&excerpt(&quoted)),
-            passage.start,
-            passage.end,
+            esc_attr(&excerpt(&passage.quote)),
+            start,
+            end,
         ));
         if !passage.about.trim().is_empty() {
             out.push_str(&format!(

@@ -5,32 +5,13 @@
 //! never chooses between two readings the researcher has not.
 
 use kalamu_core::{
-    DocumentId, InputKind, JobId, ProjectError, ProjectId, SetupId, SourceFile, SourceId,
-    TEXT_TASKS,
+    DocumentId, InputKind, JobId, ProjectError, ProjectId, SourceId, TEXT_TASKS, TextOf,
 };
 
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::{Projects, missing};
-
-/// What a document is read in.
-#[derive(Debug, Clone, PartialEq)]
-pub enum TextOf {
-    /// A result's corrected text, to be frozen before it is sent.
-    Result {
-        job_id: JobId,
-        setup_id: SetupId,
-        source_id: SourceId,
-    },
-    /// The document is a text file that no task has read: its own words, sent as they are.
-    Own(Box<SourceFile>),
-    /// Several results of the first task that has any, none preferred: the researcher chooses
-    /// one in the document first.
-    Undecided,
-    /// Nothing has been read into text from it yet.
-    Nothing,
-}
 
 /// One chosen document and what it is read in.
 #[derive(Debug, Clone, PartialEq)]

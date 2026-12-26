@@ -4,7 +4,9 @@
 //!
 //! What is here is the exchange's content, gathered from stored results; the `export` crate
 //! writes it. Positions are in Unicode code points from the start of the document's text, the
-//! standard's unit (REFI-QDA 1.5, 10.2), the start counted and the end not.
+//! standard's unit (REFI-QDA 1.5, 10.2), the start counted and the end not. A passage is only
+//! ever its own words: one whose place holds others is not exchanged ([`QdaPassage::covers`]),
+//! and a document that cannot be there is said, with why ([`QdaLeftOut`]).
 //!
 //! What a model proposed is never passed off as the researcher's coding: the codes Kalamu
 //! writes sit under one code named for the analysis, and each passage says who proposed it and
@@ -15,16 +17,17 @@ use std::collections::BTreeMap;
 use crate::analysis::cited::CitedEntry;
 use crate::fingerprint::sha256_hex;
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::{
     DescriptionField, Field, FieldAnswer, FieldKind, FieldValue, JobId, Memo, SetupId, SourceId,
-    Timestamp,
+    TextOf, Timestamp,
 };
 
 /// One project document handed to the engine's whole-project export, as `projects` reads it
 /// (its metadata, collections, tags and chosen analysis result), so neither crate knows the
 /// other.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectQdaDoc {
     pub title: String,
     pub metadata: BTreeMap<DescriptionField, String>,
@@ -32,12 +35,12 @@ pub struct ProjectQdaDoc {
     pub tags: Vec<String>,
     /// The chosen cited analysis (`themes` / interview analysis) when one exists for this document.
     pub analysis: Option<(JobId, SetupId, SourceId)>,
-    /// Fallback readable text source when the document has not yet been analysed.
-    pub fallback_text_source: Option<(JobId, SetupId, SourceId)>,
+    /// What it is read in, for a document no such analysis has answered.
+    pub text: TextOf,
 }
 
 /// Whole-project REFI-QDA input, read by `projects` with the dictionary's labels.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectQdaInput {
     pub name: String,
     pub documents: Vec<ProjectQdaDoc>,
@@ -59,6 +62,35 @@ pub struct QdaProject {
     pub cases: Vec<QdaCase>,
     pub notes: Vec<QdaNote>,
     pub sets: Vec<QdaSet>,
+    /// The documents asked for that are not among `documents`, for the shell to say.
+    pub left_out: Vec<QdaLeftOut>,
+}
+
+/// A document an exchange could not hold, and why: said to the researcher, never left out in
+/// silence.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct QdaLeftOut {
+    /// Its title in the project, or its file's name.
+    pub name: String,
+    pub why: QdaLeftOutWhy,
+}
+
+/// Why a document is not in an exchange.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum QdaLeftOutWhy {
+    /// The analysis exported has no answer for it: it failed, or is still to be read.
+    NoAnswer,
+    /// Nothing has been read into text from it yet.
+    NoText,
+    /// Read more than once, with no reading preferred.
+    Undecided,
+    /// Its text is no longer the one that was read: a quotation's place holds other words.
+    Changed,
+    /// Its file can no longer be read: moved, deleted, or in a folder that cannot be opened.
+    Unreadable,
 }
 
 /// One metadata variable (from archival or fieldwork description fields).
@@ -102,7 +134,8 @@ pub struct QdaSet {
 pub struct QdaDocument {
     /// Its name in the program it is imported into: the document's title, or its file's name.
     pub name: String,
-    /// The text the passages are counted in, line breaks as `\n`.
+    /// The text the passages are counted in, as the analysis read it. The exporter writes its
+    /// line breaks in the standard's form, and moves the passages with them.
     pub text: String,
     /// Where it came from: the file read, the model and prompt that read and analysed it, the
     /// date; the document's description in the program.
@@ -122,14 +155,20 @@ pub struct QdaPassage {
     /// Where it is in the document's text, in code points: `start` counted, `end` not.
     pub start: usize,
     pub end: usize,
+    /// The words quoted, which the text holds there.
+    pub quote: String,
     /// Who proposed it and whether the researcher checked it, as the passage's description.
     pub about: String,
 }
 
 impl QdaPassage {
-    /// Whether the passage lies inside a text of `length` code points and holds at least one.
-    pub fn fits(&self, length: usize) -> bool {
-        self.start < self.end && self.end <= length
+    /// Whether `text`, a document's code points, holds the passage's words at its place. One
+    /// that runs past the end, or whose place holds other words, is of another text.
+    pub fn covers(&self, text: &[char]) -> bool {
+        self.start < self.end
+            && text
+                .get(self.start..self.end)
+                .is_some_and(|words| words.iter().copied().eq(self.quote.chars()))
     }
 }
 
@@ -204,6 +243,7 @@ pub fn passages_with_labels(
                     code_about: code_about.clone(),
                     start: evidence.anchor.start as usize,
                     end: evidence.anchor.end as usize,
+                    quote: evidence.quote.clone(),
                     about,
                 });
             }
@@ -299,16 +339,28 @@ mod tests {
         );
         assert_eq!(code_points_at(text, 1), None, "inside a character");
         assert_eq!(code_points_at(text, text.len() + 1), None);
+    }
+
+    #[test]
+    fn a_passage_is_only_where_the_text_holds_its_words() {
+        let text: Vec<char> = "Le prix du sel, le prix du mil".chars().collect();
         let passage = QdaPassage {
             code: vec!["Themes".into()],
             code_about: None,
-            start: 2,
-            end: 5,
+            start: 11,
+            end: 14,
+            quote: "sel".into(),
             about: String::new(),
         };
-        assert!(passage.fits(5));
-        assert!(!passage.fits(4));
-        assert!(!QdaPassage { end: 2, ..passage }.fits(10), "empty");
+        assert!(passage.covers(&text));
+        assert!(!passage.covers(&text[..13]), "past the end");
+        assert!(!passage.covers(&text[1..]), "other words are there");
+        let empty = QdaPassage {
+            end: 11,
+            quote: String::new(),
+            ..passage
+        };
+        assert!(!empty.covers(&text), "empty");
     }
 
     fn evidence(start: u32, end: u32, added: bool) -> crate::analysis::cited::Evidence {

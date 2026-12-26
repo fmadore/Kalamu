@@ -312,7 +312,7 @@ export function installMock(): void {
 			// A REFI-QDA project (#285): where it went, for the tests.
 			case 'export_qda':
 				(window as unknown as { __kalamuQda?: unknown }).__kalamuQda = a;
-				return null;
+				return { written: true, left_out: [] };
 			// Files chosen for new work, by their bytes alone: no job holds them yet.
 			case 'sources_kept_here':
 				return keptHolding('', (a.sources ?? []) as SourceFile[]);
