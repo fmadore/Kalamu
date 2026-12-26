@@ -6,7 +6,6 @@
 //! its replacements never in a project file; descriptions written, filled from a bibliography
 //! file and taken back. Never a live service.
 
-use clap::Parser;
 use kalamu_core::{
     AnalysisSchema, DocumentId, DocumentLink, Field, FieldAnswer, FieldKind, FieldValue, Job,
     JobId, JobSettings, JobStore, OutputSettings, PieceRef, PieceState, PieceStatus, ProjectId,
@@ -219,9 +218,7 @@ fn analysis(shell: &Shell, document: DocumentId, source: &SourceFile, people: &[
 }
 
 fn projects(shell: &Shell, args: &[&str]) -> Result<Code, CliError> {
-    let mut all = vec!["kalamu-cli", "projects"];
-    all.extend_from_slice(args);
-    let cli = crate::Cli::try_parse_from(all).unwrap();
+    let cli = command_line(["projects"].iter().chain(args)).unwrap();
     let crate::Command::Projects(asked) = cli.command else {
         panic!("not a projects command");
     };

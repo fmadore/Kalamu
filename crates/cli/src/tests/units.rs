@@ -2,7 +2,6 @@
 //! alike: a number is a place in the list and nothing else (#645), an id is given by its start and a
 //! title whole; and the command a refused `run --units` suggests is one that works (#646).
 
-use clap::Parser;
 use kalamu_core::{
     DocumentUnit, FieldAnswer, FieldValue, Job, JobId, JobSettings, JobStore, OutputSettings,
     PieceRef, PieceState, PieceStatus, PromptSnapshot, Setup, SetupId, SetupOptions, SourceFile,
@@ -136,8 +135,7 @@ fn three_items(f: &Folder, shell: &Shell) -> Job {
 
 /// Runs `kalamu-cli units <args>`, read by the parser a terminal goes through.
 fn units(shell: &Shell, args: &[&str]) -> Result<Code, CliError> {
-    let all = ["kalamu-cli", "units"].iter().chain(args);
-    let cli = crate::Cli::try_parse_from(all).unwrap_or_else(|e| panic!("{e}"));
+    let cli = command_line(["units"].iter().chain(args)).unwrap_or_else(|e| panic!("{e}"));
     let crate::Command::Units(asked) = cli.command else {
         panic!("not `units`");
     };

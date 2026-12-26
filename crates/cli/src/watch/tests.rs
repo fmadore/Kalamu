@@ -598,12 +598,10 @@ fn a_reading_names_as_many_files_as_a_command_takes() {
 /// How pages are prepared goes with every reading, and with the check, in words each takes.
 #[test]
 fn what_is_asked_of_the_pages_goes_with_every_reading() {
-    use clap::Parser;
     use std::ffi::OsStr;
     let typed = ["--turn", "270", "--split-double-pages", "--fold", "47.25"];
     let parsed = |words: &[&OsStr]| {
-        let named = [OsStr::new("kalamu-cli")].into_iter();
-        crate::Cli::try_parse_from(named.chain(words.iter().copied()))
+        crate::tests::command_line(words)
             .unwrap_or_else(|e| panic!("{e}"))
             .command
     };

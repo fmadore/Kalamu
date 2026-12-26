@@ -4,11 +4,10 @@
 //! without consent before any job is made or any text sent, priced alone with `--dry-run`, and
 //! stopped at its ceiling. Never a live service.
 
-use clap::Parser;
 use kalamu_core::{Job, ProjectId};
 
 use super::*;
-use crate::{Cli, Command, projects, starts};
+use crate::{Command, projects, starts};
 
 /// A company's service standing in for Gemini that reads a PDF's pages and a text alike, and
 /// keeps all it was sent as text.
@@ -134,8 +133,7 @@ impl Set {
     /// Runs the command line's words, as a script types them.
     async fn cli(&self, words: &[&str]) -> Result<Code, CliError> {
         let parsed =
-            Cli::try_parse_from(std::iter::once("kalamu-cli").chain(words.iter().copied()))
-                .unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
+            command_line(words).unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
         match parsed.command {
             Command::Interview(asked) => starts::interview_of_job(&self.shell, *asked, OUT).await,
             Command::Projects(asked) => projects::dispatch(&self.shell, asked, OUT),

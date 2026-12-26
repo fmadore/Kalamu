@@ -5,7 +5,6 @@
 
 use std::path::PathBuf;
 
-use clap::Parser;
 use std::sync::Arc;
 
 use kalamu_core::decision::{Decision, Group, Probabilities, QuestionKind, SortAsked};
@@ -16,7 +15,7 @@ use kalamu_core::{
 use kalamu_projects::{Decide, Projects, TagDecision, decision_of};
 
 use super::decisions::QUESTIONS;
-use super::{Folder, OUT};
+use super::{Folder, OUT, command_line};
 use crate::commands::{self, RunAsked};
 use crate::decide::{self, DecideArgs};
 use crate::exit::{CliError, Code};
@@ -322,8 +321,7 @@ async fn a_job_outside_a_project_has_nothing_to_tag_but_lists_its_groups() {
 
 /// `kalamu-cli …args` on `shell`, as the program parses it, for `decide` and `projects`.
 fn typed(shell: &Shell, args: &[&str]) -> Result<Code, CliError> {
-    let cli = crate::Cli::try_parse_from(std::iter::once("kalamu-cli").chain(args.iter().copied()))
-        .unwrap_or_else(|e| panic!("{args:?}: {e}"));
+    let cli = command_line(args).unwrap_or_else(|e| panic!("{args:?}: {e}"));
     match cli.command {
         crate::Command::Decide(asked) => decide::decide(shell, *asked, OUT),
         crate::Command::Calibrate(asked) => crate::calibrate::calibrate(shell, *asked, OUT),

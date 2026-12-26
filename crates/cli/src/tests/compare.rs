@@ -4,19 +4,17 @@
 //! scores, agreement and differences read; each way of making work refused for a project kept
 //! on this computer and without consent, before any job is made or any page sent.
 
-use clap::Parser;
 use kalamu_engine::NewJob;
 
 use super::*;
-use crate::{Cli, Command, compare, projects, sample};
+use crate::{Command, compare, projects, sample};
 
 /// The other Gemini model compared with the stand-in's own.
 const OTHER: &str = "gemini-4-carbon";
 
 /// Runs the command line's words, as a script types them, on `shell`.
 async fn cli(shell: &Shell, words: &[&str]) -> Result<Code, CliError> {
-    let parsed = Cli::try_parse_from(std::iter::once("kalamu-cli").chain(words.iter().copied()))
-        .unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
+    let parsed = command_line(words).unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
     match parsed.command {
         Command::Compare(asked) => compare::dispatch(shell, asked, OUT).await,
         Command::Sample(asked) => sample::dispatch(shell, asked, OUT).await,

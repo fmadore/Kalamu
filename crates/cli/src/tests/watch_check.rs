@@ -1,7 +1,6 @@
 //! What `watch` makes sure of before it waits for files: the pipeline can read, no answer of its
 //! takes a day, and the researcher agrees to where every file to come is sent (#589).
 
-use clap::Parser;
 use serde_json::Value;
 
 use super::*;
@@ -9,9 +8,8 @@ use super::*;
 /// `watch --check -p PIPELINE` and `words`: how it ended, and what it found.
 async fn checked(shell: &mut Shell, words: &[&str]) -> (Result<Code, CliError>, Option<Value>) {
     let folder = shell.data.parent().unwrap().display().to_string();
-    let line = ["kalamu-cli", "watch", "--check", &folder];
-    let cli = crate::Cli::try_parse_from(line.iter().copied().chain(words.iter().copied()))
-        .unwrap_or_else(|e| panic!("{e}"));
+    let line = [&["watch", "--check", &folder], words].concat();
+    let cli = command_line(line).unwrap_or_else(|e| panic!("{e}"));
     let out = cli.out();
     let (ended, mut lines) =
         printed(crate::dispatch_with_shell(shell, cli.command, false, out)).await;

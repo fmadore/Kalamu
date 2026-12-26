@@ -4,7 +4,6 @@
 //! consent (given for one run and never recorded) and for a project kept on this computer,
 //! where a model on it still works. Never a live service.
 
-use clap::Parser;
 use kalamu_core::test_support::FakeEmbedder;
 use kalamu_core::{EmbedLimits, EmbeddingLog, ProjectId};
 use kalamu_engine::{CrossPassage, NextInterviewRequest, ThemeSynthesisRequest};
@@ -115,9 +114,7 @@ fn projects(shell: &Shell, args: &[&str]) -> Result<Code, CliError> {
 }
 
 fn said(shell: &Shell, args: &[&str], out: Out) -> Result<Code, CliError> {
-    let mut all = vec!["kalamu-cli", "projects"];
-    all.extend_from_slice(args);
-    let cli = crate::Cli::try_parse_from(all).unwrap();
+    let cli = command_line(["projects"].iter().chain(args)).unwrap();
     let crate::Command::Projects(asked) = cli.command else {
         panic!("not a projects command");
     };

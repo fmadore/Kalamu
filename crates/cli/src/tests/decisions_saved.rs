@@ -3,11 +3,10 @@
 //! so the same questions saved under another name are read from the cache; an unknown name and
 //! both ways of giving questions refused; the answers printed again by `text`.
 
-use clap::Parser;
 use kalamu_prompts::SavedQuestions;
 
-use super::OUT;
 use super::decisions::{Desk, QUESTIONS};
+use super::{OUT, command_line};
 use crate::commands::{self, RunAsked};
 use crate::exit::{CliError, Code};
 use crate::jobs;
@@ -139,7 +138,6 @@ async fn an_unknown_set_is_refused_before_anything_is_made() {
 #[test]
 fn a_saved_set_and_a_file_are_not_given_together() {
     let typed = [
-        "kalamu-cli",
         "run",
         "--task",
         "quick_decision",
@@ -149,7 +147,7 @@ fn a_saved_set_and_a_file_are_not_given_together() {
         "questions.json",
         "page.png",
     ];
-    let refused = crate::Cli::try_parse_from(typed);
+    let refused = command_line(typed);
     assert!(
         matches!(&refused, Err(e) if e.kind() == clap::error::ErrorKind::ArgumentConflict),
         "{:?}",
@@ -157,7 +155,6 @@ fn a_saved_set_and_a_file_are_not_given_together() {
     );
     // Nor with a saved pipeline, which holds its questions.
     let typed = [
-        "kalamu-cli",
         "run",
         "--pipeline",
         "Stamps",
@@ -165,5 +162,5 @@ fn a_saved_set_and_a_file_are_not_given_together() {
         "Archive pages",
         "page.png",
     ];
-    assert!(crate::Cli::try_parse_from(typed).is_err());
+    assert!(command_line(typed).is_err());
 }
