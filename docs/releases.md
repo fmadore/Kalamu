@@ -34,7 +34,8 @@ results can be exported as TEI, and more languages and scripts can be read on yo
   the thresholds you set.
 - **More languages on your computer:** recordings in Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen;
   print from Central Asia; German handwriting of the 19th century; printed Arabic and Urdu; older
-  Hebrew print. Each offline model says what it is good for, and its licence.
+  Hebrew print; and texts in Yoruba, Zulu and other African languages, to translate. Each offline
+  model says what it is good for, and its licence.
 - **Scans read as they land:** in a terminal, `kalamu-cli watch` reads each new file of a folder
   until you stop it. It can turn pages that lie on their side, and split double pages.
 - **Soma-1X Lite on a server of your own** says where its text sits, so its pages can be saved as

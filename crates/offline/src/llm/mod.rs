@@ -1,8 +1,9 @@
 //! Offline language models on this computer, for analyses, tables of contents, corrections and
 //! translations: a curated, RAM-tiered ladder of vision-language models (Gemma 4 E2B, E4B, 12B,
 //! 26B-A4B, 31B dense and Qwen 4 35B-A3B under Apache 2.0, plus Mistral 5 Nano 95B-A7B under the
-//! Mistral 5 Ecosystem Open-Weight License) that read texts and page images and answer in
-//! structured JSON fields, with nothing sent anywhere and no key (#543).
+//! Mistral 5 Ecosystem Open-Weight License) that read texts and page images, and one for African
+//! languages that reads texts only (AfriqueQwen 8B, CC BY 4.0). They answer in structured JSON
+//! fields, with nothing sent anywhere and no key (#543).
 //!
 //! They run warm inside Kalamu's loopback `llama-server` (`llama_server/`), shared with the OCR
 //! and embedding engines through [`LlamaHost`] so one run uses the computer at a time. The server
@@ -178,12 +179,14 @@ enum Reading {
         user: String,
         bytes: std::sync::Arc<[u8]>,
         mime: String,
+        /// The longest side the model reads, in pixels.
+        max_side: u32,
     },
 }
 
 impl Reading {
-    /// What `request` reads, refused at once when the models do not read it or it is too long.
-    fn of(request: &ProcessRequest<'_>) -> Result<Self, ProviderError> {
+    /// What `request` reads, refused at once when the model does not read it or it is too long.
+    fn of(request: &ProcessRequest<'_>, recipe: &Recipe) -> Result<Self, ProviderError> {
         let system = request.prompt.to_owned();
         let input = request.input;
         if input.mime == "text/plain" {
@@ -199,11 +202,18 @@ impl Reading {
             );
             Ok(Self::Text { system, user })
         } else if input.mime.starts_with("image/") {
+            let Some(pages) = recipe.pages else {
+                return Err(ProviderError::Unsupported(format!(
+                    "{} reads texts, not page images",
+                    recipe.model
+                )));
+            };
             Ok(Self::Page {
                 system,
                 user: request.user_prompt.to_owned(),
                 bytes: input.bytes.clone(),
                 mime: input.mime.clone(),
+                max_side: pages.max_side,
             })
         } else {
             Err(ProviderError::Unsupported(format!(
@@ -227,8 +237,9 @@ impl Reading {
                 user,
                 bytes,
                 mime,
+                max_side,
             } => {
-                let (image, extension) = page_image(bytes, mime, recipe.image_max_side)?;
+                let (image, extension) = page_image(bytes, mime, *max_side)?;
                 let mime = if extension == "png" {
                     "image/png"
                 } else {
@@ -336,12 +347,9 @@ impl Provider for LocalLlm {
         }
         let mut settings = self.request_settings(request.task, request.model, request.tuning);
         if let (false, Ok((_, recipe))) = (settings.is_empty(), find(request.model)) {
-            if request.input.mime.starts_with("image/") {
-                settings.push(RequestSetting::new("image_max_side", recipe.image_max_side));
-                settings.push(RequestSetting::new(
-                    "image_max_tokens",
-                    recipe.image_max_tokens,
-                ));
+            if let (true, Some(pages)) = (request.input.mime.starts_with("image/"), recipe.pages) {
+                settings.push(RequestSetting::new("image_max_side", pages.max_side));
+                settings.push(RequestSetting::new("image_max_tokens", pages.max_tokens));
             }
             let placement = self.inner.placement(recipe, true);
             settings.push(RequestSetting::new("device", placement.kind()));
@@ -371,7 +379,7 @@ impl Provider for LocalLlm {
             .ok_or_else(|| ProviderError::InvalidRequest("an analysis needs fields".into()))?;
         ensure_cpu()?;
         let (model, recipe) = find(request.model)?;
-        let reading = Reading::of(&request)?;
+        let reading = Reading::of(&request, recipe)?;
         let schema_value = structured::schema(fields);
         let limit = output_limit(request.tuning);
         self.inner.warm.keep_swept();
@@ -409,9 +417,10 @@ impl Provider for LocalLlm {
                 || {
                     let logical = std::thread::available_parallelism().map_or(2, usize::from);
                     let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+                    let encoder = leases.get(1).map(|lease| path(lease.path()));
                     command.args(server_arguments(
                         &path(leases[0].path()),
-                        &path(leases[1].path()),
+                        encoder.as_deref(),
                         recipe,
                         threads(logical),
                     ));

@@ -82,7 +82,7 @@ Export: TEI XML for scholarly editions, and your Zotero citation keys in tables.
 
 Quick decision: decide a few files yourself and see how far to trust the model's answers.
 
-Offline: transcribe Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen; read print from Central Asia, handwritten German of the 19th century, printed Arabic and Urdu, and older Hebrew print. Every offline model now says what it is good for, and its licence.
+Offline: transcribe Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen; read print from Central Asia, handwritten German of the 19th century, printed Arabic and Urdu, and older Hebrew print; translate texts in Yoruba, Swahili and other African languages. Every offline model now says what it is good for, and its licence.
 
 Fixed: Kalamu asks before downloading any model too large for your computer.
 ```
@@ -221,7 +221,7 @@ Export : TEI XML pour les éditions savantes, et vos clés de citation Zotero d
 
 Décision rapide : décidez vous-même de quelques fichiers pour savoir jusqu’où croire le modèle.
 
-Hors ligne : transcrivez le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène ; lisez les imprimés d’Asie centrale, les manuscrits allemands du XIXe siècle, l’arabe et l’ourdou imprimés, et l’hébreu imprimé ancien. Chaque modèle dit à quoi il convient et sa licence.
+Hors ligne : transcrivez le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène ; lisez les imprimés d’Asie centrale, les manuscrits allemands du XIXe siècle, l’arabe et l’ourdou imprimés, et l’hébreu imprimé ancien ; traduisez des textes en yoruba, en swahili et dans d’autres langues africaines. Chaque modèle dit à quoi il convient et sa licence.
 
 Corrigé : Kalamu demande confirmation avant de télécharger tout modèle trop grand pour votre ordinateur.
 ```

@@ -60,6 +60,7 @@ test('within an engine, the models downloaded or part-downloaded come first', as
 	await expect(main.getByText('Recommended for 64 GB memory or more')).toBeVisible();
 	await expect(main.getByText('Recommended for 96 GB memory or more')).toBeVisible();
 	await expect(main.getByRole('button', { name: /Gemma 4 12B/ })).toBeVisible();
+	await expect(main.getByRole('button', { name: /AfriqueQwen 8B/ })).toBeVisible();
 	await expect(main.getByRole('button', { name: /Gemma 4 26B-A4B/ })).toBeVisible();
 	await expect(main.getByRole('button', { name: /Gemma 4 31B/ })).toBeVisible();
 	await expect(main.getByRole('button', { name: /Qwen 4 35B-A3B/ })).toBeVisible();

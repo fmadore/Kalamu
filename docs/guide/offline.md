@@ -23,6 +23,7 @@ With an offline model, nothing is sent and nothing is paid. There is no key and 
 | Chinese, Japanese or Korean pages, and formulas | **GLM-OCR** | An online model |
 | Handwritten German, printed Arabic or Urdu, old Hebrew print | A model made for [that one script](#models-for-one-script) | An online model |
 | Analyses, tables of contents, corrections, translations | **Gemma 4 E4B**, on an ordinary laptop | A larger Gemma 4, Qwen 4 or Mistral 5 Nano, if you have the memory |
+| Translations from African languages | **Gemma 4 E4B** | **AfriqueQwen 8B**, above all from [Yoruba and Zulu](#texts-in-african-languages) |
 | Sorting by closed questions | **d1-2B** ([Quick decisions](#quick-decisions-on-this-computer)) | **Nemotron 3.5 Decision 8B**, for texts |
 | The [search by meaning](search.md#search-by-meaning-and-the-map) | **EmbeddingGemma 2** | – |
 
@@ -74,6 +75,17 @@ give no searchable PDF, ALTO or PAGE XML.
 | `⌈…⌉` and `⌊…⌋` | raised, lowered |
 | `⌈+⌉` | the writer's own sign for an insertion |
 | `▨` | a spot it could not read |
+
+## Texts in African languages
+
+**AfriqueQwen 8B** is McGill NLP's model for twenty African languages: Afrikaans, Amharic, Hausa, Igbo, Kinyarwanda, Malagasy, Nyanja, Oromo, Shona, Somali, Southern Sotho, Swahili, Tigrinya, Tswana, Xhosa, Yoruba, Zulu, and the Arabic of Morocco, Tunisia and Egypt. It is a download of 5.0 GB, for a computer with 16 GB of memory, and is listed under **Choose a larger language model**.
+
+Kalamu tried it on eighteen short stories in eight of these languages, put back into English. It translated thirteen, and most of them better than Gemma 4 E4B or 12B, above all from Yoruba and Zulu. Five, in Hausa, Igbo and Kinyarwanda, came back empty or untranslated. An empty page fails, and [an untranslated one says so](review.md#what-can-go-wrong-and-how-kalamu-tells-you).
+
+- **Name the language of your texts.** Four of those five were then translated. In **Prompts**, press **Duplicate** on *Translation for research*, and write this in place of the copy's **Request sent with each page**, with your own languages: *The text above is in Hausa. Translate it from Hausa into English, completely, without summarising or leaving out any part, following the instructions given.* Choose the copy in New job.
+- **It reads texts only.** [Extract the text](extract-text.md) of your scans first, with **Soma-1X Lite** for example.
+- **It was not taught to follow instructions**, as the other models were. For a summary or a list of names, prefer a Gemma 4.
+- **Compare it with a Gemma 4** on two or three of your own texts ([Compare models](review.md#compare-models)) before you choose. From Amharic, the Gemma 4 models were better.
 
 ## Download a model
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-24",
-  "revision": 37,
+  "revision": 38,
   "latest_version": "2.2.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. exchange_rates are approximate units of each display currency per 1 USD (from ECB reference rates checked on the date above), used for display only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "exchange_rates": {
@@ -3399,6 +3399,46 @@
           "description": "Gemma 4 12 milliards de paramètres de Google (Q4_0 QAT), pour les ordinateurs de 16 Go : analyses multilingues, corrections et lecture de pages nettement plus solides que E4B. Reste moins bon que les modèles en ligne ; vérifiez un échantillon. Demande environ 9,5 Go de mémoire libre.",
           "summary": "Hors ligne pour ordinateurs de 16 Go : plus solide que E4B. 7,2 Go.",
           "good_for": "les analyses et corrections en plusieurs langues, sur un ordinateur de 16 Go de mémoire."
+        }
+      }
+    },
+    {
+      "provider": "local-llm",
+      "id": "afrique-qwen-8b",
+      "name": "AfriqueQwen 8B",
+      "description": "Qwen 3 8B, trained further by McGill NLP on twenty African languages (Q4_K_M, CC BY 4.0). Reads texts only, no page images. In Kalamu’s trial it translated better than Gemma 4 E4B from Yoruba and Zulu, but gave 5 of 18 texts back empty or untranslated. Check a sample. Needs about 10 GB of free memory.",
+      "summary": "Offline, for texts only: Yoruba, Zulu and other African languages. 5.0 GB.",
+      "good_for": "translations from Yoruba, Zulu and other African languages, on a computer with 16 GB of memory.",
+      "licence": {
+        "name": "CC BY 4.0",
+        "page": "https://huggingface.co/McGill-NLP/AfriqueQwen-8B"
+      },
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_memory_gb": 16,
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.0,
+        "output_per_mtok": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {
+        "max_output_tokens": 8192,
+        "max_input_tokens": 16500
+      },
+      "translations": {
+        "fr": {
+          "description": "Qwen 3 8B, entraîné par McGill NLP sur vingt langues africaines (Q4_K_M, CC BY 4.0). Lit seulement des textes, pas d’images de pages. Dans l’essai de Kalamu, il traduisait mieux que Gemma 4 E4B depuis le yoruba et le zoulou, mais a rendu 5 textes sur 18 vides ou non traduits. Vérifiez un échantillon. Demande environ 10 Go de mémoire libre.",
+          "summary": "Hors ligne, textes seulement : yoruba, zoulou et autres langues africaines. 5,0 Go.",
+          "good_for": "les traductions du yoruba, du zoulou et d’autres langues africaines, avec 16 Go de mémoire."
         }
       }
     },

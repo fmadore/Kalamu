@@ -8,21 +8,24 @@ use serde_json::{Value, json};
 use super::{BATCH, Recipe};
 use crate::llama::RunError;
 use crate::llama_server::Reply;
-use crate::llama_server::chat::{self, ChatServer};
+use crate::llama_server::chat::{self, ChatServer, Images};
 
-/// The server's arguments for `recipe`, as every chat server's (`llama_server/chat.rs`).
+/// The server's arguments for `recipe`, as every chat server's (`llama_server/chat.rs`):
+/// `encoder` is the image encoder's file, for a model that reads page images.
 pub(super) fn server_arguments(
     model: &str,
-    encoder: &str,
+    encoder: Option<&str>,
     recipe: &Recipe,
     threads: i32,
 ) -> Vec<String> {
     ChatServer {
         model,
-        encoder,
+        images: encoder.zip(recipe.pages).map(|(encoder, pages)| Images {
+            encoder,
+            max_tokens: pages.max_tokens,
+        }),
         context: recipe.context_tokens,
         batch: BATCH,
-        image_max_tokens: recipe.image_max_tokens,
         threads,
     }
     .arguments()
@@ -121,14 +124,14 @@ pub(super) fn answer(printed: &str) -> &str {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::llm::models::RECIPES;
+    use crate::llm::models::{RECIPES, recipe};
     use crate::llm::tests::summary;
     use kalamu_core::{FieldValue, ProcessOutput, structured};
 
     #[test]
     fn server_arguments_configure_warm_loopback_multimodal_server() {
         let recipe = &RECIPES[0];
-        let args = server_arguments("m.gguf", "e.gguf", recipe, 6);
+        let args = server_arguments("m.gguf", Some("e.gguf"), recipe, 6);
         let pair = |flag: &str| {
             let i = args.iter().position(|a| a == flag).unwrap();
             args[i + 1].clone()
@@ -140,16 +143,29 @@ mod tests {
         assert_eq!(pair("-t"), "6");
         assert_eq!(pair("-ngl"), "auto");
         assert_eq!(pair("--fit"), "on");
+        assert_eq!(pair("--cache-ram"), "0");
         assert_eq!(pair("--reasoning"), "off");
         assert_eq!(
             pair("--image-max-tokens"),
-            recipe.image_max_tokens.to_string()
+            recipe.pages.unwrap().max_tokens.to_string()
         );
         assert!(args.iter().any(|a| a == "--jinja"));
         assert!(args.iter().any(|a| a == "--offline"));
         assert!(args.iter().any(|a| a == "--no-webui"));
         assert!(args.iter().any(|a| a == "--no-slots"));
         assert!(args.iter().any(|a| a == "--no-warmup"));
+    }
+
+    /// A model for texts is started without what reads images; everything else is the same.
+    #[test]
+    fn a_model_for_texts_is_started_without_an_encoder() {
+        let recipe = recipe("afrique-qwen-8b").unwrap();
+        let args = server_arguments("m.gguf", None, recipe, 6);
+        for flag in ["--mmproj", "--image-max-tokens"] {
+            assert!(!args.iter().any(|a| a == flag), "{flag}");
+        }
+        let with_pages = server_arguments("m.gguf", Some("e.gguf"), &RECIPES[0], 6);
+        assert_eq!(args, with_pages[..args.len()]);
     }
 
     #[test]

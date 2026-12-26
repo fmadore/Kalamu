@@ -8,7 +8,7 @@ use serde_json::json;
 use super::{BATCH, Recipe};
 use crate::llama::RunError;
 use crate::llama_server::Reply;
-use crate::llama_server::chat::{self, ChatServer};
+use crate::llama_server::chat::{self, ChatServer, Images};
 
 /// The server's arguments for `recipe`, as every chat server's (`llama_server/chat.rs`).
 pub(super) fn server_arguments(
@@ -19,10 +19,12 @@ pub(super) fn server_arguments(
 ) -> Vec<String> {
     ChatServer {
         model,
-        encoder,
+        images: Some(Images {
+            encoder,
+            max_tokens: recipe.image_max_tokens,
+        }),
         context: recipe.context,
         batch: BATCH,
-        image_max_tokens: recipe.image_max_tokens,
         threads,
     }
     .arguments()
@@ -111,6 +113,7 @@ mod tests {
         assert_eq!(pair("-t"), "6");
         assert_eq!(pair("-ngl"), "auto");
         assert_eq!(pair("--fit"), "on");
+        assert_eq!(pair("--cache-ram"), "0");
         assert_eq!(pair("--reasoning"), "off");
         assert_eq!(
             pair("--image-max-tokens"),

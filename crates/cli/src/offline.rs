@@ -215,7 +215,8 @@ fn llm_licence(out: Out) {
              for a Model-as-a-Service business or an organisation (with its affiliates) whose \
              aggregate revenue exceeds 1 billion US dollars over any 12 months. Kalamu does not \
              distribute the model: it is downloaded from Hugging Face (ggml-org) under that \
-             licence. Gemma 4 and Qwen 4 are under Apache 2.0."
+             licence. Gemma 4 and Qwen 4 are under Apache 2.0, and AfriqueQwen 8B under \
+             CC BY 4.0."
         ),
         json!({
             "event": "offline_licence",

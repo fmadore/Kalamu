@@ -2045,16 +2045,19 @@ workbook by default. The same table gives the same workbook, byte for byte
 
 - **Analyses, tables of contents, corrections and translations with curated offline language
   models** (Google's Gemma 4 E4B, E2B, 12B, 26B A4B and 31B and Alibaba's Qwen 4 35B A3B under
-  Apache 2.0, plus Mistral's Mistral 5 Nano 95B-A7B preview under the non-free Mistral 5 Ecosystem
-  Open-Weight License), for material that must not leave the computer. Gemma 4 E4B (about 6.1 GB) and
+  Apache 2.0, McGill NLP's AfriqueQwen 8B under CC BY 4.0, plus Mistral's Mistral 5 Nano 95B-A7B
+  preview under the non-free Mistral 5 Ecosystem Open-Weight License), for material that must not
+  leave the computer. Gemma 4 E4B (about 6.1 GB) and
   Gemma 4 E2B (about 4.3 GB) are the 8 GB laptop defaults shown directly in Settings; a RAM-tiered
-  *Choose a larger language model* picker offers the larger tiers — 16 GB+ (Gemma 4 12B, 7.2 GB),
+  *Choose a larger language model* picker offers the larger tiers — 16 GB+ (Gemma 4 12B, 7.2 GB, and
+  for texts in African languages AfriqueQwen 8B, 5.0 GB, which reads no page images:
+  [decision](decisions/2026-12-26-afriqueqwen-8b-offline.md)),
   32 GB+ (Gemma 4 26B A4B MoE, 15.6 GB; Gemma 4 31B dense, 18.9 GB), 64 GB+ (Qwen 4 35B A3B
   MoE, 38.2 GB), and 96 GB+ (Mistral 5 Nano 95B-A7B MoE, MXFP4 + `mmproj-Q8_0`, 55.2 GB, with its
   licence named and linked before download in Settings and `kalamu-cli offline`).
-  Each model and its vision projector are downloaded once from a pinned revision on Hugging Face
-  and verified by size and SHA-256 before use (hashed when installed, and again only when the
-  file's length or write time has changed since). Settings and `kalamu-cli offline` read this
+  Each model, with its vision projector when it reads page images, is downloaded once from a pinned
+  revision on Hugging Face and verified by size and SHA-256 before use (hashed when installed, and
+  again only when the file's length or write time has changed since). Settings and `kalamu-cli offline` read this
   computer's physical RAM and detected graphics-processor memory locally and label each offline
   model with a green (*Good fit*), yellow (*Slow or tight*), or red (*Likely too large*) usability
   indicator, asking confirmation before downloading a red-tier model. Every offline model opens on

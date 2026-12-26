@@ -71,7 +71,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Langues d’Afrique',
-				'Soma-1X Lite, entraîné pour dix d’entre elles, dont le haoussa, le yoruba, le wolof et le swahili, sur votre ordinateur.',
+				'Les pages lues par Soma-1X Lite, entraîné pour dix d’entre elles, dont le haoussa, le yoruba, le wolof et le swahili, et les textes traduits par AfriqueQwen 8B, entraîné pour vingt : les deux sur votre ordinateur.',
 				guide('extract-text', 'choisir-un-modèle-pour-vos-pages')
 			],
 			[

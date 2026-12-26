@@ -135,6 +135,7 @@ mod tests {
         ("local-llm", "gemma-4-31b"),
         ("local-llm", "qwen-4-35b-a3b"),
         ("local-llm", "mistral-5-nano"),
+        ("local-llm", "afrique-qwen-8b"),
     ];
 
     fn id(provider: &str) -> ProviderId {

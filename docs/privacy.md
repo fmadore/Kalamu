@@ -24,8 +24,8 @@ for each job:
   and small OCR vision models
   (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite, Historic German Handwriting 1B, Nuqta OCR 0.8B, Urdu
   Nastaliq OCR 2B) for reading page images, language models (Gemma 4 E4B,
-  E2B, 12B, 26B A4B, 31B, Qwen 4 35B A3B, and Mistral 5 Nano) for analyses, tables of contents,
-  corrections and translations, decision models (d1-2B, d1-Omni-2B, and Nemotron 3.5 Decision 8B) for quick
+  E2B, 12B, 26B A4B, 31B, AfriqueQwen 8B, Qwen 4 35B A3B, and Mistral 5 Nano) for analyses, tables of
+  contents, corrections and translations, decision models (d1-2B, d1-Omni-2B, and Nemotron 3.5 Decision 8B) for quick
   decisions, and EmbeddingGemma 2 for search by meaning.
 
 The developer operates no server for Kalamu and receives no data from it. A server of your own
@@ -549,8 +549,8 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   the seconds a page took with each on this computer, on the processor and, on Windows and Linux,
   on the graphics processor, named as its driver names it, and on a Snapdragon the graphics
   processor's compiled programs, so later pages need not compile them again (`ocr-models`).
-- **Offline language models**, each with its image and audio encoder, downloaded only when the
-  user asks (`language-models`).
+- **Offline language models**, each with its image and audio encoder if it has one, downloaded only
+  when the user asks (`language-models`).
 - **Offline embedding model**, downloaded only when the user asks (`embedding-models`), for local
   search by meaning and the project map.
 - **The offline models' working files** (`offline-scratch`): while an offline OCR, language or
@@ -846,9 +846,10 @@ Besides the provider the user chooses, the app connects to:
   `HeOCR/heocr-tess-oldprint-r8b`; for the language
   models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf`, `google/gemma-4-E2B-it-qat-q4_0-gguf`,
   `google/gemma-4-12B-it-qat-q4_0-gguf`, `google/gemma-4-26B-A4B-it-qat-q4_0-gguf` and
-  `google/gemma-4-31B-it-qat-q4_0-gguf`, `bartowski/Qwen4-35B-A3B-GGUF`, and
-  `ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF` (Mistral 5 Nano, under the non-free Mistral 5
-  Ecosystem Open-Weight License, whose terms Settings states before you download);
+  `google/gemma-4-31B-it-qat-q4_0-gguf`, `mradermacher/AfriqueQwen-8B-GGUF`,
+  `bartowski/Qwen4-35B-A3B-GGUF`, and `ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF` (Mistral 5
+  Nano, under the non-free Mistral 5 Ecosystem Open-Weight License, whose terms Settings states
+  before you download);
   for search by meaning, `ggml-org/embeddinggemma-2-GGUF`, including its optional multimodal
   vision and audio projector `mmproj-embeddinggemma-2-Q8_0.gguf`). The download is checked against its
   size and SHA-256 before use, and nothing about the user is sent.
@@ -961,6 +962,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **26 December 2026 (AfriqueQwen 8B)**: adds AfriqueQwen 8B, an offline language model for African
+  languages, downloaded when the user asks from a pinned repository on Hugging Face
+  (`mradermacher/AfriqueQwen-8B-GGUF`) and verified by size and SHA-256. It reads texts on the
+  computer, and nothing is sent off it.
 - **26 December 2026**: what `--allow-send` agrees to for the search by meaning ends with the command,
   also when the open app does its work, where it lasted until the app closed; `provenance.json` lists
   the files written with it, each with its fingerprint; a page fetched from a library is kept when the

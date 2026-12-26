@@ -475,6 +475,7 @@ export function installMock(): void {
 								['gemma-4-e4b', 6_146_493_536, true],
 								['gemma-4-e2b', 4_336_349_920, false],
 								['gemma-4-12b', 7_150_994_912, false],
+								['afrique-qwen-8b', 5_027_784_608, false],
 								['gemma-4-26b', 15_634_191_744, false],
 								['gemma-4-31b', 18_851_727_936, false],
 								['qwen-4-35b-a3b', 38_207_465_984, false],
@@ -569,6 +570,7 @@ export function installMock(): void {
 						'gemma-4-e4b': 'cpu',
 						'gemma-4-e2b': 'cpu',
 						'gemma-4-12b': 'cpu',
+						'afrique-qwen-8b': 'cpu',
 						'gemma-4-26b': 'cpu',
 						'gemma-4-31b': 'cpu',
 						'qwen-4-35b-a3b': 'cpu',
@@ -614,6 +616,11 @@ export function installMock(): void {
 							recommended_memory_gb: 8
 						},
 						'gemma-4-12b': {
+							level: 'tight',
+							reason: 'partial_graphics_offload',
+							recommended_memory_gb: 16
+						},
+						'afrique-qwen-8b': {
 							level: 'tight',
 							reason: 'partial_graphics_offload',
 							recommended_memory_gb: 16

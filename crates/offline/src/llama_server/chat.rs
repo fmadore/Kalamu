@@ -11,29 +11,34 @@ use crate::llama::RunError;
 /// What a chat server is started with.
 pub(crate) struct ChatServer<'a> {
     pub model: &'a str,
-    pub encoder: &'a str,
+    /// What reads page images; none for a model that reads texts only.
+    pub images: Option<Images<'a>>,
     pub context: u32,
     pub batch: u32,
-    pub image_max_tokens: u32,
     pub threads: i32,
 }
 
+/// A model's multimodal projector, and the most tokens an image is given.
+pub(crate) struct Images<'a> {
+    pub encoder: &'a str,
+    pub max_tokens: u32,
+}
+
 impl ChatServer<'_> {
-    /// The server's arguments: model + multimodal projector, Jinja chat template, fixed context
-    /// and batch sizes, single slot (`-np 1`), `--reasoning off` (greedy-ready, and keeps
-    /// Qwen3.5-based OCR models such as LightOnOCR-3 4B and Soma-1X Lite from emitting `<think>`
-    /// reasoning), fixed image-token budget, GPU layer auto-fitting (`-ngl auto --fit on`), and
-    /// loopback-only isolation (`--offline`, `--no-webui`, `--no-slots`, `--no-warmup`).
+    /// The server's arguments: the model, with its multimodal projector and a fixed image-token
+    /// budget when it reads images, Jinja chat template, fixed context and batch sizes, single
+    /// slot (`-np 1`), `--reasoning off` (greedy-ready, and keeps Qwen3.5-based OCR models such as
+    /// LightOnOCR-3 4B and Soma-1X Lite from emitting `<think>` reasoning), GPU layer auto-fitting
+    /// (`-ngl auto --fit on`), and loopback-only isolation (`--offline`, `--no-webui`,
+    /// `--no-slots`, `--no-warmup`). Earlier prompts are not kept (`--cache-ram 0`): a job asks
+    /// each text once, and by default the server keeps up to 8 GB of them beside the model.
     pub fn arguments(&self) -> Vec<String> {
         let context = self.context.to_string();
         let batch = self.batch.to_string();
         let threads = self.threads.to_string();
-        let image_tokens = self.image_max_tokens.to_string();
-        [
+        let mut arguments: Vec<String> = [
             "-m",
             self.model,
-            "--mmproj",
-            self.encoder,
             "--jinja",
             "-c",
             &context,
@@ -49,10 +54,10 @@ impl ChatServer<'_> {
             "auto",
             "--fit",
             "on",
+            "--cache-ram",
+            "0",
             "--reasoning",
             "off",
-            "--image-max-tokens",
-            &image_tokens,
             "--no-warmup",
             "--offline",
             "--no-webui",
@@ -60,7 +65,16 @@ impl ChatServer<'_> {
         ]
         .iter()
         .map(|a| (*a).to_owned())
-        .collect()
+        .collect();
+        if let Some(images) = &self.images {
+            arguments.extend([
+                "--mmproj".into(),
+                images.encoder.to_owned(),
+                "--image-max-tokens".into(),
+                images.max_tokens.to_string(),
+            ]);
+        }
+        arguments
     }
 }
 

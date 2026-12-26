@@ -27,7 +27,7 @@ it in order. The files in `samples` and `mine` may be sent to Mistral and Gemini
   `kalamu-samples.zip`.
 - [ ] **Your own files are ready:** a scan with a table on it, a chapter in Word that quotes
   documents you have in Kalamu, a Zotero collection exported as BibTeX, a photo of an open book, a
-  PDF printed in Arabic, and a page of an Urdu newspaper.
+  PDF printed in Arabic, a page of an Urdu newspaper, and a text in Yoruba or Swahili.
 
 ## Once, on either computer
 
@@ -78,7 +78,9 @@ it in order. The files in `samples` and `mine` may be sent to Mistral and Gemini
   **Urdu Nastaliq OCR 2B** (2.7 GB) and read the Urdu page. You get the page's text, not noise. This
   model has never run on a graphics card. Now it did if `provenance.json`, beside the text, gives
   `vulkan`, `opencl` or `metal` as its `device`, and not `cpu`. Download **GigaAM Multilingual v2**
-  (828 MB) too, and transcribe `interview.wav`, in English.
+  (828 MB) too, and transcribe `interview.wav`, in English. On a computer with 16 GB of memory, also
+  download **AfriqueQwen 8B** (5.0 GB), under **Choose a larger language model**, and translate a text
+  in Yoruba or Swahili.
 - [ ] **11. An Arabic word in a searchable PDF** (nothing to pay). Read the Arabic PDF with
   *Tesseract*, as **Searchable PDF**. Open the result in Edge, or in Preview on the Mac, and look for
   a word, typed as usual. It is found, and marked where it stands.

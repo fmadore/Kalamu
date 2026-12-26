@@ -1,8 +1,9 @@
 Kalamu 2.3.0 reads a project's texts as a whole (**a word in context**, **your quotations checked**,
 **a timeline**), gives translations **a glossary**, exports **TEI**, keeps **the whole Zotero
 reference**, and works offline in more languages and scripts: **recordings and print from Central
-Asia**, **handwritten German**, **printed Arabic and Urdu**, and **older Hebrew print**. For what
-2.2.0 changed, see the [2.2.0 release](https://github.com/fmadore/Kalamu/releases/tag/v2.2.0).
+Asia**, **handwritten German**, **printed Arabic and Urdu**, **older Hebrew print**, and **texts in
+African languages**. For what 2.2.0 changed, see the
+[2.2.0 release](https://github.com/fmadore/Kalamu/releases/tag/v2.2.0).
 
 ## What is new since 2.2.0
 
@@ -50,6 +51,13 @@ Error rates are Kalamu's own, on small samples: try a few of your pages or minut
   [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-23-specialist-ocr-models.md)):
   **Historic German Handwriting 1B** (Kurrent), **Nuqta OCR 0.8B** (printed Arabic), **Urdu Nastaliq
   OCR 2B** (modern print) and **Hebrew (older print)** for Tesseract.
+- **Texts in African languages**
+  ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-26-afriqueqwen-8b-offline.md)):
+  **AfriqueQwen 8B** (5.0 GB, for a computer with 16 GB of memory), by McGill NLP, translates, corrects
+  and analyses texts in twenty of them. Of eighteen short texts it translated thirteen, most of them
+  better than Gemma 4 E4B or 12B, above all from Yoruba and Zulu. Five came back empty or untranslated,
+  four of which it translated once the prompt named their language: the
+  [guide](https://kalamu.frederickmadore.com/guide/offline/#texts-in-african-languages) says how.
 - **Good for:** and **Licence:** on every offline model, in Settings and `kalamu-cli models`.
 
 ### Scans read as they land
@@ -309,6 +317,9 @@ still hold, with these:
   manuscripts it skips lines and invents others. The Urdu model was not measured on old books.
 - **GigaAM** was measured on sentences read aloud, not on interviews or dialects, and refuses a
   language it does not know.
+- **AfriqueQwen 8B** reads no page images, and was not taught to follow instructions as the other
+  language models were. It can give a text back empty, and the page fails, or untranslated, and the
+  page says so. It was tried on a processor, not on a graphics card.
 - **A glossary** is a request to the model, which may not follow it on every page: check it in the
   review. The estimate does not count the few words it adds.
 - **Quotations** are looked for in the texts read, so one you translated yourself, or from a page
@@ -319,4 +330,5 @@ still hold, with these:
 Unchanged since
 [2.2.0](https://github.com/fmadore/Kalamu/blob/main/docs/release-2.2.0.md#included-software). Downloaded
 on demand and not in the installers: GigaAM Multilingual v2 (MIT), Historic German Handwriting 1B
-(CC BY-SA 4.0), Nuqta OCR 0.8B, Urdu Nastaliq OCR 2B and HeOCR R8b (Apache 2.0).
+(CC BY-SA 4.0), Nuqta OCR 0.8B, Urdu Nastaliq OCR 2B and HeOCR R8b (Apache 2.0), and AfriqueQwen 8B
+(CC BY 4.0).
