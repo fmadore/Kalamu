@@ -2,23 +2,28 @@
 //! job's corrected and reviewed pages, frozen when the comparison is made.
 //!
 //! The first time one job's researcher layer is read by another. It is read once, through the
-//! same rule scoring follows within a job ([`crate::scores::reference_of`]: a page's correction
+//! same rule scoring follows within a job ([`crate::scores::reviewed`]: a page's correction
 //! in any set-up, else a text marked reviewed as it stood, speakers named as the review names
 //! them), and kept as #47's snapshots ([`kalamu_core::FrozenReference`]), never as a live link:
 //! a correction made in the earlier job afterwards, or that job deleted, changes nothing of the
 //! comparison's scores.
+//!
+//! Where the earlier job's set-ups cut a recording at different lengths ([`crate::cuts`]), its
+//! reference is made of the parts of one cut, so that it never holds the same minutes twice.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use kalamu_core::provenance::ProvenanceReference;
 use kalamu_core::snapshot::{PartText, build};
 use kalamu_core::{
-    FrozenReference, Job, JobId, PieceRef, SetupId, Snapshot, SourceFile, SourceId, Timestamp,
+    FrozenReference, Job, JobId, PieceRef, Setup, SetupId, Snapshot, SourceFile, SourceId,
+    Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::scores::{Scored, reference_of};
+use crate::cuts::{extent, part_of, reading_order};
+use crate::scores::{Scored, reviewed};
 use crate::{Engine, EngineError};
 
 /// A document of a finished job that has a reference: what a comparison made from it can be
@@ -96,73 +101,90 @@ pub(crate) struct ReferencePlan {
 struct Planned {
     source_id: SourceId,
     original_path: String,
+    cut: Cut,
+}
+
+impl Planned {
+    fn new(source: &SourceFile, cut: Cut) -> Self {
+        Self {
+            source_id: source.id,
+            original_path: source.path.clone(),
+            cut,
+        }
+    }
+}
+
+/// A document's reference as one of the job's set-ups cut it.
+struct Cut {
     parts: Vec<Part>,
-    /// The document's pieces that are no reference, numbered from 1.
+    /// The cut's pieces that are no reference, numbered from 1.
     missing: Vec<u32>,
 }
 
-/// The pieces of a document that are a reference, in page order, and those that are not
-/// (numbered from 1).
-fn reference_parts(pieces: &[Scored]) -> (Vec<Part>, Vec<u32>) {
-    let indices: BTreeSet<u32> = pieces.iter().map(|p| p.index).collect();
-    let mut parts = Vec::new();
-    let mut missing = Vec::new();
-    for index in indices {
-        match reference_of(pieces, index) {
-            Some((from, text)) => parts.push(Part {
-                setup_id: from.setup_id,
-                piece: from.piece.clone(),
-                text: text.to_string(),
-                corrected: from.corrected_text.is_some(),
-                reviewed: from.reviewed,
-            }),
-            None => missing.push(index + 1),
-        }
+impl Cut {
+    fn corrected(&self) -> u32 {
+        self.parts.iter().filter(|p| p.corrected).count() as u32
     }
-    (parts, missing)
 }
 
-/// Newly corrected or reviewed pieces of an earlier comparison whose frozen reference left those
-/// 1-based piece numbers missing.
-fn newly_reviewed(pieces: &[Scored], missing: &BTreeSet<u32>) -> (Vec<Part>, Vec<u32>) {
-    let mut parts = Vec::new();
-    let mut remaining = Vec::new();
-    for &num in missing {
-        let Some(index) = num.checked_sub(1) else {
+/// The reviewed parts of a document that `kept` (a reference carried on, if any) does not hold,
+/// as one of `setups` cut it: of those whose cut holds all of `kept`, the one with the most of
+/// the document reviewed, the first when they are even. `None` when none of them holds it.
+fn reviewed_cut(setups: &[Setup], pieces: &[Scored], kept: &[&PieceRef]) -> Option<Cut> {
+    let kept: HashSet<PieceRef> = kept.iter().map(|p| part_of(p)).collect();
+    let given: HashMap<PieceRef, (&Scored, &str)> = reviewed(pieces)
+        .into_iter()
+        .map(|(from, text)| (part_of(&from.piece), (from, text)))
+        .collect();
+    let mut most: Option<(u64, Cut)> = None;
+    for setup in setups {
+        let own = || pieces.iter().filter(|p| p.setup_id == setup.id);
+        let held = own().filter(|p| kept.contains(&part_of(&p.piece)));
+        if own().next().is_none() || held.count() < kept.len() {
             continue;
+        }
+        let mut cut = Cut {
+            parts: Vec::new(),
+            missing: Vec::new(),
         };
-        match reference_of(pieces, index) {
-            Some((from, text)) => parts.push(Part {
-                setup_id: from.setup_id,
-                piece: from.piece.clone(),
-                text: text.to_string(),
-                corrected: from.corrected_text.is_some(),
-                reviewed: from.reviewed,
-            }),
-            None => remaining.push(num),
+        let mut much = 0;
+        for piece in own() {
+            let part = part_of(&piece.piece);
+            if kept.contains(&part) {
+                continue;
+            }
+            match given.get(&part) {
+                Some((from, text)) => {
+                    much += extent(&part);
+                    cut.parts.push(Part {
+                        setup_id: from.setup_id,
+                        piece: from.piece.clone(),
+                        text: (*text).to_string(),
+                        corrected: from.corrected_text.is_some(),
+                        reviewed: from.reviewed,
+                    });
+                }
+                None => cut.missing.push(piece.index + 1),
+            }
+        }
+        if most.as_ref().is_none_or(|(so_far, _)| much > *so_far) {
+            most = Some((much, cut));
         }
     }
-    (parts, remaining)
+    most.map(|(_, cut)| cut)
 }
 
-/// Where a piece stands in its document, for a reference drawn from several set-ups: pages by
-/// number and half, a recording's parts by their start.
-fn reading_order(piece: &PieceRef) -> (u64, u64) {
-    match piece {
-        PieceRef::Page { number, half } => {
-            let side = match half {
-                None => 0,
-                Some(kalamu_core::PageHalf::Left) => 1,
-                Some(kalamu_core::PageHalf::Right) => 2,
-            };
-            (u64::from(*number), side)
-        }
-        PieceRef::Segment {
-            start_ms, index, ..
-        } => (*start_ms, u64::from(*index)),
-        PieceRef::Passage { number } | PieceRef::Turns { number, .. } => (u64::from(*number), 0),
-        PieceRef::Whole => (0, 0),
-    }
+/// The numbers of the pieces that a document's frozen reference leaves out.
+fn missing_of<'a>(references: impl IntoIterator<Item = &'a FrozenReference>) -> Vec<u32> {
+    let numbers = references.into_iter().flat_map(|r| &r.snapshot.missing);
+    let numbers: BTreeSet<u32> = numbers.copied().collect();
+    numbers.into_iter().collect()
+}
+
+/// The parts a document's frozen reference holds, from each of its snapshots.
+fn held<'a>(references: impl IntoIterator<Item = &'a FrozenReference>) -> Vec<&'a PieceRef> {
+    let parts = references.into_iter().flat_map(|r| &r.snapshot.parts);
+    parts.map(|p| &p.piece).collect()
 }
 
 impl Engine {
@@ -187,39 +209,38 @@ impl Engine {
                 let (mut pages, mut corrected_pages) = parts.fold((0u32, 0u32), |(n, c), p| {
                     (n + 1, c + u32::from(p.corrected))
                 });
-                let missing_nums: BTreeSet<u32> = carried
-                    .iter()
-                    .flat_map(|r| r.snapshot.missing.iter().copied())
-                    .collect();
-                let missing = if missing_nums.is_empty() {
-                    0
-                } else {
+                let mut missing = missing_of(carried.iter().copied());
+                if !missing.is_empty() {
                     let pieces = self.scored_pieces(&job, source.id)?;
-                    let (extra, remaining) = newly_reviewed(&pieces, &missing_nums);
-                    pages += extra.len() as u32;
-                    corrected_pages += extra.iter().filter(|p| p.corrected).count() as u32;
-                    remaining.len() as u32
-                };
+                    let kept = held(carried.iter().copied());
+                    if let Some(since) = reviewed_cut(&job.setups, &pieces, &kept) {
+                        pages += since.parts.len() as u32;
+                        corrected_pages += since.corrected();
+                        missing = since.missing;
+                    }
+                }
                 out.push(ReviewedSource {
                     source_id: source.id,
                     file_name: source.file_name.clone(),
                     pages,
                     corrected_pages,
-                    of_pages: pages + missing,
+                    of_pages: pages + missing.len() as u32,
                 });
                 continue;
             }
             let pieces = self.scored_pieces(&job, source.id)?;
-            let (parts, missing) = reference_parts(&pieces);
-            if parts.is_empty() {
+            let Some(cut) = reviewed_cut(&job.setups, &pieces, &[]) else {
+                continue;
+            };
+            if cut.parts.is_empty() {
                 continue;
             }
             out.push(ReviewedSource {
                 source_id: source.id,
                 file_name: source.file_name.clone(),
-                pages: parts.len() as u32,
-                corrected_pages: parts.iter().filter(|p| p.corrected).count() as u32,
-                of_pages: (parts.len() + missing.len()) as u32,
+                pages: cut.parts.len() as u32,
+                corrected_pages: cut.corrected(),
+                of_pages: (cut.parts.len() + cut.missing.len()) as u32,
             });
         }
         Ok(out)
@@ -246,44 +267,31 @@ impl Engine {
                 .cloned()
                 .collect();
             if !carried.is_empty() {
-                let missing_nums: BTreeSet<u32> = carried
-                    .iter()
-                    .flat_map(|r| r.snapshot.missing.iter().copied())
-                    .collect();
-                if !missing_nums.is_empty() {
+                // What the earlier comparison's own review has given since the reference was
+                // frozen, on the parts that one leaves out.
+                let since = if missing_of(&carried).is_empty() {
+                    None
+                } else {
                     let pieces = self.scored_pieces(earlier, source.id)?;
-                    let (extra, remaining) = newly_reviewed(&pieces, &missing_nums);
-                    if !extra.is_empty() {
-                        // Fresh snapshot ids so `INSERT OR IGNORE` writes the narrowed `missing`
-                        // list without mutating the earlier comparison's stored snapshots.
-                        for reference in &mut carried {
-                            reference.snapshot.id = Snapshot::new_id();
-                            reference.snapshot.missing = remaining.clone();
-                        }
-                        out.carried.extend(carried);
-                        out.read.push(Planned {
-                            source_id: source.id,
-                            original_path: source.path.clone(),
-                            parts: extra,
-                            missing: remaining,
-                        });
-                        continue;
+                    reviewed_cut(&earlier.setups, &pieces, &held(&carried))
+                };
+                if let Some(since) = since.filter(|cut| !cut.parts.is_empty()) {
+                    // Fresh snapshot ids so `INSERT OR IGNORE` writes the narrowed `missing`
+                    // list without mutating the earlier comparison's stored snapshots.
+                    for reference in &mut carried {
+                        reference.snapshot.id = Snapshot::new_id();
+                        reference.snapshot.missing = since.missing.clone();
                     }
+                    out.read.push(Planned::new(source, since));
                 }
                 out.carried.extend(carried);
                 continue;
             }
             let pieces = self.scored_pieces(earlier, source.id)?;
-            let (parts, missing) = reference_parts(&pieces);
-            if parts.is_empty() {
-                continue;
+            let cut = reviewed_cut(&earlier.setups, &pieces, &[]);
+            if let Some(cut) = cut.filter(|cut| !cut.parts.is_empty()) {
+                out.read.push(Planned::new(source, cut));
             }
-            out.read.push(Planned {
-                source_id: source.id,
-                original_path: source.path.clone(),
-                parts,
-                missing,
-            });
         }
         Ok(out)
     }
@@ -306,6 +314,7 @@ impl Engine {
         for document in plan.read {
             for setup in &earlier.setups {
                 let parts: Vec<&Part> = document
+                    .cut
                     .parts
                     .iter()
                     .filter(|p| p.setup_id == setup.id)
@@ -333,7 +342,7 @@ impl Engine {
                     original_path: document.original_path.clone(),
                     sha256: kalamu_core::fingerprint::sha256_hex(text.as_bytes()),
                     parts: spans,
-                    missing: document.missing.clone(),
+                    missing: document.cut.missing.clone(),
                     created_at: now,
                     lines: Vec::new(),
                     turns: Vec::new(),

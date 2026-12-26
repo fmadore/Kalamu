@@ -599,8 +599,10 @@ Aucune de ces commandes n’envoie quoi que ce soit.
   sur tout le traitement et fichier par fichier, comme la page du traitement les montre, par rapport
   aux pages que vous avez corrigées ou marquées comme relues (pour une comparaison faite à partir
   d’un travail terminé, par rapport à la référence figée à sa création). `--file <FILE>` donne ceux
-  d’un fichier, avec l’écart entre les modèles page par page, comme les **Scores** de la relecture.
-  Pour du texte lu sur des pages et dans des enregistrements.
+  d’un fichier, avec l’écart entre les modèles page par page, comme les **Scores** de la relecture ;
+  pour un enregistrement, partie par partie, chacune désignée par ses temps, et sur tout
+  l’enregistrement pour deux modèles qui l’ont découpé autrement. Pour du texte lu sur des pages et
+  dans des enregistrements.
 - `compare agreement <JOB>` : à quel point les modèles d’une analyse s’accordent, champ par champ :
   pour un choix, la part des documents qui reçoivent la même réponse et le kappa de Cohen ; pour une
   liste, le recouvrement des éléments. Rien pour un traitement d’un seul modèle.

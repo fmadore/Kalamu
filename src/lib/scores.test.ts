@@ -101,7 +101,7 @@ describe('a comparison made from finished work', () => {
 				en
 			)
 		).toEqual([
-			'2 pages of that text could not be scored: not read, or cut otherwise in a document only partly corrected.',
+			'2 pages of the text you corrected or marked as reviewed could not be scored: not read, or cut otherwise in a document only partly reviewed.',
 			'This model cut 1 document otherwise, so it was scored over the whole document.'
 		]);
 		expect(scoreNotes(score(0.1, 0.2, 3), 'text_extraction', en)).toEqual([]);

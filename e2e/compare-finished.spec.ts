@@ -76,7 +76,9 @@ test('from a finished job, the corrected documents are compared and the scores s
 	await expect(main).toContainText(
 		/Measured against the text you corrected or marked as reviewed in “Letters 1957”, as it stood on .+: 7 pages of 2 documents, 3 of them corrected\./
 	);
-	await expect(main).toContainText('1 page of that text could not be scored');
+	await expect(main).toContainText(
+		'1 page of the text you corrected or marked as reviewed could not be scored'
+	);
 	await expect(main).toContainText(
 		'This model cut 1 document otherwise, so it was scored over the whole document.'
 	);

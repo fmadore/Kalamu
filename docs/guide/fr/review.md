@@ -67,6 +67,9 @@ Le moyen le plus rapide de trouver les erreurs est de faire lire les mêmes page
 Corrigez quelques pages, ou marquez-les comme relues, et Kalamu compte ce que chaque modèle y a mal lu : son **taux d’erreur**, par caractère et par mot. Il est mesuré sur vos documents, pas sur le banc d’essai de quelqu’un d’autre : c’est une bonne raison de choisir
 un modèle pour la suite. Une erreur qui vous a échappé n’est pas comptée.
 
+Deux modèles peuvent découper un même enregistrement à des moments différents. Kalamu ne compare jamais des minutes différentes entre elles. La relecture montre alors le texte d’un seul modèle à la fois, et **Afficher son texte**, sous **Modèles**, ouvre celui de l’autre. Les taux
+d’erreur portent sur tout l’enregistrement dès que vous avez corrigé ou relu toutes les parties de l’un d’eux.
+
 Pour une analyse, la page du traitement donne plutôt un **Accord entre les modèles**. Pour chaque champ, il dit combien de fois les deux ont donné la même réponse, avec le kappa de Cohen quand il s’agit d’un choix : l’accord qui reste une fois le hasard mis de côté. Un champ où ils
 divergent souvent est un champ à mieux décrire, ou à coder à la main.
 

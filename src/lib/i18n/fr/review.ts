@@ -79,6 +79,9 @@ export const review: Messages['review'] = {
 	reviewed: 'Relu',
 	markReviewed: 'Marquer comme relu',
 	corrected: 'Corrigé',
+	cutOtherwise:
+		'A découpé l’enregistrement à d’autres moments : son texte n’est pas comparé à cette partie',
+	showItsText: 'Afficher son texte',
 	showDiff: 'Mettre en évidence les différences',
 	scores: 'Scores',
 	cer: 'Taux d’erreur par caractère',

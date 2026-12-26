@@ -316,7 +316,7 @@ export const scores = {
 	/** The review's foot, where there is little room; the sentence above as its tooltip. */
 	againstShort: 'against your earlier corrections',
 	unscored: (_n: number, amount: string) =>
-		`${amount} of that text could not be scored: not read, or cut otherwise in a document only partly corrected.`,
+		`${amount} of the text you corrected or marked as reviewed could not be scored: not read, or cut otherwise in a document only partly reviewed.`,
 	whole: (n: number) =>
 		n === 1
 			? 'This model cut 1 document otherwise, so it was scored over the whole document.'

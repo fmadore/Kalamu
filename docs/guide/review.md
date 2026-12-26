@@ -67,6 +67,9 @@ The quickest way to find mistakes is to have two models read the same pages, and
 Correct a few pages, or mark them as reviewed, and Kalamu counts what each model got wrong on them: its **error rate**, by character and by word. It is measured on your documents, not on someone else's test, which makes it a fair reason to choose
 a model for the rest. A mistake that you did not catch is not counted.
 
+Two models may cut one recording at different times. Kalamu never compares different minutes with each other. The review then shows one model's text at a time, and **Show its text**, under **Models**, opens the other's. The error rates count the whole recording
+once you have corrected or reviewed all the parts of one of them.
+
 For an analysis, the job's page has an **Agreement between models** instead. For each field, it says how often the two gave the same answer, with Cohen's kappa for a choice: the agreement left once chance is set aside. A field where they often disagree is one
 to describe better, or to code by hand.
 

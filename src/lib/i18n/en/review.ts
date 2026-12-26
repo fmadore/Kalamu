@@ -72,6 +72,9 @@ export const review = {
 	reviewed: 'Reviewed',
 	markReviewed: 'Mark as reviewed',
 	corrected: 'Corrected',
+	/** Of a model that cut a recording into other parts than the one whose text is shown. */
+	cutOtherwise: 'Cut the recording at other times: its text is not compared with this part',
+	showItsText: 'Show its text',
 	showDiff: 'Highlight differences',
 	scores: 'Scores',
 	cer: 'Character error rate',

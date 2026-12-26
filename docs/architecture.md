@@ -323,7 +323,9 @@ entry true in the pull request that changes its crate.
   this computer since, when a shell says so (`Engine::pause_kept_jobs`), and after each wait for its
   batches.
 - A comparison made from finished work (`compare_with.rs`), its reference frozen from the
-  earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`).
+  earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`,
+  `scores/against.rs`). What two set-ups read is set side by side by the page or the minutes it
+  holds, never by its number: they may have cut one recording otherwise (`cuts.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
 - What the cache serves a piece, and which answers it does not: another model's, one cut off short, one

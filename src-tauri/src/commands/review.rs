@@ -42,22 +42,25 @@ pub async fn piece_as_left(
     off_thread(move || Ok(engine.piece_as_left(job_id, setup_id, source_id, index)?)).await
 }
 
-/// Where to hear one piece of a recording in the review view. The file is served to the player
-/// through the asset protocol, which streams it with range requests; only the files this
-/// command names are opened to it, for the life of the app. `convert` asks for a copy FFmpeg
-/// converted, when the player could not play the recording itself.
+/// Where to hear one piece of a recording in the review view, as the set-up whose text is shown
+/// cut it. The file is served to the player through the asset protocol, which streams it with
+/// range requests; only the files this command names are opened to it, for the life of the app.
+/// `convert` asks for a copy FFmpeg converted, when the player could not play the recording
+/// itself.
 #[tauri::command]
 pub async fn piece_audio(
     app: AppHandle,
     state: State<'_, AppState>,
     job_id: JobId,
+    setup_id: SetupId,
     source_id: SourceId,
     index: u32,
     convert: bool,
 ) -> CmdResult<PieceAudio> {
     let engine = state.engine.clone();
     let audio =
-        off_thread(move || Ok(engine.piece_audio(job_id, source_id, index, convert)?)).await?;
+        off_thread(move || Ok(engine.piece_audio(job_id, setup_id, source_id, index, convert)?))
+            .await?;
     app.asset_protocol_scope()
         .allow_file(&audio.path)
         .map_err(|e| AppError::new(id::INTERNAL, e))?;

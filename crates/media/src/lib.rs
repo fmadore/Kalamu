@@ -39,7 +39,7 @@ use kalamu_core::{InputKind, InputWarning, SourceFile, SourceId, TextReading};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
-pub use audio::{AudioSource, DEFAULT_PIECE_MS, Playback, audio_mime, plan};
+pub use audio::{AudioSource, DEFAULT_PIECE_MS, OVERLAP_MS, Playback, audio_mime, plan};
 pub use expand::{Expanded, Refused, expand, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
 pub use fitted::within_side;

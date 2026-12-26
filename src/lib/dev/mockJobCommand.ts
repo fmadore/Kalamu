@@ -37,6 +37,7 @@ import {
 	videoPieces
 } from './mockJobs.js';
 import { contentsJob, contentsPieces, correctionJob, correctionPieces } from './mockContents.js';
+import { cutAudio, cutJob, cutPieces, cutScores } from './mockCut.js';
 import { otherLettersOf } from './mockLetters.js';
 import { editRows, recordsJob, recordsPieces } from './mockRecords.js';
 import { interviewPieces, interviewSummaries } from './mockInterview.js';
@@ -152,7 +153,8 @@ export function keptPiece(setupId: string, sourceId: string, index: number) {
 		...contentsPieces,
 		...correctionPieces,
 		...recordsPieces,
-		...interviewPieces
+		...interviewPieces,
+		...cutPieces
 	].find((p) => p.setup_id === setupId && p.source_id === sourceId && p.index === index);
 }
 
@@ -206,6 +208,7 @@ let savesAsked = 0;
 
 /** Error rates against reviewed pages: the comparison and the interviews have some. */
 function mockScores(jobId: string) {
+	if (jobId === cutJob.id) return cutScores();
 	if (jobId === job.id) {
 		return [
 			{
@@ -300,6 +303,7 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			if (a.id === contentsJob.id) return contentsJob;
 			if (a.id === correctionJob.id) return correctionJob;
 			if (a.id === recordsJob.id) return recordsJob;
+			if (a.id === cutJob.id) return cutJob;
 			return a.id === audioJob.id ? audioJob : a.id === analysisJob.id ? analysisJob : job;
 		// A paused or interrupted job runs again, as the engine has it, until the next reading of
 		// the list; `?resume-fails` refuses, as the engine does for a provider without its key.
@@ -366,6 +370,7 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			if (a.jobId === correctionJob.id) return correctionPieces;
 			if (a.jobId === recordsJob.id) return recordsPieces;
 			if (a.jobId === videoJob.id) return videoPieces();
+			if (a.jobId === cutJob.id) return cutPieces;
 			return a.jobId === audioJob.id ? audioPieces() : pieces;
 		case 'plain_text':
 			return plainText(
@@ -385,7 +390,7 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			// Reporting the fallback as original would retry forever.
 			return a.convert
 				? { path: toneUrl, start_ms: 0, end_ms: 6_000, original: false }
-				: { path: toneUrl, start_ms: 2_000, end_ms: 8_000, original: true };
+				: { path: toneUrl, ...cutAudio(String(a.setupId)), original: true };
 		case 'page_regions':
 			return mockRegions(String(a.jobId), String(a.setupId), Number(a.index));
 		case 'piece_preview': {
@@ -402,7 +407,7 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			// A synthetic scan as an image: shown everywhere, headless browsers included.
 			return { mime: 'image/jpeg', data: SAMPLE_SCAN.split(',')[1] ?? '' };
 		case 'compare_source':
-			return { scores: mockScores(String(a.jobId)), pages: [] };
+			return { scores: mockScores(String(a.jobId)), pages: [], whole: [] };
 		case 'job_scores': {
 			const scores = mockScores(String(a.jobId));
 			const scored = a.jobId === job.id ? source : a.jobId === audioJob.id ? recording : null;

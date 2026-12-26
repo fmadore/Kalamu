@@ -1233,7 +1233,10 @@ results together.
 - **Scores when a reference exists.** A page corrected or reviewed in any set-up is the
   reference for all of them, a correction before a text reviewed as it stands: each set-up's
   error rates are given side by side; without one, the highlighted differences show where
-  they disagree.
+  they disagree. Two models may cut one recording at different times: only the same minutes are
+  ever compared. A set-up that cut it otherwise is scored over the whole recording when what was
+  reviewed covers all of it, and not scored there otherwise; the review turns through the parts of
+  the text shown, and opens the other's by itself.
 - **Compare a finished job with another model.** A finished job's page and its menu in the job
   lists offer *Compare with another model*, as a sample's page and a project's selection do,
   one dialog for all of them, on every document or only some: by default, those with pages the
@@ -1249,8 +1252,7 @@ results together.
   corrections and reviewed pages on those documents are frozen as the comparison's reference
   when it is made (#47's snapshots), so it is scored at once, and a later correction or a page
   marked reviewed in the comparison never replaces it; the comparison's own corrections serve
-  only pages the reference lacks. A set-up that cut a document otherwise is scored over the
-  whole document when the reference covers all of it, and not scored there otherwise. The
+  only pages the reference lacks. The
   scores say what they are measured against (the earlier job, when the reference was frozen,
   how many pages of how many documents, what could not be scored), the reference stays when
   the earlier job is deleted, travels in a project file, and `provenance.json` names it

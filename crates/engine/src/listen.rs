@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use kalamu_core::fingerprint::{is_sha256, sha256_hex};
-use kalamu_core::{JobId, PieceRef, SourceId, StoreError};
+use kalamu_core::{JobId, PieceRef, SetupId, SourceId, StoreError};
 use kalamu_media::{MediaError, OpenSource};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -35,11 +35,13 @@ pub struct PieceAudio {
 }
 
 impl Engine {
-    /// One piece of a recording to listen to: the recording itself when the player plays its
-    /// format and `convert` is not asked for, else a converted copy (cached).
+    /// One piece of a recording to listen to, as the set-up whose text is shown cut it: the
+    /// recording itself when the player plays its format and `convert` is not asked for, else a
+    /// converted copy (cached).
     pub fn piece_audio(
         &self,
         job_id: JobId,
+        setup_id: SetupId,
         source_id: SourceId,
         index: u32,
         convert: bool,
@@ -52,9 +54,9 @@ impl Engine {
             .ok_or(EngineError::Store(StoreError::NotFound))?;
         let piece = self
             .store
-            .pieces(job_id)?
+            .source_pieces(job_id, setup_id, source_id)?
             .into_iter()
-            .find(|p| p.source_id == source_id && p.index == index)
+            .find(|p| p.index == index)
             .map(|p| p.piece)
             .ok_or(EngineError::Store(StoreError::NotFound))?;
         let PieceRef::Segment {

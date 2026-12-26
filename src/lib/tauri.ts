@@ -353,8 +353,9 @@ export const api = {
 	/** A page drawn `width` pixels wide, as a small image, for the strip of thumbnails. */
 	pieceThumbnail: (jobId: string, sourceId: string, index: number, width: number) =>
 		invoke<PagePreview>('piece_thumbnail', { jobId, sourceId, index, width }),
-	pieceAudio: (jobId: string, sourceId: string, index: number, convert: boolean) =>
-		invoke<PieceAudio>('piece_audio', { jobId, sourceId, index, convert }),
+	/** Where to hear a piece of a recording, as the set-up whose text is shown cut it. */
+	pieceAudio: (jobId: string, setupId: string, sourceId: string, index: number, convert: boolean) =>
+		invoke<PieceAudio>('piece_audio', { jobId, setupId, sourceId, index, convert }),
 	/** A file `pieceAudio` named, as an address the player streams (Tauri's asset protocol). */
 	fileUrl: async (path: string): Promise<string> => {
 		const { convertFileSrc } = await import('@tauri-apps/api/core');

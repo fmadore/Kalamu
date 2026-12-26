@@ -17,7 +17,7 @@
 	import CorrectionEditor from './CorrectionEditor.svelte';
 	import Icon from './Icon.svelte';
 	import MarkedText from './MarkedText.svelte';
-	import PageStrip from './PageStrip.svelte';
+	import PageStrip, { type StripItem } from './PageStrip.svelte';
 	import PassageCorrection from './PassageCorrection.svelte';
 	import PiecePager from './PiecePager.svelte';
 	import ReadingsPopover from './ReadingsPopover.svelte';
@@ -50,11 +50,12 @@
 	import { Readings, wordsIn } from '#lib/readings.svelte.js';
 	import { followRegions, Regions } from '#lib/regions.svelte.js';
 	import { layout, Review } from '#lib/review.svelte.js';
+	import { cutOtherwise, partsOf } from '#lib/reviewParts.js';
 	import { ReviewSearch } from '#lib/reviewSearch.svelte.js';
 	import { FIELDS } from '#lib/keys.js';
 	import { describeScore } from '#lib/scores.js';
 	import { SpeakerNames } from '#lib/speakerNames.svelte.js';
-	import { guardDraft, leaveThen } from '#lib/nav.svelte.js';
+	import { go, guardDraft, leaveThen } from '#lib/nav.svelte.js';
 	import { shortcutsHeld, type ReviewFind } from '#lib/state.svelte.js';
 
 	let {
@@ -101,8 +102,12 @@
 	const views = $derived(review.views);
 	const report = $derived(review.report);
 	const setups = $derived(review.setups);
-	const indices = $derived([...new Set(views.map((v) => v.index))].sort((a, b) => a - b));
-	const current = $derived(views.filter((v) => v.index === index));
+	/** The parts turned through, as the text shown cut the source, and the one shown: every
+	 * set-up's reading of the same page, or of the same minutes. */
+	const parts = $derived(partsOf(views, setups[0]?.id));
+	const indices = $derived(parts.map((p) => p.index));
+	const part = $derived(parts.find((p) => p.index === index));
+	const current = $derived(part?.views ?? []);
 	/** What the set-ups' text for this page is warned of, by reason: an answer that stopped before
 	 * its end, a quality warning (#466), words in letters of another alphabet (#607). */
 	const cutOff = $derived(
@@ -285,6 +290,28 @@
 	}
 
 	const labelOf = (v: PieceView | undefined) => (v ? pieceName(v, m, online) : '');
+	const pages: StripItem[] = $derived(
+		parts.map(({ index, views: [v, ...others] }, place) => ({
+			index,
+			label: labelOf(v),
+			number: v ? pieceNumber(v.piece, place, m) : String(place + 1),
+			done: [v, ...others].some((x) => x?.reviewed)
+		}))
+	);
+
+	/** Opens the review on the text of a set-up that cut the recording otherwise, where it holds
+	 * the moment shown. */
+	const showText = (setupId: string) =>
+		go(
+			{
+				name: 'review',
+				jobId,
+				sourceId,
+				setupId,
+				index: cutOtherwise(views, part, setupId) ?? undefined
+			},
+			{ replace: true }
+		);
 
 	// svelte-ignore state_referenced_locally
 	const finder = new ReviewSearch(
@@ -403,7 +430,7 @@
 <svelte:window onkeydown={onKey} onpointerdown={readings.onPointerDown} />
 
 {#snippet pager()}
-	<PiecePager {indices} {index} {views} {labelOf} onstep={step} ongoto={goTo} />
+	<PiecePager items={pages} {index} onstep={step} ongoto={goTo} />
 {/snippet}
 
 {#snippet actions()}
@@ -453,6 +480,7 @@
 	{:else}
 		<AudioPane
 			{jobId}
+			setupId={current[0]?.setup_id}
 			{sourceId}
 			{index}
 			offsetMs={timed?.piece.kind === 'segment' ? Number(timed.piece.start_ms) : 0}
@@ -556,15 +584,7 @@
 			paged={review.paged}
 			tally
 			current={index}
-			items={indices.map((i, place) => {
-				const v = views.find((x) => x.index === i);
-				return {
-					index: i,
-					label: labelOf(v),
-					number: v ? pieceNumber(v.piece, place, m) : String(place + 1),
-					done: views.some((x) => x.index === i && x.reviewed)
-				};
-			})}
+			items={pages}
 			onselect={goTo}
 		/>
 	{/if}
@@ -714,6 +734,8 @@
 			corrected={(v) => v.corrected_text != null}
 			onedit={(s) => void correctOther(s)}
 			onreviewed={(s, v, on) => void review.mark(s, v.index, on)}
+			elsewhere={(s) => cutOtherwise(views, part, s.id) !== null}
+			onshow={(s) => showText(s.id)}
 		/>
 	{/if}
 </ReviewFrame>

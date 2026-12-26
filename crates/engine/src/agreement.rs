@@ -4,8 +4,9 @@
 
 use std::collections::HashMap;
 
-use kalamu_core::{AgreementTally, FieldAnswer, JobAgreement, JobId, SourceId, Task};
+use kalamu_core::{AgreementTally, FieldAnswer, JobAgreement, JobId, PieceRef, SourceId, Task};
 
+use crate::cuts::part_of;
 use crate::{Engine, EngineError};
 
 impl Engine {
@@ -28,9 +29,11 @@ impl Engine {
             .enumerate()
             .map(|(i, s)| (s.id, i))
             .collect();
-        // Each piece's answers by set-up, only the fields kept: a job of thousands of documents
-        // holds their answers, never their texts.
-        let mut answers: HashMap<(SourceId, u32), Vec<Option<Vec<FieldAnswer>>>> = HashMap::new();
+        // Each part's answers by set-up, only the fields kept: a job of thousands of documents
+        // holds their answers, never their texts. By the part, not its number: a text one set-up
+        // read whole another may have read in parts, its whole numbered after them.
+        type Answers = Vec<Option<Vec<FieldAnswer>>>;
+        let mut answers: HashMap<(SourceId, PieceRef), Answers> = HashMap::new();
         for piece in self.store.pieces(job.id)? {
             // A long text's parts stand behind the whole that brought them together.
             if piece.piece.is_window() {
@@ -43,7 +46,7 @@ impl Engine {
                 continue;
             };
             let slot = answers
-                .entry((piece.source_id, piece.index))
+                .entry((piece.source_id, part_of(&piece.piece)))
                 .or_insert_with(|| vec![None; job.setups.len()]);
             if let Some(slot) = slot.get_mut(at) {
                 *slot = Some(result.output.fields);

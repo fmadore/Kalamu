@@ -5,13 +5,14 @@
 //! A page's reference is the researcher's correction of it, or else a text they marked as
 //! reviewed as it stood, in any of the job's set-ups. A comparison made from finished work
 //! (#361) is scored first against the earlier job's reference, frozen when it was made
-//! ([`crate::reference`]): its own corrections serve only the pages that reference does not
-//! cover, so a page marked reviewed there, where the copied set-up shows the model's raw text,
-//! never replaces what the researcher corrected in the earlier job. Pieces are matched to the
-//! frozen reference by what they are ([`PieceRef`]); a set-up that cut a document otherwise is
-//! scored over the whole document when the reference covers all of it.
+//! ([`crate::reference`]), its own review serving only what that reference does not cover.
+//!
+//! The set-ups of such a comparison may have cut one recording at different lengths (#642), so
+//! what is compared is always the same part of the document, never two pieces of one number
+//! ([`crate::cuts`]): a set-up that cut it otherwise is scored over the whole recording when the
+//! reference covers all of it ([`against`]), and so is the agreement of two such set-ups.
 
-use std::collections::{BTreeSet, HashSet};
+mod against;
 
 use kalamu_core::speakers::rename_text;
 use kalamu_core::{Job, JobId, PieceRef, Setup, SetupId, SourceId, Task};
@@ -19,8 +20,12 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::compare::{Tally, cer};
+use crate::cuts::{part_of, reading_order, same_recording};
 use crate::reference::{Frozen, MeasuredAgainst};
 use crate::{Engine, EngineError};
+
+pub(crate) use against::reviewed;
+use against::{Against, read_whole};
 
 /// How one set-up reads against the researcher's reference.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -36,15 +41,16 @@ pub struct SetupScore {
     /// Pages (or parts of a recording) with a reference that were scored.
     pub scored_pages: u32,
     pub cost_usd: Option<f64>,
-    /// For a comparison made from finished work: the pages of the frozen reference this set-up
-    /// could not be scored on (not read, or cut otherwise in a document the reference does not
-    /// cover whole). Absent for any other job.
+    /// The pages of the reference this set-up could not be scored on: a page of a frozen
+    /// reference it did not read, or a part of a recording it cut otherwise, when the reference
+    /// does not cover all of it. Absent when there is none, but in a comparison made from
+    /// finished work.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub unscored_pages: Option<u32>,
-    /// For a comparison made from finished work: the documents this set-up cut otherwise than
-    /// the reference, scored over their whole text rather than page by page. Absent for any
-    /// other job.
+    /// The recordings this set-up cut otherwise than the reference, scored over their whole
+    /// text rather than part by part. Absent when there is none, but in a comparison made from
+    /// finished work.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub whole_documents: Option<u32>,
@@ -77,8 +83,12 @@ pub struct JobScores {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct PageComparison {
+    /// The piece's number, from 0, in the first set-up that has it.
     pub index: u32,
-    /// Character error rate between each pair of set-ups, in set-up order: `(a, b, rate)`.
+    /// The part of the document it is: two set-ups may cut one recording otherwise.
+    pub piece: PieceRef,
+    /// Character error rate between each pair of set-ups that read this part, in set-up order:
+    /// `(a, b, rate)`.
     pub agreement: Vec<(SetupId, SetupId, f64)>,
 }
 
@@ -86,7 +96,11 @@ pub struct PageComparison {
 #[ts(export)]
 pub struct ComparisonReport {
     pub scores: Vec<SetupScore>,
+    /// The document's parts, in reading order.
     pub pages: Vec<PageComparison>,
+    /// Character error rate between the whole texts of each pair of set-ups that cut the same
+    /// recording otherwise, once both have read all of it: `(a, b, rate)`.
+    pub whole: Vec<(SetupId, SetupId, f64)>,
     /// For a comparison made from finished work, this document's frozen reference; absent
     /// otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -105,24 +119,6 @@ pub(crate) struct Scored {
     pub(crate) cost_usd: Option<f64>,
 }
 
-/// The piece whose text is a page's reference, and that text: the researcher's correction, or
-/// else a model's own text that they marked as reviewed without changing it. Pieces are in
-/// set-up order, so with several the first set-up's wins.
-pub(crate) fn reference_of(pieces: &[Scored], index: u32) -> Option<(&Scored, &str)> {
-    let here = || pieces.iter().filter(move |p| p.index == index);
-    here()
-        .find_map(|p| p.corrected_text.as_deref().map(|t| (p, t)))
-        .or_else(|| {
-            here()
-                .filter(|p| p.reviewed)
-                .find_map(|p| p.ai_text.as_deref().map(|t| (p, t)))
-        })
-}
-
-fn reference(pieces: &[Scored], index: u32) -> Option<&str> {
-    reference_of(pieces, index).map(|(_, text)| text)
-}
-
 /// Extracted text, transcriptions, corrections and translations have a text to score, against
 /// the researcher's own correction of it; analyses and tables of contents answer in fields.
 fn scored(task: Task) -> bool {
@@ -138,57 +134,66 @@ fn score(tally: &Tally, setup: &Setup, cost_usd: Option<f64>, frozen: bool) -> S
         wer: scored.then(|| tally.wer()),
         scored_pages: tally.pages,
         cost_usd,
-        unscored_pages: frozen.then_some(tally.unscored),
-        whole_documents: frozen.then_some(tally.whole_documents),
+        unscored_pages: (frozen || tally.unscored > 0).then_some(tally.unscored),
+        whole_documents: (frozen || tally.whole_documents > 0).then_some(tally.whole_documents),
     }
 }
 
-/// One set-up's pieces of a document scored against its frozen reference: page by page where
-/// every piece of the reference is one of the set-up's, over the whole document where they do
-/// not and the reference covers all of it; otherwise not at all. Returns the pieces of the
-/// set-up the reference covered, which the job's own review does not score again.
-fn against_frozen<'p>(
-    tally: &mut Tally,
-    own: &[&'p Scored],
-    frozen: &Frozen,
-) -> HashSet<&'p PieceRef> {
-    let mut covered = HashSet::new();
-    let lines_up = frozen
-        .pieces
-        .iter()
-        .all(|(piece, _)| own.iter().any(|p| &p.piece == piece));
-    if lines_up {
-        for (piece, reference) in &frozen.pieces {
-            let Some(p) = own.iter().find(|p| &p.piece == piece) else {
-                continue;
-            };
-            covered.insert(&p.piece);
-            match &p.ai_text {
-                Some(ai) => tally.add(ai, reference),
-                None => tally.unscored += 1,
+/// A set-up's pieces of a document, in reading order.
+fn of_setup(pieces: &[Scored], setup: SetupId) -> Vec<&Scored> {
+    pieces.iter().filter(|p| p.setup_id == setup).collect()
+}
+
+/// How far each pair of set-ups differs on each part of the document that both read.
+fn part_agreement(pieces: &[Scored]) -> Vec<PageComparison> {
+    let mut out = Vec::new();
+    for same in pieces.chunk_by(|a, b| part_of(&a.piece) == part_of(&b.piece)) {
+        let Some(first) = same.first() else { continue };
+        let mut agreement = Vec::new();
+        for (i, a) in same.iter().enumerate() {
+            for b in &same[i + 1..] {
+                if let (Some(ta), Some(tb)) = (&a.ai_text, &b.ai_text) {
+                    agreement.push((a.setup_id, b.setup_id, cer(tb, ta)));
+                }
             }
         }
-        return covered;
+        out.push(PageComparison {
+            index: first.index,
+            piece: first.piece.clone(),
+            agreement,
+        });
     }
-    let pages = frozen.pieces.len() as u32;
-    // Read whole by this set-up, every piece of it, and a reference of every page: the two
-    // texts compared from end to end.
-    let read: Option<Vec<&str>> = own.iter().map(|p| p.ai_text.as_deref()).collect();
-    match read {
-        Some(read) if frozen.whole && !read.is_empty() => {
-            let reference: Vec<&str> = frozen.pieces.iter().map(|(_, t)| t.as_str()).collect();
-            tally.add_pages(&read.join("\n"), &reference.join("\n"), pages);
-            tally.whole_documents += 1;
-            covered.extend(own.iter().map(|p| &p.piece));
+    out
+}
+
+/// How far each pair of set-ups that cut one recording otherwise differs over all of it, once
+/// both have read it from end to end.
+fn whole_agreement(job: &Job, pieces: &[Scored]) -> Vec<(SetupId, SetupId, f64)> {
+    let cuts: Vec<(SetupId, Vec<&Scored>)> = job
+        .setups
+        .iter()
+        .map(|s| (s.id, of_setup(pieces, s.id)))
+        .collect();
+    let parts =
+        |own: &[&Scored]| -> Vec<PieceRef> { own.iter().map(|p| part_of(&p.piece)).collect() };
+    let mut out = Vec::new();
+    for (i, (a, one)) in cuts.iter().enumerate() {
+        for (b, other) in &cuts[i + 1..] {
+            let (cut, cut_otherwise) = (parts(one), parts(other));
+            if cut == cut_otherwise || !same_recording(&cut, &cut_otherwise) {
+                continue;
+            }
+            if let (Some(ta), Some(tb)) = (read_whole(one), read_whole(other)) {
+                out.push((*a, *b, cer(&tb, &ta)));
+            }
         }
-        _ => tally.unscored += pages,
     }
-    covered
+    out
 }
 
 impl Engine {
-    /// Each piece of a source with the texts scoring reads, in page and set-up order. Lighter
-    /// than the review's pieces: no preview, timings or original text.
+    /// Each piece of a source with the texts scoring reads, in reading order and then in set-up
+    /// order. Lighter than the review's pieces: no preview, timings or original text.
     pub(crate) fn scored_pieces(
         &self,
         job: &Job,
@@ -226,7 +231,7 @@ impl Engine {
             }
         }
         let order = |id: SetupId| job.setups.iter().position(|s| s.id == id);
-        out.sort_by_key(|p| (p.index, order(p.setup_id)));
+        out.sort_by_key(|p| (reading_order(&p.piece), order(p.setup_id)));
         Ok(out)
     }
 
@@ -238,32 +243,16 @@ impl Engine {
         pieces: &[Scored],
         frozen: Option<&Frozen>,
     ) -> Vec<(Tally, Option<f64>)> {
+        let setups: Vec<SetupId> = job.setups.iter().map(|s| s.id).collect();
+        let against = scored(job.task).then(|| Against::new(&setups, pieces, frozen));
         job.setups
             .iter()
             .map(|setup| {
-                let mut tally = Tally::default();
-                let mut cost: Option<f64> = None;
-                let own: Vec<&Scored> = pieces.iter().filter(|p| p.setup_id == setup.id).collect();
-                for piece in &own {
-                    if let Some(c) = piece.cost_usd {
-                        cost = Some(cost.unwrap_or(0.0) + c);
-                    }
-                }
-                if !scored(job.task) {
-                    return (tally, cost);
-                }
-                let covered = match frozen {
-                    Some(frozen) => against_frozen(&mut tally, &own, frozen),
-                    None => HashSet::new(),
-                };
-                for piece in own.iter().filter(|p| !covered.contains(&p.piece)) {
-                    if let (Some(reference), Some(ai)) =
-                        (reference(pieces, piece.index), &piece.ai_text)
-                    {
-                        tally.add(ai, reference);
-                    }
-                }
-                (tally, cost)
+                let own = of_setup(pieces, setup.id);
+                let costs = own.iter().filter_map(|p| p.cost_usd);
+                let cost = costs.reduce(|spent, cost| spent + cost);
+                let tally = against.as_ref().map(|a| a.tally(&own));
+                (tally.unwrap_or_default(), cost)
             })
             .collect()
     }
@@ -271,8 +260,9 @@ impl Engine {
     /// Scores every set-up of a job on one source.
     ///
     /// A page counts as a reference when the researcher corrected it, or marked it as reviewed
-    /// without changing it, in any set-up; that text is the reference for every set-up on the
-    /// page. A comparison made from finished work is scored first against its frozen reference.
+    /// without changing it, in any set-up; that text is the reference for every set-up that read
+    /// the same page, or the same minutes of a recording. A comparison made from finished work is
+    /// scored first against its frozen reference.
     pub fn compare(
         &self,
         job_id: JobId,
@@ -282,39 +272,16 @@ impl Engine {
         let pieces = self.scored_pieces(&job, source_id)?;
         let references = self.frozen_of(job_id)?;
         let frozen = references.by_source.get(&source_id);
-        let indices: BTreeSet<u32> = pieces.iter().map(|p| p.index).collect();
-        let text_of = |setup: SetupId, index: u32| -> Option<&Scored> {
-            pieces
-                .iter()
-                .find(|p| p.setup_id == setup && p.index == index)
-        };
-
         let scores = job
             .setups
             .iter()
             .zip(self.tally(&job, &pieces, frozen))
             .map(|(setup, (tally, cost))| score(&tally, setup, cost, !references.is_empty()))
             .collect();
-
-        let mut pages = Vec::new();
-        for &index in &indices {
-            let mut agreement = Vec::new();
-            for (i, a) in job.setups.iter().enumerate() {
-                for b in job.setups.iter().skip(i + 1) {
-                    let (Some(ta), Some(tb)) = (
-                        text_of(a.id, index).and_then(|v| v.ai_text.as_deref()),
-                        text_of(b.id, index).and_then(|v| v.ai_text.as_deref()),
-                    ) else {
-                        continue;
-                    };
-                    agreement.push((a.id, b.id, cer(tb, ta)));
-                }
-            }
-            pages.push(PageComparison { index, agreement });
-        }
         Ok(ComparisonReport {
             scores,
-            pages,
+            pages: part_agreement(&pieces),
+            whole: whole_agreement(&job, &pieces),
             against: self.measured_against(&references, Some(source_id))?,
         })
     }
@@ -367,102 +334,5 @@ impl Engine {
             sources,
             against: self.measured_against(&references, None)?,
         })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn piece(
-        setup: SetupId,
-        index: u32,
-        ai: &str,
-        corrected: Option<&str>,
-        reviewed: bool,
-    ) -> Scored {
-        Scored {
-            setup_id: setup,
-            index,
-            piece: PieceRef::page(index + 1),
-            ai_text: Some(ai.into()),
-            corrected_text: corrected.map(Into::into),
-            reviewed,
-            cost_usd: None,
-        }
-    }
-
-    #[test]
-    fn a_page_reviewed_as_it_stands_is_its_own_reference() {
-        let setup = SetupId::new();
-        let pieces = [
-            piece(setup, 0, "Ségou", None, true),
-            piece(setup, 1, "Bamak0", Some("Bamako"), true),
-            piece(setup, 2, "Kayes", None, false),
-        ];
-        assert_eq!(reference(&pieces, 0), Some("Ségou"));
-        assert_eq!(reference(&pieces, 1), Some("Bamako"));
-        assert_eq!(reference(&pieces, 2), None, "not reviewed: no reference");
-    }
-
-    #[test]
-    fn a_correction_wins_over_a_text_reviewed_as_it_stands() {
-        let (a, b) = (SetupId::new(), SetupId::new());
-        let pieces = [
-            piece(a, 0, "Ségou", None, true),
-            piece(b, 0, "Segou", Some("Ségou-ville"), false),
-        ];
-        assert_eq!(reference(&pieces, 0), Some("Ségou-ville"));
-        let (from, _) = reference_of(&pieces, 0).unwrap_or_else(|| panic!("a reference"));
-        assert_eq!(from.setup_id, b, "the set-up it was corrected in");
-    }
-
-    fn frozen(pieces: &[(PieceRef, &str)], whole: bool) -> Frozen {
-        Frozen {
-            pieces: pieces
-                .iter()
-                .map(|(p, t)| (p.clone(), (*t).to_string()))
-                .collect(),
-            whole,
-        }
-    }
-
-    #[test]
-    fn pieces_cut_otherwise_are_scored_over_the_whole_document_only_when_it_is_all_reference() {
-        let setup = SetupId::new();
-        // The reference's two segments; the new set-up cut the recording in one.
-        let at = |start_ms, end_ms| PieceRef::Segment {
-            index: 0,
-            start_ms,
-            end_ms,
-        };
-        let reference = [
-            (at(0, 30_000), "قال الإمام"),
-            (at(30_000, 60_000), "السلام عليكم"),
-        ];
-        let own = [Scored {
-            piece: at(0, 60_000),
-            ..piece(setup, 0, "قال الإمام السلام عليكم", None, false)
-        }];
-        let own: Vec<&Scored> = own.iter().collect();
-        let mut tally = Tally::default();
-        let covered = against_frozen(&mut tally, &own, &frozen(&reference, true));
-        assert_eq!(
-            (tally.pages, tally.whole_documents, tally.unscored),
-            (2, 1, 0)
-        );
-        assert_eq!(
-            tally.char_edits, 0,
-            "a line break between pieces is no error"
-        );
-        assert_eq!(covered.len(), 1);
-
-        // A reference of part of the document only: nothing can be lined up.
-        let mut tally = Tally::default();
-        against_frozen(&mut tally, &own, &frozen(&reference, false));
-        assert_eq!(
-            (tally.pages, tally.whole_documents, tally.unscored),
-            (0, 0, 2)
-        );
     }
 }

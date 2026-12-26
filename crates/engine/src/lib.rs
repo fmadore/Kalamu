@@ -21,6 +21,7 @@ mod consent;
 mod contents;
 mod control;
 mod cross_interview;
+mod cuts;
 mod decisions;
 mod disk;
 mod document;

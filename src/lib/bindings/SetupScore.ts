@@ -19,14 +19,15 @@ wer: number | null,
  */
 scored_pages: number, cost_usd: number | null, 
 /**
- * For a comparison made from finished work: the pages of the frozen reference this set-up
- * could not be scored on (not read, or cut otherwise in a document the reference does not
- * cover whole). Absent for any other job.
+ * The pages of the reference this set-up could not be scored on: a page of a frozen
+ * reference it did not read, or a part of a recording it cut otherwise, when the reference
+ * does not cover all of it. Absent when there is none, but in a comparison made from
+ * finished work.
  */
 unscored_pages?: number, 
 /**
- * For a comparison made from finished work: the documents this set-up cut otherwise than
- * the reference, scored over their whole text rather than page by page. Absent for any
- * other job.
+ * The recordings this set-up cut otherwise than the reference, scored over their whole
+ * text rather than part by part. Absent when there is none, but in a comparison made from
+ * finished work.
  */
 whole_documents?: number, };

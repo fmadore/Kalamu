@@ -7,8 +7,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use kalamu_core::{Job, SetupId};
-use kalamu_engine::{AgreementMeasure, DiffKind, DiffSpan, SetupScore};
+use kalamu_core::{Job, PieceRef, SetupId, clock};
+use kalamu_engine::{AgreementMeasure, ComparisonReport, DiffKind, DiffSpan, SetupScore};
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
@@ -60,17 +60,8 @@ pub fn scores(shell: &Shell, job: &str, file: Option<&str>, out: Out) -> Result<
         for score in &report.scores {
             out.note(score_line(score));
         }
-        let labels = labels(&job);
-        for page in &report.pages {
-            for (a, b, rate) in &page.agreement {
-                out.note(format!(
-                    "  piece {}: {} and {} differ by {}",
-                    page.index + 1,
-                    label(&labels, *a),
-                    label(&labels, *b),
-                    percent(Some(*rate))
-                ));
-            }
+        for line in agreement_lines(&report, &labels(&job)) {
+            out.note(line);
         }
         return Ok(Code::Done);
     }
@@ -120,6 +111,35 @@ pub fn scores(shell: &Shell, job: &str, file: Option<&str>, out: Out) -> Result<
         }
     }
     Ok(Code::Done)
+}
+
+/// How far each pair of set-ups differ, part by part, then over the whole of a recording that
+/// they cut otherwise.
+fn agreement_lines(report: &ComparisonReport, labels: &HashMap<SetupId, String>) -> Vec<String> {
+    let differ = |at: String, (a, b, rate): &(SetupId, SetupId, f64)| {
+        let (a, b) = (label(labels, *a), label(labels, *b));
+        format!("  {at}: {a} and {b} differ by {}", percent(Some(*rate)))
+    };
+    let pages = report.pages.iter().flat_map(|page| {
+        let at = place(page.index, &page.piece);
+        let pairs = page.agreement.iter();
+        pairs.map(move |pair| differ(at.clone(), pair))
+    });
+    let whole = report.whole.iter();
+    pages
+        .chain(whole.map(|pair| differ("whole recording, cut otherwise".into(), pair)))
+        .collect()
+}
+
+/// Where in its document a piece is: a recording's part by its times, as two set-ups may have cut
+/// the recording otherwise, any other by its number.
+fn place(index: u32, piece: &PieceRef) -> String {
+    match piece {
+        PieceRef::Segment {
+            start_ms, end_ms, ..
+        } => format!("{} to {}", clock(*start_ms), clock(*end_ms)),
+        _ => format!("piece {}", index + 1),
+    }
 }
 
 /// A set-up's scores in one line.
@@ -309,4 +329,48 @@ fn marked(spans: &[DiffSpan]) -> String {
             DiffKind::Added => format!("{{+{}+}}", span.text),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use kalamu_engine::PageComparison;
+
+    use super::*;
+
+    /// Two readings of one recording cut otherwise (#642): the part both have is told by its
+    /// times, as its number differs between them, and the rest by the whole of it.
+    #[test]
+    fn a_recordings_parts_are_told_by_their_times_and_the_rest_by_the_whole() {
+        let (a, b) = (SetupId::new(), SetupId::new());
+        let labels = HashMap::from([(a, "voxtral".to_string()), (b, "gemini".to_string())]);
+        let page = |index, piece, rate| PageComparison {
+            index,
+            piece,
+            agreement: vec![(a, b, rate)],
+        };
+        let last = PieceRef::Segment {
+            index: 2,
+            start_ms: 1_440_000,
+            end_ms: 2_160_000,
+        };
+        let report = |pages, whole| ComparisonReport {
+            scores: Vec::new(),
+            pages,
+            whole,
+            against: None,
+        };
+        let recording = report(vec![page(2, last, 0.5)], vec![(a, b, 0.031)]);
+        assert_eq!(
+            agreement_lines(&recording, &labels),
+            [
+                "  00:24:00 to 00:36:00: voxtral and gemini differ by 50.0%",
+                "  whole recording, cut otherwise: voxtral and gemini differ by 3.1%",
+            ]
+        );
+        let scan = report(vec![page(1, PieceRef::page(2), 0.0)], Vec::new());
+        assert_eq!(
+            agreement_lines(&scan, &labels),
+            ["  piece 2: voxtral and gemini differ by 0.0%"]
+        );
+    }
 }

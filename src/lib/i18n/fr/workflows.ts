@@ -309,8 +309,8 @@ export const scores: Messages['scores'] = {
 	againstShort: 'par rapport à vos corrections précédentes',
 	unscored: (n: number, amount: string) =>
 		n === 1
-			? `${amount} de ce texte n’a pas pu être évaluée : non lue, ou découpée autrement dans un document corrigé en partie seulement.`
-			: `${amount} de ce texte n’ont pas pu être évaluées : non lues, ou découpées autrement dans un document corrigé en partie seulement.`,
+			? `${amount} du texte que vous avez corrigé ou marqué comme relu n’a pas pu être évaluée : non lue, ou découpée autrement dans un document relu en partie seulement.`
+			: `${amount} du texte que vous avez corrigé ou marqué comme relu n’ont pas pu être évaluées : non lues, ou découpées autrement dans un document relu en partie seulement.`,
 	whole: (n: number) =>
 		n === 1
 			? 'Ce modèle a découpé 1 document autrement : il a été évalué sur le document entier.'

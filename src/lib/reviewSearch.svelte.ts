@@ -75,7 +75,11 @@ export class ReviewSearch {
 		this.hits.map((h) => {
 			const piece = this.searched.find((p) => p.index === h.index);
 			return {
-				group: this.#review.labelOf(this.#review.views().find((v) => v.index === h.index)),
+				group: this.#review.labelOf(
+					this.#review
+						.views()
+						.find((v) => v.index === h.index && v.setup_id === this.#review.lead())
+				),
 				time:
 					this.#review.recording() && h.lineMs !== null
 						? clock((piece?.startMs ?? 0) + h.lineMs)

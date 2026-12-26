@@ -290,7 +290,7 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 			const made = mine(a.jobId);
 			const by = against.get(String(a.jobId));
 			if (!made || !by) return undefined;
-			return { scores: comparisonScores(made, by).total, pages: [], against: by };
+			return { scores: comparisonScores(made, by).total, pages: [], whole: [], against: by };
 		}
 		case 'start_job': {
 			const summary = madeSummaries.find((s) => s.id === a.id);

@@ -175,7 +175,7 @@ pub use regions::{
 pub use result::{
     Attempt, Charge, CutReason, FailureReason, PageHalf, PieceRef, PieceState, PieceStatus,
     ProcessOutput, ResultWarning, Segment, StoredResult, TextLine, TextRegion, TextWord, Usage,
-    plain_words,
+    clock, plain_words,
 };
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
 pub use search::{IndexSize, Passage, PassageKey, PassagePart, PassageWords, SearchIndex};
