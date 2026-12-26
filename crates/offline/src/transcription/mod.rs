@@ -23,7 +23,7 @@ use kalamu_core::{
 };
 
 use crate::cpu;
-use crate::diarize::Diarizer;
+use crate::diarize::{Diarizer, join_turns};
 use crate::models;
 
 pub(crate) use slot::{Loaded, Slot};
@@ -93,9 +93,11 @@ pub(crate) fn diarizer_ready(
     Ok(())
 }
 
-/// The lines with their speakers when they were asked for and a diarizer is there, after the
-/// transcription's turn: labelling runs on the processor beside the next piece's model.
-pub(crate) fn label_speakers(
+/// A piece's lines as they are kept: with their speakers when they were asked for and a diarizer
+/// is there, then without the models' loops, which are looked for inside one speaker's words, and
+/// last each speaker's lines joined into turns. After the transcription's turn: labelling runs on
+/// the processor beside the next piece's model.
+pub(crate) fn finished(
     diarizer: Option<&Arc<Diarizer>>,
     diarize: bool,
     samples: &[f32],
@@ -103,13 +105,14 @@ pub(crate) fn label_speakers(
     expected_speakers: Option<u32>,
     stop: &StopSignal,
 ) -> Result<Vec<Segment>, ProviderError> {
-    match diarizer {
+    let labelled = match diarizer {
         Some(diarizer) if diarize => {
             let stop = stop.in_flight();
-            diarizer.label_segments(samples, segments, expected_speakers, &stop)
+            diarizer.label_segments(samples, segments, expected_speakers, &stop)?
         }
-        _ => Ok(segments),
-    }
+        _ => segments,
+    };
+    Ok(join_turns(text::without_repeated_lines(&labelled)))
 }
 
 /// A piece's result: its lines, as running text too, and the length of audio it took.
@@ -170,8 +173,7 @@ mod tests {
             speaker: None,
             text: "Bonjour.".into(),
         }];
-        let kept =
-            label_speakers(None, true, &[], lines.clone(), None, &StopSignal::default()).unwrap();
+        let kept = finished(None, true, &[], lines.clone(), None, &StopSignal::default()).unwrap();
         assert_eq!(kept, lines);
     }
 

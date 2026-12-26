@@ -1963,8 +1963,11 @@ workbook by default. The same table gives the same workbook, byte for byte
   a project can fill from the project's dictionary, and for the models trained to translate
   (not Turbo), can have the speech written in English. Whisper's loops (a word or a line said
   over and over, subtitle credits written over silence) are cut back, and lines it was unsure of
-  in a window it judged silent are dropped. Pausing stops a transcription within one pass of
-  the model. Provenance records each of these settings and the device.
+  in a window it judged silent are dropped. A line is folded into the one before only from the
+  third time it comes, in the same speaker's voice, with no pause over two seconds and up to
+  thirty seconds in all, so the same reply given by several people, or again later, stays at its
+  time. Pausing stops a transcription within one pass of the model. Provenance records each of
+  these settings and the device.
 - **Audio transcription with Cohere Transcribe 2** (`transcribe-cpp`), as a second offline
   speech engine beside Whisper ([decision](decisions/2026-12-14-cohere-transcribe-2.md)): Nano
   (528 MB, Q8_0, default) and 2B (1.4 GB, Q4_K_M), downloaded once from Hugging Face from

@@ -9,7 +9,7 @@ use crate::cpu::threads;
 use crate::speech_helper as helper;
 use crate::transcription::SAMPLE_RATE;
 use crate::transcription::audio::{WINDOW, loudest_stretch, windows};
-use crate::transcription::text::without_loops;
+use crate::transcription::text::cleaned;
 use crate::transcription::vad::Vad;
 use crate::transcription::window::{padded, preview, push_lines, speech_in};
 
@@ -193,7 +193,7 @@ pub(super) fn transcribe(
         .max_by_key(|(_, length)| *length)
         .map(|(lang, _)| (*lang).to_owned());
     Ok(Transcript {
-        segments: without_loops(segments),
+        segments: cleaned(segments),
         detected,
     })
 }

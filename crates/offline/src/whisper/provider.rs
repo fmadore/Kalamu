@@ -15,7 +15,7 @@ use crate::models;
 use crate::speech_helper as helper;
 use crate::transcription::audio::{WINDOW, to_float};
 use crate::transcription::{
-    SAMPLE_RATE, accepted_inputs, diarizer_ready, ensure_cpu, ensure_pcm, label_speakers, output,
+    SAMPLE_RATE, accepted_inputs, diarizer_ready, ensure_cpu, ensure_pcm, finished, output,
     voice_detection,
 };
 
@@ -211,7 +211,7 @@ impl Provider for Whisper {
                 }
                 result?
             };
-            let segments = label_speakers(
+            let segments = finished(
                 inner.diarizer.as_ref(),
                 diarize,
                 &samples,

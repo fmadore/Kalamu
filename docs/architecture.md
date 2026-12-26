@@ -172,7 +172,7 @@ entry true in the pull request that changes its crate.
   `Family` in `models.rs` and a provider of its own), and what the two speech engines share, written once
   (`transcription/`: the one-at-a-time slot that keeps a model loaded `slot.rs`, windows
   `audio.rs`, Silero VAD `vad.rs`, text clean-up `text.rs`, a window's steps `window.rs`, a
-  piece's checks, speakers and output).
+  piece's checks, its lines finished — speakers, then loops, then turns — and output).
 - Neither engine imports from the other.
 - Every engine's name (`EngineName`), by which `shell`'s one list of them, the command line and the
   interface know it.

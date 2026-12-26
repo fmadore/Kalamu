@@ -5,12 +5,16 @@
 use kalamu_core::Segment;
 use kalamu_core::timed::unspaced;
 
+use crate::diarize::{MAX_PAUSE_MS, MAX_TURN_MS};
+
 /// How many times running a word, or a group of words, is repeated before it counts as a loop.
 const LOOP_WORD: usize = 6;
 const LOOP_GROUP: usize = 4;
 /// The longest group compared, in words. A word of a script written without spaces is often two
 /// characters, so there a group may hold twice as many.
 const LOOP_SPAN: usize = 8;
+/// How many lines in a row saying the same count as a loop: people say a thing twice.
+const LOOP_LINES: usize = 3;
 
 /// A word as loops are compared: without case or the punctuation around it.
 pub(crate) fn bare(word: &str) -> String {
@@ -117,38 +121,52 @@ fn is_credit(text: &str) -> bool {
             .any(|credit| text.starts_with(credit))
 }
 
-/// The lines without Whisper's loops: credits dropped, words said over and over kept once, and
-/// three or more lines in a row saying the same kept as one, lasting as long as they did.
-pub(crate) fn without_loops(segments: Vec<Segment>) -> Vec<Segment> {
-    let mut out: Vec<Segment> = Vec::new();
-    let mut run = 0;
-    for mut segment in segments {
-        let cleaned = strip_replacement(&segment.text);
-        if is_credit(&cleaned) {
-            continue;
-        }
-        segment.text = collapse_repeats(cleaned.trim());
-        if segment.text.is_empty() {
-            continue;
-        }
-        let same = out.last().is_some_and(|last| {
-            let key = |t: &str| t.split_whitespace().map(bare).collect::<Vec<_>>();
-            key(&last.text) == key(&segment.text)
-        });
-        run = if same { run + 1 } else { 0 };
-        if run >= 2 {
-            // A third line saying the same: the second is dropped, the first lasts until now.
-            if run == 2 {
-                out.pop();
+/// Each line cleaned of what the models invent inside one: credits dropped, words said over and
+/// over kept once.
+pub(crate) fn cleaned(segments: Vec<Segment>) -> Vec<Segment> {
+    segments
+        .into_iter()
+        .filter_map(|mut segment| {
+            let text = strip_replacement(&segment.text);
+            if is_credit(&text) {
+                return None;
             }
-            if let Some(first) = out.last_mut() {
-                first.end_ms = first.end_ms.max(segment.end_ms);
-            }
+            segment.text = collapse_repeats(text.trim());
+            (!segment.text.is_empty()).then_some(segment)
+        })
+        .collect()
+}
+
+/// The lines without the models' loops: three or more in a row saying the same kept as one,
+/// lasting as long as they did. Asked once the speakers are known, since a reply several people
+/// give is no loop, nor is one given again after a pause: only what one voice says on end is
+/// folded, and into lines no longer than a turn.
+pub(crate) fn without_repeated_lines(segments: &[Segment]) -> Vec<Segment> {
+    let mut out: Vec<Segment> = Vec::with_capacity(segments.len());
+    for run in segments.chunk_by(says_again) {
+        if run.len() < LOOP_LINES {
+            out.extend_from_slice(run);
             continue;
         }
-        out.push(segment);
+        let first = out.len();
+        for line in run {
+            match out[first..].last_mut() {
+                Some(kept) if line.end_ms.saturating_sub(kept.start_ms) <= MAX_TURN_MS => {
+                    kept.end_ms = kept.end_ms.max(line.end_ms);
+                }
+                _ => out.push(line.clone()),
+            }
+        }
     }
     out
+}
+
+/// Whether `next` says the words of `line` again, in the same voice and without a pause.
+fn says_again(line: &Segment, next: &Segment) -> bool {
+    let words = |text: &str| text.split_whitespace().map(bare).collect::<Vec<_>>();
+    line.speaker == next.speaker
+        && next.start_ms.saturating_sub(line.end_ms) <= MAX_PAUSE_MS
+        && words(&line.text) == words(&next.text)
 }
 
 /// The lines as running text: one sentence a line, as the lines of subtitle length are cut
@@ -182,6 +200,11 @@ mod tests {
             speaker: None,
             text: text.to_owned(),
         }
+    }
+
+    /// `lines` cleaned, then without their loops.
+    fn without_loops(lines: Vec<Segment>) -> Vec<Segment> {
+        without_repeated_lines(&cleaned(lines))
     }
 
     #[test]
@@ -220,6 +243,34 @@ mod tests {
             ["Bonjour.", "Oui.", "Oui.", "Merci beaucoup.", "Au revoir."]
         );
         assert_eq!((kept[3].start_ms, kept[3].end_ms), (3_000, 9_000));
+    }
+
+    #[test]
+    fn a_reply_given_again_after_a_pause_is_no_loop() {
+        let replies = vec![
+            line(0, 1_000, "Oui."),
+            line(30_000, 31_000, "Oui."),
+            line(65_000, 66_000, "Oui."),
+        ];
+        assert_eq!(without_loops(replies.clone()), replies);
+        // Two seconds are no pause, and a loop taken up again after one is folded on each side.
+        let mut lines: Vec<_> = (0..3)
+            .map(|i| line(i * 3_000, i * 3_000 + 1_000, "Oui."))
+            .collect();
+        lines.extend((0..4).map(|i| line(9_001 + i * 1_000, 10_001 + i * 1_000, "oui")));
+        let kept = without_loops(lines);
+        let times: Vec<_> = kept.iter().map(|s| (s.start_ms, s.end_ms)).collect();
+        assert_eq!(times, [(0, 7_000), (9_001, 13_001)]);
+    }
+
+    #[test]
+    fn a_long_loop_is_folded_into_lines_no_longer_than_a_turn() {
+        let lines = (0..80)
+            .map(|i| line(i * 1_000, (i + 1) * 1_000, "Merci."))
+            .collect();
+        let kept = without_loops(lines);
+        let times: Vec<_> = kept.iter().map(|s| (s.start_ms, s.end_ms)).collect();
+        assert_eq!(times, [(0, 30_000), (30_000, 60_000), (60_000, 80_000)]);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 //! Aligning diarised speaker turns with timed ASR segments (Whisper or Cohere Transcribe 2),
 //! numbering speakers in order of first appearance (`Speaker 1`, `Speaker 2`, …), and joining
-//! consecutive clauses from the same speaker into readable turns.
+//! consecutive clauses from the same speaker into readable turns, once the loops inside each
+//! one's words are folded (`transcription/`).
 
 use std::collections::HashMap;
 
@@ -18,17 +19,13 @@ pub(super) struct SpeakerTurn {
 /// that turn's speaker (handles slight timestamp drift on short utterances at boundaries).
 const NEAREST_TURN_MARGIN_MS: u64 = 1_500;
 /// Longest merged turn, matching `crates/providers/src/turns.rs` so subtitle cues stay tight.
-const MAX_TURN_MS: u64 = 30_000;
+pub(crate) const MAX_TURN_MS: u64 = 30_000;
 /// Longest pause merged inside one speaker's turn.
-const MAX_PAUSE_MS: u64 = 2_000;
+pub(crate) const MAX_PAUSE_MS: u64 = 2_000;
 
-/// Assigns speaker labels from `turns` to `segments`, numbers speakers `Speaker 1`, `Speaker 2`,
-/// … in order of first appearance, and merges consecutive same-speaker clauses into turns.
-pub(super) fn assign_and_join(mut segments: Vec<Segment>, turns: &[SpeakerTurn]) -> Vec<Segment> {
-    if segments.is_empty() || turns.is_empty() {
-        return segments;
-    }
-
+/// Assigns speaker labels from `turns` to `segments`, and numbers speakers `Speaker 1`,
+/// `Speaker 2`, … in order of first appearance.
+pub(super) fn assign(mut segments: Vec<Segment>, turns: &[SpeakerTurn]) -> Vec<Segment> {
     let mut assigned: Vec<Option<usize>> = Vec::with_capacity(segments.len());
     for seg in &segments {
         assigned.push(speaker_for_span(seg.start_ms, seg.end_ms, turns));
@@ -47,8 +44,7 @@ pub(super) fn assign_and_join(mut segments: Vec<Segment>, turns: &[SpeakerTurn])
             seg.speaker = Some(format!("Speaker {number}"));
         }
     }
-
-    join_turns(segments)
+    segments
 }
 
 /// The diarised speaker with the longest overlap with `[start_ms, end_ms]`, or the nearest turn
@@ -88,8 +84,9 @@ fn speaker_for_span(start_ms: u64, end_ms: u64, turns: &[SpeakerTurn]) -> Option
 }
 
 /// Consecutive segments from the same speaker joined into one turn, matching
-/// `crates/providers/src/turns.rs`: ordered by start, overlapping speakers kept separate.
-fn join_turns(mut segments: Vec<Segment>) -> Vec<Segment> {
+/// `crates/providers/src/turns.rs`: ordered by start, overlapping speakers kept separate, those
+/// with no speaker left as they are.
+pub(crate) fn join_turns(mut segments: Vec<Segment>) -> Vec<Segment> {
     segments.sort_by_key(|s| s.start_ms);
     let overlapped = overlapping_speakers(&segments);
     let mut out: Vec<Segment> = Vec::with_capacity(segments.len());
@@ -135,6 +132,7 @@ fn overlapping_speakers(segments: &[Segment]) -> Vec<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::transcription::text::{cleaned, without_repeated_lines};
 
     fn seg(start_ms: u64, end_ms: u64, text: &str) -> Segment {
         Segment {
@@ -153,6 +151,19 @@ mod tests {
         }
     }
 
+    /// What is kept of the lines a model wrote where `turns` were heard, as `finished` in
+    /// `transcription/` keeps a piece's.
+    fn kept(segments: Vec<Segment>, turns: &[SpeakerTurn]) -> Vec<Segment> {
+        join_turns(without_repeated_lines(&assign(cleaned(segments), turns)))
+    }
+
+    fn said(segments: &[Segment]) -> Vec<(u64, u64, Option<&str>, &str)> {
+        segments
+            .iter()
+            .map(|s| (s.start_ms, s.end_ms, s.speaker.as_deref(), s.text.as_str()))
+            .collect()
+    }
+
     #[test]
     fn renumbers_by_first_appearance_and_joins_same_speaker_clauses() {
         let turns = [
@@ -166,7 +177,7 @@ mod tests {
             seg(4_600, 8_800, "Très bien, merci."),
             seg(9_300, 11_800, "Parfait."),
         ];
-        let out = assign_and_join(segments, &turns);
+        let out = kept(segments, &turns);
         assert_eq!(out.len(), 3);
         assert_eq!(out[0].speaker.as_deref(), Some("Speaker 1"));
         assert_eq!(out[0].text, "Bonjour, comment allez-vous ?");
@@ -184,7 +195,7 @@ mod tests {
             seg(1_000, 1_400, "Oui."),     // 800 ms before turn -> borrows Speaker 1
             seg(10_000, 10_500, "Allô ?"), // 6 s after turn -> stays None
         ];
-        let out = assign_and_join(segments, &turns);
+        let out = kept(segments, &turns);
         assert_eq!(out.len(), 2);
         assert_eq!(out[0].speaker.as_deref(), Some("Speaker 1"));
         assert_eq!(out[1].speaker, None);
@@ -193,7 +204,66 @@ mod tests {
     #[test]
     fn preserves_segments_unchanged_when_no_turns_found() {
         let segments = vec![seg(0, 1_000, "Bonjour.")];
-        let out = assign_and_join(segments.clone(), &[]);
+        let out = kept(segments.clone(), &[]);
         assert_eq!(out, segments);
+    }
+
+    #[test]
+    fn the_same_reply_of_several_people_stays_one_for_each() {
+        // Half a minute apart.
+        let replies = vec![
+            seg(0, 1_000, "Oui."),
+            seg(30_000, 31_000, "Oui."),
+            seg(65_000, 66_000, "Oui."),
+        ];
+        let turns = [
+            turn(0, 1_000, 0),
+            turn(30_000, 31_000, 1),
+            turn(65_000, 66_000, 2),
+        ];
+        assert_eq!(
+            said(&kept(replies, &turns)),
+            [
+                (0, 1_000, Some("Speaker 1"), "Oui."),
+                (30_000, 31_000, Some("Speaker 2"), "Oui."),
+                (65_000, 66_000, Some("Speaker 3"), "Oui."),
+            ]
+        );
+        // One after another.
+        let replies: Vec<_> = (0..5)
+            .map(|i| seg(i * 1_200, i * 1_200 + 1_000, "Oui."))
+            .collect();
+        let turns: Vec<_> = (0..5)
+            .map(|i| turn(i * 1_200, i * 1_200 + 1_000, usize::from(i % 2 == 1)))
+            .collect();
+        let speakers: Vec<_> = kept(replies, &turns)
+            .into_iter()
+            .map(|s| (s.start_ms, s.speaker.unwrap_or_default()))
+            .collect();
+        assert_eq!(
+            speakers,
+            [
+                (0, "Speaker 1".to_owned()),
+                (1_200, "Speaker 2".to_owned()),
+                (2_400, "Speaker 1".to_owned()),
+                (3_600, "Speaker 2".to_owned()),
+                (4_800, "Speaker 1".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_loop_inside_one_speaker_s_words_is_still_folded() {
+        let mut lines = vec![seg(0, 2_000, "Et après la guerre ?")];
+        lines.extend((0..6).map(|i| seg(2_500 + i * 1_000, 3_500 + i * 1_000, "Merci.")));
+        lines.push(seg(8_500, 10_000, "On est rentrés."));
+        let turns = [turn(0, 2_000, 0), turn(2_400, 10_000, 1)];
+        assert_eq!(
+            said(&kept(lines, &turns)),
+            [
+                (0, 2_000, Some("Speaker 1"), "Et après la guerre ?"),
+                (2_500, 10_000, Some("Speaker 2"), "Merci. On est rentrés."),
+            ]
+        );
     }
 }
