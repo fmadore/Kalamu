@@ -347,7 +347,9 @@ the correction can still export ALTO XML, PAGE XML and a searchable PDF ([#262](
 layout** preset sends numbered lines and keeps every line in its place, and ticking **Send each
 page’s image alongside its text** (`with_page`) attaches each page's image so a vision model can
 check misread words against the scan. The review highlights every change against the original. A
-scan with no text layer needs *Extract text* instead.
+scan with no text layer needs *Extract text* instead. A page with a text that comes back with
+nothing, corrected or translated, fails and is not asked again at once
+([decision](decisions/2026-12-26-a-translation-that-comes-back-empty.md)).
 
 **A text is translated as a task of its own** ([#167](https://github.com/fmadore/Kalamu/issues/167),
 [decision](decisions/2026-11-11-translation.md)). *Translate a text* reads what a correction reads

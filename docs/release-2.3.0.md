@@ -264,6 +264,9 @@ Version 2.2.0 has them too
 - **A model too large for the computer** is asked about before its download whatever its engine, and
   Settings › Storage counts the decision models as models
   ([#576](https://github.com/fmadore/Kalamu/pull/576)).
+- **A page translated or corrected into nothing** fails and says so. It was kept as done, with an
+  empty file
+  ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-26-a-translation-that-comes-back-empty.md)).
 - **`kalamu-cli run --pipeline`** refuses `--question-set` typed beside it, which it ignored in
   silence, and **`--vocabulary`** takes *Émile* and *émile* as one term, as New job does.
 - **French wording corrected**, thanks to @vashisht-k

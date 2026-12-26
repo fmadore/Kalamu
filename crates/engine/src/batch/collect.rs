@@ -148,6 +148,14 @@ impl Engine {
         }
     }
 
+    /// The text a piece of a correction or a translation was sent, read again from its source;
+    /// `None` when it cannot be read any more.
+    fn text_sent(&self, job: &Job, state: &PieceState) -> Option<String> {
+        let source = job.sources.iter().find(|s| s.id == state.source_id)?;
+        let opened = kalamu_media::OpenSource::open(source, self.config.ffmpeg.as_ref()).ok()?;
+        opened.text_of(&state.piece).ok()
+    }
+
     /// Stores a finished batch's answers, each as a single call's would be.
     fn collect(
         &self,
@@ -182,7 +190,8 @@ impl Engine {
                 continue;
             }
             // An analysis that left every field empty for a long text is refused as a single
-            // call's is, its text measured by its source, as the input is long gone.
+            // call's is, its text measured by its source, as the input is long gone. So is a
+            // correction or a translation that holds nothing, its text read again.
             let words = job
                 .sources
                 .iter()
@@ -196,6 +205,10 @@ impl Engine {
                     ))
                 })
                 .and_then(|output| {
+                    if job.task.rewrites_text() {
+                        let sent = || self.text_sent(job, &state);
+                        return kalamu_core::correction::refuse_empty(output, sent);
+                    }
                     crate::check::refuse_empty_of(
                         job.task,
                         setup.prompt.schema.as_ref(),

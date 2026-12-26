@@ -7,14 +7,15 @@
 //! the reason when no answer passes. An analysis's answer that left every field empty for a long
 //! text ([`refuse_empty`]) is asked again with more thinking where the model has it
 //! ([`Engine::call`](crate::Engine)), the same request having failed the same way; this is
-//! asked before any caller's check, so a cited analysis's empty answer is refused too. An
-//! answer that passes is kept as the check gives it back,
-//! which may be changed or completed from what the caller knows (a translation's lines given
-//! back their times). Numbered lines ([`crate::aligned::Passage`]) are the first check.
+//! asked before any caller's check, so a cited analysis's empty answer is refused too. A
+//! correction or a translation that holds nothing for a page that has a text is refused there
+//! as well, and not asked again ([`kalamu_core::correction::refuse_empty`]). An answer that
+//! passes is kept as the check gives it back, which may be changed or completed from what the
+//! caller knows (a translation's lines given back their times). Numbered lines ([`crate::aligned::Passage`]) are the first check.
 
 use kalamu_core::{
     AnalysisSchema, PreparedInput, ProcessOutput, ProviderError, QuestionSet, RequestSetting,
-    SetupOptions, Task, structured,
+    SetupOptions, Task, correction, structured,
 };
 
 pub(crate) trait AnswerCheck: Send + Sync {
@@ -54,14 +55,21 @@ pub(crate) fn checked(
 /// An analysis's answer that left every field empty for a long text, refused as a broken answer
 /// ([`kalamu_core::structured::refuse_empty`]): asked again, and the piece fails with the reason
 /// when no answer passes. `input` is what was sent, when known; only a text is measured, a scan
-/// or a picture never refused for it. Every other task's answer, and an answer with nothing to
-/// measure, is kept as it is.
+/// or a picture never refused for it. A correction or a translation that holds nothing for a
+/// text is refused too ([`correction::refuse_empty`]). Every other task's answer, and an answer
+/// with nothing to measure, is kept as it is.
 pub(crate) fn refuse_empty(
     task: Task,
     fields: Option<&AnalysisSchema>,
     input: Option<&PreparedInput>,
     output: ProcessOutput,
 ) -> Result<ProcessOutput, ProviderError> {
+    if task.rewrites_text() {
+        return correction::refuse_empty(output, || {
+            let text = input.filter(|input| input.mime == "text/plain")?;
+            Some(structured::document_text(text))
+        });
+    }
     refuse_empty_of(task, fields, input.and_then(words_of), output)
 }
 
@@ -71,8 +79,8 @@ pub(crate) fn words_of(input: &PreparedInput) -> Option<u64> {
     (input.mime == "text/plain").then(|| structured::word_count(&structured::document_text(input)))
 }
 
-/// [`refuse_empty`] for a text of `words` words, when the input itself is gone (a batch's
-/// answers are read long after their inputs were sent).
+/// [`refuse_empty`] for an analysis of a text of `words` words, when the input itself is gone (a
+/// batch's answers are read long after their inputs were sent).
 pub(crate) fn refuse_empty_of(
     task: Task,
     fields: Option<&AnalysisSchema>,
