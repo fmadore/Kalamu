@@ -417,6 +417,18 @@ async fn a_name_corrected_in_a_list_changes_the_answer_that_stands_for_the_whole
         ["Dakar (Sénégal)", "Rufisque", "Saint-Louis"],
         "each correction made on the one before"
     );
+    // The files a researcher opens hold the list as corrected.
+    let txt = f
+        .engine
+        .outputs(job.id)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|p| p.ends_with(".txt"))
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .unwrap_or_default();
+    for name in ["Dakar (Sénégal)", "Rufisque", "Saint-Louis"] {
+        assert!(txt.contains(name), "{name} in {txt}");
+    }
     // The parts' answers, which are not shown, are left as they were.
     let views = f
         .engine
