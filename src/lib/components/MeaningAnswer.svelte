@@ -6,7 +6,8 @@
 	// those on this computer for a project kept on it). The answer shows its sentences each with
 	// the quotations Kalamu found in the passages, a sentence with none apart and said not to be
 	// relied on, "the passages found do not answer this question" as an answer in its own right,
-	// and the passages sent beneath. One question, one answer: a new search closes it. The
+	// and the passages sent beneath. One search, one answer: a new search closes it, the same
+	// question with other filters included, and none can be asked while one is running. The
 	// passages, the call and the check are the engine's; this shows them.
 	import AskStatus from './AskStatus.svelte';
 	import Icon from './Icon.svelte';
@@ -16,6 +17,7 @@
 	import type { AnswerPassage } from '#lib/bindings/AnswerPassage.js';
 	import type { AnswerQuote } from '#lib/bindings/AnswerQuote.js';
 	import type { ProjectAnswer } from '#lib/bindings/ProjectAnswer.js';
+	import type { SearchId } from '#lib/bindings/SearchId.js';
 	import { askConsent } from '#lib/dialogs.js';
 	import { modelNameOf } from '#lib/catalogText.js';
 	import { describeError, isAppError } from '#lib/errors.js';
@@ -32,7 +34,17 @@
 	import { keepAnswer, keptAnswer } from '#lib/meaningKept.js';
 	import { api } from '#lib/tauri.js';
 
-	let { projectId, query }: { projectId: string; query: string } = $props();
+	let {
+		projectId,
+		search,
+		searching
+	}: {
+		projectId: string;
+		/** The search whose passages are listed above. */
+		search: SearchId;
+		/** Another search is running, whose results will take the place of these. */
+		searching: boolean;
+	} = $props();
 	const m = messages();
 	const t = m.meaningAnswer;
 	/** An answer reads the passages as text. */
@@ -45,9 +57,9 @@
 	const kept = app.projects.find((p) => p.project.id === projectId && p.project.kept_here != null);
 	if (kept) choice.keepTo({ id: kept.project.id, name: kept.project.name });
 
-	// The answer written for this question, as left when a passage's review was opened.
+	// The answer written from these passages, as left when one's review was opened.
 	// svelte-ignore state_referenced_locally
-	const left = keptAnswer(projectId, query);
+	const left = keptAnswer(projectId, search);
 	let open = $state(left !== null);
 	let stage = $state<'ask' | 'waiting' | 'answer'>(left ? 'answer' : 'ask');
 	let estimate = $state<AnswerEstimate | null>(null);
@@ -58,13 +70,13 @@
 	const answerModel = $derived(
 		answer ? modelNameOf(app.catalog!, answer.provider, answer.model) : ''
 	);
-	$effect(() => keepAnswer(projectId, query, $state.snapshot(answer)));
+	$effect(() => keepAnswer(projectId, search, $state.snapshot(answer)));
 	let stopped = $state(false);
 	let said = $state('');
 	let asking: string | null = null;
 
 	function askOf(id: string): AnswerAsk {
-		return { id, query, provider: choice.provider, model: choice.model };
+		return { id, search, provider: choice.provider, model: choice.model };
 	}
 
 	// What the answer would send and cost, as the model chosen changes; nothing is sent.
@@ -196,7 +208,11 @@
 				<button class="btn sm" onclick={close}>{m.common.cancel}</button>
 				<button
 					class="btn primary sm"
-					disabled={estimateError !== null || choice.none || !choice.model || !choice.runs}
+					disabled={searching ||
+						estimateError !== null ||
+						choice.none ||
+						!choice.model ||
+						!choice.runs}
 					onclick={write}
 				>
 					{t.write}

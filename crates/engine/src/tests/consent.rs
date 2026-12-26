@@ -440,7 +440,8 @@ async fn an_answer_from_the_search_s_passages_is_refused_without_consent_to_send
 
     let cloud = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&cloud).await;
-    f.meaning
+    let found = f
+        .meaning
         .search(f.project, ask("mosque"))
         .await
         .unwrap_or_else(|e| panic!("{e}"));
@@ -449,7 +450,7 @@ async fn an_answer_from_the_search_s_passages_is_refused_without_consent_to_send
     f.files.only(&[]);
     let refused = f
         .meaning
-        .answer(f.project, asking("mosque", "answers"))
+        .answer(f.project, asking(&found, "answers"))
         .await
         .err()
         .unwrap_or_else(|| panic!("answered without consent"));
@@ -463,7 +464,7 @@ async fn an_answer_from_the_search_s_passages_is_refused_without_consent_to_send
     f.files.only(&["answers"]);
     assert!(
         f.meaning
-            .answer(f.project, asking("mosque", "answers"))
+            .answer(f.project, asking(&found, "answers"))
             .await
             .is_ok()
     );

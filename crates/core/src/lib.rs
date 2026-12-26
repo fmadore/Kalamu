@@ -121,8 +121,8 @@ pub use export::{
 pub use fingerprint::CacheKey;
 pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
 pub use ids::{
-    CollectionId, DocumentId, EntryId, JobId, MemoId, ProjectId, ProviderId, RunId, SetupId,
-    SourceId, Timestamp, UnitId,
+    CollectionId, DocumentId, EntryId, JobId, MemoId, ProjectId, ProviderId, RunId, SearchId,
+    SetupId, SourceId, Timestamp, UnitId,
 };
 pub use job::{
     Job, JobContent, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,

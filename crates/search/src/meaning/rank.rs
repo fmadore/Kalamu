@@ -5,7 +5,8 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 use kalamu_core::{
-    DocumentId, EmbeddingSpace, JobId, PassageKey, ProjectId, SetupId, SourceId, TiedResult,
+    DocumentId, EmbeddingSpace, JobId, PassageKey, ProjectId, SearchId, SetupId, SourceId,
+    TiedResult,
 };
 
 use super::anchor;
@@ -336,6 +337,7 @@ impl Search {
         found.sort_by(|a, b| by_score(a.passage.similarity, b.passage.similarity));
         Ok(MeaningFound {
             view: MeaningView {
+                id: SearchId::new(),
                 space: space.clone(),
                 documents,
                 compared: compared.len() as u32,

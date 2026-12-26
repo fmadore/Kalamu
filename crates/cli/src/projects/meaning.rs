@@ -465,7 +465,6 @@ fn ask(
     allow_send: bool,
     out: Out,
 ) -> Result<Code, CliError> {
-    let query = request.query.clone();
     let found = consented(shell, meaning, project, allow_send, out, || {
         wait(meaning.search(project, request.clone()))
     })?;
@@ -522,7 +521,7 @@ fn ask(
     let model = choose::model(&catalog, model)?;
     let ask = AnswerAsk {
         id: "kalamu-cli".into(),
-        query,
+        search: found.id,
         provider: model.provider.clone(),
         model: model.id.clone(),
     };

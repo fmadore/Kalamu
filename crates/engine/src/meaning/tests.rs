@@ -133,8 +133,7 @@ fn fixture_over(
     }
 }
 
-/// A project of one document whose extraction read `pages` pages, each about a different
-/// subject.
+/// A project of one document, a report of `pages` pages.
 fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
     let project = Project {
         id: ProjectId::new(),
@@ -147,11 +146,23 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
         updated_at: Timestamp(1),
     };
     store.put_project(&project).unwrap();
+    read_document(store, project.id, "report", pages);
+    project.id
+}
+
+/// Adds to `project` a document, `what` it is, whose extraction read `pages` pages, each about
+/// a different subject.
+pub(crate) fn read_document(
+    store: &SqliteStore,
+    project: ProjectId,
+    what: &str,
+    pages: usize,
+) -> DocumentId {
     let source = SourceFile {
         id: SourceId::new(),
-        path: "archive/report.pdf".into(),
-        file_name: "report.pdf".into(),
-        sha256: "x".into(),
+        path: format!("archive/{what}.pdf"),
+        file_name: format!("{what}.pdf"),
+        sha256: what.into(),
         size_bytes: 1,
         modified_ms: None,
         kind: InputKind::Pdf,
@@ -170,8 +181,8 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
     };
     let document = Document {
         id: DocumentId::new(),
-        project_id: project.id,
-        title: "Report".into(),
+        project_id: project,
+        title: what[..1].to_uppercase() + &what[1..],
         source: source.clone(),
         created_at: Timestamp(1),
         tags: Vec::new(),
@@ -218,7 +229,7 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
                 model: "m".into(),
                 output: ProcessOutput {
                     text: format!(
-                        "Page {i} of the report tells of subject number {i}, the mosque, the \
+                        "Page {i} of the {what} tells of subject number {i}, the mosque, the \
                          school and the market of the town in the year 19{i:02}."
                     ),
                     ..ProcessOutput::default()
@@ -255,7 +266,7 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
             linked_at: Timestamp(1),
         })
         .unwrap();
-    project.id
+    document.id
 }
 
 pub(crate) fn ask(query: &str) -> MeaningRequest {

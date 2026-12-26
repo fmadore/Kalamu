@@ -306,7 +306,8 @@ entry true in the pull request that changes its crate.
 - Workflow runs, each step a job.
 - The search by meaning's calls (preparation runs and questions), consented to, retried,
   resumable and costed.
-- An answer written from a search's passages, checked, cached and costed (`meaning/answer.rs`).
+- An answer written from the passages of the search it names, one of the project's last few, whose
+  passages stay in memory; checked, cached and costed (`meaning/answer.rs`).
 - One path for a project's single calls, that answer and a cross-interview synthesis or brief
   alike: kept-here check, cache, ceiling, key, one call per cache key however many ask, retries,
   ledger line (`project_call.rs`).

@@ -1751,10 +1751,11 @@ text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-a
   passage, word for word: a sentence with no quotation found is shown apart as unchecked,
   never as part of the answer, and "The passages found do not answer this question." is an
   answer in its own right. It rests on those passages only, which the panel says: not on the
-  project's other documents, nor on what the model knows. The answer is kept in the result
-  cache, so the same question over the same passages with the same model costs nothing; it
-  has an `answer` line in the spending ledger, is stopped by the month's ceiling, and is
-  refused for a project kept on this computer unless the model runs here. It is not yet kept
+  project's other documents, nor on what the model knows. It belongs to the search it was written
+  from: another one closes it, the same question with other filters included. The answer is kept
+  in the result cache, so the same question over the same passages with the same model costs
+  nothing; it has an `answer` line in the spending ledger, is stopped by the month's ceiling, and
+  is refused for a project kept on this computer unless the model runs here. It is not yet kept
   with the project, listed or exported
   ([decision](decisions/2026-12-02-ask-a-project-a-question.md),
   [#323](https://github.com/fmadore/Kalamu/issues/323)).

@@ -1,5 +1,5 @@
 //! An answer written from a project's passages, with a pretend model over a real job database
-//! and vector index: the passages the last search chose sent numbered with the question, the
+//! and vector index: the passages the search it names chose sent numbered with the question, the
 //! answer's quotations checked and placed, a sentence without one kept apart, "not answered"
 //! said, the answer kept in the cache and paid for once in the ledger, a stop that leaves the
 //! answer to come, a broken answer billed as refused, the month's ceiling, and a model that
@@ -14,13 +14,14 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId, Reach,
-    SpendingKind, Task, Usage,
+    ApiKey, Collection, CollectionId, ProcessOutput, ProcessRequest, ProjectStore, Provider,
+    ProviderError, ProviderId, Reach, SpendingKind, Task, Timestamp, Usage,
 };
+use kalamu_search::{MeaningRequest, MeaningView};
 use serde_json::json;
 
 use super::*;
-use crate::meaning::tests::{Fixture, ask, fixture_with};
+use crate::meaning::tests::{Fixture, ask, fixture_with, read_document};
 use crate::spending::SpendingRules;
 
 /// Answers each call with the next scripted answer (the last again once they run out), read as
@@ -158,10 +159,11 @@ pub(crate) async fn prepared(answerer: &Arc<Answerer>) -> Fixture {
     f
 }
 
-pub(crate) fn asking(query: &str, provider: &str) -> AnswerAsk {
+/// An answer asked of what a search found.
+pub(crate) fn asking(found: &MeaningView, provider: &str) -> AnswerAsk {
     AnswerAsk {
-        id: format!("ask-{query}"),
-        query: query.into(),
+        id: "asked".into(),
+        search: found.id,
         provider: ProviderId::new(provider),
         model: format!("{provider}-1"),
     }
@@ -191,22 +193,23 @@ fn lines(f: &Fixture, kind: SpendingKind) -> Vec<kalamu_core::SpendingEntry> {
 }
 
 #[tokio::test]
-async fn an_answer_needs_its_question_searched_first() {
+async fn an_answer_needs_the_search_it_names_and_a_model_that_can_write_it() {
     let answerer = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&answerer).await;
-    let refused = f
-        .meaning
-        .answer(f.project, asking("mosque", "answers"))
-        .await;
+    let found = f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    // A search that was not made in this project since Kalamu opened.
+    let mut other = asking(&found, "answers");
+    other.search = SearchId::new();
+    let refused = f.meaning.answer(f.project, other.clone()).await;
     assert!(matches!(refused, Err(MeaningError::SearchFirst)));
-    f.meaning.search(f.project, ask("mosque")).await.unwrap();
-    // Another question than the one searched.
+    let refused = f.meaning.answer_estimate(f.project, &other);
+    assert_eq!(refused.err().unwrap().code(), "meaning.search_first");
     let refused = f
         .meaning
-        .answer_estimate(f.project, &asking("school", "answers"));
+        .answer_estimate(ProjectId::new(), &asking(&found, "answers"));
     assert_eq!(refused.err().unwrap().code(), "meaning.search_first");
     // A model the catalogue does not list as analysing text.
-    let mut other = asking("mosque", "answers");
+    let mut other = asking(&found, "answers");
     other.model = "unknown".into();
     assert_eq!(
         f.meaning
@@ -220,16 +223,143 @@ async fn an_answer_needs_its_question_searched_first() {
     assert_eq!(answerer.calls(), 0);
 }
 
+/// A project of a report and a letter, each in a collection of its own, prepared; and the same
+/// question asked of either.
+async fn two_collections(answerer: &Arc<Answerer>) -> (Fixture, MeaningRequest, MeaningRequest) {
+    let providers: Vec<Arc<dyn Provider>> = vec![answerer.clone()];
+    let f = fixture_with(3, providers, catalog(&[answerer.id]));
+    let report = f.store.documents(f.project).unwrap()[0].id;
+    let letter = read_document(&f.store, f.project, "letter", 2);
+    let asked = [("Reports", report), ("Letters", letter)].map(|(name, document)| {
+        let collection = Collection {
+            id: CollectionId::new(),
+            project_id: f.project,
+            name: name.into(),
+            created_at: Timestamp(1),
+        };
+        f.store.put_collection(&collection).unwrap();
+        f.store.add_member(collection.id, document).unwrap();
+        MeaningRequest {
+            collection: Some(collection.id),
+            ..ask("mosque")
+        }
+    });
+    f.choose("cloud");
+    f.meaning.consent(f.project).unwrap();
+    f.prepare().await.unwrap();
+    let [reports, letters] = asked;
+    (f, reports, letters)
+}
+
+/// The titles of the documents an answer was sent passages of.
+fn sent_from(answer: &ProjectAnswer) -> Vec<&str> {
+    let mut titles: Vec<&str> = answer.passages.iter().map(|p| p.title.as_str()).collect();
+    titles.dedup();
+    titles
+}
+
+/// The same question asked of another collection between the price and the answer (#633): the
+/// answer is written from the passages it was priced on, those of the search it names.
+#[tokio::test]
+async fn an_answer_is_written_from_the_search_it_names_whatever_is_searched_since() {
+    let answerer = Answerer::new("answers", Reach::Cloud);
+    let (f, reports, letters) = two_collections(&answerer).await;
+    let first = f.meaning.search(f.project, reports).await.unwrap();
+    let priced = f
+        .meaning
+        .answer_estimate(f.project, &asking(&first, "answers"))
+        .unwrap();
+    let second = f.meaning.search(f.project, letters).await.unwrap();
+    assert_ne!(first.id, second.id);
+
+    let answer = f
+        .meaning
+        .answer(f.project, asking(&first, "answers"))
+        .await
+        .unwrap();
+    assert_eq!(sent_from(&answer), ["Report"]);
+    assert_eq!(answer.passages.len(), priced.passages as usize);
+    assert!(answerer.sent.lock().unwrap()[0].0.contains("of the report"));
+    // The other collection's passages are others: answered apart, and paid for.
+    let other = f
+        .meaning
+        .answer(f.project, asking(&second, "answers"))
+        .await
+        .unwrap();
+    assert_eq!(sent_from(&other), ["Letter"]);
+    assert!(!other.cached);
+    assert!(!answerer.sent.lock().unwrap()[1].0.contains("of the report"));
+}
+
+/// Two searches of one question asked one after the other, the first ending last, as the
+/// interface drops its results: the answer asked of the second is written from the second.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn searches_that_end_in_another_order_keep_their_own_passages() {
+    let answerer = Answerer::new("answers", Reach::Cloud);
+    let (f, reports, letters) = two_collections(&answerer).await;
+    let (entered, at_work) = std::sync::mpsc::channel();
+    let (end, ended) = std::sync::mpsc::channel::<()>();
+    let ended = Mutex::new(Some(ended));
+    f.cloud.after_call(move |_| {
+        // The first question alone waits, until the second has its results.
+        let first = ended.lock().unwrap().take();
+        if let Some(ended) = first {
+            entered.send(()).unwrap();
+            let _ = ended.recv_timeout(Duration::from_secs(10));
+        }
+    });
+    let meaning = f.meaning.clone();
+    let project = f.project;
+    let late = tokio::spawn(async move { meaning.search(project, reports).await.unwrap() });
+    at_work.recv_timeout(Duration::from_secs(10)).unwrap();
+    let shown = f.meaning.search(f.project, letters).await.unwrap();
+    end.send(()).unwrap();
+    let dropped = late.await.unwrap();
+
+    let answer = f
+        .meaning
+        .answer(f.project, asking(&shown, "answers"))
+        .await
+        .unwrap();
+    assert_eq!(sent_from(&answer), ["Letter"]);
+    let answer = f
+        .meaning
+        .answer(f.project, asking(&dropped, "answers"))
+        .await
+        .unwrap();
+    assert_eq!(sent_from(&answer), ["Report"]);
+}
+
+#[tokio::test]
+async fn the_passages_of_a_project_s_last_searches_only_are_kept() {
+    let answerer = Answerer::new("answers", Reach::Cloud);
+    let f = prepared(&answerer).await;
+    let first = f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    let mut found = Vec::new();
+    for _ in 0..SEARCHES_KEPT {
+        found.push(f.meaning.search(f.project, ask("mosque")).await.unwrap());
+    }
+    let estimate = |view: &MeaningView| {
+        f.meaning
+            .answer_estimate(f.project, &asking(view, "answers"))
+    };
+    assert_eq!(
+        estimate(&first).err().unwrap().code(),
+        "meaning.search_first"
+    );
+    assert!(found.iter().all(|view| estimate(view).is_ok()));
+}
+
 #[tokio::test]
 async fn an_answer_is_written_from_the_passages_found_checked_kept_and_paid_for_once() {
     let answerer = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&answerer).await;
-    let view = f.meaning.search(f.project, ask("mosque")).await.unwrap();
-    let listed: usize = view.documents.iter().map(|d| d.passages.len()).sum();
+    let found = f.meaning.search(f.project, ask(" mosque ")).await.unwrap();
+    let listed: usize = found.documents.iter().map(|d| d.passages.len()).sum();
 
     let estimate = f
         .meaning
-        .answer_estimate(f.project, &asking("mosque", "answers"))
+        .answer_estimate(f.project, &asking(&found, "answers"))
         .unwrap();
     assert_eq!(estimate.passages as usize, listed);
     assert_eq!(estimate.documents, 1);
@@ -240,7 +370,7 @@ async fn an_answer_is_written_from_the_passages_found_checked_kept_and_paid_for_
     answerer.script(&[answered()]);
     let answer = f
         .meaning
-        .answer(f.project, asking(" mosque ", "answers"))
+        .answer(f.project, asking(&found, "answers"))
         .await
         .unwrap();
     // Sent: the passages numbered, the question with them; nothing else of the documents.
@@ -277,7 +407,7 @@ async fn an_answer_is_written_from_the_passages_found_checked_kept_and_paid_for_
     // Asked again, after a restart as much as now: the answer kept, at no cost.
     let again = f
         .meaning
-        .answer(f.project, asking("mosque", "answers"))
+        .answer(f.project, asking(&found, "answers"))
         .await
         .unwrap();
     assert!(again.cached);
@@ -288,7 +418,7 @@ async fn an_answer_is_written_from_the_passages_found_checked_kept_and_paid_for_
     assert_eq!(lines(&f, SpendingKind::Answer).len(), 1);
     assert!(
         f.meaning
-            .answer_estimate(f.project, &asking("mosque", "answers"))
+            .answer_estimate(f.project, &asking(&found, "answers"))
             .unwrap()
             .cached
     );
@@ -307,18 +437,18 @@ async fn an_answer_on_this_computer_with_no_price_says_no_cost_rather_than_nothi
     f.choose("cloud");
     f.meaning.consent(f.project).unwrap();
     f.prepare().await.unwrap();
-    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    let found = f.meaning.search(f.project, ask("mosque")).await.unwrap();
 
     let estimate = f
         .meaning
-        .answer_estimate(f.project, &asking("mosque", "nearby"))
+        .answer_estimate(f.project, &asking(&found, "nearby"))
         .unwrap();
     assert!(estimate.offline);
     assert_eq!(estimate.usd, None);
     here.script(&[answered()]);
     let answer = f
         .meaning
-        .answer(f.project, asking("mosque", "nearby"))
+        .answer(f.project, asking(&found, "nearby"))
         .await
         .unwrap();
     // Not *Cost: $0.000*, as the run by hand of 10 December 2026 showed it (#418).
@@ -330,11 +460,11 @@ async fn an_answer_on_this_computer_with_no_price_says_no_cost_rather_than_nothi
 async fn passages_that_do_not_answer_are_said_not_to() {
     let answerer = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&answerer).await;
-    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    let found = f.meaning.search(f.project, ask("mosque")).await.unwrap();
     answerer.script(&[json!({"answered": "no", "sentences": []})]);
     let answer = f
         .meaning
-        .answer(f.project, asking("mosque", "answers"))
+        .answer(f.project, asking(&found, "answers"))
         .await
         .unwrap();
     assert!(!answer.answered);
@@ -346,22 +476,22 @@ async fn passages_that_do_not_answer_are_said_not_to() {
 async fn a_stop_mid_call_leaves_the_answer_to_come_and_asking_again_costs_nothing() {
     let answerer = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&answerer).await;
-    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    let found = f.meaning.search(f.project, ask("mosque")).await.unwrap();
     answerer.script(&[answered()]);
     *answerer.delay.lock().unwrap() = Duration::from_millis(300);
     let meaning = f.meaning.clone();
     let project = f.project;
-    let waiting =
-        tokio::spawn(async move { meaning.answer(project, asking("mosque", "answers")).await });
+    let asked = asking(&found, "answers");
+    let waiting = tokio::spawn(async move { meaning.answer(project, asked).await });
     tokio::time::sleep(Duration::from_millis(100)).await;
-    f.meaning.cancel_answer("ask-mosque");
+    f.meaning.cancel_answer("asked");
     let stopped = waiting.await.unwrap();
     assert_eq!(stopped.err().unwrap().code(), "provider.interrupted");
     // The call went on and its answer was kept.
     tokio::time::sleep(Duration::from_millis(500)).await;
     let again = f
         .meaning
-        .answer(f.project, asking("mosque", "answers"))
+        .answer(f.project, asking(&found, "answers"))
         .await
         .unwrap();
     assert!(again.cached);
@@ -375,21 +505,21 @@ async fn a_stop_mid_call_leaves_the_answer_to_come_and_asking_again_costs_nothin
 async fn asking_again_while_the_stopped_call_runs_waits_for_it_and_pays_once() {
     let answerer = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&answerer).await;
-    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    let found = f.meaning.search(f.project, ask("mosque")).await.unwrap();
     answerer.script(&[answered(), answered()]);
     *answerer.delay.lock().unwrap() = Duration::from_millis(300);
     let meaning = f.meaning.clone();
     let project = f.project;
-    let waiting =
-        tokio::spawn(async move { meaning.answer(project, asking("mosque", "answers")).await });
+    let asked = asking(&found, "answers");
+    let waiting = tokio::spawn(async move { meaning.answer(project, asked).await });
     tokio::time::sleep(Duration::from_millis(100)).await;
-    f.meaning.cancel_answer("ask-mosque");
+    f.meaning.cancel_answer("asked");
     let stopped = waiting.await.unwrap();
     assert_eq!(stopped.err().unwrap().code(), "provider.interrupted");
     // At once, the first call still under way.
     let again = f
         .meaning
-        .answer(f.project, asking("mosque", "answers"))
+        .answer(f.project, asking(&found, "answers"))
         .await
         .unwrap();
     assert!(again.cached);
@@ -402,7 +532,7 @@ async fn asking_again_while_the_stopped_call_runs_waits_for_it_and_pays_once() {
 async fn a_refused_answer_that_reaches_the_ceiling_is_not_tried_again() {
     let answerer = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&answerer).await;
-    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    let found = f.meaning.search(f.project, ask("mosque")).await.unwrap();
     // The ceiling just above what the month has spent: the first refused answer passes it.
     let spent = kalamu_core::JobStore::spent_this_month(f.store.as_ref(), &[]).unwrap();
     f.meaning.engine.set_spending_rules(SpendingRules {
@@ -422,10 +552,7 @@ async fn a_refused_answer_that_reaches_the_ceiling_is_not_tried_again() {
         .lock()
         .unwrap()
         .extend([broken(), broken(), broken()]);
-    let failed = f
-        .meaning
-        .answer(f.project, asking("mosque", "answers"))
-        .await;
+    let failed = f.meaning.answer(f.project, asking(&found, "answers")).await;
     assert_eq!(failed.err().unwrap().code(), "spending.month_ceiling");
     assert_eq!(answerer.calls(), 1);
     assert_eq!(lines(&f, SpendingKind::Refused).len(), 1);
@@ -435,7 +562,7 @@ async fn a_refused_answer_that_reaches_the_ceiling_is_not_tried_again() {
 async fn a_broken_answer_is_asked_again_and_billed_as_refused_and_none_kept_when_all_fail() {
     let answerer = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&answerer).await;
-    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    let found = f.meaning.search(f.project, ask("mosque")).await.unwrap();
     let broken = || ProviderError::InvalidAnswer {
         reason: "not JSON".into(),
         usage: Usage {
@@ -449,10 +576,7 @@ async fn a_broken_answer_is_asked_again_and_billed_as_refused_and_none_kept_when
         .lock()
         .unwrap()
         .extend([broken(), broken(), broken()]);
-    let failed = f
-        .meaning
-        .answer(f.project, asking("mosque", "answers"))
-        .await;
+    let failed = f.meaning.answer(f.project, asking(&found, "answers")).await;
     assert_eq!(failed.err().unwrap().code(), "provider.invalid_answer");
     assert_eq!(answerer.calls(), 3);
     let refused = lines(&f, SpendingKind::Refused);
@@ -463,7 +587,7 @@ async fn a_broken_answer_is_asked_again_and_billed_as_refused_and_none_kept_when
     answerer.script(&[answered()]);
     let answer = f
         .meaning
-        .answer(f.project, asking("mosque", "answers"))
+        .answer(f.project, asking(&found, "answers"))
         .await
         .unwrap();
     assert!(!answer.cached);
@@ -474,16 +598,13 @@ async fn a_broken_answer_is_asked_again_and_billed_as_refused_and_none_kept_when
 async fn nothing_is_sent_once_the_months_ceiling_is_reached() {
     let answerer = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&answerer).await;
-    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    let found = f.meaning.search(f.project, ask("mosque")).await.unwrap();
     // What preparing cost is this month's spending already.
     f.meaning.engine.set_spending_rules(SpendingRules {
         month_ceiling_usd: Some(1e-12),
         ..SpendingRules::default()
     });
-    let refused = f
-        .meaning
-        .answer(f.project, asking("mosque", "answers"))
-        .await;
+    let refused = f.meaning.answer(f.project, asking(&found, "answers")).await;
     assert_eq!(refused.err().unwrap().code(), "spending.month_ceiling");
     assert_eq!(answerer.calls(), 0);
 }

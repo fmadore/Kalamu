@@ -413,8 +413,16 @@ fn the_passages_an_answer_reads_come_closest_first_with_their_words_and_open_on_
         .search
         .meaning_found(f.project, &request, &space(), MAX_CHARS, &query, &never)
         .unwrap();
-    // The same view as the search's, with every passage listed beside it.
-    assert_eq!(found.view, f.by_meaning(&request));
+    // The same view as the search's but for its own id, with every passage listed beside it.
+    let again = f.by_meaning(&request);
+    assert_ne!(found.view.id, again.id);
+    assert_eq!(
+        found.view,
+        MeaningView {
+            id: found.view.id,
+            ..again
+        }
+    );
     assert_eq!(found.passages.len(), 2);
     assert_eq!(found.passages[0].title, "Letter on the mosque");
     assert!(found.passages[0].passage.similarity >= found.passages[1].passage.similarity);

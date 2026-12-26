@@ -9,10 +9,11 @@
 //! is answered once, and written to the spending ledger with the project. Every check and the
 //! call itself are the engine's one path for a project's calls ([`crate::project_call`]).
 //!
-//! The passages are those the engine's last search of the project chose, kept in memory, never
-//! text the interface sends. No job is made: the answer belongs to the project, and nothing
-//! is recorded before the call; one stopped by a quit is sent again when asked again, as the
-//! search's own question is.
+//! The passages are those of the search the answer names, kept in memory for the project's last
+//! few, never text the interface sends: a later search of the same question, with other filters,
+//! changes nothing of what is sent for this one (#633). No job is made: the answer belongs to
+//! the project, and nothing is recorded before the call; one stopped by a quit is sent again when
+//! asked again, as the search's own question is.
 
 use std::sync::Arc;
 
@@ -21,8 +22,8 @@ use kalamu_core::project_answer::{
 };
 use kalamu_core::{
     CacheKey, DocumentId, LanguageChoice, PieceRef, PreparedInput, ProcessOutput, ProjectId,
-    PromptSnapshot, Provider, ProviderError, ProviderId, Reach, Setup, SetupId, SetupOptions,
-    SpendingKind, Task,
+    PromptSnapshot, Provider, ProviderError, ProviderId, Reach, SearchId, Setup, SetupId,
+    SetupOptions, SpendingKind, Task,
 };
 use kalamu_search::{FoundPassage, Hit, MeaningPassage};
 use serde::{Deserialize, Serialize};
@@ -34,14 +35,15 @@ use crate::asked::Waiting;
 use crate::control::lock;
 use crate::project_call::{ProjectCall, ProjectCallError};
 
-/// An answer the researcher asks for: the question searched, and the model that writes it.
+/// An answer the researcher asks for: the search whose question and passages it is written from,
+/// and the model that writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct AnswerAsk {
     /// Chosen by the interface, to stop waiting for it.
     pub id: String,
-    /// The question, as it was searched.
-    pub query: String,
+    /// The search, as its view names it.
+    pub search: SearchId,
     pub provider: ProviderId,
     pub model: String,
 }
@@ -122,11 +124,17 @@ pub struct ProjectAnswer {
     pub cached: bool,
 }
 
-/// What a project's last search by meaning chose to send, kept until the next.
+/// What a search by meaning chose to send, kept for an answer written from it.
+#[derive(Clone)]
 pub(super) struct Searched {
+    pub(super) id: SearchId,
     pub(super) query: String,
     pub(super) passages: Vec<FoundPassage>,
 }
+
+/// How many of a project's searches keep their passages, the last to end: the one shown is among
+/// them when several were asked at once and end in another order.
+const SEARCHES_KEPT: usize = 8;
 
 /// The passages an answer sends: the closest first, at most [`MOST_PASSAGES`], until the next
 /// would pass [`MOST_CHARS`] in all.
@@ -150,6 +158,7 @@ struct Plan {
     setup: Setup,
     input: PreparedInput,
     key: CacheKey,
+    query: String,
     found: Vec<FoundPassage>,
     passages: Passages,
 }
@@ -158,14 +167,29 @@ struct Plan {
 const ANSWER_TOKENS: f64 = 800.0;
 
 impl Meaning {
-    /// The question's passages and the request that sends them, or why it cannot be made: no
-    /// search of this question kept, or a model that does not analyse text.
+    /// Keeps what a search of the project chose to send, forgetting the oldest one kept once
+    /// there are [`SEARCHES_KEPT`].
+    pub(super) fn keep_passages(&self, project: ProjectId, searched: Searched) {
+        let mut projects = lock(&self.searched);
+        let kept = projects.entry(project).or_default();
+        kept.push_back(searched);
+        if kept.len() > SEARCHES_KEPT {
+            kept.pop_front();
+        }
+    }
+
+    /// The search's question and passages and the request that sends them, or why it cannot be
+    /// made: a search no longer kept, or a model that does not analyse text.
     fn plan(&self, project: ProjectId, ask: &AnswerAsk) -> Result<Plan, MeaningError> {
-        let query = ask.query.trim();
-        let found = lock(&self.searched)
+        let Searched {
+            query,
+            passages: found,
+            ..
+        } = lock(&self.searched)
             .get(&project)
-            .filter(|s| s.query == query && !s.passages.is_empty())
-            .map(|s| s.passages.clone())
+            .and_then(|kept| kept.iter().find(|s| s.id == ask.search))
+            .filter(|s| !s.passages.is_empty())
+            .cloned()
             .ok_or(MeaningError::SearchFirst)?;
         let catalog = self.engine.current_catalog();
         let cannot = || MeaningError::CannotAnswer(ask.model.clone());
@@ -193,7 +217,7 @@ impl Meaning {
                 preset_name: "Answer from the passages found".into(),
                 template: asked::INSTRUCTIONS.into(),
                 text: asked::INSTRUCTIONS.into(),
-                user_prompt: asked::request(query),
+                user_prompt: asked::request(&query),
                 schema: Some(asked::schema()),
             },
             options: SetupOptions {
@@ -215,6 +239,7 @@ impl Meaning {
                 file_name: "passages.txt".into(),
             },
             key,
+            query,
             found,
             passages,
         })
@@ -258,8 +283,8 @@ impl Meaning {
         })
     }
 
-    /// Writes an answer from the passages the project's last search of this question listed,
-    /// with the model chosen: taken from the cache when the same was asked before; otherwise
+    /// Writes an answer from the passages the search it names listed, with the model chosen:
+    /// taken from the cache when the same question was asked over them before; otherwise
     /// sent once the checks pass, its quotations looked for in the passages, kept and paid for
     /// through the engine's one path for a project's calls. Ends early, with the call left to
     /// finish and its answer kept, when [`Meaning::cancel_answer`] is called meanwhile.
@@ -274,6 +299,7 @@ impl Meaning {
             setup,
             input,
             key,
+            query,
             found,
             passages,
         } = plan;
@@ -300,7 +326,14 @@ impl Meaning {
             .await
             .map_err(meaning_error)?;
         let checked = asked::read(&done.stored.output.fields, &passages);
-        Ok(shown(&ask, &found, checked, done.cost_usd, done.cached))
+        Ok(shown(
+            query,
+            &ask,
+            &found,
+            checked,
+            done.cost_usd,
+            done.cached,
+        ))
     }
 
     /// Stops waiting for an answer; nothing when it is not waiting. The call goes on, and an
@@ -331,6 +364,7 @@ fn meaning_error(e: ProjectCallError) -> MeaningError {
 
 /// The answer as the researcher reads it: each quotation opening the review on its words.
 fn shown(
+    query: String,
     ask: &AnswerAsk,
     found: &[FoundPassage],
     checked: CheckedAnswer,
@@ -357,7 +391,7 @@ fn shown(
         })
         .collect();
     ProjectAnswer {
-        query: ask.query.trim().to_string(),
+        query,
         provider: ask.provider.clone(),
         model: ask.model.clone(),
         passages: found

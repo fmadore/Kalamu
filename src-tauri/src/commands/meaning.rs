@@ -132,8 +132,8 @@ pub async fn meaning_neighbours(
     off_thread(move || Ok(meaning.neighbours(project, document)?)).await
 }
 
-/// What an answer written from the passages the project's last search by meaning found would
-/// send and cost (#323); refused as asking would be. Nothing is sent.
+/// What an answer written from the passages a search by meaning found would send and cost
+/// (#323); refused as asking would be. Nothing is sent.
 #[tauri::command]
 pub async fn meaning_answer_estimate(
     state: State<'_, AppState>,
@@ -144,8 +144,8 @@ pub async fn meaning_answer_estimate(
     off_thread(move || Ok(meaning.answer_estimate(project, &ask)?)).await
 }
 
-/// Writes an answer from the passages the project's last search of this question found, with
-/// the model chosen, through the engine. Refused without the researcher's consent to send to the
+/// Writes an answer from the passages a search by meaning found, with the model chosen, through
+/// the engine. Refused without the researcher's consent to send to the
 /// model's provider, and, in the engine, for a project kept on this computer when the model is
 /// not on it.
 #[tauri::command]

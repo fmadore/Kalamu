@@ -687,7 +687,8 @@ async fn an_answer_from_a_kept_project_s_passages_is_refused_a_model_off_this_co
         .consent(f.project)
         .unwrap_or_else(|e| panic!("{e}"));
     f.prepare().await.unwrap_or_else(|e| panic!("{e}"));
-    f.meaning
+    let found = f
+        .meaning
         .search(f.project, ask("mosque"))
         .await
         .unwrap_or_else(|e| panic!("{e}"));
@@ -698,7 +699,7 @@ async fn an_answer_from_a_kept_project_s_passages_is_refused_a_model_off_this_co
 
     let refused = f
         .meaning
-        .answer(f.project, asking("mosque", "answers"))
+        .answer(f.project, asking(&found, "answers"))
         .await
         .err()
         .unwrap_or_else(|| panic!("a cloud model answered a kept project"));
@@ -709,7 +710,7 @@ async fn an_answer_from_a_kept_project_s_passages_is_refused_a_model_off_this_co
     // A model on this computer answers it.
     let answer = f
         .meaning
-        .answer(f.project, asking("mosque", "nearby"))
+        .answer(f.project, asking(&found, "nearby"))
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(!answer.answered);

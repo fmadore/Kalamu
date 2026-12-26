@@ -81,6 +81,10 @@ uuid_id!(
     /// An analytic memo attached to a document, theme, or quotation.
     MemoId
 );
+uuid_id!(
+    /// A search by meaning that was made: what it listed, and what an answer is written from.
+    SearchId
+);
 
 /// A provider's stable identifier, as used in the model catalogue (`gemini`, `openai`, …).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS)]

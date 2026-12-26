@@ -3,7 +3,7 @@
 //! same vector. For tests of the search by meaning, the map and the engine's preparation runs.
 
 use std::collections::VecDeque;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 
@@ -20,7 +20,7 @@ pub struct Call {
     pub keyed: bool,
 }
 
-type Hook = Box<dyn Fn(usize) + Send + Sync>;
+type Hook = Arc<dyn Fn(usize) + Send + Sync>;
 
 pub struct FakeEmbedder {
     id: ProviderId,
@@ -98,7 +98,7 @@ impl FakeEmbedder {
 
     /// Runs `hook` after each successful call, with its number from 1.
     pub fn after_call(&self, hook: impl Fn(usize) + Send + Sync + 'static) {
-        *lock(&self.after_call) = Some(Box::new(hook));
+        *lock(&self.after_call) = Some(Arc::new(hook));
     }
 
     /// Says its model is not downloaded.
@@ -248,7 +248,9 @@ impl Embedder for FakeEmbedder {
             });
             calls.len()
         };
-        if let Some(hook) = lock(&self.after_call).as_ref() {
+        // Nothing held while it runs: a hook may keep one call waiting for another.
+        let hook = lock(&self.after_call).clone();
+        if let Some(hook) = hook {
             hook(n);
         }
         Ok(Embedded {

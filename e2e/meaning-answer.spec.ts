@@ -2,17 +2,18 @@
 // (`?mock&view=search&meaning=ready`, the text already prepared), in both engines: nothing more
 // than the search until the one named button is pressed; then what is sent and what it costs,
 // the answer with its quotations opening the review, a sentence that could not be checked kept
-// apart, the passages sent beneath; an answer the passages do not give said as such; and a new
-// search closing the answer. Elements are found by their accessible names.
+// apart, the passages sent beneath; an answer the passages do not give said as such; a new
+// search closing the answer; and the same question asked in several collections, each answer
+// belonging to its own passages. Elements are found by their accessible names.
 
 import { expect, test, type Page } from '@playwright/test';
 import { openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
-async function searched(page: Page, question: string) {
+async function searched(page: Page, question: string, extra = '') {
 	page.on('dialog', (d) => void d.accept());
-	await openView(page, 'search', '&meaning=ready');
+	await openView(page, 'search', `&meaning=ready${extra}`);
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Meaning', exact: true }).click();
 	await main.getByRole('searchbox', { name: 'Question or description' }).fill(question);
@@ -99,4 +100,70 @@ test('a new search closes the answer, which no longer matches the passages liste
 	await expect(
 		main.getByRole('button', { name: 'Write an answer from these passages' })
 	).toBeVisible();
+});
+
+test.describe('the same question asked in several collections', () => {
+	const QUESTION = 'the mosque of Bamako and its imam';
+	const parts = (page: Page) => {
+		const main = page.getByRole('main');
+		return {
+			main,
+			offer: main.getByRole('button', { name: 'Write an answer from these passages' }),
+			write: main.getByRole('button', { name: 'Write the answer' }),
+			answer: main.getByRole('heading', { name: 'Answer', exact: true }),
+			scope: main.getByRole('combobox', { name: 'Documents' }),
+			compared: main.getByText(/closest documents? of \d+ compared/)
+		};
+	};
+
+	test('the answer written from one is not shown under the passages of another', async ({
+		page
+	}) => {
+		// #633: it was kept by its question alone.
+		await searched(page, QUESTION);
+		const { offer, write, answer, scope, compared } = parts(page);
+		const everything = await compared.textContent();
+		await offer.click();
+		await write.click();
+		await expect(answer).toBeVisible();
+
+		await scope.selectOption({ label: 'Bulletins' });
+		await expect(compared).not.toHaveText(everything ?? '');
+		await expect(offer).toBeVisible();
+		await expect(answer).toHaveCount(0);
+	});
+
+	test('none can be asked while another search runs, whose results take the place', async ({
+		page
+	}) => {
+		await searched(page, QUESTION, '&search-slow=0,1500');
+		const { main, offer, write, scope } = parts(page);
+		await offer.click();
+		await expect(write).toBeEnabled();
+		await scope.selectOption({ label: 'Bulletins' });
+		await expect(main.getByText('Searching…')).toBeVisible();
+		await expect(write).toBeDisabled();
+		await expect(offer).toBeVisible();
+	});
+
+	test('it is written from the passages shown, when an earlier search ends after them', async ({
+		page
+	}) => {
+		await searched(page, QUESTION, '&search-slow=0,1500');
+		const { main, offer, write, answer, scope, compared } = parts(page);
+		await scope.selectOption({ index: 1 });
+		await scope.selectOption({ label: 'Bulletins' });
+		await expect(compared).toHaveText(/^The closest document of 1 compared/);
+		const shown = await main.locator('.document h3 button').allTextContents();
+		// The first of the two ends now, and is not shown.
+		await page.waitForTimeout(1700);
+		await expect(compared).toHaveText(/^The closest document of 1 compared/);
+
+		await offer.click();
+		await write.click();
+		await expect(answer).toBeVisible();
+		const titles = await main.locator('.passages .origin').allTextContents();
+		expect(titles.length).toBeGreaterThan(0);
+		for (const title of titles) expect(title).toContain(shown[0].trim());
+	});
 });

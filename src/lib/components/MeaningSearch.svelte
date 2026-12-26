@@ -48,15 +48,7 @@
 	let request = $state<MeaningRequest>(left?.request ?? blankMeaningRequest());
 	// Replaced whole by each search, never changed in place.
 	let view = $state.raw<MeaningView | null>(left?.view ?? null);
-	/** The question the results listed were found for. */
-	let searched = $state(left?.searched ?? '');
-	$effect(() => {
-		keepSearch(projectId, {
-			request: $state.snapshot(request),
-			view,
-			searched
-		});
-	});
+	$effect(() => keepSearch(projectId, { request: $state.snapshot(request), view }));
 	let error = $state<string | null>(null);
 	let busy = $state(false);
 	let showSetup = $state<boolean | null>(null);
@@ -88,7 +80,6 @@
 			const found = await api.meaningSearch(projectId, asked);
 			if (mine !== ticket) return;
 			view = found;
-			searched = asked.query;
 			alike = {};
 		} catch (e) {
 			if (mine === ticket) error = describeError(e, m);
@@ -294,7 +285,7 @@
 		</div>
 
 		{#if view.documents.length > 0}
-			{#key view}<MeaningAnswer {projectId} query={searched} />{/key}
+			{#key view.id}<MeaningAnswer {projectId} search={view.id} searching={busy} />{/key}
 		{/if}
 
 		<ol class="documents">
