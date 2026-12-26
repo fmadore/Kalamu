@@ -206,7 +206,9 @@ entry true in the pull request that changes its crate.
   addresses are on this computer (`settle.rs`).
 - Photographs' preparations (`preparations.rs`).
 - The job database kept safe (`protect/`: its copies, its check, the way back from a damaged
-  file, the newest copy sent to a second place and a copy brought in from another folder).
+  file, the newest copy sent to a second place and a copy brought in from another folder). A
+  restore moves files in an order that says how far it came, so one stopped halfway is finished
+  at the next launch (`protect/replace.rs`).
 - The spending ledger and each job's limits (`spending.rs`), read for Settings › Spending.
 - A comparison's frozen reference, linked to #47's snapshots (`frozen_references.rs`).
 - A moved data folder's stored paths pointed at the new one (`relocate.rs`).

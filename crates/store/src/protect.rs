@@ -25,6 +25,7 @@ use crate::{SqliteStore, migrations};
 
 mod bring_in;
 mod copies;
+mod replace;
 mod second;
 
 pub use bring_in::Brought;
@@ -35,19 +36,13 @@ pub use second::{SECOND_FOLDER, SecondPlace, Sending, Sent, copies_folder};
 /// cannot grow, or a system without room, would cost more than the copy is worth.
 pub const SPARE_BYTES: u64 = 1 << 30;
 
-/// The copy named here is opened in place of the database at the next launch.
-const WAITING: &str = "open-at-next-launch.txt";
-
-/// How often, and how long apart, setting the database aside is tried again: the process that
-/// asked for a copy to be opened may still hold the file for a moment as it ends.
-const MOVE_TRIES: u32 = 40;
-const MOVE_WAIT: std::time::Duration = std::time::Duration::from_millis(250);
-
 /// The job database and the folder that keeps its copies.
 pub struct Protection {
     database: PathBuf,
     folder: PathBuf,
     free_space: fn(&Path) -> std::io::Result<u64>,
+    /// How a file of the database is moved: a rename, which a test may stop or refuse.
+    moving: fn(&Path, &Path) -> std::io::Result<()>,
     /// Held while a copy goes to the second place, so the check after launch and the
     /// researcher's choice never write there at once.
     sending: std::sync::Mutex<()>,
@@ -139,6 +134,7 @@ impl Protection {
             database,
             folder,
             free_space: |path| fs4::available_space(path),
+            moving: |from, to| std::fs::rename(from, to),
             sending: std::sync::Mutex::new(()),
         }
     }
@@ -146,6 +142,13 @@ impl Protection {
     /// The same, with the free space on the disk asked of `free_space` (for tests).
     pub fn with_free_space(mut self, free_space: fn(&Path) -> std::io::Result<u64>) -> Self {
         self.free_space = free_space;
+        self
+    }
+
+    /// The same, each file of the database moved by `moving`.
+    #[cfg(test)]
+    pub(crate) fn with_moving(mut self, moving: fn(&Path, &Path) -> std::io::Result<()>) -> Self {
+        self.moving = moving;
         self
     }
 
@@ -157,33 +160,6 @@ impl Protection {
     /// The copies kept, newest first.
     pub fn copies(&self) -> Vec<Copy> {
         copies::list(&self.folder)
-    }
-
-    /// The copy waiting to be opened at the next launch, by name.
-    pub fn waiting(&self) -> Option<String> {
-        let name = std::fs::read_to_string(self.folder.join(WAITING)).ok()?;
-        Some(name.trim().to_owned()).filter(|n| !n.is_empty())
-    }
-
-    /// Asks for the copy `name` to be opened in place of the database at the next launch; the
-    /// database is set aside then, not deleted. A file set aside may be asked for too: that is
-    /// how opening a copy is undone.
-    pub fn open_at_next_launch(&self, name: &str) -> Result<Copy, StoreError> {
-        let copy = self
-            .copies()
-            .into_iter()
-            .find(|c| c.name == name)
-            .ok_or(StoreError::NotFound)?;
-        std::fs::write(self.folder.join(WAITING), &copy.name).map_err(io)?;
-        Ok(copy)
-    }
-
-    /// No copy is opened at the next launch after all.
-    pub fn cancel_waiting(&self) -> Result<(), StoreError> {
-        match std::fs::remove_file(self.folder.join(WAITING)) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(io(e)),
-            _ => Ok(()),
-        }
     }
 
     /// Opens the database at launch: the copy asked for opened in its place first; a database
@@ -200,10 +176,26 @@ impl Protection {
         ask: impl FnOnce(&Damage) -> Choice,
     ) -> Result<Opened, StoreError> {
         let mut notes = Vec::new();
-        if let Some(name) = self.waiting() {
-            notes.push(self.restore_waiting(now, &name));
-        }
         let mut ask = Some(ask);
+        self.tidy_stopped();
+        if let Some(name) = self.waiting() {
+            let note = self.restore_waiting(now, &name);
+            // The copy could not be opened and no database is left in its place, set aside
+            // before a stop or never put back: asked about as a damaged one is, for an empty one
+            // begun unasked would hide it.
+            let nothing_left = match &note {
+                Note::RestoreFailed { reason, .. } if !self.database.exists() => {
+                    Some(reason.clone())
+                }
+                _ => None,
+            };
+            notes.push(note);
+            if let Some(reason) = nothing_left
+                && let Some(ask) = ask.take()
+            {
+                notes.push(self.recover(now, reason, ask)?);
+            }
+        }
         match probe(&self.database) {
             Probe::Missing | Probe::Unreachable => {}
             Probe::Readable(applied) => {
@@ -244,16 +236,15 @@ impl Protection {
         let damage = Damage { reason, latest };
         match (ask(&damage), damage.latest) {
             (Choice::UseCopy, Some(copy)) => {
-                let set_aside = self.replace_with(&copy, now)?;
+                let set_aside = self.open_copy(&copy, now)?;
                 Ok(Note::Restored {
                     copy: copy.name,
                     set_aside,
                 })
             }
-            (Choice::StartEmpty, _) => {
-                let set_aside = self.set_aside(now)?.unwrap_or_default();
-                Ok(Note::StartedEmpty { set_aside })
-            }
+            (Choice::StartEmpty, _) => Ok(Note::StartedEmpty {
+                set_aside: self.start_empty(now)?,
+            }),
             _ => Err(StoreError::Corrupt(damage.reason)),
         }
     }
@@ -334,122 +325,6 @@ impl Protection {
         std::fs::rename(&partial, &path).map_err(io)?;
         Ok(Made::Copy(copies::read(&path).ok_or(StoreError::NotFound)?))
     }
-
-    /// Opens the copy the researcher asked for at the last launch: the database set aside, the
-    /// copy put in its place. The request is forgotten whatever happens, so a copy that cannot
-    /// be opened is not tried at every launch; the note says so.
-    fn restore_waiting(&self, now: Timestamp, name: &str) -> Note {
-        let _ = std::fs::remove_file(self.folder.join(WAITING));
-        let failed = |reason: String| Note::RestoreFailed {
-            copy: name.to_owned(),
-            reason,
-        };
-        let Some(copy) = self.copies().into_iter().find(|c| c.name == name) else {
-            return failed("the copy is no longer there".into());
-        };
-        match self.replace_with(&copy, now) {
-            Ok(set_aside) => Note::Restored {
-                copy: copy.name,
-                set_aside,
-            },
-            Err(e) => failed(e.to_string()),
-        }
-    }
-
-    /// Puts `copy` in the database's place, never leaving it without one: the copy is staged
-    /// beside the database and flushed first (with its write-ahead log when it has one, as a
-    /// file set aside does), only then is the database set aside, and the staged copy renamed
-    /// in. When any step fails, what was staged is removed and what was set aside put back,
-    /// so the database is as it was. The name the database was set aside under.
-    fn replace_with(&self, copy: &Copy, now: Timestamp) -> Result<Option<String>, StoreError> {
-        let from = self.folder.join(&copy.name);
-        let staged = sidecar(&self.database, ".restoring");
-        let staged_log = sidecar(&staged, "-wal");
-        let log = sidecar(&from, "-wal");
-        let unstage = || {
-            let _ = std::fs::remove_file(&staged);
-            let _ = std::fs::remove_file(&staged_log);
-        };
-        let staging = stage(&from, &staged).and_then(|()| {
-            if log.exists() {
-                stage(&log, &staged_log)
-            } else {
-                Ok(())
-            }
-        });
-        if let Err(e) = staging {
-            unstage();
-            return Err(e);
-        }
-        let set_aside = match self.set_aside(now) {
-            Ok(set_aside) => set_aside,
-            Err(e) => {
-                unstage();
-                return Err(e);
-            }
-        };
-        let placed = std::fs::rename(&staged, &self.database).and_then(|()| {
-            if staged_log.exists() {
-                std::fs::rename(&staged_log, sidecar(&self.database, "-wal"))
-            } else {
-                Ok(())
-            }
-        });
-        if let Err(e) = placed {
-            // The copy, half in place, goes; the database comes back.
-            for suffix in ["", "-wal", "-shm"] {
-                let _ = std::fs::remove_file(sidecar(&self.database, suffix));
-            }
-            unstage();
-            if let Some(name) = &set_aside {
-                self.put_back(name)?;
-            }
-            return Err(io(e));
-        }
-        Ok(set_aside)
-    }
-
-    /// Moves the database, with its log and shared memory, into the folder under a name of
-    /// its own; never deletes it. The name it was given, or none when there was no database.
-    /// When a part cannot be moved, what was moved is put back.
-    fn set_aside(&self, now: Timestamp) -> Result<Option<String>, StoreError> {
-        if !self.database.exists() {
-            return Ok(None);
-        }
-        std::fs::create_dir_all(&self.folder).map_err(io)?;
-        let name = copies::free_name(&self.folder, CopyKind::SetAside, now);
-        let target = self.folder.join(&name);
-        for suffix in ["", "-wal", "-shm"] {
-            let from = sidecar(&self.database, suffix);
-            if !from.exists() {
-                continue;
-            }
-            if let Err(e) = move_patiently(&from, &sidecar(&target, suffix)) {
-                self.put_back(&name)?;
-                return Err(e);
-            }
-        }
-        Ok(Some(name))
-    }
-
-    /// Moves the database set aside as `name` back into its place, with its log and shared
-    /// memory.
-    fn put_back(&self, name: &str) -> Result<(), StoreError> {
-        let target = self.folder.join(name);
-        for suffix in ["", "-wal", "-shm"] {
-            let from = sidecar(&target, suffix);
-            if from.exists() {
-                move_patiently(&from, &sidecar(&self.database, suffix))?;
-            }
-        }
-        Ok(())
-    }
-}
-
-/// Copies `from` to `to` and waits until the disk holds it.
-fn stage(from: &Path, to: &Path) -> Result<(), StoreError> {
-    std::fs::copy(from, to).map_err(io)?;
-    sync(to)
 }
 
 /// A copy made, or why not.
@@ -566,24 +441,6 @@ fn sync(path: &Path) -> Result<(), StoreError> {
         .open(path)
         .and_then(|f| f.sync_all())
         .map_err(io)
-}
-
-/// Renames `from` to `to`, tried again for a few seconds while another process (the one that
-/// just ended to open a copy) still holds it.
-fn move_patiently(from: &Path, to: &Path) -> Result<(), StoreError> {
-    let mut tries = 0;
-    loop {
-        match std::fs::rename(from, to) {
-            Ok(()) => return Ok(()),
-            Err(e) if tries + 1 >= MOVE_TRIES || e.kind() == std::io::ErrorKind::NotFound => {
-                return Err(io(e));
-            }
-            Err(_) => {
-                tries += 1;
-                std::thread::sleep(MOVE_WAIT);
-            }
-        }
-    }
 }
 
 fn io(e: std::io::Error) -> StoreError {

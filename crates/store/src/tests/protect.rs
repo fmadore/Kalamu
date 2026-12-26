@@ -7,6 +7,8 @@ use crate::protect::{Checked, Choice, CopyKind, Daily, Damage, Note, Protection}
 
 use super::*;
 
+mod replace;
+
 /// 25 November 2026, noon, UTC; and each day after.
 fn day(n: i64) -> Timestamp {
     Timestamp(1_795_608_000_000 + n * 86_400_000)
