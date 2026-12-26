@@ -198,8 +198,17 @@ async fn start_live_with_host(
         },
     )
     .unwrap();
-    let index = kalamu_shell::search::index(&f.data()).unwrap();
-    let vectors = kalamu_shell::search::vectors(&f.data()).unwrap();
+    let (live, host) = opened(&shell);
+    let server = ipc::serve(live).await.unwrap();
+    (f, server, shell.engine, host)
+}
+
+/// The app open on `shell`'s folder, with its engine, its database and its embedders, and the
+/// stand-in for its own state.
+fn opened(shell: &Shell) -> (Arc<LiveApp>, Arc<StandInHost>) {
+    let data = shell.data.clone();
+    let index = kalamu_shell::search::index(&data).unwrap();
+    let vectors = kalamu_shell::search::vectors(&data).unwrap();
     let search = kalamu_shell::search::search(&shell.store, index, vectors.clone());
     let models = shell.engine.catalog().embedding_models().to_vec();
     let meaning = kalamu_engine::Meaning::new(
@@ -207,32 +216,31 @@ async fn start_live_with_host(
         search.clone(),
         vectors,
         shell.store.clone(),
-        Vec::new(),
+        shell.embedders.clone(),
         models,
     );
     let host = Arc::new(StandInHost {
-        data: f.data(),
-        settings: Mutex::new(Settings::load(&f.data().join("settings.json")).0),
+        settings: Mutex::new(Settings::load(&data.join("settings.json")).0),
         servers: Mutex::default(),
         keychain: Arc::default(),
         exports: Arc::new(kalamu_shell::exports::ExportLedger::open(
-            f.data().join("exports.json"),
+            data.join("exports.json"),
         )),
         second: Mutex::default(),
         changes: Arc::default(),
+        data: data.clone(),
     });
     let live = Arc::new(LiveApp {
         engine: shell.engine.clone(),
         store: shell.store.clone(),
         search,
         meaning,
-        data: f.data(),
-        logs: f.data().join("logs"),
+        logs: data.join("logs"),
+        data,
         version: env!("CARGO_PKG_VERSION").into(),
         host: host.clone(),
     });
-    let server = ipc::serve(live).await.unwrap();
-    (f, server, shell.engine, host)
+    (live, host)
 }
 
 async fn write_line(to: &mut (impl AsyncWriteExt + Unpin), msg: &ClientMsg) {
@@ -1299,4 +1307,59 @@ fn servers_that_cannot_be_read_stop_the_command_line() {
     };
     assert!(refused.to_string().contains("servers.json"), "{refused}");
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ not json");
+}
+
+/// `--allow-send` agrees for the command it is given to: the search by meaning it was given to is
+/// the open app's, which goes on after the command. The next command, and a question from the
+/// app's own window, are asked again, and nothing is sent for them.
+#[tokio::test(flavor = "multi_thread")]
+async fn allow_send_ends_with_its_command_for_the_open_app_s_search_by_meaning() {
+    let s = super::project_search::Set::new();
+    s.f.agree_in_settings();
+    let shell = s.shell();
+    let project = s.letters(&shell).await;
+    let model = "openai/text-embedding-3-small";
+    super::project_search::ok(&shell, &["meaning", "letters", "choose", model]);
+    let (live, _host) = opened(&shell);
+    let _server = ipc::serve(live.clone()).await.unwrap();
+    let endpoint = ipc::read_endpoint(&s.f.data()).unwrap();
+    let run = async |last: &[&str]| {
+        let mut args = vec!["projects", "meaning", "letters"];
+        args.extend_from_slice(last);
+        send_command(endpoint.port, &endpoint.token, &args, s.f.dir.path())
+            .await
+            .2
+    };
+    let refused = Some(Code::Consent.number());
+
+    assert_eq!(run(&["prepare"]).await, refused);
+    assert_eq!(run(&["ask", "the market"]).await, refused);
+    assert!(s.cloud.calls().is_empty());
+
+    assert_eq!(run(&["prepare", "--allow-send"]).await, Some(0));
+    let sent = s.cloud.calls().len();
+    assert!(sent > 0);
+    let choice = live.meaning.status(project).unwrap().choice.unwrap();
+    assert!(choice.consented_at.is_none(), "never recorded");
+
+    assert_eq!(run(&["ask", "the market"]).await, refused);
+    let question = kalamu_search::MeaningRequest {
+        query: "the market".into(),
+        collection: None,
+        tag: None,
+        task: None,
+        review: kalamu_search::ReviewFilter::Any,
+        results: kalamu_search::ResultPolicy::Preferred,
+        include_media: false,
+    };
+    assert!(matches!(
+        live.meaning.search(project, question).await,
+        Err(kalamu_engine::MeaningError::NoConsent(_))
+    ));
+    assert_eq!(s.cloud.calls().len(), sent, "nothing sent for either");
+
+    // Agreed to again, for that one.
+    assert_eq!(run(&["ask", "the market", "--allow-send"]).await, Some(0));
+    assert_eq!(s.cloud.calls().len(), sent + 1);
+    assert_eq!(run(&["ask", "the market"]).await, refused);
 }

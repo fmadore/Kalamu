@@ -133,6 +133,39 @@ async fn a_server_on_the_network_is_agreed_to_and_asked_again_when_it_moves() {
     );
 }
 
+/// Consent given for now, by whoever holds it, goes with the recorded one when the server
+/// moves; and with the project to the space a model pulled again gives, for as long as it is
+/// held.
+#[tokio::test]
+async fn consent_for_now_to_a_server_follows_its_model_and_ends_when_it_moves() {
+    let f = fixture(2);
+    let server = add_server(&f.meaning, Reach::Network);
+    choose(&f.meaning, f.project);
+    let agreed = f.meaning.consent_for_now(f.project).unwrap();
+    // The version the server gives puts the project in another space than the one agreed to.
+    f.prepare().await.unwrap();
+    server.set_version(Some("0123456789abcdef0123"));
+    f.prepare().await.unwrap();
+    assert!(f.meaning.search(f.project, ask("mosque")).await.is_ok());
+    let choice = f.meaning.status(f.project).unwrap().choice.unwrap();
+    assert_eq!(choice.space.model, "embeddinggemma:latest@0123456789ab");
+    assert!(choice.consented_at.is_none(), "recorded in none of them");
+    drop(agreed);
+    assert!(matches!(
+        f.meaning.search(f.project, ask("mosque")).await,
+        Err(MeaningError::NoConsent(_))
+    ));
+
+    // Its address changed under a command still running: asked again at once.
+    let _held = f.meaning.consent_for_now(f.project).unwrap();
+    assert!(f.meaning.search(f.project, ask("mosque")).await.is_ok());
+    f.meaning.forget_consent(&ProviderId::new(SERVER)).unwrap();
+    assert!(matches!(
+        f.meaning.search(f.project, ask("mosque")).await,
+        Err(MeaningError::NoConsent(_))
+    ));
+}
+
 #[tokio::test]
 async fn a_model_pulled_again_under_its_name_is_prepared_again_apart() {
     let f = fixture(3);

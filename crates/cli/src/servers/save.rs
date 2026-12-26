@@ -226,8 +226,18 @@ pub(super) fn clear_key(provider: &ProviderId, reach: &Reach<'_>, out: Out) {
 
 /// The consent given to send to `provider` withdrawn, files and the search by meaning's text.
 pub(super) fn forget_consent(shell: &mut Shell, provider: &ProviderId) -> Result<(), CliError> {
-    // The search by meaning's first, as `kalamu_shell::servers::forget_consent` orders them.
-    shell.store.withdraw_consent(provider)?;
+    // The search by meaning's first, as `kalamu_shell::servers::forget_consent` orders them:
+    // the open app's own, so that what another command was agreed to for now goes with it.
+    match &shell.meaning {
+        Some(meaning) => {
+            meaning
+                .forget_consent(provider)
+                .map_err(|e| CliError::Other(e.to_string()))?;
+        }
+        None => {
+            shell.store.withdraw_consent(provider)?;
+        }
+    }
     // Inside the open app the settings in hand may already be behind the app's: asked of the
     // settings as they are in its turn. Standing alone, nothing is written for nothing.
     if shell.host.is_none() && !shell.settings.ai_consent.contains(provider) {

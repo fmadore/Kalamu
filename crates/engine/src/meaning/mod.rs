@@ -9,6 +9,7 @@
 //! the catalogue lists, are replaced while the app runs ([`servers`]).
 
 pub(crate) mod answer;
+mod consent;
 mod error;
 mod media;
 mod run;
@@ -34,6 +35,7 @@ use ts_rs::TS;
 
 use crate::Engine;
 use crate::control::lock;
+pub use consent::MeaningAgreedForNow;
 pub use error::MeaningError;
 
 /// How far a project's preparation has got, sent after each batch.
@@ -108,10 +110,8 @@ pub struct Meaning {
     searched: Mutex<HashMap<ProjectId, answer::Searched>>,
     /// Answers asked for and still waited for, by id, to stop waiting for.
     answers: Mutex<HashMap<String, StopSignal>>,
-    /// Consent given for as long as this `Meaning` lives, never recorded: each project's model
-    /// (its space) the researcher agreed to send to for one run of the command line, which
-    /// never saves consent ([`Meaning::consent_for_now`]).
-    agreed_for_now: Mutex<HashMap<ProjectId, Vec<EmbeddingSpace>>>,
+    /// Consent held for now and never recorded ([`Meaning::consent_for_now`]).
+    agreed_for_now: Mutex<consent::ForNow>,
 }
 
 /// Dollars for `tokens` at `price` per million.
@@ -141,7 +141,7 @@ impl Meaning {
             events,
             searched: Mutex::new(HashMap::new()),
             answers: Mutex::new(HashMap::new()),
-            agreed_for_now: Mutex::new(HashMap::new()),
+            agreed_for_now: Mutex::default(),
         })
     }
 
@@ -242,39 +242,6 @@ impl Meaning {
             return Err(MeaningError::UnknownModel(found.name));
         };
         Ok(self.log.choose_space(project, &space, Timestamp::now())?)
-    }
-
-    /// Records the researcher's consent to send the project's text, and then its questions, to
-    /// the provider of its model.
-    pub fn consent(&self, project: ProjectId) -> Result<(), MeaningError> {
-        let choice = self.current(project)?;
-        Ok(self.log.consent(project, &choice.space, Timestamp::now())?)
-    }
-
-    /// Consent to send the project's text, and then its questions, to the provider of its
-    /// model, given for as long as this `Meaning` lives and never recorded: the command line's
-    /// `--allow-send`, which agrees for one run. The checks that read the recorded consent
-    /// read this beside it; the project's choice keeps saying no consent was recorded.
-    pub fn consent_for_now(&self, project: ProjectId) -> Result<(), MeaningError> {
-        let choice = self.current(project)?;
-        self.agree_for_now(project, choice.space);
-        Ok(())
-    }
-
-    pub(crate) fn agree_for_now(&self, project: ProjectId, space: EmbeddingSpace) {
-        let mut agreed = lock(&self.agreed_for_now);
-        let spaces = agreed.entry(project).or_default();
-        if !spaces.contains(&space) {
-            spaces.push(space);
-        }
-    }
-
-    /// Whether the researcher agreed to send to `choice`'s model: recorded, or for now.
-    pub(crate) fn consented(&self, choice: &SpaceChoice) -> bool {
-        choice.consented_at.is_some()
-            || lock(&self.agreed_for_now)
-                .get(&choice.project_id)
-                .is_some_and(|spaces| spaces.contains(&choice.space))
     }
 
     /// What the set-up shows: the model, what preparing would embed and cost, the run in

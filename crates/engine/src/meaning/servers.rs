@@ -1,9 +1,8 @@
 //! What changes under the search by meaning while the app runs: the models the catalogue lists
 //! and the embedders of the researcher's servers, handed in again whenever the catalogue or the
-//! servers change, as the engine's providers are (`Engine::set_providers`); the consent given
-//! to a server withdrawn when its address changes; and a model of a server pulled again under
-//! its name, told apart by the version its server gives, so that its vectors never mix with
-//! the old ones (#373).
+//! servers change, as the engine's providers are (`Engine::set_providers`); and a model of a
+//! server pulled again under its name, told apart by the version its server gives, so that its
+//! vectors never mix with the old ones (#373). The consent given to a server is in `consent.rs`.
 
 use std::sync::{Arc, RwLock, RwLockReadGuard};
 
@@ -58,12 +57,6 @@ impl Meaning {
         models
     }
 
-    /// Withdraws every project's consent to send its text to `provider`: a server whose address
-    /// changed, or that was removed. Asked again before anything more is sent.
-    pub fn forget_consent(&self, provider: &ProviderId) -> Result<u32, MeaningError> {
-        Ok(self.log.withdraw_consent(provider)?)
-    }
-
     /// The space `found` is chosen in: the one the project's last preparation with it used,
     /// with the version it had then, so choosing a server's model again shows what was
     /// prepared; else the model's own.
@@ -109,10 +102,8 @@ impl Meaning {
             self.log.consent(ready.project, &space, now)?;
             return self.current(ready.project);
         }
-        // Consent given for now moves with it, unrecorded as it was given.
-        if self.consented(current) && !self.consented(&moved) {
-            self.agree_for_now(ready.project, space);
-        }
+        // Consent given for now moves with it, for whoever holds it, unrecorded as it was given.
+        lock(&self.agreed_for_now).moved(ready.project, &current.space, &space);
         Ok(moved)
     }
 }
