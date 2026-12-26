@@ -2,9 +2,11 @@
 	// A quick decision's answers on its job's page: one row per file, a column per question,
 	// sorted by a click (or Enter, Space) on a header. A row opens each page's own answers, with
 	// every option's or level's probability. Every number is the engine's (`decision_table`);
-	// this sorts the rows and writes the numbers in the interface's language.
+	// this sorts the rows and writes the numbers in the interface's language. A box of thousands
+	// of files is drawn a page at a time (#584).
 	import DecisionPieces from './DecisionPieces.svelte';
 	import Icon from './Icon.svelte';
+	import MoreRows from './MoreRows.svelte';
 	import type { Question } from '#lib/bindings/Question.js';
 	import type { SetupDecisions } from '#lib/bindings/SetupDecisions.js';
 	import type { SourceDecisions } from '#lib/bindings/SourceDecisions.js';
@@ -21,6 +23,7 @@
 		type Sorting
 	} from '#lib/decisionTable.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { Paging, rowPlaces } from '#lib/paging.svelte.js';
 
 	let { setup, several }: { setup: SetupDecisions; several: boolean } = $props();
 	const m = messages();
@@ -29,10 +32,21 @@
 
 	let sorting = $state<Sorting | null>(null);
 	let open = $state(new Set<string>());
+	// Every file is sorted, drawn or not, and a row opened stays open wherever it then stands.
 	const rows = $derived(sortRows(setup.sources, setup.questions, sorting));
+	const paging = new Paging();
+	const drawn = $derived(paging.of(rows));
+	const places = $derived(rowPlaces(rows, (row) => open.has(rowId(row))));
+	let table = $state<HTMLTableElement | null>(null);
 
 	const FILE: SortKey = { by: 'file' };
 	const byQuestion = (q: Question): SortKey => ({ by: 'question', key: q.key });
+
+	/** Sorts by `key`, or the other way when it already does, from the first page again. */
+	function sortBy(key: SortKey) {
+		sorting = nextSorting(sorting, key);
+		paging.reset();
+	}
 
 	function toggle(id: string) {
 		const next = new Set(open);
@@ -57,18 +71,18 @@
 		<p class="muted">{t.none}</p>
 	{:else}
 		<div class="frame">
-			<table>
+			<table bind:this={table} aria-rowcount={places.count}>
 				<thead>
-					<tr>
+					<tr aria-rowindex={1}>
 						<th scope="col" aria-sort={ariaSort(sorting, FILE)}>
-							<button class="sort" onclick={() => (sorting = nextSorting(sorting, FILE))}>
+							<button class="sort" onclick={() => sortBy(FILE)}>
 								{t.file}{@render arrow(ariaSort(sorting, FILE))}
 							</button>
 						</th>
 						{#each setup.questions as q (q.key)}
 							{const key = $derived(byQuestion(q))}
 							<th scope="col" aria-sort={ariaSort(sorting, key)}>
-								<button class="sort" onclick={() => (sorting = nextSorting(sorting, key))}>
+								<button class="sort" onclick={() => sortBy(key)}>
 									{heading(q)}{@render arrow(ariaSort(sorting, key))}
 								</button>
 							</th>
@@ -76,11 +90,11 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each rows as row (row.source_id)}
+					{#each drawn as row, i (row.source_id)}
 						{const id = $derived(rowId(row))}
 						{const unread = $derived(unreadPieces(row))}
 						{const isOpen = $derived(open.has(id))}
-						<tr class={{ open: isOpen }}>
+						<tr class={{ open: isOpen }} data-row={i} aria-rowindex={places.at[i]}>
 							<th scope="row">
 								<button
 									class="file"
@@ -117,7 +131,7 @@
 							{/each}
 						</tr>
 						{#if isOpen}
-							<tr class="pieces" id="pieces-{id}">
+							<tr class="pieces" id="pieces-{id}" aria-rowindex={places.at[i] + 1}>
 								<td colspan={setup.questions.length + 1}>
 									<DecisionPieces {row} questions={setup.questions} />
 								</td>
@@ -127,6 +141,7 @@
 				</tbody>
 			</table>
 		</div>
+		<MoreRows {paging} total={rows.length} {table} />
 	{/if}
 </section>
 

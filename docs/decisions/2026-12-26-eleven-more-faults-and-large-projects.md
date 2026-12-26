@@ -59,6 +59,21 @@ audit](2026-12-26-eight-faults-a-second-audit-found.md) were being fixed: eleven
 
   In a Linux container, with the four crates concerned optimised and the rest not: they compare the two
   versions, and say nothing of a researcher's computer.
+- **A quick decision's page draws 200 rows at a time**, as [the other long
+  tables](2026-11-10-fourth-round.md) do (one line of #584): its answers, and the files any job wrote,
+  which are four for each file of a quick decision. Every file is sorted, drawn or not. A row opened
+  stays open, by its file, and is counted in the places a screen reader is told (`rowPlaces`, which the
+  documents' table uses too). The engine was not slow: it reads the 3,000 answers in 0.2 s, unoptimised.
+
+  | Measured on 3,000 files, in Chromium | Before | After |
+  | --- | ---: | ---: |
+  | The job's page opened | 5.0 s | 1.0 s |
+  | Its elements | 151,515 | 7,972 |
+  | Sorted by file name | 850 ms | 95 ms |
+  | Sorted by an answer | 350 ms | 83 ms |
+
+  The preview in a development build, with three files written for each, in the same container. In
+  WebKit, the Mac's engine, it is tested and was not timed.
 
 ## Consequences
 

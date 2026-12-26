@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextRows, PAGE_ROWS, Paging, rowIndex } from './paging.svelte.js';
+import { nextRows, PAGE_ROWS, Paging, rowIndex, rowPlaces } from './paging.svelte.js';
 import { largeRows, progressOf } from './dev/mockLarge.js';
 
 describe('a long table drawn a page at a time', () => {
@@ -23,6 +23,16 @@ describe('a long table drawn a page at a time', () => {
 		expect(nextRows(250, 200)).toBe(50);
 		expect(nextRows(1000, 200, 100)).toBe(100);
 		expect(rowIndex(0)).toBe(2);
+	});
+
+	it('counts the rows opened under others, before a row and in the whole table', () => {
+		const open = new Set(['b', 'c']);
+		expect(rowPlaces(['a', 'b', 'c', 'd'], (row) => open.has(row))).toEqual({
+			at: [2, 3, 5, 7],
+			count: 7
+		});
+		expect(rowPlaces(['a', 'b'], () => false)).toEqual({ at: [2, 3], count: 3 });
+		expect(rowPlaces([], () => true)).toEqual({ at: [], count: 1 });
 	});
 });
 

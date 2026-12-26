@@ -299,6 +299,9 @@ Version 2.2.0 has these faults too
   100,000 pages, it took 300 MB at each question ([#637](https://github.com/fmadore/Kalamu/issues/637),
   [#638](https://github.com/fmadore/Kalamu/issues/638),
   [#639](https://github.com/fmadore/Kalamu/issues/639)).
+- **A quick decision on thousands of files** opens and sorts quickly. The job's page drew every answer
+  and every file written, four for each of yours. Both lists now show 200 rows, and *Show 200 more*;
+  sorting still covers every file ([#584](https://github.com/fmadore/Kalamu/issues/584)).
 
 ### Also
 

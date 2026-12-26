@@ -56,6 +56,8 @@ The job's page shows them as a table: a row for each file, a column for each que
 ![Quick decision Answers table showing files as rows and probabilities for yes or no, choice and scale questions](images/en/quick-decision-table.png)
 *One row for each file. Choose a column's heading to sort by it, and a file's name to see its pages.*
 
+With more than 200 files, the table shows the first 200, and **Show 200 more** adds the next ones. Sorting always covers every file, shown or not.
+
 The figure is the model's own estimate, not a certainty. A page that failed, or that Google refused, says so instead of giving an answer.
 
 **Export the answers** writes the table as CSV, Excel or JSON. Kalamu asks before it replaces a file already in the folder you choose.

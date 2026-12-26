@@ -1,14 +1,17 @@
 <script lang="ts">
 	// The files a job wrote that are still on disk: each opens in its own program, or shows in
-	// its folder. Under them, the formats chosen that some of its models or files have none of,
-	// as they do not report where their text sits on the page, with the workflow that does (#607).
+	// its folder. A job writes several for each file it reads, so they are drawn a page at a time
+	// (#584). Under them, the formats chosen that some of its models or files have none of, as
+	// they do not report where their text sits on the page, with the workflow that does (#607).
 	import TermLink from './TermLink.svelte';
 	import Icon from './Icon.svelte';
+	import MoreRows from './MoreRows.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
 	import type { Unplaced } from '#lib/bindings/Unplaced.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { go } from '#lib/nav.svelte.js';
+	import { Paging } from '#lib/paging.svelte.js';
 	import { baseName } from '#lib/paths.js';
 	import { app } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -30,6 +33,9 @@
 	} = $props();
 	const m = messages();
 	const without = $derived(unplaced && unplacedWords(unplaced, job, app.catalog!, m));
+	const paging = new Paging();
+	const drawn = $derived(paging.of(written));
+	let list = $state<HTMLElement | null>(null);
 
 	/** The workflow that keeps positions, on the job's own files when each is a file of its own. */
 	function keepPositions() {
@@ -41,10 +47,10 @@
 
 <section aria-labelledby="written-head" class="files">
 	<h2 id="written-head">{m.jobs.outputs}<TermLink term="provenance" /></h2>
-	<ul class="written">
-		{#each written as path (path)}
+	<ul class="written" bind:this={list}>
+		{#each drawn as path, i (path)}
 			{const name = $derived(baseName(path))}
-			<li>
+			<li data-row={i}>
 				<button class="link mono" title={m.jobs.openFile} onclick={() => onopen(path)}>
 					<Icon name="file" size={14} />{name}
 				</button>
@@ -62,6 +68,7 @@
 			</li>
 		{/each}
 	</ul>
+	<MoreRows {paging} total={written.length} table={list} />
 	{#if without}
 		<div class="without muted">
 			<p>

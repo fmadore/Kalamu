@@ -188,6 +188,72 @@ test('a row opens on each page, its probabilities and the page Google refused', 
 	await expect(pages).toHaveCount(0);
 });
 
+// `rows=` adds files to the three (src/lib/dev/mockDecisions.ts), each answered as one of them:
+// one in three is a printed form, the least likely to be handwritten.
+test('a box of a thousand files is drawn 200 at a time, sorted whole, its rows left open', async ({
+	page
+}) => {
+	await openView(page, 'jobs-decision', '&rows=1000');
+	const answers = page.getByRole('region', { name: 'Answers', exact: true });
+	const table = answers.getByRole('table').first();
+	await expect(files(page)).toHaveCount(200);
+	await expect(answers.getByText('200 of 1003 shown')).toBeVisible();
+	// A screen reader is told every row there is, the header's counted.
+	await expect(table).toHaveAttribute('aria-rowcount', '1004');
+	const far = answers.getByRole('button', { name: 'Show each page of scan-00597.jpg' });
+	await expect(far).toHaveCount(0);
+
+	// By the keyboard: the files not drawn yet are sorted with the others.
+	const byAnswer = answers.getByRole('columnheader', { name: 'Is this page handwritten?' });
+	await byAnswer.getByRole('button').focus();
+	await page.keyboard.press('Enter');
+	await expect(byAnswer).toHaveAttribute('aria-sort', 'ascending');
+	await expect(byAnswer.getByRole('button')).toBeFocused();
+	await expect(files(page)).toHaveCount(200);
+	await expect(files(page).first()).toHaveText('circular-12.jpg');
+	await expect(files(page).last()).toHaveText('scan-00597.jpg');
+
+	// More, asked by the keyboard, goes on from the first new file; the row opened stays open and
+	// is counted among those before it.
+	await far.click();
+	await expect(answers.getByRole('table', { name: 'Each page of scan-00597.jpg' })).toBeVisible();
+	await expect(table).toHaveAttribute('aria-rowcount', '1005');
+	await answers.getByRole('button', { name: 'Show 200 more' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(files(page)).toHaveCount(400);
+	const next = table.locator('tr[data-row="200"]');
+	await expect(
+		next.getByRole('button', { name: 'Show each page of scan-00600.jpg' })
+	).toBeFocused();
+	await expect(next).toHaveAttribute('aria-rowindex', '203');
+	await expect(answers.getByRole('table', { name: 'Each page of scan-00597.jpg' })).toBeVisible();
+
+	// Sorted otherwise, from the first 200 again; the row is still open where it now stands.
+	await answers.getByRole('columnheader', { name: 'File' }).getByRole('button').click();
+	await expect(files(page)).toHaveCount(200);
+	await expect(files(page).last()).toHaveText('scan-00197.jpg');
+	await answers.getByRole('button', { name: 'Show 200 more' }).click();
+	await answers.getByRole('button', { name: 'Show 200 more' }).click();
+	await expect(files(page)).toHaveCount(600);
+	await expect(
+		answers.getByRole('button', { name: 'Hide the pages of scan-00597.jpg' })
+	).toHaveAttribute('aria-expanded', 'true');
+	for (let shown = 600; shown < 1003; shown += 200)
+		await answers.getByRole('button', { name: /^Show \d+ more$/ }).click();
+	await expect(files(page)).toHaveCount(1003);
+	await expect(answers.getByRole('button', { name: /^Show \d+ more$/ })).toHaveCount(0);
+});
+
+test('the files a job wrote are drawn 200 at a time', async ({ page }) => {
+	await openView(page, 'jobs-decision', '&rows=1000');
+	const written = page.getByRole('region', { name: /^Written/ });
+	await expect(written.getByRole('listitem')).toHaveCount(200);
+	await expect(written.getByText('200 of 3003 shown')).toBeVisible();
+	await written.getByRole('button', { name: 'Show 200 more' }).click();
+	await expect(written.getByRole('listitem')).toHaveCount(400);
+	await expect(written.getByRole('listitem').nth(200).getByRole('button').first()).toBeFocused();
+});
+
 test('the answers are exported again in a format of the task', async ({ page }) => {
 	await decisionJob(page);
 	const format = page.getByLabel('Format');

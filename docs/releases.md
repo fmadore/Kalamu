@@ -76,6 +76,7 @@ results can be exported as TEI, and more languages and scripts can be read on yo
   launch.
 - **Projects of thousands of documents** are quicker to fill and to export, and searching them by meaning,
   images included, needs far less memory.
+- **A quick decision on thousands of files** opens and sorts quickly.
 - **An accent written apart from its letter** no longer hides a word from a search, a count or a
   comparison.
 - **Arabic and Hebrew** read in the right order in searchable PDF, ALTO XML and Word files.
