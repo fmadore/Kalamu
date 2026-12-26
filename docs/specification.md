@@ -2041,7 +2041,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   which gives ALTO, PAGE XML and a searchable PDF by block, while GLM-OCR returns the text alone. Like
   any language model they can write text that is not on the page, which their descriptions
   say: compare doubtful pages with Tesseract or a cloud model. A page whose answer reaches the
-  output limit is marked as cut short, and a line repeated over and over at its end is kept
+  output limit is marked as cut short, one whose answer the engine closed before the model ended
+  it fails, as an analysis does, and a line repeated over and over at its end is kept
   once. Three more models each read one script better than these and are not meant for anything
   else: Historic German Handwriting 1B (1.5 GB, handwriting mostly of the 19th century, with the
   writer's deletions and insertions marked by signs kept as written), Nuqta OCR 0.8B (1.1 GB,

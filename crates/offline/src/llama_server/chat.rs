@@ -100,9 +100,19 @@ pub(crate) fn streamed(mut request: Value) -> Result<Vec<u8>, ProviderError> {
         .map_err(|e| ProviderError::Other(format!("Could not write the request: {e}")))
 }
 
+/// Why a streamed answer cannot be read.
+enum Broken {
+    /// The server failed part-way, in its own words.
+    Failed(String),
+    /// The response ended, whole as HTTP goes, before the model ended its answer: what came is
+    /// the beginning of one, and nothing in it says so.
+    Unfinished,
+}
+
 /// A streamed answer put back together as the server would have written it whole; `Ok(None)`
-/// when it was not streamed, `Err` with the server's own words when it failed part-way.
-fn gathered(body: &[u8]) -> Result<Option<Value>, String> {
+/// when it was not streamed. The model ended it when a piece says why (`finish_reason`), which
+/// neither the last piece nor the counts do.
+fn gathered(body: &[u8]) -> Result<Option<Value>, Broken> {
     let Ok(text) = std::str::from_utf8(body) else {
         return Ok(None);
     };
@@ -110,7 +120,7 @@ fn gathered(body: &[u8]) -> Result<Option<Value>, String> {
         return Ok(None);
     }
     let mut content = String::new();
-    let mut finish = Value::Null;
+    let mut finish = None;
     let mut usage = Value::Null;
     let mut answered = false;
     for line in text.lines() {
@@ -120,32 +130,39 @@ fn gathered(body: &[u8]) -> Result<Option<Value>, String> {
         if data == "[DONE]" {
             break;
         }
-        let piece: Value = serde_json::from_str(data).map_err(|e| format!("unreadable: {e}"))?;
+        let piece: Value =
+            serde_json::from_str(data).map_err(|e| Broken::Failed(format!("unreadable: {e}")))?;
         if let Some(error) = piece.get("error").filter(|e| !e.is_null()) {
             let said = error.get("message").and_then(Value::as_str);
-            return Err(said.map_or_else(|| error.to_string(), str::to_owned));
+            return Err(Broken::Failed(
+                said.map_or_else(|| error.to_string(), str::to_owned),
+            ));
         }
         if let Some(choice) = piece.pointer("/choices/0") {
             answered = true;
             if let Some(more) = choice.pointer("/delta/content").and_then(Value::as_str) {
                 content.push_str(more);
             }
-            if let Some(reason) = choice.get("finish_reason").filter(|r| !r.is_null()) {
-                finish = reason.clone();
+            if let Some(reason) = choice
+                .get("finish_reason")
+                .and_then(Value::as_str)
+                .filter(|reason| !reason.is_empty())
+            {
+                finish = Some(reason.to_owned());
             }
         }
         if let Some(counts) = piece.get("usage").filter(|u| !u.is_null()) {
             usage = counts.clone();
         }
     }
-    Ok(Some(if answered {
-        json!({
-            "choices": [{ "finish_reason": finish, "message": { "content": content } }],
-            "usage": usage,
-        })
-    } else {
-        json!({})
-    }))
+    if !answered {
+        return Ok(Some(json!({})));
+    }
+    let finish = finish.ok_or(Broken::Unfinished)?;
+    Ok(Some(json!({
+        "choices": [{ "finish_reason": finish, "message": { "content": content } }],
+        "usage": usage,
+    })))
 }
 
 /// Reads the answer and token counts from `POST /v1/chat/completions`. `model` names the kind
@@ -163,8 +180,12 @@ pub(crate) fn parse_reply(reply: &Reply, limit: u32, model: &str) -> Result<Comp
             )
         }));
     }
-    let streamed = gathered(&reply.body)
-        .map_err(|why| RunError::Failed(format!("The {model}'s engine failed: {why}")))?;
+    let streamed = gathered(&reply.body).map_err(|broken| {
+        RunError::Failed(match broken {
+            Broken::Failed(why) => format!("The {model}'s engine failed: {why}"),
+            Broken::Unfinished => format!("The {model}'s answer stopped before its end"),
+        })
+    })?;
     let parsed = match streamed {
         Some(whole) => whole,
         None => serde_json::from_slice(&reply.body).map_err(|e| {
@@ -286,6 +307,39 @@ mod tests {
             message,
             "The offline OCR model's engine failed: Compute error."
         );
+    }
+
+    #[test]
+    fn a_streamed_answer_the_model_did_not_end_is_a_failure() {
+        let half = r#"data: {"choices":[{"delta":{"content":"half"},"finish_reason":null}]}"#;
+        for ending in [
+            // The response ends there, whole as HTTP goes.
+            &[][..],
+            &["data: [DONE]"],
+            // Counts say how much was written, not that the model was done.
+            &[
+                r#"data: {"choices":[],"usage":{"prompt_tokens":9,"completion_tokens":1}}"#,
+                "data: [DONE]",
+            ],
+            &[r#"data: {"choices":[{"delta":{},"finish_reason":""}]}"#],
+        ] {
+            let reply = stream(&[&[half], ending].concat());
+            let Err(RunError::Failed(message)) = parse_reply(&reply, 10, "offline OCR model")
+            else {
+                panic!("half an answer is a failure: {ending:?}");
+            };
+            assert_eq!(
+                message,
+                "The offline OCR model's answer stopped before its end"
+            );
+        }
+        // Ended by the model, or at its limit: whole, or cut and said to be.
+        for (reason, truncated) in [("stop", false), ("length", true)] {
+            let end =
+                format!(r#"data: {{"choices":[{{"delta":{{}},"finish_reason":"{reason}"}}]}}"#);
+            let read = parse_reply(&stream(&[half, &end]), 10, "offline OCR model").unwrap();
+            assert_eq!((read.content.as_str(), read.truncated), ("half", truncated));
+        }
     }
 
     #[test]
