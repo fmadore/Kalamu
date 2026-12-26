@@ -38,6 +38,7 @@ deny = [
   # the zip 9 that rust_xlsxwriter and calamine need, so this fails the check instead of three builds. Undo
   # it by pointing kreuzberg-tesseract's "zip 9.x" back at "zip 8.x" in Cargo.lock.
   # kalamu-diagnostics writes the diagnostics file, kalamu-export a REFI-QDA project (#285), and
-  # kalamu-media reads a Word draft (`draft.rs`), with the same zip 9 those two build.
-  { crate = "zip:>=9", wrappers = ["rust_xlsxwriter", "calamine", "kalamu-diagnostics", "kalamu-export", "kalamu-media"], reason = "kreuzberg-tesseract's build script does not compile with zip 9" },
+  # kalamu-media reads a Word draft (`draft.rs`), with the same zip 9 those two build; a test of
+  # kalamu-engine opens the REFI-QDA project it made.
+  { crate = "zip:>=9", wrappers = ["rust_xlsxwriter", "calamine", "kalamu-diagnostics", "kalamu-engine", "kalamu-export", "kalamu-media"], reason = "kreuzberg-tesseract's build script does not compile with zip 9" },
 ]
