@@ -11,7 +11,7 @@
 //! Where the earlier job's set-ups cut a recording at different lengths ([`crate::cuts`]), its
 //! reference is made of the parts of one cut, so that it never holds the same minutes twice.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use kalamu_core::provenance::ProvenanceReference;
 use kalamu_core::snapshot::{PartText, build};
@@ -45,17 +45,48 @@ pub struct ReviewedSource {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct MeasuredAgainst {
-    /// The earlier job the reference was taken from.
+    /// The first of `from`, as a script reads it that knows of one job alone.
     pub job_id: JobId,
-    /// Its name, or `None` once it has been deleted: the reference stays.
     pub job_name: Option<String>,
-    /// When the reference was frozen.
     pub frozen_at: Timestamp,
     /// Pages (or parts of a recording) in the reference, the researcher's corrections among
     /// them, and the documents they are of.
     pub pages: u32,
     pub corrected_pages: u32,
     pub documents: u32,
+    /// Each job the reference was taken from, the first frozen first: one alone, but for a
+    /// comparison made from a comparison whose own review had added to its reference.
+    pub from: Vec<ReferenceFrom>,
+}
+
+/// What one job gave to a comparison's reference, as it stood on the day it was frozen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ReferenceFrom {
+    pub job_id: JobId,
+    /// Its name, or `None` once it has been deleted: what it gave stays.
+    pub job_name: Option<String>,
+    pub frozen_at: Timestamp,
+    pub pages: u32,
+    pub corrected_pages: u32,
+    pub documents: u32,
+}
+
+/// Snapshots of a reference counted together: their pages, those corrected and their documents.
+#[derive(Default)]
+struct Counted {
+    pages: u32,
+    corrected: u32,
+    documents: HashSet<SourceId>,
+}
+
+impl Counted {
+    fn add(&mut self, reference: &FrozenReference) {
+        let parts = &reference.snapshot.parts;
+        self.pages += parts.len() as u32;
+        self.corrected += parts.iter().filter(|p| p.corrected).count() as u32;
+        self.documents.insert(reference.source_id);
+    }
 }
 
 /// One document's frozen reference as scoring reads it: each piece's text in reading order,
@@ -406,37 +437,51 @@ impl Engine {
         references: &Frozens,
         only: Option<SourceId>,
     ) -> Result<Option<MeasuredAgainst>, EngineError> {
-        let chosen: Vec<&kalamu_core::FrozenReference> = references
+        let chosen = references
             .all
             .iter()
-            .filter(|r| only.is_none_or(|id| r.source_id == id))
-            .collect();
-        let Some(first) = chosen.first() else {
-            return Ok(None);
-        };
-        let job_id = first.snapshot.job_id;
-        // A name looked up once: the earlier job may have been deleted since.
-        let job_name = match self.store.job(job_id) {
-            Ok(job) => Some(job.name),
-            Err(kalamu_core::StoreError::NotFound) => None,
-            Err(e) => return Err(e.into()),
-        };
-        let mut documents: HashSet<SourceId> = HashSet::new();
-        let mut frozen_at = first.snapshot.created_at;
-        let (mut pages, mut corrected_pages) = (0, 0);
-        for r in &chosen {
-            documents.insert(r.source_id);
-            frozen_at = frozen_at.min(r.snapshot.created_at);
-            pages += r.snapshot.parts.len() as u32;
-            corrected_pages += r.snapshot.parts.iter().filter(|p| p.corrected).count() as u32;
+            .filter(|r| only.is_none_or(|id| r.source_id == id));
+        let mut total = Counted::default();
+        // A reference carried on keeps the job it was first read from and the day it was frozen.
+        let mut by_job: BTreeMap<(Timestamp, JobId), Counted> = BTreeMap::new();
+        for reference in chosen {
+            let Snapshot {
+                created_at, job_id, ..
+            } = reference.snapshot;
+            total.add(reference);
+            by_job
+                .entry((created_at, job_id))
+                .or_default()
+                .add(reference);
         }
-        Ok(Some(MeasuredAgainst {
-            job_id,
-            job_name,
-            frozen_at,
-            pages,
-            corrected_pages,
-            documents: documents.len() as u32,
+        let mut from = Vec::new();
+        for ((frozen_at, job_id), counted) in by_job {
+            from.push(ReferenceFrom {
+                job_id,
+                job_name: self.name_if_kept(job_id)?,
+                frozen_at,
+                pages: counted.pages,
+                corrected_pages: counted.corrected,
+                documents: counted.documents.len() as u32,
+            });
+        }
+        Ok(from.first().cloned().map(|first| MeasuredAgainst {
+            job_id: first.job_id,
+            job_name: first.job_name,
+            frozen_at: first.frozen_at,
+            pages: total.pages,
+            corrected_pages: total.corrected,
+            documents: total.documents.len() as u32,
+            from,
         }))
+    }
+
+    /// A job's name, or `None` once it has been deleted.
+    fn name_if_kept(&self, job: JobId) -> Result<Option<String>, EngineError> {
+        match self.store.job(job) {
+            Ok(job) => Ok(Some(job.name)),
+            Err(kalamu_core::StoreError::NotFound) => Ok(None),
+            Err(e) => Err(e.into()),
+        }
     }
 }

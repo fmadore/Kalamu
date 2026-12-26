@@ -78,7 +78,7 @@
 					{/if}
 				{/each}
 				{#if scores?.against}
-					<span class="note"><MeasuredAgainst against={scores.against} task={job.task} /></span>
+					<div class="note"><MeasuredAgainst against={scores.against} task={job.task} /></div>
 				{/if}
 				<span class="note">{m.scores.note}</span>
 			</dd>

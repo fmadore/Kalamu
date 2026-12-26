@@ -85,6 +85,8 @@ Only the new model is sent anything, and only it is paid for. The earlier readin
 
 The scores are measured against your corrections as they stood on the day you started, and the page says so. Correcting more afterwards does not change them.
 
+You can compare a comparison in its turn. The pages you corrected in it since then count too, and the page names each job your corrections come from, with its date.
+
 From a terminal, `kalamu-cli compare` does the same: see [Comparing models](command-line-jobs.md#comparing-models-compare).
 
 ## Check an analysis

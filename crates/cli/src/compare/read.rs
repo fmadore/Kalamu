@@ -8,7 +8,9 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use kalamu_core::{Job, PieceRef, SetupId, clock};
-use kalamu_engine::{AgreementMeasure, ComparisonReport, DiffKind, DiffSpan, SetupScore};
+use kalamu_engine::{
+    AgreementMeasure, ComparisonReport, DiffKind, DiffSpan, MeasuredAgainst, SetupScore,
+};
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
@@ -54,8 +56,8 @@ pub fn scores(shell: &Shell, job: &str, file: Option<&str>, out: Out) -> Result<
             );
             return Ok(Code::Done);
         }
-        if let Some(against) = &report.against {
-            out.note(against_words(against));
+        for line in report.against.iter().flat_map(against_lines) {
+            out.note(line);
         }
         for score in &report.scores {
             out.note(score_line(score));
@@ -87,7 +89,11 @@ pub fn scores(shell: &Shell, job: &str, file: Option<&str>, out: Out) -> Result<
         return Ok(Code::Done);
     }
     match &scores.against {
-        Some(against) => out.note(against_words(against)),
+        Some(against) => {
+            for line in against_lines(against) {
+                out.note(line);
+            }
+        }
         None if scores.sources.is_empty() => out.note(
             "Nothing was corrected or marked as reviewed yet: there is nothing to score against.",
         ),
@@ -161,16 +167,34 @@ fn score_line(score: &SetupScore) -> String {
     line
 }
 
-/// What a comparison made from finished work is measured against.
-fn against_words(against: &kalamu_engine::MeasuredAgainst) -> String {
-    format!(
-        "Measured against {} page(s) ({} corrected) in {} document(s) of “{}”, frozen when the \
-         comparison was made:",
-        against.pages,
-        against.corrected_pages,
-        against.documents,
-        against.job_name.as_deref().unwrap_or("a job since deleted")
-    )
+/// What a comparison made from finished work is measured against; the pages that each job gave,
+/// with the day they were frozen, when there are several.
+fn against_lines(against: &MeasuredAgainst) -> Vec<String> {
+    let of = |name: &Option<String>| {
+        name.as_ref()
+            .map_or_else(|| "a job since deleted".into(), |name| format!("“{name}”"))
+    };
+    let much = format!(
+        "Measured against {} page(s) ({} corrected) in {} document(s)",
+        against.pages, against.corrected_pages, against.documents
+    );
+    match against.from.as_slice() {
+        [] | [_] => vec![format!(
+            "{much} of {}, frozen when the comparison was made:",
+            of(&against.job_name)
+        )],
+        several => std::iter::once(format!("{much} of {} jobs:", several.len()))
+            .chain(several.iter().map(|from| {
+                format!(
+                    "  {} page(s) ({} corrected) of {}, frozen on {}",
+                    from.pages,
+                    from.corrected_pages,
+                    of(&from.job_name),
+                    from.frozen_at.utc_date()
+                )
+            }))
+            .collect(),
+    }
 }
 
 /// A rate as a percentage, or a dash when there is none.
@@ -333,9 +357,49 @@ fn marked(spans: &[DiffSpan]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use kalamu_engine::PageComparison;
+    use kalamu_core::{JobId, Timestamp};
+    use kalamu_engine::{PageComparison, ReferenceFrom};
 
     use super::*;
+
+    /// A reference that one job gave is told in a line; one that several gave (a comparison of a
+    /// comparison, #643), with each job's pages and the day they were frozen.
+    #[test]
+    fn a_reference_names_each_job_that_gave_it() {
+        let from = |name: Option<&str>, pages, day: i64| ReferenceFrom {
+            job_id: JobId::new(),
+            job_name: name.map(str::to_string),
+            frozen_at: Timestamp(day * 86_400_000),
+            pages,
+            corrected_pages: 1,
+            documents: 1,
+        };
+        let against = |pages, from: Vec<ReferenceFrom>| MeasuredAgainst {
+            job_id: from[0].job_id,
+            job_name: from[0].job_name.clone(),
+            frozen_at: from[0].frozen_at,
+            pages,
+            corrected_pages: from.len() as u32,
+            documents: 1,
+            from,
+        };
+        assert_eq!(
+            against_lines(&against(3, vec![from(Some("Letters"), 3, 0)])),
+            [
+                "Measured against 3 page(s) (1 corrected) in 1 document(s) of “Letters”, frozen \
+                 when the comparison was made:"
+            ]
+        );
+        let several = vec![from(None, 3, 0), from(Some("Letters (compared)"), 1, 31)];
+        assert_eq!(
+            against_lines(&against(4, several)),
+            [
+                "Measured against 4 page(s) (2 corrected) in 1 document(s) of 2 jobs:",
+                "  3 page(s) (1 corrected) of a job since deleted, frozen on 1970-01-01",
+                "  1 page(s) (1 corrected) of “Letters (compared)”, frozen on 1970-02-01",
+            ]
+        );
+    }
 
     /// Two readings of one recording cut otherwise (#642): the part both have is told by its
     /// times, as its number differs between them, and the rest by the whole of it.

@@ -86,6 +86,31 @@ test('from a finished job, the corrected documents are compared and the scores s
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(LETTERS);
 });
 
+test('a comparison of a comparison names each job its reference comes from', async ({ page }) => {
+	await openLetters(page, '&finishes');
+	/** Compares the job shown with the model the dialog opens on. */
+	const compare = async (name: string) => {
+		await page.getByRole('button', { name: 'Compare with another model' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
+		await dialog.getByRole('button', { name: 'Start' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+	};
+	await compare(`${LETTERS} (compared)`);
+	// A page corrected in it since: the next one is measured against both jobs' corrections.
+	await compare(`${LETTERS} (compared) (compared)`);
+	const main = page.getByRole('main');
+	await expect(main).toContainText(
+		'Measured against the text you corrected or marked as reviewed in 2 jobs: 8 pages of 2 documents, 4 of them corrected.'
+	);
+	const from = main.getByRole('listitem').filter({ hasText: 'as it stood on' });
+	await expect(from).toHaveText([
+		/^“\s*Letters 1957\s*”, as it stood on .+: 7 pages of 2 documents, 3 of them corrected\.$/,
+		/^“\s*Letters 1957 \(compared\)\s*”, as it stood on .+: 1 page of 1 document, 1 of them corrected\.$/
+	]);
+	await from.nth(1).getByRole('button').click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${LETTERS} (compared)`);
+});
+
 /** The provider chosen in the dialog, models listed by provider, then its model. */
 async function chooseModel(page: Page, provider: string, model: RegExp): Promise<void> {
 	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });

@@ -122,6 +122,7 @@ async fn a_finished_job_compared_pays_only_the_new_model_and_is_scored_against_i
         .unwrap_or_else(|| panic!("measured against the earlier job"));
     assert_eq!(against.job_id, earlier.id);
     assert_eq!(against.job_name.as_deref(), Some("Test"));
+    assert_eq!(against.from.len(), 1);
     assert_eq!(
         (against.pages, against.corrected_pages, against.documents),
         (3, 2, 2)
@@ -556,7 +557,12 @@ async fn a_chained_comparison_merges_newly_reviewed_missing_pages_into_its_refer
         (2, 2, 2)
     );
 
-    // Making C2 from C1 merges page 2 into the frozen reference so both pages are scored.
+    // Making C2 from C1, on a later day, merges page 2 into the frozen reference so both pages
+    // are scored.
+    let first_frozen = f.store.references(c1.id).unwrap_or_default()[0]
+        .snapshot
+        .created_at;
+    std::thread::sleep(std::time::Duration::from_millis(2));
     let c2 = f
         .engine
         .compare_job(crate::CompareRequest {
@@ -575,6 +581,39 @@ async fn a_chained_comparison_merges_newly_reviewed_missing_pages_into_its_refer
     let against = scores.against.unwrap_or_else(|| panic!("frozen reference"));
     assert_eq!((against.pages, against.corrected_pages), (2, 2));
     assert!(scores.total.iter().all(|s| s.scored_pages == 2));
+
+    // Each page is said to come from the job it was corrected in, as it stood when that one was
+    // compared (#643); of the one document as of the whole job.
+    let given = |against: &crate::MeasuredAgainst| -> Vec<(JobId, Option<String>, [u32; 3])> {
+        let from = against.from.iter();
+        from.map(|from| {
+            let counted = [from.pages, from.corrected_pages, from.documents];
+            (from.job_id, from.job_name.clone(), counted)
+        })
+        .collect()
+    };
+    let both = [
+        (j1.id, Some("Test".to_string()), [1, 1, 1]),
+        (c1.id, Some("Deux modèles".to_string()), [1, 1, 1]),
+    ];
+    assert_eq!(given(&against), both);
+    assert_eq!(against.documents, 1);
+    assert_eq!(against.from[0].frozen_at, first_frozen);
+    assert!(against.from[1].frozen_at > first_frozen);
+    let report = f
+        .engine
+        .compare(c2.id, doc.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(report.against, Some(against));
+
+    // The first job deleted: what it gave stays, and the second is still named.
+    f.engine.delete_job(j1.id).unwrap_or_else(|e| panic!("{e}"));
+    let after = f.scores(c2.id);
+    assert_eq!(after.total, scores.total);
+    let after = after.against.unwrap_or_else(|| panic!("still measured"));
+    let [mut gone, kept] = both;
+    gone.1 = None;
+    assert_eq!(given(&after), [gone, kept]);
 }
 
 #[tokio::test]

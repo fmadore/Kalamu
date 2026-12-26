@@ -313,6 +313,14 @@ export const scores = {
 		`Measured against the text you corrected or marked as reviewed in “{job}”, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
 	againstDeleted: (date: string, amount: string, documents: string, corrected: number) =>
 		`Measured against the text you corrected or marked as reviewed in a job since deleted, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
+	/** The reference of a comparison made from a comparison may come from several jobs (#643):
+	 *  all of it in a sentence, then one for each job. */
+	againstSeveral: (jobs: number, amount: string, documents: string, corrected: number) =>
+		`Measured against the text you corrected or marked as reviewed in ${jobs} jobs: ${amount} of ${documents}, ${corrected} of them corrected.`,
+	againstFrom: (date: string, amount: string, documents: string, corrected: number) =>
+		`“{job}”, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
+	againstFromDeleted: (date: string, amount: string, documents: string, corrected: number) =>
+		`A job since deleted, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
 	/** The review's foot, where there is little room; the sentence above as its tooltip. */
 	againstShort: 'against your earlier corrections',
 	unscored: (_n: number, amount: string) =>

@@ -547,9 +547,10 @@ Nothing is sent by any of these.
 - `compare scores <JOB>`: the character and word error rates (CER, WER), model by model, over the
   whole job and file by file, as the job's page shows them, against the pages you corrected or
   marked as reviewed (for a comparison made from finished work, against the reference frozen when
-  it was made). `--file <FILE>` gives one file's, with how far the models differ page by page, as
-  the review's **Scores**; for a recording, part by part, each told by its times, and over the whole
-  recording for two models that cut it otherwise. For text read from pages and recordings.
+  it was made, each job it came from named; `against.from` with `--json`). `--file <FILE>` gives
+  one file's, with how far the models differ page by page, as the review's **Scores**; for a
+  recording, part by part, each told by its times, and over the whole recording for two models that
+  cut it otherwise. For text read from pages and recordings.
 - `compare agreement <JOB>`: how far the models of an analysis agree, field by field: for a choice,
   the share of documents given the same answer and Cohen's kappa; for a list, the overlap of the
   items. Nothing for a job of one model.

@@ -1252,9 +1252,10 @@ results together.
   corrections and reviewed pages on those documents are frozen as the comparison's reference
   when it is made (#47's snapshots), so it is scored at once, and a later correction or a page
   marked reviewed in the comparison never replaces it; the comparison's own corrections serve
-  only pages the reference lacks. The
-  scores say what they are measured against (the earlier job, when the reference was frozen,
-  how many pages of how many documents, what could not be scored), the reference stays when
+  only pages the reference lacks. The scores say what they are measured against: the earlier
+  job, when its corrections were frozen, how many pages of how many documents, and what could not
+  be scored. A comparison made from a comparison may take its reference from several jobs: each is
+  named, with its own date and pages. The reference stays when
   the earlier job is deleted, travels in a project file, and `provenance.json` names it
   ([decision](decisions/2026-12-09-compare-from-finished-work.md),
   [#361](https://github.com/fmadore/Kalamu/issues/361)).

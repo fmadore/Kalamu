@@ -2,6 +2,7 @@
 // `compare_source`), said in plain words for the job page and the review.
 
 import type { MeasuredAgainst } from './bindings/MeasuredAgainst.js';
+import type { ReferenceFrom } from './bindings/ReferenceFrom.js';
 import type { SetupScore } from './bindings/SetupScore.js';
 import type { Task } from './bindings/Task.js';
 import { formatDate, formatPercent, type Messages } from './i18n/index.js';
@@ -47,21 +48,42 @@ export function describeScore(score: SetupScore, task: Task, m: Messages): strin
 	return m.scores.summary(rates, words, on);
 }
 
+/** A sentence on a comparison's reference: `{job}` in it is where the name of `job` goes. */
+export interface AgainstLine {
+	text: string;
+	job: ReferenceFrom | null;
+}
+
 /**
  * What a comparison made from finished work is measured against (#361), in a sentence: the
- * earlier job (`{job}`, where its name goes, a link to it; none once it is deleted), the day its
- * corrections were frozen, and how much they cover.
+ * earlier job (its name a link to it; none once it is deleted), the day its corrections were
+ * frozen, and how much they cover. When several jobs gave it (#643), one for all of them, then
+ * one for each.
  */
-export function describeAgainst(against: MeasuredAgainst, task: Task, m: Messages): string {
+export function describeAgainst(against: MeasuredAgainst, task: Task, m: Messages): AgainstLine[] {
 	const t = m.jobs.compare;
-	const amount = task === 'audio_transcription' ? t.parts(against.pages) : t.pages(against.pages);
-	const say = against.job_name === null ? m.scores.againstDeleted : m.scores.against;
-	return say(
-		formatDate(against.frozen_at),
-		amount,
-		t.documents(against.documents),
-		against.corrected_pages
-	);
+	const amount = task === 'audio_transcription' ? t.parts : t.pages;
+	const much = (x: MeasuredAgainst | ReferenceFrom) =>
+		[amount(x.pages), t.documents(x.documents), x.corrected_pages] as const;
+	const s = m.scores;
+	const say = (job: ReferenceFrom, named: typeof s.against, deleted: typeof s.against) => {
+		const words = job.job_name === null ? deleted : named;
+		return { text: words(formatDate(job.frozen_at), ...much(job)), job };
+	};
+	if (against.from.length === 1) {
+		return [say(against.from[0], s.against, s.againstDeleted)];
+	}
+	return [
+		{ text: s.againstSeveral(against.from.length, ...much(against)), job: null },
+		...against.from.map((job) => say(job, s.againstFrom, s.againstFromDeleted))
+	];
+}
+
+/** The same with the jobs' names in their places, a line each. */
+export function againstText(against: MeasuredAgainst, task: Task, m: Messages): string {
+	return describeAgainst(against, task, m)
+		.map((line) => line.text.replace('{job}', () => line.job?.job_name ?? ''))
+		.join('\n');
 }
 
 /** What a set-up's score in a comparison leaves out: the pages of the reference it could not be

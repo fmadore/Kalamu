@@ -306,6 +306,12 @@ export const scores: Messages['scores'] = {
 		`Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans « {job} », tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} ${corrected <= 1 ? 'corrigée' : 'corrigées'}.`,
 	againstDeleted: (date: string, amount: string, documents: string, corrected: number) =>
 		`Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans un traitement supprimé depuis, tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} ${corrected <= 1 ? 'corrigée' : 'corrigées'}.`,
+	againstSeveral: (jobs: number, amount: string, documents: string, corrected: number) =>
+		`Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans ${jobs} traitements : ${amount} de ${documents}, dont ${corrected} ${corrected <= 1 ? 'corrigée' : 'corrigées'}.`,
+	againstFrom: (date: string, amount: string, documents: string, corrected: number) =>
+		`« {job} », tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} ${corrected <= 1 ? 'corrigée' : 'corrigées'}.`,
+	againstFromDeleted: (date: string, amount: string, documents: string, corrected: number) =>
+		`Un traitement supprimé depuis, tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} ${corrected <= 1 ? 'corrigée' : 'corrigées'}.`,
 	againstShort: 'par rapport à vos corrections précédentes',
 	unscored: (n: number, amount: string) =>
 		n === 1

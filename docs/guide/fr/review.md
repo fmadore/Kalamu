@@ -85,6 +85,8 @@ Seul le nouveau modèle reçoit quelque chose, et seul lui est payé. Les lectur
 
 Les scores sont mesurés par rapport à vos corrections telles qu’elles étaient le jour du lancement, et la page le dit. En corriger d’autres ensuite ne les change pas.
 
+Une comparaison peut être comparée à son tour. Les pages que vous y avez corrigées depuis comptent aussi, et la page nomme chaque traitement d’où viennent vos corrections, avec sa date.
+
 Depuis un terminal, `kalamu-cli compare` fait la même chose : voyez [Comparer des modèles](command-line-jobs.md#comparer).
 
 ## Vérifier une analyse {#verifier-une-analyse}

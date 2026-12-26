@@ -9,7 +9,7 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { pieceCost } from '#lib/pieces.js';
-	import { describeAgainst, formatRate, scoreNotes } from '#lib/scores.js';
+	import { againstText, formatRate, scoreNotes } from '#lib/scores.js';
 
 	let {
 		report,
@@ -64,9 +64,7 @@
 			</span>{:else}<span class="hint">· {m.review.noReference}</span>{/if}
 		{#if report.against && task}
 			<!-- A comparison made from finished work: against the earlier corrections, frozen. -->
-			{const said = $derived(
-				describeAgainst(report.against, task, m).replace('{job}', report.against.job_name ?? '')
-			)}
+			{const said = $derived(againstText(report.against, task, m))}
 			<span class="hint" title={said} aria-hidden="true">· {m.scores.againstShort}</span>
 			<span class="sr-only">{said}</span>
 		{/if}

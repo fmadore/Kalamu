@@ -130,7 +130,7 @@ pub use prepared::{
 };
 pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;
-pub use reference::{MeasuredAgainst, ReviewedSource};
+pub use reference::{MeasuredAgainst, ReferenceFrom, ReviewedSource};
 pub use rest::RestEstimate;
 pub use review::{ListedAdded, PieceAsLeft, PieceCorrected, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
