@@ -359,8 +359,11 @@ entry true in the pull request that changes its crate.
   `decisions/calibrate_rule.rs`).
 - The terms of a translation's glossary each page holds, in its request and its cache key
   (`glossary.rs`).
-- What there is to check on each page, for the command line: what was noticed on its answer, and its words
-  in letters of another alphabet, which the review shows too (`warnings.rs`).
+- The text each page of a correction or a translation was made from, read again from its source
+  (`before.rs`).
+- What there is to check on each page, for the command line: what was noticed on its answer, a translation
+  that gives its text back, and its words in letters of another alphabet, which the review shows too
+  (`warnings.rs`).
 - The rules it alone applies, values in and values out: a table of contents' units
   (`units/rules.rs`), a page corrected line by line (`placed/lines.rs`), a passage corrected
   from the review (`passage/rules.rs`).

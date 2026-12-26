@@ -105,7 +105,7 @@ describe('quality warnings on an answer', () => {
 			['a', 'b', 'c'],
 			[
 				view('a', { warnings: ['no_speakers', 'bad_timestamps'] }),
-				view('b', { warnings: ['empty_transcript'] }),
+				view('b', { warnings: ['untranslated', 'empty_transcript'] }),
 				view('c', { warnings: ['no_speakers'] })
 			],
 			en
@@ -113,12 +113,14 @@ describe('quality warnings on an answer', () => {
 		expect(notes).toEqual([
 			{ text: en.review.warningNoSpeakers, setups: [0, 2] },
 			{ text: en.review.warningEmptyTranscript, setups: [1] },
-			{ text: en.review.warningBadTimestamps, setups: [0] }
+			{ text: en.review.warningBadTimestamps, setups: [0] },
+			{ text: en.review.warningUntranslated, setups: [1] }
 		]);
 		expect(resultWarningNotes(['a'], [view('a', {})], en)).toEqual([]);
 		expect(resultWarningText('no_speakers', fr)).toContain('locuteur');
 		expect(resultWarningText('empty_transcript', fr)).toContain('aucun texte');
 		expect(resultWarningText('bad_timestamps', fr)).toContain('repères temporels');
+		expect(resultWarningText('untranslated', fr)).toContain('mot pour mot');
 	});
 
 	it('names the words in letters of another alphabet, by set-up, in both languages', () => {

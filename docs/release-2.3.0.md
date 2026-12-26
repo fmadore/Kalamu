@@ -273,7 +273,8 @@ Version 2.2.0 has them too
   Settings › Storage counts the decision models as models
   ([#576](https://github.com/fmadore/Kalamu/pull/576)).
 - **A page translated or corrected into nothing** fails and says so. It was kept as done, with an
-  empty file
+  empty file. **A translation that comes back as it was**, word for word, is pointed out in the review
+  and by `kalamu-cli`
   ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-26-a-translation-that-comes-back-empty.md)).
 - **`kalamu-cli run --pipeline`** refuses `--question-set` typed beside it, which it ignored in
   silence, and **`--vocabulary`** takes *Émile* and *émile* as one term, as New job does.

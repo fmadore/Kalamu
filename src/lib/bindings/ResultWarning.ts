@@ -6,4 +6,4 @@
  * AI output is immutable: the model's text and segments are stored unchanged, and these warnings
  * tell the researcher in the review view what to check.
  */
-export type ResultWarning = "no_speakers" | "empty_transcript" | "bad_timestamps";
+export type ResultWarning = "no_speakers" | "empty_transcript" | "bad_timestamps" | "untranslated";

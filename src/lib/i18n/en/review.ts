@@ -93,6 +93,8 @@ export const review = {
 		'The model returned no speech text for this part. Check the recording, or try another model.',
 	warningBadTimestamps:
 		'Some timestamps from the model run backwards or past the end of this part. Check the timings against the recording.',
+	warningUntranslated:
+		'The model gave this text back word for word. Unless it was in the language asked for already, it is not translated: try another model.',
 	/** Words in letters of an alphabet that the job's languages do not use, by alphabet: `found`
 	 * joins what `lettersIn` says of each. */
 	otherLetters: (found: string) =>

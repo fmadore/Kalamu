@@ -348,7 +348,8 @@ layout** preset sends numbered lines and keeps every line in its place, and tick
 page’s image alongside its text** (`with_page`) attaches each page's image so a vision model can
 check misread words against the scan. The review highlights every change against the original. A
 scan with no text layer needs *Extract text* instead. A page with a text that comes back with
-nothing, corrected or translated, fails and is not asked again at once
+nothing, corrected or translated, fails and is not asked again at once; a translation that gives its
+text back word for word is kept and pointed out, as the page may be in that language already
 ([decision](decisions/2026-12-26-a-translation-that-comes-back-empty.md)).
 
 **A text is translated as a task of its own** ([#167](https://github.com/fmadore/Kalamu/issues/167),

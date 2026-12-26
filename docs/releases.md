@@ -58,7 +58,8 @@ results can be exported as TEI, and more languages and scripts can be read on yo
 - **What you pay:** very long requests, photographs and Word files are estimated as they are billed.
   The spending ceiling holds in the cheaper mode. Finished answers are kept when the connection drops.
 - **Quotations in a synthesis** are always the speaker's own words.
-- **A page translated or corrected into nothing** fails and says so, instead of an empty file.
+- **A page translated or corrected into nothing** fails and says so, instead of an empty file, and a
+  translation that comes back as it was, word for word, is pointed out.
 - **Undo** in the review no longer takes back what you corrected since.
 - **A long interview's lists** keep the names you correct in them.
 - **REFI-QDA files** place each quotation on its own words, and a project's holds all its documents.

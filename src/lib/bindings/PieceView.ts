@@ -67,7 +67,7 @@ truncated: boolean,
 cut_reason?: CutReason, 
 /**
  * Quality warnings noticed on the model's answer (missing speakers, empty transcript, bad
- * timestamps; #466). Empty for most pieces.
+ * timestamps; #466; a translation that gives its text back). Empty for most pieces.
  */
 warnings?: Array<ResultWarning>, 
 /**

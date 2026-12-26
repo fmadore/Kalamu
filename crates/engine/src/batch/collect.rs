@@ -148,14 +148,6 @@ impl Engine {
         }
     }
 
-    /// The text a piece of a correction or a translation was sent, read again from its source;
-    /// `None` when it cannot be read any more.
-    fn text_sent(&self, job: &Job, state: &PieceState) -> Option<String> {
-        let source = job.sources.iter().find(|s| s.id == state.source_id)?;
-        let opened = kalamu_media::OpenSource::open(source, self.config.ffmpeg.as_ref()).ok()?;
-        opened.text_of(&state.piece).ok()
-    }
-
     /// Stores a finished batch's answers, each as a single call's would be.
     fn collect(
         &self,
@@ -206,7 +198,10 @@ impl Engine {
                 })
                 .and_then(|output| {
                     if job.task.rewrites_text() {
-                        let sent = || self.text_sent(job, &state);
+                        let sent = || {
+                            let source = job.sources.iter().find(|s| s.id == item.source_id);
+                            self.text_before(job, source).of(&state.piece)
+                        };
                         return kalamu_core::correction::refuse_empty(output, sent);
                     }
                     crate::check::refuse_empty_of(

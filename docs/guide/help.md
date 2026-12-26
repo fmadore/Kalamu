@@ -21,7 +21,7 @@ Open the job. Each failed page says why. Most often the connection dropped, the 
 - **The provider asks Kalamu to slow down.** Accounts have a limit of requests a minute, and new ones a low one. Kalamu waits as long as it is asked, then goes on more slowly. If you know your limit, set it in **Settings › API keys**, under **More choices**: **Requests a minute, at most**.
 - **The connection dropped.** After three failures in a row, Kalamu pauses and says *Paused by Kalamu*. It goes on by itself once the provider answers again. Nothing is lost or paid twice.
 - **An analysis came back empty.** Kalamu tries again with more thinking, if the model has it, and keeps the first full answer. If none comes, choose another model rather than running it again.
-- **A translation or a correction came back empty.** The page fails, and Kalamu does not ask again by itself. **Retry failed pages** asks once more. If it is empty again, use another model for that page.
+- **A translation or a correction came back empty.** The page fails, and Kalamu does not ask again by itself. **Retry failed pages** asks once more. If it is empty again, [name its language](offline.md#texts-in-african-languages) in the prompt, or use another model for that page.
 - **The job is gone from the screen.** Look under **To resume**, at the foot of the sidebar.
 
 Kalamu keeps the computer awake while a job runs. A job in the cheaper mode does not need it: the provider does the work, and Kalamu collects the answers later.

@@ -70,6 +70,9 @@ fn words(warning: &Warned) -> String {
         Warned::Answer(ResultWarning::BadTimestamps) => {
             "some timestamps fall outside the piece or jump backwards".into()
         }
+        Warned::Answer(ResultWarning::Untranslated) => {
+            "the text came back word for word: not translated, or in that language already".into()
+        }
         Warned::OtherLetters(letters) => {
             let letters: Vec<_> = letters.iter().map(in_words).collect();
             let letters = letters.join("; ");

@@ -405,8 +405,9 @@ kalamu-cli retry 3f2a91c0
   where it did), its finished and total pieces, its cost and its name.
 - `status <JOB>` shows one job's full id, task, state, piece counts, cost and ceiling, models and
   source files. The file names and model labels it lists are those `text`, `export` and `compare`
-  take. It also names the pages to check: a transcript without its speakers or with odd times, and
-  words in [letters of another alphabet](review.md#what-can-go-wrong-and-how-kalamu-tells-you). `run`,
+  take. It also names the pages to check: a transcript without its speakers or with odd times, a
+  translation that came back as it was, and words in
+  [letters of another alphabet](review.md#what-can-go-wrong-and-how-kalamu-tells-you). `run`,
   `watch`, `resume` and `retry` name them when the job ends.
 - `resume <JOB>` is **Resume**: a paused, interrupted or unfinished job goes on where it stopped.
   What was read comes from what Kalamu kept, and is never sent or paid for twice. `--ceiling <USD>`

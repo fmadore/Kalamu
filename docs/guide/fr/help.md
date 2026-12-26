@@ -23,7 +23,7 @@ Ouvrez le traitement. Chaque page en échec dit pourquoi. Le plus souvent, la co
   **Requêtes par minute, au plus**.
 - **La connexion a été coupée.** Après trois échecs de suite, Kalamu se met en pause et indique *Mis en pause par Kalamu*. Il reprend de lui-même dès que le fournisseur répond de nouveau. Rien n’est perdu ni payé deux fois.
 - **Une analyse est revenue vide.** Kalamu réessaie avec plus de réflexion, si le modèle le permet, et garde la première réponse complète. S’il n’en vient aucune, choisissez un autre modèle plutôt que de relancer.
-- **Une traduction ou une correction est revenue vide.** La page échoue, et Kalamu ne redemande pas de lui-même. **Relancer les pages en échec** demande une fois de plus. Si elle revient encore vide, prenez un autre modèle pour cette page.
+- **Une traduction ou une correction est revenue vide.** La page échoue, et Kalamu ne redemande pas de lui-même. **Relancer les pages en échec** demande une fois de plus. Si elle revient encore vide, [nommez sa langue](offline.md#les-textes-en-langues-africaines) dans le prompt, ou prenez un autre modèle pour cette page.
 - **Le traitement a disparu de l’écran.** Regardez sous **À reprendre**, en bas de la barre latérale.
 
 Kalamu garde l’ordinateur éveillé pendant un traitement. En mode moins cher, ce n’est pas nécessaire : le fournisseur fait le travail, et Kalamu récupère les réponses plus tard.

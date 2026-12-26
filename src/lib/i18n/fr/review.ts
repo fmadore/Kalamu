@@ -101,6 +101,8 @@ export const review: Messages['review'] = {
 		'Le modèle n’a renvoyé aucun texte parlé pour ce passage. Vérifiez l’enregistrement ou essayez un autre modèle.',
 	warningBadTimestamps:
 		'Certains repères temporels du modèle reviennent en arrière ou dépassent la fin de ce passage. Vérifiez le minutage à l’écoute.',
+	warningUntranslated:
+		'Le modèle a rendu ce texte mot pour mot. À moins qu’il ne soit déjà dans la langue demandée, il n’est pas traduit : essayez un autre modèle.',
 	otherLetters: (found: string) =>
 		`Lettres d’un autre alphabet : ${found}. Vérifiez ces mots sur la source.`,
 	lettersIn: (alphabet: string, words: string) => `${alphabet} dans ${words}`,
