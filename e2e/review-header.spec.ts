@@ -3,7 +3,7 @@
 // one row, the file's name shows whole (a long one at least in part), and no button is cut.
 // Narrower, its buttons give up their shortcut, then their labels, never their names.
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openView } from './helpers.js';
 
 /** The reviews whose header holds the most, with whether the file's name is long enough that
@@ -140,5 +140,100 @@ test.describe('in French, the review', () => {
 			return context.measureText(input.placeholder).width <= room;
 		});
 		expect(fits).toBe(true);
+	});
+});
+
+/** #641: what the researcher chose at two places, one right after the other, on a disk so slow
+ * that the first is still being saved when the second is chosen. */
+test.describe('two readings used one right after the other', () => {
+	const SLOW = '&save-slow=1500';
+
+	/** The page's text, and its words `lemma`, marked where the two models differ. */
+	async function reading(page: Page, extra = SLOW) {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		const main = await openView(page, 'review', extra);
+		const text = main.getByRole('region', { name: 'Reading text' });
+		await expect(text.locator('[data-entry]')).toHaveCount(4);
+		return { main, text };
+	}
+
+	/** Uses the researcher's `own` reading, or the other model's, at the words `lemma`. */
+	async function use(page: Page, lemma: string, own?: string) {
+		const text = page.getByRole('region', { name: 'Reading text' });
+		await text.locator('[data-entry]', { hasText: lemma }).click();
+		const readings = page.getByRole('dialog', { name: 'Choose the correct reading' });
+		if (own === undefined) {
+			await readings.getByRole('button', { name: /Use this reading/ }).click();
+		} else {
+			await readings.getByRole('textbox', { name: 'Your own reading' }).fill(own);
+			await readings.getByRole('button', { name: 'Apply', exact: true }).click();
+		}
+	}
+
+	/** Leaves the document and opens it again: its text is then the one stored. */
+	async function reopened(page: Page, main: Locator) {
+		await main.locator('button.back').click();
+		await expect(main.getByRole('region', { name: 'Reading text' })).toHaveCount(0);
+		await page.keyboard.press('Alt+ArrowLeft');
+		return main.getByRole('region', { name: 'Reading text' });
+	}
+
+	test('both stay, whichever comes first in the text', async ({ page }) => {
+		for (const order of [
+			['3', 'minaret'],
+			['minaret', '3']
+		]) {
+			const { main, text } = await reading(page);
+			// Longer than the words it replaces, so every place after it moves.
+			for (const lemma of order) {
+				await use(page, lemma, lemma === '3' ? 'vingt-trois ou vingt-quatre' : undefined);
+			}
+			await expect(text).toContainText('réfection du marché');
+			await expect(text).toContainText('le vingt-trois ou vingt-quatre mai');
+			const again = await reopened(page, main);
+			await expect(again).toContainText('Dakar, le vingt-trois ou vingt-quatre mai 1957');
+			await expect(again).toContainText('pour la réfection du marché.');
+		}
+	});
+
+	test('the second stays when the first could not be saved, and the first is said not to be', async ({
+		page
+	}) => {
+		const { main, text } = await reading(page, `${SLOW}&save-refused`);
+		await use(page, '3', 'vingt-trois');
+		await use(page, 'minaret');
+		await expect(text).toContainText('réfection du marché');
+		await expect(main.getByText(/^The disk is full\./)).toBeVisible();
+		const again = await reopened(page, main);
+		await expect(again).toContainText('Dakar, le 3 mai 1957');
+		await expect(again).toContainText('pour la réfection du marché.');
+	});
+
+	test('the readings opened meanwhile stay open at their own words', async ({ page }) => {
+		const { main, text } = await reading(page);
+		await use(page, '3', 'vingt-trois ou vingt-quatre');
+		await text.locator('[data-entry]', { hasText: 'minaret' }).click();
+		const readings = page.getByRole('dialog', { name: 'Choose the correct reading' });
+		await expect(text).not.toContainText('vingt-trois');
+		await expect(text).toContainText('le vingt-trois ou vingt-quatre mai');
+		await expect(readings.locator('.pick')).toHaveText([/marché/]);
+		await readings.locator('.pick').click();
+		await expect(text).toContainText('réfection du marché');
+		const again = await reopened(page, main);
+		await expect(again).toContainText('Dakar, le vingt-trois ou vingt-quatre mai 1957');
+		await expect(again).toContainText('pour la réfection du marché.');
+	});
+
+	test('the text opened to be corrected holds the one still being saved', async ({ page }) => {
+		const { main } = await reading(page);
+		await use(page, 'minaret');
+		await main.getByRole('button', { name: 'Correct', exact: true }).first().click();
+		const editor = main.locator('textarea.editor');
+		await expect(editor).toHaveValue(/pour la réfection du marché\./);
+		await editor.press('End');
+		await main.getByRole('button', { name: /^Save/ }).click();
+		await expect(editor).toHaveCount(0);
+		const again = await reopened(page, main);
+		await expect(again).toContainText('pour la réfection du marché.');
 	});
 });

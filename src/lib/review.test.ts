@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { Entry } from './apparatus.js';
 import type { Correction } from './bindings/Correction.js';
 import type { FieldAnswer } from './bindings/FieldAnswer.js';
 import type { PieceView } from './bindings/PieceView.js';
@@ -14,7 +15,10 @@ const app = vi.hoisted(() => ({
 	reviewed: false,
 	/** What was asked, in the order it was made. */
 	made: [] as string[],
-	failing: false
+	failing: false,
+	/** The model's text of a page, and the researcher's, for the readings used in it. */
+	ai: null as string | null,
+	text: null as string | null
 }));
 const answers = (cell: string): FieldAnswer[] => [
 	{ key: 'entries', value: [[{ key: 'name', value: cell }]] }
@@ -28,8 +32,8 @@ vi.mock('./tauri.js', () => {
 					setup_id: 'a',
 					source_id: 'source',
 					index: 0,
-					ai_text: null,
-					corrected_text: null,
+					ai_text: app.ai,
+					corrected_text: app.text,
 					corrected_fields: app.mine ? answers(app.cell) : null,
 					reviewed: app.reviewed
 				}
@@ -43,6 +47,14 @@ vi.mock('./tauri.js', () => {
 				app.made.push(change.value);
 			},
 			saveCorrection: async (c: Correction) => {
+				if (c.text !== null) {
+					await moment();
+					if (app.failing) {
+						app.failing = false;
+						throw { id: 'disk.full' };
+					}
+					app.text = c.text;
+				}
 				const value = c.fields?.[0]?.value as FieldAnswer[][] | undefined;
 				app.cell = value ? String(value[0]?.[0]?.value) : 'Abadie (J.)';
 				app.mine = !!value;
@@ -190,5 +202,123 @@ describe('changes made one after another', () => {
 		expect(await review.mark(setup, 0, true)).toBe(true);
 		expect(app.reviewed).toBe(true);
 		expect(review.error).toBeNull();
+	});
+});
+
+describe('readings used one right after the other', () => {
+	/** The place of `words` in `text`, as the differences give it. */
+	const entry = (text: string, words: string): Entry => {
+		const start = text.indexOf(words);
+		return { id: 0, line: 1, start, end: start + words.length, lemma: words, readings: [] };
+	};
+
+	async function opened(ai: string) {
+		Object.assign(app, { ai, text: null, mine: false, reviewed: false, failing: false });
+		app.made = [];
+		const review = new Review('job', 'source');
+		await review.refresh();
+		/** Uses `reading` at `words`, both read in the text shown when it is asked for. */
+		const use = (words: string, reading: string) =>
+			review.take(review.views[0], entry(app.text ?? ai, words), reading);
+		return { review, use };
+	}
+
+	it('both stay, whichever is first in the text and whatever their length', async () => {
+		for (const order of [
+			['A', 'B'],
+			['B', 'A']
+		]) {
+			for (const [a, b] of [
+				['X', 'Y'],
+				['a much longer reading', 'Y'],
+				['', 'Y'],
+				['X', '']
+			]) {
+				const { review, use } = await opened('A, B and C');
+				const taken = order.map((words) => use(words, words === 'A' ? a : b));
+				expect((await Promise.all(taken)).every((at) => at !== null)).toBe(true);
+				const { corrected_text } = review.views[0];
+				expect(corrected_text).toBe(`${a}, ${b}${b && ' '}and C`);
+				expect(app.text).toBe(corrected_text);
+				expect(review.error).toBeNull();
+			}
+		}
+	});
+
+	it('all stay, each at its place, when more are used while the first is saved', async () => {
+		const { review, use } = await opened('one two three four');
+		const taken = ['four', 'one', 'three', 'two'].map((words) => use(words, `${words}, ${words}`));
+		// Where each then starts, for the focus to go back to.
+		expect(await Promise.all(taken)).toEqual([14, 0, 13, 9]);
+		expect(review.views[0].corrected_text).toBe('one, one two, two three, three four, four');
+	});
+
+	it('the second stays when the first could not be kept, which is said', async () => {
+		const { review, use } = await opened('A B');
+		app.failing = true;
+		const [first, second] = [use('A', 'X'), use('B', 'Y')];
+		expect(await first).toBeNull();
+		expect(await second).toBe(2);
+		expect(app.text).toBe('A Y');
+		expect(review.views[0].corrected_text).toBe('A Y');
+		expect(review.error).toMatch(/^The disk is full\./);
+	});
+
+	it('a second one at the same words is not used, and that is said', async () => {
+		const { review, use } = await opened('A B');
+		const [first, second] = [use('A', 'X'), use('A', 'Z')];
+		expect(await first).toBe(0);
+		expect(await second).toBeNull();
+		expect(review.views[0].corrected_text).toBe('X B');
+		expect(review.error).toMatch(/^The words there had just been changed/);
+	});
+
+	it('one is not used in a text corrected otherwise meanwhile, and that is said', async () => {
+		const { review, use } = await opened('A B');
+		const typed = review.save({
+			setup: { id: 'a' },
+			index: 0,
+			text: 'Something else, B',
+			reviewed: true
+		});
+		const used = use('B', 'Y');
+		expect(await typed).toBe(true);
+		expect(await used).toBeNull();
+		expect(review.views[0].corrected_text).toBe('Something else, B');
+		expect(review.error).not.toBeNull();
+		// Used again on the text as it is, it is taken, and the page stays reviewed.
+		expect(await use('B', 'Y')).toBe(16);
+		expect(review.views[0]).toMatchObject({
+			corrected_text: 'Something else, Y',
+			reviewed: true
+		});
+	});
+
+	it('one keeps the page reviewed when that was asked for while it waited', async () => {
+		const { review, use } = await opened('A B');
+		const shown = review.views[0];
+		const marked = review.save({ setup: { id: 'a' }, index: 0, text: null, reviewed: true });
+		const used = review.take(shown, entry('A B', 'B'), 'Y');
+		await Promise.all([marked, used]);
+		expect(review.views[0]).toMatchObject({ corrected_text: 'A Y', reviewed: true });
+		await use('A', 'X');
+		expect(review.views[0]).toMatchObject({ corrected_text: 'X Y', reviewed: true });
+	});
+
+	it('are all in the text once it is opened to be corrected', async () => {
+		const { review, use } = await opened('A B');
+		void use('A', 'X');
+		void use('B', 'Y');
+		await review.settled();
+		expect(review.views[0].corrected_text).toBe('X Y');
+	});
+
+	it('a place is still found after the pieces are read again', async () => {
+		const { review, use } = await opened('A B');
+		const before = review.views[0];
+		await use('A', 'longer');
+		await review.refresh();
+		expect(review.placeNow(before, { start: 2, end: 3 })).toEqual({ start: 7, end: 8 });
+		expect(review.placeNow(before, { start: 0, end: 1 })).toBeNull();
 	});
 });

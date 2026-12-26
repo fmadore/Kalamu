@@ -149,8 +149,10 @@
 		page = Math.min(Math.max(page + delta, 0), pages - 1);
 	}
 
-	/** Opens every answer to be corrected; an entry typed in its card is asked about first. */
-	function startEditing(setup: Setup) {
+	/** Opens every answer to be corrected, with the changes still being saved in them; an entry
+	 * typed in its card is asked about first. */
+	async function startEditing(setup: Setup) {
+		await review.settled();
 		cited.alone(() => {
 			const draft = toDraft(fields, answersOf(viewOf(setup)));
 			editing = { setupId: setup.id, draft, from: JSON.stringify(draft) };
@@ -264,7 +266,7 @@
 {#snippet actions()}
 	{#if lead && setups[0] && lead.status !== 'failed' && !editing}
 		{const first = $derived(setups[0])}
-		<button class="btn" title={m.review.edit} onclick={() => startEditing(first)}>
+		<button class="btn" title={m.review.edit} onclick={() => void startEditing(first)}>
 			<Icon name="edit" size={14} /><span class="label">{m.review.edit}</span>
 		</button>
 	{/if}
@@ -462,7 +464,7 @@
 				viewOf={(s) => viewOf(s)}
 				answered={(v) => v.status !== 'failed'}
 				corrected={(v) => v.corrected_fields != null}
-				onedit={(s) => startEditing(s)}
+				onedit={(s) => void startEditing(s)}
 				onreviewed={(s, v, on) => void review.mark(s, v.index, on)}
 			/>
 		{/if}

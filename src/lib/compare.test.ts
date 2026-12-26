@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PieceView } from './bindings/PieceView.js';
 import type { Setup } from './bindings/Setup.js';
-import { comparedOf, shownText, witnessesOf, witnessName } from './compare.svelte.js';
+import { comparedOf, witnessesOf, witnessName } from './compare.svelte.js';
+import { shownText } from './pieces.js';
 import { pieces } from './dev/mockJobs.js';
 import { en } from './i18n/en/index.js';
 

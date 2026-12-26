@@ -236,6 +236,8 @@ export const review = {
 	disagree: 'The models read this differently',
 	corrected_here: 'You corrected this',
 	useReading: 'Use this reading',
+	wordsChanged:
+		'The words there had just been changed, so this reading was not used. Choose the reading again.',
 	showReadings: 'Show the readings here',
 	copyCompared: 'Copy the whole text compared',
 	compareMenu: 'What to do in the text compared',

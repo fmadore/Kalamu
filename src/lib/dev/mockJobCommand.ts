@@ -144,8 +144,6 @@ function longDiff(left: string, right: string): { kind: string; text: string }[]
 	].filter((span) => span.text !== '');
 }
 
-/** Keeps a correction on its sample piece, as the store keeps it, so the review shows it again
- * when it reads the pieces anew. */
 /** A piece whose corrections the preview keeps. */
 export function keptPiece(setupId: string, sourceId: string, index: number) {
 	return [
@@ -166,6 +164,8 @@ export function markedReviewedHere(setupId: string, sourceId: string, index: num
 	return markedReviewed.has(`${setupId}/${sourceId}/${index}`);
 }
 
+/** Keeps a correction on its sample piece, as the store keeps it, so the review shows it again
+ * when it reads the pieces anew. */
 function keepCorrection(c: Correction): void {
 	const piece = keptPiece(c.setup_id, c.source_id, c.index);
 	if (!piece) return;
@@ -177,6 +177,32 @@ function keepCorrection(c: Correction): void {
 	piece.reviewed = c.reviewed;
 	piece.other_letters = otherLettersOf(c.text ?? piece.ai_text, c.reviewed);
 }
+
+/** A correction kept as the engine keeps it, with what it says changed of the piece. Kept
+ * `?save-slow=<ms>` later, as on a slow disk; with `?save-refused`, the disk is full at the
+ * first. */
+function savedCorrection(c: Correction): unknown {
+	const params = new URLSearchParams(location.search);
+	const refused = params.has('save-refused') && savesAsked++ === 0;
+	const kept = () => {
+		if (refused) throw { id: 'disk.full' };
+		keepCorrection(c);
+		return {
+			setup_id: c.setup_id,
+			source_id: c.source_id,
+			index: c.index,
+			corrected_text: c.text,
+			corrected_fields: c.fields ?? null,
+			reviewed: c.reviewed,
+			other_letters: keptPiece(c.setup_id, c.source_id, c.index)?.other_letters
+		};
+	};
+	const slow = Number(params.get('save-slow') ?? 0);
+	return slow > 0 ? new Promise((done) => setTimeout(done, slow)).then(kept) : kept();
+}
+
+/** How many corrections were asked to be kept. */
+let savesAsked = 0;
 
 /** Error rates against reviewed pages: the comparison and the interviews have some. */
 function mockScores(jobId: string) {
@@ -395,20 +421,8 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			const text = piece?.corrected_text ?? piece?.ai_text;
 			return text ? { text: text.slice(0, 400), corrected: !!piece?.corrected_text } : null;
 		}
-		case 'save_correction': {
-			// What the correction changed of the piece, as the engine says it.
-			const c = a.correction as Correction;
-			keepCorrection(c);
-			return {
-				setup_id: c.setup_id,
-				source_id: c.source_id,
-				index: c.index,
-				corrected_text: c.text,
-				corrected_fields: c.fields ?? null,
-				reviewed: c.reviewed,
-				other_letters: keptPiece(c.setup_id, c.source_id, c.index)?.other_letters
-			};
-		}
+		case 'save_correction':
+			return savedCorrection(a.correction as Correction);
 		case 'save_corrections':
 			// One transaction in the store; here, each kept in turn.
 			for (const c of a.corrections as Correction[]) keepCorrection(c);

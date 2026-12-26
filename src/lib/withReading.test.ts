@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apparatus } from './apparatus.js';
 import type { DiffSpan } from './bindings/DiffSpan.js';
-import { withReading } from './withReading.js';
+import { placeAfter, readingIn, replace, withReading } from './withReading.js';
 
 /** The entry for the words of `base` from `start`, `lemma` long, as the apparatus keys it. */
 const at = (base: string, lemma: string, from = 0) => {
@@ -113,6 +113,53 @@ describe('a reading taken into the text', () => {
 		expect(taken('a\n\nc', [same('a'), added('\n\nb'), same('\n\nc')])).toBe('a\n\nb\n\nc');
 		// The researcher's own words, typed where the text has none.
 		expect(withReading('one three', { start: 4, end: 4, lemma: '' }, 'two')).toBe('one two three');
+	});
+});
+
+describe('a place once another reading is in the text', () => {
+	const base = 'Le vieux minaret est haut.';
+	/** The words at `lemma`'s place once `text` is taken at `other`'s; none when it is lost. */
+	const after = (lemma: string, other: string, text: string) => {
+		const by = readingIn(base, at(base, other), text);
+		const place = placeAfter(at(base, lemma), by);
+		return place && replace(base, by).slice(place.start, place.end);
+	};
+
+	it('moves with the words before it, longer, shorter or left out, and not with those after', () => {
+		for (const text of ['Le très vieux et très blanc', 'Un', '']) {
+			expect(after('haut', 'Le vieux', text)).toBe('haut');
+			expect(after('Le', 'minaret', text)).toBe('Le');
+			expect(after('est', 'minaret', text)).toBe('est');
+			expect(after('vieux', 'minaret', text)).toBe('vieux');
+		}
+		expect(after('haut', 'est', 'était')).toBe('haut');
+	});
+
+	it('is lost when its own words changed, in whole or in part', () => {
+		for (const other of ['minaret', 'vieux minaret', 'Le vieux minaret est']) {
+			expect(after('minaret', other, 'marché')).toBeNull();
+		}
+		expect(after('vieux minaret', 'minaret', 'marché')).toBeNull();
+	});
+
+	it('holds beside words added at its edge, and is lost where they were added at the place itself', () => {
+		const added = { start: 3, end: 3, put: 'très ' };
+		expect(placeAfter({ start: 3, end: 8 }, added)).toEqual({ start: 8, end: 13 });
+		expect(placeAfter({ start: 0, end: 3 }, added)).toEqual({ start: 0, end: 3 });
+		expect(placeAfter({ start: 3, end: 3 }, added)).toBeNull();
+		// Nothing was put there after all.
+		expect(placeAfter({ start: 3, end: 3 }, { ...added, put: '' })).toEqual({ start: 3, end: 3 });
+	});
+
+	it('is the one chosen where the same words come again', () => {
+		const words = 'de de de la ville';
+		const second = { start: 3, end: 5, lemma: 'de' };
+		const by = readingIn(words, at(words, 'de'), '');
+		const place = placeAfter(second, by);
+		expect(replace(words, by)).toBe('de de la ville');
+		expect(place).toEqual({ start: 0, end: 2 });
+		const both = place && withReading(replace(words, by), { ...second, ...place }, 'dans');
+		expect(both).toBe('dans de la ville');
 	});
 });
 

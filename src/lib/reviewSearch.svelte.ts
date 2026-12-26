@@ -4,7 +4,7 @@
 // chosen; a match in another set-up's text opens that text beside the text shown.
 
 import type { PieceView } from './bindings/PieceView.js';
-import { shownText } from './compare.svelte.js';
+import { shownText } from './pieces.js';
 import type { ListedMatch } from './components/SearchBar.svelte';
 import { messages, type Messages } from './i18n/index.js';
 import { clock } from './pieces.js';

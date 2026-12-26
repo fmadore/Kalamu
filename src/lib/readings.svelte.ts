@@ -7,6 +7,7 @@
 import { tick } from 'svelte';
 import type { Entry } from './apparatus.js';
 import { level, reveal } from './caret.js';
+import type { Place } from './withReading.js';
 
 /** The words of a difference in a pane. */
 export const wordsIn = (pane: HTMLElement | null, id: number) =>
@@ -23,9 +24,10 @@ export interface ReadingsPlaces {
 
 /** The difference whose readings are open, the one last reached, and the one pointed at. */
 export class Readings {
-	/** The difference whose readings are open over the text. Pinned once clicked or stepped to, it
-	 * stays until closed; only pointed at, it shows while the pointer is on it or its readings. */
-	selected = $state<number | null>(null);
+	/** The place whose readings are open over the text, as the differences are numbered anew
+	 * whenever the text changes. Pinned once clicked or stepped to, they stay until closed; only
+	 * pointed at, they show while the pointer is on it or on them. */
+	#place = $state.raw<Place | null>(null);
 	pinned = $state(false);
 	/** The difference last opened by a click or a step, or reached with the arrow keys, kept
 	 * once its readings close, so the next step goes on from it rather than from the first. */
@@ -37,9 +39,13 @@ export class Readings {
 	#hoverTimer: ReturnType<typeof setTimeout> | undefined;
 	readonly #places: ReadingsPlaces;
 	/** The difference whose readings are open, as an entry. */
-	readonly open = $derived.by(
-		() => this.#places.entries().find((e) => e.id === this.selected) ?? null
-	);
+	readonly open = $derived.by(() => {
+		const at = this.#place;
+		if (!at) return null;
+		return this.#places.entries().find((e) => e.start === at.start && e.end === at.end) ?? null;
+	});
+	/** Its number among the differences. */
+	readonly selected = $derived(this.open?.id ?? null);
 	/** The difference that holds the texts' one tab stop: the one open, else the last reached. */
 	readonly stop = $derived.by(() => (this.pinned ? this.selected : null) ?? this.stepped);
 
@@ -50,14 +56,23 @@ export class Readings {
 	/** Shows a difference's readings over the text. */
 	show(id: number, pin: boolean): void {
 		clearTimeout(this.#hoverTimer);
-		this.selected = id;
+		this.#place = this.#places.entries().find((e) => e.id === id) ?? null;
 		this.pinned = pin;
 		if (pin) this.stepped = id;
 	}
 
+	/** The text shown changed under the readings open: they stay at their own words, where `now`
+	 * says these stand, or close when it finds them no more. */
+	follow(now: (at: Place) => Place | null): void {
+		if (!this.#place) return;
+		const at = now(this.#place);
+		if (at) this.#place = at;
+		else this.hide();
+	}
+
 	hide = (): void => {
 		clearTimeout(this.#hoverTimer);
-		this.selected = null;
+		this.#place = null;
 		this.pinned = false;
 	};
 

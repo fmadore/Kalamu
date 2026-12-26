@@ -23,6 +23,11 @@ export function sounding(segment: Segment, seconds: number): boolean {
 	return seconds * 1000 >= Number(segment.start_ms) && seconds * 1000 < Number(segment.end_ms);
 }
 
+/** A piece's text as the review shows it: the correction, else the model's. */
+export function shownText(v: PieceView | undefined): string {
+	return v?.corrected_text ?? v?.ai_text ?? '';
+}
+
 /** A piece's full name: "Page 3", "Page 3, left half", "Passage 2", "From 00:10:00". A whole
  * YouTube video is a video, any other whole source a document. */
 export function pieceLabel(piece: PieceRef, m: Messages, online = false): string {
