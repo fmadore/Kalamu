@@ -169,18 +169,25 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy ${{ env.WORKSPACE_ARGS }} --all-targets --locked -- -D warnings
       # French and English language data at the revision the app downloads, checked against
-      # the same hashes, so the tests read a real page with Tesseract on every system.
+      # the same hashes, so the tests read a real page with Tesseract on every system. Cached on
+      # the hashes, as the models below: fetched at each run, it failed one before its tests had
+      # begun, while GitHub's file server answered 503 for over a minute (#647).
+      - name: Cache the smoke test's Tesseract data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/tessdata
+          key: tessdata-907743d98915c91a-8280aed0782fe272
       - name: Tesseract language data for the smoke test
         shell: bash
         run: |
           dir="$RUNNER_TEMP/tessdata"
           mkdir -p "$dir"
-          base=https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec
-          curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors \
-            "$base/fra.traineddata" -o "$dir/fra.traineddata"
-          curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors \
-            "$base/eng.traineddata" -o "$dir/eng.traineddata"
           cd "$dir"
+          base=https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec
+          for file in fra.traineddata eng.traineddata; do
+            [ -f "$file" ] || curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors \
+              "$base/$file" -o "$file"
+          done
           printf '%s  %s\n' \
             907743d98915c91a3906dfbf6e48b97598346698fe53aaa797e1a064ffcac913 fra.traineddata \
             8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba eng.traineddata \
