@@ -95,10 +95,11 @@ researcher remains responsible for their use. All the pages or a range are fetch
 time, each at about 3,000 pixels on its long side within what the library's image service
 allows, waiting when the server asks and saying plainly when it refuses; more than 300 pages
 are fetched only once confirmed. The images are kept in the data folder (`libraries/`), each
-with its fingerprint, so a fetch stopped or cut by a restart goes on with the pages missing, and
-they make one document of pages in the manifest's order, each page's label as the library gives
-it kept with where it came from and offered in New job, the page named by it once the
-researcher takes it (a library often labels many pages alike, `NP`), read, cached and resumed
+with its fingerprint, so a fetch stopped or cut by a restart goes on with the pages missing. One
+fetched is never replaced, since jobs rest on it: when the library changes the volume, a page it
+moved keeps its file and a new one takes a name of its own. The images make one document of
+pages in the manifest's order, each page's label as the library gives it kept with where it came
+from and offered in New job, the page named by it once the researcher takes it (a library often labels many pages alike, `NP`), read, cached and resumed
 as photographs are. Its results go to a chosen folder.
 `provenance.json` records the manifest's address and, for each page, its canvas and the image
 address fetched. In a project, the manifest's description (repository, shelfmark, creator,
@@ -272,14 +273,20 @@ and one typed for a job replaces the prompt's
 *Export as a REFI-QDA project…*, under *For NVivo, MAXQDA or ATLAS.ti*: a `.qdpx` file, the
 open exchange those programs import, with each document's text as the analysis read it and
 each quotation of the corrected answers as a passage coded under one code named for the
-analysis, then the field, then the entry. Positions are the anchors', in code points. Each
-passage says whether the model proposed it and the researcher checked it, or the researcher
-added it; each document's description names the model and the prompt. Made from what is
-stored; nothing is sent ([decision](decisions/2026-12-01-refi-qda-export.md),
+analysis, then the field, then the entry. Positions are the anchors', in code points, moved
+with the line breaks where the file writes them otherwise, and a quotation is written only where
+the text holds its words. Each passage says whether the model proposed it and the researcher
+checked it, or the researcher added it; each document's description names the model and the
+prompt. Made from what is stored; nothing is sent
+([decision](decisions/2026-12-01-refi-qda-export.md),
 [#285](https://github.com/fmadore/Kalamu/issues/285)). Across an entire project, **Themes** builds
 a reconciled Case × Theme matrix using dictionary labels (keeping absent guide themes apart),
-exposes whole-project REFI-QDA export (`Variables`, `Cases`, `Notes` from analytic memos, and
-collection/tag `Sets`), supports five specialist interview presets alongside optional counter-reading
+exposes whole-project REFI-QDA export (every document, one that no analysis read with its text
+alone; `Variables`, `Cases`, `Notes` from analytic memos, and collection/tag `Sets`). Either
+export names the documents it leaves out, and why: no answer from the analysis, nothing read into
+text yet, read more than once with no reading preferred, or a file changed since or that can no
+longer be read ([decision](decisions/2026-12-26-eight-faults-a-second-audit-found.md)).
+Interviews also have five specialist presets alongside optional counter-reading
 passes, speaker roles, multi-turn quotations (`CitedEdit::AddEntry`), fieldwork metadata, pseudonymised
 copy analysis/indirect-identifier checks (respecting *Keep on this computer*), and verified
 cross-interview syntheses and next-interview briefs through `Engine`
@@ -1248,8 +1255,9 @@ results together.
   [#361](https://github.com/fmadore/Kalamu/issues/361)).
 - **Every version is kept**, with the set-up in the file name. So is a later job of one
   set-up whose plain names are taken for one of its sources, by another job still kept or by a
-  file of the researcher's: its files take its set-up's label, as a comparison's do, while the
-  first job, or the researcher's file, keeps its name. This is settled once, when the job is
+  file of the researcher's (one no job's record lists, or changed since it was written): its files
+  take its set-up's label, as a comparison's do, while the first job, or the researcher's file,
+  keeps its name. This is settled once, when the job is
   recorded or the project file that brings it is opened, and kept with it
   (`OutputSettings::labelled`), so a resume or a new export never renames. When the labelled
   names are taken too (a comparison of the same models as an earlier one, or a third job of one

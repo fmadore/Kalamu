@@ -57,6 +57,10 @@ results can be exported as TEI, and more languages and scripts can be read on yo
 - **What you pay:** very long requests, photographs and Word files are estimated as they are billed.
   The spending ceiling holds in the cheaper mode. Finished answers are kept when the connection drops.
 - **Quotations in a synthesis** are always the speaker's own words.
+- **Undo** in the review no longer takes back what you corrected since.
+- **A long interview's lists** keep the names you correct in them.
+- **REFI-QDA files** place each quotation on its own words, and a project's holds all its documents.
+- **A library's pages** stay as you fetched them when the library changes its volume.
 - **An accent written apart from its letter** no longer hides a word from a search, a count or a
   comparison.
 - **Arabic and Hebrew** read in the right order in searchable PDF, ALTO XML and Word files.
@@ -72,6 +76,9 @@ results can be exported as TEI, and more languages and scripts can be read on yo
 - **Soma-1X Lite on your server:** choose **Try again** beside it if you added it before.
 - **A line you moved by hand** on a photo you had turned, cropped or split may now stand for other
   words: check it.
+- **Names you corrected in the lists of a long interview**, read in parts, have to be corrected again.
+- **A REFI-QDA file** you exported from texts saved on Windows: export it again, and check the quotations
+  you had already imported.
 
 ## 2.2.0
 

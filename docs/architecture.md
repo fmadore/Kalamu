@@ -37,7 +37,8 @@ entry true in the pull request that changes its crate.
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
 - A description's date read as written, for comparing and for placing in time (`dated`).
-- Which of a document's results is its text (`tied`).
+- Which of a document's results is its text, and what a document is read in when its text is wanted
+  (`tied`).
 - A document's reference kept whole from a library (`reference`).
 - A researcher's draft as it is read (`draft`) and a report handed to its exporter (`report`).
 - What is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate).
@@ -124,7 +125,8 @@ entry true in the pull request that changes its crate.
 - A volume from a library's IIIF manifest address: the manifest read (Presentation 2 and 3,
   collections, labels in several languages, a canvas's images, the Image API's sizes, the
   description offered) with no I/O, and its pages fetched politely into the data folder (`https`
-  only, never this computer or the local network, a few requests at a time, resumable).
+  only, never this computer or the local network, a few requests at a time, resumable, a page
+  fetched never replaced).
 - Never calls a model.
 - A `test-support` feature lets a shell's tests reach a stand-in on this computer.
 - No real build enables it.
@@ -220,7 +222,8 @@ entry true in the pull request that changes its crate.
   whether a project is kept on this computer.
 - Descriptions filled many at once, planned first and undone (`filled.rs`), knowing nothing of
   where the values came from.
-- What a project's coded export holds, gathered from its theme matrix (`qda.rs`).
+- What a project's coded export holds, gathered from its theme matrix, with the text of the documents
+  no analysis answered and those it leaves out (`qda.rs`).
 - Keep and Set aside as tags, read and given in every interface language's words handed in
   (`decided.rs`), and a quick decision's sort applied to a job's documents and recorded as a
   memo on the job (`sorted.rs`).
@@ -307,8 +310,8 @@ entry true in the pull request that changes its crate.
   ledger line (`project_call.rs`).
 - Its servers' embedders and its models replaced while the app runs, a server's model pulled
   again told apart by its version (`meaning/servers.rs`).
-- Consent to the search by meaning held for one run and never recorded, beside the recorded one,
-  for the command line's `--allow-send` (`Meaning::consent_for_now`).
+- Consent to the search by meaning held for one command and never recorded, beside the recorded one
+  and let go when the command ends, for the command line's `--allow-send` (`meaning/consent.rs`).
 - Its providers and catalogue replaced while the app runs.
 - What is spent (`spending.rs`): a ledger line where it pays, a job paused at its ceiling or
   past its estimate. What is in flight, calls and the pieces batches hold, counted before
@@ -324,16 +327,16 @@ entry true in the pull request that changes its crate.
 - What the cache serves a piece, and which answers it does not: another model's, one cut off short, one
   that lost its tables (`served.rs`).
 - The names a job's files take, settled when it is recorded or the project file that brings it is
-  opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's
-  (`output/there.rs`).
+  opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's,
+  one that no job's record lists as it now is (`output/there.rs`).
 - The formats that need the text's place on the page, and the set-ups or files that have none of
   them because they do not report it (`output/unplaced.rs`).
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder
   through the names and writes of the job's own files (`Engine::export_to`, `output.rs`), for
   the command line's export.
 - The files that jobs with a pipeline's models and prompts have read (`given.rs`), and those that
-  Kalamu wrote from a job's files (`output/written.rs`), known by content, for the command line's
-  `--only-new` and `watch`.
+  Kalamu wrote from a job's files, known by the record beside them (`output/written.rs`), for the
+  command line's `--only-new` and `watch`.
 - What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
   lie, and how long a Word file's text is (`facts.rs`).
 - Photographs' preparations kept, given back to a source, and made for its every page at once

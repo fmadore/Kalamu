@@ -160,9 +160,11 @@ kalamu-cli projects export review interviews review.json
 `projects export qda` writes the whole project for NVivo, MAXQDA or ATLAS.ti, as the **Themes**
 tab's **Export project (.qdpx)…** does: one REFI-QDA file (`.qdpx` is added when the name has
 another extension), with each document's text, its quotations coded under the dictionary's labels,
-its description as variables, your memos, and its collections and tags as sets. It is written
-whole, replacing a file of that name, and refused before anything is written when the disk has too
-little room. One analysis job alone is written by [`qda`](command-line-jobs.md#for-qda-software-qda).
+its description as variables, your memos, and its collections and tags as sets. A document no
+analysis read goes in with its text alone, and one that cannot be in the file is named with the
+reason (`left_out`). It is written whole, replacing a file of that name, and refused before anything
+is written when the disk has too little room. One analysis job alone is written by
+[`qda`](command-line-jobs.md#for-qda-software-qda).
 
 ```bash
 kalamu-cli projects export qda interviews interviews.qdpx

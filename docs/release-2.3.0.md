@@ -73,7 +73,7 @@ Error rates are Kalamu's own, on small samples: try a few of your pages or minut
 
 Everything above is also in `kalamu-cli`. The [guide](https://kalamu.frederickmadore.com/guide/)
 explains each feature in English and French, and the
-[privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 25 December 2026) says what
+[privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 26 December 2026) says what
 each sends and keeps: a glossary's terms go to the translation's provider with the page, and the
 new models are downloaded from Hugging Face.
 
@@ -227,6 +227,30 @@ Earlier versions have them too
 - **Project files are checked more closely** before they are opened: update before you open one
   that someone else sent you. A project opened on another computer writes its results in its own
   folder when the one it wrote in is not there.
+
+### Faults found by a second audit
+
+Version 2.2.0 has them too
+([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-26-eight-faults-a-second-audit-found.md)).
+
+- **Undo no longer takes back a later correction.** In the review, it put all of a document's corrections
+  back as they were, so a name or a mark you had corrected since was lost with it. It now goes as soon as
+  you correct something else there.
+- **What you correct in the lists of a long interview is kept in its answer.** For one read in parts, a
+  name you renamed, added or removed stayed as the model wrote it, in the review and in the files. Such
+  corrections have to be made again.
+- **A REFI-QDA project marks the words you quoted.** In a text saved on Windows, each quotation was placed
+  too far, by one character for every line before it. A document whose file has changed since it was read
+  is left out, as its quotations would fall on other words.
+- **A project's REFI-QDA file holds every document.** Those you had not analysed could be missing without a
+  word. They are there with their text, and the documents that cannot be in the file are named, with the
+  reason.
+- **A page fetched from a library stays the page you worked on.** When the library changed its volume, a
+  page could be replaced by another, under the results and the corrections made on it.
+- **Two files whose results would share a name**, such as `scan.pdf` and `scan.provenance.pdf`, no longer
+  write over each other's.
+- **`--allow-send` agrees for one command**, in the search by meaning as everywhere else. It went on
+  agreeing while the app stayed open.
 
 ### Also
 

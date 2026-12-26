@@ -4,7 +4,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: What Kalamu sends, to whom and when, and what it keeps on your computer. It has no account, no server of its own, no telemetry and no advertising.
 ---
 
-**Effective date:** 25 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 26 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -560,8 +560,8 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
 - **Pages fetched from a library** (`libraries`): the page images of a volume the user fetched
   through *Add from a digital library (IIIF)*, one folder per manifest, with `volume.json`
   recording each page's canvas, the address it was fetched from and its fingerprint, so a
-  fetch stopped goes on where it was. They stay until the user removes them, and are never
-  sent anywhere by this step.
+  fetch stopped goes on where it was. A page that the library has changed since is kept beside
+  the new one. They stay until the user removes them, and are never sent anywhere by this step.
 - **Original files from a project file** (`originals`): when a `.kalamu` file that holds its
   original files is opened, its scans and recordings are copied here, in a folder of the new
   project's own, and its documents and jobs read them there. They are never sent anywhere by
@@ -629,9 +629,9 @@ It holds no document, no text read from one, no prompt or answer, and no API key
 the user's to keep, share or delete.
 
 Results are also written as files where the user chooses: next to the original files or in a
-chosen folder, each with a `provenance.json` that records the model, prompt and settings used,
-for a server of the user's own its name and address, and, for a source that is a document of a
-project, the project's name, the document's title
+chosen folder, each with a `provenance.json` that records the model, prompt and settings used, the
+name and fingerprint of each file written with it, for a server of the user's own its name and
+address, and, for a source that is a document of a project, the project's name, the document's title
 and the description of its source the user typed, and whether, and since when, that project
 was kept on this computer (for a pseudonymised copy, none of its project's name, its title, its
 description or its original file's name and place); for pages fetched from a library, the manifest's address and, for
@@ -961,6 +961,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **26 December 2026**: what `--allow-send` agrees to for the search by meaning ends with the command,
+  also when the open app does its work, where it lasted until the app closed; `provenance.json` lists
+  the files written with it, each with its fingerprint; a page fetched from a library is kept when the
+  library changes the volume.
 - **25 December 2026**: a server of the user's own on the internet is no longer asked anything when
   Settings › Ollama and other servers opens, on the page of a job whose pages failed, or for a
   diagnostics file; a server that does not say which version of a model it holds is no longer asked

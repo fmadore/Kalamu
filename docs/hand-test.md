@@ -37,7 +37,7 @@ it in order. The files in `samples` and `mine` may be sent to Mistral and Gemini
   columns. `tbl-0.html` is nowhere.
 - [ ] **2. A folder watched for your scanner** (the price of its pages). In a terminal, with one of
   your [pipelines](guide/workflows.md#pipelines-a-set-up-you-can-start-again). If the terminal does
-  not know `kalamu-cli`, do step 11 first.
+  not know `kalamu-cli`, do step 12 first.
 
   ```bash
   kalamu-cli watch scans --pipeline Letters --ceiling 1
@@ -52,46 +52,50 @@ it in order. The files in `samples` and `mine` may be sent to Mistral and Gemini
 - [ ] **4. References from Zotero** (nothing is sent). In a project that holds the collection's
   PDFs, choose **Project**, then **Fill descriptions from Zotero**. The authors, the dates and the
   accents are right, and **Export descriptions** writes a table with a `citation_key` column.
+- [ ] **5. An interview's quotations in your own program** (nothing is sent), if you have NVivo, MAXQDA
+  or ATLAS.ti. On the page of an interview you analysed, choose **Export as a REFI-QDA project…**, and
+  import the file there as a new project. Each passage covers the words quoted, not the ones beside
+  them. A text file saved on Windows is the best one to try.
 
 ## On each computer
 
-- [ ] **5. The update.** Install the candidate over the version you use. Your jobs, projects,
+- [ ] **6. The update.** Install the candidate over the version you use. Your jobs, projects,
   settings and keys are there, and **Settings › About** says *Version 2.3.0*. A search in a project
   finds what it found before. The first one takes longer.
-- [ ] **6. Your chapter's quotations.** In the project's **Search**, choose **Quotations**, then
+- [ ] **7. Your chapter's quotations.** In the project's **Search**, choose **Quotations**, then
   **Check a Word draft…**, with the chapter still open in Word. The verdicts are right, those of the
   notes too, and **Open in the review** shows the page.
-- [ ] **7. Words in context and the timeline**, in your largest project. List a common word, open one
+- [ ] **8. Words in context and the timeline**, in your largest project. List a common word, open one
   of its lines, and export the counts to Excel. Open **Timeline**. Neither makes you wait. Then
   choose French in **Settings › General** and look at both again: nothing is in English, and nothing
   is cut off.
-- [ ] **8. A photo of an open book** (under a cent). In **New job**, choose **Turn or crop…**, then
+- [ ] **9. A photo of an open book** (under a cent). In **New job**, choose **Turn or crop…**, then
   **Two pages side by side**, and read it with *Tesseract*. In the review, choose **Show text
   regions**, then **Draw a region** on the right-hand page, and **Read this region again…**. The box
   stays where you drew it, and the text is the right-hand page's. The **Original** button opens the
   photo.
-- [ ] **9. The new offline models** (nothing to pay). In **Settings › Offline models**, download
+- [ ] **10. The new offline models** (nothing to pay). In **Settings › Offline models**, download
   **Urdu Nastaliq OCR 2B** (2.7 GB) and read the Urdu page. You get the page's text, not noise. This
   model has never run on a graphics card. Now it did if `provenance.json`, beside the text, gives
   `vulkan`, `opencl` or `metal` as its `device`, and not `cpu`. Download **GigaAM Multilingual v2**
   (828 MB) too, and transcribe `interview.wav`, in English.
-- [ ] **10. An Arabic word in a searchable PDF** (nothing to pay). Read the Arabic PDF with
+- [ ] **11. An Arabic word in a searchable PDF** (nothing to pay). Read the Arabic PDF with
   *Tesseract*, as **Searchable PDF**. Open the result in Edge, or in Preview on the Mac, and look for
   a word, typed as usual. It is found, and marked where it stands.
-- [ ] **11. The terminal beside the app.** Under **Settings › General › Command line**, choose **Add
+- [ ] **12. The terminal beside the app.** Under **Settings › General › Command line**, choose **Add
   to the PATH**, or **Make the link** on the Mac. While Kalamu reads a long document, `kalamu-cli
   jobs` in a new terminal lists the job, and `kalamu-cli pause <JOB>` pauses it in the window.
 
 ## On the Mac only
 
-- [ ] **12. The disk image** opens with macOS's usual question and no warning. Under an account where
+- [ ] **13. The disk image** opens with macOS's usual question and no warning. Under an account where
   Kalamu has never run, the app opens on **Welcome to Kalamu**.
-- [ ] **13. The Keychain.** Read a page with `kalamu-cli run` and an online model. macOS asks whether
+- [ ] **14. The Keychain.** Read a page with `kalamu-cli run` and an online model. macOS asks whether
   it may use the key that Kalamu saved. After **Always Allow**, it no longer asks.
 
 ## On Windows only
 
-- [ ] **14. A project file on the network**, if you have a shared folder. Save a small project there
+- [ ] **15. A project file on the network**, if you have a shared folder. Save a small project there
   with **Save to a file…**, then open it with **Open a project file…**. Its documents and results are
   there.
 

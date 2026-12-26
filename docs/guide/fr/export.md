@@ -98,7 +98,8 @@ ont en commun.
 
 - **Depuis un traitement** : sur sa page, sous **Pour NVivo, MAXQDA ou ATLAS.ti**, choisissez **Exporter
   comme projet REFI-QDA…**. Le fichier contient le texte de chaque document et ses citations codées.
-- **Depuis tout un projet** : sous **Thèmes**, choisissez **Exporter le projet (.qdpx)…**. Il ajoute les
+- **Depuis tout un projet** : sous **Thèmes**, choisissez **Exporter le projet (.qdpx)…**. Le fichier
+  contient tous les documents, avec leur texte seul pour ceux que vous n’avez pas analysés. Il ajoute les
   codes que votre dictionnaire a rapprochés, les descriptions de vos sources comme variables, un cas par
   document, vos mémos comme notes, et vos collections et étiquettes comme ensembles.
 
@@ -106,6 +107,11 @@ Vos corrections comptent. Un thème ou une citation que vous avez retirés n’y
 ajoutée est marquée comme la vôtre. Tout autre passage indique qu’un modèle l’a proposé, et si vous avez
 vérifié l’analyse de ce document : rien de ce qu’un modèle a écrit ne passe pour votre propre codage. Rien
 n’est envoyé ni payé.
+
+Un document qui ne peut pas être dans le fichier est nommé une fois celui-ci enregistré, avec la raison :
+cette analyse ne lui a donné aucune réponse, il n’est pas encore lu en texte, il a été lu plusieurs fois
+sans que vous ayez retenu une lecture, ou son fichier a été modifié, déplacé ou supprimé depuis. Dans un
+texte modifié, vos citations tomberaient sur d’autres mots.
 
 Ouvrez le fichier avec l’import REFI-QDA de votre logiciel, qui en fait un nouveau projet. Cet export est
 nouveau et n’a pas encore été essayé dans chacun de ces logiciels. Si l’un place mal un passage ou refuse le
