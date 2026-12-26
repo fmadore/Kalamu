@@ -172,22 +172,8 @@ pub fn write_record(
     Ok((json_path, markdown_path))
 }
 
-/// Writes `bytes` at `path` through a temporary file in the same folder, renamed at the end, so
-/// a failure leaves whatever stood there whole.
-pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let folder = match path.parent() {
-        Some(folder) if !folder.as_os_str().is_empty() => folder,
-        _ => Path::new("."),
-    };
-    let mut tmp = tempfile::Builder::new()
-        .prefix(".kalamu-")
-        .suffix(".pending")
-        .tempfile_in(folder)?;
-    std::io::Write::write_all(&mut tmp, bytes)?;
-    tmp.as_file().sync_all()?;
-    tmp.persist(path).map_err(|e| e.error)?;
-    Ok(())
-}
+/// The one writer of the files Kalamu leaves in the researcher's folders, whole or not at all.
+pub use kalamu_engine::write_whole;
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]

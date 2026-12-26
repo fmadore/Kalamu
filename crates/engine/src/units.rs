@@ -25,7 +25,7 @@ use crate::{Engine, EngineError};
 
 pub(crate) mod rules;
 
-use rules::{file_stem, format_pages, parse_pages, seed, shared_pages};
+use rules::{file_stem, format_pages, list_stem, parse_pages, seed, shared_pages};
 
 /// The sources of a batch of units, each checked unchanged and opened the first time a unit
 /// needs it, so fifty items of one volume hash and parse it once.
@@ -464,7 +464,7 @@ impl Engine {
             .find(|s| s.id == first.source_id)
             .map(stem)
             .unwrap_or_default();
-        let list = format!("{source_stem} units");
+        let list = list_stem(&source_stem);
         for (extension, bytes) in [
             (
                 "xlsx",

@@ -329,6 +329,8 @@ entry true in the pull request that changes its crate.
 - The names a job's files take, settled when it is recorded or the project file that brings it is
   opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's,
   one that no job's record lists as it now is (`output/there.rs`).
+- Every file Kalamu leaves in the researcher's folders, written whole or not at all through one of
+  its own beside it (`output/whole.rs`), for the shells too.
 - The formats that need the text's place on the page, and the set-ups or files that have none of
   them because they do not report it (`output/unplaced.rs`).
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder

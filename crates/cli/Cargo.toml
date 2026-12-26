@@ -66,8 +66,7 @@ thiserror.workspace = true
 tokio = { workspace = true, features = ["signal", "net", "io-util", "process"] }
 # Random 256-bit session tokens for the local app-CLI channel (`ipc.rs`).
 uuid.workspace = true
-# A table export written whole through a temporary file beside it, as the app writes it
-# (`crates/shell/src/exports.rs`).
+# The app-CLI channel's endpoint, written whole through a file only this user reads (`ipc.rs`).
 tempfile.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

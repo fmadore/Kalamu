@@ -256,8 +256,32 @@ fn overlaps(pages: &[PieceRef], page: &PieceRef) -> bool {
     })
 }
 
+/// The most bytes of UTF-8 a unit's file name takes before its extension. macOS and Linux count
+/// 255 for a whole name, and Windows as many UTF-16 units, never more than the bytes: the rest
+/// is for what comes after, ` (2)` when the name is taken and the extension, or the longest end
+/// of the files of a job that reads the unit.
+const STEM_BYTES: usize = 255 - ".contents.provenance.json".len();
+
+/// The most of them its title takes: 60 characters of nearly every script, leaving the source's
+/// name room to be known by.
+const TITLE_BYTES: usize = 180;
+
+/// The start of `text` that fits in `bytes`, ended at a letter; `text` as it is when it fits.
+fn cut(text: &str, bytes: usize) -> &str {
+    if text.len() <= bytes {
+        return text;
+    }
+    text[..text.floor_char_boundary(bytes)].trim_end_matches(['.', ' '])
+}
+
+/// The name of the list of the units exported from a source, before its extension.
+pub(crate) fn list_stem(source_stem: &str) -> String {
+    const END: &str = " units";
+    format!("{}{END}", cut(source_stem, STEM_BYTES - END.len()))
+}
+
 /// A file name for a unit's pages: the source's name, the unit's place and its title, kept
-/// short and free of the characters Windows and macOS refuse.
+/// short, the source's name first, and free of the characters Windows and macOS refuse.
 pub(crate) fn file_stem(source_stem: &str, position: u32, title: &str) -> String {
     let title: String = title
         .chars()
@@ -269,12 +293,13 @@ pub(crate) fn file_stem(source_stem: &str, position: u32, title: &str) -> String
         .collect();
     let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
     let title: String = title.chars().take(60).collect();
-    let title = title.trim_end_matches(['.', ' ']);
-    if title.is_empty() {
-        format!("{source_stem} {:02}", position + 1)
-    } else {
-        format!("{source_stem} {:02} {title}", position + 1)
+    let title = cut(title.trim_end_matches(['.', ' ']), TITLE_BYTES);
+    let mut end = format!(" {:02}", position + 1);
+    if !title.is_empty() {
+        end.push(' ');
+        end.push_str(title);
     }
+    format!("{}{end}", cut(source_stem, STEM_BYTES - end.len()))
 }
 
 #[cfg(test)]
@@ -462,5 +487,28 @@ mod tests {
             file_stem("issue", 9, &"long ".repeat(30)).chars().count(),
             "issue 10 ".len() + 59
         );
+    }
+
+    /// Whatever the source's name and the script of the title, the whole name fits, both are
+    /// still there, and the place is never cut.
+    #[test]
+    fn long_names_are_cut_to_what_a_system_accepts() {
+        for letter in ["a", "é", "ሰ", "𞤀"] {
+            for source in [1, 60, 251] {
+                for title in [0, 1, 60, 400] {
+                    let stem = file_stem(&letter.repeat(source), 11, &letter.repeat(title));
+                    assert!(stem.len() <= STEM_BYTES, "{} bytes: {stem}", stem.len());
+                    let (before, after) = stem.split_once(" 12").unwrap_or_default();
+                    assert_eq!(after.is_empty(), title == 0, "{stem}");
+                    assert!(before.len() >= letter.len() * source.min(11), "{stem}");
+                }
+            }
+            let list = list_stem(&letter.repeat(251));
+            assert!(list.len() <= STEM_BYTES && list.ends_with(" units"));
+        }
+        // Nothing is cut that fits, and a cut ends at a word.
+        assert_eq!(list_stem("issue."), "issue. units");
+        assert_eq!(cut("one two. three", 9), "one two");
+        assert_eq!(cut("été", 4), "ét");
     }
 }

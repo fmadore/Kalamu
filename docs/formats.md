@@ -370,7 +370,8 @@ and chooses *Export*, into a folder they choose, never replacing a file already 
 one is numbered, `(2)`):
 
 - **One PDF per item**: its pages cut from the source in the item's order, named after the
-  source, the item's place and its title (`an-nasr-12 03 Fatwa.pdf`).
+  source, the item's place and its title (`an-nasr-12 03 Fatwa.pdf`). A name too long for one of
+  the systems is shortened, the source's part of it first.
 - **`<source> units.csv`**: one row per item: `id`, `number`, `title`, `pages` (as typed,
   `1, 3-5, 8 (left)`), `file`, one column per entry field named as the preset names it, then
   `original` and `original_sha256`, the file the pages were cut from; and the same table as

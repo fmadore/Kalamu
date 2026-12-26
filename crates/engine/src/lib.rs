@@ -123,7 +123,7 @@ pub use meaning::{
     MeaningAgreedForNow, MeaningError, MeaningProgress, MeaningStatus, MediaCounts, ProjectAnswer,
     Ready,
 };
-pub use output::{Exported, Unplaced, WrittenFrom, written_from};
+pub use output::{Exported, Unplaced, WrittenFrom, write_whole, written_from};
 pub use prepared::{
     EveryPage, EveryPageDone, PageChange, PageToPrepare, PreparationsSaved, PreparedView,
 };

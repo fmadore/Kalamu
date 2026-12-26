@@ -45,8 +45,6 @@ serde_json.workspace = true
 # in when none is asked (`settings.rs`): the webview's own list is unreliable on macOS, where
 # WebKit reports only the languages the app bundle declares (MIT OR Apache-2.0).
 sys-locale = "0.3.2"
-# A table export written whole through a temporary file beside it (`exports.rs`).
-tempfile.workspace = true
 tracing.workspace = true
 # The settings, and what the shells hand the interface, derive their bindings.
 ts-rs.workspace = true
@@ -65,6 +63,9 @@ windows-sys = { workspace = true, features = [
 kalamu-offline = { workspace = true, features = ["metal"] }
 # The words of the power assertion that does the same (`src/awake/macos.rs`).
 objc2-foundation = { workspace = true, features = ["NSString"] }
+
+[dev-dependencies]
+tempfile.workspace = true
 
 # The workspace's lints, except that unsafe code is denied rather than forbidden: `src/awake/`
 # alone calls the system's own API, where each `#[allow]` says why.
