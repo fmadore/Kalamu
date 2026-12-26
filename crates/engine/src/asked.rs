@@ -382,18 +382,7 @@ impl Engine {
         let corrections =
             self.store
                 .source_corrections(state.job_id, state.setup_id, state.source_id)?;
-        let before = Correction::of(&corrections, state)
-            .cloned()
-            .unwrap_or(Correction {
-                job_id: state.job_id,
-                setup_id: state.setup_id,
-                source_id: state.source_id,
-                index: state.index,
-                text: None,
-                fields: None,
-                reviewed: false,
-                updated_at: now,
-            });
+        let before = Correction::as_it_stands(&corrections, state, now);
         let corrected = replace(&self.shown_text(state)?).ok_or(changed)?;
         let after = Correction {
             text: Some(corrected),

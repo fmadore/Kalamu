@@ -343,18 +343,8 @@ impl Engine {
             if !holds_item(&answers, key, from) {
                 continue;
             }
-            let was = Correction::of(&corrections, piece)
-                .cloned()
-                .unwrap_or(Correction {
-                    job_id,
-                    setup_id: setup.id,
-                    source_id,
-                    index,
-                    text: None,
-                    fields: None,
-                    reviewed: false,
-                    updated_at: now,
-                });
+            // On the piece whose answers these are: of a text read in parts, the step after them.
+            let was = Correction::as_it_stands(&corrections, piece, now);
             after.push(Correction {
                 fields: Some(rename_item(&answers, key, from, to)),
                 updated_at: now,
@@ -445,18 +435,7 @@ impl Engine {
             for item in &here {
                 note(&mut added, item);
             }
-            let was = Correction::of(&corrections, piece)
-                .cloned()
-                .unwrap_or(Correction {
-                    job_id,
-                    setup_id: setup.id,
-                    source_id,
-                    index,
-                    text: None,
-                    fields: None,
-                    reviewed: false,
-                    updated_at: now,
-                });
+            let was = Correction::as_it_stands(&corrections, piece, now);
             after.push(Correction {
                 fields: Some(next),
                 updated_at: now,

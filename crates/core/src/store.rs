@@ -35,6 +35,25 @@ impl Correction {
         })
     }
 
+    /// [`Correction::of`], or an empty one at `now` for a piece never corrected: what a change
+    /// starts from, so that it is kept on the piece whose answer it changes.
+    pub fn as_it_stands(
+        corrections: &[Correction],
+        piece: &PieceState,
+        now: Timestamp,
+    ) -> Correction {
+        Self::of(corrections, piece).cloned().unwrap_or(Correction {
+            job_id: piece.job_id,
+            setup_id: piece.setup_id,
+            source_id: piece.source_id,
+            index: piece.index,
+            text: None,
+            fields: None,
+            reviewed: false,
+            updated_at: now,
+        })
+    }
+
     /// The text the correction puts in place of the model's: an analysis's corrected answers
     /// set out again by its `schema`, else the corrected text; none for a piece only marked as
     /// reviewed. What the exports and the job page's latest result read.
