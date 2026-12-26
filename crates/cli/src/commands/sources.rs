@@ -83,48 +83,16 @@ pub(crate) fn frozen_units(
         }
     };
     let view = shell.engine.units_view(id, setup.id, source.id)?;
+    let typed = |action| crate::units::typed(&job, setup.id, source.id, action);
     if view.units.is_empty() {
-        return Err(CliError::Usage(format!(
-            "job {} has no items yet: run `kalamu-cli units seed {}` first",
-            short(id),
-            short(id)
-        )));
+        let how = if view.entries > 0 {
+            format!("no items yet: run `{}` first", typed("seed"))
+        } else {
+            "no items, and no entries to make them from: its pages are not combined yet".into()
+        };
+        return Err(CliError::Usage(format!("job {} has {how}", short(id))));
     }
-    let ids: Vec<kalamu_core::UnitId> = if of.units.is_empty() {
-        view.units.iter().map(|u| u.unit.id).collect()
-    } else {
-        let mut chosen = Vec::new();
-        for asked in &of.units {
-            let trimmed = asked.trim();
-            let found = if let Ok(pos) = trimmed.parse::<usize>()
-                && pos >= 1
-                && pos <= view.units.len()
-            {
-                Some(view.units[pos - 1].unit.id)
-            } else {
-                let mut matches = view.units.iter().filter(|u| {
-                    u.unit.id.to_string().starts_with(trimmed)
-                        || u.unit.title.eq_ignore_ascii_case(trimmed)
-                });
-                let first = matches.next();
-                if matches.next().is_some() {
-                    return Err(CliError::Usage(format!(
-                        "“{trimmed}” matches several items of job {}: give more characters or its \
-                         number",
-                        short(id)
-                    )));
-                }
-                first.map(|u| u.unit.id)
-            };
-            let uid = found.ok_or_else(|| {
-                CliError::NotFound(format!("no item “{trimmed}” in job {}", short(id)))
-            })?;
-            if !chosen.contains(&uid) {
-                chosen.push(uid);
-            }
-        }
-        chosen
-    };
+    let ids = crate::units::chosen(&view, &of.units, &typed(""))?;
     let mut sources = shell.engine.unit_sources(&ids)?;
     for source in &mut sources {
         pages.pages(source, Vec::new())?;

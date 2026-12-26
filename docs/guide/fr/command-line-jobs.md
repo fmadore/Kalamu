@@ -60,7 +60,7 @@ comme un seul document** dans **Nouveau traitement**), ajoutez `--as-one-documen
 `--document-name <NAME>` et `--first-label <LABEL>` facultatifs, ex. `f. 1r`, incrémenté sur les pages
 suivantes). Pour lancer un nouveau traitement sur les pièces analytiques d’une table des matières (comme
 **Pièces › Extraire le texte / Analyser**), passez `--units <JOB>` (avec `--unit <ITEM>` répétable,
-`--setup` et `--source` facultatifs).
+`--setup` et `--source` facultatifs). Une pièce s’y désigne comme avec [`units`](#pieces).
 
 Sous macOS et Linux, bash et zsh développent les jokers comme `scans/*.pdf` avant que `kalamu-cli`
 ne les voie. Sous Windows, PowerShell passe un joker à un programme tel qu’il est écrit : donnez le
@@ -697,8 +697,11 @@ kalamu-cli units 5d0b9e13 export pieces --unit 3 --unit 4
   entrées ne les change pas.
 - `edit` correspond à **Corriger** (le titre, les pages, ou les deux), `add` à **Ajouter une pièce**
   en fin de liste, `join` à **Joindre à la suivante**, `split` à **Scinder** (la seconde pièce
-  commence après les pages que la première garde, `--at`), et `delete` à **Retirer**. Une pièce se
-  désigne par son numéro dans la liste ou par les premiers caractères de son identifiant.
+  commence après les pages que la première garde, `--at`), et `delete` à **Retirer**.
+- Une pièce se désigne par son numéro dans la liste, par son titre ou par les premiers caractères de
+  son identifiant. Un nombre est toujours une place dans la liste : quand la liste n’a pas cette place,
+  la commande est refusée (code `8`) et rien ne change. Pour un titre ou un identifiant fait de
+  chiffres, écrivez `title:1957` ou `id:3012`.
 - `export <FOLDER>` correspond à **Exporter** : les pages de chaque pièce en PDF dans le dossier,
   avec leur liste en classeur Excel, en CSV et en JSON (`<document> units.xlsx`…) ; toutes les
   pièces sans `--unit`. Les fichiers déjà présents sont gardés et les nouveaux numérotés. Seules
