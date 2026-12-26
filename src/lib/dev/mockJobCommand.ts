@@ -371,6 +371,7 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			if (a.jobId === recordsJob.id) return recordsPieces;
 			if (a.jobId === videoJob.id) return videoPieces();
 			if (a.jobId === cutJob.id) return cutPieces;
+			if (a.jobId === job.id) return pieces.filter((p) => p.source_id === a.sourceId);
 			return a.jobId === audioJob.id ? audioPieces() : pieces;
 		case 'plain_text':
 			return plainText(

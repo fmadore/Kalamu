@@ -162,6 +162,9 @@ pub struct ResultHits {
     pub setup_id: SetupId,
     pub setup_label: String,
     pub source_id: SourceId,
+    /// The file's name in its job: all that tells apart two files one set-up read in one job,
+    /// once their documents are merged.
+    pub file_name: String,
     pub task: Task,
     /// The researcher's preferred result of its task for this document.
     pub preferred: bool,

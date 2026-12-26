@@ -17,6 +17,7 @@ import type { PieceView } from '../bindings/PieceView.js';
 import type { ResultHits } from '../bindings/ResultHits.js';
 import type { SearchRequest } from '../bindings/SearchRequest.js';
 import type { SearchView } from '../bindings/SearchView.js';
+import type { SourceFile } from '../bindings/SourceFile.js';
 import type { Task } from '../bindings/Task.js';
 import { parseQuery, type ParsedQuery, type Term } from '../projectSearch.js';
 import { context, find, folded, type Match } from '../search.js';
@@ -254,10 +255,11 @@ function passageHits(at: Passage, query: ParsedQuery, mode: MatchMode, near: num
 	return out.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]).map((f) => f.hit);
 }
 
-/** A result a document may be searched in: a set-up of a job over its source. */
+/** A result a document may be searched in: a set-up of a job over a file of the document's. */
 export interface Candidate {
 	of: Job;
 	setup: number;
+	file: SourceFile;
 	views: PieceView[];
 	preferred: boolean;
 }
@@ -266,12 +268,15 @@ export interface Candidate {
  * preferred) and its analysis, and the interview. */
 export function candidates(documentId: string): Candidate[] {
 	const each = (of: Job, views: PieceView[], preferred = -1) =>
-		of.setups.map((setup, i) => ({
-			of,
-			setup: i,
-			views: views.filter((v) => v.setup_id === setup.id),
-			preferred: i === preferred
-		}));
+		of.setups.flatMap((setup, i) =>
+			of.sources.map((file) => ({
+				of,
+				setup: i,
+				file,
+				views: views.filter((v) => v.setup_id === setup.id && v.source_id === file.id),
+				preferred: i === preferred
+			}))
+		);
 	if (documentId === DOCUMENT_ID)
 		return [...each(job, pieces, 1), ...each(analysisJob, analysisPieces)];
 	if (documentId === INTERVIEW_ID) return each(audioJob, audioPieces());
@@ -318,7 +323,8 @@ function search(request: SearchRequest): SearchView {
 					job_name: c.of.name,
 					setup_id: setup.id,
 					setup_label: setup.label,
-					source_id: c.of.sources[0].id,
+					source_id: c.file.id,
+					file_name: c.file.file_name,
 					task,
 					preferred: c.preferred,
 					generated: !yieldsText(task),

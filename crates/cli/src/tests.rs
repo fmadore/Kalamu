@@ -290,9 +290,9 @@ impl Folder {
     }
 }
 
-/// How `command` ended and the `--json` lines it printed: it runs on a connection of its own, as
-/// the open app runs one for a terminal.
-async fn printed<F: Future>(command: F) -> (F::Output, Vec<serde_json::Value>) {
+/// How `command` ended and the lines it printed: it runs on a connection of its own, as the open
+/// app runs one for a terminal.
+async fn written<F: Future>(command: F) -> (F::Output, Vec<String>) {
     use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, scope};
     use std::sync::mpsc;
     let (tx, lines) = mpsc::sync_channel(OUTPUT_QUEUE);
@@ -302,10 +302,19 @@ async fn printed<F: Future>(command: F) -> (F::Output, Vec<serde_json::Value>) {
     let session = Session::new(tx, answers, cancel, PathBuf::new(), false, false);
     let ended = scope(Arc::new(session), command).await;
     let said = lines.try_iter().filter_map(|message| match message {
-        ServerMsg::Stdout { line } => Some(serde_json::from_str(&line).expect("a JSON line")),
+        ServerMsg::Stdout { line } => Some(line),
         _ => None,
     });
     (ended, said.collect())
+}
+
+/// How `command` ended and the `--json` lines it printed.
+async fn printed<F: Future>(command: F) -> (F::Output, Vec<serde_json::Value>) {
+    let (ended, lines) = written(command).await;
+    let read = lines
+        .iter()
+        .map(|line| serde_json::from_str(line).expect("a JSON line"));
+    (ended, read.collect())
 }
 
 fn read_all(folder: &Path) -> String {

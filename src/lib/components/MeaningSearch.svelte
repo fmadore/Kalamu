@@ -18,6 +18,7 @@
 	import type { Neighbour } from '#lib/bindings/Neighbour.js';
 	import type { ReviewFilter } from '#lib/bindings/ReviewFilter.js';
 	import type { TagView } from '#lib/bindings/TagView.js';
+	import { resultKey, resultName } from '#lib/documentReading.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import {
@@ -122,10 +123,6 @@
 		}
 	}
 
-	const resultName = (p: MeaningPassage) =>
-		[m.task[p.task], p.setup_label, p.job_name !== p.setup_label ? p.job_name : null]
-			.filter(Boolean)
-			.join(' · ');
 	const sim = (v: number) => similarityText(v, m.locale.tag);
 
 	function formatClock(ms: number): string {
@@ -304,13 +301,13 @@
 						</span>
 					</h3>
 					<ol class="hits">
-						{#each d.passages as p (`${p.job_id}/${p.setup_id}/${p.hit.index}/${p.hit.nth}/${p.hit.term}`)}
+						{#each d.passages as p (`${resultKey(p)}/${p.hit.index}/${p.hit.nth}/${p.hit.term}`)}
 							{const place = $derived(hitPlace(p.hit, m))}
 							<li>
 								<button class="hit" aria-label={m.meaning.open(place)} onclick={() => open(p)}>
 									<span class="place num">{place}</span>
 									<span class="snippet own-direction">
-										<span class="origin">{resultName(p)}</span>
+										<span class="origin">{resultName(p, d.passages, m)}</span>
 										{p.hit.words}
 									</span>
 									<span class="state">

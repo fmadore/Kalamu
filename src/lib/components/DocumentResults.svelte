@@ -6,6 +6,7 @@
 	import UseTextMenu from './UseTextMenu.svelte';
 	import type { DocumentResult } from '#lib/bindings/DocumentResult.js';
 	import type { Task } from '#lib/bindings/Task.js';
+	import { fileToldApart, resultKey } from '#lib/documentReading.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { rulesFor } from '#lib/newJob.js';
@@ -65,10 +66,12 @@
 						</tr>
 					</thead>
 					<tbody>
-						{#each read as r (`${r.job_id}/${r.setup_id}`)}
+						{#each read as r (resultKey(r))}
+							{const file = $derived(fileToldApart(r, read))}
 							<tr class={{ preferred: r.preferred }}>
 								<td>
 									<span class="job">{r.job_name}</span>
+									{#if file}<span class="file muted small">{file}</span>{/if}
 									<span class="muted small num">
 										{formatDateTime(r.created_at)} · {m.status[r.job_status]}
 									</span>
@@ -154,6 +157,10 @@
 		display: block;
 		color: var(--text-bright);
 		font-weight: 500;
+	}
+	.file {
+		display: block;
+		overflow-wrap: anywhere;
 	}
 	tr.preferred td {
 		background: var(--hand-wash);

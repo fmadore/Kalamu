@@ -559,6 +559,40 @@ fn two_documents_found_to_be_one_are_merged_without_reading_again() {
     assert_eq!(view.documents[0].tasks[0].results, 1);
 }
 
+/// Two files of one job, their documents merged: two results of one set-up, each its own file's.
+#[test]
+fn a_document_two_files_of_one_job_were_merged_into_names_each_result_s_file() {
+    let f = fixture();
+    let p = f.projects.create("Archives", "").unwrap();
+    let files = vec![f.file("recto.pdf", "front"), f.file("verso.pdf", "back")];
+    let docs = f.projects.add_documents(p.id, files, None).unwrap();
+    let sources: Vec<SourceFile> = f
+        .store
+        .documents(p.id)
+        .unwrap()
+        .into_iter()
+        .map(|d| d.source)
+        .collect();
+    let job = f.job(Task::TextExtraction, sources.clone());
+    f.projects.link_job(p.id, job.id, None).unwrap();
+    f.projects.merge_documents(p.id, docs[1], docs[0]).unwrap();
+
+    let detail = f.projects.document(p.id, docs[0]).unwrap();
+    let read: Vec<_> = detail
+        .results
+        .iter()
+        .map(|r| (r.job_id, r.setup_id, r.source_id, r.file_name.as_str()))
+        .collect();
+    let setup = job.setups[0].id;
+    assert_eq!(
+        read,
+        [
+            (job.id, setup, sources[0].id, "recto.pdf"),
+            (job.id, setup, sources[1].id, "verso.pdf"),
+        ]
+    );
+}
+
 #[test]
 fn deleting_a_document_or_a_project_leaves_the_jobs_and_their_results() {
     let f = fixture();

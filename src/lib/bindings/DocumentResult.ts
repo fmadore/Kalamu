@@ -14,7 +14,12 @@ export type DocumentResult = { job_id: JobId, job_name: string, job_status: JobS
 /**
  * The job's source that is this document, to open its review.
  */
-source_id: SourceId, setup_id: SetupId, setup_label: string, provider: ProviderId, model: string, pieces: number, finished: number, failed: number, 
+source_id: SourceId, 
+/**
+ * Its file's name in the job: all that tells apart two files one set-up read in one job,
+ * once their documents are merged.
+ */
+file_name: string, setup_id: SetupId, setup_label: string, provider: ProviderId, model: string, pieces: number, finished: number, failed: number, 
 /**
  * Pieces the researcher marked as reviewed, and those corrected.
  */

@@ -290,8 +290,16 @@ pub fn document(ctx: &Ctx, asked: &str, doc: &str, out: Out) -> Result<Code, Cli
     }
     for r in &detail.results {
         let preferred = if r.preferred { "  [preferred]" } else { "" };
+        let file = super::file_told_apart(
+            &r.file_name,
+            (r.job_id, r.setup_id, r.source_id),
+            detail
+                .results
+                .iter()
+                .map(|r| (r.job_id, r.setup_id, r.source_id)),
+        );
         out.note(format!(
-            "  result     job {} “{}”, {} ({}), {}/{} pieces{preferred}",
+            "  result     job {} “{}”, {} ({}){file}, {}/{} pieces{preferred}",
             short(r.job_id),
             r.job_name,
             r.task.as_str(),

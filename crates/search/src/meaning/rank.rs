@@ -302,12 +302,14 @@ impl Search {
                 };
                 let job = scope.tied.job(r.job_id);
                 let setup = job.and_then(|j| j.setups.iter().find(|s| s.id == r.setup_id));
+                let file = job.and_then(|j| j.sources.iter().find(|s| s.id == r.source_id));
                 let listed = MeaningPassage {
                     job_id: r.job_id,
                     job_name: job.map(|j| j.name.clone()).unwrap_or_default(),
                     setup_id: r.setup_id,
                     setup_label: setup.map(|s| s.label.clone()).unwrap_or_default(),
                     source_id: r.source_id,
+                    file_name: file.map(|f| f.file_name.clone()).unwrap_or_default(),
                     task: r.task,
                     preferred: r.preferred,
                     similarity: score,

@@ -312,6 +312,7 @@ function search(request: MeaningRequest): MeaningView {
 						setup_id: p.of.setups[p.setup].id,
 						setup_label: p.of.setups[p.setup].label,
 						source_id: p.view.source_id,
+						file_name: p.of.sources.find((s) => s.id === p.view.source_id)?.file_name ?? '',
 						task: p.of.task,
 						preferred: p.of.id === job.id,
 						similarity: score,

@@ -9,6 +9,7 @@ import type { JobSummary } from '../bindings/JobSummary.js';
 import type { ListedAdded } from '../bindings/ListedAdded.js';
 import type { PieceView } from '../bindings/PieceView.js';
 import { LETTERS_OTHERWISE, LETTERS_PAGE, otherLettersOf, withLetters } from './mockLetters.js';
+import { SEQUEL, SEQUEL_PAGE, withSequel } from './mockMerged.js';
 import { BULLETIN_TITLE, WORKFLOW_NAME, say } from './mockNames.js';
 import { TABLE_OTHERWISE, TABLE_PAGE, withTable } from './mockTable.js';
 
@@ -26,6 +27,16 @@ export const source = {
 	duration_ms: null,
 	split_spreads: false,
 	even_out_volume: false
+};
+
+/** The bulletin's second sheet, a file of the same job under `?merged`. */
+export const sequel = {
+	...source,
+	id: '00000000-0000-0000-0000-000000000021',
+	path: `C:\\Archives\\Bulletin\\${SEQUEL}`,
+	file_name: SEQUEL,
+	sha256: 'cd'.repeat(32),
+	page_count: 1
 };
 
 /** `?handwritten`: the bulletin's first set-up read it as handwriting, for the prompt a passage's
@@ -69,7 +80,7 @@ export const job: Job = {
 	name: BULLETIN_TITLE,
 	task: 'text_extraction',
 	created_at: Date.now() - 3_600_000,
-	sources: [source],
+	sources: withSequel ? [source, sequel] : [source],
 	setups: [setupA, setupB],
 	settings: {
 		languages: { mode: 'explicit', languages: ['fr'] },
@@ -93,10 +104,10 @@ export const summaries: JobSummary[] = [
 		status: 'completed',
 		created_at: job.created_at,
 		updated_at: Date.now(),
-		source_count: 1,
+		source_count: job.sources.length,
 		setup_count: 2,
-		pieces_total: 6,
-		pieces_finished: 6,
+		pieces_total: withSequel ? 8 : 6,
+		pieces_finished: withSequel ? 8 : 6,
 		pieces_failed: 0,
 		pieces_truncated: 1,
 		cost_usd: 0.0162,
@@ -250,29 +261,39 @@ const notCut = {
 	ai_text: ''
 };
 
+/** The newspaper job's files, each with its pages as the first model reads them. */
+const files = withSequel
+	? [
+			{ id: source.id, pages: texts },
+			{ id: sequel.id, pages: [SEQUEL_PAGE] }
+		]
+	: [{ id: source.id, pages: texts }];
+
 export const pieces: PieceView[] = [setupA, setupB].flatMap((setup, s) =>
-	texts.map((text, index) => ({
-		setup_id: setup.id,
-		source_id: source.id,
-		index,
-		piece: { kind: 'page' as const, number: index + 1 },
-		status: 'done' as const,
-		error: null,
-		ai_text: s === 0 ? text : variant(text),
-		corrected_text: null,
-		reviewed: index === 0 && s === 0,
-		model_version: `${setup.model}-001`,
-		cost_usd: 0.0012,
-		segments: [],
-		ai_fields: [],
-		corrected_fields: null,
-		speakers: [],
-		speaker_names: {},
-		source_text: null,
-		truncated: s === 0 && index === 2,
-		other_letters: otherLettersOf(s === 0 ? text : variant(text), index === 0 && s === 0),
-		...(cutFailed && s === 1 && index === 2 ? notCut : {})
-	}))
+	files.flatMap((file) =>
+		file.pages.map((text, index) => ({
+			setup_id: setup.id,
+			source_id: file.id,
+			index,
+			piece: { kind: 'page' as const, number: index + 1 },
+			status: 'done' as const,
+			error: null,
+			ai_text: s === 0 ? text : variant(text),
+			corrected_text: null,
+			reviewed: index === 0 && s === 0,
+			model_version: `${setup.model}-001`,
+			cost_usd: 0.0012,
+			segments: [],
+			ai_fields: [],
+			corrected_fields: null,
+			speakers: [],
+			speaker_names: {},
+			source_text: null,
+			truncated: s === 0 && index === 2,
+			other_letters: otherLettersOf(s === 0 ? text : variant(text), index === 0 && s === 0),
+			...(cutFailed && s === 1 && index === 2 ? notCut : {})
+		}))
+	)
 );
 
 /** The paused job's own page: the newspaper's file, read by one set-up. */

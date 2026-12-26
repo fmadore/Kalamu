@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { DocumentResult } from './bindings/DocumentResult.js';
-import { choiceLabel, directProgress, modelIdentity, readingOf } from './documentReading.js';
+import type { ResultHits } from './bindings/ResultHits.js';
+import {
+	choiceLabel,
+	directProgress,
+	fileToldApart,
+	modelIdentity,
+	readingOf,
+	resultKey,
+	resultName
+} from './documentReading.js';
 import { en } from './i18n/index.js';
 
 const result = (over: Partial<DocumentResult> = {}): DocumentResult => ({
@@ -10,6 +19,7 @@ const result = (over: Partial<DocumentResult> = {}): DocumentResult => ({
 	task: 'text_extraction',
 	created_at: 1_796_000_000_000,
 	source_id: 'source',
+	file_name: 'recto.jpg',
 	setup_id: 'setup',
 	setup_label: 'reader',
 	provider: 'gemini',
@@ -64,6 +74,16 @@ describe('the reading a document opens on', () => {
 		expect(choiceLabel(a, [a, other], en)).not.toContain('Letters');
 	});
 
+	it('names the file of two choices one set-up read in one job, their documents merged', () => {
+		const recto = result();
+		const verso = result({ source_id: 'other', file_name: 'verso.jpg' });
+		expect(resultKey(recto)).not.toBe(resultKey(verso));
+		expect(choiceLabel(verso, [recto, verso], en)).toMatch(/Letters · verso\.jpg$/);
+		// Another job's reading of the first file is told apart by its job alone.
+		const again = result({ job_id: 'job 2', job_name: 'Letters again' });
+		expect(choiceLabel(again, [recto, again], en)).toMatch(/Letters again$/);
+	});
+
 	it('says a preferred reading was not reviewed', () => {
 		const d = en.projects.document;
 		expect(directProgress(result(), 'preferred', en)).toBe(d.notReviewed);
@@ -71,5 +91,35 @@ describe('the reading a document opens on', () => {
 		expect(directProgress(result({ reviewed: 2, corrected: 1 }), 'reviewed', en)).toBe(
 			d.reviewedSummary(2, 4, 1)
 		);
+	});
+});
+
+describe('a result over the matches a search found in it', () => {
+	const found = (over: Partial<ResultHits> = {}): ResultHits => ({
+		job_id: 'job',
+		job_name: 'Letters',
+		setup_id: 'setup',
+		setup_label: 'reader',
+		source_id: 'source',
+		file_name: 'recto.jpg',
+		task: 'text_extraction',
+		preferred: false,
+		generated: false,
+		stale: false,
+		hits: [],
+		...over
+	});
+
+	it('is named by its task, set-up and job, and by its file only beside another of its job', () => {
+		const recto = found();
+		const verso = found({ source_id: 'other', file_name: 'verso.jpg' });
+		const careful = found({ setup_id: 'b', setup_label: 'careful' });
+		expect(resultName(recto, [recto, careful], en)).toBe('Extract text · reader · Letters');
+		expect(resultName(recto, [recto, verso], en)).toBe(
+			'Extract text · reader · Letters · recto.jpg'
+		);
+		expect(resultName(found({ job_name: 'reader' }), [recto], en)).toBe('Extract text · reader');
+		// The other set-up's reading of the first file has no twin to be told from.
+		expect(fileToldApart(careful, [recto, verso, careful])).toBeNull();
 	});
 });

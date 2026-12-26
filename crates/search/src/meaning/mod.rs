@@ -123,6 +123,8 @@ pub struct MeaningPassage {
     pub setup_id: SetupId,
     pub setup_label: String,
     pub source_id: SourceId,
+    /// As [`crate::ResultHits`]'s.
+    pub file_name: String,
     pub task: Task,
     pub preferred: bool,
     pub similarity: f32,

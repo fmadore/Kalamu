@@ -38,6 +38,7 @@ function passage(number: number, title: string): AnswerPassage {
 			setup_id: 's',
 			setup_label: 'Modèle',
 			source_id: `src${number}`,
+			file_name: `${title}.pdf`,
 			task: 'text_extraction',
 			preferred: true,
 			similarity: 0.5,

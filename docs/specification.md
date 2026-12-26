@@ -1323,7 +1323,9 @@ analysed, compared. A **project** keeps it together
   The same file at the same place is added once; two files with the same content are pointed
   out but stay two documents until the researcher merges them, since a copy and a second item
   can share their bytes; merged, the one kept takes the other's results, collections, tags and
-  memos, and its description for the parts it leaves empty. Images read as the pages of one document are one document, missing
+  memos, and its description for the parts it leaves empty. Two files one set-up read in one job
+  keep a result each there, named by its file on the document's page, in the searches and on the
+  command line, and opening it. Images read as the pages of one document are one document, missing
   when any of its files is.
 - **Document actions.** The menu beside a document's title acts on that document alone.
   A right click on the row, the menu key or Shift+F10 opens the same menu. Its heading

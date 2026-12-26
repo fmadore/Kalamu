@@ -147,7 +147,11 @@ export function seedProjects(sample: MockJobs): void {
 	links = [
 		[DOCUMENT_ID, sample.job.id, sample.job.sources[0].id],
 		[DOCUMENT_ID, sample.analysisJob.id, sample.analysisJob.sources[0].id],
-		[documents[1].id, sample.audioJob.id, sample.audioJob.sources[0].id]
+		[documents[1].id, sample.audioJob.id, sample.audioJob.sources[0].id],
+		// The job's other files, whose documents were merged into the bulletin's (`?merged`).
+		...sample.job.sources
+			.slice(1)
+			.map((s): [string, string, string] => [DOCUMENT_ID, sample.job.id, s.id])
 	];
 	const newspapers = documents.slice(4);
 	if (newspapers.length > 0) {
@@ -221,6 +225,7 @@ function results(documentId: string): DocumentResult[] {
 				task: job.task,
 				created_at: job.created_at,
 				source_id: sourceId,
+				file_name: job.sources.find((s) => s.id === sourceId)?.file_name ?? '',
 				setup_id: setup.id,
 				setup_label: setup.label,
 				provider: setup.provider,

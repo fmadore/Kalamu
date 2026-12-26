@@ -158,6 +158,9 @@ pub struct DocumentResult {
     pub created_at: Timestamp,
     /// The job's source that is this document, to open its review.
     pub source_id: SourceId,
+    /// Its file's name in the job: all that tells apart two files one set-up read in one job,
+    /// once their documents are merged.
+    pub file_name: String,
     pub setup_id: SetupId,
     pub setup_label: String,
     pub provider: ProviderId,
@@ -219,7 +222,7 @@ impl Loaded {
         Ok(Self { jobs })
     }
 
-    /// Each set-up's result over the linked source, without its cost.
+    /// Each set-up's result over the linked source, without its cost nor its file's name.
     fn results(&self, link: &DocumentLink) -> Vec<DocumentResult> {
         let Some(LoadedJob { job, counts, .. }) = self.jobs.get(&link.job_id) else {
             return Vec::new();
@@ -238,6 +241,7 @@ impl Loaded {
                     task: job.task,
                     created_at: job.created_at,
                     source_id: link.source_id,
+                    file_name: String::new(),
                     setup_id: setup.id,
                     setup_label: setup.label.clone(),
                     provider: setup.provider.clone(),
@@ -252,6 +256,14 @@ impl Loaded {
                 }
             })
             .collect()
+    }
+
+    /// The linked source's file name, as its job holds it.
+    fn file_name(&self, link: &DocumentLink) -> &str {
+        self.jobs
+            .get(&link.job_id)
+            .and_then(|read| read.job.sources.iter().find(|s| s.id == link.source_id))
+            .map_or("", |source| source.file_name.as_str())
     }
 }
 
@@ -387,7 +399,9 @@ impl Projects {
         let loaded = Loaded::read(self, &links, false)?;
         let mut results = Vec::new();
         for link in &links {
+            let file_name = loaded.file_name(link);
             for mut result in loaded.results(link) {
+                result.file_name = file_name.to_string();
                 result.cost_usd =
                     self.jobs
                         .result_cost(result.job_id, result.setup_id, link.source_id)?;

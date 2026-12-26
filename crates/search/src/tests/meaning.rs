@@ -20,7 +20,7 @@ pub(super) fn space() -> EmbeddingSpace {
     }
 }
 
-fn ask(query: &str) -> MeaningRequest {
+pub(super) fn ask(query: &str) -> MeaningRequest {
     MeaningRequest {
         query: query.into(),
         collection: None,
@@ -35,7 +35,7 @@ fn ask(query: &str) -> MeaningRequest {
 impl Fixture {
     /// Embeds what preparing the project needs, as the engine would, and returns how many
     /// chunks it embedded.
-    fn prepare(&self) -> u32 {
+    pub(super) fn prepare(&self) -> u32 {
         let preparation = self
             .search
             .meaning_preparation(self.project, &space(), MAX_CHARS, &never)
@@ -59,7 +59,7 @@ impl Fixture {
         chunks.len() as u32
     }
 
-    fn by_meaning(&self, request: &MeaningRequest) -> MeaningView {
+    pub(super) fn by_meaning(&self, request: &MeaningRequest) -> MeaningView {
         let query = fake_vector(&request.query, DIMENSIONS as usize);
         self.search
             .meaning_search(self.project, request, &space(), MAX_CHARS, &query, &never)
