@@ -98,11 +98,13 @@ comparison for that would defeat its purpose, since that set-up's pages are in t
   It is then scored over the whole document, its pieces joined and the reference's joined, but
   only when every piece of the document is in the reference; otherwise the document is counted
   as not scored for that set-up (`SetupScore::unscored_pages`). A whole document counts in
-  `SetupScore::whole_documents`.
+  `SetupScore::whole_documents`. *Since 26 December 2026* a recording's parts are matched by the
+  minutes they hold, whatever their number ([decision](2026-12-26-eleven-more-faults-and-large-projects.md)).
 - **The scores say what they are measured against.** `JobScores::against` and
   `ComparisonReport::against` (`MeasuredAgainst`) give the earlier job's id and name, or none
   once deleted, when the reference was frozen, its pages, corrected pages and documents. All
-  three fields are absent for any other job, so ordinary jobs are scored as before.
+  three fields are absent for any other job, so ordinary jobs are scored as before. *Since
+  26 December 2026* `from` names every job a reference comes from, a comparison's own included.
 - **Only text is scored**, as before (`Task::yields_text`). A comparison of analyses can be
   made as `compare_sample` could, with agreement between models as today.
 - **`provenance.json` names the reference.** A comparison's records gain `reference`: for each

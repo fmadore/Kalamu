@@ -57,7 +57,8 @@ pub struct RunArgs {
         conflicts_with_all = ["text_of", "project", "address", "turn", "fold"]
     )]
     units: Option<String>,
-    /// With --units: only these items, by 1-based number, title or id prefix (repeatable).
+    /// With --units: only this item, by its number in the list, its title or the first characters
+    /// of its id (`title:1957`, `id:3012` for one made of figures); repeated for several.
     #[arg(long = "unit", value_name = "ITEM", requires = "units")]
     unit: Vec<String>,
     #[command(flatten)]

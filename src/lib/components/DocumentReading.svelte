@@ -4,7 +4,13 @@
 	import Icon from './Icon.svelte';
 	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import type { DocumentResult } from '#lib/bindings/DocumentResult.js';
-	import { choiceLabel, directProgress, modelIdentity, readingOf } from '#lib/documentReading.js';
+	import {
+		choiceLabel,
+		directProgress,
+		modelIdentity,
+		readingOf,
+		resultKey
+	} from '#lib/documentReading.js';
 	import { messages } from '#lib/i18n/index.js';
 
 	let {
@@ -113,7 +119,7 @@
 					label={m.projects.document.chooseReading}
 					menuLabel={m.projects.document.chooseReadingLabel}
 					items={choices.map((r) => ({
-						id: `${r.job_id}/${r.setup_id}`,
+						id: resultKey(r),
 						label: choiceLabel(r, choices, m),
 						icon: r.task,
 						run: () => onopen(r)

@@ -5,18 +5,17 @@
 import type { MeaningRequest } from './bindings/MeaningRequest.js';
 import type { MeaningView } from './bindings/MeaningView.js';
 import type { ProjectAnswer } from './bindings/ProjectAnswer.js';
+import type { SearchId } from './bindings/SearchId.js';
 
 /** A project's question and what it found. */
 export interface KeptSearch {
 	request: MeaningRequest;
 	view: MeaningView | null;
-	/** The question the results listed were found for. */
-	searched: string;
 }
 
-/** The answer written for a question. */
-export interface KeptAnswer {
-	query: string;
+/** The answer written from what a search found. */
+interface KeptAnswer {
+	search: SearchId;
 	answer: ProjectAnswer;
 }
 
@@ -31,14 +30,19 @@ export function keepSearch(projectId: string, kept: KeptSearch): void {
 	searches.set(projectId, kept);
 }
 
-/** The answer kept for `query` in the project, if the question is the one it was written for. */
-export function keptAnswer(projectId: string, query: string): ProjectAnswer | null {
+/** The answer kept for the project, if it was written from what `search` found: the same question
+ * asked with other filters finds other passages. */
+export function keptAnswer(projectId: string, search: SearchId): ProjectAnswer | null {
 	const kept = answers.get(projectId);
-	return kept && kept.query === query ? kept.answer : null;
+	return kept?.search === search ? kept.answer : null;
 }
 
-/** Keeps the answer written for `query`, or forgets it with `null`. */
-export function keepAnswer(projectId: string, query: string, answer: ProjectAnswer | null): void {
-	if (answer) answers.set(projectId, { query, answer });
+/** Keeps the answer written from what `search` found, or forgets the project's with `null`. */
+export function keepAnswer(
+	projectId: string,
+	search: SearchId,
+	answer: ProjectAnswer | null
+): void {
+	if (answer) answers.set(projectId, { search, answer });
 	else answers.delete(projectId);
 }

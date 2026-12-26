@@ -10,7 +10,7 @@ use super::*;
 use crate::meaning::{MIN_MAP, document_vector};
 
 pub(super) const DIMENSIONS: u32 = 256;
-const MAX_CHARS: usize = 2000;
+pub(super) const MAX_CHARS: usize = 2000;
 
 pub(super) fn space() -> EmbeddingSpace {
     EmbeddingSpace {
@@ -20,7 +20,7 @@ pub(super) fn space() -> EmbeddingSpace {
     }
 }
 
-fn ask(query: &str) -> MeaningRequest {
+pub(super) fn ask(query: &str) -> MeaningRequest {
     MeaningRequest {
         query: query.into(),
         collection: None,
@@ -35,7 +35,7 @@ fn ask(query: &str) -> MeaningRequest {
 impl Fixture {
     /// Embeds what preparing the project needs, as the engine would, and returns how many
     /// chunks it embedded.
-    fn prepare(&self) -> u32 {
+    pub(super) fn prepare(&self) -> u32 {
         let preparation = self
             .search
             .meaning_preparation(self.project, &space(), MAX_CHARS, &never)
@@ -59,7 +59,7 @@ impl Fixture {
         chunks.len() as u32
     }
 
-    fn by_meaning(&self, request: &MeaningRequest) -> MeaningView {
+    pub(super) fn by_meaning(&self, request: &MeaningRequest) -> MeaningView {
         let query = fake_vector(&request.query, DIMENSIONS as usize);
         self.search
             .meaning_search(self.project, request, &space(), MAX_CHARS, &query, &never)
@@ -413,8 +413,16 @@ fn the_passages_an_answer_reads_come_closest_first_with_their_words_and_open_on_
         .search
         .meaning_found(f.project, &request, &space(), MAX_CHARS, &query, &never)
         .unwrap();
-    // The same view as the search's, with every passage listed beside it.
-    assert_eq!(found.view, f.by_meaning(&request));
+    // The same view as the search's but for its own id, with every passage listed beside it.
+    let again = f.by_meaning(&request);
+    assert_ne!(found.view.id, again.id);
+    assert_eq!(
+        found.view,
+        MeaningView {
+            id: found.view.id,
+            ..again
+        }
+    );
     assert_eq!(found.passages.len(), 2);
     assert_eq!(found.passages[0].title, "Letter on the mosque");
     assert!(found.passages[0].passage.similarity >= found.passages[1].passage.similarity);
@@ -430,101 +438,4 @@ fn the_passages_an_answer_reads_come_closest_first_with_their_words_and_open_on_
     let hit = found.passages[0].hit_at(at, at + long.len() as u32);
     assert_eq!(hit.term, long);
     assert_eq!(hit.nth, 0);
-}
-
-#[test]
-fn multimodal_search_ranks_images_and_audio_when_requested_and_leaves_text_default_and_map_unchanged()
- {
-    use kalamu_core::{MediaKind, MediaVector, VectorIndex};
-
-    let f = Fixture::new();
-    let letter = f.document("Letter on cotton", InputKind::Pdf);
-    let photo = f.document("Mosque photograph", InputKind::Image);
-    let recording = f.document("Friday sermon", InputKind::Audio);
-    f.extraction(
-        &letter,
-        &["Cotton prices rose at the Koudougou market during the dry season."],
-    );
-    f.prepare();
-
-    let query_vec = fake_vector("mosque crowd courtyard", DIMENSIONS as usize);
-    let mut audio_vec = vec![0.0f32; DIMENSIONS as usize];
-    audio_vec[0] = 1.0;
-
-    f.vectors
-        .put_media(
-            &space(),
-            &[
-                MediaVector {
-                    document_id: photo.0,
-                    sha256: photo.1.sha256.clone(),
-                    kind: MediaKind::Image,
-                    part: 0,
-                    of: 1,
-                    page: Some(1),
-                    start_ms: None,
-                    end_ms: None,
-                    vector: query_vec.clone(),
-                },
-                MediaVector {
-                    document_id: recording.0,
-                    sha256: recording.1.sha256.clone(),
-                    kind: MediaKind::Audio,
-                    part: 0,
-                    of: 1,
-                    page: None,
-                    start_ms: Some(0),
-                    end_ms: Some(60_000),
-                    vector: audio_vec,
-                },
-            ],
-        )
-        .unwrap();
-
-    // Default text-only search ignores media vectors completely.
-    let text_only = f
-        .search
-        .meaning_search(
-            f.project,
-            &ask("mosque crowd courtyard"),
-            &space(),
-            MAX_CHARS,
-            &query_vec,
-            &never,
-        )
-        .unwrap();
-    assert_eq!(text_only.documents.len(), 1);
-    assert_eq!(text_only.documents[0].document_id, letter.0);
-    assert!(text_only.documents[0].media.is_empty());
-    assert_eq!(text_only.coverage.media_compared, 0);
-
-    // Opt-in multimodal search finds the unread photo first with its modality & page tagged.
-    let with_media = f
-        .search
-        .meaning_search(
-            f.project,
-            &MeaningRequest {
-                include_media: true,
-                ..ask("mosque crowd courtyard")
-            },
-            &space(),
-            MAX_CHARS,
-            &query_vec,
-            &never,
-        )
-        .unwrap();
-    assert_eq!(with_media.coverage.media_compared, 2);
-    assert_eq!(with_media.documents[0].document_id, photo.0);
-    assert!(with_media.documents[0].passages.is_empty());
-    assert_eq!(with_media.documents[0].media.len(), 1);
-    assert_eq!(with_media.documents[0].media[0].kind, MediaKind::Image);
-    assert_eq!(with_media.documents[0].media[0].page, Some(1));
-    assert!((with_media.documents[0].similarity - 1.0).abs() < 1e-4);
-
-    // The document map stays text-only (does not silently absorb unread media documents).
-    let map = f
-        .search
-        .meaning_map(f.project, &space(), MAX_CHARS, &never)
-        .unwrap();
-    assert!(map.points.iter().all(|p| p.document_id != photo.0));
 }

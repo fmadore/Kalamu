@@ -56,6 +56,8 @@ La page du traitement les montre dans un tableau : une ligne par fichier, une c
 ![Tableau des réponses d’une décision rapide montrant chaque fichier en ligne avec les probabilités pour les questions oui/non, à choix et d’échelle](../images/fr/quick-decision-table.png)
 *Une ligne par fichier. Cliquez sur l’en-tête d’une colonne pour trier, et sur le nom d’un fichier pour voir ses pages.*
 
+Au-delà de 200 fichiers, le tableau montre les 200 premiers, et **Afficher 200 de plus** ajoute les suivants. Le tri porte toujours sur tous les fichiers, affichés ou non.
+
 Ce nombre est l’avis du modèle lui-même, pas une certitude. Une page en échec, ou que Google a refusée, le dit au lieu de donner une réponse.
 
 **Exporter les réponses** écrit le tableau en CSV, en Excel ou en JSON. Kalamu demande avant de remplacer un fichier déjà présent dans le dossier que vous choisissez.

@@ -3,20 +3,18 @@
 //! there and a YouTube video left out and said, the work tied to the project; and refused, with
 //! nothing made or sent, when the project is kept on this computer.
 
-use clap::Parser;
 use kalamu_core::ProjectId;
 use kalamu_projects::Projects;
 
 use super::job_commands::Desk;
 use super::workflows::Bench;
 use super::*;
+use crate::Command;
 use crate::workflows::runs;
-use crate::{Cli, Command};
 
 /// The command line's words, as a script types them, run on `shell`.
 async fn cli(shell: &Shell, words: &[&str]) -> Result<Code, CliError> {
-    let parsed = Cli::try_parse_from(std::iter::once("kalamu-cli").chain(words.iter().copied()))
-        .unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
+    let parsed = command_line(words).unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
     match parsed.command {
         Command::Run(args) => commands::run(shell, (*args).asked()?, OUT).await,
         Command::Runs(asked) => runs::dispatch(shell, asked, OUT).await,
@@ -183,19 +181,8 @@ async fn a_job_reads_a_projects_documents_chosen_as_its_page_chooses_them_and_is
     assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
     let refused = cli(&shell, &dry(&["--collection", "box 13"])).await;
     assert!(matches!(refused, Err(CliError::NotFound(_))), "{refused:?}");
-    assert!(
-        Cli::try_parse_from([
-            "kalamu-cli",
-            "run",
-            "-p",
-            "letters",
-            "--project",
-            "e",
-            "x.pdf"
-        ])
-        .is_err()
-    );
-    assert!(Cli::try_parse_from(["kalamu-cli", "run", "-p", "letters", "--tag", "x"]).is_err());
+    assert!(command_line(["run", "-p", "letters", "--project", "e", "x.pdf"]).is_err());
+    assert!(command_line(["run", "-p", "letters", "--tag", "x"]).is_err());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -273,16 +260,5 @@ async fn a_workflow_runs_on_a_projects_documents_tied_to_it_and_is_refused_once_
     assert_eq!(e.code(), Code::KeptHere, "{e}");
     assert_eq!(shell.engine.run_views().unwrap().len(), 1);
     assert_eq!(b.calls(), calls);
-    assert!(
-        Cli::try_parse_from([
-            "kalamu-cli",
-            "runs",
-            "start",
-            "w",
-            "--project",
-            "e",
-            "x.pdf"
-        ])
-        .is_err()
-    );
+    assert!(command_line(["runs", "start", "w", "--project", "e", "x.pdf"]).is_err());
 }

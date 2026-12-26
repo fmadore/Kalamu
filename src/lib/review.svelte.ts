@@ -1,6 +1,7 @@
 // What the three reviews share: the job and the source's pieces, loaded and saved; the page of
 // a scan shown on the lightbox; and where the boundaries between the panes sit.
 
+import type { Entry } from './apparatus.js';
 import type { ComparisonReport } from './bindings/ComparisonReport.js';
 import type { Correction } from './bindings/Correction.js';
 import type { FieldAnswer } from './bindings/FieldAnswer.js';
@@ -13,9 +14,11 @@ import type { Setup } from './bindings/Setup.js';
 import { describeError } from './errors.js';
 import { localisePrompt, messages } from './i18n/index.js';
 import { PageReader, readPage, unreadPage, type PageShown } from './pageShown.js';
+import { shownText } from './pieces.js';
 import { toast, withdrawUndo } from './toast.svelte.js';
 import { keep, recall } from './stored.js';
 import { api } from './tauri.js';
+import { placeAfter, readingIn, replace, type Place, type Replaced } from './withReading.js';
 
 /** A set-up as the reviews show it: its prompts' fields (a table of contents' combining step's
  * too) in the interface language where they are a default's own. Only for the screen. */
@@ -82,6 +85,15 @@ export function corrected(views: PieceView[], saved: PieceCorrected): PieceView[
 	);
 }
 
+/** A correction to keep: a piece's text or answers, whole, null for the model's own. */
+interface Saved {
+	setup: Pick<Setup, 'id'>;
+	index: number;
+	text?: string | null;
+	fields?: FieldAnswer[] | null;
+	reviewed: boolean;
+}
+
 /** The pages the reviews showed last, whichever review asked: a page turned back to, or a
  * review opened again on the same page, does not have the app cut it out of its file again. */
 const pages = new PageReader(async ({ jobId, sourceId, index }) =>
@@ -115,6 +127,9 @@ export class Review {
 	readonly #corrections: string[];
 	/** The changes asked for and not yet made: whether all of them were. */
 	#changes: Promise<boolean> | null = null;
+	/** What a piece's view became with the last reading taken into its text, and the words that
+	 * reading replaced: a place chosen in the text before is found by it in the text after. */
+	readonly #became = new WeakMap<PieceView, { view: PieceView; by: Replaced }>();
 
 	/** `lead`: the set-up to show first, an item's from the list of what to check; the job's
 	 * first otherwise. */
@@ -222,35 +237,84 @@ export class Review {
 		toast(said, this.#changes ? {} : { action });
 	}
 
-	/** Stores a correction, or only whether a piece is reviewed, and shows the piece as it now
-	 * reads (the result files are written again a few seconds later). False when it failed, the error shown. */
-	async save(c: {
-		setup: Setup;
-		index: number;
-		text?: string | null;
-		fields?: FieldAnswer[] | null;
-		reviewed: boolean;
-	}): Promise<boolean> {
+	/** Waits for the changes asked for, made or not: what is opened to be corrected after it holds
+	 * them, and saving it whole undoes none. */
+	async settled(): Promise<void> {
+		while (this.#changes) await this.#changes;
+	}
+
+	/** Stores a correction, or only whether a piece is reviewed. False when it failed, the error
+	 * shown. */
+	async save(c: Saved): Promise<boolean> {
 		const saved = await this.change(async () => {
-			const saved = await api.saveCorrection({
-				job_id: this.jobId,
-				setup_id: c.setup.id,
-				source_id: this.sourceId,
-				index: c.index,
-				text: c.text ?? null,
-				fields: c.fields ?? undefined,
-				reviewed: c.reviewed,
-				updated_at: 0
-			});
-			// The one piece as it now reads, in place of every piece of the source read again.
-			if (this.views.some((v) => samePiece(v, saved))) {
-				this.views = corrected(this.views, saved);
-				if (this.#scored) this.#rescoring.ask();
-			} else await this.refresh();
+			await this.#store(c);
 			return true;
 		});
 		if (saved) toast(messages().review.saved);
 		return saved ?? false;
+	}
+
+	/** Takes reading `text` into a piece's text as a correction, at place `e` of the text `view`
+	 * shows. It is made on the text the changes asked for before it leave, the place found again
+	 * there, so two readings used one right after the other both stay. Where one of those changes
+	 * changed the words themselves nothing is replaced, and that is said. The place where the
+	 * reading then starts; null when it was not taken. */
+	async take(view: PieceView, e: Entry, text: string): Promise<number | null> {
+		const { setup_id, index } = view;
+		const at = await this.change(async () => {
+			const place = this.placeNow(view, e);
+			const now = this.#view(setup_id, index);
+			if (!place || !now) throw new Error(messages().review.wordsChanged);
+			const by = readingIn(shownText(now), { ...e, ...place }, text);
+			await this.#store({
+				setup: { id: setup_id },
+				index,
+				text: replace(shownText(now), by),
+				reviewed: now.reviewed
+			});
+			const after = this.#view(setup_id, index);
+			if (after) this.#became.set(now, { view: after, by });
+			return by.start;
+		});
+		if (at !== null) toast(messages().review.saved);
+		return at;
+	}
+
+	/** Where a place of the text `view` shows stands in that piece's text as it is now, once the
+	 * readings taken since are in it; null when they, or another change, changed its words. */
+	placeNow(view: PieceView, at: Place): Place | null {
+		let place: Place | null = at;
+		let from = view;
+		for (let next = this.#became.get(from); next && place; next = this.#became.get(from)) {
+			place = placeAfter(place, next.by);
+			from = next.view;
+		}
+		const now = this.#view(view.setup_id, view.index);
+		return now && shownText(now) === shownText(from) ? place : null;
+	}
+
+	#view(setupId: string, index: number): PieceView | undefined {
+		return this.views.find((v) => v.setup_id === setupId && v.index === index);
+	}
+
+	/** Keeps a correction and shows its piece as it now reads (the result files are written again
+	 * a few seconds later). */
+	async #store(c: Saved): Promise<void> {
+		const saved = await api.saveCorrection({
+			job_id: this.jobId,
+			setup_id: c.setup.id,
+			source_id: this.sourceId,
+			index: c.index,
+			text: c.text ?? null,
+			fields: c.fields ?? undefined,
+			reviewed: c.reviewed,
+			updated_at: 0
+		});
+		// The one piece as it now reads, in place of every piece of the source read again.
+		if (this.views.some((v) => samePiece(v, saved))) {
+			this.views = corrected(this.views, saved);
+			if (this.#scored) this.#rescoring.ask();
+		} else await this.refresh();
 	}
 
 	/** Marks a piece reviewed, or not, with the text and answers it then holds: a change still
@@ -258,7 +322,7 @@ export class Review {
 	 * left as it was, the reason still shown. */
 	async mark(setup: Setup, index: number, reviewed: boolean): Promise<boolean> {
 		while (this.#changes) if (!(await this.#changes)) return false;
-		const view = this.views.find((v) => v.setup_id === setup.id && v.index === index);
+		const view = this.#view(setup.id, index);
 		if (!view) return false;
 		return this.save({
 			setup,

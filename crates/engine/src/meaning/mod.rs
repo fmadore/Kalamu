@@ -21,7 +21,7 @@ pub use answer::{
 pub use media::MediaCounts;
 pub use run::Ready;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, RwLock};
 
 use kalamu_core::{
@@ -106,8 +106,8 @@ pub struct Meaning {
     pub(crate) models: RwLock<Vec<EmbeddingModel>>,
     running: Mutex<HashMap<ProjectId, Running>>,
     events: broadcast::Sender<MeaningProgress>,
-    /// Each project's last search by meaning, with the passages an answer would send (#323).
-    searched: Mutex<HashMap<ProjectId, answer::Searched>>,
+    /// Each project's last searches by meaning, with the passages an answer would send (#323).
+    searched: Mutex<HashMap<ProjectId, VecDeque<answer::Searched>>>,
     /// Answers asked for and still waited for, by id, to stop waiting for.
     answers: Mutex<HashMap<String, StopSignal>>,
     /// Consent held for now and never recorded ([`Meaning::consent_for_now`]).
@@ -407,11 +407,13 @@ impl Meaning {
         })
         .await
         .map_err(|e| MeaningError::Provider(kalamu_core::ProviderError::Other(e.to_string())))??;
-        lock(&self.searched).insert(
+        let passages = answer::chosen(found.passages);
+        self.keep_passages(
             project,
             answer::Searched {
+                id: found.view.id,
                 query,
-                passages: answer::chosen(found.passages),
+                passages,
             },
         );
         Ok(found.view)

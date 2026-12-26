@@ -17,6 +17,22 @@ export function rowIndex(index: number): number {
 	return index + 2;
 }
 
+/** Where each of `rows` stands among the table's (`aria-rowindex`), and how many rows the table
+ * holds (`aria-rowcount`), drawn or not: the header is row 1, and one with something `under` it
+ * has a second row for that. */
+export function rowPlaces<T>(
+	rows: readonly T[],
+	under: (row: T) => boolean
+): { at: number[]; count: number } {
+	const at: number[] = [];
+	let next = rowIndex(0);
+	for (const row of rows) {
+		at.push(next);
+		next += under(row) ? 2 : 1;
+	}
+	return { at, count: next - 1 };
+}
+
 export class Paging {
 	/** How many rows are drawn. */
 	limit = $state(PAGE_ROWS);

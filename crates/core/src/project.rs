@@ -358,9 +358,9 @@ pub trait ProjectStore: Send + Sync {
     fn members(&self, project: ProjectId) -> Result<Vec<(CollectionId, DocumentId)>, StoreError>;
 
     fn put_link(&self, link: &DocumentLink) -> Result<(), StoreError>;
-    /// Writes what attaching jobs makes, all or none: new documents, their places in a
-    /// collection, and the links of jobs' sources to documents. A job, or several, is never
-    /// left attached in part.
+    /// Writes what adding files or attaching jobs makes, all or none: new documents, their
+    /// places in a collection, and the links of jobs' sources to documents. A folder is never
+    /// left added in part, nor a job, or several, attached in part.
     fn attach_documents(
         &self,
         documents: &[Document],

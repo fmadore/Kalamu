@@ -64,13 +64,18 @@ pub struct Copy {
 }
 
 /// `jobs-<kind>-YYYY-MM-DD-HHMMSS.sqlite`, with `-2`, `-3`… after the time when that name is
-/// taken (two in the same second).
+/// taken (two in the same second), by a log alone too: it would be read as the new file's.
 pub(super) fn free_name(folder: &Path, kind: CopyKind, now: Timestamp) -> String {
     let stamp = stamp(now);
     let base = format!("jobs-{}-{stamp}", kind.word());
     let mut name = format!("{base}.sqlite");
     let mut n = 2;
-    while folder.join(&name).exists() || folder.join(format!("{name}.partial")).exists() {
+    let taken = |name: &str| {
+        ["", "-wal", ".partial"]
+            .iter()
+            .any(|end| folder.join(format!("{name}{end}")).exists())
+    };
+    while taken(&name) {
         name = format!("{base}-{n}.sqlite");
         n += 1;
     }

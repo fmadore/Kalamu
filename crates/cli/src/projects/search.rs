@@ -207,6 +207,14 @@ pub fn search(ctx: &Ctx, args: SearchArgs, out: Out) -> Result<Code, CliError> {
             short(document.document_id)
         ));
         for result in &document.results {
+            let file = super::file_told_apart(
+                &result.file_name,
+                (result.job_id, result.setup_id, result.source_id),
+                document
+                    .results
+                    .iter()
+                    .map(|r| (r.job_id, r.setup_id, r.source_id)),
+            );
             let mut about = vec![result.task.as_str().to_string()];
             if result.preferred {
                 about.push("preferred".into());
@@ -215,7 +223,7 @@ pub fn search(ctx: &Ctx, args: SearchArgs, out: Out) -> Result<Code, CliError> {
                 about.push("text corrected since".into());
             }
             out.note(format!(
-                "  {} › {} [{}]",
+                "  {} › {}{file} [{}]",
                 result.job_name,
                 result.setup_label,
                 about.join(", ")

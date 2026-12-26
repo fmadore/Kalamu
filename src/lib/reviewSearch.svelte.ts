@@ -4,7 +4,7 @@
 // chosen; a match in another set-up's text opens that text beside the text shown.
 
 import type { PieceView } from './bindings/PieceView.js';
-import { shownText } from './compare.svelte.js';
+import { shownText } from './pieces.js';
 import type { ListedMatch } from './components/SearchBar.svelte';
 import { messages, type Messages } from './i18n/index.js';
 import { clock } from './pieces.js';
@@ -75,7 +75,11 @@ export class ReviewSearch {
 		this.hits.map((h) => {
 			const piece = this.searched.find((p) => p.index === h.index);
 			return {
-				group: this.#review.labelOf(this.#review.views().find((v) => v.index === h.index)),
+				group: this.#review.labelOf(
+					this.#review
+						.views()
+						.find((v) => v.index === h.index && v.setup_id === this.#review.lead())
+				),
 				time:
 					this.#review.recording() && h.lineMs !== null
 						? clock((piece?.startMs ?? 0) + h.lineMs)

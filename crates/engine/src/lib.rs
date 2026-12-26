@@ -21,6 +21,7 @@ mod consent;
 mod contents;
 mod control;
 mod cross_interview;
+mod cuts;
 mod decisions;
 mod disk;
 mod document;
@@ -123,13 +124,13 @@ pub use meaning::{
     MeaningAgreedForNow, MeaningError, MeaningProgress, MeaningStatus, MediaCounts, ProjectAnswer,
     Ready,
 };
-pub use output::{Exported, Unplaced, WrittenFrom, written_from};
+pub use output::{Exported, Unplaced, WrittenFrom, write_whole, written_from};
 pub use prepared::{
     EveryPage, EveryPageDone, PageChange, PageToPrepare, PreparationsSaved, PreparedView,
 };
 pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;
-pub use reference::{MeasuredAgainst, ReviewedSource};
+pub use reference::{MeasuredAgainst, ReferenceFrom, ReviewedSource};
 pub use rest::RestEstimate;
 pub use review::{ListedAdded, PieceAsLeft, PieceCorrected, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};

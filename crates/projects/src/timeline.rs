@@ -7,7 +7,8 @@ use std::collections::{BTreeMap, HashSet};
 
 use kalamu_core::dated::{Dated, ReadDate, TimeStep, read_date};
 use kalamu_core::{
-    CollectionId, CsvCells, DescriptionField, Document, DocumentId, ProjectError, ProjectId, Table,
+    CollectionId, CsvCells, DescriptionField, Document, DocumentId, Memberships, ProjectError,
+    ProjectId, Table,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -98,7 +99,7 @@ impl Projects {
     ) -> Result<Timeline, ProjectError> {
         let defaults = self.store.project(project)?.source_defaults;
         let documents = self.store.documents(project)?;
-        let members = self.store.members(project)?;
+        let members = Memberships::new(&self.store.members(project)?);
         let collections = self.store.collections(project)?;
         let whole = [TimelineGroup::Whole];
         let groups = if groups.is_empty() { &whole } else { groups };
@@ -115,7 +116,7 @@ impl Projects {
                     name = Some(collection.name.clone());
                     documents
                         .iter()
-                        .filter(|d| members.contains(&(*id, d.id)))
+                        .filter(|d| members.holds(*id, d.id))
                         .collect()
                 }
                 TimelineGroup::Tag { name: tag } => {

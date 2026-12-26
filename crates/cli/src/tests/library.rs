@@ -5,19 +5,17 @@
 //! what was kept, not asked again; and refused, with nothing sent, once the volume is a document
 //! of a project kept on this computer.
 
-use clap::Parser;
 use kalamu_iiif::Library;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::job_commands::Desk;
 use super::*;
-use crate::{Cli, Command};
+use crate::Command;
 
 /// The command line's words, as a script types them, run on `shell` with `library`.
 async fn cli(shell: &Shell, library: &Library, words: &[&str]) -> Result<Code, CliError> {
-    let parsed = Cli::try_parse_from(std::iter::once("kalamu-cli").chain(words.iter().copied()))
-        .unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
+    let parsed = command_line(words).unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
     match parsed.command {
         Command::Run(args) => commands::run_with(shell, (*args).asked()?, library, OUT).await,
         Command::Library(args) => crate::library::read(shell, library, args, OUT).await,
@@ -187,10 +185,8 @@ async fn a_volume_is_read_fetched_once_into_the_data_folder_and_read_as_one_docu
             "{pages}: {refused:?}"
         );
     }
-    assert!(
-        Cli::try_parse_from(["kalamu-cli", "run", "-p", "l", "--library", "x", "a.pdf"]).is_err()
-    );
-    assert!(Cli::try_parse_from(["kalamu-cli", "run", "-p", "l", "--pages", "1"]).is_err());
+    assert!(command_line(["run", "-p", "l", "--library", "x", "a.pdf"]).is_err());
+    assert!(command_line(["run", "-p", "l", "--pages", "1"]).is_err());
 }
 
 #[tokio::test(flavor = "multi_thread")]

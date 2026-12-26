@@ -4,6 +4,7 @@
 	import type { Hit } from '#lib/bindings/Hit.js';
 	import type { ResultHits } from '#lib/bindings/ResultHits.js';
 	import type { SearchView } from '#lib/bindings/SearchView.js';
+	import { resultKey, resultName } from '#lib/documentReading.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { hitOrigin, hitPlace, hitWords, reviewFind, writtenByModel } from '#lib/projectSearch.js';
@@ -32,7 +33,7 @@
 	const m = messages();
 
 	function hitKey(result: ResultHits, hit: Hit): string {
-		return `${result.job_id}/${result.setup_id}/${hit.index}/${hit.term}/${hit.nth}`;
+		return `${resultKey(result)}/${hit.index}/${hit.term}/${hit.nth}`;
 	}
 
 	function open(result: ResultHits, hit: Hit) {
@@ -49,11 +50,6 @@
 		onopen(`doc:${documentId}`);
 		go({ name: 'projects', projectId, documentId });
 	}
-
-	const resultName = (r: ResultHits) =>
-		[m.task[r.task], r.setup_label, r.job_name !== r.setup_label ? r.job_name : null]
-			.filter(Boolean)
-			.join(' · ');
 </script>
 
 <div class={['summary', { 'empty-state': view.matches === 0 }]} aria-live="polite">
@@ -107,10 +103,10 @@
 				{d.title}
 			</button>
 		</h3>
-		{#each d.results as r (r.job_id + r.setup_id)}
+		{#each d.results as r (resultKey(r))}
 			<div class="result">
 				<p class="result-name">
-					<span>{resultName(r)}</span>
+					<span>{resultName(r, d.results, m)}</span>
 					{#if r.preferred}<span class="chip ok">{m.search.preferred}</span>{/if}
 					{#if writtenByModel(r)}<span class="chip">{m.search.generatedResult}</span>{/if}
 					{#if r.stale}

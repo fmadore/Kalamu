@@ -164,10 +164,10 @@ export const projectsApi = {
 	meaningMap: (project: string) => invoke<MapView>('meaning_map', { project }),
 	meaningNeighbours: (project: string, document: string) =>
 		invoke<Neighbour[]>('meaning_neighbours', { project, document }),
-	/** What an answer from the passages the last search found would send and cost; sends nothing. */
+	/** What an answer from the passages a search found would send and cost; sends nothing. */
 	meaningAnswerEstimate: (project: string, ask: AnswerAsk) =>
 		invoke<AnswerEstimate>('meaning_answer_estimate', { project, ask }),
-	/** Sends the question and the passages the last search found to the model chosen (#323). */
+	/** Sends the question and the passages a search found to the model chosen (#323). */
 	meaningAnswer: (project: string, ask: AnswerAsk) =>
 		invoke<ProjectAnswer>('meaning_answer', { project, ask }),
 	cancelMeaningAnswer: (id: string) => invoke<void>('cancel_meaning_answer', { id }),

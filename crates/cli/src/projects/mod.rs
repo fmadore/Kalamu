@@ -26,7 +26,7 @@ mod ties;
 
 use std::sync::Arc;
 
-use kalamu_core::ProjectArchive;
+use kalamu_core::{JobId, ProjectArchive, SetupId, SourceId};
 use kalamu_projects::Projects;
 
 use crate::exit::{CliError, Code};
@@ -52,6 +52,27 @@ impl<'a> Ctx<'a> {
             projects: Projects::new(shell.store.clone(), shell.store.clone()),
             archive: shell.store.clone(),
         }
+    }
+}
+
+/// A result of a document: the set-up of a job that read one of its files.
+type ReadFile = (JobId, SetupId, SourceId);
+
+/// ` › verso.jpg` after a result's name, when `all` its document's results hold another of the
+/// same set-up over another file of the same job (their two documents merged): the file alone
+/// tells them apart. Empty otherwise.
+fn file_told_apart(
+    file_name: &str,
+    of: ReadFile,
+    all: impl IntoIterator<Item = ReadFile>,
+) -> String {
+    let twin = all
+        .into_iter()
+        .any(|other| (other.0, other.1) == (of.0, of.1) && other.2 != of.2);
+    if twin {
+        format!(" › {file_name}")
+    } else {
+        String::new()
     }
 }
 

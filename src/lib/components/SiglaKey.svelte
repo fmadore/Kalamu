@@ -13,7 +13,9 @@
 		answered,
 		corrected,
 		onedit,
-		onreviewed
+		onreviewed,
+		elsewhere,
+		onshow
 	}: {
 		setups: Setup[];
 		viewOf: (setup: Setup) => PieceView | undefined;
@@ -22,6 +24,10 @@
 		corrected: (view: PieceView) => boolean;
 		onedit: (setup: Setup, view: PieceView) => void;
 		onreviewed: (setup: Setup, view: PieceView, reviewed: boolean) => void;
+		/** Whether a set-up cut the recording otherwise, and has no text of its own for the part
+		 * shown; its text is then opened by itself. */
+		elsewhere?: (setup: Setup) => boolean;
+		onshow?: (setup: Setup) => void;
 	} = $props();
 	const m = messages();
 </script>
@@ -32,7 +38,7 @@
 		{const v = $derived(viewOf(s))}
 		<div class="witness">
 			<i class="siglum">{siglum(i)}</i>
-			<span class="name mono">{s.label}</span>
+			<span class="name mono" id="witness-{i}">{s.label}</span>
 			<span class="meta muted mono">
 				{#if v?.status === 'failed'}<span class="failed">{m.status.failed}</span>
 				{:else}{v?.model_version ?? s.model}{pieceCost(v, m)}{/if}
@@ -49,6 +55,13 @@
 						/>
 						{m.review.markReviewed}
 					</label>
+				</span>
+			{:else if !v && elsewhere?.(s)}
+				<span class="note muted">{m.review.cutOtherwise}</span>
+				<span class="tools">
+					<button class="btn sm" aria-describedby="witness-{i}" onclick={() => onshow?.(s)}>
+						{m.review.showItsText}
+					</button>
 				</span>
 			{/if}
 		</div>

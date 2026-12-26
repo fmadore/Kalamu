@@ -1233,7 +1233,10 @@ results together.
 - **Scores when a reference exists.** A page corrected or reviewed in any set-up is the
   reference for all of them, a correction before a text reviewed as it stands: each set-up's
   error rates are given side by side; without one, the highlighted differences show where
-  they disagree.
+  they disagree. Two models may cut one recording at different times: only the same minutes are
+  ever compared. A set-up that cut it otherwise is scored over the whole recording when what was
+  reviewed covers all of it, and not scored there otherwise; the review turns through the parts of
+  the text shown, and opens the other's by itself.
 - **Compare a finished job with another model.** A finished job's page and its menu in the job
   lists offer *Compare with another model*, as a sample's page and a project's selection do,
   one dialog for all of them, on every document or only some: by default, those with pages the
@@ -1249,10 +1252,10 @@ results together.
   corrections and reviewed pages on those documents are frozen as the comparison's reference
   when it is made (#47's snapshots), so it is scored at once, and a later correction or a page
   marked reviewed in the comparison never replaces it; the comparison's own corrections serve
-  only pages the reference lacks. A set-up that cut a document otherwise is scored over the
-  whole document when the reference covers all of it, and not scored there otherwise. The
-  scores say what they are measured against (the earlier job, when the reference was frozen,
-  how many pages of how many documents, what could not be scored), the reference stays when
+  only pages the reference lacks. The scores say what they are measured against: the earlier
+  job, when its corrections were frozen, how many pages of how many documents, and what could not
+  be scored. A comparison made from a comparison may take its reference from several jobs: each is
+  named, with its own date and pages. The reference stays when
   the earlier job is deleted, travels in a project file, and `provenance.json` names it
   ([decision](decisions/2026-12-09-compare-from-finished-work.md),
   [#361](https://github.com/fmadore/Kalamu/issues/361)).
@@ -1317,10 +1320,13 @@ analysed, compared. A **project** keeps it together
 
 - **Documents, not files.** A document is a research item: its original, referenced where it
   lies on the PC (never copied, moved or changed), its title, and every result read from it.
-  The same file at the same place is added once; two files with the same content are pointed
+  The same file at the same place is added once, and a folder's files all together or not at
+  all; two files with the same content are pointed
   out but stay two documents until the researcher merges them, since a copy and a second item
   can share their bytes; merged, the one kept takes the other's results, collections, tags and
-  memos, and its description for the parts it leaves empty. Images read as the pages of one document are one document, missing
+  memos, and its description for the parts it leaves empty. Two files one set-up read in one job
+  keep a result each there, named by its file on the document's page, in the searches and on the
+  command line, and opening it. Images read as the pages of one document are one document, missing
   when any of its files is.
 - **Document actions.** The menu beside a document's title acts on that document alone.
   A right click on the row, the menu key or Shift+F10 opens the same menu. Its heading
@@ -1748,10 +1754,11 @@ text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-a
   passage, word for word: a sentence with no quotation found is shown apart as unchecked,
   never as part of the answer, and "The passages found do not answer this question." is an
   answer in its own right. It rests on those passages only, which the panel says: not on the
-  project's other documents, nor on what the model knows. The answer is kept in the result
-  cache, so the same question over the same passages with the same model costs nothing; it
-  has an `answer` line in the spending ledger, is stopped by the month's ceiling, and is
-  refused for a project kept on this computer unless the model runs here. It is not yet kept
+  project's other documents, nor on what the model knows. It belongs to the search it was written
+  from: another one closes it, the same question with other filters included. The answer is kept
+  in the result cache, so the same question over the same passages with the same model costs
+  nothing; it has an `answer` line in the spending ledger, is stopped by the month's ceiling, and
+  is refused for a project kept on this computer unless the model runs here. It is not yet kept
   with the project, listed or exported
   ([decision](decisions/2026-12-02-ask-a-project-a-question.md),
   [#323](https://github.com/fmadore/Kalamu/issues/323)).
@@ -1959,8 +1966,11 @@ workbook by default. The same table gives the same workbook, byte for byte
   a project can fill from the project's dictionary, and for the models trained to translate
   (not Turbo), can have the speech written in English. Whisper's loops (a word or a line said
   over and over, subtitle credits written over silence) are cut back, and lines it was unsure of
-  in a window it judged silent are dropped. Pausing stops a transcription within one pass of
-  the model. Provenance records each of these settings and the device.
+  in a window it judged silent are dropped. A line is folded into the one before only from the
+  third time it comes, in the same speaker's voice, with no pause over two seconds and up to
+  thirty seconds in all, so the same reply given by several people, or again later, stays at its
+  time. Pausing stops a transcription within one pass of the model. Provenance records each of
+  these settings and the device.
 - **Audio transcription with Cohere Transcribe 2** (`transcribe-cpp`), as a second offline
   speech engine beside Whisper ([decision](decisions/2026-12-14-cohere-transcribe-2.md)): Nano
   (528 MB, Q8_0, default) and 2B (1.4 GB, Q4_K_M), downloaded once from Hugging Face from
@@ -2034,7 +2044,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   which gives ALTO, PAGE XML and a searchable PDF by block, while GLM-OCR returns the text alone. Like
   any language model they can write text that is not on the page, which their descriptions
   say: compare doubtful pages with Tesseract or a cloud model. A page whose answer reaches the
-  output limit is marked as cut short, and a line repeated over and over at its end is kept
+  output limit is marked as cut short, one whose answer the engine closed before the model ended
+  it fails, as an analysis does, and a line repeated over and over at its end is kept
   once. Three more models each read one script better than these and are not meant for anything
   else: Historic German Handwriting 1B (1.5 GB, handwriting mostly of the 19th century, with the
   writer's deletions and insertions marked by signs kept as written), Nuqta OCR 0.8B (1.1 GB,

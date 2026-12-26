@@ -671,8 +671,9 @@ are written in the release notes' *Known limitations* with a follow-up issue.
 
 #281, #282, #284 and #286 to #289 were closed after 1.12.0 went out, with the steps the fourth
 pass left untried (H9, H10, H12, H13, H15) still owed here: a fault one of them finds gets an
-issue of its own. For the five issues of Part I, the first increment is what 1.13.0 ships: its
-steps close that part, and what each decision lists as left becomes an issue of its own.
+issue of its own. #144 and #148 were closed the same way on 26 December, with A2's icon and
+notification and G2 still owed. For the five issues of Part I, the first increment is what 1.13.0
+ships: its steps close that part, and what each decision lists as left becomes an issue of its own.
 
 [#270](https://github.com/fmadore/Kalamu/issues/270) waits for a provider's real answer to a
 per-minute limit, which neither H8 nor the weekly live check provokes on purpose. The research

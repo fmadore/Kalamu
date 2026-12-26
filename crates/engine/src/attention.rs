@@ -24,6 +24,7 @@ use kalamu_core::{
 };
 
 use crate::compare::{DiffKind, diff};
+use crate::cuts::part_of;
 use crate::sample::Pool;
 use crate::snapshot::Freshness;
 use crate::{Engine, EngineError};
@@ -283,7 +284,8 @@ pub(crate) fn assess(
     any_read
 }
 
-/// How the other set-ups of the job read the same piece, where they read it differently.
+/// How the other set-ups of the job read the same part of the document, whatever its number
+/// among theirs, where they read it differently.
 fn disagreement(
     loaded: &Loaded,
     setup: &Setup,
@@ -293,12 +295,15 @@ fn disagreement(
     let mut with = Vec::new();
     let mut words = 0;
     let mut fields: BTreeSet<String> = BTreeSet::new();
+    let part = part_of(&piece.piece);
     for other in loaded.job.setups.iter().filter(|s| s.id != setup.id) {
         let Some(theirs) = loaded
             .pieces
             .iter()
             .find(|p| {
-                p.setup_id == other.id && p.source_id == piece.source_id && p.index == piece.index
+                p.setup_id == other.id
+                    && p.source_id == piece.source_id
+                    && part_of(&p.piece) == part
             })
             .and_then(|p| loaded.result(p))
         else {

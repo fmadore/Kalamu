@@ -5,7 +5,6 @@
 //! hold said, and a job that quotes nothing refused; a table of contents' items made from its entries, changed one by one and
 //! exported as PDFs with their list. Nothing is sent: the stand-in is never called.
 
-use clap::Parser;
 use kalamu_core::{
     AnalysisSchema, DocumentId, DocumentLink, Field, FieldAnswer, FieldKind, FieldValue, Job,
     JobId, JobSettings, JobStore, OutputSettings, PieceRef, PieceState, PieceStatus, ProjectStore,
@@ -19,9 +18,7 @@ const LETTER: &str = "Amadou Diallo wrote to Fatou Sow from Kankan about the pri
 
 /// Runs `kalamu-cli <args>` for the commands of this batch.
 fn cli(shell: &Shell, args: &[&str]) -> Result<Code, CliError> {
-    let mut all = vec!["kalamu-cli"];
-    all.extend_from_slice(args);
-    let cli = crate::Cli::try_parse_from(all).unwrap_or_else(|e| panic!("{e}"));
+    let cli = command_line(args).unwrap_or_else(|e| panic!("{e}"));
     match cli.command {
         crate::Command::Profiles { action } => {
             crate::projects::profiles::dispatch(shell, action, OUT)

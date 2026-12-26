@@ -39,6 +39,7 @@ pub mod language;
 pub mod library;
 pub mod list_items;
 pub mod meaning;
+pub mod members;
 pub mod memo;
 pub mod model_load;
 pub mod ordered;
@@ -121,8 +122,8 @@ pub use export::{
 pub use fingerprint::CacheKey;
 pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
 pub use ids::{
-    CollectionId, DocumentId, EntryId, JobId, MemoId, ProjectId, ProviderId, RunId, SetupId,
-    SourceId, Timestamp, UnitId,
+    CollectionId, DocumentId, EntryId, JobId, MemoId, ProjectId, ProviderId, RunId, SearchId,
+    SetupId, SourceId, Timestamp, UnitId,
 };
 pub use job::{
     Job, JobContent, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
@@ -134,8 +135,10 @@ pub use language::{LanguageChoice, LanguageCode};
 pub use library::PageOrigin;
 pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
-    MediaKind, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex, VectorPlace,
+    MediaKind, MediaPlace, MediaStamp, MediaVector, SpaceChoice, SpaceSize, VectorIndex,
+    VectorPlace,
 };
+pub use members::Memberships;
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
 pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
@@ -175,7 +178,7 @@ pub use regions::{
 pub use result::{
     Attempt, Charge, CutReason, FailureReason, PageHalf, PieceRef, PieceState, PieceStatus,
     ProcessOutput, ResultWarning, Segment, StoredResult, TextLine, TextRegion, TextWord, Usage,
-    plain_words,
+    clock, plain_words,
 };
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
 pub use search::{IndexSize, Passage, PassageKey, PassagePart, PassageWords, SearchIndex};

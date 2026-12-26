@@ -53,7 +53,8 @@ To read a folder or list of images as one naturally ordered multi-page document 
 document** in **New job**), pass `--as-one-document` (with optional `--document-name <NAME>` and
 `--first-label <LABEL>`, e.g. `f. 1r`, counted on across the remaining pages). To run a new job
 over the analytic items of a table of contents job (as **Items › Extract the text / Analyse**),
-pass `--units <JOB>` (with optional repeatable `--unit <ITEM>`, `--setup` and `--source`).
+pass `--units <JOB>` (with optional repeatable `--unit <ITEM>`, `--setup` and `--source`). An item is
+named as [`units`](#a-table-of-contents-items-units) names it.
 
 On macOS and Linux, bash and zsh expand wildcards such as `scans/*.pdf` before `kalamu-cli` sees
 them. On Windows, PowerShell passes a wildcard to a program as it is written, so give the folder
@@ -546,8 +547,10 @@ Nothing is sent by any of these.
 - `compare scores <JOB>`: the character and word error rates (CER, WER), model by model, over the
   whole job and file by file, as the job's page shows them, against the pages you corrected or
   marked as reviewed (for a comparison made from finished work, against the reference frozen when
-  it was made). `--file <FILE>` gives one file's, with how far the models differ page by page, as
-  the review's **Scores**. For text read from pages and recordings.
+  it was made, each job it came from named; `against.from` with `--json`). `--file <FILE>` gives
+  one file's, with how far the models differ page by page, as the review's **Scores**; for a
+  recording, part by part, each told by its times, and over the whole recording for two models that
+  cut it otherwise. For text read from pages and recordings.
 - `compare agreement <JOB>`: how far the models of an analysis agree, field by field: for a choice,
   the share of documents given the same answer and Cohen's kappa; for a list, the overlap of the
   items. Nothing for a job of one model.
@@ -639,8 +642,10 @@ kalamu-cli units 5d0b9e13 export items --unit 3 --unit 4
   afterwards the items are yours, and correcting the entries does not change them.
 - `edit` is **Correct** (the title, the pages, or both), `add` **Add an item** at the end of the
   list, `join` **Join with the next**, `split` **Split** (the second item starts after the pages the
-  first keeps, `--at`), and `delete` **Remove**. An item is named by its number in the list or the
-  first characters of its id.
+  first keeps, `--at`), and `delete` **Remove**.
+- An item is named by its number in the list, its title or the first characters of its id. A number is
+  always a place in the list: when the list has no such place, the command is refused (exit `8`) and
+  nothing changes. For a title or an id made of figures, write `title:1957` or `id:3012`.
 - `export <FOLDER>` is **Export**: each item's pages as a PDF in the folder, with the list of them
   as an Excel workbook, a CSV and JSON (`<document> units.xlsx`…); every item without `--unit`.
   Files already there are kept and the new ones numbered. Only a PDF's items are cut out for now.

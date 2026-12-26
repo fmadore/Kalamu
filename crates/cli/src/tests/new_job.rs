@@ -2,18 +2,15 @@
 //! opens, the model it starts with when none is named, refused for a project kept on this
 //! computer and without consent before anything is made or sent.
 
-use clap::Parser;
-
 use super::*;
-use crate::{Cli, Command};
+use crate::Command;
 
 /// The other Gemini model, compared with the stand-in's own.
 const OTHER: &str = "gemini-4-carbon";
 
 /// Runs the command line's words, as a script types them, on `shell`.
 async fn cli(shell: &mut Shell, words: &[&str]) -> Result<Code, CliError> {
-    let parsed = Cli::try_parse_from(std::iter::once("kalamu-cli").chain(words.iter().copied()))
-        .unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
+    let parsed = command_line(words).unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
     match parsed.command {
         Command::Run(args) => commands::run(shell, (*args).asked()?, OUT).await,
         Command::Pipelines { action } => pipelines::dispatch(shell, action, OUT),
@@ -169,15 +166,7 @@ async fn run_needs_a_pipeline_or_a_set_up_and_never_both() {
         matches!(&refused, Err(CliError::Usage(why)) if why.contains("--pipeline")),
         "{refused:?}"
     );
-    let both = Cli::try_parse_from([
-        "kalamu-cli",
-        "run",
-        "--pipeline",
-        "letters",
-        "--model",
-        MODEL,
-        &letter,
-    ]);
+    let both = command_line(["run", "--pipeline", "letters", "--model", MODEL, &letter]);
     assert!(both.is_err(), "a pipeline and a model at once");
 }
 
@@ -296,14 +285,14 @@ fn every_choice_is_refused_beside_a_saved_pipeline() {
     for arg in choices.get_arguments() {
         let long = format!("--{}", arg.get_long().unwrap_or_default());
         for pipeline in ["--pipeline", "--pipeline-file"] {
-            let mut typed = vec!["kalamu-cli", "run", pipeline, "kept", &long];
+            let mut typed = vec!["run", pipeline, "kept", &long];
             if arg.get_action().takes_values() {
                 let possible = arg.get_possible_values();
                 let value = possible.first().map_or("1", |v| v.get_name()).to_string();
                 typed.push(Box::leak(value.into_boxed_str()));
             }
             typed.extend(["--", "letter.txt"]);
-            let refused = Cli::try_parse_from(&typed).err().map(|e| e.kind());
+            let refused = command_line(&typed).err().map(|e| e.kind());
             assert_eq!(
                 refused,
                 Some(clap::error::ErrorKind::ArgumentConflict),

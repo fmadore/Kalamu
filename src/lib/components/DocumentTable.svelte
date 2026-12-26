@@ -28,7 +28,7 @@
 		type OpenDocumentMenu
 	} from '#lib/documentMenu.svelte.js';
 	import { formatDate, formatDateTime, listNames, messages } from '#lib/i18n/index.js';
-	import { Paging, rowIndex } from '#lib/paging.svelte.js';
+	import { Paging, rowPlaces } from '#lib/paging.svelte.js';
 	import {
 		shownDocuments,
 		readDocumentTableView,
@@ -128,17 +128,8 @@
 	 *  after the check box's, not five, which would add two empty columns to the table. */
 	let width = $state(0);
 	const narrow = $derived(width > 0 && width < 704);
-	/** Where each document's row stands among the table's rows (`aria-rowindex`), the row of its
-	 *  answer counted after it, and how many rows the table holds, whether drawn yet or not. */
-	const places = $derived.by(() => {
-		const at: number[] = [];
-		let next = rowIndex(0);
-		for (const r of shown) {
-			at.push(next);
-			next += rowAnswered?.has(r.document.id) ? 2 : 1;
-		}
-		return { at, count: next - 1 };
-	});
+	/** Where each document's row stands, the row of its answer counted after it. */
+	const places = $derived(rowPlaces(shown, (r) => !!rowAnswered?.has(r.document.id)));
 
 	/** Renames the tag filtered on across the project, and keeps filtering on it. */
 	async function renameTag(e: SubmitEvent) {

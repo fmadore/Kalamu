@@ -2,7 +2,8 @@
 // asked three questions, one of them a register of three pages, one of whose pages Google
 // refused; its table as the engine reads it (`decision_table`, the numbers written here as
 // Rust would give them) and its answers exported again; sorted and decided in
-// `mockDecisionSort.ts`. Development builds only.
+// `mockDecisionSort.ts`. `?rows=3000` adds as many files (`mockLarge.ts`), each answered as one
+// of the three. Development builds only.
 
 import type { DecisionTable } from '../bindings/DecisionTable.js';
 import type { Job } from '../bindings/Job.js';
@@ -12,8 +13,11 @@ import type { PieceRead } from '../bindings/PieceRead.js';
 import type { Question } from '../bindings/Question.js';
 import type { QuestionRead } from '../bindings/QuestionRead.js';
 import type { Said } from '../bindings/Said.js';
+import type { SourceDecisions } from '../bindings/SourceDecisions.js';
+import type { SourceFile } from '../bindings/SourceFile.js';
 import decisionModels from './decisionModels.json';
 import { decisionSortCommand, modelsOf } from './mockDecisionSort.js';
+import { largeRows } from './mockLarge.js';
 
 const QUESTIONS: Question[] = [
 	{
@@ -97,6 +101,32 @@ export const decisionJob: Job = {
 	},
 	status: 'completed_with_errors'
 };
+
+/** The files `?rows=` adds: each one of the three again, under an id and a name of its own. */
+function more<T extends { file_name: string }>(
+	three: T[],
+	named: (id: string, file_name: string) => Partial<T>
+): T[] {
+	return Array.from({ length: largeRows() }, (_, i) => {
+		const like = three[i % three.length];
+		const number = String(i + 1).padStart(5, '0');
+		const ending = like.file_name.slice(like.file_name.lastIndexOf('.'));
+		return { ...like, ...named(`decided-${number}`, `scan-${number}${ending}`) };
+	});
+}
+
+/** The job with the files `?rows=` adds. */
+const wholeJob = (): Job => ({
+	...decisionJob,
+	sources: [
+		...decisionJob.sources,
+		...more<SourceFile>(decisionJob.sources, (id, file_name) => ({
+			id,
+			file_name,
+			path: `C:\\Archives\\Box 1932\\${file_name}`
+		}))
+	]
+});
 
 /** Listed under `?decision` alone, so the other previews keep their lists. */
 export function decisionListed(like: JobSummary | undefined): JobSummary[] {
@@ -182,6 +212,33 @@ const registerPieces: PieceRead[] = [
 	}
 ];
 
+/** A file of one page, read whole. */
+const onePage = (i: number, said: QuestionRead[]): SourceDecisions => ({
+	source_id: sourceIds[i],
+	file_name: files[i],
+	read: {
+		answers: said,
+		pieces: [{ index: 0, piece: { kind: 'whole' }, standing: 'read', answers: said }]
+	}
+});
+
+const sources: SourceDecisions[] = [
+	{
+		source_id: sourceIds[0],
+		file_name: files[0],
+		read: {
+			answers: [
+				{ key: 'handwritten', said: yesNo(0.88), piece: page(2) },
+				{ key: 'kind', said: choice([0.2, 0.7, 0.1]) },
+				{ key: 'legible', said: scale([0.075, 0.425, 0.5]) }
+			],
+			pieces: registerPieces
+		}
+	},
+	onePage(1, answers(yesNo(0.97), choice([0.93, 0.04, 0.03]), scale([0.2, 0.7, 0.1]))),
+	onePage(2, answers(yesNo(0.04), choice([0.05, 0.15, 0.8]), scale([0.01, 0.09, 0.9])))
+];
+
 export function decisionTable(): DecisionTable {
 	return {
 		job_id: decisionJob.id,
@@ -194,48 +251,8 @@ export function decisionTable(): DecisionTable {
 				models: modelsOf(),
 				questions: QUESTIONS,
 				sources: [
-					{
-						source_id: sourceIds[0],
-						file_name: files[0],
-						read: {
-							answers: [
-								{ key: 'handwritten', said: yesNo(0.88), piece: page(2) },
-								{ key: 'kind', said: choice([0.2, 0.7, 0.1]) },
-								{ key: 'legible', said: scale([0.075, 0.425, 0.5]) }
-							],
-							pieces: registerPieces
-						}
-					},
-					{
-						source_id: sourceIds[1],
-						file_name: files[1],
-						read: {
-							answers: answers(yesNo(0.97), choice([0.93, 0.04, 0.03]), scale([0.2, 0.7, 0.1])),
-							pieces: [
-								{
-									index: 0,
-									piece: { kind: 'whole' },
-									standing: 'read',
-									answers: answers(yesNo(0.97), choice([0.93, 0.04, 0.03]), scale([0.2, 0.7, 0.1]))
-								}
-							]
-						}
-					},
-					{
-						source_id: sourceIds[2],
-						file_name: files[2],
-						read: {
-							answers: answers(yesNo(0.04), choice([0.05, 0.15, 0.8]), scale([0.01, 0.09, 0.9])),
-							pieces: [
-								{
-									index: 0,
-									piece: { kind: 'whole' },
-									standing: 'read',
-									answers: answers(yesNo(0.04), choice([0.05, 0.15, 0.8]), scale([0.01, 0.09, 0.9]))
-								}
-							]
-						}
-					}
+					...sources,
+					...more<SourceDecisions>(sources, (source_id, file_name) => ({ source_id, file_name }))
 				]
 			}
 		]
@@ -255,7 +272,7 @@ const copied = new Set<string>();
 export function decisionCommand(cmd: string, a: Record<string, unknown>): unknown {
 	switch (cmd) {
 		case 'get_job':
-			return a.id === decisionJob.id ? decisionJob : undefined;
+			return a.id === decisionJob.id ? wholeJob() : undefined;
 		case 'decision_table':
 			return a.jobId === decisionJob.id ? decisionTable() : { job_id: a.jobId, setups: [] };
 		case 'export_job_to': {

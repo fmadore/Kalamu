@@ -3,6 +3,7 @@
 
 import type { View } from '../state.svelte.js';
 import { contentsJob, contentsSource, correctionJob, gallica } from './mockContents.js';
+import { cutJob } from './mockCut.js';
 import {
 	analysisJob,
 	article,
@@ -47,6 +48,8 @@ export function mockView(): View | null {
 			return { name: 'review', jobId: job.id, sourceId: source.id };
 		case 'review-audio':
 			return { name: 'review', jobId: audioJob.id, sourceId: recording.id };
+		case 'review-cut-otherwise':
+			return { name: 'review', jobId: cutJob.id, sourceId: recording.id };
 		case 'review-analysis':
 			return { name: 'review', jobId: analysisJob.id, sourceId: article.id };
 		case 'review-analysis-scan':

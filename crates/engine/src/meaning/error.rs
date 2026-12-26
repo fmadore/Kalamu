@@ -50,8 +50,8 @@ pub enum MeaningError {
          model on this computer, or lift the lock in the project"
     )]
     KeptHere { project: String, provider: String },
-    /// An answer asked for a question that is not the project's last search by meaning, or
-    /// one that listed no passage (#323).
+    /// An answer asked of a search by meaning whose passages are no longer kept, or that listed
+    /// none (#323).
     #[error("Search for this question again, then ask for an answer")]
     SearchFirst,
     /// A model that does not analyse text, is retired or is not offered.

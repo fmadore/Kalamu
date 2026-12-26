@@ -18,6 +18,7 @@
 	import type { Neighbour } from '#lib/bindings/Neighbour.js';
 	import type { ReviewFilter } from '#lib/bindings/ReviewFilter.js';
 	import type { TagView } from '#lib/bindings/TagView.js';
+	import { resultKey, resultName } from '#lib/documentReading.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import {
@@ -48,15 +49,7 @@
 	let request = $state<MeaningRequest>(left?.request ?? blankMeaningRequest());
 	// Replaced whole by each search, never changed in place.
 	let view = $state.raw<MeaningView | null>(left?.view ?? null);
-	/** The question the results listed were found for. */
-	let searched = $state(left?.searched ?? '');
-	$effect(() => {
-		keepSearch(projectId, {
-			request: $state.snapshot(request),
-			view,
-			searched
-		});
-	});
+	$effect(() => keepSearch(projectId, { request: $state.snapshot(request), view }));
 	let error = $state<string | null>(null);
 	let busy = $state(false);
 	let showSetup = $state<boolean | null>(null);
@@ -88,7 +81,6 @@
 			const found = await api.meaningSearch(projectId, asked);
 			if (mine !== ticket) return;
 			view = found;
-			searched = asked.query;
 			alike = {};
 		} catch (e) {
 			if (mine === ticket) error = describeError(e, m);
@@ -131,10 +123,6 @@
 		}
 	}
 
-	const resultName = (p: MeaningPassage) =>
-		[m.task[p.task], p.setup_label, p.job_name !== p.setup_label ? p.job_name : null]
-			.filter(Boolean)
-			.join(' · ');
 	const sim = (v: number) => similarityText(v, m.locale.tag);
 
 	function formatClock(ms: number): string {
@@ -294,7 +282,7 @@
 		</div>
 
 		{#if view.documents.length > 0}
-			{#key view}<MeaningAnswer {projectId} query={searched} />{/key}
+			{#key view.id}<MeaningAnswer {projectId} search={view.id} searching={busy} />{/key}
 		{/if}
 
 		<ol class="documents">
@@ -313,13 +301,13 @@
 						</span>
 					</h3>
 					<ol class="hits">
-						{#each d.passages as p (`${p.job_id}/${p.setup_id}/${p.hit.index}/${p.hit.nth}/${p.hit.term}`)}
+						{#each d.passages as p (`${resultKey(p)}/${p.hit.index}/${p.hit.nth}/${p.hit.term}`)}
 							{const place = $derived(hitPlace(p.hit, m))}
 							<li>
 								<button class="hit" aria-label={m.meaning.open(place)} onclick={() => open(p)}>
 									<span class="place num">{place}</span>
 									<span class="snippet own-direction">
-										<span class="origin">{resultName(p)}</span>
+										<span class="origin">{resultName(p, d.passages, m)}</span>
 										{p.hit.words}
 									</span>
 									<span class="state">

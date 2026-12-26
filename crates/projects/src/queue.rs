@@ -8,8 +8,8 @@
 use std::collections::HashSet;
 
 use kalamu_core::{
-    CollectionId, DocumentId, JobId, KeptAside, ProjectError, ProjectId, ReviewScope, ReviewTarget,
-    SampleSpec, SetupId, SourceId, Task, TiedResults, Timestamp,
+    CollectionId, DocumentId, JobId, KeptAside, Memberships, ProjectError, ProjectId, ReviewScope,
+    ReviewTarget, SampleSpec, SetupId, SourceId, Task, TiedResults, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -105,21 +105,17 @@ impl Projects {
             QueueSelection::Project => all,
             QueueSelection::Collection { id } => {
                 self.collection(project, *id)?;
-                let members: HashSet<DocumentId> = self
-                    .store
-                    .members(project)?
-                    .into_iter()
-                    .filter(|(c, _)| c == id)
-                    .map(|(_, d)| d)
-                    .collect();
+                let members = Memberships::new(&self.store.members(project)?);
                 all.into_iter()
-                    .filter(|d| members.contains(&d.id))
+                    .filter(|d| members.holds(*id, d.id))
                     .collect()
             }
             QueueSelection::Documents { ids } => {
-                if let Some(stray) = ids.iter().find(|id| !all.iter().any(|d| d.id == **id)) {
+                let held: HashSet<DocumentId> = all.iter().map(|d| d.id).collect();
+                if let Some(stray) = ids.iter().find(|id| !held.contains(id)) {
                     self.document_in(project, *stray)?;
                 }
+                let ids: HashSet<&DocumentId> = ids.iter().collect();
                 all.into_iter().filter(|d| ids.contains(&d.id)).collect()
             }
         };

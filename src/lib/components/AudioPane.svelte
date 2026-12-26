@@ -17,6 +17,7 @@
 
 	let {
 		jobId,
+		setupId,
 		sourceId,
 		index,
 		offsetMs,
@@ -25,6 +26,9 @@
 		onheard
 	}: {
 		jobId: string;
+		/** The set-up whose piece plays: another may have cut the recording otherwise. None while
+		 * the pieces are being read. */
+		setupId: string | undefined;
 		sourceId: string;
 		index: number;
 		offsetMs: number;
@@ -60,14 +64,15 @@
 	/** Seconds into the piece. */
 	const now = $derived(Math.max(0, position - start));
 
-	function load(i: number, convert: boolean) {
+	function load(setup: string | undefined, i: number, convert: boolean) {
 		const mine = ++request;
 		audio = null;
 		url = null;
 		failed = false;
 		position = 0;
+		if (!setup) return;
 		api
-			.pieceAudio(jobId, sourceId, i, convert)
+			.pieceAudio(jobId, setup, sourceId, i, convert)
 			.then(async (found) => {
 				const src = await api.fileUrl(found.path);
 				if (mine !== request) return;
@@ -80,11 +85,11 @@
 	}
 
 	// Load the piece whenever it changes.
-	$effect(() => load(index, false));
+	$effect(() => load(setupId, index, false));
 
 	// The player could not read the recording after all: ask for a converted copy instead.
 	function unplayable() {
-		if (audio?.original) load(index, true);
+		if (audio?.original) load(setupId, index, true);
 		else failed = true;
 	}
 

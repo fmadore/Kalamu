@@ -17,7 +17,7 @@
 	import CorrectionEditor from './CorrectionEditor.svelte';
 	import Icon from './Icon.svelte';
 	import MarkedText from './MarkedText.svelte';
-	import PageStrip from './PageStrip.svelte';
+	import PageStrip, { type StripItem } from './PageStrip.svelte';
 	import PassageCorrection from './PassageCorrection.svelte';
 	import PiecePager from './PiecePager.svelte';
 	import ReadingsPopover from './ReadingsPopover.svelte';
@@ -31,7 +31,7 @@
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
 	import { caretTop, growWithText, placeInText, reveal } from '#lib/caret.js';
-	import { Comparison, shownText, witnessesOf, witnessName } from '#lib/compare.svelte.js';
+	import { Comparison, witnessesOf, witnessName } from '#lib/compare.svelte.js';
 	import { Differences } from '#lib/differences.svelte.js';
 	import { failureText } from '#lib/errors.js';
 	import { followHeard } from '#lib/heard.svelte.js';
@@ -44,18 +44,19 @@
 		pieceAt,
 		pieceName,
 		pieceNumber,
-		resultWarningNotes
+		resultWarningNotes,
+		shownText
 	} from '#lib/pieces.js';
 	import { Readings, wordsIn } from '#lib/readings.svelte.js';
 	import { followRegions, Regions } from '#lib/regions.svelte.js';
 	import { layout, Review } from '#lib/review.svelte.js';
+	import { cutOtherwise, partsOf } from '#lib/reviewParts.js';
 	import { ReviewSearch } from '#lib/reviewSearch.svelte.js';
 	import { FIELDS } from '#lib/keys.js';
 	import { describeScore } from '#lib/scores.js';
 	import { SpeakerNames } from '#lib/speakerNames.svelte.js';
-	import { guardDraft, leaveThen } from '#lib/nav.svelte.js';
+	import { go, guardDraft, leaveThen } from '#lib/nav.svelte.js';
 	import { shortcutsHeld, type ReviewFind } from '#lib/state.svelte.js';
-	import { withReading } from '#lib/withReading.js';
 
 	let {
 		jobId,
@@ -101,8 +102,12 @@
 	const views = $derived(review.views);
 	const report = $derived(review.report);
 	const setups = $derived(review.setups);
-	const indices = $derived([...new Set(views.map((v) => v.index))].sort((a, b) => a - b));
-	const current = $derived(views.filter((v) => v.index === index));
+	/** The parts turned through, as the text shown cut the source, and the one shown: every
+	 * set-up's reading of the same page, or of the same minutes. */
+	const parts = $derived(partsOf(views, setups[0]?.id));
+	const indices = $derived(parts.map((p) => p.index));
+	const part = $derived(parts.find((p) => p.index === index));
+	const current = $derived(part?.views ?? []);
 	/** What the set-ups' text for this page is warned of, by reason: an answer that stopped before
 	 * its end, a quality warning (#466), words in letters of another alphabet (#607). */
 	const cutOff = $derived(
@@ -174,6 +179,15 @@
 		textPane: () => textPane,
 		comparePane: () => comparePane
 	});
+	/** The readings opened while another is still being saved stay at their words once it is. */
+	let shownLead: PieceView | undefined;
+	$effect.pre(() => {
+		const now = lead;
+		const before = shownLead;
+		shownLead = now;
+		if (before && before !== now)
+			untrack(() => readings.follow((at) => review.placeNow(before, at)));
+	});
 	followRegions(regions, {
 		pane: () => textPane,
 		text: () => base,
@@ -192,11 +206,16 @@
 		heard: () => heard
 	});
 
-	// Once a reading used is in the text and its differences are worked out again, the focus
-	// goes back to that place, or to the next one if it no longer differs.
+	// Once the readings used are in the text and its differences are worked out again, the focus
+	// goes back to the place of the last, or to the next one if it no longer differs.
 	$effect(() => {
 		const want = refocus;
-		if (!want || differences.rounds <= want.round || differences.received < witnesses.length)
+		if (
+			!want ||
+			taking > 0 ||
+			differences.rounds <= want.round ||
+			differences.received < witnesses.length
+		)
 			return;
 		const target = entries.find((x) => x.start >= want.at) ?? entries.at(-1);
 		untrack(() => {
@@ -215,10 +234,27 @@
 	/** Who reads what: the first set-up's model output under a correction, or another set-up. */
 	const nameOf = (s: string) => witnessName(s, setups, m);
 
+	/** Waits for what is still being saved, so that a text opened to be corrected holds it.
+	 * False when the researcher went to another piece, or opened a text, meanwhile. */
+	async function settled(): Promise<boolean> {
+		const piece = index;
+		await review.settled();
+		await tick();
+		return index === piece && editing === null;
+	}
+
+	/** Opens another set-up's text for correction. */
+	async function correctOther(setup: Setup) {
+		if (!(await settled())) return;
+		const text = shownText(viewFor(setup));
+		editing = { setupId: setup.id, text, from: text };
+	}
+
 	/** Opens the main text for correction where the researcher is reading, the caret there and
 	 * that line where it stood on screen; the focus goes into it even where that place is not
 	 * known, as the button that opened it is gone. */
 	async function correctHere(setupId: string) {
+		if (!(await settled())) return;
 		const place = placeInText(textPane, base);
 		editing = { setupId, text: base, from: base };
 		await tick();
@@ -235,18 +271,47 @@
 
 	/** Where the focus goes once a reading used from the readings is in the text and the
 	 * differences are worked out again: the place it was, or the next one. */
-	let refocus = $state<{ at: number; round: number } | null>(null);
+	let refocus = $state.raw<{ at: number; round: number } | null>(null);
+	/** How many readings used are still being saved. */
+	let taking = $state(0);
 
 	/** Takes a reading into the text as a correction of the first set-up; the model's text stays. */
 	async function useReading(e: Entry, text: string) {
-		const first = setups[0];
-		if (!first || !lead) return;
-		const next = withReading(base, e, text);
-		if (readings.leave(e.id)) refocus = { at: e.start, round: differences.rounds };
-		if (!(await save(first, next, lead.reviewed))) refocus = null;
+		if (!lead) return;
+		const back = readings.leave(e.id) ? { at: e.start, round: differences.rounds } : null;
+		if (back) refocus = back;
+		taking++;
+		const at = await review.take(lead, e, text);
+		taking--;
+		// Not taken, the focus still goes back when another reading changed the text meanwhile.
+		if (!back || refocus !== back) return;
+		if (at !== null) refocus = { ...back, at };
+		else if (differences.rounds === back.round) refocus = null;
 	}
 
 	const labelOf = (v: PieceView | undefined) => (v ? pieceName(v, m, online) : '');
+	const pages: StripItem[] = $derived(
+		parts.map(({ index, views: [v, ...others] }, place) => ({
+			index,
+			label: labelOf(v),
+			number: v ? pieceNumber(v.piece, place, m) : String(place + 1),
+			done: [v, ...others].some((x) => x?.reviewed)
+		}))
+	);
+
+	/** Opens the review on the text of a set-up that cut the recording otherwise, where it holds
+	 * the moment shown. */
+	const showText = (setupId: string) =>
+		go(
+			{
+				name: 'review',
+				jobId,
+				sourceId,
+				setupId,
+				index: cutOtherwise(views, part, setupId) ?? undefined
+			},
+			{ replace: true }
+		);
 
 	// svelte-ignore state_referenced_locally
 	const finder = new ReviewSearch(
@@ -365,7 +430,7 @@
 <svelte:window onkeydown={onKey} onpointerdown={readings.onPointerDown} />
 
 {#snippet pager()}
-	<PiecePager {indices} {index} {views} {labelOf} onstep={step} ongoto={goTo} />
+	<PiecePager items={pages} {index} onstep={step} ongoto={goTo} />
 {/snippet}
 
 {#snippet actions()}
@@ -415,6 +480,7 @@
 	{:else}
 		<AudioPane
 			{jobId}
+			setupId={current[0]?.setup_id}
 			{sourceId}
 			{index}
 			offsetMs={timed?.piece.kind === 'segment' ? Number(timed.piece.start_ms) : 0}
@@ -518,15 +584,7 @@
 			paged={review.paged}
 			tally
 			current={index}
-			items={indices.map((i, place) => {
-				const v = views.find((x) => x.index === i);
-				return {
-					index: i,
-					label: labelOf(v),
-					number: v ? pieceNumber(v.piece, place, m) : String(place + 1),
-					done: views.some((x) => x.index === i && x.reviewed)
-				};
-			})}
+			items={pages}
 			onselect={goTo}
 		/>
 	{/if}
@@ -674,11 +732,10 @@
 			viewOf={viewFor}
 			answered={(v) => v.ai_text !== null}
 			corrected={(v) => v.corrected_text != null}
-			onedit={(s, v) => {
-				const text = shownText(v);
-				editing = { setupId: s.id, text, from: text };
-			}}
+			onedit={(s) => void correctOther(s)}
 			onreviewed={(s, v, on) => void review.mark(s, v.index, on)}
+			elsewhere={(s) => cutOtherwise(views, part, s.id) !== null}
+			onshow={(s) => showText(s.id)}
 		/>
 	{/if}
 </ReviewFrame>

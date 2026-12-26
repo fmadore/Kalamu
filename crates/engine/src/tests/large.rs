@@ -103,13 +103,10 @@ fn write_split(
 
     for (ext, bytes) in files {
         let path = dir.join(format!("{base}.{ext}"));
-        let tmp = path.with_extension(format!(
-            "{}.pending",
-            path.extension().and_then(|e| e.to_str()).unwrap_or("out")
-        ));
+        let tmp = path.with_file_name(".kalamu.pending");
         let start = Instant::now();
         std::fs::write(&tmp, &bytes).unwrap_or_else(|e| panic!("{e}"));
-        steps.add(format!("disk: write {ext}.pending"), start, bytes.len());
+        steps.add(format!("disk: write {ext}, pending"), start, bytes.len());
         let start = Instant::now();
         std::fs::rename(&tmp, &path).unwrap_or_else(|e| panic!("{e}"));
         steps.add(format!("disk: rename {ext}"), start, 0);

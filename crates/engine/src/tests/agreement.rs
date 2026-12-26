@@ -3,7 +3,8 @@
 use std::time::Instant;
 
 use kalamu_core::{
-    AgreementMeasure, AnalysisSchema, Field, Job, PieceRef, PieceState, StoredResult,
+    AgreementMeasure, AnalysisSchema, DocumentId, Field, Job, PieceRef, PieceState, ReviewScope,
+    ReviewTarget, Signal, StoredResult,
 };
 
 use super::*;
@@ -79,9 +80,21 @@ fn analysis(f: &Fixture, count: usize) -> Job {
 
 /// Stores one set-up's answer to one document, or its failure.
 fn answer(f: &Fixture, job: &Job, setup: usize, source: usize, given: Option<Vec<FieldAnswer>>) {
+    answer_at(f, job, setup, source, (0, PieceRef::Whole), given);
+}
+
+/// Stores one set-up's answer to a piece of a document, by its number and what it holds.
+fn answer_at(
+    f: &Fixture,
+    job: &Job,
+    setup: usize,
+    source: usize,
+    (index, piece): (u32, PieceRef),
+    given: Option<Vec<FieldAnswer>>,
+) {
     let setup = &job.setups[setup];
     let source_id = job.sources[source].id;
-    let key = format!("{}-{source}", setup.model);
+    let key = format!("{}-{source}-{index}", setup.model);
     if let Some(fields) = &given {
         f.store
             .put_result(&StoredResult {
@@ -105,8 +118,8 @@ fn answer(f: &Fixture, job: &Job, setup: usize, source: usize, given: Option<Vec
             job_id: job.id,
             setup_id: setup.id,
             source_id,
-            index: 0,
-            piece: PieceRef::Whole,
+            index,
+            piece,
             status: if given.is_some() {
                 PieceStatus::Done
             } else {
@@ -180,6 +193,55 @@ fn agreement_counts_the_models_answers_over_the_documents_both_answered() {
     assert_eq!(places.pieces, 3);
     assert!((places.agreement.unwrap_or_default() - 2.5 / 3.0).abs() < 1e-9);
     assert_eq!(places.kappa, None);
+}
+
+/// A long interview: one model reads it whole, the other in two parts brought together by a
+/// third request, whose answer is the document's under another number (#642).
+#[test]
+fn a_text_read_whole_by_one_model_and_in_parts_by_another_is_compared_as_a_whole() {
+    let f = fixture();
+    let job = analysis(&f, 1);
+    let part = |number: u32| PieceRef::Turns {
+        number,
+        first: number * 10 - 9,
+        last: number * 10,
+    };
+    let whole = || Some(answers("Positive", &["Dakar", "Bamako"]));
+    answer(&f, &job, 0, 0, whole());
+    let first = Some(answers("Negative", &["Dakar"]));
+    answer_at(&f, &job, 1, 0, (0, part(1)), first);
+    let second = Some(answers("Positive", &["Bamako"]));
+    answer_at(&f, &job, 1, 0, (1, part(2)), second);
+    answer_at(&f, &job, 1, 0, (2, PieceRef::Whole), whole());
+
+    let agreement = f
+        .engine
+        .job_agreement(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let read: Vec<(u32, Option<f64>)> = agreement
+        .fields
+        .iter()
+        .map(|field| (field.pairs[0].pieces, field.pairs[0].agreement))
+        .collect();
+    assert_eq!(read, [(1, Some(1.0)), (1, Some(1.0))]);
+
+    // The list of what to check reads the same two answers, not one and a part of the other.
+    let queue = f
+        .engine
+        .review_queue(&ReviewScope {
+            documents: 1,
+            targets: vec![ReviewTarget {
+                document_id: DocumentId::new(),
+                document: "Entretien".into(),
+                job_id: job.id,
+                source_id: job.sources[0].id,
+                setup_id: job.setups[0].id,
+                preferred: false,
+            }],
+            ..ReviewScope::default()
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(queue.items[0].signals, [Signal::NotReviewed]);
 }
 
 #[test]

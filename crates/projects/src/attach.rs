@@ -8,7 +8,7 @@ use kalamu_core::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::documents::{default_title, same_file};
+use crate::documents::{made_of, same_file};
 use crate::views::DocumentBrief;
 use crate::{Projects, missing};
 
@@ -230,16 +230,7 @@ impl Projects {
             let id = match document {
                 Some(id) => id,
                 None => {
-                    let document = Document {
-                        id: DocumentId::new(),
-                        project_id: project,
-                        title: default_title(source),
-                        source: source.clone(),
-                        created_at: now,
-                        tags: Vec::new(),
-                        source_description: Default::default(),
-                        reference: None,
-                    };
+                    let document = made_of(source, project, now);
                     let id = document.id;
                     plan.documents.push(document);
                     if let Some(c) = collection {

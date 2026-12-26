@@ -8,7 +8,11 @@ import type { Task } from "./Task";
 /**
  * One chunk close to the question, opening the review where it begins.
  */
-export type MeaningPassage = { job_id: JobId, job_name: string, setup_id: SetupId, setup_label: string, source_id: SourceId, task: Task, preferred: boolean, similarity: number, 
+export type MeaningPassage = { job_id: JobId, job_name: string, setup_id: SetupId, setup_label: string, source_id: SourceId, 
+/**
+ * As [`crate::ResultHits`]'s.
+ */
+file_name: string, task: Task, preferred: boolean, similarity: number, 
 /**
  * Where it stands, as a word search's match: `words` holds the chunk's opening words, and
  * `term` and `nth` what the review searches for to open at its start.

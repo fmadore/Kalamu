@@ -119,6 +119,6 @@ Under the results of a search by meaning, **Write an answer from these passages*
   [Which of these speak of my question?](projects.md#which-of-these-speak-of-my-question)
 - **Copy the answer** takes the sentences, their passages, and the document and page of each.
 
-> The answer draws only on the passages listed, not on all your documents, nor on what the model knows. It is not kept with the project: copy it if you need it.
+> The answer draws only on the passages listed, not on all your documents, nor on what the model knows. It is not kept with the project, and searching again or changing a filter closes it: copy it if you need it.
 
 From a terminal, `kalamu-cli projects` runs the same searches, with the same index and the same questions of consent: see [Searching a project](command-line-projects.md#searching-a-project).

@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use kalamu_core::{
     Collection, CollectionId, Document, DocumentId, DocumentLink, JobId, JobReading, JobStatus,
-    Project, ProjectError, ProjectId, ProviderId, SetupId, SourceId, Task, Timestamp,
+    Memberships, Project, ProjectError, ProjectId, ProviderId, SetupId, SourceId, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -158,6 +158,9 @@ pub struct DocumentResult {
     pub created_at: Timestamp,
     /// The job's source that is this document, to open its review.
     pub source_id: SourceId,
+    /// Its file's name in the job: all that tells apart two files one set-up read in one job,
+    /// once their documents are merged.
+    pub file_name: String,
     pub setup_id: SetupId,
     pub setup_label: String,
     pub provider: ProviderId,
@@ -219,7 +222,7 @@ impl Loaded {
         Ok(Self { jobs })
     }
 
-    /// Each set-up's result over the linked source, without its cost.
+    /// Each set-up's result over the linked source, without its cost nor its file's name.
     fn results(&self, link: &DocumentLink) -> Vec<DocumentResult> {
         let Some(LoadedJob { job, counts, .. }) = self.jobs.get(&link.job_id) else {
             return Vec::new();
@@ -238,6 +241,7 @@ impl Loaded {
                     task: job.task,
                     created_at: job.created_at,
                     source_id: link.source_id,
+                    file_name: String::new(),
                     setup_id: setup.id,
                     setup_label: setup.label.clone(),
                     provider: setup.provider.clone(),
@@ -253,15 +257,14 @@ impl Loaded {
             })
             .collect()
     }
-}
 
-/// The collections each document is in.
-fn memberships(members: &[(CollectionId, DocumentId)], document: DocumentId) -> Vec<CollectionId> {
-    members
-        .iter()
-        .filter(|(_, d)| *d == document)
-        .map(|(c, _)| *c)
-        .collect()
+    /// The linked source's file name, as its job holds it.
+    fn file_name(&self, link: &DocumentLink) -> &str {
+        self.jobs
+            .get(&link.job_id)
+            .and_then(|read| read.job.sources.iter().find(|s| s.id == link.source_id))
+            .map_or("", |source| source.file_name.as_str())
+    }
 }
 
 impl Projects {
@@ -280,13 +283,9 @@ impl Projects {
         for link in &links {
             links_of.entry(link.document_id).or_default().push(link);
         }
-        let mut collections_of: HashMap<DocumentId, Vec<CollectionId>> = HashMap::new();
+        let collections_of = Memberships::new(&members);
         let mut held: HashMap<CollectionId, u32> = HashMap::new();
-        for (collection, document) in &members {
-            collections_of
-                .entry(*document)
-                .or_default()
-                .push(*collection);
+        for (collection, _) in &members {
             *held.entry(*collection).or_default() += 1;
         }
         let mut alike: HashMap<&str, u32> = HashMap::new();
@@ -330,10 +329,7 @@ impl Projects {
                 }
                 tasks.sort_by_key(|t| Task::ALL.iter().position(|x| *x == t.task));
                 DocumentRow {
-                    collections: collections_of
-                        .get(&document.id)
-                        .cloned()
-                        .unwrap_or_default(),
+                    collections: collections_of.of(document.id).to_vec(),
                     tasks,
                     missing: is_missing(&document.source),
                     // The others with its content: all of them but itself.
@@ -387,7 +383,9 @@ impl Projects {
         let loaded = Loaded::read(self, &links, false)?;
         let mut results = Vec::new();
         for link in &links {
+            let file_name = loaded.file_name(link);
             for mut result in loaded.results(link) {
+                result.file_name = file_name.to_string();
                 result.cost_usd =
                     self.jobs
                         .result_cost(result.job_id, result.setup_id, link.source_id)?;
@@ -408,7 +406,9 @@ impl Projects {
             .source_defaults;
         Ok(DocumentDetail {
             described: described(&document, &defaults),
-            collections: memberships(&self.store.members(project)?, id),
+            collections: Memberships::new(&self.store.members(project)?)
+                .of(id)
+                .to_vec(),
             missing: is_missing(&document.source),
             same_content: others
                 .iter()

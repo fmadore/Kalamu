@@ -30,12 +30,12 @@ use crate::models::{ModelFile, ModelLease, ModelManager};
 use crate::speech_helper::{Failure, TRANSCRIBE_TIMEOUTS, Worker};
 use crate::speech_protocol::Decode;
 use crate::transcription::audio::{to_float, windows};
-use crate::transcription::text::without_loops;
+use crate::transcription::text::cleaned;
 use crate::transcription::vad::Vad;
 use crate::transcription::window::{padded, preview, push_lines, speech_in};
 use crate::transcription::{
-    Loaded, SAMPLE_RATE, Slot, accepted_inputs, diarizer_ready, ensure_cpu, ensure_pcm,
-    label_speakers, output, voice_detection,
+    Loaded, SAMPLE_RATE, Slot, accepted_inputs, diarizer_ready, ensure_cpu, ensure_pcm, finished,
+    output, voice_detection,
 };
 
 pub use models::{
@@ -242,7 +242,7 @@ fn transcribe(
         push_lines(&mut segments, lines, start, &speech, |_, _| true);
         preview(on_preview, window_index, total, &segments);
     }
-    Ok(without_loops(segments))
+    Ok(cleaned(segments))
 }
 
 #[async_trait]
@@ -370,7 +370,7 @@ impl Provider for TranscribeCpp {
                 }
                 result?
             };
-            let segments = label_speakers(
+            let segments = finished(
                 inner.diarizer.as_ref(),
                 diarize,
                 &samples,

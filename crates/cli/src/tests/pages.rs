@@ -2,13 +2,12 @@
 //! sideways open book needs before it is read, kept with the photograph once a job is made of
 //! it, and only then.
 
-use clap::Parser;
 use kalamu_core::{Preparation, SourceFile};
 use serde_json::Value;
 
 use super::job_commands::Desk;
 use super::*;
-use crate::{Cli, Command};
+use crate::Command;
 
 /// A blank photograph `w` × `h` among the scans, unlike any other.
 fn photo(d: &Desk, name: &str, (w, h): (u32, u32)) -> PathBuf {
@@ -31,9 +30,9 @@ async fn run(
 ) -> (Result<Code, CliError>, Vec<Value>) {
     let results = d.f.results().display().to_string();
     let files: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
-    let line = ["kalamu-cli", "--json", "run", "--out", &results];
-    let typed = line.iter().copied().chain(words.iter().copied());
-    let cli = Cli::try_parse_from(typed.chain(files.iter().map(String::as_str)))
+    let line = ["--json", "run", "--out", &results];
+    let typed = line.iter().chain(words).copied();
+    let cli = command_line(typed.chain(files.iter().map(String::as_str)))
         .unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
     let out = cli.out();
     let Command::Run(args) = cli.command else {
@@ -235,13 +234,9 @@ async fn a_job_that_reads_no_images_or_no_pages_has_no_use_for_them() {
 #[test]
 fn turns_and_folds_that_cannot_be_are_refused() {
     let parsed = |words: &[&str]| {
-        Cli::try_parse_from(
-            ["kalamu-cli", "run", "a.png", "-p", "Letters"]
-                .iter()
-                .chain(words),
-        )
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+        command_line(["run", "a.png", "-p", "Letters"].iter().chain(words))
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     for good in [
         &["--turn", "0"][..],
@@ -275,9 +270,9 @@ async fn a_person_is_told_what_was_done_to_the_pages() {
     let book = photo(&d, "book.png", (1_600, 1_200));
     let said = async |words: &[&str]| {
         let file = book.display().to_string();
-        let line = ["kalamu-cli", "run", "-p", "Letters", "--dry-run", &file];
-        let typed = line.iter().copied().chain(words.iter().copied());
-        let Command::Run(args) = Cli::try_parse_from(typed).unwrap().command else {
+        let line = ["run", "-p", "Letters", "--dry-run", &file];
+        let typed = line.iter().chain(words);
+        let Command::Run(args) = command_line(typed).unwrap().command else {
             panic!("not a run");
         };
         let (tx, lines) = mpsc::sync_channel(OUTPUT_QUEUE);

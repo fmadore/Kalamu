@@ -39,6 +39,8 @@ entry true in the pull request that changes its crate.
 - A description's date read as written, for comparing and for placing in time (`dated`).
 - Which of a document's results is its text, and what a document is read in when its text is wanted
   (`tied`).
+- Which collections each document of a project is in, grouped once for what asks it of every
+  document (`members`).
 - A document's reference kept whole from a library (`reference`).
 - A researcher's draft as it is read (`draft`) and a report handed to its exporter (`report`).
 - What is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate).
@@ -172,7 +174,7 @@ entry true in the pull request that changes its crate.
   `Family` in `models.rs` and a provider of its own), and what the two speech engines share, written once
   (`transcription/`: the one-at-a-time slot that keeps a model loaded `slot.rs`, windows
   `audio.rs`, Silero VAD `vad.rs`, text clean-up `text.rs`, a window's steps `window.rs`, a
-  piece's checks, speakers and output).
+  piece's checks, its lines finished — speakers, then loops, then turns — and output).
 - Neither engine imports from the other.
 - Every engine's name (`EngineName`), by which `shell`'s one list of them, the command line and the
   interface know it.
@@ -206,7 +208,9 @@ entry true in the pull request that changes its crate.
   addresses are on this computer (`settle.rs`).
 - Photographs' preparations (`preparations.rs`).
 - The job database kept safe (`protect/`: its copies, its check, the way back from a damaged
-  file, the newest copy sent to a second place and a copy brought in from another folder).
+  file, the newest copy sent to a second place and a copy brought in from another folder). A
+  restore moves files in an order that says how far it came, so one stopped halfway is finished
+  at the next launch (`protect/replace.rs`).
 - The spending ledger and each job's limits (`spending.rs`), read for Settings › Spending.
 - A comparison's frozen reference, linked to #47's snapshots (`frozen_references.rs`).
 - A moved data folder's stored paths pointed at the new one (`relocate.rs`).
@@ -304,7 +308,8 @@ entry true in the pull request that changes its crate.
 - Workflow runs, each step a job.
 - The search by meaning's calls (preparation runs and questions), consented to, retried,
   resumable and costed.
-- An answer written from a search's passages, checked, cached and costed (`meaning/answer.rs`).
+- An answer written from the passages of the search it names, one of the project's last few, whose
+  passages stay in memory; checked, cached and costed (`meaning/answer.rs`).
 - One path for a project's single calls, that answer and a cross-interview synthesis or brief
   alike: kept-here check, cache, ceiling, key, one call per cache key however many ask, retries,
   ledger line (`project_call.rs`).
@@ -321,7 +326,9 @@ entry true in the pull request that changes its crate.
   this computer since, when a shell says so (`Engine::pause_kept_jobs`), and after each wait for its
   batches.
 - A comparison made from finished work (`compare_with.rs`), its reference frozen from the
-  earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`).
+  earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`,
+  `scores/against.rs`). What two set-ups read is set side by side by the page or the minutes it
+  holds, never by its number: they may have cut one recording otherwise (`cuts.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
 - What the cache serves a piece, and which answers it does not: another model's, one cut off short, one
@@ -329,6 +336,8 @@ entry true in the pull request that changes its crate.
 - The names a job's files take, settled when it is recorded or the project file that brings it is
   opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's,
   one that no job's record lists as it now is (`output/there.rs`).
+- Every file Kalamu leaves in the researcher's folders, written whole or not at all through one of
+  its own beside it (`output/whole.rs`), for the shells too.
 - The formats that need the text's place on the page, and the set-ups or files that have none of
   them because they do not report it (`output/unplaced.rs`).
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder
@@ -536,7 +545,9 @@ uses Tauri, and it knows neither shell
   and length of vector (an `EmbeddingSpace`, whose model carries a server's version as
   `name@digest`), a file of its own derived from the job store;
   losing it loses only what embedding the text again costs. A passage's vectors leave with its
-  job, those of a picture or a recording itself with its document.
+  job, those of a picture or a recording itself with its document. The text's are held in memory
+  between two searches; the media's, far more of them for a book's pages, are lent one at a time
+  as the file is read (`each_media`).
 - **`ProjectArchive`**: a project saved as one file (its rows, the texts it froze, its
   originals when chosen) and opened again as a new project, all or nothing; implemented by the
   job database, whose tables the file holds.

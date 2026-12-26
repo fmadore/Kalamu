@@ -87,17 +87,21 @@ it in order. The files in `samples` and `mine` may be sent to Mistral and Gemini
 - [ ] **12. The terminal beside the app.** Under **Settings › General › Command line**, choose **Add
   to the PATH**, or **Make the link** on the Mac. While Kalamu reads a long document, `kalamu-cli
   jobs` in a new terminal lists the job, and `kalamu-cli pause <JOB>` pauses it in the window.
+- [ ] **13. A safety copy opened** (nothing is sent). This part was written again for 2.3.0, and your
+  jobs are what it moves. In **Settings › Storage › Safety copies**, choose **Open this copy…** beside
+  the newest one. Kalamu restarts with your work as it was that day. Then open the one marked **Set
+  aside**: everything is back.
 
 ## On the Mac only
 
-- [ ] **13. The disk image** opens with macOS's usual question and no warning. Under an account where
+- [ ] **14. The disk image** opens with macOS's usual question and no warning. Under an account where
   Kalamu has never run, the app opens on **Welcome to Kalamu**.
-- [ ] **14. The Keychain.** Read a page with `kalamu-cli run` and an online model. macOS asks whether
+- [ ] **15. The Keychain.** Read a page with `kalamu-cli run` and an online model. macOS asks whether
   it may use the key that Kalamu saved. After **Always Allow**, it no longer asks.
 
 ## On Windows only
 
-- [ ] **15. A project file on the network**, if you have a shared folder. Save a small project there
+- [ ] **16. A project file on the network**, if you have a shared folder. Save a small project there
   with **Save to a file…**, then open it with **Open a project file…**. Its documents and results are
   there.
 

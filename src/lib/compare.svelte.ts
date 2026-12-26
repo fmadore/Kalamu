@@ -8,6 +8,7 @@ import type { PieceView } from './bindings/PieceView.js';
 import type { Setup } from './bindings/Setup.js';
 import type { Task } from './bindings/Task.js';
 import type { Messages } from './i18n/index.js';
+import { shownText } from './pieces.js';
 import { layout } from './review.svelte.js';
 
 /** A text compared with the text shown. */
@@ -16,11 +17,6 @@ export interface Witness {
 	key: string;
 	siglum: string;
 	text: string;
-}
-
-/** A piece's text as the review shows it: the correction, else the model's. */
-export function shownText(v: PieceView | undefined): string {
-	return v?.corrected_text ?? v?.ai_text ?? '';
 }
 
 /**

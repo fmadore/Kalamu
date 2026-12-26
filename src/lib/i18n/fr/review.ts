@@ -79,6 +79,9 @@ export const review: Messages['review'] = {
 	reviewed: 'Relu',
 	markReviewed: 'Marquer comme relu',
 	corrected: 'Corrigé',
+	cutOtherwise:
+		'A découpé l’enregistrement à d’autres moments : son texte n’est pas comparé à cette partie',
+	showItsText: 'Afficher son texte',
 	showDiff: 'Mettre en évidence les différences',
 	scores: 'Scores',
 	cer: 'Taux d’erreur par caractère',
@@ -242,6 +245,8 @@ export const review: Messages['review'] = {
 	disagree: 'Les modèles lisent ce passage différemment',
 	corrected_here: 'Vous avez corrigé ce passage',
 	useReading: 'Mettre dans le texte',
+	wordsChanged:
+		'Les mots de cet endroit venaient d’être modifiés : cette lecture n’a pas été mise dans le texte. Choisissez-la de nouveau.',
 	showReadings: 'Afficher les versions à cet endroit',
 	copyCompared: 'Copier tout le texte comparé',
 	compareMenu: 'Que faire dans le texte comparé',

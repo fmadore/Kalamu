@@ -313,10 +313,18 @@ export const scores = {
 		`Measured against the text you corrected or marked as reviewed in “{job}”, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
 	againstDeleted: (date: string, amount: string, documents: string, corrected: number) =>
 		`Measured against the text you corrected or marked as reviewed in a job since deleted, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
+	/** The reference of a comparison made from a comparison may come from several jobs (#643):
+	 *  all of it in a sentence, then one for each job. */
+	againstSeveral: (jobs: number, amount: string, documents: string, corrected: number) =>
+		`Measured against the text you corrected or marked as reviewed in ${jobs} jobs: ${amount} of ${documents}, ${corrected} of them corrected.`,
+	againstFrom: (date: string, amount: string, documents: string, corrected: number) =>
+		`“{job}”, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
+	againstFromDeleted: (date: string, amount: string, documents: string, corrected: number) =>
+		`A job since deleted, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
 	/** The review's foot, where there is little room; the sentence above as its tooltip. */
 	againstShort: 'against your earlier corrections',
 	unscored: (_n: number, amount: string) =>
-		`${amount} of that text could not be scored: not read, or cut otherwise in a document only partly corrected.`,
+		`${amount} of the text you corrected or marked as reviewed could not be scored: not read, or cut otherwise in a document only partly reviewed.`,
 	whole: (n: number) =>
 		n === 1
 			? 'This model cut 1 document otherwise, so it was scored over the whole document.'

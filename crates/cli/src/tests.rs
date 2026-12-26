@@ -5,10 +5,12 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
+use clap::Parser;
 use kalamu_core::{
     ApiKey, ExportFormat, JobStatus, OutputDestination, ProcessOutput, ProcessRequest, Provider,
     ProviderError, ProviderId, SetupRequest, Task, Timestamp, Usage,
@@ -58,6 +60,7 @@ mod settings;
 mod spending;
 mod starts;
 mod storage;
+mod units;
 mod watch_check;
 mod workflow_steps;
 mod workflows;
@@ -70,6 +73,24 @@ const OUT: Out = Out {
     json: true,
     said: false,
 };
+
+/// What `f` makes on a thread with the stack the program gives itself ([`crate::STACK`]):
+/// describing this many subcommands takes a debug build most of the 2 MB a test's own has.
+fn on_its_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    let thread = std::thread::Builder::new()
+        .stack_size(crate::STACK)
+        .spawn(f);
+    thread.unwrap().join().unwrap()
+}
+
+/// What is typed after `kalamu-cli`, read as the program reads it.
+pub(crate) fn command_line<W: Into<OsString>>(
+    words: impl IntoIterator<Item = W>,
+) -> Result<crate::Cli, clap::Error> {
+    let typed = words.into_iter().map(Into::into);
+    let line: Vec<OsString> = std::iter::once("kalamu-cli".into()).chain(typed).collect();
+    on_its_stack(|| crate::Cli::try_parse_from(line))
+}
 
 /// Where a job's copies go when they may replace nothing.
 fn into(folder: &Path) -> jobs::ExportTo {
@@ -289,9 +310,9 @@ impl Folder {
     }
 }
 
-/// How `command` ended and the `--json` lines it printed: it runs on a connection of its own, as
-/// the open app runs one for a terminal.
-async fn printed<F: Future>(command: F) -> (F::Output, Vec<serde_json::Value>) {
+/// How `command` ended and the lines it printed: it runs on a connection of its own, as the open
+/// app runs one for a terminal.
+async fn written<F: Future>(command: F) -> (F::Output, Vec<String>) {
     use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, scope};
     use std::sync::mpsc;
     let (tx, lines) = mpsc::sync_channel(OUTPUT_QUEUE);
@@ -301,10 +322,19 @@ async fn printed<F: Future>(command: F) -> (F::Output, Vec<serde_json::Value>) {
     let session = Session::new(tx, answers, cancel, PathBuf::new(), false, false);
     let ended = scope(Arc::new(session), command).await;
     let said = lines.try_iter().filter_map(|message| match message {
-        ServerMsg::Stdout { line } => Some(serde_json::from_str(&line).expect("a JSON line")),
+        ServerMsg::Stdout { line } => Some(line),
         _ => None,
     });
     (ended, said.collect())
+}
+
+/// How `command` ended and the `--json` lines it printed.
+async fn printed<F: Future>(command: F) -> (F::Output, Vec<serde_json::Value>) {
+    let (ended, lines) = written(command).await;
+    let read = lines
+        .iter()
+        .map(|line| serde_json::from_str(line).expect("a JSON line"));
+    (ended, read.collect())
 }
 
 fn read_all(folder: &Path) -> String {

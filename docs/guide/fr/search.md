@@ -116,6 +116,6 @@ Sous les résultats d’une recherche par le sens, **Écrire une réponse à par
   [Lesquels parlent de ma question ?](projects.md#lesquels-parlent-de-ma-question)
 - **Copier la réponse** emporte les phrases, leurs passages, et le document et la page de chacun.
 
-> La réponse ne s’appuie que sur les passages listés, pas sur tous vos documents, ni sur ce que sait le modèle. Elle n’est pas gardée avec le projet : copiez-la si vous en avez besoin.
+> La réponse ne s’appuie que sur les passages listés, pas sur tous vos documents, ni sur ce que sait le modèle. Elle n’est pas gardée avec le projet, et une nouvelle recherche ou un filtre changé la ferme : copiez-la si vous en avez besoin.
 
 Depuis un terminal, `kalamu-cli projects` lance les mêmes recherches, avec le même index et les mêmes demandes d’accord : voyez [Chercher dans un projet](command-line-projects.md#chercher).

@@ -8,7 +8,12 @@ import type { Task } from "./Task";
 /**
  * The matches in one result: a set-up of a job over the document's source.
  */
-export type ResultHits = { job_id: JobId, job_name: string, setup_id: SetupId, setup_label: string, source_id: SourceId, task: Task, 
+export type ResultHits = { job_id: JobId, job_name: string, setup_id: SetupId, setup_label: string, source_id: SourceId, 
+/**
+ * The file's name in its job: all that tells apart two files one set-up read in one job,
+ * once their documents are merged.
+ */
+file_name: string, task: Task, 
 /**
  * The researcher's preferred result of its task for this document.
  */

@@ -2,13 +2,14 @@
 //! `--yes` and `-y` agree to send wherever `--allow-send` does, every argument and option says
 //! what it is, and a nested command's usage line names the project its parent takes.
 
-use clap::{ArgMatches, CommandFactory, Parser};
+use clap::{ArgMatches, CommandFactory};
 
+use super::{command_line, on_its_stack};
 use crate::Cli;
 
 /// The matches of the command `words` reach, the deepest subcommand's.
 fn leaf(words: &[&str]) -> ArgMatches {
-    let mut matches = Cli::command()
+    let mut matches = on_its_stack(Cli::command)
         .try_get_matches_from(std::iter::once("kalamu-cli").chain(words.iter().copied()))
         .unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
     while let Some((_, sub)) = matches.remove_subcommand() {
@@ -32,11 +33,7 @@ fn yes_agrees_to_send_wherever_allow_send_does() {
             let typed: Vec<&str> = words.iter().copied().chain([flag]).collect();
             assert!(leaf(&typed).get_flag("allow_send"), "{typed:?}");
             // The whole command line reads it too, not only its matches.
-            assert!(
-                Cli::try_parse_from(std::iter::once("kalamu-cli").chain(typed.iter().copied()))
-                    .is_ok(),
-                "{typed:?}"
-            );
+            assert!(command_line(&typed).is_ok(), "{typed:?}");
         }
     }
 }
@@ -53,7 +50,7 @@ fn every(command: &clap::Command, path: Vec<String>, all: &mut Vec<(Vec<String>,
 
 #[test]
 fn every_command_argument_and_option_says_what_it_is() {
-    let mut cli = Cli::command();
+    let mut cli = on_its_stack(Cli::command);
     cli.build();
     let mut all = Vec::new();
     every(&cli, Vec::new(), &mut all);
@@ -73,7 +70,7 @@ fn every_command_argument_and_option_says_what_it_is() {
 
 #[test]
 fn the_proposals_commands_usage_names_the_project() {
-    let mut cli = Cli::command();
+    let mut cli = on_its_stack(Cli::command);
     cli.build();
     let proposals = cli
         .find_subcommand_mut("projects")

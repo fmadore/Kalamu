@@ -7,7 +7,8 @@
 // two of them corrected or reviewed, read by Gemini, or by Tesseract with `?letters=tesseract`;
 // `?read-again` has two of the earlier pages no longer kept
 // and `?retired` the earlier model no longer served. A comparison made is listed and opened, its
-// scores measured against the earlier corrections. Development builds only.
+// scores measured against the earlier corrections; with `?finishes` it is read as soon as it
+// starts, and can be compared in its turn. Development builds only.
 
 import type { CompareAsked } from '../bindings/CompareAsked.js';
 import type { CompareRequest } from '../bindings/CompareRequest.js';
@@ -92,9 +93,43 @@ const lettersHere: Job = {
 const lettersRead = (): Job =>
 	new URLSearchParams(location.search).get('letters') === 'tesseract' ? lettersHere : lettersJob;
 
+/** Each comparison made here, by its id: what its scores are measured against. */
+const against = new Map<string, MeasuredAgainst>();
+
+/** What a comparison made of `from` is measured against: `reviewed`, and when `from` is itself a
+ * comparison made here, what that one was measured against, with the page corrected in it. */
+function measured(from: Job, reviewed: ReviewedSource[]): MeasuredAgainst {
+	const total = {
+		pages: reviewed.reduce((n, r) => n + r.pages, 0),
+		corrected_pages: reviewed.reduce((n, r) => n + r.corrected_pages, 0),
+		documents: reviewed.length
+	};
+	const carried = against.get(from.id)?.from ?? [];
+	const own = {
+		job_id: from.id,
+		job_name: from.name,
+		frozen_at: Date.now(),
+		...(carried.length > 0 ? { pages: 1, corrected_pages: 1, documents: 1 } : total)
+	};
+	const all = [...carried, own];
+	return { ...all[0], ...total, from: all };
+}
+
 /** The documents of a finished job with a reference, as the engine counts them. */
 function reviewedOf(j: Job | undefined): ReviewedSource[] {
 	if (!j) return [];
+	// A comparison made here: what it is measured against, and a page corrected in it since.
+	const by = against.get(j.id);
+	if (by) {
+		const pages = Math.ceil((by.pages + 1) / by.documents);
+		return j.sources.slice(0, by.documents).map((s) => ({
+			source_id: s.id,
+			file_name: s.file_name,
+			pages,
+			corrected_pages: Math.ceil((by.corrected_pages + 1) / by.documents),
+			of_pages: pages
+		}));
+	}
 	if (j.id === LETTERS_ID) {
 		return j.sources.slice(0, 2).map((s, i) => ({
 			source_id: s.id,
@@ -157,9 +192,6 @@ function alreadyIn(from: Job | undefined, request: CompareRequest): boolean {
 		(from?.setups ?? []).some((s) => s.provider === request.provider && s.model === request.model)
 	);
 }
-
-/** Each comparison made here, by its id: what its scores are measured against. */
-const against = new Map<string, MeasuredAgainst>();
 
 /** A comparison's scores against the earlier corrections: the earlier set-ups, then the new one,
  * which could not be scored on one page and cut one document otherwise. */
@@ -290,12 +322,16 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 			const made = mine(a.jobId);
 			const by = against.get(String(a.jobId));
 			if (!made || !by) return undefined;
-			return { scores: comparisonScores(made, by).total, pages: [], against: by };
+			return { scores: comparisonScores(made, by).total, pages: [], whole: [], against: by };
 		}
 		case 'start_job': {
 			const summary = madeSummaries.find((s) => s.id === a.id);
 			if (!summary) return undefined;
-			summary.status = 'running';
+			if (params.has('finishes')) {
+				Object.assign(summary, { status: 'completed', pieces_finished: summary.pieces_total });
+			} else {
+				summary.status = 'running';
+			}
 			return null;
 		}
 		case 'rest_estimate': {
@@ -402,16 +438,7 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 				status: 'pending'
 			});
 			const reference = reviewedOf(from).filter((r) => sources.some((s) => s.id === r.source_id));
-			if (reference.length > 0) {
-				against.set(comparison.id, {
-					job_id: from.id,
-					job_name: from.name,
-					frozen_at: Date.now(),
-					pages: reference.reduce((n, r) => n + r.pages, 0),
-					corrected_pages: reference.reduce((n, r) => n + r.corrected_pages, 0),
-					documents: reference.length
-				});
-			}
+			if (reference.length > 0) against.set(comparison.id, measured(from, reference));
 			return comparison;
 		}
 		default:

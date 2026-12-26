@@ -9,9 +9,14 @@ use crate::UnitEdit;
 /// A table of contents of the three-page issue, run and its entries corrected: an entry for
 /// a page the issue does not have is added.
 async fn contents(t: &Two) -> Job {
+    contents_of(t, issue(t)).await
+}
+
+/// [`contents`] of the issue as `source`.
+async fn contents_of(t: &Two, source: SourceFile) -> Job {
     let job = t.job(
         Task::Contents,
-        vec![issue(t)],
+        vec![source],
         "contents.periodical",
         Some("tiny"),
     );
@@ -426,6 +431,115 @@ async fn selected_units_are_exported_with_their_list() {
         .export_units(&[made[0].id], &folder)
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(again[0].ends_with("issue 01 Le Hajj (2).pdf"), "{again:?}");
+}
+
+/// The names of the files in `folder`, in order.
+fn names_in(folder: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+/// Every file already in the folder is kept, one named as Kalamu's temporary file was included,
+/// and the export leaves none of its own there (#644).
+#[tokio::test]
+async fn an_export_keeps_the_files_beside_its_own() {
+    let t = two();
+    let job = contents(&t).await;
+    t.engine
+        .seed_units(job.id, job.setups[0].id, job.sources[0].id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let folder = t.dir.path().join("items");
+    std::fs::create_dir_all(&folder).unwrap_or_else(|e| panic!("{e}"));
+    let mine = [
+        "issue 01 Le Hajj.pdf.pending",
+        "issue units.csv.pending",
+        "issue units.json.pending",
+        "issue units.xlsx.pending",
+    ];
+    for name in mine {
+        std::fs::write(folder.join(name), "mine").unwrap_or_else(|e| panic!("{e}"));
+    }
+    let written = t
+        .engine
+        .export_units(&[units(&t, &job)[0].id], &folder)
+        .unwrap_or_else(|e| panic!("{e}"));
+    for name in mine {
+        let kept = std::fs::read_to_string(folder.join(name)).unwrap_or_default();
+        assert_eq!(kept, "mine", "{name}");
+    }
+    let found = names_in(&folder).len();
+    assert_eq!(found, written.len() + mine.len(), "{:?}", names_in(&folder));
+}
+
+/// A source and an item whose names are long, in letters of one, two or three bytes: every file
+/// takes a name each system accepts (255 bytes on macOS and Linux), its number and extension
+/// included, and the item's place and title are still read in it (#644).
+#[tokio::test]
+async fn items_with_long_names_are_exported_and_numbered() {
+    for (source, title) in [
+        // The names of the report: 248 characters with `.pdf`, 256 once `.pending` was added.
+        ("i".repeat(180), "t".repeat(60)),
+        // The longest the job itself can name its files after.
+        ("i".repeat(230), "t".repeat(80)),
+        ("م".repeat(115), "خطبة الجمعة ".repeat(8)),
+        ("ሰ".repeat(76), "ሰላም ".repeat(20)),
+    ] {
+        let t = two();
+        let issue = issue(&t);
+        let long = std::path::Path::new(&issue.path).with_file_name(format!("{source}.pdf"));
+        std::fs::rename(&issue.path, &long).unwrap_or_else(|e| panic!("{e}"));
+        let issue = kalamu_media::inspect(&long, None).unwrap_or_else(|e| panic!("{e}"));
+        let job = contents_of(&t, issue).await;
+        let unit = t
+            .engine
+            .save_unit(edit(&job, None, &title, "1-2"))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let folder = t.dir.path().join("items");
+        for n in 1..=3 {
+            let written = t
+                .engine
+                .export_units(&[unit.id], &folder)
+                .unwrap_or_else(|e| panic!("{e}"));
+            assert_eq!(written.len(), 4, "{written:?}");
+            assert_eq!(
+                names_in(&folder).len(),
+                4 * n,
+                "none replaced, none left over"
+            );
+            let pdf = names_in(&folder)
+                .into_iter()
+                .find(|name| written[0].ends_with(name.as_str()))
+                .unwrap_or_default();
+            let start: String = title.chars().take(12).collect();
+            assert!(pdf.contains(&format!(" 01 {start}")), "{pdf}");
+            let first: String = source.chars().take(15).collect();
+            assert!(pdf.starts_with(&first), "{pdf}");
+            assert_eq!(pdf.contains(&format!(" ({n}).pdf")), n > 1, "{pdf}");
+        }
+        for name in names_in(&folder) {
+            assert!(name.len() <= 255, "{} bytes: {name}", name.len());
+        }
+        // A job on the item names its files after it, with their longer ends.
+        let frozen = t
+            .engine
+            .unit_sources(&[unit.id])
+            .unwrap_or_else(|e| panic!("{e}"))
+            .remove(0);
+        let later = t.job(Task::Contents, vec![frozen], "contents.periodical", None);
+        assert_eq!(t.run(later.id).await, JobStatus::Completed);
+        let outputs = t.engine.outputs(later.id).unwrap_or_else(|e| panic!("{e}"));
+        assert!(!outputs.is_empty());
+        for path in outputs {
+            let name = std::path::Path::new(&path).file_name().unwrap_or_default();
+            assert!(name.len() <= 255, "{}", name.display());
+        }
+    }
 }
 
 /// An item's job cut short by a crash resumes from the store: the pages already read are not

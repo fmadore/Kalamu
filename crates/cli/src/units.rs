@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 
 use clap::Subcommand;
-use kalamu_core::{JobId, PieceRef, SetupId, SourceId, UnitError, UnitId};
+use kalamu_core::{Job, JobId, PieceRef, SetupId, SourceId, UnitError, UnitId};
 use kalamu_engine::{EngineError, UnitEdit, UnitView, UnitsView};
 use serde_json::json;
 
@@ -49,7 +49,8 @@ pub enum UnitsAction {
     },
     /// Change an item's title or pages.
     Edit {
-        /// The item, by its number in the list or the first characters of its id.
+        /// The item, by its number in the list, its title or the first characters of its id
+        /// (`title:1957`, `id:3012` for one made of figures).
         unit: String,
         /// Its new title.
         #[arg(long)]
@@ -60,18 +61,20 @@ pub enum UnitsAction {
     },
     /// Remove an item; the table of contents stays as it is.
     Delete {
-        /// The item, by its number in the list or the first characters of its id.
+        /// The item, by its number in the list, its title or the first characters of its id
+        /// (`title:1957`, `id:3012` for one made of figures).
         unit: String,
     },
     /// Join an item and the one after it: an article and its continuation.
     Join {
-        /// The first of the two items, by its number in the list or the first characters of its
-        /// id.
+        /// The first of the two items, by its number in the list, its title or the first
+        /// characters of its id (`title:1957`, `id:3012` for one made of figures).
         unit: String,
     },
     /// Split an item in two, its first pages kept and the rest a new item after it.
     Split {
-        /// The item, by its number in the list or the first characters of its id.
+        /// The item, by its number in the list, its title or the first characters of its id
+        /// (`title:1957`, `id:3012` for one made of figures).
         unit: String,
         /// How many of its pages the first item keeps.
         #[arg(long)]
@@ -82,8 +85,9 @@ pub enum UnitsAction {
     Export {
         /// The folder to write into.
         folder: PathBuf,
-        /// Only this item, by its number in the list or the first characters of its id;
-        /// repeated for several. Every item otherwise.
+        /// Only this item, by its number in the list, its title or the first characters of its
+        /// id (`title:1957`, `id:3012` for one made of figures); repeated for several. Every
+        /// item otherwise.
         #[arg(long = "unit", value_name = "UNIT")]
         units: Vec<String>,
     },
@@ -133,6 +137,7 @@ pub fn dispatch(shell: &Shell, asked: UnitsArgs, out: Out) -> Result<Code, CliEr
         setup,
         source,
     };
+    let lists = typed(&job, setup, source, "");
     let engine = &shell.engine;
     let edit = |id: Option<UnitId>, title: String, pages: String| UnitEdit {
         id,
@@ -145,7 +150,8 @@ pub fn dispatch(shell: &Shell, asked: UnitsArgs, out: Out) -> Result<Code, CliEr
     };
     match asked.action {
         None => {
-            list(&units_of(engine, &c)?, out);
+            let seed = typed(&job, setup, source, "seed");
+            list(&units_of(engine, &c)?, &seed, out);
             Ok(Code::Done)
         }
         Some(UnitsAction::Seed) => {
@@ -178,7 +184,7 @@ pub fn dispatch(shell: &Shell, asked: UnitsArgs, out: Out) -> Result<Code, CliEr
         }
         Some(UnitsAction::Edit { unit, title, pages }) => {
             let view = units_of(engine, &c)?;
-            let shown = one(&view, &unit)?;
+            let shown = &view.units[position(&view, &unit, &lists)?];
             let title = title.unwrap_or_else(|| shown.unit.title.clone());
             let pages = pages.unwrap_or_else(|| shown.pages.clone());
             let unit = engine
@@ -188,17 +194,18 @@ pub fn dispatch(shell: &Shell, asked: UnitsArgs, out: Out) -> Result<Code, CliEr
             Ok(Code::Done)
         }
         Some(UnitsAction::Delete { unit }) => {
-            let shown = one(&units_of(engine, &c)?, &unit)?.clone();
+            let view = units_of(engine, &c)?;
+            let shown = &view.units[position(&view, &unit, &lists)?];
             engine.delete_unit(shown.unit.id).map_err(refused)?;
             out.say(
-                format!("removed “{}”", title(&shown)),
+                format!("removed “{}”", title(shown)),
                 json!({ "event": "unit_removed", "id": shown.unit.id }),
             );
             Ok(Code::Done)
         }
         Some(UnitsAction::Join { unit }) => {
             let view = units_of(engine, &c)?;
-            let at = position(&view, &unit)?;
+            let at = position(&view, &unit, &lists)?;
             let next = view.units.get(at + 1).ok_or_else(|| {
                 CliError::Usage(format!("item {} is the last: nothing follows it", at + 1))
             })?;
@@ -209,21 +216,14 @@ pub fn dispatch(shell: &Shell, asked: UnitsArgs, out: Out) -> Result<Code, CliEr
             Ok(Code::Done)
         }
         Some(UnitsAction::Split { unit, at }) => {
-            let shown = one(&units_of(engine, &c)?, &unit)?.clone();
+            let view = units_of(engine, &c)?;
+            let shown = &view.units[position(&view, &unit, &lists)?];
             let [first, second] = engine.split_unit(shown.unit.id, at).map_err(refused)?;
             changed(&units_of(engine, &c)?, &[first.id, second.id], "split", out);
             Ok(Code::Done)
         }
         Some(UnitsAction::Export { folder, units }) => {
-            let view = units_of(engine, &c)?;
-            let ids: Vec<UnitId> = if units.is_empty() {
-                view.units.iter().map(|v| v.unit.id).collect()
-            } else {
-                units
-                    .iter()
-                    .map(|u| one(&view, u).map(|v| v.unit.id))
-                    .collect::<Result<_, _>>()?
-            };
+            let ids = chosen(&units_of(engine, &c)?, &units, &lists)?;
             let folder = crate::session::resolve(&folder);
             let written = engine.export_units(&ids, &folder).map_err(refused)?;
             for file in written {
@@ -250,34 +250,92 @@ fn title(view: &UnitView) -> &str {
     }
 }
 
-/// The place in the list of the item `asked`: its number there, or the start of its id.
-fn position(view: &UnitsView, asked: &str) -> Result<usize, CliError> {
-    let wanted = asked.trim().to_lowercase();
-    if let Ok(n) = wanted.parse::<usize>()
-        && (1..=view.units.len()).contains(&n)
-    {
-        return Ok(n - 1);
+/// `kalamu-cli units` on a table of contents, as it is typed: its job, `action` if any, then the
+/// set-up and the file when the job has several. They are named by the start of their ids, which
+/// no shell takes apart, as it would a file name with a space.
+pub(crate) fn typed(job: &Job, setup: SetupId, source: SourceId, action: &str) -> String {
+    let mut line = format!("kalamu-cli units {}", short(job.id));
+    if !action.is_empty() {
+        line.push_str(&format!(" {action}"));
     }
+    if job.setups.len() > 1 {
+        line.push_str(&format!(" --setup {}", short(setup)));
+    }
+    if job.sources.len() > 1 {
+        line.push_str(&format!(" --source {}", short(source)));
+    }
+    line
+}
+
+/// The place in the list of the item `asked`: its number there, the start of its id or its whole
+/// title, whatever the case. `lists` is the command that lists them ([`typed`]).
+///
+/// Figures alone are a number and nothing else. One the list does not reach names no item,
+/// whatever the ids start with: a script's `delete 3` would otherwise remove another item once
+/// the list is shorter (#645). An id or a title made of figures is asked for by `id:` or
+/// `title:`.
+fn position(view: &UnitsView, asked: &str, lists: &str) -> Result<usize, CliError> {
+    let asked = asked.trim();
+    let wanted = asked.to_lowercase();
+    let (id, title) = match (wanted.strip_prefix("id:"), wanted.strip_prefix("title:")) {
+        (Some(id), _) => (id.trim(), ""),
+        (_, Some(title)) => ("", title.trim()),
+        _ => (wanted.as_str(), wanted.as_str()),
+    };
     let found: Vec<usize> = view
         .units
         .iter()
         .enumerate()
-        .filter(|(_, v)| !wanted.is_empty() && v.unit.id.to_string().starts_with(&wanted))
+        .filter(|(_, v)| {
+            (!id.is_empty() && v.unit.id.to_string().starts_with(id))
+                || (!title.is_empty() && v.unit.title.trim().to_lowercase() == title)
+        })
         .map(|(i, _)| i)
         .collect();
+    if !asked.is_empty() && asked.bytes().all(|b| b.is_ascii_digit()) {
+        let place = asked.parse::<usize>().ok().and_then(|n| n.checked_sub(1));
+        return place.filter(|i| *i < view.units.len()).ok_or_else(|| {
+            let meant = if found.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "; an id or a title made of figures is written `id:{asked}` or `title:{asked}`"
+                )
+            };
+            let count = view.units.len();
+            CliError::NotFound(format!(
+                "no item {asked}: the list has {count} (`{lists}`){meant}"
+            ))
+        });
+    }
     match found.as_slice() {
         [i] => Ok(*i),
         [] => Err(CliError::NotFound(format!(
-            "no item “{asked}”: `kalamu-cli units` lists them, numbered"
+            "no item “{asked}”: `{lists}` lists them, numbered"
         ))),
         _ => Err(CliError::Usage(format!(
-            "several items start with “{asked}”: give more of the id"
+            "several items answer to “{asked}”: give its number, as `{lists}` lists them"
         ))),
     }
 }
 
-fn one<'a>(view: &'a UnitsView, asked: &str) -> Result<&'a UnitView, CliError> {
-    position(view, asked).map(|i| &view.units[i])
+/// The items `asked`, each once however often it is named; every one when none is.
+pub(crate) fn chosen(
+    view: &UnitsView,
+    asked: &[String],
+    lists: &str,
+) -> Result<Vec<UnitId>, CliError> {
+    if asked.is_empty() {
+        return Ok(view.units.iter().map(|v| v.unit.id).collect());
+    }
+    let mut ids = Vec::new();
+    for asked in asked {
+        let id = view.units[position(view, asked, lists)?].unit.id;
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    Ok(ids)
 }
 
 /// A page as the engine reads it back.
@@ -303,7 +361,8 @@ fn line(n: usize, v: &UnitView) -> String {
     line
 }
 
-fn list(view: &UnitsView, out: Out) {
+/// Every item, then how many; with none yet, `seed`, the command that makes them.
+fn list(view: &UnitsView, seed: &str, out: Out) {
     for (i, v) in view.units.iter().enumerate() {
         out.say(
             line(i + 1, v),
@@ -314,7 +373,7 @@ fn list(view: &UnitsView, out: Out) {
         format!("{} item(s)", view.units.len())
     } else if view.entries > 0 {
         format!(
-            "no items yet: `units seed` makes one from each of the {} entries",
+            "no items yet: `{seed}` makes one from each of the {} entries",
             view.entries
         )
     } else {

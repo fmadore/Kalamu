@@ -7,13 +7,14 @@
 //! anew; the researcher is shown what preparing the text again would cost. A file that fails
 //! to open for any other reason is left as it is.
 
+use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use kalamu_core::{
-    ChunkStamp, ChunkVector, DocumentId, EmbeddingSpace, JobId, MediaKind, MediaStamp, MediaVector,
-    PassageKey, ProviderId, SpaceSize, StoreError, VectorIndex, VectorPlace,
+    ChunkStamp, ChunkVector, DocumentId, EmbeddingSpace, JobId, MediaKind, MediaPlace, MediaStamp,
+    MediaVector, PassageKey, ProviderId, SpaceSize, StoreError, VectorIndex, VectorPlace,
 };
 use rusqlite::{Connection, params};
 
@@ -178,6 +179,10 @@ fn space_and_docs(space: &EmbeddingSpace, docs: &[DocumentId]) -> Vec<rusqlite::
 
 /// Jobs at a time in one query, well under SQLite's limit of arguments.
 const JOBS_AT_ONCE: usize = 500;
+
+/// Documents at a time whose media vectors are read, each perhaps of hundreds of pages: a
+/// preparation writes what it embeds between two such readings.
+const MEDIA_READ_AT_ONCE: usize = 50;
 
 impl VectorIndex for SqliteVectors {
     fn stamps(&self, space: &EmbeddingSpace, job: JobId) -> Result<Vec<ChunkStamp>, StoreError> {
@@ -627,51 +632,50 @@ impl VectorIndex for SqliteVectors {
         Ok(())
     }
 
-    fn media_vectors(
+    fn each_media(
         &self,
         space: &EmbeddingSpace,
         documents: &[DocumentId],
-    ) -> Result<Vec<MediaVector>, StoreError> {
-        if documents.is_empty() {
-            return Ok(Vec::new());
-        }
-        let conn = self.conn();
-        let mut out = Vec::new();
-        for some in documents.chunks(JOBS_AT_ONCE) {
+        visit: &mut dyn FnMut(MediaPlace<'_>, &[f32]) -> ControlFlow<()>,
+    ) -> Result<(), StoreError> {
+        // One vector's room, filled again for each row.
+        let mut numbers: Vec<f32> = Vec::with_capacity(space.dimensions as usize);
+        for some in documents.chunks(MEDIA_READ_AT_ONCE) {
             let sql = format!(
-                "SELECT document_id, sha256, kind, part, of, page, start_ms, end_ms, vector
+                "SELECT document_id, sha256, kind, part, page, start_ms, end_ms, vector
                  FROM media_vectors
                  WHERE provider = ?1 AND model = ?2 AND dimensions = ?3
                  AND document_id IN ({})",
                 placeholders(3, some.len())
             );
+            let asked = space_and_docs(space, some);
+            let conn = self.conn();
             let mut stmt = conn.prepare(&sql).map_err(db)?;
-            let mut rows = stmt
-                .query(rusqlite::params_from_iter(space_and_docs(space, some)))
-                .map_err(db)?;
+            let mut rows = stmt.query(rusqlite::params_from_iter(asked)).map_err(db)?;
             while let Some(row) = rows.next().map_err(db)? {
-                let doc_id: String = row.get(0).map_err(db)?;
-                let kind_str: String = row.get(2).map_err(db)?;
-                let kind = MediaKind::parse(&kind_str).ok_or_else(|| {
-                    StoreError::Corrupt(format!("unknown media kind: {kind_str}"))
-                })?;
-                let start_ms: Option<i64> = row.get(6).map_err(db)?;
-                let end_ms: Option<i64> = row.get(7).map_err(db)?;
-                let blob = row.get_ref(8).map_err(db)?.as_blob().map_err(corrupt)?;
-                out.push(MediaVector {
-                    document_id: doc_id.parse().map_err(corrupt)?,
-                    sha256: row.get(1).map_err(db)?,
-                    kind,
+                let document = row.get_ref(0).map_err(db)?.as_str().map_err(corrupt)?;
+                let kind = row.get_ref(2).map_err(db)?.as_str().map_err(corrupt)?;
+                let start_ms: Option<i64> = row.get(5).map_err(db)?;
+                let end_ms: Option<i64> = row.get(6).map_err(db)?;
+                let place = MediaPlace {
+                    document_id: document.parse().map_err(corrupt)?,
+                    sha256: row.get_ref(1).map_err(db)?.as_str().map_err(corrupt)?,
+                    kind: MediaKind::parse(kind).ok_or_else(|| {
+                        StoreError::Corrupt(format!("unknown media kind: {kind}"))
+                    })?,
                     part: row.get(3).map_err(db)?,
-                    of: row.get(4).map_err(db)?,
-                    page: row.get(5).map_err(db)?,
+                    page: row.get(4).map_err(db)?,
                     start_ms: start_ms.and_then(|v| u64::try_from(v).ok()),
                     end_ms: end_ms.and_then(|v| u64::try_from(v).ok()),
-                    vector: from_blob(blob)?,
-                });
+                };
+                let blob = row.get_ref(7).map_err(db)?.as_blob().map_err(corrupt)?;
+                read_blob(blob, &mut numbers)?;
+                if visit(place, &numbers).is_break() {
+                    return Ok(());
+                }
             }
         }
-        Ok(out)
+        Ok(())
     }
 
     fn media_documents(&self) -> Result<Vec<DocumentId>, StoreError> {

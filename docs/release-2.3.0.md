@@ -260,6 +260,49 @@ Version 2.2.0 has them too
 - **`--allow-send` agrees for one command**, in the search by meaning as everywhere else. It went on
   agreeing while the app stayed open.
 
+### Eleven more, and large projects
+
+Version 2.2.0 has these faults too
+([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-26-eleven-more-faults-and-large-projects.md)).
+
+- **A document made of two files that one job had read** (*Merge into this one*) opens again. Its page and
+  the search by meaning said that *This screen stopped working*, and the word search opened the wrong file
+  of the two ([#636](https://github.com/fmadore/Kalamu/issues/636)).
+- **The same reply given by several people** stays one line for each in a recording transcribed offline.
+  Three *Yes.* in a row became one, of the first speaker. Transcripts you already have keep what they hold
+  ([#634](https://github.com/fmadore/Kalamu/issues/634)).
+- **A page that an offline model did not finish** fails and says so. Its beginning was kept as the whole
+  page, without a word ([#635](https://github.com/fmadore/Kalamu/issues/635)).
+- **Two readings chosen one right after the other** in the review (*Use this reading*) both stay. The second
+  took the first back ([#641](https://github.com/fmadore/Kalamu/issues/641)).
+- **A recording that two models cut into different parts** is compared minute for minute. Twelve minutes
+  could be scored against twenty-four, and right words counted as errors. Open such a comparison again: its
+  scores and what it lists to check may change ([#642](https://github.com/fmadore/Kalamu/issues/642)).
+- **A comparison made from another comparison** names each job its reference comes from, with its date. It
+  named the first one alone ([#643](https://github.com/fmadore/Kalamu/issues/643)).
+- **An answer written from a search by meaning** stays with its own passages. The same question asked in
+  another collection could show the first one's answer
+  ([#633](https://github.com/fmadore/Kalamu/issues/633)).
+- **Opening a safety copy that a power cut stops half-way** is finished at the next launch. Kalamu started
+  with an empty list, your database set aside beside the copies, and the next copy opened could mix in what
+  the first one held ([#632](https://github.com/fmadore/Kalamu/issues/632)).
+- **Results with a very long name** are written, and a file of yours named like the one Kalamu writes
+  through (`letter.pdf.pending`) is no longer replaced
+  ([#644](https://github.com/fmadore/Kalamu/issues/644)).
+- **`kalamu-cli units`** refuses a number its list does not reach. On a list of two, `delete 3` could remove
+  an item whose identifier starts with 3. An identifier or a title made only of figures is now written
+  `id:3012` or `title:1957`. The command suggested for a table with no items yet is one that runs
+  ([#645](https://github.com/fmadore/Kalamu/issues/645),
+  [#646](https://github.com/fmadore/Kalamu/issues/646)).
+- **Projects of thousands of documents** are quicker to fill, to compare by collection and to export, and a
+  folder is added whole or not at all. The search by meaning with images needs far less memory: for
+  100,000 pages, it took 300 MB at each question ([#637](https://github.com/fmadore/Kalamu/issues/637),
+  [#638](https://github.com/fmadore/Kalamu/issues/638),
+  [#639](https://github.com/fmadore/Kalamu/issues/639)).
+- **A quick decision on thousands of files** opens and sorts quickly. The job's page drew every answer
+  and every file written, four for each of yours. Both lists now show 200 rows, and *Show 200 more*;
+  sorting still covers every file ([#584](https://github.com/fmadore/Kalamu/issues/584)).
+
 ### Also
 
 - **The Microsoft Store package** declares `kalamu-cli` as an alias of the app, not as a hidden

@@ -4,16 +4,13 @@
 //! checked and opened, and its originals found again; memos; the exports. Organising sends
 //! nothing: the stand-in is called only by the runs that make the jobs.
 
-use clap::Parser;
 use kalamu_core::ProjectId;
 
 use super::*;
 
 /// `kalamu-cli projects …args` on `shell`, as the program parses it.
 fn projects(shell: &Shell, args: &[&str]) -> Result<Code, CliError> {
-    let mut all = vec!["kalamu-cli", "projects"];
-    all.extend_from_slice(args);
-    let cli = crate::Cli::try_parse_from(all).unwrap();
+    let cli = command_line(["projects"].iter().chain(args)).unwrap();
     let crate::Command::Projects(asked) = cli.command else {
         panic!("not a projects command");
     };

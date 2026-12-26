@@ -46,9 +46,7 @@ In priority order: keeping shipped workflows reliable comes before new features.
 - **Mac test day** ([#389](https://github.com/fmadore/Kalamu/issues/389),
   [checklist](mac-test-day.md)): finish what the 6 December day did not reach (TestFlight,
   Part E, updated screenshots) and verify 1.14.0/1.15.0 changes on macOS — Ollama, offline OOM
-  retry, YouTube non-Windows fallback, project-file round-trip with Windows, `panic.log` symbols
-  ([#148](https://github.com/fmadore/Kalamu/issues/148)), and post-crash child-process cleanup
-  ([#144](https://github.com/fmadore/Kalamu/issues/144)).
+  retry, YouTube non-Windows fallback, and project-file round-trip with Windows.
 - **The stores' screenshots by command**
   ([decision](decisions/2026-12-22-store-screenshots-by-command.md)): `npm run screenshots:store`
   is written for Windows and the Mac, and owes on each its first run on a demo data folder, which
@@ -65,8 +63,10 @@ In priority order: keeping shipped workflows reliable comes before new features.
   - Real-world interoperability: real Zotero `.bib`/`.json`/`.ris` exports ([#217](https://github.com/fmadore/Kalamu/issues/217)),
     `interviews.qdpx` and whole-project `.qdpx` opened in two of NVivo, MAXQDA and ATLAS.ti
     ([#285](https://github.com/fmadore/Kalamu/issues/285)), PAGE XML imported into Transkribus /
-    eScriptorium / Aletheia, and graphics-card timings for offline OCR/LLM/Whisper on NVIDIA/AMD
-    hardware ([#144](https://github.com/fmadore/Kalamu/issues/144)).
+    eScriptorium / Aletheia.
+  - Offline OCR, language models and Whisper on an NVIDIA or AMD card: timings, what fits in 6 GB,
+    and which card is chosen when there are two
+    ([#144](https://github.com/fmadore/Kalamu/issues/144), closed).
 - **Packaged app driven in CI** ([#277](https://github.com/fmadore/Kalamu/issues/277)): teach the
   CI stand-in to speak Ollama and OpenAI-style so CI can drive the packaged installer/MSIX, and
   broaden coverage of Part C and keyboard flows.
@@ -93,8 +93,8 @@ what its row lists gets an issue of its own when the work is taken up.
 | Persistent image preparation | PDF page preparation, moving a fold from the review, manual deskew, automatic crop/deskew | [#53](https://github.com/fmadore/Kalamu/issues/53) (closed) |
 | Context-aware processing | Next-page/image/corrected-row context, normalised & inferred dates/places beside literal values, economy mode | [#54](https://github.com/fmadore/Kalamu/issues/54) |
 | Source-linked review | Moved-block estimated lines in review, reading IDs in XML, linking analysis/TOC/record items to regions, document-scoped drawn regions, imported ALTO/PAGE alignment | [#84](https://github.com/fmadore/Kalamu/issues/84) |
-| Quality review queue | Optional versioned field validation rules, invalid evidence-anchor flags (with `#47`) | [#85](https://github.com/fmadore/Kalamu/issues/85) |
-| Translation | Offline translation models, economy batches for timed transcripts, preserving times after segment edits, a check that a glossary was followed | [#167](https://github.com/fmadore/Kalamu/issues/167) |
+| Quality review queue | Optional versioned field validation rules, invalid evidence-anchor flags (with `#47`) | [#85](https://github.com/fmadore/Kalamu/issues/85) (closed) |
+| Translation | Offline translation models, economy batches for timed transcripts, preserving times after segment edits, a check that a glossary was followed, a page much shorter or longer than its source pointed out, the guide on where small offline models fail (variant readings, verse) | [#167](https://github.com/fmadore/Kalamu/issues/167) (closed) |
 | Project file | Merging a colleague's corrections, workflow runs in `.kalamu`, OS file association, Windows ↔ macOS round-trip | [#213](https://github.com/fmadore/Kalamu/issues/213) (closed) |
 | Assisted pseudonymisation | Optional replacement table in project file, additional export formats, model-proposed replacements, contextual identifiers & audio muting | [#214](https://github.com/fmadore/Kalamu/issues/214) (closed) |
 | References from Zotero | Real exports tried; selective overwrite, disambiguating multiple matches, filling shared project metadata | [#217](https://github.com/fmadore/Kalamu/issues/217) |
@@ -111,9 +111,8 @@ what its row lists gets an issue of its own when the work is taken up.
 Proposed by the audit, not decided: reading with the researcher's corrected pages as examples
 ([#587](https://github.com/fmadore/Kalamu/issues/587)), which model reads a project best
 ([#588](https://github.com/fmadore/Kalamu/issues/588)), what is new in a project's folders
-([#589](https://github.com/fmadore/Kalamu/issues/589)), more kinds of file
-([#590](https://github.com/fmadore/Kalamu/issues/590)) and prices that carry a date
-([#591](https://github.com/fmadore/Kalamu/issues/591)).
+([#589](https://github.com/fmadore/Kalamu/issues/589)) and more kinds of file
+([#590](https://github.com/fmadore/Kalamu/issues/590)).
 
 ### 5. Smaller open items
 

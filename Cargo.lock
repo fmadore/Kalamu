@@ -3110,6 +3110,7 @@ dependencies = [
  "kalamu-core",
  "kalamu-export",
  "kalamu-store",
+ "rusqlite",
  "serde",
  "serde_json",
  "tempfile",

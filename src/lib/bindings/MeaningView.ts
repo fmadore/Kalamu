@@ -2,11 +2,17 @@
 import type { EmbeddingSpace } from "./EmbeddingSpace";
 import type { MeaningCoverage } from "./MeaningCoverage";
 import type { MeaningDocument } from "./MeaningDocument";
+import type { SearchId } from "./SearchId";
 
 /**
  * What a search by meaning found.
  */
-export type MeaningView = { space: EmbeddingSpace, 
+export type MeaningView = { 
+/**
+ * This search among the project's others, the same question asked with other filters
+ * included: an answer names the one whose passages it is written from (#323).
+ */
+id: SearchId, space: EmbeddingSpace, 
 /**
  * The closest documents, closest first, at most [`MAX_DOCUMENTS`].
  */

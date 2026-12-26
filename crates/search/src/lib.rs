@@ -11,8 +11,9 @@
 use std::sync::Arc;
 
 use kalamu_core::{
-    CollectionId, DocumentId, EmbeddingSpace, JobId, JobStore, PieceRef, ProjectId, ProjectStore,
-    SearchIndex, SetupId, SourceId, SpaceSize, StoreError, Task, VectorIndex,
+    CollectionId, Document, DocumentId, EmbeddingSpace, JobId, JobStore, Memberships, PieceRef,
+    ProjectId, ProjectStore, SearchIndex, SetupId, SourceId, SpaceSize, StoreError, Task,
+    VectorIndex,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -162,6 +163,9 @@ pub struct ResultHits {
     pub setup_id: SetupId,
     pub setup_label: String,
     pub source_id: SourceId,
+    /// The file's name in its job: all that tells apart two files one set-up read in one job,
+    /// once their documents are merged.
+    pub file_name: String,
     pub task: Task,
     /// The researcher's preferred result of its task for this document.
     pub preferred: bool,
@@ -390,6 +394,25 @@ impl Search {
             Err(StoreError::NotFound) => Err(SearchError::NotFound),
             Err(e) => Err(e.into()),
         }
+    }
+
+    /// The project's documents that are looked through: every one, or those in `collection`,
+    /// with `tag`, or both.
+    pub(crate) fn documents_in(
+        &self,
+        project: ProjectId,
+        collection: Option<CollectionId>,
+        tag: Option<&str>,
+    ) -> Result<Vec<Document>, SearchError> {
+        let mut documents = self.projects.documents(project)?;
+        if let Some(collection) = collection {
+            let members = Memberships::new(&self.projects.members(project)?);
+            documents.retain(|d| members.holds(collection, d.id));
+        }
+        if let Some(tag) = tag {
+            documents.retain(|d| d.has_tag(tag));
+        }
+        Ok(documents)
     }
 }
 

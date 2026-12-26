@@ -46,6 +46,7 @@ const result: ResultHits = {
 	setup_id: 's',
 	setup_label: 'gemini',
 	source_id: 'src',
+	file_name: 'bulletin.pdf',
 	task: 'text_extraction',
 	preferred: true,
 	generated: false,

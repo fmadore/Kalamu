@@ -22,7 +22,9 @@ mod failing;
 mod index;
 mod kinds;
 mod meaning;
+mod meaning_media;
 mod meaning_scale;
+mod merged;
 mod quotations;
 mod scale;
 
@@ -171,24 +173,44 @@ impl Fixture {
         setups: &[(&str, Vec<Read>)],
         schema: Option<AnalysisSchema>,
     ) -> Job {
+        let labels: Vec<&str> = setups.iter().map(|(label, _)| *label).collect();
+        let job = self.job_over(task, vec![document.1.clone()], &labels, schema);
+        let reads: Vec<&[Read]> = setups.iter().map(|(_, reads)| reads.as_slice()).collect();
+        self.read(&job, document, &reads);
+        job
+    }
+
+    /// A job of `task` over `sources`, with nothing read yet.
+    fn job_over(
+        &self,
+        task: Task,
+        sources: Vec<SourceFile>,
+        labels: &[&str],
+        schema: Option<AnalysisSchema>,
+    ) -> Job {
         let job = Job {
             id: JobId::new(),
             name: format!("{task:?}"),
             task,
             created_at: Timestamp::now(),
-            sources: vec![document.1.clone()],
-            setups: setups
+            sources,
+            setups: labels
                 .iter()
-                .map(|(label, _)| setup(label, schema.clone()))
+                .map(|label| setup(label, schema.clone()))
                 .collect(),
             settings: JobSettings::default(),
             output: OutputSettings::default(),
             status: JobStatus::Completed,
         };
         self.store.create_job(&job).unwrap();
-        for (setup, (_, reads)) in job.setups.iter().zip(setups) {
+        job
+    }
+
+    /// What each set-up read of one of the job's files, tied to its document.
+    fn read(&self, job: &Job, document: &(DocumentId, SourceFile), setups: &[&[Read]]) {
+        for (setup, reads) in job.setups.iter().zip(setups) {
             for (index, read) in reads.iter().enumerate() {
-                let key = format!("{}-{}-{index}", job.id, setup.id);
+                let key = format!("{}-{}-{}-{index}", job.id, setup.id, document.1.id);
                 if !read.failed {
                     self.store
                         .put_result(&StoredResult {
@@ -242,7 +264,6 @@ impl Fixture {
                 linked_at: Timestamp::now(),
             })
             .unwrap();
-        job
     }
 
     fn extraction(&self, document: &(DocumentId, SourceFile), pages: &[&str]) -> Job {

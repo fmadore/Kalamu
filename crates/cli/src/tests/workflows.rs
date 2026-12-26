@@ -486,7 +486,6 @@ async fn a_step_approved_once_its_project_is_kept_here_is_refused() {
 /// that reads them, and asked for when no step does, refused.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_double_pages_of_a_run_s_files_are_split() {
-    use clap::Parser;
     let b = Bench::new();
     b.settings("");
     let shell = b.shell();
@@ -499,9 +498,9 @@ async fn the_double_pages_of_a_run_s_files_are_split() {
         b.f.results().display().to_string(),
     );
     let start = |more: &[&str]| {
-        let run = ["kalamu-cli", "runs", "start", "Letters, read and listed"];
+        let run = ["runs", "start", "Letters, read and listed"];
         let typed = [&run[..], &[&spread, "--out", &results], more].concat();
-        let crate::Command::Runs(asked) = crate::Cli::try_parse_from(typed).unwrap().command else {
+        let crate::Command::Runs(asked) = command_line(typed).unwrap().command else {
             panic!("not a command on runs");
         };
         runs::dispatch(&shell, asked, OUT)

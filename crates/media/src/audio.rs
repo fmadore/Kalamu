@@ -19,7 +19,7 @@ pub const DEFAULT_PIECE_MS: u64 = 20 * 60_000;
 /// How far before the target a cut may move to find a pause.
 const SEARCH_MS: u64 = 90_000;
 /// Repeated at a cut with no pause, so the word on it is heard whole.
-const OVERLAP_MS: u64 = 2_000;
+pub const OVERLAP_MS: u64 = 2_000;
 /// Mean loudness below which a recording is flagged as quiet; speech is usually -30 to -18 dB.
 const QUIET_DB: f32 = -35.0;
 /// Recordings longer than this get a note that they will be split.

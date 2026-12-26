@@ -4,7 +4,8 @@
 // told as the shell tells it, so it can be paused; questions answered from the sample bulletin
 // and interview by the words they share, as the fake embedder of the Rust tests does; a map of the project's
 // documents (`docs=12` adds enough documents to draw one), with the documents nearest to each.
-// `meaning=ready` starts with the cloud model chosen, agreed to and the text prepared.
+// `meaning=ready` starts with the cloud model chosen, agreed to and the text prepared;
+// `search-slow=0,1500` has the first search answered at once and the second after 1.5 seconds.
 // Development builds only.
 
 import { emit } from '@tauri-apps/api/event';
@@ -23,6 +24,7 @@ import type { MeaningView } from '../bindings/MeaningView.js';
 import type { Neighbour } from '../bindings/Neighbour.js';
 import type { PieceView } from '../bindings/PieceView.js';
 import type { ProjectAnswer } from '../bindings/ProjectAnswer.js';
+import type { SearchId } from '../bindings/SearchId.js';
 import type { SpaceChoice } from '../bindings/SpaceChoice.js';
 import { folded } from '../search.js';
 import { audioJob, audioPieces, job, pieces } from './mockJobs.js';
@@ -310,6 +312,7 @@ function search(request: MeaningRequest): MeaningView {
 						setup_id: p.of.setups[p.setup].id,
 						setup_label: p.of.setups[p.setup].label,
 						source_id: p.view.source_id,
+						file_name: p.of.sources.find((s) => s.id === p.view.source_id)?.file_name ?? '',
 						task: p.of.task,
 						preferred: p.of.id === job.id,
 						similarity: score,
@@ -337,9 +340,11 @@ function search(request: MeaningRequest): MeaningView {
 			};
 		})
 		.sort((a, b) => b.similarity - a.similarity);
-	remember(request.query, documents, scored);
+	const id = crypto.randomUUID();
+	remember(id, request.query, documents, scored);
 	const read = readDocuments().filter((d) => inScope.has(d.id));
 	return {
+		id,
 		space: choice.space,
 		documents,
 		compared: documents.length,
@@ -360,12 +365,15 @@ function search(request: MeaningRequest): MeaningView {
 	};
 }
 
-/** The last search's passages, closest first, as an answer would send them (#323). */
-let searched: { query: string; passages: AnswerPassage[] } | null = null;
-/** Answers given, by question and model: asked again, they cost nothing. */
+/** How many searches were asked. */
+let searchesAsked = 0;
+/** Each search's passages, closest first, as an answer would send them (#323). */
+const searched = new Map<SearchId, { query: string; passages: AnswerPassage[] }>();
+/** Answers given, by question, passages and model: asked again, they cost nothing. */
 const answered = new Set<string>();
 
 function remember(
+	id: SearchId,
 	query: string,
 	documents: MeaningView['documents'],
 	scored: { p: Piece; score: number }[]
@@ -375,7 +383,7 @@ function remember(
 		.flatMap((d) => d.passages.map((passage) => ({ d, passage })))
 		.sort((a, b) => b.passage.similarity - a.passage.similarity)
 		.slice(0, 12);
-	searched = {
+	searched.set(id, {
 		query: query.trim(),
 		passages: listed.map(({ d, passage }, i) => ({
 			number: i + 1,
@@ -384,20 +392,22 @@ function remember(
 			passage,
 			text: (texts.get(`${passage.source_id}/${passage.hit.index}`) ?? '').slice(0, 1200)
 		}))
-	};
+	});
 }
 
-function asked(a: Record<string, unknown>): { ask: AnswerAsk; passages: AnswerPassage[] } {
+/** What an answer asked would send, and its key among those given. */
+function asked(a: Record<string, unknown>) {
 	const ask = a.ask as AnswerAsk;
-	if (!searched || searched.query !== ask.query.trim() || searched.passages.length === 0)
-		throw { id: 'meaning.search_first' };
-	return { ask, passages: searched.passages };
+	const found = searched.get(ask.search);
+	if (!found || found.passages.length === 0) throw { id: 'meaning.search_first' };
+	const sent = found.passages.map((p) => p.text);
+	return { ...found, ask, key: JSON.stringify([found.query, sent, ask.provider, ask.model]) };
 }
 
 function answerEstimate(a: Record<string, unknown>): AnswerEstimate {
-	const { ask, passages } = asked(a);
+	const { passages, key } = asked(a);
 	const chars = passages.reduce((n, p) => n + p.text.length, 0);
-	const cached = answered.has(`${ask.query.trim()}/${ask.provider}/${ask.model}`);
+	const cached = answered.has(key);
 	return {
 		passages: passages.length,
 		documents: new Set(passages.map((p) => p.document_id)).size,
@@ -412,16 +422,15 @@ function answerEstimate(a: Record<string, unknown>): AnswerEstimate {
  * one the model wrote without a quotation that stands; a question about the moon is not
  * answered by the sample, and one about a rumour is answered with no quotation that stands. */
 function answer(a: Record<string, unknown>): ProjectAnswer {
-	const { ask, passages } = asked(a);
-	const key = `${ask.query.trim()}/${ask.provider}/${ask.model}`;
+	const { ask, query, passages, key } = asked(a);
 	const cached = answered.has(key);
 	answered.add(key);
-	const not = /moon|lune/i.test(ask.query);
-	const unchecked = /rumour|rumeur/i.test(ask.query);
+	const not = /moon|lune/i.test(query);
+	const unchecked = /rumour|rumeur/i.test(query);
 	const first = passages[0];
 	const quote = first.text.split(/\s+/).slice(0, 8).join(' ');
 	return {
-		query: ask.query.trim(),
+		query,
 		provider: ask.provider,
 		model: ask.model,
 		passages,
@@ -576,8 +585,12 @@ export function meaningCommand(
 		case 'remove_meaning_space':
 			prepared.delete(keyOf(a.space as EmbeddingSpace));
 			return null;
-		case 'meaning_search':
-			return search(a.request as MeaningRequest);
+		case 'meaning_search': {
+			const slow = new URLSearchParams(location.search).get('search-slow')?.split(',') ?? [];
+			const wait = Number(slow[searchesAsked++] ?? 0);
+			const found = () => search(a.request as MeaningRequest);
+			return wait > 0 ? new Promise((done) => setTimeout(done, wait)).then(found) : found();
+		}
 		case 'meaning_map':
 			return mapView(collectionsOf);
 		case 'meaning_neighbours':

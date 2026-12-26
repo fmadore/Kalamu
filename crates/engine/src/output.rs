@@ -19,12 +19,15 @@ mod again;
 mod names;
 mod there;
 mod unplaced;
+mod whole;
 mod written;
 
 pub use again::Exported;
 pub(crate) use names::OutputNames;
 use there::PROVENANCE;
 pub use unplaced::Unplaced;
+pub(crate) use whole::write_atomic;
+pub use whole::write_whole;
 pub use written::{WrittenFrom, written_from};
 
 impl Engine {
@@ -401,37 +404,4 @@ pub(crate) fn preprocessing(source: &SourceFile) -> Vec<String> {
         out.push(step.to_string());
     }
     out
-}
-
-/// Write to a temporary file, then rename, so a crash never leaves half a file. The folder is
-/// made when it is missing, not asked after for every file: on Windows that question cost a
-/// quarter of a millisecond a file.
-///
-/// The temporary file is flushed to the disk (`sync_all`) before the rename: otherwise a power
-/// cut soon after can leave the new name on a file whose contents never reached the disk, empty
-/// or cut short, in place of the old one that was whole.
-pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), EngineError> {
-    let tmp = path.with_extension(format!(
-        "{}.pending",
-        path.extension().and_then(|e| e.to_str()).unwrap_or("out")
-    ));
-    let failed = |e: std::io::Error| EngineError::written(path, e);
-    match write_synced(&tmp, bytes) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir).map_err(failed)?;
-            }
-            write_synced(&tmp, bytes).map_err(failed)?;
-        }
-        written => written.map_err(failed)?,
-    }
-    std::fs::rename(&tmp, path).map_err(failed)
-}
-
-/// Writes `bytes` to a new file at `path` and waits until the disk holds them.
-fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    let mut file = std::fs::File::create(path)?;
-    file.write_all(bytes)?;
-    file.sync_all()
 }

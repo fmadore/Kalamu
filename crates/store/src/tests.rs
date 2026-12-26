@@ -15,6 +15,7 @@ mod full;
 mod left_as_written;
 mod light;
 mod meaning;
+mod media_vectors;
 mod passages;
 mod preparations;
 mod progress;

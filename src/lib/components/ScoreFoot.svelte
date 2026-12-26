@@ -9,7 +9,7 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { pieceCost } from '#lib/pieces.js';
-	import { describeAgainst, formatRate } from '#lib/scores.js';
+	import { againstText, formatRate, scoreNotes } from '#lib/scores.js';
 
 	let {
 		report,
@@ -37,6 +37,8 @@
 		task?: Task;
 	} = $props();
 	const m = messages();
+	/** The most parts a set-up was scored on: one of them may have cut the recording otherwise. */
+	const scored = $derived(Math.max(0, ...(report?.scores ?? []).map((s) => s.scored_pages)));
 </script>
 
 <span class="mono">
@@ -46,25 +48,23 @@
 		{#each setups as setup, i (setup.id)}
 			{const s = $derived(report.scores.find((x) => x.setup_id === setup.id))}
 			{#if s}
-				<span
-					class="score"
-					title={s.wer !== null
-						? `${m.review.wer}${m.common.colon} ${formatRate(s.wer, m)}`
-						: undefined}
-				>
+				{const notes = $derived(task ? scoreNotes(s, task, m) : [])}
+				{const words = $derived(
+					s.wer !== null ? [`${m.review.wer}${m.common.colon} ${formatRate(s.wer, m)}`] : []
+				)}
+				<span class="score" title={[...words, ...notes].join('\n') || undefined}>
 					{siglum(i).toUpperCase()}
 					{#if s.cer !== null}{formatRate(s.cer, m)}{:else}<Missing />{/if}
+					{#if notes.length > 0}<span class="sr-only">{notes.join(' ')}</span>{/if}
 				</span>
 			{/if}
 		{/each}
 		{#if report.scores.some((s) => s.cer !== null)}<span class="hint">
-				· {m.review.scoredPages(report.scores[0]?.scored_pages ?? 0)}
+				· {m.review.scoredPages(scored)}
 			</span>{:else}<span class="hint">· {m.review.noReference}</span>{/if}
 		{#if report.against && task}
 			<!-- A comparison made from finished work: against the earlier corrections, frozen. -->
-			{const said = $derived(
-				describeAgainst(report.against, task, m).replace('{job}', report.against.job_name ?? '')
-			)}
+			{const said = $derived(againstText(report.against, task, m))}
 			<span class="hint" title={said} aria-hidden="true">· {m.scores.againstShort}</span>
 			<span class="sr-only">{said}</span>
 		{/if}

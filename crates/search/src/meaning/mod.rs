@@ -13,8 +13,8 @@
 use std::sync::Mutex;
 
 use kalamu_core::{
-    CollectionId, DocumentId, EmbeddingSpace, JobId, MediaKind, Passage, PassageKey, SetupId,
-    SourceId, Task,
+    CollectionId, DocumentId, EmbeddingSpace, JobId, MediaKind, Passage, PassageKey, SearchId,
+    SetupId, SourceId, Task,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -25,6 +25,7 @@ mod anchor;
 mod cache;
 pub mod chunks;
 mod map;
+mod media;
 mod plan;
 mod rank;
 mod scope;
@@ -67,6 +68,9 @@ pub struct MeaningRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct MeaningView {
+    /// This search among the project's others, the same question asked with other filters
+    /// included: an answer names the one whose passages it is written from (#323).
+    pub id: SearchId,
     pub space: EmbeddingSpace,
     /// The closest documents, closest first, at most [`MAX_DOCUMENTS`].
     pub documents: Vec<MeaningDocument>,
@@ -120,6 +124,8 @@ pub struct MeaningPassage {
     pub setup_id: SetupId,
     pub setup_label: String,
     pub source_id: SourceId,
+    /// As [`crate::ResultHits`]'s.
+    pub file_name: String,
     pub task: Task,
     pub preferred: bool,
     pub similarity: f32,

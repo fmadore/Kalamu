@@ -465,7 +465,6 @@ fn ask(
     allow_send: bool,
     out: Out,
 ) -> Result<Code, CliError> {
-    let query = request.query.clone();
     let found = consented(shell, meaning, project, allow_send, out, || {
         wait(meaning.search(project, request.clone()))
     })?;
@@ -477,8 +476,16 @@ fn ask(
             short(document.document_id)
         ));
         for passage in &document.passages {
+            let file = super::file_told_apart(
+                &passage.file_name,
+                (passage.job_id, passage.setup_id, passage.source_id),
+                document
+                    .passages
+                    .iter()
+                    .map(|p| (p.job_id, p.setup_id, p.source_id)),
+            );
             out.note(format!(
-                "    {} › {}: {}…",
+                "    {} › {}{file}: {}…",
                 passage.job_name, passage.setup_label, passage.hit.words
             ));
         }
@@ -522,7 +529,7 @@ fn ask(
     let model = choose::model(&catalog, model)?;
     let ask = AnswerAsk {
         id: "kalamu-cli".into(),
-        query,
+        search: found.id,
         provider: model.provider.clone(),
         model: model.id.clone(),
     };

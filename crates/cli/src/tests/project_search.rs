@@ -4,7 +4,6 @@
 //! consent (given for one run and never recorded) and for a project kept on this computer,
 //! where a model on it still works. Never a live service.
 
-use clap::Parser;
 use kalamu_core::test_support::FakeEmbedder;
 use kalamu_core::{EmbedLimits, EmbeddingLog, ProjectId};
 use kalamu_engine::{CrossPassage, NextInterviewRequest, ThemeSynthesisRequest};
@@ -111,13 +110,15 @@ impl Set {
 }
 
 fn projects(shell: &Shell, args: &[&str]) -> Result<Code, CliError> {
-    let mut all = vec!["kalamu-cli", "projects"];
-    all.extend_from_slice(args);
-    let cli = crate::Cli::try_parse_from(all).unwrap();
+    said(shell, args, OUT)
+}
+
+fn said(shell: &Shell, args: &[&str], out: Out) -> Result<Code, CliError> {
+    let cli = command_line(["projects"].iter().chain(args)).unwrap();
     let crate::Command::Projects(asked) = cli.command else {
         panic!("not a projects command");
     };
-    crate::projects::dispatch(shell, asked, OUT)
+    crate::projects::dispatch(shell, asked, out)
 }
 
 pub(super) fn ok(shell: &Shell, args: &[&str]) {
@@ -200,7 +201,7 @@ async fn a_documents_own_vectors_leave_with_it() {
         .unwrap();
     let held = || {
         let all = kalamu_shell::search::vectors(&s.f.data()).unwrap();
-        all.media_vectors(&space, &ids).unwrap().len()
+        all.media_stamps(&space, &ids).unwrap().len()
     };
     assert_eq!(held(), 4);
 
@@ -290,6 +291,68 @@ async fn a_project_is_searched_its_index_prepared_and_rebuilt_sending_nothing() 
         )
         .unwrap();
     assert_eq!(view.matches, 3, "one on each page");
+}
+
+/// Two files read in one job by one set-up, their documents merged: each file's matches are a
+/// result of its own, named by its file, for a person and in `--json`.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_merged_document_s_matches_keep_the_file_they_are_in() {
+    let s = Set::new();
+    s.f.agree_in_settings();
+    let shell = s.shell();
+    let verso = s.f.dir.path().join("verso.pdf");
+    std::fs::write(
+        &verso,
+        kalamu_media::sample_pdf(&[(420.0, 595.0); 3], false),
+    )
+    .unwrap();
+    let asked = RunAsked {
+        files: vec![s.f.letter(), verso],
+        ..s.f.run(true, None)
+    };
+    assert_eq!(commands::run(&shell, asked, OUT).await.unwrap(), Code::Done);
+    let job = shell.engine.jobs().unwrap()[0].id.to_string();
+    ok(&shell, &["new", "Letters"]);
+    ok(&shell, &["link", "letters", &job[..8]]);
+    ok(&shell, &["merge-documents", "letters", "verso", "letter"]);
+
+    let search = async { code(&shell, &["search", "letters", "kankan"]) };
+    let (ended, lines) = printed(search).await;
+    assert_eq!(ended, Code::Done);
+    let found: Vec<_> = lines
+        .iter()
+        .filter(|line| line["event"] == "search_document")
+        .collect();
+    let [line] = found.as_slice() else {
+        panic!("one document: {lines:?}");
+    };
+    let results = line["document"]["results"].as_array().unwrap();
+    let names: Vec<_> = results.iter().map(|r| &r["file_name"]).collect();
+    assert_eq!(names, ["letter.pdf", "verso.pdf"]);
+    assert_eq!(results[0]["job_id"], results[1]["job_id"]);
+    assert_eq!(results[0]["setup_id"], results[1]["setup_id"]);
+    assert_ne!(results[0]["source_id"], results[1]["source_id"]);
+    for result in results {
+        assert_eq!(result["hits"].as_array().unwrap().len(), 3);
+    }
+
+    // A person reads the file's name, on the search's lines and on the document's.
+    let person = Out {
+        json: false,
+        said: false,
+    };
+    let search = async { said(&shell, &["search", "letters", "kankan"], person) };
+    let (_, lines) = written(search).await;
+    for file in ["letter.pdf", "verso.pdf"] {
+        let named = format!(" › {file} [text_extraction]");
+        assert!(lines.iter().any(|l| l.contains(&named)), "{lines:?}");
+    }
+    let page = async { said(&shell, &["document", "letters", "letter"], person) };
+    let (_, lines) = written(page).await;
+    for file in ["letter.pdf", "verso.pdf"] {
+        let named = format!(") › {file}, 3/3 pieces");
+        assert!(lines.iter().any(|l| l.contains(&named)), "{lines:?}");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
