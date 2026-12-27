@@ -127,7 +127,7 @@ fn the_catalogue_matches_what_whisper_can_do() {
 }
 
 /// Provenance says whether the silences were skipped, which depends on the voice-activity
-/// model being downloaded.
+/// model being downloaded, and whole.
 #[test]
 fn the_settings_sent_say_whether_voice_detection_was_on() {
     let dir = tempfile::tempdir().unwrap();
@@ -176,6 +176,11 @@ fn the_settings_sent_say_whether_voice_detection_was_on() {
 
     let vad = dir.path().join(models::VAD.file);
     std::fs::write(&vad, vec![0u8; models::VAD.bytes as usize]).unwrap();
+    let damaged = sent(&whisper);
+    assert!(damaged.contains(&RequestSetting::new("vad", false)));
+    // As a download leaves it, its hash checked as it came.
+    std::fs::write(&vad, vec![0u8; models::VAD.bytes as usize]).unwrap();
+    whisper.inner.models.installed(&models::VAD);
     let on = sent(&whisper);
     assert!(on.contains(&RequestSetting::new("vad", true)));
     assert!(on.contains(&RequestSetting::new("vad_model", "ggml-silero-v5.1.2")));

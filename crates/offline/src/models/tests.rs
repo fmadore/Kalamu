@@ -304,3 +304,29 @@ fn verify_caches_stamp_and_invalidates_when_file_changes_or_is_removed() {
         Err(OfflineError::Integrity)
     ));
 }
+
+/// The voice-activity model is checked against its hash as the speech models are (#655). A
+/// damaged one is not used, and goes: no list shows it, for the researcher to remove it, and the
+/// next speech model downloaded brings back only a file that is not there.
+#[test]
+fn a_damaged_voice_activity_model_is_not_used_and_goes() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(VAD.file);
+    let manager = ModelManager::new(dir.path().to_owned(), &WHISPER);
+    assert_eq!(manager.vad_path(), None, "not downloaded");
+
+    // The right length, and other bytes.
+    fs::write(&path, vec![0u8; VAD.bytes as usize]).unwrap();
+    assert!(manager.is_installed(&VAD));
+    assert_eq!(manager.vad_path(), None);
+    assert!(!manager.is_installed(&VAD), "downloaded again when asked");
+    assert!(lock(&manager.state).leases.is_empty());
+
+    // One a download checked as it came is used, in this session and the next.
+    fs::write(&path, vec![0u8; VAD.bytes as usize]).unwrap();
+    manager.installed(&VAD);
+    let used = Some(path.to_str().unwrap().to_owned());
+    assert_eq!(manager.vad_path(), used);
+    let next = ModelManager::new(dir.path().to_owned(), &WHISPER);
+    assert_eq!(next.vad_path(), used);
+}

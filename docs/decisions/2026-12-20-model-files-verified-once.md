@@ -29,6 +29,10 @@ also kept twice in memory, by the host (`Checked`) and by the model manager (`ve
 - **One cache in memory.** `ModelManager` answers for both (`verified_leases`); the host's
   `Checked` is gone.
 - **The hash reads a megabyte at a time**, as `media::hash_file` does.
+- **The voice-activity model is checked too** (added on
+  [27 December 2026](2026-12-27-four-faults-a-third-audit-found.md)). Only its length was, and a
+  damaged one could take speech for silence. One that fails is logged and removed: recordings are
+  decoded whole, as without it, and the next speech model downloaded brings it back.
 
 ## Consequences
 
