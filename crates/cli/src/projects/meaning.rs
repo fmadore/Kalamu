@@ -401,10 +401,15 @@ async fn follow(
     let unit = if media { "items" } else { "chunks" };
     let mut stops = 0;
     let mut cancel = crate::session::cancel_handle();
+    let mut cancel_open = true;
     let ended = loop {
         tokio::select! {
             ended = &mut running => break ended,
-            _ = cancel.next() => {
+            got = cancel.next(), if cancel_open => {
+                if !got {
+                    cancel_open = false;
+                    continue;
+                }
                 stops += 1;
                 if stops == 1 {
                     out.note("Pausing after the batch in flight; what was embedded is kept. \

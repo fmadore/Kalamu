@@ -115,4 +115,8 @@ fn a_word_file_marks_what_reads_right_to_left() {
     assert!(!arabic.contains("KalamuRightToLeft"));
     let french = xml("Le rapport de 1957.");
     assert!(!french.contains("w:rtl") && !french.contains("w:bidi"));
+
+    // Windows CRLF paragraph breaks split into separate paragraphs with per-paragraph RTL.
+    let crlf = xml(&format!("Le rapport de 1957.\r\n\r\n{LINE}."));
+    assert_eq!(crlf.matches("<w:bidi />").count(), 1, "{crlf}");
 }

@@ -20,7 +20,7 @@ fn to_ask(servers: Vec<ServerConfig>) -> impl Iterator<Item = (usize, ServerConf
     servers
         .into_iter()
         .enumerate()
-        .filter(|(_, server)| address::on_this_network(&server.address))
+        .filter(|(_, server)| !server.another_computer && address::on_this_network(&server.address))
 }
 
 /// What each saved server says now, in the order `servers.json` lists them.
@@ -80,12 +80,13 @@ mod tests {
     #[test]
     fn a_server_on_the_internet_is_not_woken_and_the_others_keep_their_place() {
         let servers = [
-            "https://ollama-abc.a.run.app",
-            "http://localhost:11434",
-            "https://llm.uni.example",
-            "http://192.168.1.20:11434",
+            ("https://ollama-abc.a.run.app", false),
+            ("http://localhost:11434", false),
+            ("https://llm.uni.example", false),
+            ("http://192.168.1.20:11434", false),
+            ("http://localhost:11435", true),
         ]
-        .map(|address| ServerConfig {
+        .map(|(address, another_computer)| ServerConfig {
             id: ProviderId::new("own-0000abcd"),
             name: "Lab".into(),
             address: address.into(),
@@ -93,7 +94,7 @@ mod tests {
             key: false,
             at_once: 1,
             models: Vec::new(),
-            another_computer: false,
+            another_computer,
         });
         let asked: Vec<_> = to_ask(servers.into())
             .map(|(place, server)| (place, server.address))

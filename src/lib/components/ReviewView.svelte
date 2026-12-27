@@ -691,7 +691,7 @@
 		{#if readings.open && textPane}
 			{const e = $derived(readings.open)}
 			{const pane = $derived(textPane)}
-			{#key e.id}
+			{#key readings.key}
 				<ReadingsPopover
 					id="readings"
 					entry={e}

@@ -62,12 +62,15 @@ pub(crate) fn refuse_empty(
     task: Task,
     fields: Option<&AnalysisSchema>,
     input: Option<&PreparedInput>,
+    fallback_text: impl FnOnce() -> Option<String>,
     output: ProcessOutput,
 ) -> Result<ProcessOutput, ProviderError> {
     if task.rewrites_text() {
         return correction::refuse_empty(output, || {
-            let text = input.filter(|input| input.mime == "text/plain")?;
-            Some(structured::document_text(text))
+            input
+                .filter(|input| input.mime == "text/plain")
+                .map(structured::document_text)
+                .or_else(fallback_text)
         });
     }
     refuse_empty_of(task, fields, input.and_then(words_of), output)

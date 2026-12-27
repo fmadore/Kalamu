@@ -343,6 +343,9 @@ pub(crate) fn text_layer(regions: &[TextRegion], width: f32, height: f32) -> Str
         // As many lines as make the characters roughly as wide as they are tall.
         let lines = ((chars * ADVANCE * box_h / box_w).sqrt().round() as usize).max(1);
         let lines = wrap(&r.text, lines);
+        if lines.is_empty() {
+            continue;
+        }
         let size = box_h / lines.len() as f32;
         let top = height - r.y * height;
         let _ = writeln!(s, "/{} {size:.2} Tf", String::from_utf8_lossy(FONT));
@@ -560,5 +563,21 @@ mod tests {
         assert_eq!(layer.matches(" Tm ").count(), 2);
         assert!(layer.contains("1 0 0 1 60.00 "));
         assert!(layer.contains("1 0 0 1 120.00 "));
+    }
+
+    #[test]
+    fn empty_or_whitespace_regions_do_not_emit_infinite_font_size() {
+        let layer = text_layer(
+            &[
+                TextRegion::block(0.1, 0.1, 0.8, 0.05, ""),
+                TextRegion::block(0.1, 0.2, 0.8, 0.05, "   \t\n  "),
+                TextRegion::block(0.1, 0.3, 0.8, 0.05, "Dakar"),
+            ],
+            600.0,
+            800.0,
+        );
+        assert!(!layer.contains("inf"), "{layer}");
+        assert!(!layer.contains("NaN"), "{layer}");
+        assert_eq!(layer.matches(" Tf\n").count(), 1);
     }
 }

@@ -479,7 +479,7 @@ fn with_what(pipeline: &kalamu_prompts::Pipeline) -> String {
 fn suggested_name(added: &[PathBuf], sources: &[SourceFile], frozen: bool) -> String {
     if let [folder] = added
         && sources.len() > 1
-        && folder.is_dir()
+        && crate::session::resolve(folder).is_dir()
         && let Some(name) = folder.file_name()
     {
         return name.to_string_lossy().into_owned();

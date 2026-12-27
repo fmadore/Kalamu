@@ -47,7 +47,16 @@
 
 	// svelte-ignore state_referenced_locally
 	const kept = keptFor(projectId);
-	let request = $state<ConcordanceRequest>(kept.concordance?.request ?? blankConcordance());
+	const cloneRequest = (r: ConcordanceRequest): ConcordanceRequest => ({
+		...r,
+		scope: { ...r.scope }
+	});
+	let request = $state<ConcordanceRequest>(
+		kept.concordance?.request ? cloneRequest(kept.concordance.request) : blankConcordance()
+	);
+	let nearOn = $state(request.near !== null);
+	let nearWords = $state<number | null>(request.near ?? 5);
+	const clampNear = (v: number | null) => Math.min(50, Math.max(0, Math.round(v ?? 5)));
 	let found = $state.raw<Concordance | null>(kept.concordance?.found ?? null);
 	/** What was asked for `found`: what an export writes, whatever is typed since. */
 	let asked = $state.raw<ConcordanceRequest | null>(kept.concordance?.request ?? null);
@@ -194,24 +203,36 @@
 			<label>
 				<input
 					type="checkbox"
-					checked={request.near !== null}
+					checked={nearOn}
 					onchange={(e) => {
-						request.near = e.currentTarget.checked ? 5 : null;
+						nearOn = e.currentTarget.checked;
+						if (nearOn) {
+							nearWords = clampNear(nearWords);
+							request.near = nearWords;
+						} else {
+							request.near = null;
+						}
 						again();
 					}}
 				/>
 				{t.near}
 			</label>
-			{#if request.near !== null}
+			{#if nearOn}
 				<label>
 					<input
 						class="num small"
 						type="number"
 						min="0"
 						max="50"
-						bind:value={request.near}
+						bind:value={nearWords}
+						oninput={() => {
+							if (nearWords !== null && !Number.isNaN(nearWords)) {
+								request.near = clampNear(nearWords);
+							}
+						}}
 						onchange={() => {
-							request.near = Math.min(50, Math.max(0, Math.round(request.near ?? 5)));
+							nearWords = clampNear(nearWords);
+							request.near = nearWords;
 							again();
 						}}
 					/>

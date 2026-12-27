@@ -180,9 +180,30 @@ impl Folder {
     }
 }
 
-/// Whether a file holds something and can be opened: Windows opens none that is being copied.
+/// Whether a file holds something and can be opened for reading with no writer holding it open.
+///
+/// On Windows, `std::fs::File::open` shares write access by default (`FILE_SHARE_WRITE`), so it
+/// succeeds even while Explorer, a scanner driver or another program is still writing the file.
+/// Asking for `FILE_SHARE_READ` alone (`1`) fails with a sharing violation while any writer holds
+/// the file open, while still letting other readers read it.
 fn is_whole(path: &str, stamp: Stamp) -> bool {
-    stamp.size > 0 && std::fs::File::open(path).is_ok()
+    if stamp.size == 0 {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_SHARE_READ: u32 = 1;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(path)
+            .is_ok()
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::File::open(path).is_ok()
+    }
 }
 
 /// `path` with its links followed, as far as it exists.
@@ -386,5 +407,33 @@ mod tests {
         assert_eq!(landed.unnamed.len(), 1);
         assert_eq!(folder.look(drive.now).unwrap(), Landed::default());
         assert_eq!(folder.waiting(), 0);
+    }
+
+    /// On Windows, a file held open for writing with `FILE_SHARE_READ` (as Explorer copies and
+    /// scanner drivers do) is still waited on rather than read half-written.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_still_open_for_writing_on_windows_waits_until_closed() {
+        use std::io::Write;
+        use std::os::windows::fs::OpenOptionsExt;
+
+        const FILE_SHARE_READ: u32 = 1;
+        let mut drive = Drive::new();
+        let mut folder = drive.folder();
+        let path = drive.dir.path().join("scan.pdf");
+        let mut writer = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(&path)
+            .unwrap();
+        writer.write_all(b"partial page").unwrap();
+        writer.flush().unwrap();
+
+        assert!(drive.ready(&mut folder, SECOND).is_empty());
+        assert!(drive.ready(&mut folder, SETTLE * 2).is_empty());
+        drop(writer);
+        assert_eq!(drive.ready(&mut folder, SECOND), ["scan.pdf"]);
     }
 }

@@ -4,6 +4,7 @@
 	import type { CheckedQuotation } from '#lib/bindings/CheckedQuotation.js';
 	import type { QuotedPassage } from '#lib/bindings/QuotedPassage.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { pieceNumber } from '#lib/pieces.js';
 	import { placeOf } from '#lib/reading.svelte.js';
 
 	let {
@@ -19,6 +20,8 @@
 	const m = messages();
 	const t = m.quotations;
 	const found = $derived(q.found);
+	const pageOf = (f: QuotedPassage) =>
+		f.piece.kind === 'page' ? pieceNumber(f.piece, 0, m) : placeOf(f, m);
 	const where = $derived(
 		q.note === null
 			? t.paragraph(q.paragraph)
@@ -87,8 +90,8 @@
 			<span dir="auto">{t.cited(q.cited)}</span>
 			{#if found?.page === 'agrees'}<span>{t.pages.agrees}</span>
 			{:else if found?.page === 'shifted'}<span>{t.pages.shifted}</span>
-			{:else if found?.page === 'differs'}<strong>{t.pages.differs(placeOf(found, m))}</strong>
-			{:else if found?.page === 'unsure'}<span>{t.pages.unsure(placeOf(found, m))}</span>{/if}
+			{:else if found?.page === 'differs'}<strong>{t.pages.differs(pageOf(found))}</strong>
+			{:else if found?.page === 'unsure'}<span>{t.pages.unsure(pageOf(found))}</span>{/if}
 		</p>
 	{/if}
 	{#if found?.quoted_there}<p class="muted note">{t.quotedThere}</p>{/if}

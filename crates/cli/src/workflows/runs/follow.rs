@@ -54,6 +54,8 @@ pub(crate) async fn follow(
     let name = |step: u32| names.get(step as usize).map_or("?", String::as_str);
     let mut look = tokio::time::interval(LOOK);
     let mut interrupted = false;
+    let mut cancel = crate::session::cancel_handle();
+    let mut cancel_open = true;
     // The run as last seen with nothing running, to tell a settled run from a step between
     // its input finishing and its job starting: twice the same, nothing heard between.
     let mut seen: Option<RunStatus> = None;
@@ -111,7 +113,11 @@ pub(crate) async fn follow(
                     seen = Some(view.status);
                 }
             }
-            _ = crate::session::cancelled() => {
+            got = cancel.next(), if cancel_open => {
+                if !got {
+                    cancel_open = false;
+                    continue;
+                }
                 out.note(if interrupted {
                     "Stopping now: a piece cut short is done again on resume…"
                 } else {

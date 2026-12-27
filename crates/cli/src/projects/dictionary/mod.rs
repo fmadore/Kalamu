@@ -416,12 +416,13 @@ pub fn dispatch(
             }
             match file {
                 Some(file) => {
-                    std::fs::write(&file, format!("{glossary}\n")).map_err(|e| {
-                        CliError::Other(format!("{} could not be written: {e}", file.display()))
+                    let path = crate::session::resolve(&file);
+                    std::fs::write(&path, format!("{glossary}\n")).map_err(|e| {
+                        CliError::Other(format!("{} could not be written: {e}", path.display()))
                     })?;
                     out.say(
-                        format!("{terms} term(s) written to {}", file.display()),
-                        json!({ "event": "glossary", "terms": terms, "language": into, "file": file }),
+                        format!("{terms} term(s) written to {}", path.display()),
+                        json!({ "event": "glossary", "terms": terms, "language": into, "file": path }),
                     );
                 }
                 None => out.say(

@@ -296,7 +296,9 @@ impl<R: Reads> Watch<R> {
                 })?;
             let held = match turn.code {
                 Some(Code::InUse) => true,
-                Some(Code::Usage) => !matches!(ask, Ask::Check),
+                Some(Code::Usage) => {
+                    !matches!(ask, Ask::Check) && turn.why().contains("--no-keychain")
+                }
                 _ => false,
             } && turn.job.is_none();
             if !held {
