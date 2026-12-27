@@ -126,7 +126,8 @@ jobs:
             [ -f "$data/jobs.sqlite" ] && break
             sleep 2
           done
-          # Leave the app time to look for FFmpeg and write its first log lines.
+          # Leave the app time to look for its programs and write its first log lines, whose words
+          # a test in crates/shell/src/providers.rs holds to those looked for below.
           sleep 10
           echo "== container"; ls -la "$data" || true
           echo "== logs"; cat "$logs"/kalamu.log* 2>/dev/null || true
@@ -145,12 +146,8 @@ jobs:
             echo "::error::The app did not find llama.cpp's program inside the sandbox."
             exit 1
           fi
-          if grep -q "llama.cpp's text program not found" "$logs"/kalamu.log*; then
-            echo "::error::The app did not find llama.cpp's text program inside the sandbox."
-            exit 1
-          fi
-          if grep -q "llama.cpp's embedding program not found" "$logs"/kalamu.log*; then
-            echo "::error::The app did not find llama.cpp's embedding program inside the sandbox."
+          if grep -q "llama.cpp's server not found" "$logs"/kalamu.log*; then
+            echo "::error::The app did not find llama.cpp's server inside the sandbox."
             exit 1
           fi
           if grep -q "transcribe-helper not found" "$logs"/kalamu.log*; then

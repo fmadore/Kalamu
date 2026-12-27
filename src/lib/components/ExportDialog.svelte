@@ -155,6 +155,9 @@
 		const path = await pickJsonSave(profile.name);
 		if (!path) return;
 		await action.run(async () => {
+			// The file is written beside itself first: in the Mac App Store's build, its folder is
+			// asked for.
+			if (!(await askForFolders([path]))) return;
 			await api.shareExportProfile(profile.id, fixed, path);
 			toast(p.shared);
 		});
