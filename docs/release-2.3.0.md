@@ -303,9 +303,9 @@ Version 2.2.0 has these faults too
   and every file written, four for each of yours. Both lists now show 200 rows, and *Show 200 more*;
   sorting still covers every file ([#584](https://github.com/fmadore/Kalamu/issues/584)).
 
-### Two more, from a third audit
+### Eight more, from a third audit
 
-Version 2.2.0 has them too
+Version 2.2.0 has these faults too
 ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-27-four-faults-a-third-audit-found.md)).
 
 - **A project kept on this computer** keeps each picture of a document made of several. One of its pages
@@ -313,6 +313,19 @@ Version 2.2.0 has them too
   project's pictures put into a new document.
 - **A prompt, an export profile or a set of questions** can be exported from the Mac App Store's version,
   which now asks for the folder first, as it does for every other file. Nothing was written.
+- **The same names in two fields of the dictionary**, people and places say, are proposed for merging in
+  each. Only one of the two proposals was listed ([#648](https://github.com/fmadore/Kalamu/issues/648)).
+- **A reference whose abstract has a line starting with `@`**, as the name of an account does, is read with
+  the others of its BibTeX file. It was set aside ([#649](https://github.com/fmadore/Kalamu/issues/649)).
+- **A searchable PDF in Arabic or Hebrew script** leaves its place to a region you drew. What was left of
+  the line ran across it ([#650](https://github.com/fmadore/Kalamu/issues/650)).
+- **Escape**, when Kalamu asks before closing, answers that question alone. The dialog beneath closed too
+  ([#651](https://github.com/fmadore/Kalamu/issues/651)).
+- **A workflow started from a project** has every step's results in the project. When much happened at once,
+  a step's could be in Jobs alone ([#654](https://github.com/fmadore/Kalamu/issues/654)).
+- **The small model that finds speech in a recording** is checked before use, as the others are. If it is
+  damaged, the whole recording is read, as without it
+  ([#655](https://github.com/fmadore/Kalamu/issues/655)).
 
 ### Also
 
