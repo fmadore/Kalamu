@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
+use crate::letters::{joined, unseen};
 use crate::timed::unspaced;
 
 /// One character of a text as matching compares it, with the bytes of the text it stands for (none
@@ -18,25 +19,6 @@ pub(super) struct Folded {
     /// A hyphen its line ends on, with the line break: part of the name (`Bobo-` `Dioulasso`)
     /// or only cutting it (`Oué-` `draogo`), so a name is found both ways.
     pub cut: bool,
-}
-
-/// Characters that show nothing and may stand inside a word: a soft hyphen, zero-width spaces
-/// and joiners, marks of direction, and the Arabic stroke that only stretches a word.
-pub(super) fn unseen(c: char) -> bool {
-    matches!(c,
-        '\u{00AD}'
-        | '\u{0640}'
-        | '\u{180E}'
-        | '\u{200B}'..='\u{200F}'
-        | '\u{202A}'..='\u{202E}'
-        | '\u{2060}'..='\u{206F}'
-        | '\u{FEFF}'
-    )
-}
-
-/// Whether a character stands inside a word without being a letter of it.
-pub(super) fn joined(c: char) -> bool {
-    is_combining_mark(c) || unseen(c)
 }
 
 /// A raised or lowered figure or letter: a note's call where it touches a name, and never a letter
@@ -121,12 +103,8 @@ pub(super) fn folded(text: &str) -> Vec<Folded> {
             continue;
         }
         let before = out.len();
-        if !unseen(c) {
+        if !joined(c) {
             fold_char(c, &mut |f| out.push(whole(f)));
-        }
-        // A mark in a shape a PDF gives it (`ﱠ`) comes on a space or a stretch nobody wrote.
-        if c.is_alphanumeric() && out[before..].iter().all(|f| f.c == ' ' || unseen(f.c)) {
-            out.truncate(before);
         }
         if out.len() == before {
             // A mark written apart from its letter belongs to it, as does what shows nothing.

@@ -37,6 +37,7 @@ pub mod job;
 pub mod job_reading;
 pub mod kept;
 pub mod language;
+pub mod letters;
 pub mod library;
 pub mod list_items;
 pub mod meaning;

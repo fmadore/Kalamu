@@ -620,6 +620,51 @@ fn an_index_prepared_before_words_of_two_letters_is_made_again() {
     );
 }
 
+#[test]
+fn a_word_is_found_however_its_letters_are_drawn() {
+    let f = Fixture::new();
+    let doc = f.document("Al-Nour", InputKind::Pdf);
+    f.extraction(
+        &doc,
+        &[
+            "قال الشيخ ﻣﹸﺤﹶﻤﱠﺪ إن الإســلام قديم",
+            "Un oﬃcier du XIXᵉ siècle, محمد.",
+        ],
+    );
+    // As typed, and as pasted from a PDF.
+    for query in ["محمد", "ﻣﺤﻤﺪ"] {
+        assert_eq!(
+            listed(&f.find(&request(query))),
+            ["Al-Nour | 1 | 0 | ﻣﹸﺤﹶﻤﱠﺪ", "Al-Nour | 2 | 0 | محمد"],
+            "{query}"
+        );
+    }
+    for (query, found) in [
+        ("الإسلام", "Al-Nour | 1 | 0 | الإســلام"),
+        ("officier", "Al-Nour | 2 | 0 | oﬃcier"),
+        ("XIXe siècle", "Al-Nour | 2 | 0 | XIXᵉ siècle"),
+    ] {
+        assert_eq!(listed(&f.find(&request(query))), [found]);
+    }
+}
+
+#[test]
+fn an_index_prepared_before_drawn_letters_were_found_is_made_again() {
+    let f = Fixture::new();
+    let doc = f.document("Al-Nour", InputKind::Pdf);
+    f.extraction(&doc, &["الشيخ ﻣﺤﻤﺪ"]);
+    assert_eq!(f.find(&request("محمد")).matches, 1);
+    // The passage as the previous version indexed it: its letters as the text stores them.
+    let jobs = f.index.indexed_jobs().unwrap();
+    let find = |word: &str| f.index.find(&[vec![word.to_string()]], &jobs).unwrap();
+    let mut old = find("محمد").remove(0);
+    old.stamp = format!("6:{}", old.stamp.split_once(':').unwrap().1);
+    let text = format!(" {} ", old.parts[0].text);
+    f.index.put_passages(&[(old, text)]).unwrap();
+    assert!(find("محمد").is_empty() && find("ﻣﺤﻤﺪ").len() == 1);
+    assert_eq!(f.find(&request("محمد")).matches, 1);
+}
+
 /// Past the matches listed, every document with a match is still counted (1.13.0-rc2, B3).
 #[test]
 fn documents_are_counted_past_the_matches_listed() {

@@ -303,7 +303,7 @@ Version 2.2.0 has these faults too
   and every file written, four for each of yours. Both lists now show 200 rows, and *Show 200 more*;
   sorting still covers every file ([#584](https://github.com/fmadore/Kalamu/issues/584)).
 
-### Twelve more, from a third audit
+### Thirteen more, from a third audit
 
 Version 2.2.0 has these faults too
 ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-27-four-faults-a-third-audit-found.md)).
@@ -337,6 +337,12 @@ Version 2.2.0 has these faults too
   since kept on this computer.
 - **The search by meaning** shows that its preparation has ended, even with its set-up folded. *Pause*
   could stay there.
+- **The search by word** finds a word however its letters are drawn: Arabic in the shapes some PDFs store
+  or stretched to fill its line, `ﬁ` in one piece, the long *s* of early print, `XIXᵉ`, a word with a soft
+  hyphen in it. It found none of these, in a project or in the review, where it also marked the wrong
+  letters after an emoji or a word in Adlam
+  ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-11-03-project-search.md)).
+  Each project's texts are prepared again at its first search, on your computer.
 
 ### Also
 

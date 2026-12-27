@@ -195,8 +195,9 @@ shows the same passages in the app ([Search a project](search.md)).
 ### By words (`projects search`)
 
 `projects search` finds every passage that holds your words, in the text as you corrected it;
-capitals, accents and Arabic vowel marks are ignored. `OR` between two words or phrases makes them
-alternatives. Nothing is sent: the search runs on this computer.
+capitals, accents, Arabic vowel marks and the way a letter is drawn (`XIXᵉ` for `XIXe`) are ignored.
+`OR` between two words or phrases makes them alternatives. Nothing is sent: the search runs on this
+computer.
 
 ```bash
 kalamu-cli projects search interviews "Friday prayer"

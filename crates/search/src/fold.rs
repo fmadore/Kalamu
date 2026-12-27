@@ -1,8 +1,8 @@
-//! Matching as the review's search matches (`src/lib/search.ts`): capitals, accents and Arabic
-//! vowel marks set aside, any run of spaces or line breaks matching one space, and so do the
-//! tags of a table a model wrote in HTML. The text shown is never changed: each folded character
-//! is tied back to the stretch of the text it came from, so a match is given in the text's own
-//! offsets, counted in characters as anchors are.
+//! Matching as the review's search matches (`src/lib/search.ts`): capitals, accents, Arabic
+//! vowel marks and the way a letter is drawn set aside, any run of spaces or line breaks matching
+//! one space, and so do the tags of a table a model wrote in HTML. The text shown is never
+//! changed: each folded character is tied back to the stretch of the text it came from, so a
+//! match is given in the text's own offsets, counted in characters as anchors are.
 //!
 //! A term of three characters or more is found anywhere, inside words too. One of two is
 //! found only as a word on its own, with no letter or digit just before or after it, and only
@@ -12,6 +12,7 @@
 //! or a space set between spaces, and a space at either end ([`index_text`]): a word of two
 //! letters then always stands between two spaces there, and is looked for as ` ab `.
 
+use kalamu_core::letters::joined;
 use kalamu_core::table_tags::blanked;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
@@ -74,20 +75,21 @@ pub(crate) fn fold(text: &str) -> Folded {
             out.to.push(next);
             continue;
         }
-        let mut any = false;
-        for c in std::iter::once(ch)
-            .nfd()
+        if joined(ch) {
+            // A mark on its own (a vowel mark, an accent typed apart) belongs to the letter before,
+            // as does what shows nothing.
+            if let Some(to) = out.to.last_mut().filter(|to| **to == i) {
+                *to = next;
+            }
+            continue;
+        }
+        for c in letters(ch)
             .filter(|c| !is_combining_mark(*c))
             .flat_map(char::to_lowercase)
         {
-            any = true;
-            out.text.push(c);
+            out.text.push(if c == 'ſ' { 's' } else { c });
             out.from.push(i);
             out.to.push(next);
-        }
-        // A mark on its own (a vowel mark, an accent typed apart) belongs to the letter before.
-        if !any && let Some(to) = out.to.last_mut().filter(|to| **to == i) {
-            *to = next;
         }
     }
     out
@@ -104,10 +106,34 @@ pub fn folded(text: &str) -> String {
         .to_string()
 }
 
+/// A letter or figure stored as it is drawn rather than as the one it is: raised (`XIXᵉ`) or
+/// lowered, joined to the next (`ﬁ`, `ĳ`), Arabic or Hebrew in the shapes a PDF may keep (`ﻣﺤﻤﺪ`),
+/// or as wide as a Chinese character. Others that Unicode takes apart are letters as they are typed
+/// (Thai `ำ`).
+pub(crate) fn drawn(c: char) -> bool {
+    !c.is_ascii()
+        && matches!(c,
+            '\u{00AA}' | '\u{00BA}'
+            | '\u{0132}' | '\u{0133}' | '\u{01C4}'..='\u{01CC}' | '\u{01F1}'..='\u{01F3}'
+            | '\u{02B0}'..='\u{02B8}' | '\u{02E0}'..='\u{02E4}'
+            | '\u{1D2C}'..='\u{1D6A}' | '\u{1D78}' | '\u{1D9B}'..='\u{1DBF}'
+            | '\u{2071}' | '\u{207F}' | '\u{2090}'..='\u{209C}' | '\u{2C7C}' | '\u{2C7D}'
+            | '\u{FB00}'..='\u{FDFF}'
+            | '\u{FE80}'..='\u{FEFC}'
+            | '\u{FF10}'..='\u{FF19}' | '\u{FF21}'..='\u{FF3A}' | '\u{FF41}'..='\u{FF5A}'
+        )
+}
+
+/// The letters a character stands for, their marks after them.
+pub(crate) fn letters(c: char) -> impl Iterator<Item = char> {
+    let one = std::iter::once(c);
+    if drawn(c) { one.nfkd() } else { one.nfd() }
+}
+
 /// A character of a script written without spaces between words.
 pub(crate) fn unspaced(c: char) -> bool {
     let code = c as u32;
-    UNSPACED.iter().any(|&(a, b)| (a..=b).contains(&code))
+    code >= UNSPACED[0].0 && UNSPACED.iter().any(|&(a, b)| (a..=b).contains(&code))
 }
 
 /// A letter or digit of a script written with spaces between words.
@@ -286,12 +312,34 @@ mod tests {
             ("ٱلْحَمْدُ لِلَّهِ، الحمد لله", "الحمد"),
             ("Ḥajj, hajj et Hajj", "hajj"),
             ("cercle  de\nDakar, cercle de Dakar", "cercle de dakar"),
+            ("cercle\u{85}de Dakar", "cercle de dakar"),
             ("aaaaa", "aaa"),
             ("cœur, Cœur, coeur", "cœur"),
             ("Straße et STRASSE", "straße"),
             ("Côte d’Ivoire, Côte d'Ivoire", "cote d"),
             ("e\u{301}cole et école", "ecole"),
             ("Saint-Louis du Sénégal", "senegal"),
+            // Arabic as a PDF may store it, and stretched to fill its line.
+            ("الشيخ ﻣﹸﺤﹶﻤﱠﺪ بن محمد", "محمد"),
+            ("الشيخ محمد", "ﻣﺤﻤﺪ"),
+            ("الإســلام والإسلام", "الإسلام"),
+            ("عبد ﷲ، عبد الله", "عبد الله"),
+            ("النبي ﷺ", "صلى الله عليه وسلم"),
+            // Letters joined, raised, long or wide, and what shows nothing.
+            ("un oﬃcier, la ﬁn, Officier", "officier"),
+            ("au XIXᵉ siècle, au XIXe siècle", "XIXe siecle"),
+            ("ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ", "abcdefghijklmnoprstuvwxyz"),
+            ("ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ", "aehijklmnoprstuvx"),
+            ("Ĳsland, het ĳs", "ijs"),
+            ("Die Geſchichte, Geschichte", "geschichte"),
+            ("ＮＨＫ １９５７, NHK 1957", "nhk 1957"),
+            ("Ouaga\u{AD}dougou", "ouagadougou"),
+            ("محمد\u{200F} بن", "محمد بن"),
+            // Not the same word: a Thai vowel that Unicode takes apart.
+            ("น้ำ นา", "น้ำ"),
+            // Characters of two units each in the interface.
+            ("𞤀𞤣𞤤𞤢𞤥 📷 Dakar, 𞤀𞤣𞤤𞤢𞤥", "dakar"),
+            ("𞤀𞤣𞤤𞤢𞤥 📷 Dakar, 𞤀𞤣𞤤𞤢𞤥", "𞤀𞤣𞤤𞤢𞤥"),
             (
                 "Table 2\n<table><tr><td>Kayes</td>\n<td>la table</td></tr></table>",
                 "table",
@@ -312,6 +360,23 @@ mod tests {
             })
             .collect();
         kalamu_core::test_support::write_interface_json("src/lib/matchCases.json", &cases)
+    }
+
+    #[test]
+    fn the_way_a_letter_is_drawn_is_set_aside_and_no_more() {
+        for (text, query) in [
+            ("ﻣﺤﻤﺪ", "محمد"),
+            ("الإســلام", "الإسلام"),
+            ("oﬃcier", "officier"),
+            ("XIXᵉ", "XIXe"),
+            ("Mˡˡᵉ", "Mlle"),
+            ("Geſchichte", "geschichte"),
+            ("Ouaga\u{AD}dougou", "ouagadougou"),
+        ] {
+            assert_eq!(found(text, query), [text]);
+        }
+        // A raised figure is not of the number before it, nor the Thai `ำ` a letter and its mark.
+        assert!(found("10³ km", "103").is_empty() && found("ทำงาน", "ทางาน").is_empty());
     }
 
     #[test]
