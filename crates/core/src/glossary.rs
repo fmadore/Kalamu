@@ -216,4 +216,23 @@ mod tests {
             assert_eq!(g.found(text), None, "{text:?}");
         }
     }
+
+    #[test]
+    fn a_term_is_not_found_inside_one_character() {
+        // `ﷺ` is one character that stands for four words, two of them terms here.
+        let g = Glossary::read("الله = God\nعليه = upon him").unwrap();
+        assert_eq!(g.found("قال النبي ﷺ لأصحابه"), None);
+        assert_eq!(g.found("قال الله ﷻ").unwrap().lines, ["الله = God"]);
+        // A term for the whole of it is found whichever way the page writes it.
+        let g = Glossary::read("ﷺ = peace be upon him").unwrap();
+        for (page, line) in [
+            ("قال النبي ﷺ", "ﷺ = peace be upon him"),
+            (
+                "قال النبي صلى الله عليه وسلم",
+                "صلى الله عليه وسلم = peace be upon him",
+            ),
+        ] {
+            assert_eq!(g.found(page).unwrap().lines, [line]);
+        }
+    }
 }
