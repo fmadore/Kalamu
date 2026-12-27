@@ -350,12 +350,16 @@ impl Engine {
                     &job.settings.languages,
                     &page_fixes,
                 );
+                let stored = existing.get(&(setup.id, source.id, index));
+                // The answer to this very request that came in a project file, for the job it
+                // came with and one made from it ([`crate::brought`]).
+                let held = stored.and_then(|s| s.cache_key.as_deref());
+                let key = self.key_held(job.id, setup.id, held, key);
                 // When a set-up's server has since been removed, the catalogue no longer holds its
                 // `image_max_side`, so a recomputed key would miss the cached answer seeded from
                 // the earlier job (#497). Keep the stored key when the cache still serves it.
                 let removed_cached = if self.provider(&setup.provider).is_err() {
-                    existing
-                        .get(&(setup.id, source.id, index))
+                    stored
                         .and_then(|s| s.cache_key.as_ref().map(|k| (s, CacheKey(k.clone()))))
                         .filter(|(_, k)| {
                             self.would_serve(
@@ -377,13 +381,13 @@ impl Engine {
                     work.push((Arc::clone(setup), s.clone(), stored_key));
                     continue;
                 }
-                let state = match existing.get(&(setup.id, source.id, index)) {
+                let state = match stored {
                     // Finished under this key, or under the key of its answer read again
                     // with a longer answer or by another model under its name
                     // ([`crate::served`]).
                     Some(s)
                         if s.status.is_finished()
-                            && s.cache_key.as_deref().map(root_of) == Some(key.as_str()) =>
+                            && s.cache_key.as_deref().map(root_of) == Some(key.root()) =>
                     {
                         continue;
                     }

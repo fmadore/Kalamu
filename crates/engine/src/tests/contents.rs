@@ -6,6 +6,7 @@ use kalamu_core::{Field, JobSettings, LanguageChoice, LanguageCode, MergeModel, 
 
 use super::*;
 
+mod brought;
 mod older_text;
 mod units;
 
@@ -204,6 +205,7 @@ impl Provider for Structured {
 
 struct Two {
     engine: Arc<Engine>,
+    store: Arc<SqliteStore>,
     reader: Arc<Structured>,
     small: Arc<Structured>,
     dir: tempfile::TempDir,
@@ -214,7 +216,7 @@ fn two() -> Two {
     let (reader, small) = (Structured::new("reader"), Structured::new("small"));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
     let engine = test_engine(
-        store,
+        store.clone(),
         vec![reader.clone(), small.clone()],
         kalamu_catalog::Catalog::bundled(),
         EngineConfig {
@@ -224,6 +226,7 @@ fn two() -> Two {
     );
     Two {
         engine,
+        store,
         reader,
         small,
         dir,

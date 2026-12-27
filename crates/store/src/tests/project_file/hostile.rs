@@ -21,7 +21,11 @@ use super::*;
 use crate::project_file::tables;
 
 /// Changes a file behind Kalamu's back, its keys unchecked.
-fn edit(path: &Path, sql: &str, args: &[&dyn rusqlite::ToSql]) -> Result<(), StoreError> {
+pub(super) fn edit(
+    path: &Path,
+    sql: &str,
+    args: &[&dyn rusqlite::ToSql],
+) -> Result<(), StoreError> {
     let file = rusqlite::Connection::open(path).map_err(db)?;
     file.pragma_update(None, "foreign_keys", false)
         .map_err(db)?;
@@ -40,7 +44,7 @@ fn prompt() -> PromptSnapshot {
 }
 
 /// The fixture with a row in every table a project file carries.
-fn full() -> Result<Fixture, StoreError> {
+pub(super) fn full() -> Result<Fixture, StoreError> {
     let f = fixture()?;
     let (job, source, setup) = (f.job.id, f.job.sources[0].id, f.job.setups[0].id);
     compared(&f)?;
@@ -282,7 +286,7 @@ fn boxed(measures: [f32; 4]) {
 }
 
 /// The texts a query finds, one a row.
-fn column(store: &SqliteStore, query: &str) -> Result<Vec<String>, StoreError> {
+pub(super) fn column(store: &SqliteStore, query: &str) -> Result<Vec<String>, StoreError> {
     let conn = store.conn();
     let mut stmt = conn.prepare(query).map_err(db)?;
     stmt.query_map([], |row| row.get(0))
@@ -714,7 +718,9 @@ fn a_row_of_another_project_is_not_reached() -> Result<(), ProjectFileError> {
         assert_eq!(mine.list_jobs()?.len(), before, "{sql}");
     }
 
-    // What a save would follow to another project's rows: opened, and naming nothing here.
+    // What a save would follow to another project's rows: opened, and naming nothing here. Nor
+    // is a job here one whose answers a job of the file may take.
+    let earlier = theirs.derived.id.to_string();
     for named in [&other, &simple, &other.to_uppercase()] {
         std::fs::write(&path, &whole).map_err(corrupt)?;
         edit(
@@ -732,6 +738,11 @@ fn a_row_of_another_project_is_not_reached() -> Result<(), ProjectFileError> {
             "UPDATE frozen_references SET snapshot_id = ?1",
             &[&snapshot],
         )?;
+        edit(
+            &path,
+            "UPDATE jobs SET data = json_set(data, '$.settings.answers_of', ?1)",
+            &[&earlier],
+        )?;
         let opened = opened(&f, &mine, &path, "there")?;
         let asked = mine.requests(opened.project_id)?[0].job_id;
         assert_ne!(asked, theirs.job.id, "{named}");
@@ -739,6 +750,8 @@ fn a_row_of_another_project_is_not_reached() -> Result<(), ProjectFileError> {
         for link in mine.links(opened.project_id)? {
             let job = mine.job(link.job_id)?;
             assert!(mine.references(job.id)?.is_empty());
+            let from = job.settings.answers_of.ok_or(StoreError::NotFound)?;
+            assert!(matches!(mine.job(from), Err(StoreError::NotFound)));
             for source in job.sources {
                 assert_ne!(
                     source.derived_from.map(|d| d.snapshot_id).as_ref(),

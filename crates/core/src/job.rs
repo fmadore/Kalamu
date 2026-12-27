@@ -37,6 +37,12 @@ pub struct JobSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pipeline: Option<String>,
+    /// The job this one was made from (the rest of its sample, a comparison), when some of what
+    /// that job read came in a project file: this one takes those answers too, which no other
+    /// job is given ([`crate::brought`]). Set when it is made; absent for every other job.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub answers_of: Option<JobId>,
 }
 
 fn is_one(pages: &Option<crate::PagesPerCall>) -> bool {

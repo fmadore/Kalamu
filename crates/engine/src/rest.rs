@@ -5,7 +5,8 @@
 //! the set-up the sample ran is copied as it was frozen: the same provider, model, prompt
 //! and options give the same cache keys ([`kalamu_core::CacheKey::compute`] leaves out the
 //! set-up's id and the sample), and the pages the sample read are taken from the cache at no
-//! cost when the new job runs. A prompt edited since the sample does not change them.
+//! cost when the new job runs, those that came in a project file with the sample too
+//! ([`crate::brought`]). A prompt edited since the sample does not change them.
 
 use kalamu_core::{CacheKey, Job, JobId, PieceRef, Setup, SetupId, SetupRequest, StoreError};
 use serde::Serialize;
@@ -110,6 +111,7 @@ impl Engine {
         let mut settings = job.settings.clone();
         settings.sample_pages = None;
         settings.sample_spread = false;
+        settings.answers_of = self.answers_of(sample)?;
         let rest_est = self.rest_estimate(sample, setup).ok();
         // The whole document's files take over the sample's names, which were a first look.
         let made = self.insert_job_continuing(

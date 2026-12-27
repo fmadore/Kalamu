@@ -8,6 +8,8 @@
 
 use std::sync::{Arc, Mutex};
 
+use kalamu_core::brought::is_brought;
+use kalamu_core::identity::root_of;
 use kalamu_core::{
     CacheKey, Job, PieceRef, PieceState, PieceStatus, PreparedInput, Setup, SourceFile, StopSignal,
     StoredResult,
@@ -142,22 +144,41 @@ impl Engine {
             return self.fail_step(merge, &how.nothing_read());
         }
         let missing: Vec<String> = failed.iter().map(|p| p.piece.descriptor()).collect();
-        let key = CacheKey::combined(
-            how.kind(),
-            &source.sha256,
-            &keys,
-            &missing,
-            step,
-            &job.settings.languages,
-        );
+        let made = |keys: &[String]| {
+            CacheKey::combined(
+                how.kind(),
+                &source.sha256,
+                keys,
+                &missing,
+                step,
+                &job.settings.languages,
+            )
+        };
+        let key = made(&keys);
+        let held = merge.cache_key.as_deref();
+        // The step that came in a project file with these parts, for the job it came with and
+        // one made from it ([`crate::brought`]).
+        let brought = self.step_held(job.id, setup.id, held, &keys, made);
+        let asked_here = |held: &&str| !is_brought(held) && root_of(held) == key.as_str();
         if merge.status.is_finished()
-            && merge
-                .cache_key
-                .as_deref()
-                .map(kalamu_core::identity::root_of)
-                == Some(key.as_str())
+            && (held.filter(asked_here).is_some()
+                || brought.as_ref().is_some_and(|b| held == Some(b.as_str())))
         {
             return Ok(Outcome::Finished);
+        }
+        if let Some(brought) = brought {
+            let (found, answer) = self.served(
+                job.task,
+                step.provider,
+                step.model,
+                setup.options.reasoning.as_deref(),
+                &brought,
+                self.digest_of(job.id, step.provider, step.model).as_deref(),
+            )?;
+            if let Some(answer) = answer.filter(|_| found == brought) {
+                merge.cache_key = Some(brought.0);
+                return self.take_cached(merge, &answer);
+            }
         }
         let input = match how.input(&read, &failed) {
             Ok(input) => input,

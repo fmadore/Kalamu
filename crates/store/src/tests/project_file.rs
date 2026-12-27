@@ -14,6 +14,7 @@ use kalamu_core::{
 
 use super::*;
 
+mod answers;
 mod check;
 mod copied;
 mod failures;
@@ -489,7 +490,7 @@ fn a_project_comes_back_whole_on_another_computer() -> Result<(), ProjectFileErr
         PieceStatus::Pending,
         "a batch stays with its computer"
     );
-    let answer = there.cached_result(&CacheKey("key-mine-0".into()))?;
+    let answer = there.finished_result(&pieces[0])?;
     assert_eq!(
         answer.map(|r| r.output.text).as_deref(),
         Some("Mon cher Père,")
@@ -543,11 +544,8 @@ fn a_project_comes_back_whole_on_another_computer() -> Result<(), ProjectFileErr
         std::fs::read_to_string(&frozen).map_err(corrupt)?,
         "Mon très cher Père,"
     );
-    assert!(
-        there
-            .cached_result(&CacheKey("key-derived".into()))?
-            .is_some()
-    );
+    let read = &there.pieces(derived.id)?[0];
+    assert!(there.finished_result(read)?.is_some());
 
     // The dictionary and the review's decisions.
     let entries = there.entries(p)?;

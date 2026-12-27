@@ -173,6 +173,8 @@ impl Engine {
                 });
                 continue;
             }
+            // The answer to this very request that came in a project file ([`crate::brought`]).
+            let key = self.key_held(job.id, setup.id, state.cache_key.as_deref(), key);
             // The key its answer is kept under, when a cut-off answer is read again
             // ([`crate::served`]): the next page reads its page before there.
             let (key, _) = self.served(

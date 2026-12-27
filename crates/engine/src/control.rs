@@ -235,6 +235,7 @@ impl Engine {
     fn forget_run(&self, id: JobId) {
         self.forget_batches_out(id);
         self.forget_identities(id);
+        self.forget_brought(id);
         self.forget_loads(id);
         // Last: a new run may start from here, and counts its own.
         lock(&self.runs.running).remove(&id);

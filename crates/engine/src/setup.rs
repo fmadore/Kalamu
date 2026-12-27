@@ -103,6 +103,9 @@ impl Engine {
         self.check_kept_new(&new, project)?;
         // Then the researcher's consent to every provider the job would send to.
         self.check_consent(&NewJob::providers_of(&new.setups))?;
+        // Settings copied from a job do not make this one its rest or its comparison: only
+        // those take the answers that came in a project file with it ([`crate::brought`]).
+        new.settings.answers_of = None;
         // A document of pages as the researcher ordered it: its hash, count and place follow
         // from its pages, worked out here rather than trusted from the interface.
         // And each photograph's pages read as their preparations kept now say (#53), frozen

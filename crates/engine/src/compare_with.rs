@@ -6,7 +6,8 @@
 //! earlier job's set-ups are copied as they were frozen: the same provider, model, prompt and
 //! options give the same cache keys ([`kalamu_core::CacheKey::compute`] leaves out the job and
 //! the set-up's id), so their pages come from the cache at no cost, a model its provider no
-//! longer serves included. Only the new set-up is checked as New job checks one, and only it
+//! longer serves included, and those that came in a project file with the earlier job
+//! ([`crate::brought`]). Only the new set-up is checked as New job checks one, and only it
 //! is paid. The earlier job's corrections are frozen as the comparison's reference
 //! ([`crate::reference`]) when it is made, and its scores read them at once.
 
@@ -336,12 +337,16 @@ impl Engine {
             &mut output.formats,
         );
         let planned = self.reference_plan(&earlier, &sources)?;
+        let settings = kalamu_core::JobSettings {
+            answers_of: self.answers_of(earlier.id)?,
+            ..earlier.settings.clone()
+        };
         let job = self.insert_job(
             request.name,
             earlier.task,
             sources.clone(),
             setups,
-            earlier.settings.clone(),
+            settings,
             output,
         )?;
         // Seed every wholly-cached earlier set-up's pieces as `Pending` with their cached keys so
@@ -443,7 +448,7 @@ pub(crate) fn already_in(catalog: &Catalog, earlier: &Job, added: &Setup) -> boo
 
 /// Whether two set-ups would ask the same thing of the same model: the same cache keys, so a
 /// comparison of one with the other would compare a model with itself.
-fn same_setup(a: &Setup, b: &Setup) -> bool {
+pub(crate) fn same_setup(a: &Setup, b: &Setup) -> bool {
     let merge = |s: &Setup| {
         s.merge
             .as_ref()
