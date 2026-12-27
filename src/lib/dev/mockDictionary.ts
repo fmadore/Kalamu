@@ -45,6 +45,13 @@ const labels: Record<string, string> = {
 	organisations: 'Organisations'
 };
 
+/** `?same-names`: a mosque's name written two ways, listed both as a place and as people. */
+const sameNames =
+	typeof location !== 'undefined' && new URLSearchParams(location.search).has('same-names');
+if (sameNames)
+	for (const field of ['people', 'places'])
+		found.push([field, 'Mosquée de Touba', 1], [field, 'Touba Mosque', 1]);
+
 let entries: MockEntry[] = [
 	{
 		id: '00000000-0000-0000-0000-0000000000n1',
@@ -106,7 +113,17 @@ const answered: [string, string[], string, string, string][] = [
 		'likely'
 	]
 ];
+if (sameNames)
+	for (const field of ['people', 'places'])
+		answered.push([
+			field,
+			['Mosquée de Touba', 'Touba Mosque'],
+			'Mosquée de Touba',
+			'The French and English names of one mosque.',
+			'certain'
+		]);
 let asked = new Set<string>();
+/** The proposals turned down, by field and names: two fields may hold the same names. */
 let dismissed = new Set<string>();
 const request = '00000000-0000-0000-0000-0000000000r1';
 const proposalJob = '00000000-0000-0000-0000-0000000000j9';
@@ -146,7 +163,7 @@ function proposals(): ProposalsView {
 			reason,
 			certainty,
 			members,
-			dismissed: dismissed.has(key)
+			dismissed: dismissed.has(`${namespace}\u001f${key}`)
 		});
 	}
 	return {
@@ -363,10 +380,12 @@ export function dictionaryCommand(cmd: string, a: Record<string, unknown>): unkn
 			return { id: proposalJob, name: String(a.name) };
 		case 'dictionary_proposals':
 			return proposals();
-		case 'dictionary_dismiss':
-			if (a.dismissed) dismissed.add(String(a.key));
-			else dismissed.delete(String(a.key));
+		case 'dictionary_dismiss': {
+			const own = `${namespace}\u001f${String(a.key)}`;
+			if (a.dismissed) dismissed.add(own);
+			else dismissed.delete(own);
 			return null;
+		}
 		case 'dictionary_set_translation': {
 			const entry = materialise(namespace, a.item as Item);
 			const { [String(a.language)]: _, ...rest } = entry.translations ?? {};

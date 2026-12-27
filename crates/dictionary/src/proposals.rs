@@ -147,7 +147,7 @@ impl Dictionary {
     /// Every request whose job still exists, newest first, and the proposals their answers
     /// make of the rows as they stand now. A proposal whose rows are already one entry, or two
     /// of which the researcher kept apart, is not offered; the same proposal from two requests
-    /// is offered once, from the newest.
+    /// about one field is offered once, from the newest.
     pub fn proposals(&self, project: ProjectId) -> Result<ProposalsView, DictionaryError> {
         self.check_project(project)?;
         let entries = self.store.entries(project)?;
@@ -158,7 +158,8 @@ impl Dictionary {
         requests.reverse();
 
         let mut views = Vec::new();
-        let mut proposals: BTreeMap<String, Proposal> = BTreeMap::new();
+        // By field and names: two fields may hold the same names.
+        let mut proposals: BTreeMap<(String, String), Proposal> = BTreeMap::new();
         for request in &requests {
             let job = match self.jobs.job(request.job_id) {
                 Ok(job) => job,
@@ -233,16 +234,16 @@ impl Dictionary {
                             .collect();
                         forms.sort_unstable();
                         let key = forms.join("\u{1f}");
-                        if proposals.contains_key(&key) {
+                        let own = (request.namespace.clone(), key.clone());
+                        if proposals.contains_key(&own) {
                             continue;
                         }
-                        let turned_down =
-                            dismissed.contains(&(request.namespace.clone(), key.clone()));
+                        let turned_down = dismissed.contains(&own);
                         if !turned_down {
                             view.proposals += 1;
                         }
                         proposals.insert(
-                            key.clone(),
+                            own,
                             Proposal {
                                 key,
                                 namespace: request.namespace.clone(),
