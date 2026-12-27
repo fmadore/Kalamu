@@ -2,8 +2,8 @@
 	// A dialog over a dimmed window: the screen behind it waits until it is answered. Focus moves
 	// into it as it opens, Tab and Shift+Tab stay inside it, and focus goes back to what opened it
 	// once it closes. Escape does what `onescape` says, when it is given, once no list opened
-	// inside it is left to close. Everything else in the
-	// window is inert while it is open, and the window's shortcuts wait.
+	// inside it is left to close. Everything else in the window is inert while it is open, another
+	// dialog beneath it included, and the window's shortcuts wait.
 	import type { Snippet } from 'svelte';
 	import { currentOpener } from '#lib/keys.js';
 	import { holdShortcuts } from '#lib/state.svelte.js';
@@ -61,6 +61,12 @@
 		return dialog?.querySelector(':popover-open') != null;
 	}
 
+	/** Whether another dialog is open over this one (the question asked as the window closes):
+	 * Escape is for that one. */
+	function beneath(): boolean {
+		return dialog?.closest('[inert]') != null;
+	}
+
 	/** Takes focus in, keeps Tab inside, and gives focus back to the opener on closing. */
 	function trap(box: HTMLElement) {
 		// The control clicked where WebKit left nothing focused (#53's Turn or crop…).
@@ -98,7 +104,7 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		if (e.key === 'Escape' && onescape && !listOpen()) onescape();
+		if (e.key === 'Escape' && onescape && !beneath() && !listOpen()) onescape();
 	}}
 />
 
