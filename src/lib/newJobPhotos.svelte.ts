@@ -28,6 +28,17 @@ export class JobPhotos {
 	checking = $state(false);
 	/** Warnings the researcher answered by keeping the photographs. */
 	kept = $state<string[]>([]);
+	/** The warnings still to answer, by the photograph each is about: the list asks for every
+	 * file's, of which there may be thousands. */
+	readonly #toAnswer = $derived.by(() => {
+		const kept = new Set(this.kept);
+		const by = new Map<string, PhotoWarning[]>();
+		for (const w of this.found?.warnings ?? []) {
+			if ((w.kind !== 'same_page' && w.kind !== 'blurred') || kept.has(photoKey(w))) continue;
+			by.set(w.source_id, [...(by.get(w.source_id) ?? []), w]);
+		}
+		return by;
+	});
 	/** The photographs the last check started was asked about. */
 	#asked = new Set<string>();
 	#run = 0;
@@ -74,13 +85,8 @@ export class JobPhotos {
 	/** The warnings about the photograph `sourceId` still to answer: both photographs of a pair
 	 * still in the job's list (`present`), and not kept by the researcher. */
 	warningsFor(sourceId: string, present: Set<string>): PhotoWarning[] {
-		return (this.found?.warnings ?? []).filter(
-			(w): w is PhotoWarning =>
-				(w.kind === 'same_page' || w.kind === 'blurred') &&
-				w.source_id === sourceId &&
-				(w.kind !== 'same_page' || present.has(w.other)) &&
-				!this.kept.includes(photoKey(w as PhotoWarning))
-		);
+		const about = this.#toAnswer.get(sourceId) ?? [];
+		return about.filter((w) => w.kind !== 'same_page' || present.has(w.other));
 	}
 
 	view(sourceId: string): PhotoView | undefined {

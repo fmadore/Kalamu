@@ -14,7 +14,7 @@
 	import type { Mode, YoutubeAsk } from '#lib/newJob.js';
 	import { type Draft, givesTimestamps, mergeInfo } from '#lib/newJobModels.js';
 	import { columnsOf } from '#lib/records.js';
-	import { recounted } from '#lib/fileNotes.js';
+	import { countsBySource, recounted } from '#lib/fileNotes.js';
 
 	let {
 		mode,
@@ -64,21 +64,18 @@
 	} = $props();
 	const m = messages();
 
-	/** The files as the job reads them, for the diagram: the document in place of its images. */
-	const readFiles = $derived<InspectedFile[]>(
-		sources.map((s) =>
+	/** The files as the job reads them, for the diagram: the document in place of its images.
+	 * Each is found in an index, so a folder of thousands is not gone through for each (#584). */
+	const readFiles = $derived.by<InspectedFile[]>(() => {
+		const added = new Map(files.map((f) => [f.source?.id, f]));
+		const counts = countsBySource(recordings);
+		return sources.map((s) =>
 			recounted(
-				files.find((f) => f.source?.id === s.id) ?? {
-					path: s.path,
-					source: s,
-					warnings: [],
-					error: null,
-					pieces: null
-				},
-				recordings
+				added.get(s.id) ?? { path: s.path, source: s, warnings: [], error: null, pieces: null },
+				counts
 			)
-		)
-	);
+		);
+	});
 	/** The chosen analysis's fields; for records, the columns of their repeating group. */
 	const chosenFields = $derived.by(() => {
 		const preset = presets.find((p) => p.id === drafts[0]?.presetId);

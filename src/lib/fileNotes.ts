@@ -53,10 +53,19 @@ export function warningText(
 	}
 }
 
+/** The estimate's counts by the recording each is of, for a list to find its own at once. */
+export function countsBySource(counts: readonly RecordingPieces[]): Map<string, RecordingPieces> {
+	return new Map(counts.map((c) => [c.source_id, c]));
+}
+
 /** A file as New job shows it once the estimate has counted its recording's pieces with the
- * models chosen: the count given when it was added assumed twenty minutes a piece. */
-export function recounted(file: InspectedFile, counts: RecordingPieces[]): InspectedFile {
-	const counted = counts.find((c) => c.source_id === file.source?.id);
+ * models chosen ([`countsBySource`]): the count given when it was added assumed twenty minutes
+ * a piece. */
+export function recounted(
+	file: InspectedFile,
+	counts: ReadonlyMap<string, RecordingPieces>
+): InspectedFile {
+	const counted = file.source ? counts.get(file.source.id) : undefined;
 	if (!counted) return file;
 	return {
 		...file,

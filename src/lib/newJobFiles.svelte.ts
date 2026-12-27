@@ -73,6 +73,10 @@ export class JobFiles {
 	/** The same, as plain values to send to the app: copied once when the files change, not at
 	 * each change of the form. */
 	readonly plain = $derived($state.snapshot(this.sources) as SourceFile[]);
+	/** The files, and the document made of the images, as plain values to keep with the form:
+	 * copied when they change, never as the job's name is typed (#584). */
+	readonly keptList = $derived($state.snapshot(this.list) as InspectedFile[]);
+	readonly keptDoc = $derived($state.snapshot(this.pageDoc) as ImageDocument | null);
 	/** The photographs in the order they are read: the document's pages', or the files'. */
 	readonly photoOrder = $derived.by(() => {
 		const images = this.images;
@@ -220,10 +224,12 @@ export class JobFiles {
 			if (expanded.paths.length === 0) return;
 			this.#reading += 1;
 			try {
-				const unknown = (path: string) => !this.list.some((f) => f.path === path);
-				const inspected = await api.inspectFiles(expanded.paths.filter(unknown));
+				const listed = () => new Set(this.list.map((f) => f.path));
+				const before = listed();
+				const inspected = await api.inspectFiles(expanded.paths.filter((p) => !before.has(p)));
 				// The same files added again while these were read are listed by now.
-				this.list = [...this.list, ...inspected.filter((f) => unknown(f.path))];
+				const now = listed();
+				this.list = [...this.list, ...inspected.filter((f) => !now.has(f.path))];
 				this.suggest(suggestName(paths, expanded.paths));
 			} finally {
 				this.#reading -= 1;

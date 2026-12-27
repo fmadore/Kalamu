@@ -53,6 +53,8 @@
 	/** Whether any page came from a library with a label of its own (#286). */
 	const fromLibrary = $derived(pages.some((p) => p.origin?.label));
 	const labelled = $derived(pages.some((p) => p.label?.trim()));
+	/** What the engine noticed in a page's number, by its page. */
+	const noticed = $derived(new Map(doc?.notes.map((n) => [n.page_id, n])));
 
 	/** Puts labels on the pages, in their order now, and offers to put back those they had,
 	 * each to its own page wherever it has moved since; a label typed since stays. */
@@ -199,12 +201,7 @@
 		{#if doc}
 			<ol class="pages" aria-labelledby="order-title">
 				{#each pages as page, i (page.id)}
-					{const notes = $derived(
-						noteTexts(
-							doc.notes.find((n) => n.page_id === page.id),
-							m
-						)
-					)}
+					{const notes = $derived(noteTexts(noticed.get(page.id), m))}
 					<li
 						data-place={i}
 						class={{

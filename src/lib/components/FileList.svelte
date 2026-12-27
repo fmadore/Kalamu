@@ -1,7 +1,10 @@
 <script lang="ts">
-	// The files of a new job, with each file's input checks and the fixes they offer.
+	// The files of a new job, with each file's input checks and the fixes they offer. A folder may
+	// give thousands: the first are drawn, then more on asking, with every file further down that
+	// has something to say (#584).
 	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
+	import MoreRows from './MoreRows.svelte';
 	import PagePrepare from './PagePrepare.svelte';
 	import PhotoNotice from './PhotoNotice.svelte';
 	import type { InspectedFile } from '#lib/bindings/InspectedFile.js';
@@ -11,10 +14,11 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { duration, recounted, warningText } from '#lib/fileNotes.js';
+	import { countsBySource, duration, recounted, warningText } from '#lib/fileNotes.js';
 	import type { RecordingPieces } from '#lib/bindings/RecordingPieces.js';
 	import { rulesFor } from '#lib/newJob.js';
 	import type { JobPhotos } from '#lib/newJobPhotos.svelte.js';
+	import { drawnWith, Paging } from '#lib/paging.svelte.js';
 	import { baseName } from '#lib/paths.js';
 	import { preparable, preparedPageNumbers, preparedPages } from '#lib/prepare.js';
 	import { app } from '#lib/state.svelte.js';
@@ -52,6 +56,7 @@
 	} = $props();
 
 	const m = messages();
+	const counts = $derived(countsBySource(recordings));
 
 	const shownName = (file: InspectedFile) =>
 		file.source?.derived_from ? file.source.file_name : baseName(file.path);
@@ -62,10 +67,25 @@
 	};
 
 	let list = $state<HTMLUListElement>();
-	/** Puts the focus on the row of the photograph `sourceId`, once the list is drawn again. */
+	const paging = new Paging();
+	/** Whether something is said of a file: it cannot be read, a check found something, or its
+	 * pages were turned or cropped. */
+	const noted = (file: InspectedFile) =>
+		file.error !== null ||
+		preparedPages(file.source) > 0 ||
+		(file.warnings.length > 0 && shownWarnings(file).length > 0) ||
+		(!!file.source && !!photos?.warningsFor(file.source.id, present).length);
+	/** The files drawn: the first ones, then those further down with something said of them, so
+	 * that a file that cannot be read, which the job leaves out, is never left out unseen. */
+	const drawn = $derived(drawnWith(files, paging.limit, noted));
+
+	/** Puts the focus on the row of the photograph `sourceId`, once the list is drawn again: on
+	 * the one drawn before it, where nothing is said of a photograph so far down any more. */
 	async function focusRow(sourceId: string) {
 		await tick();
-		list?.querySelector<HTMLButtonElement>(`li[data-source="${sourceId}"] .remove`)?.focus();
+		const at = files.findIndex((f) => f.source?.id === sourceId);
+		const row = drawn.findLast((d) => d.at <= at);
+		list?.querySelector<HTMLButtonElement>(`li[data-row="${row?.at}"] .remove`)?.focus();
 	}
 
 	/** Leaves a photograph out of this job's list, the toast offering to put it back. The focus
@@ -100,7 +120,7 @@
 	function shownWarnings(file: (typeof files)[number]): InputWarning[] {
 		const rule = rulesFor(app.rules, task);
 		const prepared = preparedPageNumbers(file.source);
-		return recounted(file, recordings).warnings.flatMap((w): InputWarning[] => {
+		return recounted(file, counts).warnings.flatMap((w): InputWarning[] => {
 			if (w.kind === 'double_page_spread') {
 				if (!rule.splits_spreads) return [];
 				const plain = w.pages.filter((p) => !prepared.has(p));
@@ -123,7 +143,10 @@
 	async function closePrepare(sourceId: string) {
 		preparing = null;
 		await tick();
-		list?.querySelector<HTMLButtonElement>(`li[data-source="${sourceId}"] .prepare`)?.focus();
+		const opened = `li[data-source="${sourceId}"] .prepare`;
+		const button = list?.querySelector<HTMLButtonElement>(opened);
+		if (button) button.focus();
+		else await focusRow(sourceId);
 	}
 
 	/** Puts the preparations now kept on the file's source, so its row and the estimate say
@@ -193,7 +216,7 @@
 		</div>
 	{:else if files.length > 0}
 		<ul class="files" bind:this={list}>
-			{#each files as file, i (file.source?.id ?? file.path)}
+			{#each drawn as { row: file, at } (file.source?.id ?? file.path)}
 				<!-- Frozen text and an item's pages are named after their document, not the stored copy. -->
 				{const fileName = $derived(
 					file.source?.derived_from ? file.source.file_name : baseName(file.path)
@@ -206,6 +229,7 @@
 				<li
 					class={{ warned: warnings.length > 0 || photoWarnings.length > 0, failed: !!file.error }}
 					data-source={file.source?.id}
+					data-row={at}
 				>
 					<div class="file">
 						<span class="file-name mono">{fileName}</span>
@@ -235,7 +259,7 @@
 								class="btn sm icon ghost remove"
 								aria-label="{m.newJob.remove} {fileName}"
 								title={m.newJob.remove}
-								onclick={() => (files = files.filter((_, j) => j !== i))}
+								onclick={() => (files = files.filter((_, j) => j !== at))}
 							>
 								<Icon name="close" size={14} />
 							</button>
@@ -252,7 +276,7 @@
 									<input
 										type="checkbox"
 										checked={file.source.split_spreads}
-										onchange={(e) => setSplit(i, e.currentTarget.checked)}
+										onchange={(e) => setSplit(at, e.currentTarget.checked)}
 									/>
 									{m.newJob.splitSpreads}
 								</label>
@@ -262,7 +286,7 @@
 									<input
 										type="checkbox"
 										checked={file.source.even_out_volume}
-										onchange={(e) => setEvenOut(i, e.currentTarget.checked)}
+										onchange={(e) => setEvenOut(at, e.currentTarget.checked)}
 									/>
 									{m.newJob.evenOut}
 								</label>
@@ -293,6 +317,7 @@
 				</li>
 			{/each}
 		</ul>
+		<MoreRows {paging} total={files.length} shown={drawn.length} table={list} />
 	{/if}
 	{#if preparingFile?.source}
 		{const source = $derived(preparingFile.source)}

@@ -33,6 +33,23 @@ export function rowPlaces<T>(
 	return { at, count: next - 1 };
 }
 
+/** The rows of `all` drawn when some must be seen wherever they stand: the first `limit`, then
+ * those further down that `mustShow`, `most` of them, each with its place among all. */
+export function drawnWith<T>(
+	all: readonly T[],
+	limit: number,
+	mustShow: (row: T) => boolean,
+	most = PAGE_ROWS
+): { row: T; at: number }[] {
+	const drawn: { row: T; at: number }[] = [];
+	for (const [at, row] of all.entries()) {
+		if (at < limit) drawn.push({ row, at });
+		else if (drawn.length === Math.max(0, limit) + most) break;
+		else if (mustShow(row)) drawn.push({ row, at });
+	}
+	return drawn;
+}
+
 export class Paging {
 	/** How many rows are drawn. */
 	limit = $state(PAGE_ROWS);

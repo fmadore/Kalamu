@@ -7,21 +7,24 @@
 	let {
 		paging,
 		total,
+		shown = paging.limit,
 		table = null
 	}: {
 		paging: Paging;
 		/** Every row the table would hold, filtered as it is. */
 		total: number;
+		/** How many are drawn, where some past the page are too. */
+		shown?: number;
 		/** The table, whose first new row takes the focus. */
 		table?: HTMLElement | null;
 	} = $props();
 	const m = messages();
-	const next = $derived(paging.next(total));
+	const next = $derived(Math.min(paging.next(total), total - shown));
 </script>
 
 {#if next > 0}
 	<div class="more-rows">
-		<span class="num">{m.common.shownRows(paging.limit, total)}</span>
+		<span class="num">{m.common.shownRows(shown, total)}</span>
 		<button class="btn ghost sm" onclick={() => paging.more(table)}>
 			{m.common.showMore(next)}
 		</button>

@@ -15,7 +15,7 @@ export function formNow(
 	return {
 		mode: choices.mode,
 		youtubeAsk: choices.youtubeAsk,
-		files: $state.snapshot(files.list),
+		files: files.keptList,
 		frozen: from.frozen,
 		project: from.project,
 		languageMode: choices.languageMode,
@@ -36,7 +36,7 @@ export function formNow(
 		thenPreset: following.presetId,
 		thenCheck: following.check,
 		grouping: files.grouping,
-		pageDoc: $state.snapshot(files.pageDoc),
+		pageDoc: files.keptDoc,
 		docName: files.docName,
 		byHand: files.byHand
 	};
