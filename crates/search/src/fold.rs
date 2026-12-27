@@ -218,12 +218,16 @@ pub(crate) fn spots(hay: &Folded, needle: &[char]) -> Vec<Spot> {
     let mut at = 0;
     while at + n <= hay.text.len() {
         if hay.text[at] == first && hay.text[at..at + n] == *needle {
+            let end = hay.to[at + n - 1];
             out.push(Spot {
-                span: (hay.from[at], hay.to[at + n - 1]),
+                span: (hay.from[at], end),
                 alone: !joined(at.checked_sub(1).and_then(|b| hay.text.get(b)))
                     && !joined(hay.text.get(at + n)),
             });
             at += n;
+            while at < hay.from.len() && hay.from[at] < end {
+                at += 1;
+            }
         } else {
             at += 1;
         }
@@ -489,5 +493,15 @@ mod tests {
         assert_eq!(before, "Au début de l'année, la ");
         assert!(after.starts_with(" de Koupéla a reçu une lettre"));
         assert!(after.ends_with('…'));
+    }
+
+    #[test]
+    fn matches_across_multi_char_ligatures_never_overlap() {
+        for (text, query) in [("fi\u{FB03}fi", "fif"), ("له\u{FDF2}ال", "لهال")] {
+            let needle: Vec<char> = folded(query).chars().collect();
+            let spans = find(text, &needle);
+            assert_eq!(spans.len(), 1, "{query} in {text}: {spans:?}");
+            assert!(spans.windows(2).all(|w| w[0].1 <= w[1].0), "{spans:?}");
+        }
     }
 }
