@@ -19,9 +19,18 @@ use crate::{
     file_name_of, kept,
 };
 
-/// Whether a text holds a BibTeX entry: a line starting with `@` and a type then a brace.
+/// Whether a text holds a BibTeX entry: a line starting with `@` and a type then a brace
+/// (which may stand on the next line, as `lines_of_entries` allows).
 pub fn looks_like(text: &str) -> bool {
-    text.lines().any(|line| starts_entry(line.trim_start()))
+    let mut at = 0;
+    for line in text.split_inclusive('\n') {
+        let indent = line.len() - line.trim_start().len();
+        if line[indent..].starts_with('@') && starts_entry(&text[at + indent..]) {
+            return true;
+        }
+        at += line.len();
+    }
+    false
 }
 
 /// How far into a parenthesis its first field is looked for, so that a file of parentheses never

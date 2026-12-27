@@ -110,4 +110,17 @@ describe('the review finds what project search finds', () => {
 	it.each(cases)('$query in "$text"', ({ text, query, found }) => {
 		expect(words(text, query)).toEqual(found);
 	});
+
+	it('never emits overlapping spans across multi-character ligatures', () => {
+		for (const [text, query] of [
+			['fi\uFB03fi', 'fif'],
+			['له\uFDF2ال', 'لهال']
+		]) {
+			const matches = find(text, query);
+			expect(matches).toHaveLength(1);
+			for (let i = 1; i < matches.length; i++) {
+				expect(matches[i].start).toBeGreaterThanOrEqual(matches[i - 1].end);
+			}
+		}
+	});
 });

@@ -154,6 +154,16 @@ fn an_at_sign_in_an_entry_never_closed_costs_that_entry_alone() {
 }
 
 #[test]
+fn bibtex_with_opening_brace_on_the_next_line_is_recognised() {
+    let file = b"@article\n{key,\n  title = {T}\n}\n";
+    let read = read(file).unwrap();
+    assert_eq!(read.format, BibliographyFormat::Bibtex);
+    assert_eq!(read.references.len(), 1);
+    assert_eq!(read.references[0].key.as_deref(), Some("key"));
+    assert_eq!(read.references[0].title.as_deref(), Some("T"));
+}
+
+#[test]
 fn a_file_saved_by_an_older_program_keeps_its_accents() {
     // As EndNote and older Windows programs save it, in Windows-1252 and not in UTF-8.
     let file =

@@ -123,8 +123,11 @@ export function find(text: string, query: string): Match[] {
 		const last = at + needle.length - 1;
 		const bounded = !alone || (apart.before(hay.text, at) && apart.after(hay.text, last + 1));
 		if (bounded) {
-			out.push({ start: hay.from[at], end: hay.to[last] });
-			at = hay.text.indexOf(needle, at + needle.length);
+			const end = hay.to[last];
+			out.push({ start: hay.from[at], end });
+			let next = at + needle.length;
+			while (next < hay.from.length && hay.from[next] < end) next += 1;
+			at = hay.text.indexOf(needle, next);
 		} else {
 			at = hay.text.indexOf(needle, at + 1);
 		}

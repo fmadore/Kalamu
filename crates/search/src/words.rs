@@ -185,9 +185,10 @@ impl Pattern {
         let mut out = Vec::new();
         let chars: Vec<char> = typed.chars().collect();
         let mut i = 0;
+        let starts = |c: char| c == '*' || letter(c);
         let part = |c: char| c == '*' || c.is_alphanumeric() || joined(c);
         while i < chars.len() {
-            if !part(chars[i]) {
+            if !starts(chars[i]) {
                 i += 1;
                 continue;
             }
@@ -341,6 +342,23 @@ mod tests {
         // The space that shows nothing, which Thai is often written with, is no word typed.
         let typed = |t: &str| Pattern::read(t, strict).len();
         assert_eq!(typed("ไป\u{200B}มา"), typed("ไปมา"));
+        assert_eq!(typed("\u{200B}ไป"), typed("ไป"));
+        assert_eq!(typed("\u{FEFF}北京"), typed("北京"));
+        // Standalone invisible/joined marks (RTL mark, tatweel, soft hyphen, shaped vowel)
+        // never become empty patterns that make a phrase match nothing.
+        for phrase in [
+            "الشيخ \u{200F} محمد",
+            "محمد،\u{200F} علي",
+            "الشيخ ـ محمد",
+            "الشيخ \u{FE76} محمد",
+            "UNIVERSITY \u{00AD} OF NEBRASKA",
+        ] {
+            let patterns = Pattern::read(phrase, strict);
+            assert!(
+                patterns.iter().all(Pattern::says),
+                "empty pattern in {phrase:?}: {patterns:?}"
+            );
+        }
     }
 
     #[test]
