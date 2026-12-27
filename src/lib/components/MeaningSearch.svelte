@@ -32,7 +32,7 @@
 	import { hitPlace } from '#lib/projectSearch.js';
 	import { keepSearch, keptSearch } from '#lib/meaningKept.js';
 	import { go } from '#lib/nav.svelte.js';
-	import { api } from '#lib/tauri.js';
+	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 
 	let {
 		projectId,
@@ -142,8 +142,32 @@
 		return m.meaning.mediaPart(hit.part + 1);
 	}
 
+	/** How long after a preparation's last event its status is read once more. */
+	const ENDED_AFTER = 1000;
+
+	// Followed here rather than in the set-up, which may be folded away meanwhile: the question
+	// can be asked once there is text to compare, and the set-up opens on what is. The status is
+	// read after each batch. A run's last event is sent a moment before the run is let go, so it
+	// is read once more after it; and events dropped on their way (`meaning-resync`) have it read
+	// again, so a run started elsewhere still shows.
 	onMount(() => {
 		void reload();
+		let after: ReturnType<typeof setTimeout> | null = null;
+		const stop = listenWhileMounted(() =>
+			on.meaningProgress((p) => {
+				if (p.project_id !== projectId) return;
+				void reload();
+				if (p.run.state === 'running') return;
+				if (after) clearTimeout(after);
+				after = setTimeout(() => void reload(), ENDED_AFTER);
+			})
+		);
+		const stopResync = listenWhileMounted(() => on.meaningResync(() => void reload()));
+		return () => {
+			stop();
+			stopResync();
+			if (after) clearTimeout(after);
+		};
 	});
 </script>
 

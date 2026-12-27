@@ -56,6 +56,27 @@ test('a cloud model asks first, shows what preparing will send, and a passage fo
 	);
 });
 
+test('a preparation that ends with the set-up folded away is over when it is opened again', async ({
+	page
+}) => {
+	await page.clock.install();
+	await openMock(page, 'view=search');
+	const main = await meaning(page);
+	const setup = main.getByRole('region', { name: 'Set-up' });
+	await setup.getByRole('combobox', { name: 'Model' }).selectOption({ label: 'Gemini Embedding' });
+	await setup.getByRole('button', { name: 'Agree to send it' }).click();
+	await setup.getByRole('button', { name: 'Prepare the text' }).click();
+	await expect(setup.getByRole('button', { name: 'Pause' })).toBeVisible();
+	await main.getByRole('button', { name: 'Hide the set-up' }).click();
+	await expect(setup).toHaveCount(0);
+
+	// The rest of the preparation, and what follows its last event.
+	await page.clock.runFor(10_000);
+	await main.getByRole('button', { name: 'Show the set-up' }).click();
+	await expect(setup).toContainText('Everything read is prepared.');
+	await expect(setup.getByRole('button', { name: 'Pause' })).toHaveCount(0);
+});
+
 test('a preparation can be paused, and the record keeps what it cost', async ({ page }) => {
 	await openMock(page, 'view=search');
 	const main = await meaning(page);
