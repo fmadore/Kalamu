@@ -4,9 +4,9 @@
 //! here, from the projects as they stand when the work is asked for.
 //!
 //! A source is a kept project's when it is linked to one of its documents, or holds the same
-//! bytes as one (the same file, wherever it lies and however the job was made). Following a
-//! text frozen from an earlier result back to what it was read from is the engine's, which
-//! holds the jobs.
+//! bytes as one (the same file, wherever it lies and however the job was made). A document made
+//! of several pictures is its pictures, each on its own and in any order. Following a text frozen
+//! from an earlier result back to what it was read from is the engine's, which holds the jobs.
 
 use std::collections::HashMap;
 
@@ -45,10 +45,11 @@ impl KeptHere {
             name: project.name.clone(),
         });
         for document in documents.iter().filter(|d| d.project_id == project.id) {
-            if !document.source.sha256.is_empty() {
-                self.contents
-                    .entry(document.source.sha256.clone())
-                    .or_insert(at);
+            let pictures = document.source.pages.iter().map(|page| &page.sha256);
+            for content in std::iter::once(&document.source.sha256).chain(pictures) {
+                if !content.is_empty() {
+                    self.contents.entry(content.clone()).or_insert(at);
+                }
             }
         }
         let ours: Vec<_> = documents
@@ -85,8 +86,8 @@ impl KeptHere {
             .and_then(|&at| self.projects.get(at))
     }
 
-    /// The kept project one of whose documents holds these bytes (`sha256` of a file, of a
-    /// document of pages' list, of a YouTube video's id).
+    /// The kept project one of whose documents holds these bytes (`sha256` of a file, one of a
+    /// document of pages included, of that document's list, of a YouTube video's id).
     pub fn holding(&self, sha256: &str) -> Option<&KeptProject> {
         self.contents
             .get(sha256)
@@ -97,7 +98,7 @@ impl KeptHere {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{DocumentId, InputKind, SourceFile, Timestamp};
+    use crate::{DocumentId, InputKind, PageFile, SourceFile, Timestamp};
 
     fn project(name: &str, kept: bool) -> Project {
         Project {
@@ -176,6 +177,30 @@ mod tests {
         assert_eq!(here.linked(job, SourceId::new()), None);
         assert!(here.project(kept.id).is_some());
         assert!(here.project(open.id).is_none());
+    }
+
+    #[test]
+    fn a_document_of_pages_is_told_by_each_of_its_pictures() {
+        let kept = project("Letters", true);
+        let mut letter = document(&kept, "the list of its pages");
+        let page = |sha256: &str| PageFile {
+            id: String::new(),
+            path: "/a/1.jpg".into(),
+            file_name: "1.jpg".into(),
+            sha256: sha256.into(),
+            size_bytes: 1,
+            modified_ms: None,
+            frames: 1,
+            label: None,
+            origin: None,
+        };
+        letter.source.pages = vec![page("one"), page("two"), page("")];
+        let mut here = KeptHere::default();
+        here.add(&kept, std::slice::from_ref(&letter), &[]);
+        for held in ["the list of its pages", "one", "two"] {
+            assert_eq!(here.holding(held).map(|p| p.id), Some(kept.id), "{held}");
+        }
+        assert_eq!(here.holding(""), None, "a picture not read yet is no one's");
     }
 
     #[test]

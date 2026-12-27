@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::matching::{
-    Folded, Match, Sought, ends, folded, joined, key, shown, starts, whole, word_char, word_end,
+    Folded, Match, Sought, ends, folded, inside, joined, key, shown, starts, whole, word_char,
+    word_end,
 };
 use super::{Applied, Piece, Rule, apply, push_text};
 use crate::EntryId;
@@ -273,7 +274,7 @@ fn left_in_title(copy: &Applied, rules: &[Rule]) -> BTreeSet<usize> {
     let mut out = BTreeSet::new();
     for text in texts(&copy.pieces) {
         let f = folded(text);
-        for i in 0..f.len() {
+        for i in (0..f.len()).filter(|i| !inside(&f, *i)) {
             let found = part_at(&sought, &f, i)
                 .map(|(m, _)| m)
                 .filter(|m| m.length >= SHORT || !small(text, f[i]))

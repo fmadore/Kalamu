@@ -11,6 +11,7 @@ use super::workflow::{extract_then_analyse, job_of};
 use super::*;
 
 mod decision;
+mod pages;
 
 /// The fixture (whose provider is a company's service) with its projects given to the engine,
 /// and one project, *Entretiens*, not kept yet.

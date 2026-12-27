@@ -96,7 +96,8 @@ Anthropic Claude, Mistral) is refused. So is a server elsewhere on the network, 
   engines on this computer, and say why.
 - **No way around it.** Whatever is chosen, Kalamu refuses work that would send a document of the project elsewhere: a job
   started, resumed or retried, a workflow, a passage asked again in the review. It knows a document by its content, so the same
-  file under another name, added from another folder, is refused as well.
+  file under another name, added from another folder, is refused as well. So are the pictures of a document made of several,
+  each on its own or in another order.
 - **What is under way stops.** A job that is sending the project's documents pauses, and the preparation of the search by meaning
   stops. What had already gone cannot be called back: its answers are kept.
 - **It is on record.** Each result's `provenance.json` says that the project was kept, and since when. A project saved to a file

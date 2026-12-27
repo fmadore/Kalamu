@@ -169,20 +169,28 @@ fn same_word(a: char, b: char) -> bool {
     word_char(a) && word_char(b) && !unspaced(a) && !unspaced(b)
 }
 
+/// Whether `i` is inside one character of the text, which stands for several folded ones (`ﷺ` is
+/// four words, `½` two figures). It cannot be cut, so a name neither starts nor ends there.
+pub(super) fn inside(f: &[Folded], i: usize) -> bool {
+    i > 0 && f.get(i).is_some_and(|here| here.start == f[i - 1].start)
+}
+
 /// Whether a name may start at `i`. A number may touch it (a line's or a note's).
 pub(super) fn starts(f: &[Folded], i: usize) -> bool {
-    i == 0 || {
-        let (before, first) = (f[i - 1].c, f[i].c);
-        !same_word(before, first) || (before.is_numeric() && first.is_alphabetic())
-    }
+    i == 0
+        || !inside(f, i) && {
+            let (before, first) = (f[i - 1].c, f[i].c);
+            !same_word(before, first) || (before.is_numeric() && first.is_alphabetic())
+        }
 }
 
 /// Whether a name may end before `end`. A number may touch it (a note's).
 pub(super) fn ends(f: &[Folded], end: usize) -> bool {
-    end == f.len() || {
-        let (last, next) = (f[end - 1].c, f[end].c);
-        !same_word(last, next) || (last.is_alphabetic() && next.is_numeric())
-    }
+    end == f.len()
+        || !inside(f, end) && {
+            let (last, next) = (f[end - 1].c, f[end].c);
+            !same_word(last, next) || (last.is_alphabetic() && next.is_numeric())
+        }
 }
 
 /// Where the word that holds the character before `end` ends.

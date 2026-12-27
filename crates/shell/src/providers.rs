@@ -211,4 +211,29 @@ mod tests {
         put(&offline.tessdata, "tesseract-fra");
         assert!(offline.can_work());
     }
+
+    /// The Mac App Store's build is started in its sandbox by `app-store.yml`, which looks in the
+    /// log for each program the app did not find: by the words said here and in the app's
+    /// `setup.rs`, or a program missing from the build passes for one that is there.
+    #[test]
+    fn the_sandbox_check_looks_for_every_program_as_the_log_names_it() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let read = |path: &str| std::fs::read_to_string(root.join(path)).unwrap();
+        let quoted_after = |text: &str, start: &str| -> std::collections::BTreeSet<String> {
+            text.split(start)
+                .skip(1)
+                .filter_map(|after| after.split('"').nth(1)?.split_once(" not found"))
+                .map(|(program, _)| program.to_owned())
+                .collect()
+        };
+        let logged = [
+            read("crates/shell/src/providers.rs"),
+            read("src-tauri/src/setup.rs"),
+        ]
+        .concat();
+        let logged = quoted_after(&logged, "tracing::warn!(");
+        assert!(logged.contains("FFmpeg") && logged.len() > 3, "{logged:?}");
+        let workflow = read(".github/workflows/app-store.yml");
+        assert_eq!(quoted_after(&workflow, "grep -q "), logged);
+    }
 }

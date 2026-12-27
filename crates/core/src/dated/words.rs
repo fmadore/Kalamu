@@ -134,7 +134,18 @@ pub(super) const AND: &[&str] = &["and", "et", "und", "و"];
 pub(super) const TO: &[&str] = &[
     "to", "until", "till", "through", "a", "au", "jusqu", "bis", "الى", "حتى",
 ];
-pub(super) const CENTURY: &[&str] = &["century", "siecle", "jahrhundert", "jh", "jhd", "القرن"];
+pub(super) const CENTURY: &[&str] = &[
+    "century",
+    "centuries",
+    "siecle",
+    "siecles",
+    "jahrhundert",
+    "jahrhunderts",
+    "jahrhunderte",
+    "jh",
+    "jhd",
+    "القرن",
+];
 /// Stands before a number that is no year.
 pub(super) const NUMBERED: &[&str] = &[
     "no", "nr", "n", "num", "numero", "number", "p", "pp", "vol", "fol",

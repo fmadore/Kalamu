@@ -266,6 +266,34 @@ fn a_name_written_with_a_raised_figure_is_found_as_it_is_written() {
     );
 }
 
+#[test]
+fn a_name_neither_starts_nor_ends_inside_one_character() {
+    // `ﷺ` is four words (صلى الله عليه وسلم) and `½` two figures, each one character of the text.
+    let names = [
+        (entry("people", "الله", &[]), "Person 1"),
+        (entry("people", "عليه", &[]), "Person 2"),
+        (entry("places", "Lot 1", &[]), "Place 1"),
+        (entry("people", "2 Dupont", &[]), "Person 3"),
+    ];
+    for text in ["قال النبي ﷺ لأصحابه", "Lot ½ Dupont"] {
+        let out = applied(text, &names, &[]);
+        assert_eq!((out.text().as_str(), out.names()), (text, 0));
+        // One of them alone took the whole character.
+        for name in &names {
+            assert_eq!(applied(text, std::slice::from_ref(name), &[]).text(), text);
+        }
+    }
+    // The four words are the character, whichever way the text and the dictionary write them.
+    for (spelling, text) in [
+        ("صلى الله عليه وسلم", "النبي ﷺ قال"),
+        ("ﷺ", "النبي صلى الله عليه وسلم قال"),
+        ("ﷺ", "النبي ﷺ قال"),
+    ] {
+        let whole = [(entry("terms", spelling, &[]), "(1)")];
+        assert_eq!(applied(text, &whole, &[]).text(), "النبي (1) قال");
+    }
+}
+
 /// What remains of the names in a text's copy: each word, how often, and the names it is part
 /// of; and the copy, the words marked between brackets.
 fn left(text: &str, entries: &[(Entry, &str)]) -> (Vec<(String, u32, Vec<String>)>, String) {
@@ -424,6 +452,27 @@ fn a_copys_title_holds_no_part_of_a_replaced_name() {
         ("mouedraogo_1987", "Person 1"),
         ("Entretien M.Ouédraogo2", "Person 1"),
         ("Moussa Ouédraogo et la famille Ouédraogo", "Person 1"),
+    ] {
+        assert_eq!(copied_title(title, &rules), copied, "{title}");
+    }
+}
+
+#[test]
+fn nothing_remains_of_a_name_inside_one_character() {
+    // Two words of `ﷺ` are also words of these names, and neither person is named by it.
+    let names = [
+        (entry("people", "عبد الله", &[]), "Person 1"),
+        (entry("people", "وسلم علي", &[]), "Person 2"),
+    ];
+    let (listed, marked) = left("كتب عبد الله عن النبي ﷺ ثم قال الله", &names);
+    assert_eq!(listed, [row("الله", 1, &["Person 1"])]);
+    assert_eq!(marked, "كتب Person 1 عن النبي ﷺ ثم قال [الله]");
+
+    let list: Vec<Entry> = names.iter().map(|(e, _)| e.clone()).collect();
+    let rules = rules(&list, &[(list[0].id, "Person 1".into())]);
+    for (title, copied) in [
+        ("أحاديث النبي ﷺ", "أحاديث النبي ﷺ"),
+        ("رسالة عبد الله عن النبي ﷺ", "رسالة Person 1 عن النبي ﷺ"),
     ] {
         assert_eq!(copied_title(title, &rules), copied, "{title}");
     }

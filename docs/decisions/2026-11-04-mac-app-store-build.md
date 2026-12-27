@@ -40,9 +40,10 @@ and what is left before a first submission.
   (`src/lib/tauri.ts`) asks `folders_to_ask` which folders are not granted yet, says why in a
   native dialog, and opens the folder picker on each. Cancelling leaves the job unstarted.
   Choosing another folder says which one was needed. Exports that write a second file beside
-  the one saved (dictionary CSV, descriptions CSV, pipeline Markdown) ask the same way. The
-  dialog's words are in the translation files, in English and French. Outside the sandbox
-  `folders_to_ask` is always empty, so nothing changes.
+  the one saved (dictionary CSV, descriptions CSV, pipeline Markdown) ask the same way. (Amended
+  on [27 December](2026-12-27-four-faults-a-third-audit-found.md): every export asks, as a file
+  is written through a temporary one beside it.) The dialog's words are in the translation files,
+  in English and French. Outside the sandbox `folders_to_ask` is always empty, so nothing changes.
 - **No support link in the store build.** App Review Guideline 3.1.1 allows tips only through
   in-app purchase outside the US storefront. Settings' support section and the sidebar's link
   are hidden when `app_store` is set.

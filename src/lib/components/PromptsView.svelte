@@ -7,7 +7,7 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { messages, promptTranslation, translatedCopy } from '#lib/i18n/index.js';
-	import { ask, pickPresetFile, pickJsonSave } from '#lib/dialogs.js';
+	import { ask, askForFolders, pickPresetFile, pickJsonSave } from '#lib/dialogs.js';
 	import { quotesText } from '#lib/research.js';
 	import { api } from '#lib/tauri.js';
 	import { backShortcut } from '#lib/platform.js';
@@ -222,7 +222,10 @@
 							run(async () => {
 								if (!selected) return;
 								const path = await pickJsonSave(selected.name);
-								if (path) await api.exportPresets([selected.id], path);
+								// The file is written beside itself first: in the Mac App Store's
+								// build, its folder is asked for.
+								if (!path || !(await askForFolders([path]))) return;
+								await api.exportPresets([selected.id], path);
 							})}
 					>
 						{m.prompts.export}

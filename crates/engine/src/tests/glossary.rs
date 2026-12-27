@@ -108,3 +108,17 @@ async fn a_transcript_s_lines_keep_their_request_and_their_times_with_a_glossary
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(views[0].segments.len(), 2, "times kept");
 }
+
+#[tokio::test]
+async fn terms_that_are_words_of_one_character_neither_stop_the_job_nor_are_sent() {
+    // `ﷺ` is one character and four words, two of them terms here.
+    let t = subtitles();
+    let path = t.dir.path().join("hadith.txt");
+    let pages = "--- Page 1 ---\n\nقال النبي ﷺ لأصحابه\n\n--- Page 2 ---\n\nوالحمد الله\n";
+    std::fs::write(&path, pages).unwrap_or_else(|e| panic!("{e}"));
+    let source = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    let job = t.translation_with(vec![source], Some("الله = God\nعليه = upon him"));
+    assert_eq!(t.run(job.id).await, JobStatus::Completed);
+    assert!(!asked(&t, "ﷺ").contains("glossary"));
+    assert!(asked(&t, "والحمد").contains("<glossary>\nالله = God\n</glossary>"));
+}

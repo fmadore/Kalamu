@@ -1504,11 +1504,12 @@ analysed, compared. A **project** keeps it together
   every workflow run started or step approved, every dictionary proposal, passage or region
   asked, every preparation or question of the search by meaning, and every sample's next step
   that would send a kept project's document elsewhere. A document is told by its link to the
-  project, by its bytes (the same file wherever it lies, however the job was made), and through
-  every text frozen from its results; a job of a kept and an open project's documents is
-  refused. A job linked to a kept project after it was made can no longer send; what was read
-  before the lock stays. A job sending a project's documents when it is kept pauses, the calls in
-  flight kept, and a preparation for the search by meaning stops after the batch in flight.
+  project, by its bytes (the same file wherever it lies, however the job was made, and each
+  picture of a document made of several), and through every text frozen from its results; a job
+  of a kept and an open project's documents is refused. A job linked to a kept project after it
+  was made can no longer send; what was read before the lock stays. A job sending a project's
+  documents when it is kept pauses, the calls in flight kept, and a preparation for the search by
+  meaning stops after the batch in flight.
   *Lift the lock* asks first and says what it means. The lock is
   recorded in each document's `provenance.json` (`kept_here`, since when) and in a saved
   project file, which opens kept. A YouTube link in a kept project cannot be read, since only

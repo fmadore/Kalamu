@@ -303,6 +303,17 @@ Version 2.2.0 has these faults too
   and every file written, four for each of yours. Both lists now show 200 rows, and *Show 200 more*;
   sorting still covers every file ([#584](https://github.com/fmadore/Kalamu/issues/584)).
 
+### Two more, from a third audit
+
+Version 2.2.0 has them too
+([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-27-four-faults-a-third-audit-found.md)).
+
+- **A project kept on this computer** keeps each picture of a document made of several. One of its pages
+  read alone, or its pages in another order, could be sent to a company's service, and so could one of the
+  project's pictures put into a new document.
+- **A prompt, an export profile or a set of questions** can be exported from the Mac App Store's version,
+  which now asks for the folder first, as it does for every other file. Nothing was written.
+
 ### Also
 
 - **The Microsoft Store package** declares `kalamu-cli` as an alias of the app, not as a hidden

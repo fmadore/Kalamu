@@ -66,8 +66,9 @@ impl Engine {
             .find_map(|source| self.kept_source(kept, job, source))
     }
 
-    /// The kept project a source belongs to: by its link, its bytes, or, for a text frozen from
-    /// a result, those of the source the result was read from, back to the first.
+    /// The kept project a source belongs to: by its link, its bytes, those of any of its pictures
+    /// for a document made of several, or, for a text frozen from a result, those of the source
+    /// the result was read from, back to the first.
     fn kept_source(
         &self,
         kept: &KeptHere,
@@ -81,6 +82,7 @@ impl Engine {
             if let Some(found) = job
                 .and_then(|j| kept.linked(j, source.id))
                 .or_else(|| kept.holding(&source.sha256))
+                .or_else(|| source.pages.iter().find_map(|p| kept.holding(&p.sha256)))
                 .or_else(|| {
                     source
                         .origin_sha256

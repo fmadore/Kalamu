@@ -12,7 +12,7 @@
 	import type { QuestionProblem } from '#lib/bindings/QuestionProblem.js';
 	import type { SavedQuestions } from '#lib/bindings/SavedQuestions.js';
 	import { Action } from '#lib/action.svelte.js';
-	import { ask, pickQuestionsFile, pickQuestionsSave } from '#lib/dialogs.js';
+	import { ask, askForFolders, pickQuestionsFile, pickQuestionsSave } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { blankQuestion, blankSet, controlOf, problemAt, problemText } from '#lib/questionSets.js';
 	import { api } from '#lib/tauri.js';
@@ -176,7 +176,11 @@
 					run(async () => {
 						if (!selected) return;
 						const path = await pickQuestionsSave(selected.name);
-						if (path) await api.exportQuestionSets([selected.id], path);
+						// The file is written beside itself first: in the Mac App Store's build, its
+						// folder is asked for.
+						if (path && (await askForFolders([path]))) {
+							await api.exportQuestionSets([selected.id], path);
+						}
 						return selected.id;
 					})}
 			>
