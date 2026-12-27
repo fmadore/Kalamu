@@ -100,6 +100,59 @@ fn an_entry_set_aside_after_another_on_its_line_is_named_by_its_line() {
     );
 }
 
+/// A line of an abstract may start with `@`, as the name of an account does: the entry goes on
+/// (#649), whatever its line endings.
+#[test]
+fn an_abstract_with_a_line_that_starts_with_an_at_sign_is_read_whole() {
+    let file = "@article{sow_2021,\n\ttitle = {Annonces},\n\tabstract = {Une annonce relayée par\n\
+        @rfi (Radio France Internationale) puis par\n  @lemonde, et par\n@ Dakar},\n\
+        \tyear = {2021}\n}\n\n@book\n{ba_1980,\n\ttitle = {Les gens du fleuve}\n}\n";
+    for file in [file.to_owned(), file.replace('\n', "\r\n")] {
+        let read = read(file.as_bytes()).unwrap();
+        assert_eq!(read.set_aside, []);
+        let read: Vec<_> = read
+            .references
+            .iter()
+            .map(|r| (r.key.as_deref(), r.title.as_deref(), r.date.as_deref()))
+            .collect();
+        assert_eq!(
+            read,
+            [
+                (Some("sow_2021"), Some("Annonces"), Some("2021")),
+                (Some("ba_1980"), Some("Les gens du fleuve"), None),
+            ]
+        );
+    }
+}
+
+/// An entry that never closes still costs itself alone when a line of its abstract starts with
+/// `@`; one in parentheses is told from prose by its first field.
+#[test]
+fn an_at_sign_in_an_entry_never_closed_costs_that_entry_alone() {
+    let file = b"@article{open, title = {T}, abstract = {Said by\n@rfi (Paris)\n\
+        @string(cod = {Codesria})\n@book (closed, title = {U}, publisher = cod)\n\
+        @comment(left out)\n@misc{last, title = {V}}";
+    let read = read(file).unwrap();
+    let keys: Vec<_> = read
+        .references
+        .iter()
+        .map(|r| (r.key.as_deref(), r.publisher.as_deref()))
+        .collect();
+    assert_eq!(
+        keys,
+        [(Some("closed"), Some("Codesria")), (Some("last"), None)]
+    );
+    let aside: Vec<_> = read
+        .set_aside
+        .iter()
+        .map(|s| (s.place, s.line, s.key.as_deref(), s.reason.clone()))
+        .collect();
+    assert_eq!(
+        aside,
+        [(1, Some(1), Some("open"), SetAsideReason::Unclosed)]
+    );
+}
+
 #[test]
 fn a_file_saved_by_an_older_program_keeps_its_accents() {
     // As EndNote and older Windows programs save it, in Windows-1252 and not in UTF-8.

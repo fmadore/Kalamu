@@ -3,10 +3,10 @@
 //! (`title:path:type`, each `\`, `:` and `;` escaped with a `\`), whether or not *Export Files*
 //! is ticked. That path is what lets a reference be matched by its PDF's name.
 //!
-//! The file is cut into entries at each line that starts with `@`, where every exporter starts
-//! one, so an entry whose braces never close, or which cannot be read past some point, is set
-//! aside alone and the next one is read as if nothing happened. One that closes before its lines
-//! end leaves the rest to an entry that follows it there.
+//! The file is cut into entries at each line that starts one (`@`, a type, a brace), where every
+//! exporter does, so an entry whose braces never close, or which cannot be read past some point,
+//! is set aside alone and the next one is read as if nothing happened. One that closes before its
+//! lines end leaves the rest to an entry that follows it there.
 //!
 //! An abbreviation (`@string{jwah = {Journal of West African History}}`) stands for its text in
 //! the entries after it, as BibTeX reads it; one the file does not define is kept as written.
@@ -24,11 +24,22 @@ pub fn looks_like(text: &str) -> bool {
     text.lines().any(|line| starts_entry(line.trim_start()))
 }
 
-/// Whether an entry starts here: `@`, a type, then a brace.
+/// How far into a parenthesis its first field is looked for, so that a file of parentheses never
+/// closed is still read once.
+const FIRST_FIELD: usize = 500;
+
+/// Whether an entry starts here: `@`, a type, then a brace. One in parentheses, which no exporter
+/// writes, gives a field before it closes: `@rfi (Paris)`, in an abstract, names an account.
 fn starts_entry(text: &str) -> bool {
     text.strip_prefix('@').is_some_and(|rest| {
         let after = rest.trim_start_matches(|c: char| c.is_ascii_alphabetic());
-        after.len() < rest.len() && after.trim_start().starts_with(['{', '('])
+        let opened = after.trim_start();
+        let closes_first = || {
+            let mut near = opened.chars().take(FIRST_FIELD);
+            near.find(|c| matches!(c, '=' | ')')) == Some(')')
+        };
+        after.len() < rest.len()
+            && (opened.starts_with('{') || opened.starts_with('(') && !closes_first())
     })
 }
 
@@ -79,7 +90,7 @@ pub fn read(text: &str) -> Bibliography {
 }
 
 /// The entries of a text, each with its first line's number from 1: those of the lines from one
-/// starting with `@` to the next. What comes before the first is a comment.
+/// that starts an entry to the next. What comes before the first is a comment.
 fn entries(text: &str) -> Vec<(u32, String)> {
     let mut out = Vec::new();
     for (mut line, lines) in lines_of_entries(text) {
@@ -129,15 +140,20 @@ fn end_of(text: &str) -> Option<usize> {
     None
 }
 
-/// The lines from each one starting with `@` to the next, with the first one's number from 1.
+/// The lines from each one that starts an entry to the next, with the first one's number from 1.
+/// A line of an abstract may start with `@` too, as the name of an account does: it is told from
+/// an entry by what follows, which may be on the next line.
 fn lines_of_entries(text: &str) -> Vec<(u32, String)> {
     let mut out: Vec<(u32, String)> = Vec::new();
-    for (i, line) in text.lines().enumerate() {
-        if line.trim_start().starts_with('@') {
+    let mut at = 0;
+    for (i, line) in text.split_inclusive('\n').enumerate() {
+        let indent = line.len() - line.trim_start().len();
+        if line[indent..].starts_with('@') && starts_entry(&text[at + indent..]) {
             out.push((u32::try_from(i + 1).unwrap_or(u32::MAX), String::new()));
         }
+        at += line.len();
         if let Some((_, entry)) = out.last_mut() {
-            entry.push_str(line);
+            entry.push_str(line.trim_end_matches(['\n', '\r']));
             entry.push('\n');
         }
     }
