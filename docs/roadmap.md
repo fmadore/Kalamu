@@ -6,15 +6,13 @@ why it is built as it is in the [decisions](decisions/). A finished item leaves 
 
 ## Where things stand
 
-On 23 December 2026:
+On 27 December 2026:
 
 | Where | Version |
 | --- | --- |
-| [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | [2.2.0](release-2.2.0.md), since 23 December |
+| [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | [2.3.0](release-2.3.0.md), since 27 December |
 | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.16.0, since 16 December; 2.2.0 submitted on 23 December |
 | Mac App Store | No version yet; 2.2.0 submitted on 23 December |
-
-**Built, not published yet:** 2.3.0, whose [notes](release-2.3.0.md) are written.
 
 What was tried by hand on real machines is in the test passes for
 [Windows](windows-test-pass.md#results) and the [Mac](mac-test-day.md#results), and what was run
@@ -26,10 +24,8 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate
 
-- **2.3.0**: a green live check, a release candidate, [what to try by hand](hand-test.md), then
-  [the release](development.md#releases).
-- **2.2.0 in the stores**: submitted to both on 23 December; follow Microsoft's certification and
-  Apple's review.
+- **The stores**: 2.2.0 was submitted to both on 23 December. Follow Microsoft's certification and
+  Apple's review, then submit 2.3.0 ([store-listing.md](store-listing.md)).
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.

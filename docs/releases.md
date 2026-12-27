@@ -12,7 +12,7 @@ feature sends and keeps is documented in the [privacy policy](privacy.html).
 
 ## 2.3.0
 
-Not published yet, but already described in the [guide](guide/index.md) · [Full notes](release-2.3.0.md)
+27 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v2.3.0)
 
 Reads a project's texts as a whole: every place a word stands, the quotations of your draft checked
 against their sources, and a timeline of your documents. Translations can follow your own glossary,
