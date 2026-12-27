@@ -539,9 +539,10 @@ jobs:
           --config src-tauri/tauri.cli.macos.conf.json
 
       # What the image holds, as a user gets it: the app signed with the Developer ID, its
-      # notarisation ticket stapled and accepted by Gatekeeper, FFmpeg and ffprobe signed with
-      # the same identity and the hardened runtime, and every licence. Tauri removes the bare
-      # .app once the image is made, so the image is opened.
+      # notarisation ticket stapled and accepted by Gatekeeper, every program in it signed with
+      # the same identity and the hardened runtime, and starting, and every licence. Tauri removes
+      # the bare .app once the image is made, so the image is opened. transcribe-helper answers no
+      # --version: it ends, without an error, once its input is closed.
       - name: Check the app
         id: dmg
         run: |
@@ -552,7 +553,7 @@ jobs:
           app="$mnt/Kalamu.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -dv "$app" 2>&1 | grep -E 'Authority|TeamIdentifier|Identifier|flags'
-          for exe in "$app" "$app/Contents/MacOS/ffmpeg" "$app/Contents/MacOS/ffprobe" "$app/Contents/MacOS/llama-mtmd-cli" "$app/Contents/MacOS/llama-server" "$app/Contents/MacOS/kalamu-cli"; do
+          for exe in "$app" "$app/Contents/MacOS/ffmpeg" "$app/Contents/MacOS/ffprobe" "$app/Contents/MacOS/llama-mtmd-cli" "$app/Contents/MacOS/llama-server" "$app/Contents/MacOS/transcribe-helper" "$app/Contents/MacOS/kalamu-cli"; do
             details=$(codesign -dv --verbose=4 "$exe" 2>&1)
             grep -q '^Authority=Developer ID Application:' <<< "$details"               || { echo "::error::$exe is not signed with the Developer ID."; exit 1; }
             grep -q 'flags=.*runtime' <<< "$details"               || { echo "::error::$exe lacks the hardened runtime notarisation needs."; exit 1; }
@@ -563,6 +564,7 @@ jobs:
           "$app/Contents/MacOS/ffprobe" -hide_banner -version | sed -n 1p
           "$app/Contents/MacOS/llama-mtmd-cli" --version
           "$app/Contents/MacOS/llama-server" --version
+          "$app/Contents/MacOS/transcribe-helper" < /dev/null
           "$app/Contents/MacOS/kalamu-cli" --version
           for licence in THIRD-PARTY-NOTICES.txt FFmpeg-LGPL-2.1.txt Opus-BSD-3-Clause.txt FFmpeg-BUILD.txt llama.cpp-MIT.txt llama.cpp-BUILD.txt; do
             test -s "$app/Contents/Resources/licenses/$licence"
@@ -676,10 +678,20 @@ jobs:
   # pass (docs/development.md#releases): the run waits here, every asset already on the draft,
   # until the approval is given. Until the environment has a required reviewer in the
   # repository's settings, the job does not wait.
+  #
+  # `linux` is skipped while the Linux packages are turned off, and a skipped job is not a success:
+  # with no status function in the condition, GitHub adds success() and would skip this job too.
+  # So every other job is named as the success it must be.
   publish:
     name: Publish the release
     needs: [prepare, windows, bundle, notarise, linux, upload, attest]
-    if: ${{ !contains(inputs.tag || github.ref_name, '-') && needs.prepare.outputs.release_state != 'published' && (needs.linux.result == 'success' || needs.linux.result == 'skipped') }}
+    if: >-
+      ${{ !cancelled() && !contains(inputs.tag || github.ref_name, '-') &&
+      needs.prepare.outputs.release_state != 'published' &&
+      needs.prepare.result == 'success' && needs.windows.result == 'success' &&
+      needs.bundle.result == 'success' && needs.notarise.result == 'success' &&
+      (needs.linux.result == 'success' || needs.linux.result == 'skipped') &&
+      needs.upload.result == 'success' && needs.attest.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
