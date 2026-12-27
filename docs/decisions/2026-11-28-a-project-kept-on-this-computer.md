@@ -73,7 +73,8 @@ kept project. Work touches a kept project when:
 2. one of its sources is linked to a kept project's document;
 3. one of its sources holds the same bytes as a kept project's document (the same `sha256`,
    wherever the file lies and however the job was made: New job opened outside the project, a
-   copy under another name); or
+   copy under another name), or shares a picture with one, a document made of several pictures
+   being each of them (added on [27 December](2026-12-27-four-faults-a-third-audit-found.md)); or
 4. one of its sources is a text frozen from a result whose source is, by 2 or 3, followed back
    through every freezing (a workflow's steps, screening, a correction's text analysed).
 

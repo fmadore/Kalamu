@@ -337,7 +337,8 @@ researcher switching over would.
 - [ ] **E8. Exports that ask**: the review manifest of *What to check*, a project's
   descriptions export and the dictionary's export, each into a new folder: Kalamu asks for the
   folder for the second file, then writes both. PAGE XML's files, one per page, are all
-  written beside the source.
+  written beside the source. Then a prompt and a set of questions (**Export…**) and an export
+  profile (**Share…**), each into a new folder: Kalamu asks for it, and the file is there.
 - [ ] **E9. No support link**: neither the sidebar's foot nor Settings → About shows *Buy me a
   coffee*. *Report a problem* still opens GitHub in Safari.
 
