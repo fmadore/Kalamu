@@ -96,7 +96,7 @@ others were found while the thirteen above were fixed.
 - **A page read again is asked about first.** A job whose answers all seem to be here starts without a
   question. When one has to be asked for again, as the model of the researcher's own server changed under
   its name, its page was sent without consent, even from a project kept on this computer since. A run now
-  asks before it sends to a provider that its start did not name (`Engine::may_send`), and pauses the job
+  asks before it sends to a provider that its start did not name (`Engine::agreed_to_send`), and pauses the job
   when it may not.
 - **A name ends where `ﷺ` or `ﷻ` begins.** Written against one of them, without a space, it was taken for a
   longer word: it stayed readable in a pseudonymised copy, and a glossary's term was not sent. The two are

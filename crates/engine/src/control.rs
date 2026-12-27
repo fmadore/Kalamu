@@ -24,7 +24,7 @@ pub(crate) struct Control {
     /// Why Kalamu paused the job itself, when it did ([`Engine::hold_job`]).
     pub hold: Option<JobHold>,
     /// The providers the run may send to: those asked about when it started, and any asked
-    /// about since ([`Engine::may_send`]).
+    /// about since ([`Engine::agreed_to_send`]).
     pub asked_about: Vec<ProviderId>,
 }
 
@@ -101,7 +101,7 @@ impl Engine {
     /// ([`Engine::check_kept_job`]), or would send to a provider without the researcher's
     /// consent ([`Engine::check_consent_job`]): a workflow step started when the one before
     /// ends is too, and a job Kalamu resumes itself once a connection is back. A provider it
-    /// did not expect to send to is asked about when it does ([`Engine::may_send`]).
+    /// did not expect to send to is asked about when it does ([`Engine::agreed_to_send`]).
     pub fn start(self: &Arc<Self>, id: JobId) -> Result<(), EngineError> {
         let ahead = self.providers_ahead(id)?;
         self.check_kept_sends(id, &ahead)?;

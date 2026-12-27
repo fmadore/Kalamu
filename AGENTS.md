@@ -168,7 +168,7 @@ Rules that keep this modular:
   only to word its own question (`Engine::unconsented` for the window, `consent::to_ask` for
   the command line), never as the guard. A new way of making work asks consent in the engine
   too, with a test in `tests/consent.rs`; a new way for a run to send a piece asks
-  `Engine::may_send` before it does. The search by meaning keeps its own consent, per
+  `Engine::agreed_to_send` before it does. The search by meaning keeps its own consent, per
   project, in `Meaning`.
 - **What differs between operating systems lives in one place per layer.** In the shell,
   `src-tauri/src/platform/` (and, for what the command line shares, `crates/shell/src/folders/`: the data folder's place, the logs, the system's version, the folders a cloud service syncs or the system redirects, and `crates/shell/src/awake/`: the computer kept awake; for

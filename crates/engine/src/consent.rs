@@ -15,7 +15,7 @@
 //!
 //! A job asks as it starts, about the providers it expects to send to. A set-up whose answers
 //! all seem kept already is not among them; should one of its pieces have to be read again after
-//! all, its provider is asked about before that piece is sent ([`Engine::may_send`]).
+//! all, its provider is asked about before that piece is sent ([`Engine::agreed_to_send`]).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
@@ -174,7 +174,7 @@ impl Engine {
     /// out to be another model's (a server's, pulled again under its name) or gone: it is asked
     /// about as at the start, and refused, the job pauses. What is not that run's (a passage
     /// asked from the review) has asked by itself.
-    pub(crate) fn may_send(
+    pub(crate) fn agreed_to_send(
         &self,
         id: JobId,
         provider: &ProviderId,

@@ -203,7 +203,7 @@ impl Engine {
             return Ok(BatchOutcome::default());
         }
         // Sent nothing the job's start did not ask about: paused instead.
-        if !self.may_send(job.id, &setup.provider, stop)? {
+        if !self.agreed_to_send(job.id, &setup.provider, stop)? {
             for mut piece in bucket.pieces {
                 crate::piece::still_to_read(&mut piece.state);
                 self.save(&mut piece.state, None)?;

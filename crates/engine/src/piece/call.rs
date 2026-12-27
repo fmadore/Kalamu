@@ -60,7 +60,7 @@ impl Engine {
             return Ok(Called::Failed(Some(gone)));
         }
         // Sent nothing its start did not ask about: paused instead.
-        if !self.may_send(job.id, step.provider, stop)? {
+        if !self.agreed_to_send(job.id, step.provider, stop)? {
             return Ok(Called::Interrupted);
         }
         // The check's fields, when it asks for its own, replace the set-up's.

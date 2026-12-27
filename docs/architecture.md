@@ -311,7 +311,7 @@ entry true in the pull request that changes its crate.
 - The researcher's consent asked before any work is made or started for a provider off this
   computer, and given for one run (`consent.rs`). A run about to send to a provider that its start
   did not name, as every answer seemed to be there, asks then, and pauses the job
-  (`Engine::may_send`).
+  (`Engine::agreed_to_send`).
 - Workflow runs, each step a job.
 - The search by meaning's calls (preparation runs and questions), consented to, retried,
   resumable and costed.
