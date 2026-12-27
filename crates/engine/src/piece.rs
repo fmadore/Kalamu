@@ -361,8 +361,7 @@ impl Engine {
                 Ok(Outcome::Finished)
             }
             Called::Interrupted => {
-                state.status = PieceStatus::Pending;
-                state.clear_error();
+                still_to_read(&mut state);
                 self.save(&mut state, None)?;
                 Ok(Outcome::Interrupted)
             }
@@ -605,6 +604,15 @@ pub(crate) fn fitted(input: PreparedInput, side: Option<u32>) -> Result<Prepared
         Some(side) => kalamu_media::within_side(input, side),
         None => Ok(input),
     }
+}
+
+/// Puts back in the queue a piece that had to be sent and has no answer yet. It keeps no key: the
+/// answer stored under it, if any, is not one the piece can take, and the next start is to
+/// count it among those that send ([`Engine::setup_all_cached`]).
+pub(crate) fn still_to_read(state: &mut PieceState) {
+    state.status = PieceStatus::Pending;
+    state.cache_key = None;
+    state.clear_error();
 }
 
 /// Marks a piece failed because this month's spending reached its ceiling, worded by the

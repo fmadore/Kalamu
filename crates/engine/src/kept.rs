@@ -165,13 +165,22 @@ impl Engine {
     /// may start, sends to would take a kept project's files off this computer: its documents
     /// may have joined a kept project since it was made, or the project been kept since.
     pub fn check_kept_job(&self, id: JobId) -> Result<(), EngineError> {
-        let providers = self.providers_ahead(id)?;
-        if self.leaving(&providers)?.is_none() {
+        self.check_kept_sends(id, &self.providers_ahead(id)?)
+    }
+
+    /// Refuses the job `id` sending to `providers` when that would take a kept project's files
+    /// off this computer.
+    pub(crate) fn check_kept_sends(
+        &self,
+        id: JobId,
+        providers: &[ProviderId],
+    ) -> Result<(), EngineError> {
+        if self.leaving(providers)?.is_none() {
             return Ok(());
         }
         let job = self.store.job(id)?;
         let project = self.job_project(id)?;
-        self.refuse_leaving(project, Some(id), &job.sources, &providers)
+        self.refuse_leaving(project, Some(id), &job.sources, providers)
     }
 
     /// Refuses going on with the workflow run `id` (a step approved) when the steps it may

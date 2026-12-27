@@ -383,6 +383,56 @@ async fn a_job_whose_consent_is_withdrawn_while_its_batches_are_out_sends_no_mor
     );
 }
 
+/// Nor does a batch go for pages a comparison seemed to have the answers for, whose model has
+/// since become another under the same name: its provider is asked about first
+/// (`tests/identity/asked_about.rs` holds the same for pages sent one by one).
+#[tokio::test]
+async fn a_batch_of_pages_read_again_is_not_sent_without_consent() {
+    let mut e = economy();
+    let (engine, consents) = asking_engine(
+        e.f.store.clone(),
+        vec![Fake::new(), e.batchy.clone()],
+        kalamu_catalog::Catalog::bundled(),
+        EngineConfig {
+            batch_poll: Duration::from_millis(10),
+            ..test_config(e.f.dir.path())
+        },
+    );
+    e.f.engine = engine;
+    let now = |digest| *e.batchy.digest.lock().unwrap_or_else(|p| p.into_inner()) = Some(digest);
+    now("aa");
+    let first = e.job(4, Pace::Economy);
+    assert_eq!(e.f.run(first.id).await, JobStatus::Completed);
+    assert_eq!(e.batchy.pages_sent(), [1, 2, 3, 4]);
+
+    now("bb");
+    let job =
+        e.f.engine
+            .compare_job(crate::CompareRequest {
+                job: first.id,
+                provider: ProviderId::new("fake"),
+                model: "fake-model".into(),
+                preset_id: None,
+                options: None,
+                sources: None,
+                name: "Comparison".into(),
+            })
+            .unwrap_or_else(|e| panic!("{e}"));
+    consents.only(&["fake"]);
+    assert_eq!(e.f.run(job.id).await, JobStatus::Paused);
+    assert_eq!(e.batchy.pages_sent(), [1, 2, 3, 4], "nothing sent");
+    let provider = ProviderId::new("batchy");
+    assert_eq!(hold(&e, &job), Some(JobHold::NoConsent { provider }));
+    assert!(matches!(
+        e.f.engine.start(job.id),
+        Err(EngineError::Consent { provider, .. }) if provider.as_str() == "batchy"
+    ));
+
+    consents.all();
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(e.batchy.pages_sent(), [1, 1, 2, 2, 3, 3, 4, 4]);
+}
+
 /// A text of six passages, each with `word` in it.
 fn passages(word: &str) -> String {
     (0..6)

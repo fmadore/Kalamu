@@ -204,10 +204,11 @@ export const jobs = {
 	/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 	unreachableNotice: (provider: string) =>
 		`Paused by Kalamu: ${provider} could not be reached, so nothing more was sent. It resumes on its own once ${provider} answers again; Resume tries now. Finished pieces are saved, and nothing is sent or paid for twice.`,
-	/** A job Kalamu kept from sending more because consent was withdrawn while it waited for a
-	 *  connection or for its batches. */
+	/** A job Kalamu kept from sending more for want of consent: withdrawn while it waited for a
+	 *  connection or for its batches, or never asked for, the job having seemed to need nothing
+	 *  more from the provider when it started. */
 	noConsentNotice: (provider: string) =>
-		`Paused by Kalamu: consent to send files to ${provider} was withdrawn, so nothing more was sent. Resume to agree again and continue where it left off. Finished pieces are saved, and nothing is sent or paid for twice.`,
+		`Paused by Kalamu: it needs your consent to send files to ${provider}, so nothing more was sent. Resume to agree and continue where it left off. Finished pieces are saved, and nothing is sent or paid for twice.`,
 	/** A stopped job whose offline model is not downloaded (#379). */
 	notDownloadedNotice: (model: string) =>
 		`Paused by Kalamu: ${model} is not downloaded on this computer, so the job cannot go on. Download it in Settings › Offline models, then Resume. Finished pieces are saved.`,

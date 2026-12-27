@@ -347,8 +347,9 @@ pub enum JobHold {
         /// The model's id, or the language data's, as Settings › Offline models lists it.
         model: String,
     },
-    /// The researcher withdrew consent to send files to the provider while the job waited for a
-    /// connection or for its batches: Kalamu keeps it paused until they agree again and resume it.
+    /// The job needs the researcher's consent to send files to the provider: withdrawn while it
+    /// waited for a connection or for its batches, or not asked for when it started, as it seemed
+    /// to have nothing more to send there. It stays paused until they resume it and agree.
     NoConsent { provider: crate::ProviderId },
 }
 

@@ -23,6 +23,9 @@ pub(crate) struct Control {
     pub stop: StopSignal,
     /// Why Kalamu paused the job itself, when it did ([`Engine::hold_job`]).
     pub hold: Option<JobHold>,
+    /// The providers the run may send to: those asked about when it started, and any asked
+    /// about since ([`Engine::may_send`]).
+    pub asked_about: Vec<ProviderId>,
 }
 
 /// Locks `mutex`, carrying on if a thread panicked while holding it, as every lock in the
@@ -97,15 +100,18 @@ impl Engine {
     /// Refused when it would send the files of a project kept on this computer elsewhere
     /// ([`Engine::check_kept_job`]), or would send to a provider without the researcher's
     /// consent ([`Engine::check_consent_job`]): a workflow step started when the one before
-    /// ends is too, and a job Kalamu resumes itself once a connection is back.
+    /// ends is too, and a job Kalamu resumes itself once a connection is back. A provider it
+    /// did not expect to send to is asked about when it does ([`Engine::may_send`]).
     pub fn start(self: &Arc<Self>, id: JobId) -> Result<(), EngineError> {
-        self.check_kept_job(id)?;
-        self.check_consent_job(id)?;
+        let ahead = self.providers_ahead(id)?;
+        self.check_kept_sends(id, &ahead)?;
+        self.check_consent(&ahead)?;
         // Started by the researcher after Kalamu paused it past its estimate: their word.
         if !self.is_running(id) {
             self.accept_hold(id)?;
         }
         self.launch(id, true, |engine, control| async move {
+            lock(&control).asked_about = ahead;
             engine.run(id, control).await
         })
     }

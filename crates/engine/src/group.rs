@@ -363,8 +363,7 @@ impl Engine {
             }
             Called::Interrupted => {
                 for (mut state, _) in left {
-                    state.status = PieceStatus::Pending;
-                    state.clear_error();
+                    crate::piece::still_to_read(&mut state);
                     self.save(&mut state, None)?;
                 }
                 outcomes.push(Outcome::Interrupted);

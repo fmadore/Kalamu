@@ -202,6 +202,14 @@ impl Engine {
         if stop.is_stopped() {
             return Ok(BatchOutcome::default());
         }
+        // Sent nothing the job's start did not ask about: paused instead.
+        if !self.may_send(job.id, &setup.provider, stop)? {
+            for mut piece in bucket.pieces {
+                crate::piece::still_to_read(&mut piece.state);
+                self.save(&mut piece.state, None)?;
+            }
+            return Ok(BatchOutcome::default());
+        }
         let provider = self.provider(&setup.provider)?;
         let api_key = self.api_key(setup)?;
         let now = Timestamp::now();
