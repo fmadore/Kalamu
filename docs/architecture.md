@@ -36,7 +36,9 @@ entry true in the pull request that changes its crate.
 - What a file Kalamu writes may be called (`file_names`), and version numbers compared (`version`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
-- A description's date read as written, for comparing and for placing in time (`dated`).
+- A description's date read as written, for comparing and for placing in time (`dated`), a Hijri
+  year told beside the same one of ours (`dated/calendars.rs`), and centuries that share one word
+  (`dated/centuries.rs`).
 - Which of a document's results is its text, and what a document is read in when its text is wanted
   (`tied`).
 - Which collections each document of a project is in, grouped once for what asks it of every

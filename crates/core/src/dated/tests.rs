@@ -19,9 +19,13 @@ fn said(text: &str) -> String {
 }
 
 fn all(cases: &[(&str, &str)]) {
-    for (text, expected) in cases {
-        assert_eq!(&said(text), expected, "{text}");
-    }
+    let wrong: Vec<String> = cases
+        .iter()
+        .map(|(text, expected)| (text, expected, said(text)))
+        .filter(|(_, expected, read)| read != *expected)
+        .map(|(text, expected, read)| format!("{text}: {read}, not {expected}"))
+        .collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 #[test]
@@ -61,12 +65,87 @@ fn ranges_decades_and_centuries() {
         ("5 et 6 mars 1957", "1957-03-05 to 1957-03-06"),
         ("janvier-mars 1957", "1957-01-01 to 1957-03-31"),
         ("28 février au 3 mars 1957", "1957-02-28 to 1957-03-03"),
+        // An ending or a full stop before the dash.
+        ("du 1er au 5 mars 1957", "1957-03-01 to 1957-03-05"),
+        ("5th–7th March 1957", "1957-03-05 to 1957-03-07"),
+        ("March 5th–7th, 1957", "1957-03-05 to 1957-03-07"),
+        ("1.–5. März 1957", "1957-03-01 to 1957-03-05"),
+        ("5 janv. - 7 févr. 1957", "1957-01-05 to 1957-02-07"),
+        ("janv.-mars 1957", "1957-01-01 to 1957-03-31"),
         ("mai 1957 - juin 1958", "1957-05-01 to 1958-06-30"),
         ("1890s", "1890-01-01 to 1899-12-31"),
         ("années 1890", "1890-01-01 to 1899-12-31"),
         ("XIXe siècle", "1801-01-01 to 1900-12-31"),
         ("19th century", "1801-01-01 to 1900-12-31"),
         ("19. Jahrhundert", "1801-01-01 to 1900-12-31"),
+    ]);
+}
+
+#[test]
+fn a_range_from_before_1500_is_a_range() {
+    all(&[
+        ("1300-1900", "1300-01-01 to 1900-12-31"),
+        ("de 1250 à 1850", "1250-01-01 to 1850-12-31"),
+        ("1344-1950", "1344-01-01 to 1950-12-31"),
+        ("14th century–19th century", "1301-01-01 to 1900-12-31"),
+        ("XIVe siècle – XIXe siècle", "1301-01-01 to 1900-12-31"),
+        ("XVe siècle au XXe siècle", "1401-01-01 to 2000-12-31"),
+        ("XIIIe siècle - XIXe siècle", "1201-01-01 to 1900-12-31"),
+    ]);
+}
+
+/// The word for a century is most often said once, after the last of them.
+#[test]
+fn centuries_named_by_one_word_are_all_read() {
+    let two = "1701-01-01 to 1900-12-31";
+    all(&[
+        ("18th–19th century", two),
+        ("18th-19th centuries", two),
+        ("18th/19th century", two),
+        ("from the 18th to the 19th century", two),
+        ("18th and 19th centuries", two),
+        ("late 18th–early 19th century", two),
+        ("mid-18th to mid-19th century", two),
+        ("18-19th century", two),
+        ("XVIIIe-XIXe siècle", two),
+        ("XVIIIᵉ–XIXᵉ siècles", two),
+        ("XVIII-XIXe siècle", two),
+        ("du XVIIIe au XIXe siècle", two),
+        ("XVIIIe et XIXe siècles", two),
+        ("XVIIIe siècle et XIXe siècle", two),
+        ("XVIIIe, XIXe siècle", two),
+        ("fin XVIIIe - début XIXe siècle", two),
+        ("fin du XVIIIe siècle - début du XIXe siècle", two),
+        (
+            "début XVIIIe - fin XVIIIe siècle",
+            "1701-01-01 to 1800-12-31",
+        ),
+        ("18e-19e siècle", two),
+        ("18./19. Jahrhundert", two),
+        ("Ende 18. bis Anfang 19. Jh.", two),
+        (
+            "entre le XVIIIe et le XIXe siècle",
+            "1701-01-01 to 1900-12-31?",
+        ),
+        ("14th–19th century", "1301-01-01 to 1900-12-31"),
+        ("XIIIe-XIXe siècle", "1201-01-01 to 1900-12-31"),
+        ("IXe-XIe siècle", "801-01-01 to 1100-12-31"),
+        ("16th, 17th and 18th centuries", "1501-01-01 to 1800-12-31"),
+        ("2e moitié du XIXe siècle", "1801-01-01 to 1900-12-31"),
+        ("fin 1957", "1957"),
+        ("5 mars à fin 1957", "1957"),
+        // Never half of what is written.
+        ("XVIe et XIXe siècles", "unread"),
+        ("XIIIe siècle et XIXe siècle", "unread"),
+        ("18th or 19th century", "unread"),
+        ("2e moitié du XVIIIe - 1re moitié du XIXe siècle", "unread"),
+        ("XVIIIe siècle - XIXe", "unread"),
+        ("19th–18th century", "unread"),
+        ("9th century", "unread"),
+        // A number and a century, days.
+        ("Carton 17, 18e siècle", "1701-01-01 to 1800-12-31"),
+        ("Louis XVI au XIXe siècle", "1801-01-01 to 1900-12-31"),
+        ("18-19 mars 1957", "1957-03-18 to 1957-03-19"),
     ]);
 }
 
@@ -99,6 +178,9 @@ fn nothing_is_guessed() {
         ("avant 1912", "unread"),
         ("after 1912", "unread"),
         ("31 février 1957", "unread"),
+        ("1957-05-32", "unread"),
+        ("1957-02-30", "unread"),
+        ("1957-05-00", "1957-05"),
         ("1915-1912", "unread"),
         ("1912, réimprimé en 1956", "unread"),
         ("no. 1912", "unread"),
@@ -116,6 +198,24 @@ fn a_hijri_year_is_not_taken_for_a_gregorian_one() {
         ("1344/1926", "1926"),
         ("1344 (1926)", "1926"),
         ("15 Ramadan 1344 (29 mars 1926)", "1926-03-29"),
+        // The year of each calendar is told by converting one: 1344 began in July 1925.
+        ("1344-1926", "1926"),
+        ("1926 (1344)", "1926"),
+        ("1344/29 mars 1926", "1926-03-29"),
+        ("1344/1925-26", "1925-01-01 to 1926-12-31"),
+        ("1200/1786", "1786"),
+        ("1300/1883", "1883"),
+        ("1445/2024", "2024"),
+        ("1344 (1900)", "unread"),
+        // A century of each, the sixth after the other.
+        ("13th/19th century", "1801-01-01 to 1900-12-31"),
+        ("XIVe/XXe siècle", "1901-01-01 to 2000-12-31"),
+        ("13th century/19th century", "1801-01-01 to 1900-12-31"),
+        (
+            "11th/17th to 13th/19th centuries",
+            "1601-01-01 to 1900-12-31",
+        ),
+        ("12th–13th/18th–19th centuries", "unread"),
     ]);
 }
 

@@ -11,8 +11,11 @@ use ts_rs::TS;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
+mod calendars;
+mod centuries;
 mod words;
 
+use calendars::gregorian;
 use words::*;
 
 /// A day of the Gregorian calendar. Ordered as days follow each other.
@@ -217,9 +220,19 @@ struct Reader {
 }
 
 /// What stands at a place of the text.
+#[derive(Clone, Copy)]
 enum Found {
     Parts(Parts),
     Span(Dated),
+}
+
+impl Found {
+    fn dated(self) -> Option<Dated> {
+        match self {
+            Self::Parts(parts) => parts.dated(),
+            Self::Span(span) => Some(span),
+        }
+    }
 }
 
 impl Reader {
@@ -288,8 +301,9 @@ impl Reader {
             self.number(at)
                 .filter(|(n, d)| *d <= 2 && (1..=31).contains(n))
         };
-        if let (Some(year), Some((month, _)), Some((day, _))) =
-            (self.year(at), small(at + 2), small(at + 4))
+        // Any day but `00`, which says there is none: a day no month has is no date.
+        if let (Some(year), Some((month, _)), Some((day @ 1.., 1..=2))) =
+            (self.year(at), small(at + 2), self.number(at + 4))
         {
             let month = u8::try_from(month).ok().filter(|m| *m <= 12)?;
             let parts = Parts {
@@ -326,26 +340,14 @@ impl Reader {
         ))
     }
 
-    /// A date, or part of one, at `at`, and where it ends.
+    /// A date, or part of one, at `at`, and where it ends: past the ordinal's ending or the full
+    /// stop that follows a part, so that what joins it to the next is seen.
     fn at(&self, at: usize) -> Option<(Found, usize)> {
         if let Some((parts, end)) = self.numeric(at) {
             return Some((Found::Parts(parts), end));
         }
-        // The nineteenth century, by a number or in Roman numerals.
-        let ordinal = self
-            .number(at)
-            .filter(|(_, digits)| *digits <= 2)
-            .map(|(n, _)| n)
-            .or_else(|| roman(self.word(at)?));
-        if let Some(n) = ordinal.filter(|n| (10..=21).contains(n)) {
-            let end = self.past_ordinal(at + 1);
-            if self.is(end, CENTURY) {
-                let last = n as i32 * 100;
-                return Some((
-                    Found::Span(years(last - 99, last, DateKind::Range)),
-                    end + 1,
-                ));
-            }
+        if let Some((span, end)) = self.centuries(at) {
+            return Some((Found::Span(span), end));
         }
         if let Some(year) = self.year(at) {
             // `1957-05`, as references write a month.
@@ -397,7 +399,7 @@ impl Reader {
             if let Some(month) = self.month(next) {
                 let after = self.past_links(next + 1);
                 let year = self.year(after);
-                let end = if year.is_some() { after + 1 } else { next + 1 };
+                let end = after + usize::from(year.is_some());
                 let parts = Parts {
                     year,
                     month: Some(month),
@@ -407,7 +409,7 @@ impl Reader {
             }
             // The end of *March 5–7, 1957*, or the start of *5–7 mars 1957*.
             let year = self.year(next);
-            let end = if year.is_some() { next + 1 } else { at + 1 };
+            let end = next + usize::from(year.is_some());
             return Some((
                 Found::Parts(Parts {
                     year,
@@ -422,7 +424,7 @@ impl Reader {
         if let Some(day) = self.day(next) {
             let after = self.past_ordinal(next + 1);
             let year = self.year(after);
-            let end = if year.is_some() { after + 1 } else { next + 1 };
+            let end = after + usize::from(year.is_some());
             let parts = Parts {
                 year,
                 month: Some(month),
@@ -431,7 +433,7 @@ impl Reader {
             return Some((Found::Parts(parts), end));
         }
         let year = self.year(next);
-        let end = if year.is_some() { next + 1 } else { at + 1 };
+        let end = next + usize::from(year.is_some());
         Some((
             Found::Parts(Parts {
                 year,
@@ -441,36 +443,6 @@ impl Reader {
             end,
         ))
     }
-
-    /// Whether the year that ends just before `end` is of the Hijri calendar: said after it, or
-    /// by the month before it.
-    fn hijri(&self, at: usize, end: usize) -> bool {
-        // *Rabi al-awwal 1344*: the words just before the year, a day or a bracket ending them.
-        let month = (0..at)
-            .rev()
-            .take_while(|i| {
-                self.word(*i).is_some() || matches!(self.mark(*i), Some('-' | '\'' | '’'))
-            })
-            .take(4)
-            .any(|i| self.is(i, HIJRI_MONTHS));
-        let after = if self.is(end, &["de", "of"]) { 4 } else { 1 };
-        month || (end..end + after).any(|i| self.is(i, HIJRI))
-    }
-}
-
-fn roman(word: &str) -> Option<u32> {
-    // The ending of `XIXe` is part of the word.
-    let word = word
-        .strip_suffix("eme")
-        .or(word.strip_suffix('e'))
-        .unwrap_or(word);
-    let numerals = [
-        "x", "xi", "xii", "xiii", "xiv", "xv", "xvi", "xvii", "xviii", "xix", "xx", "xxi",
-    ];
-    numerals
-        .iter()
-        .position(|r| *r == word)
-        .map(|i| i as u32 + 10)
 }
 
 /// Two dates joined into one range, each taking from the other what it leaves out: *5–7 mars
@@ -524,9 +496,11 @@ pub fn read_date(text: &str) -> ReadDate {
     if said.iter().any(|w| OPEN.contains(w)) {
         return ReadDate::Unread;
     }
-    match read(&reader, said.iter().any(|w| BETWEEN.contains(w))) {
+    let between = said.iter().any(|w| BETWEEN.contains(w));
+    match read(&reader, between) {
         Some(mut dated) => {
             dated.uncertain |= said.iter().any(|w| ABOUT.contains(w))
+                || between && dated.kind == DateKind::Range
                 || reader
                     .tokens
                     .iter()
@@ -539,6 +513,7 @@ pub fn read_date(text: &str) -> ReadDate {
 
 fn read(reader: &Reader, between: bool) -> Option<Dated> {
     let mut found: Vec<Dated> = Vec::new();
+    let mut half = false;
     let mut at = 0;
     while at < reader.tokens.len() {
         if reader.is(at, NUMBERED) {
@@ -551,6 +526,7 @@ fn read(reader: &Reader, between: bool) -> Option<Dated> {
             continue;
         }
         let Some((first, end)) = reader.at(at) else {
+            half |= reader.lone_century(at);
             at += 1;
             continue;
         };
@@ -571,15 +547,13 @@ fn read(reader: &Reader, between: bool) -> Option<Dated> {
             if let Some((second, past)) = reader.at(next)
                 && !reader.hijri(next, past)
             {
-                let both = match (&first, second) {
-                    (Found::Parts(a), Found::Parts(b)) => joined(*a, b),
-                    (Found::Span(a), Found::Span(b)) => range(*a, b),
-                    (Found::Span(a), Found::Parts(b)) => range(*a, b.dated()?),
-                    (Found::Parts(a), Found::Span(b)) => range(a.dated()?, b),
-                };
-                let mut both = both?;
-                both.uncertain |= between;
-                found.push(both);
+                let one = first.dated().zip(second.dated());
+                let one = one.and_then(|(a, b)| gregorian(a, b));
+                let both = one.or_else(|| match (first, second) {
+                    (Found::Parts(a), Found::Parts(b)) => joined(a, b),
+                    (a, b) => range(a.dated()?, b.dated()?),
+                });
+                found.push(both?);
                 at = past;
                 continue;
             }
@@ -588,27 +562,18 @@ fn read(reader: &Reader, between: bool) -> Option<Dated> {
             Found::Span(span) => found.push(span),
             // A day or a month with no year is no date yet; an impossible day is none either.
             Found::Parts(parts) if parts.year.is_some() => found.push(parts.dated()?),
-            Found::Parts(_) => {}
+            Found::Parts(_) => half |= reader.lone_century(at),
         }
         at = end;
     }
-    // A year of each calendar, `1344/1926` or `1344 (1926)`: the Gregorian one is kept.
-    let calendars = |a: &Dated, b: &Dated| {
-        a.from.year < 1500 && (560..650).contains(&(b.from.year - a.from.year))
-    };
+    // *18th or 19th century*, *XVIe et XIXe siècles*.
+    if half && found.iter().any(Dated::centuries) {
+        return None;
+    }
     match found.as_slice() {
-        [one] if one.kind == DateKind::Range && one.from.year < 1500 => {
-            let gap = one.to.year - one.from.year;
-            Some(if (560..650).contains(&gap) {
-                years(one.to.year, one.to.year, DateKind::Year)
-            } else {
-                *one
-            })
-        }
         [one] => Some(*one),
         [a, b] if a == b => Some(*a),
-        [a, b] if calendars(a, b) => Some(*b),
-        [b, a] if calendars(a, b) => Some(*b),
+        [a, b] => gregorian(*a, *b),
         _ => None,
     }
 }
