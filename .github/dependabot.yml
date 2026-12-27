@@ -51,6 +51,12 @@ updates:
       - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
+      # The site's Markdown plugins run in, and are typed by, the satteri @astrojs/markdown-satteri
+      # brings: ^0.11.7 up to its 0.5.1. A newer one here is a second copy the type check refuses
+      # (#630). Take both together once Astro's package asks for it.
+      - dependency-name: satteri
+        versions:
+          - ">= 0.12"
 
   - package-ecosystem: cargo
     directory: /
