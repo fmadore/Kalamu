@@ -5,6 +5,7 @@ import { published } from '../../data/releases.ts';
 import Base from '../../layouts/Base.astro';
 import { ENGLISH_ONLY, page, type Language } from '../../paths.ts';
 import { DOWNLOADS, VERSION } from '../../site.ts';
+import Command from '../Command.astro';
 import Copyable from '../Copyable.astro';
 import InTheGuide from '../InTheGuide.astro';
 import Opening from '../Opening.astro';
@@ -87,7 +88,7 @@ const day = published.toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', 
 						<div>
 							<dt>{system}</dt>
 							<dd>
-								<code>{command}</code>
+								<Command language={language} text={command} />
 							</dd>
 						</div>
 					))}
@@ -195,9 +196,15 @@ const day = published.toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', 
 		border-bottom: 1px solid var(--line);
 	}
 
+	dd {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		justify-content: space-between;
+	}
+
 	dd code {
 		color: var(--ink);
-		overflow-wrap: anywhere;
 	}
 
 	@media (max-width: 40rem) {
@@ -230,6 +237,7 @@ const day = published.toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', 
 		dl > div {
 			display: grid;
 			grid-template-columns: 6rem minmax(0, 1fr);
+			align-items: center;
 		}
 	}
 
