@@ -4,14 +4,15 @@
 //! A script written without spaces between words gives a word per character. The tags of a table
 //! a model wrote in HTML are no words ([`shown`]).
 //!
-//! Arabic vowel marks never tell two words apart; capitals do only when asked to, and accents
-//! unless asked not to.
+//! Arabic vowel marks and the way a letter is drawn never tell two words apart; capitals do only
+//! when asked to, and accents unless asked not to.
 
+use kalamu_core::letters::{joined, shaped_mark, unseen};
 use kalamu_core::table_tags::{JOINER, blanked};
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
-use crate::fold::unspaced;
+use crate::fold::{drawn, letters, unspaced};
 
 /// How two words are compared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -49,7 +50,7 @@ pub(crate) fn words(text: &[char], old: bool) -> Vec<Word> {
     let mut out: Vec<Word> = Vec::new();
     let mut i = 0;
     while i < text.len() {
-        if !text[i].is_alphanumeric() {
+        if !letter(text[i]) {
             i += 1;
             continue;
         }
@@ -57,10 +58,13 @@ pub(crate) fn words(text: &[char], old: bool) -> Vec<Word> {
         let alone = unspaced(text[i]);
         i += 1;
         while i < text.len()
-            && (is_combining_mark(text[i])
-                || (!alone && text[i].is_alphanumeric() && !unspaced(text[i])))
+            && ((!alone && text[i].is_alphanumeric() && !unspaced(text[i])) || joined(text[i]))
         {
             i += 1;
+        }
+        // What shows nothing after the last letter is not of the word.
+        while unseen(text[i - 1]) {
+            i -= 1;
         }
         if old
             && let Some(last) = out.last_mut()
@@ -73,6 +77,11 @@ pub(crate) fn words(text: &[char], old: bool) -> Vec<Word> {
         out.push(Word { start, end: i });
     }
     out
+}
+
+/// A letter or a digit: a word starts with one.
+fn letter(c: char) -> bool {
+    c.is_alphanumeric() && !joined(c)
 }
 
 /// Whether what stands between two words is a hyphen at the end of a line.
@@ -117,10 +126,23 @@ pub(crate) fn key(word: &[char], spelling: Spelling, out: &mut Vec<char>) {
         let kept = spelling.case.then_some(c);
         small.into_iter().flatten().chain(kept)
     };
-    let letters = word
-        .iter()
-        .copied()
-        .filter(|c| c.is_alphanumeric() || (is_combining_mark(*c) && *c != JOINER));
+    let kept = |c: &char| {
+        (c.is_alphanumeric() && !unseen(*c) && !shaped_mark(*c))
+            || (is_combining_mark(*c) && *c != JOINER)
+    };
+    let undrawn: Vec<char>;
+    let word = if word.iter().any(|c| drawn(*c)) {
+        undrawn = word
+            .iter()
+            .copied()
+            .filter(kept)
+            .flat_map(letters)
+            .collect();
+        undrawn.as_slice()
+    } else {
+        word
+    };
+    let letters = word.iter().copied().filter(kept);
     // Composed first, so that an accent typed apart is the letter it makes, then a mark that
     // stays apart is a vowel mark or, when accents do not count, any.
     if spelling.any_accent {
@@ -163,7 +185,7 @@ impl Pattern {
         let mut out = Vec::new();
         let chars: Vec<char> = typed.chars().collect();
         let mut i = 0;
-        let part = |c: char| c == '*' || c.is_alphanumeric() || is_combining_mark(c);
+        let part = |c: char| c == '*' || c.is_alphanumeric() || joined(c);
         while i < chars.len() {
             if !part(chars[i]) {
                 i += 1;
@@ -173,8 +195,7 @@ impl Pattern {
             let alone = unspaced(chars[i]);
             i += 1;
             while i < chars.len()
-                && (is_combining_mark(chars[i])
-                    || (!alone && part(chars[i]) && !unspaced(chars[i])))
+                && (joined(chars[i]) || (!alone && part(chars[i]) && !unspaced(chars[i])))
             {
                 i += 1;
             }
@@ -269,6 +290,12 @@ mod tests {
             split("mis-\n  sion et porte-parole", true),
             ["mis-\n  sion", "et", "porte", "parole"]
         );
+        // Stretched, broken by a soft hyphen or read both ways, a word is still one; a stroke or
+        // a mark on its own is none.
+        assert_eq!(
+            split("الإســلام ـ محمد\u{200F} Ouaga\u{AD}dougou \u{FE76}", false),
+            ["الإســلام", "محمد", "Ouaga\u{AD}dougou"]
+        );
         // A line that ends on a hyphen before a name is not a word cut in two.
         assert_eq!(split("Saint-\nLouis", true), ["Saint", "Louis"]);
     }
@@ -292,6 +319,28 @@ mod tests {
         };
         assert!(same("élève", "ELEVE", any));
         assert!(same("أمير", "امير", any));
+    }
+
+    #[test]
+    fn the_way_a_letter_is_drawn_never_tells_words_apart() {
+        let strict = Spelling::default();
+        for (a, b) in [
+            ("ﻣﺤﻤﺪ", "محمد"),
+            ("ﻣﹸﺤﹶﻤﱠﺪ", "محمد"),
+            ("الإســلام", "الإسلام"),
+            ("ﷲ", "الله"),
+            ("oﬃce", "office"),
+            ("XIXᵉ", "XIXe"),
+            ("Ouaga\u{AD}dougou", "Ouagadougou"),
+        ] {
+            assert!(same(a, b, strict), "{a} {b}");
+        }
+        // The hamza is a letter's own, in a PDF's shapes too.
+        assert!(same("ﺃﻣﻴﺮ", "أمير", strict) && !same("ﺃﻣﻴﺮ", "امير", strict));
+        assert!(takes("*ﻣﺤﻤﺪ*", "بمحمد") && takes("محمد", "ﻣﺤﻤﺪ"));
+        // The space that shows nothing, which Thai is often written with, is no word typed.
+        let typed = |t: &str| Pattern::read(t, strict).len();
+        assert_eq!(typed("ไป\u{200B}มา"), typed("ไปมา"));
     }
 
     #[test]

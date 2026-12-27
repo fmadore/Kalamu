@@ -20,7 +20,8 @@ Chaque recherche dit ce qu’elle a lu et ce qu’elle n’a pas lu (documents p
 
 ## Trouver un passage
 
-Sous **Mots**, tapez ce que vous cherchez. Les majuscules, les accents et les voyelles brèves de l’arabe ne comptent pas. Cliquez sur un résultat pour ouvrir sa source à ce passage précis, et sur **Retour** pour
+Sous **Mots**, tapez ce que vous cherchez. Les majuscules, les accents et les voyelles brèves de l’arabe ne comptent pas, ni la
+façon dont une lettre est dessinée : `XIXe` trouve `XIXᵉ`, `الإسلام` trouve `الإســلام`, et l’arabe est trouvé sous les formes que certains PDF lui donnent. Cliquez sur un résultat pour ouvrir sa source à ce passage précis, et sur **Retour** pour
 revenir à la liste.
 
 **Filtres** limite la recherche à une collection, une étiquette, une tâche ou un état de relecture, et demande les mots n’importe où sur une page ou à quelques mots les uns des autres. Cochez **Chercher aussi ce que

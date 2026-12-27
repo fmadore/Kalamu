@@ -135,6 +135,26 @@ fn accents_and_capitals_count_when_asked() {
 }
 
 #[test]
+fn a_word_is_counted_however_its_letters_are_drawn() {
+    let f = Fixture::new();
+    let a = f.document("Presse", InputKind::Pdf);
+    f.extraction(
+        &a,
+        &[
+            "الشيخ ﻣﺤﻤﺪ ومحمد ومـحـمـد",
+            "محمد في الإســلام؛ au XIXᵉ siècle",
+        ],
+    );
+    assert_eq!(words(&f.lines(&asked("محمد"))), ["ﻣﺤﻤﺪ", "محمد"]);
+    assert_eq!(
+        words(&f.lines(&asked("*محمد"))),
+        ["ﻣﺤﻤﺪ", "ومحمد", "ومـحـمـد", "محمد"]
+    );
+    assert_eq!(words(&f.lines(&asked("الإسلام"))), ["الإســلام"]);
+    assert_eq!(words(&f.lines(&asked("XIXe siècle"))), ["XIXᵉ siècle"]);
+}
+
+#[test]
 fn early_print_and_broken_words_are_read_as_one_when_asked() {
     let f = Fixture::new();
     let a = f.document("Relation", InputKind::Pdf);

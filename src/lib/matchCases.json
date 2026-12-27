@@ -42,6 +42,13 @@
   },
   {
     "found": [
+      "cerclede Dakar"
+    ],
+    "query": "cercle de dakar",
+    "text": "cerclede Dakar"
+  },
+  {
+    "found": [
       "aaa"
     ],
     "query": "aaa",
@@ -84,6 +91,134 @@
     ],
     "query": "senegal",
     "text": "Saint-Louis du Sénégal"
+  },
+  {
+    "found": [
+      "ﻣﹸﺤﹶﻤﱠﺪ",
+      "محمد"
+    ],
+    "query": "محمد",
+    "text": "الشيخ ﻣﹸﺤﹶﻤﱠﺪ بن محمد"
+  },
+  {
+    "found": [
+      "محمد"
+    ],
+    "query": "ﻣﺤﻤﺪ",
+    "text": "الشيخ محمد"
+  },
+  {
+    "found": [
+      "الإســلام",
+      "الإسلام"
+    ],
+    "query": "الإسلام",
+    "text": "الإســلام والإسلام"
+  },
+  {
+    "found": [
+      "عبد ﷲ",
+      "عبد الله"
+    ],
+    "query": "عبد الله",
+    "text": "عبد ﷲ، عبد الله"
+  },
+  {
+    "found": [
+      "ﷺ"
+    ],
+    "query": "صلى الله عليه وسلم",
+    "text": "النبي ﷺ"
+  },
+  {
+    "found": [
+      "oﬃcier",
+      "Officier"
+    ],
+    "query": "officier",
+    "text": "un oﬃcier, la ﬁn, Officier"
+  },
+  {
+    "found": [
+      "XIXᵉ siècle",
+      "XIXe siècle"
+    ],
+    "query": "XIXe siecle",
+    "text": "au XIXᵉ siècle, au XIXe siècle"
+  },
+  {
+    "found": [
+      "ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"
+    ],
+    "query": "abcdefghijklmnoprstuvwxyz",
+    "text": "ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"
+  },
+  {
+    "found": [
+      "ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ"
+    ],
+    "query": "aehijklmnoprstuvx",
+    "text": "ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ"
+  },
+  {
+    "found": [
+      "Ĳs",
+      "ĳs"
+    ],
+    "query": "ijs",
+    "text": "Ĳsland, het ĳs"
+  },
+  {
+    "found": [
+      "Geſchichte",
+      "Geschichte"
+    ],
+    "query": "geschichte",
+    "text": "Die Geſchichte, Geschichte"
+  },
+  {
+    "found": [
+      "ＮＨＫ １９５７",
+      "NHK 1957"
+    ],
+    "query": "nhk 1957",
+    "text": "ＮＨＫ １９５７, NHK 1957"
+  },
+  {
+    "found": [
+      "Ouaga­dougou"
+    ],
+    "query": "ouagadougou",
+    "text": "Ouaga­dougou"
+  },
+  {
+    "found": [
+      "محمد‏ بن"
+    ],
+    "query": "محمد بن",
+    "text": "محمد‏ بن"
+  },
+  {
+    "found": [
+      "น้ำ"
+    ],
+    "query": "น้ำ",
+    "text": "น้ำ นา"
+  },
+  {
+    "found": [
+      "Dakar"
+    ],
+    "query": "dakar",
+    "text": "𞤀𞤣𞤤𞤢𞤥 📷 Dakar, 𞤀𞤣𞤤𞤢𞤥"
+  },
+  {
+    "found": [
+      "𞤀𞤣𞤤𞤢𞤥",
+      "𞤀𞤣𞤤𞤢𞤥"
+    ],
+    "query": "𞤀𞤣𞤤𞤢𞤥",
+    "text": "𞤀𞤣𞤤𞤢𞤥 📷 Dakar, 𞤀𞤣𞤤𞤢𞤥"
   },
   {
     "found": [

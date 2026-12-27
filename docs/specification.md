@@ -1108,13 +1108,14 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   the last save, before the job's files are listed, opened or exported, when the app quits and
   at the next launch, so a crash or a folder out of reach never leaves them old for good.
 - **Search** (Ctrl F) through the whole document as the review shows it, corrections included,
-  ignoring capitals, accents and Arabic vowel marks: every page of a scan or every piece of a
-  recording, the matches counted and listed by page or by the time of their line, Enter going
-  from one to the next, each shown with its words marked (and a recording playing from its
-  line). In a table of contents, the search keeps the entries that hold the words; in an
-  analysis, the fields whose answers or reasons hold them, marked where they stand, and in a
-  text document the words are marked and counted in the document too. Nothing is sent: the
-  search runs on what the app already keeps.
+  ignoring capitals, accents, Arabic vowel marks and the way a letter is drawn
+  ([below](#project-search)): every page of a scan or every piece of a recording, the matches
+  counted and listed by page or by the time of their line, Enter going from one to the next,
+  each shown with its words marked (and a recording playing from its line). In a table of
+  contents, the search keeps the entries that hold the words; in an analysis, the fields whose
+  answers or reasons hold them, marked where they stand, and in a text document the words are
+  marked and counted in the document too. Nothing is sent: the search runs on what the app
+  already keeps.
 - **Copy text**, beside the search in the text review's header (extracted pages, transcripts,
   corrections, translations): the piece shown, as plain text, under the set-up being read; and,
   from the small menu beside it, the whole document. Both are exactly what the `.txt` export
@@ -1673,7 +1674,9 @@ document and opened where it stands
 - **The text as the researcher corrected it.** Each piece is searched as the review shows it:
   a correction in place of the model's text, speakers under the names given them. Matching is
   the review's (capitals, accents and Arabic vowel marks set aside, line breaks as spaces),
-  found anywhere in the text, inside words too.
+  found anywhere in the text, inside words too. The way a letter is drawn is set aside as well:
+  Arabic in the shapes a PDF may store or stretched to fill its line, letters joined (`ﬁ`),
+  raised (`XIXᵉ`) or long (`ſ`).
 - **Three ways to read the words.** The exact phrase (the default);
   all the words anywhere in the same page, part or answer, each word's places listed; or the
   words with at most a chosen number of words between the first and the last (10 unless

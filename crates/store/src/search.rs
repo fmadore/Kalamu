@@ -8,10 +8,10 @@
 //! Matching uses FTS5's trigram tokenizer, so a phrase is found anywhere in the text as the
 //! review's search finds it, inside words too: Arabic joins its article and some prepositions
 //! to the word, and a name is found within `l'Union` or `بالمسجد`. The text arrives folded
-//! (capitals, accents and vowel marks set aside, runs of spaces made one), so the tokenizer
-//! folds nothing more; the search crate also sets every mark that is not a letter, a digit or a
-//! space between spaces, so that a word of two letters, standing between two spaces, is found
-//! as three characters and more.
+//! (capitals, accents, vowel marks and the way a letter is drawn set aside, runs of spaces made
+//! one), so the tokenizer folds nothing more; the search crate also sets every mark that is not
+//! a letter, a digit or a space between spaces, so that a word of two letters, standing between
+//! two spaces, is found as three characters and more.
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};

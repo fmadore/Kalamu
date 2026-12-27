@@ -38,7 +38,8 @@ at the end.
   text, inside words too. `search/src/fold.rs` is `src/lib/search.ts` in Rust, counting
   characters as anchors do (#47), so a match maps back to the exact characters shown, and the
   review, opened on it, finds the same match with the same number. Three letters at least,
-  where the review needs two: the index matches three characters at a time.
+  where the review needs two: the index matches three characters at a time. (Amended on
+  27 December 2026, below.)
 - **SQLite FTS5 with the trigram tokenizer**, from the SQLite already bundled (`rusqlite`'s
   `bundled` builds FTS5 in). Trigrams find a phrase inside a word, which a word index cannot:
   Arabic joins its article and some prepositions to the word (`بالمسجد`), French elides
@@ -128,3 +129,25 @@ All but alternatives were done the same day
 - The project's sidebar gains Search, above the dictionary.
 - The app sends nothing new. It keeps a new file, `search.sqlite`, with a copy of the text of
   the results searched, made again from the job database whenever needed.
+
+## Amended on 27 December 2026: a letter is found however it is drawn
+
+A text may store a letter as it is drawn rather than as the one it is, and the search compared what is
+stored. It did not find Arabic in the shapes a PDF may keep (`ﻣﺤﻤﺪ`, which looks like `محمد` and is other
+characters) or stretched to fill its line (`الإســلام`), letters joined (`ﬁ`), raised (`XIXᵉ`) or long (`ſ`),
+nor a word with a soft hyphen or a mark of direction in it. Words pasted from such a PDF found nothing either.
+
+- **All of these are set aside**, as capitals and accents are, in a project's search and in the review. A
+  sign that is several words (`ﷺ`) is found by any of them.
+- **The letters are named, one range after another** (`drawn` in `search/src/fold.rs`), rather than taken
+  from all that Unicode counts as compatible: that would make `10³` the number 103, and one word of `นำ` (to
+  lead) and `นา` (a rice field), since it takes the Thai `ำ` apart.
+- **Words in context counts them so too**, but for the long s, which stays with the spellings of early
+  print, asked for by a box.
+- **What stands inside a word without being a letter of it** is one rule, in `core` (`letters`), for the
+  search and for the names of a pseudonymised copy. A raised letter differs: beside a name, it is a note's
+  call.
+- **The passages are folded again at the next search**, as their stamp says (`VERSION`). What was prepared
+  for the search by meaning is kept, since the texts have not changed.
+- **The review counts its places as the interface does.** An emoji or a letter of Adlam takes two there, and
+  was counted as one: every word after it was marked beside its place.

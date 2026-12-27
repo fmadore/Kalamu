@@ -8,11 +8,11 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::matching::{
-    Folded, Match, Sought, ends, folded, inside, joined, key, shown, starts, whole, word_char,
-    word_end,
+    Folded, Match, Sought, ends, folded, inside, key, shown, starts, whole, word_char, word_end,
 };
 use super::{Applied, Piece, Rule, apply, push_text};
 use crate::EntryId;
+use crate::letters::joined;
 use crate::timed::unspaced;
 
 /// Words this short may be a surname (`Bâ`, `Sy`) or an article (`La`, `El`).

@@ -30,6 +30,8 @@ entry true in the pull request that changes its crate.
   (`accents`).
 - The words of a page in letters of an alphabet that its languages do not use, and the alphabet of a letter
   (`alphabets`).
+- What stands inside a word without being a letter of it, for the search and for a name to be replaced
+  (`letters`).
 - The tags of the tables that models write in HTML, which what compares, counts or looks for words passes
   over (`table_tags`), HTML's entities as the characters they name (`entities`), and a stored answer that
   lost its tables (`tables_apart`).

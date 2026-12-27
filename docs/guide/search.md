@@ -21,7 +21,8 @@ of absence.
 
 ## Find a passage
 
-Under **Words**, type what you are looking for. Capitals, accents and Arabic vowel marks do not matter. Click a match to open its source at that very
+Under **Words**, type what you are looking for. Capitals, accents and Arabic vowel marks do not matter, nor does the way a letter is
+drawn: `XIXe` finds `XIXᵉ`, `الإسلام` finds `الإســلام`, and Arabic is found in the shapes some PDFs store it in. Click a match to open its source at that very
 passage, and **Back** to return to the list.
 
 **Filters** narrows the search to a collection, a tag, a task or a review status, and asks for the words anywhere on a page or within a few words of each other.

@@ -43,6 +43,8 @@ describe('finding words in a text', () => {
 		expect(words('Of the office, of course: OF.', 'of')).toEqual(['Of', 'of', 'OF']);
 		expect(words('Amadou Bâ, à Bamako', 'ba')).toEqual(['Bâ']);
 		expect(words('reçu, recueillir', 'recu')).toEqual(['reçu', 'recu']);
+		// A letter of Adlam is two units: whole, it is a neighbour like any other.
+		expect(words('𞤀𞤣𞤤𞤢𞤥, 𞤤𞤀𞤣, 𞤀𞤣', '𞤀𞤣')).toEqual(['𞤀𞤣']);
 	});
 
 	it('shows a match among the words around it, on one line', () => {

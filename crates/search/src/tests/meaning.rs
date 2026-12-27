@@ -176,6 +176,25 @@ fn a_correction_leaves_a_page_out_until_prepared_again_and_a_review_mark_does_no
     assert!(view.documents[0].passages[0].hit.corrected);
 }
 
+/// The passages folded another way are made again; their text is the same, and what was paid to
+/// prepare it is kept.
+#[test]
+fn what_was_prepared_is_kept_when_the_words_are_folded_another_way() {
+    let f = Fixture::new();
+    let doc = f.document("Letter", InputKind::Pdf);
+    let job = f.extraction(&doc, &[MOSQUE, "الشيخ ﻣﺤﻤﺪ"]);
+    assert_eq!(f.prepare(), 2);
+    for row in f.vectors.stamps(&space(), job.id).unwrap() {
+        let was = format!("6:{}", row.stamp.split_once(':').unwrap().1);
+        f.vectors
+            .restamp(&space(), &row.key, &row.content, &was)
+            .unwrap();
+    }
+    let counts = f.counts();
+    assert_eq!((counts.prepared, counts.changed, counts.chunks), (2, 0, 0));
+    assert_eq!(f.by_meaning(&ask("mosque")).coverage.pieces_changed, 0);
+}
+
 #[test]
 fn coverage_says_what_was_not_prepared_or_not_read_and_filters_narrow_the_search() {
     let f = Fixture::new();

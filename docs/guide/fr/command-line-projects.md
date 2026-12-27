@@ -203,8 +203,9 @@ vecteurs : une recherche faite ici montre les mêmes passages dans l’applicat
 ### Par les mots (`projects search`) {#par-les-mots}
 
 `projects search` trouve chaque passage qui contient vos mots, dans le texte tel que vous l’avez
-corrigé ; majuscules, accents et voyelles brèves de l’arabe sont ignorés. `OR` entre deux mots ou
-expressions en fait des possibilités. Rien n’est envoyé : la recherche se fait sur cet ordinateur.
+corrigé ; majuscules, accents, voyelles brèves de l’arabe et façon dont une lettre est dessinée
+(`XIXᵉ` pour `XIXe`) ne comptent pas. `OR` entre deux mots ou expressions en fait des possibilités. Rien
+n’est envoyé : la recherche se fait sur cet ordinateur.
 
 ```bash
 kalamu-cli projects search entretiens "prière du vendredi"

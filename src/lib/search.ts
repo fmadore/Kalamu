@@ -1,7 +1,7 @@
 // Search in the review: words found in a document's text as the researcher reads it, ignoring
-// capitals, accents and Arabic vowel marks, any run of spaces or line breaks matching one space,
-// and so do the tags of a table a model wrote in HTML. Matches are given in the text's own
-// offsets, so they can be marked where they stand.
+// capitals, accents, Arabic vowel marks and the way a letter is drawn, any run of spaces or line
+// breaks matching one space, and so do the tags of a table a model wrote in HTML. Matches are
+// given in the text's own offsets, so they can be marked where they stand.
 
 import { blanked, shown } from './tableTags.js';
 
@@ -11,8 +11,8 @@ export interface Match {
 	end: number;
 }
 
-/** A text folded for matching, each folded character tied back to the stretch of the text it
- * came from. */
+/** A text folded for matching, each unit of it tied back to the stretch of the text it came
+ * from. */
 interface Folded {
 	text: string;
 	from: number[];
@@ -20,7 +20,18 @@ interface Folded {
 }
 
 const MARKS = /\p{M}/gu;
-const SPACE = /\s/u;
+/** White space as Rust knows it, which counts one line break more. */
+const SPACE = /[\s\u0085]/u;
+/** What stands inside a word without being a letter of it: accents and vowel marks, also in the
+ * shapes of their own a PDF may store (`ﱠ`), what shows nothing, and the stroke that stretches an
+ * Arabic word (`joined` in crates/core/src/letters.rs). */
+const JOINED =
+	/[\p{M}\u00AD\u037A\u0640\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFC5E-\uFC63\uFCF2-\uFCF4\uFE70-\uFE7F\uFEFF]/u;
+/** A letter or figure stored as it is drawn rather than as the one it is: raised (`XIXᵉ`) or
+ * lowered, joined to the next (`ﬁ`, `ĳ`), Arabic or Hebrew in the shapes a PDF may keep, or as wide
+ * as a Chinese character (`drawn` in crates/search/src/fold.rs). */
+const DRAWN =
+	/[\u00AA\u00BA\u0132\u0133\u01C4-\u01CC\u01F1-\u01F3\u02B0-\u02B8\u02E0-\u02E4\u1D2C-\u1D6A\u1D78\u1D9B-\u1DBF\u2071\u207F\u2090-\u209C\u2C7C\u2C7D\uFB00-\uFDFF\uFE80-\uFEFC\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/u;
 
 /**
  * Folds a text for matching. Built in arrays rather than by adding to a string, and asking
@@ -38,7 +49,11 @@ function fold(text: string): Folded {
 		const next = i + ch.length;
 		const code = ch.charCodeAt(0);
 		const ascii = code < 0x80;
-		if (ascii ? code === 32 || (code >= 9 && code <= 13) : SPACE.test(ch)) {
+		if (!ascii && JOINED.test(ch)) {
+			// A mark on its own (a vowel mark, an accent typed apart) belongs to the letter before, as
+			// does what shows nothing.
+			if (to.at(-1) === i) to[to.length - 1] = next;
+		} else if (ascii ? code === 32 || (code >= 9 && code <= 13) : SPACE.test(ch)) {
 			// A run of white space is one space.
 			if (afterSpace) to[to.length - 1] = next;
 			else {
@@ -50,15 +65,19 @@ function fold(text: string): Folded {
 		} else {
 			const letters = ascii
 				? ch.toLowerCase()
-				: ch.normalize('NFD').replace(MARKS, '').toLowerCase();
-			// A mark on its own (a vowel mark, an accent typed apart) belongs to the letter before.
-			if (letters === '' && to.at(-1) === i) to[to.length - 1] = next;
-			for (const c of letters) {
-				chars.push(c);
+				: ch
+						.normalize(DRAWN.test(ch) ? 'NFKD' : 'NFD')
+						.replace(MARKS, '')
+						.toLowerCase()
+						.replace('ſ', 's');
+			chars.push(letters);
+			// Unit by unit, as a place in the folded text is counted: an emoji or a letter of Adlam
+			// takes two.
+			for (let unit = 0; unit < letters.length; unit++) {
 				from.push(i);
 				to.push(next);
-				afterSpace = false;
 			}
+			afterSpace = false;
 		}
 		i = next;
 	}
@@ -85,6 +104,13 @@ function standsAlone(needle: string): boolean {
 	return chars.length === 2 && chars.every((c) => WORD.test(c));
 }
 
+/** Whether a place in a folded text is between two words, on the side asked. */
+const apart = {
+	before: (text: string, at: number) =>
+		!WORD.test([...text.slice(Math.max(0, at - 2), at)].at(-1) ?? ''),
+	after: (text: string, at: number) => !WORD.test(String.fromCodePoint(text.codePointAt(at) ?? 32))
+};
+
 /** Every place `query` is found in `text`, in order, none overlapping. */
 export function find(text: string, query: string): Match[] {
 	const needle = folded(query);
@@ -95,8 +121,7 @@ export function find(text: string, query: string): Match[] {
 	let at = hay.text.indexOf(needle);
 	while (at >= 0) {
 		const last = at + needle.length - 1;
-		const bounded =
-			!alone || (!WORD.test(hay.text[at - 1] ?? '') && !WORD.test(hay.text[last + 1] ?? ''));
+		const bounded = !alone || (apart.before(hay.text, at) && apart.after(hay.text, last + 1));
 		if (bounded) {
 			out.push({ start: hay.from[at], end: hay.to[last] });
 			at = hay.text.indexOf(needle, at + needle.length);
