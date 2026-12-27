@@ -8,6 +8,9 @@ use kalamu_catalog::Catalog;
 use kalamu_core::{ModelIdentity, RequestSetting, ServerRecord};
 
 use super::*;
+use crate::consent::testing::Told;
+
+mod asked_about;
 
 const PULLED: &str = "pulled";
 const MODEL: &str = "pulled-model";
@@ -103,6 +106,8 @@ impl Provider for Pulled {
 
 struct Bench {
     engine: Arc<Engine>,
+    /// What the researcher agreed to: everything, until told otherwise.
+    told: Arc<Told>,
     pulled: Arc<Pulled>,
     store: Arc<SqliteStore>,
     dir: tempfile::TempDir,
@@ -136,7 +141,7 @@ fn bench(digest: Option<&str>, longest: u32) -> Bench {
         failing: Mutex::new(None),
     });
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = test_engine(
+    let (engine, told) = asking_engine(
         store.clone(),
         vec![Fake::new(), pulled.clone()],
         catalog(longest),
@@ -148,6 +153,7 @@ fn bench(digest: Option<&str>, longest: u32) -> Bench {
     );
     Bench {
         engine,
+        told,
         pulled,
         store,
         dir,
@@ -170,6 +176,10 @@ impl Bench {
     /// A job reading the same two pages, in a folder of its own so its files stand apart,
     /// run to its end.
     async fn read(&self, name: &str) -> Job {
+        self.read_with(name, Default::default()).await
+    }
+
+    async fn read_with(&self, name: &str, settings: kalamu_core::JobSettings) -> Job {
         let folder = self.folder(name);
         std::fs::create_dir_all(&folder).unwrap_or_else(|e| panic!("{e}"));
         let path = self.dir.path().join("letters.pdf");
@@ -193,7 +203,7 @@ impl Bench {
                     options: Default::default(),
                     merge: None,
                 }],
-                settings: Default::default(),
+                settings,
                 output: OutputSettings {
                     formats: vec![ExportFormat::Txt],
                     destination: OutputDestination::Folder(folder.display().to_string()),

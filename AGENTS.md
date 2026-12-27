@@ -167,7 +167,8 @@ Rules that keep this modular:
   `Engine::consent_for_now`, held until the command ends and never written. A shell asks earlier
   only to word its own question (`Engine::unconsented` for the window, `consent::to_ask` for
   the command line), never as the guard. A new way of making work asks consent in the engine
-  too, with a test in `tests/consent.rs`. The search by meaning keeps its own consent, per
+  too, with a test in `tests/consent.rs`; a new way for a run to send a piece asks
+  `Engine::agreed_to_send` before it does. The search by meaning keeps its own consent, per
   project, in `Meaning`.
 - **What differs between operating systems lives in one place per layer.** In the shell,
   `src-tauri/src/platform/` (and, for what the command line shares, `crates/shell/src/folders/`: the data folder's place, the logs, the system's version, the folders a cloud service syncs or the system redirects, and `crates/shell/src/awake/`: the computer kept awake; for
@@ -204,8 +205,10 @@ Rules that keep this modular:
 - **AI output is immutable.** User corrections and review status are stored as a separate layer
   on top of it; exporters read the corrected view, provenance records both.
 - **Every piece of work is resumable.** Anything that calls a provider goes through the engine,
-  which records it in the store before and after. No side channel that bypasses the cache. A
-  workflow step is a job like any other, and only the engine decides when one starts.
+  which records it in the store before and after. No side channel that bypasses the cache, and
+  no way for a job to be given the answers of a project file that it did not come with
+  (`core`'s `brought`). A workflow step is a job like any other, and only the engine decides when
+  one starts.
 - **Async with Tokio**; cancellation and pause are explicit, not by dropping tasks mid-write.
 - **Errors**: `thiserror` types in library crates, with messages a researcher can understand at
   the edge; `anyhow` only in `app`. No `unwrap()` or `expect()` outside tests and startup:

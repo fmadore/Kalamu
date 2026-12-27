@@ -12,11 +12,15 @@
 //! Beside what the shell recorded, consent can be given for a while and never recorded
 //! ([`Engine::consent_for_now`]): the command line's `--allow-send`, which agrees for one run,
 //! as [`crate::Meaning::consent_for_now`] does for the search by meaning.
+//!
+//! A job asks as it starts, about the providers it expects to send to. A set-up whose answers
+//! all seem kept already is not among them; should one of its pieces have to be read again after
+//! all, its provider is asked about before that piece is sent ([`Engine::agreed_to_send`]).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use kalamu_core::{Consents, JobId, Provider, ProviderId, Reach, RunId};
+use kalamu_core::{Consents, JobHold, JobId, Provider, ProviderId, Reach, RunId, StopSignal};
 
 use crate::control::lock;
 use crate::{Engine, EngineError};
@@ -162,6 +166,52 @@ impl Engine {
     /// version or brought in a project file was never asked.
     pub fn check_consent_job(&self, id: JobId) -> Result<(), EngineError> {
         self.check_consent(&self.providers_ahead(id)?)
+    }
+
+    /// Whether the run of the job `id` whose signal is `stop` may send to `provider` now. One
+    /// asked about when the run started is not asked about again: work already started goes on.
+    /// Another is one the job seemed to need nothing more from, until a piece's answer turned
+    /// out to be another model's (a server's, pulled again under its name) or gone: it is asked
+    /// about as at the start, and refused, the job pauses. What is not that run's (a passage
+    /// asked from the review) has asked by itself.
+    pub(crate) fn agreed_to_send(
+        &self,
+        id: JobId,
+        provider: &ProviderId,
+        stop: &StopSignal,
+    ) -> Result<bool, EngineError> {
+        let Some(control) = self.running_control(id) else {
+            return Ok(true);
+        };
+        {
+            let run = lock(&control);
+            if !run.stop.same(stop) || run.asked_about.contains(provider) {
+                return Ok(true);
+            }
+        }
+        let one = std::slice::from_ref(provider);
+        match self
+            .check_kept_sends(id, one)
+            .and_then(|()| self.check_consent(one))
+        {
+            Ok(()) => {
+                lock(&control).asked_about.push(provider.clone());
+                Ok(true)
+            }
+            Err(EngineError::Consent { provider, .. }) => {
+                self.hold_job(id, JobHold::NoConsent { provider }, stop);
+                Ok(false)
+            }
+            Err(e @ EngineError::KeptHere { .. }) => {
+                tracing::warn!(job = %id, error = %e, "job paused");
+                // Paused again, it would stop its calls in flight.
+                if !stop.is_stopped() {
+                    self.pause(id);
+                }
+                Ok(false)
+            }
+            Err(e) => Err(e),
+        }
     }
 
     /// Refuses going on with the workflow run `id` (a step approved) without consent for every

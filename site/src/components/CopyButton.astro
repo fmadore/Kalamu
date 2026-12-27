@@ -1,0 +1,44 @@
+---
+// A button that copies what stands just before it, a command or a reference. It shows once its
+// script runs; the component it is in places it.
+import { guideWords } from '../copy/guide.ts';
+import type { Language } from '../paths.ts';
+
+interface Props {
+	language: Language;
+}
+
+const { language, ...rest } = Astro.props;
+const { copy, copied } = guideWords[language];
+---
+
+<button type="button" class="copies" data-copied={copied} hidden {...rest}>
+	{copy}
+</button>
+
+<script>
+	import { copies } from '../scripts/copy.ts';
+
+	for (const button of document.querySelectorAll<HTMLButtonElement>('.copies')) {
+		const text = button.previousElementSibling?.textContent ?? '';
+		copies(button, text, button.dataset.copied ?? '');
+		button.hidden = false;
+	}
+</script>
+
+<style>
+	button {
+		padding: 0.25rem 0.625rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 5px;
+		background: var(--raised);
+		color: var(--secondary);
+		font-size: 0.875rem;
+		cursor: pointer;
+	}
+
+	button:hover {
+		border-color: var(--control-line);
+		color: var(--ink);
+	}
+</style>

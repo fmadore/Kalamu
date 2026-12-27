@@ -53,11 +53,12 @@ titles from YouTube's oEmbed service. The developer receives no files, results o
 A project file (`.kalamu`) is read as a file from elsewhere: it is refused when it carries anything
 but the kinds of file Kalamu reads or its database is not one Kalamu makes, nothing in it is run,
 and what its records name is settled for this computer before it is used
-([formats](docs/formats.md#what-opening-settles)): a network folder it names is left alone until
-the user points to it, and results go only beside the originals, in a folder where Kalamu already
-wrote some, or in the project's own. The review opens an original outside Kalamu only when it is of
-a kind Kalamu reads. A pipeline or a workflow opened from a file writes its results beside the
-files read, never in a folder the file names.
+([formats](docs/formats.md#what-opening-settles)): a network folder it names is left alone until the
+user points to it, and results go only beside the originals, in a folder where Kalamu already wrote
+some, or in the project's own. The models' answers it holds serve the jobs that came with it: any
+other job asks its own model. The review opens an original outside Kalamu only when it is of a kind
+Kalamu reads. A pipeline or a workflow opened from a file writes its results beside the files read,
+never in a folder the file names.
 
 ## Installer signing
 

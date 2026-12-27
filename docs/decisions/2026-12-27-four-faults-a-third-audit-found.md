@@ -1,4 +1,4 @@
-# Four faults a third audit found, and nine smaller ones
+# Four faults a third audit found, and fourteen others
 
 **Date:** 27 December 2026
 **Context:** an audit of the repository as it stood on 25 December (#617) named ten findings. Each was
@@ -74,10 +74,43 @@ They could wait, and each had an issue. They were fixed before the release all t
   `transcribe-helper` is signed and starts in the Mac's disk image, and publishes when the Linux packages are
   turned off.
 
+## Five more
+
+The first is the audit's third finding, left for later because what it proposed does not close it. The
+others were found while the thirteen above were fixed.
+
+- **The answers of a project file serve the jobs that came with them.** An answer is kept by what was asked:
+  the page, the model, the instructions. Those of a file were put with this computer's own, so a job that
+  asked the same was given them, and nothing in a file shows that a model gave what it holds. Each now has a
+  key of its own, the one it had marked with the project it came in as (`kalamu_core::brought`), which no
+  request made here gives. The jobs that came with it hold that key: they resume, are checked and are
+  exported without paying again, and so are the rest of a sample and a comparison made from them.
+  - The audit proposed to leave out the answers that no record of the file names. Kalamu does it too, and it
+    is not enough. A column saying where an answer comes from would have changed the database, and every
+    read of the answers would have had to look at it.
+  - It has a cost: a new job in an opened project pays for pages that the file's own jobs had read. Its
+    estimate says so before it starts.
+  - The answers of a file opened before the update stay with this computer's: nothing says which they are.
+  - How a photograph is turned, cropped or split still comes with the file where this computer has nothing
+    for it ([decision](2026-12-12-project-file-preparations-and-originals-found.md)): the review shows it.
+- **A page read again is asked about first.** A job whose answers all seem to be here starts without a
+  question. When one has to be asked for again, as the model of the researcher's own server changed under
+  its name, its page was sent without consent, even from a project kept on this computer since. A run now
+  asks before it sends to a provider that its start did not name (`Engine::agreed_to_send`), and pauses the job
+  when it may not.
+- **A name ends where `ﷺ` or `ﷻ` begins.** Written against one of them, without a space, it was taken for a
+  longer word: it stayed readable in a pseudonymised copy, and a glossary's term was not sent. The two are
+  now read as if a space parted them, in the text and in the dictionary. The marks that a PDF writes in
+  shapes of their own (`ﱠ`) hid the name that holds them in the same way, and now belong to the letter
+  before, as typed marks do.
+- **The search by meaning follows its preparation with the set-up folded.** It listened only while the
+  set-up was open, and *Pause* could stay after the end.
+- **An address the website cannot read** (`#100%`) leaves a page of the guide its buttons.
+
 ## Consequences
 
-- No new column, and no stored record changes. A date is read when it is shown: the bars of a project
-  change at once.
+- No new column. A job made from one that came in a project file names that job in its settings
+  (`JobSettings::answers_of`). A date is read when it is shown: the bars of a project change at once.
 - A job on a picture of a kept project that was sending when the app is updated is refused when it is
   resumed. What it had read stays.
 - Each fix has a test that fails without it, but the release workflow's: its condition was tried by hand on

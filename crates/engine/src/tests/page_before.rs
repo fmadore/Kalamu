@@ -460,6 +460,55 @@ async fn a_stop_mid_register_resumes_without_sending_a_page_twice() {
     assert_eq!(f.calls(), 4);
 }
 
+/// The answers that came in a project file ([`crate::brought`]) are the pages before of those
+/// read here.
+#[tokio::test]
+async fn a_register_that_came_in_a_project_file_goes_on_from_the_page_it_reached() {
+    let f = register_fixture();
+    f.register
+        .stop_once
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .push(2);
+    let job = f.job(vec![f.pdf("registre.pdf", 3)], "analysis.register", true);
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+
+    let g = register_fixture();
+    let from = (&f.store, f.dir.path());
+    let there = opened_elsewhere(from, &[&job], (&g.store, g.dir.path()));
+    assert_eq!(g.run(there[0].id).await, JobStatus::Completed);
+    let sent = g.sent();
+    let order: Vec<u32> = sent.iter().map(|(n, _, _)| *n).collect();
+    assert_eq!(order, [2, 3], "the first page is not sent again");
+    assert!(sent[0].1.contains("Jeanne Martin"), "{}", sent[0].1);
+
+    // A new job asks for the first page. It reads the same, so the next ones were asked here
+    // word for word, and come from the cache.
+    let new = g.job(there[0].sources.clone(), "analysis.register", true);
+    assert_eq!(g.run(new.id).await, JobStatus::Completed);
+    assert_eq!(g.calls(), 3);
+    assert_eq!(g.pages(&new), g.pages(&there[0]));
+
+    // Opened once more with every page read, and compared: the model added alone is asked.
+    let h = register_fixture();
+    let from = (&g.store, g.dir.path());
+    let there = opened_elsewhere(from, &[&there[0]], (&h.store, h.dir.path()));
+    let compared = h
+        .engine
+        .compare_job(crate::CompareRequest {
+            job: there[0].id,
+            provider: ProviderId::new("register"),
+            model: "register-2".into(),
+            preset_id: None,
+            options: None,
+            sources: None,
+            name: "Deux modèles".into(),
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(h.run(compared.id).await, JobStatus::Completed);
+    assert_eq!(h.calls(), 3);
+}
+
 #[tokio::test]
 async fn a_page_whose_page_before_did_not_change_comes_from_the_cache() {
     let f = register_fixture();

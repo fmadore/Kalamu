@@ -205,6 +205,7 @@ pub fn preset_pipeline(
             pace: Pace::Fast,
             pages_per_call: None,
             pipeline: None,
+            answers_of: None,
         },
         formats: usual.formats_for(ask.task),
         destination: OutputDestination::BesideSources,

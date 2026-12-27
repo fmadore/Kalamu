@@ -37,6 +37,12 @@ pub struct JobSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pipeline: Option<String>,
+    /// The job this one was made from (the rest of its sample, a comparison), when some of what
+    /// that job read came in a project file: this one takes those answers too, which no other
+    /// job is given ([`crate::brought`]). Set when it is made; absent for every other job.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub answers_of: Option<JobId>,
 }
 
 fn is_one(pages: &Option<crate::PagesPerCall>) -> bool {
@@ -341,8 +347,9 @@ pub enum JobHold {
         /// The model's id, or the language data's, as Settings › Offline models lists it.
         model: String,
     },
-    /// The researcher withdrew consent to send files to the provider while the job waited for a
-    /// connection or for its batches: Kalamu keeps it paused until they agree again and resume it.
+    /// The job needs the researcher's consent to send files to the provider: withdrawn while it
+    /// waited for a connection or for its batches, or not asked for when it started, as it seemed
+    /// to have nothing more to send there. It stays paused until they resume it and agree.
     NoConsent { provider: crate::ProviderId },
 }
 

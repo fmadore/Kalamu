@@ -729,3 +729,9 @@ Then what its records name is settled for this computer:
 - **A video** is opened at the address made of its identifier.
 - **A job's files** take names no other job writes and no file of the researcher's has, as a new
   job's do.
+- **A model's answer** is kept for the project's own jobs, under the key it has in the file followed
+  by `~` and the project's new identifier without its dashes. Those jobs resume and export from it, and
+  so do the ones made from them (the rest of a sample, a comparison). Any other job asks its own
+  model, as nothing in a file shows that a model gave what it holds
+  ([decision](decisions/2026-12-27-four-faults-a-third-audit-found.md)). One that no record of the
+  file names is left out.

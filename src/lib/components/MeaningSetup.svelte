@@ -5,8 +5,7 @@
 	// cancel, what was spent, and what is kept on this computer with its removal. A model of a server
 	// of the researcher's own is named with its server, and on the network with its host, which
 	// consent names too (#373). Nothing is sent from here but by Prepare and Update; everything
-	// shown is read from Rust.
-	import { onMount } from 'svelte';
+	// shown is read from Rust, and read again by the search above it as a preparation goes on.
 	import ProgressBar from './ProgressBar.svelte';
 	import type { EmbeddingSpace } from '#lib/bindings/EmbeddingSpace.js';
 	import type { MeaningStatus } from '#lib/bindings/MeaningStatus.js';
@@ -18,7 +17,7 @@
 	import { go } from '#lib/nav.svelte.js';
 	import { app } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { api, listenWhileMounted, on } from '#lib/tauri.js';
+	import { api } from '#lib/tauri.js';
 
 	let {
 		projectId,
@@ -82,31 +81,6 @@
 			toast(s.removed);
 		});
 	}
-
-	/** How long after a run's last event its status is read once more. */
-	const ENDED_AFTER = 1000;
-
-	// Progress after each batch. A run's last event is sent a moment before the run is let go,
-	// so the status is read once more after it; and events dropped on their way
-	// (`meaning-resync`) have it read again, so a run started elsewhere still shows.
-	onMount(() => {
-		let after: ReturnType<typeof setTimeout> | null = null;
-		const stop = listenWhileMounted(() =>
-			on.meaningProgress((p) => {
-				if (p.project_id !== projectId) return;
-				void reload();
-				if (p.run.state === 'running') return;
-				if (after) clearTimeout(after);
-				after = setTimeout(() => void reload(), ENDED_AFTER);
-			})
-		);
-		const stopResync = listenWhileMounted(() => on.meaningResync(() => void reload()));
-		return () => {
-			stop();
-			stopResync();
-			if (after) clearTimeout(after);
-		};
-	});
 </script>
 
 <section class="setup" aria-label={s.title}>

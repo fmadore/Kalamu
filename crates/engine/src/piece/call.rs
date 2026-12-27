@@ -59,6 +59,10 @@ impl Engine {
         if let Some(gone) = self.retired(step.provider, step.model) {
             return Ok(Called::Failed(Some(gone)));
         }
+        // Sent nothing its start did not ask about: paused instead.
+        if !self.agreed_to_send(job.id, step.provider, stop)? {
+            return Ok(Called::Interrupted);
+        }
         // The check's fields, when it asks for its own, replace the set-up's.
         let check_schema = check.and_then(|c| c.schema());
         let analysis = check_schema.as_ref().or(step.prompt.schema.as_ref());

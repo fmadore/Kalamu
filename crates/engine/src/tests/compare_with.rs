@@ -14,7 +14,7 @@ const LETTRE: &str = "Lettre de l'imam à Ségou, le 3 mai 1957";
 const REGISTRE: &str = "قال الإمام: السلام عليكم";
 
 /// A comparison of `earlier` with `model` of the fake provider, on `sources` (all by default).
-fn asked(earlier: &Job, model: &str, sources: Option<Vec<SourceId>>) -> CompareRequest {
+pub(super) fn asked(earlier: &Job, model: &str, sources: Option<Vec<SourceId>>) -> CompareRequest {
     CompareRequest {
         job: earlier.id,
         provider: ProviderId::new("fake"),

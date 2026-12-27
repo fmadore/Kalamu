@@ -109,6 +109,17 @@ test('an address from before the guide was divided leads to its section', async 
 	await expect(page.locator('#pseudonyms')).toBeInViewport();
 });
 
+test('an address that cannot be read leaves a chapter its links and its copy buttons', async ({
+	page
+}) => {
+	for (const section of ['100%', '%E9t%E9']) {
+		await page.goto('about:blank');
+		await page.goto(`/guide/install.html#${section}`);
+		await expect(page.locator('.code button').first(), section).toBeAttached();
+		await expect(page.locator('.prose h2 .anchor').first(), section).toBeAttached();
+	}
+});
+
 test('a screenshot of the guide opens whole, and closes', async ({ page }) => {
 	await page.goto('/guide/review.html');
 	const figure = page.locator('figure[data-zoom]').first();
@@ -119,14 +130,58 @@ test('a screenshot of the guide opens whole, and closes', async ({ page }) => {
 	await expect(whole).toBeHidden();
 });
 
-test('a command and a reference are copied', async ({ page, context }) => {
+const INSTALL = [
+	'winget install 9MXT5555BZ1H -s msstore',
+	'brew install --cask fmadore/tap/kalamu'
+];
+const CHECK = [
+	expect.stringMatching(/^Get-FileHash \.\\Kalamu_[\d.]+_x64-setup\.exe$/),
+	'shasum -a 256 -c SHA256SUMS --ignore-missing',
+	'sha256sum -c SHA256SUMS --ignore-missing',
+	expect.stringMatching(
+		/^gh attestation verify Kalamu_[\d.]+_x64-setup\.exe --repo fmadore\/Kalamu$/
+	)
+];
+
+for (const [path, copy, commands] of [
+	['/', 'Copy', INSTALL],
+	['/fr/', 'Copier', INSTALL],
+	['/features/', 'Copy', INSTALL],
+	['/fr/fonctions/', 'Copier', INSTALL],
+	['/download/', 'Copy', [...INSTALL, ...CHECK]],
+	['/fr/telecharger/', 'Copier', [...INSTALL, ...CHECK]]
+] as const) {
+	test(`${path}: every command is copied as it is typed`, async ({ page, context }) => {
+		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+		await page.goto(path);
+		const taken: string[] = [];
+		for (const button of await page.locator('button.copies').all()) {
+			await expect(button).toHaveText(copy);
+			const name = await button.getAttribute('aria-label');
+			await button.click();
+			taken.push(await page.evaluate(() => navigator.clipboard.readText()));
+			expect(name).toBe(`${copy}: ${taken.at(-1)}`);
+		}
+		expect(taken).toEqual(commands);
+	});
+}
+
+test('a command of the guide and a reference are copied', async ({ page, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	const copied = () => page.evaluate(() => navigator.clipboard.readText());
-	await page.goto('/guide/install.html');
-	const command = page.locator('.code').first();
-	await command.hover();
-	await command.getByRole('button').click();
-	expect(await copied()).toContain('winget install');
+	await page.goto('/guide/command-line-jobs.html');
+	const blocks = page.locator('.code');
+	expect(await blocks.count()).toBeGreaterThan(10);
+	for (const block of await blocks.all()) {
+		// Seen without the pointer over it, and beside the command, never over its end.
+		const button = block.getByRole('button', { name: 'Copy' });
+		await expect(button).toHaveCSS('opacity', '1');
+		const [text, beside] = [await block.locator('pre').boundingBox(), await button.boundingBox()];
+		expect(text!.x + text!.width).toBeLessThanOrEqual(beside!.x);
+	}
+	await blocks.first().getByRole('button').click();
+	expect(await copied()).toBe(await blocks.first().locator('code').textContent());
+	expect(await copied()).toMatch(/^kalamu-cli run --pipeline Letters scans\n.*[^\n]$/);
 	await page.goto('/about/');
 	await page.locator('.copyable button').first().click();
 	expect(await copied()).toMatch(/^Madore, F\. \(\d{4}\)\. Kalamu \(Version [\d.]+\)/);
@@ -137,6 +192,7 @@ test('without JavaScript, the readings and the guide are still there', async ({ 
 	const page = await context.newPage();
 	await page.goto('/');
 	await expect(page.locator('.apparatus li').first()).toBeVisible();
+	await expect(page.locator('button.copies').first()).toBeHidden();
 	await expect(page.locator('[data-letter] input')).toBeHidden();
 	await page.goto('/guide/review.html');
 	await expect(page.locator('.prose h2').first()).toBeVisible();

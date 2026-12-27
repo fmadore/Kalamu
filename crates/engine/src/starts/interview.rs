@@ -157,6 +157,7 @@ fn analysis_settings(
         pace: Pace::Fast,
         pages_per_call: None,
         pipeline: None,
+        answers_of: None,
     }
 }
 

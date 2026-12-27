@@ -71,8 +71,8 @@
 	margin-top: 0.5em;
 }
 
-.prose li > :is(p, ul, ol) + :is(p, ul, ol),
-.prose li > :is(ul, ol) {
+.prose li > :is(p, ul, ol, pre, .code) + :is(p, ul, ol),
+.prose li > :is(ul, ol, pre, .code) {
 	margin-top: 0.5em;
 }
 
@@ -237,36 +237,36 @@
 	cursor: zoom-out;
 }
 
-/* The frame the script puts around a command, for its Copy button. */
+/* The frame the script puts around a command, with its Copy button: beside it, so that a long line
+   scrolls without passing under. */
 .prose .code {
-	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-large);
+	background: var(--quiet);
+}
+
+.prose .code pre {
+	margin: 0;
+	border: 0;
+	border-radius: inherit;
 }
 
 .prose .copy {
-	position: absolute;
-	inset: 0.5rem 0.5rem auto auto;
+	margin: 0.5rem;
 	padding: 0.1875rem 0.625rem;
 	border: 1px solid var(--line-strong);
 	border-radius: 5px;
 	background: var(--raised);
-	color: var(--ink);
+	color: var(--secondary);
 	font-size: 0.8125rem;
 	line-height: 1.5;
 	cursor: pointer;
-	opacity: 0;
 }
 
-.prose .code:hover .copy,
-.prose .copy:focus-visible {
-	opacity: 1;
-}
-
-@media (hover: none) {
-	.prose .copy {
-		opacity: 1;
-	}
-
-	.prose .code pre {
-		padding-right: 5rem;
-	}
+.prose .copy:hover {
+	border-color: var(--control-line);
+	color: var(--ink);
 }

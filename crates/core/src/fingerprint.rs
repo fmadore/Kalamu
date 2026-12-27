@@ -71,7 +71,8 @@ impl CacheKey {
     /// The key of a second step over a document's parts ([`CacheKey::merge`]'s, under another
     /// name): the parts' keys stand for what was read, and `missing` names the parts that could
     /// not be, so a part read again later makes the step new. Left out when empty, so a table
-    /// of contents' keys stay as they were.
+    /// of contents' keys stay as they were. A part that came in a project file is named by its
+    /// whole key, mark included ([`crate::brought`]): its text is the file's.
     pub fn combined(
         kind: &str,
         source_sha256: &str,

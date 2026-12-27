@@ -118,8 +118,8 @@ their bytes in chunks of 4 MiB. The layout is in [formats](../formats.md#the-pro
 (project, collections, documents, jobs, snapshots, items, entries, requests, passages, regions)
 is given a new one as it comes in, wherever it appears, so the same file opened twice, or a
 colleague's copy of a project already on this computer, comes in beside it and cannot touch it.
-The models' answers are keyed by their fingerprint and taken as they are: an answer already
-here is the same answer, and the first stored is kept, as everywhere in the store.
+The models' answers are kept for the project's own jobs, apart from those asked for here
+([since 27 December](2026-12-27-four-faults-a-third-audit-found.md)).
 The project keeps its name; if one of this computer's projects has it, the name takes the date
 the file was saved, `Letters (2026-11-21)`, then a number. It is opened unarchived.
 

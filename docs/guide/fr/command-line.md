@@ -36,9 +36,14 @@ ainsi que le paquet `.deb` pour Linux contiennent `kalamu-cli`, à côté de l�
 du Mac App Store et l’AppImage pour Linux ne la contiennent pas : le bac à sable (App Sandbox)
 d’Apple n’autorise pas d’outil en ligne de commande autonome qui lise des fichiers arbitraires hors
 du conteneur de l’application, et une AppImage se monte à un chemin temporaire à chaque lancement.
-Sous macOS, installez Kalamu depuis l’image disque notariée du site de Kalamu (ou avec
-`brew install --cask fmadore/tap/kalamu`) pour disposer de `kalamu-cli` ; sur tout système, vous pouvez aussi
-la compiler depuis le code source.
+Sous macOS, pour disposer de `kalamu-cli`, installez Kalamu depuis l’image disque notariée du site
+de Kalamu, ou avec Homebrew :
+
+```sh
+brew install --cask fmadore/tap/kalamu
+```
+
+Sur tout système, vous pouvez aussi la compiler depuis le code source.
 
 `kalamu-cli` s’installe avec Kalamu et se retire avec lui. Dans l’application, **Paramètres ›
 Général › Ligne de commande** indique où elle se trouve (**Copier son chemin** place le chemin dans le
@@ -62,11 +67,18 @@ appuyiez sur son bouton, et la même section défait ce qu’elle a fait.
   lien, `/usr/local/bin/kalamu-cli`, que le `PATH` de tout terminal comprend. Sur la plupart des Mac
   ce dossier appartient au système : macOS demande alors le nom et le mot de passe d’un
   administrateur dans sa propre fenêtre, et Kalamu ne les voit jamais. **Retirer le lien** le
-  retire. Si vous mettez d’abord Kalamu à la Corbeille, le lien ne mène plus nulle part : retirez-le
-  avec `sudo rm /usr/local/bin/kalamu-cli`. Si un autre programme porte déjà ce nom à cet endroit,
-  Kalamu n’y touche pas et le dit. La première fois que `kalamu-cli` lit une clé enregistrée par
-  Kalamu, macOS peut demander s’il peut utiliser l’élément du Trousseau : choisissez **Toujours
-  autoriser**. (La version du Mac App Store, soumise au bac à sable, ne comprend pas `kalamu-cli`.)
+  retire. Si vous mettez d’abord Kalamu à la Corbeille, le lien ne mène plus nulle part. Ceci le
+  retire :
+
+  ```sh
+  sudo rm /usr/local/bin/kalamu-cli
+  ```
+
+  Si un autre programme porte déjà ce nom à cet endroit, Kalamu n’y touche pas et le dit. La
+  première fois que `kalamu-cli` lit une clé enregistrée par Kalamu, macOS peut demander s’il peut
+  utiliser l’élément du Trousseau : choisissez **Toujours autoriser**. (La version du Mac App Store,
+  soumise au bac à sable, ne comprend pas `kalamu-cli`.)
+
 - **Linux (`.deb`) :** le paquet installe `/usr/bin/kalamu-cli`, déjà dans le `PATH`, et le retirer
   le retire. Rien à faire dans les Paramètres. L’AppImage ne le contient pas.
 - **Depuis le code source** (tout système, ou à côté d’une version des stores) :

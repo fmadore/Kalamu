@@ -164,6 +164,9 @@ impl Engine {
         }
         // The exact model behind each set-up, asked once for this run ([`crate::identity`]).
         self.ask_identities(&job).await;
+        // The answers that came in a project file with the job it was made from
+        // ([`crate::brought`]).
+        self.learn_brought(&job)?;
         // How each model runs on its server, asked after its first answer ([`crate::loaded`]).
         self.watch_loads(job.id);
         // The computer kept awake while the job sends at once; not while it waits for a batch.

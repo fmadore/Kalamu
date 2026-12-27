@@ -197,6 +197,11 @@ impl Settled {
                         if let OutputDestination::Folder(folder) = &job.output.destination {
                             settled.results_folder(folder);
                         }
+                        if let Some(from) = job.settings.answers_of.map(|id| id.to_string())
+                            && !jobs.contains(&from)
+                        {
+                            settled.strays.insert(from);
+                        }
                     }
                     Record::Snapshot(snapshot) => fingerprint(&snapshot.sha256)?,
                     Record::Request(request) => {

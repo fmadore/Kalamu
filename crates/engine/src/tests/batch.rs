@@ -28,6 +28,8 @@ struct Batchy {
     cancel_error: Mutex<Option<ProviderError>>,
     /// The effort its requests carry, which an update of the app may change mid-batch.
     effort: Mutex<&'static str>,
+    /// What it says tells its model from another of the same name, if anything.
+    digest: Mutex<Option<&'static str>>,
     /// A page whose answer breaks its fields, billed all the same (0: none).
     refused: std::sync::atomic::AtomicU32,
     /// A page the batch refuses as blocked, as Claude's batches refuse what its server-side
@@ -187,6 +189,14 @@ impl Provider for Batchy {
     ) -> Vec<kalamu_core::RequestSetting> {
         let effort = *self.effort.lock().unwrap_or_else(|p| p.into_inner());
         vec![kalamu_core::RequestSetting::new("reasoning_effort", effort)]
+    }
+
+    async fn identity(&self, _key: &ApiKey, _model: &str) -> Option<kalamu_core::ModelIdentity> {
+        let digest = *self.digest.lock().unwrap_or_else(|p| p.into_inner());
+        digest.map(|digest| kalamu_core::ModelIdentity {
+            digest: Some(digest.into()),
+            ..Default::default()
+        })
     }
 
     async fn process(

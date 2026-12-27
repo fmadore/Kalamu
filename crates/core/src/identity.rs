@@ -169,8 +169,8 @@ impl CacheKey {
         Self(format!("{}{IDENTIFIED}{digest}", self.root()))
     }
 
-    /// The key as the set-up gives it, without a digest ([`CacheKey::identified`]) or a longest
-    /// answer ([`CacheKey::longer`]) added.
+    /// The key as the set-up gives it, without a digest ([`CacheKey::identified`]), a longest
+    /// answer ([`CacheKey::longer`]) or the project file it came in ([`CacheKey::brought`]).
     pub fn root(&self) -> &str {
         root_of(&self.0)
     }
@@ -178,7 +178,8 @@ impl CacheKey {
 
 /// [`CacheKey::root`] of a key kept as a string, as a piece keeps it.
 pub fn root_of(key: &str) -> &str {
-    key.split([IDENTIFIED, '+']).next().unwrap_or(key)
+    let own = crate::brought::own_of(key);
+    own.split([IDENTIFIED, '+']).next().unwrap_or(own)
 }
 
 #[cfg(test)]

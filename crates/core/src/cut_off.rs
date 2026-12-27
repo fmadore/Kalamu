@@ -64,7 +64,8 @@ impl CacheKey {
         Self(format!("{}{LONGER}{longest_answer}", self.base()))
     }
 
-    /// The key as the set-up gives it, without the longest answer [`CacheKey::longer`] added.
+    /// The key as the set-up gives it, without the longest answer [`CacheKey::longer`] added, nor
+    /// the project file its answer came in: an answer read again was read here.
     pub fn base(&self) -> &str {
         base_of(&self.0)
     }
@@ -72,7 +73,8 @@ impl CacheKey {
 
 /// [`CacheKey::base`] of a key kept as a string, as a piece keeps it.
 pub fn base_of(key: &str) -> &str {
-    key.split_once(LONGER).map_or(key, |(base, _)| base)
+    let own = crate::brought::own_of(key);
+    own.split_once(LONGER).map_or(own, |(base, _)| base)
 }
 
 #[cfg(test)]

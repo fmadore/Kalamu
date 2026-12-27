@@ -344,12 +344,17 @@ impl Engine {
                 s
             })
             .collect();
+        // A step is a new job, whatever job its settings were copied from ([`crate::brought`]).
+        let settings = kalamu_core::JobSettings {
+            answers_of: None,
+            ..step.settings.clone()
+        };
         crate::setup::build_job(
             format!("{} · {}", run.name, step.name),
             step.task,
             sources,
             setups,
-            step.settings.clone(),
+            settings,
             step.output.clone(),
         )
     }

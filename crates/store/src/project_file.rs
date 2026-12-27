@@ -6,14 +6,15 @@
 //! project, then writes the files it carries without holding it. Opening reads every record of
 //! the file as the store reads its own and refuses one it could not ([`readable`]), settles what
 //! each path it names is on this computer ([`settle`]), writes the files it carries, then puts
-//! every row in one transaction, each identifier given a
-//! new one, so the same file opened twice comes in beside itself and an open that fails leaves
-//! the store as it was. Checking reads a file as opening would, writing nothing (#246); a save
-//! checks its part so before the part takes the file's name. The originals of a project opened
-//! without them, or moved, are pointed at the files found again by their fingerprints. The
-//! photographs' preparations go with the file and come back where this computer has none for
-//! the same page (#53). Deleting a project removes the
-//! originals opening copied in for it, and launch sweeps what a crash left (#274).
+//! every row in one transaction, each identifier given a new one, so the same file opened twice
+//! comes in beside itself and an open that fails leaves the store as it was. The models' answers
+//! come in as the project's own ([`answers`]), never among those this store answers other jobs
+//! from. Checking reads a file as opening would, writing nothing (#246); a save checks its part
+//! so before the part takes the file's name. The originals of a project opened without them, or
+//! moved, are pointed at the files found again by their fingerprints. The photographs'
+//! preparations go with the file and come back where this computer has none for the same page
+//! (#53). Deleting a project removes the originals opening copied in for it, and launch sweeps
+//! what a crash left (#274).
 
 use std::path::Path;
 
@@ -27,6 +28,7 @@ use rusqlite::types::Value;
 
 use super::SqliteStore;
 
+mod answers;
 mod carried;
 mod check;
 mod copied;
@@ -127,8 +129,8 @@ const IDENTIFIED: &[&str] = &[
     "region_readings",
 ];
 
-/// The models' answers, keyed by their fingerprint: taken as they are, never remapped, an answer
-/// already in the store kept.
+/// The models' answers: taken as they are, each under a key of the opened project's own
+/// ([`answers`]).
 const RESULTS: &str = "results";
 
 /// The bytes of a carried file are written in chunks of this size.

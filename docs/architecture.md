@@ -36,6 +36,8 @@ entry true in the pull request that changes its crate.
 - What a file Kalamu writes may be called (`file_names`), and version numbers compared (`version`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
+- The key an answer that came in a project file is kept under, which no request made here gives
+  (`brought`).
 - A description's date read as written, for comparing and for placing in time (`dated`), a Hijri
   year told beside the same one of ours (`dated/calendars.rs`), and centuries that share one word
   (`dated/centuries.rs`).
@@ -206,8 +208,9 @@ entry true in the pull request that changes its crate.
 - The word search's index and the vector index, each a file of its own.
 - A project saved as one file and opened again (`project_file/`), read as a file from elsewhere:
   its database held to the one Kalamu makes (`schema.rs`), every record read as the store reads
-  its own (`readable.rs`), what it may bring in (`foreign.rs`) and what its paths, names and
-  addresses are on this computer (`settle.rs`).
+  its own (`readable.rs`), what it may bring in (`foreign.rs`), what its paths, names and
+  addresses are on this computer (`settle.rs`), and its answers kept apart from those asked for
+  here (`answers.rs`).
 - Photographs' preparations (`preparations.rs`).
 - The job database kept safe (`protect/`: its copies, its check, the way back from a damaged
   file, the newest copy sent to a second place and a copy brought in from another folder). A
@@ -306,7 +309,9 @@ entry true in the pull request that changes its crate.
   each with the page before's last entry and keyed by it (`page_before`), and a job paused by
   Kalamu with its reason (`held`).
 - The researcher's consent asked before any work is made or started for a provider off this
-  computer, and given for one run (`consent.rs`).
+  computer, and given for one run (`consent.rs`). A run about to send to a provider that its start
+  did not name, as every answer seemed to be there, asks then, and pauses the job
+  (`Engine::agreed_to_send`).
 - Workflow runs, each step a job.
 - The search by meaning's calls (preparation runs and questions), consented to, retried,
   resumable and costed.
@@ -327,6 +332,8 @@ entry true in the pull request that changes its crate.
 - A running job paused once Start would refuse it (`Engine::pause_if_refused`): its files kept on
   this computer since, when a shell says so (`Engine::pause_kept_jobs`), and after each wait for its
   batches.
+- The answers that came in a project file, served to the jobs that came with them and to those made
+  from them, never to another (`brought.rs`, over `core`'s).
 - A comparison made from finished work (`compare_with.rs`), its reference frozen from the
   earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`,
   `scores/against.rs`). What two set-ups read is set side by side by the page or the minutes it

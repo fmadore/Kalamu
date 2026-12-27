@@ -28,13 +28,18 @@ anyone else. Its messages are in English.
 
 ## Where it comes from
 
-The Windows installer, the Microsoft Store package, the macOS disk image (and Homebrew cask) and
-the Linux `.deb` package include `kalamu-cli`, beside the app. The Mac App Store version and the
-Linux AppImage do not include it: Apple's App Sandbox does not allow a standalone command-line
-tool that reads arbitrary files outside the app's container, and an AppImage mounts at a temporary
-path on each launch. On macOS, install Kalamu from the notarised disk image on Kalamu's website
-(or `brew install --cask fmadore/tap/kalamu`) to have `kalamu-cli`; on any system you can also build it from
-the source code.
+The Windows installer, the Microsoft Store package, the macOS disk image (and Homebrew cask) and the
+Linux `.deb` package include `kalamu-cli`, beside the app. The Mac App Store version and the Linux
+AppImage do not include it: Apple's App Sandbox does not allow a standalone command-line tool that
+reads arbitrary files outside the app's container, and an AppImage mounts at a temporary path on
+each launch. On macOS, to have `kalamu-cli`, install Kalamu from the notarised disk image on
+Kalamu's website, or with Homebrew:
+
+```sh
+brew install --cask fmadore/tap/kalamu
+```
+
+On any system you can also build it from the source code.
 
 `kalamu-cli` is installed with Kalamu, and removed with it. In the app, **Settings › General ›
 Command line** says where it is (**Copy its path** puts the path on the clipboard) and how a
@@ -56,10 +61,17 @@ it undoes what it did.
   one link, `/usr/local/bin/kalamu-cli`, which every terminal's `PATH` includes. On most Macs that
   folder belongs to the system, so macOS asks for an administrator's name and password in its own
   window; Kalamu never sees them. **Remove the link** removes it. If you move Kalamu to the Bin
-  first, the link is left leading nowhere: remove it with `sudo rm /usr/local/bin/kalamu-cli`. If
-  another program already uses that name there, Kalamu leaves it alone and says so. The first time
-  `kalamu-cli` reads a key that Kalamu saved, macOS may ask whether it may use the Keychain's item:
-  choose **Always Allow**. (The Mac App Store build is sandboxed and does not include `kalamu-cli`.)
+  first, the link is left leading nowhere. This removes it:
+
+  ```sh
+  sudo rm /usr/local/bin/kalamu-cli
+  ```
+
+  If another program already uses that name there, Kalamu leaves it alone and says so. The first
+  time `kalamu-cli` reads a key that Kalamu saved, macOS may ask whether it may use the Keychain's
+  item: choose **Always Allow**. (The Mac App Store build is sandboxed and does not include
+  `kalamu-cli`.)
+
 - **Linux (`.deb`):** the package installs `/usr/bin/kalamu-cli`, already on the `PATH`, and
   removing the package removes it. There is nothing to do in Settings. The AppImage does not
   include it.

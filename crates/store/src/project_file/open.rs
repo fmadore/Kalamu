@@ -16,6 +16,7 @@ use kalamu_core::{
 use rusqlite::types::Value;
 use rusqlite::{Connection, ErrorCode};
 
+use super::answers;
 use super::carried::{self, Carried};
 use super::foreign;
 use super::readable::{readable, refused};
@@ -63,7 +64,14 @@ pub(super) fn open(
     let mut originals: Vec<PathBuf> = Vec::new();
     let opened = (|| {
         write_carried(file, &placed, &mut originals, progress)?;
-        let (name, preparations) = put_rows(store, file, &remap, &settled, &old_project, manifest)?;
+        let (name, preparations) = put_rows(
+            store,
+            file,
+            &remap,
+            &settled,
+            (&old_project, project_id),
+            manifest,
+        )?;
         let count = |table: &str| -> Result<u32, ProjectFileError> {
             file.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
                 row.get::<_, i64>(0)
@@ -238,17 +246,19 @@ struct Preparations {
     kept_here: u32,
 }
 
-/// Every row of the file into the store, in one transaction. The project keeps its name unless
-/// one of this computer's projects has it; it then takes the date the file was saved, then a
-/// number. A photograph's preparation comes in only where this computer has none for that
-/// page: its own is kept, never overwritten. Nothing comes in running, or held in a batch.
-/// Returns the project's name here and what came of the preparations.
+/// Every row of the file into the store, in one transaction. `project` is the project's
+/// identifier in the file, and the one it takes here. It keeps its name unless one of this
+/// computer's projects has it; it then takes the date the file was saved, then a number. The
+/// models' answers come in as the project's own ([`answers`]). A photograph's preparation comes
+/// in only where this computer has none for that page: its own is kept, never overwritten.
+/// Nothing comes in running, or held in a batch. Returns the project's name here and what came
+/// of the preparations.
 fn put_rows(
     store: &SqliteStore,
     file: &Connection,
     remap: &Remap,
     settled: &Settled,
-    old_project: &str,
+    (old_project, project): (&str, ProjectId),
     manifest: &Manifest,
 ) -> Result<(String, Preparations), ProjectFileError> {
     let mut conn = store.conn();
@@ -277,14 +287,20 @@ fn put_rows(
     let mut preparations = Preparations::default();
     for table in TABLES {
         let results = *table == RESULTS;
-        // Neither is the project's: an answer keyed by its fingerprint, a page's preparation by
-        // its photograph's. Taken as they are, what this computer holds kept.
-        let as_they_are = results || *table == PREPARATIONS;
-        if *table == PREPARATIONS {
+        // A page's preparation is its photograph's, not the project's: taken as it is, and one
+        // this computer holds kept.
+        let prepared = *table == PREPARATIONS;
+        if prepared {
             preparations = preparations_here(file, &tx)?;
         }
-        rows::copy(file, &tx, table, "", &[], as_they_are, |columns, row| {
-            if as_they_are {
+        let kept = if results { answers::NAMED } else { "" };
+        rows::copy(file, &tx, table, kept, &[], prepared, |columns, row| {
+            if prepared {
+                return Ok(());
+            }
+            answers::mark(table, columns, row, project)?;
+            // An answer's text is never searched for identifiers or paths.
+            if results {
                 return Ok(());
             }
             let identified = IDENTIFIED.contains(table);

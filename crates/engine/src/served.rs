@@ -15,7 +15,9 @@
 //!   read again and kept under a key of its own ([`CacheKey::with_tables`]).
 //!
 //! The first answer for a piece always stays under the root, so the jobs that hold it keep it as
-//! it was; each answer read again is kept beside it. The same for every provider: the digest is
+//! it was; each answer read again is kept beside it. One that came in a project file is kept
+//! under its root and the mark of its project ([`crate::brought`]), looked for only by a job
+//! that may take it, by the same three rules. The same for every provider: the digest is
 //! what a provider says of its model ([`kalamu_core::Provider::identity`]) and the limit what its
 //! requests record, never a provider's name.
 
@@ -27,8 +29,9 @@ use crate::Engine;
 impl Engine {
     /// The key a piece of `task` read by `model` of `provider` at the `reasoning` level is kept
     /// under, and the answer the cache serves it under that key, if any. `key` is the key the
-    /// set-up gives, or one a piece already holds (made longer, or for another digest); `digest`
-    /// is what the provider said of the model at this run's start, `None` when not known.
+    /// set-up gives, or one a piece already holds (made longer, for another digest, or come in a
+    /// project file); `digest` is what the provider said of the model at this run's start,
+    /// `None` when not known.
     pub(crate) fn served(
         &self,
         task: Task,
@@ -48,6 +51,7 @@ impl Engine {
         if key.0 != root.0
             && let Some(again) = self.store.cached_result(key)?
             && serves(&again)
+            && (retired || !again.lacks_a_table())
         {
             return Ok((key.clone(), Some(again)));
         }

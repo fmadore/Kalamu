@@ -1,0 +1,35 @@
+---
+// A command to type in a terminal, with a button that copies it. A line too short for it is cut
+// between two words, never inside an option (`--ignore-missing`).
+import type { Language } from '../paths.ts';
+import CopyButton from './CopyButton.astro';
+
+interface Props {
+	language: Language;
+	text: string;
+}
+
+const { language, text, ...rest } = Astro.props;
+const words = text.split(' ');
+---
+
+<code {...rest}>
+	{words.map((word, i) => (
+		<>
+			{i > 0 && ' '}
+			<span>{word}</span>
+		</>
+	))}
+</code>
+<CopyButton language={language} {...rest} />
+
+<style>
+	code {
+		overflow-wrap: anywhere;
+	}
+
+	span {
+		display: inline-block;
+		max-width: 100%;
+	}
+</style>

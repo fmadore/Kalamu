@@ -12,6 +12,7 @@ pub mod alphabets;
 pub mod analysis;
 pub mod attention;
 pub mod batch;
+pub mod brought;
 pub mod consent;
 pub mod contents;
 pub mod correction;

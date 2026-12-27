@@ -1,6 +1,9 @@
 //! What the engine's tests share: a provider that answers as told ([`Fake`]), an engine on an
-//! in-memory store with real files in a temporary folder ([`fixture`]), and a job run to its
-//! end ([`run_to_end`], [`finished`]).
+//! in-memory store with real files in a temporary folder ([`fixture`]), a job run to its end
+//! ([`run_to_end`], [`finished`]), and work taken to another computer in a project file
+//! ([`opened_elsewhere`]).
+
+use kalamu_core::{ArchivePlaces, ProjectArchive};
 
 use super::*;
 
@@ -44,6 +47,8 @@ pub(super) struct Fake {
     pub(super) breaks_once: std::sync::atomic::AtomicBool,
     /// How many times `check_ready` was asked.
     pub(super) asked_ready: AtomicUsize,
+    /// What every page reads, in place of its model and number.
+    pub(super) says: Mutex<Option<&'static str>>,
 }
 
 impl Fake {
@@ -66,6 +71,7 @@ impl Fake {
             misfit: std::sync::atomic::AtomicBool::new(false),
             breaks_once: std::sync::atomic::AtomicBool::new(false),
             asked_ready: AtomicUsize::new(0),
+            says: Mutex::new(None),
         })
     }
 
@@ -286,8 +292,9 @@ impl Provider for Fake {
         if let Some(err) = next_error {
             return Err(err);
         }
+        let says = *self.says.lock().unwrap_or_else(|p| p.into_inner());
         Ok(ProcessOutput {
-            text: format!("{} page {number}", request.model),
+            text: says.map_or_else(|| format!("{} page {number}", request.model), Into::into),
             usage: Usage {
                 input_tokens: 1000,
                 output_tokens: 100,
@@ -446,6 +453,49 @@ pub(super) fn tone_wav() -> Vec<u8> {
     wav.extend(data.to_le_bytes());
     wav.extend(samples.iter().flat_map(|s| s.to_le_bytes()));
     wav
+}
+
+/// The work of `jobs`, all of `from`, taken in a project file with its originals and opened in
+/// `to`, the store of another computer: the jobs as they are there, in the same order. Each
+/// store comes with the folder its engine writes in ([`test_config`]); the jobs' names differ.
+pub(super) fn opened_elsewhere(
+    from: (&Arc<SqliteStore>, &std::path::Path),
+    jobs: &[&Job],
+    to: (&Arc<SqliteStore>, &std::path::Path),
+) -> Vec<Job> {
+    let places = |dir: &std::path::Path| ArchivePlaces {
+        snapshots: dir.join("snapshots"),
+        originals: dir.join("originals"),
+        working: dir.join("working"),
+        app_version: "test".into(),
+    };
+    let projects = kalamu_projects::Projects::new(from.0.clone(), from.0.clone());
+    let project = projects.create("Fonds", "").map(|p| p.id);
+    let project = project.unwrap_or_else(|e| panic!("{e}"));
+    let ids: Vec<JobId> = jobs.iter().map(|job| job.id).collect();
+    if let Err(e) = projects.link_jobs(project, &ids, None) {
+        panic!("{e}");
+    }
+    let file = from.1.join("Fonds.kalamu");
+    if let Err(e) = from
+        .0
+        .save_project_file(project, &file, true, &places(from.1), &|_| {})
+    {
+        panic!("{e}");
+    }
+    let opened =
+        to.0.open_project_file(&file, &places(to.1), &|_| {})
+            .unwrap_or_else(|e| panic!("{e}"));
+    let there: Vec<Job> = opened
+        .job_ids
+        .iter()
+        .filter_map(|id| to.0.job(*id).ok())
+        .collect();
+    assert_eq!(there.len(), jobs.len());
+    let named = |name: &str| there.iter().find(|job| job.name == name).cloned();
+    jobs.iter()
+        .map(|job| named(&job.name).unwrap_or_else(|| panic!("{} did not come", job.name)))
+        .collect()
 }
 
 /// Waits for the run of job `id` to end, and says how; fails when nothing ends it.

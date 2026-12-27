@@ -135,9 +135,31 @@ runs Ollama, set `OLLAMA_HOST` to `0.0.0.0:11434`, then quit Ollama and open it 
 - **Windows**: in the Start menu, search for *Edit environment variables for your account*. Under
   the user variables, choose **New…**, name it `OLLAMA_HOST` and give it the value
   `0.0.0.0:11434`.
-- **Mac**: in Terminal, type `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`.
-- **Linux**: run `sudo systemctl edit ollama.service`, add `Environment="OLLAMA_HOST=0.0.0.0:11434"`
-  under `[Service]`, then reload and restart Ollama.
+- **Mac**: in Terminal, type:
+
+  ```sh
+  launchctl setenv OLLAMA_HOST "0.0.0.0:11434"
+  ```
+
+- **Linux**: open the settings of Ollama's service:
+
+  ```sh
+  sudo systemctl edit ollama.service
+  ```
+
+  Add these two lines and save:
+
+  ```ini
+  [Service]
+  Environment="OLLAMA_HOST=0.0.0.0:11434"
+  ```
+
+  Then reload and restart Ollama:
+
+  ```sh
+  sudo systemctl daemon-reload
+  sudo systemctl restart ollama
+  ```
 
 [Ollama's documentation](https://docs.ollama.com/faq#how-can-i-expose-ollama-on-my-network)
 has the details. If that computer's firewall asks whether Ollama may accept connections, allow

@@ -4,6 +4,7 @@ import { systems as en } from '../copy/en/download.ts';
 import { systems as fr } from '../copy/fr/download.ts';
 import type { Language } from '../paths.ts';
 import { DOWNLOADS } from '../site.ts';
+import Command from './Command.astro';
 
 interface Props {
 	language: Language;
@@ -23,9 +24,9 @@ const { windows, mac, linux, terminal } = language === 'fr' ? fr : en;
 			{windows.button}
 		</a>
 		{full && <p class="note" set:html={windows.note} />}
-		<p class="terminal">
+		<p class="also command">
 			<span>{terminal}</span>
-			<code>{windows.terminal}</code>
+			<Command language={language} text={windows.terminal} />
 		</p>
 		{full && (
 			<div class="other">
@@ -47,9 +48,9 @@ const { windows, mac, linux, terminal } = language === 'fr' ? fr : en;
 			{mac.button}
 		</a>
 		{full && <p class="note" set:html={mac.note} />}
-		<p class="terminal">
+		<p class="also command">
 			<span>{terminal}</span>
-			<code>{mac.terminal}</code>
+			<Command language={language} text={mac.terminal} />
 		</p>
 		{full && (
 			<>
@@ -76,7 +77,7 @@ const { windows, mac, linux, terminal } = language === 'fr' ? fr : en;
 				</div>
 			</>
 		) : (
-			<p class="terminal">
+			<p class="also">
 				<a href={DOWNLOADS.appImage}>{linux.or}</a> {linux.others}
 			</p>
 		)}
@@ -110,14 +111,21 @@ const { windows, mac, linux, terminal } = language === 'fr' ? fr : en;
 		margin-top: 1.25rem;
 	}
 
-	.terminal {
+	.also {
 		margin-top: 1.25rem;
 		color: var(--muted);
 		font-size: 0.9375rem;
 	}
 
-	.terminal span {
-		display: block;
+	.command {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0.25rem 0.75rem;
+		align-items: center;
+	}
+
+	.command code {
+		grid-area: 2 / 1 / auto / -1;
 	}
 
 	.note {

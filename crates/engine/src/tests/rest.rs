@@ -25,7 +25,7 @@ impl Fixture {
     }
 
     /// Three pages spread through `source`, read with `model`.
-    fn sample(&self, source: SourceFile, model: &str) -> Job {
+    pub(super) fn sample(&self, source: SourceFile, model: &str) -> Job {
         let mut settings = kalamu_core::JobSettings {
             sample_pages: Some(3),
             ..Default::default()

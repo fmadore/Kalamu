@@ -39,7 +39,11 @@ montant en centimes entiers (`none`, `0` ou moins pour aucun plafond).
   américains. `language` choisit aussi la langue d’une synthèse ou d’une note de préparation quand
   `--language` n’est pas donné ([Les thèmes entre entretiens](command-line-projects.md#themes)).
 - L’emploi du processeur graphique par les moteurs hors ligne est un paramètre :
-  `kalamu-cli settings set ocr_graphics_processor on`.
+
+  ```bash
+  kalamu-cli settings set ocr_graphics_processor on
+  ```
+
 - Le consentement à envoyer vos fichiers à un fournisseur se donne dans l’application seulement ;
   `--allow-send` accepte pour une exécution ([Envoyer vos fichiers](command-line.md#envoyer-vos-fichiers)).
 - Quelques paramètres listés n’ont pas de contrôle dans l’application (les formats et le dossier

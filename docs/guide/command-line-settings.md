@@ -36,7 +36,11 @@ ceiling). `requests_per_minute.<provider>` sets one provider's limit.
   chooses the language a synthesis or a next interview's brief is written in when `--language` is
   not given ([Themes across interviews](command-line-projects.md#themes-across-interviews-projects-themes)).
 - Whether the offline engines use the graphics processor is a setting:
-  `kalamu-cli settings set ocr_graphics_processor on`.
+
+  ```bash
+  kalamu-cli settings set ocr_graphics_processor on
+  ```
+
 - Consent to send your files to a provider is given in the app only; `--allow-send` agrees for one
   run ([Sending your files](command-line.md#sending-your-files-consent-and-keys)).
 - A few listed settings have no control in the app (the formats and folder New job starts from, the
