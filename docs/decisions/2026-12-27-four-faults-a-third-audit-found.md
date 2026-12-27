@@ -1,9 +1,10 @@
-# Four faults a third audit found, fixed before 2.3.0
+# Four faults a third audit found
 
 **Date:** 27 December 2026
 **Context:** an audit of the repository as it stood on 25 December (#617) named ten findings. Each was
 checked against the first candidate of 2.3.0. These four were reproduced by failing tests, then fixed.
-2.2.0 has the second and the fourth; the two others came with what 2.3.0 adds.
+2.2.0 has the second and the fourth; the two others came with what 2.3.0 adds. An impossible day,
+such as *1957-05-32*, was settled by [#657](https://github.com/fmadore/Kalamu/pull/657) meanwhile.
 
 ## Decisions
 
@@ -28,7 +29,6 @@ checked against the first candidate of 2.3.0. These four were reproduced by fail
     left over (*18th or 19th century*), the date is listed as not read.
   - *du 1er au 5 mars 1957* was read as 5 March, and *janv.-mars 1957* as March: the ending or the full
     stop before the dash hid it.
-  - *1957-05-32* was May 1957. It is not read.
 - **Every file saved asks for its folder, in the Mac App Store's build.** Kalamu writes a file through a
   temporary one beside it, and macOS grants the file chosen without its folder. A prompt, an export
   profile and a set of questions were exported without asking, and could not be written.
