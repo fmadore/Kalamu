@@ -1,7 +1,8 @@
 // Work kept where it was easily lost: a description and a note not saved yet, a theme typed anew
 // and the names of a recording's speakers, asked about before what would lose them; what was typed
-// for the next interview, there again on coming back and asked about only as the window closes;
-// and Back once a job is deleted, which goes past its pages rather than to an empty one.
+// for the next interview, there again on coming back and asked about only as the window closes or
+// Kalamu restarts; and Back once a job is deleted, which goes past its pages rather than to an
+// empty one.
 
 import { expect, test, type Page } from '@playwright/test';
 import { onMac, openMock, openView } from './helpers.js';
@@ -182,4 +183,45 @@ test('what was typed for the next interview is there again, and only closing ask
 		.poll(() => page.evaluate(() => window.__kalamuWindow?.closed ?? window.__kalamuWindow?.quit))
 		.toBe(true);
 	expect(questions).toBe(1);
+});
+
+test('restarting to move the data folder asks about what was typed for the next interview', async ({
+	page
+}) => {
+	const main = await openView(page, 'project');
+	const panes = main.getByRole('navigation', { name: 'Collections' });
+	await panes.getByRole('button', { name: 'Themes' }).click();
+	await main.getByRole('button', { name: 'Prepare next interview…' }).click();
+	const guide = main.getByRole('textbox', { name: 'Interview guide (one theme per line)' });
+	await guide.fill('Apprentissage\nTontine');
+
+	// The copy made, Kalamu restarts to use it: not through the window's closing guard (#653).
+	await page
+		.getByRole('navigation', { name: 'Jobs' })
+		.getByRole('button', { name: 'Settings' })
+		.click();
+	await main.getByRole('tab', { name: 'Storage' }).click();
+	const asked: string[] = [];
+	page.on('dialog', (dialog) => {
+		asked.push(dialog.message());
+		// The move is agreed to; the restart is not.
+		void (asked.length === 1 ? dialog.accept() : dialog.dismiss());
+	});
+	await main.getByRole('button', { name: 'Move…', exact: true }).click();
+	const restart = main.getByRole('button', { name: 'Restart now' });
+	await expect(restart).toBeEnabled({ timeout: 20_000 });
+	expect(asked).toHaveLength(1);
+	await restart.click();
+	await expect.poll(() => asked.length).toBe(2);
+	expect(asked[1]).toBe('Your changes are not saved. Leave and discard them?');
+
+	// Not restarted: what was typed is still there.
+	await page
+		.getByRole('navigation', { name: 'Jobs' })
+		.getByRole('button', { name: 'Projects', exact: true })
+		.click();
+	await main.getByRole('button', { name: /^Missions in French West Africa/ }).click();
+	await panes.getByRole('button', { name: 'Themes' }).click();
+	await main.getByRole('button', { name: 'Prepare next interview…' }).click();
+	await expect(guide).toHaveValue('Apprentissage\nTontine');
 });

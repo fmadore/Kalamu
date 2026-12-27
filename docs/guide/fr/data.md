@@ -47,7 +47,7 @@ Vos fichiers restent où vous les avez mis, et Kalamu ne les modifie jamais. Les
 Si le disque de votre système est petit, ou si vous voulez vos données sur un disque chiffré, cliquez sur **Déplacer…** dans **Paramètres › Stockage** quand aucun traitement ne tourne, et choisissez un dossier.
 
 1. Kalamu dit combien il va copier et quelle place il y a, copie tout, et relit chaque fichier pour le vérifier. Vous pouvez continuer à travailler.
-2. Cliquez sur **Redémarrer maintenant**, ou attendez d’ouvrir Kalamu la prochaine fois. Il reprend ce qui a changé depuis, vérifie encore une fois la base de données, et seulement alors utilise le nouveau dossier.
+2. Cliquez sur **Redémarrer maintenant**, ou attendez d’ouvrir Kalamu la prochaine fois. Kalamu demande avant d’abandonner ce que vous avez saisi sans l’enregistrer. En redémarrant, il reprend ce qui a changé depuis, vérifie encore une fois la base de données, et seulement alors utilise le nouveau dossier.
 3. Supprimez l’ancien dossier quand vous n’en avez plus besoin. D’ici là il reste tel quel, avec un court `MOVED.txt` à l’intérieur.
 
 Si quoi que ce soit échoue en route, Kalamu continue avec l’ancien dossier et le dit. S’il ne peut pas lire un fichier ou un dossier, il le nomme et ne déplace rien.

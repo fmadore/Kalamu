@@ -608,7 +608,9 @@ that update.
   button opens `backups` (rc2). Play `interview.wav` in a review, then **Clear the copies for listening**:
   it says what it freed.
 - [ ] **H12. Moving the data folder** (#288): **Move the data folder** → **Move…** onto the
-  USB stick: the question gives the size and what is free, **Copy**, then the restart. Jobs,
+  USB stick: the question gives the size and what is free, **Copy**, then **Restart now**, which
+  asks first when a guide typed in a project's **Themes** › **Prepare next interview…** was not
+  sent (#653). Jobs,
   projects, prompts, models and settings are all there; Storage shows the new place; the old
   folder is still on C:. Quit, unplug the stick, start Kalamu: write down exactly what it asks.
   A destination inside OneDrive warns that a synced folder can damage the job database. Move
