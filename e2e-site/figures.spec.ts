@@ -109,6 +109,17 @@ test('an address from before the guide was divided leads to its section', async 
 	await expect(page.locator('#pseudonyms')).toBeInViewport();
 });
 
+test('an address that cannot be read leaves a chapter its links and its copy buttons', async ({
+	page
+}) => {
+	for (const section of ['100%', '%E9t%E9']) {
+		await page.goto('about:blank');
+		await page.goto(`/guide/install.html#${section}`);
+		await expect(page.locator('.code button').first(), section).toBeAttached();
+		await expect(page.locator('.prose h2 .anchor').first(), section).toBeAttached();
+	}
+});
+
 test('a screenshot of the guide opens whole, and closes', async ({ page }) => {
 	await page.goto('/guide/review.html');
 	const figure = page.locator('figure[data-zoom]').first();

@@ -7,9 +7,19 @@ import { copies } from './copy.ts';
 const words = document.getElementById('guide-words')?.dataset ?? {};
 const text = document.querySelector('.prose');
 
+/** The section an address names; as it is written when it cannot be decoded (`#100%`). */
+function named(hash: string): string {
+	const section = hash.slice(1);
+	try {
+		return decodeURIComponent(section);
+	} catch {
+		return section;
+	}
+}
+
 // An address from before the guide was divided: `projects.html#pseudonyms`.
 const moved = document.getElementById('moved');
-const asked = decodeURIComponent(location.hash.slice(1));
+const asked = named(location.hash);
 if (moved && asked && !document.getElementById(asked)) {
 	const places = new Map<string, string>(JSON.parse(moved.textContent ?? '[]'));
 	const place = places.get(asked);
@@ -27,7 +37,7 @@ for (const heading of text?.querySelectorAll<HTMLElement>(':is(h2, h3, h4)[id]')
 
 const sections = [...document.querySelectorAll<HTMLAnchorElement>('.sections a')];
 const headings = sections
-	.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
+	.map((link) => document.getElementById(named(link.hash)))
 	.filter((heading) => heading !== null);
 if (headings.length > 0) {
 	const mark = () => {
