@@ -71,8 +71,8 @@
 	margin-top: 0.5em;
 }
 
-.prose li > :is(p, ul, ol) + :is(p, ul, ol),
-.prose li > :is(ul, ol) {
+.prose li > :is(p, ul, ol, pre, .code) + :is(p, ul, ol),
+.prose li > :is(ul, ol, pre, .code) {
 	margin-top: 0.5em;
 }
 

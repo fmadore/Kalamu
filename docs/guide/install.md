@@ -35,7 +35,12 @@ brew install --cask fmadore/tap/kalamu
 
 Kalamu runs on x86-64 computers. Take the file for your system from the [releases page](https://github.com/fmadore/Kalamu/releases) and check it against `SHA256SUMS`.
 
-- **Ubuntu 24.04 or later, Debian 13, or a system built on them**: `Kalamu_<version>_amd64.deb`. Open it in your software centre, or run `sudo apt install ./Kalamu_<version>_amd64.deb`.
+- **Ubuntu 24.04 or later, Debian 13, or a system built on them**: `Kalamu_<version>_amd64.deb`. Open it in your software centre, or type this in a terminal opened in the folder that holds it:
+
+  ```sh
+  sudo apt install ./Kalamu_*_amd64.deb
+  ```
+
 - **Another recent distribution**, such as Fedora 41: `Kalamu_<version>_amd64.AppImage`. Make it executable and open it. It needs a C library of version 2.39 or later.
 
 On GNOME, Ubuntu's AppIndicator extension shows Kalamu's icon in the top bar.

@@ -145,9 +145,31 @@ puis quittez Ollama et rouvrez-le :
 - **Windows** : dans le menu Démarrer, cherchez *Modifier les variables d’environnement pour
   votre compte*. Sous les variables utilisateur, choisissez **Nouvelle…**, nommez-la
   `OLLAMA_HOST` et donnez-lui la valeur `0.0.0.0:11434`.
-- **Mac** : dans Terminal, tapez `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`.
-- **Linux** : lancez `sudo systemctl edit ollama.service`, ajoutez
-  `Environment="OLLAMA_HOST=0.0.0.0:11434"` sous `[Service]`, puis rechargez et redémarrez Ollama.
+- **Mac** : dans Terminal, tapez :
+
+  ```sh
+  launchctl setenv OLLAMA_HOST "0.0.0.0:11434"
+  ```
+
+- **Linux** : ouvrez les réglages du service d’Ollama :
+
+  ```sh
+  sudo systemctl edit ollama.service
+  ```
+
+  Ajoutez ces deux lignes et enregistrez :
+
+  ```ini
+  [Service]
+  Environment="OLLAMA_HOST=0.0.0.0:11434"
+  ```
+
+  Puis rechargez et redémarrez Ollama :
+
+  ```sh
+  sudo systemctl daemon-reload
+  sudo systemctl restart ollama
+  ```
 
 [La documentation d’Ollama](https://docs.ollama.com/faq#how-can-i-expose-ollama-on-my-network)
 (en anglais) donne le détail. Si le pare-feu de cet ordinateur demande s’il faut laisser Ollama
