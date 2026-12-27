@@ -1,4 +1,4 @@
-# Four faults a third audit found
+# Four faults a third audit found, and nine smaller ones
 
 **Date:** 27 December 2026
 **Context:** an audit of the repository as it stood on 25 December (#617) named ten findings. Each was
@@ -44,12 +44,35 @@ such as *1957-05-32*, was settled by [#657](https://github.com/fmadore/Kalamu/pu
 - *Quit in the notification area leaves an unsaved draft without asking*: it does, on purpose
   ([decision](2026-11-25-fixes-of-the-review.md)).
 
-What can wait has an issue: [#648](https://github.com/fmadore/Kalamu/issues/648),
-[#649](https://github.com/fmadore/Kalamu/issues/649), [#650](https://github.com/fmadore/Kalamu/issues/650),
-[#651](https://github.com/fmadore/Kalamu/issues/651), [#652](https://github.com/fmadore/Kalamu/issues/652),
-[#653](https://github.com/fmadore/Kalamu/issues/653), [#654](https://github.com/fmadore/Kalamu/issues/654),
-[#655](https://github.com/fmadore/Kalamu/issues/655) and
-[#656](https://github.com/fmadore/Kalamu/issues/656).
+## The nine others
+
+They could wait, and each had an issue. They were fixed before the release all the same.
+
+- **The same names in two fields are two proposals** ([#648](https://github.com/fmadore/Kalamu/issues/648)).
+  Two spellings listed among the people and among the places could be proposed as one name in one of the two
+  alone. What is typed, or turned down, now stays with its field. `kalamu-cli` gives each a reference of its
+  own, so one noted before the update finds nothing: `proposals` lists the new one.
+- **A BibTeX entry begins where `@` opens one** ([#649](https://github.com/fmadore/Kalamu/issues/649)):
+  a type, then a brace. A line of an abstract that starts with the name of an account (`@radio_faso`) ended
+  its reference there, and the reference was set aside.
+- **A right-to-left line is cut around a drawn region** ([#650](https://github.com/fmadore/Kalamu/issues/650))
+  in a searchable PDF, as any other line is.
+- **Escape is for the dialog on top** ([#651](https://github.com/fmadore/Kalamu/issues/651)). The one beneath
+  closed too, and a region being drawn was left.
+- **The website's search cuts what is typed where its index does**
+  ([#652](https://github.com/fmadore/Kalamu/issues/652)). *"quick"* and *l'archive* found nothing.
+- **Restarting to use a moved data folder asks first** ([#653](https://github.com/fmadore/Kalamu/issues/653))
+  about what is typed and not sent, as closing the window does.
+- **The engine has a step's job tied to its project** ([#654](https://github.com/fmadore/Kalamu/issues/654)),
+  through `SourceDocuments::tie`, as it makes the job. Each shell tied it on hearing that the step had
+  started, and missed that when it fell behind. The issue proposed that each catch up on what it missed:
+  the tie would have stayed in two places, and depended on both listening. A crash between the two writes
+  still leaves a step untied. Its job is in Jobs, to be added to the project by hand.
+- **The model that finds speech is checked before use** ([#655](https://github.com/fmadore/Kalamu/issues/655)),
+  as the others are ([decision](2026-12-20-model-files-verified-once.md)).
+- **The release workflow** ([#656](https://github.com/fmadore/Kalamu/issues/656)) checks that
+  `transcribe-helper` is signed and starts in the Mac's disk image, and publishes when the Linux packages are
+  turned off.
 
 ## Consequences
 
@@ -57,5 +80,7 @@ What can wait has an issue: [#648](https://github.com/fmadore/Kalamu/issues/648)
   change at once.
 - A job on a picture of a kept project that was sending when the app is updated is refused when it is
   resumed. What it had read stays.
-- Each fix has a test that fails without it. None has been tried on a real Windows PC or a real Mac: the
-  folder asked for before an export can only be tried in the Mac App Store's build.
+- Each fix has a test that fails without it, but the release workflow's: its condition was tried by hand on
+  thirty cases of a release, and its check of the disk image runs with the next candidate.
+- None has been tried on a real Windows PC or a real Mac: the folder asked for before an export can only be
+  tried in the Mac App Store's build.

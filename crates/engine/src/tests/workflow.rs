@@ -2,7 +2,11 @@
 //! the next step until the researcher goes on; unchanged steps read again from the cache; at
 //! launch nothing is sent without the researcher; definitions that cannot run refused.
 
-use kalamu_core::{Correction, RunId, RunStatus, StepInput, StepState, WorkflowError};
+use kalamu_core::{
+    CollectionId, Correction, ProjectError, ProjectId, ProjectStore, RunId, RunStatus, StepInput,
+    StepState, WorkflowError,
+};
+use kalamu_projects::Projects;
 use kalamu_prompts::{Pipeline, Workflow, WorkflowStep};
 
 use super::*;
@@ -63,6 +67,18 @@ impl Fixture {
         workflow: Workflow,
         sources: Vec<SourceFile>,
     ) -> RunView {
+        self.run_from(workflow, sources, None, None).await
+    }
+
+    /// As [`Fixture::run_workflow`], for a run started from a project, in one of its
+    /// collections.
+    async fn run_from(
+        &self,
+        workflow: Workflow,
+        sources: Vec<SourceFile>,
+        project: Option<ProjectId>,
+        collection: Option<CollectionId>,
+    ) -> RunView {
         let events = self.engine.subscribe();
         let run = self
             .engine
@@ -70,8 +86,8 @@ impl Fixture {
                 workflow,
                 name: "Registre".into(),
                 sources,
-                project: None,
-                collection: None,
+                project,
+                collection,
             })
             .unwrap_or_else(|e| panic!("start run: {e}"));
         self.settle(run.id, events).await
@@ -547,5 +563,104 @@ async fn a_workflow_runs_on_the_text_of_an_earlier_job() {
     assert_eq!(
         analysis.sources[0].derived_from.as_ref().map(|d| d.job_id),
         Some(extraction.id)
+    );
+}
+
+/// A run started from a project has each step's job tied to the project's documents by the
+/// engine, which made it, whoever follows the run (#654): one more step does not depend on an
+/// event being heard, nor on the collection the run was started from being there still.
+#[tokio::test]
+async fn each_step_of_a_projects_run_is_tied_to_its_documents() {
+    let f = fixture();
+    let projects = Projects::new(f.store.clone(), f.store.clone());
+    f.engine.set_source_documents(Arc::new(projects.clone()));
+    let ok = |e: ProjectError| -> ! { panic!("{e}") };
+    let project = projects.create("Archives", "").unwrap_or_else(|e| ok(e)).id;
+    let registers = projects
+        .create_collection(project, "Registers")
+        .unwrap_or_else(|e| ok(e))
+        .id;
+    let scan = f.pdf("registre.pdf", 2);
+    let documents = projects
+        .add_documents(project, vec![scan.clone()], Some(registers))
+        .unwrap_or_else(|e| ok(e));
+    let tied = |job: JobId| -> Vec<kalamu_core::DocumentId> {
+        let links = f.store.links(project).unwrap_or_else(|e| panic!("{e}"));
+        links
+            .iter()
+            .filter(|l| l.job_id == job)
+            .map(|l| l.document_id)
+            .collect()
+    };
+
+    let workflow = extract_then_analyse(true, "fake-model");
+    let view = f
+        .run_from(workflow, vec![scan], Some(project), Some(registers))
+        .await;
+    assert_eq!(states(&view), [StepState::Review, StepState::Waiting]);
+    assert_eq!(tied(job_of(&view, 0)), documents);
+
+    projects
+        .delete_collection(project, registers)
+        .unwrap_or_else(|e| ok(e));
+    let events = f.engine.subscribe();
+    f.engine
+        .approve_step(view.run.id, 0)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let view = f.settle(view.run.id, events).await;
+    assert_eq!(states(&view), [StepState::Done, StepState::Done]);
+    assert_eq!(
+        tied(job_of(&view, 1)),
+        documents,
+        "the text read from the document is no document of its own"
+    );
+}
+
+/// What the engine asked of the projects, which answer that they cannot.
+#[derive(Default)]
+struct Refusing(Mutex<Vec<(ProjectId, JobId, Option<CollectionId>)>>);
+
+impl SourceDocuments for Refusing {
+    fn documents(
+        &self,
+        _job: JobId,
+        _source: SourceId,
+    ) -> Result<Vec<kalamu_core::provenance::ProvenanceDocument>, StoreError> {
+        Ok(Vec::new())
+    }
+
+    fn tie(
+        &self,
+        project: ProjectId,
+        job: JobId,
+        collection: Option<CollectionId>,
+    ) -> Result<(), ProjectError> {
+        let mut asked = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        asked.push((project, job, collection));
+        Err(ProjectError::NotFound)
+    }
+}
+
+/// Each step's tie is asked once, as its job is made, so a job the researcher takes out of the
+/// project stays out; one that cannot be tied (the project deleted meanwhile) runs all the same.
+#[tokio::test]
+async fn a_steps_tie_is_asked_once_and_a_step_not_tied_runs_all_the_same() {
+    let f = fixture();
+    let projects = Arc::new(Refusing::default());
+    f.engine.set_source_documents(projects.clone());
+    let (project, collection) = (ProjectId::new(), CollectionId::new());
+    let scan = f.pdf("registre.pdf", 2);
+    let workflow = extract_then_analyse(false, "fake-model");
+    let view = f
+        .run_from(workflow, vec![scan], Some(project), Some(collection))
+        .await;
+    assert_eq!(states(&view), [StepState::Done, StepState::Done]);
+    f.engine
+        .resume_run(view.run.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let asked = projects.0.lock().unwrap_or_else(|p| p.into_inner());
+    assert_eq!(
+        *asked,
+        [0, 1].map(|step| (project, job_of(&view, step), Some(collection)))
     );
 }

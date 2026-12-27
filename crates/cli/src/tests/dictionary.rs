@@ -130,11 +130,23 @@ impl Set {
 
 /// A finished analysis of `source` listing `people`, tied to `document`.
 fn analysis(shell: &Shell, document: DocumentId, source: &SourceFile, people: &[&str]) {
+    listed(shell, document, source, ("people", "People"), people);
+}
+
+/// A finished analysis of `source` whose one field, by its key and label, lists `names`, tied to
+/// `document`.
+fn listed(
+    shell: &Shell,
+    document: DocumentId,
+    source: &SourceFile,
+    (key, label): (&str, &str),
+    names: &[&str],
+) {
     let store = &shell.store;
     let schema = AnalysisSchema {
         fields: vec![Field {
-            key: "people".into(),
-            label: "People".into(),
+            key: key.into(),
+            label: label.into(),
             instructions: String::new(),
             kind: FieldKind::List { max: None },
             reason: false,
@@ -148,7 +160,7 @@ fn analysis(shell: &Shell, document: DocumentId, source: &SourceFile, people: &[
         model: MODEL.into(),
         prompt: PromptSnapshot {
             preset_id: None,
-            preset_name: "People".into(),
+            preset_name: label.into(),
             template: String::new(),
             text: String::new(),
             user_prompt: String::new(),
@@ -161,7 +173,7 @@ fn analysis(shell: &Shell, document: DocumentId, source: &SourceFile, people: &[
     };
     let job = Job {
         id: JobId::new(),
-        name: "People".into(),
+        name: label.into(),
         task: Task::Analysis,
         created_at: Timestamp::now(),
         sources: vec![source.clone()],
@@ -171,16 +183,16 @@ fn analysis(shell: &Shell, document: DocumentId, source: &SourceFile, people: &[
         status: JobStatus::Completed,
     };
     store.create_job(&job).unwrap();
-    let key = format!("{}-{}-{}", job.id, setup.id, source.id);
+    let result = format!("{}-{}-{}", job.id, setup.id, source.id);
     store
         .put_result(&StoredResult {
-            cache_key: key.clone(),
+            cache_key: result.clone(),
             provider: ProviderId::new("gemini"),
             model: MODEL.into(),
             output: ProcessOutput {
                 fields: vec![answer(
-                    "people",
-                    FieldValue::List(people.iter().map(|p| p.to_string()).collect()),
+                    key,
+                    FieldValue::List(names.iter().map(|n| n.to_string()).collect()),
                 )],
                 ..ProcessOutput::default()
             },
@@ -199,7 +211,7 @@ fn analysis(shell: &Shell, document: DocumentId, source: &SourceFile, people: &[
             index: 0,
             piece: PieceRef::page(1),
             status: PieceStatus::Done,
-            cache_key: Some(key),
+            cache_key: Some(result),
             error: None,
             reason: None,
             attempts: 1,
@@ -387,6 +399,58 @@ async fn the_dictionarys_rows_are_merged_renamed_reviewed_kept_apart_split_and_e
     assert!(s.f.dir.path().join("Letters dictionary.csv").exists());
 }
 
+/// The same names listed in two fields are proposed in each, and each proposal answers to a
+/// reference of its own (#648).
+#[tokio::test(flavor = "multi_thread")]
+async fn the_same_names_in_two_fields_are_two_proposals_with_a_reference_each() {
+    let s = Set::new();
+    let shell = s.shell();
+    let (p, document) = s.letters(&shell);
+    let projects_of = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
+    let source = projects_of.view(p).unwrap().documents[0]
+        .document
+        .source
+        .clone();
+    let names = ["Amadou Diallo", "A. Diallo", "Fatou Sow"];
+    listed(&shell, document, &source, ("authors", "Authors"), &names);
+    for field in ["people", "authors"] {
+        let ask = ["dictionary", "letters", "propose", "--field", field];
+        let how = ["--model", MODEL, "--allow-send"];
+        ok(&shell, &[&ask[..], &how].concat());
+    }
+
+    let cli = command_line(["projects", "dictionary", "letters", "proposals"]).unwrap();
+    let crate::Command::Projects(asked) = cli.command else {
+        panic!("not a projects command");
+    };
+    let (_, lines) = printed(async { crate::projects::dispatch(&shell, asked, OUT) }).await;
+    let reference = |field: &str| -> String {
+        let own = lines
+            .iter()
+            .find(|l| l["event"] == "proposal" && l["proposal"]["namespace"] == field)
+            .unwrap_or_else(|| panic!("none in {field}: {lines:?}"));
+        own["reference"].as_str().unwrap().to_owned()
+    };
+    assert_ne!(reference("people"), reference("authors"));
+    ok(
+        &shell,
+        &[
+            "dictionary",
+            "letters",
+            "proposals",
+            "dismiss",
+            &reference("authors"),
+        ],
+    );
+    let proposals = dict(&shell).proposals(p).unwrap().proposals;
+    let dismissed: Vec<_> = proposals
+        .iter()
+        .filter(|x| x.dismissed)
+        .map(|x| x.namespace.as_str())
+        .collect();
+    assert_eq!((proposals.len(), dismissed), (2, vec!["authors"]));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn proposals_are_asked_through_the_engine_only_once_agreed_and_never_from_a_kept_project() {
     let s = Set::new();
@@ -426,7 +490,8 @@ async fn proposals_are_asked_through_the_engine_only_once_agreed_and_never_from_
         panic!("not one proposal: {proposals:?}");
     };
     ok(&shell, &["dictionary", "letters", "proposals"]);
-    let reference: String = kalamu_core::fingerprint::sha256_hex(proposal.key.as_bytes())
+    let named = format!("people\u{1f}{}", proposal.key);
+    let reference: String = kalamu_core::fingerprint::sha256_hex(named.as_bytes())
         .chars()
         .take(6)
         .collect();

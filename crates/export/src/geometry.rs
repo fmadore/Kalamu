@@ -170,9 +170,15 @@ pub(crate) fn by_page(doc: &ExportDocument) -> BTreeMap<u32, PageGeometry> {
 
 /// `line` cut into runs of its words wherever one of `covers` lies between two of them, across
 /// the line's height; each run's box spans its own words. A line no cover falls within is
-/// itself.
+/// itself. In a line that reads from the right, the next word is on the left of the one before.
 fn split_around(line: TextLine, covers: &[&TextRegion]) -> Vec<TextLine> {
-    let between = |left: f32, right: f32| {
+    let between = |one: &TextWord, next: &TextWord| {
+        let (first, second) = if one.x <= next.x {
+            (one, next)
+        } else {
+            (next, one)
+        };
+        let (left, right) = (first.x + first.width, second.x);
         covers.iter().any(|c| {
             let across = c.y < line.y + line.height && c.y + c.height > line.y;
             let centre = c.x + c.width / 2.0;
@@ -184,7 +190,7 @@ fn split_around(line: TextLine, covers: &[&TextRegion]) -> Vec<TextLine> {
         let cut = runs
             .last()
             .and_then(|run| run.last())
-            .is_some_and(|prev| between(prev.x + prev.width, word.x));
+            .is_some_and(|prev| between(prev, word));
         match runs.last_mut() {
             Some(run) if !cut => run.push(word.clone()),
             _ => runs.push(vec![word.clone()]),

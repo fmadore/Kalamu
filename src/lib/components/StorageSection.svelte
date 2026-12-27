@@ -8,6 +8,7 @@
 	import type { StorageReport } from '#lib/bindings/StorageReport.js';
 	import { ask, pickFolder } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { leaveThen } from '#lib/nav.svelte.js';
 	import { forSystem } from '#lib/platform.js';
 	import { app } from '#lib/state.svelte.js';
 	import { sayFailure, toast } from '#lib/toast.svelte.js';
@@ -105,6 +106,12 @@
 		}
 	}
 
+	/** Restarts to finish the move. The restart does not pass through the window's closing guard,
+	 * so what is typed and not saved or sent is asked about first, as when the window closes. */
+	function restart() {
+		leaveThen(() => void api.restartToMove().catch(sayFailure), 'window');
+	}
+
 	async function cancelMove() {
 		await api.cancelDataMove().catch(sayFailure);
 		await load();
@@ -191,7 +198,7 @@
 					class="btn sm"
 					disabled={jobsRunning}
 					title={jobsRunning ? m.storage.moveBusy : undefined}
-					onclick={() => api.restartToMove().catch(sayFailure)}
+					onclick={restart}
 				>
 					{m.storage.restart}
 				</button>

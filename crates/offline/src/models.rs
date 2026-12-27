@@ -504,11 +504,23 @@ impl ModelManager {
         })
     }
 
-    /// The voice-activity model's path, when it is installed and whisper.cpp can open it.
+    /// The voice-activity model's path, when it is installed, matches its hash
+    /// ([`ModelLease::verify`]) and whisper.cpp can open it. A damaged one could take speech for
+    /// silence: it is removed, so that recordings are decoded whole, as without it, and the next
+    /// speech model downloaded brings it back.
     pub fn vad_path(&self) -> Option<String> {
         let path = self.dir.join(VAD.file);
-        let path = path.to_str()?;
-        (self.is_installed(&VAD) && whisper_opens(path)).then(|| path.to_owned())
+        let path = path.to_str().filter(|path| whisper_opens(path))?;
+        match self.lease(&VAD).ok()?.verify() {
+            Ok(()) => Some(path.to_owned()),
+            Err(error) => {
+                tracing::warn!(%error, "voice-activity model not used: recordings are read whole");
+                if matches!(error, OfflineError::Integrity) {
+                    let _ = fs::remove_file(path);
+                }
+                None
+            }
+        }
     }
 }
 

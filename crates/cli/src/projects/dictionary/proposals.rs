@@ -106,10 +106,10 @@ fn not_proposed(e: NotProposed) -> CliError {
     }
 }
 
-/// A proposal's short reference: the start of its key's fingerprint, the same each time the
-/// same rows are proposed together.
+/// A proposal's short reference: the start of the fingerprint of its field and key, the same each
+/// time the same rows of the field are proposed together.
 fn reference(proposal: &Proposal) -> String {
-    sha256_hex(proposal.key.as_bytes())
+    sha256_hex(format!("{}\u{1f}{}", proposal.namespace, proposal.key).as_bytes())
         .chars()
         .take(8)
         .collect()

@@ -4,15 +4,19 @@
 //! and deleted; and the refusals `run` makes (consent, a project kept on this computer) made
 //! before any run is made.
 
-use kalamu_core::{FieldAnswer, FieldKind, FieldValue, StepInput, StepState};
+use std::time::Duration;
+
+use kalamu_core::{FieldAnswer, FieldKind, FieldValue, ProgressEvent, StepInput, StepState};
 use kalamu_prompts::{Workflow, WorkflowLibrary, WorkflowStep};
 
 use super::*;
 use crate::workflows::{self, runs};
 
-/// Gemini, standing in for every step: reads each page, and answers an analysis's fields.
+/// Gemini, standing in for every step: reads each page, and answers an analysis's fields once
+/// `analyses` lets it.
 struct Reader {
     calls: AtomicU32,
+    analyses: tokio::sync::Semaphore,
 }
 
 #[async_trait::async_trait]
@@ -37,6 +41,7 @@ impl Provider for Reader {
             ..Usage::default()
         };
         if let Some(schema) = request.analysis {
+            let _turn = self.analyses.acquire().await;
             let fields: Vec<FieldAnswer> = schema
                 .fields
                 .iter()
@@ -78,10 +83,16 @@ pub(super) struct Bench {
 
 impl Bench {
     pub(super) fn new() -> Self {
+        Self::answering(1)
+    }
+
+    /// Answers `analyses` of them at once, none until more are let.
+    fn answering(analyses: usize) -> Self {
         Self {
             f: Folder::new(),
             reader: Arc::new(Reader {
                 calls: AtomicU32::new(0),
+                analyses: tokio::sync::Semaphore::new(analyses),
             }),
         }
     }
@@ -313,6 +324,64 @@ async fn a_run_waits_for_a_review_then_goes_on_once_approved() {
     assert_eq!(b.calls(), 4, "then one analysis of the text read");
     assert!(view.steps[0].job.as_ref().unwrap().id != view.steps[1].job.as_ref().unwrap().id);
     runs::list(&shell, OUT).unwrap();
+}
+
+/// A step whose start was not heard, more having happened than the engine keeps for a listener
+/// that is behind, is read from the run: said once, and followed to its end (#654).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_step_whose_start_was_missed_is_said_and_followed() {
+    let b = Bench::answering(0);
+    b.settings("");
+    let shell = b.shell();
+    b.save(true, true);
+    assert_eq!(
+        runs::start(&shell, b.start(false), OUT).await.unwrap(),
+        Code::Waiting
+    );
+    let run = the_run(&shell).run.id;
+
+    // A listener that keeps one event at a time, given the engine's by hand.
+    let (events, heard) = tokio::sync::broadcast::channel(1);
+    let going_on = async {
+        shell.engine.approve_step(run, 0).unwrap();
+        let job = the_run(&shell).steps[1].job.as_ref().unwrap().id;
+        let started = ProgressEvent::StepStarted {
+            run_id: run,
+            step: 1,
+            job_id: job,
+        };
+        let finished = ProgressEvent::JobFinished {
+            job_id: job,
+            status: JobStatus::Completed,
+        };
+        // The start is lost to the next event; heard later all the same, it is not said again.
+        for event in [started.clone(), ProgressEvent::RunChanged { run_id: run }] {
+            events.send(event).unwrap();
+        }
+        for event in [finished, started] {
+            while !events.is_empty() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            events.send(event).unwrap();
+        }
+        b.reader.analyses.add_permits(1);
+        job
+    };
+    let ((ended, lines), job) =
+        tokio::join!(printed(runs::follow(&shell, run, heard, OUT)), going_on);
+    assert_eq!(ended.unwrap(), Code::Done);
+    let said: Vec<&serde_json::Value> = lines
+        .iter()
+        .filter(|l| l["event"] == "step_started" || l["event"] == "progress")
+        .collect();
+    let [started, progress] = said[..] else {
+        panic!("its start, then its end: {lines:?}");
+    };
+    assert_eq!(started["event"], "step_started");
+    assert_eq!(started["step"], 2);
+    assert_eq!(started["job"], job.to_string());
+    assert_eq!(progress["event"], "progress");
+    assert_eq!(progress["step"], 2, "its end is said as its step's");
 }
 
 #[tokio::test(flavor = "multi_thread")]

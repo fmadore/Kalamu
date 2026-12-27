@@ -114,6 +114,17 @@ impl SourceDocuments for Projects {
     fn kept_here(&self) -> Result<kalamu_core::KeptHere, StoreError> {
         self.kept()
     }
+
+    fn tie(
+        &self,
+        project: ProjectId,
+        job: JobId,
+        collection: Option<CollectionId>,
+    ) -> Result<(), ProjectError> {
+        // The collection may be gone since the run started; the project still takes the job.
+        let collection = collection.filter(|c| self.collection(project, *c).is_ok());
+        self.link_job(project, job, collection).map(|_| ())
+    }
 }
 
 #[derive(Serialize)]

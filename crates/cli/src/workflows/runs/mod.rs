@@ -270,7 +270,7 @@ pub async fn resume(
             short(id)
         )));
     }
-    // Subscribed first, so that a step whose job this makes is tied to the run's project.
+    // Subscribed first, so that the start of a step whose job this makes is heard.
     let events = shell.engine.subscribe();
     shell.engine.resume_run(id)?;
     let view = shell.engine.run_view(id)?;

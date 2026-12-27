@@ -448,3 +448,106 @@ fn a_region_with_text_takes_the_place_of_the_words_beneath_it() {
     // The part keeps the model's words: only the formats that place text leave them out.
     assert_eq!(doc.parts[0].regions[0].lines[0].words.len(), 5);
 }
+
+/// A region drawn over the middle of a line cuts it in two in the text layer whichever way the
+/// line reads: neither piece runs across the region (#650).
+#[test]
+fn a_line_is_cut_around_a_drawn_region_whichever_way_it_reads() {
+    // The words in the order they are read, each with its place from the left.
+    let layer =
+        |words: &[(f32, &str)], over: [f32; 4], theirs_says: &str| -> Vec<(String, f32, f32)> {
+            let words: Vec<TextWord> = words
+                .iter()
+                .map(|(x, text)| word(*x, 0.1, 0.07, text, Some(0.9)))
+                .collect();
+            let left = words.iter().map(|w| w.x).fold(f32::MAX, f32::min);
+            let right = words.iter().map(|w| w.x + w.width).fold(f32::MIN, f32::max);
+            let line = TextLine {
+                x: left,
+                y: 0.1,
+                width: right - left,
+                height: 0.02,
+                words,
+            };
+            let drawn = [theirs(1, None, None, over, theirs_says)];
+            let page = part(PieceRef::page(1), &[placed(vec![line])], &drawn, None);
+            let src = source("lettre.pdf", InputKind::Pdf);
+            let doc = document(Task::TextExtraction, src, vec![page]);
+            crate::searchable_pdf::texts_by_page(&doc)[&1]
+                .iter()
+                .flat_map(|region| {
+                    if region.lines.is_empty() {
+                        vec![(region.text.clone(), region.x, region.x + region.width)]
+                    } else {
+                        let placed = |l: &TextLine| (l.text(), l.x, l.x + l.width);
+                        region.lines.iter().map(placed).collect()
+                    }
+                })
+                .collect()
+        };
+    let says = |set: &[(String, f32, f32)]| -> Vec<String> {
+        set.iter().map(|(text, ..)| text.clone()).collect()
+    };
+    let clear_of = |set: &[(String, f32, f32)], over: [f32; 4]| {
+        let centre = over[0] + over[2] / 2.0;
+        set.iter()
+            .filter(|(_, left, right)| *left < centre && centre < *right)
+            .count()
+    };
+
+    // From the left: "Dakar | le 3 mal | 1908".
+    let over = [0.17, 0.09, 0.24, 0.04];
+    let french = [
+        (0.1, "Dakar"),
+        (0.18, "le"),
+        (0.26, "3"),
+        (0.34, "mal"),
+        (0.42, "1908"),
+    ];
+    let set = layer(&french, over, "le 3 mai");
+    assert_eq!(says(&set), ["Dakar", "1908", "le 3 mai"]);
+    assert_eq!(
+        clear_of(&set, over),
+        1,
+        "the region's own text alone: {set:?}"
+    );
+
+    // From the right, the same line in Arabic: "Bamako" at the right end, "1908" at the left.
+    let arabic = [
+        (0.42, "باماكو"),
+        (0.34, "في"),
+        (0.26, "3"),
+        (0.18, "مال"),
+        (0.1, "1908"),
+    ];
+    let set = layer(&arabic, over, "في 3 مايو");
+    assert_eq!(says(&set), ["باماكو", "1908", "في 3 مايو"]);
+    assert_eq!(
+        clear_of(&set, over),
+        1,
+        "the region's own text alone: {set:?}"
+    );
+
+    // Both ways on one line: two Latin names, read from the left, among Arabic words, the region
+    // over the second of them.
+    let over = [0.33, 0.09, 0.09, 0.04];
+    let both = [
+        (0.5, "وصلت"),
+        (0.26, "UNESCO"),
+        (0.34, "Parls"),
+        (0.18, "إلى"),
+        (0.1, "باماكو"),
+    ];
+    let set = layer(&both, over, "Paris");
+    assert_eq!(
+        clear_of(&set, over),
+        1,
+        "the region's own text alone: {set:?}"
+    );
+    let mut said = says(&set).join(" ");
+    for name in ["وصلت", "UNESCO", "إلى باماكو", "Paris"] {
+        assert!(said.contains(name), "{name} in {said}");
+        said = said.replacen(name, "", 1);
+    }
+    assert!(said.trim().is_empty(), "each word once: {said}");
+}

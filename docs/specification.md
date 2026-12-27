@@ -745,8 +745,8 @@ paying twice.
   to resume them. Closing the window during a job asks first, and can keep the job running in
   the background from the notification area (the menu bar on a Mac, where closing the window
   never quits and ⌘Q asks first too). Changes not saved (a correction, a prompt, a workflow)
-  are asked about first, as leaving their screen asks, whenever closing the window or quitting
-  would lose them (not when the red button only hides the window on a Mac). Quitting pauses the jobs and waits for the pieces
+  are asked about first, as leaving their screen asks, whenever closing the window, quitting or
+  restarting would lose them (not when the red button only hides the window on a Mac). Quitting pauses the jobs and waits for the pieces
   already sent, which are paid for, to come back and be stored, saying how many; "Quit now"
   stops waiting. A pause or cancel also ends a wait between retries, so no further attempt is
   sent.
@@ -1613,7 +1613,8 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   forms, so a proposal still finds its rows after other merges. The researcher accepts a
   proposal through the ordinary merge, with some of its rows left out or its label changed,
   keeps two apart, or turns it down; a proposal turned down stays listed as such, survives a
-  restart and can be taken back. The same proposal from two requests is offered once.
+  restart and can be taken back. The same proposal from two requests is offered once; the same
+  names proposed in two fields are two proposals.
 - **Translations.** An entry can carry the translation wanted for it in each language, which
   make a translation's glossary (*Translate a text*). They are in the dictionary's JSON export
   and in a project file.
@@ -1956,8 +1957,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   below, which Settings may choose); otherwise on the processor, and a
   recording that fails on the graphics processor is transcribed again on the processor
   ([decision](decisions/2026-11-08-whisper-graphics-processor.md)). Where the voice-activity
-  model is downloaded, only each window's speech is decoded, its times mapped back to the
-  recording. Each window of about two minutes is decoded in the language chosen, or in the
+  model is downloaded, and verified as they are, only each window's speech is decoded, its times
+  mapped back to the recording. Each window of about two minutes is decoded in the language chosen, or in the
   language detected on its loudest thirty seconds of speech, so a recording that changes
   language is followed. Lines are kept to subtitle length, cut between words at
   the times Whisper gives each word; the text joins them into one sentence a line. New job

@@ -361,3 +361,42 @@ fn proposals_and_turned_down_ones_survive_a_restart() {
     assert_eq!(view.proposals.len(), 1);
     assert!(view.proposals[0].dismissed);
 }
+
+/// The same names in two fields (a town and the family that bears its name) are proposed in each,
+/// and turned down in one stay offered in the other (#648).
+#[test]
+fn the_same_names_proposed_in_two_fields_are_offered_in_each() {
+    let f = fixture();
+    let letter = f.document("letter");
+    let names: &[&str] = &["Touba Mosquée", "Touba Mosquee"];
+    f.analysis(std::slice::from_ref(&letter), &[&[(names, names)]]);
+    for namespace in ["people", "places"] {
+        let prepared = f
+            .dictionary
+            .prepare_proposals(f.project, None, namespace)
+            .unwrap();
+        answered(&f, &prepared, &[(&["R1", "R2"], "Touba", "certain")]);
+    }
+    let view = f.dictionary.proposals(f.project).unwrap();
+    let mut offered: Vec<_> = view
+        .proposals
+        .iter()
+        .map(|x| (x.namespace.as_str(), x.dismissed))
+        .collect();
+    offered.sort_unstable();
+    assert_eq!(offered, [("people", false), ("places", false)]);
+    assert_eq!(view.proposals[0].key, view.proposals[1].key);
+    assert!(view.requests.iter().all(|r| r.proposals == 1), "{view:?}");
+
+    let key = view.proposals[0].key.clone();
+    f.dictionary
+        .dismiss(f.project, "people", &key, true)
+        .unwrap();
+    let view = f.dictionary.proposals(f.project).unwrap();
+    let dismissed = |namespace: &str| {
+        let own = view.proposals.iter().find(|x| x.namespace == namespace);
+        own.map(|x| x.dismissed)
+    };
+    assert_eq!(dismissed("people"), Some(true));
+    assert_eq!(dismissed("places"), Some(false));
+}

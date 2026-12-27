@@ -81,6 +81,28 @@ test('the search finds a page in the language read', async ({ page }) => {
 	await expect(page.locator('h1')).toBeVisible();
 });
 
+test('the search finds a word in quotation marks or after an apostrophe', async ({ page }) => {
+	const dialog = page.locator('#search-dialog');
+	const field = dialog.locator('input');
+	const found = dialog.locator('ol a');
+	const typed: [string, string[], string][] = [
+		['/', ['"quick"', '“quick”', '--model'], 'zzxqj'],
+		['/fr/', ["l'archive", 'l’export', "d'entretien", '«\u00a0archive\u00a0»'], "l'zzxqj"]
+	];
+	for (const [home, terms, nowhere] of typed) {
+		await page.goto(home);
+		await page.keyboard.press('/');
+		for (const term of terms) {
+			await field.fill(term);
+			await expect(found.first(), term).toBeVisible();
+			// A word no page holds is still said to be found nowhere, its article aside.
+			await field.fill(nowhere);
+			await expect(found, nowhere).toHaveCount(0);
+			await expect(dialog.getByRole('status')).toContainText(nowhere);
+		}
+	}
+});
+
 test('an address from before the guide was divided leads to its section', async ({ page }) => {
 	await page.goto('/guide/projects.html#pseudonyms');
 	await expect(page).toHaveURL(/\/guide\/dictionary\.html#pseudonyms$/);

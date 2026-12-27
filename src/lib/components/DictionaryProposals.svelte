@@ -60,9 +60,11 @@
 	let cost = $state<{ usd: number | null; economy: number | null; free: boolean } | null>(null);
 	let starting = $state(false);
 	let showDismissed = $state(false);
-	/** Per proposal: the members left out of the merge, and the label as edited. */
+	/** Per proposal (`own`): the members left out of the merge, and the label as edited. */
 	let left = $state<Record<string, string[]>>({});
 	let labels = $state<Record<string, string>>({});
+	/** A proposal among those of every field: two fields may hold the same names. */
+	const own = (x: Proposal) => `${x.namespace}\u001f${x.key}`;
 
 	/** Kept on this computer, the project's names go to no model off it. */
 	const keptHere = $derived(isKept(app.projects, projectId));
@@ -207,18 +209,18 @@
 	}
 
 	function chosen(x: Proposal): Item[] {
-		const out = left[x.key] ?? [];
+		const out = left[own(x)] ?? [];
 		return x.members.filter((mb) => !out.includes(mb.key)).map((mb) => mb.item);
 	}
 
 	function toggle(x: Proposal, key: string) {
-		const out = left[x.key] ?? [];
-		left[x.key] = out.includes(key) ? out.filter((k) => k !== key) : [...out, key];
+		const out = left[own(x)] ?? [];
+		left[own(x)] = out.includes(key) ? out.filter((k) => k !== key) : [...out, key];
 	}
 
 	function merge(event: SubmitEvent, x: Proposal) {
 		event.preventDefault();
-		const label = (labels[x.key] ?? x.label).trim();
+		const label = (labels[own(x)] ?? x.label).trim();
 		void action.run(() => api.dictionaryMerge(projectId, namespace, chosen(x), label), changed);
 	}
 
@@ -351,15 +353,15 @@
 	{/if}
 
 	<ul class="list">
-		{#each open as x (x.key)}
+		{#each open as x (own(x))}
 			<li class="proposal card">
 				<form onsubmit={(e) => merge(e, x)}>
 					<div class="top">
 						<input
 							type="text"
 							dir="auto"
-							value={labels[x.key] ?? x.label}
-							oninput={(e) => (labels[x.key] = e.currentTarget.value)}
+							value={labels[own(x)] ?? x.label}
+							oninput={(e) => (labels[own(x)] = e.currentTarget.value)}
 							aria-label={m.dictionary.mergeLabel}
 						/>
 						<span class="chip certainty {x.certainty}" title={p.certaintyHint}>
@@ -373,7 +375,7 @@
 								<label>
 									<input
 										type="checkbox"
-										checked={!(left[x.key] ?? []).includes(mb.key)}
+										checked={!(left[own(x)] ?? []).includes(mb.key)}
 										onchange={() => toggle(x, mb.key)}
 									/>
 									<span>{mb.label}</span>
@@ -388,7 +390,7 @@
 						<button
 							class="btn primary sm"
 							type="submit"
-							disabled={chosen(x).length < 2 || !(labels[x.key] ?? x.label).trim()}
+							disabled={chosen(x).length < 2 || !(labels[own(x)] ?? x.label).trim()}
 						>
 							{m.dictionary.mergeConfirm}
 						</button>
@@ -432,7 +434,7 @@
 		</button>
 		{#if showDismissed}
 			<ul class="dismissed">
-				{#each dismissed as x (x.key)}
+				{#each dismissed as x (own(x))}
 					<li>
 						<span>{x.members.map((mb) => mb.label).join(' · ')}</span>
 						<button

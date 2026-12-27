@@ -2,9 +2,11 @@
 	// The source pane's switch for the regions over the scan, in its bar, and once they are shown
 	// *Draw a region* beside it: pressed, the next drag on the page draws a box; pressed again, a
 	// box is placed in the middle of the view, to move from the keyboard. Escape leaves drawing
-	// from anywhere. What the box does as it moves is said here to a screen reader, in a word.
+	// from anywhere but a dialog. What the box does as it moves is said here to a screen reader, in
+	// a word.
 	import { messages } from '#lib/i18n/index.js';
 	import type { Regions } from '#lib/regions.svelte.js';
+	import { shortcutsHeld } from '#lib/state.svelte.js';
 
 	let { regions }: { regions: Regions } = $props();
 	const m = messages();
@@ -14,7 +16,7 @@
 	const engineHint = $derived(regions.engine && (regions.page === null || regions.any));
 
 	function onkeydown(e: KeyboardEvent) {
-		if (e.key === 'Escape' && edit.mode === 'drawing') {
+		if (e.key === 'Escape' && edit.mode === 'drawing' && !shortcutsHeld()) {
 			e.preventDefault();
 			edit.cancel();
 		}

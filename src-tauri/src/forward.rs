@@ -16,8 +16,6 @@ use std::time::Duration;
 
 use kalamu_core::{JobId, PieceStatus, ProgressEvent, SetupId, SourceId};
 use kalamu_engine::Engine;
-use kalamu_projects::Projects;
-use kalamu_store::SqliteStore;
 use tauri::Emitter;
 use tokio::sync::broadcast::error::RecvError;
 
@@ -127,15 +125,12 @@ fn carried(older: &ProgressEvent, newer: ProgressEvent) -> ProgressEvent {
     }
 }
 
-/// Progress to the interface. A workflow step started from a project is tied to its documents as
-/// a job started from the project is, before the interface hears of the step. Events the
-/// follower missed (it fell behind a burst larger than the engine keeps) cannot be sent: the
-/// interface is told to read everything again instead ([`PROGRESS_RESYNC_EVENT`]).
-pub(crate) fn progress(app: &tauri::App, engine: &Arc<Engine>, store: &Arc<SqliteStore>) {
+/// Progress to the interface. Events the follower missed (it fell behind a burst larger than the
+/// engine keeps) cannot be sent: the interface is told to read everything again instead
+/// ([`PROGRESS_RESYNC_EVENT`]).
+pub(crate) fn progress(app: &tauri::App, engine: &Arc<Engine>) {
     let mut events = engine.subscribe();
     let handle = app.handle().clone();
-    let linker = Arc::new(Projects::new(store.clone(), store.clone()));
-    let runs = engine.clone();
     tauri::async_runtime::spawn(async move {
         let mut gathered = Gathered::default();
         let mut due: Option<tokio::time::Instant> = None;
@@ -154,21 +149,7 @@ pub(crate) fn progress(app: &tauri::App, engine: &Arc<Engine>, store: &Arc<Sqlit
             };
             match received {
                 None => send(gathered.drain()),
-                Some(Ok(event)) => {
-                    if let ProgressEvent::StepStarted { run_id, job_id, .. } = &event {
-                        // The tie is written in the job database: off the events' thread.
-                        let (runs, linker, run, job) =
-                            (runs.clone(), linker.clone(), *run_id, *job_id);
-                        if let Err(e) = tauri::async_runtime::spawn_blocking(move || {
-                            kalamu_shell::starts::link_step(&runs, &linker, run, job);
-                        })
-                        .await
-                        {
-                            tracing::warn!(error = %e, "workflow step not tied to its project");
-                        }
-                    }
-                    send(gathered.take(event));
-                }
+                Some(Ok(event)) => send(gathered.take(event)),
                 Some(Err(RecvError::Lagged(n))) => {
                     tracing::warn!(n, "progress events dropped, the interface reads again");
                     send(gathered.drain());

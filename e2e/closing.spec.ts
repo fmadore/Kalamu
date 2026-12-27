@@ -1,10 +1,11 @@
 // Closing the window with a correction not saved, against the sample data (`?mock`), in both
 // engines: the shell asks the interface first, which asks the question leaving a screen asks;
 // staying keeps the correction, leaving discards it and quits (#271). A preparation for the
-// search by meaning is asked about too, and the question goes when it ends. The mock closes the
-// window as the shell does (src/lib/dev/mockWindow.ts).
+// search by meaning is asked about too, and the question goes when it ends; Escape answers it
+// alone when it comes over another dialog (#651). The mock closes the window as the shell does
+// (src/lib/dev/mockWindow.ts).
 
-import { expect, test, type Dialog, type Page } from '@playwright/test';
+import { expect, test, type Dialog, type Locator, type Page } from '@playwright/test';
 import { openMock, openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
@@ -69,9 +70,9 @@ test('closing the window with nothing unsaved closes it without a question', asy
 	expect(await closing(page)).toEqual({ draft: false, closed: true, quit: false });
 });
 
-test('closing the window while a project is prepared for the search by meaning asks first', async ({
-	page
-}) => {
+/** Starts preparing a project for the search by meaning, which takes the mock a few seconds; gives
+ * the work area. */
+async function preparing(page: Page): Promise<Locator> {
 	const main = await openMock(page, 'view=search');
 	await main.getByRole('button', { name: 'Meaning', exact: true }).click();
 	const setup = main.getByRole('region', { name: 'Set-up' });
@@ -79,8 +80,18 @@ test('closing the window while a project is prepared for the search by meaning a
 	await setup.getByRole('button', { name: 'Agree to send it' }).click();
 	await setup.getByRole('button', { name: 'Prepare the text' }).click();
 	await expect(setup.getByRole('button', { name: 'Pause' })).toBeVisible();
+	return main;
+}
 
-	const question = page.getByRole('alertdialog', { name: /still being prepared/ });
+/** The question asked when the window closes on that preparation. */
+const stillPrepared = (page: Page) =>
+	page.getByRole('alertdialog', { name: /still being prepared/ });
+
+test('closing the window while a project is prepared for the search by meaning asks first', async ({
+	page
+}) => {
+	const main = await preparing(page);
+	const question = stillPrepared(page);
 	await page.evaluate(() => window.__kalamuCloseWindow?.());
 	await expect(question).toContainText('what is prepared is kept');
 	expect((await closing(page))?.closed ?? false).toBe(false);
@@ -96,4 +107,33 @@ test('closing the window while a project is prepared for the search by meaning a
 	await expect(question).toBeHidden();
 	await page.evaluate(() => window.__kalamuCloseWindow?.());
 	await expect.poll(async () => (await closing(page))?.closed).toBe(true);
+});
+
+test('Escape answers the closing question and leaves the dialog beneath it as it was', async ({
+	page
+}) => {
+	const main = await preparing(page);
+	await page
+		.getByRole('navigation', { name: 'Jobs' })
+		.getByRole('button', { name: 'Projects', exact: true })
+		.click();
+	await main.getByRole('button', { name: /^Missions in French West Africa/ }).click();
+	await main.getByRole('button', { name: 'Project', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Save to a file…' }).click();
+	const saving = page.getByRole('dialog', { name: 'Save this project to a file' });
+	const originals = saving.getByRole('checkbox', { name: /Include the original files/ });
+	await originals.check();
+
+	const question = stillPrepared(page);
+	await page.evaluate(() => window.__kalamuCloseWindow?.());
+	await expect(question).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(question).toBeHidden();
+	await expect(saving).toBeVisible();
+	await expect(originals).toBeChecked();
+	expect((await closing(page))?.closed ?? false).toBe(false);
+
+	// With the question answered, Escape is the dialog's again.
+	await page.keyboard.press('Escape');
+	await expect(saving).toBeHidden();
 });

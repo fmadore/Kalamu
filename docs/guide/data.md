@@ -47,7 +47,7 @@ Your own files stay where you put them, and Kalamu never changes them. The only 
 If your system's disk is small, or you want your data on an encrypted one, press **Move…** under **Settings › Storage** when no job is running, and choose a folder.
 
 1. Kalamu says how much it will copy and how much room there is, copies everything, and reads each file back to check it. You can go on working.
-2. Press **Restart now**, or wait until you next open Kalamu. It brings in what changed since, checks the job database once more, and only then uses the new folder.
+2. Press **Restart now**, or wait until you next open Kalamu. Kalamu asks before it drops anything you typed and have not saved. As it starts again, it brings in what changed since, checks the job database once more, and only then uses the new folder.
 3. Delete the old folder when you are sure. Until then it stays as it was, with a short `MOVED.txt` inside.
 
 If anything fails on the way, Kalamu keeps using the old folder and says so. If it cannot read a file or a folder, it names it and moves nothing.
