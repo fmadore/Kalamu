@@ -294,6 +294,66 @@ fn a_name_neither_starts_nor_ends_inside_one_character() {
     }
 }
 
+#[test]
+fn a_name_is_found_against_a_character_that_is_several_words() {
+    let names = [
+        (entry("people", "محمد", &[]), "Person 1"),
+        (entry("people", "الله", &[]), "Person 2"),
+    ];
+    for (text, copy) in [
+        ("قال محمدﷺ لأصحابه", "قال Person 1ﷺ لأصحابه"),
+        ("ﷺمحمد قال", "ﷺPerson 1 قال"),
+        ("قال اللهﷻ", "قال Person 2ﷻ"),
+        // A mark of direction between the two, or after the second.
+        ("محمد\u{200F}ﷺ\u{200F}محمد", "Person 1ﷺ\u{200F}Person 1"),
+        // A longer word is still another word.
+        ("محمدينﷺ", "محمدينﷺ"),
+        ("\u{FC60}ﷺ", "\u{FC60}ﷺ"),
+    ] {
+        assert_eq!(applied(text, &names, &[]).text(), copy, "{text:?}");
+    }
+    // With the character in the name, the space between the two is one or none.
+    for spelling in ["محمد ﷺ", "محمدﷺ", "محمد صلى الله عليه وسلم"] {
+        let name = [(entry("people", spelling, &[]), "Person 1")];
+        for written in ["محمد ﷺ", "محمدﷺ", "محمد صلى الله عليه وسلم"]
+        {
+            let out = applied(&format!("قال {written} لأصحابه"), &name, &[]);
+            assert_eq!(
+                out.text(),
+                "قال Person 1 لأصحابه",
+                "{spelling:?}, {written:?}"
+            );
+            assert_eq!(out.found[0].written, [written]);
+        }
+    }
+}
+
+#[test]
+fn a_name_is_found_whatever_shape_a_pdf_gives_its_marks() {
+    let names = [
+        (entry("people", "عبد الله", &[]), "Person 1"),
+        (entry("people", "محمد", &[]), "Person 2"),
+    ];
+    // The marks on their own (`ﱠ`), joined to the letters beside them (`ﹽ`), and as typed.
+    for written in ["ﻋﺒﺪ اﻟﻠ\u{FC60}ﻪ", "ﻋﺒﺪ اﻟﻠ\u{FCF2}ﻪ", "عبد اللَّه"]
+    {
+        let out = applied(written, &names, &[]);
+        assert_eq!(out.text(), "Person 1", "{written:?}");
+        assert_eq!(out.found[0].written, [written]);
+    }
+    for written in [
+        "ﻣﺤﻤ\u{FE7C}ﺪ",
+        "ﻣﺤﻤ\u{FE7D}ﺪ",
+        "ﻣ\u{FE78}ﺤ\u{FE76}ﻤ\u{FE7C}\u{FE76}ﺪ",
+    ] {
+        assert_eq!(
+            applied(written, &names, &[]).text(),
+            "Person 2",
+            "{written:?}"
+        );
+    }
+}
+
 /// What remains of the names in a text's copy: each word, how often, and the names it is part
 /// of; and the copy, the words marked between brackets.
 fn left(text: &str, entries: &[(Entry, &str)]) -> (Vec<(String, u32, Vec<String>)>, String) {
@@ -455,6 +515,14 @@ fn a_copys_title_holds_no_part_of_a_replaced_name() {
     ] {
         assert_eq!(copied_title(title, &rules), copied, "{title}");
     }
+}
+
+#[test]
+fn part_of_a_name_is_listed_without_the_words_of_the_character_it_touches() {
+    let names = [(entry("people", "محمد الأمين", &[]), "Person 1")];
+    let (listed, marked) = left("كتب محمدﷺ ثم قال محمد", &names);
+    assert_eq!(listed, [row("محمد", 2, &["Person 1"])]);
+    assert_eq!(marked, "كتب [محمد]ﷺ ثم قال [محمد]");
 }
 
 #[test]

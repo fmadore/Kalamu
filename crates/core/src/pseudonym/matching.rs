@@ -8,7 +8,8 @@ use unicode_normalization::char::is_combining_mark;
 
 use crate::timed::unspaced;
 
-/// One character of a text as matching compares it, with the bytes of the text it stands for.
+/// One character of a text as matching compares it, with the bytes of the text it stands for (none
+/// for the space put between `ﷺ` and a word written against it).
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Folded {
     pub c: char,
@@ -51,6 +52,12 @@ fn raised(c: char) -> bool {
 /// A sign made of letters or figures (`™`, `№`), which ends the word it touches.
 fn sign(c: char) -> bool {
     !c.is_alphanumeric() && std::iter::once(c).nfkd().any(char::is_alphanumeric)
+}
+
+/// A character that is several words: the formula after the Prophet's name (`ﷺ`), and the one after
+/// God's (`ﷻ`).
+fn formula(c: char) -> bool {
+    matches!(c, '\u{FDFA}' | '\u{FDFB}')
 }
 
 /// A hyphen as typed, or as a typesetter or a text reader writes one.
@@ -117,11 +124,25 @@ pub(super) fn folded(text: &str) -> Vec<Folded> {
         if !unseen(c) {
             fold_char(c, &mut |f| out.push(whole(f)));
         }
-        if out.len() == before
-            && let Some(last) = out.last_mut()
-        {
+        // A mark in a shape a PDF gives it (`ﱠ`) comes on a space or a stretch nobody wrote.
+        if c.is_alphanumeric() && out[before..].iter().all(|f| f.c == ' ' || unseen(f.c)) {
+            out.truncate(before);
+        }
+        if out.len() == before {
             // A mark written apart from its letter belongs to it, as does what shows nothing.
-            last.end = end;
+            if let Some(last) = out.last_mut() {
+                last.end = end;
+            }
+        } else if before > 0
+            && (formula(c) || text[out[before - 1].start..].starts_with(formula))
+            && same_word(out[before - 1].c, out[before].c)
+        {
+            // Words of their own, as when they are typed: a name written against them ends there.
+            let apart = Folded {
+                end: start,
+                ..whole(' ')
+            };
+            out.insert(before, apart);
         }
     }
     out
@@ -130,13 +151,13 @@ pub(super) fn folded(text: &str) -> Vec<Folded> {
 /// A stretch of a text without the hyphens and line breaks that cut it, nor what shows nothing.
 pub(super) fn whole(text: &str, f: &[Folded]) -> String {
     let mut out = String::new();
-    let mut last = None;
-    // A ligature is several folded characters standing for the same bytes.
+    let mut to = 0;
     for c in f.iter().filter(|c| !c.cut) {
-        if last.replace(c.start) != Some(c.start) {
-            let written = text[c.start..c.end].chars().filter(|c| !unseen(*c));
-            out.extend(written.map(|c| if c.is_whitespace() { ' ' } else { c }));
-        }
+        // A ligature is several folded characters standing for the same bytes.
+        let written = text[to.max(c.start)..to.max(c.end)].chars();
+        let seen = written.filter(|c| !unseen(*c));
+        out.extend(seen.map(|c| if c.is_whitespace() { ' ' } else { c }));
+        to = to.max(c.end);
     }
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -172,7 +193,7 @@ fn same_word(a: char, b: char) -> bool {
 /// Whether `i` is inside one character of the text, which stands for several folded ones (`ﷺ` is
 /// four words, `½` two figures). It cannot be cut, so a name neither starts nor ends there.
 pub(super) fn inside(f: &[Folded], i: usize) -> bool {
-    i > 0 && f.get(i).is_some_and(|here| here.start == f[i - 1].start)
+    i > 0 && f.get(i).is_some_and(|here| here.start < f[i - 1].end)
 }
 
 /// Whether a name may start at `i`. A number may touch it (a line's or a note's).
@@ -266,5 +287,39 @@ impl Sought {
                 length: chars.len(),
             })
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every character of Unicode that is several words is known as one, and no other.
+    #[test]
+    fn the_characters_that_are_several_words_are_those_unicode_has() {
+        for c in ('\0'..=char::MAX).filter(|c| !c.is_whitespace()) {
+            let letters: String = std::iter::once(c)
+                .nfkd()
+                .filter(|d| !is_combining_mark(*d))
+                .collect();
+            assert_eq!(letters.trim().contains(' '), formula(c), "{c:?}");
+        }
+    }
+
+    #[test]
+    fn a_folded_text_stands_for_the_whole_of_what_is_written_and_in_its_order() {
+        for text in [
+            "محمدﷺمحمد ﷺ قالﷻ",
+            "ﷺ\u{064E}محمد",
+            "ﻋﺒﺪ اﻟﻠ\u{FC60}ﻪ ½ ﬁlali",
+        ] {
+            let f = folded(text);
+            for two in f.windows(2) {
+                let (one, next) = (two[0], two[1]);
+                let same = one.start == next.start;
+                assert!(one.end <= next.start || same, "{text:?}: {one:?}, {next:?}");
+            }
+            assert_eq!(whole(text, &f), text);
+        }
     }
 }

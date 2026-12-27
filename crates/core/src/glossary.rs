@@ -234,5 +234,11 @@ mod tests {
         ] {
             assert_eq!(g.found(page).unwrap().lines, [line]);
         }
+        // Nor does it hide a term written against it.
+        let g = Glossary::read("النبي = the Prophet").unwrap();
+        assert_eq!(
+            g.found("قال النبيﷺ لأصحابه").unwrap().lines,
+            ["النبي = the Prophet"]
+        );
     }
 }
