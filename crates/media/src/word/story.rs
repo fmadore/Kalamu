@@ -283,7 +283,7 @@ pub(super) fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story
                     "p" => out.paragraphs.push(ReadParagraph::new(around.cell())),
                     "pPr" => properties = !empty,
                     "showingPlcHdr" if is_on(&e) => around.prompts(),
-                    "footnote" | "endnote" => {
+                    "footnote" | "endnote" if !empty => {
                         // Those with a type are the lines Word draws above the notes.
                         note = attribute(&e, "id")
                             .filter(|_| attribute(&e, "type").is_none_or(|t| t == "normal"))

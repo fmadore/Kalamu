@@ -34,6 +34,7 @@
 	import { siglum } from '#lib/apparatus.js';
 	import type { Field } from '#lib/bindings/Field.js';
 	import type { FieldAnswer } from '#lib/bindings/FieldAnswer.js';
+	import type { PageHalf } from '#lib/bindings/PageHalf.js';
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
 	import { citedOf, entryDraft, quoteStart } from '#lib/cited.js';
@@ -44,7 +45,7 @@
 	import { choiceLabel, messages } from '#lib/i18n/index.js';
 	import { ListedNames } from '#lib/listedNames.svelte.js';
 	import { partsOf, wholeView } from '#lib/parts.js';
-	import { pieceCost } from '#lib/pieces.js';
+	import { pieceCost, pieceLabel } from '#lib/pieces.js';
 	import { groupOf } from '#lib/records.js';
 	import { ownRegions } from '#lib/regions.svelte.js';
 	import { Review } from '#lib/review.svelte.js';
@@ -83,7 +84,30 @@
 	const fields = $derived(setups[0]?.prompt.schema?.fields ?? []);
 	/** Records: rows page by page, reviewed in their own table. */
 	const records = $derived(groupOf(setups[0]?.prompt.schema) !== null);
-	const pages = $derived(source?.kind === 'pdf' ? (source.page_count ?? 1) : 1);
+	/** Scan pages and split-at-fold halves in preview order, matching `piece_preview`. */
+	const pagePlaces = $derived.by(() => {
+		if (!source || (source.kind !== 'pdf' && source.kind !== 'image')) return [];
+		const prep = source.prepared ?? [];
+		const isFolded = (sha256: string, frame: number) =>
+			prep.some(
+				(p) => !p.by_file && p.sha256 === sha256 && p.frame === frame && p.preparation.fold != null
+			);
+		const out: { page: number; half: PageHalf | null }[] = [];
+		const pageFiles = source.pages ?? [];
+		const count = pageFiles.length > 0 ? pageFiles.length : (source.page_count ?? 1);
+		for (let n = 1; n <= count; n++) {
+			const sha = pageFiles.length > 0 ? pageFiles[n - 1].sha256 : source.sha256;
+			const frame = pageFiles.length > 0 ? 1 : n;
+			if (isFolded(sha, frame)) {
+				out.push({ page: n, half: 'left' }, { page: n, half: 'right' });
+			} else {
+				out.push({ page: n, half: null });
+			}
+		}
+		return out;
+	});
+	const pages = $derived(Math.max(pagePlaces.length, 1));
+	const shownPlace = $derived(pagePlaces[page] ?? null);
 	/** A set-up's answers: those of the step that brought a long interview's parts together, or
 	 * the document's one piece. */
 	const viewOf = (s: Setup | undefined) => wholeView(review.views, s?.id);
@@ -136,9 +160,7 @@
 
 	/** The researcher's regions on the scan page shown (#84). */
 	// svelte-ignore state_referenced_locally
-	const regions = ownRegions(jobId, sourceId, () =>
-		review.paged && !records ? { page: page + 1, half: null } : null
-	);
+	const regions = ownRegions(jobId, sourceId, () => (review.paged && !records ? shownPlace : null));
 
 	// A PDF or image is shown page by page; a text document as text. Records show their own.
 	$effect(() => {
@@ -344,7 +366,16 @@
 		onreviewed={toggleReviewed}
 		onstep={pages > 1 ? step : undefined}
 		source={source?.kind === 'text' ? 'text' : 'scan'}
-		piece={pages > 1 ? m.review.page(String(page + 1)) : null}
+		piece={pages > 1 && shownPlace
+			? pieceLabel(
+					{
+						kind: 'page',
+						number: shownPlace.page,
+						...(shownPlace.half ? { half: shownPlace.half } : {})
+					},
+					m
+				)
+			: null}
 		paging={{ at: page, count: pages }}
 		preview={review.preview}
 		regions={regions.place ? regions : undefined}

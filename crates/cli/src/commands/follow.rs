@@ -92,6 +92,7 @@ pub(crate) async fn follow(
     let labels: HashMap<_, _> = job.setups.iter().map(|s| (s.id, s.label.clone())).collect();
     let mut interrupted = false;
     let mut cancel = crate::session::cancel_handle();
+    let mut cancel_open = true;
     let (mut total, mut finished) = (0u32, 0u32);
     // Paused until its provider answers again.
     let mut waiting = false;
@@ -104,7 +105,11 @@ pub(crate) async fn follow(
                 }
                 continue;
             }
-            _ = cancel.next() => {
+            got = cancel.next(), if cancel_open => {
+                if !got {
+                    cancel_open = false;
+                    continue;
+                }
                 // Nothing runs while it waits: it only stays paused.
                 if waiting && !engine.is_running(job.id) {
                     interrupted = true;
@@ -127,7 +132,8 @@ pub(crate) async fn follow(
         let event = match event {
             Ok(event) => event,
             Err(RecvError::Lagged(_)) => {
-                if !engine.is_running(job.id) {
+                if !engine.is_running(job.id) && (!waiting || waits_for(engine, job.id)?.is_none())
+                {
                     break shell.engine.job(job.id)?.status;
                 }
                 continue;

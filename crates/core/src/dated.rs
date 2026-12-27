@@ -192,9 +192,12 @@ impl Parts {
                 .is_none()
                 .then(|| years(year, year, DateKind::Year));
         };
+        if !(1..=12).contains(&month) {
+            return None;
+        }
         let last = days_in(year, month);
         let (first, last, kind) = match self.day {
-            Some(day) if day <= last => (day, day, DateKind::Day),
+            Some(day) if (1..=last).contains(&day) => (day, day, DateKind::Day),
             Some(_) => return None,
             None => (1, last, DateKind::Month),
         };
@@ -297,22 +300,23 @@ impl Reader {
             return None;
         }
         let end = at + 5;
-        let small = |at: usize| {
-            self.number(at)
-                .filter(|(n, d)| *d <= 2 && (1..=31).contains(n))
-        };
-        // Any day but `00`, which says there is none: a day no month has is no date.
-        if let (Some(year), Some((month, _)), Some((day @ 1.., 1..=2))) =
-            (self.year(at), small(at + 2), self.number(at + 4))
+        let two_digits = |at: usize| self.number(at).filter(|(_, d)| *d <= 2);
+        if let (Some(year), Some((month, _)), Some((day, _))) =
+            (self.year(at), two_digits(at + 2), two_digits(at + 4))
         {
-            let month = u8::try_from(month).ok().filter(|m| *m <= 12)?;
+            // Keep impossible month/day values (e.g. `1957-05-99`, `1957-13-05`, `1957-05-00`)
+            // so `Parts::dated` refuses the whole date instead of falling back to `1957-05`.
             let parts = Parts {
                 year: Some(year),
-                month: Some(month),
+                month: Some(month as u8),
                 day: Some(day as u8),
             };
             return Some((parts, end));
         }
+        let small = |at: usize| {
+            self.number(at)
+                .filter(|(n, d)| *d <= 2 && (1..=31).contains(n))
+        };
         let ((a, _), (b, _), year) = (small(at)?, small(at + 2)?, self.year(at + 4)?);
         let year = Some(year);
         // Between full stops the day comes first, in every language that writes dates so.

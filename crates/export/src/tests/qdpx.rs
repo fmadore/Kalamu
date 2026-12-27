@@ -260,6 +260,22 @@ fn whole_project_export_writes_variables_cases_notes_and_sets_in_schema_order() 
     );
 }
 
+#[test]
+fn duplicate_passages_on_same_span_and_code_never_emit_duplicate_guids() {
+    let mut proj = project();
+    let dup = proj.documents[0].passages[0].clone();
+    proj.documents[0].passages.push(dup);
+    let bytes = crate::qdpx(&proj).unwrap_or_else(|e| panic!("{e}"));
+    let qde = &entries(&bytes)[0].1;
+    let guids: Vec<&str> = qde
+        .split("guid=\"")
+        .skip(1)
+        .filter_map(|s| s.split('"').next())
+        .collect();
+    let unique: std::collections::HashSet<&str> = guids.iter().copied().collect();
+    assert_eq!(guids.len(), unique.len(), "duplicate guid in {qde}");
+}
+
 /// [`check`] for a zip: its entries and what each holds, compared with the golden file's.
 fn check_archive(name: &str, actual: &[u8]) {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

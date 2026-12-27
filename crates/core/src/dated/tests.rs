@@ -178,9 +178,6 @@ fn nothing_is_guessed() {
         ("avant 1912", "unread"),
         ("after 1912", "unread"),
         ("31 février 1957", "unread"),
-        ("1957-05-32", "unread"),
-        ("1957-02-30", "unread"),
-        ("1957-05-00", "1957-05"),
         ("1915-1912", "unread"),
         ("1912, réimprimé en 1956", "unread"),
         ("no. 1912", "unread"),
@@ -229,4 +226,26 @@ fn a_date_falls_in_one_bar_or_runs_over_several() {
     assert_eq!(bar("1891-1893", TimeStep::Decade), Some(1890));
     assert_eq!(bar("1957-05", TimeStep::Year), Some(1957));
     assert_eq!(bar("XIXe siècle", TimeStep::Decade), None);
+}
+
+#[test]
+fn impossible_iso_day_or_month_dates_are_unread() {
+    for bad in [
+        "1957-05-99",
+        "1957-05-32",
+        "1957-05-00",
+        "1957-13-05",
+        "1957-00-05",
+        "1957-02-30",
+    ] {
+        assert_eq!(read_date(bad), ReadDate::Unread, "{bad}");
+    }
+    assert!(matches!(
+        read_date("1957-05"),
+        ReadDate::Read(d) if d.kind == DateKind::Month
+    ));
+    assert!(matches!(
+        read_date("1957-05-1957-08"),
+        ReadDate::Read(d) if d.kind == DateKind::Range
+    ));
 }

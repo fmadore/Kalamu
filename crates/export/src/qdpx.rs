@@ -291,14 +291,26 @@ fn source(
             esc_content(&document.about)
         ));
     }
+    let mut seen_passages: std::collections::HashSet<(usize, usize, Vec<String>)> =
+        std::collections::HashSet::new();
+    let mut seen_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
     for passage in document
         .passages
         .iter()
         .filter(|p| !p.code.is_empty() && p.covers(&chars))
     {
-        let code = codes.at(&passage.code, passage.code_about.as_ref());
         let (start, end) = (written.at(passage.start), written.at(passage.end));
-        let key = format!("{id}/{start}/{end}/{}", passage.code.join("/"));
+        if !seen_passages.insert((start, end, passage.code.clone())) {
+            continue;
+        }
+        let code = codes.at(&passage.code, passage.code_about.as_ref());
+        let base_key = format!("{id}/{start}/{end}/{}", passage.code.join("/"));
+        let mut key = base_key.clone();
+        let mut n = 2usize;
+        while !seen_keys.insert(key.clone()) {
+            key = format!("{base_key}#{n}");
+            n += 1;
+        }
         out.push_str(&format!(
             "      <PlainTextSelection guid=\"{}\" name=\"{}\" startPosition=\"{}\" endPosition=\"{}\" creationDateTime=\"{made}\">\n",
             guid(&format!("selection/{key}")),

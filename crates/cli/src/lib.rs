@@ -145,7 +145,7 @@ enum Command {
     Export {
         /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
-        /// txt, markdown, docx, json, srt, vtt, csv, xlsx, searchable-pdf, alto or page-xml.
+        /// txt, markdown, docx, json, srt, vtt, csv, xlsx, searchable-pdf, alto, page-xml or tei.
         format: String,
         /// The folder to write into; the current folder by default.
         #[arg(long, value_name = "FOLDER", default_value = ".")]
