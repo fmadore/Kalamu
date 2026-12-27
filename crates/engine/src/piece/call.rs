@@ -233,7 +233,16 @@ impl Call for PieceCall<'_> {
             .and_then(|output| {
                 // Before the caller's check too: a cited analysis's check passes an answer
                 // with no quotations at all, which is exactly the empty answer refused here.
-                let kept = crate::check::refuse_empty(job.task, analysis, Some(input), output);
+                let kept = crate::check::refuse_empty(
+                    job.task,
+                    analysis,
+                    Some(input),
+                    || {
+                        let source = job.sources.iter().find(|s| s.id == self.state.source_id);
+                        engine.text_before(job, source).of(&self.state.piece)
+                    },
+                    output,
+                );
                 empty = kept.is_err();
                 // A quick decision's answer is kept only when it answers its questions.
                 let kept =

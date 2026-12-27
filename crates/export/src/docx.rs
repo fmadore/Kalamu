@@ -86,6 +86,7 @@ impl Exporter for DocxExporter {
                 if words.is_empty() && stretches.len() > 1 {
                     continue;
                 }
+                let words = words.replace("\r\n", "\n");
                 for block in words.split("\n\n") {
                     docx = docx.add_paragraph(set(block, right_to_left(block), |run| run));
                 }

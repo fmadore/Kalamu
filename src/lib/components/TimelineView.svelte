@@ -44,15 +44,21 @@
 	/** The bar whose documents are listed: its plot and its first year. */
 	let chosen = $state<{ series: number; start: number } | null>(null);
 	const action = new Action();
+	const exporting = new Action();
 	let ticket = 0;
+
+	const showShare = $derived(groups.length > 1 && share);
 
 	const percent = (n: number) =>
 		n.toLocaleString(m.locale.tag, { style: 'percent', maximumFractionDigits: 1 });
 
 	$effect(() => {
+		kept.timeline = { groups: $state.snapshot(groups), step, share: showShare };
+	});
+
+	$effect(() => {
 		const asked = $state.snapshot(groups);
 		const by = step;
-		kept.timeline = { groups: asked, step: by, share };
 		const mine = ++ticket;
 		void action.run(
 			() => readingApi.timeline(projectId, asked, by),
@@ -85,7 +91,7 @@
 		Math.max(
 			0,
 			...(found?.series ?? []).flatMap((s) =>
-				s.bars.map((b) => (share ? b.share : b.documents.length))
+				s.bars.map((b) => (showShare ? b.share : b.documents.length))
 			)
 		)
 	);
@@ -102,9 +108,9 @@
 			const label = t.bar(period(b.start, step, m), n, b.uncertain);
 			return {
 				start: b.start,
-				value: share ? b.share : n,
-				lighter: share ? (b.share * b.uncertain) / n : b.uncertain,
-				label: share ? `${label}, ${t.shareOf(percent(b.share))}` : label
+				value: showShare ? b.share : n,
+				lighter: showShare ? (b.share * b.uncertain) / n : b.uncertain,
+				label: showShare ? `${label}, ${t.shareOf(percent(b.share))}` : label
 			};
 		});
 	const rangesOf = (s: TimelineSeries) =>
@@ -126,7 +132,7 @@
 	async function save() {
 		const path = await pickTableSave(t.file(projectName));
 		if (!path) return;
-		await action.run(async () => {
+		await exporting.run(async () => {
 			if (!(await askForFolders([path]))) return;
 			toast(
 				tableExported(
@@ -210,7 +216,7 @@
 				</select>
 			</label>
 		{/if}
-		<button type="button" class="btn sm" disabled={action.busy || !found?.span} onclick={save}>
+		<button type="button" class="btn sm" disabled={exporting.busy || !found?.span} onclick={save}>
 			{t.export}
 		</button>
 	</div>
@@ -225,6 +231,7 @@
 						aria-label={t.remove(groupName(g))}
 						onclick={() => {
 							groups.splice(i, 1);
+							if (groups.length <= 1) share = false;
 							chosen = null;
 						}}
 					>
@@ -235,7 +242,9 @@
 		</ul>
 	{/if}
 	{#if groups.length >= MAX_GROUPS}<p class="muted note">{t.full}</p>{/if}
-	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
+	{#if action.error || exporting.error}
+		<p class="chip danger" role="alert">{action.error ?? exporting.error}</p>
+	{/if}
 
 	{#if found}
 		{#if found.span}
@@ -261,7 +270,7 @@
 						last={found.span[1]}
 						step={found.step === 'decade' ? 10 : 1}
 						{most}
-						whole={!share}
+						whole={!showShare}
 						ranges={rangesOf(s)}
 						format={share ? percent : undefined}
 						chosen={chosen?.series === i ? chosen.start : null}

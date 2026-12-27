@@ -197,10 +197,16 @@ impl Engine {
             .into_iter()
             .map(|p| ((p.setup_id, p.source_id, p.index), p))
             .collect();
+        let opened: Vec<kalamu_core::SourceId> = existing
+            .keys()
+            .map(|(_, source_id, _)| *source_id)
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect();
         let finished_before = existing.values().filter(|p| p.status.is_finished()).count();
         self.emit(ProgressEvent::JobStarted {
             job_id,
-            pieces_total: existing.len() as u32,
+            pieces_total: job.pieces_total(existing.len() as u32, &opened),
             pieces_finished: finished_before as u32,
         });
 

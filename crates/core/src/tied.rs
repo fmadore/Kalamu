@@ -83,8 +83,8 @@ impl TiedResults {
         let mut seen = HashSet::new();
         let candidates: Vec<&TiedResult> = self
             .of(document, task)
-            .filter(|r| seen.insert((r.job_id, r.setup_id)))
             .filter(|r| finished(r))
+            .filter(|r| seen.insert((r.job_id, r.setup_id, r.source_id)))
             .collect();
         match self.preference(document, task) {
             Some(p) => candidates
@@ -332,5 +332,35 @@ mod tests {
             |_| Err(StoreError::Database("locked".into())),
         );
         assert!(failed.is_err());
+    }
+
+    #[test]
+    fn merged_document_with_two_sources_from_one_job_keeps_finished_and_flags_ambiguity() {
+        let doc = DocumentId::new();
+        let j = job(Task::TextExtraction, 1);
+        let first = link(doc, &j);
+        let second = link(doc, &j);
+        let links = [first.clone(), second.clone()];
+        let tied = TiedResults::read(&links, &[], |_| true, |_| Ok(j.clone())).unwrap();
+
+        // First source failed, second succeeded: the finished result must not be dropped.
+        assert_eq!(
+            tied.pick(doc, Task::TextExtraction, |r| r.source_id
+                == second.source_id),
+            Pick::One(&TiedResult {
+                document_id: doc,
+                job_id: j.id,
+                setup_id: j.setups[0].id,
+                source_id: second.source_id,
+                task: Task::TextExtraction,
+                preferred: false,
+            })
+        );
+
+        // Both sources succeeded with no preference: ambiguous, never silently picks one.
+        assert_eq!(
+            tied.pick(doc, Task::TextExtraction, |_| true),
+            Pick::Several
+        );
     }
 }

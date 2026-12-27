@@ -27,6 +27,7 @@ describe('the readings open when the text changes', () => {
 	it('stay at their own words, whatever number these then have', () => {
 		const { readings, shows } = opened(before);
 		readings.show(1, true);
+		const keyBefore = readings.key;
 		// The first difference is gone, and what stands there is longer by two.
 		readings.follow(({ start, end }) => ({ start: start + 2, end: end + 2 }));
 		shows([]);
@@ -35,6 +36,9 @@ describe('the readings open when the text changes', () => {
 		expect(readings.open?.lemma).toBe('two');
 		expect(readings.selected).toBe(0);
 		expect(readings.pinned).toBe(true);
+		expect(readings.key).toBe(keyBefore);
+		readings.show(1, true);
+		expect(readings.key).not.toBe(keyBefore);
 	});
 
 	it('close when their words were changed', () => {

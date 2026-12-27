@@ -28,6 +28,9 @@ export class Readings {
 	 * whenever the text changes. Pinned once clicked or stepped to, they stay until closed; only
 	 * pointed at, they show while the pointer is on it or on them. */
 	#place = $state.raw<Place | null>(null);
+	/** Incremented only when opening a difference, never when `follow` shifts its place after an
+	 * earlier reading saves, so an open popover stays mounted. */
+	#opened = $state(0);
 	pinned = $state(false);
 	/** The difference last opened by a click or a step, or reached with the arrow keys, kept
 	 * once its readings close, so the next step goes on from it rather than from the first. */
@@ -53,10 +56,22 @@ export class Readings {
 		this.#places = places;
 	}
 
+	/** Stable identity for the currently open popover across background saves. */
+	get key(): number {
+		return this.#opened;
+	}
+
 	/** Shows a difference's readings over the text. */
 	show(id: number, pin: boolean): void {
 		clearTimeout(this.#hoverTimer);
-		this.#place = this.#places.entries().find((e) => e.id === id) ?? null;
+		const next = this.#places.entries().find((e) => e.id === id) ?? null;
+		if (
+			next &&
+			(!this.#place || this.#place.start !== next.start || this.#place.end !== next.end)
+		) {
+			this.#opened += 1;
+		}
+		this.#place = next;
 		this.pinned = pin;
 		if (pin) this.stepped = id;
 	}
