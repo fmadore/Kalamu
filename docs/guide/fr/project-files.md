@@ -58,6 +58,10 @@ avez ouvert le fichier de projet est lu comme d’habitude.
 Les traitements du projet continuent d’écrire leurs résultats à côté des originaux. Ceux qui écrivaient dans un dossier de l’autre ordinateur
 écrivent dans le dossier propre au projet : **Afficher dans le dossier**, sur la page d’un traitement, l’ouvre.
 
+Les réponses des modèles viennent avec le projet : ses traitements continuent, et leurs résultats s’exportent, sans rien payer de nouveau. Un
+**Nouveau traitement** sur les mêmes documents interroge de nouveau son modèle, et vous le payez, car Kalamu ne peut pas savoir si c’est bien un
+modèle qui a donné les réponses d’un fichier.
+
 > Un fichier enregistré par Kalamu 1.10.0 peut ne pas contenir un texte corrigé lu par une analyse ou une traduction. Il s’ouvre quand même, et
 > Kalamu nomme chaque texte manquant.
 

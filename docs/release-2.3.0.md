@@ -303,7 +303,7 @@ Version 2.2.0 has these faults too
   and every file written, four for each of yours. Both lists now show 200 rows, and *Show 200 more*;
   sorting still covers every file ([#584](https://github.com/fmadore/Kalamu/issues/584)).
 
-### Eight more, from a third audit
+### Twelve more, from a third audit
 
 Version 2.2.0 has these faults too
 ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-27-four-faults-a-third-audit-found.md)).
@@ -326,6 +326,17 @@ Version 2.2.0 has these faults too
 - **The small model that finds speech in a recording** is checked before use, as the others are. If it is
   damaged, the whole recording is read, as without it
   ([#655](https://github.com/fmadore/Kalamu/issues/655)).
+- **The answers in a project file** serve the jobs that came with it. A later job, in any project, could be
+  given one of them for its own model's, whoever had made the file. A new job on the documents of an opened
+  project now asks its model again, and is paid for: its estimate says how much.
+- **A name written against `ﷺ` or `ﷻ`**, without a space, is replaced in a pseudonymised copy, and so is a
+  name whose vowel marks a PDF writes in shapes of their own. Both stayed readable: export again the copies
+  you made of such texts.
+- **A comparison that has to read a page again** asks for your consent first. Where the model on your own
+  server had changed under the same name, the page was sent without asking, even from a project you had
+  since kept on this computer.
+- **The search by meaning** shows that its preparation has ended, even with its set-up folded. *Pause*
+  could stay there.
 
 ### Also
 

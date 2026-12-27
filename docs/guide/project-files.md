@@ -57,6 +57,9 @@ read as usual.
 The project's jobs go on writing their results beside the originals. Those that wrote in a folder of the other computer write in the
 project's own folder instead: **Show in folder**, on a job's page, opens it.
 
+The models' answers come with the project: its jobs go on, and their results are exported, without paying again. A **New job** on the same
+documents asks its model again, and you pay for it, because Kalamu cannot tell whether a model gave the answers in a file.
+
 > A file saved by Kalamu 1.10.0 may lack a corrected text that an analysis or a translation read. It still opens, and Kalamu names each
 > text missing.
 

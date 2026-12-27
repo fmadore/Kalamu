@@ -774,7 +774,8 @@ paying twice.
   under a name (a server of the researcher's own: Ollama's digest), an answer another model
   gave under that name is not served: the piece is read again and kept beside the first, each
   model then served its own answers. An answer that names no model (read before this was kept,
-  or by a provider that cannot tell) is still served. An answer that lost the page's tables, as
+  or by a provider that cannot tell) is still served. An answer that came in a project file serves
+  the jobs that came with it and those made from them, never another ([Projects](#projects)). An answer that lost the page's tables, as
   Mistral OCR's did up to 2.2.0, is not served either: the page is read again, once, and kept beside it.
 - **Batches outlive the app.** In the cheaper mode, a batch is recorded before it is sent;
   the app can be closed while the provider works, and collects the answers when it opens
@@ -1530,8 +1531,10 @@ analysed, compared. A **project** keeps it together
   a button to show it in File Explorer or the Finder. *Open a project file…* on the list of
   projects brings it in as a new project beside the others, every identifier new, never merged
   and never written over; a name already used takes the date the file was saved. Its jobs
-  resume and its results export without a call to a provider. Opened without its originals,
-  the documents show as missing, the text, review and exports work, and the sentence after
+  resume and its results export without a call to a provider. A new job on its documents asks
+  its own model, and is paid for: nothing in a file shows that a model gave the answers it holds
+  ([decision](decisions/2026-12-27-four-faults-a-third-audit-found.md)). Opened without its
+  originals, the documents show as missing, the text, review and exports work, and the sentence after
   opening says how the pages come back. *Find the files…*, on the project's page whenever a
   document's file is missing (opened without its originals, or moved), looks through a folder
   the researcher chooses and its sub-folders (bounded, and stoppable) for files of the same
@@ -2466,13 +2469,14 @@ provider's terms, and links the privacy policy. For a server of the researcher's
 network, it names the server and its host and says that the files go to a machine someone
 runs, under that person's rules; changing the server's address, or removing the server,
 withdraws the agreement. Nothing is sent until the researcher agrees, which the settings keep;
-the shell refuses work for a provider not agreed to, so no path skips the question: a job
+the engine refuses work for a provider not agreed to, so no path skips the question: a job
 created, started, resumed or retried, a workflow run started or a step approved (for the steps
 it may start), a dictionary proposal, a passage or a region asked. A job resumed after its
 server's address changed, or made by an older version or brought in a project file, is asked
-about as a new one is. Offline
-engines, and servers at an address of this computer, are never asked about. Apple's Guideline 5.1.2(i) asks for this in
-the Mac App Store; it applies on Windows too
+about as a new one is. A job that seemed to have every answer already, and finds a page to read
+again, is paused before it sends that page, until the researcher agrees. Offline engines, and
+servers at an address of this computer, are never asked about. Apple's Guideline 5.1.2(i) asks
+for this in the Mac App Store; it applies on Windows too
 ([decision](decisions/2026-11-04-ai-consent.md)). The search by meaning asks its own consent,
 for each project, before a project's text goes to a cloud embedding model or to a server's
 embedding model on the network; a server's address changed or the server removed withdraws it
