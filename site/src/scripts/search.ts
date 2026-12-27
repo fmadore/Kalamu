@@ -54,14 +54,23 @@ function open() {
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+/** The words asked for, cut where Pagefind cuts them: at quotation marks, hyphens and the
+ * apostrophe of `l’archive`. A letter alone, as that `l`, is one only when nothing longer was
+ * typed: every page holds it. */
+function asked(term: string): string[] {
+	const all = plain(term).match(/[\p{L}\p{N}]+/gu) ?? [];
+	const longer = all.filter((word) => word.length > 1);
+	return longer.length > 0 ? longer : all;
+}
+
 /** Whether the page holds a word asked for: Pagefind shortens one it does not know until it
  * meets another (`zzx` finds Ctrl Z). */
 function holds(page: PageFound, term: string): boolean {
-	const asked = plain(term).split(/\s+/);
+	const wanted = asked(term);
 	const marked = [page.excerpt, ...page.sub_results.map((s) => s.excerpt)]
 		.flatMap((excerpt) => [...excerpt.matchAll(/<mark>(.*?)<\/mark>/g)])
 		.map((match) => plain(match[1]!));
-	return marked.some((mark) => asked.some((word) => mark.includes(word.slice(0, 4))));
+	return marked.some((mark) => wanted.some((word) => mark.includes(word.slice(0, 4))));
 }
 
 function entry({ title, url, excerpt }: Found, className?: string): HTMLLIElement {
@@ -150,10 +159,10 @@ dialog.addEventListener('keydown', (event) => {
 
 document.addEventListener('keydown', (event) => {
 	const typing = (event.target as Element).closest('input, textarea, select, [contenteditable]');
-	const asked =
+	const shortcut =
 		(event.key === 'k' && (event.ctrlKey || event.metaKey) && !event.altKey) ||
 		(event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey);
-	if (!asked || document.querySelector('dialog[open]')) return;
+	if (!shortcut || document.querySelector('dialog[open]')) return;
 	event.preventDefault();
 	open();
 });
