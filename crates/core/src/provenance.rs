@@ -4,9 +4,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    DescribedBy, DescriptionField, DocumentId, JobId, LanguageChoice, LanguageCode, ProjectId,
-    ProviderId, RequestSetting, ServerRecord, SetupOptions, SourceId, StoreError, Task, Timestamp,
-    Usage,
+    CollectionId, DescribedBy, DescriptionField, DocumentId, JobId, LanguageChoice, LanguageCode,
+    ProjectError, ProjectId, ProviderId, RequestSetting, ServerRecord, SetupOptions, SourceId,
+    StoreError, Task, Timestamp, Usage,
 };
 
 /// Written as `<source>.provenance.json` next to every output: enough to tell how a result was
@@ -344,8 +344,9 @@ pub struct ProvenanceDescribed {
     pub from: DescribedBy,
 }
 
-/// The project documents a job's source is, for the files written from its results. Read only:
-/// the engine records them and never organises a project.
+/// The project documents a job's source is, for the files written from its results. The engine
+/// records them and never organises a project: all it has written there is the tie of a job it
+/// makes itself, for a step of a run started from the project.
 pub trait SourceDocuments: Send + Sync {
     fn documents(
         &self,
@@ -358,6 +359,18 @@ pub trait SourceDocuments: Send + Sync {
     /// None by default.
     fn kept_here(&self) -> Result<crate::KeptHere, StoreError> {
         Ok(crate::KeptHere::default())
+    }
+
+    /// Ties the job of a run's step to the documents of the project the run was started from, as
+    /// a job started from the project is tied. Asked once, as the job is made and before it
+    /// starts, so one the researcher takes out of the project later stays out. Nothing by default.
+    fn tie(
+        &self,
+        _project: ProjectId,
+        _job: JobId,
+        _collection: Option<CollectionId>,
+    ) -> Result<(), ProjectError> {
+        Ok(())
     }
 }
 

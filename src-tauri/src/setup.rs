@@ -10,7 +10,6 @@ use kalamu_core::JobId;
 use kalamu_engine::Engine;
 use kalamu_prompts::PromptLibrary;
 use kalamu_shell::launch;
-use kalamu_store::SqliteStore;
 use tauri::{Emitter, Manager};
 use tracing_appender::non_blocking::WorkerGuard;
 
@@ -43,12 +42,12 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
             Some(logs.as_path()),
         );
     }
-    let (state, store, waiting, database) = match assemble(data, logs.clone()) {
+    let (state, waiting, database) = match assemble(data, logs.clone()) {
         Ok(assembled) => assembled,
         Err(e) => fail(app, &e, Some(logs.as_path())),
     };
     app.manage(database);
-    crate::forward::progress(app, &state.engine, &store);
+    crate::forward::progress(app, &state.engine);
     crate::forward::meaning(app, &state.meaning);
     tauri::async_runtime::spawn(kalamu_shell::awake::follow(&state.engine));
     // The tray, the taskbar and the notifications follow the engine here, not in the webview.
@@ -187,20 +186,12 @@ fn folders(app: &mut tauri::App, moved: platform::Moved) -> SetupResult<(PathBuf
     Ok((data, logs))
 }
 
-/// The state the commands share, the job database it opened, and the jobs whose batches the
-/// providers still hold, to collect; or what kept them from being opened.
+/// The state the commands share, the jobs whose batches the providers still hold, to collect,
+/// and the job database as it was opened; or what kept them from being opened.
 fn assemble(
     data: PathBuf,
     logs: PathBuf,
-) -> Result<
-    (
-        AppState,
-        Arc<SqliteStore>,
-        Vec<JobId>,
-        crate::database::Database,
-    ),
-    StartError,
-> {
+) -> Result<(AppState, Vec<JobId>, crate::database::Database), StartError> {
     let paths = Paths {
         settings: data.join("settings.json"),
         catalog_cache: data.join("catalog.json"),
@@ -388,7 +379,7 @@ fn assemble(
         quitting: std::sync::atomic::AtomicBool::new(false),
         draft_open: std::sync::atomic::AtomicBool::new(false),
     };
-    Ok((state, store, waiting, database))
+    Ok((state, waiting, database))
 }
 
 /// Work left from the last close: workflow steps whose input became ready, files left out of

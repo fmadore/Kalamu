@@ -66,7 +66,9 @@ A change across `core`, `store`, `prompts`, `engine` and `app` is an architectur
 - **Projects.** A run started from a project's selection carries the project; the app ties
   each step's job to its documents when the engine reports it started (`StepStarted`), the
   text steps through the snapshot's lineage as *Analyse this text* does. The engine knows
-  only the ids.
+  only the ids. (Amended on
+  [27 December 2026](2026-12-27-four-faults-a-third-audit-found.md): the engine has each job tied
+  as it makes it. An app that fell behind its events missed a step.)
 - **Interface.** Workflows sits under Projects. A workflow is built from saved pipelines, with
   steps moved and removed and what each reads kept pointing at the same step; the run page
   shows each step with its job and asks to continue where a step waits.

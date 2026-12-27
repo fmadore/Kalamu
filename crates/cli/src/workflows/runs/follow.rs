@@ -1,6 +1,6 @@
 //! A run followed until nothing more runs on its own, each step's progress said.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use kalamu_core::{JobId, PieceStatus, ProgressEvent, RunId, RunStatus, StepState};
@@ -20,8 +20,9 @@ const LOOK: Duration = Duration::from_millis(300);
 /// Writes a run's progress until nothing more runs on its own: every step finished, a step
 /// waiting for the researcher (a review, pieces not read, a job paused at its ceiling or by
 /// Ctrl+C), or the run stopped. Each step's job is started by the engine as the step before it
-/// ends, so the program stays while they run. Ctrl+C pauses the run's running jobs, as it pauses
-/// a job `run` follows (Ctrl+C again stops them at once).
+/// ends, so the program stays while they run; when this listener fell behind and may have missed
+/// a start, the run says which steps have a job. Ctrl+C pauses the run's running jobs, as it
+/// pauses a job `run` follows (Ctrl+C again stops them at once).
 pub(crate) async fn follow(
     shell: &Shell,
     id: RunId,
@@ -29,7 +30,6 @@ pub(crate) async fn follow(
     out: Out,
 ) -> Result<Code, CliError> {
     let engine = &shell.engine;
-    let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
     // The run's jobs, by id: which step each is, and its files' names.
     let mut jobs: HashMap<JobId, (u32, HashMap<kalamu_core::SourceId, String>)> = HashMap::new();
     let know = |job: JobId, step: u32, jobs: &mut HashMap<_, _>| {
@@ -52,6 +52,27 @@ pub(crate) async fn follow(
     }
     let names: Vec<String> = view.run.steps.iter().map(|s| s.name.clone()).collect();
     let name = |step: u32| names.get(step as usize).map_or("?", String::as_str);
+    let mut told: HashSet<JobId> = HashSet::new();
+    let mut started = |step: u32, job: JobId, jobs: &mut HashMap<_, _>| {
+        know(job, step, jobs);
+        if !told.insert(job) {
+            return;
+        }
+        out.say(
+            format!(
+                "Step {} “{}” started: job {}",
+                step + 1,
+                name(step),
+                short(job)
+            ),
+            json!({
+                "event": "step_started",
+                "run": id,
+                "step": step + 1,
+                "job": job,
+            }),
+        );
+    };
     let mut look = tokio::time::interval(LOOK);
     let mut interrupted = false;
     let mut cancel = crate::session::cancel_handle();
@@ -64,30 +85,23 @@ pub(crate) async fn follow(
             event = events.recv() => {
                 let event = match event {
                     Ok(event) => event,
-                    Err(RecvError::Lagged(_)) => continue,
+                    Err(RecvError::Lagged(_)) => {
+                        // A step is recorded in its run before its start is said.
+                        for (i, step) in engine.run_view(id)?.steps.iter().enumerate() {
+                            if let Some(job) = &step.job
+                                && !jobs.contains_key(&job.id)
+                            {
+                                started(i as u32, job.id, &mut jobs);
+                            }
+                        }
+                        continue;
+                    }
                     Err(RecvError::Closed) => break engine.run_view(id)?,
                 };
                 match &event {
                     ProgressEvent::StepStarted { run_id, step, job_id } if *run_id == id => {
-                        // A run started from a project: its step's job tied to its documents,
-                        // as the app ties it.
-                        kalamu_shell::starts::link_step(engine, &projects, id, *job_id);
                         seen = None;
-                        know(*job_id, *step, &mut jobs);
-                        out.say(
-                            format!(
-                                "Step {} “{}” started: job {}",
-                                step + 1,
-                                name(*step),
-                                short(job_id)
-                            ),
-                            json!({
-                                "event": "step_started",
-                                "run": id,
-                                "step": step + 1,
-                                "job": job_id,
-                            }),
-                        );
+                        started(*step, *job_id, &mut jobs);
                     }
                     ProgressEvent::RunChanged { run_id } if *run_id == id => seen = None,
                     _ => {

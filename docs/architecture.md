@@ -403,7 +403,7 @@ entry true in the pull request that changes its crate.
   matched, filled and undone (`references.rs`), a job's or a project's REFI-QDA file (`qda.rs`),
   export profiles opened, shared and imported (`profiles.rs`), the interview's and the
   screening's jobs with Settings' usual formats, a job made from another joined to its projects
-  and a run's step tied to its project (`starts.rs`, `projects.rs`), a library's volume fetched
+  (`starts.rs`, `projects.rs`), a library's volume fetched
   and made one document (`library.rs`), the question sets' library opened in the data folder,
   shared, and a saved set found by name (`questions.rs`), Keep and Set aside's words in every
   interface language and a quick decision's sort shown and applied (`decided.rs`), the
@@ -556,9 +556,11 @@ uses Tauri, and it knows neither shell
 - **`EmbeddingLog`**: in the job database, each project's model, the researcher's consent to
   send its text (withdrawn for every project when a server's address changes or it is
   removed), and each preparation run with its cost, so the cost outlives the vectors.
-- **`SourceDocuments`**: read only, the project documents a job's source is, for the files
-  written from its results, and the projects kept on this computer (`kept_here`), asked before
-  work that would leave it; the shell implements it, so the engine never organises a project.
+- **`SourceDocuments`**: the project documents a job's source is, for the files written from its
+  results, and the projects kept on this computer (`kept_here`), asked before work that would
+  leave it. It writes one thing, the tie of a run's step to its project's documents (`tie`), as
+  the engine makes the step's job. `projects` implements it and the shell hands it over, so the
+  engine never organises a project.
 - **`Consents`**: read only, whether the researcher agreed to send their files to a provider,
   as the shell's settings stand when asked; the shell implements it, so the engine enforces
   consent without keeping it.
