@@ -70,7 +70,9 @@ impl OpenSource {
         }
         let path = Path::new(&source.path);
         match source.kind {
-            InputKind::Pdf => Ok(Self::Pdf(Box::new(PdfSource::open(path)?))),
+            InputKind::Pdf => Ok(Self::Pdf(Box::new(
+                PdfSource::open(path)?.read_as(source.read_as),
+            ))),
             InputKind::Image => Ok(Self::Image(
                 ImageSource::open(path)?.prepared_by(&source.prepared, &source.sha256),
             )),
@@ -180,9 +182,10 @@ impl OpenSource {
     /// all of a photograph or a recording.
     pub fn page_texts(&self) -> Result<Vec<(u32, String)>, MediaError> {
         match self {
-            Self::Pdf(pdf) => Ok((1..=pdf.page_count())
-                .map(|number| (number, pdf.page_lines(number)))
-                .collect()),
+            Self::Pdf(pdf) => {
+                let pages: Vec<_> = (1..=pdf.page_count()).map(|n| (n, None)).collect();
+                Ok((1..).zip(pdf.texts(&pages)?).collect())
+            }
             Self::Text(text) => {
                 let mut pages: Vec<(u32, String)> = Vec::new();
                 for (piece, text) in text.sections()? {
@@ -223,7 +226,7 @@ impl OpenSource {
     /// layer, or a text file's page or passage.
     fn piece_text(&self, piece: &PieceRef) -> Result<String, MediaError> {
         let text = match (self, piece) {
-            (Self::Pdf(pdf), PieceRef::Page { number, .. }) => pdf.page_text(*number)?,
+            (Self::Pdf(pdf), PieceRef::Page { number, half }) => pdf.page_text(*number, *half)?,
             (Self::Text(text), PieceRef::Page { .. } | PieceRef::Passage { .. }) => {
                 text.section(piece)?
             }

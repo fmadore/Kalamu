@@ -1,7 +1,7 @@
 //! Files an earlier Kalamu read with something missing (a text not saved as UTF-8 without its
-//! accents, a Word file without its notes): read whole, which the provenance says, and never
-//! answered from what was read then; a job made then goes on reading them as it did, since its
-//! quotations are places in that text.
+//! accents, a Word file without its notes, a PDF without the spaces between its words): read
+//! whole, which the provenance says, and never answered from what was read then; a job made then
+//! goes on reading them as it did, since its quotations are places in that text.
 
 use kalamu_core::{TextReading, WarningKind};
 
@@ -19,21 +19,24 @@ fn correction(t: &Two, source: SourceFile) -> Job {
     )
 }
 
-/// A job as an earlier Kalamu made it and kept its source: nothing on how it is read.
+/// A correction as an earlier Kalamu made it.
 fn made_before(t: &Two, source: &SourceFile) -> Job {
-    let source = SourceFile {
-        read_as: None,
-        ..source.clone()
-    };
-    let model = correction(t, source.clone());
+    as_before(t, correction(t, source.clone()))
+}
+
+/// A job as an earlier Kalamu made it and kept its sources: nothing on how they are read.
+fn as_before(t: &Two, mut job: Job) -> Job {
+    for source in &mut job.sources {
+        source.read_as = None;
+    }
     t.engine
         .insert_job(
             "Before".into(),
-            model.task,
-            vec![source],
-            model.setups,
-            model.settings,
-            model.output,
+            job.task,
+            job.sources,
+            job.setups,
+            job.settings,
+            job.output,
         )
         .unwrap_or_else(|e| panic!("{e}"))
 }
@@ -175,4 +178,56 @@ async fn a_libreoffice_file_is_sent_with_its_notes_and_the_provenance_says_how_i
         provenance["preprocessing"],
         serde_json::json!(["open_document"])
     );
+}
+
+#[tokio::test]
+async fn a_pdf_s_text_is_sent_with_its_words_apart_and_a_job_made_before_goes_on_without() {
+    let t = two();
+    let bytes = kalamu_media::sample_pdf_of_words(&["Le Hajj de 1957"]);
+    let source = t.file("bulletin.pdf", &bytes);
+    assert_eq!(source.read_as, Some(TextReading::PdfByPlace));
+
+    let now = correction(&t, source.clone());
+    assert_eq!(t.run(now.id).await, JobStatus::Completed);
+    let provenance = t.read("bulletin.corrected.provenance.json");
+    let provenance: serde_json::Value = serde_json::from_str(&provenance).unwrap_or_default();
+    assert_eq!(
+        provenance["preprocessing"],
+        serde_json::json!(["pdf_text_by_place"])
+    );
+
+    let earlier = made_before(&t, &source);
+    assert_eq!(t.run(earlier.id).await, JobStatus::Completed);
+    let sent = ["Le Hajj de 1957", "LeHajjde1957"];
+    assert_eq!(t.reader.inputs(), sent);
+    // Each started again goes on with its own, and nothing is sent twice.
+    for job in [earlier.id, now.id] {
+        assert_eq!(t.run(job).await, JobStatus::Completed);
+    }
+    assert_eq!(t.reader.inputs(), sent);
+}
+
+/// How the text of a PDF is read says nothing of its pages: what a model answered from them is
+/// not paid again.
+#[tokio::test]
+async fn an_answer_from_a_pdf_s_pages_is_kept_whatever_its_text() {
+    let t = two();
+    let bytes = kalamu_media::sample_pdf_of_words(&["Le Hajj de 1957", "Fatwa"]);
+    let source = t.file("bulletin.pdf", &bytes);
+    let contents = || {
+        let source = source.clone();
+        t.job(Task::Contents, vec![source], "contents.periodical", None)
+    };
+    let earlier = as_before(&t, contents());
+    assert_eq!(t.run(earlier.id).await, JobStatus::Completed);
+    let calls = t.reader.calls();
+
+    let now = contents();
+    assert_eq!(now.sources[0].read_as, Some(TextReading::PdfByPlace));
+    assert_eq!(t.run(now.id).await, JobStatus::Completed);
+    assert_eq!(t.reader.calls(), calls, "nothing is read twice");
+    let provenance = t.read("bulletin.big (2).contents.provenance.json");
+    let provenance: serde_json::Value = serde_json::from_str(&provenance).unwrap_or_default();
+    assert_eq!(provenance["model"], "big");
+    assert!(provenance["preprocessing"].is_null());
 }

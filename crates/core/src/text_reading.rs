@@ -6,12 +6,13 @@
 //! A mark at the start of the file settles it; otherwise UTF-8, and Windows-1252 for a file
 //! whose accents are not UTF-8's. How a file is read is found once and kept with the job's source
 //! ([`crate::SourceFile::read_as`]), which goes on being read so; it enters its cache keys and is
-//! said in the provenance.
+//! said in the provenance. The text a PDF carries is kept the same way, being read otherwise than
+//! it once was.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// How a text file is read, found when it is added.
+/// How a text file, or the text of a PDF, is read, found when it is added.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -30,6 +31,10 @@ pub enum TextReading {
     WordInFull,
     /// A file of LibreOffice, OpenOffice and the programs that save as they do (`.odt`).
     OpenDocument,
+    /// A PDF, the letters of its text read from where they stand on the page. Kalamu once took
+    /// them in the order the file writes them: words ran together where it writes no space, and
+    /// Arabic came from its last letter.
+    PdfByPlace,
 }
 
 impl TextReading {
@@ -48,6 +53,7 @@ impl TextReading {
             Self::Windows1252 => Some("read_as_windows_1252"),
             Self::WordInFull => Some("word_in_full"),
             Self::OpenDocument => Some("open_document"),
+            Self::PdfByPlace => Some("pdf_text_by_place"),
         }
     }
 }
@@ -75,7 +81,8 @@ pub fn read_as(bytes: &[u8], reading: TextReading) -> String {
         TextReading::Utf8
         | TextReading::Word
         | TextReading::WordInFull
-        | TextReading::OpenDocument => as_utf8(bytes),
+        | TextReading::OpenDocument
+        | TextReading::PdfByPlace => as_utf8(bytes),
     }
 }
 
@@ -195,6 +202,7 @@ mod tests {
         assert_eq!(TextReading::Word.step(), None);
         assert_eq!(TextReading::WordInFull.step(), Some("word_in_full"));
         assert_eq!(TextReading::OpenDocument.step(), Some("open_document"));
+        assert_eq!(TextReading::PdfByPlace.step(), Some("pdf_text_by_place"));
         assert_eq!(TextReading::Utf16.step(), Some("read_as_utf_16"));
         assert_eq!(
             TextReading::Windows1252.step(),

@@ -4,11 +4,16 @@
 //!
 //! A text is kept in the order it is read. Whoever sets its words on a page by hand (the text
 //! layer of a searchable PDF, the words ALTO places, a run of a Word file) needs the order it is
-//! seen in, which Unicode's bidirectional algorithm gives (`unicode-bidi`).
+//! seen in, which Unicode's bidirectional algorithm gives (`unicode-bidi`). Whoever reads them
+//! off a page needs the way back ([`as_read`]).
 
 use std::ops::Range;
 
 use unicode_bidi::{BidiClass, BidiInfo, Level, bidi_class};
+
+mod read;
+
+pub use read::as_read;
 
 /// Whether most of `text`'s letters are of a script written right to left. Numbers and signs say
 /// nothing: they go the way of what is around them. A text's first letter, which a browser's

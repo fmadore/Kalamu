@@ -16,6 +16,9 @@ texte peut être :
 - un fichier texte venu d’une bibliothèque numérique ou d’un ancien projet ;
 - le texte d’un traitement précédent, envoyé avec **Utiliser ce texte dans un nouveau traitement**.
 
+Le texte copié d’un PDF arrive souvent avec des mots collés, ou de l’arabe à l’envers. Kalamu le lit
+d’après la place des lettres sur la page : les mots sont séparés, et dans l’ordre où vous les lisez.
+
 Un modèle le corrige page par page, en gardant l’orthographe et la formulation de l’époque. La
 relecture signale tout ce qu’il a changé par rapport à l’original : vous vérifiez les changements, et
 non toute la page. Trois prompts sont prêts :

@@ -1,13 +1,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use kalamu_core::PageHalf;
+use kalamu_core::{PageHalf, TextReading};
 use lopdf::{Dictionary, Document, Object, ObjectId};
 
 use crate::MediaError;
 use crate::region::region_box;
 
+mod letters;
 mod lines;
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) mod samples;
+#[cfg(test)]
+mod tests;
 
 /// Page attributes a page inherits from its ancestors in the page tree when it does not set
 /// them itself (PDF 1.7, 7.7.3.4).
@@ -23,6 +28,8 @@ pub struct PdfSource {
     pages: BTreeMap<u32, ObjectId>,
     /// The file, when opened from one, for sending the whole document (summaries).
     path: Option<std::path::PathBuf>,
+    /// Opened for a job made before Kalamu read a text from where its letters stand.
+    as_before: bool,
 }
 
 impl PdfSource {
@@ -61,7 +68,15 @@ impl PdfSource {
             doc,
             pages,
             path: None,
+            as_before: false,
         })
+    }
+
+    /// The file as a job reads its text: one made before Kalamu kept how it does goes on as it
+    /// began.
+    pub fn read_as(mut self, reading: Option<TextReading>) -> Self {
+        self.as_before = reading.is_none();
+        self
     }
 
     pub fn page_count(&self) -> u32 {
@@ -158,47 +173,62 @@ impl PdfSource {
         let (width_pt, _) = self.display_size(number)?;
         let resources = self.resolve_dict(page.get(b"Resources").ok()?)?;
         let xobjects = self.resolve_dict(resources.get(b"XObject").ok()?)?;
-        let mut widest = 0i64;
-        for (_, value) in xobjects.iter() {
-            let Ok(id) = value.as_reference() else {
-                continue;
-            };
-            let Ok(Object::Stream(stream)) = self.doc.get_object(id) else {
-                continue;
-            };
-            let is_image = stream
-                .dict
-                .get(b"Subtype")
-                .and_then(Object::as_name)
-                .is_ok_and(|n| n == b"Image");
-            if is_image {
-                let w = stream
-                    .dict
-                    .get(b"Width")
-                    .and_then(Object::as_i64)
-                    .unwrap_or(0);
-                widest = widest.max(w);
-            }
-        }
+        let widths = xobjects.iter().filter_map(|(_, value)| {
+            let image = self.image(value.as_reference().ok()?)?;
+            image.get(b"Width").and_then(Object::as_i64).ok()
+        });
+        let widest = widths.max().unwrap_or(0);
         (widest > 0 && width_pt > 0.0).then_some((widest as f32 / (width_pt / 72.0)) as u32)
     }
 
-    /// The text layer of one page, as the PDF stores it; empty for a scan without one.
-    pub fn page_text(&self, number: u32) -> Result<String, MediaError> {
-        self.page_id(number)?;
-        let text = self.doc.extract_text(&[number]);
-        // The words a scan was given may lie in a drawing over it (OCRmyPDF).
-        if text.as_ref().is_ok_and(|t| t.trim().is_empty()) {
-            return Ok(self.page_lines(number).trim().to_string());
+    /// The text a page, or a spread's half, holds, as the job the file is opened for reads it:
+    /// the only one that is sent.
+    pub fn page_text(&self, number: u32, half: Option<PageHalf>) -> Result<String, MediaError> {
+        if self.as_before {
+            return self.page_text_as_before(number);
         }
-        text.map(|t| t.trim().to_string())
-            .map_err(|e| MediaError::Pdf(e.to_string()))
+        let mut texts = self.texts(&[(number, half)])?;
+        Ok(texts.pop().unwrap_or_default())
     }
 
-    /// Whether the page already carries extractable text.
-    pub fn has_text(&self, number: u32) -> bool {
-        self.page_text(number)
-            .is_ok_and(|t| t.chars().filter(|c| c.is_alphanumeric()).count() > 40)
+    /// The text of the first pages, as many as the input checks look at.
+    pub(crate) fn sampled_texts(&self) -> Vec<String> {
+        let sampled = self.page_count().min(crate::checks::SAMPLE);
+        let pages: Vec<_> = (1..=sampled).map(|number| (number, None)).collect();
+        self.texts(&pages)
+            .unwrap_or_else(|_| vec![String::new(); pages.len()])
+    }
+
+    /// The text of each of these pages, or halves of spreads, in the order given: line by line,
+    /// its words told apart by where they stand. Empty for a scan without one.
+    pub fn texts(&self, pages: &[(u32, Option<PageHalf>)]) -> Result<Vec<String>, MediaError> {
+        if pages.is_empty() {
+            return Ok(Vec::new());
+        }
+        let halves = pages.iter().map(|(_, half)| half.is_some());
+        let texts = letters::each_page(self.cut(pages, false)?, halves, lines::text)?;
+        Ok(texts
+            .into_iter()
+            .zip(pages)
+            .map(|(text, page)| match page {
+                // In a font of a kind the drawing library does not know, or a page it stops on.
+                (number, None) if text.is_empty() => {
+                    self.page_text_as_before(*number).unwrap_or_default()
+                }
+                _ => text,
+            })
+            .collect())
+    }
+
+    /// The text of a page in the order the file writes it, as Kalamu once read it: words run
+    /// together where the file writes no space, Arabic comes from its last letter, and a spread's
+    /// half has the text of both.
+    fn page_text_as_before(&self, number: u32) -> Result<String, MediaError> {
+        self.page_id(number)?;
+        self.doc
+            .extract_text(&[number])
+            .map(|text| text.trim().to_string())
+            .map_err(|e| MediaError::Pdf(e.to_string()))
     }
 
     /// Whether the page draws many vector paths (typical of fonts converted to outlines / letters
@@ -231,22 +261,27 @@ impl PdfSource {
     /// [`kalamu_core::DENSE_PAGE_WORDS`] words, a newspaper's), counted on the first pages, as
     /// the input checks sample them, and scaled to the whole document.
     pub fn dense_pages(&self) -> u32 {
-        let pages = self.page_count();
-        let sampled = pages.min(crate::checks::SAMPLE);
-        if sampled == 0 {
+        let texts = self.sampled_texts();
+        if texts.is_empty() {
             return 0;
         }
-        let dense = (1..=sampled)
-            .filter(|&n| {
-                self.doc.extract_text(&[n]).is_ok_and(|t| {
-                    t.split_whitespace()
-                        .filter(|w| w.chars().any(char::is_alphanumeric))
-                        .count()
-                        > kalamu_core::DENSE_PAGE_WORDS
-                })
-            })
-            .count() as u32;
-        (f64::from(dense) * f64::from(pages) / f64::from(sampled)).round() as u32
+        let words = |text: &str| {
+            text.split_whitespace()
+                .filter(|word| word.chars().any(char::is_alphanumeric))
+                .count()
+        };
+        let dense = texts
+            .iter()
+            .filter(|text| words(text) > kalamu_core::DENSE_PAGE_WORDS)
+            .count() as f64;
+        (dense * f64::from(self.page_count()) / texts.len() as f64).round() as u32
+    }
+
+    /// What the file says of the object `id` when it is an image.
+    fn image(&self, id: ObjectId) -> Option<&Dictionary> {
+        let image = &self.doc.get_object(id).ok()?.as_stream().ok()?.dict;
+        let kind = image.get(b"Subtype").and_then(Object::as_name).ok()?;
+        (kind == b"Image").then_some(image)
     }
 
     fn resolve_dict<'a>(&'a self, value: &'a Object) -> Option<&'a Dictionary> {
@@ -274,6 +309,11 @@ impl PdfSource {
         &self,
         chosen: &[(u32, Option<PageHalf>)],
     ) -> Result<Vec<u8>, MediaError> {
+        self.cut(chosen, true)
+    }
+
+    /// [`PdfSource::chosen_pages_pdf`], without the pages' images when only their text is read.
+    fn cut(&self, chosen: &[(u32, Option<PageHalf>)], images: bool) -> Result<Vec<u8>, MediaError> {
         if chosen.is_empty() {
             return Err(MediaError::NoSuchPage(String::new()));
         }
@@ -302,9 +342,10 @@ impl PdfSource {
             collect_refs(&Object::Dictionary(page.clone()), &mut stack);
         }
         while let Some(id) = stack.pop() {
-            if ids.contains(&id) || !keep.insert(id) {
+            if ids.contains(&id) || keep.contains(&id) || (!images && self.image(id).is_some()) {
                 continue;
             }
+            keep.insert(id);
             if let Ok(object) = self.doc.get_object(id) {
                 collect_refs(object, &mut stack);
             }
@@ -490,123 +531,4 @@ fn half_box([x0, y0, x1, y1]: [f32; 4], rotation: i64, half: PageHalf) -> [f32; 
         (_, true) => [x0, y0, xm, y1],
         (_, false) => [xm, y0, x1, y1],
     }
-}
-
-/// A small PDF with the given page sizes, for tests here and in other crates.
-#[cfg(any(test, feature = "test-support"))]
-pub fn sample_pdf(pages: &[(f32, f32)], text: bool) -> Vec<u8> {
-    use lopdf::content::{Content, Operation};
-    use lopdf::{Stream, dictionary};
-
-    let mut doc = Document::with_version("1.5");
-    let pages_id = doc.new_object_id();
-    let font_id = doc.add_object(dictionary! {
-        "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica",
-    });
-    let resources_id = doc.add_object(dictionary! {
-        "Font" => dictionary! { "F1" => font_id },
-    });
-    let mut kids = Vec::new();
-    for (i, (w, h)) in pages.iter().enumerate() {
-        let mut ops = Vec::new();
-        if text {
-            ops = vec![
-                Operation::new("BT", vec![]),
-                Operation::new("Tf", vec!["F1".into(), 12.into()]),
-                Operation::new("Td", vec![72.into(), 720.into()]),
-                Operation::new(
-                    "Tj",
-                    vec![Object::string_literal(format!(
-                        "Page {} of the Bulletin de l'Afrique occidentale francaise, Dakar.",
-                        i + 1
-                    ))],
-                ),
-                Operation::new("ET", vec![]),
-            ];
-        }
-        let content = Content { operations: ops };
-        let content_id = doc.add_object(Stream::new(
-            dictionary! {},
-            content.encode().unwrap_or_default(),
-        ));
-        let page_id = doc.add_object(dictionary! {
-            "Type" => "Page",
-            "Parent" => pages_id,
-            "MediaBox" => vec![0.into(), 0.into(), Object::Real(f64::from(*w)), Object::Real(f64::from(*h))],
-            "Contents" => content_id,
-        });
-        kids.push(Object::Reference(page_id));
-    }
-    // Resources on the tree node, inherited by every page.
-    doc.objects.insert(
-        pages_id,
-        Object::Dictionary(dictionary! {
-            "Type" => "Pages",
-            "Kids" => kids,
-            "Count" => pages.len() as i64,
-            "Resources" => resources_id,
-        }),
-    );
-    let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
-    doc.trailer.set("Root", catalog_id);
-    let mut out = Vec::new();
-    let _ = doc.save_to(&mut out);
-    out
-}
-
-/// A PDF of scanned pages, for tests here and in other crates: each a picture filling its page,
-/// a tenth of an inch to 15 pixels, with the `/Rotate` given.
-#[cfg(any(test, feature = "test-support"))]
-pub fn scanned_pdf(pages: &[(image::GrayImage, i64)]) -> Vec<u8> {
-    use lopdf::content::{Content, Operation};
-    use lopdf::{Stream, dictionary};
-
-    let mut doc = Document::with_version("1.5");
-    let pages_id = doc.new_object_id();
-    let mut kids = Vec::new();
-    for (picture, rotate) in pages {
-        let (w, h) = picture.dimensions();
-        let mut jpeg = Vec::new();
-        let _ =
-            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 85).encode_image(picture);
-        let picture_id = doc.add_object(Stream::new(
-            dictionary! {
-                "Type" => "XObject", "Subtype" => "Image", "Width" => i64::from(w),
-                "Height" => i64::from(h), "ColorSpace" => "DeviceGray", "BitsPerComponent" => 8,
-                "Filter" => "DCTDecode",
-            },
-            jpeg,
-        ));
-        let (w, h) = (f64::from(w) * 0.48, f64::from(h) * 0.48);
-        let content = Content {
-            operations: vec![
-                Operation::new("cm", [w, 0.0, 0.0, h, 0.0, 0.0].map(Object::Real).to_vec()),
-                Operation::new("Do", vec!["Scan".into()]),
-            ],
-        };
-        let content_id = doc.add_object(Stream::new(
-            dictionary! {},
-            content.encode().unwrap_or_default(),
-        ));
-        let page_id = doc.add_object(dictionary! {
-            "Type" => "Page",
-            "Parent" => pages_id,
-            "MediaBox" => vec![0.into(), 0.into(), Object::Real(w), Object::Real(h)],
-            "Rotate" => *rotate,
-            "Resources" => dictionary! { "XObject" => dictionary! { "Scan" => picture_id } },
-            "Contents" => content_id,
-        });
-        kids.push(Object::Reference(page_id));
-    }
-    doc.objects.insert(
-        pages_id,
-        Object::Dictionary(dictionary! {
-            "Type" => "Pages", "Kids" => kids, "Count" => pages.len() as i64,
-        }),
-    );
-    let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
-    doc.trailer.set("Root", catalog_id);
-    let mut out = Vec::new();
-    let _ = doc.save_to(&mut out);
-    out
 }

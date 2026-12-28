@@ -181,7 +181,7 @@ impl Engine {
         let Some(schema) = setup.prompt.schema.clone() else {
             return Ok(Outcome::Failed);
         };
-        let mut fixes = crate::output::preprocessing(source);
+        let mut fixes = crate::output::preprocessing(source, self.sends_text(job, setup));
         if let Some(side) = self.image_max_side(&setup.provider, &setup.model) {
             fixes.push(format!("image_max_side:{side}"));
         }
