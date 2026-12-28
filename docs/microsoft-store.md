@@ -12,10 +12,10 @@ the same Partner Center account (its `docs/microsoft-store.md`, `partner-center-
 
 ## Status
 
-**Version 1.16.0 is live in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
-(product ID `9MXT5555BZ1H`, package version 1.16.0.0) since 16 December 2026. The
-update to 2.2.0 was submitted on 23 December, the day it was released; its What's new, in
-[store-listing.md](store-listing.md), also covers 2.0.0 and 2.1.0, which did not go to the Store.
+**Version 2.2.0 is live in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
+(product ID `9MXT5555BZ1H`, package version 2.2.0.0), and the update to 2.3.0 is submitted (as of
+28 December 2026). 2.2.0, submitted on 23 December, brought 2.0.0 and 2.1.0 with it, which did not
+go to the Store, and replaced 1.16.0, live since 16 December.
 Earlier milestones: 1.10.0 replaced 1.8.0 on
 24 November 2026 (carrying 1.9.0, which was published on GitHub on 20 November and never submitted
 to the Store), followed by 1.10.1 (25 November) and 1.11.0 (28 November). The privacy policy and

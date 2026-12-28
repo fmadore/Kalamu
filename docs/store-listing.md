@@ -1,8 +1,8 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
-first, where 1.16.0 is live and 2.2.0 was submitted on 23 December 2026
-(the first version, 1.0.0, was certified on 2 November 2026), in
+first, where 2.2.0 is live and 2.3.0 is submitted (as of 28 December 2026; the first version,
+1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france). The
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where no
 version is published yet and 2.2.0 was submitted on 23 December 2026. The
@@ -25,12 +25,11 @@ screenshots in [store/screenshots/windows/fr/](store/screenshots/windows/fr/). I
 add French (France) under **Store listings** → *Manage additional languages*, then fill it from
 [French (France)](#french-france) below. German follows once the interface is translated.
 
-*What's new* holds two texts. 2.3.0's covers what came since 2.2.0. 2.2.0's, submitted on
-23 December 2026, also covers 2.0.0 and 2.1.0, which did not go to the Store; it leaves this page
-once that version is live. If 2.3.0 is submitted before then, paste both, cut to 1,500 characters.
+*What's new* holds 2.3.0's text, which covers what came since 2.2.0. A version's text leaves this
+page once the next one is submitted and it is live.
 
-**If 2.2.0 has to be submitted again, leave TEI out**: the description, the features and the French
-texts name TEI export, which comes with 2.3.0. Paste those blocks as they are at the `v2.2.0` tag.
+**If 2.3.0 has to be submitted again, paste its blocks as they are at the `v2.3.0` tag**: those
+here also name sideways pages, a check that comes with the next version.
 
 **Before pasting**, replace the provider model names if the catalogue has changed, and check
 that the features listed still match the app.
@@ -85,28 +84,6 @@ Quick decision: decide a few files yourself and see how far to trust the model's
 Offline: transcribe Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen; read print from Central Asia, handwritten German of the 19th century, printed Arabic and Urdu, and older Hebrew print; translate texts in Yoruba, Swahili and other African languages. Every offline model now says what it is good for, and its licence.
 
 Fixed: Kalamu asks before downloading any model too large for your computer.
-```
-
-### What's new in this version — 2.2.0
-
-```text
-Sort thousands of files with your own closed questions, search images and recordings by meaning, run stronger offline models, and use Kalamu from the command line. This update brings everything added since 1.16.0.
-
-Quick decision: ask each text, page, recording or video questions such as "Is this page handwritten?" and get a probability for each answer, with Gemini Decision 2 or, except for videos, offline. Sort and decide then files them as kept, set aside or to check. Write your questions in Prompts › Question sets.
-
-Offline models stay loaded between pages, and the next page is prepared ahead. New: LightOnOCR-3 4B, Soma-1X Lite for African languages and historical handwriting, larger Gemma 4 models, Qwen 4 and Mistral 5 Nano. Kalamu says which ones suit your computer.
-
-Search by meaning can also find images, PDF pages, recordings and videos, on this computer.
-
-Read a YouTube video can describe what is shown as well as what is said.
-
-Cloud models: Gemini Helium, Claude Opus 5.6 and Sonnet 5.6, Mistral 5 Flash and Nano, and Voxtral 3.1.
-
-Command line: kalamu-cli now comes with the app, to run jobs, projects and searches from a terminal, even while Kalamu is open.
-
-Also: costs shown in euros, pounds or other currencies, and .mov, .mkv, .webm and .avi videos read directly.
-
-Fixed: merging documents keeps their memos and descriptions, unsaved notes ask before you leave, and long offline answers no longer time out.
 ```
 
 ### Features — one feature per line
@@ -224,28 +201,6 @@ Décision rapide : décidez vous-même de quelques fichiers pour savoir jusqu�
 Hors ligne : transcrivez le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène ; lisez les imprimés d’Asie centrale, les manuscrits allemands du XIXe siècle, l’arabe et l’ourdou imprimés, et l’hébreu imprimé ancien ; traduisez des textes en yoruba, en swahili et dans d’autres langues africaines. Chaque modèle dit à quoi il convient et sa licence.
 
 Corrigé : Kalamu demande confirmation avant de télécharger tout modèle trop grand pour votre ordinateur.
-```
-
-### Nouveautés de cette version — 2.2.0
-
-```text
-Triez des milliers de fichiers avec vos propres questions fermées, cherchez images et enregistrements par le sens, utilisez de meilleurs modèles hors ligne et la ligne de commande. Cette mise à jour réunit tous les ajouts depuis 1.16.0.
-
-Décision rapide : posez à chaque texte, page, enregistrement ou vidéo des questions comme « Cette page est-elle manuscrite ? » et obtenez une probabilité par réponse, avec Gemini Decision 2 ou, sauf pour les vidéos, hors ligne. Trier et décider classe ensuite les fichiers. Écrivez vos questions dans Prompts › Jeux de questions.
-
-Les modèles hors ligne restent chargés entre les pages. Nouveaux : LightOnOCR-3 4B, Soma-1X Lite (langues africaines, manuscrits historiques), de plus grands Gemma 4, Qwen 4 et Mistral 5 Nano. Kalamu dit lesquels conviennent à votre ordinateur.
-
-La recherche par le sens trouve aussi images, pages de PDF, enregistrements et vidéos, sur cet ordinateur.
-
-Une vidéo YouTube peut être décrite pour ce qu’elle montre, pas seulement transcrite.
-
-Modèles en ligne : Gemini Helium, Claude Opus 5.6 et Sonnet 5.6, Mistral 5 Flash et Nano, Voxtral 3.1.
-
-Ligne de commande : kalamu-cli accompagne l’application, même pendant que Kalamu est ouvert.
-
-Aussi : coûts affichés en euros ou dans d’autres devises ; vidéos .mov, .mkv, .webm et .avi lues directement.
-
-Corrigé : fusionner des documents garde leurs mémos et descriptions ; les longues réponses hors ligne n’expirent plus.
 ```
 
 ### Fonctionnalités — une par ligne
@@ -704,9 +659,9 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
 1.10.1, the first, was submitted. If it asks, 2.3.0's
-[text](#whats-new-in-this-version--230) works as it is. 2.2.0's works without its *Command line*
-paragraph and those words in its first sentence: the Mac App Store build does not carry
-`kalamu-cli`.
+[text](#whats-new-in-this-version--230) works as it is. 2.2.0's, on this page at the `v2.3.0` tag,
+works without its *Command line* paragraph and those words in its first sentence: the Mac App Store
+build does not carry `kalamu-cli`.
 
 ### URLs and copyright
 
