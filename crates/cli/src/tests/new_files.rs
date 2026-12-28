@@ -205,10 +205,23 @@ async fn held(shell: &Shell) {
     }
 }
 
+impl Folder {
+    /// The provider answers again, which another job's call that passes says at once, rather than
+    /// the next time it is asked.
+    async fn connected_again(&self, shell: &Shell) -> Code {
+        self.stand_in.gone.store(false, Ordering::SeqCst);
+        let mut other = self.run(true, None);
+        other.files = vec![self.scans_of(&[("other.pdf", 1)])];
+        commands::run(shell, other, OUT).await.unwrap()
+    }
+}
+
 /// Without the flag a lost connection ends the command, the job paused; with it, the command
-/// goes on by itself once the provider answers again, nothing read twice.
+/// says that it waits and goes on by itself once the provider answers again, nothing read twice.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_lost_connection_is_waited_out_when_asked() {
+    use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, scope};
+    use std::sync::mpsc;
     let f = Folder::new();
     let shell = f.shell();
     f.stand_in.gone.store(true, Ordering::SeqCst);
@@ -220,23 +233,62 @@ async fn a_lost_connection_is_waited_out_when_asked() {
         wait_for_connection: true,
         ..resume(&id, None)
     };
-    let again = async {
-        held(&shell).await;
-        f.stand_in.gone.store(false, Ordering::SeqCst);
-        // Another job's call that passes says so at once, rather than the next time it asks.
-        let mut other = f.run(true, None);
-        other.files = vec![f.scans_of(&[("other.pdf", 1)])];
-        commands::run(&shell, other, OUT).await.unwrap()
+    let (tx, lines) = mpsc::sync_channel(OUTPUT_QUEUE);
+    let (_terminal, cancel) = tokio::sync::watch::channel(0);
+    let answers = Answers::new(mpsc::channel().1, mpsc::channel().1);
+    let session = Session::new(tx, answers, cancel, PathBuf::new(), false, false);
+    let said_to_wait = |message| match message {
+        ServerMsg::Stdout { line } => serde_json::from_str::<Value>(&line)
+            .ok()
+            .filter(|line| line["event"] == "waiting_for_connection"),
+        _ => None,
     };
-    let resumed = printed(commands::resume(&shell, asked, OUT));
-    let ((ended, lines), other) = tokio::join!(resumed, again);
+    let again = async {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
+        let waited = loop {
+            if let Some(waited) = lines.try_iter().find_map(said_to_wait) {
+                break waited;
+            }
+            assert!(tokio::time::Instant::now() < deadline, "no wait was said");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        };
+        assert_eq!(waited["provider"], "gemini");
+        f.connected_again(&shell).await
+    };
+    let resumed = scope(Arc::new(session), commands::resume(&shell, asked, OUT));
+    let (ended, other) = tokio::join!(resumed, again);
     assert_eq!((ended.unwrap(), other), (Code::Done, Code::Done));
-    let waited = lines
-        .iter()
-        .find(|line| line["event"] == "waiting_for_connection")
-        .unwrap();
-    assert_eq!(waited["provider"], "gemini");
     assert_eq!(f.calls(), 4);
+}
+
+/// A connection back before the command has read that the job is paused: the job went on, and
+/// so does the command, which would have ended as if the job were still paused.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_connection_back_before_the_pause_is_read_is_no_end() {
+    let f = Folder::new();
+    let shell = f.shell();
+    f.stand_in.gone.store(true, Ordering::SeqCst);
+    let asked = RunAsked {
+        wait_for_connection: true,
+        ..f.run(true, None)
+    };
+    let all_done = async {
+        held(&shell).await;
+        assert_eq!(f.connected_again(&shell).await, Code::Done);
+        let done = |job: &kalamu_core::JobSummary| job.status == JobStatus::Completed;
+        while !shell.engine.jobs().unwrap().iter().all(done) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    };
+    // The command shares this task, which is kept from it until the job has gone on and is done.
+    let runtime = tokio::runtime::Handle::current();
+    let meanwhile = async {
+        std::thread::scope(|threads| {
+            threads.spawn(|| runtime.block_on(all_done));
+        });
+    };
+    let (ended, ()) = tokio::join!(commands::run(&shell, asked, OUT), meanwhile);
+    assert_eq!(ended.unwrap(), Code::Done);
 }
 
 /// Ctrl+C ends the wait at once and leaves the job paused for good.

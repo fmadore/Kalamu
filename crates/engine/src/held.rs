@@ -102,9 +102,9 @@ impl Engine {
         true
     }
 
-    /// Records the hold of a job whose run just ended as paused, and starts watching for the
-    /// moment it can go on, for a hold Kalamu lifts itself.
-    pub(crate) fn keep_held(self: &Arc<Self>, id: JobId, hold: JobHold) {
+    /// Records the hold of a job whose run just ended as paused; [`Engine::watch_held`] then
+    /// watches for the moment it can go on.
+    pub(crate) fn keep_held(&self, id: JobId, hold: JobHold) {
         // The run has ended: calls sent before the pause are back and paid, so a hold about
         // spending says what the job cost by then, not when it was paused.
         let hold = match hold {
@@ -124,26 +124,38 @@ impl Engine {
             hold if hold.is_kept() => hold.spent_by_now(self.store.spent(id).ok()),
             hold => hold,
         };
-        let watch = StopSignal::default();
-        match &hold {
-            JobHold::Unreachable { provider } => {
-                self.watch_connection(id, provider.clone(), watch.clone());
-            }
-            // Kept in the job database too, as a restart does not lift it (#281).
-            JobHold::Ceiling { .. } | JobHold::PastEstimate { .. } | JobHold::Month { .. } => {
-                if let Err(e) = self.keep_hold(id, &hold) {
-                    tracing::warn!(job = %id, error = %e, "the hold could not be kept");
-                }
-            }
-            // The researcher frees space, downloads the model, or agrees to the provider again,
-            // and starts the job: nothing to watch.
-            JobHold::DiskFull { .. }
-            | JobHold::NotDownloaded { .. }
-            | JobHold::NoConsent { .. } => {}
+        // Kept in the job database too, as a restart does not lift it (#281).
+        if hold.is_kept()
+            && let Err(e) = self.keep_hold(id, &hold)
+        {
+            tracing::warn!(job = %id, error = %e, "the hold could not be kept");
         }
+        let watch = StopSignal::default();
         let old = lock(&self.runs.holds).insert(id, Held { hold, watch });
         if let Some(old) = old {
             old.watch.stop();
+        }
+    }
+
+    /// Starts watching for the moment the job `id`, held, can go on, for a hold Kalamu lifts
+    /// itself. Asked once the end of its run is told: a job started again before would be told
+    /// to start, and then to have paused.
+    pub(crate) fn watch_held(self: &Arc<Self>, id: JobId) {
+        let watched = lock(&self.runs.holds)
+            .get(&id)
+            .and_then(|held| match &held.hold {
+                JobHold::Unreachable { provider } => Some((provider.clone(), held.watch.clone())),
+                // The researcher frees space, downloads the model, raises the ceiling or agrees to
+                // the provider again, and starts the job: nothing to watch.
+                JobHold::Ceiling { .. }
+                | JobHold::PastEstimate { .. }
+                | JobHold::Month { .. }
+                | JobHold::DiskFull { .. }
+                | JobHold::NotDownloaded { .. }
+                | JobHold::NoConsent { .. } => None,
+            });
+        if let Some((provider, watch)) = watched {
+            self.watch_connection(id, provider, watch);
         }
     }
 

@@ -229,6 +229,7 @@ impl Engine {
                 engine.keep_held(id, hold);
             }
             engine.emit(ProgressEvent::JobFinished { job_id: id, status });
+            engine.watch_held(id);
             engine.job_ended(id, then_start);
         });
         Ok(())

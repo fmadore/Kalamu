@@ -209,6 +209,11 @@ pub(crate) async fn follow(
                     break status;
                 }
                 let Some(provider) = waits_for(engine, job.id)? else {
+                    // The connection can be back before this end is read: the job goes on, or
+                    // is done, and is told so in its turn.
+                    if engine.is_running(job.id) || engine.job(job.id)?.status != status {
+                        continue;
+                    }
                     break status;
                 };
                 waiting = true;
