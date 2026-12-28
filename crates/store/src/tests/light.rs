@@ -99,10 +99,10 @@ fn one_job_s_line_is_the_list_s_line() -> Result<(), StoreError> {
 #[test]
 fn a_job_of_youtube_videos_is_listed_as_one() -> Result<(), StoreError> {
     let store = SqliteStore::in_memory()?;
-    let video = || SourceFile::youtube("https://youtu.be/dQw4w9WgXcQ").unwrap();
+    let video = || SourceFile::youtube("https://youtu.be/dQw4w9WgXcQ").ok_or(StoreError::NotFound);
     for (task, sources, videos) in [
-        (Task::AudioTranscription, vec![video()], true),
-        (Task::Analysis, vec![video(), video()], true),
+        (Task::AudioTranscription, vec![video()?], true),
+        (Task::Analysis, vec![video()?, video()?], true),
         (Task::AudioTranscription, job().sources, false),
     ] {
         let mut job = job();
