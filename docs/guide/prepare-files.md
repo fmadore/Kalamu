@@ -20,7 +20,9 @@ photographed:
 For recordings: a microphone close to the speakers, a quiet room, and one file for each interview.
 
 Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT,
-Markdown, Word, CSV). **Add files** takes single files, and **Add a folder** a whole folder.
+Markdown, Word, CSV). **Add files** takes single files, and **Add a folder** a whole folder. With more
+than 200 files, the list shows the first 200, and **Show 200 more** adds the next ones; one that Kalamu
+cannot read, or has something to say about, is shown from the start.
 
 A Word file is read with its tables, its text boxes and its notes. `[^1]` stands where the text calls a
 note, and the notes follow the text, the endnotes numbered on from the footnotes.

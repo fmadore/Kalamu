@@ -226,12 +226,15 @@ entry true in the pull request that changes its crate.
   running job's writes nor hold them up (`lib.rs`, `counted.rs`), the single-row reads the
   engine writes after staying on the writer.
 - One job's line and the jobs' own rows are read without the whole list (`job_summary`,
-  `job_heads`).
+  `job_heads`), and how much each project holds, one document's links and a project's tags without
+  reading the project (`documents.rs`).
 
 ## `projects`
 
 - Project workspaces: documents, collections, tags, their links to jobs, preferred results,
   whether a project is kept on this computer.
+- What a document's page shows of its project, its name, collections and tags, without its table
+  (`ProjectOutline`, `views.rs`).
 - Descriptions filled many at once, planned first and undone (`filled.rs`), knowing nothing of
   where the values came from.
 - What a project's coded export holds, gathered from its theme matrix, with the text of the documents
@@ -254,7 +257,8 @@ entry true in the pull request that changes its crate.
 ## `search`
 
 - Project search: the corrected text of every result, kept in a derived local index and searched
-  with the project's filters, each match placed in the text shown.
+  with the project's filters, each match placed in the text shown. Passages are read one after
+  another, every match counted and only those the list can show kept (`listing.rs`).
 - And by meaning: that text cut into chunks, what a preparation must embed, chunks ranked
   against a question's vector, documents' vectors, their neighbours and their map.
 - The texts read as a whole, each document once (`texts.rs`): a word in context with its counts
